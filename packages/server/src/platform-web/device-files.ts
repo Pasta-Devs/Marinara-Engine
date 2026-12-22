@@ -28,10 +28,17 @@
 // folder, never a link; modes read as private to the app (0600, 0700) and chmod changes nothing; a hard link is
 // refused with EPERM; free space cannot be read (ENOSYS); fsync waits for the queue, since every backend call the
 // layer makes is durable when it resolves (it makes no part writes yet).
+//
+// The files the Engine ships with (shipped-files.ts), when the app handed them over before openDeviceFiles(), are a
+// second tree outside the data folder, read-only as a read-only file system is on Node: names and sizes from their
+// list, bytes from the app's files when a read asks for them, held no longer than the read or a makeReadable lease,
+// and every change refused (EROFS). They have no part in the confirmed state or the waiting changes: a copy from one
+// into the data folder is a write whose bytes are read from the app's files when its turn in the queue comes.
 import { ShardFilesNotReadyError } from "../db/shard-file-wait.js";
 import { dataPath } from "../platform/data-layout.js";
 import { hostSetting } from "./host-settings.js";
 import { basename, resolve } from "./node/path.js";
+import { openShippedTree, type ShippedTree } from "./shipped-files.js";
 
 /** A file or folder as the backend lists it. `path` is relative to the data folder, with "/" and no leading "/". */
 export type DeviceFileEntry = { path: string; folder: boolean; size: number; mtimeMs: number };
@@ -221,6 +228,7 @@ type Change =
 type Stamp = { mtimeMs: number; ino?: number };
 
 type Held = { holds: number; reads: number };
+type ShippedHeld = Held & { bytes?: Uint8Array; error?: FsError };
 type Scope = { prefix: string; paths: Set<string> };
 
 type State = {
@@ -252,6 +260,10 @@ type State = {
   nextIno: number;
   /** While what the core sees is worked out again: contents let go of, whose bytes are dropped after unless needed. */
   settling: Set<Contents> | null;
+  /** The files the Engine ships with, or null when the app handed none over. */
+  shipped: ShippedTree | null;
+  /** Shipped files kept readable, by absolute path, with their bytes once read or the error their read gave. */
+  shippedHeld: Map<string, ShippedHeld>;
 };
 
 let state: State | null = null;
@@ -277,7 +289,11 @@ const parentOf = (relative: string) => (relative.includes("/") ? relative.slice(
  * seed updates), the game assets' folder descriptions (asset-manifest.service.ts), the app login, its browser sessions and the admin secret (config/login-credential.ts, through
  * files.ts), and the saved encryption key (utils/crypto.ts, through encryption-key-file.ts), without which no saved API
  * key opens. That one is left out when the host's settings hand over an ENCRYPTION_KEY, which utils/crypto.ts uses
- * instead: the saved key is never read then.
+ * instead: the saved key is never read then. Two more lose nothing to a refused read but would redo work on every use:
+ * the game assets' list (asset-manifest.service.ts, a few hundred bytes per asset), which the background library, the
+ * game assets and the music agent read on requests and would scan and write again each time, and the default game
+ * assets' hash (seed-game-assets.ts), which tells each start the bundle is already copied. The shipped files read
+ * synchronously are listed after them.
  */
 const KEPT_READABLE = (root: string) => [
   `${root}/parameter-refusals.json`,
@@ -285,24 +301,41 @@ const KEPT_READABLE = (root: string) => [
   dataPath(root, "backgrounds", "organization.json"),
   dataPath(root, "backgrounds", "meta.json"),
   dataPath(root, "gameAssets", "meta.json"),
+  dataPath(root, "gameAssets", "manifest.json"),
+  dataPath(root, "gameAssets", ".default-assets-seeded.sha256"),
   `${root}/.remote-login.json`,
   `${root}/.remote-sessions.json`,
   `${root}/.admin-secret.json`,
   ...(hostSetting("ENCRYPTION_KEY")?.trim() ? [] : [`${root}/.encryption-key`]),
+  // Shipped: the build's facts, which config/build-info.ts reads synchronously for the health answer and the logs.
+  "/packages/server/src/config/build-meta.json",
 ];
 
 /**
  * Reads the backend's file list and makes the layer answer for the folder `root`, the core's data folder (DATA_DIR,
- * /packages/server/data unless the host's settings name another). Call it once, before the core loads.
+ * /packages/server/data unless the host's settings name another), and for the files the Engine ships with when the app
+ * handed them over (shipped-files.ts). Call it once, before the core loads.
  */
 export async function openDeviceFiles(backend: DeviceFileBackend, root: string): Promise<void> {
   if (state) throw new Error("The phone's files were already opened");
   if (!root.startsWith("/")) throw new TypeError("The phone's data folder must be an absolute path");
+  let nextIno = 1;
+  const shipped = openShippedTree(() => nextIno++);
+  const dataRoot = resolve(root);
+  for (const [path, entry] of shipped?.entries ?? []) {
+    // The data folder would hide a shipped file inside it, and a shipped file cannot hold it.
+    if (
+      !entry.folder &&
+      (path === dataRoot || path.startsWith(insideOf(dataRoot)) || dataRoot.startsWith(`${path}/`))
+    ) {
+      throw new Error(`The phone's data folder ${dataRoot} overlaps the shipped file ${path}: open it elsewhere`);
+    }
+  }
   const listed = await backend.list();
   const now = Date.now();
   const next: State = {
     backend,
-    root: resolve(root),
+    root: dataRoot,
     entries: new Map(),
     children: new Map(),
     confirmed: new Map(),
@@ -315,8 +348,10 @@ export async function openDeviceFiles(backend: DeviceFileBackend, root: string):
     readableBytes: 0,
     peakReadableBytes: 0,
     notReadyReads: [],
-    nextIno: 1,
+    nextIno,
     settling: null,
+    shipped,
+    shippedHeld: new Map(),
   };
   next.entries.set("", { folder: true, size: 0, mtimeMs: now, birthtimeMs: now, ino: next.nextIno++ });
   for (const { path, folder, size, mtimeMs } of listed) {
@@ -338,7 +373,12 @@ export async function openDeviceFiles(backend: DeviceFileBackend, root: string):
     // Their readers would take its error as "no file": one the storage cannot read stops the start instead.
     for (const path of KEPT_READABLE(next.root)) {
       const place = placeOf(path);
-      const error = "relative" in place ? next.entries.get(place.relative)?.error : undefined;
+      const error =
+        "relative" in place
+          ? next.entries.get(place.relative)?.error
+          : "shipped" in place
+            ? next.shippedHeld.get(place.shipped)?.error
+            : undefined;
       if (error) throw error;
     }
   } catch (error) {
@@ -364,12 +404,18 @@ export function deviceFilesRoot(): string | null {
   return state?.root ?? null;
 }
 
+/** Whether the files were opened with the files the Engine ships with (provideShippedFiles() before them). */
+export function deviceFilesShipped(): boolean {
+  return Boolean(state?.shipped);
+}
+
 export function deviceFileStats(): DeviceFileStats {
   const current = opened();
   let folders = 0;
   for (const entry of current.entries.values()) if (entry.folder) folders += 1;
   let readableFiles = 0;
   for (const relative of current.held.keys()) if (current.entries.get(relative)?.contents?.bytes) readableFiles += 1;
+  for (const held of current.shippedHeld.values()) if (held.bytes) readableFiles += 1;
   const peak = current.peakReadableBytes;
   current.peakReadableBytes = current.readableBytes;
   return {
@@ -385,14 +431,17 @@ export function deviceFileStats(): DeviceFileStats {
 
 // Paths
 
-/** Where an absolute path falls: inside the data folder, at or above it, or elsewhere. */
-type Place = { relative: string } | { above: string } | { outside: true };
+/**
+ * Where an absolute path falls: inside the data folder, at or above it, a shipped file or a folder on the way to one
+ * (its absolute path), or elsewhere.
+ */
+type Place = { relative: string } | { above: string } | { shipped: string } | { outside: true };
 
 /** What every path inside the data folder starts with: the folder and a "/", or "/" alone for the root. */
 const insideOf = (root: string) => (root === "/" ? root : `${root}/`);
 
 export function placeOf(path: string): Place {
-  const { root } = opened();
+  const { root, shipped } = opened();
   const absolute = resolve(path);
   if (absolute === root) return { relative: "" };
   if (absolute.startsWith(insideOf(root))) return { relative: absolute.slice(insideOf(root).length) };
@@ -400,6 +449,7 @@ export function placeOf(path: string): Place {
     // The next part on the way down to the data folder.
     return { above: root.slice(absolute === "/" ? 1 : absolute.length + 1).split("/")[0]! };
   }
+  if (shipped?.entries.has(absolute)) return { shipped: absolute };
   return { outside: true };
 }
 
@@ -427,6 +477,7 @@ export function findInfo(path: string): Info | undefined {
   const current = opened();
   const place = placeOf(path);
   if ("above" in place) return ABOVE;
+  if ("shipped" in place) return current.shipped!.entries.get(place.shipped);
   if ("outside" in place) return undefined;
   return current.entries.get(place.relative);
 }
@@ -436,6 +487,7 @@ export function infoOf(path: string, syscall: string): Info {
   const current = opened();
   const place = placeOf(path);
   if ("above" in place) return ABOVE;
+  if ("shipped" in place) return current.shipped!.entries.get(place.shipped)!;
   if ("outside" in place) throw fsError("ENOENT", syscall, path);
   const entry = current.entries.get(place.relative);
   if (!entry) throw fsError(missingCode(current, place.relative), syscall, path);
@@ -446,21 +498,45 @@ export function infoOf(path: string, syscall: string): Info {
 export function namesIn(path: string, syscall = "scandir"): Array<{ name: string; folder: boolean }> {
   const current = opened();
   const place = placeOf(path);
-  if ("above" in place) return [{ name: place.above, folder: true }];
+  const byName = (a: { name: string }, b: { name: string }) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  if ("above" in place || "shipped" in place) {
+    const info = infoOf(path, syscall);
+    if (!info.folder) throw fsError("ENOTDIR", syscall, path);
+    // A folder on the way to the data folder may also hold shipped files.
+    const absolute = resolve(path);
+    const names = new Map<string, boolean>("above" in place ? [[place.above, true]] : []);
+    for (const name of current.shipped?.children.get(absolute) ?? []) {
+      names.set(name, current.shipped!.entries.get(absolute === "/" ? `/${name}` : `${absolute}/${name}`)!.folder);
+    }
+    return [...names].map(([name, folder]) => ({ name, folder })).sort(byName);
+  }
   const info = infoOf(path, syscall);
   if (!info.folder) throw fsError("ENOTDIR", syscall, path);
   const relative = (place as { relative: string }).relative;
   return [...(current.children.get(relative) ?? [])]
     .map((child) => ({ name: basename(child), folder: current.entries.get(child)!.folder }))
-    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    .sort(byName);
 }
 
 /** The relative path of a place a change may touch: inside the data folder and not the data folder itself. */
 function changeable(path: string, syscall: string, errorPath = path, dest?: string): string {
   const place = placeOf(path);
   if ("relative" in place && place.relative !== "") return place.relative;
-  // The data folder and everything outside it are not the phone's to change.
+  // The data folder, the shipped files and everything else outside it are not the phone's to change.
   throw fsError("EROFS", syscall, errorPath, dest);
+}
+
+/** chmod: modes are fixed on the phone, so the entry must exist and nothing changes; a shipped one is read-only. */
+export function changeMode(path: string): void {
+  infoOf(path, "chmod");
+  if ("shipped" in placeOf(path)) throw fsError("EROFS", "chmod", path);
+}
+
+/** A folder at `path` that a whole-file write meets: one in the data folder, or a shipped one. */
+function folderAt(current: State, path: string): boolean {
+  const place = placeOf(path);
+  if ("shipped" in place) return current.shipped!.entries.get(place.shipped)!.folder;
+  return "relative" in place && current.entries.get(place.relative)?.folder === true;
 }
 
 const absoluteOf = (current: State, relative: string) =>
@@ -752,27 +828,80 @@ export async function makeReadable(
   const relatives = [...new Set(paths.map((path) => placeOf(path)))].flatMap((place) =>
     "relative" in place ? [place.relative] : [],
   );
+  const shipped = [
+    ...new Set(
+      paths.flatMap((path) => {
+        const place = placeOf(path);
+        return "shipped" in place ? [place.shipped] : [];
+      }),
+    ),
+  ];
   const scopePlace = options.alsoWritesUnder === undefined ? null : placeOf(options.alsoWritesUnder);
   const scope: Scope | null =
     scopePlace && "relative" in scopePlace ? { prefix: scopePlace.relative, paths: new Set() } : null;
   for (const relative of relatives) hold(current, relative);
+  for (const absolute of shipped) holdShipped(current, absolute);
   if (scope) current.scopes.add(scope);
   const readsAtStart = new Map(relatives.map((relative) => [relative, current.held.get(relative)!.reads]));
+  const shippedReadsAtStart = new Map(shipped.map((absolute) => [absolute, current.shippedHeld.get(absolute)!.reads]));
   let released = false;
   const lease: ReadableLease = {
     release() {
       if (released) return;
       released = true;
       for (const relative of relatives) unhold(current, relative);
+      for (const absolute of shipped) unholdShipped(current, absolute);
       if (scope) {
         current.scopes.delete(scope);
         for (const relative of scope.paths) unhold(current, relative);
       }
     },
-    wasRead: () => relatives.some((relative) => (current.held.get(relative)?.reads ?? 0) > readsAtStart.get(relative)!),
+    wasRead: () =>
+      relatives.some((relative) => (current.held.get(relative)?.reads ?? 0) > readsAtStart.get(relative)!) ||
+      shipped.some((absolute) => (current.shippedHeld.get(absolute)?.reads ?? 0) > shippedReadsAtStart.get(absolute)!),
   };
-  await Promise.all(relatives.map((relative) => fetchHeld(current, relative)));
+  await Promise.all([
+    ...relatives.map((relative) => fetchHeld(current, relative)),
+    ...shipped.map((absolute) => fetchShipped(current, absolute)),
+  ]);
   return lease;
+}
+
+function holdShipped(current: State, absolute: string) {
+  const held = current.shippedHeld.get(absolute);
+  if (held) held.holds += 1;
+  else current.shippedHeld.set(absolute, { holds: 1, reads: 0 });
+}
+
+function unholdShipped(current: State, absolute: string) {
+  const held = current.shippedHeld.get(absolute);
+  if (!held || --held.holds > 0) return;
+  current.shippedHeld.delete(absolute);
+  if (held.bytes) countReadable(current, -held.bytes.byteLength);
+}
+
+/**
+ * Reads a held shipped file's bytes from the app's files, unless they are there. A failed read is kept as its error
+ * until a read of the file works, as in the data folder; bytes another read brought meanwhile stand.
+ */
+async function fetchShipped(current: State, absolute: string) {
+  const held = current.shippedHeld.get(absolute);
+  if (!held || held.bytes || current.shipped!.entries.get(absolute)!.folder) return;
+  try {
+    const bytes = await current.shipped!.read(absolute);
+    // Unless released meanwhile.
+    if (current.shippedHeld.get(absolute) === held) keepShipped(current, held, bytes);
+  } catch (failure) {
+    if (current.shippedHeld.get(absolute) === held && !held.bytes) held.error = backendError(failure, "open", absolute);
+  }
+}
+
+/** A read of a held shipped file worked: its bytes stay readable while it is held, and no read error is left. */
+function keepShipped(current: State, held: ShippedHeld, bytes: Uint8Array) {
+  delete held.error;
+  if (held.bytes) return;
+  held.bytes = bytes;
+  countReadable(current, bytes.byteLength);
 }
 
 /** Fetches a held file's bytes after the calls queued before, unless they are known by then or it is no file. */
@@ -848,7 +977,19 @@ export function readSync(path: string, syscall = "open"): Uint8Array {
   const current = opened();
   const info: Entry = infoOf(path, syscall);
   if (info.folder) throw fsError("EISDIR", "read");
-  const { relative } = placeOf(path) as { relative: string };
+  const place = placeOf(path);
+  if ("shipped" in place) {
+    const held = current.shippedHeld.get(place.shipped);
+    if (held?.error) throw held.error;
+    const bytes = info.size === 0 ? new Uint8Array(0) : held?.bytes;
+    if (!bytes) {
+      if (current.notReadyReads.length < 100) current.notReadyReads.push(place.shipped);
+      throw new FileNotReadyError(place.shipped);
+    }
+    if (held) held.reads += 1;
+    return bytes;
+  }
+  const { relative } = place as { relative: string };
   const held = current.held.get(relative);
   // A read storage failed is the answer until one works, for an empty file too.
   if (held && info.error) throw info.error;
@@ -887,7 +1028,24 @@ export async function readAsync(path: string): Promise<Uint8Array> {
   const current = opened();
   const info: Entry = infoOf(path, "open");
   if (info.folder) throw fsError("EISDIR", "read");
-  const { relative } = placeOf(path) as { relative: string };
+  const place = placeOf(path);
+  if ("shipped" in place) {
+    // Shipped files never change, so their reads take no turn in the queue. A file whose last read failed is read.
+    const held = current.shippedHeld.get(place.shipped);
+    if (held?.bytes) return held.bytes;
+    if (info.size === 0 && !held?.error) return new Uint8Array(0);
+    let bytes: Uint8Array;
+    try {
+      bytes = await current.shipped!.read(place.shipped);
+    } catch (error) {
+      throw backendError(error, "read", path);
+    }
+    // Held (its lease's read failed, or a lease came meanwhile): the bytes serve its synchronous reads too.
+    const now = current.shippedHeld.get(place.shipped);
+    if (now) keepShipped(current, now, bytes);
+    return bytes;
+  }
+  const { relative } = place as { relative: string };
   const contents = info.contents;
   if (current.held.has(relative) && contents?.bytes && !info.error) return contents.bytes;
   if (info.size === 0 && !info.error) return new Uint8Array(0);
@@ -1038,9 +1196,7 @@ function fileTarget(
 ): string {
   const { syscall } = options;
   const [errorPath, dest] = options.from === undefined ? [path, undefined] : [options.from, options.dest];
-  const place = placeOf(path);
-  if ("relative" in place && current.entries.get(place.relative)?.folder)
-    throw fsError("EISDIR", syscall, errorPath, dest);
+  if (folderAt(current, path)) throw fsError("EISDIR", syscall, errorPath, dest);
   const relative = changeable(path, syscall, errorPath, dest);
   if (current.entries.has(relative) && options.exclusive) throw fsError("EEXIST", syscall, errorPath, dest);
   folderMustExist(current, relative, syscall, errorPath, dest);
@@ -1086,8 +1242,7 @@ export function writeBytes(
  */
 export function appendBytes(path: string, added: Uint8Array): Promise<void> {
   const current = opened();
-  const place = placeOf(path);
-  if ("relative" in place && current.entries.get(place.relative)?.folder) throw fsError("EISDIR", "open", path);
+  if (folderAt(current, path)) throw fsError("EISDIR", "open", path);
   const relative = changeable(path, "open");
   folderMustExist(current, relative, "open", path);
   holdForScopes(current, relative);
@@ -1119,8 +1274,9 @@ export function makeFolder(
   const current = opened();
   const place = placeOf(path);
   if (!("relative" in place) || place.relative === "") {
-    if (recursive && !("outside" in place)) return { first: undefined, done: Promise.resolve() };
     if ("outside" in place) throw fsError("EROFS", "mkdir", path);
+    // What is there already: the data folder, a folder above it, or a shipped file or folder.
+    if (recursive && findInfo(path)!.folder) return { first: undefined, done: Promise.resolve() };
     throw fsError("EEXIST", "mkdir", path);
   }
   const relative = place.relative;
@@ -1258,6 +1414,8 @@ export function copyPath(from: string, to: string, exclusive: boolean, sync: boo
     throw fsError("relative" in place ? missingCode(current, place.relative) : "ENOENT", "copyfile", from, to);
   }
   if (source.folder) throw fsError("EISDIR", "copyfile", from, to);
+  const fromPlace = placeOf(from);
+  if ("shipped" in fromPlace) return copyShipped(current, fromPlace.shipped, source.size, from, to, exclusive, sync);
   const fromRelative = (placeOf(from) as { relative: string }).relative;
   const version = contentsOf(source);
   const known = version.bytes ?? (source.size === 0 ? new Uint8Array(0) : undefined);
@@ -1292,6 +1450,54 @@ export function copyPath(from: string, to: string, exclusive: boolean, sync: boo
       if (read && !read.folder) learnFile(current, read, bytes);
       await backend.write(toRelative, bytes);
       return bytes;
+    },
+    { syscall: "copyfile", path: from, dest: to },
+    sync,
+  );
+}
+
+/**
+ * Copies the shipped file at `absolute` into the data folder: a write whose bytes are read from the app's files when
+ * its turn in the queue comes and let go of once storage has them, so copies hold one file's bytes at a time however
+ * many are queued.
+ */
+function copyShipped(
+  current: State,
+  absolute: string,
+  size: number,
+  from: string,
+  to: string,
+  exclusive: boolean,
+  sync: boolean,
+): Promise<void> {
+  const relative = fileTarget(current, to, { exclusive, syscall: "copyfile", from, dest: to });
+  const existing = current.entries.get(relative);
+  const now = Date.now();
+  // Bytes already in memory (the source is kept readable, or empty) make the copy readable at once, as a copy in the
+  // data folder of known bytes is. Others are read when the copy's turn comes; a name kept readable gets them then.
+  const known = current.shippedHeld.get(absolute)?.bytes ?? (size === 0 ? new Uint8Array(0) : undefined);
+  const entry: Entry = {
+    folder: false,
+    size,
+    mtimeMs: now,
+    birthtimeMs: existing?.birthtimeMs ?? now,
+    ino: existing?.ino ?? current.nextIno++,
+    contents: known ? { bytes: known, head: headOf(known), heldBy: 0, sending: 1 } : { heldBy: 0, sending: 1 },
+  };
+  holdForScopes(current, relative);
+  return change(
+    current,
+    { kind: "write", path: relative, entry },
+    async (backend) => {
+      let bytes = known ?? current.shippedHeld.get(absolute)?.bytes;
+      if (!bytes) {
+        bytes = await current.shipped!.read(absolute);
+        // The read worked, so a held source is readable again, even if storage then refuses the copy.
+        const held = current.shippedHeld.get(absolute);
+        if (held) keepShipped(current, held, bytes);
+      }
+      await backend.write(relative, bytes);
+      learnFile(current, entry, bytes);
     },
     { syscall: "copyfile", path: from, dest: to },
     sync,

@@ -14,6 +14,7 @@ import {
   readFileSync,
   statSync,
 } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   GAME_ASSETS_DIR,
@@ -55,7 +56,9 @@ function readSeedMarker(): string {
   }
 }
 
-function hashDirRecursive(src: string, relativeRoot = ""): string {
+// Each file is read without blocking, one at a time: the phone build reads them from the app's files (#11270), and holds
+// one at a time instead of the whole bundle.
+async function hashDirRecursive(src: string, relativeRoot = ""): Promise<string> {
   const hash = createHash("sha256");
   if (!existsSync(src)) return "";
 
@@ -67,11 +70,11 @@ function hashDirRecursive(src: string, relativeRoot = ""): string {
     const stat = statSync(srcPath);
     if (stat.isDirectory()) {
       hash.update(relativePath);
-      hash.update(hashDirRecursive(srcPath, relativePath));
+      hash.update(await hashDirRecursive(srcPath, relativePath));
       continue;
     }
     hash.update(relativePath);
-    hash.update(readFileSync(srcPath));
+    hash.update(await readFile(srcPath));
   }
 
   return hash.digest("hex");
@@ -151,7 +154,7 @@ export async function seedDefaultGameAssets(): Promise<void> {
     return;
   }
 
-  const bundleHash = hashDirRecursive(BUNDLED_GAME_ASSETS_DIR);
+  const bundleHash = await hashDirRecursive(BUNDLED_GAME_ASSETS_DIR);
   const existingHash = readSeedMarker();
   const needsCopy = !bundleHash || existingHash !== bundleHash;
 

@@ -18,6 +18,7 @@
 //   and start-up's message index holds one shard at a time however fast the storage answers.
 // It also measures what the layer holds: the file list per 1,000 files, and a chat's bytes around its load.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import {
   cpSync,
   mkdirSync,
@@ -33,14 +34,14 @@ import * as nodeFsPromises from "node:fs/promises";
 import * as nodeFs from "node:fs";
 import { createRequire, syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
 import { filesInFolder, MemoryBackend } from "../fixtures/device-files-backend.ts";
-import { PHONE_DIFFERS, runSteps, STEPS, type Outcome } from "../fixtures/device-files-operations.ts";
+import { PHONE_DIFFERS, runSteps, STEPS, type FileModules, type Outcome } from "../fixtures/device-files-operations.ts";
 import { runRandomSequences, seedsToRun } from "../fixtures/device-files-random.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
 import { makeTempStore } from "../fixtures/temp-store.ts";
@@ -57,6 +58,7 @@ type Scenario = typeof import("../fixtures/device-files-store-scenario.ts");
 type DeviceFiles = typeof import("../../../packages/server/src/platform-web/device-files.ts");
 type Phone = {
   deviceFiles: DeviceFiles;
+  shipped: typeof import("../../../packages/server/src/platform-web/shipped-files.ts");
   fs: typeof nodeFs;
   fsp: typeof nodeFsPromises;
   atomicWrite: typeof import("../../../packages/server/src/platform/atomic-write.ts");
@@ -101,6 +103,7 @@ async function main() {
     'import "host-hand-over";',
     'import "./packages/server/src/lib/logger.ts";',
     'export * as deviceFiles from "./packages/server/src/platform-web/device-files.ts";',
+    'export * as shipped from "./packages/server/src/platform-web/shipped-files.ts";',
     'export * as fs from "node:fs";',
     'export * as fsp from "node:fs/promises";',
     'export * as atomicWrite from "./packages/server/src/platform/atomic-write.ts";',
@@ -290,6 +293,8 @@ async function main() {
             "backgrounds/organization.json",
             "backgrounds/meta.json",
             "game-assets/meta.json",
+            "game-assets/manifest.json",
+            "game-assets/.default-assets-seeded.sha256",
             ".remote-login.json",
             ".encryption-key",
           ];
@@ -304,6 +309,566 @@ async function main() {
           for (const kept of KEPT) {
             assert.equal(reopened.fs.readFileSync(`${PHONE_DATA}/${kept}`, "utf8"), `{"kept":"${kept}"}`);
           }
+        },
+      },
+      {
+        name: "the shipped files answer as Node does for the same folder, refuse every change as a read-only disk does, and copy out one at a time",
+        run: async () => {
+          // The same files on Node's disk and handed to a phone, which places them under /shipped-test.
+          const nodeShipped = join(scratch, "shipped");
+          const nodeOut = join(scratch, "copied-out");
+          mkdirSync(nodeOut);
+          const big = Uint8Array.from({ length: 300_000 }, (_, index) => (index * 7) & 255);
+          const contents: Record<string, string | Uint8Array> = {
+            "readme.txt": "shipped text\n",
+            "pack/one.json": '{"one":1}',
+            "pack/big.bin": big,
+            "pack/large.bin": big.subarray(1000),
+            "pack/empty.txt": "",
+            "pack/deep/two.json": '{"two":2}',
+          };
+          for (const [path, content] of Object.entries(contents)) {
+            mkdirSync(join(nodeShipped, dirname(path)), { recursive: true });
+            writeFileSync(join(nodeShipped, path), content);
+          }
+          const manifest = {
+            builtAt: "2026-12-01T00:00:00.000Z",
+            files: Object.keys(contents).map((path) => ({
+              path: `shipped-test/${path}`,
+              size: readFileSync(join(nodeShipped, path)).byteLength,
+            })),
+          };
+          const appReads = { files: 0, inFlight: 0, most: 0 };
+          const appFiles = {
+            manifest,
+            async read(path: string) {
+              appReads.files += 1;
+              appReads.inFlight += 1;
+              appReads.most = Math.max(appReads.most, appReads.inFlight);
+              try {
+                await tick();
+                return new Uint8Array(readFileSync(join(nodeShipped, path.slice("shipped-test/".length))));
+              } finally {
+                appReads.inFlight -= 1;
+              }
+            },
+          };
+          const phone = await startPhone();
+          phone.shipped.provideShippedFiles(appFiles);
+          const backend = new MemoryBackend();
+          await phone.deviceFiles.openDeviceFiles(backend, PHONE_DATA);
+          const { deviceFileStats, makeReadable, flushDeviceFiles } = phone.deviceFiles;
+
+          type Side = {
+            modules: FileModules;
+            root: string;
+            out: string;
+            ready: (paths: string[]) => Promise<() => void>;
+          };
+          type Step = {
+            name: string;
+            reads?: string[];
+            run: (modules: FileModules, at: (path: string) => string, out: (path: string) => string) => unknown;
+          };
+          const node: Side = {
+            modules: { fs: nodeFs, fsp: nodeFsPromises },
+            root: nodeShipped,
+            out: nodeOut,
+            ready: async () => () => undefined,
+          };
+          const onPhone: Side = {
+            modules: { fs: phone.fs, fsp: phone.fsp },
+            root: "/shipped-test",
+            out: PHONE_DATA,
+            ready: async (paths) => {
+              const lease = await makeReadable(paths);
+              return () => lease.release();
+            },
+          };
+          /** A step's value or error on one side, with its shipped folder written <shipped> and its data folder <data>. */
+          const outcome = async (side: Side, step: Step): Promise<Outcome> => {
+            const at = (path: string) => `${side.root}/${path}`;
+            const out = (path: string) => `${side.out}/${path}`;
+            const clean = (value: unknown): unknown =>
+              typeof value === "string"
+                ? value.split(side.out).join("<data>").split(side.root).join("<shipped>").split("\\").join("/")
+                : Array.isArray(value)
+                  ? value.map(clean)
+                  : value === undefined
+                    ? "undefined"
+                    : value;
+            const done = await side.ready((step.reads ?? []).map(at));
+            try {
+              return { value: clean(await step.run(side.modules, at, out)) };
+            } catch (error) {
+              const { code, syscall, message } = error as { code?: string; syscall?: string; message: string };
+              return {
+                code: code ?? (error as Error).name,
+                ...(syscall ? { syscall } : {}),
+                message: clean(message) as string,
+              };
+            } finally {
+              done();
+            }
+          };
+          const shape = (value: nodeFs.Stats | undefined) =>
+            value && {
+              isFile: value.isFile(),
+              isDirectory: value.isDirectory(),
+              isSymbolicLink: value.isSymbolicLink(),
+              size: value.isFile() ? value.size : "folder",
+              type: (value.mode & 0o170000).toString(8),
+            };
+          const typed = (value: nodeFs.Dirent[]) =>
+            value
+              .map((entry) => `${entry.name} ${entry.isDirectory() ? "folder" : entry.isFile() ? "file" : "other"}`)
+              .sort();
+          const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+
+          // Names, sizes, listings, reads and copies out: Node's answers for its folder.
+          const ANSWERED: Step[] = [
+            {
+              name: "existsSync a file, a folder and a missing name",
+              run: ({ fs }, at) => [
+                fs.existsSync(at("readme.txt")),
+                fs.existsSync(at("pack")),
+                fs.existsSync(at("pack/none")),
+              ],
+            },
+            { name: "statSync a file", run: ({ fs }, at) => shape(fs.statSync(at("pack/one.json"))) },
+            { name: "statSync a folder", run: ({ fs }, at) => shape(fs.statSync(at("pack/deep"))) },
+            { name: "lstatSync a file", run: ({ fs }, at) => shape(fs.lstatSync(at("pack/big.bin"))) },
+            { name: "stat an empty file", run: async ({ fsp }, at) => shape(await fsp.stat(at("pack/empty.txt"))) },
+            { name: "statSync a missing name", run: ({ fs }, at) => fs.statSync(at("pack/none")) },
+            {
+              name: "statSync a missing name, asked not to throw",
+              run: ({ fs }, at) => fs.statSync(at("pack/none"), { throwIfNoEntry: false }),
+            },
+            { name: "readdirSync a folder", run: ({ fs }, at) => fs.readdirSync(at("pack")).sort() },
+            {
+              name: "readdirSync a folder with types",
+              run: ({ fs }, at) => typed(fs.readdirSync(at("pack"), { withFileTypes: true })),
+            },
+            {
+              name: "readdir a folder with types",
+              run: async ({ fsp }, at) => typed(await fsp.readdir(at("pack/deep"), { withFileTypes: true })),
+            },
+            { name: "readdirSync a file", run: ({ fs }, at) => fs.readdirSync(at("readme.txt")) },
+            { name: "readFile as text", run: ({ fsp }, at) => fsp.readFile(at("pack/one.json"), "utf8") },
+            { name: "readFile the bytes", run: async ({ fsp }, at) => sha(await fsp.readFile(at("pack/big.bin"))) },
+            {
+              name: "readFile an empty file",
+              run: async ({ fsp }, at) => (await fsp.readFile(at("pack/empty.txt"))).length,
+            },
+            { name: "readFile a folder", run: ({ fsp }, at) => fsp.readFile(at("pack")) },
+            { name: "readFile a missing name", run: ({ fsp }, at) => fsp.readFile(at("pack/none")) },
+            {
+              name: "readFileSync a file made readable",
+              reads: ["pack/deep/two.json"],
+              run: ({ fs }, at) => fs.readFileSync(at("pack/deep/two.json"), "utf8"),
+            },
+            { name: "readFileSync an empty file", run: ({ fs }, at) => fs.readFileSync(at("pack/empty.txt"), "utf8") },
+            { name: "readFileSync a missing name", run: ({ fs }, at) => fs.readFileSync(at("pack/none")) },
+            { name: "realpathSync a file", run: ({ fs }, at) => fs.realpathSync(at("pack/one.json")) },
+            {
+              name: "copyFileSync out",
+              run: async ({ fs, fsp }, at, out) => {
+                fs.copyFileSync(at("pack/one.json"), out("one.json"));
+                return [fs.statSync(out("one.json")).size, await fsp.readFile(out("one.json"), "utf8")];
+              },
+            },
+            {
+              name: "copyFile out, and read the copy",
+              run: async ({ fsp }, at, out) => {
+                await fsp.copyFile(at("pack/big.bin"), out("big.bin"));
+                return sha(await fsp.readFile(out("big.bin")));
+              },
+            },
+            {
+              name: "copyFileSync out an empty file",
+              run: async ({ fs, fsp }, at, out) => {
+                fs.copyFileSync(at("pack/empty.txt"), out("empty.txt"));
+                return (await fsp.readFile(out("empty.txt"))).length;
+              },
+            },
+            {
+              name: "copyFileSync out, exclusive, onto a file there",
+              run: ({ fs }, at, out) => fs.copyFileSync(at("readme.txt"), out("one.json"), fs.constants.COPYFILE_EXCL),
+            },
+            {
+              name: "copyFileSync out into a missing folder",
+              run: ({ fs }, at, out) => fs.copyFileSync(at("readme.txt"), out("none/readme.txt")),
+            },
+            {
+              name: "copyFileSync a missing name",
+              run: ({ fs }, at, out) => fs.copyFileSync(at("pack/none"), out("none.txt")),
+            },
+            // What a read-only disk answers as any disk does: the name decides before the disk is asked to change.
+            { name: "writeFileSync onto a folder", run: ({ fs }, at) => fs.writeFileSync(at("pack"), "x") },
+            { name: "mkdirSync an existing folder", run: ({ fs }, at) => fs.mkdirSync(at("pack")) },
+            { name: "mkdirSync a file", run: ({ fs }, at) => fs.mkdirSync(at("readme.txt")) },
+            {
+              name: "mkdirSync recursive on an existing folder",
+              run: ({ fs }, at) => fs.mkdirSync(at("pack/deep"), { recursive: true }),
+            },
+            {
+              name: "mkdirSync recursive on a file",
+              run: ({ fs }, at) => fs.mkdirSync(at("readme.txt"), { recursive: true }),
+            },
+            { name: "rmSync a folder without recursive", run: ({ fs }, at) => fs.rmSync(at("pack")) },
+            { name: "unlinkSync a missing name", run: ({ fs }, at) => fs.unlinkSync(at("pack/none")) },
+            { name: "rmdirSync a missing name", run: ({ fs }, at) => fs.rmdirSync(at("pack/none")) },
+            {
+              name: "rm a missing name, forced",
+              run: ({ fsp }, at) => fsp.rm(at("pack/none"), { recursive: true, force: true }),
+            },
+          ];
+          const answers = async (side: Side) => {
+            const outcomes: Record<string, Outcome> = {};
+            for (const step of ANSWERED) outcomes[step.name] = await outcome(side, step);
+            return outcomes;
+          };
+          const onNode = await answers(node);
+          const phoneAnswers = await answers(onPhone);
+          assert.deepEqual(
+            ANSWERED.filter((step) => !isDeepStrictEqual(phoneAnswers[step.name], onNode[step.name])).map((step) => ({
+              step: step.name,
+              node: onNode[step.name],
+              phone: phoneAnswers[step.name],
+            })),
+            [],
+          );
+          // Times are the build's; "/" lists the data folder and the shipped files beside it.
+          assert.equal(phone.fs.statSync("/shipped-test/pack/one.json").mtime.toISOString(), manifest.builtAt);
+          assert.deepEqual(phone.fs.readdirSync("/"), ["data", "shipped-test"]);
+
+          // Every change to a shipped name is refused as a read-only disk refuses it (EROFS, from Node on a read-only
+          // mount), whichever side of the data folder the other name is on. Moving a file out across disks would be
+          // EXDEV on Node; nothing in the core moves a shipped file, so the phone keeps to one answer.
+          phone.fs.writeFileSync(`${PHONE_DATA}/mine.txt`, "mine");
+          await flushDeviceFiles();
+          const tree = async () => {
+            const files: Record<string, string> = {};
+            for (const path of Object.keys(contents)) {
+              const at = `/shipped-test/${path}`;
+              files[path] = `${phone.fs.statSync(at).size} ${sha(await phone.fsp.readFile(at))}`;
+            }
+            return {
+              files,
+              listed: ["", "pack", "pack/deep"].map((folder) => phone.fs.readdirSync(`/shipped-test/${folder}`)),
+            };
+          };
+          const before = await tree();
+          const callsBefore = backend.calls.length;
+          const REFUSED: Array<Step & { syscall: string; path: string; dest?: string }> = [
+            {
+              name: "writeFileSync a shipped file",
+              syscall: "open",
+              path: "<shipped>/readme.txt",
+              run: ({ fs }, at) => fs.writeFileSync(at("readme.txt"), "x"),
+            },
+            {
+              name: "writeFileSync a new name in a shipped folder",
+              syscall: "open",
+              path: "<shipped>/pack/new.txt",
+              run: ({ fs }, at) => fs.writeFileSync(at("pack/new.txt"), "x"),
+            },
+            {
+              name: "writeFile a shipped file",
+              syscall: "open",
+              path: "<shipped>/pack/one.json",
+              run: ({ fsp }, at) => fsp.writeFile(at("pack/one.json"), "x"),
+            },
+            {
+              name: "appendFile a shipped file",
+              syscall: "open",
+              path: "<shipped>/pack/one.json",
+              run: ({ fsp }, at) => fsp.appendFile(at("pack/one.json"), "x"),
+            },
+            {
+              name: "mkdirSync in a shipped folder",
+              syscall: "mkdir",
+              path: "<shipped>/pack/new",
+              run: ({ fs }, at) => fs.mkdirSync(at("pack/new")),
+            },
+            {
+              name: "mkdirSync recursive in a shipped folder",
+              syscall: "mkdir",
+              path: "<shipped>/pack/new/deeper",
+              run: ({ fs }, at) => fs.mkdirSync(at("pack/new/deeper"), { recursive: true }),
+            },
+            {
+              name: "mkdir in a shipped folder",
+              syscall: "mkdir",
+              path: "<shipped>/pack/new",
+              run: ({ fsp }, at) => fsp.mkdir(at("pack/new")),
+            },
+            {
+              name: "unlinkSync a shipped file",
+              syscall: "unlink",
+              path: "<shipped>/readme.txt",
+              run: ({ fs }, at) => fs.unlinkSync(at("readme.txt")),
+            },
+            {
+              name: "unlink a shipped file",
+              syscall: "unlink",
+              path: "<shipped>/pack/big.bin",
+              run: ({ fsp }, at) => fsp.unlink(at("pack/big.bin")),
+            },
+            {
+              name: "rmSync a shipped file",
+              syscall: "rm",
+              path: "<shipped>/readme.txt",
+              run: ({ fs }, at) => fs.rmSync(at("readme.txt")),
+            },
+            {
+              name: "rmSync a shipped folder, recursive",
+              syscall: "rm",
+              path: "<shipped>/pack",
+              run: ({ fs }, at) => fs.rmSync(at("pack"), { recursive: true }),
+            },
+            {
+              name: "rm a shipped folder, recursive and forced",
+              syscall: "rm",
+              path: "<shipped>/pack/deep",
+              run: ({ fsp }, at) => fsp.rm(at("pack/deep"), { recursive: true, force: true }),
+            },
+            {
+              name: "rmdirSync a shipped folder",
+              syscall: "rmdir",
+              path: "<shipped>/pack/deep",
+              run: ({ fs }, at) => fs.rmdirSync(at("pack/deep")),
+            },
+            {
+              name: "renameSync within the shipped files",
+              syscall: "rename",
+              path: "<shipped>/readme.txt",
+              dest: "<shipped>/pack/readme.txt",
+              run: ({ fs }, at) => fs.renameSync(at("readme.txt"), at("pack/readme.txt")),
+            },
+            {
+              name: "renameSync a shipped file into the data folder",
+              syscall: "rename",
+              path: "<shipped>/readme.txt",
+              dest: "<data>/moved.txt",
+              run: ({ fs }, at, out) => fs.renameSync(at("readme.txt"), out("moved.txt")),
+            },
+            {
+              name: "rename a data file onto a shipped name",
+              syscall: "rename",
+              path: "<data>/mine.txt",
+              dest: "<shipped>/readme.txt",
+              run: ({ fsp }, at, out) => fsp.rename(out("mine.txt"), at("readme.txt")),
+            },
+            {
+              name: "copyFileSync a data file onto a shipped file",
+              syscall: "copyfile",
+              path: "<data>/mine.txt",
+              dest: "<shipped>/readme.txt",
+              run: ({ fs }, at, out) => fs.copyFileSync(out("mine.txt"), at("readme.txt")),
+            },
+            {
+              name: "copyFile a data file into a shipped folder",
+              syscall: "copyfile",
+              path: "<data>/mine.txt",
+              dest: "<shipped>/pack/mine.txt",
+              run: ({ fsp }, at, out) => fsp.copyFile(out("mine.txt"), at("pack/mine.txt")),
+            },
+            {
+              name: "copyFileSync a shipped file onto another",
+              syscall: "copyfile",
+              path: "<shipped>/pack/one.json",
+              dest: "<shipped>/readme.txt",
+              run: ({ fs }, at) => fs.copyFileSync(at("pack/one.json"), at("readme.txt")),
+            },
+            {
+              name: "chmodSync a shipped file",
+              syscall: "chmod",
+              path: "<shipped>/readme.txt",
+              run: ({ fs }, at) => fs.chmodSync(at("readme.txt"), 0o600),
+            },
+            {
+              name: "chmod a shipped folder",
+              syscall: "chmod",
+              path: "<shipped>/pack",
+              run: ({ fsp }, at) => fsp.chmod(at("pack"), 0o700),
+            },
+          ];
+          for (const step of REFUSED) {
+            const named = step.dest ? `'${step.path}' -> '${step.dest}'` : `'${step.path}'`;
+            assert.deepEqual(
+              await outcome(onPhone, step),
+              {
+                code: "EROFS",
+                syscall: step.syscall,
+                message: `EROFS: read-only file system, ${step.syscall} ${named}`,
+              },
+              step.name,
+            );
+          }
+          await flushDeviceFiles();
+          assert.deepEqual(backend.calls.slice(callsBefore), [], "a refused change sends nothing to storage");
+          assert.deepEqual(await tree(), before);
+          assert.equal(await phone.fsp.readFile(`${PHONE_DATA}/mine.txt`, "utf8"), "mine");
+          // A path in neither tree answers as before.
+          assert.equal(phone.fs.existsSync("/elsewhere/file.txt"), false);
+          assert.throws(() => phone.fs.writeFileSync("/elsewhere/file.txt", "x"), { code: "EROFS", syscall: "open" });
+
+          // A synchronous read of a shipped file works while it is readable and is refused otherwise, as in the data
+          // folder; an asynchronous read holds its bytes no longer than the read.
+          const one = "/shipped-test/pack/big.bin";
+          const notReady = { name: "FileNotReadyError", code: "ERR_DEVICE_FILE_NOT_READY", path: one };
+          assert.throws(() => phone.fs.readFileSync(one), notReady);
+          assert.ok(deviceFileStats().notReadyReads.includes(one));
+          assert.equal(sha(await phone.fsp.readFile(one)), sha(big));
+          assert.equal(deviceFileStats().readableBytes, 0);
+          const lease = await makeReadable([one]);
+          assert.equal(deviceFileStats().readableBytes, big.byteLength);
+          assert.equal(sha(phone.fs.readFileSync(one)), sha(big));
+          assert.ok(lease.wasRead());
+          lease.release();
+          assert.equal(deviceFileStats().readableBytes, 0);
+          assert.throws(() => phone.fs.readFileSync(one), notReady);
+
+          // Copies out are read from the app's files when their turn comes, one at a time, and let go of once stored.
+          Object.assign(appReads, { files: 0, most: 0 });
+          deviceFileStats();
+          for (const [index, name] of ["big.bin", "large.bin", "one.json"].entries()) {
+            phone.fs.copyFileSync(`/shipped-test/pack/${name}`, `${PHONE_DATA}/burst-${index}`);
+          }
+          await flushDeviceFiles();
+          assert.deepEqual([appReads.files, appReads.most, backend.mostAtOnce], [3, 1, 1]);
+          assert.deepEqual(backend.files.get("burst-1"), big.subarray(1000));
+          assert.equal(deviceFileStats().readableBytes, 0);
+          assert.equal(deviceFileStats().peakReadableBytes, 0);
+          // A copy to a name kept readable is readable at once when the shipped file is, and once stored otherwise.
+          const kept = await makeReadable([
+            "/shipped-test/pack/one.json",
+            `${PHONE_DATA}/kept-1.json`,
+            `${PHONE_DATA}/kept-2.json`,
+          ]);
+          phone.fs.copyFileSync("/shipped-test/pack/one.json", `${PHONE_DATA}/kept-1.json`);
+          assert.equal(phone.fs.readFileSync(`${PHONE_DATA}/kept-1.json`, "utf8"), '{"one":1}');
+          phone.fs.copyFileSync("/shipped-test/pack/deep/two.json", `${PHONE_DATA}/kept-2.json`);
+          await flushDeviceFiles();
+          assert.equal(phone.fs.readFileSync(`${PHONE_DATA}/kept-2.json`, "utf8"), '{"two":2}');
+          kept.release();
+          assert.deepEqual(deviceFileStats().notReadyReads, [one, one]);
+
+          // Bytes the app gives that are not what the list says are an i/o error, not a wrong answer.
+          const lying = await startPhone();
+          lying.shipped.provideShippedFiles({ manifest, read: async () => new Uint8Array(3) });
+          await lying.deviceFiles.openDeviceFiles(new MemoryBackend(), PHONE_DATA);
+          await assert.rejects(lying.fsp.readFile("/shipped-test/readme.txt"), (error: Error & { code: string }) => {
+            assert.equal(error.code, "EIO");
+            assert.match(
+              String((error.cause as Error).message),
+              /^The app gave 3 bytes for shipped-test\/readme\.txt, which shipped\.json lists as 13$/u,
+            );
+            return true;
+          });
+          // A read the app's files failed is a synchronous read's answer until a read of the file works, whichever read
+          // that is, as in the data folder; bytes one read brought stand when another fails after it.
+          const asked: Array<{ resolve: (bytes: Uint8Array) => void; reject: (error: Error) => void }> = [];
+          const flaky = await startPhone();
+          flaky.shipped.provideShippedFiles({
+            manifest,
+            read: () => new Promise<Uint8Array>((resolve, reject) => asked.push({ resolve, reject })),
+          });
+          const flakyStorage = new MemoryBackend();
+          await flaky.deviceFiles.openDeviceFiles(flakyStorage, PHONE_DATA);
+          const readme = "/shipped-test/readme.txt";
+          const readmeBytes = () => new TextEncoder().encode("shipped text\n");
+          const appFailed = () => Object.assign(new Error("The app's files could not be read"), { code: "EIO" });
+          const leasing = [flaky.deviceFiles.makeReadable([readme]), flaky.deviceFiles.makeReadable([readme])];
+          await tick();
+          asked.shift()!.resolve(readmeBytes());
+          await tick();
+          asked.shift()!.reject(appFailed());
+          const leases = await Promise.all(leasing);
+          assert.equal(flaky.fs.readFileSync(readme, "utf8"), "shipped text\n");
+          for (const held of leases) held.release();
+          const failing = flaky.deviceFiles.makeReadable([readme]);
+          await tick();
+          asked.shift()!.reject(appFailed());
+          const failed = await failing;
+          assert.throws(() => flaky.fs.readFileSync(readme), { code: "EIO" });
+          const readAgain = flaky.fsp.readFile(readme, "utf8");
+          await tick();
+          asked.shift()!.resolve(readmeBytes());
+          assert.equal(await readAgain, "shipped text\n");
+          assert.equal(flaky.fs.readFileSync(readme, "utf8"), "shipped text\n");
+          failed.release();
+          // So does a copy out of it, which reads it too, even when storage refuses the copy.
+          const failingAgain = flaky.deviceFiles.makeReadable([readme]);
+          await tick();
+          asked.shift()!.reject(appFailed());
+          const failedAgain = await failingAgain;
+          assert.throws(() => flaky.fs.readFileSync(readme), { code: "EIO" });
+          flakyStorage.refuseWrite = (path) => path === "readme-copy.txt";
+          const copying = flaky.fsp.copyFile(readme, `${PHONE_DATA}/readme-copy.txt`);
+          await tick();
+          asked.shift()!.resolve(readmeBytes());
+          await assert.rejects(copying, { code: "ENOSPC", syscall: "copyfile" });
+          assert.equal(flaky.fs.readFileSync(readme, "utf8"), "shipped text\n");
+          failedAgain.release();
+          assert.deepEqual([asked.length, flaky.deviceFiles.deviceFileStats().readableBytes], [0, 0]);
+          // The app's read is called on the object the app handed over.
+          const owned = await startPhone();
+          owned.shipped.provideShippedFiles(
+            new (class {
+              manifest = manifest;
+              folder = nodeShipped;
+              async read(path: string) {
+                return new Uint8Array(readFileSync(join(this.folder, path.slice("shipped-test/".length))));
+              }
+            })(),
+          );
+          await owned.deviceFiles.openDeviceFiles(new MemoryBackend(), PHONE_DATA);
+          assert.equal(await owned.fsp.readFile(readme, "utf8"), "shipped text\n");
+          // A data folder over or inside the shipped files is refused, and so is a list the layer cannot answer for.
+          const overlapping = await startPhone();
+          overlapping.shipped.provideShippedFiles(appFiles);
+          await assert.rejects(
+            overlapping.deviceFiles.openDeviceFiles(new MemoryBackend(), "/shipped-test/pack"),
+            /The phone's data folder \/shipped-test\/pack overlaps the shipped file \/shipped-test\/pack\/[^ ]+: open it elsewhere/u,
+          );
+          assert.throws(() => overlapping.shipped.provideShippedFiles(appFiles), /already handed over/u);
+          for (const files of [
+            [{ path: "../outside.txt", size: 1 }],
+            [{ path: "a\\b.txt", size: 1 }],
+            [{ path: "a.txt", size: -1 }],
+            [
+              { path: "a.txt", size: 1 },
+              { path: "a.txt", size: 1 },
+            ],
+          ]) {
+            const refusing = await startPhone();
+            assert.throws(
+              () =>
+                refusing.shipped.provideShippedFiles({
+                  manifest: { builtAt: manifest.builtAt, files },
+                  read: appFiles.read,
+                }),
+              TypeError,
+              JSON.stringify(files),
+            );
+          }
+          const twice = await startPhone();
+          twice.shipped.provideShippedFiles({
+            manifest: {
+              builtAt: manifest.builtAt,
+              files: [
+                { path: "a", size: 1 },
+                { path: "a/b", size: 1 },
+              ],
+            },
+            read: appFiles.read,
+          });
+          await assert.rejects(
+            twice.deviceFiles.openDeviceFiles(new MemoryBackend(), PHONE_DATA),
+            /lists a as a file and as a folder/u,
+          );
         },
       },
       {
