@@ -1,7 +1,7 @@
 // @ts-check
 // Installs the installers that package.mjs --installers built for this system the way a person does, without prompts,
-// and runs smoke.mjs --packaged on the installed program, so the installed app passes the same checks as the packaged
-// folder. On Windows and Linux it installs and removes the app on this machine: run it on a test machine or in CI.
+// and runs smoke.mjs --packaged and the first run's takeover-smoke.mjs on the installed program, so the installed app
+// passes the same checks as the packaged folder. On Windows and Linux it installs and removes the app on this machine: run it on a test machine or in CI.
 //
 // Usage: node install-smoke.mjs <folder with the installers> [--appimage]
 // - Windows: runs the NSIS installer silently and finds the program through its Start menu entry. After the smoke
@@ -68,10 +68,17 @@ function run(command, args, options = {}) {
   return String(result.stdout ?? "").trim();
 }
 
-/** Runs smoke.mjs --packaged on an installed program. @param {string} executable */
+/**
+ * Runs smoke.mjs --packaged on an installed program, then the first run's smoke test (takeover-smoke.mjs), which reads
+ * the app's files beside it and so leaves out an AppImage.
+ * @param {string} executable
+ */
 function smoke(executable) {
   console.log(`[install] Smoke test of ${executable}`);
   run(process.execPath, [join(desktop, "smoke.mjs"), "--packaged", executable], { stdio: "inherit" });
+  if (executable.endsWith(".AppImage")) return;
+  console.log(`[install] First-run smoke test of ${executable}`);
+  run(process.execPath, [join(desktop, "takeover-smoke.mjs"), executable], { stdio: "inherit" });
 }
 
 /**
