@@ -32,6 +32,7 @@ import {
   useTestVideoGeneration,
   useTestEmbedding,
   useDiagnoseClaudeSubscription,
+  useClaudeCodeStatus,
   useModelParameterCapabilities,
   useSaveConnectionDefaults,
   useConnectionModels,
@@ -2036,6 +2037,10 @@ export function ConnectionEditor({
   const supportsDirectEmbeddingConfig = providerSupportsDirectEmbeddingConfig(localProvider);
   // The server embeds with the Embedding Connection's own model when it has one, else with the one typed here.
   const builtinEmbeddingOption = useBuiltinEmbeddingOption(localEmbeddingConnectionId);
+  // In the desktop app the Claude Code notice offers a Sign in button, so the steps below point at it.
+  const claudeSignInOffered = !!useClaudeCodeStatus(isClaudeSubscriptionProvider).data?.signIn;
+  // A key of the connection's own bills the API, so the connection needs no login.
+  const connectionHasKey = accountLinked ? !!linkedAccount?.hasApiKey : !!conn?.apiKeyEncrypted;
   const canTestEmbedding =
     !!localEmbeddingModel.trim() ||
     localEmbeddingConnectionId === LOCAL_SIDECAR_CONNECTION_ID ||
@@ -2178,6 +2183,7 @@ export function ConnectionEditor({
       {isClaudeSubscriptionProvider && (
         <ClaudeCodeNotice
           active={testConnection.isPending || testMessageStartedAt !== null || diagnoseClaudeSubscription.isPending}
+          connectionHasKey={connectionHasKey}
         />
       )}
       <div className="flex gap-2">
@@ -3116,8 +3122,14 @@ export function ConnectionEditor({
                   <code className="rounded bg-[var(--secondary)] px-1">{"npm i -g @anthropic-ai/claude-code"}</code>
                 </li>
                 <li>
-                  {localizeUi("ui.connections.connectioneditor.signInOnce")}{" "}
-                  <code className="rounded bg-[var(--secondary)] px-1">{"claude login"}</code>
+                  {claudeSignInOffered ? (
+                    t("connections.claudeCode.signIn.editorHint")
+                  ) : (
+                    <>
+                      {localizeUi("ui.connections.connectioneditor.signInOnce")}{" "}
+                      <code className="rounded bg-[var(--secondary)] px-1">{"claude login"}</code>
+                    </>
+                  )}
                 </li>
                 <li>{localizeUi("ui.connections.connectioneditor.apiKeyAndBaseUrlAreNotRequiredFor")}</li>
               </ol>

@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { AlertCircle, Check, ChevronRight, Eye, EyeOff, ExternalLink } from "lucide-react";
 import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from "react";
-import { type APIProvider, type ProviderDefinition } from "@marinara-engine/shared";
+import { showsClaudeSignIn, type APIProvider, type ProviderDefinition } from "@marinara-engine/shared";
+import { useClaudeCodeStatus } from "../../../hooks/use-connections";
 import { cn } from "../../../lib/utils";
 import { SECTION_HEADING_CLASS } from "../../connections/ConnectionBalance";
 import { CheckIcon, CheckLine, checkBorderClass, type FieldCheck } from "../../connections/AccessCheck";
@@ -74,6 +75,12 @@ export function AccessStep(props: AccessStepProps) {
   // A server you run: its address matters more than its name.
   const addressFirst = !!props.selectedMedia && isSelfHosted(props.selectedMedia);
   const loginCommand = props.provider ? LOGIN_COMMANDS[props.provider] : undefined;
+  // In the desktop app the Claude Code notice below offers a Sign in button while nobody is signed in, so the hints
+  // point at it instead of the command, and say nothing once Claude Code is signed in.
+  const isClaude = props.provider === "claude_subscription";
+  const claudeCode = useClaudeCodeStatus(isClaude).data;
+  const signInButton = isClaude && !!claudeCode?.signIn;
+  const showsSignInButton = isClaude && showsClaudeSignIn(claudeCode, false);
   const endpointField = !props.isLocal && (!props.keyless || props.selectedMedia) && (
     <div className="flex flex-col gap-1">
       <label htmlFor="add-connection-endpoint" className="text-xs text-[var(--muted-foreground)]">
@@ -173,12 +180,14 @@ export function AccessStep(props: AccessStepProps) {
       <div className="max-w-xl">
         <div className="flex flex-col gap-4 px-3 py-4">
           {!props.isMedia && <h3 className={SECTION_HEADING_CLASS}>{t("connections.accounts.editor.access")}</h3>}
-          {loginCommand && failure !== "plan" && (
+          {loginCommand && failure !== "plan" && (!signInButton || showsSignInButton) && (
             <p className="text-xs text-[var(--muted-foreground)]">
-              {t("connections.add.signInFirst", { command: loginCommand })}
+              {signInButton
+                ? t("connections.claudeCode.signIn.addHint")
+                : t("connections.add.signInFirst", { command: loginCommand })}
             </p>
           )}
-          {props.provider === "claude_subscription" && <ClaudeCodeNotice active={props.testing} />}
+          {isClaude && <ClaudeCodeNotice active={props.testing} />}
           {props.isLocal && (
             <div className="flex flex-col gap-1">
               <label htmlFor="add-connection-url" className={labelClass}>
@@ -256,7 +265,9 @@ export function AccessStep(props: AccessStepProps) {
                     )}
                     {failure === "plan" && props.provider && LOGIN_COMMANDS[props.provider] && (
                       <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-                        {t("connections.add.loginHint", { command: LOGIN_COMMANDS[props.provider] })}
+                        {showsSignInButton
+                          ? t("connections.claudeCode.signIn.retryHint")
+                          : t("connections.add.loginHint", { command: LOGIN_COMMANDS[props.provider] })}
                       </p>
                     )}
                   </>

@@ -439,4 +439,25 @@ export interface ClaudeCodeStatus {
   downloadedBytes: number;
   totalBytes: number;
   error: string | null;
+  /**
+   * Signing in to Claude from the connection window. Present only where the server offers it: in the desktop app, to a
+   * request from the app's own computer, since the browser opens there. Elsewhere people run `claude login`.
+   */
+  signIn?: ClaudeSignInStatus;
+}
+
+/**
+ * Whether Claude Code on the server's computer has a login (`unknown` when Claude Code is not there yet or the check
+ * failed), and the sign-in the connection window started: `starting` while Claude Code downloads or is checked,
+ * `waiting` while the browser is open for the person to finish there, `failed` with the reason (no address in it).
+ */
+export interface ClaudeSignInStatus {
+  account: "signed_in" | "signed_out" | "unknown";
+  state: "idle" | "starting" | "waiting" | "failed";
+  error: string | null;
+}
+
+/** Whether the connection window offers to sign in: offered here, nobody signed in, and no key of the connection's own. */
+export function showsClaudeSignIn(status: ClaudeCodeStatus | undefined, connectionHasKey: boolean): boolean {
+  return !!status?.signIn && status.signIn.account !== "signed_in" && !connectionHasKey;
 }

@@ -5,8 +5,12 @@ import { z } from "zod";
 import { partialInput } from "@marinara-engine/shared";
 import { migrateGenerativeAudioConnections } from "../services/connections/generative-audio-connection-migration.js";
 // Routes: Connections
-import type { FastifyInstance, FastifyReply } from "fastify";
-import { CONNECTION_TEST_RATE_LIMIT } from "../middleware/rate-limit.js";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import {
+  CONNECTION_TEST_RATE_LIMIT,
+  STATUS_POLL_RATE_LIMIT,
+  UTILITY_SIDECAR_RATE_LIMIT,
+} from "../middleware/rate-limit.js";
 import { validationDetails } from "../middleware/error-handler.js";
 import {
   IMAGE_DEFAULTS_STORAGE_KEY,
@@ -27,6 +31,7 @@ import {
   updateConnectionAccountSchema,
   chatRequestBaseUrl,
   type AtlasCloudVideoModelSchemaResponse,
+  type ClaudeCodeStatus,
 } from "@marinara-engine/shared";
 import {
   connectionSavesModelList,
@@ -69,8 +74,11 @@ import { fetchClaudePlanUsage } from "../services/llm/providers/claude-subscript
 import {
   asPersonAction,
   claudeCodeStatus,
+  claudeSignIn,
   retryClaudeCodeDownload,
 } from "../services/llm/providers/claude-subscription/installed-cli.js";
+import { isLoopbackRequest, isProxiedRequest } from "../middleware/ip-allowlist.js";
+import { getHostCapabilities } from "../platform/host.js";
 import { fetchOpenAIChatGPTPlanUsage } from "../services/llm/openai-chatgpt-usage.js";
 import { modelUsage } from "../services/connections/model-stars.js";
 import {
@@ -131,6 +139,58 @@ function readTestDraft(body: unknown) {
   if (parsed.data.apiKey) draft.apiKey = parsed.data.apiKey.trim();
   if (parsed.data.baseUrl !== undefined) draft.baseUrl = parsed.data.baseUrl.trim();
   return draft;
+}
+
+const SIGN_IN_REFUSED =
+  "Signing in to Claude from Marinara works only in the desktop app, on its own computer. Run `claude login` on the computer that runs Marinara instead.";
+
+/**
+ * Claude (Subscription)'s Claude Code: whether there is one to run here, its download, and signing in to Claude from
+ * the connection window. Signing in is offered only in the desktop app and to a request from its own computer: the
+ * browser opens on the server's computer, so a press from anywhere else would open a page nobody sees, and a person
+ * elsewhere must not change the computer's login. Each sign-in route checks this itself.
+ */
+export function claudeCodeRoutes(
+  app: FastifyInstance,
+  { status = claudeCodeStatus, retry = retryClaudeCodeDownload, signIn = claudeSignIn } = {},
+) {
+  // Not through a proxy or tunnel on this computer either, even where its visitors may skip the login.
+  const offered = (req: FastifyRequest) =>
+    getHostCapabilities().browserSignIn && isLoopbackRequest(req) && !isProxiedRequest(req);
+  const answer = async (req: FastifyRequest): Promise<ClaudeCodeStatus> => {
+    const current = await status();
+    return offered(req) && current.state !== "unavailable" ? { ...current, signIn: await signIn.status() } : current;
+  };
+
+  // The window polls the status once a second while a download or a sign-in runs; the rest are presses that may
+  // download Claude Code or start it.
+  const polled = { config: { rateLimit: STATUS_POLL_RATE_LIMIT } };
+  const pressed = { config: { rateLimit: UTILITY_SIDECAR_RATE_LIMIT } };
+
+  // Whether Claude (Subscription) has a Claude Code to run on this computer, the download's progress, and the login.
+  app.get("/claude-code", polled, (req) => answer(req));
+
+  // Try again after a failed download, from the connection editor.
+  app.post("/claude-code/download", pressed, async (req) => {
+    const current = await status();
+    if (current.state === "failed" || current.state === "missing") await retry();
+    return answer(req);
+  });
+
+  // A person's press: it may download Claude Code first, as a test does. A second press joins the running sign-in.
+  app.post("/claude-code/sign-in", pressed, async (req, reply) => {
+    if (!offered(req)) return reply.status(403).send({ error: SIGN_IN_REFUSED });
+    asPersonAction(() => signIn.start());
+    return answer(req);
+  });
+
+  app.post("/claude-code/sign-in/cancel", pressed, async (req, reply) => {
+    if (!offered(req)) return reply.status(403).send({ error: SIGN_IN_REFUSED });
+    signIn.cancel();
+    return answer(req);
+  });
+
+  app.addHook("onClose", () => signIn.shutdown());
 }
 
 const accessCheckSchema = z.object({
@@ -437,16 +497,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
 
   app.get("/local-servers", async () => probeLocalModelServers());
 
-  // Whether Claude (Subscription) has a Claude Code to run on this computer, and the download's progress.
-  app.get("/claude-code", async () => claudeCodeStatus());
-
-  // Try again after a failed download, from the connection editor.
-  app.post("/claude-code/download", async () => {
-    const status = await claudeCodeStatus();
-    if (status.state !== "failed" && status.state !== "missing") return status;
-    await retryClaudeCodeDownload();
-    return claudeCodeStatus();
-  });
+  claudeCodeRoutes(app);
 
   const accounts = createConnectionAccountsStorage(app.db);
   app.post("/check", { config: { rateLimit: CONNECTION_TEST_RATE_LIMIT } }, async (req, reply) => {
