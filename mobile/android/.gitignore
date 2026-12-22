@@ -22,3 +22,6 @@ captures/
 .externalNativeBuild/
 .cxx/
 .DS_Store
+
+# The release build's source set, which the root's `release/` rule would hide
+!app/src/release/

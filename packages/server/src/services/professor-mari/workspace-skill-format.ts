@@ -70,7 +70,7 @@ export function normalizeSkillId(value: string | null | undefined, fallback = "s
 
 export function assertSafeSkillId(id: string) {
   if (!SAFE_SKILL_ID_PATTERN.test(id)) {
-    throw new Error("Invalid skill id");
+    throw Object.assign(new Error("Invalid skill id"), { statusCode: 400 });
   }
   return id;
 }

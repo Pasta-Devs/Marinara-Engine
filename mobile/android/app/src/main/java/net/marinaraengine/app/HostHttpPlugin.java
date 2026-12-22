@@ -1,5 +1,6 @@
 package net.marinaraengine.app;
 
+import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Handler;
@@ -11,10 +12,6 @@ import android.webkit.WebView;
 import androidx.webkit.JavaScriptReplyProxy;
 import androidx.webkit.WebMessageCompat;
 import androidx.webkit.WebViewCompat;
-import androidx.webkit.WebViewFeature;
-import com.getcapacitor.Plugin;
-import com.getcapacitor.WebViewListener;
-import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ProtocolException;
@@ -59,11 +56,12 @@ import org.json.JSONObject;
  * and make one HTTP exchange to a chosen address with its reply streamed back. The contract is the header of
  * packages/server/src/platform-web/host-http.ts; connect/host-http.mjs is the page's half.
  *
- * <p>Who can reach it. The web view gives the channel's object (marinaraHostHttp) only to pages of the app's own origin,
- * https://localhost, with the same origin rules that keep Capacitor's bridge there (see HostPlugin), and this plugin
- * answers that origin's main frame alone. The Engine the app shows has another origin, so it gets no object and has no
- * way to this plugin. A new page of the app's origin takes the channel over with its hello, and the requests of the
- * page before it stop. One module instance per page: a second hello stops the first one's requests.
+ * <p>Who can reach it. CoreView adds the channel's listener (marinaraHostHttp) to the core's own web view, for the
+ * core's origin alone (CoreView.ORIGIN), and this class answers that origin's main frame alone. No page in Capacitor's
+ * web view (the connect screen, the Engine the app shows) has the object or any way to this class. A new page of the
+ * core's origin takes the channel over with its hello, and the requests of the page before it stop; they stop too
+ * when the core's page goes away (leave()). One module instance per page: a second hello stops the first one's
+ * requests.
  *
  * <p>How it travels. Messages about a request are JSON strings. A request's body and its reply travel as ArrayBuffer
  * messages that start with the request's id (4 bytes, little-endian), or as base64 in JSON where the web view cannot
@@ -75,8 +73,7 @@ import org.json.JSONObject;
  * read a name again when it was given an address, set a read time limit (the core keeps its own), or log anything about
  * a request.
  */
-@CapacitorPlugin(name = "HostHttp")
-public class HostHttpPlugin extends Plugin {
+final class HostHttpPlugin {
 
     /** The message object's name in the app's page. */
     static final String CHANNEL = "marinaraHostHttp";
@@ -92,12 +89,15 @@ public class HostHttpPlugin extends Plugin {
     private static final Pattern DIGITS = Pattern.compile("\\d+");
 
     private final Handler main = new Handler(Looper.getMainLooper());
+    private final Context context;
     /** One thread per request or lookup while it runs: OkHttp's calls block. */
     private final ExecutorService network = Executors.newCachedThreadPool();
     private final Map<Integer, Exchange> exchanges = new ConcurrentHashMap<>();
-    private OkHttpClient client;
-    /** The app's own origin, https://localhost. */
+    private final OkHttpClient client;
+    /** The core page's origin. */
     private String origin;
+    /** Whether bodies travel as ArrayBuffers: the web view has WEB_MESSAGE_ARRAY_BUFFER and the checks do not force text. */
+    private boolean arrayBuffers;
     /** The page that said hello last: the only one answered. UI thread. */
     private JavaScriptReplyProxy page;
 
@@ -153,29 +153,16 @@ public class HostHttpPlugin extends Plugin {
         }
     }
 
-    @Override
-    public void load() {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
+    HostHttpPlugin(Context context) {
+        this.context = context.getApplicationContext();
         client = newClient(this::onNetwork);
-        origin = getBridge().getLocalUrl();
-        WebView webView = getBridge().getWebView();
-        WebViewCompat.addWebMessageListener(webView, CHANNEL, Collections.singleton(origin), this::onMessage);
-        getBridge()
-            .addWebViewListener(
-                new WebViewListener() {
-                    @Override
-                    public void onPageCommitVisible(WebView view, String url) {
-                        // The web view now shows another origin (the Engine): the app's page and its requests are gone.
-                        // A new page of the app's own origin takes over with its hello instead.
-                        if (!HostPlugin.sameOrigin(Uri.parse(url), origin)) leave();
-                    }
-                }
-            );
     }
 
-    @Override
-    protected void handleOnDestroy() {
-        leave();
+    /** Adds the channel to a web view for one origin. UI thread. */
+    void attach(WebView webView, String origin, boolean arrayBuffers) {
+        this.origin = origin;
+        this.arrayBuffers = arrayBuffers;
+        WebViewCompat.addWebMessageListener(webView, CHANNEL, Collections.singleton(origin), this::onMessage);
     }
 
     /**
@@ -212,7 +199,7 @@ public class HostHttpPlugin extends Plugin {
     // Messages from the page
 
     private void onMessage(WebView view, WebMessageCompat message, Uri source, boolean isMainFrame, JavaScriptReplyProxy reply) {
-        // The web view gives the object to the app's origin only; frames of that origin, inside another page, are not answered.
+        // The web view gives the object to the core's origin only; a frame of that origin is not answered.
         if (!isMainFrame || !HostPlugin.sameOrigin(source, origin)) return;
         if (message.getType() == WebMessageCompat.TYPE_ARRAY_BUFFER) {
             if (reply == page) {
@@ -233,7 +220,6 @@ public class HostHttpPlugin extends Plugin {
             // may get the same reply proxy as the page before it, and its ids start again at 1.
             leave();
             page = reply;
-            boolean arrayBuffers = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER);
             send(reply, json("ready").put("arrayBuffers", arrayBuffers));
             return;
         }
@@ -271,7 +257,7 @@ public class HostHttpPlugin extends Plugin {
     }
 
     /** Stops every request: the page that made them has gone. UI thread. */
-    private void leave() {
+    void leave() {
         for (Exchange exchange : exchanges.values()) exchange.cancel();
         exchanges.clear();
         page = null;
@@ -294,7 +280,7 @@ public class HostHttpPlugin extends Plugin {
         Exchange exchange = new Exchange(
             id,
             reply,
-            data.optBoolean("text") || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER),
+            data.optBoolean("text") || !arrayBuffers,
             data.optString("url"),
             data.optString("method", "GET"),
             headers,
@@ -537,7 +523,7 @@ public class HostHttpPlugin extends Plugin {
     }
 
     private boolean online() {
-        ConnectivityManager connectivity = getContext().getSystemService(ConnectivityManager.class);
+        ConnectivityManager connectivity = context.getSystemService(ConnectivityManager.class);
         try {
             return connectivity == null || connectivity.getActiveNetwork() != null;
         } catch (SecurityException e) {

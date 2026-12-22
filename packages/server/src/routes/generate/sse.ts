@@ -1,4 +1,5 @@
 import type { FastifyReply } from "fastify";
+import { logger } from "../../lib/logger.js";
 
 type SsePayload = Record<string, unknown>;
 
@@ -88,6 +89,10 @@ export function startSseKeepalive(reply: GenerationOutput, intervalMs = 15_000):
 /** Outputs that have told their client how the generation ended, with a "done" or an "error" event. */
 const settledOutputs = new WeakSet<GenerationOutput>();
 
+/**
+ * False when the event was not written, and also when it was but the response's buffer is now full: a loop that
+ * forwards a provider's pieces then waits with waitForOutputRoom().
+ */
 export function sendSseEvent(reply: GenerationOutput, payload: SsePayload): boolean {
   if (!isSseReplyWritable(reply)) return false;
   if (payload.type === "done" || payload.type === "error") settledOutputs.add(reply);
@@ -97,6 +102,48 @@ export function sendSseEvent(reply: GenerationOutput, payload: SsePayload): bool
   } catch {
     return false;
   }
+}
+
+/**
+ * The longest a reply is held for a reader that takes nothing. A sleeping phone can keep its connection open, and the
+ * interface stops reading while it types out a finished message, but the reply must still finish and be saved.
+ */
+const STALLED_READER_MS = 30_000;
+
+/** Responses whose reader took nothing for that long: their reply runs on, buffered here, until they take more. */
+const stalledResponses = new WeakSet<FastifyReply["raw"]>();
+
+/**
+ * Waits until a response whose buffer is full has room again. The provider's stream is not read meanwhile, so the rest
+ * of a reply waits at the provider and does not pile up in memory. The wait also ends when the client goes away, when
+ * `signal` aborts and after `stalledMs`; it never rejects, so the caller goes on as it would have without it.
+ */
+export async function waitForOutputRoom(
+  reply: GenerationOutput,
+  signal?: AbortSignal,
+  stalledMs = STALLED_READER_MS,
+): Promise<void> {
+  if (isEventSink(reply)) return;
+  const { raw } = reply;
+  if (!raw.writableNeedDrain || signal?.aborted || stalledResponses.has(raw)) return;
+  await new Promise<void>((resolve) => {
+    const finish = () => {
+      clearTimeout(timer);
+      raw.off("drain", finish);
+      raw.off("close", finish);
+      signal?.removeEventListener("abort", finish);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      stalledResponses.add(raw);
+      raw.once("drain", () => stalledResponses.delete(raw));
+      logger.debug("[sse] The client read nothing for %d ms; its reply goes on without waiting", stalledMs);
+      finish();
+    }, stalledMs);
+    raw.on("drain", finish);
+    raw.on("close", finish);
+    signal?.addEventListener("abort", finish);
+  });
 }
 
 /** True once the output has carried a "done" or an "error" event. */

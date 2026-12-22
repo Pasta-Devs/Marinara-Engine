@@ -8,6 +8,7 @@ import {
   type TTSVoicesResponse,
   TTS_SOURCE_DEFAULTS,
   recordOrNull,
+  isNanoGptBaseUrl,
 } from "@marinara-engine/shared";
 import { localModels } from "../sidecar/local-models.js";
 import { isProviderLocalUrlsEnabled, isTtsLocalUrlsEnabled } from "../../config/runtime-config.js";
@@ -18,7 +19,6 @@ import { openAiVoiceUrl } from "../../utils/openai-voice-url.js";
 import { logger } from "../../lib/logger.js";
 import { isRefusedFetch } from "../decision/system-one.client.js";
 import { pcm16ToWav } from "../../utils/wav.js";
-import { isNanoGptBaseUrl } from "../../utils/nano-gpt-host.js";
 
 // OpenAI built-in voices used as fallback when the provider has no /audio/voices endpoint
 const OPENAI_FALLBACK_VOICES = ["alloy", "ash", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer"];

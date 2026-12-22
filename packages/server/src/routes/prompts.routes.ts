@@ -167,10 +167,10 @@ export async function promptsRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>("/:id/image", async (req, reply) => {
     const preset = await storage.getById(req.params.id);
     if (!preset) return notFound(reply, "Preset not found");
-    const body = req.body as { image?: string };
-    if (!body.image) return reply.status(400).send({ error: "No image data provided" });
+    const { image } = (req.body ?? {}) as { image?: unknown };
+    if (typeof image !== "string" || !image) return reply.status(400).send({ error: "No image data provided" });
 
-    const { buffer, hintedExt } = parseImageUpload(body.image);
+    const { buffer, hintedExt } = parseImageUpload(image);
     const imageInfo = isAllowedImageBuffer(buffer, `.${hintedExt}`);
     if (!imageInfo) return reply.status(400).send({ error: "Unsupported or invalid preset image" });
 
@@ -236,7 +236,7 @@ export async function promptsRoutes(app: FastifyInstance) {
   });
 
   app.post("/export-bulk", async (req, reply) => {
-    const { ids } = req.body as { ids?: string[] };
+    const { ids } = (req.body ?? {}) as { ids?: string[] };
     if (!Array.isArray(ids) || ids.length === 0) {
       return reply.status(400).send({ error: "ids array is required" });
     }
@@ -302,7 +302,8 @@ export async function promptsRoutes(app: FastifyInstance) {
   });
 
   app.put<{ Params: { id: string } }>("/:id/groups/reorder", async (req, reply) => {
-    const { groupIds } = req.body as { groupIds: string[] };
+    const { groupIds } = (req.body ?? {}) as { groupIds?: string[] };
+    if (!Array.isArray(groupIds)) return reply.status(400).send({ error: "groupIds array is required" });
     const ownedGroupIds = new Set((await storage.listGroups(req.params.id)).map((group) => group.id));
     if (groupIds.some((groupId) => !ownedGroupIds.has(groupId))) {
       return reply.status(400).send({ error: "Prompt group does not belong to this preset" });
@@ -350,7 +351,8 @@ export async function promptsRoutes(app: FastifyInstance) {
   );
 
   app.put<{ Params: { id: string } }>("/:id/sections/reorder", async (req, reply) => {
-    const { sectionIds } = req.body as { sectionIds: string[] };
+    const { sectionIds } = (req.body ?? {}) as { sectionIds?: string[] };
+    if (!Array.isArray(sectionIds)) return reply.status(400).send({ error: "sectionIds array is required" });
     const ownedSectionIds = new Set((await storage.listSections(req.params.id)).map((section) => section.id));
     if (sectionIds.some((sectionId) => !ownedSectionIds.has(sectionId))) {
       return reply.status(400).send({ error: "Prompt section does not belong to this preset" });
@@ -397,8 +399,9 @@ export async function promptsRoutes(app: FastifyInstance) {
     },
   );
 
-  app.put<{ Params: { presetId: string } }>("/:presetId/variables/reorder", async (req) => {
-    const { variableIds } = req.body as { variableIds: string[] };
+  app.put<{ Params: { presetId: string } }>("/:presetId/variables/reorder", async (req, reply) => {
+    const { variableIds } = (req.body ?? {}) as { variableIds?: string[] };
+    if (!Array.isArray(variableIds)) return reply.status(400).send({ error: "variableIds array is required" });
     await storage.reorderVariables(req.params.presetId, variableIds);
     return { success: true };
   });
@@ -410,7 +413,7 @@ export async function promptsRoutes(app: FastifyInstance) {
    * Body: { chatId: string, choices?: Record<string, string> }
    */
   app.post<{ Params: { id: string } }>("/:id/preview", async (req, reply) => {
-    const { chatId, choices } = req.body as { chatId: string; choices?: Record<string, string> };
+    const { chatId, choices } = (req.body ?? {}) as { chatId: string; choices?: Record<string, string> };
     const preset = await storage.getById(req.params.id);
     if (!preset) return notFound(reply, "Preset not found");
 

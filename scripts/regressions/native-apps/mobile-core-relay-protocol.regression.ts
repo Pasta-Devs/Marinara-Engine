@@ -26,7 +26,9 @@
 //   cancels their bodies, and answers every later request 503;
 // - the core's worker starts the core only under the page's content security policy;
 // - a web view below the floor (scripts/web-core-features.json) is refused with one plain line that says what to do,
-//   and a core bundle that does not load says the same, then what the engine said.
+//   and a core bundle that does not load says the same, then what the engine said;
+// - the Android app's embedder (mobile/core/android-embedder.mjs) takes the web view's three objects off the page,
+//   gives the relay's to the page as its port, the files' to the files and the HTTP's to host-http.mjs before it goes.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
@@ -770,6 +772,118 @@ await runNamedCases([
         const folder = dataFolderOf(settings);
         assert.ok(folder.startsWith("/"), `DATA_DIR ${JSON.stringify(value)} opens an absolute folder`);
         assert.equal(posix.resolve(folder), coreReads(value), `DATA_DIR ${JSON.stringify(value)}`);
+      }
+    },
+  },
+  {
+    name: "the Android embedder takes the three objects off the page and gives each to its own half",
+    run: async () => {
+      // What WebViewCompat.addWebMessageListener puts on the core's page: an object with postMessage and
+      // addEventListener per channel. The files' answers its hello, as DeviceFilesPlugin does.
+      const sent: Record<string, unknown[]> = { relay: [], files: [], http: [] };
+      const listening: Record<string, string[]> = { relay: [], files: [], http: [] };
+      const heard: Record<string, Array<(event: { data: unknown }) => void>> = { relay: [], files: [], http: [] };
+      const object = (name: string) => ({
+        postMessage(message: unknown) {
+          sent[name]!.push(typeof message === "string" ? JSON.parse(message.split("\n")[0]!) : message);
+          if (name === "files" && typeof message === "string" && JSON.parse(message).op === "hello") {
+            const { id } = JSON.parse(message);
+            queueMicrotask(() =>
+              heard.files!.forEach((listener) => listener({ data: JSON.stringify({ id, buffers: true }) })),
+            );
+          }
+        },
+        addEventListener(type: string, listener: (event: { data: unknown }) => void) {
+          listening[name]!.push(type);
+          if (type === "message") heard[name]!.push(listener);
+        },
+      });
+      const scope = globalThis as Any;
+      const names = ["window", "top", "document", "Worker", "addEventListener"] as const;
+      const before = Object.fromEntries(names.map((name) => [name, scope[name]]));
+      const policy = "default-src 'none'; script-src 'self'; worker-src 'self'";
+      // The core's worker as the web view makes it: where from, and what the page posts to it.
+      type Made = {
+        address: string;
+        type?: string;
+        posted: Any[];
+        listeners: Record<string, Array<(event: Any) => void>>;
+      };
+      const workers: Made[] = [];
+      scope.Worker = class {
+        made: Made;
+        constructor(address: string | URL, options: { type?: string }) {
+          const type = options.type;
+          // The page's probe for module workers gives an address that does not parse.
+          if (String(address) === "http://[") throw new TypeError("Invalid URL");
+          this.made = { address: String(address), type, posted: [], listeners: {} };
+          workers.push(this.made);
+        }
+        postMessage(message: unknown) {
+          this.made.posted.push(message);
+        }
+        addEventListener(type: string, listener: (event: Any) => void) {
+          (this.made.listeners[type] ??= []).push(listener);
+        }
+        terminate() {}
+      };
+      // The bits of a page that the core's page and host-http.mjs touch.
+      scope.window = scope;
+      scope.top = scope;
+      scope.addEventListener ??= () => {};
+      scope.document = {
+        getElementById: () => null,
+        querySelector: (selector: string) =>
+          selector.includes("Content-Security-Policy") ? { getAttribute: () => policy } : null,
+        addEventListener: () => {},
+      };
+      scope.marinaraCoreRelay = object("relay");
+      scope.marinaraDeviceFiles = object("files");
+      scope.marinaraHostHttp = object("http");
+      try {
+        await import("../../../mobile/core/android-embedder.mjs");
+        assert.deepEqual(
+          ["marinaraCoreRelay", "marinaraDeviceFiles", "marinaraHostHttp"].filter((name) => name in scope),
+          [],
+          "nothing left on the page for a later script",
+        );
+        assert.equal(workers.length, 1, "the page started one worker");
+        const worker = workers[0]!;
+        assert.match(worker.address, /\/core-worker\.mjs$/u);
+        assert.equal(worker.type, "module");
+        const opened = worker.posted.find((message) => message.t === "open");
+        assert.equal(opened?.policy, policy, "the worker gets the page's policy");
+        // The hand-over reached the worker: host-http.mjs and the files took their objects, and the settings are none.
+        const until = Date.now() + 5000;
+        let handOver: Any;
+        while (!(handOver = worker.posted.find((message) => message.t === "handOver"))) {
+          assert.ok(Date.now() < until, `the page posted ${JSON.stringify(worker.posted.map((message) => message.t))}`);
+          await pause(20);
+        }
+        assert.equal(handOver.error, undefined, JSON.stringify(handOver.error));
+        assert.deepEqual(handOver.settings, {}, "no settings, so no ENCRYPTION_KEY");
+        assert.equal((sent.files![0] as Any)?.op, "hello", "the files opened on the files' object");
+        assert.deepEqual(sent.http, [], "the HTTP says nothing until the core asks");
+        // The relay's object is the page's port: what the app sends on it reaches the worker's end of the relay.
+        assert.ok(listening.relay!.includes("message") && listening.relay!.includes("close"));
+        const hello = JSON.stringify({ t: "hello", version: PROTOCOL_VERSION });
+        const reached = new Promise((resolve) => {
+          opened.relay.onmessage = ({ data }: { data: unknown }) => resolve(data);
+        });
+        heard.relay!.forEach((listener) => listener({ data: hello }));
+        assert.equal(await reached, hello);
+        // A worker that fails: the page stops it and answers on the relay's object in its place.
+        worker.listeners.error?.forEach((listener) => listener({ message: "stopped by the check" }));
+        heard.relay!.forEach((listener) => listener({ data: hello }));
+        let failed: Any;
+        while (!(failed = sent.relay!.find((message: Any) => message.t === "state" && message.state === "failed"))) {
+          assert.ok(Date.now() < until + 5000, `the page said ${JSON.stringify(sent.relay)}`);
+          await pause(20);
+        }
+        assert.match(failed.reason, /did not load: stopped by the check/u);
+        for (const end of [opened.relay, handOver.files, handOver.http]) end.close();
+      } finally {
+        Object.assign(scope, before);
       }
     },
   },
