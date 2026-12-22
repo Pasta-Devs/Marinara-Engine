@@ -567,6 +567,8 @@ if (args[0] === "auth" && args[1] === "status") {
       await new Promise((done) => setTimeout(done, 3000));
     } catch {}
   }
+  // With hold-status, every status check waits until that file is gone.
+  while (existsSync(join(dir, "hold-status"))) await new Promise((done) => setTimeout(done, 20));
   process.stdout.write(JSON.stringify({ loggedIn, authMethod: loggedIn ? "claude.ai" : "none",
     email: ${JSON.stringify(SECRET_EMAIL)}, orgName: ${JSON.stringify(SECRET_ORG)}, subscriptionType: "max" }));
   process.exitCode = loggedIn ? 0 : 1;
@@ -711,15 +713,17 @@ try {
     {
       name: "a second Cancel while the first cancelled command still exits keeps the next press waiting for it",
       run: () =>
-        withFakeClaude("slow-stop", async ({ signIn, calls, loginPid }) => {
+        withFakeClaude("slow-stop", async ({ signIn, calls, loginPid, dir }) => {
           signIn.start();
           await until(waiting(signIn), "the browser waits");
           const first = await loginPid();
           signIn.cancel();
+          // The second press is cancelled during its status check, which waits until then, so it starts no login.
+          await writeFile(join(dir, "hold-status"), "", "utf8");
           signIn.start();
-          // The second press is cancelled during its status check, or while it waits for the first command to exit.
           await until(async () => (await calls("auth status")) === 2, "the second press checks the login");
           signIn.cancel();
+          await rm(join(dir, "hold-status"));
           signIn.start();
           while (alive(first)) {
             if ((await calls("auth login")) > 1) assert.ok(!alive(first), "no second command while the first runs");
