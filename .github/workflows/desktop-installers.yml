@@ -15,7 +15,7 @@ name: Desktop Installers
 # A manual run can also sign the macOS app, with or without the Windows installer (CONTRIBUTING.md § Signing the macOS
 # app). developer-id signs it with the project's Developer ID certificate, has Apple notarize it, checks it, uploads it
 # as marinara-engine-desktop-macos-<arch>-signed and runs the smoke tests on it. trial signs it with a certificate made
-# in the run, needs no secret and uploads nothing. A tag push does what developer-id does, for macOS alone, while the
+# in the run, needs no secret, and its app starts only on GitHub's runners. A tag push does what developer-id does, for macOS alone, while the
 # repository variable MACOS_RELEASE_SIGNING is true, and builds nothing otherwise.
 on:
   push:
@@ -28,7 +28,7 @@ on:
         options: [none, test, release]
         default: none
       macos-signing:
-        description: "Sign the macOS app. developer-id: the project's certificate, notarized by Apple (start the run from staging, main or a tag). trial: a certificate made in the run, to test the signing steps; nothing is uploaded."
+        description: "Sign the macOS app. developer-id: the project's certificate, notarized by Apple (start the run from staging, main or a tag). trial: a certificate made in the run, to test the signing steps; the app does not start on a user's Mac."
         type: choice
         options: [none, trial, developer-id]
         default: none
@@ -253,11 +253,11 @@ jobs:
         timeout-minutes: 10
         run: xvfb-run --auto-servernum node desktop/install-smoke.mjs "$RUNNER_TEMP/marinara-desktop" --appimage
 
-  # Signs the macOS app: with the Developer ID certificate, or with one made here in a trial. It has the secrets, so it
-  # runs none of the Engine's code before it is done with them, only this checkout's scripts, Apple's tools and the
-  # desktop project's locked packages (electron-builder).
+  # Signs the macOS app: with the Developer ID certificate, or with one made here in a trial. This job has the secrets, so
+  # no code of the Engine or its packages runs in it, only this checkout's scripts, Apple's tools and the desktop
+  # project's locked packages (electron-builder). signed-macos-smoke tests the app.
   sign-macos:
-    name: desktop-installers (macos-${{ matrix.arch }}, ${{ inputs.macos-signing == 'trial' && 'signing trial' || 'signed' }})
+    name: sign-macos (${{ matrix.arch }})
     needs: [macos-signing-setup, installers]
     # Also when another system's job failed. Without the Engine's files the download fails, so the run does too.
     if: ${{ !cancelled() && needs.installers.result != 'skipped' && (needs.macos-signing-setup.result == 'success' || inputs.macos-signing == 'trial') }}
@@ -360,18 +360,67 @@ jobs:
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
         run: node desktop/macos-signing.mjs check "$APP" "$RUNNER_TEMP/marinara-desktop" $TRIAL
 
-      # A trial's app does not start on a user's Mac, so it is not uploaded.
+      # A trial's app does not start on a user's Mac. Its installers are only for the smoke tests.
       - name: Upload the installers
-        if: ${{ env.TRIAL == '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: marinara-engine-desktop-macos-${{ matrix.arch }}-signed
+          name: marinara-engine-desktop-macos-${{ matrix.arch }}-${{ env.TRIAL == '' && 'signed' || 'signing-trial' }}
           path: |
             ${{ runner.temp }}/marinara-desktop/Marinara-Engine-*.dmg
             ${{ runner.temp }}/marinara-desktop/Marinara-Engine-*.zip
           if-no-files-found: error
-          retention-days: 5
+          retention-days: ${{ env.TRIAL == '' && 5 || 1 }}
           compression-level: 0
+
+  # The smoke tests the macOS jobs run without signing, on the signed app. No secret reaches this job.
+  signed-macos-smoke:
+    name: desktop-installers (macos-${{ matrix.arch }}, ${{ inputs.macos-signing == 'trial' && 'signing trial' || 'signed' }})
+    needs: sign-macos
+    # Said outright, because GitHub skips a job without a condition when a job far up its chain was skipped.
+    if: ${{ !cancelled() && needs.sign-macos.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      ONNXRUNTIME_NODE_INSTALL: skip
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      # The smoke tests drive the installed app with the desktop project's Playwright and make pictures with the server's
+      # sharp.
+      - name: Install the packages
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --dir desktop install --frozen-lockfile
+
+      - name: Download the signed installers
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: marinara-engine-desktop-macos-${{ matrix.arch }}-${{ inputs.macos-signing == 'trial' && 'signing-trial' || 'signed' }}
+          path: ${{ runner.temp }}/marinara-desktop
 
       - name: Install the app and run the smoke tests on it
         timeout-minutes: 30
@@ -400,6 +449,8 @@ jobs:
   signed-windows-smoke:
     name: desktop-installers (windows-x64, signed ${{ needs.signing-setup.outputs.policy }})
     needs: [signing-setup, sign-windows]
+    # Said outright: without it GitHub skips this job whenever macos-signing-setup, far up its chain, was skipped.
+    if: ${{ !cancelled() && needs.sign-windows.result == 'success' }}
     runs-on: windows-latest
     timeout-minutes: 45
     defaults:

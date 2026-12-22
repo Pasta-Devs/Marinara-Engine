@@ -61,17 +61,6 @@ const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
  */
 const artifactName = (system) => `Marinara-Engine-${version}-${system}-${process.arch}.\${ext}`;
 
-for (const file of [
-  "packages/server/dist/index.js",
-  "packages/client/dist/index.html",
-  "packages/shared/dist/index.js",
-]) {
-  if (engine === null && !existsSync(join(root, file))) {
-    process.stderr.write(`Missing ${file}. Build Marinara Engine first: pnpm build (in ${root})\n`);
-    process.exit(1);
-  }
-}
-
 /** What the packaged folder and the installers share. */
 const product = {
   // The uninstall entry and the data folder follow from these two: they never change once people have installed.
@@ -101,6 +90,18 @@ if (finishedApp !== null) {
   const artifacts = await build({ projectDir: desktop, prepackaged, publish: "never", config: { ...product, mac } });
   reportSize(prepackaged, installersOf(artifacts));
   process.exit();
+}
+
+// Not with --app or --engine: the job that signs has no build in its checkout.
+for (const file of [
+  "packages/server/dist/index.js",
+  "packages/client/dist/index.html",
+  "packages/shared/dist/index.js",
+]) {
+  if (engine === null && !existsSync(join(root, file))) {
+    process.stderr.write(`Missing ${file}. Build Marinara Engine first: pnpm build (in ${root})\n`);
+    process.exit(1);
+  }
 }
 
 /**
