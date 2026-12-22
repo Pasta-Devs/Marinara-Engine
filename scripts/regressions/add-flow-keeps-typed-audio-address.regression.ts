@@ -23,7 +23,8 @@ const {
   SEARCH_ALIASES,
   SERVICE_GROUPS,
 } = await import("../../packages/client/src/components/modals/create-connection/shared.js");
-const { mediaRowFor, saveFirstVoice } = await import("../../packages/client/src/lib/media-source.js");
+const { mediaRowFor, saveFirstVoice, voiceForEditedModel } =
+  await import("../../packages/client/src/lib/media-source.js");
 const { mergeConnectionModelOptions } = await import("../../packages/client/src/lib/connection-model-selection.js");
 hooks.deregister();
 
@@ -175,6 +176,47 @@ try {
     { id: "typed", audioVoice: "alloy" },
     { id: "listed", audioVoice: "af_bella" },
   ]);
+
+  // The editor of a saved NanoGPT voice Model saves a voice its new model has (#11364).
+  const nanoVoice = {
+    id: "nano",
+    audioSource: "openai",
+    baseUrl: "https://nano-gpt.com/api/v1",
+    model: "Elevenlabs-V3",
+    audioVoice: "Rachel" as string | null,
+  };
+  type Edit = Partial<Omit<typeof nanoVoice, "id">>;
+  const asksBefore = askedVoicesOf.length;
+  const editedVoice = (edit: Edit, saved: Edit = {}) =>
+    voiceForEditedModel({ saved: { ...nanoVoice, ...saved }, edited: { ...nanoVoice, ...saved, ...edit } });
+  const toKokoro = { model: "Kokoro-82m" };
+  voiceList = () => Response.json({ voices: ["af_alloy", "af_bella"], voiceOptions: [], fromProvider: true });
+  assert.equal(await editedVoice(toKokoro), "af_alloy", "the new model's first voice");
+  assert.equal(
+    askedVoicesOf.at(-1),
+    "/api/tts/voices?connectionId=nano&model=Kokoro-82m",
+    "asked for the model not saved yet",
+  );
+  assert.equal(await editedVoice(toKokoro, { audioVoice: "af_bella" }), "af_bella", "a voice both models have is kept");
+  assert.equal(await editedVoice(toKokoro, { audioVoice: null }), "af_alloy", "a Model without a voice gets one");
+  voiceList = () => Response.json({ voices: [], voiceOptions: [], fromProvider: false });
+  assert.equal(await editedVoice({ model: "typed-model" }), "alloy", "a typed model NanoGPT does not list");
+  voiceList = () => Response.json({ error: "Could not load NanoGPT voices." }, { status: 502 });
+  await assert.rejects(editedVoice(toKokoro), /Could not load NanoGPT voices/, "the save stops with the reason");
+  assert.equal(askedVoicesOf.length, asksBefore + 5);
+  // Nothing is looked up for the same model, a voice picked in the same edit, or a service whose voices fit every model.
+  assert.equal(await editedVoice({}), "Rachel");
+  assert.equal(await editedVoice({ ...toKokoro, audioVoice: "af_sky" }), "af_sky");
+  assert.equal(await editedVoice({ audioVoice: "" }), null);
+  for (const [audioSource, baseUrl] of [
+    ["openai", "https://api.openai.com/v1"],
+    ["openai", "https://nano-gpt.com.example/api/v1"],
+    ["elevenlabs", "https://nano-gpt.com/api/v1"],
+    ["xai", "https://api.x.ai/v1"],
+  ]) {
+    assert.equal(await editedVoice({ model: "other" }, { audioSource, baseUrl, audioVoice: "ash" }), "ash");
+  }
+  assert.equal(askedVoicesOf.length, asksBefore + 5);
 } finally {
   voicesFetch.mock.restore();
 }

@@ -1032,6 +1032,12 @@ export const XAI_MODELS: KnownModel[] = [
   { id: "grok-code-fast-1-0831", name: "Grok Code Fast 1 0831", context: 256000, maxOutput: 0 },
 ];
 
+/**
+ * xAI's text-to-speech models, as https://docs.x.ai/developers/models names them. None of its model endpoints lists
+ * one, and its speech endpoint takes no model, so model discovery adds these to an xAI account's list.
+ */
+export const XAI_SPEECH_MODELS: KnownModel[] = [{ id: "grok-tts", name: "Grok TTS", context: 0, maxOutput: 0 }];
+
 // Grok CLI (Subscription via local Grok Build auth)
 // Account-tier availability is discovered from the installed CLI with
 // `grok models`. Keep this empty so Marinara does not hand the CLI stale API
@@ -1555,7 +1561,7 @@ const AUDIO_GEN_MODELS: KnownModel[] = [
   // PocketTTS (local)
   { id: "pocket-tts", name: "PocketTTS", context: 0, maxOutput: 0 },
   // xAI
-  { id: "grok-tts", name: "Grok TTS", context: 0, maxOutput: 0 },
+  ...XAI_SPEECH_MODELS,
 ];
 
 function isProviderHost(hostname: string, domain: string): boolean {
