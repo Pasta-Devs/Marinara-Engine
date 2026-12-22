@@ -405,10 +405,13 @@ async function onPhone(options: PhoneRunOptions) {
 
 /** DEVICE_FILES_SEEDS as a list of seeds ("7" or "100-200"), or the fixed list CI runs. */
 export function seedsToRun(fixedCount: number): number[] {
-  const asked = process.env.DEVICE_FILES_SEEDS;
-  const [from, to] = (asked ?? `1-${fixedCount}`).split("-").map(Number);
-  const last = to ?? from!;
-  return Array.from({ length: last - from! + 1 }, (_, index) => from! + index);
+  const asked = process.env.DEVICE_FILES_SEEDS ?? `1-${fixedCount}`;
+  const [, from, to = from] = /^(\d+)(?:-(\d+))?$/u.exec(asked.trim()) ?? [];
+  // A setting that names no seed would run none and pass.
+  if (from === undefined || Number(to) < Number(from)) {
+    throw new Error(`DEVICE_FILES_SEEDS must be a seed or a range such as 100-200, not "${asked}"`);
+  }
+  return Array.from({ length: Number(to) - Number(from) + 1 }, (_, index) => Number(from) + index);
 }
 
 /**
