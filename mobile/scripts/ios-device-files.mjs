@@ -561,18 +561,20 @@ for (const [stop, nth] of [1, 2, 3, 2].entries()) {
      await qc.files.write("crash/big.bin", pattern(${20 * MiB}, ${nth}))`,
   );
   assert.deepEqual(temporaryFiles(), [], "no temporary file before the writes");
-  // A process of its own, so that it sees the temporary file as soon as the app makes it.
+  // A process of its own, so that it sees the temporary file as soon as the app makes it. When it looks too late and a
+  // file is whole or gone, the next one will do.
   const watcher = spawn(process.execPath, [
     "-e",
     `const { readdirSync, statSync } = require("node:fs");
-     const [folder, pid, nth, size] = process.argv.slice(1);
+     const [folder, pid, nth, half] = process.argv.slice(1);
      const seen = new Set();
      console.log("watching");
      const end = Date.now() + 60000;
-     const last = () => folder + "/" + [...seen].at(-1);
+     const size = (name) => statSync(folder + "/" + name, { throwIfNoEntry: false })?.size;
      while (Date.now() < end) {
-       for (const name of readdirSync(folder)) seen.add(name);
-       if (seen.size < nth || (size > 0 && statSync(last()).size < size)) continue;
+       const names = readdirSync(folder);
+       for (const name of names) seen.add(name);
+       if (seen.size < nth || (half > 0 && !names.some((name) => size(name) === Number(half)))) continue;
        process.kill(Number(pid), "SIGKILL");
        process.exit(0);
      }

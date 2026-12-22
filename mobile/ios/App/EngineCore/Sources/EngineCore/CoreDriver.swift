@@ -46,7 +46,7 @@ public final class DriverServer {
                 return Int(pair[1].trimmingCharacters(in: .whitespaces))
             }.first ?? 0
             let body = data[end.upperBound...]
-            guard body.count >= length else { return nil }
+            guard length >= 0, body.count >= length else { return nil }
             method = String(parts[0])
             path = String(parts[1])
             self.body = Data(body.prefix(length))
