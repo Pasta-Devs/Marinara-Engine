@@ -60,6 +60,11 @@ const KNOWN = {
   ],
   interfaceConsole: [
     {
+      // Linux WebKit (CI) only, as the other browser suites allow it (core-flows.e2e.ts).
+      match: /^Viewport argument key "interactive-widget" not recognized and ignored\.$/u,
+      why: "The client's viewport asks Android Chrome to resize for the keyboard; WebKitGTK does not know the key.",
+    },
+    {
       match: /^A bad HTTP response code \(404\) was received when fetching the script\.$/u,
       why: "The relay leaves the client's service worker out (bed.ts), so its registration fails.",
     },
