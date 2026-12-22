@@ -14,12 +14,15 @@ import {
   isServerSecretName,
   MARI_WRITABLE_DATA_FOLDERS,
   PACKAGE_CONTROL_FILES,
+  PUBLIC_NPM_REGISTRY,
   ROOT_LAUNCHER_FILES,
 } from "../services/professor-mari/workspace-change-policy.js";
 
+// The phone build's version of this module re-exports the same value (#11270).
+export { PUBLIC_NPM_REGISTRY };
+
 const INSTALL_TIMEOUT_MS = 10 * 60_000;
 const MAX_PROCESS_OUTPUT = 32_000;
-export const PUBLIC_NPM_REGISTRY = "https://registry.npmjs.org/";
 
 const TARGET_FILTERS: Partial<Record<MariDependencyTarget, string>> = {
   client: "@marinara-engine/client",
