@@ -1,11 +1,12 @@
 // Saved sprite files
 // Uploading, exporting, renaming, deleting and background-cleaning a character's saved sprites (with the cleanup's
 // backups), and reading a picture a request gives as a data URL, base64 or a local avatar or sprite URL.
-import { base64ToBytes, bytesToBase64 } from "@marinara-engine/shared";
+import { base64ToBytes, bytesToBase64, type SpriteCatalog } from "@marinara-engine/shared";
 import { MemoryZip } from "../../lib/zip-writer.js";
 import { basename, dirname, extname, fileURLToPath, resolve } from "../../platform/host-path.js";
 import { logger } from "../../lib/logger.js";
 import { openMediaStore, type MediaStore } from "../../platform/media-store.js";
+import { readFileBytes } from "../../platform/files.js";
 import { validateImageAssetBuffer } from "../../utils/media-file-security.js";
 import {
   removeSpriteBackgroundPng,
@@ -15,7 +16,7 @@ import {
 import {
   listSpriteCatalog,
   readSpriteCatalog,
-  readOptionalSpriteCatalog,
+  spriteDirectory,
   writeSpriteCatalog,
   withSpriteCatalogLock,
 } from "./sprite-catalog.js";
@@ -85,8 +86,8 @@ function isSafeBackupId(value: unknown): value is string {
   return typeof value === "string" && /^[a-z0-9-]+$/i.test(value) && !value.includes("..");
 }
 
-export function listSpriteInfos(characterId: string) {
-  return listSpriteCatalog(characterId).sprites;
+export async function listSpriteInfos(characterId: string) {
+  return (await listSpriteCatalog(characterId)).sprites;
 }
 
 export function looksLikeBase64(input: string): boolean {
@@ -121,7 +122,9 @@ export function normalizeLocalImagePath(input: string): string {
   }
 }
 
-function readSafeNestedFile(store: MediaStore, pathSegments: string[]): string | undefined {
+// Files are read asynchronously: on a phone a synchronous read is refused for a file nothing made readable
+// (platform-web/device-files.ts), and these readers would take that refusal for a picture that is not there.
+async function readSafeNestedFile(store: MediaStore, pathSegments: string[]): Promise<string | undefined> {
   if (pathSegments.length === 0) return undefined;
   const decoded = pathSegments.map((segment) => decodeURIComponent(segment));
   if (
@@ -133,14 +136,14 @@ function readSafeNestedFile(store: MediaStore, pathSegments: string[]): string |
   const path = decoded.join("/");
   try {
     if (!store.existsSync(path)) return undefined;
-    return bytesToBase64(store.readSync(path));
+    return bytesToBase64(await readFileBytes(store.pathOf(path)));
   } catch {
     return undefined;
   }
 }
 
 /** Accepts data URL, raw base64, or local avatar/sprite URL and returns base64 if resolvable. */
-export function resolveReferenceImageBase64(input?: string): string | undefined {
+export async function resolveReferenceImageBase64(input?: string): Promise<string | undefined> {
   if (!input?.trim()) return undefined;
   const value = input.trim();
 
@@ -160,7 +163,7 @@ export function resolveReferenceImageBase64(input?: string): string | undefined 
     try {
       const avatars = openMediaStore("avatars");
       if (!avatars.existsSync(filename)) return undefined;
-      return bytesToBase64(avatars.readSync(filename));
+      return bytesToBase64(await readFileBytes(avatars.pathOf(filename)));
     } catch {
       return undefined;
     }
@@ -185,7 +188,7 @@ export function resolveReferenceImageBase64(input?: string): string | undefined 
       const npcAvatars = openMediaStore("npcAvatars");
       const path = `${chatId}/${filename}`;
       if (!npcAvatars.existsSync(path)) return undefined;
-      return bytesToBase64(npcAvatars.readSync(path));
+      return bytesToBase64(await readFileBytes(npcAvatars.pathOf(path)));
     } catch {
       return undefined;
     }
@@ -193,7 +196,10 @@ export function resolveReferenceImageBase64(input?: string): string | undefined 
 
   if (path.startsWith("/sprites/")) {
     const segments = path.split("/").filter(Boolean).slice(1);
-    return readSafeNestedFile(clientPublicSprites, segments) ?? readSafeNestedFile(clientDistSprites, segments);
+    return (
+      (await readSafeNestedFile(clientPublicSprites, segments)) ??
+      (await readSafeNestedFile(clientDistSprites, segments))
+    );
   }
 
   if (path.startsWith("/api/sprites/")) {
@@ -201,7 +207,7 @@ export function resolveReferenceImageBase64(input?: string): string | undefined 
     const characterId = parts[2] ? decodeURIComponent(parts[2]) : "";
     const filename = parts[4] ? decodeURIComponent(parts[4]) : "";
     if (!characterId || !filename) return undefined;
-    return readSafeNestedFile(spriteStore, [characterId, filename]);
+    return await readSafeNestedFile(spriteStore, [characterId, filename]);
   }
 
   if (looksLikeBase64(value)) return value;
@@ -210,10 +216,10 @@ export function resolveReferenceImageBase64(input?: string): string | undefined 
 
 /** One zip of a character's sprites (every one, or the `expressions` asked for) inside a folder, each in its sprite
  *  folder, with the catalog for those sprites. */
-export function exportSprites(
+export async function exportSprites(
   characterId: string,
   body: { expressions?: unknown; folderName?: unknown },
-): { folderName: string; archive: Buffer } {
+): Promise<{ folderName: string; archive: Buffer }> {
   if (characterId.includes("..") || characterId.includes("/") || characterId.includes("\\")) {
     throw new SpriteRequestError(400, "Invalid character ID");
   }
@@ -238,14 +244,18 @@ export function exportSprites(
 
   const folderName = sanitizeSpriteExportName(body.folderName, `sprites-${characterId}`);
   const zip = new MemoryZip();
-  const catalog = listSpriteCatalog(characterId);
-  const metadata = readOptionalSpriteCatalog(characterId);
+  // One read of the catalog for the sprites and their folders, so a folder changed while the pictures are read can't
+  // leave the exported catalog naming a folder it doesn't hold.
+  const catalog = await listSpriteCatalog(characterId);
+  // listSpriteCatalog answers a refused sprite folder (a link) with no sprites; the export refuses it instead.
+  spriteDirectory(characterId);
+  const metadata: SpriteCatalog = { version: 1, folders: catalog.folders, sprites: {} };
   const selected = catalog.sprites.filter((sprite) => targets.includes(sprite.filename));
   for (const sprite of selected) {
     const folder = sprite.folderName ? sanitizeSpriteExportName(sprite.folderName, sprite.folderId!) : "Unfiled";
     zip.addFile(
       `${folderName}/${folder}/${sprite.filename}`,
-      asBuffer(spriteStore.readSync(`${characterId}/${sprite.filename}`)),
+      asBuffer(await readFileBytes(spriteStore.pathOf(`${characterId}/${sprite.filename}`))),
     );
   }
   metadata.sprites = Object.fromEntries(
@@ -299,8 +309,8 @@ export async function saveSpriteUpload(
     if (!SPRITE_FILE_RE.test(`.${ext}`) || !validateImageAssetBuffer(image, `sprite.${ext}`, { allowSvg: true }))
       throw new SpriteRequestError(400, "Unsupported sprite image");
 
-    const catalog = readSpriteCatalog(characterId);
-    const current = listSpriteInfos(characterId);
+    const catalog = await readSpriteCatalog(characterId);
+    const current = await listSpriteInfos(characterId);
     const label = expression;
     if (Object.hasOwn(body, "folderId")) {
       if (body.folderId !== null && !catalog.folders.some((folder) => folder.id === body.folderId))
@@ -339,7 +349,7 @@ export async function saveSpriteUpload(
       folderId: previous ? previous.folderId : (body.folderId ?? null),
     };
     await writeSpriteCatalog(characterId, catalog);
-    return listSpriteInfos(characterId).find((sprite) => sprite.expression === expression);
+    return (await listSpriteInfos(characterId)).find((sprite) => sprite.expression === expression);
   });
 }
 
@@ -397,7 +407,7 @@ export async function cleanupSavedSprites(
         throw new Error("Only PNG, JPEG, WEBP, and AVIF sprites can be background-cleaned");
       }
 
-      const input = asBuffer(spriteStore.readSync(inputPath));
+      const input = asBuffer(await readFileBytes(spriteStore.pathOf(inputPath)));
       const output = await removeSpriteBackgroundPng(input, cleanupStrength, cleanupEngine);
       const outputFilename = `${expression}.png`;
       const outputPath = `${characterId}/${outputFilename}`;
@@ -442,7 +452,7 @@ export async function cleanupSavedSprites(
     engine: cleanupEngine,
     backgroundRemoverProcessed: engineCounts.backgroundremover,
     builtinProcessed: engineCounts.builtin,
-    sprites: listSpriteInfos(characterId),
+    sprites: await listSpriteInfos(characterId),
   };
 }
 
@@ -466,7 +476,9 @@ export async function restoreSpriteCleanup(characterId: string, body: { backupId
   let manifest: SpriteCleanupBackupManifest;
   try {
     // ignoreBOM keeps a leading byte-order mark in the text, as Node's UTF-8 reading did.
-    const text = new TextDecoder("utf-8", { ignoreBOM: true }).decode(spriteStore.readSync(manifestPath));
+    const text = new TextDecoder("utf-8", { ignoreBOM: true }).decode(
+      await readFileBytes(spriteStore.pathOf(manifestPath)),
+    );
     manifest = JSON.parse(text) as SpriteCleanupBackupManifest;
   } catch {
     throw new SpriteRequestError(500, "Cleanup backup manifest is unreadable");
@@ -495,7 +507,7 @@ export async function restoreSpriteCleanup(characterId: string, body: { backupId
 
       await spriteStore.write(
         `${characterId}/${entry.originalFilename}`,
-        spriteStore.readSync(`${backupDir}/${entry.backupFilename}`),
+        await readFileBytes(spriteStore.pathOf(`${backupDir}/${entry.backupFilename}`)),
       );
       if (entry.cleanedFilename !== entry.originalFilename) {
         try {
@@ -521,7 +533,7 @@ export async function restoreSpriteCleanup(characterId: string, body: { backupId
   return {
     restored,
     failed,
-    sprites: listSpriteInfos(characterId),
+    sprites: await listSpriteInfos(characterId),
   };
 }
 
@@ -550,8 +562,8 @@ export async function renameSprite(characterId: string, expression: string, body
     });
     if (!source) throw new SpriteRequestError(404, "Expression not found");
 
-    const catalog = readSpriteCatalog(characterId);
-    const sprites = listSpriteInfos(characterId);
+    const catalog = await readSpriteCatalog(characterId);
+    const sprites = await listSpriteInfos(characterId);
     const sprite = sprites.find((entry) => entry.expression === expression)!;
     if (nextExpression.startsWith("full_") !== expression.startsWith("full_"))
       throw new SpriteRequestError(400, "Keep the sprite category when renaming");
@@ -567,7 +579,7 @@ export async function renameSprite(characterId: string, expression: string, body
 
     catalog.sprites[expression] = { label: nextExpression, folderId: sprite.folderId };
     await writeSpriteCatalog(characterId, catalog);
-    return listSpriteInfos(characterId).find((entry) => entry.expression === expression);
+    return (await listSpriteInfos(characterId)).find((entry) => entry.expression === expression);
   });
 }
 
@@ -579,7 +591,7 @@ export async function deleteSprite(characterId: string, expression: string): Pro
       .listSync(characterId)
       .find((file) => SPRITE_FILE_RE.test(file) && file.slice(0, -extname(file).length) === expression);
     if (!match) throw new SpriteRequestError(404, "Expression not found");
-    const catalog = readSpriteCatalog(characterId);
+    const catalog = await readSpriteCatalog(characterId);
     delete catalog.sprites[expression];
     spriteStore.removeSync(`${characterId}/${basename(match)}`);
     await writeSpriteCatalog(characterId, catalog);

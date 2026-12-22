@@ -43,8 +43,8 @@ function tokens(value: string): string[] {
 }
 
 /** Every saved sprite of a character or persona, as a package sees it. SVG is left out: no image model reads it. */
-export function listCharacterSpriteRecords(ownerId: string): CapabilitySpriteRecord[] {
-  const catalog = listSpriteCatalog(ownerId);
+export async function listCharacterSpriteRecords(ownerId: string): Promise<CapabilitySpriteRecord[]> {
+  const catalog = await listSpriteCatalog(ownerId);
   return catalog.sprites.flatMap((sprite) => {
     const mimeType = MIME_BY_EXT[extname(sprite.filename).toLowerCase()];
     if (!mimeType) return [];
@@ -172,9 +172,9 @@ export async function readCharacterSprite(
   ownerId: string,
   handle: string,
 ): Promise<{ base64: string; mimeType: string; transparent: boolean } | null> {
-  const record = listCharacterSpriteRecords(ownerId).find((entry) => entry.handle === handle);
+  const record = (await listCharacterSpriteRecords(ownerId)).find((entry) => entry.handle === handle);
   if (!record) return null;
-  const filename = listSpriteCatalog(ownerId).sprites.find((sprite) => sprite.expression === handle)?.filename;
+  const filename = (await listSpriteCatalog(ownerId)).sprites.find((sprite) => sprite.expression === handle)?.filename;
   if (!filename) return null;
   try {
     spriteDirectory(ownerId);
@@ -201,7 +201,7 @@ export async function resolveCharacterSprite(
   request: CapabilitySpriteRequest & { selected?: string | null; maxReferences?: number },
   db?: DB,
 ): Promise<CapabilitySpriteResolution> {
-  const allRecords = listCharacterSpriteRecords(ownerId);
+  const allRecords = await listCharacterSpriteRecords(ownerId);
   let records = allRecords;
   // An explicit choice wins over an Outfit's folder; a Form's folder is locked, so only its own sprites can win.
   let selectable = allRecords;
@@ -216,7 +216,7 @@ export async function resolveCharacterSprite(
           outfit: item.mode === "outfit" ? item : null,
         })
       : null;
-    const catalog = listSpriteCatalog(ownerId);
+    const catalog = await listSpriteCatalog(ownerId);
     if (link && catalog.folders.some((folder) => folder.id === link.folderId)) {
       const handles = new Set(narrowSpritesToFolder(catalog, link).map((sprite) => sprite.expression));
       records = records.filter((record) => handles.has(record.handle));

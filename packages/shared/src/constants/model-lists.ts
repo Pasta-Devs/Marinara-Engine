@@ -183,15 +183,19 @@ export function isClaudeAlwaysThinkingMediumDefaultModel(model: string): boolean
   return /(?:^|[/.])claude-(?:opus-5[.-][56]|sonnet-5[.-]6)(?:$|[-:])/u.test(capabilityModelId(model));
 }
 
-/** Native Claude ID and the dotted ID used by OpenRouter/compatible gateways. */
+/**
+ * Claude Sonnet 5.5: the native ID, the dotted ID used by OpenRouter/compatible gateways and Bedrock's
+ * (`us.anthropic.claude-sonnet-5-5-v1:0`).
+ */
 export function isClaudeSonnet55Model(model: string): boolean {
-  return /(?:^|\/)claude-sonnet-5[.-]5(?:$|[-:])/u.test(capabilityModelId(model));
+  return /(?:^|[/.])claude-sonnet-5[.-]5(?:$|[-:])/u.test(capabilityModelId(model));
 }
 
 /**
  * Claude models that reject disabled thinking, forced tool choice, assistant prefill and
  * non-default sampling. Sonnet 5.5 can still skip up-front thinking, but only with the native
- * `between_tools` setting, which OpenAI-compatible gateways cannot send.
+ * `between_tools` setting, which OpenAI-compatible gateways cannot send. Bedrock's IDs
+ * (`global.anthropic.claude-fable-5-2`) match too.
  * https://platform.claude.com/docs/en/models/sonnet-5-5/whats-new-sonnet-5-5
  * https://platform.claude.com/docs/en/models/fable-5-2/migration-guide
  */
@@ -199,20 +203,21 @@ export function isClaudeStrictRequestModel(model: string): boolean {
   return (
     isClaudeAlwaysThinkingMediumDefaultModel(model) ||
     isClaudeSonnet55Model(model) ||
-    /(?:^|\/)claude-(?:fable|mythos)-5[.-]2(?:$|[-:])/u.test(capabilityModelId(model))
+    /(?:^|[/.])claude-(?:fable|mythos)-5[.-]2(?:$|[-:])/u.test(capabilityModelId(model))
   );
 }
 
 /**
  * Claude models with preserved thinking: a thinking block sent back is tied to the system prompt, tools and messages
  * before it, and a change there makes it invalid (a 400 by default on Opus 5.6, Sonnet 5.6, Fable 5.2, Mythos 5.2 and
- * Mythos 5.1, and possibly on the others). Bedrock's IDs (`us.anthropic.claude-sonnet-5-5`) match too.
+ * Mythos 5.1, and possibly on the others). The strict request models, plus Fable 5.1, Mythos 5.1 and Haiku 5.5.
+ * Bedrock's IDs (`us.anthropic.claude-sonnet-5-5`) match too.
  * https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks
  */
 export function isClaudePreservedThinkingModel(model: string): boolean {
   return (
     isClaudeStrictRequestModel(model) ||
-    /(?:^|[/.])claude-(?:(?:fable|mythos)-5[.-][12]|(?:haiku|sonnet)-5[.-]5)(?:$|[-:])/u.test(capabilityModelId(model))
+    /(?:^|[/.])claude-(?:(?:fable|mythos)-5[.-]1|haiku-5[.-]5)(?:$|[-:])/u.test(capabilityModelId(model))
   );
 }
 

@@ -65,6 +65,9 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   ['scripts/regressions/server/web-core-first-boot.regression.ts', 120_000],
   // The phone bundle built and started twice, and a backup download of 200 MiB built and read back: about 9 s alone.
   ['scripts/regressions/server/web-core-file-features.regression.ts', 90_000],
+  // A data folder seeded on Node, the phone bundle built once and every route the core registers called on it: about
+  // 10 s alone on a Mac, so about 30 s on CI by first-boot's ratio.
+  ['scripts/regressions/server/web-core-route-sweep.regression.ts', 90_000],
 ]);
 
 export function regressionTimeoutMs(relativePath) {

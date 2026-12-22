@@ -53,7 +53,7 @@ try {
   assert.equal(regenerated.expression, loose.expression);
   assert.equal(regenerated.folderId, null);
   assert.deepEqual(readFileSync(join(files, regenerated.filename)), nextBytes);
-  assert.equal(listSpriteCatalog(owner).sprites.length, 1);
+  assert.equal((await listSpriteCatalog(owner)).sprites.length, 1);
 
   const first = (await request("POST", base + "/folders", { name: "First", category: "expressions" })).folders[0].id;
   const second = (await request("POST", base + "/folders", { name: "Second", category: "expressions" })).folders[1].id;
@@ -98,7 +98,7 @@ try {
   assert.notEqual(generated.expression, oldName.expression, "generation cannot overwrite a renamed image");
   assert.deepEqual(readFileSync(join(files, oldName.filename)), originalBytes);
   assert.equal(
-    listSpriteCatalog(owner).sprites.find((sprite) => sprite.expression === oldName.expression)?.label,
+    (await listSpriteCatalog(owner)).sprites.find((sprite) => sprite.expression === oldName.expression)?.label,
     "amused",
   );
 
@@ -119,14 +119,17 @@ try {
     assert.equal(newFormat.expression, oldFormat.expression);
     assert(!existsSync(join(files, oldFormat.filename)), "format changes leave one concrete sprite file");
     assert.deepEqual(readFileSync(join(files, newFormat.filename)), nextBytes);
-    assert.equal(listSpriteCatalog(owner).sprites.filter((sprite) => sprite.expression === expression).length, 1);
+    assert.equal(
+      (await listSpriteCatalog(owner)).sprites.filter((sprite) => sprite.expression === expression).length,
+      1,
+    );
   }
 
   const sameLabel = await request("POST", base, { expression: "delighted", image, folderId: first });
   await request("POST", base + "/move", { expressions: [sameLabel.expression], folderId: second });
-  const before = listSpriteCatalog(owner);
+  const before = await listSpriteCatalog(owner);
   await request("POST", base, { expression: "delighted", image, folderId: second, replaceExisting: true }, 409);
-  assert.deepEqual(listSpriteCatalog(owner), before, "ambiguous labels cannot choose a replacement arbitrarily");
+  assert.deepEqual(await listSpriteCatalog(owner), before, "ambiguous labels cannot choose a replacement arbitrarily");
   assert.deepEqual(readFileSync(join(files, renamed.filename)), nextBytes);
   assert.deepEqual(readFileSync(join(files, sameLabel.filename)), originalBytes);
   await request("POST", base, { expression: duplicate.expression, image });
@@ -136,7 +139,7 @@ try {
     "explicit details replacement still works",
   );
   assert.equal(
-    listSpriteCatalog(owner).sprites.find((sprite) => sprite.expression === duplicate.expression)?.folderId,
+    (await listSpriteCatalog(owner)).sprites.find((sprite) => sprite.expression === duplicate.expression)?.folderId,
     second,
   );
 
@@ -169,22 +172,22 @@ try {
       { command: "mari images assign", sessionId: "fixture" },
     );
   await assign("happy");
-  const assigned = listSpriteCatalog(mariOwner.id).sprites;
+  const assigned = (await listSpriteCatalog(mariOwner.id)).sprites;
   assert.equal(assigned.length, 1, "Mari replacement follows the stable handle, without making a second sprite");
   assert.equal(assigned[0]!.label, "delighted");
   assert(!existsSync(join(directory, "sprites", mariOwner.id, mariSprite.filename)));
   const mixedCaseFile = join(directory, "sprites", mariOwner.id, "happy.JPG");
   renameSync(join(directory, "sprites", mariOwner.id, assigned[0]!.filename), mixedCaseFile);
   await assign("happy");
-  assert.equal(listSpriteCatalog(mariOwner.id).sprites[0]!.filename, "happy.JPG");
+  assert.equal((await listSpriteCatalog(mariOwner.id)).sprites[0]!.filename, "happy.JPG");
   assert.deepEqual(readFileSync(mixedCaseFile), jpeg, "Mari preserves mixed-case replacement filenames");
   const folder = (await request("POST", mariBase + "/folders", { name: "Other" })).folders[0].id;
   await request("POST", mariBase, { expression: "delighted", image, folderId: folder });
   await request("PATCH", `${mariBase}/happy`, { expression: "joy" });
   await request("PATCH", `${mariBase}/delighted`, { expression: "joy" });
-  const beforeAmbiguous = listSpriteCatalog(mariOwner.id);
+  const beforeAmbiguous = await listSpriteCatalog(mariOwner.id);
   await assert.rejects(assign("joy"), /More than one sprite/);
-  assert.deepEqual(listSpriteCatalog(mariOwner.id), beforeAmbiguous);
+  assert.deepEqual(await listSpriteCatalog(mariOwner.id), beforeAmbiguous);
   const removeSprite = (expression: string) =>
     mari.execute(["delete", "--target", "sprite", "--owner", mariOwner.id, "--expression", expression, "--apply"], {
       command: "mari images delete",
@@ -194,7 +197,7 @@ try {
   await request("PATCH", `${mariBase}/happy`, { expression: "joyful" });
   await removeSprite("joy");
   assert.deepEqual(
-    listSpriteCatalog(mariOwner.id).sprites.map((sprite) => sprite.expression),
+    (await listSpriteCatalog(mariOwner.id)).sprites.map((sprite) => sprite.expression),
     ["happy"],
   );
   assert(
@@ -204,7 +207,7 @@ try {
     ),
   );
 
-  const beforeCatalogSprite = listSpriteCatalog(owner);
+  const beforeCatalogSprite = await listSpriteCatalog(owner);
   const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
   const chat = await createChatsStorage(db).create(
     createChatSchema.parse({ name: "Sprite asset proof", mode: "roleplay", characterIds: [mariOwner.id] }),
@@ -214,7 +217,7 @@ try {
   assert.equal(browserAssets.statusCode, 200, browserAssets.body);
   const asset = browserAssets.json().find((entry: { kind: string }) => entry.kind === "sprite");
   assert.equal(asset.name, "joyful", "the asset browser shows the edited label");
-  const remaining = listSpriteCatalog(mariOwner.id).sprites[0]!;
+  const remaining = (await listSpriteCatalog(mariOwner.id)).sprites[0]!;
   assert(asset.cardUrl.endsWith(remaining.filename), "portable concrete URLs retain the file handle");
   for (const target of [remaining.filename, "joyful.png"]) {
     const linkedImage = await app.inject({
@@ -280,7 +283,7 @@ try {
   assert.equal(removed.statusCode, 204, removed.body);
   assert(existsSync(join(files, "catalog.json")), "deleting catalog.png must preserve folder metadata");
   assert(!existsSync(join(files, catalogSprite.filename)));
-  assert.deepEqual(listSpriteCatalog(owner), beforeCatalogSprite);
+  assert.deepEqual(await listSpriteCatalog(owner), beforeCatalogSprite);
   assert(!Object.hasOwn(JSON.parse(readFileSync(join(files, "catalog.json"), "utf8")).sprites, "catalog"));
 
   for (const mime of ["bmp", "tiff", "heic", "png"]) {
@@ -300,7 +303,10 @@ try {
   const longHandle = "b".repeat(161);
   writeFileSync(join(files, `${longHandle}.png`), originalBytes);
   await request("POST", base + "/move", { expressions: [longHandle], folderId: first });
-  assert.equal(listSpriteCatalog(owner).sprites.find((sprite) => sprite.expression === longHandle)?.label.length, 160);
+  assert.equal(
+    (await listSpriteCatalog(owner)).sprites.find((sprite) => sprite.expression === longHandle)?.label.length,
+    160,
+  );
 
   const mixedBase = "/api/sprites/mixed-case";
   const mixedFolder = (await request("POST", mixedBase + "/folders", { name: "Other" })).folders[0].id;

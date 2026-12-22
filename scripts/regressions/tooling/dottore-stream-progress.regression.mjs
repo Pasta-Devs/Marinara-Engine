@@ -191,6 +191,12 @@ class StreamProgress(unittest.TestCase):
             seen = run((524, spent), (485, spent), done, effort="high")
             self.assertEqual(seen.efforts, ["high", "medium"])
             self.assertEqual(str(seen.error), "the finder reply reached its 64000-token output cap at effort medium")
+        # Sonnet 5.5 takes about the finder's 600 s box to think to its cap, and the finder of run 51021179909 (#11332)
+        # reached it 1.7 s past the box. The resend gets a box of its own, so only the deadline makes a cap late.
+        with self.subTest("a reply capped just past its box, with the deadline far off, goes down a level"):
+            seen = run((602, spent), (300, done), effort="high", deadline=1500)
+            self.assertEqual((seen.error, seen.result, seen.efforts), (None, {"findings": []}, ["high", "medium"]))
+            self.assertIn("output cap at effort high; retrying at medium", seen.out.getvalue())
         # Run 41931881745's packet 0 finder: empty after 8 s and 50 s, then thinking to its cap for 480 s, about 2 s
         # inside its 600 s box; after this request's longer waits the cap comes 12 s past it. The time chat lost to the
         # gateway does not count against the box, so the reply still goes down a level, as does one capped after a
@@ -463,8 +469,8 @@ class StreamProgress(unittest.TestCase):
             for number, part in ((1, files[:13]), (2, files[13:]))
         ]
         # A reply is capped when capped(note) holds for its part's note, "" for the whole packet; each reply takes the
-        # given seconds, and each worker starts the start seconds after its job is submitted. The parts run at once, so
-        # the fixture keeps its record under a lock.
+        # given seconds, or its effort's from a dict, and each worker starts the start seconds after its job is
+        # submitted. The parts run at once, so the fixture keeps its record under a lock.
         def run(effort="high", capped=lambda note: not note, chunk=files, seconds=0, deadline=3600, start=0):
             lock = threading.Lock()
             clock = [0]
@@ -480,7 +486,7 @@ class StreamProgress(unittest.TestCase):
                 note = messages[-1]["content"] if messages[-1]["content"].startswith("This is part") else ""
                 with lock:
                     seen.calls.append((settings["effort"], note, messages, cache_key))
-                    clock[0] += seconds
+                    clock[0] += seconds.get(settings["effort"], 0) if isinstance(seconds, dict) else seconds
                 if capped(note):
                     return NS(tool_calls=None, capped=True, content=None, lost=0)
                 arguments = reviewer.json.dumps({"findings": [], "change_summary": [note or "whole"]})
@@ -524,12 +530,29 @@ class StreamProgress(unittest.TestCase):
             seen = run(chunk=["packages/quartermaster/src/10-dock.js"])
             self.assertEqual((seen.efforts, seen.parts), (["high", "medium", "low"], []))
             self.assertEqual(str(seen.error), "the finder reply reached its 64000-token output cap at effort low")
+        # Run 50997765875 (#11327): packet 2's finder capped at high after 460 s, with time left for a resend as slow
+        # before its deadline about 1,083 s after it started, then at medium after 623 s, a moment past that deadline.
         with self.subTest("no parts are sent once the finder's deadline has passed"):
-            seen = run(seconds=524, deadline=1000)
+            seen = run(seconds={"high": 460, "medium": 623}, deadline=1082)
             self.assertEqual((seen.efforts, seen.parts), (["high", "medium"], []))
             self.assertEqual(str(seen.error), "the finder reply reached its 64000-token output cap at effort medium")
+        # Run 51021179909 (#11332): packet 2's finder thought to its cap at high for 601.7 s, 1.7 s past its box, with
+        # its deadline about 8 minutes off. A resend at medium as slow would have ended past it, so the parts take the
+        # time that is left.
+        with self.subTest("a cap too late for a resend as slow goes straight to the parts at low"):
+            seen = run(seconds={"high": 602, "low": 200}, deadline=602 + 480)
+            self.assertIsNone(seen.error)
+            self.assertEqual((seen.efforts, seen.parts), (["high"], [(notes[0], "low"), (notes[1], "low")]))
+            self.assertEqual(seen.reports, [("finder", 0, {"findings": [], "change_summary": [note]}) for note in notes])
+            self.assertIn(
+                "output cap at effort high; skipped the resend at medium for lack of time; "
+                "reviewing packet 1 in 2 parts of 13 and 7 files at low",
+                seen.out.getvalue(),
+            )
+            self.assertNotIn("retrying at", seen.out.getvalue())
         with self.subTest("a part whose worker starts after the finder's deadline sends nothing and names the part"):
-            # The cap at medium lands at 995, before the deadline at 1000; the part workers start at 1010 and 1025.
+            # The cap at high lands at 505, with time for a resend as slow, so medium is tried first. The cap at medium
+            # lands at 995, before the deadline at 1000; the part workers start at 1010 and 1025.
             seen = run(seconds=490, deadline=1000, start=15)
             self.assertEqual((seen.efforts, seen.parts), (["high", "medium"], []))
             self.assertEqual(str(seen.error), "the finder's deadline passed before it started on part 1 of 2 of packet 1")

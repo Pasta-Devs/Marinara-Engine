@@ -154,7 +154,7 @@ function resolveVideoConnection(connection: VideoGenerationConnection) {
 }
 
 async function resolveVideoReferenceImage(input?: string): Promise<VideoReferenceImage | null> {
-  const base64 = resolveReferenceImageBase64(input);
+  const base64 = await resolveReferenceImageBase64(input);
   if (!base64) return null;
   const trimmedInput = input?.trim() ?? "";
   const normalizedInputPath = normalizeLocalImagePath(trimmedInput);

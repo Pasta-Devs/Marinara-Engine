@@ -241,11 +241,15 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     });
     // Versions of one picture share their plain picture; look it up once per list.
     const plainPictures = new Map<string, string | null>();
-    const plainPictureOf = (filename: string): string | null => {
+    for (const filename of files) {
+      if (!isChatBackgroundWeatherVersion(filename)) continue;
       const { baseStem, ext } = parseBackgroundWeatherVersionName(filename);
       const key = `${baseStem}.${ext}`;
-      if (!plainPictures.has(key)) plainPictures.set(key, chatBackgroundPlainPicture(filename));
-      return plainPictures.get(key) ?? null;
+      if (!plainPictures.has(key)) plainPictures.set(key, await chatBackgroundPlainPicture(filename));
+    }
+    const plainPictureOf = (filename: string): string | null => {
+      const { baseStem, ext } = parseBackgroundWeatherVersionName(filename);
+      return plainPictures.get(`${baseStem}.${ext}`) ?? null;
     };
     const userBackgrounds = files.map((filename) => {
       const id = `user:${filename}`;
@@ -626,12 +630,12 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     if (!chat) return reply.status(404).send({ error: "Chat not found" });
     const metadata = parseJsonRecord(chat.metadata);
     const background = trimmedStringOrNull(metadata.background);
-    const plain = background ? chatBackgroundPlainPicture(background) : null;
+    const plain = background ? await chatBackgroundPlainPicture(background) : null;
     if (!background || !plain) {
       return reply.status(400).send({ error: "This chat's background isn't a picture from your library." });
     }
     if (input.part === "no-stencil") {
-      if (!turnOffChatBackgroundWindowMask(plain)) {
+      if (!(await turnOffChatBackgroundWindowMask(plain))) {
         return reply.status(500).send({ error: "The window stencil couldn't be turned off." });
       }
       return { success: true, filename: background };
@@ -648,9 +652,9 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     };
     // A version the user asked for: shown at once when it was made before, otherwise made below.
     // A part the plain picture already shows is left out, as in the story's own versions.
-    const wanted = input.part === "version" ? chatBackgroundVersionParts(plain, input.weather, input.time) : null;
+    const wanted = input.part === "version" ? await chatBackgroundVersionParts(plain, input.weather, input.time) : null;
     if (wanted) {
-      const existing = existingChatBackgroundVersion(plain, wanted.weather, wanted.time);
+      const existing = await existingChatBackgroundVersion(plain, wanted.weather, wanted.time);
       if (existing) {
         const shown = await showIfStillShown(existing);
         return { success: true, filename: existing, shown, existed: true };
@@ -698,7 +702,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     const request: ChatBackgroundGenRequest = {
       chatId: input.chatId,
       locationSlug: plain,
-      sceneDescription: chatBackgroundScenePrompt(plain) || gameState?.location || "the same place",
+      sceneDescription: (await chatBackgroundScenePrompt(plain)) || gameState?.location || "the same place",
       currentLocation: gameState?.location ?? null,
       imgModel: imgConn.model || "",
       imgBaseUrl: imgConn.baseUrl || "https://image.pollinations.ai",
@@ -730,7 +734,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       version,
       time,
       shelter: sceneShelter(gameState?.location ?? null),
-      scenePrompt: chatBackgroundScenePrompt(plain),
+      scenePrompt: await chatBackgroundScenePrompt(plain),
     });
     if (!filename) {
       return reply.status(500).send({ error: "The picture couldn't be made. Check the Illustrator image connection." });
@@ -849,7 +853,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     let path = filename;
     if (!backgrounds.existsSync(path)) {
       // A background regenerated in another format replaced this file, so older references show the new image.
-      const replacement = replacedGeneratedChatBackgroundPath(filename);
+      const replacement = await replacedGeneratedChatBackgroundPath(filename);
       if (!replacement) return notFound(reply, "Not found");
       path = relative(BG_DIR, assertInsideDir(BG_DIR, replacement));
     }
@@ -877,7 +881,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     if (filename.includes("..") || filename.includes("/") || filename.includes("\\")) {
       return reply.status(400).send({ error: "Invalid filename" });
     }
-    const maskPath = chatBackgroundWindowMaskPath(filename);
+    const maskPath = await chatBackgroundWindowMaskPath(filename);
     if (!maskPath) return reply.status(404).send({ error: "Not found" });
     const image = await validateImageAssetFile(assertInsideDir(BG_DIR, maskPath), basename(maskPath));
     if (!image) return reply.status(404).send({ error: "Not found" });

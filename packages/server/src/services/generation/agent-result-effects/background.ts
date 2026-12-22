@@ -28,7 +28,7 @@ export async function applyBackgroundResult(result: AgentResult, deps: AgentResu
     deps.signal?.throwIfAborted();
     const { weather, time } = await target.versionState();
     if (weather || time) {
-      const versionPlan = planChatBackgroundVersion(chosen, { weather: weather || null, time: time || null });
+      const versionPlan = await planChatBackgroundVersion(chosen, { weather: weather || null, time: time || null });
       if (versionPlan.kind === "switch") chosen = versionPlan.filename;
     }
 

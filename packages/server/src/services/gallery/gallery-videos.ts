@@ -64,6 +64,7 @@ import {
 import { parseChatMetadata } from "../chats/chat-records.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { basename } from "../../platform/host-path.js";
+import { readFileBytes } from "../../platform/files.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
 import { parseJsonRecord, trimmedStringOrNull } from "../../utils/large-json.js";
 import {
@@ -404,7 +405,7 @@ export function createGalleryVideos(db: DB) {
     let referenceImage: VideoReferenceImage;
     try {
       referenceImage = await toVideoReferenceImage(
-        bytesToBase64(gallery.readSync(galleryImageFile)),
+        bytesToBase64(await readFileBytes(gallery.pathOf(galleryImageFile))),
         sourceGalleryImagePathForMetadata(galleryImage),
       );
     } catch (err) {

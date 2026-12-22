@@ -359,7 +359,7 @@ try {
     const imported = await importMarinara(exported, db);
     assert.equal(imported.success, true, imported.error);
     if (exported.type === "marinara_character") {
-      const restoredCatalog = readSpriteCatalog(imported.id!);
+      const restoredCatalog = await readSpriteCatalog(imported.id!);
       assert.deepEqual(restoredCatalog.folders, spriteCatalog.folders);
       assert.equal(restoredCatalog.sprites.happy?.label, "joyful");
       assert.equal(restoredCatalog.sprites.happy?.folderId, spriteFolderId);
