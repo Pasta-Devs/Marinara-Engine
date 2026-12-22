@@ -375,12 +375,17 @@ async function launch(profile, args, options = {}) {
       pending.set(id, done);
       socket.send(JSON.stringify({ id, method, params }));
     });
-  /** Runs an expression in the app's main process, with require. @param {string} expression */
-  const evaluate = async (expression) => {
+  /**
+   * Runs an expression in the app's main process, with require. With awaitPromise it waits for the promise the
+   * expression gives, which never settles while the app is paused at its first line.
+   * @param {string} expression
+   */
+  const evaluate = async (expression, awaitPromise = false) => {
     const { result, error } = await send("Runtime.evaluate", {
       expression,
       includeCommandLineAPI: true,
       returnByValue: true,
+      awaitPromise,
     });
     if (error || result.exceptionDetails)
       throw new Error(`${expression}: ${JSON.stringify(error ?? result.exceptionDetails)}`);
@@ -409,29 +414,25 @@ async function serverAnswers(run, origin, timeout = 120_000) {
 }
 
 /**
- * Waits until the app's window shows the Engine's page from the server, rendered: the window is hidden, but it loads
- * the page, which asks the server for the pictures' thumbnails as it opens.
+ * Waits until the app's window shows the Engine's page from the server with its app shell rendered, not the recovery
+ * page: the window is hidden, but it loads the page, which asks the server for the pictures' thumbnails as it opens.
+ * Each poll asks the window's current document and gets no more than 10 seconds for its answer.
  * @param {Awaited<ReturnType<typeof launch>>} run
  * @param {string} origin
  */
 async function pageRendered(run, origin) {
-  let found = -1;
-  for (let waited = 0; waited < 120_000; waited += 500) {
-    // The renderer answers asynchronously; each poll reads the answer the one before asked for.
-    found = await run.evaluate(`((electron, origin) => {
-      const window = electron.BrowserWindow.getAllWindows().find((each) => each.webContents.getURL().startsWith(origin));
-      if (!window) return -1;
-      void window.webContents
-        .executeJavaScript("document.getElementById('root')?.childElementCount ?? 0")
-        .then((count) => (globalThis.smokeRootChildren = count), () => undefined);
-      return globalThis.smokeRootChildren ?? 0;
-    })(require("electron"), ${JSON.stringify(origin)})`);
-    if (found > 0) return;
-    await sleep(500);
+  const check = `location.origin === ${JSON.stringify(origin)} && document.querySelector('main[data-component="CenterContent"]') !== null`;
+  const expression = `((electron) => {
+    const window = electron.BrowserWindow.getAllWindows().find((each) => each.webContents.getURL().startsWith(${JSON.stringify(origin)}));
+    if (!window) return "no window there";
+    return window.webContents.executeJavaScript(${JSON.stringify(check)}).then((shown) => (shown ? "shown" : "not rendered"), String);
+  })(require("electron"))`;
+  let state = "not asked";
+  for (const deadline = Date.now() + 120_000; Date.now() < deadline; await sleep(500)) {
+    state = await Promise.race([run.evaluate(expression, true), sleep(10_000, "no answer within 10 seconds")]);
+    if (state === "shown") return;
   }
-  assert.fail(
-    `the window did not render the Engine's page from ${origin} (${found === -1 ? "no window there" : "empty"})`,
-  );
+  assert.fail(`the window did not render the Engine's page from ${origin} (${state})`);
 }
 
 /** Quits the app the way the tray's Quit does. @param {Awaited<ReturnType<typeof launch>>} run */
