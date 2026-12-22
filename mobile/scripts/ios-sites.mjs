@@ -1,0 +1,244 @@
+// @ts-check
+// Stand-in sites for the iPhone and iPad check (ios/App/AppUITests). No npm dependencies. CI starts it in the
+// background before the UI tests (.github/workflows/mobile-app.yml); the simulator reaches this machine at 127.0.0.1.
+//
+//   node mobile/scripts/ios-sites.mjs <folder>
+//
+// It writes a certificate authority and two certificates into <folder> with openssl (the check adds <folder>/ca.pem
+// to the simulator as a trusted root), then serves, on 127.0.0.1 and ::1:
+//   7861  http   a site that stands in for an Engine; as localhost it is the other origin of the site's frames
+//   7863  http   an address that redirects to another site
+//   7864  https  the stand-in, with a certificate nobody trusts
+//   7865  https  the stand-in, with a certificate from <folder>/ca.pem
+// The stand-in has buttons that save files the ways the Engine's client does, a button that shares an image, a frame on
+// its origin and one on another origin. Each frame reports to the page what it found (window.qcFrames): whether it
+// has Capacitor or any script message handler, and what came of its microphone request. Its own button offers a
+// download, which the app must refuse.
+// GET /qc/state says how often /api/once was requested.
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { createServer as createSecureServer } from "node:https";
+import { join } from "node:path";
+
+const folder = process.argv[2];
+if (!folder) throw new Error("Usage: ios-sites.mjs <folder for the certificates>");
+mkdirSync(folder, { recursive: true });
+
+/** @param {string[]} args */
+const openssl = (...args) => execFileSync("openssl", args, { cwd: folder, stdio: "pipe" });
+writeFileSync(
+  join(folder, "ca.ext"),
+  "basicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\nsubjectKeyIdentifier=hash\n",
+);
+writeFileSync(
+  join(folder, "server.ext"),
+  "subjectAltName=IP:127.0.0.1,IP:::1,DNS:localhost\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n" +
+    "keyUsage=critical,digitalSignature,keyEncipherment\n",
+);
+/** @param {string} name @param {string} subject */
+const request = (name, subject) =>
+  openssl(
+    "req",
+    "-new",
+    "-newkey",
+    "rsa:2048",
+    "-nodes",
+    "-keyout",
+    `${name}.key`,
+    "-subj",
+    subject,
+    "-out",
+    `${name}.csr`,
+  );
+request("ca", "/CN=Marinara Engine mobile check root");
+openssl(
+  "x509",
+  "-req",
+  "-in",
+  "ca.csr",
+  "-signkey",
+  "ca.key",
+  "-days",
+  "30",
+  "-sha256",
+  "-extfile",
+  "ca.ext",
+  "-out",
+  "ca.pem",
+);
+request("trusted", "/CN=127.0.0.1");
+openssl(
+  "x509",
+  "-req",
+  "-in",
+  "trusted.csr",
+  "-CA",
+  "ca.pem",
+  "-CAkey",
+  "ca.key",
+  "-CAcreateserial",
+  "-days",
+  "30",
+  "-sha256",
+  "-extfile",
+  "server.ext",
+  "-out",
+  "trusted.pem",
+);
+request("untrusted", "/CN=127.0.0.1");
+openssl(
+  "x509",
+  "-req",
+  "-in",
+  "untrusted.csr",
+  "-signkey",
+  "untrusted.key",
+  "-days",
+  "30",
+  "-sha256",
+  "-extfile",
+  "server.ext",
+  "-out",
+  "untrusted.pem",
+);
+/** @param {string} name */
+const tls = (name) => ({
+  key: readFileSync(join(folder, `${name}.key`)),
+  cert: readFileSync(join(folder, `${name}.pem`)),
+});
+
+const linkBytes = Buffer.from(Array.from({ length: 300_000 }, (_, index) => (index * 13 + 5) % 256));
+let onceRequests = 0;
+
+// The page saves files the way the Engine's client does (lib/file-download.ts): a link with a download name that opens
+// a new tab, a page load under /api/ (the backup link) and navigator.share for an image.
+const page = `<!doctype html>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121114">
+<title>Stand-in Engine</title>
+<style>
+  body { background: #121114; color: #eee; font: 16px system-ui; margin: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  button { display: block; margin: 8px 16px; padding: 10px 16px; font-size: 17px; }
+  iframe { width: 220px; height: 60px; border: 1px solid #555; margin: 4px 16px; }
+</style>
+<p style="margin: 8px 16px">A site that stands in for an Engine.</p>
+<button id="blob">Save blob</button>
+<button id="link">Save link</button>
+<button id="backup">Save backup</button>
+<button id="path">Save path</button>
+<button id="data">Save data</button>
+<button id="share">Share image</button>
+<p id="shared" style="margin: 8px 16px"></p>
+<script>
+  window.qcFrames = [];
+  addEventListener("message", (event) => {
+    if (event.data && event.data.qcFrame) window.qcFrames.push(Object.assign({ from: event.origin }, event.data.qcFrame));
+  });
+  const other = location.protocol + "//" + (location.hostname === "localhost" ? "127.0.0.1" : "localhost") + ":" + location.port;
+  for (const source of ["/frame", other + "/frame"]) {
+    const frame = document.createElement("iframe");
+    frame.src = source;
+    frame.allow = "microphone; camera";
+    document.body.append(frame);
+  }
+  const save = (href, name) => {
+    const link = document.createElement("a");
+    link.href = href;
+    link.download = name;
+    link.target = "_blank";
+    link.rel = "noopener";
+    document.body.append(link);
+    link.click();
+    link.remove();
+  };
+  const blob = (contents) => URL.createObjectURL(new Blob([contents]));
+  document.getElementById("blob").onclick = () =>
+    save(blob(Uint8Array.from({ length: 2.5 * 2 ** 20 }, (_, index) => (index * 7 + 3) % 256)), "mobile-qc-blob.bin");
+  document.getElementById("link").onclick = () => save("/files/link.bin", "mobile-qc-link.bin");
+  document.getElementById("backup").onclick = () => location.assign("/api/once");
+  document.getElementById("path").onclick = () => save(blob("path"), "../mobile-qc-path.txt");
+  document.getElementById("data").onclick = () => save("data:text/plain;base64,ZGF0YQ==", "mobile-qc-data.txt");
+  // navigator.share needs the tap's activation, so the image is ready before the tap.
+  let image;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  canvas.getContext("2d").fillStyle = "#e07040";
+  canvas.getContext("2d").fillRect(0, 0, 64, 64);
+  canvas.toBlob((png) => (image = new File([png], "mobile-qc.png", { type: "image/png" })), "image/png");
+  document.getElementById("share").onclick = () =>
+    navigator.share({ files: [image] }).then(
+      () => (document.getElementById("shared").textContent = "shared"),
+      (error) => (document.getElementById("shared").textContent = error.name),
+    );
+</script>`;
+
+// A frame tries the bridge and asks for the microphone, then tells the page what happened. Its button saves a file the
+// way the page's own buttons do.
+const frame = `<!doctype html>
+<button id="save" style="font-size: 15px">Save from frame</button>
+<script>
+  document.getElementById("save").onclick = () => {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob(["frame"]));
+    link.download = "mobile-qc-frame.txt";
+    link.target = "_blank";
+    document.body.append(link);
+    link.click();
+    link.remove();
+  };
+  (async () => {
+    const report = { origin: location.origin, capacitor: typeof window.Capacitor, webkit: typeof window.webkit };
+    try {
+      window.webkit.messageHandlers.bridge.postMessage({ type: "message" });
+      report.bridge = "sent";
+    } catch (error) {
+      report.bridge = error.name;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((track) => track.stop());
+      report.microphone = "granted";
+    } catch (error) {
+      report.microphone = error.name;
+    }
+    parent.postMessage({ qcFrame: report }, "*");
+  })();
+</script>`;
+
+/** @param {import("node:http").IncomingMessage} request @param {import("node:http").ServerResponse} response */
+function standIn(request, response) {
+  const path = new URL(request.url ?? "/", "http://site").pathname;
+  if (path === "/") return response.writeHead(200, { "Content-Type": "text/html" }).end(page);
+  if (path === "/frame") return response.writeHead(200, { "Content-Type": "text/html" }).end(frame);
+  if (path === "/api/health") return response.writeHead(200, { "Content-Type": "application/json" }).end("{}");
+  if (path === "/files/link.bin") {
+    return response.writeHead(200, { "Content-Type": "application/octet-stream" }).end(linkBytes);
+  }
+  if (path === "/api/once") {
+    onceRequests++;
+    if (onceRequests > 1) return response.writeHead(404).end("used up");
+    return response
+      .writeHead(200, {
+        "Content-Type": "application/zip",
+        "Content-Disposition": 'attachment; filename="mobile-qc-once.zip"',
+      })
+      .end("mobile-qc: a file this address gives once");
+  }
+  if (path === "/qc/state") {
+    return response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ onceRequests }));
+  }
+  response.writeHead(404).end();
+}
+
+/** @param {import("node:http").IncomingMessage} _request @param {import("node:http").ServerResponse} response */
+const redirect = (_request, response) => response.writeHead(302, { Location: "https://example.com/" }).end();
+
+for (const host of ["127.0.0.1", "::1"]) {
+  createServer(standIn).listen(7861, host);
+  createServer(redirect).listen(7863, host);
+  createSecureServer(tls("untrusted"), standIn).listen(7864, host);
+  createSecureServer(tls("trusted"), standIn).listen(7865, host);
+}
+console.log(`[ios-sites] serving on 7861, 7863, 7864 and 7865; the root to trust is ${join(folder, "ca.pem")}`);

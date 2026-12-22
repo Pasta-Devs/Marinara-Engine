@@ -1,0 +1,253 @@
+import CryptoKit
+import Foundation
+import Network
+import XCTest
+
+/// What the iPhone and iPad checks share: the app, the system's own apps, the app's test driver (App/DebugDriver.swift,
+/// debug builds only) and the stand-in sites (mobile/scripts/ios-sites.mjs). CI passes the Engine's addresses and login
+/// with TEST_RUNNER_ before each name (.github/workflows/mobile-app.yml):
+///   ENGINE_REMOTE    the Engine at the runner's network address, which it counts as another device (a login)
+///   ENGINE_LOCAL     the same Engine at 127.0.0.1, which it counts as this computer (no login)
+///   ENGINE_USER, ENGINE_PASSWORD
+class QCTestCase: XCTestCase {
+    struct QCError: Error, CustomStringConvertible {
+        let description: String
+        init(_ description: String) { self.description = description }
+    }
+
+    static let driverPort: UInt16 = 7870
+    let site = "http://127.0.0.1:7861"
+    let redirecting = "http://127.0.0.1:7863"
+    let untrusted = "https://127.0.0.1:7864"
+    let trusted = "https://127.0.0.1:7865"
+
+    let app = XCUIApplication()
+    let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+
+    func setting(_ name: String) throws -> String {
+        guard let value = ProcessInfo.processInfo.environment[name], !value.isEmpty else {
+            throw QCError("\(name) is not set (TEST_RUNNER_\(name) for xcodebuild)")
+        }
+        return value
+    }
+
+    override func setUp() {
+        continueAfterFailure = false
+        app.launchEnvironment["MARINARA_DRIVER_PORT"] = String(Self.driverPort)
+    }
+
+    override func tearDown() {
+        // What the app wrote to its log in this test, for the run's log.
+        if let lines = try? state()["lines"] as? [String] {
+            print("[mobile-qc] the app's log:\n  " + lines.joined(separator: "\n  "))
+        }
+    }
+
+    // MARK: Steps
+
+    func step(_ name: String, _ body: () throws -> Void) throws {
+        print("[mobile-qc] \(name)")
+        try XCTContext.runActivity(named: name) { _ in try body() }
+    }
+
+    func shot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    func waitFor(_ what: String, timeout: TimeInterval = 60, _ test: () throws -> Bool) throws {
+        let end = Date().addingTimeInterval(timeout)
+        var lastError: Error?
+        while Date() < end {
+            do {
+                if try test() { return }
+            } catch {
+                lastError = error
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
+        print("[mobile-qc] the screen:\n\(app.debugDescription)")
+        throw QCError("Timed out waiting for \(what)" + (lastError.map { " (\($0))" } ?? ""))
+    }
+
+    func pause(_ seconds: TimeInterval) {
+        RunLoop.current.run(until: Date().addingTimeInterval(seconds))
+    }
+
+    // MARK: HTTP to this machine
+
+    private final class Exchange {
+        var received = Data()
+        var error: Error?
+    }
+
+    /// One HTTP/1.1 request to a port on this machine, over a plain TCP connection.
+    func http(_ port: UInt16, _ method: String, _ path: String, json: [String: Any]? = nil) throws -> (Int, Data) {
+        let body = try json.map { try JSONSerialization.data(withJSONObject: $0) } ?? Data()
+        let head = "\(method) \(path) HTTP/1.1\r\nHost: 127.0.0.1:\(port)\r\nContent-Type: application/json\r\n"
+            + "Content-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+        let connection = NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port)!, using: .tcp)
+        let exchange = Exchange()
+        let done = DispatchSemaphore(value: 0)
+        func read() {
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 1 << 20) { data, _, complete, error in
+                if let data { exchange.received.append(data) }
+                if let error {
+                    exchange.error = error
+                    done.signal()
+                } else if complete {
+                    done.signal()
+                } else {
+                    read()
+                }
+            }
+        }
+        connection.stateUpdateHandler = { state in
+            switch state {
+            case .ready:
+                connection.send(content: Data(head.utf8) + body, completion: .contentProcessed { error in
+                    if let error {
+                        exchange.error = error
+                        done.signal()
+                    } else {
+                        read()
+                    }
+                })
+            case let .waiting(error), let .failed(error):
+                exchange.error = error
+                done.signal()
+            default:
+                break
+            }
+        }
+        connection.start(queue: DispatchQueue(label: "mobile-qc-http"))
+        let waited = done.wait(timeout: .now() + 90)
+        connection.cancel()
+        if waited == .timedOut { throw QCError("No answer on port \(port) to \(method) \(path)") }
+        if let error = exchange.error { throw error }
+        guard let end = exchange.received.range(of: Data("\r\n\r\n".utf8)) else { throw QCError("No HTTP answer") }
+        let status = String(decoding: exchange.received[..<end.lowerBound], as: UTF8.self).split(separator: " ")
+        return (status.count > 1 ? Int(status[1]) ?? 0 : 0, Data(exchange.received[end.upperBound...]))
+    }
+
+    // MARK: The app's test driver
+
+    private func driver(_ method: String, _ path: String, json: [String: Any]? = nil) throws -> [String: Any] {
+        let (status, data) = try http(Self.driverPort, method, path, json: json)
+        let answer = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
+        if status != 200 { throw QCError(answer["error"] as? String ?? "The driver answered \(status)") }
+        return answer
+    }
+
+    /// Runs a function body in the Engine's page ("engine") or the connect screen ("connect") and returns its value.
+    @discardableResult
+    func js(_ script: String, in target: String = "engine") throws -> Any? {
+        let answer = try driver("POST", "/js", json: ["target": target, "script": script])
+        if let error = answer["error"] as? String { throw QCError("The script failed: \(error)") }
+        return answer["value"] is NSNull ? nil : answer["value"]
+    }
+
+    func state() throws -> [String: Any] { try driver("GET", "/state") }
+
+    /// How many of the app's log lines in this launch hold a text.
+    func logged(_ text: String) throws -> Int {
+        (try state()["lines"] as? [String] ?? []).filter { $0.contains(text) }.count
+    }
+
+    func killEnginePage() throws { _ = try driver("POST", "/kill") }
+
+    /// The connect screen, as Change server shows it. Waits first for the saved Engine that a launch opens, so that its
+    /// check cannot open it again afterwards.
+    func showConnectScreen() throws {
+        try waitFor("the saved Engine or the connect screen") {
+            try state()["front"] as? String == "engine" || connectScreenReady()
+        }
+        _ = try driver("POST", "/show-connect")
+        try waitFor("the connect screen") { try connectScreenReady() }
+    }
+
+    func quote(_ text: String) -> String {
+        String(decoding: try! JSONSerialization.data(withJSONObject: text, options: .fragmentsAllowed), as: UTF8.self)
+    }
+
+    // MARK: The connect screen and the Engine's page
+
+    func connectScreenReady() throws -> Bool {
+        try state()["front"] as? String == "connect"
+            && js("return document.readyState === 'complete' && !document.querySelector('form').hidden", in: "connect")
+            as? Bool == true
+    }
+
+    /// Types an address into the connect screen and connects, as the Android check does through DevTools.
+    func typeAddress(_ address: String) throws {
+        try js(
+            "const field = document.getElementById('address'); field.value = \(quote(address)); "
+                + "document.querySelector('form').requestSubmit(); return true",
+            in: "connect"
+        )
+    }
+
+    func connectError() throws -> String {
+        try js("return document.getElementById('error').textContent", in: "connect") as? String ?? ""
+    }
+
+    func connectField() throws -> String {
+        try js("return document.getElementById('address').value", in: "connect") as? String ?? ""
+    }
+
+    /// Whether the Engine's page shows an address of an origin and has loaded.
+    func enginePage(_ origin: String, path: String? = nil) throws -> Bool {
+        guard try state()["front"] as? String == "engine" else { return false }
+        let check = path.map { " && location.pathname === \(quote($0))" } ?? ""
+        return try js("return location.origin === \(quote(origin))\(check) && document.readyState === 'complete'")
+            as? Bool == true
+    }
+
+    func engineHomeLoaded(_ origin: String) throws -> Bool {
+        try enginePage(origin)
+            && js(
+                "return !!document.querySelector('[aria-label=\"Home\"]') && "
+                    + "(document.getElementById('root')?.innerText.trim().length ?? 0) > 20"
+            ) as? Bool == true
+    }
+
+    func relaunch() {
+        app.terminate()
+        app.launch()
+    }
+
+    /// The safe-area insets the page gets through env(safe-area-inset-*), in CSS pixels.
+    func pageInsets() throws -> [String: Double] {
+        let value = try js(
+            "const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;visibility:hidden;"
+                + "padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) "
+                + "env(safe-area-inset-left)'; document.body.append(probe); const style = getComputedStyle(probe); "
+                + "const insets = { top: parseFloat(style.paddingTop), right: parseFloat(style.paddingRight), "
+                + "bottom: parseFloat(style.paddingBottom), left: parseFloat(style.paddingLeft), "
+                + "width: innerWidth, height: innerHeight }; probe.remove(); return insets"
+        )
+        return (value as? [String: Any] ?? [:]).compactMapValues { ($0 as? NSNumber)?.doubleValue }
+    }
+
+    // MARK: System prompts
+
+    /// Waits for the system's permission prompt, checks that it gives the app's reason, and allows.
+    func allowPrompt(reason: String) throws {
+        let alert = springboard.alerts.firstMatch
+        try waitFor("the system's prompt", timeout: 30) { alert.exists }
+        let text = ([alert.label] + alert.staticTexts.allElementsBoundByIndex.map(\.label)).joined(separator: " | ")
+        print("[mobile-qc] the system asks: \(text)")
+        XCTAssertTrue(text.contains(reason), "The prompt gives the app's reason: \(text)")
+        let allow = ["Allow", "OK", "Allow Access", "Allow Full Access", "Allow While Using App"]
+            .map { alert.buttons[$0] }.first { $0.exists }
+        guard let allow else { throw QCError("The prompt has no Allow button: \(alert.debugDescription)") }
+        allow.tap()
+    }
+
+    static func sha256(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+}

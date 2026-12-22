@@ -1,6 +1,6 @@
 // @ts-check
-// The connect screen: one address field. The app's native half (android/.../HostPlugin.java) checks the address,
-// saves it and opens the Engine in this web view.
+// The connect screen: one address field. The app's native half (android/.../HostPlugin.java, ios/App/App/HostPlugin.swift)
+// checks the address, saves it and opens the Engine: in this web view on Android, in a web view of its own on iOS.
 import { normalizeAddress } from "./address.mjs";
 import { format, helpUrl, strings } from "./strings.mjs";
 

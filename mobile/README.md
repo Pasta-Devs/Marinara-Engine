@@ -1,6 +1,6 @@
 # Phone app (developer notes)
 
-This folder holds Marinara Engine's phone app (issue #11270), built with Capacitor. For now it is an Android app that connects to an Engine running on another machine, a desktop or a server, and shows the client that Engine serves. The app runs no Engine of its own. An Engine that runs on the phone and an iPhone build come later, in this same project. Nothing here ships to users yet: the **Mobile App** workflow builds a debug APK for testing.
+This folder holds Marinara Engine's phone app (issue #11270), built with Capacitor. For now it is an Android, iPhone and iPad app that connects to an Engine running on another machine, a desktop or a server, and shows the client that Engine serves. The app runs no Engine of its own. An Engine that runs on the phone comes later, in this same project. Nothing here ships to users yet: the **Mobile App** workflow builds a debug APK and a simulator build for testing. The sections up to **iPhone and iPad** describe the Android app; that section gives what differs on iOS.
 
 This is not the Termux wrapper in `android/` (app id `com.marinara.engine`), which starts the Engine inside Termux. This app's id is `net.marinaraengine.app`, and Android treats the two as separate apps.
 
@@ -56,6 +56,7 @@ The script reads the page through Chrome DevTools, which debug builds open to `a
 - `capacitor.config.json` holds the app id, its name and the status bar settings.
 - `android/` is the Android project, written from Capacitor's template. `android/app/src/main/java/net/marinaraengine/app/` holds all the native code: `MainActivity`, `HostPlugin` (the connect screen's native half and the web view's rules), `EngineChannel` (the Engine page's channel and the files it saves) and `SavedFile` (a new file in Downloads). `android/app/src/main/res/raw/engine_page.js` is the channel's half in the Engine's page. The text of the sign-in and Saved dialogs and the launcher shortcut's label are in `android/app/src/main/res/values/strings.xml`.
 - `build-apk.mjs` builds the APK, and `scripts/emulator-smoke.mjs` is the emulator check.
+- `ios/` is the iPhone and iPad project (see **iPhone and iPad** below), and `scripts/ios-sites.mjs` serves its check's stand-in sites.
 
 The icon is the Engine's own, copied from `android/`.
 
@@ -90,6 +91,97 @@ The Engine's page gets one channel to the app, apart from Capacitor's bridge: `E
 - The emulator check saves files and checks the status bar icons (step 5 under **Checks**). Its emulator's WebView is older than 140, so there it checks that the app hears a light page and keeps light icons above the padded page; dark icons on a light Engine need a phone with WebView 140 or later.
 - The microphone needs an Engine over https with a certificate the phone trusts. Install a debug build on a phone, open the Engine, connect the phone to a computer over USB and open `chrome://inspect` there, then run `await navigator.mediaDevices.getUserMedia({ audio: true })` in the Engine page's console. Android asks, and the promise resolves with a stream when you allow it. The Engine's speech-to-text button uses the web view's speech recognition, which the web view offers (the emulator check logs it); whether it hears anything in the app has not been tried on a phone yet.
 - Android 8 and 9 need a phone or emulator whose Android System WebView was updated from Google Play: the WebView those images ship with lacks the features the app requires.
+
+## iPhone and iPad
+
+`ios/` is the same app for iPhone and iPad: the same id, name, connect screen and rules, written from Capacitor's iOS template with Swift Package Manager (no CocoaPods). It needs iOS 16 or later, and Xcode 27 or later to build, which Capacitor 9.2.0 requires. All the native code is Swift in `ios/App/App/`, with no package beyond Capacitor's.
+
+### Build it
+
+You need a Mac with Xcode. From the repository root:
+
+```bash
+pnpm --dir mobile install
+pnpm --dir mobile build:ios   # copy the connect screen into the iOS project (cap sync ios)
+open mobile/ios/App/App.xcodeproj
+```
+
+Pick a simulator at the top of Xcode's window and press **Run** (▶). Run `build:ios` again after you change `connect/`. It copies the connect screen and `capacitor.config.json` into `ios/App/App/` and links Capacitor's package from `node_modules`; git ignores what it writes (see `ios/.gitignore`). A build for the simulator from the command line needs no signing:
+
+```bash
+xcodebuild build -project mobile/ios/App/App.xcodeproj -scheme App \
+  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+```
+
+A build phase, **Set the version**, writes the root `package.json` version into the built app, as the Android build does with `versionName`. The build number is 1. The project sets no development team and no signing, and the app has no entitlements.
+
+### Put it on your iPhone
+
+1. Install Xcode from the Mac App Store and open it once. When it asks which platforms to install, keep iOS ticked and wait until it finishes.
+2. In Terminal, in your copy of the repository, run the three commands under **Build it**. The last one opens the project in Xcode.
+3. In Xcode, open **Xcode > Settings > Apple Accounts** (or **Accounts**), press **+**, choose **Apple Account** and sign in with your Apple ID. A free Apple ID works.
+4. In the list on the left, click **App** at the top (the blue icon). Under **Targets** pick **App**, then open the **Signing & Capabilities** tab. Leave **Automatically manage signing** on and pick your name (**Personal Team**) under **Team**. If Xcode says the bundle identifier is not available, change **Bundle Identifier** to one of your own, such as `net.marinaraengine.app.yourname`. Do not commit these two changes.
+5. Connect the iPhone to the Mac with a cable, unlock it and tap **Trust** on the phone. The first time, the phone also needs Developer Mode: on the phone open **Settings > Privacy & Security > Developer Mode**, turn it on, let the phone restart and confirm.
+6. At the top of Xcode's window, click the device name next to **App** and pick your iPhone. Press **Run** (▶). The first build takes a few minutes.
+7. With a free Apple ID the phone refuses to open the app the first time. Open **Settings > General > VPN & Device Management** on the phone, tap your Apple ID under **Developer App** and tap **Trust**. Then open **Marinara Engine** from the Home Screen.
+
+An app signed with a free Apple ID runs for seven days. After that it does not open until you connect the phone and press **Run** again. A paid Apple Developer membership lifts that limit and is needed for TestFlight and the App Store.
+
+### The check
+
+The **Mobile App** workflow's `ios-simulator` job runs on GitHub's `xcode-27` runner image (macOS 27 on Apple silicon) with Xcode 27.2 and the iOS 27.2 simulator:
+
+1. It runs `check` and `build:ios`, then builds the app and its UI tests for the simulator with signing off (`CODE_SIGNING_ALLOWED=NO`).
+2. It builds a release build too and checks that it carries the root version and build number 1 and none of the test driver's text, which the debug build has (see below).
+3. It starts an Engine on the runner with `BASIC_AUTH_USER` and `BASIC_AUTH_PASS` set, and `scripts/ios-sites.mjs`, which serves stand-in sites: one that stands in for an Engine, one that redirects to another site, and the stand-in over https with a certificate nobody trusts and with one from a root the simulator is told to trust.
+4. It boots an iPhone 17 simulator and runs the UI tests in `ios/App/AppUITests/` in order:
+   - An error for an address where nothing answers (typed with the keyboard) and for one that redirects to another site.
+   - The Engine at the runner's network address, typed without `http://`. The Engine counts that address as another device and shows its login page. A relaunch opens it without the connect screen, and another site opens in Safari.
+   - An API address that gets an HTTP Basic challenge, signed in through the app's dialog with **Remember on this phone** off. After a relaunch the dialog asks again and this time remembers, and after another relaunch the keychain signs in without it.
+   - The Engine's own login page with the on-screen keyboard: the focused field stays above the keyboard, the Engine's Home loads and is still signed in after a relaunch.
+   - **Change server** from the Home Screen quick action.
+   - The stand-in site: no Capacitor object and no message handler in its page or its two frames (one on another origin), the status bar's text following the page, then files: a 2.5 MiB blob, a link with a download name, a page load under `/api/` that answers once (requested once, and the page stays), a name with `../` in it and a `data:` address. Each must reach the save dialog with the right name and bytes. The test cancels the first four and saves the last. Downloads offered by the frames must be refused. The microphone, the camera and both must be refused to the http page.
+   - An image the stand-in shares, saved with the share sheet's **Save Image** after the Photos prompt.
+   - The untrusted certificate's error. On the trusted https stand-in, the microphone after the system's prompt (when the runner has a microphone), refused to its frames and with the camera. Then the page's process ended three times: the app loads the page again twice and shows the connect screen the third time.
+   - The Engine at `127.0.0.1`, which it counts as this computer: Home, the safe area at the top, then landscape with the side safe areas.
+5. An iPad Air 11-inch (M4) simulator then connects to the Engine at `127.0.0.1` and checks Home in both orientations.
+
+The job saves the tests' screenshots and the Engine's log with the run, and uploads the release build for the simulator for a week. That build runs in a simulator (`xcrun simctl install booted App.app`), not on a phone.
+
+The UI test taps, types and reads the screen as a user would, Safari, the Home Screen and the system's dialogs included. What it cannot see, the pages' scripts and the app's own state, it asks `ios/App/App/DebugDriver.swift`. That file is compiled into debug builds only, and starts only when the app is launched with `MARINARA_DRIVER_PORT` in its environment, which a launch from the Home Screen never has. It then answers HTTP on that port on the loopback interface: it runs a script in the connect screen or the Engine's page (as Safari's Web Inspector can with a debug build), reports which screen shows, the status bar's style, the app's log lines and the name, size and SHA-256 of each file that reached the save dialog, ends the Engine page's process through WebKit's private test call, and shows the connect screen. Release builds compile none of it.
+
+What the simulator does not show: the local network prompt a phone shows, the microphone when the runner has none, Split View and Slide Over, the keychain of a signed app, and how the app feels under a finger.
+
+### How the iPhone app differs from Android
+
+- **The Engine's page has a web view of its own.** On Android the Engine loads into Capacitor's web view, and the web view gives the bridge to the app's own origin alone. WKWebView cannot do that. Capacitor adds its scripts (`window.Capacitor` and the plugins' code) to the main frame of every page its web view loads (`JSExport.swift`), and its `bridge` message handler answers every page too (`WebViewDelegationHandler.swift`). Capacitor 9.2.0 checks each message's frame and origin, but an Engine would load in that web view only as an `allowNavigation` host, and the check then trusts it over https. So the connect screen runs alone in Capacitor's web view at `capacitor://localhost`, and the Engine opens in a second web view that the app owns (`EngineViewController.swift`). That web view has no Capacitor, no script the app adds and no message handler, so `window.webkit` does not exist in its pages.
+- **No channel.** The Engine's page needs none on iOS. WebKit tells the app itself about each download and which frame offered it, and reports the page's `theme-color` and background color. The Engine's page reaches no native code at all. `engine_page.js` and `EngineChannel.java` are Android's only.
+- **Saving a file.** WebKit downloads the file into a folder of the app's own temporary folder, and the app hands it to the system's save dialog, where the user picks a folder in Files or cancels. The temporary copy is deleted either way, so nothing stays without the user. This covers a file the server sends as an attachment, a link with a download name (the Engine's own save opens one in a new tab, which WebKit downloads in place), a blob the page made and a `data:` address. A page load that answers with a file, such as the Engine's backup link under `/api/`, becomes a download of that same answer, so the link's one request is the one saved and the page stays where it was: the app makes no request of its own, unlike on Android. Only the Engine's main frame may offer a download, for a file on the Engine's origin, a blob of that origin or a `data:` address. Any other is refused and logged. Names follow the Android rules (`SavedFiles.safeName`). A file that fails shows a plain alert. The Engine's client shares images with the share sheet on iOS, and its **Save Image** asks for permission to add to Photos.
+- **Plain http.** App Transport Security refuses plain http unless `Info.plist` allows it. The app sets only `NSAllowsLocalNetworking`, which allows http to IP addresses (a home network's `192.168.1.50`, Tailscale's `100.x.y.z`), names without a dot (`my-pc`, as Tailscale's MagicDNS also answers) and `.local` names. Every other name needs https, and the connect screen says so. `NSAllowsArbitraryLoads` would allow http to any site and App Review asks why. An Engine at a full name over plain http, such as `my-pc.tailnet.ts.net`, does not work in the app; `tailscale serve` gives it https.
+- **The local network.** iOS asks once before the app reaches a device on the local network, with the reason "Marinara Engine connects to an Engine running on your own network." When the user said no, the check fails, and the app tells this from a network that does not answer by trying one connection. The connect screen then says to turn on **Local Network** for the app in **Settings > Privacy & Security > Local Network**.
+- **Certificates.** As on Android, the app refuses an https Engine whose certificate the phone does not trust, and the connect screen says why. A root installed as a profile and turned on in **Settings > General > About > Certificate Trust Settings** counts.
+- **Signing in.** The dialog is a sheet. **Remember on this phone** (off by default) keeps the password in the keychain, on this device only. Unticked, it forgets what was kept for that host.
+- **Change server** is a Home Screen quick action: touch and hold the app's icon.
+- **Going back.** An iPhone has no Back button. The web view's edge swipes through the history are off: the Engine's client has horizontal swipes of its own (the chat's swipe navigation, its toasts and drawers), and it adds a history entry while a panel is open so that Back closes the panel, which a forward swipe would go back into. Every screen of the client has its own close and back buttons.
+- **The page's process.** iOS ends a web view's content process when memory runs short, which leaves a blank page. The app loads the Engine again, and after the third time in two minutes shows the connect screen with an error instead.
+- **The microphone.** As on Android: granted only when a page of the saved Engine, over https, asks in its main frame for the microphone alone, and only after the system's prompt ("Marinara Engine uses the microphone when you dictate a message."). The camera, audio with video, frames and every other page are refused. The Engine's dictation uses WebKit's speech recognition, which iOS allows only with a speech recognition reason too.
+- **The bars and the screen's edges.** The page draws under the status bar, the Dynamic Island and the home indicator, and keeps clear of them with `env(safe-area-inset-*)`, as the Engine's client does. The status bar's text is dark on a light page and light on a dark one, by the page's `theme-color`, else its background. The iPhone turns to either landscape side, and the iPad to all four, which Split View and Slide Over need.
+- **Cookies and storage** stay across launches in the web view's default store, so the Engine's login survives a relaunch.
+- **Other windows and dialogs.** As on Android there are no detached windows: `window.open` to the Engine's origin loads in place of the page, and any other address opens in Safari. The page's `alert`, `confirm` and `prompt` show as system alerts.
+
+### What the App Store will need
+
+- **Info.plist reasons** for each permission the app or its web view can ask for: the local network and the microphone (above), and three that WebKit asks for on the page's behalf. The camera: a file input offers **Take Photo**, and iOS ends an app that opens the camera without a reason ("Marinara Engine uses the camera when you take a photo to attach in the Engine."). Speech recognition, for dictation ("Marinara Engine uses speech recognition when you dictate a message."). Adding to Photos, for **Save Image** in the share sheet ("Marinara Engine saves an image to your photos when you choose Save Image."). The app asks for nothing at install or at start-up.
+- **`ITSAppUsesNonExemptEncryption`** is false: the app uses only the system's encryption (https).
+- **A privacy manifest**, `ios/App/App/PrivacyInfo.xcprivacy`: no tracking, no data collected, and the app's own use of `UserDefaults` (reason `CA92.1`) for the saved address. Capacitor's package carries its own.
+- **The icon** is `packages/client/public/logo.png` (1655 × 1322, the largest in the repository) scaled down to 760 × 607 on the Engine's dark background in a 1024 × 1024 square with no transparency, as the App Store wants. Nothing was scaled up. A square source made for an app icon would look better.
+
+### Not done yet
+
+- Signing for distribution, TestFlight and the App Store, which need an Apple Developer membership.
+- The Engine running on the phone itself.
+- Translations of the app's own text (`ios/App/App/Strings.swift`, the reasons in `Info.plist` and the quick action's title).
+- `pnpm version:sync` and `pnpm version:check` do not cover `ios/` either.
 
 ## Engine features that do not work in the app yet
 

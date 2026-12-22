@@ -1,0 +1,397 @@
+import AVFoundation
+import UIKit
+import WebKit
+
+/// The Engine's page, in a web view of its own. Capacitor is not in it, and the app adds no script, no script message
+/// handler and no other way for the page to reach native code: the page is remote content of any version, and a
+/// mistyped address can open someone else's site. What the page needs from the app goes through WebKit's own
+/// delegates, which the app answers by its rules: where pages may go, downloads, sign-in, the microphone and the
+/// status bar's colors.
+final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
+    typealias Answer = (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+
+    let origin: String
+    let webView: WKWebView
+    private weak var main: MainViewController?
+    private lazy var files = SavedFiles(engine: self)
+    private var observations: [NSKeyValueObservation] = []
+    private var lightPage = false
+    private var crashes: [Date] = []
+    /// HTTP sign-in challenges waiting for the dialog, the one it shows first.
+    private var signIns: [(challenge: URLAuthenticationChallenge, answer: Answer)] = []
+    private var signInShowing = false
+    /// Answers the page's open alert, confirm or prompt as cancelled.
+    private var closePanel: (() -> Void)?
+    private(set) var closed = false
+
+    init(origin: String, main: MainViewController) {
+        self.origin = origin
+        self.main = main
+        let configuration = WKWebViewConfiguration()
+        // Cookies and storage persist across launches, so the Engine's login does too.
+        configuration.websiteDataStore = .default()
+        configuration.allowsInlineMediaPlayback = true
+        configuration.mediaTypesRequiringUserActionForPlayback = []
+        configuration.preferences.isElementFullscreenEnabled = true
+        webView = WKWebView(frame: .zero, configuration: configuration)
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override func loadView() {
+        webView.isOpaque = false
+        webView.backgroundColor = .appBackground
+        webView.scrollView.backgroundColor = .appBackground
+        // The page draws under the bars and the screen's edges and keeps clear of them with env(safe-area-inset-*).
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.scrollView.bounces = false
+        // The Engine has drawers and swipes of its own: no edge swipe through the history, no link previews.
+        webView.allowsBackForwardNavigationGestures = false
+        webView.allowsLinkPreview = false
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+        #if DEBUG
+        // Safari's Web Inspector can open the page of a debug build, as Chrome's DevTools can on Android.
+        if #available(iOS 16.4, *) { webView.isInspectable = true }
+        #endif
+        view = webView
+        observations = [
+            webView.observe(\.themeColor) { [weak self] _, _ in self?.followPageColors() },
+            webView.observe(\.underPageBackgroundColor) { [weak self] _, _ in self?.followPageColors() },
+        ]
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        load()
+    }
+
+    private func load() {
+        guard let url = URL(string: origin + "/") else { return }
+        webView.load(URLRequest(url: url))
+    }
+
+    /// Before the app takes the web view away: answers what waits and stops downloads.
+    func close() {
+        closed = true
+        observations = []
+        webView.stopLoading()
+        files.close()
+        let waiting = signIns
+        signIns = []
+        waiting.forEach { $0.answer(.cancelAuthenticationChallenge, nil) }
+        closePanel?()
+        presentedViewController?.dismiss(animated: false)
+    }
+
+    func topmost() -> UIViewController {
+        var top: UIViewController = self
+        while let presented = top.presentedViewController { top = presented }
+        return top
+    }
+
+    // MARK: The status bar
+
+    override var preferredStatusBarStyle: UIStatusBarStyle { lightPage ? .darkContent : .lightContent }
+
+    /// The status bar's text follows the page: dark on a light page, light on a dark one. The page's theme-color says
+    /// which, else its background.
+    private func followPageColors() {
+        guard let color = webView.themeColor ?? webView.underPageBackgroundColor else { return }
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        guard color.resolvedColor(with: traitCollection).getRed(&red, green: &green, blue: &blue, alpha: &alpha),
+              alpha > 0
+        else { return }
+        let light = 0.299 * red + 0.587 * green + 0.114 * blue > 0.5
+        guard light != lightPage else { return }
+        lightPage = light
+        Trace.note("The Engine page is \(light ? "light" : "dark")")
+        main?.setNeedsStatusBarAppearanceUpdate()
+    }
+
+    // MARK: Where pages may go
+
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor action: WKNavigationAction,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
+        guard let url = action.request.url else { return decisionHandler(.cancel) }
+        if action.shouldPerformDownload {
+            // sourceFrame can be nil, though Swift does not say so.
+            let source = action.value(forKey: "sourceFrame") as? WKFrameInfo
+            return decisionHandler(mayDownload(url, offeredBy: source) ? .download : .cancel)
+        }
+        let inFrame = action.targetFrame.map { !$0.isMainFrame } ?? false
+        switch url.scheme?.lowercased() ?? "" {
+        case "http", "https":
+            // Frames load in place. The page stays on the Engine's origin, and any other site opens in Safari.
+            if inFrame || Address.sameOrigin(url, origin) { return decisionHandler(.allow) }
+            Trace.note("Opened another site outside the app")
+            UIApplication.shared.open(url)
+            decisionHandler(.cancel)
+        case "about", "blob", "data":
+            // A frame's own content: about:blank, srcdoc, a blob or a data: address.
+            decisionHandler(inFrame || url.absoluteString == "about:blank" ? .allow : .cancel)
+        default:
+            // mailto:, tel: and the like go to the app that handles them.
+            UIApplication.shared.open(url)
+            decisionHandler(.cancel)
+        }
+    }
+
+    /// The app opens no second window: a link to the Engine opens in place, and another site opens in Safari.
+    func webView(
+        _ webView: WKWebView,
+        createWebViewWith configuration: WKWebViewConfiguration,
+        for action: WKNavigationAction,
+        windowFeatures: WKWindowFeatures
+    ) -> WKWebView? {
+        if let url = action.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+            if Address.sameOrigin(url, origin) { webView.load(action.request) } else { UIApplication.shared.open(url) }
+        }
+        return nil
+    }
+
+    // MARK: Downloads
+
+    /// A download goes to the save dialog only when the Engine's own main frame offers it, for a file on the Engine's
+    /// origin, a blob the page made or a data: address. Any other is refused.
+    private func mayDownload(_ url: URL, offeredBy frame: WKFrameInfo?) -> Bool {
+        guard let frame, frame.isMainFrame, Address.sameOrigin(frame.securityOrigin, origin) else {
+            Trace.note("Refused a download that a frame offered")
+            return false
+        }
+        switch url.scheme?.lowercased() {
+        case "http", "https":
+            if Address.sameOrigin(url, origin) { return true }
+        case "blob":
+            if Address.sameOrigin(URL(string: String(url.absoluteString.dropFirst("blob:".count))), origin) { return true }
+        case "data":
+            return true
+        default:
+            break
+        }
+        Trace.note("Refused a download from another origin")
+        return false
+    }
+
+    /// A page load that answers with a file, such as the Engine's backup link (which works for one request), becomes a
+    /// download of that same answer, and the page stays where it was.
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor response: WKNavigationResponse,
+        decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void
+    ) {
+        let disposition = (response.response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Disposition")
+        let attachment = disposition?.lowercased().hasPrefix("attachment") ?? false
+        guard attachment || !response.canShowMIMEType else { return decisionHandler(.allow) }
+        if response.isForMainFrame, Address.sameOrigin(response.response.url, origin) {
+            return decisionHandler(.download)
+        }
+        Trace.note("Refused a download that a frame offered")
+        decisionHandler(.cancel)
+    }
+
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        files.track(download)
+    }
+
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        files.track(download)
+    }
+
+    // MARK: Errors and the page's process
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        failed(error)
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        failed(error)
+    }
+
+    /// A page of the Engine that does not load brings the connect screen back, with the reason.
+    private func failed(_ error: Error) {
+        let error = error as NSError
+        // Not failures: a load the app stopped, a page load that became a download, a process that ended (below).
+        if error.domain == NSURLErrorDomain, error.code == NSURLErrorCancelled { return }
+        if error.domain == "WebKitErrorDomain", error.code == 102 { return }
+        if error.domain == WKError.errorDomain, error.code == WKError.Code.webContentProcessTerminated.rawValue { return }
+        Trace.note("The Engine page did not load: \(error.domain) \(error.code)")
+        Task { [weak self] in
+            guard let self else { return }
+            let reason = error.domain == NSURLErrorDomain
+                ? await Address.reason(for: URLError(URLError.Code(rawValue: error.code)), at: origin, otherwise: "load_failed")
+                : "load_failed"
+            if !closed { main?.showConnectScreen(reason: reason) }
+        }
+    }
+
+    /// iOS ends the page's process when memory runs short, which leaves a blank page. The app loads the Engine again,
+    /// and after the third time in two minutes shows the connect screen with an error instead.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        let now = Date()
+        crashes = crashes.filter { now.timeIntervalSince($0) < 120 } + [now]
+        Trace.note("The Engine page's process ended (\(crashes.count) in two minutes)")
+        if crashes.count >= 3 {
+            main?.showConnectScreen(reason: "crashed")
+        } else if webView.url == nil {
+            load()
+        } else {
+            webView.reload()
+        }
+    }
+
+    // MARK: Signing in
+
+    func webView(
+        _ webView: WKWebView,
+        didReceive challenge: URLAuthenticationChallenge,
+        completionHandler: @escaping Answer
+    ) {
+        respond(to: challenge, completionHandler)
+    }
+
+    /// An HTTP Basic (or Digest) challenge from the saved Engine's host opens the app's sign-in dialog, and one from
+    /// any other host is cancelled without a dialog. A password the user chose to remember is in the keychain. Other
+    /// challenges, a server's certificate among them, get the system's own handling.
+    func respond(to challenge: URLAuthenticationChallenge, _ answer: @escaping Answer) {
+        let space = challenge.protectionSpace
+        guard [NSURLAuthenticationMethodHTTPBasic, NSURLAuthenticationMethodHTTPDigest].contains(space.authenticationMethod)
+        else { return answer(.performDefaultHandling, nil) }
+        guard !closed, let host = URL(string: origin)?.host, space.host.caseInsensitiveCompare(host) == .orderedSame else {
+            Trace.note("Cancelled a sign-in that another host asked for")
+            return answer(.cancelAuthenticationChallenge, nil)
+        }
+        if challenge.previousFailureCount == 0, let remembered = URLCredentialStorage.shared.defaultCredential(for: space),
+           let user = remembered.user, let password = remembered.password {
+            Trace.note("Signed in with a remembered password")
+            return answer(.useCredential, URLCredential(user: user, password: password, persistence: .forSession))
+        }
+        signIns.append((challenge, answer))
+        showNextSignIn()
+    }
+
+    private func showNextSignIn() {
+        guard !signInShowing, !closed, let first = signIns.first else { return }
+        signInShowing = true
+        Trace.note("Asked for a sign-in")
+        let dialog = SignInViewController(host: first.challenge.protectionSpace.host) { [weak self] entry in
+            self?.signedIn(entry)
+        }
+        topmost().present(dialog, animated: true)
+    }
+
+    private func signedIn(_ entry: SignInViewController.Entry?) {
+        signInShowing = false
+        guard !signIns.isEmpty else { return }
+        let first = signIns.removeFirst()
+        guard let entry else {
+            first.answer(.cancelAuthenticationChallenge, nil)
+            return showNextSignIn()
+        }
+        let space = first.challenge.protectionSpace
+        let storage = URLCredentialStorage.shared
+        // An unticked box forgets what was remembered for this host.
+        if let stored = storage.credentials(for: space) {
+            stored.values.forEach { storage.remove($0, for: space) }
+        }
+        if entry.remember {
+            let kept = URLCredential(user: entry.user, password: entry.password, persistence: .permanent)
+            storage.setDefaultCredential(kept, for: space)
+        }
+        let credential = URLCredential(user: entry.user, password: entry.password, persistence: .forSession)
+        first.answer(.useCredential, credential)
+        // Requests that asked at the same time for the same sign-in get the same answer.
+        let same = signIns.filter { $0.challenge.protectionSpace.isEqual(space) }
+        signIns.removeAll { $0.challenge.protectionSpace.isEqual(space) }
+        same.forEach { $0.answer(.useCredential, credential) }
+        showNextSignIn()
+    }
+
+    // MARK: The microphone and other permissions
+
+    /// The microphone alone, for a page of the saved Engine over https in its main frame, after the system's own
+    /// prompt. The camera, the camera with the microphone, frames and every other page are refused.
+    func webView(
+        _ webView: WKWebView,
+        requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+        initiatedByFrame frame: WKFrameInfo,
+        type: WKMediaCaptureType,
+        decisionHandler: @escaping (WKPermissionDecision) -> Void
+    ) {
+        guard type == .microphone, frame.isMainFrame, origin.protocol.lowercased() == "https",
+              Address.sameOrigin(origin, self.origin), Address.sameOrigin(frame.securityOrigin, self.origin)
+        else {
+            let what = type == .microphone ? "microphone" : type == .camera ? "camera" : "camera and microphone"
+            let place = frame.isMainFrame ? "" : " in a frame"
+            Trace.note("Refused the \(what) to \(origin.protocol)://\(origin.host)\(place)")
+            return decisionHandler(.deny)
+        }
+        AVCaptureDevice.requestAccess(for: .audio) { granted in
+            DispatchQueue.main.async {
+                Trace.note(granted ? "Granted the microphone" : "Refused the microphone: the user said no")
+                decisionHandler(granted ? .grant : .deny)
+            }
+        }
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        requestDeviceOrientationAndMotionPermissionFor origin: WKSecurityOrigin,
+        initiatedByFrame frame: WKFrameInfo,
+        decisionHandler: @escaping (WKPermissionDecision) -> Void
+    ) {
+        decisionHandler(.deny)
+    }
+
+    // MARK: alert(), confirm() and prompt()
+
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptAlertPanelWithMessage message: String,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping () -> Void
+    ) {
+        showPanel(message, cancel: false, field: nil) { _, _ in completionHandler() }
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptConfirmPanelWithMessage message: String,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping (Bool) -> Void
+    ) {
+        showPanel(message, cancel: true, field: nil) { ok, _ in completionHandler(ok) }
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptTextInputPanelWithPrompt prompt: String,
+        defaultText: String?,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping (String?) -> Void
+    ) {
+        showPanel(prompt, cancel: true, field: defaultText ?? "") { ok, text in completionHandler(ok ? text : nil) }
+    }
+
+    /// One of the page's dialogs in a system alert. Closing the Engine answers it as cancelled.
+    private func showPanel(_ message: String, cancel: Bool, field: String?, _ done: @escaping (Bool, String?) -> Void) {
+        guard !closed, closePanel == nil else { return done(false, nil) }
+        let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        var answered = false
+        let finish = { [weak self, weak alert] (ok: Bool) in
+            guard !answered else { return }
+            answered = true
+            self?.closePanel = nil
+            done(ok, alert?.textFields?.first?.text)
+        }
+        if let field { alert.addTextField { $0.text = field } }
+        if cancel { alert.addAction(UIAlertAction(title: Strings.cancel, style: .cancel) { _ in finish(false) }) }
+        alert.addAction(UIAlertAction(title: Strings.ok, style: .default) { _ in finish(true) })
+        closePanel = { finish(false) }
+        topmost().present(alert, animated: true)
+    }
+}
