@@ -150,6 +150,7 @@ export function ConnectionModelPicker({
   builtInModels,
   offerDefault = true,
   onPickDefault,
+  busy = false,
 }: {
   connection: ModelPickerConnection;
   /** Name the connection beside its provider, where the connection list is out of sight. */
@@ -196,6 +197,8 @@ export function ConnectionModelPicker({
   offerDefault?: boolean;
   /** Picking "Default" in place (the Model editor). Without it a pick finds or saves the Connection's Default Model. */
   onPickDefault?: () => void | Promise<void>;
+  /** The host is testing the chosen model: the list takes no other pick until it is done. */
+  busy?: boolean;
 }) {
   const { t } = useTranslation();
   const [search, setSearch] = useState("");
@@ -243,7 +246,7 @@ export function ConnectionModelPicker({
   // Add mode on a wide screen: the row under the pointer or focus shows its facts in a side column.
   const [detailId, setDetailId] = useState<string | null>(null);
   const modelStar = useModelStar();
-  const saving = updateConnection.isPending || pickModel.isPending;
+  const saving = busy || updateConnection.isPending || pickModel.isPending;
 
   useEffect(() => {
     // A new connection starts with an empty search.

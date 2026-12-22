@@ -62,6 +62,7 @@ export interface ModelsStepProps {
   setTarget: (value: Target | null | ((current: Target | null) => Target | null)) => void;
   setPicks: (value: ModelPick[] | ((current: ModelPick[]) => ModelPick[])) => void;
   setJobTest: (value: { ok: boolean; message: string } | null) => void;
+  jobTesting: boolean;
   setJobTesting: (value: boolean) => void;
   passedJob: MutableRefObject<Record<string, PassedJob>>;
   setMediaCreating: (value: boolean) => void;
@@ -405,6 +406,8 @@ export function ModelsStep(props: ModelsStepProps) {
               connection={{ ...props.pickerRow, model: props.mediaRow.model ?? "" }}
               accountName={props.targetName}
               onChoose={chooseJobModel}
+              // The test speaks for the model it started with, so that one stays chosen until it ends.
+              busy={props.jobTesting}
               only={
                 props.setupKind === "voice"
                   ? isSpeechModel

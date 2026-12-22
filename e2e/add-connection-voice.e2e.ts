@@ -285,3 +285,104 @@ test("Retrying a Voice selection cancels the older failed save refresh", async (
     releaseSave();
   }
 });
+
+// #11356: NanoGPT's voices belong to one model, so the test, the model and its voice have to stay together.
+test("The Voice step keeps the NanoGPT model that passed its test, with its own voice @desktop-only", async ({
+  page,
+  request,
+}) => {
+  type VoiceRow = { id: string; provider: string; model: string; audioVoice: string | null; accountId: string };
+  const listRows = async () => (await (await request.get("/api/connections")).json()) as VoiceRow[];
+  const before = new Set((await listRows()).map((row) => row.id));
+  const accountsBefore = new Set(
+    ((await (await request.get("/api/connection-accounts")).json()) as Array<{ id: string }>).map((item) => item.id),
+  );
+  const added = async () => (await listRows()).filter((row) => !before.has(row.id));
+  const voiceRow = async () => {
+    const row = (await added()).find((candidate) => candidate.provider === "audio");
+    return row && [row.model, row.audioVoice];
+  };
+  let finishSpeech = () => {};
+  const speech = new Promise<void>((resolve) => {
+    finishSpeech = resolve;
+  });
+  // One silent 8 kHz sample: a playable WAV file.
+  const wav = Buffer.concat([
+    Buffer.from("RIFF"),
+    Buffer.from([38, 0, 0, 0]),
+    Buffer.from("WAVEfmt "),
+    Buffer.from([16, 0, 0, 0, 1, 0, 1, 0, 0x40, 0x1f, 0, 0, 0x80, 0x3e, 0, 0, 2, 0, 16, 0]),
+    Buffer.from("data"),
+    Buffer.from([2, 0, 0, 0, 0, 0]),
+  ]);
+  try {
+    await page.route("**/api/connections/check", () => new Promise(() => {}));
+    // The Voice step reads the new account from the list, which a real connection test outlasts.
+    const accountListed = page.waitForResponse(
+      async (response) =>
+        response.request().method() === "GET" &&
+        new URL(response.url()).pathname === "/api/connection-accounts" &&
+        ((await response.json()) as Array<{ id: string }>).some((account) => !accountsBefore.has(account.id)),
+    );
+    await page.route("**/api/connections/*/test", async (route) => {
+      await accountListed;
+      await route.fulfill({ json: { success: true, message: "Connected", latencyMs: 1, modelName: null } });
+    });
+    await page.route("**/api/connections/*/models*", (route) =>
+      route.fulfill({
+        json: {
+          models: [
+            { id: "deepseek-chat", name: "DeepSeek Chat" },
+            { id: "Elevenlabs-V3", name: "Elevenlabs V3", outputModalities: ["audio"] },
+            { id: "Kokoro-82m", name: "Kokoro", outputModalities: ["audio"] },
+          ],
+        },
+      }),
+    );
+    // As the server does: the first voice of the model the row holds now.
+    await page.route("**/api/tts/voices*", async (route) => {
+      const voices = [`${(await voiceRow())?.[0]} voice`];
+      await route.fulfill({ json: { voices, voiceOptions: [], fromProvider: true, source: "openai" } });
+    });
+    await page.route("**/api/tts/speak", async (route) => {
+      await speech;
+      await route.fulfill({ contentType: "audio/wav", body: wav });
+    });
+    await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+    await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
+    await page.goto("/");
+    await page.evaluate(async () => {
+      const { openAddConnection } = await import("/src/lib/add-connection.ts" as string);
+      openAddConnection({ job: "voice", assign: () => undefined });
+    });
+    const dialog = page.getByRole("dialog", { name: /^(Add account|Add models to )/ });
+    await dialog.locator('[data-add-connection-service="nanogpt"]').click();
+    await dialog.getByLabel("API key", { exact: true }).fill("sk-nano-e2e");
+    await dialog.locator("[data-add-connection-connect]").click();
+    const elevenLabs = dialog.locator('[data-model-id="Elevenlabs-V3"] [data-model-option]');
+    const kokoro = dialog.locator('[data-model-id="Kokoro-82m"] [data-model-option]');
+    await expect(kokoro).toBeVisible();
+    await expect(dialog.locator('[data-model-id="deepseek-chat"]')).toHaveCount(0);
+
+    // While the test sentence is on its way, no other model can take the row from it.
+    await elevenLabs.click();
+    await dialog.locator("[data-add-connection-job-test-run]").click();
+    await expect(kokoro).toBeDisabled();
+    finishSpeech();
+    await expect(dialog.locator('[data-add-connection-job-test="ok"]')).toBeVisible();
+    expect(await voiceRow()).toEqual(["Elevenlabs-V3", "Elevenlabs-V3 voice"]);
+
+    // Another model tapped and not tested gives way to the one that passed, voice included.
+    await kokoro.click();
+    await expect.poll(voiceRow).toEqual(["Kokoro-82m", ""]);
+    await expect(dialog.locator("[data-add-connection-job-test-run]")).toBeEnabled();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect.poll(voiceRow).toEqual(["Elevenlabs-V3", "Elevenlabs-V3 voice"]);
+  } finally {
+    finishSpeech();
+    const rows = await added();
+    for (const row of rows) await request.delete(`/api/connections/${row.id}`);
+    for (const id of new Set(rows.map((row) => row.accountId))) await request.delete(`/api/connection-accounts/${id}`);
+  }
+});

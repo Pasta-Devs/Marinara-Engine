@@ -998,7 +998,8 @@ export function CreateConnectionModalContent({
           type="button"
           data-add-connection-job-test-run
           onClick={() => void runJobTestAction.current()}
-          disabled={jobTesting || !mediaRow || (jobPicker && !mediaRow.model?.trim())}
+          // A pick still being saved is not on the row the test reads.
+          disabled={jobTesting || pickSaving || !mediaRow || (jobPicker && !mediaRow.model?.trim())}
           className={PRIMARY_CLASS}
         >
           {jobTesting && <Spinner size="sm" aria-hidden="true" />}
@@ -1162,6 +1163,7 @@ export function CreateConnectionModalContent({
               setTarget={setTarget}
               setPicks={setPicks}
               setJobTest={setJobTest}
+              jobTesting={jobTesting}
               setJobTesting={setJobTesting}
               passedJob={passedJob}
               setMediaCreating={setMediaCreating}
