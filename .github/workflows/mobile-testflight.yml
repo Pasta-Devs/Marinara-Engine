@@ -131,6 +131,7 @@ jobs:
           BUILD: ${{ steps.number.outputs.build }}
         run: |
           xcodebuild -version
+          sed -i '' 's/SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";/SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;/' mobile/ios/App/App.xcodeproj/project.pbxproj
           xcodebuild archive -quiet -project mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
             -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$BUILD"
