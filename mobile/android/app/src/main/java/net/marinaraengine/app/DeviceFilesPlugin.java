@@ -156,16 +156,18 @@ public class DeviceFilesPlugin extends Plugin {
             answer(reply, "{\"id\":" + id + (out == null ? "}" : ",\"contents\":true}"), out, base64);
         } catch (DeviceFiles.Failure failure) {
             if (failure.code.equals("EACCES")) Log.w(TAG, failure.getMessage());
-            try {
-                String answer = new JSONObject()
-                    .put("id", id)
-                    .put("error", failure.code)
-                    .put("message", failure.getMessage())
-                    .toString();
-                answer(reply, answer, null, false);
-            } catch (JSONException ignored) {
-                // Strings and a number always make JSON.
-            }
+            fail(reply, id, failure.code, failure.getMessage());
+        } catch (OutOfMemoryError e) {
+            // A list, a base64 write's bytes or a read's base64 that does not fit beside what the call already holds.
+            fail(reply, id, "EIO", "The " + op + " does not fit in the app's memory");
+        } catch (JSONException ignored) {
+            // Strings and a number always make JSON.
+        }
+    }
+
+    private void fail(JavaScriptReplyProxy reply, long id, String code, String message) {
+        try {
+            answer(reply, new JSONObject().put("id", id).put("error", code).put("message", message).toString(), null, false);
         } catch (JSONException ignored) {
             // Strings and a number always make JSON.
         }

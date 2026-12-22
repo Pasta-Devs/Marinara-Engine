@@ -574,7 +574,8 @@ for (const round of [1, 2, 3]) {
     const old = window.qcCases.pattern(${20 * MiB}, ${round});
     let matched = null;
     if (bytes.length === old.length && old.every((byte, index) => bytes[index] === byte)) matched = 0;
-    else if (bytes.length === ${20 * MiB} && bytes.every((byte) => byte === bytes[0])) matched = bytes[0];
+    else if (bytes.length === ${20 * MiB} && [1, 2, 3, 4].includes(bytes[0]) && bytes.every((byte) => byte === bytes[0]))
+      matched = bytes[0];
     const listed = [...(await window.files.list())].filter((entry) => entry.path.startsWith("crash"));
     return { size: bytes.length, matched, listed: listed.map((entry) => [entry.path, entry.size]) };
   })()`);
@@ -617,7 +618,10 @@ const site = createServer((request, response) => {
 });
 await new Promise((resolve) => site.listen(0, "127.0.0.1", () => resolve(undefined)));
 site.unref();
-const siteOrigin = `http://10.0.2.2:${/** @type {import("node:net").AddressInfo} */ (site.address()).port}`;
+const sitePort = /** @type {import("node:net").AddressInfo} */ (site.address()).port;
+// The device's own loopback, carried to this computer by adb, so a phone on USB reaches the site as an emulator does.
+adb("reverse", `tcp:${sitePort}`, `tcp:${sitePort}`);
+const siteOrigin = `http://127.0.0.1:${sitePort}`;
 /** Types an address into the connect screen and connects. @param {string} address */
 async function connect(address) {
   await page.run(
@@ -626,6 +630,8 @@ async function connect(address) {
   );
 }
 await waitFor("the connect screen's form", () => page.run("!document.querySelector('form').hidden"));
+// The pages from here on are not the app's: this script's own call (breakWrites) goes before they load.
+await page.send("Runtime.removeBinding", { name: "qcHostCall" });
 await connect(siteOrigin);
 await waitFor(
   "the site's page and its frame",
@@ -636,6 +642,7 @@ await sleep(2000);
 const engineSide = await page.run(`({
   object: typeof window.marinaraDeviceFiles,
   bridge: typeof window.androidBridge + " " + typeof window.Capacitor,
+  runner: typeof window.qcHostCall,
   frame: (() => {
     try {
       return typeof document.querySelector("iframe").contentWindow.marinaraDeviceFiles;
@@ -645,10 +652,12 @@ const engineSide = await page.run(`({
   })(),
 })`);
 say(
-  `  on ${siteOrigin}: the object is ${engineSide.object}, the bridge ${engineSide.bridge}, the app's frame gives ${engineSide.frame}`,
+  `  on ${siteOrigin}: the object is ${engineSide.object}, the bridge ${engineSide.bridge}, ` +
+    `this script's call ${engineSide.runner}, the app's frame gives ${engineSide.frame}`,
 );
 assert.equal(engineSide.object, "undefined");
 assert.equal(engineSide.bridge, "undefined undefined");
+assert.equal(engineSide.runner, "undefined");
 assert.equal(engineSide.frame, "SecurityError");
 report.siteSide = engineSide;
 if (values.remote) {
@@ -657,9 +666,10 @@ if (values.remote) {
     page.run("location.origin === 'https://localhost' && !document.querySelector('form').hidden"),
   );
   await connect(values.remote);
+  const remoteOrigin = new URL(values.remote).origin;
   await waitFor(
     "the Engine's page",
-    () => page.run(`location.origin === ${JSON.stringify(values.remote)} && document.readyState === 'complete'`),
+    () => page.run(`location.origin === ${JSON.stringify(remoteOrigin)} && document.readyState === 'complete'`),
     120_000,
   );
   const engine = await page.run("typeof window.marinaraDeviceFiles + ' ' + location.pathname");
@@ -668,6 +678,7 @@ if (values.remote) {
   report.engineSide = engine;
 }
 site.close();
+adb("reverse", "--remove", `tcp:${sitePort}`);
 report.finished = new Date().toISOString();
 saveReport();
 writeFileSync(join(out, "device-files-logcat.txt"), adb("logcat", "-d", "-s", "MarinaraFiles:*", "AndroidRuntime:E"));

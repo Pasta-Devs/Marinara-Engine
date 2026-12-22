@@ -62,11 +62,18 @@ final class DeviceFiles {
         writing = new File(engine, "writing");
     }
 
-    /** Clears what a crash left in files/engine/writing and makes both folders. Call before any other. */
+    /** Clears what a crash left in files/engine/writing and makes both folders, on disk. Call before any other. */
     void open() throws IOException {
         if (writing.exists()) deleteTree(writing.toPath());
         for (File folder : new File[] { root, writing }) {
             if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("Could not make " + folder);
+        }
+        File engine = root.getParentFile();
+        try {
+            syncFolder(engine);
+            syncFolder(engine.getParentFile());
+        } catch (ErrnoException e) {
+            throw e.rethrowAsIOException();
         }
     }
 
@@ -143,7 +150,11 @@ final class DeviceFiles {
 
     /**
      * Creates the file or replaces all of its bytes. The bytes go to a new file in files/engine/writing, which is synced
-     * and then renamed over the file in one step, and the folder is synced. A failure leaves the file as it was.
+     * and then renamed over the file in one step, and the folder is synced. A failure before the rename leaves the file
+     * as it was. When only the folder's sync fails, after the rename, the call fails with the new file in place, whole,
+     * and a crash may still bring the old one back. Putting the old file back would need a second name for it kept
+     * until the sync, a hard link, which Android's SELinux policy denies apps (app_neverallows.te), or an exchange
+     * (renameat2's RENAME_EXCHANGE), which android.system.Os does not offer.
      */
     void write(String path, byte[] data, int offset, int length) throws Failure {
         File file = resolve(path);
@@ -166,7 +177,9 @@ final class DeviceFiles {
             renamed = true;
             syncFolder(file.getParentFile());
         } catch (ErrnoException e) {
-            throw failure(e, path);
+            Failure failure = failure(e, path);
+            if (!renamed) throw failure;
+            throw new Failure(failure.code, path + " holds the new bytes, but its folder could not be synced: " + e.getMessage());
         } catch (InterruptedIOException e) {
             throw new Failure("EIO", "Writing " + path + " was interrupted");
         } finally {
@@ -212,15 +225,17 @@ final class DeviceFiles {
         }
     }
 
-    /** Makes one folder. A folder already there is kept; a file there answers EEXIST. */
+    /**
+     * Makes one folder. A folder already there is kept, and its parent is synced again, in case the call that made it
+     * failed to; a file there answers EEXIST.
+     */
     void makeFolder(String path) throws Failure {
         File folder = resolve(path);
         try {
             try {
                 Os.mkdir(folder.getPath(), 0700);
             } catch (ErrnoException e) {
-                if (e.errno == OsConstants.EEXIST && OsConstants.S_ISDIR(Os.lstat(folder.getPath()).st_mode)) return;
-                throw e;
+                if (e.errno != OsConstants.EEXIST || !OsConstants.S_ISDIR(Os.lstat(folder.getPath()).st_mode)) throw e;
             }
             syncFolder(folder.getParentFile());
         } catch (ErrnoException e) {
