@@ -37,9 +37,9 @@ import {
   writeFileSync,
   writeSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { createServer, isIP } from "node:net";
 import { dirname, join, resolve } from "node:path";
-import { parseEnv } from "node:util";
 import { readLauncherEnvValue } from "../scripts/read-launcher-env.mjs";
 import {
   chooseServerHeapMb,
@@ -777,10 +777,11 @@ const count = (/** @type {number} */ value) => value.toLocaleString("en");
 async function settleFirstRun() {
   if (!choosesOwnData || !dataDir) return takeOverFrom === null || refuse(text.takeOverNotHere);
   if (holdsEngineData(dataDir)) return takeOverFrom === null || refuse(text.takeOverHasData(dataDir));
-  if (storeElsewhere()) return takeOverFrom === null || refuse(text.takeOverNotHere);
+  // First, so the settings a crash left set aside come back even when the first run then turns itself off.
   if (removeLeftoverCopy(dataDir)) {
     process.stdout.write(`  [first run] Removed an unfinished copy from ${copyFolderOf(dataDir)}.\n`);
   }
+  if (storeElsewhere()) return takeOverFrom === null || refuse(text.takeOverNotHere);
   if (takeOverFrom !== null) return takeOverWithoutDialogs(takeOverFrom, dataDir);
   // The hidden window of the smoke test never asks: it starts with an empty data folder.
   if (hidden) return true;
@@ -806,12 +807,15 @@ async function settleFirstRun() {
 /**
  * Whether FILE_STORAGE_DIR, in the environment or the app's .env, gives the server a store outside the data folder
  * (getFileStorageDir in packages/server/src/config/runtime-config.ts): a copy into the data folder would go unused.
+ * The .env is read with the server's own reader (dotenv, which also takes "KEY: value"), so a line counts here exactly
+ * when it counts there.
  */
 function storeElsewhere() {
   /** @type {Record<string, string>} */
   let own = {};
   try {
-    own = /** @type {Record<string, string>} */ (parseEnv(readFileSync(envFile, "utf8")));
+    const text = readFileSync(envFile, "utf8");
+    own = createRequire(join(root, "packages/server/package.json"))("dotenv").parse(text);
   } catch {
     // No .env yet.
   }

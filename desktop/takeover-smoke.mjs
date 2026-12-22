@@ -786,7 +786,25 @@ try {
   const store = join(scratch, "store-elsewhere");
   await refused("FILE_STORAGE_DIR in the environment", a.checkout, notHere, { env: { FILE_STORAGE_DIR: store } });
   await refused("FILE_STORAGE_DIR in the app's .env", a.checkout, notHere, { ownEnv: `FILE_STORAGE_DIR=${store}\n` });
+  // The server's dotenv also reads "KEY: value".
+  await refused("FILE_STORAGE_DIR with a colon in the app's .env", a.checkout, notHere, {
+    ownEnv: `FILE_STORAGE_DIR: ${store}\n`,
+  });
   assert.equal(existsSync(store), false, "nothing was copied into the store FILE_STORAGE_DIR names");
+  // A crash between the copy's two renames left the app's .env set aside: it comes back before the first run turns
+  // itself off for the store.
+  {
+    const profile = join(scratch, "profile-set-aside");
+    const setAside = join(profile, "data.previous");
+    mkdirSync(setAside, { recursive: true });
+    writeFileSync(join(setAside, ".env"), "MARINARA_SMOKE_NOTE=kept\n");
+    await refused("a store elsewhere after a crash between the renames", a.checkout, notHere, {
+      profile,
+      env: { FILE_STORAGE_DIR: store },
+    });
+    assert.equal(readFileSync(join(profile, "data", ".env"), "utf8"), "MARINARA_SMOKE_NOTE=kept\n");
+    assert.equal(existsSync(setAside), false, "data.previous is gone once its settings are back");
+  }
 
   const newer = join(scratch, "old-newer-data");
   copyInstall(a.dataDir, newer);
