@@ -37,6 +37,8 @@ import { constants as osConstants, tmpdir } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { crc32, deflateSync } from "node:zlib";
 import { buildWebCore, LEFT_OUT_OF_PHONE_BUILD, SHIPPED_FOLDER, writeShippedFiles } from "../../build-web-core.mjs";
 import { bundleWithSwitch, modulesRunningUnchanged, PLATFORM } from "../../web-core-switch.mjs";
@@ -1282,6 +1284,19 @@ try {
           stageOut: 0,
         };
         const held = { export: 0, upload: 0, safetyCopy: 0, staging: 0 };
+        // The count above sees bytes in flight, not a part kept after it was written. So each part staging read of the
+        // large file or wrote of it is followed too, and halfway through staging, after a full collection, the parts
+        // still reachable are what staging keeps.
+        setFlagsFromString("--expose_gc");
+        const gc = runInNewContext("gc") as () => void;
+        const stagingParts = new Set<WeakRef<ArrayBufferLike>>();
+        const followed = new WeakSet<ArrayBufferLike>();
+        const follow = (bytes: Uint8Array) => {
+          if (followed.has(bytes.buffer)) return;
+          followed.add(bytes.buffer);
+          stagingParts.add(new WeakRef(bytes.buffer));
+        };
+        let stagingKept: number | undefined;
         let importing = false;
         // Where the large file's bytes sit in the archive, which staging reads from the uploaded copy.
         const entry = { start: 0, end: 0 };
@@ -1304,7 +1319,9 @@ try {
           if (path === LARGE) count[importing ? "copyIn" : "exportIn"] += bytes.byteLength;
           if (isUpload(path)) {
             const end = position + bytes.byteLength;
-            count.stageIn += Math.max(0, Math.min(end, entry.end) - Math.max(position, entry.start));
+            const ofLarge = Math.max(0, Math.min(end, entry.end) - Math.max(position, entry.start));
+            count.stageIn += ofLarge;
+            if (ofLarge > 0) follow(bytes);
           }
           note();
           return bytes;
@@ -1320,6 +1337,15 @@ try {
         backend.writePart = async (path, position, bytes) => {
           await writePart(path, position, bytes);
           wrote(path, bytes.byteLength);
+          if (!isStagedLarge(path)) return;
+          follow(bytes);
+          if (stagingKept === undefined && count.stageOut >= SIZE / 2) {
+            // In a later turn, as a part followed in this one stays reachable until it ends.
+            await delay(0);
+            gc();
+            stagingKept = 0;
+            for (const part of stagingParts) stagingKept += part.deref()?.byteLength ?? 0;
+          }
         };
         backend.write = async (path, bytes) => {
           await write(path, bytes);
@@ -1392,14 +1418,16 @@ try {
           assert.ok(count.copyIn >= SIZE, "the safety copy read the large file in parts");
           assert.ok(count.stageIn >= entry.end - entry.start, "staging read the large file from the upload in parts");
           assert.ok(count.stageOut >= SIZE, "the large file was staged in parts");
+          assert.ok(stagingKept !== undefined, "staging was measured halfway");
           console.log(
             `# 200 MiB profile: exported in ${exportMs} ms holding at most ${held.export} bytes; imported in ` +
               `${importMs} ms holding at most ${held.upload} bytes uploading, ${held.safetyCopy} writing the ` +
-              `safety copy and ${held.staging} staging`,
+              `safety copy and ${held.staging} staging, with ${stagingKept} bytes of staging's parts kept halfway`,
           );
           assert.ok(held.export <= HELD_BOUND, `the export held ${held.export} bytes`);
           assert.ok(held.safetyCopy <= HELD_BOUND, `the safety copy held ${held.safetyCopy} bytes`);
           assert.ok(held.staging <= HELD_BOUND, `staging held ${held.staging} bytes`);
+          assert.ok(stagingKept <= HELD_BOUND, `staging kept ${stagingKept} bytes of its parts halfway`);
           // The host router reads a multipart body whole before it hands out the file (its ponytail in
           // host-router/multipart.ts), so the upload is held once, as for every upload on the phone.
           const archive = exported.bytes.byteLength;
