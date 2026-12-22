@@ -251,7 +251,8 @@ for (const nodeEnv of ["production", "development"]) {
         mode,
         nodeEnv,
       ],
-      { stdio: "inherit", timeout: 50_000 },
+      // The fixture allows 60 s for the start and 12 s for the exit.
+      { stdio: "inherit", timeout: 90_000 },
     );
   }
 }
