@@ -133,7 +133,7 @@ export class ProfessorMariWorkspaceSkillsService {
     await this.ensureStorage();
     await this.assertNotBuiltin(id);
     const safeId = assertSafeSkillId(id);
-    const records = await this.readRecords();
+    const records = await this.loadRecords();
     const index = records.findIndex((record) => record.id === safeId);
     if (index < 0) throw Object.assign(new Error("Skill not found"), { statusCode: 404 });
     const current = records[index]!;
@@ -165,7 +165,7 @@ export class ProfessorMariWorkspaceSkillsService {
     await this.ensureStorage();
     await this.assertNotBuiltin(id);
     const safeId = assertSafeSkillId(id);
-    const records = await this.readRecords();
+    const records = await this.loadRecords();
     const record = records.find((entry) => entry.id === safeId);
     if (!record) throw Object.assign(new Error("Skill not found"), { statusCode: 404 });
     await removeSkillFolder(record.id);
@@ -216,41 +216,45 @@ export class ProfessorMariWorkspaceSkillsService {
     return `user-${name}`.slice(0, 64).replace(/-+$/g, "");
   }
 
+  /** The user's skills, or none when the index cannot be read, so the shipped ones still list. */
   private async readRecords(): Promise<SkillRecord[]> {
-    if (!skillIndexExists()) return [];
     try {
-      const parsed = JSON.parse(await readSkillIndex()) as unknown;
-      if (!Array.isArray(parsed)) return [];
-      const records: SkillRecord[] = [];
-      const usedIds = new Set<string>();
-      for (const entry of parsed.filter(
-        (entry): entry is Partial<SkillRecord> => !!entry && typeof entry === "object",
-      )) {
-        const baseId = normalizeSkillId(typeof entry.id === "string" ? entry.id : entry.name, "skill");
-        let id = baseId;
-        let suffix = 2;
-        while (usedIds.has(id)) {
-          id = appendSkillIdSuffix(baseId, suffix);
-          suffix += 1;
-        }
-        usedIds.add(id);
-        records.push({
-          id,
-          name: normalizeSkillName(entry.name, "skill"),
-          description:
-            typeof entry.description === "string" && entry.description.trim()
-              ? entry.description.slice(0, MAX_SKILL_DESCRIPTION_LENGTH)
-              : "User-defined Professor Mari skill.",
-          enabled: entry.enabled !== false,
-          createdAt: typeof entry.createdAt === "string" ? entry.createdAt : now(),
-          updatedAt: typeof entry.updatedAt === "string" ? entry.updatedAt : now(),
-        });
-      }
-      return records;
+      return await this.loadRecords();
     } catch (err) {
       logger.warn(err, "[Professor Mari] failed to read workspace skill index");
       return [];
     }
+  }
+
+  /** The user's skills. Throws when the index cannot be read, so a change does not take that for an unknown skill. */
+  private async loadRecords(): Promise<SkillRecord[]> {
+    if (!skillIndexExists()) return [];
+    const parsed = JSON.parse(await readSkillIndex()) as unknown;
+    if (!Array.isArray(parsed)) throw new Error("The skill index is not a list");
+    const records: SkillRecord[] = [];
+    const usedIds = new Set<string>();
+    for (const entry of parsed.filter((entry): entry is Partial<SkillRecord> => !!entry && typeof entry === "object")) {
+      const baseId = normalizeSkillId(typeof entry.id === "string" ? entry.id : entry.name, "skill");
+      let id = baseId;
+      let suffix = 2;
+      while (usedIds.has(id)) {
+        id = appendSkillIdSuffix(baseId, suffix);
+        suffix += 1;
+      }
+      usedIds.add(id);
+      records.push({
+        id,
+        name: normalizeSkillName(entry.name, "skill"),
+        description:
+          typeof entry.description === "string" && entry.description.trim()
+            ? entry.description.slice(0, MAX_SKILL_DESCRIPTION_LENGTH)
+            : "User-defined Professor Mari skill.",
+        enabled: entry.enabled !== false,
+        createdAt: typeof entry.createdAt === "string" ? entry.createdAt : now(),
+        updatedAt: typeof entry.updatedAt === "string" ? entry.updatedAt : now(),
+      });
+    }
+    return records;
   }
 
   private async writeRecords(records: SkillRecord[]) {

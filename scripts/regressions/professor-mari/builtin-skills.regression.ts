@@ -197,6 +197,26 @@ try {
     "the collision is surfaced in the panel instead of hiding a shipped skill silently",
   );
 
+  // ── A change says "not found" only when the index was read ─────────────────
+  const indexPath = join(skillsRoot, "skills.json");
+  const mutations = [
+    () => service.update("ask-before-building", { enabled: true }),
+    () => service.delete("ask-before-building"),
+  ];
+  const goodIndex = readFileSync(indexPath, "utf8");
+  for (const damaged of ["{ half a fi", '{"skills":[]}']) {
+    writeFileSync(indexPath, damaged);
+    for (const mutate of mutations) {
+      await assert.rejects(mutate, (err: Error & { statusCode?: number }) => {
+        assert.equal(err.statusCode, undefined, `a damaged index is a server failure, not "${err.message}"`);
+        return true;
+      });
+    }
+    assert.equal(readFileSync(indexPath, "utf8"), damaged, "a refused change leaves the index as it was");
+  }
+  writeFileSync(indexPath, goodIndex);
+  await assert.rejects(() => service.delete("no-such-skill"), { message: "Skill not found", statusCode: 404 });
+
   // ── The permanent prompt routes to the skill, and cannot creep back ────────
   const knowledge = workspaceCommandKnowledgePrompt();
   console.log(`permanent prompt: ${knowledge.length} chars`);
