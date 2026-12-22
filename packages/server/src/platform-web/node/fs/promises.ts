@@ -239,13 +239,26 @@ export function realpath(path: PathLike, _options?: BufferEncoding | { encoding?
   });
 }
 
-/** The phone's storage has no hard links: EPERM, which Node gives where a file system cannot make one. */
+/**
+ * The phone's storage has no hard links: EPERM, which Linux gives where a file system cannot make one, after the
+ * checks it makes first: the file must be there, and the new name's folder too, with nothing at the name (EEXIST).
+ * Each error names both paths, as Node's does.
+ */
 export function link(existingPath: PathLike, newPath: PathLike): Promise<void> {
   return now(() => {
     const from = pathOf(existingPath);
     const to = pathOf(newPath);
-    infoOf(from, "link");
-    throw fsError("EPERM", "link", from, to);
+    const refused = (code: string) => fsError(code, "link", from, to);
+    for (const path of [from, dirname(to)]) {
+      let info;
+      try {
+        info = infoOf(path, "link");
+      } catch (error) {
+        throw refused((error as FsError).code);
+      }
+      if (path !== from && !info.folder) throw refused("ENOTDIR");
+    }
+    throw refused(findInfo(to) ? "EEXIST" : "EPERM");
   });
 }
 
