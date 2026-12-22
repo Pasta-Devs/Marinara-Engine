@@ -229,6 +229,11 @@ export class RawResponse extends Emitter {
     return !this.writableEnded && !this.destroyed;
   }
 
+  /** A write reported a full buffer, and "drain" has not come yet. */
+  get writableNeedDrain() {
+    return this.#needsDrain && this.writable;
+  }
+
   setHeader(name: string, value: HeaderValue): this {
     if (this.headersSent) throw errors.headersSent();
     validateHeader(name, value);
@@ -385,7 +390,7 @@ export class RawResponse extends Emitter {
 
   /** Resolves when a write may continue: the reader took more, or the response closed. */
   drained(): Promise<void> {
-    if (!this.#needsDrain || this.destroyed) return Promise.resolve();
+    if (!this.writableNeedDrain) return Promise.resolve();
     return new Promise((resolve) => {
       const done = () => {
         this.off("drain", done);

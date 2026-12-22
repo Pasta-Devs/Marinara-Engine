@@ -736,8 +736,8 @@ test("a long streamed reply passes through whole, and the page holds little of o
   const before = await bed.relay.stats();
   const slow = await flood(chatId, true);
   const provider = await slow.call();
-  // The generate route reads the provider to the end whatever its client does, so the provider finishing is when the
-  // whole answer has been written; the interface has read one piece of it by then.
+  // The generate route waits for room, so the provider finishes once the rest of its reply fits in the sockets' buffers
+  // or, with an interface that takes nothing for 30 s, once the route goes on without waiting.
   await expect.poll(() => provider.ended, { timeout: 60_000 }).toBe("finished");
   await ui.waitForTimeout(1_000);
   const exchange = bed.relay.traced.findLast((trace) => trace.path.startsWith("/api/generate"))!;
@@ -749,12 +749,12 @@ test("a long streamed reply passes through whole, and the page holds little of o
     relayGotWhileUnreadBytes: relayed,
     pageHeldBytes: held.heldBytes - before.heldBytes,
     pagePeakHeldBytes: held.peakHeldBytes - before.heldBytes,
-    // The rest of the answer is in the core's own queue: the generate route writes on without waiting for it to drain.
-    coreQueuedBytes: after.bytes - relayed - (held.heldBytes - before.heldBytes),
+    // The rest of the answer: what is in the core's own queue, and what the generate route has not written yet.
+    notAtPageBytes: after.bytes - relayed - (held.heldBytes - before.heldBytes),
     openExchanges: held.open,
   };
   // While the interface did not read, the page held at most a piece and one read of the core's answer, and sent only
-  // the pieces the relay asked for (the relay breaks the answer off on any other): the rest was the core's to hold.
+  // the pieces the relay asked for (the relay breaks the answer off on any other).
   // How much the relay took meanwhile is the interface's connection's to say, not the page's. Now that the pieces are
   // joined it takes what its buffers hold: about 3.4 MB of this answer in Chromium on a Mac, and the whole answer in
   // WebKit, whose fetch reads a body whether or not the page does. Then it all came.

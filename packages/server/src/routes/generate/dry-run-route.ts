@@ -5,7 +5,7 @@ import { prepareDryRun } from "../../services/generation/dry-run/prepare-dry-run
 import { createChatsStorage } from "../../services/storage/chats.storage.js";
 import { notFound } from "../../utils/not-found.js";
 import { createReplyFallbackNotifier } from "./fallback-notification.js";
-import { sendSseEvent, startSseReply } from "./sse.js";
+import { sendSseEvent, startSseReply, waitForOutputRoom } from "./sse.js";
 
 /** Dry runs ending in an abort, which /dryRun/abort and a closed request both report as aborted. */
 function isAbort(err: unknown, signal: AbortSignal): boolean {
@@ -132,7 +132,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       let full = "";
       const sendTokenTextChunked = async (text: string) => {
         for (let i = 0; i < text.length; i += STREAM_CHUNK) {
-          sendSseEvent(reply, { type: "token", data: text.slice(i, i + STREAM_CHUNK) });
+          const room = sendSseEvent(reply, { type: "token", data: text.slice(i, i + STREAM_CHUNK) });
+          if (!room) await waitForOutputRoom(reply, abortController.signal);
           chunksSinceYield += 1;
           if (chunksSinceYield % STREAM_CHUNK_YIELD_EVERY === 0) {
             await yieldToEventLoop();
