@@ -3,10 +3,20 @@
 // app's storage has it, after every call made before it; a refusal from the storage rejects with Node's code (ENOSPC
 // for a full quota). Reads come from the bytes the layer holds or from the storage. File handles read and write parts
 // of a file (../../file-handles.ts); cp copies file by file in storage, and mkdtemp makes a folder in node:os's
-// tmpdir(), the layer's own. Hard links are refused with EPERM and free space cannot be read (ENOSYS), as on a file
-// system without them. What nothing in the phone build calls yet throws by name.
+// tmpdir(), the layer's own. Hard links and setting a file's times are refused with EPERM and free space cannot be read
+// (ENOSYS), as on a file system without them. What nothing in the phone build calls yet throws by name.
 import type * as NodeFsPromises from "node:fs/promises";
-import type { Mode, OpenMode, PathLike, RmDirOptions, RmOptions, StatFsOptions, StatOptions, StatsFs } from "node:fs";
+import type {
+  Mode,
+  OpenMode,
+  PathLike,
+  RmDirOptions,
+  RmOptions,
+  StatFsOptions,
+  StatOptions,
+  StatsFs,
+  TimeLike,
+} from "node:fs";
 import {
   appendBytes,
   changeMode,
@@ -17,6 +27,7 @@ import {
   makeFolder,
   namesIn,
   notInPhoneBuild,
+  placeOf,
   readAsync,
   removePath,
   renamePath,
@@ -228,13 +239,45 @@ export function realpath(path: PathLike, _options?: BufferEncoding | { encoding?
   });
 }
 
-/** The phone's storage has no hard links: EPERM, which Node gives where a file system cannot make one. */
+/**
+ * The phone's storage has no hard links: EPERM, which Linux gives where a file system cannot make one, after the
+ * checks it makes first: the file must be there, and the new name's folder too (ENOTDIR when it is a file, the linked
+ * file itself included), with nothing at the name (EEXIST). Each error names both paths, as Node's does.
+ */
 export function link(existingPath: PathLike, newPath: PathLike): Promise<void> {
   return now(() => {
     const from = pathOf(existingPath);
     const to = pathOf(newPath);
-    infoOf(from, "link");
-    throw fsError("EPERM", "link", from, to);
+    const refused = (code: string) => fsError(code, "link", from, to);
+    const infoAt = (path: string) => {
+      try {
+        return infoOf(path, "link");
+      } catch (error) {
+        throw refused((error as FsError).code);
+      }
+    };
+    infoAt(from);
+    if (!infoAt(dirname(to)).folder) throw refused("ENOTDIR");
+    throw refused(findInfo(to) ? "EEXIST" : "EPERM");
+  });
+}
+
+/**
+ * The phone's storage sets each file's time itself and has no call to set it: EPERM, which Linux gives when a file's
+ * times cannot be set (utimensat), as link() above answers for a hard link. A shipped file is read-only (EROFS). Only
+ * Date times are taken, the one kind the phone build passes.
+ * ponytail: its ceiling is that a package's adoptLegacyFolder fails on a phone at its first file, leaving the old
+ * folder, the copy's folder and the adoption record as they were; only a package's server code calls it, and a phone
+ * runs none. The upgrade path is a call that sets a file's times in the phone's file backend, and an exclusive copy in
+ * place of the hard link that publishes a restored file.
+ */
+export function utimes(path: PathLike, atime: TimeLike, mtime: TimeLike): Promise<void> {
+  return now(() => {
+    const absolute = pathOf(path);
+    if (!(atime instanceof Date) || !(mtime instanceof Date))
+      throw notInPhoneBuild("utimes with a time that is no Date");
+    infoOf(absolute, "utime");
+    throw fsError("shipped" in placeOf(absolute) ? "EROFS" : "EPERM", "utime", absolute);
   });
 }
 
@@ -388,6 +431,7 @@ const offered = {
   stat,
   statfs,
   unlink,
+  utimes,
   writeFile,
   constants,
 };

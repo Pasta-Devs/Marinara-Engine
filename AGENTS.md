@@ -114,11 +114,13 @@ Use an existing PR rather than creating another for follow-up fixes.
   - `win/installer/installer.nsi`
   - `win/installer/install.bat`
   - `android/app/build.gradle`
+  - `mobile/android/app/build.gradle` (`versionCode` only: Gradle reads `versionName` from root `package.json` at build time)
+  - `mobile/ios/App/App.xcodeproj/project.pbxproj` (`MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`)
 
-Android-specific rule:
+Android and iPhone rule:
 
-- `versionName` matches the app version.
-- `versionCode` increments for every shipped APK.
+- The Termux APK's `versionName` matches the app version. The Android app's `versionName` and the iPhone app's `MARKETING_VERSION` carry it up to its first `-` or `+` (2.6.0-beta.1 becomes 2.6.0), because Apple accepts only one to three whole numbers separated by periods; `version:sync` and `version:check` fail when what is left is anything else.
+- One build number serves the three apps: `versionCode` in both Android apps and `CURRENT_PROJECT_VERSION` in the iPhone app. It increments for every shipped APK or iPhone build, and `--android-version-code` sets it. Two builds of one version, such as 2.6.0-beta.1 and 2.6.0-beta.2, are told apart in the stores only by this number, which each store requires to rise.
 
 Storage-format rule (separate from the app version — never touched by `version:sync`):
 

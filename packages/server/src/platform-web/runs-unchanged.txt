@@ -9,6 +9,7 @@ backup/automatic-backup-write.ts
 backup/backup-route-files.ts
 backup/backups-folder.ts
 backup/profile-archive.ts
+backup/safety-copy-files.ts
 backup/stored-zip.ts
 capability-gallery-reference-image.ts
 capability-package-folders.ts
@@ -34,7 +35,9 @@ mari-skill-files.ts
 media-files.ts
 media-store.ts
 package-documentation-cache.ts
+package-file-store.ts
 parameter-refusals-file.ts
+profile-import-staging.ts
 seed-backgrounds.ts
 seed-game-assets.ts
 shard-file-names.ts
