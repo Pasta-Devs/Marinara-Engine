@@ -277,11 +277,12 @@ const watchPackageCode = {
     }));
   },
 };
-const built = await buildWebCore({ root, minify: false, plugins: [watchPackageCode] }).catch((error: Error) => error);
+// Minified, as the app gets it: under tsx each copy of the bundle a start loads costs half the memory it would unminified.
+const built = await buildWebCore({ root, minify: true, plugins: [watchPackageCode] }).catch((error: Error) => error);
 const bundleFile = join(scratch, "core-entry.mjs");
 if (!(built instanceof Error)) writeFileSync(bundleFile, built.text, "utf8");
 const appFiles = {
-  manifest: writeShippedFiles({ root, out: scratch }),
+  manifest: await writeShippedFiles({ root, out: scratch }),
   read: async (path: string) =>
     new Uint8Array(await fsPromises.readFile(join(scratch, SHIPPED_FOLDER, ...path.split("/")))),
 };
@@ -303,7 +304,13 @@ const noInternet = {
 
 type Phone = { entry: Entry; core: Core; backend: MemoryBackend };
 let phone: Phone | undefined;
+/**
+ * Starts the phone build on `backend`, after stopping the one running. Each start loads a copy of the bundle, which
+ * Node keeps until the process ends (about 100 MB of heap each under tsx), so the cases share starts and look at the
+ * phone's data after core.flush() rather than after a restart.
+ */
 async function startPhone(backend: MemoryBackend): Promise<Phone> {
+  await stopPhone();
   const entry = await loadBundle();
   entry.provideHostSettings(SETTINGS);
   entry.provideHostHttp(noInternet);
@@ -587,14 +594,20 @@ function errnoError(code: string, description: string, syscall: string, path: st
  * picture the profile holds is drawn over first on both sides, so a file the import put in place and did not put back
  * shows as a change.
  */
+let drawnOver = false;
 async function importFailing(name: string, onPhone: (backend: MemoryBackend) => void, onNode: () => () => void) {
   const characterRoute = `/api/characters/${made.characterId}`;
   const backend = phoneBackend!;
-  for (const path of profileFiles(profileFromNode).keys()) {
-    if (!path.endsWith(".png")) continue;
-    const onDisk = join(nodeData, ...path.split("/"));
-    if (lstatSync(onDisk, { throwIfNoEntry: false })?.isFile()) writeFileSync(onDisk, png(0xee));
-    if (backend.files.has(path)) backend.files.set(path, new Uint8Array(png(0xee)));
+  if (!drawnOver) {
+    // With the phone stopped: its file layer knows each file's size.
+    await stopPhone();
+    for (const path of profileFiles(profileFromNode).keys()) {
+      if (!path.endsWith(".png")) continue;
+      const onDisk = join(nodeData, ...path.split("/"));
+      if (lstatSync(onDisk, { throwIfNoEntry: false })?.isFile()) writeFileSync(onDisk, png(0xee));
+      if (backend.files.has(path)) backend.files.set(path, new Uint8Array(png(0xee)));
+    }
+    drawnOver = true;
   }
   await startNode();
   await stopNode();
@@ -612,10 +625,9 @@ async function importFailing(name: string, onPhone: (backend: MemoryBackend) => 
   await stopNode();
   const nodeChanges = changes(nodeBefore, treeOnDisk(nodeData));
 
-  await startPhone(backend);
-  await stopPhone();
+  if (!phone) await startPhone(backend);
+  await phone!.core.flush();
   const phoneBefore_ = treeOnPhone(backend);
-  await startPhone(backend);
   const phoneAnswerBefore = await askPhone("GET", characterRoute);
   onPhone(backend);
   let phoneImport: Imported;
@@ -626,7 +638,7 @@ async function importFailing(name: string, onPhone: (backend: MemoryBackend) => 
     backend.refuseWrite = null;
   }
   const phoneAnswerAfter = await askPhone("GET", characterRoute);
-  await stopPhone();
+  await phone!.core.flush();
   const phoneChanges = changes(phoneBefore_, treeOnPhone(backend));
 
   assert.equal(nodeImport.event, "error", `Node's import failed: ${nodeImport.text}`);
@@ -644,8 +656,10 @@ async function importFailing(name: string, onPhone: (backend: MemoryBackend) => 
 }
 
 /** How many files Node's profile holds: an import of it moves each into place. */
+let assetsInProfile: number | undefined;
 const assetCount = () =>
-  JSON.parse(zipFiles(profileFromNode).get("marinara-profile.json")!.toString("utf8")).data.fileStorage.files.length;
+  (assetsInProfile ??= JSON.parse(zipFiles(profileFromNode).get("marinara-profile.json")!.toString("utf8")).data
+    .fileStorage.files.length);
 
 /** A call's value, or its error as a caller reads it, with `root` as <root> and "/" between names. */
 async function outcome(run: () => unknown, root: string): Promise<Any> {
@@ -969,14 +983,16 @@ try {
         // The phone, on a copy of the same folder.
         phoneBackend = storageOf(beforeImport);
         await startPhone(phoneBackend);
-        await stopPhone();
+        await phone!.core.flush();
         phoneBefore = treeOnPhone(phoneBackend);
         phoneBeforeFiles = new Map([...phoneBackend.files].map(([path, bytes]) => [path, bytes.slice()]));
-        await startPhone(phoneBackend);
         const onPhone = await importOn("phone", profileFromNode);
         const phoneAnswers = await answersFor(askPhone);
         await stopPhone();
         const phoneAfter = treeOnPhone(phoneBackend);
+        // A new start reads what the import left, and stays running for the cases below.
+        await startPhone(phoneBackend);
+        assert.deepEqual(await answersFor(askPhone), nodeAnswers, "the core's answers after a new start");
 
         assert.equal(onNode.event, "done", onNode.text);
         assert.equal(onPhone.event, "done", onPhone.text);
@@ -1062,16 +1078,15 @@ try {
           await askNode("POST", "/api/backup/import-profile/undo", undefined, { accept: "text/event-stream" }),
         );
         await stopNode();
-        await startPhone(backend);
+        // The phone the case above started again.
         const phoneOffer = await askPhone("GET", "/api/backup/import-profile/undo");
-        await stopPhone();
+        await phone!.core.flush();
         const phoneImported = treeOnPhone(backend);
-        await startPhone(backend);
         const phoneUndone = lastEvent(
           await askPhone("POST", "/api/backup/import-profile/undo", undefined, { accept: "text/event-stream" }),
         );
         const description = await askPhone("GET", `/api/characters/${made.characterId}`);
-        await stopPhone();
+        await phone!.core.flush();
         for (const offer of [nodeOffer, phoneOffer]) {
           assert.equal(offer.status, 200, offer.text);
           assert.equal(offer.json.available, true, offer.text);
@@ -1094,7 +1109,6 @@ try {
       name: "the phone's profile export and full backup hold its packages' files, and Node imports its profile",
       run: async () => {
         const backend = phoneBackend!;
-        await startPhone(backend);
         const bea = await askPhone("POST", "/api/characters/", {
           data: { name: "Bea", description: "Made on the phone." },
         });
@@ -1113,7 +1127,7 @@ try {
         assert.equal(exported.status, 200, exported.text);
         const backup = await askPhone("POST", "/api/backup/");
         assert.equal(backup.status, 200, backup.text);
-        await stopPhone();
+        await phone!.core.flush();
         const phoneTree = treeOnPhone(backend);
         const inProfile = profileFiles(exported.bytes);
         // A package's stored files, which the core lists and reads here without the package's server code.
