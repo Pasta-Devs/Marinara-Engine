@@ -319,23 +319,24 @@ function running(/** @type {number} */ pid) {
 
 /**
  * Kills the app's main process outright, as a crash, a force quit or the task manager does, right after a chat is made
- * while its save is still pending. Only that process ends: on Windows too, kill() ends the process and not its tree.
- * The server must notice that its app is gone and stop the way Quit stops it, within Quit's bound: its process gone,
- * its writer lease released and the port free. Its process id comes from that lease, which the server holds on the data
- * folder (packages/server/src/platform/writer-lease.ts).
+ * while its save is still pending. Only that process ends: on Windows too, process.kill() ends the process and not its
+ * tree. Its process id comes from the app itself: on Windows Playwright starts the app through a shell, so
+ * app.process() is that shell there, and an AppImage's is its launcher. The server must notice that its app is gone and
+ * stop the way Quit stops it, within Quit's bound: its process gone, its writer lease released and the port free. Its
+ * process id comes from that lease, which the server holds on the data folder
+ * (packages/server/src/platform/writer-lease.ts).
  * @param {string} name
  * @returns {Promise<string>} the chat's id
  */
 async function killApp(name) {
   const lease = join(dataDir, "storage", ".writer-lease");
   const serverPid = /** @type {number} */ (JSON.parse(readFileSync(join(lease, "owner.json"), "utf8")).pid);
-  const main = /** @type {import("node:child_process").ChildProcess} */ (app?.process());
-  // "exit", not "close": a checkout's server writes to the app's own output, which stays open while the server runs.
-  const mainExited = once(main, "exit");
+  const mainPid = await /** @type {import("playwright-core").ElectronApplication} */ (app).evaluate(() => process.pid);
   const chat = await createChat(name);
   const killedAt = Date.now();
-  main.kill("SIGKILL");
-  await mainExited;
+  process.kill(mainPid, "SIGKILL");
+  while (running(mainPid) && Date.now() - killedAt < STOP_TIMEOUT_MS) await sleep(50);
+  assert.equal(running(mainPid), false, "the app's main process was killed");
   app = undefined;
   leftoverServer = serverPid;
   while (running(serverPid) && Date.now() - killedAt < STOP_TIMEOUT_MS) await sleep(100);
@@ -346,16 +347,6 @@ async function killApp(name) {
       () => "does not answer",
     );
     const leaseState = existsSync(lease) ? "holds its writer lease" : "released its writer lease";
-    // TEMPORARY diagnostic for the Windows packaged run: the server's own last lines.
-    const lines = await fetch(`${origin}/api/admin/logs?limit=40`, { headers }).then(
-      async (response) => JSON.stringify(await response.json()).slice(-6000),
-      (error) => String(error),
-    );
-    console.log(`[smoke] The server's last lines: ${lines}`);
-    if (process.platform === "win32") {
-      const query = `Get-CimInstance Win32_Process | Where-Object { $_.ParentProcessId -eq ${main.pid} -or $_.ProcessId -eq ${serverPid} -or $_.ParentProcessId -eq ${serverPid} } | Select-Object ProcessId,ParentProcessId,Name,CommandLine | Format-List | Out-String -Width 400`;
-      console.log(spawnSync("powershell.exe", ["-NoProfile", "-Command", query], { encoding: "utf8" }).stdout);
-    }
     assert.fail(`the server stopped within ${STOP_TIMEOUT_MS / 1000} s of its app's end (it ${health}, ${leaseState})`);
   }
   console.log(`[smoke] The server stopped ${Date.now() - killedAt} ms after its app was killed.`);
