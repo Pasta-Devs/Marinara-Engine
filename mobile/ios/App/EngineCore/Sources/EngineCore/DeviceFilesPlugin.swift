@@ -85,10 +85,11 @@ public final class DeviceFilesPlugin: CorePlugin {
     /// For the check: where the data is.
     var folder: String { files.root }
 
-    /// For the check: whether a folder's sync fails from the next call on, as on a failing disk.
-    func failFolderSyncs(_ fails: Bool, done: @escaping () -> Void) {
+    /// For the check: whether a folder's sync fails and whether a write pauses in the middle, from the next call on.
+    func misbehave(folderSyncFails: Bool, pausesWrites: Bool, done: @escaping () -> Void) {
         queue.async { [self] in
-            files.folderSyncFails = fails
+            files.folderSyncFails = folderSyncFails
+            files.pausesWrites = pausesWrites
             DispatchQueue.main.async(execute: done)
         }
     }

@@ -33,6 +33,8 @@ final class DeviceFiles {
     #if DEBUG
     /// For the check: a folder's sync fails, as on a failing disk.
     var folderSyncFails = false
+    /// For the check: a write waits half a second with half of its bytes in the file, so that a stop comes in the middle.
+    var pausesWrites = false
     #endif
 
     let root: String
@@ -128,6 +130,12 @@ final class DeviceFiles {
         let temporary = temporaryName("w")
         defer { unlink(temporary) }
         try opened(temporary, O_WRONLY | O_CREAT | O_EXCL) { descriptor in
+            #if DEBUG
+            if pausesWrites {
+                try Self.write(data.prefix(data.count / 2), to: descriptor, at: 0, file)
+                Thread.sleep(forTimeInterval: 0.5)
+            }
+            #endif
             try Self.write(data, to: descriptor, at: 0, file)
             try Self.barrier(descriptor, file)
         }

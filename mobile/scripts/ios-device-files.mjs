@@ -299,9 +299,9 @@ await run(
    await qc.files.write("sync/folder/in", new Uint8Array(5))`,
 );
 const beforeSync = await qc("snapshot");
-await driver("/core/folder-sync", { fails: true });
+await driver("/core/files-fault", { folderSync: true });
 const unsynced = await qc("withoutFolderSync");
-await driver("/core/folder-sync", { fails: false });
+await driver("/core/files-fault", {});
 say(`  ${JSON.stringify(unsynced.codes)}`);
 assert.deepEqual(new Set(Object.values(unsynced.codes)), new Set(["EIO"]), "each call fails");
 assert.ok(unsynced.kept, "the old file still holds its old bytes");
@@ -384,7 +384,10 @@ async function footprint(id) {
   return null;
 }
 const processes = { app: pid, page: (await driver("/core/state")).page };
-const sample = async () => ({ app: await footprint(processes.app), page: await footprint(processes.page) });
+const sample = async () => {
+  const [app, page] = await Promise.all([footprint(processes.app), footprint(processes.page)]);
+  return { app, page };
+};
 /** @type {Record<string, unknown>} */
 const memory = (report.memory = {});
 /** @type {[string, unknown[]][]} */
@@ -403,7 +406,7 @@ for (const [what, call] of MEMORY_WORK) {
   const sampler = (async () => {
     while (running) during.push(await sample());
   })();
-  const rounds = await qc("repeat", 3, ...call).finally(() => (running = false));
+  const rounds = await qc("repeat", 8, ...call).finally(() => (running = false));
   await sampler;
   await sleep(1000);
   const after = await sample();
@@ -519,11 +522,11 @@ assert.deepEqual(await qc("snapshot"), [["qc-inside.txt", false, 7]]);
 say("the app's process ends while it writes 20 MiB files");
 /** @type {{ version: number, left: string[], size: number }[]} */
 const stops = [];
-const partWritten = () => stops.some(({ left, size }) => left.length === 1 && size < 20 * MiB);
-// The stop comes as the first, the second and the third of the versions is being written. On a fast disk all three may
-// come after a file's last byte, so more follow until one leaves a file part-written.
-for (let stop = 1; stop <= 3 || (stop <= 12 && !partWritten()); stop++) {
-  const nth = ((stop - 1) % 3) + 1;
+// The stop comes as the first, the second and the third of the versions is being written. A file's bytes are written
+// within milliseconds, so those stops may all come after the last byte. In the fourth round each write waits with half
+// of its bytes in the file, and the stop comes there.
+for (const [stop, nth] of [1, 2, 3, 2].entries()) {
+  if (stop === 3) await driver("/core/files-fault", { write: true });
   await run(
     "/core/js",
     {},
@@ -559,7 +562,7 @@ for (let stop = 1; stop <= 3 || (stop <= 12 && !partWritten()); stop++) {
   const version = await qc("version", nth);
   const was = version === 0 ? "the old one" : version ? `new version ${version}` : "NEITHER";
   say(
-    `  stop ${stop}: it left ${left.length ? `${left.join(", ")} with ${size} of ${20 * MiB} bytes` : "no temporary file"}. ` +
+    `  stop ${stop + 1}: it left ${left.length ? `${left.join(", ")} with ${size} of ${20 * MiB} bytes` : "no temporary file"}. ` +
       `After the restart the file is ${was}, whole, and engine/writing holds ${temporaryFiles().length} files`,
   );
   stops.push({ version, left, size });
@@ -572,7 +575,10 @@ for (let stop = 1; stop <= 3 || (stop <= 12 && !partWritten()); stop++) {
   ]);
 }
 report.stops = stops;
-assert.ok(partWritten(), "at least one stop left a part-written temporary file");
+assert.ok(
+  stops.some(({ left, size }) => left.length === 1 && size < 20 * MiB),
+  "at least one stop left a part-written temporary file",
+);
 await run("/core/js", {}, `await qc.files.remove("crash")`);
 
 // 6. Who reaches the files
@@ -584,8 +590,9 @@ const asked = [];
 /**
  * What a page without the key tries, as a function's text: calls that list, make and write, and other kinds of request.
  * @param {string} key the real key, for a page in another web view
+ * @param {boolean} [frames] whether to try a frame, over which Safari may put up a message of its own
  */
-async function attempts(key) {
+async function attempts(key, frames = true) {
   const base = "marinara-core://app/files/";
   /** @param {string} address @param {RequestInit} [init] */
   const call = async (address, init) => {
@@ -614,6 +621,7 @@ async function attempts(key) {
     "the page's own file": async () => (await fetch("marinara-core://app/index.html")).status,
   };
   if (!key) delete ways["a fetch with the real key"];
+  if (!frames) delete ways["a frame"];
   /** @type {Record<string, string>} */
   const results = {};
   for (const [name, way] of Object.entries(ways)) {
@@ -638,7 +646,7 @@ const site = createServer((request, response) => {
   response.writeHead(200, { "Content-Type": "text/html" }).end(
     `<!doctype html><title>a site</title><p>A site that stands in for an Engine and for another app's page.</p><script>
       const who = new URLSearchParams(location.search).get("who");
-      if (who) (${attempts.toString()})("").then((results) =>
+      if (who) (${attempts.toString()})("", who !== "safari").then((results) =>
         fetch("/told?who=" + who, { method: "POST", mode: "no-cors", body: JSON.stringify(results) }));
     </script>`,
   );

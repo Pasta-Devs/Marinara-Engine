@@ -98,7 +98,8 @@ public final class DriverServer {
 ///   POST /core/js    {"script": "<a function body>"}  runs it in the page
 ///   GET  /core/state the app's and the page's process ids, the data's folder and the page's address
 ///   POST /core/frames      lets the page load frames and go elsewhere, so that only the key stands before the files
-///   POST /core/folder-sync {"fails": bool}  makes a folder's sync fail, as on a failing disk
+///   POST /core/files-fault {"folderSync": bool, "write": bool}  makes every folder's sync fail, as on a failing disk,
+///                          and every write pause in its middle
 @available(iOS 17.4, macOS 14.4, *)
 @MainActor
 public final class CoreDriver {
@@ -140,8 +141,10 @@ public final class CoreDriver {
         case ("POST", "/core/frames"):
             page.webView.navigationDelegate = nil
             reply(200, ["allowed": true])
-        case ("POST", "/core/folder-sync"):
-            files.failFolderSyncs(input["fails"] as? Bool ?? false) { reply(200, ["set": true]) }
+        case ("POST", "/core/files-fault"):
+            files.misbehave(
+                folderSyncFails: input["folderSync"] as? Bool ?? false, pausesWrites: input["write"] as? Bool ?? false
+            ) { reply(200, ["set": true]) }
         default:
             reply(404, ["error": "No such request"])
         }

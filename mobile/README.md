@@ -167,7 +167,7 @@ The iPhone app keeps the same contract with its own storage and its own way to t
 - **How the page reaches the files.** A message from a page to an iPhone app carries no binary data, so the page fetches from its own address and `CoreScheme.swift` answers. A call is a `POST` to `marinara-core://app/files/<call>?path=...`, with a file's bytes as the body of the request or of the answer, never as base64 or JSON. `length` says how many bytes a write sent, and a write that arrives without all of them is refused, because WebKit hands the app no bytes at all for some kinds of body. A call that failed answers 400 with Node's code. `core/ios-app.mjs` is the page's way to the app and `core/ios-files.mjs` the `DeviceFileBackend` over it. It sends one call at a time, in the order the core made them, and the app does the file work in that order on a queue of its own.
 - **Who can reach them.** Each time the app loads the page it makes a new random key and puts it on the `window` of the page's main frame, where `takeApp()` in `ios-app.mjs` takes it off before any other script runs. Every call must carry it in a header, or gets a 403 and reaches no file. A frame never has it, neither another origin's nor the page's own. The connect screen and the Engine's page have no handler for the scheme, and the app claims the scheme nowhere, so Safari and other apps cannot open it. A script that runs in the core's page itself can do what the core can: the page runs only the app's own files, and its content security policy loads no other.
 - **Where the data lives.** In `Library/Application Support/engine/data` in the app's own storage, with writes in progress in `engine/writing` beside it, which each start empties. iOS keeps that folder until the app is deleted, unlike `Caches`, and the Files app does not show it. It is in the phone's backup, the system's default for a person's own data. Android's app keeps its data out of the backup.
-- **What a crash or a power cut leaves.** On Apple's systems `fsync` does not wait until the bytes are in permanent storage, and for a folder it did nothing at all: in a test on a Mac that copied the disk the moment each call answered, as a power cut would leave it, the new file was not there under its name after `fsync`. So a write uses `F_BARRIERFSYNC` on the new file, which keeps everything after it from reaching the storage first, and `F_FULLFSYNC` on the folder after the rename, which waits until all of it is in permanent storage.
+- **What a crash or a power cut leaves.** On Apple's systems `fsync` does not wait until the bytes are in permanent storage, and for a folder it did nothing at all: in a test on a Mac that copied the disk the moment each call answered, as a power cut would leave it, the new file was not there under its name after `fsync`. So a write uses `F_BARRIERFSYNC` on the new file, which keeps everything after it from reaching the storage first, and `F_FULLFSYNC` on the folder after the rename, which waits until all of it is in permanent storage. On a Mac's own disk, writing a new 100 KiB file and putting it in place takes 5.0 ms this way. It takes 0.9 ms with `fsync` for both syncs, 1.8 ms with `F_BARRIERFSYNC` for both, which keeps the order but may lose the last changes before a power cut, and 8.0 ms with `F_FULLFSYNC` for both.
 - **When only the folder's sync fails,** the write, the copy or the remove puts the old file or folder back and changes nothing. Android cannot: the new file changes places with the old one in one step (`renamex_np`), so the old one is still there to change back. A rename whose last sync fails stays done, as on Android.
 - **copy** makes a clone (`copyfile` with `COPYFILE_CLONE`): it shares the old file's blocks until either file changes, so it takes no time and no space whatever the size. A stop in the middle of a copy cannot be provoked, so the check has no such case.
 - **Names.** An iPhone's disk keeps `Case.json` and `case.json` apart, as Android's does, but takes the two ways Unicode writes an accented letter for the same name: a file written as `café` with one character for `é` opens under the name with two, and the list shows the name it was made with. A Mac's disk, and so the simulator's, ignores case too. A name holds 255 characters (UTF-16 units) where Android's holds 255 bytes, and the whole path, the app's folder included, 1,024 bytes against Android's 4,096. A longer one answers `EIO` on both.
@@ -177,9 +177,9 @@ The iPhone app keeps the same contract with its own storage and its own way to t
 
 1. The app's copy of the page is the repository's, and the app claims no URL scheme and shares no folder with the Files app.
 2. Every case in `scripts/device-files-cases.mjs` passes, and calls made while a folder's sync fails change nothing.
-3. It prints the times and the memory below, with no pass or fail on speed, and checks 200 MiB written in parts and copied with SHA-256.
+3. It prints the times and the memory in the tables below, with no pass or fail on speed, and checks 200 MiB written in parts and copied with SHA-256.
 4. Paths that leave the data folder, and links planted in the app's folder that lead outside, to `engine/writing` and inside, are refused by every call and at both ends of a copy.
-5. The page's process is ended, and then the app's, three times or more during 20 MiB writes, until one stop has left a part-written temporary file. After each restart the file is the old one or a new one, whole, and no temporary file is left.
+5. The page's process is ended, and then the app's, four times during 20 MiB writes. A write's bytes are in the file within milliseconds, so for the last stop the test driver has each write wait with half of them there. After each restart the file is the old one or a new one, whole, and no temporary file is left.
 6. A frame of the page's own origin, one of another origin (its `no-cors` requests included), the connect screen, a stand-in Engine's page with the real key, and a page in Safari get no file and change none, and `simctl openurl` cannot open the scheme.
 
 To run it yourself with Xcode, build the app for a simulator (see **Build it** below, with `-configuration Debug`) and boot the simulator, then:
@@ -189,6 +189,29 @@ node mobile/scripts/ios-device-files.mjs --device <the simulator's id> --app <pa
 ```
 
 It deletes the app from the simulator first and last. On a Mac without Xcode, the Command Line Tools are enough for all but steps 1 and the interface's and Safari's part of 6: `node mobile/scripts/ios-device-files.mjs --mac` compiles the package with a small host for the page (`ios/App/EngineCore/Mac/main.swift`) and runs the rest against a folder on the Mac.
+
+These are the check's numbers from GitHub's macOS runner, on an iPhone 17 simulator with iOS 27.2. A simulator runs on the Mac's processor and writes to the Mac's disk, so a phone's numbers will differ, above all for a write, which waits for the phone's own storage. Each time is a median, of seven runs for one file and of three for the 200 MiB file:
+
+| One file, whole | Write | Read  |
+| --------------- | ----- | ----- |
+| 100 KiB         | 16 ms | 1 ms  |
+| 1 MiB           | 38 ms | 7 ms  |
+| 5 MiB           | 23 ms | 6 ms  |
+| 20 MiB          | 55 ms | 21 ms |
+
+| 200 MiB                         | 64 KiB parts | 1 MiB parts | 4 MiB parts |
+| ------------------------------- | ------------ | ----------- | ----------- |
+| Write, with one sync at the end | 4,226 ms     | 539 ms      | 381 ms      |
+| Read                            | 3,694 ms     | 498 ms      | 312 ms      |
+
+A list of 10,000 files takes 33 ms, and a copy of 200 MiB 6 ms. The memory is the footprint that iOS itself counts, in MiB, before the work, the most while it ran, and after. A 20 MiB file written and read whole costs the app about 60 MiB for a moment and the page more, and parts stay flat, which is why the file layer will ask for parts of a few MiB:
+
+| Work                                    | App process | The page's process |
+| --------------------------------------- | ----------- | ------------------ |
+| Write and read 20 MiB whole, repeatedly | 35, 95, 35  | 26, 174, 98        |
+| Write 200 MiB in 1 MiB parts, then sync | 35, 36, 35  | 26, 36, 26         |
+| Read 200 MiB in 1 MiB parts             | 35, 35, 35  | 26, 31, 26         |
+| copy 200 MiB                            | 35, 35, 35  | 26, 26, 26         |
 
 ## iPhone and iPad
 
