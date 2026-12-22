@@ -9,6 +9,9 @@
 //   const core = await startCore();
 //   const response = await core.handle(new Request("http://localhost/api/health"));
 //
+// The app's core page (mobile/core/) answers the interface's requests, which the app's relay carries to it, with
+// core.handleRelayed(): the same as handle(), with the headers as pairs (mobile/core/relay-protocol.mjs).
+//
 // Nothing of the core loads with this module: startCore() loads it, after checking the hand-over, and runs the start-up
 // a computer runs (core-startup.ts) on the host router in place of Fastify. Of what a computer's index.ts starts after
 // that, a phone runs the ready line and the daily model list refresh (startCoreBackgroundWork). It leaves out:
@@ -61,6 +64,32 @@ export type {
   ShippedManifest,
 };
 
+/**
+ * A request the app's relay carries to the core's page from the interface's page (mobile/core/relay-protocol.mjs),
+ * with its headers as they travelled.
+ */
+export interface RelayedRequest {
+  method: string;
+  /** The path and query the interface asked for, such as "/api/chats?limit=20". */
+  path: string;
+  /** Every header as received, a repeated name as separate pairs, Cookie and Content-Length included. */
+  headers: ReadonlyArray<readonly [string, string]>;
+  /** The body as it arrives, or null when the request has none. */
+  body: ReadableStream<Uint8Array> | null;
+  /** Aborts when the interface leaves: the route sees its client go, as on a computer. */
+  signal: AbortSignal;
+}
+
+/** The core's answer to a relayed request, once its head is written. */
+export interface RelayedAnswer {
+  status: number;
+  statusText: string;
+  /** Every header the core wrote, a repeated name as separate pairs, Set-Cookie included. */
+  headers: Array<[string, string]>;
+  /** The body as the core sends it, or null. */
+  body: ReadableStream<Uint8Array> | null;
+}
+
 /** The started core, as the app's page uses it. */
 export interface Core {
   /**
@@ -68,6 +97,13 @@ export interface Core {
    * close() has begun, unless that close() failed with the core still open.
    */
   handle(request: Request): Promise<Response>;
+  /**
+   * handle() for a request the app's relay carries from the interface. A page's Request drops Cookie and
+   * Content-Length and its Response drops Set-Cookie, so this one takes and gives the headers as pairs. A body without
+   * Content-Length reaches the routes as a chunked one. Rejects as handle() does, and with a TypeError for a header
+   * name or value HTTP does not allow.
+   */
+  handleRelayed(request: RelayedRequest): Promise<RelayedAnswer>;
   /**
    * Resolves once every pending save is written to the app's storage. Call it when the phone pauses the app. Rejects
    * with what the storage refused, the store's save and the file changes since the last flush() (both at once in an
@@ -196,7 +232,10 @@ async function bootCore(): Promise<Core> {
     // (SHUTDOWN_CONNECTION_DEADLINE_MS), then ends those still open as a computer severs its connections
     // (platform/shutdown-deadline.ts): through each one's signal, which the route takes as its client leaving.
     const open = new Map<Promise<void>, (reason: Error) => void>();
-    const answered = async (incoming: Incoming): Promise<Response> => {
+    // The router's answer, and its body as the page reads it.
+    const answered = async (
+      incoming: Incoming,
+    ): Promise<{ response: Response; body: ReadableStream<Uint8Array> | null }> => {
       const leave = new AbortController();
       const page = incoming.signal;
       const pageLeft = () => leave.abort(page?.reason);
@@ -222,7 +261,7 @@ async function bootCore(): Promise<Core> {
       }
       if (!response.body) {
         finish();
-        return response;
+        return { response, body: null };
       }
       const reader = response.body.getReader();
       const body = new ReadableStream<Uint8Array>({
@@ -243,11 +282,15 @@ async function bootCore(): Promise<Core> {
           await reader.cancel(reason);
         },
       });
-      return new Response(body, {
-        status: response.status,
-        statusText: response.statusText,
-        headers: response.headers,
-      });
+      return { response, body };
+    };
+    /** Who the request says it is from is left out; it comes from this device, at its own address. */
+    const fromThisDevice = (incoming: Omit<Incoming, "remoteAddress" | "localAddress">): Incoming => {
+      const headers: Record<string, string | string[]> = { host: new URL(THIS_DEVICE).host };
+      for (const [name, value] of Object.entries(incoming.headers)) {
+        if (!callerHeaders.has(name)) headers[name] = value;
+      }
+      return { ...incoming, headers, remoteAddress: "127.0.0.1", localAddress: "127.0.0.1" };
     };
     const answersEnded = async () => {
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -286,11 +329,32 @@ async function bootCore(): Promise<Core> {
         const url = new URL(THIS_DEVICE);
         url.pathname = incoming.url.pathname;
         url.search = incoming.url.search;
-        const headers: Record<string, string | string[]> = { host: url.host };
-        for (const [name, value] of Object.entries(incoming.headers)) {
-          if (!callerHeaders.has(name)) headers[name] = value;
-        }
-        return answered({ ...incoming, url, headers, remoteAddress: "127.0.0.1", localAddress: "127.0.0.1" });
+        const { response, body } = await answered(fromThisDevice({ ...incoming, url }));
+        return new Response(body, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: response.headers,
+        });
+      },
+      async handleRelayed(request) {
+        refuseWhileClosing();
+        const headers = router.headersFromPairs(request.headers);
+        if (request.body && headers["content-length"] === undefined) headers["transfer-encoding"] ??= "chunked";
+        // The path as the interface wrote it, "//" at its start included, always at this device's address.
+        const url = new URL(THIS_DEVICE);
+        const query = request.path.indexOf("?");
+        url.pathname = query < 0 ? request.path : request.path.slice(0, query);
+        url.search = query < 0 ? "" : request.path.slice(query);
+        const method = request.method.toUpperCase();
+        const { response, body } = await answered(
+          fromThisDevice({ method, url, headers, body: request.body, signal: request.signal }),
+        );
+        return {
+          status: response.status,
+          statusText: response.statusText,
+          headers: router.headerPairsOf(response),
+          body,
+        };
       },
       // The file queue is drained and what the storage refused reported even when the store's save is refused.
       flush: () => allOf("The storage refused the store's save and a file change", [flushDB, flushDeviceFiles]),

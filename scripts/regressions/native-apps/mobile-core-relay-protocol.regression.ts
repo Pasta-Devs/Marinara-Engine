@@ -1,0 +1,694 @@
+// The protocol between an app's relay and the core's page (mobile/core/relay-protocol.mjs, #11270), with the relay
+// played here over an in-memory port and a stand-in core, no browser:
+// - the page speaks first, and a relay of another version is refused with both versions named, until one that matches
+//   says hello;
+// - a request that arrives before the core is ready waits for it, and its body travels in pieces only as the core
+//   reads them; the headers reach the core as pairs, and the answer's leave as pairs, Set-Cookie apart;
+// - an answer the relay reads slowly waits in the core: the page reads the core's answer only as the relay asks;
+// - the relay's cancel aborts the core's request before and after the head, and a page whose port goes away aborts
+//   what was in flight; an answer that breaks off reaches the relay as an error;
+// - a body larger than the page takes is refused 413 before any of it travels when its length is known, and as soon as
+//   it passes the limit when not;
+// - a body longer than its Content-Length, a text piece that is not base64 and a header that is not a pair end their
+//   exchange with an error, and the core sees its client go;
+// - a piece of a body the page did not ask for ends its exchange, the core's read of the body failing, and the page
+//   goes on answering a relay that sends only what was asked for;
+// - a core that fails to start answers every waiting and later request 503 with why;
+// - a flush the relay asks for, and one the page makes itself, report what the storage refused;
+// - a relay that cannot send ArrayBuffers gets and sends base64 pieces;
+// - the core's page opens the data folder where the core reads DATA_DIR, a blank or relative one included.
+import assert from "node:assert/strict";
+import { posix } from "node:path";
+import { dataFolderOf } from "../../../mobile/core/core-page.mjs";
+import { PROTOCOL_VERSION, serveCore } from "../../../mobile/core/relay-protocol.mjs";
+import { runNamedCases } from "../fixtures/named-cases.ts";
+
+type Any = any;
+type Pair = [string, string];
+type Relayed = {
+  method: string;
+  path: string;
+  headers: Pair[];
+  body: ReadableStream<Uint8Array> | null;
+  signal: AbortSignal;
+};
+type Answer = { status: number; statusText: string; headers: Pair[]; body: ReadableStream<Uint8Array> | null };
+type FromPage = Any & { t: string };
+
+const MiB = 1024 * 1024;
+const pause = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** A promise and its two ends. */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
+  return { promise, resolve, reject };
+}
+
+/** Bytes that differ from piece to piece, so a piece out of place shows. */
+function bytesOf(length: number, seed = 0) {
+  const bytes = new Uint8Array(length);
+  for (let index = 0; index < length; index += 1) bytes[index] = (index * 31 + seed) & 0xff;
+  return bytes;
+}
+
+/**
+ * The relay's end of the port. What the page sends is kept in order: text parsed, a binary piece as {t:"binary"}.
+ * take() waits for the next one a test asks for.
+ */
+function openRelay() {
+  const listeners: Array<(event: { data: unknown }) => void> = [];
+  const received: FromPage[] = [];
+  const taken = new Set<FromPage>();
+  let wake: (() => void) | undefined;
+  const port = {
+    postMessage(message: string | ArrayBuffer) {
+      if (typeof message === "string") received.push(JSON.parse(message));
+      else {
+        assert.ok(message instanceof ArrayBuffer, "the page sends strings and ArrayBuffers only");
+        const view = new DataView(message);
+        received.push({ t: "binary", id: view.getUint32(0, true), bytes: new Uint8Array(message.slice(4)) });
+      }
+      wake?.();
+    },
+    addEventListener(_type: "message", listener: (event: { data: unknown }) => void) {
+      listeners.push(listener);
+    },
+  };
+  const deliver = (data: unknown) => queueMicrotask(() => listeners.forEach((listener) => listener({ data })));
+  const relay = {
+    port,
+    received,
+    send: (message: object) => deliver(JSON.stringify(message)),
+    sendBytes(id: number, bytes: Uint8Array) {
+      const frame = new Uint8Array(4 + bytes.byteLength);
+      new DataView(frame.buffer).setUint32(0, id, true);
+      frame.set(bytes, 4);
+      deliver(frame.buffer);
+    },
+    /** The next message the page sent that `match` accepts and no take() had. */
+    async take(match: (message: FromPage) => boolean, what: string, ms = 2000): Promise<FromPage> {
+      const until = Date.now() + ms;
+      for (;;) {
+        const found = received.find((message) => !taken.has(message) && match(message));
+        if (found) {
+          taken.add(found);
+          return found;
+        }
+        const left = until - Date.now();
+        if (left <= 0) assert.fail(`The page did not send ${what}; it sent ${JSON.stringify(received.slice(-8))}`);
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, left);
+          wake = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+        });
+      }
+    },
+    /** Everything the page sent for an exchange. */
+    of: (id: number) => received.filter((message) => message.id === id),
+    /** Reads an answer whole, asking for `window` pieces at first and one more for each that arrives; `taken` is its head when a test took it. */
+    async readAnswer(id: number, window = 16, taken?: FromPage) {
+      const head =
+        taken ??
+        (await relay.take((message) => message.id === id && ["head", "error"].includes(message.t), `head ${id}`));
+      if (head.t === "error") return { head, bytes: new Uint8Array(0), pieces: 0 };
+      const parts: Uint8Array[] = [];
+      if (head.body) {
+        relay.send({ t: "pull", id, n: window });
+        for (;;) {
+          const next = await relay.take(
+            (message) => message.id === id && ["binary", "piece", "end", "error"].includes(message.t),
+            `the answer of ${id}`,
+          );
+          if (next.t === "end") break;
+          if (next.t === "error") assert.fail(`The answer of ${id} broke off: ${next.message}`);
+          parts.push(next.t === "piece" ? Uint8Array.from(Buffer.from(next.data, "base64")) : next.bytes);
+          relay.send({ t: "pull", id, n: 1 });
+        }
+      } else await relay.take((message) => message.id === id && message.t === "end", `the end of ${id}`);
+      return { head, bytes: new Uint8Array(Buffer.concat(parts)), pieces: parts.length };
+    },
+  };
+  return relay;
+}
+
+/** A stand-in core whose answers come from `answer`; flush() counts its calls and refuses when told to. */
+function fakeCore(answer: (request: Relayed) => Promise<Answer>) {
+  const core = {
+    seen: [] as Relayed[],
+    flushes: 0,
+    refuseFlush: undefined as string | undefined,
+    async handleRelayed(request: Relayed) {
+      core.seen.push(request);
+      return answer(request);
+    },
+    async flush() {
+      core.flushes += 1;
+      if (core.refuseFlush) throw new Error(core.refuseFlush);
+    },
+  };
+  return core;
+}
+
+const ok = (body: Uint8Array | string | null, headers: Pair[] = []): Answer => ({
+  status: 200,
+  statusText: "OK",
+  headers,
+  body: body === null ? null : (new Response(body).body as ReadableStream<Uint8Array>),
+});
+
+/** Opens a page on a ready core, the relay's hello answered. */
+async function readyPage(
+  answer: (request: Relayed) => Promise<Answer>,
+  options: { maxBodyBytes?: number; text?: boolean } = {},
+) {
+  const relay = openRelay();
+  const core = fakeCore(answer);
+  const served = serveCore(relay.port, { core: Promise.resolve(core), maxBodyBytes: options.maxBodyBytes });
+  await relay.take((message) => message.t === "hello", "its hello");
+  relay.send({ t: "hello", version: PROTOCOL_VERSION, ...(options.text ? { text: true } : {}) });
+  await relay.take((message) => message.t === "state" && message.state === "ready", "ready");
+  return { relay, core, served };
+}
+
+await runNamedCases([
+  {
+    name: "the page speaks first, and refuses a relay of another version with both named until one that matches",
+    run: async () => {
+      const relay = openRelay();
+      const states: Array<[string, string | undefined]> = [];
+      const core = fakeCore(async () => ok("{}"));
+      serveCore(relay.port, {
+        core: Promise.resolve(core),
+        onState: (state: string, reason?: string) => states.push([state, reason]),
+      });
+      assert.deepEqual(relay.received[0], { t: "hello", version: PROTOCOL_VERSION });
+      await pause();
+      relay.send({ t: "hello", version: PROTOCOL_VERSION + 1 });
+      relay.send({ t: "request", id: 1, method: "GET", path: "/api/health", headers: [], body: false });
+      await pause(20);
+      const [state, reason] = states.at(-1)!;
+      assert.equal(state, "failed");
+      assert.match(reason!, new RegExp(`version ${PROTOCOL_VERSION + 1} .* speaks ${PROTOCOL_VERSION}`, "u"));
+      assert.equal(core.seen.length, 0, "a request of a relay that does not match is not read");
+      assert.deepEqual(relay.of(1), []);
+      assert.ok(!relay.received.some((message) => message.t === "state"), "nothing is told a relay it cannot read");
+      relay.send({ t: "hello", version: PROTOCOL_VERSION });
+      assert.equal((await relay.take((message) => message.t === "state", "its state")).state, "ready");
+      assert.equal(states.at(-1)![0], "ready");
+      relay.send({ t: "request", id: 2, method: "GET", path: "/api/health", headers: [], body: false });
+      const { head, bytes } = await relay.readAnswer(2);
+      assert.equal(head.status, 200);
+      assert.equal(new TextDecoder().decode(bytes), "{}");
+    },
+  },
+  {
+    name: "a request waits for the core, its body moves only as the core reads it, and the headers travel as pairs",
+    run: async () => {
+      const relay = openRelay();
+      const starting = deferred<ReturnType<typeof fakeCore>>();
+      const readAll = deferred<void>();
+      const received: Uint8Array[] = [];
+      const core = fakeCore(async (request) => {
+        const reader = request.body!.getReader();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          received.push(value);
+          await pause(5);
+        }
+        readAll.resolve();
+        return ok(String(received.reduce((sum, piece) => sum + piece.byteLength, 0)), [
+          ["content-type", "text/plain"],
+          ["set-cookie", "a=1; Path=/"],
+          ["set-cookie", "b=2; Path=/"],
+          ["vary", "origin"],
+          ["vary", "accept-encoding"],
+        ]);
+      });
+      serveCore(relay.port, { core: starting.promise });
+      await relay.take((message) => message.t === "hello", "its hello");
+      relay.send({ t: "hello", version: PROTOCOL_VERSION });
+      assert.equal((await relay.take((message) => message.t === "state", "its state")).state, "starting");
+      const headers: Pair[] = [
+        ["content-type", "application/octet-stream"],
+        ["cookie", "a=1"],
+        ["cookie", "b=2"],
+        ["x-marinara", "one"],
+      ];
+      relay.send({ t: "request", id: 7, method: "POST", path: "/api/upload?kind=raw", headers, body: true });
+      const pieces = Array.from({ length: 6 }, (_, index) => bytesOf(MiB, index));
+      let sent = 0;
+      let asked = 0;
+      // The page asks for a few pieces at once, before the core is ready, and no more until the core reads them.
+      asked += (await relay.take((message) => message.id === 7 && message.t === "pull", "a pull")).n;
+      assert.ok(asked >= 1 && asked <= 4, `the page asked for ${asked} pieces at first`);
+      while (sent < asked) relay.sendBytes(7, pieces[sent++]!);
+      await pause(30);
+      assert.deepEqual(
+        relay.of(7).filter((message) => message.t === "pull").length,
+        1,
+        "the page asks for no more while the core is not reading",
+      );
+      assert.equal(core.seen.length, 0, "the core has not started");
+      starting.resolve(core);
+      while (sent < pieces.length) {
+        asked += (await relay.take((message) => message.id === 7 && message.t === "pull", "a pull")).n;
+        assert.ok(asked - sent <= 4, `at most 4 pieces asked for and not sent, ${asked - sent} were`);
+        while (sent < asked && sent < pieces.length) relay.sendBytes(7, pieces[sent++]!);
+      }
+      relay.send({ t: "end", id: 7 });
+      await readAll.promise;
+      const seen = core.seen[0]!;
+      assert.equal(seen.method, "POST");
+      assert.equal(seen.path, "/api/upload?kind=raw");
+      assert.deepEqual(
+        seen.headers,
+        headers,
+        "the headers reach the core as the relay sent them, repeated names apart",
+      );
+      assert.deepEqual(Buffer.concat(received), Buffer.concat(pieces), "the body arrives whole and in order");
+      const { head, bytes } = await relay.readAnswer(7);
+      assert.equal(head.status, 200);
+      assert.deepEqual(
+        head.headers.filter(([name]: Pair) => name === "set-cookie" || name === "vary"),
+        [
+          ["set-cookie", "a=1; Path=/"],
+          ["set-cookie", "b=2; Path=/"],
+          ["vary", "origin"],
+          ["vary", "accept-encoding"],
+        ],
+      );
+      assert.equal(new TextDecoder().decode(bytes), String(6 * MiB));
+    },
+  },
+  {
+    name: "an answer the relay reads slowly waits in the core, and the page holds no more than one read of it",
+    run: async () => {
+      const READ = 256 * 1024;
+      const TOTAL = 40;
+      let produced = 0;
+      const { relay } = await readyPage(async () => ({
+        status: 200,
+        statusText: "OK",
+        headers: [["content-type", "application/octet-stream"]],
+        body: new ReadableStream<Uint8Array>(
+          {
+            pull(controller) {
+              if (produced === TOTAL) return controller.close();
+              controller.enqueue(bytesOf(READ, produced));
+              produced += 1;
+            },
+          },
+          { highWaterMark: 0 },
+        ),
+      }));
+      relay.send({ t: "request", id: 3, method: "GET", path: "/api/big", headers: [], body: false });
+      const head = await relay.take((message) => message.id === 3 && message.t === "head", "the head");
+      assert.equal(head.body, true);
+      await pause(30);
+      assert.equal(produced, 0, "nothing of the answer is read before the relay asks");
+      relay.send({ t: "pull", id: 3, n: 2 });
+      await relay.take((message) => message.id === 3 && message.t === "binary", "the first piece");
+      await relay.take((message) => message.id === 3 && message.t === "binary", "the second piece");
+      await pause(30);
+      assert.equal(produced, 1, "one read of the core's answer gave both pieces");
+      assert.equal(relay.of(3).filter((message) => message.t === "binary").length, 2, "only the pieces asked for");
+      relay.send({ t: "stats", id: 99 });
+      const stats = await relay.take((message) => message.t === "stats", "its stats");
+      assert.deepEqual(
+        { open: stats.open, heldBytes: stats.heldBytes },
+        { open: 1, heldBytes: READ - 2 * 64 * 1024 },
+        "the page holds the rest of that one read",
+      );
+      assert.ok(stats.peakHeldBytes <= READ, `it never held more than one read (${stats.peakHeldBytes})`);
+      const parts = relay.of(3).flatMap((message: FromPage) => (message.t === "binary" ? [message.bytes] : []));
+      relay.send({ t: "pull", id: 3, n: 4 });
+      for (;;) {
+        const next = await relay.take(
+          (message) => message.id === 3 && ["binary", "end", "error"].includes(message.t),
+          "the rest of the answer",
+        );
+        if (next.t === "end") break;
+        assert.equal(next.t, "binary");
+        assert.ok(next.bytes.byteLength <= 64 * 1024, "a piece is at most 64 KiB");
+        parts.push(next.bytes);
+        relay.send({ t: "pull", id: 3, n: 1 });
+      }
+      const expected = Buffer.concat(Array.from({ length: TOTAL }, (_, index) => bytesOf(READ, index)));
+      assert.deepEqual(Buffer.concat(parts), expected, "the answer arrives whole and in order");
+      relay.send({ t: "stats", id: 100 });
+      const after = await relay.take((message) => message.t === "stats" && message.id === 100, "its stats");
+      assert.deepEqual({ open: after.open, heldBytes: after.heldBytes }, { open: 0, heldBytes: 0 });
+    },
+  },
+  {
+    name: "the relay's cancel aborts the core's request before and after the head, and a page that goes away aborts too",
+    run: async () => {
+      const cancelled: unknown[] = [];
+      const { relay, core, served } = await readyPage(async (request) => {
+        if (request.path === "/api/wait") {
+          await new Promise((_, reject) =>
+            request.signal.addEventListener("abort", () => reject(request.signal.reason)),
+          );
+        }
+        return {
+          status: 200,
+          statusText: "OK",
+          headers: [["content-type", "text/event-stream"]],
+          body: new ReadableStream<Uint8Array>({
+            pull: async (controller) => {
+              await pause(5);
+              controller.enqueue(new TextEncoder().encode("data: more\n\n"));
+            },
+            cancel: (why) => void cancelled.push(why),
+          }),
+        };
+      });
+      relay.send({ t: "request", id: 1, method: "POST", path: "/api/wait", headers: [], body: false });
+      await pause(10);
+      relay.send({ t: "cancel", id: 1 });
+      await pause(20);
+      assert.equal(core.seen[0]!.signal.aborted, true, "a cancel before the head aborts the core's request");
+      assert.equal((core.seen[0]!.signal.reason as Error).name, "AbortError");
+      assert.deepEqual(relay.of(1), [], "nothing is sent for a cancelled exchange");
+
+      relay.send({ t: "request", id: 2, method: "POST", path: "/api/generate", headers: [], body: false });
+      await relay.take((message) => message.id === 2 && message.t === "head", "the head");
+      relay.send({ t: "pull", id: 2, n: 3 });
+      await relay.take((message) => message.id === 2 && message.t === "binary", "a piece");
+      relay.send({ t: "cancel", id: 2 });
+      await pause(20);
+      assert.equal(core.seen[1]!.signal.aborted, true, "Stop during a generation aborts the core's request");
+      assert.equal(cancelled.length, 1, "and stops reading its answer");
+      const count = relay.of(2).length;
+      relay.send({ t: "pull", id: 2, n: 5 });
+      await pause(20);
+      assert.equal(relay.of(2).length, count, "and sends nothing more for it");
+
+      relay.send({ t: "request", id: 3, method: "POST", path: "/api/generate", headers: [], body: false });
+      await relay.take((message) => message.id === 3 && message.t === "head", "the head");
+      served.close("The core's page was closed");
+      await pause(10);
+      assert.equal(core.seen[2]!.signal.aborted, true, "a page that goes away aborts what was in flight");
+      assert.match(String((core.seen[2]!.signal.reason as Error).message), /closed/u);
+      assert.equal(cancelled.length, 2);
+    },
+  },
+  {
+    name: "an answer that breaks off after its head reaches the relay as an error",
+    run: async () => {
+      const { relay } = await readyPage(async () => ({
+        status: 200,
+        statusText: "OK",
+        headers: [],
+        body: new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(new Uint8Array([1, 2, 3]));
+            controller.error(new Error("The provider hung up"));
+          },
+        }),
+      }));
+      relay.send({ t: "request", id: 4, method: "GET", path: "/api/x", headers: [], body: false });
+      await relay.take((message) => message.id === 4 && message.t === "head", "the head");
+      relay.send({ t: "pull", id: 4, n: 16 });
+      const error = await relay.take((message) => message.id === 4 && message.t === "error", "an error");
+      assert.equal(error.message, "The provider hung up");
+    },
+  },
+  {
+    name: "a body larger than the page takes is refused 413, before it travels when its length is known",
+    run: async () => {
+      const { relay, core } = await readyPage(
+        async (request) => {
+          const reader = request.body!.getReader();
+          for (;;) if ((await reader.read()).done) break;
+          return ok("{}");
+        },
+        { maxBodyBytes: 2 * MiB },
+      );
+      relay.send({
+        t: "request",
+        id: 1,
+        method: "POST",
+        path: "/api/upload",
+        headers: [["content-length", String(3 * MiB)]],
+        body: true,
+      });
+      const declared = await relay.readAnswer(1);
+      assert.equal(declared.head.status, 413);
+      assert.equal(JSON.parse(new TextDecoder().decode(declared.bytes)).code, "FST_ERR_CTP_BODY_TOO_LARGE");
+      assert.ok(!relay.of(1).some((message) => message.t === "pull" && message.n), "no piece was asked for");
+      assert.equal(core.seen.length, 0, "the core never saw it");
+
+      relay.send({ t: "request", id: 2, method: "POST", path: "/api/upload", headers: [], body: true });
+      let sent = 0;
+      let head: FromPage;
+      for (;;) {
+        head = await relay.take(
+          (message) => message.id === 2 && (message.t === "pull" || message.t === "head"),
+          "a pull or the head",
+        );
+        if (head.t === "head") break;
+        for (let index = 0; index < head.n; index += 1) relay.sendBytes(2, bytesOf(MiB, sent++));
+      }
+      const streamed = await relay.readAnswer(2, 16, head);
+      assert.equal(streamed.head.status, 413, "an upload of no stated length is refused once it passes the limit");
+      assert.match(JSON.parse(new TextDecoder().decode(streamed.bytes)).error, /larger than the 2 MiB/u);
+      assert.ok(sent <= 2 + 4, `it stopped asking soon after the limit (${sent} MiB sent)`);
+      assert.equal(core.seen[0]!.signal.aborted, true, "the core sees its client go");
+    },
+  },
+  {
+    name: "a body longer than its Content-Length, a piece not in base64 and a header not a pair end their exchange",
+    run: async () => {
+      const reads = async (request: Relayed) => ok(new Uint8Array(await new Response(request.body).arrayBuffer()));
+      /** Sends a request whose body the core reads, then `spoil(id)` once the page asks for its body. */
+      const broken = async (
+        relay: ReturnType<typeof openRelay>,
+        core: ReturnType<typeof fakeCore>,
+        id: number,
+        headers: Pair[],
+        spoil: () => void,
+      ) => {
+        relay.send({ t: "request", id, method: "PUT", path: "/api/echo", headers, body: true });
+        await relay.take((message) => message.id === id && message.t === "pull", `a pull for ${id}`);
+        await pause(10);
+        spoil();
+        const ended = await relay.take(
+          (message) => message.id === id && ["head", "error"].includes(message.t),
+          `the end of ${id}`,
+        );
+        await pause(10);
+        assert.equal(core.seen.at(-1)!.signal.aborted, true, `the core sees the client of ${id} go`);
+        return ended;
+      };
+
+      const binary = await readyPage(reads);
+      const longer = await broken(binary.relay, binary.core, 1, [["content-length", "10"]], () =>
+        binary.relay.sendBytes(1, bytesOf(11)),
+      );
+      assert.equal(longer.t, "error");
+      assert.match(longer.message, /more of the body than its Content-Length of 10 bytes/u);
+
+      const text = await readyPage(reads, { text: true });
+      for (const [id, data] of [
+        [1, "not base64!"],
+        [2, undefined],
+      ] as const) {
+        const ended = await broken(text.relay, text.core, id, [], () =>
+          text.relay.send({ t: "piece", id, ...(data === undefined ? {} : { data }) }),
+        );
+        assert.equal(ended.t, "error");
+        assert.match(ended.message, /not base64/u);
+      }
+
+      text.relay.send({ t: "request", id: 3, method: "GET", path: "/api/health", headers: [null], body: false });
+      const unread = await text.relay.take((message) => message.id === 3, "an answer for 3");
+      assert.equal(unread.t, "error", "a request the page cannot read ends with an error, not in silence");
+      text.relay.send({ t: "request", id: 4, method: "GET", path: "/api/health", headers: [], body: false });
+      assert.equal((await text.relay.readAnswer(4)).head.status, 200, "the page goes on answering");
+    },
+  },
+  {
+    name: "a piece of a body the page did not ask for ends its exchange with the body's error, and the next one works",
+    run: async () => {
+      const gate = deferred<void>();
+      const bodyErrors: unknown[] = [];
+      const { relay, core } = await readyPage(async (request) => {
+        // The greedy exchange's core reads nothing until the test lets it, so the page's window stays full.
+        if (request.path === "/api/greedy") await gate.promise;
+        const reader = request.body!.getReader();
+        const parts: Uint8Array[] = [];
+        try {
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            parts.push(value);
+          }
+        } catch (error) {
+          bodyErrors.push(error);
+          throw error;
+        }
+        return ok(new Uint8Array(Buffer.concat(parts)));
+      });
+
+      relay.send({ t: "request", id: 1, method: "PUT", path: "/api/greedy", headers: [], body: true });
+      const { n } = await relay.take((message) => message.id === 1 && message.t === "pull", "a pull for 1");
+      for (let index = 0; index < n; index += 1) relay.sendBytes(1, bytesOf(1024, index));
+      // One more than the page asked for, with no pull outstanding.
+      relay.sendBytes(1, bytesOf(1024, n));
+      const refused = await relay.take(
+        (message) => message.id === 1 && ["head", "error"].includes(message.t),
+        "the end of 1",
+      );
+      assert.equal(refused.t, "error");
+      assert.match(refused.message, /did not ask for/u);
+      gate.resolve();
+      await pause(10);
+      assert.equal(core.seen[0]!.signal.aborted, true, "the core sees the client of 1 go");
+      assert.equal(bodyErrors.length, 1, "the core's read of the body fails");
+      assert.equal((bodyErrors[0] as { code?: string }).code, "ECONNRESET");
+      assert.match((bodyErrors[0] as Error).message, /did not ask for/u);
+      assert.deepEqual(
+        relay.of(1).map((message: FromPage) => message.t),
+        ["pull", "error"],
+        "nothing more is sent for 1",
+      );
+
+      const pieces = Array.from({ length: 9 }, (_, index) => bytesOf(MiB, index));
+      relay.send({ t: "request", id: 2, method: "PUT", path: "/api/echo", headers: [], body: true });
+      let sent = 0;
+      while (sent < pieces.length) {
+        const pull = await relay.take((message) => message.id === 2 && message.t === "pull", "a pull for 2");
+        for (let index = 0; index < pull.n && sent < pieces.length; index += 1) relay.sendBytes(2, pieces[sent++]!);
+      }
+      relay.send({ t: "end", id: 2 });
+      const { head, bytes } = await relay.readAnswer(2);
+      assert.equal(head.status, 200, "a relay that sends only what was asked for is answered");
+      assert.deepEqual(Buffer.from(bytes), Buffer.concat(pieces), "and its body arrives whole");
+      assert.equal(bodyErrors.length, 1);
+    },
+  },
+  {
+    name: "a core that fails to start answers every waiting and later request 503 with why",
+    run: async () => {
+      const relay = openRelay();
+      const starting = deferred<never>();
+      const states: string[] = [];
+      serveCore(relay.port, { core: starting.promise, onState: (state: string) => states.push(state) });
+      relay.send({ t: "hello", version: PROTOCOL_VERSION });
+      await relay.take((message) => message.t === "state" && message.state === "starting", "starting");
+      relay.send({ t: "request", id: 1, method: "GET", path: "/api/chats", headers: [], body: false });
+      await pause(10);
+      assert.deepEqual(relay.of(1), [], "a request waits while the core starts");
+      starting.reject(new Error("The storage refused to open the data folder"));
+      const failed = await relay.take((message) => message.t === "state" && message.state === "failed", "failed");
+      assert.equal(failed.reason, "The storage refused to open the data folder");
+      for (const id of [1, 2]) {
+        if (id === 2) relay.send({ t: "request", id, method: "GET", path: "/api/health", headers: [], body: false });
+        const { head, bytes } = await relay.readAnswer(id);
+        assert.equal(head.status, 503);
+        assert.deepEqual(JSON.parse(new TextDecoder().decode(bytes)), {
+          error: "The Engine's core could not start on this device: The storage refused to open the data folder",
+          code: "ERR_CORE_NOT_STARTED",
+        });
+      }
+      assert.deepEqual(states, ["starting", "failed"]);
+    },
+  },
+  {
+    name: "a flush the relay asks for, and one the page makes itself, say what the storage refused",
+    run: async () => {
+      const { relay, core, served } = await readyPage(async () => ok(null));
+      relay.send({ t: "flush", id: 5 });
+      assert.deepEqual(await relay.take((message) => message.t === "flushed", "flushed"), { t: "flushed", id: 5 });
+      core.refuseFlush = "The disk is full";
+      relay.send({ t: "flush", id: 6 });
+      assert.deepEqual(await relay.take((message) => message.t === "flushed", "flushed"), {
+        t: "flushed",
+        id: 6,
+        error: "The disk is full",
+      });
+      await assert.rejects(served.flush("hidden"), /The disk is full/u);
+      assert.deepEqual(await relay.take((message) => message.t === "flushed", "flushed"), {
+        t: "flushed",
+        cause: "hidden",
+        error: "The disk is full",
+      });
+      assert.equal(core.flushes, 3);
+    },
+  },
+  {
+    name: "a relay that cannot send ArrayBuffers gets and sends base64 pieces",
+    run: async () => {
+      const { relay } = await readyPage(
+        async (request) => ok(new Uint8Array(await new Response(request.body).arrayBuffer())),
+        { text: true },
+      );
+      const body = bytesOf(100_000, 9);
+      relay.send({ t: "request", id: 1, method: "PUT", path: "/api/echo", headers: [], body: true });
+      await relay.take((message) => message.id === 1 && message.t === "pull", "a pull");
+      relay.send({ t: "piece", id: 1, data: Buffer.from(body).toString("base64") });
+      relay.send({ t: "end", id: 1 });
+      const { bytes, pieces } = await relay.readAnswer(1);
+      assert.deepEqual(Buffer.from(bytes), Buffer.from(body));
+      assert.equal(pieces, 2, "in pieces of at most 64 KiB");
+      assert.ok(!relay.received.some((message) => message.t === "binary"), "no ArrayBuffer was sent");
+    },
+  },
+  {
+    name: "a request with an id in flight ends that exchange too, and one with no usable id is refused",
+    run: async () => {
+      const { relay, core } = await readyPage(
+        (request) =>
+          new Promise((_, reject) => request.signal.addEventListener("abort", () => reject(request.signal.reason))),
+      );
+      relay.send({ t: "request", id: 1, method: "GET", path: "/api/a", headers: [], body: false });
+      await pause(10);
+      relay.send({ t: "request", id: 1, method: "GET", path: "/api/b", headers: [], body: false });
+      relay.send({ t: "request", id: 0, method: "GET", path: "/api/c", headers: [], body: false });
+      const refused = await relay.take((message) => message.t === "error" && message.id === 1, "a refusal");
+      assert.match(refused.message, /second request with the id 1/u);
+      assert.match(
+        (await relay.take((message) => message.t === "error" && message.id === 0, "a refusal")).message,
+        /id 0/u,
+      );
+      assert.equal(core.seen.length, 1);
+      assert.equal(core.seen[0]!.signal.aborted, true, "the first exchange's request is aborted");
+      await pause(10);
+      assert.equal(relay.of(1).length, 1, "and nothing more is sent for that id");
+    },
+  },
+  {
+    name: "the core's page opens the data folder where the core reads DATA_DIR, a blank or relative one included",
+    run: () => {
+      // The core's own reading (getDataDir() on the phone): trimmed, none when blank, a relative one inside the
+      // server's folder. The page's folder is opened resolved (openDeviceFiles()), and the core checks the two match.
+      const SERVER = "/packages/server";
+      const coreReads = (value: string | undefined) =>
+        value?.trim() ? posix.resolve(SERVER, value.trim()) : `${SERVER}/data`;
+      for (const value of [
+        undefined,
+        "",
+        "   ",
+        "/var/marinara",
+        " /var/marinara/ ",
+        "store",
+        " ./store ",
+        "../data",
+      ]) {
+        const settings: Record<string, string> = value === undefined ? {} : { DATA_DIR: value };
+        const folder = dataFolderOf(settings);
+        assert.ok(folder.startsWith("/"), `DATA_DIR ${JSON.stringify(value)} opens an absolute folder`);
+        assert.equal(posix.resolve(folder), coreReads(value), `DATA_DIR ${JSON.stringify(value)}`);
+      }
+    },
+  },
+]);

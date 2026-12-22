@@ -21,7 +21,8 @@ const store = makeTempStore("host-router");
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { default: multipart } = await import("../../../packages/server/node_modules/@fastify/multipart/index.js");
 const { z } = await import("../../../packages/server/node_modules/zod/index.js");
-const { HostRouter, HostRouterUnsupportedError } = await import("../../../packages/server/src/host-router/index.js");
+const { HostRouter, HostRouterUnsupportedError, headerPairsOf, headersFromPairs } =
+  await import("../../../packages/server/src/host-router/index.js");
 const { errorHandler } = await import("../../../packages/server/src/middleware/error-handler.js");
 const { AppError, NotAvailableOnDeviceError } = await import("../../../packages/server/src/lib/app-error.js");
 const sse = await import("../../../packages/server/src/routes/generate/sse.js");
@@ -1393,6 +1394,109 @@ const cases = [
     name: "probe routes answer alike with Fastify's default error handler and a not-found handler",
     run: async () => {
       for (const probe of probeCases) await same(bare.fastify, bare.router, probe);
+    },
+  },
+  {
+    name: "an answer keeps the headers it was written with as pairs, Set-Cookie apart, for the phone's relay",
+    run: async () => {
+      // A Response built in a page joins a repeated name and drops Set-Cookie; the core's page reads these instead.
+      const response = await withAppHandler.router.handle(new Request("http://localhost/p/headers"));
+      const pairs = headerPairsOf(response) as Array<[string, string]>;
+      assert.deepEqual(
+        pairs.filter(([name]) => name.toLowerCase() === "set-cookie").map(([, value]) => value),
+        ["a=1", "b=2", "c=3"],
+      );
+      assert.ok(pairs.some(([name, value]) => name.toLowerCase() === "x-mixed-case" && value === "Value"));
+      await response.arrayBuffer();
+    },
+  },
+  {
+    name: "a request's headers given as pairs, as the phone's relay gives them, read as Node's HTTP server reads them",
+    run: async () => {
+      // Names a plain object already has, a repeated name of each kind, and one Set-Cookie. Node's parser refuses a
+      // repeated Content-Length, so the names Node keeps the first of are sent twice without it.
+      const lists: Array<Array<[string, string]>> = [
+        [
+          ["Host", "localhost"],
+          ["Constructor", "a"],
+          ["constructor", "b"],
+          ["toString", "c"],
+          ["__proto__", "d"],
+          ["hasOwnProperty", "e"],
+          ["Cookie", "k=1"],
+          ["cookie", "j=2"],
+          ["X-Two", "1"],
+          ["x-two", "2"],
+          ["Set-Cookie", "s=1"],
+          ["set-cookie", "t=2"],
+        ],
+        [["Set-Cookie", "only=1"]],
+        [
+          "age",
+          "authorization",
+          "content-type",
+          "etag",
+          "expires",
+          "from",
+          "host",
+          "if-modified-since",
+          "if-unmodified-since",
+          "last-modified",
+          "location",
+          "max-forwards",
+          "proxy-authorization",
+          "referer",
+          "retry-after",
+          "server",
+          "user-agent",
+        ].flatMap((name): Array<[string, string]> => [
+          [name, "first"],
+          [name, "second"],
+        ]),
+        // Spaces and tabs at either end of a value, as a raw field line carries them; Node's parser drops them.
+        [
+          ["X-Ends", "  spaced  "],
+          ["X-Tabs", "\t\ttabbed\t"],
+          ["X-Inside", " \t a \t b \t "],
+          ["X-Blank", " \t "],
+          ["Cookie", " k=1 "],
+          ["Cookie", "\tj=2\t"],
+          ["Set-Cookie", "  s=1\t"],
+          ["User-Agent", "\t first "],
+          ["User-Agent", " second"],
+        ],
+      ];
+      const server = http.createServer((_request, response) => response.end());
+      await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+      try {
+        const { port } = server.address() as AddressInfo;
+        for (const given of lists) {
+          const pairs: Array<[string, string]> = [...given, ["Connection", "close"]];
+          if (!pairs.some(([name]) => name.toLowerCase() === "host")) pairs.unshift(["Host", "localhost"]);
+          const seen = await new Promise<http.IncomingHttpHeaders>((resolve, reject) => {
+            server.once("request", (request: http.IncomingMessage) => resolve(request.headers));
+            http
+              .request({ host: "127.0.0.1", port, headers: pairs.flat() }, (response) => response.resume())
+              .on("error", reject)
+              .end();
+          });
+          const record = headersFromPairs(pairs);
+          assert.deepEqual({ ...record }, { ...seen }, JSON.stringify(given));
+          assert.equal(Object.getPrototypeOf(record), Object.getPrototypeOf(seen));
+        }
+      } finally {
+        await new Promise((resolve) => server.close(resolve));
+      }
+      // What Node refuses in a header, a CR, LF or NUL at either end of a value included, behind spaces and tabs too.
+      for (const bad of [
+        ["bad name", "x"],
+        ["x-test", "\r\nvalue\r\n"],
+        ["x-test", " \t\r\nvalue\r\n\t "],
+        ["x-test", "a\u0000b"],
+        ["x-test", " a\u0000\t"],
+      ]) {
+        assert.throws(() => headersFromPairs([bad as [string, string]]), TypeError, JSON.stringify(bad));
+      }
     },
   },
   {
