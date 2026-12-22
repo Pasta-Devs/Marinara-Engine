@@ -358,14 +358,14 @@ export function webCoreSwitch({ root: givenRoot, mode = "build", cut = new Map()
         return missing("platform", rel(module), importer, args.path, webVersion && rel(webVersion));
       });
       switcher.onLoad({ filter: /.*/, namespace: LEFT_OUT }, (args) => {
-        const what = `${rel(args.path)} is not in the phone build yet (${args.pluginData.reason})`;
-        const names = exportedNames(args.path);
+        const module = rel(args.path);
+        const why = `is not in the phone build yet (${args.pluginData.reason})`;
         return {
           contents: [
-            `const refuse = () => { throw new Error(${JSON.stringify(what)}); };`,
-            "const leftOut = () => new Proxy(function () {}, { apply: refuse, construct: refuse, get: refuse, has: refuse });",
-            ...names.map((name) =>
-              name === "default" ? "export default leftOut();" : `export const ${name} = leftOut();`,
+            `const leftOut = (name) => { const refuse = () => { throw new Error(name + ${JSON.stringify(` from ${module} ${why}`)}); };`,
+            "  return new Proxy(function () {}, { apply: refuse, construct: refuse, get: refuse, has: refuse }); };",
+            ...exportedNames(args.path).map((name) =>
+              name === "default" ? 'export default leftOut("default");' : `export const ${name} = leftOut("${name}");`,
             ),
           ].join("\n"),
           loader: "js",

@@ -1,5 +1,5 @@
-// Keeping the saved encryption key (encryption-key-file.ts) owner-only (#10605). Apart from the key's file work, which
-// the phone build runs unchanged, because it needs the account and a program on Windows.
+// Keeping the saved encryption key (encryption-key-file.ts) owner-only (#10605). On Windows it needs the account and a
+// program, so it is kept out of encryption-key-file.ts, whose file work the phone build runs unchanged.
 import { execFile } from "node:child_process";
 import { chmodSync, statSync } from "node:fs";
 import { userInfo } from "node:os";

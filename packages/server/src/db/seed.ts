@@ -25,7 +25,7 @@ import {
 } from "@marinara-engine/shared";
 import { dirname, fileURLToPath, join } from "../platform/host-path.js";
 import { sha256Hex } from "../utils/sha256.js";
-import { readTextFileSync } from "../platform/files.js";
+import { readTextFile } from "../platform/files.js";
 import { eq, inArray } from "./file-query.js";
 import { migrateLegacyDefaultConversationPromptLead } from "./default-conversation-prompt-migration.js";
 
@@ -49,9 +49,12 @@ type BundledPresetEnvelope = {
   };
 };
 
-function readBundledDefaultPreset(): { hash: string; envelope: BundledPresetEnvelope } {
+type BundledPreset = { hash: string; envelope: BundledPresetEnvelope };
+
+// Read without blocking, so the phone build reads it from the app's storage as it reads any file it has not opened.
+async function readBundledDefaultPreset(): Promise<BundledPreset> {
   const jsonPath = join(__dirname, "default-preset.json");
-  const raw = readTextFileSync(jsonPath);
+  const raw = await readTextFile(jsonPath);
   const envelope = JSON.parse(raw) as BundledPresetEnvelope;
   return {
     hash: sha256Hex(raw),
@@ -477,7 +480,7 @@ export async function isStockPresetCustomized(db: DB, presetId: string): Promise
   if (!current) return false;
   const applied =
     (await createAppSettingsStorage(db).get(MARINARA_PRESET_SNAPSHOT_KEY)) ??
-    computeBundledPresetSnapshotHash(readBundledDefaultPreset().envelope);
+    computeBundledPresetSnapshotHash((await readBundledDefaultPreset()).envelope);
   return current !== applied;
 }
 
@@ -490,7 +493,8 @@ export async function isStockPresetCustomized(db: DB, presetId: string): Promise
  * a queue and waiting on its write would wait on this transaction). `choiceRemaps` lists the moves, per
  * variable, for the client to apply to the selections it holds, and `discardedImagePath` the picture it cleared.
  */
-export async function restoreStockPresetDefaults(db: DB, presetId: string, bundled = readBundledDefaultPreset()) {
+export async function restoreStockPresetDefaults(db: DB, presetId: string, given?: BundledPreset) {
+  const bundled = given ?? (await readBundledDefaultPreset());
   return withAllChatMetadataQueues(db, async (tx) => {
     const storage = createPromptsStorage(tx);
     const appSettings = createAppSettingsStorage(tx);
@@ -507,7 +511,8 @@ export async function restoreStockPresetDefaults(db: DB, presetId: string, bundl
 
 // Main seed function
 /** `bundled` is the shipped default-preset.json; a regression passes an older version to seed it first. */
-export async function seedDefaultPreset(db: DB, bundled = readBundledDefaultPreset()) {
+export async function seedDefaultPreset(db: DB, given?: BundledPreset) {
+  const bundled = given ?? (await readBundledDefaultPreset());
   const storage = createPromptsStorage(db);
   const appSettings = createAppSettingsStorage(db);
 

@@ -11,6 +11,7 @@ capability-package-folders.ts
 card-folder-moves.ts
 clear-data-files.ts
 data-layout.ts
+docs-files.ts
 durable-file.ts
 encryption-key-file.ts
 files.ts

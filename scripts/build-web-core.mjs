@@ -16,7 +16,7 @@ export const WEB_CORE_FILE = "core-entry.js";
 
 /**
  * Platform modules the phone bundle leaves out for now, relative to packages/server/src/platform/, with why: each
- * needs Node streams, zlib, a temporary folder, a child process or a worker thread, which the phone build has no
+ * needs Node streams, zlib, a temporary folder or a worker thread, which the phone build has no
  * stand-in for yet. Every export of one throws, naming it, when anything uses it, so the core loads and a feature that
  * needs one fails loudly. scripts/probe-web-core.mjs still reports them as lacking a web version.
  * ponytail: a list instead of web versions. Its ceiling is that these features fail on a phone; each entry leaves the
@@ -30,7 +30,6 @@ export const LEFT_OUT_OF_PHONE_BUILD = {
   "backup/stored-zip.ts": "file streams",
   "card-media-files.ts": "a file write stream and node:stream",
   "custom-tool-script.ts": "a worker thread",
-  "docs-files.ts": "a child process",
   "package-file-store.ts": "a file read stream and utimes",
   "profile-import-staging.ts": "a file write stream and node:stream",
   "zip-stream.ts": "node:stream and node:zlib",

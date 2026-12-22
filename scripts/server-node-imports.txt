@@ -28,6 +28,7 @@ packages/server/src/platform/capability-package-folders.ts
 packages/server/src/platform/capability-runtime-snapshots.ts
 packages/server/src/platform/card-folder-moves.ts
 packages/server/src/platform/card-media-files.ts
+packages/server/src/platform/checkout-git-head.ts
 packages/server/src/platform/claude-code-cli.ts
 packages/server/src/platform/claude-code-download.ts
 packages/server/src/platform/clear-data-files.ts
