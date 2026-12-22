@@ -55,8 +55,8 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   // A 12 s model silence, then a 15 s wait for the long Game routes' stream keepalive (#10917): about 30 s alone.
   ['scripts/regressions/game-generation-timeout.regression.ts', 90_000],
   // 200 MiB through deflate and through inflate behind a slow destination, on Node and on the phone build's stand-ins,
-  // and a 256 MiB archive bomb: about 9 s alone.
-  ['scripts/regressions/server/web-core-stream-stand-ins.regression.ts', 60_000],
+  // and a 256 MiB archive bomb: about 9 s alone on a Mac, 33 s in the CI pool.
+  ['scripts/regressions/server/web-core-stream-stand-ins.regression.ts', 150_000],
 ]);
 
 export function regressionTimeoutMs(relativePath) {

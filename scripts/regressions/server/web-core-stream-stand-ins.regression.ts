@@ -97,7 +97,7 @@ async function within<T>(sequence: () => T | Promise<T>, seconds: number): Promi
 }
 
 /** Runs `sequence` on Node's modules and on the phone build's, and checks that a caller sees the same. */
-async function both<T>(sequence: (kit: Kit) => T | Promise<T>, seconds = 5): Promise<T> {
+async function both<T>(sequence: (kit: Kit) => T | Promise<T>, seconds = 30): Promise<T> {
   const onNode = await within(() => sequence(node), seconds);
   const onPhone = await within(() => sequence(phone), seconds);
   assert.deepEqual(onPhone, onNode);
@@ -682,7 +682,7 @@ await runNamedCases([
           deflateBounded: deflate.held <= HELD_BOUND,
           inflateBounded: inflate.held <= HELD_BOUND,
         };
-      }, 20);
+      }, 60);
       console.log(`# most held between source and destination, in bytes: ${JSON.stringify(held)}`);
     },
   },
