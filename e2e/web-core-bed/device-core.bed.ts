@@ -280,7 +280,7 @@ test.afterEach(async ({}, testInfo) => {
 
 test("the core starts on empty files, and the interface draws Home with nothing on either page but what is known", async () => {
   step = "home";
-  expect([...bed.files.files.keys()]).toEqual(["packages/server/src/db/default-preset.json"]);
+  expect([...bed.files.files.keys()]).toEqual([]);
   const opened = Date.now();
   await core.goto(bed.coreUrl);
   await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready \((\d+) ms after the page opened\)\.$/u);

@@ -1,7 +1,8 @@
 // The test bed for the on-device core (#11270): the core's page from mobile/core/ on one origin, the Engine's client on
 // another, and a relay between them, as the phone apps will put them together. Never ships.
 // - The core's server (http://localhost:<port>) serves the core's page as the app ships it (mobile/core/), the core
-//   bundle at web-core/core-entry.js, the app's page half of the HTTP (mobile/connect/host-http.mjs) and the bed's own
+//   bundle at web-core/core-entry.js with the files the Engine ships with beside it (web-core/shipped.json and
+//   web-core/shipped/, as scripts/build-web-core.mjs writes them), the app's page half of the HTTP (mobile/connect/host-http.mjs) and the bed's own
 //   embedder.mjs, which hands the page its stand-ins (stand-ins.ts) over WebSockets.
 // - The interface's server (http://127.0.0.1:<port>) is the relay: it serves the client's production build as the Node
 //   server does (packages/server/src/platform/client-static-config.ts: the same files, cache rules, precompressed
@@ -48,8 +49,6 @@ const CORE_PAGE_FILES: Record<string, string> = {
   "/host-http.mjs": "mobile/connect/host-http.mjs",
   "/embedder.mjs": "e2e/web-core-bed/embedder.mjs",
 };
-/** The files the first start still needs by hand, until the core's bundled files reach the app (#11270). */
-const SHIPPED = ["packages/server/src/db/default-preset.json"];
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -304,11 +303,9 @@ export async function startBed({ coreBundle = CORE_BUNDLE, clientDist = CLIENT_D
     throw new Error(`No core bundle at ${coreBundle}: run node scripts/build-web-core.mjs --out ${coreBundle}/..`);
   }
   const bundle = readFileSync(coreBundle);
+  // The build's folder: the bundle, the files the Engine ships with (shipped/) and their list (shipped.json).
+  const built = dirname(coreBundle);
   const files = new MemoryBackend();
-  for (const file of SHIPPED) {
-    files.files.set(file, new Uint8Array(readFileSync(join(ROOT, file))));
-    for (let at = file.indexOf("/"); at >= 0; at = file.indexOf("/", at + 1)) files.folders.add(file.slice(0, at));
-  }
   const provider = await startProvider();
   const relay = createRelay();
 
@@ -327,6 +324,17 @@ export async function startBed({ coreBundle = CORE_BUNDLE, clientDist = CLIENT_D
         "content-length": String(bundle.byteLength),
       });
       return void response.end(bundle);
+    }
+    if (path === "/web-core/shipped.json" || path.startsWith("/web-core/shipped/")) {
+      // As the app serves its own files: what the build wrote beside the bundle, and nothing outside that folder.
+      const file = resolve(built, decodeURIComponent(path.slice("/web-core/".length)));
+      if (!file.startsWith(built + sep) || !existsSync(file) || !statSync(file).isFile()) {
+        response.writeHead(404, headers);
+        return void response.end();
+      }
+      const bytes = readFileSync(file);
+      response.writeHead(200, { ...headers, "content-type": typeOf(file), "content-length": String(bytes.byteLength) });
+      return void response.end(bytes);
     }
     const file = CORE_PAGE_FILES[path];
     if (!file) {

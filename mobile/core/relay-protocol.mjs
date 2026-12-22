@@ -43,7 +43,8 @@
 // request is answered 503 with {"error": "...", "code": "ERR_CORE_NOT_STARTED"}, the reason in the error, as the
 // Engine's client shows an error. The page reads the next piece of the core's answer only when the relay has asked for
 // one, so an answer the interface reads slowly waits in the core, and the page holds at most what one read of the
-// core's answer gave beyond the piece it sends. The relay asks for a few pieces at first (the test bed's relay asks
+// core's answer gave beyond the piece it sends. (In the core it waits in the router's queue, which a route that writes
+// without waiting for "drain", as the generate route does, can still fill; that is the route's to fix.) The relay asks for a few pieces at first (the test bed's relay asks
 // for 16) and for one more each time the interface has taken one. The request's body moves the same way: the page
 // asks for 4 pieces at a time, as the core reads them.
 //

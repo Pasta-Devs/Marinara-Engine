@@ -4,13 +4,14 @@
 // the full list of what is missing. Then the probe runs on the repository itself, and what it counts that a phone
 // cannot run yet must match scripts/web-core-probe-counts.json, whose numbers may only fall.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { LEFT_OUT_OF_PHONE_BUILD } from "../../build-web-core.mjs";
 import { findEntryPoints, probeWebCore } from "../../probe-web-core.mjs";
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
 import { runNamedCases } from "../fixtures/named-cases.ts";
+import recordedCounts from "../../web-core-probe-counts.json" with { type: "json" };
 
 const SERVER = "packages/server/src/";
 const FILES = {
@@ -355,7 +356,7 @@ try {
     {
       name: "what the repository's core counts that a phone cannot run yet only falls (scripts/web-core-probe-counts.json)",
       run: async () => {
-        const recorded = JSON.parse(readFileSync(new URL(`../../../${COUNTS_FILE}`, import.meta.url), "utf8")).counts;
+        const recorded = recordedCounts.counts;
         const counts = countsOf(await probeWebCore());
         const problems = [];
         for (const [name, count] of Object.entries(counts)) {

@@ -31,8 +31,8 @@ const { core } = startCorePage(
     globalThis.marinaraHostHttp = channel("/bed/http");
     const { createHostHttp } = await import("./host-http.mjs");
     const files = await openAppFiles({ channel: channel("/bed/files") });
-    // The data folder is the whole tree, so the files the first start needs by hand sit where the core reads them.
-    return { settings: { DATA_DIR: "/", LOG_LEVEL: "info" }, http: createHostHttp(), files };
+    // No DATA_DIR: the data folder is where the core page puts it on a phone.
+    return { settings: { LOG_LEVEL: "info" }, http: createHostHttp(), files };
   })(),
 );
 

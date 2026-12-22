@@ -36,8 +36,22 @@ export function serveDeviceFiles(link: WebSocketLink, backend: DeviceFileBackend
         }
         case "read":
           return contents(id, await backend.read(path), base64);
+        case "readPart":
+          return contents(id, await backend.readPart(path, header.position, header.length), base64);
         case "write":
           await backend.write(path, bytes ?? new Uint8Array());
+          break;
+        case "writePart":
+          await backend.writePart(path, header.position, bytes ?? new Uint8Array());
+          break;
+        case "setSize":
+          await backend.setSize(path, header.size);
+          break;
+        case "sync":
+          await backend.sync(path);
+          break;
+        case "copy":
+          await backend.copy(path, to);
           break;
         case "remove":
           await backend.remove(path);

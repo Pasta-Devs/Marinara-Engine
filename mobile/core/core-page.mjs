@@ -5,7 +5,8 @@
 // startCorePage() once. The page then:
 // - answers the relay over its port at once (relay-protocol.mjs), and holds every request until the core is ready;
 // - loads the core bundle (web-core/core-entry.js, built by scripts/build-web-core.mjs), hands it the settings, the
-//   HTTP and the files, and starts it, or answers every request with why it could not;
+//   HTTP, the files and the files the Engine ships with, which it reads from beside the bundle (web-core/shipped.json
+//   and web-core/shipped/, the build's own folder), and starts it, or answers every request with why it could not;
 // - writes every pending save when the relay asks, and when the page is hidden or unloaded, since a phone may end the
 //   app right after;
 // - shows its state on one line for a person debugging, and tells the relay the same.
@@ -18,17 +19,18 @@ import { serveCore } from "./relay-protocol.mjs";
 /**
  * @typedef {import("./relay-protocol.mjs").Port} Port
  * @typedef {import("./relay-protocol.mjs").ServedCore} ServedCore
- * @typedef {{ path: string, folder: boolean, size: number, mtimeMs: number }} DeviceFileEntry
  * @typedef {object} HandOver what the core needs from the app (packages/server/src/core-entry.ts)
  * @property {Record<string, string>} settings the names and text values a .env holds (platform-web/host-settings.ts)
  * @property {{ resolve(hostname: string): Promise<unknown>, request(request: any): Promise<unknown> }} http
  *   the app's HTTP (platform-web/host-http.ts)
- * @property {{ list(): Promise<Iterable<DeviceFileEntry>>, read(path: string): Promise<Uint8Array>, write(path: string, bytes: Uint8Array): Promise<void>, remove(path: string): Promise<void>, rename(from: string, to: string): Promise<void>, makeFolder(path: string): Promise<void> }} files
- *   the app's storage for the data folder (platform-web/device-files.ts)
+ * @property {import("./device-files.mjs").DeviceFileBackend} files the app's storage for the data folder
+ *   (platform-web/device-files.ts)
  */
 
-/** Where the core bundle is, beside this page. */
+/** Where the core bundle is, beside this page, and the files the Engine ships with beside it (scripts/build-web-core.mjs). */
 const CORE_BUNDLE = "./web-core/core-entry.js";
+const SHIPPED_LIST = "./web-core/shipped.json";
+const SHIPPED_FOLDER = "./web-core/shipped/";
 /** The core's data folder when the settings name no DATA_DIR. */
 const DATA_FOLDER = "/packages/server/data";
 
@@ -55,6 +57,7 @@ export function startCorePage(port, handOver) {
     const entry = await import(/* @vite-ignore */ CORE_BUNDLE);
     entry.provideHostSettings(settings);
     entry.provideHostHttp(http);
+    entry.provideShippedFiles({ manifest: await fetchOwn(SHIPPED_LIST, "json"), read: readShipped });
     await entry.openDeviceFiles(files, settings.DATA_DIR ?? DATA_FOLDER);
     return entry.startCore();
   })();
@@ -80,4 +83,19 @@ export function startCorePage(port, handOver) {
   });
   addEventListener("pagehide", () => void flush("unloaded"));
   return { core };
+}
+
+/**
+ * One of the app's own files beside this page, as JSON or bytes; a missing one is an error that names it.
+ * @param {string} address @param {"json" | "bytes"} as
+ */
+async function fetchOwn(address, as) {
+  const response = await fetch(address);
+  if (!response.ok) throw new Error(`The app's file ${address} answered ${response.status}`);
+  return as === "json" ? response.json() : new Uint8Array(await response.arrayBuffer());
+}
+
+/** A shipped file's bytes, by its path in shipped.json. @param {string} path */
+function readShipped(path) {
+  return fetchOwn(SHIPPED_FOLDER + path.split("/").map(encodeURIComponent).join("/"), "bytes");
 }
