@@ -118,9 +118,10 @@ async function openWebView() {
       if (auxData?.isDefault) contexts.set(auxData.frameId, id);
       return;
     }
+    if (typeof message.id !== "number") return;
     const settle = pending.get(message.id);
     pending.delete(message.id);
-    settle?.(message);
+    if (typeof settle === "function") settle(message);
   };
   /** @param {string} method @param {object} params @returns {Promise<any>} */
   const send = (method, params, timeoutMs = 120_000) =>

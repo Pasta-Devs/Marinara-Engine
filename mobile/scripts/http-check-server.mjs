@@ -64,6 +64,15 @@ export function pattern(size) {
 /** @param {Uint8Array} bytes */
 export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
+/**
+ * A number from the address's query, or the fallback when it is missing or out of bounds.
+ * @param {URL} url @param {string} name @param {number} fallback @param {number} limit
+ */
+function numberOf(url, name, fallback, limit) {
+  const value = Number(url.searchParams.get(name) ?? fallback);
+  return value >= 0 && value <= limit ? value : fallback;
+}
+
 /** Starts both servers on every address of this machine. */
 export async function startCheckServer() {
   /** @type {WeakMap<import("node:net").Socket, ConnectionRecord>} */
@@ -144,8 +153,8 @@ export async function startCheckServer() {
         });
       case "/stream": {
         // Pieces apart in time, each with the time it left: "<index> <ms since 1970>\n".
-        const count = Number(url.searchParams.get("n") ?? 20);
-        const gap = Number(url.searchParams.get("gap") ?? 100);
+        const count = numberOf(url, "n", 20, 1000);
+        const gap = numberOf(url, "gap", 100, 10_000);
         response.writeHead(200, { "content-type": "text/plain" });
         for (let index = 0; index < count && !closed(); index += 1) {
           if (index > 0) await new Promise((resolve) => setTimeout(resolve, gap));
@@ -161,7 +170,7 @@ export async function startCheckServer() {
         return response.writeHead(408, { connection: "close" }).end();
       case "/status":
         // Any three digits, as a server may send them.
-        return response.writeHead(Number(url.searchParams.get("code") ?? 200)).end();
+        return response.writeHead(numberOf(url, "code", 200, 999)).end();
       case "/proxy-auth":
         return response.writeHead(407, { "proxy-authenticate": 'Basic realm="check"' }).end();
       case "/repeat":
@@ -180,7 +189,7 @@ export async function startCheckServer() {
           ])
           .end("repeated");
       case "/bytes": {
-        const bytes = pattern(Number(url.searchParams.get("size") ?? 0));
+        const bytes = pattern(numberOf(url, "size", 0, 64 << 20));
         response.writeHead(200, {
           "content-type": "application/octet-stream",
           "content-length": bytes.length,
@@ -213,7 +222,7 @@ export async function startCheckServer() {
         return;
       case "/big": {
         // As much as the client takes, up to size, never more than the socket accepts.
-        const size = Number(url.searchParams.get("size") ?? 0);
+        const size = numberOf(url, "size", 0, 1 << 30);
         const chunk = pattern(1 << 16);
         big.written = 0;
         big.closed = false;
@@ -229,7 +238,7 @@ export async function startCheckServer() {
         return response.end();
       }
       case "/pause": {
-        const ms = Number(url.searchParams.get("ms") ?? 30_000);
+        const ms = numberOf(url, "ms", 30_000, 60_000);
         response.writeHead(200, { "content-type": "text/plain" });
         response.write("first\n");
         await new Promise((resolve) => setTimeout(resolve, ms));
