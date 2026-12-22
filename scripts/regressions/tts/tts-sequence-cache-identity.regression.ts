@@ -1,4 +1,5 @@
 // Real sequence/cache boundary with synthetic audio: no network provider or browser playback.
+import { prepareTTSBeforeTurn, queueTTSReading } from "../../../packages/client/src/lib/tts-autoplay.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
@@ -155,6 +156,51 @@ try {
   }
   check(states.includes("playing:identity"), "the line playing while another is prepared still plays");
   check(sent.length === beforePrepare + 3, "a line is prepared while another plays to its end");
+
+  // A local reply starts synthesis before persona playback ends. Later turns
+  // cannot overtake the persona even when an early reading is skipped.
+  let finishPersona!: () => void;
+  const persona = new Promise<void>((resolve) => {
+    finishPersona = resolve;
+  });
+  let prepared!: () => void;
+  const warmed = new Promise<void>((resolve) => {
+    prepared = resolve;
+  });
+  const sequence: string[] = [];
+  const beforeReply = sent.length;
+  const reply = queueTTSReading(persona, true, async (turn) => {
+    assert.ok(turn);
+    sequence.push("extract");
+    await prepareTTSBeforeTurn(turn, ["one", "two", "three"], 2, async (line) => {
+      await ttsService.prepareAudio(line, { ...lineOptions, cacheKey: "reply-" + line });
+      sequence.push(line);
+      if (line === "two") prepared();
+      return true;
+    });
+    sequence.push("play");
+    await play([{ text: "one", voice: "voice-a", speaker: "Mari", cacheKey: "reply-one" }], "connection-a");
+  });
+  const skippedReply = queueTTSReading(persona, true, async () => {});
+  const later = queueTTSReading(skippedReply, false, async () => {
+    sequence.push("later");
+  });
+  await warmed;
+  assert.deepEqual(sequence, ["extract", "one", "two"]);
+  finishPersona();
+  await Promise.all([reply, later]);
+  assert.equal(sent.length, beforeReply + 2);
+  assert.deepEqual(sequence.slice(3).sort(), ["later", "play"]);
+  let interrupted = false;
+  const pending = ttsService.speakSequence([{ text: "Stop here." }], "persona", {
+    progressive: true,
+    onInterrupted: () => {
+      interrupted = true;
+    },
+  });
+  ttsService.stop();
+  await pending;
+  assert.equal(interrupted, true);
 
   // 1.858: a package's line is cleaned with the saved TTS settings Speak reads (useTTSConfig's query), so it speaks
   // the text Speak would send, and "" means nothing is left to say.

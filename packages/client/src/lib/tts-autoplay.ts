@@ -121,3 +121,41 @@ export function shouldAutoplayGeneratedTTS(args: {
   const afterRevision = getTTSAutoplayRevision(args.message);
   return afterRevision !== null && afterRevision !== args.beforeRevision;
 }
+
+/** Start only the first reply behind a persona early. Even a skipped or failed
+ * reply must leave later readings behind the original playback barrier. */
+export async function queueTTSReading(
+  previous: Promise<void>,
+  overlap: boolean,
+  read: (waitForTurn?: Promise<void>) => Promise<void>,
+) {
+  if (!overlap) return previous.then(() => read());
+  try {
+    await Promise.resolve().then(() => read(previous));
+  } finally {
+    await previous;
+  }
+}
+
+/** Warm one clip at a time until playback takes over the same cache keys.
+ * Never block the first clip on a later one, or fail playback on a cache miss. */
+export async function prepareTTSBeforeTurn<T>(
+  previous: Promise<void>,
+  lines: readonly T[],
+  limit: number,
+  prepare: (line: T) => Promise<boolean>,
+) {
+  let waiting = true;
+  const turn = previous.then(() => {
+    waiting = false;
+  });
+  const warm = async () => {
+    for (const line of lines.slice(0, limit)) {
+      if (!waiting || !(await prepare(line))) break;
+    }
+  };
+  void warm().catch(() => {
+    // Normal playback retries a failed speculative request.
+  });
+  await turn;
+}
