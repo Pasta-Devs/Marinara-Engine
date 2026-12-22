@@ -67,6 +67,17 @@ export async function resetChatView(page: Page) {
   await expect(dialog).toHaveCount(0);
 }
 
+/**
+ * The Model chooser once Connection's Model field has opened it: under the field on desktop, in a window of its own on
+ * phones (#11357).
+ */
+export function chatSettingsModelChooser(page: Page): Locator {
+  return page
+    .getByRole("dialog", { name: "Model for this chat" })
+    .or(chatSettingsWindow(page).locator("[data-chat-settings-model-field]"))
+    .locator("[data-connection-switcher]");
+}
+
 /** Closes Chat Settings with its own close control (a pinned window closes too). */
 export async function closeChatSettings(page: Page) {
   const settings = chatSettingsWindow(page);
