@@ -26,6 +26,11 @@ export function provideHostSettings(settings: HostSettings): void {
   handedOver = Object.freeze({ ...settings });
 }
 
+/** One setting the host handed over, or undefined when it names none or has handed over nothing yet. */
+export function hostSetting(name: string): string | undefined {
+  return handedOver?.[name];
+}
+
 /** The settings the host handed over. Throws when it has not, so the core never starts on silent defaults. */
 export function readHostSettings(): HostSettings {
   if (!handedOver) {

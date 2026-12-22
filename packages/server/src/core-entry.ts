@@ -45,15 +45,20 @@ export interface Core {
    * close() has begun, unless that close() failed with the core still open.
    */
   handle(request: Request): Promise<Response>;
-  /** Resolves once every pending save is written to the app's storage. Call it when the phone pauses the app. */
+  /**
+   * Resolves once every pending save is written to the app's storage. Call it when the phone pauses the app. Rejects
+   * with what the storage refused, the store's save and the file changes since the last flush() (both at once in an
+   * AggregateError); the store tries its save again at the next one.
+   */
   flush(): Promise<void>;
   /**
-   * Stops the background work and takes no new request, waits a few seconds at most for the answers still open (a
-   * streamed reply) and then ends those, saves what is pending and closes the store. The core answers nothing after.
-   * When the storage refuses the store's save, it rejects with the core still open and its background work running
-   * again, and the next close() tries again.
-   * A file change the storage refused since the last flush() is lost, and a stop step that failed cannot run again:
-   * either rejects it with the core closed (both at once in an AggregateError), and so does every later call.
+   * Stops the background work and takes no new request, nor one still waiting on its body, waits a few seconds at most
+   * for the answers still open (a streamed reply) and then ends those, saves what is pending and closes the store. The
+   * core answers nothing after. When the storage refuses the store's save, it rejects with the core still open and its
+   * background work running again, and the next close() tries again.
+   * A file change the storage refused since the last flush() is lost, a stop step that failed cannot run again, and a
+   * save a stop step made is lost when the storage refuses the store's last save: each rejects it with the core closed
+   * (a refused file change and either of the others at once in an AggregateError), and so does every later call.
    */
   close(): Promise<void>;
 }
@@ -62,6 +67,14 @@ export interface Core {
 const THIS_DEVICE = "http://localhost";
 
 let started = false;
+
+/** Runs every step, whatever the ones before it did, then rejects with what failed: one error, or all of them. */
+async function allOf(message: string, steps: Array<() => Promise<unknown>>): Promise<void> {
+  const failures: unknown[] = [];
+  for (const step of steps) await step().catch((error: unknown) => void failures.push(error));
+  if (failures.length > 1) throw new AggregateError(failures, message);
+  if (failures.length) throw failures[0];
+}
 
 /** Starts the core, once per page, after the hand-over. Rejects with the reason when the start-up fails. */
 export async function startCore(): Promise<Core> {
@@ -94,7 +107,7 @@ async function bootCore(): Promise<Core> {
     const [
       { getDataDir },
       { resolve },
-      { flushDB },
+      { flushDB, getFileStoreStats },
       { PROXY_FORWARDING_HEADERS },
       router,
       core,
@@ -150,7 +163,7 @@ async function bootCore(): Promise<Core> {
     // core has saved it). close() waits for them as a computer's close waits for open connections, and as long
     // (SHUTDOWN_CONNECTION_DEADLINE_MS), then ends those still open as a computer severs its connections
     // (platform/shutdown-deadline.ts): through each one's signal, which the route takes as its client leaving.
-    const open = new Map<Promise<void>, AbortController>();
+    const open = new Map<Promise<void>, (reason: Error) => void>();
     const answered = async (incoming: Incoming): Promise<Response> => {
       const leave = new AbortController();
       const page = incoming.signal;
@@ -159,7 +172,11 @@ async function bootCore(): Promise<Core> {
       else page?.addEventListener("abort", pageLeft, { once: true });
       let finish!: () => void;
       const done = new Promise<void>((resolve) => (finish = resolve));
-      open.set(done, leave);
+      open.set(done, (reason) => {
+        leave.abort(reason);
+        // Ended now: a page that has stopped reading would never let the body below see the end.
+        finish();
+      });
       void done.then(() => {
         open.delete(done);
         page?.removeEventListener("abort", pageLeft);
@@ -214,21 +231,24 @@ async function bootCore(): Promise<Core> {
         SHUTDOWN_CONNECTION_DEADLINE_MS,
       );
       const reason = new Error("The core closed before this answer ended");
-      for (const leave of open.values()) leave.abort(reason);
+      for (const end of open.values()) end(reason);
     };
 
     let closing: Promise<void> | undefined;
     // Set once the store starts to close: a failure after that cannot be tried again.
     let stopped = false;
+    const closingError = () => new Error("The core is closing or has closed");
     const refuseWhileClosing = () => {
-      if (closing) throw new Error("The core is closing or has closed");
+      if (closing) throw closingError();
     };
+    // Aborted as close() begins: it ends the wait for a request's body, which would be refused once it came.
+    let closeBegan = new AbortController();
     return {
       async handle(request) {
         // Before the body is read, which can wait on the page, and again as the answer is counted, so close() either
         // waits for it or it is refused.
         refuseWhileClosing();
-        const incoming = await router.incomingFrom(request);
+        const incoming = await router.incomingFrom(request, AbortSignal.any([request.signal, closeBegan.signal]));
         refuseWhileClosing();
         // The path as the page wrote it, "//" at its start included, always at this device's address.
         const url = new URL(THIS_DEVICE);
@@ -240,12 +260,11 @@ async function bootCore(): Promise<Core> {
         }
         return answered({ ...incoming, url, headers, remoteAddress: "127.0.0.1", localAddress: "127.0.0.1" });
       },
-      async flush() {
-        await flushDB();
-        await flushDeviceFiles();
-      },
+      // The file queue is drained and what the storage refused reported even when the store's save is refused.
+      flush: () => allOf("The storage refused the store's save and a file change", [flushDB, flushDeviceFiles]),
       close() {
         closing ??= (async () => {
+          closeBegan.abort(closingError());
           stopBackgroundWork();
           await answersEnded();
           // Saved before the store closes, which only logs a failed save: one the storage refuses rejects close()
@@ -253,16 +272,22 @@ async function bootCore(): Promise<Core> {
           await flushDB();
           stopped = true;
           // The file queue is drained and what the storage refused reported even when a stop step fails.
-          const failures: unknown[] = [];
-          await app.close().catch((error: unknown) => void failures.push(error));
-          await flushDeviceFiles().catch((error: unknown) => void failures.push(error));
-          if (failures.length > 1)
-            throw new AggregateError(failures, "A stop step failed and the storage refused a file change");
-          if (failures.length) throw failures[0];
+          await allOf("The core could not close cleanly, and the storage refused a file change", [
+            async () => {
+              await app.close();
+              // What the stop steps saved goes in the store's last save, which closeDB() only logs when the storage
+              // refuses it, as a computer logs it and exits; the store is then left open.
+              if (getFileStoreStats()) {
+                throw new Error("The storage refused the store's last save as it closed; the log has its error");
+              }
+            },
+            flushDeviceFiles,
+          ]);
         })().catch((error: unknown) => {
           if (!stopped) {
             // The core stays open, and its background work runs again.
             stopBackgroundWork = core.startCoreBackgroundWork(host);
+            closeBegan = new AbortController();
             closing = undefined;
           }
           throw error;

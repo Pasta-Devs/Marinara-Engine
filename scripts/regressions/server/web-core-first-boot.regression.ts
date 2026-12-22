@@ -3,7 +3,8 @@
 // settings, an in-memory store for its files (fixtures/device-files-backend.ts) and its HTTP, which reaches a fake
 // OpenAI-compatible provider on this computer and nothing else, as a phone with no internet. Everything after the
 // hand-over goes through handle(), as the app's page asks:
-// - the entry refuses to start, naming what is missing, until all three are handed over, and starts once per page;
+// - the entry refuses to start, naming what is missing, until all three are handed over, and starts once per page; a
+//   saved encryption key the storage cannot read stops the files from opening unless the host hands over a key;
 // - start-up runs the computer's steps in its order, seeds Professor Mari and the default preset, and logs no warning
 //   or error a phone would log at every start;
 // - a character, a chat and a message are made and read back, and a reply streams piece by piece as the provider sends
@@ -14,11 +15,14 @@
 // - flush(), then close() while a reply still streams, which it waits for; a second start on the same files, in a fresh
 //   copy of the bundle, finds all of it, both replies included, seeds nothing again and streams another reply with the
 //   saved API key;
+// - flush() reports a save and a file change the storage refused together, and drains the files whatever the save did;
 // - a save the storage refuses at close() rejects it with the core still open and its background work running again,
-//   and no request is taken while it closes, not even one whose body has not begun;
+//   and no request is taken while it closes, not even one made before it whose body has not begun;
+// - an answer a failed close() ended at its deadline is not waited for again by the next close();
 // - close() ends a reply still open at its deadline and saves the store, and a file change the storage refused rejects
 //   it and every later close(), since that change is lost;
-// - a third start whose close() meets a stop step that fails still drains the files and reports both failures.
+// - a third start whose close() meets a stop step that fails still drains the files and reports both failures;
+// - a fourth start whose stop step saves lorebook counts that the storage refuses as the store closes rejects close().
 // No start may have a read refused because a file was not ready. It prints both starts' times and what the file layer
 // held (deviceFileStats).
 import assert from "node:assert/strict";
@@ -238,6 +242,14 @@ async function ask(core: Core, method: string, path: string, body?: unknown, hea
 /** A character's name from its route's answer, whose card data is JSON text. */
 const nameOf = (character: { json: Any }) => JSON.parse(character.json?.data ?? "{}").name;
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** How many replies the chat holds. */
+async function assistantReplies(core: Core): Promise<number> {
+  const messages = await ask(core, "GET", `/api/chats/${made.chatId}/messages`);
+  return (messages.json as Any[]).filter((row) => row.role === "assistant").length;
+}
+
 /** The warnings and errors logged since the last start, but those having no internet and the missing files bring. */
 const unexpectedLines = () =>
   logged
@@ -314,6 +326,7 @@ const report: string[] = [];
 let first: Started | undefined;
 let second: Started | undefined;
 let third: Started | undefined;
+let fourth: Started | undefined;
 const made: { characterId?: string; chatId?: string; reply?: string; note?: string } = {};
 
 try {
@@ -332,6 +345,18 @@ try {
         await refused("settings only")(/before the phone host handed over its HTTP: call provideHostHttp\(\)/u);
         entry.provideHostHttp(appHttp);
         await refused("no files")(/before the phone's files were opened: await openDeviceFiles\(\)/u);
+        // A saved key the storage cannot read stops the files from opening, unless the host hands over a key of its
+        // own, which is the one the core uses then.
+        const unreadableKey = () => {
+          const files = new MemoryBackend();
+          files.files.set(".encryption-key", new TextEncoder().encode(`${"ab".repeat(32)}\n`));
+          files.refuse = (call) => call === "read .encryption-key";
+          return files;
+        };
+        await assert.rejects(entry.openDeviceFiles(unreadableKey(), PHONE_DATA), { code: "EIO" });
+        const keyed = await loadBundle();
+        keyed.provideHostSettings({ ...SETTINGS, ENCRYPTION_KEY: "cd".repeat(32) });
+        await keyed.openDeviceFiles(unreadableKey(), PHONE_DATA);
       },
     },
     {
@@ -468,7 +493,7 @@ try {
         assert.deepEqual(fileReport("First start", first!).notReadyReads, []);
         // The app ends the core while a reply still streams: close() waits for it, so the reply is saved.
         const streaming = streamPieces(core);
-        while (sentAt.length === 0) await new Promise((resolve) => setTimeout(resolve, 10));
+        while (sentAt.length === 0) await sleep(10);
         const closed = core.close();
         await streaming;
         await closed;
@@ -503,6 +528,34 @@ try {
       },
     },
     {
+      name: "flush() still drains the file queue when the storage refuses a save, and reports both refusals",
+      run: async () => {
+        const again = second!.core;
+        const message = await ask(again, "POST", `/api/chats/${made.chatId}/messages`, {
+          role: "user",
+          content: "Saved after a refused pause",
+        });
+        assert.equal(message.status, 200, message.text);
+        backend.refuseWrite = () => true;
+        try {
+          // Saved synchronously (routes/backgrounds.routes.ts): what the storage refuses reaches flushDeviceFiles().
+          const folder = await ask(again, "POST", "/api/backgrounds/folders", { name: "Refused on pause" });
+          assert.equal(folder.status, 200, folder.text);
+          const failed = await again.flush().then(
+            () => null,
+            (error: unknown) => error,
+          );
+          assert.ok(failed instanceof AggregateError, `flush() rejects with both refusals: ${String(failed)}`);
+          assert.equal(failed.errors.length, 2);
+          assert.match(String((failed.errors[1] as Error | undefined)?.message), /refused some file changes|ENOSPC/u);
+        } finally {
+          backend.refuseWrite = null;
+        }
+        // Both were reported once: the store saves at the next flush(), which has nothing left to report.
+        await again.flush();
+      },
+    },
+    {
       name: "a save the storage refuses at close() rejects it with the core still open, and it takes no request meanwhile",
       run: async () => {
         const again = second!.core;
@@ -520,35 +573,84 @@ try {
               (response) => `answered ${response.status}`,
               (error: Error) => error.message,
             );
+          // A request whose body never begins, and what it got within half a second.
+          const page = new AbortController();
+          const unsent = () =>
+            outcome(
+              again.handle(
+                new Request("http://localhost/api/characters/", {
+                  method: "POST",
+                  headers: { "content-type": "application/json" },
+                  body: new ReadableStream({ pull: () => new Promise(() => undefined) }),
+                  signal: page.signal,
+                  duplex: "half",
+                } as RequestInit),
+              ),
+            );
+          const soon = (answer: Promise<string>) =>
+            Promise.race([
+              answer,
+              new Promise<string>((resolve) => setTimeout(() => resolve("still waiting on its body"), 500)),
+            ]);
+          // Made before close() begins, it waits on its body: close() ends the wait, as it would refuse it after.
+          const before = unsent();
           const closing = again.close();
           const meanwhile = outcome(again.handle(new Request("http://localhost/api/health")));
-          // A request whose body has not begun is refused at once, not left waiting on its body.
-          const page = new AbortController();
-          const unsent = outcome(
-            again.handle(
-              new Request("http://localhost/api/characters/", {
-                method: "POST",
-                headers: { "content-type": "application/json" },
-                body: new ReadableStream({ pull: () => new Promise(() => undefined) }),
-                signal: page.signal,
-                duplex: "half",
-              } as RequestInit),
-            ),
-          );
+          // Made after, it is refused at once, not left waiting on its body.
+          const after = unsent();
           await assert.rejects(closing);
           assert.match(await meanwhile, /The core is closing or has closed/u);
-          const unsentAnswer = await Promise.race([
-            unsent,
-            new Promise<string>((resolve) => setTimeout(() => resolve("still waiting on its body"), 500)),
-          ]);
+          const answers = await Promise.all([soon(before), soon(after)]);
           page.abort();
-          assert.match(unsentAnswer, /The core is closing or has closed/u);
+          for (const answer of answers) assert.match(answer, /The core is closing or has closed/u);
         } finally {
           backend.refuseWrite = null;
         }
         assert.equal((await ask(again, "GET", "/api/health")).status, 200);
         // The core stayed open, and its background work runs again.
         assert.equal(coreIntervals.size, intervals);
+      },
+    },
+    {
+      name: "an answer a failed close() ended at its deadline is not waited for again by the next close()",
+      run: async () => {
+        const again = second!.core;
+        const message = await ask(again, "POST", `/api/chats/${made.chatId}/messages`, {
+          role: "user",
+          content: "Saved after two refused closes",
+        });
+        assert.equal(message.status, 200, message.text);
+        const repliesBefore = await assistantReplies(again);
+        const stillOpen = () =>
+          logged.filter(({ level, text }) => level === "warn" && /answer\(s\) still open after/u.test(text)).length;
+        const warned = stillOpen();
+        let release!: () => void;
+        holdLast = new Promise<void>((resolve) => (release = resolve));
+        backend.refuseWrite = () => true;
+        try {
+          // The page stops reading after the reply's first piece, so nothing waits on the answer's next one.
+          const response = await askForReply(again);
+          while (sentAt.length === 0) await sleep(10);
+          await sleep(PAUSE_MS / 2);
+          await assert.rejects(again.close());
+          assert.equal(stillOpen(), warned + 1);
+          const asked = Date.now();
+          await assert.rejects(again.close());
+          const waited = Date.now() - asked;
+          report.push(`A close() after one that ended an open answer settled after ${waited} ms`);
+          assert.ok(waited < 2_000, `the second close() waited ${waited} ms on the answer the first one ended`);
+          assert.equal(stillOpen(), warned + 1);
+          await response.body?.cancel().catch(() => undefined);
+        } finally {
+          backend.refuseWrite = null;
+          holdLast = null;
+          release();
+        }
+        // The reply goes on after the page left, as on a computer, and is saved before the next case asks for one.
+        const until = Date.now() + 10_000;
+        while ((await assistantReplies(again)) === repliesBefore && Date.now() < until) await sleep(50);
+        assert.equal(await assistantReplies(again), repliesBefore + 1);
+        await again.flush();
       },
     },
     {
@@ -563,7 +665,7 @@ try {
             () => "ended",
             () => "failed",
           );
-          while (sentAt.length === 0) await new Promise((resolve) => setTimeout(resolve, 10));
+          while (sentAt.length === 0) await sleep(10);
           // The background folders are saved synchronously (routes/backgrounds.routes.ts): the storage refuses it later.
           backend.refuseWrite = (path) => /organization\.json/u.test(path);
           const folder = await ask(again, "POST", "/api/backgrounds/folders", { name: "Refused" });
@@ -625,11 +727,44 @@ try {
         }
       },
     },
+    {
+      name: "a save a stop step makes, refused as the store closes, rejects close()",
+      run: async () => {
+        fourth = await startPhone();
+        const { core } = fourth;
+        // Lorebook activation counts wait in memory, and a stop step saves them (core-startup.ts), after close()'s
+        // own save; the store's last save then holds them.
+        const features = await ask(core, "PUT", "/api/app-settings/features", { usageAndActivationStats: true });
+        assert.equal(features.status, 200, features.text);
+        const lorebook = await ask(core, "POST", "/api/lorebooks/", { name: "Weather", isGlobal: true });
+        assert.equal(lorebook.status, 200, lorebook.text);
+        const entry = await ask(core, "POST", `/api/lorebooks/${lorebook.json.id}/entries`, {
+          name: "Rain",
+          content: "It always rains.",
+          constant: true,
+        });
+        assert.equal(entry.status, 200, entry.text);
+        // The counts are saved 2 s after the reply, unless a stop step saves them first.
+        await streamPieces(core);
+        const counts = /lorebook_entry_activation_stats/u;
+        assert.ok(![...backend.files.keys()].some((path) => counts.test(path)), "the counts still wait in memory");
+        backend.refuseWrite = (path) => counts.test(path);
+        try {
+          await assert.rejects(core.close(), /last save/u);
+          assert.ok(![...backend.files.keys()].some((path) => counts.test(path)));
+          await assert.rejects(ask(core, "GET", "/api/health"), /The core is closing or has closed/u);
+          fourth = undefined;
+        } finally {
+          backend.refuseWrite = null;
+        }
+      },
+    },
   ]);
 } finally {
   if (outbound.length) report.push(`Outbound requests: ${[...new Set(outbound)].join(", ")}`);
   for (const line of report) console.info(line);
   await second?.core.close().catch(() => undefined);
   await third?.core.close().catch(() => undefined);
+  await fourth?.core.close().catch(() => undefined);
   await provider.close();
 }

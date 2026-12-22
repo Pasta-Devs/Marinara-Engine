@@ -170,10 +170,13 @@ function basic404(request: HostRequest, reply: HostReply) {
   reply.code(404).send({ message: `Route ${method}:${url} not found`, error: "Not Found", statusCode: 404 });
 }
 
-/** A web Request as handle() gives it to dispatch(): a direct local request, from 127.0.0.1 to 127.0.0.1. */
-export async function incomingFrom(request: Request): Promise<Incoming> {
+/**
+ * A web Request as handle() gives it to dispatch(): a direct local request, from 127.0.0.1 to 127.0.0.1. `stopWait`
+ * ends the wait for the body's first chunk: the request's own signal, or one that also covers it.
+ */
+export async function incomingFrom(request: Request, stopWait: AbortSignal = request.signal): Promise<Incoming> {
   const url = new URL(request.url);
-  const { stream, empty } = await peekBody(request.body, request.signal);
+  const { stream, empty } = await peekBody(request.body, stopWait);
   const headers: Record<string, string | string[]> = {};
   request.headers.forEach((value, name) => {
     headers[name] = value;

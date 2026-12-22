@@ -30,6 +30,7 @@
 // when it resolves.
 import { ShardFilesNotReadyError } from "../db/shard-file-wait.js";
 import { dataPath } from "../platform/data-layout.js";
+import { hostSetting } from "./host-settings.js";
 import { basename, resolve } from "./node/path.js";
 
 /** A file or folder as the backend lists it. `path` is relative to the data folder, with "/" and no leading "/". */
@@ -228,7 +229,8 @@ const parentOf = (relative: string) => (relative.includes("/") ? relative.slice(
  * (background-library-organization-file.ts) and its tags (background-library-meta.ts, which the start-up's background
  * seed updates), the game assets' folder descriptions (asset-manifest.service.ts), the app login, its browser sessions and the admin secret (config/login-credential.ts, through
  * files.ts), and the saved encryption key (utils/crypto.ts, through encryption-key-file.ts), without which no saved API
- * key opens.
+ * key opens. That one is left out when the host's settings hand over an ENCRYPTION_KEY, which utils/crypto.ts uses
+ * instead: the saved key is never read then.
  */
 const KEPT_READABLE = (root: string) => [
   `${root}/parameter-refusals.json`,
@@ -239,7 +241,7 @@ const KEPT_READABLE = (root: string) => [
   `${root}/.remote-login.json`,
   `${root}/.remote-sessions.json`,
   `${root}/.admin-secret.json`,
-  `${root}/.encryption-key`,
+  ...(hostSetting("ENCRYPTION_KEY")?.trim() ? [] : [`${root}/.encryption-key`]),
 ];
 
 /**
