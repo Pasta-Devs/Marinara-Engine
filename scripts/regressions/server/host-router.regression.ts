@@ -19,7 +19,8 @@ const store = makeTempStore("host-router");
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { default: multipart } = await import("../../../packages/server/node_modules/@fastify/multipart/index.js");
 const { z } = await import("../../../packages/server/node_modules/zod/index.js");
-const { HostRouter, HostRouterUnsupportedError } = await import("../../../packages/server/src/host-router/index.js");
+const { HostRouter, HostRouterUnsupportedError, headerPairsOf } =
+  await import("../../../packages/server/src/host-router/index.js");
 const { errorHandler } = await import("../../../packages/server/src/middleware/error-handler.js");
 const { AppError, NotAvailableOnDeviceError } = await import("../../../packages/server/src/lib/app-error.js");
 const sse = await import("../../../packages/server/src/routes/generate/sse.js");
@@ -1303,6 +1304,20 @@ const cases = [
     name: "probe routes answer alike with Fastify's default error handler and a not-found handler",
     run: async () => {
       for (const probe of probeCases) await same(bare.fastify, bare.router, probe);
+    },
+  },
+  {
+    name: "an answer keeps the headers it was written with as pairs, Set-Cookie apart, for the phone's relay",
+    run: async () => {
+      // A Response built in a page joins a repeated name and drops Set-Cookie; the core's page reads these instead.
+      const response = await withAppHandler.router.handle(new Request("http://localhost/p/headers"));
+      const pairs = headerPairsOf(response) as Array<[string, string]>;
+      assert.deepEqual(
+        pairs.filter(([name]) => name.toLowerCase() === "set-cookie").map(([, value]) => value),
+        ["a=1", "b=2", "c=3"],
+      );
+      assert.ok(pairs.some(([name, value]) => name.toLowerCase() === "x-mixed-case" && value === "Value"));
+      await response.arrayBuffer();
     },
   },
   {

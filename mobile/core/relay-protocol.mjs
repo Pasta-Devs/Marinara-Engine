@@ -26,7 +26,8 @@
 //
 // One exchange
 // ------------
-// The relay picks the id, a whole number from 1 to 2^32 - 1, unused among the exchanges in flight.
+// The relay picks the id, a whole number from 1 to 2^32 - 1, unused among the exchanges in flight. A request with an id
+// in flight ends that exchange too, with an error for both.
 //   relay -> page  {t:"request", id, method, path, headers, body}
 //     `path` is the path and query as the interface sent it ("/api/chats?limit=20"); `headers` every header as
 //     received, [name, value] pairs, a repeated name as separate pairs, Cookie included (hop-by-hop headers may be left
@@ -321,8 +322,11 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState }
   /** @param {any} message */
   const request = async (message) => {
     const id = message.id;
-    if (!Number.isInteger(id) || id < 1 || id > 0xffffffff || exchanges.has(id)) {
-      send({ t: "error", id, message: "The relay sent a request without a new id" });
+    const open = exchanges.get(id);
+    if (open)
+      return fail(open, new Error(`The relay sent a second request with the id ${id} while the first was open`));
+    if (!Number.isInteger(id) || id < 1 || id > 0xffffffff) {
+      send({ t: "error", id, message: `The relay sent a request with the id ${JSON.stringify(id)}` });
       return;
     }
     /** @type {Exchange} */

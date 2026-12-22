@@ -24,7 +24,7 @@ function channel(path) {
   };
 }
 
-startCorePage(
+const { core } = startCorePage(
   channel("/bed/relay"),
   (async () => {
     // The app's web view gives its page this object; host-http.mjs reads it as it loads.
@@ -35,3 +35,26 @@ startCorePage(
     return { settings: { DATA_DIR: "/", LOG_LEVEL: "info" }, http: createHostHttp(), files };
   })(),
 );
+
+// The bed's own measuring channel: Node asks for `n` calls of the core's handleRelayed() with no relay between, to set
+// against the same calls through the relay, and for the page's memory where the engine reports it.
+const measure = channel("/bed/measure");
+measure.addEventListener("message", async ({ data }) => {
+  const { id, n, path } = JSON.parse(data);
+  const served = await core;
+  const times = [];
+  for (let index = 0; index < n; index += 1) {
+    const started = performance.now();
+    const answer = await served.handleRelayed({
+      method: "GET",
+      path,
+      headers: [["accept", "application/json"]],
+      body: null,
+      signal: new AbortController().signal,
+    });
+    await new Response(answer.body).arrayBuffer();
+    times.push(performance.now() - started);
+  }
+  const memory = /** @type {any} */ (performance).memory;
+  measure.postMessage(JSON.stringify({ id, times, usedJSHeapSize: memory?.usedJSHeapSize ?? null }));
+});

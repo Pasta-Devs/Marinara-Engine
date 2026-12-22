@@ -10,22 +10,33 @@
 //   interface's files are already on the phone, and a worker would keep a second copy of them and stand in front of
 //   every request. The client's registration fails quietly, as it does in a browser without service workers.
 // - A fake OpenAI-compatible provider, the only address the core's HTTP reaches.
-// node e2e/web-core-bed/start.ts runs it on its own; the Playwright checks start it in each worker (web-core-bed.bed.ts).
-import { createHash } from "node:crypto";
+// node e2e/web-core-bed/start.ts runs it on its own. The checks (device-core.bed.ts, run with
+// playwright.web-core.config.ts) start one for each browser; their global setup (global-setup.ts) builds the core bundle.
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { extname, join, resolve, sep } from "node:path";
+import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MemoryBackend } from "../../scripts/regressions/fixtures/device-files-backend.ts";
 import { startFakeProvider } from "../../scripts/regressions/fixtures/fake-provider.ts";
 import { createRelay } from "./relay.ts";
 import { serveDeviceFiles, serveHostHttp } from "./stand-ins.ts";
-import { acceptWebSocket } from "./web-socket.ts";
+import { acceptWebSocket, type WebSocketLink } from "./web-socket.ts";
 
 export const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 export const CLIENT_DIST = join(ROOT, "packages/client/dist");
 /** Where the bed's build of the core bundle goes (global-setup.ts). */
 export const CORE_BUNDLE = join(ROOT, ".tmp/web-core-bed/core-entry.js");
+
+/** Builds the core bundle as the phone app gets it (scripts/build-web-core.mjs) into CORE_BUNDLE. */
+export function buildCoreBundle() {
+  const built = spawnSync(process.execPath, ["scripts/build-web-core.mjs", "--out", dirname(CORE_BUNDLE)], {
+    cwd: ROOT,
+    encoding: "utf8",
+  });
+  if (built.status !== 0) throw new Error(`The core bundle did not build:\n${built.stdout}${built.stderr}`);
+  return built.stdout.trim();
+}
 
 /** The core page's files, by the path the page asks for. */
 const CORE_PAGE_FILES: Record<string, string> = {
@@ -139,7 +150,8 @@ function sendFile(request: IncomingMessage, response: ServerResponse, file: stri
 /** The client's build, as the Node server serves it beside its routes. */
 function serveClient(request: IncomingMessage, response: ServerResponse, dist: string) {
   const pathname = decodeURIComponent(new URL(request.url ?? "/", "http://relay").pathname);
-  const file = resolve(dist, `.${pathname}`);
+  // A folder's address serves its index.html, as @fastify/static's "/" does.
+  const file = resolve(dist, `.${pathname}${pathname.endsWith("/") ? "index.html" : ""}`);
   const isFile =
     (request.method === "GET" || request.method === "HEAD") &&
     !LEFT_OUT.has(pathname) &&
@@ -148,8 +160,8 @@ function serveClient(request: IncomingMessage, response: ServerResponse, dist: s
     existsSync(file) &&
     statSync(file).isFile();
   if (isFile) {
-    const name = pathname.slice(pathname.lastIndexOf("/") + 1);
-    const cache =
+    const name = file.slice(file.lastIndexOf(sep) + 1);
+    const cache: Record<string, string> =
       name === "index.html"
         ? { "cache-control": "no-cache, must-revalidate", pragma: "no-cache", expires: "0" }
         : name === "manifest.json"
@@ -177,6 +189,7 @@ function serveClient(request: IncomingMessage, response: ServerResponse, dist: s
 export type ProviderCall = {
   method: string;
   path: string;
+  /** The last message the user sent, as JSON. */
   prompt: string;
   startedAt: number;
   /** When each piece was written. */
@@ -194,17 +207,21 @@ export const PIECE_PAUSE_MS = 400;
 /** Words in a message that pick the provider's answer. */
 export const ENDLESS = "[endless]";
 export const FLOOD = "[flood]";
+/** The text of a flood, sent as fast as the socket takes it. The core sends it on as 6-character token events. */
+export const FLOOD_TEXT_BYTES = 512 * 1024;
 
 async function startProvider() {
   const calls: ProviderCall[] = [];
   const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
   const provider = await startFakeProvider(async (request, response, raw) => {
     const path = new URL(request.url ?? "/", "http://provider").pathname;
-    const body = raw ? (JSON.parse(raw) as { stream?: boolean; messages?: unknown }) : {};
+    const body = raw ? (JSON.parse(raw) as { stream?: boolean; messages?: Array<{ role?: string }> }) : {};
+    // The words that pick the answer count in the last message the user sent, not in the history before it.
+    const lastAsked = [...(body.messages ?? [])].reverse().find((message) => message.role === "user");
     const call: ProviderCall = {
       method: request.method ?? "",
       path,
-      prompt: JSON.stringify(body.messages ?? ""),
+      prompt: JSON.stringify(lastAsked ?? ""),
       startedAt: Date.now(),
       sentAt: [],
       bytesSent: 0,
@@ -228,9 +245,14 @@ async function startProvider() {
       call.sentAt.push(Date.now());
       if (!response.write(text)) {
         call.waited = true;
-        await new Promise((resolve) => {
-          response.once("drain", resolve);
-          response.once("close", resolve);
+        await new Promise<void>((resolve) => {
+          const go = () => {
+            response.off("drain", go);
+            response.off("close", go);
+            resolve();
+          };
+          response.on("drain", go);
+          response.on("close", go);
         });
       }
     };
@@ -255,9 +277,9 @@ async function startProvider() {
       return;
     }
     if (call.prompt.includes(FLOOD)) {
-      // As fast as the socket takes it: 8 MiB in pieces of 4 KiB.
+      // As fast as the socket takes it, in pieces of 4 KiB.
       const word = "x".repeat(4096);
-      for (let sent = 0; sent < 8 * 1024 * 1024 && !response.destroyed; sent += word.length) await write(event(word));
+      for (let sent = 0; sent < FLOOD_TEXT_BYTES && !response.destroyed; sent += word.length) await write(event(word));
       await write(event("", "stop"));
       return response.end("data: [DONE]\n\n");
     }
@@ -290,6 +312,11 @@ export async function startBed({ coreBundle = CORE_BUNDLE, clientDist = CLIENT_D
   const provider = await startProvider();
   const relay = createRelay();
 
+  // The embedder's measuring channel (embedder.mjs).
+  let measure: WebSocketLink | null = null;
+  let measureId = 0;
+  const measured = new Map<number, (answer: unknown) => void>();
+
   const coreServer = createServer((request, response) => {
     const path = new URL(request.url ?? "/", "http://core").pathname;
     const headers = { "cache-control": "no-store" };
@@ -316,7 +343,14 @@ export async function startBed({ coreBundle = CORE_BUNDLE, clientDist = CLIENT_D
     if (path === "/bed/relay") relay.attach(link);
     else if (path === "/bed/files") serveDeviceFiles(link, files);
     else if (path === "/bed/http") serveHostHttp(link, provider.origin);
-    else link.close();
+    else if (path === "/bed/measure") {
+      measure = link;
+      link.onMessage((data) => {
+        const answer = JSON.parse(String(data)) as { id: number };
+        measured.get(answer.id)?.(answer);
+        measured.delete(answer.id);
+      });
+    } else link.close();
   });
 
   const interfaceServer = createServer((request, response) => {
@@ -347,7 +381,16 @@ export async function startBed({ coreBundle = CORE_BUNDLE, clientDist = CLIENT_D
     provider,
     relay,
     bundleBytes: bundle.byteLength,
-    bundleSha256: createHash("sha256").update(bundle).digest("hex"),
+    /** `n` calls of the core's handleRelayed() on its page with no relay between, in ms, and its JS heap if known. */
+    measureDirect(n: number, path: string) {
+      const link = measure;
+      if (!link) throw new Error("The core's page has no measuring channel open");
+      const id = (measureId += 1);
+      return new Promise<{ times: number[]; usedJSHeapSize: number | null }>((done) => {
+        measured.set(id, done as (answer: unknown) => void);
+        link.send(JSON.stringify({ id, n, path }));
+      });
+    },
     async close() {
       await Promise.all([close(interfaceServer), close(coreServer), provider.close()]);
     },

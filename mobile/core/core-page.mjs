@@ -9,7 +9,8 @@
 // - writes every pending save when the relay asks, and when the page is hidden or unloaded, since a phone may end the
 //   app right after;
 // - shows its state on one line for a person debugging, and tells the relay the same.
-// It exposes nothing else: no global, no other script, nothing drawn. Its content security policy (index.html) lets it
+// It exposes nothing else: no global, no other script, nothing drawn; startCorePage() returns the core to the embedder's
+// script alone. Its content security policy (index.html) lets it
 // load scripts from its own origin and nothing else.
 
 import { serveCore } from "./relay-protocol.mjs";
@@ -32,9 +33,12 @@ const CORE_BUNDLE = "./web-core/core-entry.js";
 const DATA_FOLDER = "/packages/server/data";
 
 /**
- * Starts the page: serves the relay over `port` at once, and starts the core once the hand-over arrives.
+ * Starts the page: serves the relay over `port` at once, and starts the core once the hand-over arrives. Returns the
+ * core as it starts, for the embedder's own script on this page (the test bed times handleRelayed() with it); nothing
+ * else on the page can reach it.
  * @param {Port} port the page's end of the relay's port
  * @param {HandOver | Promise<HandOver>} handOver
+ * @returns {{ core: Promise<ServedCore> }}
  */
 export function startCorePage(port, handOver) {
   const line = document.getElementById("state");
@@ -75,4 +79,5 @@ export function startCorePage(port, handOver) {
     if (document.visibilityState === "hidden") void flush("hidden");
   });
   addEventListener("pagehide", () => void flush("unloaded"));
+  return { core };
 }

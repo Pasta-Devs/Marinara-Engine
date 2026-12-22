@@ -29,7 +29,7 @@ export function acceptWebSocket(request: IncomingMessage, socket: Duplex, head: 
   const messageListeners: Array<(data: string | Uint8Array) => void> = [];
   const closeListeners: Array<() => void> = [];
   let closed = false;
-  let buffered = Buffer.from(head);
+  let buffered: Buffer = Buffer.from(head);
   let fragments: Buffer[] = [];
   let fragmentKind = 0;
 

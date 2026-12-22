@@ -22,6 +22,21 @@ type PageLink = {
 
 export type Relay = ReturnType<typeof createRelay>;
 
+/** One exchange as the relay saw it, for the checks and the numbers. */
+export type Traced = {
+  method: string;
+  path: string;
+  startedAt: number;
+  headAt: number | null;
+  status: number | null;
+  /** When each piece of the answer arrived from the page, and its bytes. */
+  pieces: Array<[at: number, bytes: number]>;
+  endedAt: number | null;
+  ended: "end" | "error" | "cancel" | "gone" | null;
+};
+/** Exchanges kept for the checks, newest last. */
+const TRACED = 2_000;
+
 export function createRelay({ holdMs = 30_000 } = {}) {
   let page: PageLink | null = null;
   const waiting = new Set<() => void>();
@@ -29,6 +44,7 @@ export function createRelay({ holdMs = 30_000 } = {}) {
   const nextId = () => (lastId = lastId >= 0xffffffff ? 1 : lastId + 1);
   /** What the page said of itself: its states and the saves it made on its own, with when. */
   const events: Array<{ at: number; message: Message }> = [];
+  const traced: Traced[] = [];
 
   const sendJson = (response: ServerResponse, status: number, json: unknown) => {
     if (response.headersSent) return void response.destroy();
@@ -116,6 +132,18 @@ export function createRelay({ holdMs = 30_000 } = {}) {
     if (own.mismatch) return sendJson(response, 502, { error: own.mismatch });
     const id = nextId();
     const send = (message: Message) => own.link.send(JSON.stringify({ ...message, id }));
+    const trace: Traced = {
+      method: request.method ?? "",
+      path: request.url ?? "",
+      startedAt: Date.now(),
+      headAt: null,
+      status: null,
+      pieces: [],
+      endedAt: null,
+      ended: null,
+    };
+    traced.push(trace);
+    if (traced.length > TRACED) traced.shift();
     const headers: Array<[string, string]> = [];
     for (let at = 0; at < request.rawHeaders.length; at += 2) {
       const name = request.rawHeaders[at]!.toLowerCase();
@@ -129,10 +157,14 @@ export function createRelay({ holdMs = 30_000 } = {}) {
     let bodyCredits = 0;
     let bodyReading = false;
     let bodyDone = !hasBody;
+    /** Answer pieces the interface's connection has taken since it was last full, to ask the page for once it drains. */
+    let owed = 0;
 
-    const done = () => {
+    const done = (ended: NonNullable<Traced["ended"]>) => {
       finished = true;
       own.exchanges.delete(id);
+      trace.endedAt = Date.now();
+      trace.ended = ended;
     };
     /** Sends the request's body as the page asks for it, as Node reads it from the interface. */
     const pumpBody = async () => {
@@ -159,7 +191,7 @@ export function createRelay({ holdMs = 30_000 } = {}) {
         // The interface's upload broke off.
         if (!finished) {
           send({ t: "cancel" });
-          done();
+          done("cancel");
           response.destroy();
         }
       } finally {
@@ -176,6 +208,8 @@ export function createRelay({ holdMs = 30_000 } = {}) {
             return;
           case "head": {
             headSent = true;
+            trace.headAt = Date.now();
+            trace.status = message.status;
             const pairs = (message.headers as Array<[string, string]>).flat();
             if (message.statusText) response.writeHead(message.status, message.statusText, pairs);
             else response.writeHead(message.status, pairs);
@@ -183,11 +217,11 @@ export function createRelay({ holdMs = 30_000 } = {}) {
             return;
           }
           case "end":
-            done();
+            done("end");
             response.end();
             return;
           case "error":
-            done();
+            done("error");
             if (headSent) response.destroy(new Error(String(message.message)));
             else sendJson(response, 502, { error: String(message.message) });
             return;
@@ -196,12 +230,19 @@ export function createRelay({ holdMs = 30_000 } = {}) {
       },
       onPiece(bytes) {
         if (finished) return;
-        if (response.write(bytes)) send({ t: "pull", n: 1 });
-        else response.once("drain", () => !finished && send({ t: "pull", n: 1 }));
+        trace.pieces.push([Date.now(), bytes.byteLength]);
+        // One more piece for each the interface's connection took; while it is full, the pieces owed wait for it.
+        if (response.write(bytes) && owed === 0) return send({ t: "pull", n: 1 });
+        owed += 1;
+        if (owed > 1) return;
+        response.once("drain", () => {
+          if (!finished) send({ t: "pull", n: owed });
+          owed = 0;
+        });
       },
       pageGone() {
         if (finished) return;
-        done();
+        done("gone");
         if (headSent) response.destroy(new Error("The Engine's core page went away"));
         else sendJson(response, 502, { error: "The Engine's core page went away before it answered" });
       },
@@ -211,7 +252,7 @@ export function createRelay({ holdMs = 30_000 } = {}) {
     response.on("close", () => {
       if (finished) return;
       send({ t: "cancel" });
-      done();
+      done("cancel");
     });
     send({ t: "request", method: request.method, path: request.url, headers, body: hasBody });
   }
@@ -220,6 +261,7 @@ export function createRelay({ holdMs = 30_000 } = {}) {
     attach,
     forward,
     events,
+    traced,
     /** The page's last state message. */
     state: () => page?.state ?? null,
     /** Asks the page to write every pending save, as an app does when it pauses. */
