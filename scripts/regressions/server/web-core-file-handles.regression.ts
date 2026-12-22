@@ -1203,6 +1203,11 @@ await runNamedCases([
       // Where a stream with an end but no start would end depends on the cursor, which nothing in the server's code asks.
       assert.throws(() => reader.createReadStream({ end: 3 }), /with an end but no start is not in the phone build/u);
       await reader.close();
+      // An end of Infinity is no end, so such a stream reads from the cursor to the end of the file.
+      const unbounded = await phone.fsp.open(at("stream.txt"), "r");
+      await unbounded.read(Buffer.alloc(2), 0, 2, null);
+      assert.equal((await collect(unbounded.createReadStream({ end: Infinity, autoClose: false }))).toString(), "cdef");
+      await unbounded.close();
       await assertLayerShowsStorage(phone, backend);
     },
   },

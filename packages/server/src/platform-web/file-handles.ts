@@ -199,7 +199,8 @@ function handleOn(ref: FileRef, access: Access): PhoneFileHandle {
       live("read");
       const { autoClose = true, ...range } = options ?? {};
       // Where such a stream would end depends on the cursor when it starts, which nothing in the server's code asks.
-      if (range.start === undefined && range.end !== undefined) {
+      // An end of Infinity is no end: such a stream reads from the cursor to the end of the file.
+      if (range.start === undefined && range.end !== undefined && range.end !== Infinity) {
         throw notInPhoneBuild("FileHandle.createReadStream with an end but no start");
       }
       // A handle that cannot read gives its stream Node's error.
