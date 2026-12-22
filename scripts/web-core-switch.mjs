@@ -179,11 +179,24 @@ export function placeModuleUrl(text, path, url, loader = "js") {
   let placed = "";
   let from = 0;
   for (const [start, end] of places) {
-    placed += `${text.slice(from, start)}${JSON.stringify(url)}`;
+    placed += `${text.slice(from, start)}${sourceString(url)}`;
     from = end;
   }
   return placed + text.slice(from);
 }
+
+const IDENTIFIER = /^[A-Za-z_$][\w$]*$/u;
+const UNSAFE_IN_SOURCE = {
+  "<": "\\u003C",
+  ">": "\\u003E",
+  "/": "\\u002F",
+  "\u2028": "\\u2028",
+  "\u2029": "\\u2029",
+};
+
+/** `value` as a JavaScript string literal for generated code: JSON's quoting, with what could end a script escaped. */
+const sourceString = (value) =>
+  JSON.stringify(String(value)).replace(/[<>/\u2028\u2029]/gu, (char) => UNSAFE_IN_SOURCE[char]);
 
 /** A repository-relative "/" path as a file URL under the phone tree's root, "/". */
 export const phoneFileUrl = (relativePath) => `file:///${relativePath.split("/").map(encodeURIComponent).join("/")}`;
@@ -304,7 +317,7 @@ export function webCoreSwitch({ root: givenRoot, mode = "build", cut = new Map()
       // A CommonJS module, so a static import of a name from it still bundles and fails only when it runs.
       switcher.onLoad({ filter: /.*/, namespace: STUB }, (args) => ({
         contents:
-          `throw Object.assign(new Error(${JSON.stringify(`Cannot find package '${args.path}': the phone build leaves it out`)}), ` +
+          `throw Object.assign(new Error(${sourceString(`Cannot find package '${args.path}': the phone build leaves it out`)}), ` +
           `{ code: "ERR_MODULE_NOT_FOUND" });\nmodule.exports = {};\n`,
         loader: "js",
       }));
@@ -362,11 +375,14 @@ export function webCoreSwitch({ root: givenRoot, mode = "build", cut = new Map()
         const why = `is not in the phone build yet (${args.pluginData.reason})`;
         return {
           contents: [
-            `const leftOut = (name) => { const refuse = () => { throw new Error(name + ${JSON.stringify(` from ${module} ${why}`)}); };`,
+            `const leftOut = (name) => { const refuse = () => { throw new Error(name + ${sourceString(` from ${module} ${why}`)}); };`,
             "  return new Proxy(function () {}, { apply: refuse, construct: refuse, get: refuse, has: refuse }); };",
-            ...exportedNames(args.path).map((name) =>
-              name === "default" ? 'export default leftOut("default");' : `export const ${name} = leftOut("${name}");`,
-            ),
+            ...exportedNames(args.path).map((name) => {
+              if (name === "default") return 'export default leftOut("default");';
+              if (!IDENTIFIER.test(name))
+                throw new Error(`${module} exports ${sourceString(name)}, which is no identifier`);
+              return `export const ${name} = leftOut(${sourceString(name)});`;
+            }),
           ].join("\n"),
           loader: "js",
         };
