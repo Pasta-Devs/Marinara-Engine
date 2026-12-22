@@ -105,7 +105,7 @@ export class ProfessorMariWorkspaceSkillsService {
   async create(input: SkillDraft): Promise<MariWorkspaceSkillDetail> {
     await this.ensureStorage();
     this.assertContent(input.content);
-    const records = await this.readRecords();
+    const records = await this.loadRecords();
     const frontmatter = parseFrontmatter(input.content);
     const name = normalizeSkillName(
       input.name ?? frontmatter.name,
@@ -226,7 +226,10 @@ export class ProfessorMariWorkspaceSkillsService {
     }
   }
 
-  /** The user's skills. Throws when the index cannot be read, so a change does not take that for an unknown skill. */
+  /**
+   * The user's skills. Throws when the index cannot be read, so a change neither takes that for an unknown skill nor
+   * saves a new list over the damaged one.
+   */
   private async loadRecords(): Promise<SkillRecord[]> {
     if (!skillIndexExists()) return [];
     const parsed = JSON.parse(await readSkillIndex()) as unknown;
