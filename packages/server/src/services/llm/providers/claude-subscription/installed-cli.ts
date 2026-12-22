@@ -390,7 +390,7 @@ export function createClaudeSignIn(sources: ClaudeSignInSources) {
   let failure: string | null = null;
   let account: { at: number; value: Promise<ClaudeAccount> } | null = null;
   let lastAccount: ClaudeAccount = "unknown";
-  /** Settles once a cancelled sign-in's Claude Code has exited; the next login waits for it. */
+  /** Settles once every cancelled sign-in's Claude Code has exited; the next login waits for it. */
   let stopping: Promise<unknown> = Promise.resolve();
 
   /** Asks Claude Code whether it has a login. Never throws. A sign-in's own check is the run's command, for Cancel. */
@@ -480,7 +480,8 @@ export function createClaudeSignIn(sources: ClaudeSignInSources) {
     if (!run) return;
     run.cancelled = true;
     if (run.command) {
-      stopping = run.command.ended.catch(() => undefined);
+      // A command cancelled before this one may still be exiting, so the next login waits for both.
+      stopping = Promise.all([stopping, run.command.ended.catch(() => undefined)]);
       run.command.stop();
     }
     current = null;

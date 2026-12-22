@@ -709,6 +709,27 @@ try {
         }),
     },
     {
+      name: "a second Cancel while the first cancelled command still exits keeps the next press waiting for it",
+      run: () =>
+        withFakeClaude("slow-stop", async ({ signIn, calls, loginPid }) => {
+          signIn.start();
+          await until(waiting(signIn), "the browser waits");
+          const first = await loginPid();
+          signIn.cancel();
+          signIn.start();
+          // The second press is cancelled during its status check, or while it waits for the first command to exit.
+          await until(async () => (await calls("auth status")) === 2, "the second press checks the login");
+          signIn.cancel();
+          signIn.start();
+          while (alive(first)) {
+            if ((await calls("auth login")) > 1) assert.ok(!alive(first), "no second command while the first runs");
+            await sleep(20);
+          }
+          await until(async () => (await calls("auth login")) === 2, "the next sign-in command starts");
+          await until(waiting(signIn), "the browser waits again");
+        }),
+    },
+    {
       name: "Cancel during the sign-in's first status check stops that check too",
       run: () =>
         withFakeClaude("hang", async ({ signIn, dir }) => {
@@ -845,25 +866,42 @@ try {
         }),
     },
     {
-      name: "outside the desktop app, or from another computer, each sign-in route refuses and no sign-in is offered",
+      name: "outside the desktop app, from another computer, or through a proxy on this one, each sign-in route refuses",
       run: () =>
         withFakeClaude("hang", async ({ signIn, calls }) => {
           const app = Fastify();
           claudeCodeRoutes(app, { status: async () => signedOutReady, retry: async () => {}, signIn });
-          const refusals = [
-            { packaged: undefined, remoteAddress: "127.0.0.1", headers: {} },
-            { packaged: "true", remoteAddress: "192.168.1.20", headers: {} },
-            { packaged: "true", remoteAddress: "127.0.0.1", headers: { "x-forwarded-for": "203.0.113.9" } },
+          // A proxy on this computer gives itself away by a forwarding header, or by a Host or a browser page that
+          // names another computer. It is refused even where its visitors may skip the login.
+          const proxied = [
+            { "x-forwarded-for": "203.0.113.9" },
+            { host: "marinara.example.com" },
+            { host: "localhost", origin: "https://marinara.example.com" },
           ];
+          const refusals = [
+            { packaged: undefined, remoteAddress: "127.0.0.1", headers: {}, proxyLogin: "true" },
+            { packaged: "true", remoteAddress: "192.168.1.20", headers: {}, proxyLogin: "true" },
+            ...proxied.flatMap((headers) =>
+              ["true", "false"].map((proxyLogin) => ({
+                packaged: "true",
+                remoteAddress: "127.0.0.1",
+                headers,
+                proxyLogin,
+              })),
+            ),
+          ];
+          const proxyLoginBefore = process.env.REQUIRE_AUTH_FOR_LOOPBACK_PROXY;
           try {
-            for (const { packaged, remoteAddress, headers } of refusals) {
+            for (const { packaged, remoteAddress, headers, proxyLogin } of refusals) {
               if (packaged) process.env.MARINARA_PACKAGED_APP = packaged;
               else delete process.env.MARINARA_PACKAGED_APP;
+              process.env.REQUIRE_AUTH_FOR_LOOPBACK_PROXY = proxyLogin;
+              const from = `${remoteAddress} ${JSON.stringify(headers)} proxy login ${proxyLogin}`;
               const read = await app.inject({ method: "GET", url: "/claude-code", remoteAddress, headers });
-              assert.deepEqual(read.json(), signedOutReady, `${remoteAddress}: no sign-in offered`);
+              assert.deepEqual(read.json(), signedOutReady, `${from}: no sign-in offered`);
               for (const url of ["/claude-code/sign-in", "/claude-code/sign-in/cancel"]) {
                 const refused = await app.inject({ method: "POST", url, remoteAddress, headers });
-                assert.equal(refused.statusCode, 403, `${url} from ${remoteAddress}`);
+                assert.equal(refused.statusCode, 403, `${url} from ${from}`);
                 assert.match(refused.json().error, /only in the desktop app/u);
               }
             }
@@ -872,6 +910,8 @@ try {
             const offered = await app.inject({ method: "GET", url: "/claude-code" });
             assert.deepEqual(offered.json().signIn, { account: "signed_out", state: "idle", error: null });
           } finally {
+            if (proxyLoginBefore === undefined) delete process.env.REQUIRE_AUTH_FOR_LOOPBACK_PROXY;
+            else process.env.REQUIRE_AUTH_FOR_LOOPBACK_PROXY = proxyLoginBefore;
             await app.close();
           }
         }),
