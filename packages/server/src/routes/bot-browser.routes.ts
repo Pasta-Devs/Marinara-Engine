@@ -191,9 +191,9 @@ export async function botBrowserRoutes(app: FastifyInstance, options: BotBrowser
     });
   });
 
-  app.get<{ Params: { "*": string } }>("/chub/character/*", async (req) => {
+  app.get<{ Params: { "*": string } }>("/chub/character/*", async (req, reply) => {
     const fullPath = (req.params as Record<string, string>)["*"];
-    if (!fullPath) throw new Error("Missing character path");
+    if (!fullPath) return reply.status(400).send({ error: "Missing character path" });
     const nocache = Date.now();
     const data = await fetchJson(
       `${CHUB_API_BASE}/api/characters/${encodeURI(fullPath)}?full=true&nocache=${nocache}`,
@@ -209,7 +209,7 @@ export async function botBrowserRoutes(app: FastifyInstance, options: BotBrowser
   // Download character card PNG from Chub (for import)
   app.get<{ Params: { "*": string } }>("/chub/download/*", async (req, reply) => {
     const fullPath = (req.params as Record<string, string>)["*"];
-    if (!fullPath) throw new Error("Missing character path");
+    if (!fullPath) return reply.status(400).send({ error: "Missing character path" });
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 60_000);
@@ -240,7 +240,7 @@ export async function botBrowserRoutes(app: FastifyInstance, options: BotBrowser
   // only publishes one of them still resolves.
   app.get<{ Params: { "*": string }; Querystring: { full?: string } }>("/chub/avatar/*", async (req, reply) => {
     const fullPath = (req.params as Record<string, string>)["*"];
-    if (!fullPath) throw new Error("Missing avatar path");
+    if (!fullPath) return reply.status(400).send({ error: "Missing avatar path" });
     const preferCardPng = req.query.full === "1";
 
     const controller = new AbortController();
