@@ -1107,8 +1107,10 @@ export async function readAsync(path: string): Promise<Uint8Array> {
   }
   const { relative } = place as { relative: string };
   const contents = info.contents;
-  if (current.held.has(relative) && contents?.bytes && !info.error) return contents.bytes;
-  if (info.size === 0 && !info.error) return new Uint8Array(0);
+  // A file a handle writes is read in its turn, after the handle's writes made before.
+  const shortcut = !info.error && !current.writing.has(info.ino);
+  if (shortcut && current.held.has(relative) && contents?.bytes) return contents.bytes;
+  if (shortcut && info.size === 0) return new Uint8Array(0);
   return enqueue(current, async (backend) => {
     const bytes = await backend.read(relative);
     // What storage holds there now, which may not be what the core sees yet: a later change may be waiting.
@@ -1182,8 +1184,9 @@ function change(
         const part = { ...description, paths: paths.slice(0, made), entries: entries.slice(0, made) };
         apply(current, confirmedState(current), part);
       }
-      // An append is a part write, which may have left any of its part.
-      if (description.kind === "append") await relist(current, backend, description.path);
+      // An append is a part write, which may have left any of its part, in a file the append may have made: that keeps
+      // the number the core saw, so a handle opened on it meanwhile still finds it.
+      if (description.kind === "append") await relist(current, backend, description.path, description.stamp.ino);
       workOut(current);
       await refetch(current, backend);
       const refused = backendError(failure, error.syscall, error.path, error.dest);
@@ -1291,13 +1294,19 @@ export function appendBytes(path: string, added: Uint8Array): Promise<void> {
   const relative = changeable(path, "open");
   folderMustExist(current, relative, "open", path);
   holdForScopes(current, relative);
+  const stamp = { mtimeMs: Date.now(), ino: current.nextIno++ };
   const done = change(
     current,
-    { kind: "append", path: relative, added, stamp: { mtimeMs: Date.now(), ino: current.nextIno++ } },
+    { kind: "append", path: relative, added, stamp },
     async (backend) => {
       const there = confirmedState(current).get(relative);
-      await backend.writePart(relative, there && !there.folder ? there.size : 0, added);
+      const file = there && !there.folder ? there : undefined;
+      // Not durable until the sync works: should it fail, a later sync of the file tries again.
+      const ino = file?.ino ?? stamp.ino;
+      current.unsynced.add(ino);
+      await backend.writePart(relative, file ? file.size : 0, added);
       await backend.sync(relative);
+      current.unsynced.delete(ino);
     },
     { syscall: "write", path },
     false,
@@ -1498,9 +1507,9 @@ export type FileRef = { ino: number; relative: string | null };
 export function fileRefOf(path: string, syscall: string): FileRef {
   const info = infoOf(path, syscall);
   const place = placeOf(path);
-  // Nothing reads them so: their app's files are read whole (shipped-files.ts), which a handle or stream would repeat
+  // Nothing opens them so: their app's files are read whole (shipped-files.ts), which a handle or stream would repeat
   // for every part.
-  if ("shipped" in place && !info.folder) throw notInPhoneBuild("a file handle or stream on a shipped file");
+  if ("shipped" in place) throw notInPhoneBuild("a file handle or stream on a shipped file or folder");
   return { ino: info.ino, relative: "relative" in place ? place.relative : null };
 }
 
@@ -1666,7 +1675,7 @@ async function refusedInPlace(current: State, backend: DeviceFileBackend, at: st
  * ponytail: storage's whole list is read for one file, since the contract has no call that answers for one; a refusal
  * is rare. A call that lists one path would make this as cheap as the refused call.
  */
-async function relist(current: State, backend: DeviceFileBackend, relative: string) {
+async function relist(current: State, backend: DeviceFileBackend, relative: string, ino?: number) {
   const tree = confirmedState(current);
   const before = tree.get(relative);
   if (before?.folder) return;
@@ -1691,7 +1700,7 @@ async function relist(current: State, backend: DeviceFileBackend, relative: stri
     size,
     mtimeMs,
     birthtimeMs: before?.birthtimeMs ?? mtimeMs,
-    ino: before?.ino ?? current.nextIno++,
+    ino: before?.ino ?? ino ?? current.nextIno++,
     contents: { heldBy: 0, sending: 0 },
   });
 }

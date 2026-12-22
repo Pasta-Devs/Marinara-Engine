@@ -334,6 +334,70 @@ const STEPS: Step[] = [
     },
   },
   {
+    name: "a handle checks offset and length as Node does; reads made together follow on; a second close() waits too",
+    run: async ({ fsp }, at) => {
+      await fsp.writeFile(at("h/checks.txt"), "abcdef");
+      const handle = await fsp.open(at("h/checks.txt"), "r+");
+      const two = B("xy");
+      const log: unknown[] = [
+        await outcome(() => handle.write(two, 0, 5)),
+        await outcome(() => handle.write(two, 3, 0)),
+        await outcome(() => handle.write(two, 0, -1)),
+        await outcome(() => handle.write(two, -1, 1)),
+        (await handle.write(two, 2, 0)).bytesWritten,
+        await outcome(() => handle.read(Buffer.alloc(2), 0, 5, 0)),
+        await outcome(() => handle.read(Buffer.alloc(2), 3, 1, 0)),
+        await outcome(() => handle.read(Buffer.alloc(2), 0, -1, 0)),
+        await outcome(() => handle.read(Buffer.alloc(2), -1, 1, 0)),
+        (await handle.read(Buffer.alloc(2), 3, 0, 0)).bytesRead,
+      ];
+      // Which of the two gets which part is up to the system on Node; that they follow on is not.
+      const [a, b] = [Buffer.alloc(2), Buffer.alloc(2)];
+      await Promise.all([handle.read(a, 0, 2), handle.read(b, 0, 2)]);
+      const rest = Buffer.alloc(4);
+      const { bytesRead } = await handle.read(rest, 0, 4);
+      log.push([a.toString(), b.toString()].sort(), rest.subarray(0, bytesRead).toString());
+      const first = handle.close();
+      const second = handle.close();
+      log.push(await outcome(() => first), await outcome(() => second));
+      return log;
+    },
+  },
+  {
+    name: "a 'w' handle's read stream errors; close()'s callback answers as Node's for read and write streams",
+    run: async ({ fs, fsp }, at) => {
+      const handle = await fsp.open(at("h/w-stream.txt"), "w");
+      await handle.write(B("abc"), 0, 3, 0);
+      const error = await outcome(() => collect(handle.createReadStream()));
+      const closeCallback = (closing: Any) =>
+        new Promise<unknown>((resolve) =>
+          closing.close((...args: Any[]) => resolve(args.map((arg) => arg?.code ?? String(arg)))),
+        );
+      const live = await closeCallback(fs.createReadStream(at("h/a.bin")));
+      const read = fs.createReadStream(at("h/a.bin"));
+      const readClosed = once(read, "close");
+      await collect(read);
+      await readClosed;
+      const destroyed = fs.createReadStream(at("h/a.bin"));
+      const destroyedClosed = once(destroyed, "close");
+      destroyed.destroy();
+      await destroyedClosed;
+      const written = fs.createWriteStream(at("h/close-w.txt"));
+      written.write("x");
+      const writtenLive = await closeCallback(written);
+      return [
+        error,
+        await outcome(() => handle.close()),
+        live,
+        await closeCallback(read),
+        await closeCallback(destroyed),
+        writtenLive,
+        await closeCallback(written),
+        await fsp.readFile(at("h/close-w.txt"), "utf8"),
+      ];
+    },
+  },
+  {
     name: "a handle's read stream reads a range and closes the handle, unless told not to",
     run: async ({ fsp }, at) => {
       await fsp.writeFile(at("h/s.txt"), "0123456789");
@@ -527,6 +591,12 @@ const STEPS: Step[] = [
         await tried("cp/none", "cp/x"),
       ];
     },
+  },
+  {
+    name: "cp refuses a folder named by a file URL that ends in '/' into itself",
+    posixOnly: "a file URL of a path names a drive on Windows",
+    run: async ({ fsp }, at) =>
+      outcome(() => fsp.cp(new URL(`file://${at("cp/src")}/`), at("cp/src/inside"), { recursive: true })),
   },
   {
     name: "mkdtemp makes a new folder of six letters or digits after its prefix; a rename moves a file out of it",
@@ -1008,6 +1078,92 @@ await runNamedCases([
       backend.refuse = null;
       assert.deepEqual([error.code, error.syscall, finished], ["EIO", "fsync", false]);
       assert.equal(phone.fs.statSync(`${PHONE_DATA}/stream-synced.txt`).size, 5);
+      await assertLayerShowsStorage(phone, backend);
+    },
+  },
+  {
+    name: "reads come after a handle's writes made before; a refused write or sync leaves the cursor and the sync to redo",
+    run: async () => {
+      const backend = new MemoryBackend();
+      const phone = await openPhone(backend);
+      const at = (path: string) => `${PHONE_DATA}/${path}`;
+      // An asynchronous read of a file kept readable, or empty, and a second handle's readFile, wait for the writes.
+      await phone.fsp.writeFile(at("queued.txt"), "old");
+      const lease = await phone.deviceFiles.makeReadable([at("queued.txt")]);
+      const handle = await phone.fsp.open(at("queued.txt"), "r+");
+      const writing = handle.write(B("new"), 0, 3, 0);
+      assert.equal(await phone.fsp.readFile(at("queued.txt"), "utf8"), "new");
+      await writing;
+      await handle.close();
+      lease.release();
+      await phone.fsp.writeFile(at("empty.txt"), "");
+      const filler = await phone.fsp.open(at("empty.txt"), "r+");
+      const filling = filler.write(B("abc"), 0, 3, 0);
+      assert.equal(await phone.fsp.readFile(at("empty.txt"), "utf8"), "abc");
+      await filling;
+      const reader = await phone.fsp.open(at("empty.txt"), "r");
+      const more = filler.write(B("def"), 0, 3, 3);
+      assert.equal((await reader.readFile()).toString(), "abcdef");
+      await more;
+      await reader.close();
+      await filler.close();
+      // A write storage refused leaves the cursor where it was.
+      const writer = await phone.fsp.open(at("cursor.bin"), "w");
+      backend.refuse = (call) => call === "writePart cursor.bin";
+      await assert.rejects(writer.write(B("abc")), { code: "EIO", syscall: "write" });
+      backend.refuse = null;
+      await writer.write(B("Z"));
+      // Both close() calls answer once the sync is done, with its error.
+      backend.refuse = (call) => call === "sync cursor.bin";
+      const closings = [writer.close(), writer.close()];
+      for (const closing of closings) await assert.rejects(closing, { code: "EIO", syscall: "close" });
+      backend.refuse = null;
+      assert.equal(await phone.fsp.readFile(at("cursor.bin"), "utf8"), "Z");
+      // An append whose sync storage refused is synced by a later sync of the file.
+      await phone.fsp.writeFile(at("log.txt"), "a");
+      backend.refuse = (call) => call === "sync log.txt";
+      await assert.rejects(phone.fsp.appendFile(at("log.txt"), "b"), { code: "EIO" });
+      backend.refuse = null;
+      backend.calls.length = 0;
+      const syncing = await phone.fsp.open(at("log.txt"), "r");
+      await syncing.sync();
+      await syncing.close();
+      assert.deepEqual(
+        backend.calls.filter((call) => call.startsWith("sync")),
+        ["sync log.txt"],
+      );
+      // An append that made its file and was refused after: a handle opened on the file meanwhile still finds it.
+      backend.refuse = (call) => call === "sync made.txt";
+      const appending = phone.fsp.appendFile(at("made.txt"), "made");
+      // appendFile makes its change a few turns later; storage answers in a later task.
+      for (let turn = 0; turn < 5; turn += 1) await null;
+      const opened = await phone.fsp.open(at("made.txt"), "r");
+      await assert.rejects(appending, { code: "EIO" });
+      backend.refuse = null;
+      assert.equal((await opened.stat()).size, 4);
+      await opened.close();
+      // A write stream destroyed while a write's full part is with storage keeps the rest of that write.
+      const writePart = backend.writePart.bind(backend);
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      backend.writePart = async (path, position, bytes) => {
+        if (path === "race.bin") await held;
+        return writePart(path, position, bytes);
+      };
+      const stream = phone.fs.createWriteStream(at("race.bin"));
+      await new Promise((resolve) => stream.write(new Uint8Array(PART_BYTES - 1), resolve));
+      stream.write(new Uint8Array([1, 2]));
+      const closed = closeOf(stream);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      stream.destroy();
+      release();
+      await closed;
+      backend.writePart = writePart;
+      await phone.deviceFiles.flushDeviceFiles();
+      assert.equal(backend.files.get("race.bin")!.byteLength, PART_BYTES + 1);
+      // cp of "/" into the data folder is a copy into itself.
+      await assert.rejects(phone.fsp.cp("/", at("root-copy"), { recursive: true }), { code: "ERR_FS_CP_EINVAL" });
+      assert.equal(phone.fs.existsSync(at("root-copy")), false);
       await assertLayerShowsStorage(phone, backend);
     },
   },

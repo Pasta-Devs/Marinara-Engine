@@ -720,9 +720,12 @@ async function main() {
           assert.equal(phone.fs.existsSync("/elsewhere/file.txt"), false);
           assert.throws(() => phone.fs.writeFileSync("/elsewhere/file.txt", "x"), { code: "EROFS", syscall: "open" });
           // Nothing in the core opens a shipped file with a handle or a stream, so either is refused by name.
-          const handleRefused = { message: "a file handle or stream on a shipped file is not in the phone build yet" };
+          const handleRefused = {
+            message: "a file handle or stream on a shipped file or folder is not in the phone build yet",
+          };
           await assert.rejects(phone.fsp.open("/shipped-test/readme.txt"), handleRefused);
           await assert.rejects(phone.fsp.open("/shipped-test/readme.txt", "r+"), handleRefused);
+          await assert.rejects(phone.fsp.open("/shipped-test/pack", "r"), handleRefused);
           await assert.rejects(phone.fsp.open("/shipped-test/readme.txt", "w"), { code: "EROFS", syscall: "open" });
 
           // A synchronous read of a shipped file works while it is readable and is refused otherwise, as in the data

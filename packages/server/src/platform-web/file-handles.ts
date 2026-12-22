@@ -98,6 +98,7 @@ export async function openFileHandle(
 
 function handleOn(ref: FileRef, access: Access): PhoneFileHandle {
   let closed = false;
+  let closing: Promise<void> | undefined;
   let wrote = false;
   // The position reads and writes without one start at, and move on from.
   const cursor = { at: 0 };
@@ -116,11 +117,20 @@ function handleOn(ref: FileRef, access: Access): PhoneFileHandle {
       startWriting(ref);
     }
   };
-  /** `bytes` written at `position`, or at the cursor, which moves on at once so writes made together follow on. */
-  const writeAt = (bytes: Uint8Array, position: number | null | undefined) => {
-    const at = isPosition(position) ? position : cursor.at;
-    if (!isPosition(position)) cursor.at += bytes.byteLength;
-    return writeFilePart(ref, at, bytes);
+  /**
+   * `bytes` written at `position`, or at the cursor, which moves on at once so writes made together follow on, and back
+   * when storage refuses them and no later call moved it, as a failed write leaves a file's position.
+   */
+  const writeAt = async (bytes: Uint8Array, position: number | null | undefined) => {
+    if (isPosition(position)) return writeFilePart(ref, position, bytes);
+    const at = cursor.at;
+    cursor.at += bytes.byteLength;
+    try {
+      await writeFilePart(ref, at, bytes);
+    } catch (error) {
+      if (cursor.at === at + bytes.byteLength) cursor.at = at;
+      throw error;
+    }
   };
   /** Up to `length` bytes from `position` into `target`, in parts, stopping at the end of the file. */
   const readInto = async (target: Uint8Array, position: number, length: number) => {
@@ -137,22 +147,40 @@ function handleOn(ref: FileRef, access: Access): PhoneFileHandle {
   const handle: PhoneFileHandle = {
     fd: nextHandle++,
     async read(buffer, offset, length, position) {
-      reading("read");
+      live("read");
       const view = new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
-      const from = offset ?? 0;
+      // Node's checks, in its order.
+      const from = offset == null ? 0 : checkedPosition("offset", offset);
       const count = length ?? view.byteLength - from;
       if (count === 0) return { bytesRead: 0, buffer };
-      const at = isPosition(position) ? position : cursor.at;
-      const bytesRead = await readInto(view.subarray(from, from + count), at, count);
-      if (!isPosition(position)) cursor.at += bytesRead;
+      if (count < 0) throw outOfRange("length", ">= 0", count);
+      if (from + count > view.byteLength) throw outOfRange("length", `<= ${view.byteLength - from}`, count);
+      reading("read");
+      const target = view.subarray(from, from + count);
+      if (isPosition(position)) return { bytesRead: await readInto(target, position, count), buffer };
+      // The cursor moves on at once, so reads made together follow on, and back to what was read once it is known.
+      const at = cursor.at;
+      cursor.at += count;
+      let bytesRead = 0;
+      try {
+        bytesRead = await readInto(target, at, count);
+      } finally {
+        if (cursor.at === at + count) cursor.at = at + bytesRead;
+      }
       return { bytesRead, buffer };
     },
     async write(buffer, offset, length, position) {
       if (typeof buffer === "string") throw notInPhoneBuild("FileHandle.write of a string");
       if (offset !== null && typeof offset === "object") throw notInPhoneBuild("FileHandle.write with options");
+      live("write");
+      if (buffer.byteLength === 0) return { bytesWritten: 0, buffer };
+      // Node's checks, in its order.
+      const from = offset == null ? 0 : checkedPosition("offset", offset);
+      const count = typeof length === "number" ? length : buffer.byteLength - from;
+      if (from > buffer.byteLength) throw outOfRange("offset", `<= ${buffer.byteLength}`, from);
+      if (count > buffer.byteLength - from) throw outOfRange("length", `<= ${buffer.byteLength - from}`, count);
+      if (count < 0) throw outOfRange("length", ">= 0", count);
       writing("write");
-      const from = offset ?? 0;
-      const count = length ?? buffer.byteLength - from;
       if (count === 0) return { bytesWritten: 0, buffer };
       await writeAt(buffer.subarray(from, from + count), position);
       return { bytesWritten: count, buffer };
@@ -160,12 +188,16 @@ function handleOn(ref: FileRef, access: Access): PhoneFileHandle {
     async readFile(...options: unknown[]) {
       if (options.length > 0) throw notInPhoneBuild("FileHandle.readFile with options");
       reading("read");
-      const info = fileInfoOf(ref, "fstat");
-      if (info.folder) throw fsError("EISDIR", "read");
-      const whole = Buffer.allocUnsafe(Math.max(0, info.size - cursor.at));
-      const got = await readInto(whole, cursor.at, whole.byteLength);
-      cursor.at += got;
-      return (got === whole.byteLength ? whole : whole.subarray(0, got)) as NonSharedBuffer;
+      if (fileInfoOf(ref, "fstat").folder) throw fsError("EISDIR", "read");
+      // To the end of the file as storage holds it after the calls made before, not to the size the core sees now.
+      const parts: Uint8Array[] = [];
+      for (;;) {
+        const part = await readFilePart(ref, cursor.at, PART_BYTES);
+        cursor.at += part.byteLength;
+        if (part.byteLength > 0) parts.push(part);
+        if (part.byteLength < PART_BYTES) break;
+      }
+      return Buffer.concat(parts) as NonSharedBuffer;
     },
     async writeFile(data, ...options: unknown[]) {
       if (options.length > 0) throw notInPhoneBuild("FileHandle.writeFile with options");
@@ -198,17 +230,22 @@ function handleOn(ref: FileRef, access: Access): PhoneFileHandle {
     createReadStream(options) {
       live("read");
       const { autoClose = true, ...range } = options ?? {};
-      return readStreamOver(ref, undefined, range, cursor, autoClose ? () => handle.close() : undefined);
+      // A handle that cannot read gives its stream Node's error.
+      const from = access.read ? ref : fsError("EBADF", "read");
+      return readStreamOver(from, undefined, range, cursor, autoClose ? () => handle.close() : undefined);
     },
-    async close() {
-      if (closed) return;
-      closed = true;
-      if (!wrote) return;
-      try {
-        await syncFile(ref, "close");
-      } finally {
-        await stopWriting(ref);
-      }
+    close() {
+      // A second close() answers as the first, once its sync is done.
+      closing ??= (async () => {
+        closed = true;
+        if (!wrote) return;
+        try {
+          await syncFile(ref, "close");
+        } finally {
+          await stopWriting(ref);
+        }
+      })();
+      return closing;
     },
   };
   return refuseOthers(handle, "FileHandle");
@@ -242,6 +279,9 @@ export type PhoneWriteStream = Writable & {
 };
 
 const MOST = Number.MAX_SAFE_INTEGER;
+
+/** Node's ERR_STREAM_PREMATURE_CLOSE. */
+const prematureClose = () => Object.assign(new Error("Premature close"), { code: "ERR_STREAM_PREMATURE_CLOSE" });
 
 /** Node's validateInteger for a read stream's start and end. */
 function checkedPosition(name: string, value: unknown): number {
@@ -318,10 +358,19 @@ function readStreamOver(
     },
   });
   if (ref instanceof Error) nextTick(() => stream.destroy(ref));
+  /** What Node's finished() gives close()'s callback: the stream's error, or Premature close when it did not end. */
+  const answer = (callback: (error?: NodeJS.ErrnoException | null) => void) => {
+    const error = stream.errored ?? (stream.readableEnded ? null : prematureClose());
+    if (error) callback(error as NodeJS.ErrnoException);
+    else callback();
+  };
   return Object.assign(stream, {
     path,
     close(callback?: (error?: NodeJS.ErrnoException | null) => void) {
-      if (callback) stream.once("close", () => callback(stream.errored as NodeJS.ErrnoException | null));
+      if (callback) {
+        if (stream.closed) nextTick(() => answer(callback));
+        else stream.once("close", () => answer(callback));
+      }
       stream.destroy();
     },
   });
@@ -352,6 +401,8 @@ export function createFileWriteStream(path: NodeFs.PathLike, options?: { mode?: 
   let bytesWritten = 0;
   let started = false;
   let done = false;
+  // A write that sent a full part and still gathers the rest of its chunk once storage took it.
+  let gathering: Promise<unknown> = Promise.resolve();
   // Sends one after another, so a part is never reused before storage took it. Never rejects: each send's caller gets
   // its error.
   let sending: Promise<unknown> = opening.catch(() => undefined);
@@ -408,7 +459,7 @@ export function createFileWriteStream(path: NodeFs.PathLike, options?: { mode?: 
       }
       gathered.set(chunk.subarray(0, room), filled);
       filled = PART_BYTES;
-      sendGathered().then(() => {
+      gathering = sendGathered().then(() => {
         // The part was sent and taken: the buffer is free for the rest.
         gathered!.set(chunk.subarray(room), 0);
         filled = chunk.byteLength - room;
@@ -421,8 +472,9 @@ export function createFileWriteStream(path: NodeFs.PathLike, options?: { mode?: 
         .then(() => callback(), callback);
     },
     destroy(error, callback) {
-      // A write called back is in the file on Node, so what was gathered is sent, but synced only without an error.
-      const flushed = done ? Promise.resolve() : sendGathered();
+      // A write called back is in the file on Node, so what was gathered is sent, the rest of a write whose part is
+      // still on its way included, but synced only without an error.
+      const flushed = done ? Promise.resolve() : gathering.then(sendGathered);
       flushed
         .then(
           () => finish(!error),
@@ -444,8 +496,9 @@ export function createFileWriteStream(path: NodeFs.PathLike, options?: { mode?: 
     path: typeof path === "string" ? path : absolute,
     close(callback?: (error?: NodeJS.ErrnoException | null) => void) {
       if (callback) {
+        // Node calls it back with nothing, as 'close' gives nothing.
         if (stream.closed) nextTick(() => callback());
-        else stream.once("close", () => callback(stream.errored as NodeJS.ErrnoException | null));
+        else stream.once("close", () => callback());
       }
       if (!stream.writableEnded) stream.end();
     },

@@ -24,7 +24,7 @@ import {
   type FsError,
 } from "../../device-files.js";
 import { openFileHandle } from "../../file-handles.js";
-import { dirname } from "../path.js";
+import { dirname, resolve } from "../path.js";
 import {
   bytesOf,
   decoded,
@@ -316,9 +316,11 @@ export function cp(
     if (other) throw notInPhoneBuild(`cp with the ${other} option`);
     const from = pathOf(source);
     const to = pathOf(destination);
-    if (from === to)
+    // Compared as whole names, as Node compares them: a trailing "/" names the same folder, and every path is inside "/".
+    const [fromAt, toAt] = [resolve(from), resolve(to)];
+    if (fromAt === toAt)
       throw cpError("ERR_FS_CP_EINVAL", "EINVAL", 22, "Invalid src or dest", "src and dest cannot be the same", from);
-    if (to.startsWith(`${from}/`)) {
+    if (fromAt === "/" || toAt.startsWith(`${fromAt}/`)) {
       throw cpError(
         "ERR_FS_CP_EINVAL",
         "EINVAL",
