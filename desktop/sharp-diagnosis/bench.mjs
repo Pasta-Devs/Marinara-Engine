@@ -55,6 +55,7 @@ const rss = (pid) => {
     return 0;
   }
 };
+let sampling = true;
 const mib = (bytes) => (bytes / 2 ** 20).toFixed(0);
 try {
   for (let waited = 0; ; waited += 250) {
@@ -68,7 +69,6 @@ try {
   }
   const serverPid = app.pid;
   let peak = 0;
-  let sampling = true;
   void (async () => {
     while (sampling) {
       peak = Math.max(peak, rss(serverPid));
@@ -181,6 +181,7 @@ try {
   );
   process.exitCode = 1;
 } finally {
+  sampling = false;
   if (app.connected) app.send({ type: "marinara:stop" });
   else app.kill("SIGTERM");
   await Promise.race([new Promise((done) => app.once("exit", done)), sleep(20_000)]);
