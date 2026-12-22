@@ -6,8 +6,12 @@
 // each use with the TypeScript type checker, against the web's library and without Node's types, so a method called on
 // a typed value is found and an Engine method of the same name is not. It counts:
 // - JavaScript built-ins newer than ES2022 (TypeScript's lib.es2023 and later), and every Intl piece;
+// - shared memory (SharedArrayBuffer and Atomics), which is older but which a page has only when it is cross-origin
+//   isolated, and which the Android WebView does not have at all;
 // - web APIs: globals, their members, the iteration of a web object (for await over a ReadableStream, say) and each
 //   option written into a web API's options object;
+// - a member that TypeScript's library does not declare, read from a built-in (ReadableStream.from, which the library
+//   leaves out because Chrome lacks it): only Node's types allowed it;
 // - regular expressions with a lookbehind, the v flag or modifiers, which older engines refuse;
 // and leaves out what the phone build supplies itself: the Node globals of platform-web/node/globals.ts (fetch, the
 // timers, queueMicrotask) in place of the web's, and import.meta.url, which the switch writes.
@@ -19,7 +23,8 @@
 //   node scripts/check-web-features.mjs [--ios <version>] [--webview <version>] [--list]
 // --list prints every feature with every place that uses it.
 // ponytail: what the type checker cannot see is missed: a member read on an `any` value, a name looked up by a key the
-// code computes, an object iterated by a call (Array.from, new Map) rather than by for-of or spread. A feature the code
+// code computes, an object iterated by a call (Array.from, new Map) rather than by for-of or spread, and a member the
+// library does not declare under any name, read from a value rather than from a global's name. A feature the code
 // tests for before it uses it still counts. Packages are judged once, by a search of their code, and only their names
 // are checked. Upgrade path: boot the bundle in the oldest engines a chosen floor names (see the pull request that
 // added this script).
@@ -38,6 +43,10 @@ const CODE_FILE = /\.[cm]?[jt]sx?$/u;
 const LIBRARY = ["lib.esnext.d.ts", "lib.dom.d.ts"];
 // TypeScript's library files for JavaScript newer than ES2022.
 const NEWER_THAN_ES2022 = /^lib\.es(?:20(?:2[3-9]|[3-9]\d)|next)\./u;
+// TypeScript's library files for shared memory, of any year.
+const SHARED_MEMORY = /^lib\.es20\d\d\.sharedmemory\./u;
+const counts = (library) =>
+  library === "lib.dom.d.ts" || NEWER_THAN_ES2022.test(library) || SHARED_MEMORY.test(library);
 const toPosix = (path) => path.split(sep).join("/");
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -221,16 +230,22 @@ export function scanWebFeatures({ root, files, imports, supplied = [] }) {
   const candidates = new Set();
   const globalInterfaces = new Set();
   const mixins = new Set();
+  // Globals whose value is an object of their own interface's type (Atomics, Math): their members are static.
+  const namespaceObjects = new Set();
   for (const source of program.getSourceFiles()) {
     const library = libraryOf(source);
     if (!library) continue;
-    if (library === "lib.dom.d.ts" || NEWER_THAN_ES2022.test(library)) declaredNames(source, candidates);
+    if (counts(library)) declaredNames(source, candidates);
     else
       for (const statement of source.statements)
         if (ts.isModuleDeclaration(statement)) declaredNames(statement, candidates);
     const globals = (node) => {
-      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name))
+      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
         globalInterfaces.add(namespaceOf(node) + node.name.text);
+        const type = node.type && ts.isTypeReferenceNode(node.type) ? node.type.typeName : null;
+        if (type && ts.isIdentifier(type) && type.text === node.name.text)
+          namespaceObjects.add(namespaceOf(node) + type.text);
+      }
       if (
         ts.isSourceFile(node) ||
         ts.isModuleDeclaration(node) ||
@@ -259,11 +274,11 @@ export function scanWebFeatures({ root, files, imports, supplied = [] }) {
   };
 
   // A built-in's name, as MDN writes it: AbortSignal.any, Response.prototype.json, Intl.Segmenter, structuredClone.
-  // Null for what predates ES2023 (but Intl) and for a member read from a plain options or result object.
+  // Null for what predates ES2023 (but Intl and shared memory) and for a member read from a plain options or result
+  // object.
   const featureName = (symbol, declaration, receiverType) => {
     const library = libraryOf(declaration);
-    const keep = (name) =>
-      library === "lib.dom.d.ts" || NEWER_THAN_ES2022.test(library) || name.startsWith("Intl.") ? name : null;
+    const keep = (name) => (counts(library) || name.startsWith("Intl.") ? name : null);
     const parent = declaration.parent;
     if (ts.isVariableDeclaration(declaration) || ts.isFunctionDeclaration(declaration)) {
       return keep(namespaceOf(declaration) + symbol.name);
@@ -274,6 +289,7 @@ export function scanWebFeatures({ root, files, imports, supplied = [] }) {
     if (!ts.isInterfaceDeclaration(parent)) return null;
     const owner = namespaceOf(parent) + parent.name.text;
     if (owner.endsWith("Constructor")) return keep(`${owner.slice(0, -"Constructor".length)}.${symbol.name}`);
+    if (namespaceObjects.has(owner)) return keep(`${owner}.${symbol.name}`);
     if (library !== "lib.dom.d.ts" && !owner.startsWith("Intl.")) return keep(`${owner}.prototype.${symbol.name}`);
     // A member of the web or of Intl, named after the value's own interface when it has one (a Response's json(),
     // which the library declares on Body).
@@ -297,7 +313,11 @@ export function scanWebFeatures({ root, files, imports, supplied = [] }) {
       // A name that is a type and a value (Response) is read here as the value.
       const value = symbol?.valueDeclaration;
       const declaration = value && libraryOf(value) ? value : symbol?.declarations?.find((node) => libraryOf(node));
-      if (!declaration) return;
+      if (!declaration) {
+        if (!symbol && receiverExpression && ts.isPropertyAccessExpression(nameNode.parent))
+          recordUndeclared(nameNode.parent);
+        return;
+      }
       // The bundle's own global of that name takes its place.
       if (free && supplied.includes(nameNode.text)) return;
       const member =
@@ -322,6 +342,20 @@ export function scanWebFeatures({ root, files, imports, supplied = [] }) {
           record(`${name}.${property.name.text}`, property.name);
         }
       }
+    };
+    // A member that TypeScript's library does not declare, read from a built-in's global or from a value of a built-in's
+    // type: ReadableStream.from, which Chrome lacks, so the library leaves it out. Without Node's types it is the code's
+    // own guess at the web, and it counts like any other.
+    const recordUndeclared = (access) => {
+      const receiver = checker.getSymbolAtLocation(access.expression);
+      const global = receiver?.valueDeclaration;
+      if (global && ts.isVariableDeclaration(global) && libraryOf(global)) {
+        if (!ts.isIdentifier(access.expression) || !supplied.includes(access.expression.text))
+          record(`${namespaceOf(global)}${receiver.name}.${access.name.text}`, access.name);
+        return;
+      }
+      const owner = qualifiedName(checker.getNonNullableType(checker.getTypeAtLocation(access.expression)).getSymbol());
+      if (owner && globalInterfaces.has(owner)) record(`${owner}.prototype.${access.name.text}`, access.name);
     };
     // Iterating a web object asks for its iterator: for await over a ReadableStream needs ReadableStream's.
     const recordIteration = (expression, asynchronous) => {
@@ -349,6 +383,16 @@ export function scanWebFeatures({ root, files, imports, supplied = [] }) {
         return;
       // The switch writes import.meta.url.
       if (ts.isPropertyAccessExpression(node) && ts.isMetaProperty(node.expression)) return;
+      // A name the library declares nowhere is asked about only when read from a global's own name.
+      if (
+        ts.isPropertyAccessExpression(node) &&
+        !candidates.has(node.name.text) &&
+        ts.isIdentifier(node.expression) &&
+        globalInterfaces.has(node.expression.text) &&
+        !checker.getSymbolAtLocation(node.name)
+      ) {
+        recordUndeclared(node);
+      }
 
       if (ts.isIdentifier(node) && candidates.has(node.text)) {
         const parent = node.parent;

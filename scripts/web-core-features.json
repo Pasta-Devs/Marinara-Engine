@@ -1,5 +1,5 @@
 {
-  "about": "The web features the phone build's own code uses, with the first iOS and the first Android WebView that have each (null: none yet), and the packages the phone bundle holds with what a search of their bundled code found them to need. scripts/check-web-features.mjs keeps it equal to what the code uses. Versions are MDN's first full support in safari_ios and webview_android; 'note' says where that differs from what the code needs.",
+  "about": "The web features the phone build's own code uses, with the first iOS and the first Android WebView that have each (null: none yet), and the packages the phone bundle holds with what a search of their bundled code found them to need. scripts/check-web-features.mjs keeps it equal to what the code uses. Versions are MDN's first full support in safari_ios and webview_android, unless a 'note' says why the code needs another.",
   "read": "2026-12-22, from @mdn/browser-compat-data 8.1.14 (its data of 2026-12-17)",
   "features": {
     "AbortController": { "mdn": "api.AbortController", "ios": "12.2", "webview": "66" },
@@ -30,6 +30,18 @@
       "mdn": "api.EventTarget.addEventListener.options_parameter.options_once_parameter",
       "ios": "10",
       "webview": "55"
+    },
+    "Atomics": {
+      "mdn": "javascript.builtins.Atomics",
+      "ios": "16.4",
+      "webview": "89",
+      "note": "MDN gives iOS 15.2, but before 16.4 only in a cross-origin isolated page (COOP and COEP headers), which mobile/ does not make the app's pages"
+    },
+    "Atomics.wait": {
+      "mdn": "javascript.builtins.Atomics.wait",
+      "ios": null,
+      "webview": null,
+      "note": "MDN gives iOS 15.2 and WebView 89, but a page's main thread, where the core runs, may not wait (the call throws), and it waits only on a SharedArrayBuffer; platform/atomic-write.ts calls it only between the retries of a failed synchronous rename"
     },
     "Blob": { "mdn": "api.Blob", "ios": "6", "webview": "4.4" },
     "Blob.prototype.size": { "mdn": "api.Blob.size", "ios": "6", "webview": "4.4" },
@@ -162,6 +174,7 @@
     },
     "Performance.prototype.now": { "mdn": "api.Performance.now", "ios": "9", "webview": "4.4" },
     "ReadableStream": { "mdn": "api.ReadableStream", "ios": "10.3", "webview": "43" },
+    "ReadableStream.from": { "mdn": "api.ReadableStream.from_static", "ios": "27", "webview": null },
     "ReadableStream.prototype.cancel": { "mdn": "api.ReadableStream.cancel", "ios": "10.3", "webview": "43" },
     "ReadableStream.prototype.getReader": { "mdn": "api.ReadableStream.getReader", "ios": "10.3", "webview": "43" },
     "ReadableStream.prototype.locked": { "mdn": "api.ReadableStream.locked", "ios": "10.3", "webview": "52" },
@@ -258,6 +271,12 @@
     "ResponseInit.headers": { "mdn": "api.Response.Response", "ios": "10.3", "webview": "40" },
     "ResponseInit.status": { "mdn": "api.Response.Response", "ios": "10.3", "webview": "40" },
     "ResponseInit.statusText": { "mdn": "api.Response.Response", "ios": "10.3", "webview": "40" },
+    "SharedArrayBuffer": {
+      "mdn": "javascript.builtins.SharedArrayBuffer",
+      "ios": null,
+      "webview": null,
+      "note": "MDN gives iOS 15.2 in a cross-origin isolated page only (COOP and COEP headers, which mobile/ does not make the app's pages) and no Android WebView"
+    },
     "Symbol.dispose": {
       "mdn": "javascript.builtins.Symbol.dispose",
       "ios": "27.3",

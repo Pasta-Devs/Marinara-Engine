@@ -24,9 +24,9 @@ const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..",
 const SERVER = "packages/server/src/";
 const FILES = {
   "core-entry.ts": [
-    'import { drain, join, lastEven, ping, sentences } from "./uses-features.js";',
+    'import { drain, join, lastEven, pause, ping, sentences, wrap } from "./uses-features.js";',
     'import { Own } from "./own.js";',
-    "export const run = () => [lastEven([1, 2, 3]), join, sentences, drain, ping, new Own().any(), Own.parse('x')];",
+    "export const run = () => [lastEven([1, 2, 3]), join, sentences, drain, ping, pause, wrap, new Own().any(), Own.parse('x')];",
   ],
   "uses-features.ts": [
     "export const lastEven = (values: number[]) => values.findLast((value) => value % 2 === 0);",
@@ -37,6 +37,10 @@ const FILES = {
     "}",
     // fetch is the phone build's own (platform-web/node/globals.ts), not the web view's.
     'export const ping = () => fetch("http://localhost/");',
+    // Older than ES2023, but a page has it only when it is cross-origin isolated, and Atomics' members are static.
+    "export const pause = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1);",
+    // TypeScript's library leaves ReadableStream.from out, as Chrome lacks it.
+    "export const wrap = (chunks: AsyncIterable<Uint8Array>) => ReadableStream.from(chunks);",
   ],
   // The Engine's own any() and parse(), named like AbortSignal.any and URL.parse.
   "own.ts": ["export class Own {", "  any() { return 1; }", "  static parse(text: string) { return text; }", "}"],
@@ -48,8 +52,13 @@ const FOUND = [
   "AbortSignal",
   "AbortSignal.any",
   "Array.prototype.findLast",
+  "Atomics",
+  "Atomics.wait",
+  "ReadableStream",
+  "ReadableStream.from",
   "ReadableStream.prototype[Symbol.asyncIterator]",
   "RegExp lookbehind assertion (literal)",
+  "SharedArrayBuffer",
 ];
 const at = (file) => `${SERVER}${file}`;
 const tableOf = (features, packages = {}) => ({
@@ -83,8 +92,13 @@ try {
             `${at("uses-features.ts")}:2 AbortSignal`,
             `${at("uses-features.ts")}:2 AbortSignal.any`,
             `${at("uses-features.ts")}:1 Array.prototype.findLast`,
+            `${at("uses-features.ts")}:8 Atomics`,
+            `${at("uses-features.ts")}:8 Atomics.wait`,
+            `${at("uses-features.ts")}:9 ReadableStream`,
+            `${at("uses-features.ts")}:9 ReadableStream.from`,
             `${at("uses-features.ts")}:5 ReadableStream.prototype[Symbol.asyncIterator]`,
             `${at("uses-features.ts")}:3 RegExp lookbehind assertion (literal)`,
+            `${at("uses-features.ts")}:8 SharedArrayBuffer`,
           ],
         );
       },
