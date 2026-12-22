@@ -51,8 +51,8 @@ export interface Core {
    * Stops the background work and takes no new request, waits a few seconds at most for the answers still open (a
    * streamed reply) and then ends those, saves what is pending and closes the store. The core answers nothing after.
    * When the storage refuses the store's save, it rejects with the core still open, and the next close() tries again.
-   * When the storage refused a file change since the last flush(), that change is lost: it rejects with the core
-   * closed, and so does every later call.
+   * A file change the storage refused since the last flush() is lost, and a stop step that failed cannot run again:
+   * either rejects it with the core closed (both at once in an AggregateError), and so does every later call.
    */
   close(): Promise<void>;
 }
@@ -246,8 +246,13 @@ async function bootCore(): Promise<Core> {
           // with the core still open, and the next close() tries again.
           await flushDB();
           stopped = true;
-          await app.close();
-          await flushDeviceFiles();
+          // The file queue is drained and what the storage refused reported even when a stop step fails.
+          const failures: unknown[] = [];
+          await app.close().catch((error: unknown) => void failures.push(error));
+          await flushDeviceFiles().catch((error: unknown) => void failures.push(error));
+          if (failures.length > 1)
+            throw new AggregateError(failures, "A stop step failed and the storage refused a file change");
+          if (failures.length) throw failures[0];
         })().catch((error: unknown) => {
           if (!stopped) closing = undefined;
           throw error;

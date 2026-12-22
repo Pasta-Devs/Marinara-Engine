@@ -16,7 +16,8 @@
 //   saved API key;
 // - a save the storage refuses at close() rejects it with the core still open, and no request is taken while it closes;
 // - close() ends a reply still open at its deadline and saves the store, and a file change the storage refused rejects
-//   it and every later close(), since that change is lost.
+//   it and every later close(), since that change is lost;
+// - a third start whose close() meets a stop step that fails still drains the files and reports both failures.
 // No start may have a read refused because a file was not ready. It prints both starts' times and what the file layer
 // held (deviceFileStats).
 import assert from "node:assert/strict";
@@ -282,6 +283,7 @@ function fileReport(label: string, started: Started) {
 const report: string[] = [];
 let first: Started | undefined;
 let second: Started | undefined;
+let third: Started | undefined;
 const made: { characterId?: string; chatId?: string; reply?: string; note?: string } = {};
 
 try {
@@ -540,10 +542,62 @@ try {
         }
       },
     },
+    {
+      name: "a stop step that fails at close() still lets it report the file change the storage refused",
+      run: async () => {
+        // No stop step fails on a phone today, so the page's timers make one fail: the core's timers are the page's
+        // (platform-web/node/globals.ts takes them as the bundle loads), and once armed, clearing one of its intervals
+        // throws, once. close() clears its own background work's interval before it returns, so the first interval
+        // cleared after that is in an onClose hook.
+        const { setInterval: pageSetInterval, clearTimeout: pageClearTimeout } = globalThis;
+        const intervals = new Set<unknown>();
+        const stopStepFailure = new Error("A stop step failed");
+        let armed = false;
+        globalThis.setInterval = ((...args: Parameters<typeof setInterval>) => {
+          const interval = pageSetInterval(...args);
+          intervals.add(interval);
+          return interval;
+        }) as typeof setInterval;
+        globalThis.clearTimeout = ((timer: Parameters<typeof clearTimeout>[0]) => {
+          if (armed && intervals.has(timer)) {
+            armed = false;
+            throw stopStepFailure;
+          }
+          pageClearTimeout(timer);
+        }) as typeof clearTimeout;
+        try {
+          third = await startPhone();
+        } finally {
+          globalThis.setInterval = pageSetInterval;
+          globalThis.clearTimeout = pageClearTimeout;
+        }
+        const { core } = third;
+        backend.refuseWrite = (path) => /organization\.json/u.test(path);
+        try {
+          const folder = await ask(core, "POST", "/api/backgrounds/folders", { name: "Refused again" });
+          assert.equal(folder.status, 200, folder.text);
+          const closing = core.close();
+          armed = true;
+          const failed = await closing.then(
+            () => null,
+            (error: unknown) => error,
+          );
+          assert.equal(armed, false, "a stop step cleared an interval");
+          assert.ok(failed instanceof AggregateError, `close() rejects with both failures: ${String(failed)}`);
+          assert.equal(failed.errors[0], stopStepFailure);
+          assert.match(String((failed.errors[1] as Error | undefined)?.message), /refused some file changes|ENOSPC/u);
+          third = undefined;
+        } finally {
+          armed = false;
+          backend.refuseWrite = null;
+        }
+      },
+    },
   ]);
 } finally {
   if (outbound.length) report.push(`Outbound requests: ${[...new Set(outbound)].join(", ")}`);
   for (const line of report) console.info(line);
   await second?.core.close().catch(() => undefined);
+  await third?.core.close().catch(() => undefined);
   await provider.close();
 }
