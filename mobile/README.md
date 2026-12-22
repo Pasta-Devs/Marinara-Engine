@@ -194,23 +194,23 @@ These are the check's numbers from GitHub's macOS runner, on an iPhone 17 simula
 
 | One file, whole | Write | Read  |
 | --------------- | ----- | ----- |
-| 100 KiB         | 16 ms | 1 ms  |
-| 1 MiB           | 38 ms | 7 ms  |
-| 5 MiB           | 23 ms | 6 ms  |
-| 20 MiB          | 55 ms | 21 ms |
+| 100 KiB         | 8 ms  | 1 ms  |
+| 1 MiB           | 11 ms | 3 ms  |
+| 5 MiB           | 23 ms | 5 ms  |
+| 20 MiB          | 46 ms | 19 ms |
 
 | 200 MiB                         | 64 KiB parts | 1 MiB parts | 4 MiB parts |
 | ------------------------------- | ------------ | ----------- | ----------- |
-| Write, with one sync at the end | 4,226 ms     | 539 ms      | 381 ms      |
-| Read                            | 3,694 ms     | 498 ms      | 312 ms      |
+| Write, with one sync at the end | 4,591 ms     | 562 ms      | 355 ms      |
+| Read                            | 4,551 ms     | 437 ms      | 295 ms      |
 
-A list of 10,000 files takes 33 ms, and a copy of 200 MiB 6 ms. The memory is the footprint that iOS itself counts, in MiB, before the work, the most while it ran, and after. A 20 MiB file written and read whole costs the app about 60 MiB for a moment and the page more, and parts stay flat, which is why the file layer will ask for parts of a few MiB:
+A list of 10,000 files takes 34 ms, and a copy of 200 MiB 8 ms. The memory is the footprint that iOS itself counts, in MiB, before the work, the most while it ran, and after. A 20 MiB file written and read whole costs the app about 60 MiB for a moment and the page more, and parts stay flat, which is why the file layer will ask for parts of a few MiB:
 
 | Work                                    | App process | The page's process |
 | --------------------------------------- | ----------- | ------------------ |
-| Write and read 20 MiB whole, repeatedly | 35, 95, 35  | 26, 174, 98        |
-| Write 200 MiB in 1 MiB parts, then sync | 35, 36, 35  | 26, 36, 26         |
-| Read 200 MiB in 1 MiB parts             | 35, 35, 35  | 26, 31, 26         |
+| Write and read 20 MiB whole, repeatedly | 35, 95, 35  | 25, 142, 26        |
+| Write 200 MiB in 1 MiB parts, then sync | 35, 36, 35  | 26, 39, 26         |
+| Read 200 MiB in 1 MiB parts             | 35, 35, 35  | 26, 26, 26         |
 | copy 200 MiB                            | 35, 35, 35  | 26, 26, 26         |
 
 ## iPhone and iPad

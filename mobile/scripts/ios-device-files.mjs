@@ -236,7 +236,9 @@ if (values.mac) {
 } else {
   say("the app: its copy of the core's page, and what it claims from the system");
   const app = String(values.app);
-  for (const file of readdirSync(join(app, "core"))) {
+  const names = readdirSync(join(mobile, "core")).filter((name) => !name.startsWith("android-"));
+  assert.deepEqual(readdirSync(join(app, "core")).sort(), names.sort(), "the app holds every file of the page");
+  for (const file of names) {
     assert.deepEqual(
       readFileSync(join(app, "core", file)),
       readFileSync(join(mobile, "core", file)),
@@ -543,7 +545,8 @@ const stops = [];
 // within milliseconds, so those stops may all come after the last byte. In the fourth round each write waits with half
 // of its bytes in the file, and the stop comes there.
 for (const [stop, nth] of [1, 2, 3, 2].entries()) {
-  if (stop === 3) await driver("/core/files-fault", { write: true });
+  const paused = stop === 3;
+  if (paused) await driver("/core/files-fault", { write: true });
   await run(
     "/core/js",
     {},
@@ -555,17 +558,23 @@ for (const [stop, nth] of [1, 2, 3, 2].entries()) {
   // A process of its own, so that it sees the temporary file as soon as the app makes it.
   const watcher = spawn(process.execPath, [
     "-e",
-    `const { readdirSync } = require("node:fs");
-     const [folder, pid, nth] = process.argv.slice(1);
+    `const { readdirSync, statSync } = require("node:fs");
+     const [folder, pid, nth, size] = process.argv.slice(1);
      const seen = new Set();
      console.log("watching");
      const end = Date.now() + 60000;
-     while (seen.size < nth && Date.now() < end) for (const name of readdirSync(folder)) seen.add(name);
-     if (seen.size < nth) process.exit(1);
-     process.kill(Number(pid), "SIGKILL");`,
+     const last = () => folder + "/" + [...seen].at(-1);
+     while (Date.now() < end) {
+       for (const name of readdirSync(folder)) seen.add(name);
+       if (seen.size < nth || (size > 0 && statSync(last()).size < size)) continue;
+       process.kill(Number(pid), "SIGKILL");
+       process.exit(0);
+     }
+     process.exit(1);`,
     writing(),
     String(pid),
     String(nth),
+    String(paused ? 10 * MiB : 0),
   ]);
   const ended = new Promise((resolve) => watcher.on("exit", resolve));
   await new Promise((resolve) => watcher.stdout.once("data", resolve));
@@ -592,10 +601,8 @@ for (const [stop, nth] of [1, 2, 3, 2].entries()) {
   ]);
 }
 report.stops = stops;
-assert.ok(
-  stops.some(({ left, size }) => left.length === 1 && size < 20 * MiB),
-  "at least one stop left a part-written temporary file",
-);
+assert.equal(stops[3].left.length, 1);
+assert.equal(stops[3].size, 10 * MiB, "the last stop left a file with half of its bytes");
 await run("/core/js", {}, `await qc.files.remove("crash")`);
 
 // 6. Who reaches the files
