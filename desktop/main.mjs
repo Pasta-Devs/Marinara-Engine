@@ -7,7 +7,11 @@
 // data folder, HOST, PORT and TLS files that `pnpm start` uses. Packaged (package.mjs), the app holds the Engine beside
 // this file and keeps the data, the .env and a log file in its user-data folder.
 //
-// Flags: --devtools opens the DevTools; --hidden never shows the window (the smoke test).
+// The installed app's first start, while its data folder is empty, offers to copy the data and settings of a Marinara
+// Engine already on this computer (take-over.mjs) before the server starts.
+//
+// Flags: --devtools opens the DevTools; --hidden never shows the window or a dialog (the smoke test);
+// --take-over-from=<folder> copies an old install's data on the first start without a dialog.
 import {
   app,
   BaseWindow,
@@ -45,6 +49,15 @@ import {
   STOP_TIMEOUT_MS,
   supervisedServerEnv,
 } from "../scripts/server-supervisor.mjs";
+import {
+  copyFolderOf,
+  copyOldInstall,
+  holdsEngineData,
+  prepare,
+  putCopyInPlace,
+  removeLeftoverCopy,
+  TakeOverError,
+} from "./take-over.mjs";
 
 // The checkout, or in a packaged app its resources folder, which holds the Engine in the checkout's layout.
 const root = join(import.meta.dirname, "..");
@@ -52,6 +65,16 @@ const serverEntry = join(root, "packages/server/dist/index.js");
 const clientEntry = join(root, "packages/client/dist/index.html");
 const devTools = process.argv.includes("--devtools");
 const hidden = process.argv.includes("--hidden");
+/** --take-over-from=<folder> (or --take-over-from <folder>): the first run's copy without a dialog, or null. */
+const takeOverFrom = (() => {
+  const at = process.argv.findIndex((arg) => arg === "--take-over-from" || arg.startsWith("--take-over-from="));
+  if (at === -1) return null;
+  const arg = process.argv[at];
+  return arg.includes("=") ? arg.slice(arg.indexOf("=") + 1) : (process.argv[at + 1] ?? "");
+})();
+// The first run offers to bring an old install's data only when the app chooses its own data folder and .env: not
+// when the environment names either, and not from a checkout, which uses the checkout's own.
+const choosesOwnData = app.isPackaged && !process.env.DATA_DIR?.trim() && !process.env.MARINARA_ENV_FILE?.trim();
 
 // A packaged app writes nothing inside its own folder, which each update replaces and which is read-only once signed.
 // Its data and .env go to a data folder in the user-data folder, unless the environment names others, and
@@ -76,7 +99,8 @@ const logFile = dataDir ? join(dataDir, "logs", "server.log") : null;
 const LOG_LIMIT_BYTES = 10 * 1024 * 1024;
 
 // The words the shell shows: its tray menu, the notice the first time the window closes and the app stays, the
-// restart question and the message when a setting cannot be saved.
+// restart question, the message when a setting cannot be saved, and the first run's questions, messages and progress,
+// in the order a person meets them.
 // ponytail: English only, because the shell has no translations yet. The upgrade path is the client's locale catalogs
 // (packages/client/src/localization/locales), read here for app.getPreferredSystemLanguages().
 const text = {
@@ -96,6 +120,80 @@ const text = {
   restartNow: "Restart now",
   restartLater: "Later",
   notSaved: "Marinara Engine could not save this setting, so it is unchanged.",
+  firstRunQuestion: "Do you already use Marinara Engine on this computer?",
+  firstRunDetail:
+    "The app can copy your characters, chats, connections and settings from it, and your old install stays as it " +
+    "is. The app asks only now, while it has no data of its own.",
+  bringData: "Bring my data",
+  startFresh: "Start fresh",
+  quitNow: "Quit",
+  chooseFolder: "Choose your Marinara Engine folder",
+  chooseFolderDetail:
+    "Choose the folder you installed Marinara Engine in (the one with start.bat or start.sh), or its data folder.",
+  choose: "Choose",
+  cannotCopy: "Marinara Engine cannot copy this data",
+  noData: (/** @type {string} */ folder) =>
+    `There is no Marinara Engine data in ${folder}. Choose the folder you installed Marinara Engine in (the one ` +
+    "with start.bat or start.sh), or its data folder.",
+  unreadable: (/** @type {string} */ detail) => `Marinara Engine could not read the old install: ${detail}`,
+  ownFormatUnknown:
+    "A file is missing from the app (storage-format.json), so it cannot tell which data it can read. Install the " +
+    "app again.",
+  newerFormat: (/** @type {number} */ found, /** @type {number} */ known) =>
+    `This data was saved by a newer Marinara Engine (storage format ${found}), and this app reads format ${known} ` +
+    "and older. It could damage newer data, so it copies nothing. Install the newest desktop app, then try again.",
+  overlap: (/** @type {string} */ folder) =>
+    `The old data folder ${folder} and the app's own data folder are the same folder, or one is inside the other. ` +
+    "Choose another folder.",
+  runningWithData: (/** @type {string} */ folder) =>
+    `Marinara Engine is still running with the data in ${folder}. Close it, then try again: a copy made while it ` +
+    "saves could be broken. If it is not running, start it once and close it, so it lets go of its data.",
+  answering: (/** @type {string} */ address) =>
+    `Marinara Engine is answering at ${address}. Close it, then try again: a copy made while it saves could be broken.`,
+  noRoom: (/** @type {string} */ needed, /** @type {string} */ free) =>
+    `The copy needs ${needed} of free space on the disk that holds the app's data, and that disk has ${free}. ` +
+    "Make room, then try again.",
+  chooseAnother: "Choose another folder",
+  back: "Back",
+  foundQuestion: "Copy this data into the app?",
+  foundData: (/** @type {string} */ folder) => `Data folder: ${folder}`,
+  foundSize: (/** @type {string} */ bytes, /** @type {string} */ files) => `Size: ${bytes} in ${files} files`,
+  foundSettings: (/** @type {string} */ file) => `Settings: ${file}`,
+  foundNoSettings: "Settings: none found",
+  foundLinks: (/** @type {string} */ names) => `Links are left out, because the app never follows one: ${names}`,
+  foundNoKey: "No encryption key was found with this data, so saved API keys will have to be entered again.",
+  foundKept: "Your old install stays as it is.",
+  copy: "Copy",
+  copying: "Copying your data",
+  copyingProgress: (
+    /** @type {string} */ bytes,
+    /** @type {string} */ total,
+    /** @type {string} */ files,
+    /** @type {string} */ count,
+  ) => `${bytes} of ${total} copied (${files} of ${count} files)`,
+  copyingNote: "Your old install is not changed.",
+  cancel: "Cancel",
+  copyFailed: "The copy did not finish",
+  copyFailedDetail: (/** @type {string} */ reason) =>
+    `${reason} Your old install was not changed, and the app keeps no part of the copy.`,
+  copyCancelled: "The copy was cancelled.",
+  fileChanged: (/** @type {string} */ file) =>
+    `${file} changed while it was being copied, so Marinara Engine may be running. Close it, then try again.`,
+  fileDiffers: (/** @type {string} */ file) => `The copy of ${file} does not match the original.`,
+  startedDuringCopy: "Marinara Engine started while the data was being copied. Close it, then try again.",
+  copied: "Your data is in the app",
+  copiedDetail: (/** @type {string} */ from) =>
+    `Marinara Engine copied your data from ${from}, and your old install was not changed. When you have checked ` +
+    "that everything is here, you can delete the old install.",
+  stillInOld: (/** @type {string} */ names, /** @type {string} */ file) =>
+    `These settings still use files in the old install: ${names}. Keep those files, or move them and change the ` +
+    `settings in ${file}, before you delete it.`,
+  takeOverNotHere:
+    "--take-over-from works only in the installed app, and only when no DATA_DIR or MARINARA_ENV_FILE is set " +
+    "where it starts.",
+  takeOverHasData: (/** @type {string} */ folder) => `The app already has data in ${folder}, so it copies nothing.`,
+  takeOverNoFolder: "--take-over-from needs a folder: --take-over-from=<folder>",
+  ok: "OK",
 };
 
 // The shell's own settings, in one file in the user-data folder. They are read before the app is ready, because
@@ -219,9 +317,19 @@ let notice = null;
 /** @type {BaseWindow | null} Windows only: a hidden window that hears the session end (stopServerBeforeSessionEnds). */
 let sessionWindow = null;
 
+/** @type {AbortController | null} The first run's copy while it runs, which a quit cancels first. */
+let copying = null;
+/** A quit came while the first run copied: the app quits once the copy has stopped and is removed. */
+let quitAfterCopy = false;
+/** @type {{ from: string, stillInOld: string[] } | null} What the first run copied, told once when the window shows. */
+let takenOver = null;
+/** Closes the log file until the next line opens it again: the first run's copy replaces the folder that holds it. */
+let closeLogFile = () => {};
+
 /**
  * Copies everything this process writes to stdout and stderr, its server's output included, into the log file. Once
  * the file reaches LOG_LIMIT_BYTES it becomes server.log.1, replacing the one before, so the log stays under twice that.
+ * Returns a function that closes the file until the next line opens it again.
  * @param {string} file
  */
 function keepLog(file) {
@@ -260,6 +368,16 @@ function keepLog(file) {
     };
   }
   append(`\n--- Marinara Engine started at ${new Date().toISOString()} ---\n`);
+  return () => {
+    if (fd === undefined) return;
+    const open = fd;
+    fd = undefined;
+    try {
+      closeSync(open);
+    } catch {
+      // Already closed: the next line opens it again either way.
+    }
+  };
 }
 
 /** Where the server's log is, for a message that tells a person to read it. */
@@ -531,7 +649,10 @@ async function superviseServer() {
       // A quit during startup can reach the server before it listens for the stop message: ask again.
       if (quitting) return void child.send(STOP_MESSAGE);
       serverReady = true;
-      if (!ready) showWindow();
+      if (!ready) {
+        showWindow();
+        tellTakenOverOnce();
+      }
       // With the window closed there is nothing to move or reload: the next window opens the server's new address.
       else if (window) {
         // A restart onto another address (a changed HOST, PORT or TLS setting) moves the window there.
@@ -623,6 +744,295 @@ function useSystemSpellCheckLanguage() {
   if (language) session.defaultSession.setSpellCheckerLanguages([language]);
 }
 
+/** A size as people read it: 1024 bytes to the KB. @param {number} bytes */
+function size(bytes) {
+  const units = ["KB", "MB", "GB", "TB"];
+  if (bytes < 1024) return `${bytes} bytes`;
+  let value = bytes / 1024;
+  let unit = 0;
+  for (; value >= 1024 && unit < units.length - 1; unit++) value /= 1024;
+  return `${value.toFixed(1)} ${units[unit]}`;
+}
+const count = (/** @type {number} */ value) => value.toLocaleString("en");
+
+/**
+ * The installed app's first run (README, "First run"), before its server starts: one look at the data folder on a
+ * normal start. With no Engine data there yet it asks whether to start fresh or bring the data of an install already on
+ * this computer, or does that from --take-over-from without a dialog. Returns false when the app quits instead.
+ */
+async function settleFirstRun() {
+  if (!choosesOwnData || !dataDir) return takeOverFrom === null || refuse(text.takeOverNotHere);
+  if (holdsEngineData(dataDir)) return takeOverFrom === null || refuse(text.takeOverHasData(dataDir));
+  if (removeLeftoverCopy(dataDir)) {
+    process.stdout.write(`  [first run] Removed an unfinished copy from ${copyFolderOf(dataDir)}.\n`);
+  }
+  if (takeOverFrom !== null) return takeOverWithoutDialogs(takeOverFrom, dataDir);
+  // The hidden window of the smoke test never asks: it starts with an empty data folder.
+  if (hidden) return true;
+  for (;;) {
+    const { response } = await showMessage({
+      type: "question",
+      message: text.firstRunQuestion,
+      detail: text.firstRunDetail,
+      buttons: [text.bringData, text.startFresh, text.quitNow],
+      defaultId: 0,
+      cancelId: 2,
+      noLink: true,
+    });
+    if (response === 1) return true;
+    if (response !== 0) {
+      quitting = true;
+      app.exit(0);
+      return false;
+    }
+    if (await chooseAndCopy(dataDir)) return true;
+  }
+}
+
+/** Says why the app cannot go on without a dialog (--take-over-from), then quits with this code. */
+function refuse(/** @type {string} */ message, code = 2) {
+  quitting = true;
+  process.stderr.write(`\n  [ERROR] ${message}\n\n`);
+  app.exit(code);
+  return false;
+}
+
+/** --take-over-from: the same checks and copy as the dialogs, with the progress on stdout. */
+async function takeOverWithoutDialogs(/** @type {string} */ folder, /** @type {string} */ appDataDir) {
+  if (!folder.trim()) return refuse(text.takeOverNoFolder);
+  const prepared = await prepare(resolve(folder), { appDataDir, appRoot: root });
+  if ("refusal" in prepared) return refuse(`${text.cannotCopy}. ${refusalText(prepared.refusal)}`);
+  process.stdout.write(`  [first run] ${foundText(prepared).join("\n  [first run] ")}\n`);
+  let tenths = 0;
+  const outcome = await copyAndPutInPlace(prepared, appDataDir, ({ bytes, files }) => {
+    const reached = Math.floor((bytes / Math.max(prepared.plan.bytes, 1)) * 10);
+    if (reached <= tenths) return;
+    tenths = reached;
+    process.stdout.write(`  [first run] ${progressText(prepared, bytes, files)}\n`);
+  });
+  if (outcome === "cancelled") return refuse(text.copyCancelled, 1);
+  if (outcome !== "done") return refuse(`${text.copyFailed}. ${text.copyFailedDetail(outcome)}`, 1);
+  process.stdout.write(`  [first run] ${text.copied}. ${copiedText()}\n`);
+  return true;
+}
+
+/**
+ * The dialogs: the folder picker (at the Windows installer's folder when there is one), what was found or why it cannot
+ * be copied, then the copy with its progress. Returns whether the data was copied; false goes back to the question.
+ * @param {string} appDataDir
+ */
+async function chooseAndCopy(appDataDir) {
+  const installed = process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, "Marinara-Engine") : "";
+  let folder = process.platform === "win32" && existsSync(installed) ? installed : undefined;
+  for (;;) {
+    if (process.platform === "darwin") app.focus({ steal: true });
+    const picked = await dialog.showOpenDialog({
+      title: text.chooseFolder,
+      message: text.chooseFolderDetail,
+      buttonLabel: text.choose,
+      ...(folder ? { defaultPath: folder } : {}),
+      properties: ["openDirectory", "showHiddenFiles", "dontAddToRecent"],
+    });
+    if (picked.canceled || !picked.filePaths[0]) return false;
+    folder = picked.filePaths[0];
+    const prepared = await prepare(folder, { appDataDir, appRoot: root });
+    if ("refusal" in prepared) {
+      const { response } = await showMessage({
+        type: "warning",
+        message: text.cannotCopy,
+        detail: refusalText(prepared.refusal),
+        buttons: [text.chooseAnother, text.back],
+        defaultId: 0,
+        cancelId: 1,
+        noLink: true,
+      });
+      if (response === 0) continue;
+      return false;
+    }
+    const { response } = await showMessage({
+      type: "question",
+      message: text.foundQuestion,
+      detail: foundText(prepared).join("\n"),
+      buttons: [text.copy, text.chooseAnother, text.back],
+      defaultId: 0,
+      cancelId: 2,
+      noLink: true,
+    });
+    if (response === 1) continue;
+    if (response !== 0) return false;
+    const outcome = await copyWithProgress(prepared, appDataDir);
+    if (outcome === "done") return true;
+    if (outcome !== "cancelled") {
+      await showMessage({
+        type: "error",
+        message: text.copyFailed,
+        detail: text.copyFailedDetail(outcome),
+        buttons: [text.back],
+        noLink: true,
+      });
+    }
+    return false;
+  }
+}
+
+/** @param {import("./take-over.mjs").Refusal} refusal */
+function refusalText(refusal) {
+  switch (refusal.reason) {
+    case "unreadable":
+      return text.unreadable(refusal.detail);
+    case "no-data":
+      return text.noData(refusal.folder);
+    case "own-format-unknown":
+      return text.ownFormatUnknown;
+    case "newer-format":
+      return text.newerFormat(refusal.found, refusal.known);
+    case "overlap":
+      return text.overlap(refusal.folder);
+    case "running":
+      return refusal.address ? text.answering(refusal.address) : text.runningWithData(refusal.folder);
+    case "no-room":
+      return text.noRoom(size(refusal.needed), size(refusal.free));
+  }
+}
+
+/** What the app found, one line each. @param {import("./take-over.mjs").Prepared} prepared */
+function foundText({ old, plan, keyFound }) {
+  const links = plan.links.slice(0, 3).join(", ") + (plan.links.length > 3 ? ` and ${plan.links.length - 3} more` : "");
+  return [
+    text.foundData(old.dataDir),
+    text.foundSize(size(plan.bytes), count(plan.files.length)),
+    old.envFile ? text.foundSettings(old.envFile) : text.foundNoSettings,
+    ...(plan.links.length > 0 ? [text.foundLinks(links)] : []),
+    ...(keyFound ? [] : [text.foundNoKey]),
+    text.foundKept,
+  ];
+}
+
+/** @param {import("./take-over.mjs").Prepared} prepared @param {number} bytes @param {number} files */
+const progressText = ({ plan }, bytes, files) =>
+  text.copyingProgress(size(bytes), size(plan.bytes), count(files), count(plan.files.length));
+
+/** The notice after the copy, with the settings that still use files in the old install. */
+function copiedText() {
+  if (!takenOver) return "";
+  const { from, stillInOld } = takenOver;
+  return [
+    text.copiedDetail(from),
+    ...(stillInOld.length > 0 ? [text.stillInOld(stillInOld.join(", "), envFile)] : []),
+  ].join(" ");
+}
+
+/** Tells once, after the first run's copy, that the old install was not changed and may be deleted. */
+function tellTakenOverOnce() {
+  if (!takenOver || hidden || takeOverFrom !== null) return;
+  void showMessage({ type: "info", message: text.copied, detail: copiedText(), buttons: [text.ok], noLink: true });
+  takenOver = null;
+}
+
+/**
+ * Copies with a small window that shows the progress and has Cancel; closing the window cancels too.
+ * @param {import("./take-over.mjs").Prepared} prepared
+ * @param {string} appDataDir
+ */
+async function copyWithProgress(prepared, appDataDir) {
+  const progress = new BrowserWindow({
+    width: 480,
+    height: 190,
+    useContentSize: true,
+    resizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    title: text.copying,
+    backgroundColor: "#121114",
+    show: false,
+    ...(process.platform === "linux" ? { icon: join(root, "packages/client/dist/icon-512.png") } : {}),
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: false },
+  });
+  progress.removeMenu();
+  // The page's Cancel sets its title, which needs no bridge into the page.
+  progress.on("page-title-updated", (event, title) => {
+    event.preventDefault();
+    if (title === "cancel") copying?.abort();
+  });
+  progress.on("close", () => copying?.abort());
+  if (!hidden) progress.once("ready-to-show", () => progress.show());
+  const html = (/** @type {string} */ words) => words.replace(/[&<>"]/gu, (mark) => `&#${mark.charCodeAt(0)};`);
+  const page = `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>${html(text.copying)}</title><style>
+body{margin:0;padding:20px 24px;display:flex;flex-direction:column;gap:12px;font:14px system-ui,sans-serif;background:#121114;color:#eee}
+p{margin:0}progress{width:100%;height:10px}.note{color:#aaa;font-size:13px}button{align-self:flex-end;padding:6px 16px;font:inherit}
+</style></head><body><p id="what">${html(progressText(prepared, 0, 0))}</p><progress id="bar" max="1" value="0"></progress>
+<p class="note">${html(text.copyingNote)}</p><button id="cancel">${html(text.cancel)}</button><script>
+const what = document.getElementById("what"), bar = document.getElementById("bar"), cancel = document.getElementById("cancel");
+window.show = (line, done) => { what.textContent = line; bar.value = done; };
+cancel.addEventListener("click", () => { cancel.disabled = true; document.title = "cancel"; });
+</script></body></html>`;
+  void progress.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(page)}`);
+  let shownAt = 0;
+  const outcome = await copyAndPutInPlace(prepared, appDataDir, ({ bytes, files }) => {
+    if (Date.now() - shownAt < 100 || progress.isDestroyed()) return;
+    shownAt = Date.now();
+    const done = prepared.plan.bytes > 0 ? bytes / prepared.plan.bytes : 1;
+    progress.setProgressBar(done);
+    const line = JSON.stringify(progressText(prepared, bytes, files));
+    void progress.webContents.executeJavaScript(`window.show?.(${line}, ${done})`).catch(() => undefined);
+  });
+  if (!progress.isDestroyed()) progress.destroy();
+  return outcome;
+}
+
+/**
+ * Copies the old install into the folder beside the data folder, checks it, and puts it in place. Returns "done",
+ * "cancelled" (the Cancel button, the window closed, or a quit), or why it failed, after removing what it copied.
+ * @param {import("./take-over.mjs").Prepared} prepared
+ * @param {string} appDataDir
+ * @param {(copied: { bytes: number, files: number }) => void} onProgress
+ * @returns {Promise<string>}
+ */
+async function copyAndPutInPlace(prepared, appDataDir, onProgress) {
+  const controller = new AbortController();
+  copying = controller;
+  const startedAt = Date.now();
+  try {
+    const brought = await copyOldInstall(prepared, { appDataDir, signal: controller.signal, onProgress });
+    // The log file is inside the data folder the copy replaces: the next line opens it there again.
+    closeLogFile();
+    putCopyInPlace(appDataDir);
+    takenOver = { from: prepared.old.root ?? prepared.old.dataDir, stillInOld: brought.stillInOld };
+    const { plan } = prepared;
+    process.stdout.write(
+      `  [first run] Copied ${count(plan.files.length)} files (${size(plan.bytes)}) from ${prepared.old.dataDir} ` +
+        `in ${((Date.now() - startedAt) / 1000).toFixed(1)} s. Settings brought from ${prepared.old.envFile}: ` +
+        `${brought.brought.join(", ") || "none"}; left out: ${brought.leftOut.join(", ") || "none"}. Links left ` +
+        `out: ${plan.links.join(", ") || "none"}. Other files left out: ${plan.others.join(", ") || "none"}.\n`,
+    );
+    return "done";
+  } catch (error) {
+    if (controller.signal.aborted) {
+      process.stdout.write("  [first run] The copy was cancelled and removed.\n");
+      return "cancelled";
+    }
+    process.stderr.write(`  [first run] The copy failed: ${/** @type {Error} */ (error)?.stack ?? error}\n`);
+    try {
+      removeLeftoverCopy(appDataDir);
+    } catch {
+      // The next start removes it.
+    }
+    if (!(error instanceof TakeOverError)) return String(/** @type {Error} */ (error)?.message ?? error);
+    if (error.reason === "changed") return text.fileChanged(error.path);
+    if (error.reason === "different") return text.fileDiffers(error.path);
+    if (error.reason === "started") return text.startedDuringCopy;
+    return text.takeOverHasData(appDataDir);
+  } finally {
+    copying = null;
+    if (quitAfterCopy) {
+      quitting = true;
+      app.exit(takeOverFrom === null ? 0 : 1);
+    }
+  }
+}
+
 async function start() {
   useSystemSpellCheckLanguage();
   if (!existsSync(serverEntry) || !existsSync(clientEntry)) {
@@ -632,6 +1042,8 @@ async function start() {
         : `Marinara Engine is not built yet. Run "pnpm build" in ${root}, then start the desktop app again.`,
     );
   }
+  // Before the address is read: a copied .env can bring HOST, PORT and TLS.
+  if (!(await settleFirstRun())) return;
   if (!loadConnection()) return;
   if (!(await portIsFree())) {
     return fail(
@@ -664,8 +1076,15 @@ if (!app.requestSingleInstanceLock()) {
   // The window's closed handler decides whether the app stays (Keep running) or quits; without this listener
   // Electron would quit on its own.
   app.on("window-all-closed", () => {});
-  // Quitting (the tray, the app menu, Cmd+Q, and on macOS a shutdown or sign-out) stops the server first.
+  // Quitting (the tray, the app menu, Cmd+Q, and on macOS a shutdown or sign-out) stops the server first. During the
+  // first run's copy it stops the copy, which removes what it copied, and the app quits after that.
   app.on("before-quit", (event) => {
+    if (copying) {
+      event.preventDefault();
+      quitAfterCopy = true;
+      copying.abort();
+      return;
+    }
     if (!server) return;
     event.preventDefault();
     if (!quitting) stopServer();
@@ -680,7 +1099,7 @@ if (!app.requestSingleInstanceLock()) {
     if (trusted) event.preventDefault();
     callback(trusted);
   });
-  if (logFile) keepLog(logFile);
+  if (logFile) closeLogFile = keepLog(logFile);
   if (hidden) app.dock?.hide();
   // The id the installer gives its shortcuts (appId in package.mjs), so Windows groups the window with them.
   if (process.platform === "win32" && app.isPackaged) app.setAppUserModelId("net.marinaraengine.desktop");
