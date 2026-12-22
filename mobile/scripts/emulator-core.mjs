@@ -13,7 +13,8 @@
 // - the first start to ready, with the longest pause of a 10 ms timer on the connect screen meanwhile; the three
 //   channels' objects on no page but the core's, and gone from its window once the embedder took them;
 // - GET /api/health; a character made with JSON and read back; 20 MiB up and down, hashed on both sides, with the
-//   connect screen's longest pause during the upload; 200 requests one after another and 50 at once;
+//   connect screen's longest pause during the upload; 200 requests one after another and 50 at once; an error answer
+//   the driver leaves unread let go;
 // - a reply streamed from the stand-in provider through the app's HTTP, with each piece's delay; a cancel in mid-stream
 //   reaching the provider; a reload of the core's page failing what was in flight, and loading only the app's files;
 // - the memory with the core ready and idle; a 100 ms timer on the core's page for --timer-minutes with the connect
@@ -229,6 +230,8 @@ async function api(method, path, json) {
     body: json === undefined ? null : Buffer.from(JSON.stringify(json)),
   });
   if (answer.head.error) throw new Error(`${method} ${path}: ${answer.head.error}`);
+  // A change's answer ends only once its save is written: one that broke off after its status was not saved.
+  if (answer.broke) throw new Error(`${method} ${path} broke off: ${answer.broke.error}`);
   const text = answer.body.toString("utf8");
   let parsed = null;
   try {
@@ -773,6 +776,16 @@ say("200 requests one after another, and 50 at once (timed in the app, no adb be
   note(
     `50 at once: median ${report.health50AtOnce.medianMs} ms, worst ${report.health50AtOnce.worstMs} ms, all in ${report.health50AtOnce.wallMs} ms`,
   );
+  // A bench stops at an error status without reading the answer: the driver closes it, so the relay holds none of it.
+  const before = (await driver({ cmd: "stats" })).relayHeldBytes;
+  await assert.rejects(driver({ cmd: "bench", path: "/api/qc-no-such-route", count: 1, parallel: 1 }), /no answer/);
+  await sleep(1_000);
+  const held = (await driver({ cmd: "stats" })).relayHeldBytes;
+  assert.equal(
+    held,
+    before,
+    `the relay let go of an answer the bench did not read (holds ${held} bytes, ${before} before)`,
+  );
 }
 
 say("a reply streamed from the stand-in provider through the app's HTTP");
@@ -880,7 +893,7 @@ say("a reload of the core's page fails what was in flight, and the page and its 
       void core
         .send("Network.enable", {}, 30_000, sessionId)
         .finally(() => core.send("Runtime.runIfWaitingForDebugger", {}, 30_000, sessionId))
-        .catch(() => undefined);
+        .catch((/** @type {Error} */ error) => note(`attaching to the core's worker failed: ${error.message}`));
     }
   });
   await core.send("Network.enable");
@@ -959,7 +972,12 @@ say(`a 100 ms timer on the core's page for ${timerMinutes} minutes, the connect 
   note(
     `worst lateness ${worst} ms; by minute: ${minutes.map((/** @type {{ ticks: number, worstLateMs: number }} */ minute) => `${minute.ticks} ticks, ${minute.worstLateMs} ms`).join("; ")}`,
   );
-  assert.ok(worst < 1_000, "the core page's timers were never throttled to a second");
+  // Throttled to a second, a 100 ms timer is only 900 ms late, but ticks 60 times a minute in place of about 600.
+  const ticks = Array.from({ length: timerMinutes }, (_, minute) => minutes[minute]?.ticks ?? 0);
+  assert.ok(
+    worst < 1_000 && ticks.every((count) => count >= 500),
+    `the core page's timers were never throttled to a second (worst lateness ${worst} ms; ticks a minute ${ticks.join(", ")})`,
+  );
 }
 saveReport();
 
@@ -973,8 +991,10 @@ say("Home: the core writes on pause, and its page runs on for a while");
   const alive = pidOf() !== "";
   startApp();
   await sleep(2_000);
-  const ticks = await core.run("qcTicks");
-  const after = ticks.filter((/** @type {number} */ tick) => tick >= homeAt);
+  const [readAt, ticks] = await core.run("[Date.now(), qcTicks]");
+  // From Home to the read after the app came back: a page that stopped before its first tick, or never ticked again,
+  // shows as one long gap from Home.
+  const after = [homeAt, ...ticks.filter((/** @type {number} */ tick) => tick >= homeAt), readAt];
   /** @type {number[]} */
   const gaps = after.slice(1).map((/** @type {number} */ tick, /** @type {number} */ index) => tick - after[index]);
   const firstLong = gaps.findIndex((gap) => gap > 5_000);

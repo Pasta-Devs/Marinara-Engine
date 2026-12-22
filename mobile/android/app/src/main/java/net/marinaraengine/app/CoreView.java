@@ -213,7 +213,7 @@ final class CoreView {
             .flush()
             .whenComplete((error, failure) -> {
                 if (flushStartedAt != started) return;
-                flushMs = failure != null ? -2 : SystemClock.elapsedRealtime() - started;
+                flushMs = failure != null || error != null ? -2 : SystemClock.elapsedRealtime() - started;
                 flushError = failure != null ? failure.getMessage() : error;
                 if (flushError != null) Log.w(TAG, "The core's saves on pause: " + flushError);
             });

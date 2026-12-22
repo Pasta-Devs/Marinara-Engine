@@ -43,6 +43,8 @@ final class CoreEntry {
     /** When the last start was asked for, and when its core said ready (SystemClock.elapsedRealtime), or 0. */
     static volatile long startedAt;
     static volatile long readyAt;
+    /** Which start the times belong to: a core that is going may still say ready after the next start. UI thread. */
+    private static int starts;
     /** What happened, with times, for the check. Guarded by itself. */
     private static final List<JSONObject> events = new ArrayList<>();
 
@@ -82,11 +84,12 @@ final class CoreEntry {
     }
 
     private static void start(MainActivity on, String why) {
+        int start = ++starts;
         startedAt = SystemClock.elapsedRealtime();
         readyAt = 0;
         event("start", why + ": " + page + (text ? ", text" : "") + ", floor " + floor);
         refused = on.startCore(page, text, floor, (state, reason) -> {
-            if ("ready".equals(state) && readyAt == 0) readyAt = SystemClock.elapsedRealtime();
+            if (start == starts && "ready".equals(state) && readyAt == 0) readyAt = SystemClock.elapsedRealtime();
             event("state " + state, reason);
         });
         if (refused != null) {

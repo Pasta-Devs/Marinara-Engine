@@ -217,103 +217,109 @@ final class CoreDriver {
         };
         long started = System.nanoTime();
         CoreRelay.Exchange exchange = relay.request(command.getString("method"), command.getString("path"), headersOf(command), body);
-        CoreRelay.Head head;
-        try {
-            head = exchange.awaitHead();
-        } catch (IOException e) {
-            writeLine(out, new JSONObject().put("error", String.valueOf(e.getMessage())));
-            return;
-        }
-        double headMs = (System.nanoTime() - started) / 1e6;
-        JSONArray headers = new JSONArray();
-        for (String[] pair : head.headers) headers.put(new JSONArray().put(pair[0]).put(pair[1]));
-        writeLine(
-            out,
-            new JSONObject()
-                .put("status", head.status)
-                .put("statusText", head.statusText)
-                .put("headers", headers)
-                .put("body", head.body)
-                .put("headMs", headMs)
-        );
-        out.flush();
-        boolean discard = command.optBoolean("discard");
-        int readSize = command.optInt("readSize", 64 * 1024);
-        long readDelayMs = command.optLong("readDelayMs", 0);
-        int cancelAfterReads = command.optInt("cancelAfterReads", -1);
-        long statsEvery = command.optLong("statsEveryBytes", 0);
-        MessageDigest receivedHash = sha256();
-        Runtime runtime = Runtime.getRuntime();
-        long heapBefore = runtime.totalMemory() - runtime.freeMemory();
-        long maxHeap = heapBefore;
-        long maxRelayHeld = 0;
-        long received = 0;
-        long nextStats = statsEvery;
-        long cancelledAt = 0;
-        String broke = null;
-        JSONArray reads = new JSONArray();
-        JSONArray stats = new JSONArray();
-        byte[] buffer = new byte[readSize];
         InputStream answer = exchange.body();
-        int count = 0;
+        // However the command ends, its answer is closed: before the end that cancels the exchange, so a check that
+        // went away (a head or trailer it can no longer take) leaves nothing running in the core or held in the relay.
         try {
-            for (;;) {
-                int read = answer.read(buffer, 0, buffer.length);
-                if (read < 0) break;
-                count += 1;
-                received += read;
-                receivedHash.update(buffer, 0, read);
-                if (reads.length() < 20_000) reads.put(new JSONArray().put(System.currentTimeMillis()).put(read));
-                maxRelayHeld = Math.max(maxRelayHeld, relay.heldBytes());
-                maxHeap = Math.max(maxHeap, runtime.totalMemory() - runtime.freeMemory());
-                if (!discard) {
-                    try {
-                        writeFrame(out, buffer, read);
-                    } catch (IOException e) {
-                        // The check went away: as an interface that leaves.
-                        exchange.cancel();
-                        return;
-                    }
-                }
-                if (statsEvery > 0 && received >= nextStats) {
-                    nextStats += statsEvery;
-                    JSONObject now = CoreRelay.await(relay.stats(), 10_000);
-                    stats.put(now.put("atBytes", received).put("javaHeap", runtime.totalMemory() - runtime.freeMemory()));
-                }
-                if (count == cancelAfterReads) {
-                    cancelledAt = System.currentTimeMillis();
-                    exchange.cancel();
-                    break;
-                }
-                if (readDelayMs > 0) Thread.sleep(readDelayMs);
+            CoreRelay.Head head;
+            try {
+                head = exchange.awaitHead();
+            } catch (IOException e) {
+                writeLine(out, new JSONObject().put("error", String.valueOf(e.getMessage())));
+                return;
             }
-        } catch (IOException e) {
-            broke = String.valueOf(e.getMessage());
+            double headMs = (System.nanoTime() - started) / 1e6;
+            JSONArray headers = new JSONArray();
+            for (String[] pair : head.headers) headers.put(new JSONArray().put(pair[0]).put(pair[1]));
+            writeLine(
+                out,
+                new JSONObject()
+                    .put("status", head.status)
+                    .put("statusText", head.statusText)
+                    .put("headers", headers)
+                    .put("body", head.body)
+                    .put("headMs", headMs)
+            );
+            out.flush();
+            boolean discard = command.optBoolean("discard");
+            int readSize = command.optInt("readSize", 64 * 1024);
+            long readDelayMs = command.optLong("readDelayMs", 0);
+            int cancelAfterReads = command.optInt("cancelAfterReads", -1);
+            long statsEvery = command.optLong("statsEveryBytes", 0);
+            MessageDigest receivedHash = sha256();
+            Runtime runtime = Runtime.getRuntime();
+            long heapBefore = runtime.totalMemory() - runtime.freeMemory();
+            long maxHeap = heapBefore;
+            long maxRelayHeld = 0;
+            long received = 0;
+            long nextStats = statsEvery;
+            long cancelledAt = 0;
+            String broke = null;
+            JSONArray reads = new JSONArray();
+            JSONArray stats = new JSONArray();
+            byte[] buffer = new byte[readSize];
+            int count = 0;
+            try {
+                for (;;) {
+                    int read = answer.read(buffer, 0, buffer.length);
+                    if (read < 0) break;
+                    count += 1;
+                    received += read;
+                    receivedHash.update(buffer, 0, read);
+                    if (reads.length() < 20_000) reads.put(new JSONArray().put(System.currentTimeMillis()).put(read));
+                    maxRelayHeld = Math.max(maxRelayHeld, relay.heldBytes());
+                    maxHeap = Math.max(maxHeap, runtime.totalMemory() - runtime.freeMemory());
+                    if (!discard) {
+                        try {
+                            writeFrame(out, buffer, read);
+                        } catch (IOException e) {
+                            // The check went away: as an interface that leaves.
+                            exchange.cancel();
+                            return;
+                        }
+                    }
+                    if (statsEvery > 0 && received >= nextStats) {
+                        nextStats += statsEvery;
+                        JSONObject now = CoreRelay.await(relay.stats(), 10_000);
+                        stats.put(now.put("atBytes", received).put("javaHeap", runtime.totalMemory() - runtime.freeMemory()));
+                    }
+                    if (count == cancelAfterReads) {
+                        cancelledAt = System.currentTimeMillis();
+                        exchange.cancel();
+                        break;
+                    }
+                    if (readDelayMs > 0) Thread.sleep(readDelayMs);
+                }
+            } catch (IOException e) {
+                broke = String.valueOf(e.getMessage());
+            }
+            if (!discard) {
+                if (broke != null) {
+                    writeInt(out, 0xFFFFFFFF);
+                    writeLine(out, new JSONObject().put("error", broke));
+                } else writeInt(out, 0);
+            }
+            writeLine(
+                out,
+                new JSONObject()
+                    .put("error", broke == null ? JSONObject.NULL : broke)
+                    .put("sentBytes", sent[0])
+                    .put("sentSha256", hex(sentHash.digest()))
+                    .put("bytes", received)
+                    .put("sha256", hex(receivedHash.digest()))
+                    .put("headMs", headMs)
+                    .put("ms", (System.nanoTime() - started) / 1e6)
+                    .put("readCount", count)
+                    .put("reads", discard ? JSONObject.NULL : reads)
+                    .put("cancelledAt", cancelledAt)
+                    .put("maxRelayHeldBytes", maxRelayHeld)
+                    .put("javaHeapBefore", heapBefore)
+                    .put("javaHeapMax", maxHeap)
+                    .put("stats", stats)
+            );
+        } finally {
+            answer.close();
         }
-        if (!discard) {
-            if (broke != null) {
-                writeInt(out, 0xFFFFFFFF);
-                writeLine(out, new JSONObject().put("error", broke));
-            } else writeInt(out, 0);
-        }
-        writeLine(
-            out,
-            new JSONObject()
-                .put("error", broke == null ? JSONObject.NULL : broke)
-                .put("sentBytes", sent[0])
-                .put("sentSha256", hex(sentHash.digest()))
-                .put("bytes", received)
-                .put("sha256", hex(receivedHash.digest()))
-                .put("headMs", headMs)
-                .put("ms", (System.nanoTime() - started) / 1e6)
-                .put("readCount", count)
-                .put("reads", discard ? JSONObject.NULL : reads)
-                .put("cancelledAt", cancelledAt)
-                .put("maxRelayHeldBytes", maxRelayHeld)
-                .put("javaHeapBefore", heapBefore)
-                .put("javaHeapMax", maxHeap)
-                .put("stats", stats)
-        );
     }
 
     /** `count` requests, `parallel` at a time, each read to its end and timed here. */
@@ -327,12 +333,14 @@ final class CoreDriver {
         Callable<Double> one = () -> {
             long started = System.nanoTime();
             CoreRelay.Exchange exchange = relay.request(method, path, headers, null);
-            CoreRelay.Head head = exchange.awaitHead();
-            if (head.status >= 400) throw new IOException("answered " + head.status);
-            InputStream body = exchange.body();
-            byte[] buffer = new byte[64 * 1024];
-            while (body.read(buffer) >= 0) {
-                // To the end.
+            // Closed however it ends: an answer left unread (an error status) is cancelled or dropped, not held.
+            try (InputStream body = exchange.body()) {
+                CoreRelay.Head head = exchange.awaitHead();
+                if (head.status >= 400) throw new IOException("answered " + head.status);
+                byte[] buffer = new byte[64 * 1024];
+                while (body.read(buffer) >= 0) {
+                    // To the end.
+                }
             }
             return (System.nanoTime() - started) / 1e6;
         };
