@@ -1,9 +1,10 @@
 // The test bed for the on-device core (#11270): the core's page from mobile/core/ on one origin, the Engine's client on
 // another, and a relay between them, as the phone apps will put them together. Never ships.
-// - The core's server (http://localhost:<port>) serves the core's page as the app ships it (mobile/core/), the core
-//   bundle at web-core/core-entry.js with the files the Engine ships with beside it (web-core/shipped.json and
-//   web-core/shipped/, as scripts/build-web-core.mjs writes them), the app's page half of the HTTP (mobile/connect/host-http.mjs) and the bed's own
-//   embedder.mjs, which hands the page its stand-ins (stand-ins.ts) over WebSockets.
+// - The core's server (http://localhost:<port>) serves the core's page as the app ships it (mobile/core/), its worker
+//   with the page's policy as its header, as an app must, the core bundle at web-core/core-entry.js with the files the
+//   Engine ships with beside it (web-core/shipped.json and web-core/shipped/, as scripts/build-web-core.mjs writes
+//   them), the app's page half of the HTTP (mobile/connect/host-http.mjs) and the bed's own embedder.mjs, which hands
+//   the page its stand-ins (stand-ins.ts) over WebSockets, with hop-worker.mjs and transfers.mjs for its timings.
 // - The interface's server (http://127.0.0.1:<port>) is the relay: it serves the client's production build as the Node
 //   server does (packages/server/src/platform/client-static-config.ts: the same files, cache rules, precompressed
 //   copies and fall-back to index.html) and passes every /api request to the core's page over the protocol
@@ -39,11 +40,26 @@ export function buildCoreBundle() {
   return built.stdout.trim();
 }
 
+/**
+ * The core page's content security policy, as index.html sets it. The bed serves the core's worker with it as its
+ * header, as an app must: a worker does not take the page's (core-worker.mjs).
+ */
+export function corePagePolicy() {
+  const page = readFileSync(join(ROOT, "mobile/core/index.html"), "utf8");
+  const policy = /http-equiv="Content-Security-Policy"\s+content="([^"]+)"/u.exec(page)?.[1];
+  if (!policy) throw new Error("mobile/core/index.html sets no Content-Security-Policy");
+  return policy;
+}
+
 /** The core page's files, by the path the page asks for. */
 const CORE_PAGE_FILES: Record<string, string> = {
   "/": "mobile/core/index.html",
   "/index.html": "mobile/core/index.html",
   "/core-page.mjs": "mobile/core/core-page.mjs",
+  "/core-worker.mjs": "mobile/core/core-worker.mjs",
+  "/core-hop.mjs": "mobile/core/core-hop.mjs",
+  "/hop-worker.mjs": "e2e/web-core-bed/hop-worker.mjs",
+  "/transfers.mjs": "e2e/web-core-bed/transfers.mjs",
   "/relay-protocol.mjs": "mobile/core/relay-protocol.mjs",
   "/device-files.mjs": "mobile/core/device-files.mjs",
   "/host-http.mjs": "mobile/connect/host-http.mjs",
@@ -184,6 +200,9 @@ function serveClient(request: IncomingMessage, response: ServerResponse, dist: s
   response.end(request.method === "HEAD" ? undefined : index);
 }
 
+/** Now, in ms since 1970 with a fraction, the clock the provider and the relay (relay.ts) both keep. */
+export const now = () => performance.timeOrigin + performance.now();
+
 /** What the fake provider was asked, and how each streamed answer ended. */
 export type ProviderCall = {
   method: string;
@@ -206,6 +225,10 @@ export const PIECE_PAUSE_MS = 400;
 /** Words in a message that pick the provider's answer. */
 export const ENDLESS = "[endless]";
 export const FLOOD = "[flood]";
+export const PACED = "[paced]";
+/** A paced reply: this many pieces, this far apart, as a model at a steady speed sends them. */
+export const PACED_PIECES = 20;
+export const PACED_PAUSE_MS = 100;
 /** The text of a flood, sent as fast as the socket takes it. The core sends it on as 6-character token events. */
 export const FLOOD_TEXT_BYTES = 512 * 1024;
 
@@ -221,7 +244,7 @@ async function startProvider() {
       method: request.method ?? "",
       path,
       prompt: JSON.stringify(lastAsked ?? ""),
-      startedAt: Date.now(),
+      startedAt: now(),
       sentAt: [],
       bytesSent: 0,
       waited: false,
@@ -241,7 +264,7 @@ async function startProvider() {
       `data: ${JSON.stringify({ choices: [{ index: 0, delta: finish ? {} : { content }, finish_reason: finish }] })}\n\n`;
     const write = async (text: string) => {
       call.bytesSent += Buffer.byteLength(text);
-      call.sentAt.push(Date.now());
+      call.sentAt.push(now());
       if (!response.write(text)) {
         call.waited = true;
         await new Promise<void>((resolve) => {
@@ -274,6 +297,14 @@ async function startProvider() {
         await pause(150);
       }
       return;
+    }
+    if (call.prompt.includes(PACED)) {
+      for (let piece = 0; piece < PACED_PIECES && !response.destroyed; piece += 1) {
+        await pause(PACED_PAUSE_MS);
+        await write(event(` piece ${piece}`));
+      }
+      await write(event("", "stop"));
+      return response.end("data: [DONE]\n\n");
     }
     if (call.prompt.includes(FLOOD)) {
       // As fast as the socket takes it, in pieces of 4 KiB.
@@ -344,7 +375,12 @@ export async function startBed({ coreBundle = CORE_BUNDLE, clientDist = CLIENT_D
       return void response.end();
     }
     const bytes = readFileSync(join(ROOT, file));
-    response.writeHead(200, { ...headers, "content-type": typeOf(file), "content-length": String(bytes.byteLength) });
+    response.writeHead(200, {
+      ...headers,
+      ...(path === "/core-worker.mjs" ? { "content-security-policy": corePagePolicy() } : {}),
+      "content-type": typeOf(file),
+      "content-length": String(bytes.byteLength),
+    });
     response.end(bytes);
   });
   coreServer.on("upgrade", (request, socket, head) => {
@@ -401,15 +437,22 @@ export async function startBed({ coreBundle = CORE_BUNDLE, clientDist = CLIENT_D
     provider,
     relay,
     bundleBytes: bundle.byteLength,
-    /** `n` calls of the core's handleRelayed() on its page with no relay between, in ms, and its JS heap if known. */
-    measureDirect(n: number, path: string) {
+    /**
+     * Asks the core page's embedder (embedder.mjs): "direct" times `n` calls of the core's handleRelayed() with no relay
+     * between, in ms, with the core's JS heap if the engine reports it; "block" is the page's longest main-thread block
+     * since the last ask; "hop" times file calls through the worker against the same calls on the page.
+     */
+    measure<T = Record<string, unknown>>(question: Record<string, unknown>): Promise<T> {
       const link = measure;
       if (!link) throw new Error("The core's page has no measuring channel open");
       const id = (measureId += 1);
-      return new Promise<{ times: number[]; usedJSHeapSize: number | null }>((done, fail) => {
+      return new Promise<T>((done, fail) => {
         measured.set(id, { link, done: done as (answer: unknown) => void, fail });
-        link.send(JSON.stringify({ id, n, path }));
+        link.send(JSON.stringify({ ...question, id }));
       });
+    },
+    measureDirect(n: number, path: string) {
+      return this.measure<{ times: number[]; usedJSHeapSize: number | null }>({ kind: "direct", n, path });
     },
     async close() {
       for (const link of links) link.close();

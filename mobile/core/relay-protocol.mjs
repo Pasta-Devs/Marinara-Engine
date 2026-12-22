@@ -101,6 +101,11 @@ const BODY_WINDOW = 4;
  * @typedef {{ status: number, statusText: string, headers: Array<[string, string]>, body: ReadableStream<Uint8Array> | null }} RelayedAnswer
  * @typedef {{ handleRelayed(request: RelayedRequest): Promise<RelayedAnswer>, flush(): Promise<void> }} ServedCore
  * @typedef {"starting" | "ready" | "failed"} CoreState
+ * @typedef {object} Resume what an earlier serveCore on the same port left, for one that answers in its place: the
+ *   core page's, when the core's worker stops (core-hop.mjs). The earlier one said hello already, so this one does not.
+ * @property {{ t: "hello", version?: unknown, text?: unknown } | null} hello the relay's answer to that hello, if it came
+ * @property {number[]} open the exchanges it left open, each ended with an error that gives `why`
+ * @property {string} why
  */
 /**
  * One exchange, from its request to the end of its answer.
@@ -124,10 +129,11 @@ const encoder = new TextEncoder();
  * Serves the core over `port`. Requests wait for `core`, which resolves with the started core or rejects with why it
  * did not start.
  * @param {Port} port
- * @param {{ core: Promise<ServedCore>, maxBodyBytes?: number, onState?: (state: CoreState, reason?: string) => void }} options
- *   onState: the page's own line of state, told the same as the relay
+ * @param {{ core: Promise<ServedCore>, maxBodyBytes?: number, onState?: (state: CoreState, reason?: string) => void, resume?: Resume }} options
+ *   onState: the page's own line of state, told the same as the relay; resume: answer in the place of an earlier
+ *   serveCore on the same port
  */
-export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState }) {
+export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState, resume }) {
   /** @type {Map<number, Exchange>} */
   const exchanges = new Map();
   /** The core's own state, and why it failed. @type {CoreState} */
@@ -422,20 +428,25 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState }
     if (error) throw new Error(error);
   };
 
+  /** Takes the relay's hello: the page works with it when their versions agree. @param {any} message */
+  const agree = (message) => {
+    if (message.version !== PROTOCOL_VERSION) {
+      agreed = false;
+      mismatch =
+        `The app's relay speaks version ${message.version} of the core's protocol and this page speaks ` +
+        `${PROTOCOL_VERSION}: the app and its core page come from different builds`;
+    } else {
+      agreed = true;
+      mismatch = undefined;
+      text = message.text === true;
+    }
+  };
+
   /** @param {any} message */
   const onText = (message) => {
     if (message.t === "hello") {
       for (const exchange of [...exchanges.values()]) finish(exchange, new Error("The relay started over"));
-      if (message.version !== PROTOCOL_VERSION) {
-        agreed = false;
-        mismatch =
-          `The app's relay speaks version ${message.version} of the core's protocol and this page speaks ` +
-          `${PROTOCOL_VERSION}: the app and its core page come from different builds`;
-      } else {
-        agreed = true;
-        mismatch = undefined;
-        text = message.text === true;
-      }
+      agree(message);
       report();
       return;
     }
@@ -495,7 +506,11 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState }
     }
     if (message && typeof message === "object") onText(message);
   });
-  send({ t: "hello", version: PROTOCOL_VERSION });
+  if (!resume) send({ t: "hello", version: PROTOCOL_VERSION });
+  else {
+    if (resume.hello) agree(resume.hello);
+    for (const id of resume.open) send({ t: "error", id, message: resume.why });
+  }
 
   return {
     /** Writes every pending save and tells the relay, with what caused it. @param {string} cause */

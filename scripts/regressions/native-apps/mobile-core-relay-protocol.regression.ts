@@ -16,10 +16,18 @@
 // - a core that fails to start answers every waiting and later request 503 with why;
 // - a flush the relay asks for, and one the page makes itself, report what the storage refused;
 // - a relay that cannot send ArrayBuffers gets and sends base64 pieces;
-// - the core's page opens the data folder where the core reads DATA_DIR, a blank or relative one included.
+// - the core's page opens the data folder where the core reads DATA_DIR, a blank or relative one included;
+// - the page and the core's worker (core-hop.mjs), in a worker thread here: the relay's pieces, the files' bytes and the
+//   HTTP's bodies cross both ways transferred, each sender's buffer left detached, and errors keep their code;
+// - a worker that does not load, fails to start the core or dies later: the page reports failed with why, ends what
+//   was in flight and answers every later request 503;
+// - the core's worker starts the core only under the page's content security policy.
 import assert from "node:assert/strict";
 import { posix } from "node:path";
-import { dataFolderOf } from "../../../mobile/core/core-page.mjs";
+import { MessagePort, Worker } from "node:worker_threads";
+import { countTransfers } from "../../../e2e/web-core-bed/transfers.mjs";
+import { hostCoreWorker } from "../../../mobile/core/core-hop.mjs";
+import { checkPolicy, dataFolderOf } from "../../../mobile/core/core-worker.mjs";
 import { PROTOCOL_VERSION, serveCore } from "../../../mobile/core/relay-protocol.mjs";
 import { runNamedCases } from "../fixtures/named-cases.ts";
 
@@ -75,8 +83,8 @@ function openRelay() {
       }
       wake?.();
     },
-    addEventListener(_type: "message", listener: (event: { data: unknown }) => void) {
-      listeners.push(listener);
+    addEventListener(type: "message" | "close", listener: (event: { data: unknown }) => void) {
+      if (type === "message") listeners.push(listener);
     },
   };
   const deliver = (data: unknown) => queueMicrotask(() => listeners.forEach((listener) => listener({ data })));
@@ -176,6 +184,72 @@ async function readyPage(
   await relay.take((message) => message.t === "state" && message.state === "ready", "ready");
   return { relay, core, served };
 }
+
+const HOP = new URL("../../../mobile/core/core-hop.mjs", import.meta.url).href;
+const COUNT = new URL("../../../e2e/web-core-bed/transfers.mjs", import.meta.url).href;
+
+/**
+ * The core's worker, in a worker thread: the worker's half of core-hop.mjs around a stand-in core that `core` writes,
+ * as the body of `async ({ files, http }) => ({ handleRelayed, flush })`. Every ArrayBuffer a port of the worker sends
+ * is counted, with how many the sending left detached; GET /counted answers the count.
+ */
+function coreWorker(core: string) {
+  const source = `
+    import { parentPort } from "node:worker_threads";
+    import { MessagePort } from "node:worker_threads";
+    import { serveCoreWorker } from ${JSON.stringify(HOP)};
+    import { countTransfers } from ${JSON.stringify(COUNT)};
+    const counted = countTransfers(MessagePort.prototype);
+    const start = ${core};
+    serveCoreWorker(parentPort, async ({ handOver }) => {
+      const made = await start(await handOver);
+      return {
+        flush: async () => undefined,
+        async handleRelayed(request) {
+          if (request.path !== "/counted") return made.handleRelayed(request);
+          const { sent, detached } = counted;
+          return { status: 200, statusText: "OK", headers: [], body: new Response(JSON.stringify({ sent, detached })).body };
+        },
+      };
+    });`;
+  return new Worker(new URL(`data:text/javascript,${encodeURIComponent(source)}`));
+}
+
+/** A worker thread as the page uses a web worker (hop-worker's WorkerLike). */
+function asWebWorker(worker: Worker) {
+  return {
+    postMessage: (message: unknown, transfer?: Transferable[]) => worker.postMessage(message, transfer as never),
+    addEventListener(type: "message" | "error" | "messageerror", listener: (event: Any) => void) {
+      if (type === "message") worker.on("message", (data) => listener({ data }));
+      else if (type === "error") worker.on("error", (error) => listener({ message: error.message }));
+      else worker.on("messageerror", (error) => listener({ message: String(error) }));
+    },
+    terminate: () => void worker.terminate(),
+  };
+}
+
+/** The page's half (core-hop.mjs) on a relay of this file, as core-page.mjs starts it. */
+function hostedPage(worker: Worker, handOver: Any) {
+  const relay = openRelay();
+  const states: Array<[string, string | undefined]> = [];
+  const hosted = hostCoreWorker({
+    port: relay.port,
+    worker: asWebWorker(worker),
+    handOver,
+    onState: (state: string, reason?: string) => states.push([state, reason]),
+    policy: "",
+    whyStopped: (event: { message?: string }, started: boolean) =>
+      started ? `The core's worker stopped: ${event.message}` : `The core's worker did not load: ${event.message}`,
+  });
+  return { relay, states, hosted };
+}
+
+/** Waits until `worker` has ended. */
+const ended = (worker: Worker) =>
+  new Promise<void>((resolve) => {
+    if (worker.threadId === -1) resolve();
+    else worker.once("exit", () => resolve());
+  });
 
 await runNamedCases([
   {
@@ -688,6 +762,203 @@ await runNamedCases([
         const folder = dataFolderOf(settings);
         assert.ok(folder.startsWith("/"), `DATA_DIR ${JSON.stringify(value)} opens an absolute folder`);
         assert.equal(posix.resolve(folder), coreReads(value), `DATA_DIR ${JSON.stringify(value)}`);
+      }
+    },
+  },
+  {
+    name: "the page and the core's worker: pieces, files and HTTP bodies cross transferred, and errors keep their code",
+    run: async () => {
+      // The page's halves of the app's files and HTTP: each answer a buffer of its own, as the app's halves give.
+      const stored = new Map<string, Uint8Array>();
+      const asked: string[] = [];
+      const files = {
+        async read(path: string) {
+          const bytes = stored.get(path);
+          if (!bytes) throw Object.assign(new Error(`ENOENT: ${path} is not there`), { code: "ENOENT" });
+          return bytes.slice();
+        },
+        async write(path: string, bytes: Uint8Array) {
+          stored.set(path, bytes.slice());
+        },
+      };
+      const http = {
+        async resolve() {
+          return [];
+        },
+        async request(request: Any) {
+          asked.push(new TextDecoder().decode(request.body));
+          const words = ["piece one|", "piece two|", "piece three"];
+          return {
+            status: 201,
+            statusText: "Created",
+            headers: [],
+            body: new ReadableStream({
+              pull(controller) {
+                const word = words.shift();
+                if (word) controller.enqueue(new TextEncoder().encode(word));
+                else controller.close();
+              },
+            }),
+          };
+        },
+      };
+      const worker = coreWorker(`async ({ files, http }) => ({
+        async handleRelayed(request) {
+          const answer = (body) => ({ status: 200, statusText: "OK", headers: [], body: new Response(body).body });
+          if (request.path === "/upload") {
+            await files.write("/up.bin", new Uint8Array(await new Response(request.body).arrayBuffer()));
+            return answer(await files.read("/up.bin"));
+          }
+          if (request.path === "/missing") {
+            const failed = await files.read("/missing").catch((error) => error);
+            return answer(JSON.stringify({ code: failed.code, message: failed.message }));
+          }
+          if (request.path === "/http") {
+            const body = new TextEncoder().encode("asked by the core");
+            const got = await http.request({ url: "https://example.invalid/", method: "POST", headers: [], body, signal: request.signal });
+            return { status: got.status, statusText: got.statusText, headers: [], body: got.body };
+          }
+          return new Promise(() => undefined);
+        },
+      })`);
+      // Counted from here: what Node sends to start the worker thread is not the page's.
+      const pageSent = countTransfers(MessagePort.prototype);
+      try {
+        const { relay } = hostedPage(worker, { settings: {}, files, http });
+        await relay.take((message) => message.t === "hello", "its hello");
+        relay.send({ t: "hello", version: PROTOCOL_VERSION });
+        await relay.take((message) => message.t === "state" && message.state === "ready", "ready");
+
+        const upload = bytesOf(3 * MiB + 5, 3);
+        const headers: Pair[] = [["content-length", String(upload.byteLength)]];
+        relay.send({ t: "request", id: 1, method: "POST", path: "/upload", headers, body: true });
+        for (let sent = 0; sent < upload.byteLength;) {
+          const { n } = await relay.take((message) => message.id === 1 && message.t === "pull", "a pull");
+          for (let piece = 0; piece < n && sent < upload.byteLength; piece += 1) {
+            relay.sendBytes(1, upload.subarray(sent, sent + MiB));
+            sent += Math.min(MiB, upload.byteLength - sent);
+          }
+        }
+        relay.send({ t: "end", id: 1 });
+        const back = await relay.readAnswer(1);
+        assert.equal(back.head.status, 200);
+        assert.deepEqual(Buffer.from(back.bytes), Buffer.from(upload), "the upload came back whole, in order");
+        assert.deepEqual(Buffer.from(stored.get("/up.bin")!), Buffer.from(upload), "and the app's files hold it");
+
+        relay.send({ t: "request", id: 2, method: "GET", path: "/missing", headers: [], body: false });
+        const missing = JSON.parse(new TextDecoder().decode((await relay.readAnswer(2)).bytes));
+        assert.deepEqual(missing, { code: "ENOENT", message: "ENOENT: /missing is not there" });
+
+        relay.send({ t: "request", id: 3, method: "GET", path: "/http", headers: [], body: false });
+        const fetched = await relay.readAnswer(3);
+        assert.equal(fetched.head.status, 201);
+        assert.equal(new TextDecoder().decode(fetched.bytes), "piece one|piece two|piece three");
+        assert.deepEqual(asked, ["asked by the core"]);
+
+        relay.send({ t: "request", id: 4, method: "GET", path: "/counted", headers: [], body: false });
+        const workerSent = JSON.parse(new TextDecoder().decode((await relay.readAnswer(4)).bytes));
+        // The worker sent the answers' pieces, the write's bytes and the HTTP request's body; the page the upload's
+        // pieces, the read's bytes and the HTTP answer's pieces. Each left its sender detached.
+        assert.ok(workerSent.sent >= 3 + 48 + 1 + 1, `the worker sent ${workerSent.sent} buffers`);
+        assert.equal(workerSent.detached, workerSent.sent, "every buffer the worker sent was transferred");
+        assert.ok(pageSent.sent >= 4 + 1 + 3, `the page sent ${pageSent.sent} buffers`);
+        assert.equal(pageSent.detached, pageSent.sent, "every buffer the page sent was transferred");
+      } finally {
+        pageSent.restore();
+        await worker.terminate();
+      }
+    },
+  },
+  {
+    name: "a core's worker that dies ends what was in flight, and the page answers 503 with why from then on",
+    run: async () => {
+      const worker = coreWorker(`async () => ({
+        handleRelayed(request) {
+          if (request.path === "/die") setTimeout(() => { throw new Error("the core broke"); });
+          return new Promise(() => undefined);
+        },
+      })`);
+      const files = { read: async () => new Uint8Array(0) };
+      const { relay, states, hosted } = hostedPage(worker, { settings: {}, files, http: {} });
+      await relay.take((message) => message.t === "hello", "its hello");
+      relay.send({ t: "hello", version: PROTOCOL_VERSION });
+      await relay.take((message) => message.t === "state" && message.state === "ready", "ready");
+      relay.send({ t: "request", id: 5, method: "GET", path: "/hang", headers: [], body: false });
+      relay.send({ t: "request", id: 6, method: "GET", path: "/die", headers: [], body: false });
+      const why = "The core's worker stopped: the core broke";
+      for (const id of [5, 6]) {
+        const ended = await relay.take((message) => message.id === id, `the end of ${id}`);
+        assert.deepEqual(ended, { t: "error", id, message: why }, "each exchange in flight ends with why");
+      }
+      assert.deepEqual(await relay.take((message) => message.t === "state", "failed"), {
+        t: "state",
+        state: "failed",
+        reason: why,
+      });
+      assert.deepEqual(states.at(-1), ["failed", why], "the page's own line says it too");
+      relay.send({ t: "request", id: 7, method: "GET", path: "/api/health", headers: [], body: false });
+      const { head, bytes } = await relay.readAnswer(7);
+      assert.equal(head.status, 503);
+      assert.deepEqual(JSON.parse(new TextDecoder().decode(bytes)), {
+        error: `The Engine's core could not start on this device: ${why}`,
+        code: "ERR_CORE_NOT_STARTED",
+      });
+      await ended(worker);
+      await assert.rejects(hosted.flush("hidden"), new RegExp(why, "u"), "a flush says why it cannot save");
+    },
+  },
+  {
+    name: "a core's worker that does not load, or does not start its core, is answered 503 with why",
+    run: async () => {
+      const missing = new URL("no-such-worker.mjs", import.meta.url).href;
+      const unloaded = new Worker(new URL(`data:text/javascript,import ${JSON.stringify(missing)};`));
+      const notLoaded = hostedPage(unloaded, { settings: {}, files: {}, http: {} });
+      const refused = coreWorker(`async () => { throw new Error("the data folder is not the core's"); }`);
+      const notStarted = hostedPage(refused, { settings: {}, files: {}, http: {} });
+      for (const [{ relay }, reason] of [
+        [notLoaded, /The core's worker did not load: .*no-such-worker\.mjs/u],
+        [notStarted, /the data folder is not the core's$/u],
+      ] as const) {
+        await relay.take((message) => message.t === "hello", "its hello");
+        relay.send({ t: "hello", version: PROTOCOL_VERSION });
+        const failed = await relay.take((message) => message.t === "state" && message.state === "failed", "failed");
+        assert.match(failed.reason, reason);
+        relay.send({ t: "request", id: 1, method: "GET", path: "/api/health", headers: [], body: false });
+        const { head, bytes } = await relay.readAnswer(1);
+        assert.equal(head.status, 503);
+        assert.equal(JSON.parse(new TextDecoder().decode(bytes)).code, "ERR_CORE_NOT_STARTED");
+        assert.match(JSON.parse(new TextDecoder().decode(bytes)).error, reason);
+      }
+      await ended(unloaded);
+      await refused.terminate();
+    },
+  },
+  {
+    name: "the core's worker starts the core only when its script came with the page's content security policy",
+    run: async () => {
+      const policy = "default-src 'none'; script-src 'self' 'unsafe-eval'; worker-src 'self'";
+      const scope = globalThis as Any;
+      const before = { location: scope.location, fetch: scope.fetch };
+      const header: { value: string | null } = { value: null };
+      scope.location = { href: "https://core.invalid/core-worker.mjs" };
+      scope.fetch = async (address: string) => {
+        assert.equal(address, "https://core.invalid/core-worker.mjs", "it asks for its own script");
+        const headers = new Headers(header.value === null ? {} : { "content-security-policy": header.value });
+        return new Response("", { headers });
+      };
+      try {
+        header.value = ` ${policy.replaceAll("; ", ";  \t")} `;
+        await checkPolicy(policy);
+        for (const [value, page] of [
+          [null, policy],
+          ["default-src 'none'; script-src *", policy],
+          [policy, ""],
+        ] as const) {
+          header.value = value;
+          await assert.rejects(checkPolicy(page), /came without the page's content security policy/u);
+        }
+      } finally {
+        Object.assign(scope, before);
       }
     },
   },

@@ -39,6 +39,8 @@ export type Traced = {
 };
 /** Exchanges kept for the checks, newest last. */
 const TRACED = 2_000;
+/** The bed's clock (bed.ts): ms since 1970 with a fraction, so a piece's few ms show. */
+const now = () => performance.timeOrigin + performance.now();
 
 export function createRelay({ holdMs = 30_000 } = {}) {
   let page: PageLink | null = null;
@@ -88,12 +90,12 @@ export function createRelay({ holdMs = 30_000 } = {}) {
           return;
         case "state":
           own.state = message;
-          events.push({ at: Date.now(), message });
+          events.push({ at: now(), message });
           return;
         case "flushed":
         case "stats":
           if (message.id !== undefined) own.answers.get(message.id)?.done(message);
-          else events.push({ at: Date.now(), message });
+          else events.push({ at: now(), message });
           return;
         case "piece":
           own.exchanges.get(message.id)?.onPiece(Buffer.from(String(message.data), "base64"));
@@ -154,7 +156,7 @@ export function createRelay({ holdMs = 30_000 } = {}) {
     const trace: Traced = {
       method: request.method ?? "",
       path: request.url ?? "",
-      startedAt: Date.now(),
+      startedAt: now(),
       headAt: null,
       status: null,
       pieces: [],
@@ -184,7 +186,7 @@ export function createRelay({ holdMs = 30_000 } = {}) {
     const done = (ended: NonNullable<Traced["ended"]>) => {
       finished = true;
       own.exchanges.delete(id);
-      trace.endedAt = Date.now();
+      trace.endedAt = now();
       trace.ended = ended;
     };
     /** Breaks the answer off as a dropped connection does, or answers 502 before its head. */
@@ -239,7 +241,7 @@ export function createRelay({ holdMs = 30_000 } = {}) {
             return;
           case "head": {
             headSent = true;
-            trace.headAt = Date.now();
+            trace.headAt = now();
             trace.status = message.status;
             const pairs = (message.headers as Array<[string, string]>).flat();
             if (message.statusText) response.writeHead(message.status, message.statusText, pairs);
@@ -267,7 +269,7 @@ export function createRelay({ holdMs = 30_000 } = {}) {
           return breakOff(`The Engine's core page sent a piece of ${bytes.byteLength} bytes the relay did not ask for`);
         }
         answerCredits -= 1;
-        trace.pieces.push([Date.now(), bytes.byteLength]);
+        trace.pieces.push([now(), bytes.byteLength]);
         // One more piece for each the interface's connection took; while it is full, the pieces owed wait for it.
         if (response.write(bytes) && owed === 0) return askAnswer(1);
         owed += 1;

@@ -9,8 +9,11 @@
 // - a character's avatar goes up, and comes back or fails for the reason KNOWN names;
 // - the core's page reloaded on the same files finds the chat, and the interface carries on without a reload;
 // - hiding the core's page writes what was pending into the files at once;
-// - an answer the interface reads slowly waits at the core, and a 20 MiB upload and download arrive whole.
-// It records the numbers on the way and attaches them, with everything the pages logged, to the report.
+// - an answer the interface reads slowly waits at the core, and a 20 MiB upload and download arrive whole;
+// - file calls through the core's worker cost little more than on the page, and their bytes are transferred;
+// - a reply paced at 100 ms reaches the relay piece by piece, each as it comes.
+// It records the numbers on the way, the core page's longest main-thread block among them, and attaches them, with
+// everything the pages logged, to the report.
 import { gzipSync } from "node:zlib";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { request as httpRequest } from "node:http";
@@ -22,6 +25,9 @@ import {
   ENDLESS,
   FLOOD,
   FLOOD_TEXT_BYTES,
+  PACED,
+  PACED_PAUSE_MS,
+  PACED_PIECES,
   PIECE_PAUSE_MS,
   REPLY_PIECES,
   startBed,
@@ -101,6 +107,9 @@ let ui: Page;
 let step = "start";
 const seen: Seen[] = [];
 const numbers: Record<string, unknown> = {};
+/** The core page's longest main-thread block (embedder.mjs) while the core starts, and during the steps named. */
+const mainThread: Record<string, unknown> = {};
+numbers.mainThread = mainThread;
 const made: { chatId?: string; characterId?: string } = {};
 
 function watch(page: Page, name: Seen["page"], origin: () => string) {
@@ -291,6 +300,7 @@ test("the core starts on empty files, and the interface draws Home with nothing 
   await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready \((\d+) ms after the page opened\)\.$/u);
   numbers.coreReadyMs = Date.now() - opened;
   numbers.coreReadyOwnMs = Number(/\((\d+) ms/u.exec((await core.locator("#state").textContent()) ?? "")?.[1]);
+  mainThread.start = await bed.measure({ kind: "block" });
 
   const requests: string[] = [];
   const count = (request: { url(): string }) => void requests.push(request.url());
@@ -309,6 +319,43 @@ test("the core starts on empty files, and the interface draws Home with nothing 
   numbers.coreHeapAtHome = (await bed.measureDirect(1, "/api/health")).usedJSHeapSize;
   await dismissNotices(ui);
   expect(unknownProblems(["start", "home"])).toEqual([]);
+});
+
+test("the core runs in a worker under the page's own policy: no script or connection outside the page's origin", async () => {
+  step = "policy";
+  const [worker] = core.workers();
+  expect(worker, "the core's page started one worker").toBeTruthy();
+  expect(new URL(worker!.url()).pathname).toBe("/core-worker.mjs");
+  // A script from data: and a request to another origin, which the policy refuses (index.html) and which would work
+  // with none; and new Function, which the core's Ajv needs and the policy allows.
+  const tryAll = async (otherOrigin: string) => {
+    const outcome = (attempt: () => Promise<unknown>) =>
+      attempt().then(
+        () => "allowed",
+        (error: Error) => `refused (${error.name})`,
+      );
+    return {
+      dataScript: await outcome(() => import("data:text/javascript,export default 1")),
+      otherOrigin: await outcome(() => fetch(otherOrigin, { mode: "no-cors" })),
+      newFunction: await outcome(async () => new Function("return 1")()),
+    };
+  };
+  const inWorker = await worker!.evaluate(tryAll, bed.interfaceUrl);
+  const onPage = await core.evaluate(tryAll, bed.interfaceUrl);
+  numbers.workerPolicy = { inWorker, onPage };
+  expect(onPage).toEqual({
+    dataScript: "refused (TypeError)",
+    otherOrigin: "refused (TypeError)",
+    newFunction: "allowed",
+  });
+  expect(inWorker).toEqual(onPage);
+  // Each refusal is the policy's, which the engine reports as such.
+  const refusals = seen.filter((entry) => entry.step === "policy" && entry.page === "core");
+  expect(refusals.length).toBeGreaterThanOrEqual(2);
+  expect(
+    refusals.every((entry) => /Content Security Policy|Refused to/u.test(entry.text)),
+    JSON.stringify(refusals),
+  ).toBe(true);
 });
 
 test("through the interface: a connection, a character, a chat and a message whose reply streams in and stays", async () => {
@@ -492,17 +539,15 @@ function makeChat(name: string) {
 test("a 20 MiB upload and download pass through whole", async () => {
   step = "bytes";
   const chatId = await makeChat("Twenty MiB");
-  const moved = await ui.evaluate(
+  await bed.measure({ kind: "block" });
+  const up = await ui.evaluate(
     async ({ chatId, size }) => {
       const line = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_";
       const content = Array.from({ length: size / 64 }, (_, index) =>
         `${index.toString(36)}|${line}`.slice(0, 64),
       ).join("");
-      const digest = async (text: string) =>
-        [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))]
-          .map((byte) => byte.toString(16).padStart(2, "0"))
-          .join("");
-      let started = performance.now();
+      (window as unknown as { __bedContent: string }).__bedContent = content;
+      const started = performance.now();
       const posted = await fetch(`/api/chats/${chatId}/messages`, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -510,26 +555,34 @@ test("a 20 MiB upload and download pass through whole", async () => {
       });
       // Its answer carries the message back whole, so it is read too, as the interface reads its answers.
       await posted.arrayBuffer();
-      const uploadMs = performance.now() - started;
-      started = performance.now();
-      const answer = await fetch(`/api/chats/${chatId}/messages`);
-      const text = await answer.text();
-      const downloadMs = performance.now() - started;
-      const rows = JSON.parse(text) as Array<{ content: string }>;
-      const back = rows.find((row) => row.content.length === content.length)?.content ?? "";
-      const removed = await fetch(`/api/chats/${chatId}?force=true`, { method: "DELETE" });
-      return {
-        posted: posted.status,
-        got: answer.status,
-        removed: removed.status,
-        bytes: new TextEncoder().encode(text).byteLength,
-        same: (await digest(back)) === (await digest(content)),
-        uploadMs,
-        downloadMs,
-      };
+      return { posted: posted.status, uploadMs: performance.now() - started };
     },
     { chatId, size: 20 * MiB },
   );
+  mainThread.upload20MiB = await bed.measure({ kind: "block" });
+  const down = await ui.evaluate(async (chatId) => {
+    const content = (window as unknown as { __bedContent: string }).__bedContent;
+    const digest = async (text: string) =>
+      [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))]
+        .map((byte) => byte.toString(16).padStart(2, "0"))
+        .join("");
+    const started = performance.now();
+    const answer = await fetch(`/api/chats/${chatId}/messages`);
+    const text = await answer.text();
+    const downloadMs = performance.now() - started;
+    const rows = JSON.parse(text) as Array<{ content: string }>;
+    const back = rows.find((row) => row.content.length === content.length)?.content ?? "";
+    const removed = await fetch(`/api/chats/${chatId}?force=true`, { method: "DELETE" });
+    return {
+      got: answer.status,
+      removed: removed.status,
+      bytes: new TextEncoder().encode(text).byteLength,
+      same: (await digest(back)) === (await digest(content)),
+      downloadMs,
+    };
+  }, chatId);
+  mainThread.download20MiB = await bed.measure({ kind: "block" });
+  const moved = { ...up, ...down };
   expect(moved).toMatchObject({ posted: 200, got: 200, same: true });
   expect(moved.bytes).toBeGreaterThan(20 * MiB);
   const rate = (bytes: number, ms: number) => Number((bytes / MiB / (ms / 1000)).toFixed(1));
@@ -539,16 +592,68 @@ test("a 20 MiB upload and download pass through whole", async () => {
   expect(unknownProblems(["bytes"])).toEqual([]);
 });
 
-/** Asks for a reply to "[flood]" in `chatId` from the interface's page; with `slow`, it reads one piece and waits. */
-async function flood(chatId: string, slow: boolean) {
+test("file calls through the worker cost little more than on the page, and their bytes are transferred", async () => {
+  step = "hop";
+  // Files outside the data folder, put in the app's storage directly: a small one, a 20 MiB one and a folder of 3,000.
+  const FOLDER = "/bed-hop";
+  const ENTRIES = 3000;
+  bed.files.folders.add(FOLDER);
+  bed.files.folders.add(`${FOLDER}/many`);
+  bed.files.files.set(`${FOLDER}/small.json`, new Uint8Array(1024).fill(7));
+  bed.files.files.set(`${FOLDER}/big.bin`, new Uint8Array(20 * MiB).fill(9));
+  for (let index = 0; index < ENTRIES; index += 1)
+    bed.files.files.set(`${FOLDER}/many/${index}.json`, new Uint8Array(16));
+  try {
+    type Hop = {
+      onPage: Record<string, number[]>;
+      throughWorker: Record<string, number[]>;
+      transfers: Record<"page" | "worker", { sent: number; detached: number }>;
+    };
+    const hop = await bed.measure<Hop>({
+      kind: "hop",
+      calls: [
+        { name: "small read", op: "read", args: [`${FOLDER}/small.json`], n: 50 },
+        { name: "20 MiB read", op: "read", args: [`${FOLDER}/big.bin`], n: 3 },
+        { name: "20 MiB write", op: "write", args: [`${FOLDER}/written.bin`], size: 20 * MiB, n: 3 },
+        { name: `list of ${ENTRIES + 4}+`, op: "list", args: [], n: 5 },
+      ],
+    });
+    // Every buffer that crossed left its sender detached: the page's reads and the worker's writes.
+    expect(hop.transfers.page.sent).toBeGreaterThanOrEqual(53);
+    expect(hop.transfers.worker.sent).toBeGreaterThanOrEqual(3);
+    expect(hop.transfers.page.detached).toBe(hop.transfers.page.sent);
+    expect(hop.transfers.worker.detached).toBe(hop.transfers.worker.sent);
+    expect([...bed.files.files.get(`${FOLDER}/written.bin`)!.subarray(0, 4)]).toEqual([0x82, 0x82, 0x82, 0x82]);
+    numbers.fileHop = {
+      transfers: hop.transfers,
+      ms: Object.fromEntries(
+        Object.keys(hop.onPage).map((name) => [
+          name,
+          { onPage: summary(hop.onPage[name]!), throughWorker: summary(hop.throughWorker[name]!) },
+        ]),
+      ),
+    };
+  } finally {
+    for (const path of [...bed.files.files.keys()]) if (path.startsWith(`${FOLDER}/`)) bed.files.files.delete(path);
+    bed.files.folders.delete(`${FOLDER}/many`);
+    bed.files.folders.delete(FOLDER);
+  }
+  expect(unknownProblems(["hop"])).toEqual([]);
+});
+
+/**
+ * Asks for a reply to `word` ("[flood]" unless given) in `chatId` from the interface's page; with `slow`, it reads one
+ * piece and waits.
+ */
+async function flood(chatId: string, slow: boolean, word = FLOOD) {
   const posted = await ui.evaluate(
-    (chatId) =>
+    ({ chatId, word }) =>
       fetch(`/api/chats/${chatId}/messages`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ role: "user", content: "[flood] tell me everything" }),
+        body: JSON.stringify({ role: "user", content: `${word} tell me everything` }),
       }).then((response) => response.status),
-    chatId,
+    { chatId, word },
   );
   expect(posted).toBe(200);
   const calls = bed.provider.calls.length;
@@ -582,8 +687,8 @@ async function flood(chatId: string, slow: boolean) {
     { chatId, slow },
   );
   const call = async () => {
-    await expect.poll(() => bed.provider.calls.slice(calls).some((entry) => entry.prompt.includes(FLOOD))).toBe(true);
-    return bed.provider.calls.slice(calls).find((entry) => entry.prompt.includes(FLOOD))!;
+    await expect.poll(() => bed.provider.calls.slice(calls).some((entry) => entry.prompt.includes(word))).toBe(true);
+    return bed.provider.calls.slice(calls).find((entry) => entry.prompt.includes(word))!;
   };
   const read = () =>
     ui.evaluate(() => {
@@ -599,14 +704,18 @@ test("a long streamed reply passes through whole, and one the interface reads sl
   const chatId = await makeChat("Flood");
   // The core sends the text on as small token events, so its answer is several times the provider's.
   const least = FLOOD_TEXT_BYTES * 4;
+  await bed.measure({ kind: "block" });
   const fast = await flood(chatId, false);
   const whole = await fast.read();
+  mainThread.streamedReply = await bed.measure({ kind: "block" });
   expect(whole.status).toBe(200);
   expect(whole.bytes).toBeGreaterThan(least);
   expect((await fast.call()).ended).toBe("finished");
+  const streamed = bed.relay.traced.findLast((trace) => trace.path.startsWith("/api/generate"))!;
   numbers.streamedReply = {
     providerTextBytes: FLOOD_TEXT_BYTES,
     answerBytes: whole.bytes,
+    pieces: streamed.pieces.length,
     ms: Math.round(whole.ms),
     mibPerSecond: Number((whole.bytes / MiB / (whole.ms / 1000)).toFixed(2)),
   };
@@ -642,6 +751,31 @@ test("a long streamed reply passes through whole, and one the interface reads sl
   expect(unknownProblems(["stream"])).toEqual([]);
 });
 
+test("a reply paced at 100 ms reaches the relay piece by piece, each as the provider sends it", async () => {
+  step = "paced";
+  const chatId = await makeChat("Paced");
+  const paced = await flood(chatId, false, PACED);
+  const whole = await paced.read();
+  expect(whole.status).toBe(200);
+  const call = await paced.call();
+  expect(call.ended).toBe("finished");
+  const exchange = bed.relay.traced.findLast((trace) => trace.path.startsWith("/api/generate"))!;
+  expect(exchange.ended).toBe("end");
+  // Each of the provider's pieces, from its write to the first piece the relay got after it: none waits for the next.
+  const delays = call.sentAt.slice(0, PACED_PIECES).map((sent) => {
+    const arrived = exchange.pieces.find(([at]) => at >= sent)?.[0];
+    return arrived === undefined ? Infinity : arrived - sent;
+  });
+  expect(Math.max(...delays)).toBeLessThan(PACED_PAUSE_MS / 2);
+  numbers.pacedReply = {
+    pieces: PACED_PIECES,
+    apartMs: PACED_PAUSE_MS,
+    firstPieceMs: Number((exchange.pieces[0]![0] - exchange.startedAt).toFixed(1)),
+    delayMs: { ...summary(delays), each: delays.map((delay) => Number(delay.toFixed(1))) },
+  };
+  expect(unknownProblems(["paced"])).toEqual([]);
+});
+
 test("numbers: a request through the relay against a direct call of the core", async () => {
   step = "numbers";
   const direct = await bed.measureDirect(200, "/api/health");
@@ -657,7 +791,7 @@ test("numbers: a request through the relay against a direct call of the core", a
     return times;
   });
   numbers.health = {
-    directOnPage: summary(direct.times),
+    directInWorker: summary(direct.times),
     throughRelayFromNode: summary(relayedTimes),
     fetchFromInterface: summary(fromPage),
   };
