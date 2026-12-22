@@ -2,9 +2,9 @@ name: Sign Windows Installer (setup check)
 
 # Called by a workflow that asked for a signed Windows installer, before it builds anything (sign-windows-installer.yml
 # signs it; CONTRIBUTING.md § Signing the Windows installers). It fails, naming what is missing, when the code-signing
-# environment has no SIGNPATH_API_TOKEN or the repository has no SIGNPATH_ORGANIZATION_ID or SIGNPATH_PROJECT_SLUG, so
-# such a run stops before it builds an installer it cannot sign. It only reads whether the token is there, and calls
-# nothing.
+# environment has no SIGNPATH_API_TOKEN or the repository has no SIGNPATH_ORGANIZATION_ID or SIGNPATH_PROJECT_SLUG, and
+# when release signing does not start from a tag, so such a run stops before it builds an installer it cannot sign. It
+# only reads whether the token is there, and calls nothing.
 on:
   workflow_call:
     inputs:
@@ -38,12 +38,19 @@ jobs:
         id: check
         env:
           POLICY: ${{ inputs.policy }}
+          # The caller's run: a tag push, or the branch or tag a manual run starts from.
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
           HAS_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
           ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
           PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
         run: |
           if [ "$POLICY" != test ] && [ "$POLICY" != release ]; then
             echo "::error::The signing policy must be test or release, not \"${POLICY}\"."
+            exit 1
+          fi
+          if [ "$POLICY" = release ] && [ "$REF_TYPE" != tag ]; then
+            echo "::error::Release signing starts only from a release tag (Use workflow from, Tags), not from ${REF_NAME}. Nothing was built or sent to SignPath."
             exit 1
           fi
           missing=()

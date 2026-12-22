@@ -8,15 +8,15 @@ name: Desktop Installers
 # Runs on a manual run (the branch under "Use workflow from") and on pull requests that change the packaging, the
 # install smoke test or this workflow; the jobs are slow, so other desktop changes run only the Desktop Shell workflow.
 # A manual run can sign the Windows installer through SignPath (CONTRIBUTING.md § Signing the Windows installers):
-# test signs it with SignPath's test certificate, release with SignPath Foundation's once someone approves it in
-# SignPath. The Windows job then hands its installer to sign-windows-installer.yml instead of uploading it, and the
+# test signs it with SignPath's test certificate, release (from a tag only) with SignPath Foundation's once someone
+# approves it in SignPath. The Windows job then hands its installer to sign-windows-installer.yml instead of uploading it, and the
 # install smoke test runs on the signed installer, which is uploaded as
 # marinara-engine-desktop-windows-x64-signed-<test or release>. The other installers stay unsigned.
 on:
   workflow_dispatch:
     inputs:
       signing:
-        description: "Sign the Windows installer through SignPath. test: SignPath's test certificate. release: SignPath Foundation's certificate, after an approval in SignPath."
+        description: "Sign the Windows installer through SignPath. test: SignPath's test certificate. release: SignPath Foundation's certificate, after an approval in SignPath (start the run from a tag)."
         type: choice
         options: [none, test, release]
         default: none

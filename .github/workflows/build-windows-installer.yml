@@ -78,7 +78,6 @@ jobs:
         shell: bash
         env:
           INPUT_TAG: ${{ github.event.inputs.tag }}
-          REF_TYPE: ${{ github.ref_type }}
           RELEASE_TAG: ${{ github.event.release.tag_name || github.event.inputs.tag || github.ref_name }}
         run: |
           if [ "$POLICY" != none ] && [ -n "$INPUT_TAG" ]; then
@@ -88,10 +87,6 @@ jobs:
           if [ "$POLICY" = test ]; then
             echo "Test signing attaches nothing to a release."
             exit 0
-          fi
-          if [ "$POLICY" = release ] && [ "$REF_TYPE" != tag ]; then
-            echo "::error::Start a run with release signing from its release tag (Use workflow from, Tags)." >&2
-            exit 1
           fi
           node scripts/check-release-tag.mjs "$RELEASE_TAG"
           echo "tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
