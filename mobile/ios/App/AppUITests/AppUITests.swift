@@ -57,6 +57,19 @@ final class IPhoneTests: QCTestCase {
             shot("03-engine-sign-in-page")
         }
 
+        try step("the sign-in page, which has no viewport-fit=cover, stays below the status bar, with dark text above it") {
+            // The page follows the system's appearance, light in the simulator.
+            try waitFor("dark status bar text on the light page", timeout: 15) {
+                try state()["statusBarText"] as? String == "dark"
+            }
+            let badge = app.webViews.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Sign in")).firstMatch
+            XCTAssertTrue(badge.waitForExistence(timeout: 15), "the page's Sign in badge")
+            let top = (try state()["safeArea"] as? [String: Any])?["top"] as? Double ?? 0
+            print("[mobile-qc] the badge's top: \(badge.frame.minY), the safe area's: \(top)")
+            XCTAssertGreaterThan(top, 0)
+            XCTAssertGreaterThanOrEqual(Double(badge.frame.minY), top, "the page starts below the status bar")
+        }
+
         try step("a relaunch goes straight to the Engine") {
             relaunch()
             try waitFor("the Engine's sign-in page after a relaunch", timeout: 120) {
@@ -241,7 +254,10 @@ final class IPhoneTests: QCTestCase {
             XCTAssertEqual(file["size"] as? Int, bytes.count)
             XCTAssertEqual(file["sha256"] as? String, Self.sha256(bytes))
             pause(1)
-            if let shotName { shot(shotName) }
+            if let shotName {
+                pause(2)
+                shot(shotName)
+            }
             if save {
                 let confirm = ["Save", "Move", "Export", "Done"].map { app.buttons[$0] }.first { $0.exists }
                 if let confirm {
@@ -316,7 +332,7 @@ final class IPhoneTests: QCTestCase {
             }
             print("[mobile-qc] the http page's requests ended with: \(answers)")
             if answers["{ audio: true }"] == "NotAllowedError" {
-                XCTAssertGreaterThanOrEqual(try logged("Refused the microphone to http://127.0.0.1"), 1)
+                XCTAssertGreaterThanOrEqual(try logged("Refused the microphone to \(site)", exactly: true), 1)
             } else {
                 print("[mobile-qc] no microphone in this simulator, so WebKit did not ask the app")
             }

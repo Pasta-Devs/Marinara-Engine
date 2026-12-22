@@ -152,9 +152,9 @@ class QCTestCase: XCTestCase {
 
     func state() throws -> [String: Any] { try driver("GET", "/state") }
 
-    /// How many of the app's log lines in this launch hold a text.
-    func logged(_ text: String) throws -> Int {
-        (try state()["lines"] as? [String] ?? []).filter { $0.contains(text) }.count
+    /// How many of the app's log lines in this launch hold a text, or are that text when `exactly`.
+    func logged(_ text: String, exactly: Bool = false) throws -> Int {
+        (try state()["lines"] as? [String] ?? []).filter { exactly ? $0 == text : $0.contains(text) }.count
     }
 
     func killEnginePage() throws { _ = try driver("POST", "/kill") }
@@ -242,7 +242,7 @@ class QCTestCase: XCTestCase {
         print("[mobile-qc] the system asks: \(text)")
         XCTAssertTrue(text.contains(reason), "The prompt gives the app's reason: \(text)")
         let allow = ["Allow", "OK", "Allow Access", "Allow Full Access", "Allow While Using App"]
-            .map { alert.buttons[$0] }.first { $0.exists }
+            .map { alert.buttons.matching(NSPredicate(format: "label == %@", $0)).firstMatch }.first { $0.exists }
         guard let allow else { throw QCError("The prompt has no Allow button: \(alert.debugDescription)") }
         allow.tap()
     }

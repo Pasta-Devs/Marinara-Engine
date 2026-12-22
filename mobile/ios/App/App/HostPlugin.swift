@@ -25,7 +25,8 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
     @objc func state(_ call: CAPPluginCall) {
         DispatchQueue.main.async { [weak self] in
             guard let main = self?.main else { return call.reject("The app has no screen") }
-            var state: [String: Any] = ["address": main.saved ?? "", "autoConnect": main.autoConnect]
+            let saved = main.saved ?? ""
+            var state: [String: Any] = ["address": saved, "autoConnect": main.autoConnect && !saved.isEmpty]
             if let reason = main.reason { state["error"] = reason }
             main.autoConnect = false
             main.reason = nil

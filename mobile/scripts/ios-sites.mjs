@@ -207,33 +207,43 @@ const frame = `<!doctype html>
   })();
 </script>`;
 
+/**
+ * Answers with a whole body and its length. Node sends a body of unknown length in chunks, which the UI test's own
+ * HTTP reader does not decode.
+ * @param {import("node:http").ServerResponse} response
+ * @param {number} status
+ * @param {Record<string, string>} headers
+ * @param {string | Buffer} body
+ */
+function send(response, status, headers, body = "") {
+  const bytes = typeof body === "string" ? Buffer.from(body) : body;
+  response.writeHead(status, { ...headers, "Content-Length": String(bytes.length) }).end(bytes);
+}
+
 /** @param {import("node:http").IncomingMessage} request @param {import("node:http").ServerResponse} response */
 function standIn(request, response) {
   const path = new URL(request.url ?? "/", "http://site").pathname;
-  if (path === "/") return response.writeHead(200, { "Content-Type": "text/html" }).end(page);
-  if (path === "/frame") return response.writeHead(200, { "Content-Type": "text/html" }).end(frame);
-  if (path === "/api/health") return response.writeHead(200, { "Content-Type": "application/json" }).end("{}");
-  if (path === "/files/link.bin") {
-    return response.writeHead(200, { "Content-Type": "application/octet-stream" }).end(linkBytes);
-  }
+  if (path === "/") return send(response, 200, { "Content-Type": "text/html" }, page);
+  if (path === "/frame") return send(response, 200, { "Content-Type": "text/html" }, frame);
+  if (path === "/api/health") return send(response, 200, { "Content-Type": "application/json" }, "{}");
+  if (path === "/files/link.bin") return send(response, 200, { "Content-Type": "application/octet-stream" }, linkBytes);
   if (path === "/api/once") {
     onceRequests++;
-    if (onceRequests > 1) return response.writeHead(404).end("used up");
-    return response
-      .writeHead(200, {
-        "Content-Type": "application/zip",
-        "Content-Disposition": 'attachment; filename="mobile-qc-once.zip"',
-      })
-      .end("mobile-qc: a file this address gives once");
+    if (onceRequests > 1) return send(response, 404, {}, "used up");
+    const headers = {
+      "Content-Type": "application/zip",
+      "Content-Disposition": 'attachment; filename="mobile-qc-once.zip"',
+    };
+    return send(response, 200, headers, "mobile-qc: a file this address gives once");
   }
   if (path === "/qc/state") {
-    return response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ onceRequests }));
+    return send(response, 200, { "Content-Type": "application/json" }, JSON.stringify({ onceRequests }));
   }
-  response.writeHead(404).end();
+  send(response, 404, {});
 }
 
 /** @param {import("node:http").IncomingMessage} _request @param {import("node:http").ServerResponse} response */
-const redirect = (_request, response) => response.writeHead(302, { Location: "https://example.com/" }).end();
+const redirect = (_request, response) => send(response, 302, { Location: "https://example.com/" });
 
 for (const host of ["127.0.0.1", "::1"]) {
   createServer(standIn).listen(7861, host);

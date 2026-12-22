@@ -40,11 +40,13 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override func loadView() {
+        // Not opaque until the first page has drawn, so the app's dark background shows instead of a white flash.
         webView.isOpaque = false
         webView.backgroundColor = .appBackground
-        webView.scrollView.backgroundColor = .appBackground
-        // The page draws under the bars and the screen's edges and keeps clear of them with env(safe-area-inset-*).
-        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        // WebKit sets the scroll view's insets by the page's viewport-fit: a page with viewport-fit=cover, as the
+        // Engine's client has, draws under the bars and the screen's edges and keeps clear of them with
+        // env(safe-area-inset-*), and any other page is kept within the safe area. So the app leaves
+        // contentInsetAdjustmentBehavior and the scroll view's background to WebKit.
         webView.scrollView.bounces = false
         // The Engine has drawers and swipes of its own: no edge swipe through the history, no link previews.
         webView.allowsBackForwardNavigationGestures = false
@@ -202,7 +204,13 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         files.track(download)
     }
 
-    // MARK: Errors and the page's process
+    // MARK: Loads, errors and the page's process
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        // Opaque from now on, so that WebKit paints the page's own color where it keeps a page clear of the bars.
+        webView.isOpaque = true
+        followPageColors()
+    }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         failed(error)
@@ -235,6 +243,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         let now = Date()
         crashes = crashes.filter { now.timeIntervalSince($0) < 120 } + [now]
         Trace.note("The Engine page's process ended (\(crashes.count) in two minutes)")
+        webView.isOpaque = false
         if crashes.count >= 3 {
             main?.showConnectScreen(reason: "crashed")
         } else if webView.url == nil {
@@ -326,8 +335,10 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
               Address.sameOrigin(origin, self.origin), Address.sameOrigin(frame.securityOrigin, self.origin)
         else {
             let what = type == .microphone ? "microphone" : type == .camera ? "camera" : "camera and microphone"
+            let asker = frame.securityOrigin
+            let port = asker.port != 0 ? ":\(asker.port)" : ""
             let place = frame.isMainFrame ? "" : " in a frame"
-            Trace.note("Refused the \(what) to \(origin.protocol)://\(origin.host)\(place)")
+            Trace.note("Refused the \(what) to \(asker.protocol)://\(asker.host)\(port)\(place)")
             return decisionHandler(.deny)
         }
         AVCaptureDevice.requestAccess(for: .audio) { granted in

@@ -143,7 +143,8 @@ jobs:
       - name: Start the Engine with a login
         run: |
           password="$(openssl rand -hex 16)"
-          echo "::add-mask::$password"
+          # The UI test's log shows what it types cut short, so its beginnings are masked too.
+          for n in $(seq 8 32); do echo "::add-mask::${password:0:$n}"; done
           echo "QC_PASSWORD=$password" >> "$GITHUB_ENV"
           echo "QC_REMOTE=http://$(hostname -I | awk '{print $1}'):7860" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/marinara-data"
@@ -263,13 +264,15 @@ jobs:
           echo "IPHONE=$iphone" >> "$GITHUB_ENV"
           echo "IPAD=$ipad" >> "$GITHUB_ENV"
 
+      # Signed to run locally, Xcode's default for the simulator, which needs no team and no certificate: the
+      # simulator's keychain, where the app remembers a password, refuses an app with signing off.
       - name: Build the app and its UI tests for the simulator
         run: |
           xcodebuild build-for-testing -quiet -project "$PROJECT" -scheme App -configuration Debug \
-            -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/debug" CODE_SIGNING_ALLOWED=NO
+            -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/debug"
 
-      # The release build is the one uploaded. The test driver (App/DebugDriver.swift) must be in the debug build and
-      # nowhere in the release build.
+      # The release build, with signing off, is the one uploaded. The test driver (App/DebugDriver.swift) must be in
+      # the debug build and nowhere in the release build.
       - name: Build for release and check it leaves the test driver out
         run: |
           xcodebuild build -quiet -project "$PROJECT" -scheme App -configuration Release \
@@ -313,7 +316,8 @@ jobs:
         id: engine
         run: |
           password="$(openssl rand -hex 16)"
-          echo "::add-mask::$password"
+          # The UI test's log shows what it types cut short, so its beginnings are masked too.
+          for n in $(seq 8 32); do echo "::add-mask::${password:0:$n}"; done
           echo "QC_PASSWORD=$password" >> "$GITHUB_ENV"
           address="$(ipconfig getifaddr en0 || ipconfig getifaddr en1)"
           test -n "$address"

@@ -149,12 +149,12 @@ An app signed with a free Apple ID runs for seven days. After that it does not o
 
 The **Mobile App** workflow's `ios-simulator` job runs on GitHub's `xcode-27` runner image (macOS 27 on Apple silicon) with Xcode 27.2 and the iOS 27.2 simulator:
 
-1. It runs `check` and `build:ios`, then builds the app and its UI tests for the simulator with signing off (`CODE_SIGNING_ALLOWED=NO`).
-2. It builds a release build too and checks that it carries the root version and build number 1 and none of the test driver's text, which the debug build has (see below).
+1. It runs `check` and `build:ios`, then builds the app and its UI tests for the simulator. They are signed to run locally, Xcode's default for the simulator, which needs no team and no certificate: with signing off, the simulator's keychain refuses the app and **Remember on this phone** cannot be checked.
+2. It builds a release build with signing off (`CODE_SIGNING_ALLOWED=NO`) and checks that it carries the root version and build number 1 and none of the test driver's text, which the debug build has (see below).
 3. It starts an Engine on the runner with `BASIC_AUTH_USER` and `BASIC_AUTH_PASS` set, and `scripts/ios-sites.mjs`, which serves stand-in sites: one that stands in for an Engine, one that redirects to another site, and the stand-in over https with a certificate nobody trusts and with one from a root the simulator is told to trust.
 4. It boots an iPhone 17 simulator and runs the UI tests in `ios/App/AppUITests/` in order:
    - An error for an address where nothing answers (typed with the keyboard) and for one that redirects to another site.
-   - The Engine at the runner's network address, typed without `http://`. The Engine counts that address as another device and shows its login page. A relaunch opens it without the connect screen, and another site opens in Safari.
+   - The Engine at the runner's network address, typed without `http://`. The Engine counts that address as another device and shows its login page, which has no `viewport-fit=cover` and must stay below the status bar, with dark text on its light page. A relaunch opens it without the connect screen, and another site opens in Safari.
    - An API address that gets an HTTP Basic challenge, signed in through the app's dialog with **Remember on this phone** off. After a relaunch the dialog asks again and this time remembers, and after another relaunch the keychain signs in without it.
    - The Engine's own login page with the on-screen keyboard: the focused field stays above the keyboard, the Engine's Home loads and is still signed in after a relaunch.
    - **Change server** from the Home Screen quick action.
@@ -168,7 +168,7 @@ The job saves the tests' screenshots and the Engine's log with the run, and uplo
 
 The UI test taps, types and reads the screen as a user would, Safari, the Home Screen and the system's dialogs included. What it cannot see, the pages' scripts and the app's own state, it asks `ios/App/App/DebugDriver.swift`. That file is compiled into debug builds only, and starts only when the app is launched with `MARINARA_DRIVER_PORT` in its environment, which a launch from the Home Screen never has. It then answers HTTP on that port on the loopback interface: it runs a script in the connect screen or the Engine's page (as Safari's Web Inspector can with a debug build), reports which screen shows, the status bar's style, the app's log lines and the name, size and SHA-256 of each file that reached the save dialog, ends the Engine page's process through WebKit's private test call, and shows the connect screen. Release builds compile none of it.
 
-What the simulator does not show: the local network prompt a phone shows, the microphone when the runner has none, Split View and Slide Over, the keychain of a signed app, and how the app feels under a finger.
+What the simulator does not show: the local network prompt a phone shows, the microphone when the runner has none, Split View and Slide Over, the keychain of an app signed with an Apple ID, and how the app feels under a finger.
 
 ### How the iPhone app differs from Android
 
@@ -183,7 +183,7 @@ What the simulator does not show: the local network prompt a phone shows, the mi
 - **Going back.** An iPhone has no Back button. The web view's edge swipes through the history are off: the Engine's client has horizontal swipes of its own (the chat's swipe navigation, its toasts and drawers), and it adds a history entry while a panel is open so that Back closes the panel, which a forward swipe would go back into. Every screen of the client has its own close and back buttons.
 - **The page's process.** iOS ends a web view's content process when memory runs short, which leaves a blank page. The app loads the Engine again, and after the third time in two minutes shows the connect screen with an error instead.
 - **The microphone.** As on Android: granted only when a page of the saved Engine, over https, asks in its main frame for the microphone alone, and only after the system's prompt ("Marinara Engine uses the microphone when you dictate a message."). The camera, audio with video, frames and every other page are refused. The Engine's dictation uses WebKit's speech recognition, which iOS allows only with a speech recognition reason too.
-- **The bars and the screen's edges.** The page draws under the status bar, the Dynamic Island and the home indicator, and keeps clear of them with `env(safe-area-inset-*)`, as the Engine's client does. The status bar's text is dark on a light page and light on a dark one, by the page's `theme-color`, else its background. The iPhone turns to either landscape side, and the iPad to all four, which Split View and Slide Over need.
+- **The bars and the screen's edges.** A page with `viewport-fit=cover`, as the Engine's client has, draws under the status bar, the Dynamic Island and the home indicator, and keeps clear of them with `env(safe-area-inset-*)`. WebKit keeps any other page, such as the Engine's login page, within the safe area, as the Android app pads the window. The status bar's text is dark on a light page and light on a dark one, by the page's `theme-color`, else its background. The iPhone turns to either landscape side, and the iPad to all four, which Split View and Slide Over need.
 - **Cookies and storage** stay across launches in the web view's default store, so the Engine's login survives a relaunch.
 - **Other windows and dialogs.** As on Android there are no detached windows: `window.open` to the Engine's origin loads in place of the page, and any other address opens in Safari. The page's `alert`, `confirm` and `prompt` show as system alerts.
 
