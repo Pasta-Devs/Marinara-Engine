@@ -11,6 +11,8 @@
 //   it passes the limit when not;
 // - a body longer than its Content-Length, a text piece that is not base64 and a header that is not a pair end their
 //   exchange with an error, and the core sees its client go;
+// - a piece of a body the page did not ask for ends its exchange, the core's read of the body failing, and the page
+//   goes on answering a relay that sends only what was asked for;
 // - a core that fails to start answers every waiting and later request 503 with why;
 // - a flush the relay asks for, and one the page makes itself, report what the storage refused;
 // - a relay that cannot send ArrayBuffers gets and sends base64 pieces;
@@ -512,6 +514,66 @@ await runNamedCases([
       assert.equal(unread.t, "error", "a request the page cannot read ends with an error, not in silence");
       text.relay.send({ t: "request", id: 4, method: "GET", path: "/api/health", headers: [], body: false });
       assert.equal((await text.relay.readAnswer(4)).head.status, 200, "the page goes on answering");
+    },
+  },
+  {
+    name: "a piece of a body the page did not ask for ends its exchange with the body's error, and the next one works",
+    run: async () => {
+      const gate = deferred<void>();
+      const bodyErrors: unknown[] = [];
+      const { relay, core } = await readyPage(async (request) => {
+        // The greedy exchange's core reads nothing until the test lets it, so the page's window stays full.
+        if (request.path === "/api/greedy") await gate.promise;
+        const reader = request.body!.getReader();
+        const parts: Uint8Array[] = [];
+        try {
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            parts.push(value);
+          }
+        } catch (error) {
+          bodyErrors.push(error);
+          throw error;
+        }
+        return ok(new Uint8Array(Buffer.concat(parts)));
+      });
+
+      relay.send({ t: "request", id: 1, method: "PUT", path: "/api/greedy", headers: [], body: true });
+      const { n } = await relay.take((message) => message.id === 1 && message.t === "pull", "a pull for 1");
+      for (let index = 0; index < n; index += 1) relay.sendBytes(1, bytesOf(1024, index));
+      // One more than the page asked for, with no pull outstanding.
+      relay.sendBytes(1, bytesOf(1024, n));
+      const refused = await relay.take(
+        (message) => message.id === 1 && ["head", "error"].includes(message.t),
+        "the end of 1",
+      );
+      assert.equal(refused.t, "error");
+      assert.match(refused.message, /did not ask for/u);
+      gate.resolve();
+      await pause(10);
+      assert.equal(core.seen[0]!.signal.aborted, true, "the core sees the client of 1 go");
+      assert.equal(bodyErrors.length, 1, "the core's read of the body fails");
+      assert.equal((bodyErrors[0] as { code?: string }).code, "ECONNRESET");
+      assert.match((bodyErrors[0] as Error).message, /did not ask for/u);
+      assert.deepEqual(
+        relay.of(1).map((message: FromPage) => message.t),
+        ["pull", "error"],
+        "nothing more is sent for 1",
+      );
+
+      const pieces = Array.from({ length: 9 }, (_, index) => bytesOf(MiB, index));
+      relay.send({ t: "request", id: 2, method: "PUT", path: "/api/echo", headers: [], body: true });
+      let sent = 0;
+      while (sent < pieces.length) {
+        const pull = await relay.take((message) => message.id === 2 && message.t === "pull", "a pull for 2");
+        for (let index = 0; index < pull.n && sent < pieces.length; index += 1) relay.sendBytes(2, pieces[sent++]!);
+      }
+      relay.send({ t: "end", id: 2 });
+      const { head, bytes } = await relay.readAnswer(2);
+      assert.equal(head.status, 200, "a relay that sends only what was asked for is answered");
+      assert.deepEqual(Buffer.from(bytes), Buffer.concat(pieces), "and its body arrives whole");
+      assert.equal(bodyErrors.length, 1);
     },
   },
   {

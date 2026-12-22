@@ -29,8 +29,9 @@
 // One exchange
 // ------------
 // The relay picks the id, a whole number from 1 to 2^32 - 1, unused among the exchanges in flight. A request with an id
-// in flight ends that exchange too, with an error for both. A request the page cannot read, a piece over 1 MiB or not
-// in base64, and more of a body than its Content-Length end their exchange with an error.
+// in flight ends that exchange too, with an error for both. A request the page cannot read, a piece of a body the page
+// did not ask for, over 1 MiB or not in base64, and more of a body than its Content-Length end their exchange with an
+// error.
 //   relay -> page  {t:"request", id, method, path, headers, body}
 //     `path` is the path and query as the interface sent it ("/api/chats?limit=20"); `headers` every header as
 //     received, [name, value] pairs, a repeated name as separate pairs, Cookie included (hop-by-hop headers may be left
@@ -281,6 +282,13 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState }
       {
         start(controller) {
           exchange.bodyPiece = (piece) => {
+            // A valid piece arrives only after a pull raised `asked`; one more would queue past the window.
+            if (asked <= 0) {
+              return fail(
+                exchange,
+                new Error(`The relay sent a piece of the body of ${exchange.id} the page did not ask for`),
+              );
+            }
             asked -= 1;
             received += piece.byteLength;
             if (piece.byteLength > BODY_PIECE) {

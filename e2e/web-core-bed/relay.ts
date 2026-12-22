@@ -7,6 +7,8 @@ import type { WebSocketLink } from "./web-socket.ts";
 export const PROTOCOL_VERSION = 1;
 /** Answer pieces asked for at first; one more is asked for each time the interface's socket takes one. */
 const ANSWER_WINDOW = 16;
+/** The most bytes of an answer the page sends in one piece. */
+const ANSWER_PIECE = 64 * 1024;
 /** Headers about this one connection, which the core has no use for. */
 const HOP_BY_HOP = new Set(["connection", "keep-alive", "transfer-encoding", "upgrade", "proxy-connection", "te"]);
 
@@ -176,12 +178,23 @@ export function createRelay({ holdMs = 30_000 } = {}) {
     let bodyDone = !hasBody;
     /** Answer pieces the interface's connection has taken since it was last full, to ask the page for once it drains. */
     let owed = 0;
+    /** Answer pieces asked of the page and not received yet. */
+    let answerCredits = 0;
 
     const done = (ended: NonNullable<Traced["ended"]>) => {
       finished = true;
       own.exchanges.delete(id);
       trace.endedAt = Date.now();
       trace.ended = ended;
+    };
+    /** Breaks the answer off as a dropped connection does, or answers 502 before its head. */
+    const breakOff = (why: string) => {
+      if (headSent) response.destroy(new Error(why));
+      else sendJson(response, 502, { error: why });
+    };
+    const askAnswer = (n: number) => {
+      answerCredits += n;
+      send({ t: "pull", n });
     };
     /** Sends the request's body as the page asks for it, as Node reads it from the interface. */
     const pumpBody = async () => {
@@ -220,7 +233,8 @@ export function createRelay({ holdMs = 30_000 } = {}) {
         if (finished) return;
         switch (message.t) {
           case "pull":
-            bodyCredits += Number(message.n) || 0;
+            // As the page reads a pull: a count that is not a whole number above 0 asks for nothing.
+            if (Number.isInteger(message.n) && message.n > 0) bodyCredits += message.n;
             void pumpBody();
             return;
           case "head": {
@@ -230,7 +244,7 @@ export function createRelay({ holdMs = 30_000 } = {}) {
             const pairs = (message.headers as Array<[string, string]>).flat();
             if (message.statusText) response.writeHead(message.status, message.statusText, pairs);
             else response.writeHead(message.status, pairs);
-            if (message.body) send({ t: "pull", n: ANSWER_WINDOW });
+            if (message.body) askAnswer(ANSWER_WINDOW);
             return;
           }
           case "end":
@@ -239,29 +253,34 @@ export function createRelay({ holdMs = 30_000 } = {}) {
             return;
           case "error":
             done("error");
-            if (headSent) response.destroy(new Error(String(message.message)));
-            else sendJson(response, 502, { error: String(message.message) });
+            breakOff(String(message.message));
             return;
           default:
         }
       },
       onPiece(bytes) {
         if (finished) return;
+        // The page sends only the pieces the relay asked for, each at most 64 KiB; any other ends the exchange.
+        if (answerCredits <= 0 || bytes.byteLength > ANSWER_PIECE) {
+          send({ t: "cancel" });
+          done("error");
+          return breakOff(`The Engine's core page sent a piece of ${bytes.byteLength} bytes the relay did not ask for`);
+        }
+        answerCredits -= 1;
         trace.pieces.push([Date.now(), bytes.byteLength]);
         // One more piece for each the interface's connection took; while it is full, the pieces owed wait for it.
-        if (response.write(bytes) && owed === 0) return send({ t: "pull", n: 1 });
+        if (response.write(bytes) && owed === 0) return askAnswer(1);
         owed += 1;
         if (owed > 1) return;
         response.once("drain", () => {
-          if (!finished) send({ t: "pull", n: owed });
+          if (!finished) askAnswer(owed);
           owed = 0;
         });
       },
       pageGone() {
         if (finished) return;
         done("gone");
-        if (headSent) response.destroy(new Error("The Engine's core page went away"));
-        else sendJson(response, 502, { error: "The Engine's core page went away before it answered" });
+        breakOff(headSent ? "The Engine's core page went away" : "The Engine's core page went away before it answered");
       },
     };
     own.exchanges.set(id, exchange);
