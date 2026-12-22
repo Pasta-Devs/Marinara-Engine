@@ -60,6 +60,7 @@ import {
   folderProblem,
   isCopyFolder,
   makeCopyFolder,
+  mayBeOpen,
   measure,
   placeIn,
   planMove,
@@ -72,7 +73,6 @@ import {
   copyFolderOf,
   copyOldInstall,
   holdsEngineData,
-  holdsLease,
   overlap,
   prepare,
   putCopyInPlace,
@@ -99,7 +99,7 @@ const flagValue = (name) => {
 const takeOverFrom = flagValue("--take-over-from");
 /** --move-data-to=<folder>: the data folder's move without a dialog, or null. */
 const moveDataTo = flagValue("--move-data-to");
-/** --remove-old-data=<yes or no>: the answer to the move's question, or null, which leaves it open. */
+/** --remove-old-data=<yes or no>: the answer to the question after --move-data-to, or null, which leaves it open. */
 const removeOldData = flagValue("--remove-old-data");
 /** A start that shows no message: what it would say goes to stdout and the log only. */
 const quiet = hidden || moveDataTo !== null;
@@ -279,7 +279,11 @@ const text = {
     `It is in ${folder}. Marinara Engine does not use it any more, and you can delete it yourself.`,
   oldInUse: "The old folder was not removed",
   oldInUseDetail: (/** @type {string} */ folder) =>
-    `Another Marinara Engine is running on ${folder}. The app asks again the next time it starts.`,
+    `Another Marinara Engine may be running on ${folder}. The app asks again the next time it starts.`,
+  oldHasNewer: "A file in it changed after the copy was made, so it may hold something that the new folder does not.",
+  oldChangedDetail: (/** @type {string} */ folder) =>
+    `A file in ${folder} changed after the copy was made, so it may hold something that the new folder does not. The ` +
+    "app asks again the next time it starts.",
   oldPartlyLeft: "Part of the old folder could not be removed",
   oldPartlyLeftDetail: (
     /** @type {string} */ folder,
@@ -320,7 +324,8 @@ const defaultSettings = { keepRunning: process.platform !== "linux", hardwareAcc
  * @property {string} [dataDir] The data folder in force, when it is not the default one.
  * @property {{ to: string, copy: string }} [move] A move that has not finished: its new place, and the folder beside it
  *   that the copy goes into. The old folder is still in force.
- * @property {string[]} [oldDataDirs] The folders that moves left, each until the person says whether to remove it.
+ * @property {{ folder: string, newest: number }[]} [oldDataDirs] The folders that moves left, each until the person says
+ *   whether to remove it, with when a file in it was last written to before its copy.
  */
 
 function readSettings() {
@@ -338,7 +343,11 @@ function readSettings() {
   }
   const isFolder = (/** @type {unknown} */ value) => typeof value === "string" && isAbsolute(value);
   if (isFolder(saved?.dataDir)) settings.dataDir = saved.dataDir;
-  if (Array.isArray(saved?.oldDataDirs)) settings.oldDataDirs = saved.oldDataDirs.filter(isFolder);
+  if (Array.isArray(saved?.oldDataDirs)) {
+    settings.oldDataDirs = saved.oldDataDirs.filter(
+      (/** @type {any} */ old) => isFolder(old?.folder) && typeof old.newest === "number",
+    );
+  }
   if (isFolder(saved?.move?.to) && isFolder(saved.move.copy)) settings.move = saved.move;
   return settings;
 }
@@ -499,15 +508,17 @@ let takenOver = null;
 /** Closes the log file until the next line opens it again: the first run's copy replaces the folder that holds it. */
 let closeLogFile = () => {};
 /**
- * @type {{ from: string, to: string, placed: boolean, problem?: string } | null} The move of the data folder, from the
- * person's yes until the server is ready on the new folder: placed once the copy is there, and the problem that sends
- * the app back to the old folder.
+ * @type {{ from: string, to: string, placed: boolean, newest?: number, problem?: string } | null} The move of the data
+ * folder, from the person's yes until the server is ready on the new folder: placed once the copy is there, when a file
+ * in the old folder was last written to before it, and the problem that sends the app back to the old folder.
  */
 let move = null;
 /** The move's dialogs or the question about the old folder are open, or it is being removed: no other move starts. */
 let settlingMove = false;
 /** The question about the old folder was asked in this run of the app. */
 let askedAboutOldFolder = false;
+/** @type {string | null} The folder this run of the app moved the data from. */
+let movedFrom = null;
 
 /**
  * Copies everything this process writes to stdout and stderr, its server's output included, into the log file. Once
@@ -999,8 +1010,8 @@ async function settleFirstRun() {
   }
   if (storeElsewhere()) return takeOverFrom === null || refuse(text.takeOverNotHere);
   if (takeOverFrom !== null) return takeOverWithoutDialogs(takeOverFrom, dataDir);
-  // The hidden window of the smoke test never asks: it starts with an empty data folder.
-  if (hidden) return true;
+  // The smoke test's hidden window and a move without dialogs never ask: they start with an empty data folder.
+  if (quiet) return true;
   for (;;) {
     const { response } = await showMessage({
       type: "question",
@@ -1462,12 +1473,13 @@ async function moveDataFolder(/** @type {NonNullable<typeof move>} */ current) {
  * failed; after both of those the copy is removed and the app uses the old folder again. While it runs, the log's lines
  * wait in memory: the log file is in the folder that is copied.
  * @param {NonNullable<typeof move>} current
- * @param {import("./take-over.mjs").CopyPlan} plan
+ * @param {import("./take-over.mjs").CopyPlan & { newest: number }} plan
  * @param {(copied: { bytes: number, files: number }) => void} onProgress
  * @returns {Promise<string>}
  */
 async function copyToNewPlace(current, plan, onProgress) {
   const { from, to } = current;
+  current.newest = plan.newest;
   const controller = new AbortController();
   copying = controller;
   const startedAt = Date.now();
@@ -1537,7 +1549,8 @@ function newFolderWorks(current, blocked) {
   if (blocked) return false;
   const { dataDir: folder, oldDataDirs, move: unfinished } = settings;
   settings.dataDir = placeIn(defaultDataDir, current.to) === "" ? undefined : current.to;
-  settings.oldDataDirs = [...(oldDataDirs ?? []).filter((old) => old !== current.from), current.from];
+  const left = { folder: current.from, newest: current.newest ?? 0 };
+  settings.oldDataDirs = [...(oldDataDirs ?? []).filter((old) => old.folder !== left.folder), left];
   delete settings.move;
   const error = saveSettings();
   if (error) {
@@ -1546,6 +1559,7 @@ function newFolderWorks(current, blocked) {
     return false;
   }
   move = null;
+  movedFrom = current.from;
   askedAboutOldFolder = false;
   process.stdout.write(`  [data folder] The server is ready on ${current.to}, which is the data folder now.\n`);
   return true;
@@ -1588,12 +1602,12 @@ function tell(type, message, detail) {
 
 /**
  * Once the server is ready on the new folder, asks whether to remove the old one. A question that was not answered, or
- * a removal that was cut off (the app was quit or ended), comes back at the next start.
+ * a removal that was cut off (the app was quit or ended), comes back at the next start. With a .env that the environment
+ * names, it waits for a start without one: the store in use is then not where the data folders say.
  */
 async function askAboutOldFolders() {
   const { oldDataDirs = [] } = settings;
-  if (oldDataDirs.length === 0 || !dataDir || !remembersDataFolder || askedAboutOldFolder || settlingMove || move)
-    return;
+  if (oldDataDirs.length === 0 || !dataDir || !choosesOwnData || askedAboutOldFolder || settlingMove || move) return;
   askedAboutOldFolder = true;
   settlingMove = true;
   try {
@@ -1603,19 +1617,23 @@ async function askAboutOldFolders() {
   }
 }
 
-/** @param {string} old @param {string} inUse */
-async function settleOldFolder(old, inUse) {
+/** @param {{ folder: string, newest: number }} left @param {string} inUse */
+async function settleOldFolder({ folder: old, newest }, inUse) {
   const forget = () => {
-    settings.oldDataDirs = settings.oldDataDirs?.filter((folder) => folder !== old);
+    settings.oldDataDirs = settings.oldDataDirs?.filter(({ folder }) => folder !== old);
     saveSettings();
   };
   // Gone already, or the folder or the store in use is in it: there is nothing the app may remove. Looked at again
   // after each wait: measuring a large folder takes a while, and so can the answer.
   const nothingToRemove = () => !existsSync(old) || overlap(old, inUse) || placeIn(old, storeOf(inUse)) !== null;
   if (nothingToRemove()) return forget();
-  let answer = removeOldData;
+  // The command line answers for the folder that this run moved the data from, not for one an earlier run left.
+  let answer = old === movedFrom ? removeOldData : null;
+  // Whether the person was told that something wrote to the folder after the copy: another Engine that used it.
+  let toldNewer = false;
   if (!quiet) {
     const found = await measure(old);
+    toldNewer = found.newest > newest;
     await windowLoaded();
     if (nothingToRemove()) return forget();
     const { response } = await showMessage(
@@ -1625,6 +1643,7 @@ async function settleOldFolder(old, inUse) {
         detail: [
           text.usesNew(inUse),
           text.oldFolder(old, size(found.bytes), count(found.files)),
+          ...(toldNewer ? [text.oldHasNewer] : []),
           ...(lstatSync(old).isSymbolicLink() ? [text.oldIsLink(realpathSync(old))] : []),
         ].join("\n"),
         buttons: [text.yes, text.no],
@@ -1643,8 +1662,11 @@ async function settleOldFolder(old, inUse) {
   }
   if (nothingToRemove()) return forget();
   const store = storeOf(old);
-  if (placeIn(old, store) !== null && holdsLease({ storageDir: store })) {
+  if (placeIn(old, store) !== null && mayBeOpen(store, storeOf(inUse))) {
     return tell("warning", text.oldInUse, text.oldInUseDetail(old));
+  }
+  if (!toldNewer && (await measure(old)).newest > newest) {
+    return tell("warning", text.oldInUse, text.oldChangedDetail(old));
   }
   const failure = await removeFolder(old).catch((/** @type {Error} */ error) => error.message);
   forget();
@@ -1737,7 +1759,6 @@ async function moveWithoutDialogs(/** @type {string} */ folder) {
   if ("refusal" in place) return refuse(`${text.cannotMove}. ${placeRefusalText(place.refusal)}`);
   if ("offer" in place) return refuse(`${text.cannotMove}. ${offerText(place)}`);
   process.stdout.write(`  [data folder] ${moveLines(from, place.to, place.size).join("\n  [data folder] ")}\n`);
-  /** @type {import("./take-over.mjs").CopyPlan} */
   let plan;
   try {
     plan = await planMove(from, storeOf(from));

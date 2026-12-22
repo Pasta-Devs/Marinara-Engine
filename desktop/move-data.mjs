@@ -5,7 +5,17 @@
 // the person says that it may go, which main.mjs asks once the server runs on the new folder. removeFolder is the only
 // thing here that deletes, and it never follows a link. This file has no Electron imports: main.mjs asks the questions,
 // has the words, and stops and starts the server.
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmdirSync,
+  writeFileSync,
+} from "node:fs";
 import { lstat, readdir, readlink, realpath, rmdir, stat, symlink, unlink } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, normalize, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -18,6 +28,7 @@ import {
   FROM_SERVER,
   holdsLease,
   isInside,
+  leaseOwner,
   overlap,
   PROGRAMS,
   renameTrying,
@@ -33,7 +44,8 @@ import {
 
 /**
  * @typedef {import("./take-over.mjs").CopyPlan} CopyPlan
- * @typedef {{ bytes: number, files: number, links: string[] }} Measured
+ * @typedef {{ bytes: number, files: number, links: string[], newest: number }} Measured newest: when a file in it was
+ *   last written to, leaving out the logs.
  * @typedef {{ reason: "same-place", folder: string, current: string }
  *   | { reason: "in-program", folder: string, program: string }
  *   | { reason: "unreadable", folder: string, detail: string }
@@ -49,6 +61,9 @@ import {
 const NEW_FOLDER = "Marinara Engine Data";
 /** Settings that name a path, which a relative one starts at the data folder. */
 const PATHS = new Set([...FROM_ROOT, ...FROM_SERVER, "FILE_STORAGE_DIR", "MARINARA_FILE_STORAGE_DIR"]);
+
+/** The program pip makes for the optional background remover (packages/server/src/platform/background-remover.ts). */
+const LAUNCHER = /^background-remover\/\.venv\/(?:bin|Scripts)\/backgroundremover(?:\.exe)?$/u;
 
 const messageOf = (/** @type {unknown} */ error) => String(/** @type {Error} */ (error)?.message ?? error);
 
@@ -89,7 +104,7 @@ export function placeIn(folder, path) {
  */
 export async function measure(folder) {
   /** @type {Measured} */
-  const found = { bytes: 0, files: 0, links: [] };
+  const found = { bytes: 0, files: 0, links: [], newest: 0 };
   const look = async (/** @type {string} */ at, /** @type {string} */ below) => {
     for (const name of await readdir(at).catch(() => [])) {
       const stats = await lstat(join(at, name)).catch(() => null);
@@ -98,6 +113,7 @@ export async function measure(folder) {
       else if (stats) {
         found.files++;
         found.bytes += stats.size;
+        if (!below.startsWith("logs/")) found.newest = Math.max(found.newest, stats.mtimeMs);
       }
     }
   };
@@ -194,41 +210,56 @@ export async function roomRefusal(bytes, to) {
 
 /**
  * Everything the move copies: the whole data folder with its .env and its logs. Left out are the store's writer lease,
- * the packages' runtime copies and their links to the server's node_modules, which the server makes again. Every file
- * is read back and compared, not only the store's as in the first run, because the old folder may be removed after it.
- * The server must have stopped.
+ * the packages' runtime copies and their links to the server's node_modules, which the server makes again, and the
+ * background remover's launcher, which has the old folder's path in it: without it the server runs the same program
+ * through its Python. Every file is read back and compared, not only the store's as in the first run, because the old
+ * folder may be removed after it. The server must have stopped. `newest` tells later whether the folder changed since.
  * @param {string} dataDir
  * @param {string} storageDir
- * @returns {Promise<CopyPlan>}
+ * @returns {Promise<CopyPlan & { newest: number }>}
  */
 export async function planMove(dataDir, storageDir) {
-  /** @type {CopyPlan} */
-  const plan = { folders: [], files: [], links: [], others: [], bytes: 0 };
+  const { newest } = await measure(dataDir);
+  /** @type {CopyPlan & { newest: number }} */
+  const plan = { folders: [], files: [], links: [], others: [], bytes: 0, newest };
   const lease = join(storageDir, ".writer-lease");
-  await walk(dataDir, "", plan, (to, from) => to === "capability-runtime-snapshots" || from === lease);
+  await walk(
+    dataDir,
+    "",
+    plan,
+    (to, from) => to === "capability-runtime-snapshots" || from === lease || LAUNCHER.test(to),
+  );
   for (const file of plan.files) file.hashed = true;
   return plan;
 }
 
 /**
- * Makes the folder beside the new place that the copy goes into until it is whole. It is always a new one, so removing
- * it later cannot take anything else with it.
+ * Makes the folder beside the new place that the copy goes into until it is whole. It is always a new one with a random
+ * name, so a later start that removes it by that name cannot take another folder.
  * @param {string} to
  */
 export function makeCopyFolder(to) {
-  for (let next = 1; ; next++) {
-    const folder = `${to}.incoming${next === 1 ? "" : `-${next}`}`;
-    try {
-      mkdirSync(folder, { mode: 0o700 });
-      return folder;
-    } catch (error) {
-      if (/** @type {NodeJS.ErrnoException} */ (error).code !== "EEXIST") throw error;
-    }
-  }
+  const folder = `${to}.incoming-${randomBytes(6).toString("hex")}`;
+  mkdirSync(folder, { mode: 0o700 });
+  return folder;
 }
 
 /** Whether a path the settings file remembers can be a folder that makeCopyFolder made. @param {string} path */
-export const isCopyFolder = (path) => /\.incoming(?:-\d+)?$/u.test(path);
+export const isCopyFolder = (path) => /\.incoming-[0-9a-f]{12}$/u.test(path);
+
+/**
+ * Whether another Engine may have the old store open, which keeps it from being removed. The lease of another computer
+ * (the folder can be on a shared drive) says nothing that this one can check, so it counts. The lease of the running
+ * server says which computer this is.
+ * @param {string} store
+ * @param {string} storeInUse
+ */
+export function mayBeOpen(store, storeInUse) {
+  const owner = leaseOwner(store);
+  if (!owner) return false;
+  const here = leaseOwner(storeInUse)?.hostId;
+  return !here || owner.hostId !== here || holdsLease({ storageDir: store });
+}
 
 /**
  * Copies the data folder into `copy`, checks it and writes it through to the disk, ready for putMoveInPlace. Links are
@@ -246,24 +277,23 @@ export const isCopyFolder = (path) => /\.incoming(?:-\d+)?$/u.test(path);
  * @param {(copied: { bytes: number, files: number }) => void} move.onProgress
  */
 export async function copyDataFolder({ plan, from, to, copy, storageDir, parse, signal, onProgress }) {
+  // First, because it can fail.
+  const settings = movedSettingsFile(from, to, parse);
   await copyPlanned(plan, copy, signal, onProgress);
   for (const link of plan.links) await makeLinkAgain(link, { from, to, copy });
-  /** @type {string[]} */
-  let changed = [];
   for (const file of plan.files) {
-    const own = file.to === ".env";
-    if (!own && basename(file.to) !== "pyvenv.cfg") continue;
+    if (basename(file.to) !== "pyvenv.cfg") continue;
     const path = join(copy, ...file.to.split("/"));
     const before = readFileSync(path, "utf8");
-    const after = own ? movedSettings(before, from, to, parse) : { text: movedPythonHome(before, from, to), changed };
-    if (after.text !== before) writeFileSync(path, after.text);
-    ({ changed } = after);
+    const after = movedPythonHome(before, from, to);
+    if (after !== before) writeFileSync(path, after);
   }
+  if (settings) writeFileSync(join(copy, settings.file), settings.text);
   await syncCopy(plan, copy, [], signal);
   // A last look: an Engine started on the old folder meanwhile may have written after its files were copied.
   if (holdsLease({ storageDir })) throw new TakeOverError("started");
   signal.throwIfAborted();
-  return changed;
+  return settings?.changed ?? [];
 }
 
 /**
@@ -310,6 +340,28 @@ function movedValue(key, value, from, to) {
       return moved === part.trim() ? part : moved;
     })
     .join(",");
+}
+
+/**
+ * The .env after the move, and which file in the data folder it is, because the .env can be a link: null when nothing
+ * in it changes. A file outside the folder is not the app's to change, so the move fails when it would have to.
+ * @param {string} from
+ * @param {string} to
+ * @param {(text: string) => Record<string, string>} parse
+ */
+function movedSettingsFile(from, to, parse) {
+  const named = join(from, ".env");
+  if (!existsSync(named)) return null;
+  const file = realpathSync(named);
+  const { text, changed } = movedSettings(readFileSync(file, "utf8"), from, to, parse);
+  if (changed.length === 0) return null;
+  const inside = placeIn(from, file);
+  if (inside === null) {
+    throw new Error(
+      `the .env is a link to ${file}, and ${changed.join(", ")} in it would name another place afterwards`,
+    );
+  }
+  return { file: inside, text, changed };
 }
 
 /**

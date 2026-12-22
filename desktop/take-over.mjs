@@ -281,9 +281,12 @@ export async function oldEngineRunning(old) {
   return (await answersAsEngine(address, ownCertificate(old))) ? { address } : null;
 }
 
+/** What a store's writer lease says about the server that took it, or null. @param {string} storageDir */
+export const leaseOwner = (storageDir) => readJson(join(storageDir, ".writer-lease", "owner.json"));
+
 /** Whether a running server holds this store's writer lease. @param {{ storageDir: string }} store */
 export function holdsLease({ storageDir }) {
-  const owner = readJson(join(storageDir, ".writer-lease", "owner.json"));
+  const owner = leaseOwner(storageDir);
   if (!owner || !Number.isSafeInteger(owner.pid) || /** @type {number} */ (owner.pid) <= 0) return false;
   const bootedAt = Date.now() - uptime() * 1000;
   if (typeof owner.acquiredAt === "string" && Date.parse(owner.acquiredAt) < bootedAt) return false;
