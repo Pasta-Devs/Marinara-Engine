@@ -9,9 +9,7 @@
 // its data folder named by a relative DATA_DIR. After each takeover the app's server must give all of it back, the API
 // key included (the stand-in provider receives it), and in every case the old install's folder must be the same file
 // by file, contents included, before and after. Every start loads a stub through the inspector before the app's first
-// line. It keeps every window hidden and the main window from loading the Engine's page: on Linux the server can crash
-// the first time it uses sharp under Electron (electron/electron#46323), and the page asks for thumbnails as it opens.
-// That crash has nothing to do with the takeover. The cases:
+// line, which keeps every window hidden. The cases:
 // - the dialogs, answered by the stub: Start fresh, then a second start with data that asks nothing; a folder with no data refused, then a copy
 //   cancelled from the progress window part-way, which leaves nothing behind, then the whole copy with its notice. The
 //   old install there has links out of its data folder, which are left out;
@@ -377,12 +375,17 @@ async function launch(profile, args, options = {}) {
       pending.set(id, done);
       socket.send(JSON.stringify({ id, method, params }));
     });
-  /** Runs an expression in the app's main process, with require. @param {string} expression */
-  const evaluate = async (expression) => {
+  /**
+   * Runs an expression in the app's main process, with require. With awaitPromise it waits for the promise the
+   * expression gives, which never settles while the app is paused at its first line.
+   * @param {string} expression
+   */
+  const evaluate = async (expression, awaitPromise = false) => {
     const { result, error } = await send("Runtime.evaluate", {
       expression,
       includeCommandLineAPI: true,
       returnByValue: true,
+      awaitPromise,
     });
     if (error || result.exceptionDetails)
       throw new Error(`${expression}: ${JSON.stringify(error ?? result.exceptionDetails)}`);
@@ -408,6 +411,31 @@ async function serverAnswers(run, origin, timeout = 120_000) {
     answers(origin, timeout),
     run.closed.then((code) => assert.fail(`the app exited (${code}) before its server answered:\n${run.output()}`)),
   ]);
+}
+
+/**
+ * Waits until the app's window shows the Engine's page from the server with its app shell rendered, not the recovery
+ * page: the window is hidden, but it loads the page, which asks the server for the pictures' thumbnails as it opens.
+ * Each poll asks the window's current document and gets no more than 10 seconds for its answer.
+ * @param {Awaited<ReturnType<typeof launch>>} run
+ * @param {string} origin
+ */
+async function pageRendered(run, origin) {
+  const check = `location.origin === ${JSON.stringify(origin)} && document.querySelector('main[data-component="CenterContent"]') !== null`;
+  const expression = `((electron) => {
+    const window = electron.BrowserWindow.getAllWindows().find((each) => each.webContents.getURL().startsWith(${JSON.stringify(origin)}));
+    if (!window) return "no window there";
+    return window.webContents.executeJavaScript(${JSON.stringify(check)}).then((shown) => (shown ? "shown" : "not rendered"), String);
+  })(require("electron"))`;
+  const deadline = Date.now() + 120_000;
+  const left = () => Math.max(0, deadline - Date.now());
+  let state = "not asked";
+  while (left() > 0) {
+    state = await Promise.race([run.evaluate(expression, true), sleep(Math.min(10_000, left()), "no answer in time")]);
+    if (state === "shown") return;
+    await sleep(Math.min(500, left()));
+  }
+  assert.fail(`the window did not render the Engine's page from ${origin} (${state})`);
 }
 
 /** Quits the app the way the tray's Quit does. @param {Awaited<ReturnType<typeof launch>>} run */
@@ -452,7 +480,7 @@ async function allThere(origin, made) {
 
 /**
  * The stub that answers the dialogs in the app's own process, in order, and records what they showed. It keeps every
- * window hidden and the main window without the Engine's page (see the top), and with SMOKE_CANCEL it clicks the progress window's Cancel once the window shows 20 files copied. It
+ * window hidden, and with SMOKE_CANCEL it clicks the progress window's Cancel once the window shows 20 files copied. It
  * reads that from the progress the app sends the window, so it adds no work while the app copies.
  */
 const stub = join(scratch, "dialog-stub.cjs");
@@ -467,10 +495,6 @@ const record = (entry) =>
 const data = () => join(app.getPath("userData"), "data");
 const state = () => ({ copy: existsSync(data() + ".incoming"), storage: existsSync(join(data(), "storage")) });
 BrowserWindow.prototype.show = function () {};
-const load = BrowserWindow.prototype.loadURL;
-BrowserWindow.prototype.loadURL = function (url, ...rest) {
-  return url.startsWith("data:") ? load.call(this, url, ...rest) : Promise.resolve();
-};
 app.focus = () => {};
 dialog.showMessageBox = async (...args) => {
   const options = args.at(-1);
@@ -679,6 +703,7 @@ try {
     assert.match(shown[9].detail, /did not change|was not changed/u);
     assert.match(shown[9].detail, /IMPORT_ALLOWED_ROOTS/u, "the notice names settings that still use the old install");
     await allThere(origin, seededA.made);
+    await pageRendered(run, origin);
     assert.ok(existsSync(join(data, "smoke-bulk", "39", "99.bin")), "every file was copied");
     assert.equal(existsSync(join(data, "outside-folder")), false, "a link out of the data folder is left out");
     assert.equal(existsSync(join(data, "outside-file.txt")), false, "a link to a file is left out");
@@ -696,7 +721,8 @@ try {
     unchanged(before, contents(f), "the dialogs");
     console.log(
       `[takeover] Through the dialogs: no data refused; a copy cancelled after ${shown[5].cancelledAt} files ` +
-        "left nothing; the copy has it all, and the links out of the data folder were left out.",
+        "left nothing; the copy has it all, the links out of the data folder were left out, and the window rendered " +
+        "the Engine's page.",
     );
   }
 
