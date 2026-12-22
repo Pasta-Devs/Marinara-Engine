@@ -106,28 +106,33 @@ final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate {
         guard showing == nil, !closed, !finished.isEmpty else { return }
         let file = finished.removeFirst()
         showing = file
-        Trace.note("Showed the save dialog for \(file.lastPathComponent)")
         present(file, attempt: 1)
     }
 
     /// The system can drop a presentation without telling the app (the simulator did, right after another save dialog
-    /// closed), and the file would then wait for good, with every later one behind it. So when no save dialog shows a
+    /// closed), and the file would then wait for good, with every later one behind it. So when its dialog is not up a
     /// second later and the file still waits, the app presents it again, ten times at most, then gives the file up.
+    /// While another picker is up or going away (the last save dialog, or the page's file input), the app waits for it
+    /// first, a second at a time, without counting a try.
     private func present(_ file: URL, attempt: Int) {
+        guard !closed, showing == file else { return }
+        guard !(engine.topmost() is UIDocumentPickerViewController) else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.present(file, attempt: attempt) }
+            return
+        }
         let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
         picker.delegate = self
+        let name = file.lastPathComponent
+        Trace.note(attempt == 1 ? "Showed the save dialog for \(name)" : "Showed the save dialog again")
         engine.topmost().present(picker, animated: true)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self, weak picker] in
-            guard let self, !closed, showing == file, picker?.presentingViewController == nil,
-                  !(engine.topmost() is UIDocumentPickerViewController)
-            else { return }
+            guard let self, !closed, showing == file, picker?.presentingViewController == nil else { return }
             guard attempt < 10 else {
                 Trace.note("The save dialog did not show for \(file.lastPathComponent)")
                 try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
                 showing = nil
                 return showNext()
             }
-            Trace.note("The save dialog did not show, so it shows again")
             present(file, attempt: attempt + 1)
         }
     }

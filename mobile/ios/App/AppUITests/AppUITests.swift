@@ -394,6 +394,33 @@ final class IPhoneTests: QCTestCase {
             XCTAssertTrue(try enginePage(site, path: "/"), "the page stayed where it was")
         }
 
+        try step("a file that downloads while a save dialog shows gets its own dialog once that one closes") {
+            let before = try reached().count
+            let shown = try logged("Showed the save dialog for")
+            let cancelled = try logged("Cancelled saving")
+            let cancel = app.buttons["Cancel"]
+            func dialogUp() throws -> Bool { try state()["presented"] as? String == "UIDocumentPickerViewController" }
+            try tapInPage(app.webViews.buttons["Save path"], "Save path")
+            try waitFor("the first save dialog", timeout: 60) { try dialogUp() }
+            try startDownload(site + "/files/link.bin")
+            try waitFor("the second file downloaded", timeout: 60) { try reached().count == before + 2 }
+            XCTAssertTrue(cancel.waitForExistence(timeout: 15), "the first save dialog's Cancel")
+            pause(2)
+            cancel.tap()
+            try waitFor("the second file's save dialog", timeout: 60) {
+                try logged("Cancelled saving") == cancelled + 1 && logged("Showed the save dialog for") == shown + 2
+                    && dialogUp()
+            }
+            print("[mobile-qc] the save dialog was shown again \(try logged("Showed the save dialog again")) times")
+            XCTAssertTrue(cancel.waitForExistence(timeout: 15), "the second save dialog's Cancel")
+            pause(2)
+            cancel.tap()
+            try waitFor("the second dialog cancelled", timeout: 30) { try logged("Cancelled saving") == cancelled + 2 }
+            try waitFor("the dialog to close", timeout: 15) { try state()["presented"] as? String == "" }
+            // The dialog's own view goes a moment after it says it closed; a tap before then is lost.
+            pause(2)
+        }
+
         try step("frames on the site's origin and on another origin cannot save a file: not their own download, not a "
             + "file they load into the page (target=_top) and not one they open in a new window") {
             let downloads = "Refused a download that a frame offered"
