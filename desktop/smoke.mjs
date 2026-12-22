@@ -339,7 +339,25 @@ async function killApp(name) {
   app = undefined;
   leftoverServer = serverPid;
   while (running(serverPid) && Date.now() - killedAt < STOP_TIMEOUT_MS) await sleep(100);
-  assert.equal(running(serverPid), false, `the server stopped within ${STOP_TIMEOUT_MS / 1000} s of its app's end`);
+  if (running(serverPid)) {
+    // Tells a server that never noticed (still answering) from one stuck while stopping or at its exit.
+    const health = await fetch(`${origin}/api/health`).then(
+      (response) => `answers ${response.status}`,
+      () => "does not answer",
+    );
+    const leaseState = existsSync(lease) ? "holds its writer lease" : "released its writer lease";
+    // TEMPORARY diagnostic for the Windows packaged run: the server's own last lines.
+    const lines = await fetch(`${origin}/api/admin/logs?limit=40`, { headers }).then(
+      async (response) => JSON.stringify(await response.json()).slice(-6000),
+      (error) => String(error),
+    );
+    console.log(`[smoke] The server's last lines: ${lines}`);
+    if (process.platform === "win32") {
+      const query = `Get-CimInstance Win32_Process | Where-Object { $_.ParentProcessId -eq ${main.pid} -or $_.ProcessId -eq ${serverPid} -or $_.ParentProcessId -eq ${serverPid} } | Select-Object ProcessId,ParentProcessId,Name,CommandLine | Format-List | Out-String -Width 400`;
+      console.log(spawnSync("powershell.exe", ["-NoProfile", "-Command", query], { encoding: "utf8" }).stdout);
+    }
+    assert.fail(`the server stopped within ${STOP_TIMEOUT_MS / 1000} s of its app's end (it ${health}, ${leaseState})`);
+  }
   console.log(`[smoke] The server stopped ${Date.now() - killedAt} ms after its app was killed.`);
   leftoverServer = undefined;
   assert.equal(existsSync(lease), false, "the server shut down gracefully: it released its writer lease");
