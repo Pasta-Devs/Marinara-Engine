@@ -804,17 +804,25 @@ async function takeOverWithoutDialogs(/** @type {string} */ folder, /** @type {s
   const prepared = await prepare(resolve(folder), { appDataDir, appRoot: root });
   if ("refusal" in prepared) return refuse(`${text.cannotCopy}. ${refusalText(prepared.refusal)}`);
   process.stdout.write(`  [first run] ${foundText(prepared).join("\n  [first run] ")}\n`);
-  let tenths = 0;
-  const outcome = await copyAndPutInPlace(prepared, appDataDir, ({ bytes, files }) => {
-    const reached = Math.floor((bytes / Math.max(prepared.plan.bytes, 1)) * 10);
-    if (reached <= tenths) return;
-    tenths = reached;
-    process.stdout.write(`  [first run] ${progressText(prepared, bytes, files)}\n`);
-  });
+  const outcome = await copyAndPutInPlace(prepared, appDataDir, tenthsToStdout(prepared));
   if (outcome === "cancelled") return refuse(text.copyCancelled, 1);
   if (outcome !== "done") return refuse(`${text.copyFailed}. ${text.copyFailedDetail(outcome)}`, 1);
   process.stdout.write(`  [first run] ${text.copied}. ${copiedText()}\n`);
   return true;
+}
+
+/**
+ * Writes the copy's progress to stdout at every tenth, for --take-over-from and for the log of a copy in the window.
+ * @param {import("./take-over.mjs").Prepared} prepared
+ */
+function tenthsToStdout(prepared) {
+  let tenths = 0;
+  return (/** @type {{ bytes: number, files: number }} */ { bytes, files }) => {
+    const reached = Math.floor((bytes / Math.max(prepared.plan.bytes, 1)) * 10);
+    if (reached <= tenths) return;
+    tenths = reached;
+    process.stdout.write(`  [first run] ${progressText(prepared, bytes, files)}\n`);
+  };
 }
 
 /**
@@ -969,9 +977,13 @@ const what = document.getElementById("what"), bar = document.getElementById("bar
 window.show = (line, done) => { what.textContent = line; bar.value = done; };
 cancel.addEventListener("click", () => { cancel.disabled = true; document.title = "cancel"; });
 </script></body></html>`;
-  void progress.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(page)}`);
+  // The copy starts once the page and its Cancel are there; a window closed before that cancels it.
+  await progress.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(page)}`).catch(() => undefined);
+  if (progress.isDestroyed()) return "cancelled";
   let shownAt = 0;
+  const toStdout = tenthsToStdout(prepared);
   const outcome = await copyAndPutInPlace(prepared, appDataDir, ({ bytes, files }) => {
+    toStdout({ bytes, files });
     if (Date.now() - shownAt < 100 || progress.isDestroyed()) return;
     shownAt = Date.now();
     const done = prepared.plan.bytes > 0 ? bytes / prepared.plan.bytes : 1;

@@ -134,7 +134,7 @@ async function request(url, init) {
 
 /** Waits until a server answers its health check. @param {string} origin */
 async function answers(origin) {
-  for (let waited = 0; waited < 120_000; waited += 250) {
+  for (const until = Date.now() + 120_000; Date.now() < until;) {
     const status = await fetch(`${origin}/api/health`).then(
       (response) => response.status,
       () => 0,
@@ -321,6 +321,7 @@ async function runToExit(profile, args) {
  * @param {{ env?: Record<string, string>, stub?: boolean }} [options]
  */
 async function launch(profile, args, options = {}) {
+  dialogRecord = options.env?.SMOKE_RECORD ?? "";
   const child = spawn(packaged, ["--inspect-brk=0", ...args, `--user-data-dir=${profile}`], {
     cwd: scratch,
     env: { ...env, ...options.env },
@@ -518,6 +519,8 @@ function setFormat(/** @type {string} */ storage, /** @type {number} */ version)
 const seedServers = [];
 /** @type {Awaited<ReturnType<typeof launch>> | null} */
 let running = null;
+/** Where the last app started through the dialogs records them. */
+let dialogRecord = "";
 
 try {
   // ── The old installs ──
@@ -683,8 +686,12 @@ try {
     const first = await api(origin, "/backup", "POST", {});
     const elsewhere = join(scratch, "data-elsewhere");
     appendFileSync(join(data, ".env"), `DATA_DIR=${elsewhere}\nDESKTOP_SMOKE_PROBE=1\n`);
-    for (let waited = 0; !/DESKTOP_SMOKE_PROBE/u.test(running.output()) && waited < 20_000; waited += 100)
-      await sleep(100);
+    // The warning comes a moment after the reload's own line.
+    const reloaded = () =>
+      [/DESKTOP_SMOKE_PROBE/u, /the DATA_DIR line in .* is ignored/u].every((line) =>
+        line.test(running?.output() ?? ""),
+      );
+    for (let waited = 0; !reloaded() && waited < 20_000; waited += 100) await sleep(100);
     assert.match(running.output(), /DESKTOP_SMOKE_PROBE/u, "the settings reloaded");
     assert.match(running.output(), /the DATA_DIR line in .* is ignored/u, "the log says the line is ignored");
     const second = await api(origin, "/backup", "POST", {});
@@ -868,6 +875,7 @@ try {
     running.socket.close();
     const code = await Promise.race([running.closed, sleep(5_000, "still running")]);
     console.error(`[takeover] The app's output (exit: ${code}):\n${running.output()}`);
+    if (existsSync(dialogRecord)) console.error(`[takeover] Its dialogs:\n${readFileSync(dialogRecord, "utf8")}`);
   }
 } finally {
   if (running && running.child.exitCode === null) {
