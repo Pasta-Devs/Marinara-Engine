@@ -8,7 +8,8 @@
 //   below, except while a message_swipes monolith waits for its migration, which reads every message shard at once;
 //   then they are readable for the whole start;
 // - waitForShardFiles makes a chat's shard files readable (each primary and its .bak) and lets them go once the
-//   store has read them, in the synchronous stretch after the wait.
+//   store has read them, in the synchronous stretch after the wait. The next wait fetches only after that, so waits
+//   made one after another hold one wait's files at a time, however fast the storage answers.
 // A synchronous read of a shard file that was not made readable throws FileNotReadyError, a ShardFilesNotReadyError.
 import type * as Platform from "../platform/file-table-disk.js";
 import * as NodeDisk from "../platform/file-table-disk.js";
@@ -55,6 +56,8 @@ function startupFiles(rootDir: string): string[] {
 
 export class FileTableDiskStore extends NodeDisk.FileTableDiskStore {
   private readonly storageRoot: string;
+  /** Resolves once the last wait's files are let go. */
+  private released: Promise<void> = Promise.resolve();
 
   constructor(...args: ConstructorParameters<typeof NodeDisk.FileTableDiskStore>) {
     super(...args);
@@ -75,8 +78,16 @@ export class FileTableDiskStore extends NodeDisk.FileTableDiskStore {
       const primary = join(this.storageRoot, "tables", table, `${name}.json`);
       return [primary, `${primary}.bak`];
     });
+    // Start-up's message index waits for one shard after another. Storage that answers before the timer below runs
+    // would otherwise have every shard's bytes fetched before the first is let go.
+    await this.released;
     const lease = await makeReadable(paths);
     // The store reads the files in the synchronous stretch after this resolves; a timer runs after that stretch.
-    setTimeout(() => lease.release(), 0);
+    this.released = new Promise((resolve) =>
+      setTimeout(() => {
+        lease.release();
+        resolve();
+      }, 0),
+    );
   }
 }

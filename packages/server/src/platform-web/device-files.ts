@@ -9,7 +9,8 @@
 //   has seen the contents, which answers durable-file.ts's check for a file a crash filled with zeros;
 // - every change applies to the list when it is called, in call order, and its backend call joins one queue, so the
 //   backend gets the calls in that order. An asynchronous call resolves once its own call is done, and rejects with a
-//   Node-shaped error when the backend fails. A synchronous call returns at once, and its backend call is lost if the
+//   Node-shaped error when the backend fails; the list then goes back, as a failed call leaves Node's disk, wherever
+//   no later change has taken the path. A synchronous call returns at once, and its backend call is lost if the
 //   app is killed before the queue reaches it: the host awaits flushDeviceFiles() when the phone pauses the app.
 //
 //   import { openDeviceFiles } from ".../platform-web/device-files.js";
@@ -135,8 +136,8 @@ type Entry = {
    * after the write carries them to a readable name, as writeFileAtomicSync's write and rename do.
    */
   unsaved?: Uint8Array;
-  /** The write or copy that changed the entry last, so a failed one undoes itself only while it is the last. */
-  lastChange?: object;
+  /** The write that made the file was refused after a rename or remove took it off its name: the backend never had it. */
+  lost?: true;
 };
 type Held = { bytes: Uint8Array | null; holds: number; reads: number };
 type Scope = { prefix: string; paths: Set<string> };
@@ -151,6 +152,8 @@ type State = {
   /** Paths kept readable, and their bytes when they hold a file. */
   held: Map<string, Held>;
   scopes: Set<Scope>;
+  /** For each path a queued change touched, the last such change, so a refused one undoes only what is still its own. */
+  latest: Map<string, object>;
   tail: Promise<void>;
   queued: number;
   failures: FsError[];
@@ -190,6 +193,27 @@ function dropEntry(current: State, relative: string) {
   current.children.delete(relative);
 }
 
+/** Takes `relative` and everything under it off the list, with the bytes held for them. */
+function dropTree(current: State, relative: string) {
+  for (const gone of subtree(current, relative)) {
+    setBytes(current, gone, null);
+    dropEntry(current, gone);
+  }
+}
+
+/**
+ * Puts entries back, parents first, where `own` says no later change took the path and the folder is there, unless
+ * the backend never had the file.
+ */
+function putBack(current: State, entries: Array<[string, Entry]>, own: (relative: string) => boolean) {
+  for (const [relative, entry] of entries) {
+    if (entry.lost || !own(relative) || current.entries.has(relative)) continue;
+    if (current.entries.get(parentOf(relative))?.folder) {
+      addEntry(current, relative, entry);
+    }
+  }
+}
+
 /**
  * Small files in the data folder that the core reads synchronously outside the table store, kept readable for as long
  * as the layer is open. Their readers take a failed read as "no file", so a read the layer refused would lose what
@@ -223,6 +247,7 @@ export async function openDeviceFiles(backend: DeviceFileBackend, root: string):
     children: new Map(),
     held: new Map(),
     scopes: new Set(),
+    latest: new Map(),
     tail: Promise.resolve(),
     queued: 0,
     failures: [],
@@ -462,19 +487,22 @@ function fetchHeld(current: State, relative: string): Promise<void> {
   const entry = current.entries.get(relative);
   const held = heldOf(current, relative);
   if (!entry || entry.folder || !held || held.bytes) return Promise.resolve();
-  return enqueue(current, async (backend) => {
-    const now = heldOf(current, relative);
-    const file = current.entries.get(relative);
-    // Released, written or removed meanwhile: the write already kept its bytes, or there is nothing to keep.
-    if (!now || now.bytes || !file || file.folder) return;
-    const bytes = await backend.read(relative);
-    if (heldOf(current, relative) === now && !now.bytes && current.entries.get(relative) === file) {
-      file.head = bytes.byteLength > 0 ? bytes[0] : undefined;
-      setBytes(current, relative, bytes);
-    }
-  }).catch((error: unknown) => {
+  return enqueue(current, (backend) => fetchNow(current, backend, relative)).catch((error: unknown) => {
     throw backendError(error, "open", absoluteOf(current, relative));
   });
+}
+
+/** fetchHeld's backend call, for a turn of the queue that already has the backend. */
+async function fetchNow(current: State, backend: DeviceFileBackend, relative: string): Promise<void> {
+  const now = heldOf(current, relative);
+  const file = current.entries.get(relative);
+  // Released, written or removed meanwhile: the write already kept its bytes, or there is nothing to keep.
+  if (!now || now.bytes || !file || file.folder) return;
+  const bytes = await backend.read(relative);
+  if (heldOf(current, relative) === now && !now.bytes && current.entries.get(relative) === file) {
+    file.head = bytes.byteLength > 0 ? bytes[0] : undefined;
+    setBytes(current, relative, bytes);
+  }
 }
 
 const absoluteOf = (current: State, relative: string) => (relative ? `${current.root}/${relative}` : current.root);
@@ -568,27 +596,41 @@ function backendError(error: unknown, syscall: string, path: string, dest?: stri
 }
 
 /**
- * Queues a change's backend call. An asynchronous caller gets the promise; a synchronous caller's failure is kept for
- * flushDeviceFiles and logged. Either way the bytes the layer held for the touched paths are dropped, since the
- * backend may hold something else now; a later read waits for makeReadable to fetch them again. The failure is
- * handled before the queue moves on, so a flush that waits for the queue sees it.
+ * Queues a change's backend call, which touches `paths` (relative). An asynchronous caller gets the promise; a
+ * synchronous caller's failure is kept for flushDeviceFiles and logged. A refused call left the backend as it was, so
+ * at each path no later change has touched since, `undo` puts the list back and the bytes held for it are fetched
+ * again; a later change's list and bytes stay. The failure is handled before the queue moves on, so a flush that
+ * waits for the queue sees it.
  */
 function change(
   current: State,
   call: (backend: DeviceFileBackend) => Promise<void>,
-  error: { syscall: string; path: string; dest?: string; touched: string[]; undo?: () => void },
+  error: {
+    syscall: string;
+    path: string;
+    dest?: string;
+    paths: string[];
+    undo?: (own: (relative: string) => boolean) => void;
+  },
   sync: boolean,
 ): Promise<void> {
+  const token = {};
+  for (const relative of error.paths) current.latest.set(relative, token);
+  const own = (relative: string) => current.latest.get(relative) === token;
+  const settle = () => {
+    for (const relative of error.paths) if (own(relative)) current.latest.delete(relative);
+  };
   const done = enqueue(current, async (backend) => {
     try {
       await call(backend);
+      settle();
     } catch (failure) {
-      error.undo?.();
-      for (const relative of error.touched) {
-        setBytes(current, relative, null);
-        const entry = current.entries.get(relative);
-        if (entry) delete entry.head;
-      }
+      error.undo?.(own);
+      const refetch = error.paths.filter((relative) => own(relative) && heldOf(current, relative));
+      for (const relative of refetch) setBytes(current, relative, null);
+      settle();
+      // Before the queue moves on, so a flush that waits for it finds them readable: no queued change touches them.
+      for (const relative of refetch) await fetchNow(current, backend, relative).catch(() => undefined);
       const refused = backendError(failure, error.syscall, error.path, error.dest);
       if (sync) {
         current.failures.push(refused);
@@ -633,10 +675,9 @@ export function writeBytes(
   if (existing && options.exclusive) throw fsError("EEXIST", syscall, errorPath, dest);
   folderMustExist(current, relative, syscall, errorPath, dest);
   const now = Date.now();
-  const before = existing ? { size: existing.size, mtimeMs: existing.mtimeMs } : null;
+  const before = existing ? { size: existing.size, mtimeMs: existing.mtimeMs, head: existing.head } : null;
   const entry: Entry = existing ?? { folder: false, size: 0, mtimeMs: now, birthtimeMs: now, ino: current.nextIno++ };
-  const token = {};
-  Object.assign(entry, { size: bytes.byteLength, mtimeMs: now, unsaved: bytes, lastChange: token });
+  Object.assign(entry, { size: bytes.byteLength, mtimeMs: now, unsaved: bytes });
   if (!existing) addEntry(current, relative, entry);
   contentsChanged(current, relative, bytes);
   return change(
@@ -649,13 +690,13 @@ export function writeBytes(
       syscall: "write",
       path: errorPath,
       dest,
-      touched: [relative],
+      paths: [relative],
       // A failed write leaves the backend's file as it was (the backend's writes are all or nothing), so the list goes
       // back too, unless a later change already moved the path on.
-      undo: () => {
-        if (entry.lastChange !== token) return;
-        delete entry.unsaved;
-        if (current.entries.get(relative) !== entry) return;
+      undo: (own) => {
+        if (entry.unsaved === bytes) delete entry.unsaved;
+        if (!before && current.entries.get(relative) !== entry) entry.lost = true;
+        if (!own(relative) || current.entries.get(relative) !== entry) return;
         if (before) Object.assign(entry, before);
         else dropEntry(current, relative);
       },
@@ -695,15 +736,31 @@ export function makeFolder(
   }
   if (!recursive && missing.length > 1) throw fsError("ENOENT", "mkdir", path);
   const now = Date.now();
-  for (const folder of missing) {
-    addEntry(current, folder, { folder: true, size: 0, mtimeMs: now, birthtimeMs: now, ino: current.nextIno++ });
-  }
+  const added = missing.map((folder) => {
+    const entry: Entry = { folder: true, size: 0, mtimeMs: now, birthtimeMs: now, ino: current.nextIno++ };
+    addEntry(current, folder, entry);
+    return entry;
+  });
+  let made = 0;
   const done = change(
     current,
     async (backend) => {
-      for (const folder of missing) await backend.makeFolder(folder);
+      for (const folder of missing) {
+        await backend.makeFolder(folder);
+        made += 1;
+      }
     },
-    { syscall: "mkdir", path, touched: [] },
+    {
+      syscall: "mkdir",
+      path,
+      paths: missing,
+      // The first folder the backend did not make leaves the list with what is under it: what was put there since
+      // cannot reach the backend either, and a later mkdir makes the folder again.
+      undo: (own) => {
+        const first = missing[made];
+        if (first !== undefined && own(first) && current.entries.get(first) === added[made]) dropTree(current, first);
+      },
+    },
     sync,
   );
   return { first: recursive ? absoluteOf(current, missing[0]!) : undefined, done };
@@ -750,12 +807,25 @@ export function removePath(
   }
   const relative = changeable(path, syscall);
   if (kind === "folder" && (current.children.get(relative)?.size ?? 0) > 0) throw fsError("ENOTEMPTY", syscall, path);
-  const removed = subtree(current, relative);
-  for (const gone of removed) {
-    setBytes(current, gone, null);
-    dropEntry(current, gone);
-  }
-  return change(current, (backend) => backend.remove(relative), { syscall, path, touched: [] }, sync);
+  // Parents first, for putBack.
+  const removed = subtree(current, relative)
+    .reverse()
+    .map((gone): [string, Entry] => [gone, current.entries.get(gone)!]);
+  dropTree(current, relative);
+  return change(
+    current,
+    (backend) => backend.remove(relative),
+    {
+      syscall,
+      path,
+      paths: removed.map(([gone]) => gone),
+      // ponytail: a refused remove of a folder is taken to have removed nothing. A backend that fails part-way through
+      // a folder leaves names on the list that a read finds missing until the next start; listing the backend again
+      // after a refusal would fix that.
+      undo: (own) => putBack(current, removed, own),
+    },
+    sync,
+  );
 }
 
 /** Moves a file or folder, replacing a file, or an empty folder with a folder, as rename does on POSIX. */
@@ -783,21 +853,20 @@ export function renamePath(from: string, to: string, sync: boolean): Promise<voi
   const moves = subtree(current, fromRelative).map((old) => ({
     old,
     now: toRelative + old.slice(fromRelative.length),
+    entry: current.entries.get(old)!,
   }));
   const carried = new Map(
-    moves.map(({ old, now }) => [now, heldOf(current, old)?.bytes ?? current.entries.get(old)?.unsaved ?? null]),
+    moves.map(({ old, now, entry }) => [now, heldOf(current, old)?.bytes ?? entry.unsaved ?? null]),
   );
-  for (const gone of subtree(current, toRelative)) {
-    setBytes(current, gone, null);
-    dropEntry(current, gone);
-  }
-  const movedEntries = moves.map(({ old, now }) => ({ now, entry: current.entries.get(old)! }));
-  for (const { old } of moves) {
-    setBytes(current, old, null);
-    dropEntry(current, old);
-  }
+  // What a refused rename puts back, parents first: the target's entries, and copies of the moved ones.
+  const replaced = subtree(current, toRelative)
+    .reverse()
+    .map((gone): [string, Entry] => [gone, current.entries.get(gone)!]);
+  const sources = moves.map(({ old, entry }) => ({ old, entry, copy: { ...entry, unsaved: undefined } })).reverse();
+  dropTree(current, toRelative);
+  dropTree(current, fromRelative);
   const refetch: string[] = [];
-  for (const { now, entry } of movedEntries.reverse()) {
+  for (const { now, entry } of [...moves].reverse()) {
     addEntry(current, now, entry);
     if (entry.folder) continue;
     holdForScopes(current, now);
@@ -812,7 +881,18 @@ export function renamePath(from: string, to: string, sync: boolean): Promise<voi
       syscall: "rename",
       path: from,
       dest: to,
-      touched: moves.map(({ now }) => now),
+      paths: [...new Set([...moves.flatMap(({ old, now }) => [old, now]), ...replaced.map(([gone]) => gone)])],
+      // The backend moved nothing: the moved names go back, and the target as it was, where no later change took them.
+      undo: (own) => {
+        if (own(toRelative) && current.entries.get(toRelative) === source) dropTree(current, toRelative);
+        putBack(current, replaced, own);
+        // Copies, since a later change may have changed a moved entry; one whose write was refused stays gone.
+        putBack(
+          current,
+          sources.flatMap(({ old, entry, copy }): Array<[string, Entry]> => (entry.lost ? [] : [[old, copy]])),
+          own,
+        );
+      },
     },
     sync,
   );
@@ -851,8 +931,7 @@ export function copyPath(from: string, to: string, exclusive: boolean, sync: boo
   const existing = current.entries.get(toRelative);
   const before = existing ? { size: existing.size, mtimeMs: existing.mtimeMs, head: existing.head } : null;
   const entry: Entry = existing ?? { folder: false, size: 0, mtimeMs: now, birthtimeMs: now, ino: current.nextIno++ };
-  const token = {};
-  Object.assign(entry, { size: source.size, mtimeMs: now, head: sourceEntry.head, lastChange: token });
+  Object.assign(entry, { size: source.size, mtimeMs: now, head: sourceEntry.head });
   delete entry.unsaved;
   if (!existing) addEntry(current, toRelative, entry);
   holdForScopes(current, toRelative);
@@ -874,10 +953,10 @@ export function copyPath(from: string, to: string, exclusive: boolean, sync: boo
       syscall: "copyfile",
       path: from,
       dest: to,
-      touched: [toRelative],
-      undo: () => {
-        if (entry.lastChange !== token) return;
-        if (current.entries.get(toRelative) !== entry) return;
+      paths: [toRelative],
+      undo: (own) => {
+        if (!before && current.entries.get(toRelative) !== entry) entry.lost = true;
+        if (!own(toRelative) || current.entries.get(toRelative) !== entry) return;
         if (before) Object.assign(entry, before);
         else dropEntry(current, toRelative);
       },

@@ -13,7 +13,9 @@
 // - recovery from a lone .bak, a leftover temporary file and a malformed file ends as on Node, and so does the shard
 //   migration of a data folder from before it, fresh or stopped halfway;
 // - a flushed write survives the app being dropped, a refused write reaches the store's flush as a full disk does on
-//   Node, and synchronous changes reach the backend in order, the host's wait ending when they have.
+//   Node, and synchronous changes reach the backend in order, the host's wait ending when they have;
+// - a refused mkdir, rm, rename or write leaves the names and the readable bytes as a failed call leaves Node's disk,
+//   and start-up's message index holds one shard at a time however fast the storage answers.
 // It also measures what the layer holds: the file list per 1,000 files, and a chat's bytes around its load.
 import assert from "node:assert/strict";
 import {
@@ -56,6 +58,7 @@ type Phone = {
   deviceFiles: DeviceFiles;
   fs: typeof nodeFs;
   fsp: typeof nodeFsPromises;
+  atomicWrite: typeof import("../../../packages/server/src/platform/atomic-write.ts");
   loadScenario: () => Promise<Scenario>;
 };
 
@@ -97,6 +100,7 @@ async function main() {
     'export * as deviceFiles from "./packages/server/src/platform-web/device-files.ts";',
     'export * as fs from "node:fs";',
     'export * as fsp from "node:fs/promises";',
+    'export * as atomicWrite from "./packages/server/src/platform/atomic-write.ts";',
     'export const loadScenario = () => import("./scripts/regressions/fixtures/device-files-store-scenario.ts");',
   ];
   const { result, found } = await bundleWithSwitch(
@@ -537,6 +541,112 @@ async function main() {
           await assert.rejects(phone.deviceFiles.flushDeviceFiles(), { code: "ENOSPC", syscall: "write" });
           assert.equal(fs.existsSync(`${PHONE_DATA}/queue/d.json`), false);
           await phone.deviceFiles.flushDeviceFiles();
+        },
+      },
+      {
+        name: "a call the storage refuses leaves names and readable bytes as a failed call leaves Node's disk",
+        run: async () => {
+          // On Node a failed mkdir, rm, rename or write changes nothing, a retry reaches the disk, and a file reads what
+          // it held. Here the storage refuses the call after the list has changed.
+          const backend = new MemoryBackend();
+          const phone = await openPhone(backend);
+          const { fs, fsp } = phone;
+          const at = (path: string) => `${PHONE_DATA}/refused/${path}`;
+          const stored = (path: string) => {
+            const bytes = backend.files.get(`refused/${path}`);
+            return bytes ? Buffer.from(bytes).toString("utf8") : null;
+          };
+          /** Refuses the next call `which` names, when the storage gets to it. */
+          const refuseOnce = (which: (call: string) => boolean) => {
+            backend.refuse = (call) => {
+              if (!which(call)) return false;
+              backend.refuse = null;
+              return true;
+            };
+          };
+          await fsp.mkdir(at(""));
+          refuseOnce((call) => call === "makeFolder refused/folder");
+          await assert.rejects(fsp.mkdir(at("folder")), { code: "EIO", syscall: "mkdir" });
+          assert.equal(fs.existsSync(at("folder")), false);
+          await fsp.mkdir(at("folder"), { recursive: true });
+          await fsp.writeFile(at("folder/file.json"), "in the folder");
+          assert.equal(stored("folder/file.json"), "in the folder");
+
+          await fsp.writeFile(at("kept.json"), "kept");
+          refuseOnce((call) => call === "remove refused/kept.json");
+          await assert.rejects(fsp.rm(at("kept.json")), { code: "EIO", syscall: "rm" });
+          assert.equal(fs.statSync(at("kept.json")).size, 4);
+          await fsp.rm(at("kept.json"), { force: true });
+          assert.equal(stored("kept.json"), null);
+
+          await fsp.writeFile(at("source.json"), "source!");
+          await fsp.writeFile(at("target.json"), "old");
+          refuseOnce((call) => call.startsWith("rename refused/source.json "));
+          await assert.rejects(fsp.rename(at("source.json"), at("target.json")), { code: "EIO", syscall: "rename" });
+          assert.deepEqual([fs.statSync(at("source.json")).size, fs.statSync(at("target.json")).size], [7, 3]);
+          await fsp.rename(at("source.json"), at("target.json"));
+          assert.deepEqual([stored("source.json"), stored("target.json")], [null, "source!"]);
+
+          // A refused write, then an accepted one: the readable file reads the accepted one.
+          await fsp.writeFile(at("held.json"), "start");
+          const lease = await phone.deviceFiles.makeReadable([at("held.json")]);
+          refuseOnce((call) => call === "write refused/held.json");
+          fs.writeFileSync(at("held.json"), "refused");
+          fs.writeFileSync(at("held.json"), "accepted");
+          await assert.rejects(phone.deviceFiles.flushDeviceFiles(), { code: "EIO", syscall: "write" });
+          assert.equal(fs.readFileSync(at("held.json"), "utf8"), "accepted");
+          lease.release();
+          // A refused write leaves the first byte the layer knew, which durable-file.ts reads for a zero-filled file.
+          refuseOnce((call) => call === "write refused/target.json");
+          fs.writeFileSync(at("target.json"), "[new]");
+          await assert.rejects(phone.deviceFiles.flushDeviceFiles(), { code: "EIO" });
+          const first = Buffer.alloc(1);
+          const descriptor = fs.openSync(at("target.json"), "r");
+          fs.readSync(descriptor, first, 0, 1, 0);
+          fs.closeSync(descriptor);
+          assert.deepEqual([first.toString("utf8"), fs.statSync(at("target.json")).size], ["s", 7]);
+
+          // The login file, which stays readable, written as the core writes it while its temporary file is refused.
+          const login = `${PHONE_DATA}/.remote-login.json`;
+          await fsp.writeFile(login, "old login");
+          refuseOnce((call) => /^write \.\.remote-login\.json\.[0-9a-f]+\.tmp$/u.test(call));
+          phone.atomicWrite.writeFileAtomicSync(login, "new login");
+          await assert.rejects(phone.deviceFiles.flushDeviceFiles());
+          assert.equal(fs.readFileSync(login, "utf8"), "old login");
+          assert.deepEqual(
+            fs.readdirSync(PHONE_DATA).filter((name: string) => name.endsWith(".tmp")),
+            [],
+          );
+          assert.deepEqual(phone.deviceFiles.deviceFileStats().notReadyReads, []);
+        },
+      },
+      {
+        name: "start-up's message index holds one chat's messages at a time, however fast the storage answers",
+        run: async () => {
+          const dir = useNodeFolder(nodeWritten);
+          const nodeDb = await computer.openStore();
+          for (let chat = 0; chat < 12; chat += 1) {
+            for (let message = 0; message < 4; message += 1) {
+              const id = `index-${chat}-${message}`;
+              await computer.addMessage(nodeDb, id, `index-${chat}`, `${message} ${"a reply ".repeat(2_000)}`);
+            }
+          }
+          await nodeDb._fileStore.close();
+          const backend = MemoryBackend.fromFolder(dir);
+          backend.answerAtOnce = true;
+          const phone = await openPhone(backend);
+          const scenario = await phone.loadScenario();
+          const files = [...backend.filesUnder("storage")];
+          const shards = files.filter(([path]) => path.startsWith("tables/messages/")).map(([, bytes]) => bytes.length);
+          const atStart = files.filter(([path]) => !lazy(`storage/${path}`)).reduce((sum, [, b]) => sum + b.length, 0);
+          phone.deviceFiles.deviceFileStats();
+          const db = await scenario.openStore();
+          const held = phone.deviceFiles.deviceFileStats().peakReadableBytes;
+          // What start-up keeps readable while it runs, and one shard with its .bak.
+          const most = atStart + 2 * Math.max(...shards);
+          assert.ok(shards.length > 12 && shards.reduce((sum, bytes) => sum + bytes, 0) > 3 * most, `${shards}`);
+          assert.ok(held <= most, `${held} bytes held at once during start-up, more than ${most}`);
+          await db._fileStore.close();
         },
       },
       {

@@ -1,7 +1,8 @@
 // The app's storage for the phone's files (packages/server/src/platform-web/device-files.ts), kept in memory for the
-// web-core regressions (#11270). Each call finishes in a later task, as real storage does, and the backend records
-// what it was asked, how many calls ran at once, and can refuse writes as a full quota does. fromFolder and toFolder
-// move a data folder between a computer's disk and the backend, so each build can open what the other wrote.
+// web-core regressions (#11270). Each call finishes in a later task, as real storage does, or at once with
+// answerAtOnce. The backend records what it was asked and how many calls ran at once, and can refuse writes as a full
+// quota does or any call as failing storage does. fromFolder and toFolder move a data folder between a computer's disk
+// and the backend, so each build can open what the other wrote.
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DeviceFileBackend, DeviceFileEntry } from "../../../packages/server/src/platform-web/device-files.ts";
@@ -18,6 +19,10 @@ export class MemoryBackend implements DeviceFileBackend {
   readonly calls: string[] = [];
   /** Set to refuse a write, as a web view's storage does when its quota is used up. */
   refuseWrite: ((path: string) => boolean) | null = null;
+  /** Set to refuse a call, named as in `calls`, as storage that fails an operation does. */
+  refuse: ((call: string) => boolean) | null = null;
+  /** Set to answer each call without waiting for a later task, as storage that answers at once does. */
+  answerAtOnce = false;
   running = 0;
   mostAtOnce = 0;
 
@@ -26,7 +31,8 @@ export class MemoryBackend implements DeviceFileBackend {
     this.running += 1;
     this.mostAtOnce = Math.max(this.mostAtOnce, this.running);
     try {
-      await later();
+      if (!this.answerAtOnce) await later();
+      if (this.refuse?.(what)) throw named("NoModificationAllowedError", `${what} was refused`);
       return run();
     } finally {
       this.running -= 1;
