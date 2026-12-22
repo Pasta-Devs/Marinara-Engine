@@ -73,11 +73,11 @@ export function rejectsClaudeAssistantPrefill(model: string): boolean {
   );
 }
 
-/** https://code.claude.com/docs/en/model-config */
+/** Also behind Bedrock's wrapper (`us.anthropic.claude-haiku-4-5`). https://code.claude.com/docs/en/model-config */
 export function isClaudeManualThinkingModel(model: string): boolean {
   const id = bareCapabilityModelId(model);
   return (
-    id.startsWith("claude-") &&
+    /^(?:(?:[a-z-]+\.)?anthropic\.)?claude-/u.test(id) &&
     !isClaudeAdaptiveOnlyNoSamplingModel(id) &&
     !/claude-(?:opus|sonnet)-4[.-]6(?:$|-)|claude-haiku-5[.-]5(?:$|-)/u.test(id)
   );
@@ -1782,8 +1782,9 @@ const PROXY_MODEL_SUFFIX_RE =
 /**
  * The catalog form of a proxy or gateway id: no tags or modifiers, no namespace path (OpenRouter, Bifrost and
  * LiteLLM `vendor/…`, Chutes `deepseek-ai/…`, CLIProxyAPI `provider://…`), no `:variant` (OpenRouter `:free`, NanoGPT
- * `:thinking`), no Bedrock wrapper (`us.anthropic.…-v1:0`), Vertex date pins as Anthropic's (`@20250805` is
- * `-20250805`), and hyphenated Claude versions (Poe and OpenRouter `claude-opus-4.6`).
+ * `:thinking`), no Bedrock wrapper (`us.anthropic.…-v1:0`; AWS lists newer Claude models without the version, as in
+ * `global.anthropic.…`), Vertex date pins as Anthropic's (`@20250805` is `-20250805`), and hyphenated Claude versions
+ * (Poe and OpenRouter `claude-opus-4.6`).
  */
 export function catalogModelId(modelId: string): string {
   return (
@@ -1792,7 +1793,7 @@ export function catalogModelId(modelId: string): string {
       .pop() ?? ""
   )
     .split(":", 1)[0]!
-    .replace(/^(?:[a-z]+\.)?anthropic\.(claude-.+)-v\d+$/u, "$1")
+    .replace(/^(?:[a-z-]+\.)?anthropic\.(claude-.+?)(?:-v\d+)?$/u, "$1")
     .replace(/^(claude-(?:opus|sonnet|haiku|fable|mythos)-\d+)\.(\d+)/u, "$1-$2");
 }
 
