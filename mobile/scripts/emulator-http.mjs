@@ -812,6 +812,17 @@ step("base64 on the same channel, where a web view cannot send ArrayBuffers (for
   assert.equal(down.sha256, sha256(pattern(size)));
   note(`text: 20 MiB down in ${down.ms} ms (${down.pieces} pieces), same SHA-256 on both sides`);
 }
+
+// The first cases run while the emulator is still busy after its boot. The ArrayBuffer path once more, to compare.
+step("the ArrayBuffer path again, at the end of the run");
+await checkStream("binary");
+await checkBodies("binary", [20 * MIB]);
+{
+  const size = 20 * MIB;
+  const down = await pageFetch({ url: `${origin}/bytes?size=${size}` });
+  assert.equal(down.sha256, sha256(pattern(size)));
+  note(`binary: 20 MiB down in ${down.ms} ms (${down.pieces} pieces), same SHA-256 on both sides`);
+}
 screenshot("1-app-page");
 
 // 16. Who can reach it
