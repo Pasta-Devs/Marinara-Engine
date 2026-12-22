@@ -7,8 +7,9 @@
 // the data are ignored, as Node ignores them. Options and the other formats (gzip, zlib, Brotli) throw by name.
 // ponytail: fflate inflates a whole slice in one go, so one step of an inflate makes at most 1,032 times
 // INFLATE_SLICE_BYTES (1 MiB) before the stream can stop; Node stops every 16 KiB. Upgrade path: a decoder with an
-// output limit per call. Deflating is about 4 times slower than Node's on a Mac (see the pull request that added this);
-// CompressionStream("deflate-raw") is native where a web view has it (Safari 16.4 and later).
+// output limit per call. Streamed deflate and inflate of text run at about a third of Node's speed on a Mac (see the
+// pull request that added this); CompressionStream("deflate-raw") is native where a web view has it (Safari 16.4 and
+// later).
 import type * as NodeZlib from "node:zlib";
 import { Deflate, Inflate } from "fflate";
 import { finishCrc32, updateCrc32State } from "../../utils/crc32.js";
