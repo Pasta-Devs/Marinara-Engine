@@ -133,8 +133,7 @@ jobs:
           xcodebuild -version
           xcodebuild archive -quiet -project mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$BUILD" \
-            SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG
+            -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$BUILD"
 
       # The archive must hold none of the test driver's text, and carry the app's bundle ID, the phone apps' version
       # (the Engine's up to any - or +, as `pnpm version:sync` writes it) and the build number chosen above.
