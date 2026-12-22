@@ -162,18 +162,27 @@ await runNamedCases([
       }),
   },
   {
-    name: "a project file without the version build settings fails, and the sync writes nothing",
+    name: "a project file without a version build setting, in all or one configuration, fails and the sync writes nothing",
     run: () =>
       withCopy(async (root) => {
         await setVersion(root, "9.8.7");
         const xcode = await read(root, XCODE);
         for (const key of ["MARKETING_VERSION", "CURRENT_PROJECT_VERSION"]) {
-          await write(root, XCODE, xcode.replace(new RegExp(`^\\t*${key} = [^;]*;\\n`, "gm"), ""));
+          const line = new RegExp(`^\\t*${key} = [^;]*;\\n`, "gm");
+          const brokenFiles = [xcode.replace(line, "")];
+          for (let nth = 0; nth < 4; nth += 1) {
+            let seen = -1;
+            brokenFiles.push(xcode.replace(line, (match) => ((seen += 1) === nth ? "" : match)));
+          }
           const message = new RegExp(`^mobile/ios/App/App\\.xcodeproj/project\\.pbxproj: Could not find a ${key} `);
-          const before = await snapshot(root);
-          await assert.rejects(checkVersionDrift({ root }), { message });
-          await assert.rejects(syncVersionFiles({ androidVersionCode: 77, root }), { message });
-          assert.deepEqual(await snapshot(root), before);
+          for (const broken of brokenFiles) {
+            assert.notEqual(broken, xcode);
+            await write(root, XCODE, broken);
+            const before = await snapshot(root);
+            await assert.rejects(checkVersionDrift({ root }), { message });
+            await assert.rejects(syncVersionFiles({ androidVersionCode: 77, root }), { message });
+            assert.deepEqual(await snapshot(root), before);
+          }
         }
       }),
   },

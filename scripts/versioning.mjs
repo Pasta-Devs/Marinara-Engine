@@ -99,8 +99,9 @@ function updateMobileAndroidBuildGradle(content, androidVersionCode) {
   return replaceOrThrow(content, /versionCode \d+/, `versionCode ${androidVersionCode}`, "Android versionCode");
 }
 
-// The iPhone app's Info.plist reads both build settings. Every build configuration's value is written, and a project
-// file without them fails, so one that Xcode or Capacitor rewrote cannot pass unchecked.
+// The iPhone app's Info.plist reads both build settings. Every build configuration of a target (the ones with a
+// bundle id: the app's and the UI tests') must set both, so a project file that Xcode or Capacitor rewrote cannot
+// leave one without a version and pass unchecked.
 function updateXcodeProject(content, version, buildNumber) {
   if (!/^\d+(\.\d+){0,2}$/.test(version)) {
     throw new Error(
@@ -109,18 +110,21 @@ function updateXcodeProject(content, version, buildNumber) {
     );
   }
 
-  const next = replaceOrThrow(
-    content,
-    /MARKETING_VERSION = [^;]*;/g,
-    `MARKETING_VERSION = ${version};`,
-    "a MARKETING_VERSION build setting",
+  const targetConfigurations = (content.match(/buildSettings = \{[\s\S]*?\n\t\t\t\};/g) ?? []).filter((settings) =>
+    settings.includes("\tPRODUCT_BUNDLE_IDENTIFIER = "),
   );
-  return replaceOrThrow(
-    next,
-    /CURRENT_PROJECT_VERSION = [^;]*;/g,
-    `CURRENT_PROJECT_VERSION = ${buildNumber};`,
-    "a CURRENT_PROJECT_VERSION build setting",
-  );
+  for (const key of ["MARKETING_VERSION", "CURRENT_PROJECT_VERSION"]) {
+    if (
+      targetConfigurations.length === 0 ||
+      !targetConfigurations.every((settings) => settings.includes(`\t${key} = `))
+    ) {
+      throw new Error(`Could not find a ${key} build setting in every target's build configurations`);
+    }
+  }
+
+  return content
+    .replace(/MARKETING_VERSION = [^;]*;/g, `MARKETING_VERSION = ${version};`)
+    .replace(/CURRENT_PROJECT_VERSION = [^;]*;/g, `CURRENT_PROJECT_VERSION = ${buildNumber};`);
 }
 
 export async function readCanonicalVersion(root = REPO_ROOT) {
