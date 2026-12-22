@@ -77,7 +77,7 @@ Before pushing, follow the local validation and reporting requirements in `CONTR
 - Use `pnpm regression:prompt` for prompt, lorebook and macro changes, and `pnpm smoke:ui` plus the relevant spec files or named cases for browser-affecting work.
 - Run the checks that cover your change once per revision. Rerun the affected ones after a later edit, because results from an earlier revision do not validate changed code, but do not rerun a check that passed on the same revision unless asked.
 - Leave the complete Node lane (`pnpm regression`) and the full browser matrix (`pnpm regression:ui`) to CI unless the change calls for broader coverage, as shared shell, styling, storage or routing changes do. The required `complete-node-regressions` check runs the complete lane on every pull request, and the matrix runs nightly on `staging` and on pull requests into `main`.
-- Do not benchmark or compare old against new unless asked, except for the proof that a new regression fails without your change and the before-and-after tap timings of a phone or tablet check.
+- Do not benchmark or compare old against new unless asked. That does not remove a comparison the repository asks for: reproducing a bug before you fix it when practical, the proof that a new regression fails without your change, before-and-after screenshots for a UI change, and the before-and-after tap timings of a phone or tablet check.
 - Check a bug that is hard to reproduce, or a risky change, as much as it needs. Risky means the storage format, data loss, security boundaries, the launcher and the updater; `.github/agents/chai-workflow.md` lists more under Risky Work Lane.
 - Record the commands, results and tested revision in the PR, and explain any skipped coverage.
 
@@ -97,7 +97,7 @@ Before pushing, follow the local validation and reporting requirements in `CONTR
 
 ### Branches, review and merging
 
-- Make Marinara Engine changes against `staging` first; do not target `main` directly unless the user or maintainer explicitly asks for a mainline change. The required **Branch policy check** fails any other pull request into `main`. See `CONTRIBUTING.md § Branches`.
+- Make Marinara Engine changes against `staging` first; do not target `main` directly unless the user or maintainer explicitly asks for a mainline change. The required **Branch policy check** passes a pull request into `main` only when `SpicyMarinara` opened it from this repository's `staging` branch or one of its `hotfix/*` branches, and fails every other one. See `CONTRIBUTING.md § Branches`.
 - Required checks and the Dottore Review status must pass before any `staging` merge, with every review thread resolved. Developers cannot bypass these gates.
 - PRs from active Pasta-Devs organization members and owners do not require another human approval. Outside and first-time contributors require an approving review from `SpicyMarinara`, which the required **Owner approval for outside contributors** status enforces.
 - Organization members with repository merge permission may merge internal PRs after those gates pass.
@@ -125,7 +125,7 @@ These rules are for agents. See `CONTRIBUTING.md` for the general contributor wo
 
 - Check `README.md`, `android/README.md`, `CONTRIBUTING.md`, `docs/CONFIGURATION.md`, `docs/TROUBLESHOOTING.md`, and `docs/FAQ.md` together when install, update, or release behavior changes.
 - When writing or editing user guides under `docs/`, follow `.agents/skills/docs-writing/SKILL.md`.
-- When a change adds, renames, or edits user-facing docs under `docs/`, open the translation pull request against `docs-i18n` in the same workflow as the docs PR, before you report the work done. It updates every language pack, has each pack's manifest rebuilt and validated, and links the docs PR. See `CONTRIBUTING.md § Translated documentation` for the commands.
+- When a change adds, renames, or edits user-facing docs under `docs/`, open the translation pull request against `docs-i18n` right away, in the same workflow as the docs PR and before you report the work done. It updates every language pack, has each pack's manifest rebuilt and validated, and links the docs PR. See `CONTRIBUTING.md § Translated documentation` for the commands.
 - Update the translation PR when the English changes during review, and merge it once the docs PR merges.
 - Mirror renames and deletions on `docs-i18n`, or the translation is silently orphaned.
 - Open a `[docs-i18n] <paths>` follow-up issue instead only when you cannot translate, and say why in the issue.
@@ -137,7 +137,8 @@ These rules are for agents. See `CONTRIBUTING.md` for the general contributor wo
 
 The aim: work status is visible from the start, and a PR is ready for review as soon as its implementation and required local validation are complete.
 
-- When implementation effort starts for an issue, open a draft PR immediately, so the project Kanban board shows the work in progress and issue ownership is visible.
+- Open a draft PR early, while implementation is in progress, so issue ownership and work status are visible.
+- When implementation effort starts for an issue, open that draft PR immediately, so the project Kanban board shows the work in progress.
 - Once implementation and required local validation are complete, push and mark the PR ready for review in the same workflow without asking again, except when `.github/agents/chai-workflow.md` requires a maintainer decision first or the user asks to keep it draft. If the first PR is only being created at that point, create it ready rather than draft.
 - Keep a PR draft only for unfinished implementation, blocked required local validation, a required maintainer decision, or an explicit maintainer instruction. Unchecked human checklist items and documented optional follow-ups are not automatic draft blockers.
 - Pending GitHub CI and the Dottore Review status are merge gates, not reasons to leave completed local work in draft. If no review sets that status, follow [CodeRabbit and Dottore](.github/dottore-review/README.md#coderabbit-and-dottore).
