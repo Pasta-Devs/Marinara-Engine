@@ -19,6 +19,29 @@
 // again from the confirmed state and the changes still waiting, so nothing is put back by hand. A waiting change that
 // no longer applies then (its file is gone, its folder is missing) shows nothing until storage answers it.
 //
+// File handles and streams (file-handles.ts) change a file in place, in parts that storage takes one at a time, not
+// all or nothing, and makes durable only at a sync (DeviceFileBackend.writePart). They keep the rule, without joining
+// the waiting list:
+// - opening a file for writing ("w", "wx") is a whole-file write of nothing, a change like any other, which open()
+//   awaits: from then on every caller sees the name, empty, as on Node after open();
+// - a handle's write, truncate, read and sync each reach storage in their own turn of the queue, after every call made
+//   before them, at the name storage holds the file at then (a handle follows its file through renames by its number).
+//   The core sees nothing of a part until storage takes it; then the confirmed state holds the file at its new size,
+//   with its bytes unknown, and what the core sees is worked out from it as after any answer. So a file's size grows as
+//   storage confirms parts, and the caller that awaited a write sees it once its promise resolves;
+// - storage refusing a part or a size change rejects the caller that awaited it with Node's error. Such a call may have
+//   left any part of what it sent, so the layer lists storage again and the confirmed state takes the file's size from
+//   that list, its bytes unknown until read. A refused sync rejects its caller and changes nothing the core sees;
+// - from a handle's first write until it closes, a synchronous read of the file throws FileNotReadyError, as a file not
+//   made readable does, so no synchronous reader gets old or half-written bytes. An asynchronous read and a second
+//   handle read what storage holds after the calls made before them, as on Node;
+// - a handle's parts are durable once its sync() resolves, or its close(), which syncs a file it wrote; a write stream
+//   syncs before it emits 'finish';
+// - a handle whose file was removed, or replaced by a rename onto its name, answers ESTALE: storage keeps no file that
+//   has no name, where Node's handle reads and writes it until it closes.
+// The layer's own temporary folder, node:os's tmpdir() on the phone, is TEMPORARY_FOLDER inside the data folder; it is
+// emptied when the layer opens, since what is in it then was left by a run that stopped.
+//
 //   provideHostSettings(settings);
 //   provideHostHttp({ resolve, request });
 //   await openDeviceFiles(backend, "/packages/server/data");
@@ -26,8 +49,9 @@
 //
 // What a phone's storage cannot do answers as a file system without it does on Node: every entry is a file or a
 // folder, never a link; modes read as private to the app (0600, 0700) and chmod changes nothing; a hard link is
-// refused with EPERM; free space cannot be read (ENOSYS); fsync waits for the queue, since every backend call the
-// layer makes is durable when it resolves (it makes no part writes yet).
+// refused with EPERM; free space cannot be read (ENOSYS). A whole-file write, a copy, a remove, a rename and a new
+// folder are durable when storage takes them, so fsync of a file no handle wrote waits for the queue; a handle's parts
+// are durable at its sync.
 //
 // The files the Engine ships with (shipped-files.ts), when the app handed them over before openDeviceFiles(), are a
 // second tree outside the data folder, read-only as a read-only file system is on Node: names and sizes from their
@@ -57,7 +81,7 @@ export type DeviceFileEntry = { path: string; folder: boolean; size: number; mti
  * that would end past that number, is refused with EINVAL before the path is looked at. Nothing else limits a part's
  * length, but both sides hold a part in memory at once, so the layer asks for a few MiB at a time (the Android app's
  * channel has carried 20 MiB in one message). A size or a part's end past the largest file storage can hold fails as
- * storage answers it (EIO on Android, whose EFBIG the layer does not read). A part write is not durable on its own
+ * storage answers it (EIO on Android; EFBIG from a backend that names it). A part write is not durable on its own
  * because a sync per part cost too much: on the Android emulator, 200 MiB written in 1 MiB parts took 40% to 51% longer
  * with a sync after every part than with one at the end (mobile/README.md).
  */
@@ -148,6 +172,7 @@ const ERRORS: Record<string, [number, string]> = {
   EACCES: [-13, "permission denied"],
   EBADF: [-9, "bad file descriptor"],
   EEXIST: [-17, "file already exists"],
+  EFBIG: [-27, "file too large"],
   EINVAL: [-22, "invalid argument"],
   EIO: [-5, "i/o error"],
   EISDIR: [-21, "illegal operation on a directory"],
@@ -158,6 +183,7 @@ const ERRORS: Record<string, [number, string]> = {
   ENOTEMPTY: [-39, "directory not empty"],
   EPERM: [-1, "operation not permitted"],
   EROFS: [-30, "read-only file system"],
+  ESTALE: [-116, "stale file handle"],
 };
 
 export type FsError = Error & { errno: number; code: string; syscall: string; path?: string; dest?: string };
@@ -214,15 +240,14 @@ type Contents = {
 /**
  * A change the core asked for, from its call until storage answers it: enough to apply it to a state and to send it.
  * A copy and an append keep the entry they last gave their file, which is what storage gets when it takes them. A copy
- * asked for while the layer held its source's bytes keeps them as a write does (`made`), for as long as its source
- * shows the contents it copied (`version`); otherwise it gives its file the source's contents, which storage reads.
+ * gives its file the contents its source shows where it applies: storage copies what it holds at the source then.
  */
 type Change =
   | { kind: "write"; path: string; entry: Entry }
   | { kind: "folders"; paths: string[]; entries: Entry[]; made: number }
   | { kind: "remove"; path: string }
   | { kind: "rename"; from: string; to: string }
-  | { kind: "copy"; from: string; to: string; stamp: Stamp; version: Contents; made?: Contents; entry?: Entry }
+  | { kind: "copy"; from: string; to: string; stamp: Stamp; entry?: Entry }
   | { kind: "append"; path: string; added: Uint8Array; stamp: Stamp; entry?: Entry };
 /** The time a copy or append was called, and the number its file gets if it makes one (numbered when first needed). */
 type Stamp = { mtimeMs: number; ino?: number };
@@ -260,6 +285,10 @@ type State = {
   nextIno: number;
   /** While what the core sees is worked out again: contents let go of, whose bytes are dropped after unless needed. */
   settling: Set<Contents> | null;
+  /** Files open in handles that wrote to them, by number, with how many such handles; none is read synchronously. */
+  writing: Map<number, number>;
+  /** Files changed in place since their last sync, by number. */
+  unsynced: Set<number>;
   /** The files the Engine ships with, or null when the app handed none over. */
   shipped: ShippedTree | null;
   /** Shipped files kept readable, by absolute path, with their bytes once read or the error their read gave. */
@@ -354,13 +383,20 @@ export async function openDeviceFiles(backend: DeviceFileBackend, root: string):
     notReadyReads: [],
     nextIno,
     settling: null,
+    writing: new Map(),
+    unsynced: new Set(),
     shipped,
     shippedHeld: new Map(),
   };
   next.entries.set("", { folder: true, size: 0, mtimeMs: now, birthtimeMs: now, ino: next.nextIno++ });
+  let leftInTemporary = false;
   for (const { path, folder, size, mtimeMs } of listed) {
     const relative = path.split("/").filter(Boolean).join("/");
     if (!relative) continue;
+    if (relative === TEMPORARY_FOLDER || relative.startsWith(`${TEMPORARY_FOLDER}/`)) {
+      leftInTemporary = true;
+      continue;
+    }
     // A backend that lists files without their folders still gets the folders.
     for (let at = relative.indexOf("/"); at >= 0; at = relative.indexOf("/", at + 1)) {
       const folderPath = relative.slice(0, at);
@@ -371,6 +407,10 @@ export async function openDeviceFiles(backend: DeviceFileBackend, root: string):
     const entry = { folder, size: folder ? 0 : size, mtimeMs, birthtimeMs: mtimeMs, ino: next.nextIno++ };
     show(next, relative, entry, false);
   }
+  // The temporary folder, emptied: what a run that stopped left there is half-built.
+  if (leftInTemporary) await backend.remove(TEMPORARY_FOLDER);
+  await backend.makeFolder(TEMPORARY_FOLDER);
+  show(next, TEMPORARY_FOLDER, { folder: true, size: 0, mtimeMs: now, birthtimeMs: now, ino: next.nextIno++ }, false);
   state = next;
   try {
     await makeReadable(KEPT_READABLE(next.root));
@@ -498,7 +538,10 @@ export function infoOf(path: string, syscall: string): Info {
   return entry;
 }
 
-/** The names in a folder, sorted. */
+/**
+ * The names in a folder, sorted. The data folder's list leaves out the temporary folder, so nothing that walks the
+ * data folder takes what is being built there for data; it is still there for a call that names it.
+ */
 export function namesIn(path: string, syscall = "scandir"): Array<{ name: string; folder: boolean }> {
   const current = opened();
   const place = placeOf(path);
@@ -518,8 +561,20 @@ export function namesIn(path: string, syscall = "scandir"): Array<{ name: string
   if (!info.folder) throw fsError("ENOTDIR", syscall, path);
   const relative = (place as { relative: string }).relative;
   return [...(current.children.get(relative) ?? [])]
+    .filter((child) => child !== TEMPORARY_FOLDER)
     .map((child) => ({ name: basename(child), folder: current.entries.get(child)!.folder }))
     .sort(byName);
+}
+
+/**
+ * The layer's temporary folder, relative to the data folder: node:os's tmpdir() on the phone. Storage serves the data
+ * folder only, so it is in there, under a name the computer's Engine never makes or reads.
+ */
+export const TEMPORARY_FOLDER = ".phone-temporary";
+
+/** The temporary folder's absolute path. */
+export function temporaryFolder(): string {
+  return absoluteOf(opened(), TEMPORARY_FOLDER);
 }
 
 /** The relative path of a place a change may touch: inside the data folder and not the data folder itself. */
@@ -687,9 +742,7 @@ function apply(current: State, tree: Tree, change: Change, taken = false) {
       if (change.kind === "copy") {
         const source = tree.get(change.from);
         if (!source || source.folder) return;
-        // The bytes it was asked with while the source shows what it copied; else the source's, which storage reads.
-        const contents = change.made && source.contents === change.version ? change.made : contentsOf(source);
-        change.entry = madeFile(current, change.stamp, there, source.size, contents);
+        change.entry = madeFile(current, change.stamp, there, source.size, contentsOf(source));
         tree.set(path, change.entry);
         return;
       }
@@ -908,10 +961,15 @@ function keepShipped(current: State, held: ShippedHeld, bytes: Uint8Array) {
   countReadable(current, bytes.byteLength);
 }
 
-/** Fetches a held file's bytes after the calls queued before, unless they are known by then or it is no file. */
-function fetchHeld(current: State, relative: string): Promise<void> {
+/**
+ * Fetches a held file's bytes after the calls queued before, unless they are known by then or it is no file. With
+ * `reserve`, the turn is taken even when they are known now, for a call before it that may make them unknown.
+ */
+function fetchHeld(current: State, relative: string, reserve = false): Promise<void> {
   const entry = current.entries.get(relative);
-  if (!current.held.has(relative) || !entry || entry.folder || entry.contents?.bytes) return Promise.resolve();
+  if (!current.held.has(relative) || !entry || entry.folder || (entry.contents?.bytes && !reserve)) {
+    return Promise.resolve();
+  }
   return enqueue(current, async (backend) => {
     const now = current.entries.get(relative);
     if (!current.held.has(relative) || !now || now.folder || now.contents?.bytes) return;
@@ -972,6 +1030,8 @@ async function refetch(current: State, backend: DeviceFileBackend) {
   for (const relative of [...current.held.keys()]) {
     const entry = current.entries.get(relative);
     if (!current.held.has(relative) || !entry || entry.folder || entry.size === 0) continue;
+    // A file a handle writes is read once the handle closes.
+    if (current.writing.has(entry.ino)) continue;
     if (!contentsOf(entry).bytes && !entry.error) await fetchContents(current, backend, entry, relative);
   }
 }
@@ -997,11 +1057,13 @@ export function readSync(path: string, syscall = "open"): Uint8Array {
   const held = current.held.get(relative);
   // A read storage failed is the answer until one works, for an empty file too.
   if (held && info.error) throw info.error;
-  if (info.size === 0) {
+  // A file a handle writes may be anything between what was and what will be.
+  const writing = current.writing.has(info.ino);
+  if (info.size === 0 && !writing) {
     if (held) held.reads += 1;
     return new Uint8Array(0);
   }
-  const bytes = held && info.contents?.bytes;
+  const bytes = held && !writing && info.contents?.bytes;
   if (!held || !bytes) {
     if (current.notReadyReads.length < 100) current.notReadyReads.push(absoluteOf(current, relative));
     throw new FileNotReadyError(absoluteOf(current, relative));
@@ -1018,9 +1080,12 @@ export function readRangeSync(path: string, position: number, length: number): U
   const info: Entry = infoOf(path, "read");
   if (info.folder) throw fsError("EISDIR", "read");
   const end = Math.min(info.size, position + length);
-  if (end <= position) return new Uint8Array(0);
-  const head = info.contents?.head;
-  if (position === 0 && end === 1 && head !== undefined) return Uint8Array.of(head);
+  // A file a handle writes is not readable synchronously: readSync says so.
+  if (!opened().writing.has(info.ino)) {
+    if (end <= position) return new Uint8Array(0);
+    const head = info.contents?.head;
+    if (position === 0 && end === 1 && head !== undefined) return Uint8Array.of(head);
+  }
   return readSync(path, "read").subarray(position, end);
 }
 
@@ -1051,8 +1116,10 @@ export async function readAsync(path: string): Promise<Uint8Array> {
   }
   const { relative } = place as { relative: string };
   const contents = info.contents;
-  if (current.held.has(relative) && contents?.bytes && !info.error) return contents.bytes;
-  if (info.size === 0 && !info.error) return new Uint8Array(0);
+  // A file a handle writes is read in its turn, after the handle's writes made before.
+  const shortcut = !info.error && !current.writing.has(info.ino);
+  if (shortcut && current.held.has(relative) && contents?.bytes) return contents.bytes;
+  if (shortcut && info.size === 0) return new Uint8Array(0);
   return enqueue(current, async (backend) => {
     const bytes = await backend.read(relative);
     // What storage holds there now, which may not be what the core sees yet: a later change may be waiting.
@@ -1081,8 +1148,11 @@ function enqueue<T>(current: State, call: (backend: DeviceFileBackend) => Promis
   return done;
 }
 
-/** A backend failure as Node's error: its own code when it has one of Node's, ENOSPC for a full quota, else EIO. */
-function backendError(error: unknown, syscall: string, path: string, dest?: string): FsError {
+/**
+ * A backend failure as Node's error: its own code when it has one of Node's, ENOSPC for a full quota, else EIO. A
+ * handle's call names no path, as Node's do not.
+ */
+function backendError(error: unknown, syscall: string, path?: string, dest?: string): FsError {
   const own = (error as { code?: unknown; name?: unknown } | null) ?? {};
   const code =
     typeof own.code === "string" && own.code in ERRORS
@@ -1096,25 +1166,24 @@ function backendError(error: unknown, syscall: string, path: string, dest?: stri
 }
 
 /**
- * Applies `description` to what the core sees, and queues `send`, its backend call, which gives the bytes storage
- * now holds for a copy or append. When storage takes the change, the confirmed state gets it too. When storage refuses
- * it, the change leaves the waiting list, what the core sees is worked out again and the bytes readable names need are
- * fetched, before the queue moves on, so a flush that waits for the queue finds them; then an asynchronous caller gets
- * Node's error and a synchronous caller's is kept for flushDeviceFiles and logged.
+ * Applies `description` to what the core sees, and queues `send`, its backend call. When storage takes the change,
+ * the confirmed state gets it too. When storage refuses it, the change leaves the waiting list, what the core sees is
+ * worked out again and the bytes readable names need are fetched, before the queue moves on, so a flush that waits for
+ * the queue finds them; then an asynchronous caller gets Node's error and a synchronous caller's is kept for
+ * flushDeviceFiles and logged.
  */
 function change(
   current: State,
   description: Change,
-  send: (backend: DeviceFileBackend) => Promise<Uint8Array | void>,
+  send: (backend: DeviceFileBackend) => Promise<void>,
   error: { syscall: string; path: string; dest?: string },
   sync: boolean,
 ): Promise<void> {
   apply(current, seen(current), description);
   current.waiting.add(description);
   const done = enqueue(current, async (backend) => {
-    let result: Uint8Array | void;
     try {
-      result = await send(backend);
+      await send(backend);
     } catch (failure) {
       current.waiting.delete(description);
       sent(current, description);
@@ -1124,6 +1193,11 @@ function change(
         const part = { ...description, paths: paths.slice(0, made), entries: entries.slice(0, made) };
         apply(current, confirmedState(current), part);
       }
+      // An append is a part write, which may have left any of its part, in a file the append may have made: that keeps
+      // the number the core saw, so a handle opened on it meanwhile still finds it.
+      if (description.kind === "append") await relist(current, backend, description.path, description.stamp.ino);
+      // A refused copy leaves its target as it was, unless only the last sync of the target's folder failed.
+      if (description.kind === "copy") await relist(current, backend, description.to, description.stamp.ino);
       workOut(current);
       await refetch(current, backend);
       const refused = backendError(failure, error.syscall, error.path, error.dest);
@@ -1140,27 +1214,9 @@ function change(
     }
     current.waiting.delete(description);
     sent(current, description);
-    if (!result || (description.kind !== "copy" && description.kind !== "append")) {
-      // Storage holds what the core sees once no change waits.
-      if (current.waiting.size === 0) current.confirmed.clear();
-      else apply(current, confirmedState(current), description, true);
-      return;
-    }
-    // A copy or append: storage's bytes for its file.
-    const entry = description.entry;
-    const expected = entry !== undefined && entry.size === result.byteLength;
-    if (!expected) {
-      // ponytail: the list was wrong about this file (storage took a change the layer had found could not apply, or
-      // holds other bytes than listed): storage's file stands, and what the core sees is worked out again. Listing
-      // the backend again would also correct the rest.
-      description.entry = madeFile(current, description.stamp, undefined, result.byteLength, { heldBy: 0, sending: 0 });
-    }
-    learnFile(current, description.entry!, result);
-    apply(current, confirmedState(current), description, true);
-    if (!expected) {
-      workOut(current);
-      await refetch(current, backend);
-    } else if (current.waiting.size === 0) current.confirmed.clear();
+    // Storage holds what the core sees once no change waits.
+    if (current.waiting.size === 0) current.confirmed.clear();
+    else apply(current, confirmedState(current), description, true);
   });
   if (sync) done.catch(() => undefined);
   return done;
@@ -1168,13 +1224,8 @@ function change(
 
 /** A change storage answered: the bytes it sent are no longer held for it. */
 function sent(current: State, description: Change) {
-  const sending =
-    description.kind === "write"
-      ? contentsOf(description.entry)
-      : description.kind === "copy"
-        ? description.made
-        : undefined;
-  if (sending) {
+  if (description.kind === "write") {
+    const sending = contentsOf(description.entry);
     sending.sending -= 1;
     forget(current, sending);
   } else if (description.kind === "append" && description.entry?.contents) {
@@ -1200,6 +1251,8 @@ function fileTarget(
 ): string {
   const { syscall } = options;
   const [errorPath, dest] = options.from === undefined ? [path, undefined] : [options.from, options.dest];
+  // O_EXCL refuses anything at the name, a folder too.
+  if (options.exclusive && findInfo(path)) throw fsError("EEXIST", syscall, errorPath, dest);
   if (folderAt(current, path)) throw fsError("EISDIR", syscall, errorPath, dest);
   const relative = changeable(path, syscall, errorPath, dest);
   if (current.entries.has(relative) && options.exclusive) throw fsError("EEXIST", syscall, errorPath, dest);
@@ -1233,16 +1286,24 @@ export function writeBytes(
   return change(
     current,
     { kind: "write", path: relative, entry },
-    (backend) => backend.write(relative, bytes),
+    (backend) => {
+      // A removal before it that storage refused leaves the file there, which an exclusive write must not replace.
+      if (options.exclusive && confirmedState(current).get(relative)) {
+        return Promise.reject(fsError("EEXIST", syscall, path));
+      }
+      return backend.write(relative, bytes);
+    },
     { syscall: "write", path },
     sync,
   );
 }
 
 /**
- * Adds `added` to the end of the file, creating it, as appendFile does. What the core sees gets the addition at once;
- * storage gets the file as it holds it when the append's turn comes, with the addition, so an append storage refused
- * is in no later file.
+ * Adds `added` to the end of the file, creating it, as appendFile does. What the core sees gets the addition at once.
+ * When the append's turn comes, storage gets the addition as a part written at the end of the file as it holds it then,
+ * and a sync: an append storage took is durable when it resolves. One it refused may have left any of its part, as a
+ * failed append on Node may, and the layer takes the file's size from storage's list of files. A name kept readable whose
+ * bytes the layer did not have gets them after the append.
  */
 export function appendBytes(path: string, added: Uint8Array): Promise<void> {
   const current = opened();
@@ -1250,23 +1311,24 @@ export function appendBytes(path: string, added: Uint8Array): Promise<void> {
   const relative = changeable(path, "open");
   folderMustExist(current, relative, "open", path);
   holdForScopes(current, relative);
-  return change(
+  const stamp = { mtimeMs: Date.now(), ino: current.nextIno++ };
+  const done = change(
     current,
-    { kind: "append", path: relative, added, stamp: { mtimeMs: Date.now(), ino: current.nextIno++ } },
+    { kind: "append", path: relative, added, stamp },
     async (backend) => {
       const there = confirmedState(current).get(relative);
-      let before: Uint8Array = new Uint8Array(0);
-      if (there && !there.folder && there.size > 0) {
-        before = await backend.read(relative);
-        learnFile(current, there, before);
-      }
-      const whole = joined(before, added);
-      await backend.write(relative, whole);
-      return whole;
+      const file = there && !there.folder ? there : undefined;
+      // Not durable until the sync works: should it fail, a later sync of the file tries again.
+      const ino = file?.ino ?? stamp.ino;
+      current.unsynced.add(ino);
+      await backend.writePart(relative, file ? file.size : 0, added);
+      await backend.sync(relative);
+      current.unsynced.delete(ino);
     },
     { syscall: "write", path },
     false,
   );
+  return Promise.all([done, fetchHeld(current, relative)]).then(() => undefined);
 }
 
 /** Makes a folder. Recursive: its missing parents too, returning the first it made, as mkdir does. */
@@ -1406,9 +1468,9 @@ export function renamePath(from: string, to: string, sync: boolean): Promise<voi
 
 /**
  * Copies a file's bytes to `to`; `exclusive` refuses an existing `to` with EEXIST, as COPYFILE_EXCL does. The list
- * changes at once. Storage gets what it holds at `from` when the copy's turn comes: the bytes the layer held when the
- * copy was asked for (the readable copy or the file's write still in the queue) if `from` still holds them then, or
- * else `from` read from storage. So a copy of a write or append storage refuses copies the file as storage keeps it.
+ * changes at once, and the copy shows the contents its source shows. Storage copies what it holds at `from` when the
+ * copy's turn comes, without the bytes passing through the page, so a copy of a write or append storage refuses copies
+ * the file as storage keeps it. A name kept readable that the copy gives a file gets its bytes after the copy.
  */
 export function copyPath(from: string, to: string, exclusive: boolean, sync: boolean): Promise<void> {
   const current = opened();
@@ -1421,43 +1483,294 @@ export function copyPath(from: string, to: string, exclusive: boolean, sync: boo
   const fromPlace = placeOf(from);
   if ("shipped" in fromPlace) return copyShipped(current, fromPlace.shipped, source.size, from, to, exclusive, sync);
   const fromRelative = (placeOf(from) as { relative: string }).relative;
-  const version = contentsOf(source);
-  const known = version.bytes ?? (source.size === 0 ? new Uint8Array(0) : undefined);
-  let toRelative: string;
-  if (known) toRelative = fileTarget(current, to, { exclusive, syscall: "copyfile", from, dest: to });
-  else {
-    const target = findInfo(to);
-    if (target?.folder) throw fsError("EISDIR", "copyfile", from, to);
-    if (target && exclusive) throw fsError("EEXIST", "copyfile", from, to);
-    toRelative = changeable(to, "copyfile", from, to);
-    folderMustExist(current, toRelative, "copyfile", from, to);
-  }
-  // Known bytes make the file a write of them makes: its own contents, held until storage answers, numbered alike.
-  const made: Contents | undefined = known && { bytes: known, head: headOf(known), heldBy: 0, sending: 1 };
-  const replaced = known && current.entries.has(toRelative);
+  const target = findInfo(to);
+  if (target?.folder) throw fsError("EISDIR", "copyfile", from, to);
+  if (target && exclusive) throw fsError("EEXIST", "copyfile", from, to);
+  const toRelative = changeable(to, "copyfile", from, to);
+  folderMustExist(current, toRelative, "copyfile", from, to);
   holdForScopes(current, toRelative);
-  return change(
+  const done = change(
     current,
     {
       kind: "copy",
       from: fromRelative,
       to: toRelative,
-      stamp: { mtimeMs: Date.now(), ino: replaced ? undefined : current.nextIno++ },
-      version,
-      made,
+      stamp: { mtimeMs: Date.now(), ino: target ? undefined : current.nextIno++ },
     },
-    async (backend) => {
-      const read = confirmedState(current).get(fromRelative);
-      // The bytes the copy was asked with, while storage still holds them at its source.
-      if (known && read?.contents === version) return backend.write(toRelative, known);
-      const bytes = await backend.read(fromRelative);
-      if (read && !read.folder) learnFile(current, read, bytes);
-      await backend.write(toRelative, bytes);
-      return bytes;
-    },
+    // A removal of the target that storage refused may have put it back since the call: COPYFILE_EXCL refuses it then.
+    (backend) =>
+      exclusive && confirmedState(current).get(toRelative)
+        ? Promise.reject(fsError("EEXIST", "copyfile", from, to))
+        : backend.copy(fromRelative, toRelative),
     { syscall: "copyfile", path: from, dest: to },
     sync,
   );
+  // The turn after the copy's is taken even when the core knows the copy's bytes now: a handle's write to the source
+  // before the copy's turn makes them unknown. The turn fetches nothing when they are known.
+  const fetched = fetchHeld(current, toRelative, true);
+  if (sync) return done;
+  return Promise.all([done, fetched]).then(() => undefined);
+}
+
+// Files changed in place: what handles and streams (file-handles.ts) call. See the top of this file for the rule.
+
+/**
+ * The most bytes one backend call carries: 1 MiB, which #11331 measured as fast as larger parts on Android (300 to 400
+ * MiB/s), where 64 KiB parts were 3.5 to 5 times slower. Both sides hold a whole part while it is in flight.
+ */
+export const PART_BYTES = 1024 * 1024;
+
+/**
+ * A file a handle or stream works on: its number, and the name it was last seen at. A null name is a folder above the
+ * data folder, which is always there and holds nothing to read.
+ */
+export type FileRef = { ino: number; relative: string | null };
+
+/** The file or folder at `path`, for a handle opened on it; Node's error for `syscall` when there is none. */
+export function fileRefOf(path: string, syscall: string): FileRef {
+  const info = infoOf(path, syscall);
+  const place = placeOf(path);
+  // Nothing opens them so: their app's files are read whole (shipped-files.ts), which a handle or stream would repeat
+  // for every part.
+  if ("shipped" in place) throw notInPhoneBuild("a file handle or stream on a shipped file or folder");
+  return { ino: info.ino, relative: "relative" in place ? place.relative : null };
+}
+
+/**
+ * Where `ref`'s file is in what the core sees, or with `confirmed` in the confirmed state, following renames by its
+ * number; undefined once it is gone.
+ */
+function placeOfFile(current: State, ref: FileRef, confirmed: boolean): string | undefined {
+  if (ref.relative === null) return undefined;
+  const tree = confirmed ? confirmedState(current) : seen(current);
+  if (tree.get(ref.relative)?.ino === ref.ino) return ref.relative;
+  // Moved since it was last seen: rare, so the list is searched.
+  if (confirmed) {
+    for (const [relative, entry] of current.confirmed) if (entry?.ino === ref.ino) return (ref.relative = relative);
+  }
+  for (const [relative, entry] of current.entries) {
+    if (entry.ino === ref.ino && !(confirmed && current.confirmed.has(relative))) return (ref.relative = relative);
+  }
+  return undefined;
+}
+
+/** What the core sees of `ref`'s file now: ESTALE once it is gone, since storage keeps no file without a name. */
+export function fileInfoOf(ref: FileRef, syscall: string): Info {
+  const current = opened();
+  if (ref.relative === null) return ABOVE;
+  const at = placeOfFile(current, ref, false);
+  if (at === undefined) throw fsError("ESTALE", syscall);
+  return current.entries.get(at)!;
+}
+
+/** Where storage holds `ref`'s file in this turn of the queue: ESTALE once it is gone, EISDIR for a folder. */
+function storedFile(current: State, ref: FileRef, syscall: string): string {
+  if (ref.relative === null) throw fsError("EISDIR", syscall);
+  const at = placeOfFile(current, ref, true);
+  if (at === undefined) throw fsError("ESTALE", syscall);
+  if (confirmedState(current).get(at)!.folder) throw fsError("EISDIR", syscall);
+  return at;
+}
+
+/**
+ * A handle's position. A read or write given one instead of a number takes the position in its own turn of the queue,
+ * after every call made before it, and moves it on by what it read or wrote, as a file's position moves on Node.
+ */
+export type Cursor = { at: number };
+
+const positionOf = (position: number | Cursor) => (typeof position === "number" ? position : position.at);
+
+/** Up to `length` bytes (at most PART_BYTES) of `ref`'s file from `position`, as storage holds them in its turn. */
+export function readFilePart(ref: FileRef, position: number | Cursor, length: number): Promise<Uint8Array> {
+  const current = opened();
+  return enqueue(current, async (backend) => {
+    const at = storedFile(current, ref, "read");
+    try {
+      const bytes = await backend.readPart(at, positionOf(position), length);
+      if (typeof position !== "number") position.at += bytes.byteLength;
+      return bytes;
+    } catch (failure) {
+      throw backendError(failure, "read");
+    }
+  });
+}
+
+/**
+ * Reads `ref`'s file from `position` into `target`, or with no target to the end of the file, in parts of at most
+ * PART_BYTES, all in one turn of the queue, as one read on Node is one call; stops at the end of the file. Resolves
+ * with the parts read into `target` or, with no target, the parts themselves. A cursor moves on by what was read, also
+ * when storage refused a later part.
+ */
+export function readFileParts(ref: FileRef, position: number | Cursor, target?: Uint8Array): Promise<Uint8Array[]> {
+  const current = opened();
+  return enqueue(current, async (backend) => {
+    const at = storedFile(current, ref, "read");
+    const from = positionOf(position);
+    const parts: Uint8Array[] = [];
+    let got = 0;
+    try {
+      for (;;) {
+        const wanted = target ? Math.min(PART_BYTES, target.byteLength - got) : PART_BYTES;
+        if (wanted <= 0) break;
+        const part = await backend.readPart(at, from + got, wanted);
+        if (target) target.set(part, got);
+        parts.push(part);
+        got += part.byteLength;
+        if (part.byteLength < wanted) break;
+      }
+    } catch (failure) {
+      throw backendError(failure, "read");
+    } finally {
+      // Past what was read, also when a later part was refused, as several reads on Node leave the position.
+      if (typeof position !== "number") position.at += got;
+    }
+    return parts;
+  });
+}
+
+/**
+ * Writes `bytes` into `ref`'s file at `position` in parts of PART_BYTES, in one turn of the queue. The core sees the
+ * new size once storage took every part; a refusal rejects with Node's error, and the file's size is then storage's.
+ */
+export function writeFilePart(ref: FileRef, position: number | Cursor, bytes: Uint8Array): Promise<void> {
+  const current = opened();
+  return enqueue(current, async (backend) => {
+    const at = storedFile(current, ref, "write");
+    const from = positionOf(position);
+    const before = confirmedState(current).get(at)!;
+    current.unsynced.add(ref.ino);
+    try {
+      for (let done = 0; done < bytes.byteLength; done += PART_BYTES) {
+        await backend.writePart(at, from + done, bytes.subarray(done, done + PART_BYTES));
+      }
+    } catch (failure) {
+      await refusedInPlace(current, backend, at);
+      throw backendError(failure, "write");
+    }
+    // A part past the end of an empty file leaves zeros before it.
+    const head = from === 0 ? bytes[0] : before.size === 0 ? 0 : before.contents?.head;
+    changedInPlace(current, at, before, Math.max(before.size, from + bytes.byteLength), head);
+    if (typeof position !== "number") position.at += bytes.byteLength;
+  });
+}
+
+/** Makes `ref`'s file `size` bytes long, as ftruncate does, in its turn of the queue. */
+export function setFileSize(ref: FileRef, size: number): Promise<void> {
+  const current = opened();
+  return enqueue(current, async (backend) => {
+    const at = storedFile(current, ref, "ftruncate");
+    const before = confirmedState(current).get(at)!;
+    current.unsynced.add(ref.ino);
+    try {
+      await backend.setSize(at, size);
+    } catch (failure) {
+      await refusedInPlace(current, backend, at);
+      throw backendError(failure, "ftruncate");
+    }
+    changedInPlace(current, at, before, size, size === 0 ? undefined : before.size === 0 ? 0 : before.contents?.head);
+  });
+}
+
+/**
+ * Makes durable what handles changed in `ref`'s file since its last sync, after every call made before: a sync of the
+ * file when there is something to sync, else nothing but the wait, as each other call is durable when it resolves. A
+ * file that is gone has nothing left to keep.
+ */
+export function syncFile(ref: FileRef, syscall: string): Promise<void> {
+  const current = opened();
+  return enqueue(current, async (backend) => {
+    if (!current.unsynced.has(ref.ino)) return;
+    const at = placeOfFile(current, ref, true);
+    if (at !== undefined) {
+      try {
+        await backend.sync(at);
+      } catch (failure) {
+        throw backendError(failure, syscall);
+      }
+    }
+    current.unsynced.delete(ref.ino);
+  });
+}
+
+/** A handle is about to change `ref`'s file: no synchronous read of the file is answered until it stops. */
+export function startWriting(ref: FileRef) {
+  const { writing } = opened();
+  writing.set(ref.ino, (writing.get(ref.ino) ?? 0) + 1);
+}
+
+/** The handle closed: once no handle writes the file, a name kept readable that shows it gets its bytes again. */
+export function stopWriting(ref: FileRef): Promise<void> {
+  const current = opened();
+  const left = (current.writing.get(ref.ino) ?? 1) - 1;
+  if (left > 0) {
+    current.writing.set(ref.ino, left);
+    return Promise.resolve();
+  }
+  current.writing.delete(ref.ino);
+  const at = placeOfFile(current, ref, false);
+  return at === undefined ? Promise.resolve() : fetchHeld(current, at);
+}
+
+/** Storage took a change of the file at `at` in place: its confirmed entry has the new size, bytes not yet seen. */
+function changedInPlace(current: State, at: string, before: Entry, size: number, head: number | undefined) {
+  const entry: Entry = {
+    folder: false,
+    size,
+    mtimeMs: Date.now(),
+    birthtimeMs: before.birthtimeMs,
+    ino: before.ino,
+    contents: { heldBy: 0, sending: 0, head },
+  };
+  // Nothing waits, so what the core sees is the confirmed state.
+  if (current.waiting.size === 0) show(current, at, entry, false);
+  else {
+    confirmedState(current).set(at, entry);
+    workOut(current);
+  }
+}
+
+/** Storage refused a change of the file at `at` in place, which may have left any of it. */
+async function refusedInPlace(current: State, backend: DeviceFileBackend, at: string) {
+  await relist(current, backend, at);
+  workOut(current);
+  await refetch(current, backend);
+}
+
+/**
+ * After storage refused a part write or a size change at `relative`, which may have left any part of it: the
+ * confirmed state takes the file there from storage's list, its bytes unknown. When the list fails too, the file keeps
+ * the size the layer knew, its bytes unknown.
+ * ponytail: storage's whole list is read for one file, since the contract has no call that answers for one; a refusal
+ * is rare. A call that lists one path would make this as cheap as the refused call.
+ */
+async function relist(current: State, backend: DeviceFileBackend, relative: string, ino?: number) {
+  const tree = confirmedState(current);
+  const before = tree.get(relative);
+  if (before?.folder) return;
+  let size = before?.size;
+  let mtimeMs = before?.mtimeMs ?? Date.now();
+  try {
+    size = undefined;
+    for (const entry of await backend.list()) {
+      if (entry.folder || entry.path.split("/").filter(Boolean).join("/") !== relative) continue;
+      size = entry.size;
+      mtimeMs = entry.mtimeMs;
+    }
+  } catch {
+    size = before?.size;
+  }
+  if (size === undefined) {
+    tree.set(relative, null);
+    return;
+  }
+  tree.set(relative, {
+    folder: false,
+    size,
+    mtimeMs,
+    birthtimeMs: before?.birthtimeMs ?? mtimeMs,
+    ino: before?.ino ?? ino ?? current.nextIno++,
+    contents: { heldBy: 0, sending: 0 },
+  });
 }
 
 /**
@@ -1493,6 +1806,8 @@ function copyShipped(
     current,
     { kind: "write", path: relative, entry },
     async (backend) => {
+      // A removal of the target that storage refused may have put it back since the call: COPYFILE_EXCL refuses it then.
+      if (exclusive && confirmedState(current).get(relative)) throw fsError("EEXIST", "copyfile", from, to);
       let bytes = known ?? current.shippedHeld.get(absolute)?.bytes;
       if (!bytes) {
         bytes = await current.shipped!.read(absolute);
@@ -1506,9 +1821,4 @@ function copyShipped(
     { syscall: "copyfile", path: from, dest: to },
     sync,
   );
-}
-
-/** Resolves once every backend call queued so far is done: what fsync waits for, since each call is durable. */
-export function settled(): Promise<void> {
-  return opened().tail;
 }
