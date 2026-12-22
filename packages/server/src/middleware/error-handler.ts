@@ -1,7 +1,8 @@
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
 import { ZodError } from "zod";
 import { ZodError as LegacyZodError } from "zod-v3";
-import { AppError, appErrorFields, NotAvailableOnDeviceError } from "../lib/app-error.js";
+import { AppError, appErrorFields, CatalogUnreachableError, NotAvailableOnDeviceError } from "../lib/app-error.js";
+import { takeRateLimitedSlot } from "../lib/log-rate-limit.js";
 import { failureLevel } from "../lib/log-context.js";
 
 const MAX_VALIDATION_DETAILS = 50;
@@ -56,7 +57,12 @@ export function errorHandler(error: FastifyError, _request: FastifyRequest, repl
   // Failures the client can explain (#10587): plain message plus a code and params it localizes. A 5xx one
   // still gets its log line, at warn: the user can act on it, so it is not a server bug.
   if (error instanceof AppError) {
-    if (error.statusCode >= 500) reply.log[failureLevel(error, "warn")](error);
+    if (error instanceof CatalogUnreachableError) {
+      const suppressedRepeats = takeRateLimitedSlot(`${error.code}:${error.reason}`);
+      if (suppressedRepeats !== null) {
+        reply.log.warn({ code: error.code, reason: error.reason, suppressedRepeats }, error.message);
+      }
+    } else if (error.statusCode >= 500) reply.log[failureLevel(error, "warn")](error);
     return reply.status(error.statusCode).send({ error: error.message, ...appErrorFields(error) });
   }
 

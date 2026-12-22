@@ -3746,6 +3746,7 @@
   "editor.tabs.voice": "Voice",
   "editor.talkativeness.chatty": "Chatty",
   "editor.talkativeness.quiet": "Quiet",
+  "errors.catalogUnreachable": "The agent catalog can’t be reached. Installed agents keep working.",
   "errors.duration.minutes_one": "{{count}} minute",
   "errors.duration.minutes_other": "{{count}} minutes",
   "errors.duration.seconds_one": "{{count}} second",

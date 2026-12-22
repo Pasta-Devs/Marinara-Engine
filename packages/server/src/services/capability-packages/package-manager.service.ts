@@ -78,6 +78,7 @@ import {
 import { safeFetch } from "../../utils/security.js";
 import { sanitizeExperienceAsset } from "./experience-asset-sanitizer.js";
 import { readRulesetPackageFile } from "../game/ruleset-package-file.js";
+import { CatalogUnreachableError } from "../../lib/app-error.js";
 import { logger } from "../../lib/logger.js";
 import { openZipArchive, type ZipArchive, type ZipEntry, type ZipEntryBudget } from "../../lib/zip-reader.js";
 import { getBuildBranch } from "../../config/build-info.js";
@@ -1638,7 +1639,19 @@ export const capabilityPackageManager = {
           { listings: new Map(), kits: [] },
           { listings: new Map(), kits: [] },
         ]);
-    const response = await fetchCatalogDocument(CATALOG_URL, fetchCatalog);
+    let response: Response;
+    try {
+      response = await fetchCatalogDocument(CATALOG_URL, fetchCatalog);
+    } catch (error) {
+      // fetch wraps connection failures in a TypeError. DNS lookup can also reject directly.
+      const cause = error instanceof Error ? (error.cause ?? error) : error;
+      const code = cause && typeof cause === "object" && "code" in cause ? cause.code : undefined;
+      const reason = typeof code === "string" && /^[A-Z0-9_]{1,64}$/u.test(code) ? code : "network";
+      throw new CatalogUnreachableError(reason);
+    }
+    if (response.status === 429 || (response.status >= 500 && response.status < 600)) {
+      throw new CatalogUnreachableError(`HTTP ${response.status}`);
+    }
     if (!response.ok) throw new Error(`Catalog request failed with HTTP ${response.status}`);
     // Per-entry tolerant: a catalog entry built for a NEWER Engine (unknown
     // manifest keys under this Engine's strict schemas) is dropped with a log
