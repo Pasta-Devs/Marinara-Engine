@@ -29,6 +29,7 @@
 // the network host, and every request is this device's own: handle() gives the core a direct request from 127.0.0.1 to
 // localhost, whatever the Request's URL, host or forwarding headers say, so the privileged gate and the other "is it
 // this computer" checks answer yes as they do for a browser on a computer. The Engine's login screen has no part here.
+import type { Incoming } from "./host-router/index.js";
 import type { DeviceFileBackend, DeviceFileEntry, DeviceFileStats } from "./platform-web/device-files.js";
 import { deviceFilesRoot, deviceFileStats, flushDeviceFiles, openDeviceFiles } from "./platform-web/device-files.js";
 import { provideHostHttp, readHostHttp, type HostHttp } from "./platform-web/host-http.js";
@@ -39,14 +40,19 @@ export type { DeviceFileBackend, DeviceFileEntry, DeviceFileStats, HostHttp, Hos
 
 /** The started core, as the app's page uses it. */
 export interface Core {
-  /** The core's answer to one of the page's requests. A streamed answer's body arrives as the core sends it. */
+  /**
+   * The core's answer to one of the page's requests. A streamed answer's body arrives as the core sends it. Rejects once
+   * close() has begun, unless that close() failed with the core still open.
+   */
   handle(request: Request): Promise<Response>;
   /** Resolves once every pending save is written to the app's storage. Call it when the phone pauses the app. */
   flush(): Promise<void>;
   /**
-   * Stops the background work, waits a few seconds at most for answers still being read (a streamed reply), saves what
-   * is pending and closes the store. The core answers nothing after. Rejects, leaving the core open, when the storage
-   * refuses the save; call it again to retry.
+   * Stops the background work and takes no new request, waits a few seconds at most for the answers still open (a
+   * streamed reply) and then ends those, saves what is pending and closes the store. The core answers nothing after.
+   * When the storage refuses the store's save, it rejects with the core still open, and the next close() tries again.
+   * When the storage refused a file change since the last flush(), that change is lost: it rejects with the core
+   * closed, and so does every later call.
    */
   close(): Promise<void>;
 }
@@ -139,16 +145,36 @@ async function bootCore(): Promise<Core> {
       "sec-fetch-site",
       ...PROXY_FORWARDING_HEADERS,
     ]);
-    // The answers still being read, as a streamed reply is until the core has saved it. close() waits for them as a
-    // computer's close waits for open connections, and as long (SHUTDOWN_CONNECTION_DEADLINE_MS).
-    const answering = new Set<Promise<void>>();
-    const followed = (response: Response): Response => {
-      if (!response.body) return response;
-      const reader = response.body.getReader();
+    // The answers still open, from the request to the end of the body the page reads (a streamed reply's ends once the
+    // core has saved it). close() waits for them as a computer's close waits for open connections, and as long
+    // (SHUTDOWN_CONNECTION_DEADLINE_MS), then ends those still open as a computer severs its connections
+    // (platform/shutdown-deadline.ts): through each one's signal, which the route takes as its client leaving.
+    const open = new Map<Promise<void>, AbortController>();
+    const answered = async (incoming: Incoming): Promise<Response> => {
+      const leave = new AbortController();
+      const page = incoming.signal;
+      const pageLeft = () => leave.abort(page?.reason);
+      if (page?.aborted) pageLeft();
+      else page?.addEventListener("abort", pageLeft, { once: true });
       let finish!: () => void;
       const done = new Promise<void>((resolve) => (finish = resolve));
-      answering.add(done);
-      void done.then(() => answering.delete(done));
+      open.set(done, leave);
+      void done.then(() => {
+        open.delete(done);
+        page?.removeEventListener("abort", pageLeft);
+      });
+      let response: Response;
+      try {
+        response = await app.dispatch({ ...incoming, signal: leave.signal });
+      } catch (error) {
+        finish();
+        throw error;
+      }
+      if (!response.body) {
+        finish();
+        return response;
+      }
+      const reader = response.body.getReader();
       const body = new ReadableStream<Uint8Array>({
         async pull(controller) {
           try {
@@ -175,17 +201,29 @@ async function bootCore(): Promise<Core> {
     };
     const answersEnded = async () => {
       let timer: ReturnType<typeof setTimeout> | undefined;
-      await Promise.race([
-        Promise.allSettled([...answering]),
-        new Promise((resolve) => (timer = setTimeout(resolve, SHUTDOWN_CONNECTION_DEADLINE_MS))),
+      const ended = await Promise.race([
+        Promise.allSettled([...open.keys()]).then(() => true),
+        new Promise<false>((resolve) => (timer = setTimeout(() => resolve(false), SHUTDOWN_CONNECTION_DEADLINE_MS))),
       ]);
       clearTimeout(timer);
+      if (ended) return;
+      logger.warn(
+        "[shutdown] %d answer(s) still open after %d ms; ending them so the core can close",
+        open.size,
+        SHUTDOWN_CONNECTION_DEADLINE_MS,
+      );
+      const reason = new Error("The core closed before this answer ended");
+      for (const leave of open.values()) leave.abort(reason);
     };
 
     let closing: Promise<void> | undefined;
+    // Set once the store starts to close: a failure after that cannot be tried again.
+    let stopped = false;
     return {
       async handle(request) {
         const incoming = await router.incomingFrom(request);
+        // Checked as the answer is counted, so close() either waits for it or it is refused.
+        if (closing) throw new Error("The core is closing or has closed");
         // The path as the page wrote it, "//" at its start included, always at this device's address.
         const url = new URL(THIS_DEVICE);
         url.pathname = incoming.url.pathname;
@@ -194,9 +232,7 @@ async function bootCore(): Promise<Core> {
         for (const [name, value] of Object.entries(incoming.headers)) {
           if (!callerHeaders.has(name)) headers[name] = value;
         }
-        return followed(
-          await app.dispatch({ ...incoming, url, headers, remoteAddress: "127.0.0.1", localAddress: "127.0.0.1" }),
-        );
+        return answered({ ...incoming, url, headers, remoteAddress: "127.0.0.1", localAddress: "127.0.0.1" });
       },
       async flush() {
         await flushDB();
@@ -209,10 +245,11 @@ async function bootCore(): Promise<Core> {
           // Saved before the store closes, which only logs a failed save: one the storage refuses rejects close()
           // with the core still open, and the next close() tries again.
           await flushDB();
+          stopped = true;
           await app.close();
           await flushDeviceFiles();
         })().catch((error: unknown) => {
-          closing = undefined;
+          if (!stopped) closing = undefined;
           throw error;
         });
         return closing;

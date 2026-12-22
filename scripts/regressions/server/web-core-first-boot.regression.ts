@@ -14,7 +14,9 @@
 // - flush(), then close() while a reply still streams, which it waits for; a second start on the same files, in a fresh
 //   copy of the bundle, finds all of it, both replies included, seeds nothing again and streams another reply with the
 //   saved API key;
-// - a save the storage refuses at close() rejects it with the core still open, and the next close() saves it.
+// - a save the storage refuses at close() rejects it with the core still open, and no request is taken while it closes;
+// - close() ends a reply still open at its deadline and saves the store, and a file change the storage refused rejects
+//   it and every later close(), since that change is lost.
 // No start may have a read refused because a file was not ready. It prints both starts' times and what the file layer
 // held (deviceFileStats).
 import assert from "node:assert/strict";
@@ -96,10 +98,11 @@ function releaseConsole() {
 }
 
 // The provider: an answer in three pieces with a pause before each, so the reader can tell pieces that arrive as they
-// are sent from pieces that arrive together at the end.
+// are sent from pieces that arrive together at the end. While `holdLast` is set, the last piece waits for it.
 const PIECES = ["Hello", " from", " the phone"];
 const PAUSE_MS = 300;
 const sentAt: number[] = [];
+let holdLast: Promise<void> | null = null;
 const provider = await startFakeProvider(async (request, response: ServerResponse, raw) => {
   const body = raw ? JSON.parse(raw) : {};
   if (!request.url?.endsWith("/chat/completions") || !body.stream) {
@@ -108,8 +111,9 @@ const provider = await startFakeProvider(async (request, response: ServerRespons
     return;
   }
   response.writeHead(200, { "content-type": "text/event-stream" });
-  for (const piece of PIECES) {
+  for (const [index, piece] of PIECES.entries()) {
     await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
+    if (index === PIECES.length - 1) await holdLast;
     response.write(
       `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: piece }, finish_reason: null }] })}\n\n`,
     );
@@ -227,8 +231,8 @@ async function streamReply(core: Core): Promise<string> {
   return reply;
 }
 
-/** Asks for a reply and reads handle()'s answer to its end; the first piece must arrive before the last is sent. */
-async function streamPieces(core: Core): Promise<void> {
+/** Asks the core for a reply in the chat: handle()'s answer, an event stream. */
+async function askForReply(core: Core): Promise<Response> {
   sentAt.length = 0;
   const response = await core.handle(
     new Request("http://localhost/api/generate/", {
@@ -238,6 +242,12 @@ async function streamPieces(core: Core): Promise<void> {
     }),
   );
   assert.equal(response.status, 200);
+  return response;
+}
+
+/** Asks for a reply and reads handle()'s answer to its end; the first piece must arrive before the last is sent. */
+async function streamPieces(core: Core): Promise<void> {
+  const response = await askForReply(core);
   assert.match(response.headers.get("content-type") ?? "", /event-stream/u);
   const reader = response.body!.getReader();
   const decoder = new TextDecoder();
@@ -272,7 +282,7 @@ function fileReport(label: string, started: Started) {
 const report: string[] = [];
 let first: Started | undefined;
 let second: Started | undefined;
-const made: { characterId?: string; chatId?: string; reply?: string } = {};
+const made: { characterId?: string; chatId?: string; reply?: string; note?: string } = {};
 
 try {
   await runNamedCases([
@@ -458,19 +468,76 @@ try {
         await again.flush();
         assert.deepEqual(unexpectedLines(), []);
         assert.deepEqual(fileReport("Second start", second).notReadyReads, []);
-        // A save the storage refuses at close rejects close() with the core still open; the next close() saves it.
-        const note = "Saved on the second try";
-        assert.equal(
-          (await ask(again, "POST", `/api/chats/${made.chatId}/messages`, { role: "user", content: note })).status,
-          200,
-        );
+      },
+    },
+    {
+      name: "a save the storage refuses at close() rejects it with the core still open, and it takes no request meanwhile",
+      run: async () => {
+        const again = second!.core;
+        made.note = "Saved on the second try";
+        const message = await ask(again, "POST", `/api/chats/${made.chatId}/messages`, {
+          role: "user",
+          content: made.note,
+        });
+        assert.equal(message.status, 200, message.text);
         backend.refuseWrite = () => true;
-        await assert.rejects(again.close());
-        backend.refuseWrite = null;
-        await again.close();
-        const decoder = new TextDecoder();
-        assert.ok([...backend.files.values()].some((bytes) => decoder.decode(bytes).includes(note)));
-        second = undefined;
+        try {
+          const closing = again.close();
+          const meanwhile = await ask(again, "GET", "/api/health").then(
+            (answer) => `answered ${answer.status}`,
+            (error: Error) => error.message,
+          );
+          await assert.rejects(closing);
+          assert.match(meanwhile, /The core is closing or has closed/u);
+        } finally {
+          backend.refuseWrite = null;
+        }
+        assert.equal((await ask(again, "GET", "/api/health")).status, 200);
+      },
+    },
+    {
+      name: "close() ends a reply still open at its deadline, and a refused file change rejects it and every later close()",
+      run: async () => {
+        const again = second!.core;
+        let release!: () => void;
+        holdLast = new Promise<void>((resolve) => (release = resolve));
+        try {
+          const response = await askForReply(again);
+          const reading = response.text().then(
+            () => "ended",
+            () => "failed",
+          );
+          while (sentAt.length === 0) await new Promise((resolve) => setTimeout(resolve, 10));
+          // The background folders are saved synchronously (routes/backgrounds.routes.ts): the storage refuses it later.
+          backend.refuseWrite = (path) => /organization\.json/u.test(path);
+          const folder = await ask(again, "POST", "/api/backgrounds/folders", { name: "Refused" });
+          assert.equal(folder.status, 200, folder.text);
+          const asked = Date.now();
+          const refused = await again.close().then(
+            () => null,
+            (error: unknown) => error,
+          );
+          report.push(`close() with a reply still open settled after ${Date.now() - asked} ms`);
+          assert.ok(refused, "close() rejects with the file change the storage refused");
+          // The page's read failed at the deadline, while the provider still held the last piece.
+          const read = await Promise.race([
+            reading,
+            new Promise((resolve) => setTimeout(() => resolve("still open"), 1_000)),
+          ]);
+          assert.equal(read, "failed");
+          assert.equal(sentAt.length, PIECES.length - 1);
+          assert.ok(logged.some(({ level, text }) => level === "warn" && /answer\(s\) still open after/u.test(text)));
+          // The store was saved before it closed. The refused change is lost, so close() goes on rejecting.
+          const decoder = new TextDecoder();
+          assert.ok([...backend.files.values()].some((bytes) => decoder.decode(bytes).includes(made.note!)));
+          await assert.rejects(again.close(), (error) => error === refused);
+          await assert.rejects(ask(again, "GET", "/api/health"), /The core is closing or has closed/u);
+          second = undefined;
+        } finally {
+          backend.refuseWrite = null;
+          holdLast = null;
+          release();
+        }
       },
     },
   ]);
