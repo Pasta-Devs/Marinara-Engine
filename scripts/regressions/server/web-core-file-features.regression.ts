@@ -339,7 +339,9 @@ try {
         const big = new Uint8Array(SIZE);
         for (let at = 0; at < SIZE; at += 4096) big[at] = (at >> 12) & 255;
         backend.files.set("gallery/large.bin", big);
-        const phone = await startPhone(backend);
+        // Kept where the cases' end closes it, should an assertion fail.
+        started = await startPhone(backend);
+        const phone = started;
         // What the page held, counted as bytes in less bytes out: while the archive is built, the data files' parts
         // storage handed over less the archive's parts storage took; while it is read back, the archive's parts storage
         // handed over less what the reader took.
@@ -407,6 +409,7 @@ try {
         assert.ok(entry, "the archive holds the large file");
         assert.equal(sha(entry.read(SIZE + 1)), sha(big));
         await phone.core.close();
+        started = undefined;
         backend.files.delete("gallery/large.bin");
       },
     },

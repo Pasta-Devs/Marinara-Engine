@@ -1187,6 +1187,8 @@ function change(
       // An append is a part write, which may have left any of its part, in a file the append may have made: that keeps
       // the number the core saw, so a handle opened on it meanwhile still finds it.
       if (description.kind === "append") await relist(current, backend, description.path, description.stamp.ino);
+      // A refused copy leaves its target as it was, unless only the last sync of the target's folder failed.
+      if (description.kind === "copy") await relist(current, backend, description.to);
       workOut(current);
       await refetch(current, backend);
       const refused = backendError(failure, error.syscall, error.path, error.dest);
@@ -1275,7 +1277,13 @@ export function writeBytes(
   return change(
     current,
     { kind: "write", path: relative, entry },
-    (backend) => backend.write(relative, bytes),
+    (backend) => {
+      // A removal before it that storage refused leaves the file there, which an exclusive write must not replace.
+      if (options.exclusive && confirmedState(current).get(relative)) {
+        return Promise.reject(fsError("EEXIST", syscall, path));
+      }
+      return backend.write(relative, bytes);
+    },
     { syscall: "write", path },
     sync,
   );
@@ -1284,8 +1292,8 @@ export function writeBytes(
 /**
  * Adds `added` to the end of the file, creating it, as appendFile does. What the core sees gets the addition at once.
  * When the append's turn comes, storage gets the addition as a part written at the end of the file as it holds it then,
- * and a sync: an append storage refused is in no later file, and one it took is durable when it resolves. A refused
- * one may have left some of its part, which the layer reads from storage's list of files. A name kept readable whose
+ * and a sync: an append storage took is durable when it resolves. One it refused may have left any of its part, as a
+ * failed append on Node may, and the layer takes the file's size from storage's list of files. A name kept readable whose
  * bytes the layer did not have gets them after the append.
  */
 export function appendBytes(path: string, added: Uint8Array): Promise<void> {

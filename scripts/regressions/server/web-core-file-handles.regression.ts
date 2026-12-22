@@ -1168,6 +1168,41 @@ await runNamedCases([
     },
   },
   {
+    name: "an exclusive create after a refused removal, a copy refused after it placed its file, a rename while open runs",
+    run: async () => {
+      const backend = new MemoryBackend();
+      const phone = await openPhone(backend);
+      const at = (path: string) => `${PHONE_DATA}/${path}`;
+      // A removal storage refuses keeps the file, which an exclusive create queued after it must not replace.
+      await phone.fsp.writeFile(at("kept.txt"), "kept");
+      backend.refuse = (call) => call === "remove kept.txt";
+      const removing = phone.fsp.unlink(at("kept.txt"));
+      const creating = phone.fsp.open(at("kept.txt"), "wx");
+      await assert.rejects(removing, { code: "EIO" });
+      await assert.rejects(creating, { code: "EEXIST" });
+      backend.refuse = null;
+      assert.equal(await phone.fsp.readFile(at("kept.txt"), "utf8"), "kept");
+      // A copy whose file is in place when only the sync of its folder failed: the layer shows what storage holds.
+      const copy = backend.copy.bind(backend);
+      backend.copy = async (from, to) => {
+        await copy(from, to);
+        throw Object.assign(new Error("EIO: the folder could not be synced"), { code: "EIO" });
+      };
+      await assert.rejects(phone.fsp.copyFile(at("kept.txt"), at("copied.txt")), { code: "EIO" });
+      backend.copy = copy;
+      assert.equal(await phone.fsp.readFile(at("copied.txt"), "utf8"), "kept");
+      // The handle open() gives is on the file it made, even when a rename moves that file before open() resolves.
+      const opening = phone.fsp.open(at("bound.txt"), "w");
+      const moving = phone.fsp.rename(at("bound.txt"), at("moved.txt"));
+      const bound = await opening;
+      await moving;
+      await bound.write(B("bound"), 0, 5, 0);
+      await bound.close();
+      assert.equal(await phone.fsp.readFile(at("moved.txt"), "utf8"), "bound");
+      await assertLayerShowsStorage(phone, backend);
+    },
+  },
+  {
     name: "a handle's writes keep synchronous readers from old or half-written bytes until it closes",
     run: async () => {
       const backend = new MemoryBackend();

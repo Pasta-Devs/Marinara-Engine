@@ -88,10 +88,12 @@ export async function openFileHandle(
 ): Promise<PhoneFileHandle> {
   const absolute = pathOf(path);
   const access = accessOf(flags);
-  if (access.create) {
-    await writeBytes(absolute, new Uint8Array(0), { exclusive: access.create === "only-new", syscall: "open" }, false);
-  }
+  const made = access.create
+    ? writeBytes(absolute, new Uint8Array(0), { exclusive: access.create === "only-new", syscall: "open" }, false)
+    : undefined;
+  // The file the write makes, as the core sees it now: a rename before the write resolves does not change it.
   const ref = fileRefOf(absolute, "open");
+  await made;
   if (access.write && fileInfoOf(ref, "open").folder) throw fsError("EISDIR", "open", absolute);
   return handleOn(ref, access);
 }
