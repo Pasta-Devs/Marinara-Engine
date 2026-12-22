@@ -275,6 +275,16 @@ function contents(top, leaveOut = () => false, at = top, /** @type {Map<string, 
   return entries;
 }
 
+/**
+ * Copies an old install for another case, without its links: on Windows a copy follows the junctions the server makes to
+ * its own packages, which made thousands of files.
+ * @param {string} from
+ * @param {string} to
+ */
+function copyInstall(from, to) {
+  cpSync(from, to, { recursive: true, filter: (source) => !lstatSync(source).isSymbolicLink() });
+}
+
 /** @param {Map<string, string>} before @param {Map<string, string>} after @param {string} what */
 function unchanged(before, after, what) {
   const changed = [...new Set([...before.keys(), ...after.keys()])].filter((key) => before.get(key) !== after.get(key));
@@ -570,7 +580,7 @@ try {
   // The install the dialogs copy: the first one, with many small files, so the copy can be cancelled part-way, and
   // links out of its data folder.
   const f = join(scratch, "old-f");
-  cpSync(a.checkout, f, { recursive: true });
+  copyInstall(a.checkout, f);
   const fData = join(f, "packages", "server", "data");
   for (let folder = 0; folder < 40; folder++) {
     mkdirSync(join(fData, "smoke-bulk", String(folder)), { recursive: true });
@@ -754,7 +764,7 @@ try {
   await refused("no data", join(scratch, "empty"), /There is no Marinara Engine data in/u);
 
   const newer = join(scratch, "old-newer-data");
-  cpSync(a.dataDir, newer, { recursive: true });
+  copyInstall(a.dataDir, newer);
   setFormat(join(newer, "storage"), knownFormat + 1);
   await refused(
     "a newer storage format",
@@ -763,7 +773,7 @@ try {
   );
 
   const answering = join(scratch, "old-answering");
-  cpSync(a.checkout, answering, { recursive: true });
+  copyInstall(a.checkout, answering);
   const healthPort = await freePort();
   writeFileSync(join(answering, ".env"), `PORT=${healthPort}\n`);
   const fakeEngine = createHttpServer((_request, response) => {
@@ -800,7 +810,7 @@ try {
   }
 
   const holder = join(scratch, "old-holds-the-app");
-  cpSync(a.dataDir, holder, { recursive: true });
+  copyInstall(a.dataDir, holder);
   const inside = join(holder, "profile");
   await refused("the app's data inside the old data", holder, /are the same folder, or one is inside the other/u, {
     profile: inside,
@@ -808,7 +818,7 @@ try {
   });
 
   const full = join(scratch, "old-too-large");
-  cpSync(a.dataDir, full, { recursive: true });
+  copyInstall(a.dataDir, full);
   const huge = join(full, "huge.bin");
   writeFileSync(huge, "");
   const sparse = process.platform !== "win32" || spawnSync("fsutil", ["sparse", "setflag", huge]).status === 0;
@@ -826,7 +836,7 @@ try {
   // ── An older storage format: taken, and brought up to date in the copy only ──
   {
     const older = join(scratch, "old-older");
-    cpSync(a.checkout, older, { recursive: true });
+    copyInstall(a.checkout, older);
     const olderData = join(older, "packages", "server", "data");
     setFormat(join(olderData, "storage"), knownFormat - 1);
     const before = contents(older);
@@ -888,7 +898,11 @@ try {
     // An app whose server stopped says why and quits: give it a moment, so its output ends with that.
     running.socket.close();
     const code = await Promise.race([running.closed, sleep(5_000, "still running")]);
-    console.error(`[takeover] The app's output (exit: ${code}):\n${running.output()}`);
+    // The server's request lines are left out, which keeps the rest readable.
+    const lines = running.output().split("\n");
+    const kept = lines.filter((line) => !line.startsWith('{"level":30')).slice(-80);
+    console.error(`[takeover] The app's output (exit: ${code}; ${lines.length} lines, requests left out):`);
+    console.error(kept.join("\n"));
     if (existsSync(dialogRecord)) console.error(`[takeover] Its dialogs:\n${readFileSync(dialogRecord, "utf8")}`);
     if (existsSync(appLog)) {
       const lines = readFileSync(appLog, "utf8").split("\n");
@@ -905,5 +919,7 @@ try {
   for (const seeded of seedServers) if (seeded.server.exitCode === null) seeded.server.kill("SIGKILL");
   provider.close();
   rmSync(scratch, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  // process.exit drops what a pipe has not taken yet, which cut a failure's output short on Linux.
+  for (const stream of [process.stdout, process.stderr]) await new Promise((done) => stream.write("", done));
   process.exit();
 }
