@@ -124,8 +124,8 @@ function makeKeychain() {
   if (trial) makeTrialCertificate(p12, p12Password);
   else writeFileSync(p12, Buffer.from(env("MACOS_CERTIFICATE_P12"), "base64"), { mode: 0o600 });
 
+  // Nothing prints it, so the log needs no mask for it either.
   const password = randomBytes(24).toString("hex");
-  mask(password);
   security("The temporary keychain was not made", "create-keychain", "-p", password, keychain);
   // Without options: the keychain never locks itself, which would stop codesign in the middle of the app.
   security("The keychain's settings were not saved", "set-keychain-settings", keychain);
