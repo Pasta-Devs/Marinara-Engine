@@ -7,14 +7,28 @@ name: Desktop Installers
 # first-run smoke test on the installed app. Nothing is published.
 # Runs on a manual run (the branch under "Use workflow from") and on pull requests that change the packaging, the
 # install smoke test or this workflow; the jobs are slow, so other desktop changes run only the Desktop Shell workflow.
+# A manual run can sign the Windows installer through SignPath (CONTRIBUTING.md § Signing the Windows installers):
+# test signs it with SignPath's test certificate, release with SignPath Foundation's once someone approves it in
+# SignPath. The Windows job then hands its installer to sign-windows-installer.yml instead of uploading it, and the
+# install smoke test runs on the signed installer, which is uploaded as
+# marinara-engine-desktop-windows-x64-signed-<test or release>. The other installers stay unsigned.
 on:
   workflow_dispatch:
+    inputs:
+      signing:
+        description: "Sign the Windows installer through SignPath. test: SignPath's test certificate. release: SignPath Foundation's certificate, after an approval in SignPath."
+        type: choice
+        options: [none, test, release]
+        default: none
   pull_request:
     branches: [staging, main]
     paths:
       - desktop/package.mjs
       - desktop/install-smoke.mjs
+      - desktop/signpath-artifact-configuration.xml
+      - scripts/check-signed-installer.ps1
       - .github/workflows/desktop-installers.yml
+      - .github/workflows/sign-windows-installer*.yml
 
 permissions:
   contents: read
@@ -24,8 +38,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  signing-setup:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.signing != 'none' }}
+    uses: ./.github/workflows/sign-windows-installer-setup.yml
+    with:
+      policy: ${{ inputs.signing }}
+    secrets:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+
   installers:
     name: desktop-installers (${{ matrix.system }}-${{ matrix.arch }})
+    needs: signing-setup
+    # Runs when signing-setup passed or was skipped (no signing).
+    if: ${{ !cancelled() && needs.signing-setup.result != 'failure' }}
     strategy:
       fail-fast: false
       matrix:
@@ -48,9 +73,15 @@ jobs:
     defaults:
       run:
         shell: bash
-    # The smoke test needs no CUDA add-on for onnxruntime-node (see playwright.yml).
     env:
+      # The smoke test needs no CUDA add-on for onnxruntime-node (see playwright.yml).
       ONNXRUNTIME_NODE_INSTALL: skip
+      # The Windows installer goes to SignPath, and its smoke test waits for the signed one.
+      SIGN_WINDOWS: ${{ matrix.system == 'windows' && needs.signing-setup.result == 'success' }}
+    # Only the Windows job sets the id, so the matrix's combined outputs carry it.
+    outputs:
+      windows-unsigned-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -86,6 +117,7 @@ jobs:
         run: node desktop/package.mjs --installers --out "$RUNNER_TEMP/marinara-desktop"
 
       - name: Upload the installers
+        if: ${{ env.SIGN_WINDOWS != 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: marinara-engine-desktop-${{ matrix.system }}-${{ matrix.arch }}
@@ -100,6 +132,23 @@ jobs:
           # The installers are compressed already.
           compression-level: 0
 
+      - name: Read the Engine's version
+        id: version
+        if: ${{ env.SIGN_WINDOWS == 'true' }}
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      # SignPath's input: the installer alone, kept for a day under a name that says it is unsigned.
+      - name: Upload the Windows installer for signing
+        id: unsigned
+        if: ${{ env.SIGN_WINDOWS == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: marinara-engine-desktop-windows-x64-unsigned
+          path: ${{ runner.temp }}/marinara-desktop/Marinara-Engine-${{ steps.version.outputs.version }}-windows-x64.exe
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
       # The smoke test's server-side Personal Extension runs inside Bubblewrap on Linux.
       - name: Install Bubblewrap
         if: runner.os == 'Linux'
@@ -108,6 +157,7 @@ jobs:
       # On Linux without the sysctl step below, as on a stock Ubuntu 24.04: the deb is installed and smoke-tested, and
       # the AppImage is started to see whether its window keeps Chromium's sandbox.
       - name: Install the app and run the smoke tests on it
+        if: ${{ env.SIGN_WINDOWS != 'true' }}
         timeout-minutes: 30
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
@@ -126,3 +176,60 @@ jobs:
         if: runner.os == 'Linux'
         timeout-minutes: 10
         run: xvfb-run --auto-servernum node desktop/install-smoke.mjs "$RUNNER_TEMP/marinara-desktop" --appimage
+
+  sign-windows:
+    needs: [signing-setup, installers]
+    # Also when another system's job failed. Without the Windows job's artifact id, submitting fails, so the run does too.
+    if: ${{ !cancelled() && needs.signing-setup.result == 'success' }}
+    uses: ./.github/workflows/sign-windows-installer.yml
+    permissions:
+      actions: read
+      contents: read
+    with:
+      policy: ${{ needs.signing-setup.outputs.policy }}
+      artifact-id: ${{ needs.installers.outputs.windows-unsigned-artifact-id }}
+      artifact-configuration: desktop-windows-installer
+      version: ${{ needs.installers.outputs.version }}
+      signed-artifact-name: marinara-engine-desktop-windows-x64-signed-${{ needs.signing-setup.outputs.policy }}
+      retention-days: 5
+    secrets:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+
+  # The smoke tests the Windows job runs without signing, on the signed installer.
+  signed-windows-smoke:
+    name: desktop-installers (windows-x64, signed ${{ needs.signing-setup.outputs.policy }})
+    needs: [signing-setup, sign-windows]
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      # The smoke tests drive the installed app with the desktop project's Playwright.
+      - name: Install the desktop app
+        run: pnpm --dir desktop install --frozen-lockfile
+
+      - name: Download the signed installer
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: marinara-engine-desktop-windows-x64-signed-${{ needs.signing-setup.outputs.policy }}
+          path: ${{ runner.temp }}/marinara-desktop
+
+      - name: Install the app and run the smoke tests on it
+        timeout-minutes: 30
+        run: node desktop/install-smoke.mjs "$RUNNER_TEMP/marinara-desktop"

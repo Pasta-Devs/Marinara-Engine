@@ -391,7 +391,7 @@ Current version touchpoints:
 | `packages/server/package.json`              | Derived workspace version                              |
 | `packages/shared/package.json`              | Derived workspace version                              |
 | `packages/shared/src/constants/defaults.ts` | Shared `APP_VERSION` used by the app and update checks |
-| `win/installer/installer.nsi`               | Windows installer output version                       |
+| `win/installer/installer.nsi`               | Windows installer output version and version resource  |
 | `win/installer/install.bat`                 | Windows installer banner text                          |
 | `android/app/build.gradle`                  | Android `versionName` and `versionCode`                |
 
@@ -434,6 +434,19 @@ Release helpers now in the repo:
 - `pnpm credits:check` compares the in-app Credits modal with the GitHub contributors list, and `pnpm credits:sync` refreshes it.
 - `pnpm guard:installer-artifacts` fails when tracked installer binaries appear under `win/installer/*.exe`.
 - `pnpm release:notes -- <version>` renders the matching `CHANGELOG.md` entry for release publication and prepends the temporary Android APK / Termux notice.
+
+### Signing the Windows installers
+
+The Windows installers are signed through [SignPath](https://about.signpath.io/), which signs open source projects for free with a certificate issued to SignPath Foundation. Windows shows SignPath Foundation as the publisher. The project's code signing policy is at <https://marinaraengine.net/code-signing-policy/>.
+
+Two files are signed: the release installer `Marinara-Engine-Installer-<version>.exe` (from `win/installer/installer.nsi`) and the desktop app's installer `Marinara-Engine-<version>-windows-x64.exe` (from `desktop/package.mjs`). Nothing inside them is signed: not the desktop app's program, its DLLs and native modules, and neither uninstaller. SignPath Foundation's terms allow signing only files built from this repository's source. The artifact configuration also makes SignPath sign an installer only when its product name is Marinara Engine and its product version is the Engine's version.
+
+`.github/workflows/sign-windows-installer.yml` does the signing for both. It sends the installer the run built to SignPath and waits for the signed file. On Windows, `scripts/check-signed-installer.ps1` then checks the SHA-256 signature and its timestamp, the signer, the version resource, and that apart from the signature the file is the one that was built. Only then does the run use the file. A run that asked for a signed installer and gets none fails, and never attaches the unsigned one in its place. Such a run first checks that the `code-signing` environment has the secret `SIGNPATH_API_TOKEN` and the repository has the variables `SIGNPATH_ORGANIZATION_ID` and `SIGNPATH_PROJECT_SLUG`, and stops before it builds anything if one is missing. Pull requests and forks never sign.
+
+- **Releases.** When the repository variable `SIGNPATH_RELEASE_SIGNING` is `true`, the tag push signs the release installer with the `release-signing` policy before it attaches it to the release. While it is not, the tag push attaches the unsigned installer.
+- **Approval.** SignPath signs a release only after a team member approves the request in SignPath, and the run waits 2 hours for that. If the time runs out, the run fails and links the request. Use **Re-run failed jobs** on the run: it sends a new request, which needs its own approval. The re-run fails at SignPath when the project's pipeline policy sets `disallow_reruns`, and from the fourth re-run of one run on. In that case run **Build Windows Installer** again from the Actions tab, with **Use workflow from** set to the release tag and **signing** set to `release`.
+- **A test-signed build.** On a branch the `code-signing` environment allows, run **Build Windows Installer** or **Desktop Installers** from the Actions tab with **signing** set to `test`. SignPath signs with its test certificate, which Windows does not trust, without an approval. The run waits 10 minutes and uploads the installer to the run only, as `…-signed-test`, never to a release.
+- **Artifact configurations.** SignPath's instructions for each installer are `win/installer/signpath-artifact-configuration.xml` (slug `windows-installer`) and `desktop/signpath-artifact-configuration.xml` (slug `desktop-windows-installer`). The copies in SignPath's web app are the ones in force, so paste a file there whenever you change it. Platform Artifact Checks checks both against SignPath's schema.
 
 ## Marinara Notices
 

@@ -47,12 +47,24 @@ function updateSharedDefaults(content, version) {
   );
 }
 
+// The version resource's numbers (VIProductVersion) take four whole numbers and no suffix: 2.6.0-beta.1 is 2.6.0.0.
+// The whole version goes in APP_VERSION, which the ProductVersion and FileVersion strings show.
 function updateInstallerNsi(content, version) {
-  const next = replaceOrThrow(
+  const numbers = version.replace(/[-+].*/, "");
+  if (!/^\d+\.\d+\.\d+$/.test(numbers)) {
+    throw new Error(`The Windows installer's version resource needs X.Y.Z before any suffix, not "${version}"`);
+  }
+  let next = replaceOrThrow(
     content,
     /!define APP_VERSION "[^"]+"/,
     `!define APP_VERSION "${version}"`,
     "NSIS APP_VERSION",
+  );
+  next = replaceOrThrow(
+    next,
+    /!define APP_VERSION_NUMBERS "[^"]+"/,
+    `!define APP_VERSION_NUMBERS "${numbers}.0"`,
+    "NSIS APP_VERSION_NUMBERS",
   );
   return replaceOrThrow(next, /!define RELEASE_TAG "v[^"]+"/, `!define RELEASE_TAG "v${version}"`, "NSIS RELEASE_TAG");
 }
