@@ -1080,8 +1080,10 @@ function fileTarget(
   const { syscall } = options;
   const [errorPath, dest] = options.from === undefined ? [path, undefined] : [options.from, options.dest];
   const place = placeOf(path);
-  if ("relative" in place && current.entries.get(place.relative)?.folder)
-    throw fsError("EISDIR", syscall, errorPath, dest);
+  const there = "relative" in place ? current.entries.get(place.relative) : undefined;
+  // O_EXCL refuses anything at the name, a folder too.
+  if (there && options.exclusive) throw fsError("EEXIST", syscall, errorPath, dest);
+  if (there?.folder) throw fsError("EISDIR", syscall, errorPath, dest);
   const relative = changeable(path, syscall, errorPath, dest);
   if (current.entries.has(relative) && options.exclusive) throw fsError("EEXIST", syscall, errorPath, dest);
   folderMustExist(current, relative, syscall, errorPath, dest);

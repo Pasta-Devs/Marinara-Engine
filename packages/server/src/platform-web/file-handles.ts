@@ -332,7 +332,7 @@ function readStreamOver(
  * gathered into one part of PART_BYTES, which is sent when it is full (a write of a part or more goes as it is, after
  * what was gathered): the writer is called back at once while it fills, and after storage took it when it is sent, so
  * write() returns false and 'drain' follows while storage is slow. end() sends the rest and syncs the file before
- * 'finish'; destroy() sends what was gathered and syncs too, unless it is given an error, and a refusal destroys the
+ * 'finish'; destroy() sends what was gathered, and syncs too unless it is given an error, and a refusal destroys the
  * stream with Node's error.
  */
 export function createFileWriteStream(path: NodeFs.PathLike, options?: { mode?: number; flags?: string }) {
@@ -421,7 +421,8 @@ export function createFileWriteStream(path: NodeFs.PathLike, options?: { mode?: 
         .then(() => callback(), callback);
     },
     destroy(error, callback) {
-      const flushed = error || done ? Promise.resolve() : sendGathered();
+      // A write called back is in the file on Node, so what was gathered is sent, but synced only without an error.
+      const flushed = done ? Promise.resolve() : sendGathered();
       flushed
         .then(
           () => finish(!error),
@@ -437,11 +438,10 @@ export function createFileWriteStream(path: NodeFs.PathLike, options?: { mode?: 
     },
   });
   opening.catch((error: Error) => stream.destroy(error));
+  // Object.assign would copy the getter's value once.
+  Object.defineProperty(stream, "bytesWritten", { get: () => bytesWritten, enumerable: true });
   return Object.assign(stream, {
     path: typeof path === "string" ? path : absolute,
-    get bytesWritten() {
-      return bytesWritten;
-    },
     close(callback?: (error?: NodeJS.ErrnoException | null) => void) {
       if (callback) {
         if (stream.closed) nextTick(() => callback());

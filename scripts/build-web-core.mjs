@@ -25,7 +25,9 @@ export const WEB_CORE_FILE = "core-entry.js";
 export const LEFT_OUT_OF_PHONE_BUILD = {
   "backup/safety-copy-files.ts": "it reads ENGINE_FOLDER from package-file-store.ts, which is left out",
   "custom-tool-script.ts": "a worker thread",
-  "package-file-store.ts": "utimes, which the phone's storage cannot do, and a hard link in a restored adoption",
+  "package-file-store.ts":
+    "adoptLegacyFolder sets each copied file's times with utimes and publishes a restored one with link(), which " +
+    "the phone's storage cannot do, and fails the adoption when either fails",
   "profile-import-staging.ts": "prepareImportedAdoptions from package-file-store.ts, which is left out",
 };
 
