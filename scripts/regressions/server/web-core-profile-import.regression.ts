@@ -193,7 +193,8 @@ function changes(before: Tree, after: Tree) {
 const { buildApp } = await import("../../../packages/server/src/app.ts");
 const { capabilityModuleRuntime } =
   await import("../../../packages/server/src/services/capability-packages/capability-module-runtime.service.ts");
-const { readProfileImportArchive } = await import("../../../packages/server/src/platform/backup/profile-archive.ts");
+const { inspectStoredBackupArchiveForRegression, readProfileImportArchive } =
+  await import("../../../packages/server/src/platform/backup/profile-archive.ts");
 const { BACKUP_FOLDERS } = await import("../../../packages/server/src/platform/data-layout.ts");
 const { PROFILE_ASSET_DIRS } = await import("../../../packages/server/src/services/backup/profile-archive-rules.ts");
 type App = Awaited<ReturnType<typeof buildApp>>;
@@ -1282,7 +1283,8 @@ try {
         };
         const held = { export: 0, upload: 0, safetyCopy: 0, staging: 0 };
         let importing = false;
-        let staging = false;
+        // Where the large file's bytes sit in the archive, which staging reads from the uploaded copy.
+        const entry = { start: 0, end: 0 };
         const isUpload = (path: string) => path.startsWith(`${TEMPORARY}/`) && path.endsWith("/profile.zip");
         const isExport = (path: string) => path.startsWith(`${TEMPORARY}/`) && path.endsWith(".zip") && !isUpload(path);
         const isStagedLarge = (path: string) =>
@@ -1300,7 +1302,10 @@ try {
         backend.readPart = async (path, position, length) => {
           const bytes = await readPart(path, position, length);
           if (path === LARGE) count[importing ? "copyIn" : "exportIn"] += bytes.byteLength;
-          if (staging && isUpload(path)) count.stageIn += bytes.byteLength;
+          if (isUpload(path)) {
+            const end = position + bytes.byteLength;
+            count.stageIn += Math.max(0, Math.min(end, entry.end) - Math.max(position, entry.start));
+          }
           note();
           return bytes;
         };
@@ -1309,11 +1314,7 @@ try {
           if (isUpload(path)) count.uploaded += size;
           // The safety copy is written under its name with .pending after it, then renamed.
           if (SAFETY_COPY.test(path.replace(/\.pending$/u, "")) && count.copyIn > 0) count.copyOut += size;
-          if (isStagedLarge(path)) {
-            staging = true;
-            count.stageOut += size;
-            if (count.stageOut >= SIZE) staging = false;
-          }
+          if (isStagedLarge(path)) count.stageOut += size;
           note();
         };
         backend.writePart = async (path, position, bytes) => {
@@ -1335,6 +1336,13 @@ try {
           assert.equal(exported.status, 200, exported.text);
           const exportMs = Math.round(performance.now() - started);
           assert.ok(count.exportIn >= SIZE, "the export read the large file in parts");
+          const onDisk = join(scratch, "large-profile.zip");
+          writeFileSync(onDisk, exported.bytes);
+          const { entries } = await inspectStoredBackupArchiveForRegression(onDisk);
+          rmSync(onDisk);
+          const large = entries.find(({ entryName }) => `/${entryName}`.endsWith(`/${LARGE}`));
+          assert.ok(large, "the export holds the large file");
+          Object.assign(entry, { start: large.dataOffset, end: large.dataOffset + large.compressedSize });
           importing = true;
           // The archive goes up as a browser sends a file: in parts, each as the core asks for it.
           const boundary = "----large-profile";
@@ -1382,6 +1390,7 @@ try {
           assert.equal(imported.event, "done", imported.text);
           const importMs = Math.round(performance.now() - started);
           assert.ok(count.copyIn >= SIZE, "the safety copy read the large file in parts");
+          assert.ok(count.stageIn >= entry.end - entry.start, "staging read the large file from the upload in parts");
           assert.ok(count.stageOut >= SIZE, "the large file was staged in parts");
           console.log(
             `# 200 MiB profile: exported in ${exportMs} ms holding at most ${held.export} bytes; imported in ` +
@@ -1432,6 +1441,7 @@ try {
           steps.push(
             ["utimes through a file", (calls, at) => calls.utimes(at("a.txt/x"), when, when)],
             ["link into a file", (calls, at) => calls.link(at("a.txt"), at("c.txt/b.txt"))],
+            ["link into the file itself", (calls, at) => calls.link(at("a.txt"), at("a.txt/b.txt"))],
           );
         }
         for (const [name, step] of steps) {
