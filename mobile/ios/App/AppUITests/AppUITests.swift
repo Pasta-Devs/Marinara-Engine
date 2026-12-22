@@ -26,6 +26,21 @@ final class IPhoneTests: QCTestCase {
             let button = try js("return document.querySelector('button').textContent", in: "connect") as? String
             XCTAssertEqual(button, "Try again")
             shot("02-unreachable")
+            try checkConnectScreenFits("after the first try")
+        }
+
+        // At the first launch the page gives the field the focus from its script. The simulator does not zoom the page
+        // for that, nor for a tap on a field that already has the focus, so this tap is on a field without it.
+        try step("a tap on the address field, and typing, leave the page as wide as the screen") {
+            let field = app.webViews.textFields.firstMatch
+            try js("document.getElementById('address').blur(); return true", in: "connect")
+            field.tap()
+            try waitFor("the keyboard", timeout: 15) { app.keyboards.firstMatch.exists }
+            pause(2)
+            shot("02b-address-field")
+            try checkConnectScreenFits("after the tap")
+            field.typeText("9")
+            try checkConnectScreenFits("after typing")
         }
 
         try step("an address that redirects to another site gives an error, and the app stays on the connect screen") {
