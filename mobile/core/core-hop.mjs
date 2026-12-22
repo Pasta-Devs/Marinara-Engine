@@ -15,7 +15,8 @@
 //
 // Should the worker stop (its script does not load, it throws, it cannot read a message), the page answers in its
 // place: it ends every exchange in flight and answers every later request 503, as a core that could not start does.
-// For that it reads, of what passes, only the relay's hello and which exchanges are open.
+// For that it reads, of what passes, only the relay's hello and which exchanges are open. It also aborts the app's HTTP
+// requests the worker had open and closes the files' and HTTP's channels; file calls already made run on.
 import { serveCore } from "./relay-protocol.mjs";
 
 /**
@@ -27,7 +28,7 @@ import { serveCore } from "./relay-protocol.mjs";
  * @typedef {{ resolve(hostname: string): Promise<unknown>, request(request: any): Promise<any> }} HostHttp
  * @typedef {{ settings: Record<string, string>, http: HostHttp, files: DeviceFileBackend }} HandOver
  * @typedef {{ message: string, name?: string, code?: unknown }} SentError
- * @typedef {{ postMessage(message: unknown, transfer?: Transferable[]): void, onmessage: ((event: MessageEvent) => void) | null }} Channel
+ * @typedef {{ postMessage(message: unknown, transfer?: Transferable[]): void, onmessage: ((event: MessageEvent) => void) | null, close(): void }} Channel
  * @typedef {object} WorkerLike the worker, as the page uses it
  * @property {(message: unknown, transfer: Transferable[]) => void} postMessage
  * @property {(type: "message" | "error" | "messageerror", listener: (event: any) => void) => void} addEventListener
@@ -68,8 +69,9 @@ const FILE_CALLS = new Set([
 ]);
 
 /**
- * The page's half of the files: answers the worker's calls with the app's backend, in the order they came.
- * @param {Channel} channel @param {DeviceFileBackend} files
+ * The page's half of the files: answers the worker's calls with the app's backend, in the order they came. Returns
+ * what closes the channel should the worker stop; the calls it already made run on, so a write is still written.
+ * @param {Channel} channel @param {DeviceFileBackend} files @returns {(reason: Error) => void}
  */
 export function answerFiles(channel, files) {
   channel.onmessage = async ({ data }) => {
@@ -84,6 +86,7 @@ export function answerFiles(channel, files) {
       channel.postMessage({ id, error: sendError(error) });
     }
   };
+  return () => channel.close();
 }
 
 /**
@@ -127,8 +130,9 @@ export function filesOverChannel(channel) {
 
 /**
  * The page's half of the HTTP: makes the worker's requests with the app's HTTP and passes the answer's body on a piece
- * at a time, as the worker reads it.
- * @param {Channel} channel @param {HostHttp} http
+ * at a time, as the worker reads it. Returns what ends it should the worker stop: every request still open is aborted
+ * and its body cancelled with the reason, and the channel closes.
+ * @param {Channel} channel @param {HostHttp} http @returns {(reason: Error) => void}
  */
 export function answerHttp(channel, http) {
   /** @type {Map<number, { stop: AbortController, reader: ReadableStreamDefaultReader<Uint8Array> | null }>} */
@@ -176,6 +180,14 @@ export function answerHttp(channel, http) {
       exchange?.stop.abort(reason);
       void exchange?.reader?.cancel(reason).catch(() => undefined);
     }
+  };
+  return (reason) => {
+    channel.close();
+    for (const exchange of open.values()) {
+      exchange.stop.abort(reason);
+      void exchange.reader?.cancel(reason).catch(() => undefined);
+    }
+    open.clear();
   };
 }
 
@@ -307,6 +319,8 @@ export function hostCoreWorker({ port, worker, handOver, onState, whyStopped, po
   let fallback = null;
   /** The page's questions to the worker not answered yet. @type {Map<number, { resolve(value: any): void, reject(error: Error): void }>} */
   const asked = new Map();
+  /** What ends the page's halves of the app's files and HTTP, once the hand-over made them. @type {Array<(reason: Error) => void>} */
+  const handedOver = [];
   let lastId = 0;
 
   /** @param {string} data */
@@ -343,6 +357,7 @@ export function hostCoreWorker({ port, worker, handOver, onState, whyStopped, po
     relay.port1.close();
     for (const question of asked.values()) question.reject(new Error(reason));
     asked.clear();
+    for (const end of handedOver) end(new Error(reason));
     fallback = serveCore(port, {
       core: Promise.reject(new Error(reason)),
       onState,
@@ -384,8 +399,7 @@ export function hostCoreWorker({ port, worker, handOver, onState, whyStopped, po
       if (fallback) return;
       const filesChannel = new MessageChannel();
       const httpChannel = new MessageChannel();
-      answerFiles(filesChannel.port1, files);
-      answerHttp(httpChannel.port1, http);
+      handedOver.push(answerFiles(filesChannel.port1, files), answerHttp(httpChannel.port1, http));
       worker.postMessage({ t: "handOver", settings, files: filesChannel.port2, http: httpChannel.port2 }, [
         filesChannel.port2,
         httpChannel.port2,

@@ -58,13 +58,24 @@ export function startCorePage(port, handOver) {
     else show("The Engine's core is starting.");
   };
 
+  /** Answers every request 503 with why, as a core that cannot start does. @param {string} reason */
+  const refuse = (reason) => {
+    serveCore(port, { core: Promise.reject(new Error(reason)), onState });
+    return { timeDirect: () => Promise.reject(new Error(reason)) };
+  };
   const old = belowFloor(globalThis);
-  if (old) {
-    serveCore(port, { core: Promise.reject(new Error(old)), onState });
-    return { timeDirect: () => Promise.reject(new Error(old)) };
-  }
+  if (old) return refuse(old);
 
-  const worker = new Worker(new URL(CORE_WORKER, import.meta.url), { type: "module", name: "Marinara Engine core" });
+  /** @param {string} said */
+  const notLoaded = (said) => `The core's worker did not load: ${said}`;
+  /** @type {Worker} */
+  let worker;
+  try {
+    worker = new Worker(new URL(CORE_WORKER, import.meta.url), { type: "module", name: "Marinara Engine core" });
+  } catch (error) {
+    // A web view may refuse at once, with a SecurityError, rather than with the worker's error event.
+    return refuse(notLoaded(error instanceof Error ? error.message : String(error)));
+  }
   const hosted = hostCoreWorker({
     port,
     worker,
@@ -74,7 +85,7 @@ export function startCorePage(port, handOver) {
     whyStopped: (event, started) =>
       started
         ? `The core's worker stopped: ${event.message || "it failed"}`
-        : `The core's worker did not load: ${event.message || "its script failed to load"}`,
+        : notLoaded(event.message || "its script failed to load"),
   });
 
   /** @param {string} cause */

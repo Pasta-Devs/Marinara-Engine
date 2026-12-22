@@ -343,6 +343,8 @@ function postImmediate(channel: NonNullable<typeof immediateChannel>) {
       waitingForTimers = 0;
       for (let index = 0; index < held; index += 1) channel.port2.postMessage(null);
     }, 0);
+    // On Node only the referenced immediates keep the event loop alive, through the channel's port, until it runs.
+    (timersTurn as { unref?: () => void }).unref?.();
   } else if (waitingForTimers > 0 || now - timersTurnAskedAt > TIMERS_TURN_MS) {
     waitingForTimers += 1;
     return;

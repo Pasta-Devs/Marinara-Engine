@@ -4,10 +4,14 @@
 // build's switch, against the same files run by Node, so a key or login saved on a computer still opens on a phone and
 // the other way round.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import * as nodeCrypto from "node:crypto";
+import { writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { posix, resolve } from "node:path";
 import * as nodeUrl from "node:url";
 import * as nodeUtil from "node:util";
+import { build } from "esbuild";
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
 import { runNamedCases } from "../fixtures/named-cases.ts";
 import { makeTempStore } from "../fixtures/temp-store.ts";
@@ -886,6 +890,60 @@ try {
         );
         // A timeout of 0 waits 1 ms on Node and 4 ms in a browser once nested: 10 s or 40 s for the chain.
         assert.ok(onPhone.chainMs < 8000, `the chain took ${Math.round(onPhone.chainMs)} ms, with no pause per step`);
+      },
+    },
+    {
+      name: "an unreferenced immediate lets Node end as Node's own does, and referenced ones still run to the end",
+      run: async () => {
+        // In plain Node processes: tsx's own process keeps the event loop alive a while.
+        const root = nodeUrl.fileURLToPath(new URL("../../../", import.meta.url));
+        const standIn = resolve(store.dir, "globals.mjs");
+        await build({
+          entryPoints: [resolve(root, "packages/server/src/platform-web/node/globals.ts")],
+          bundle: true,
+          format: "esm",
+          platform: "node",
+          outfile: standIn,
+          logLevel: "silent",
+        });
+        let scripts = 0;
+        /** What a process that runs `body` prints, on Node's immediates or the stand-in's, and whether it ended. */
+        const run = (body: string, onPhone: boolean) => {
+          const script = resolve(store.dir, `immediates-${(scripts += 1)}.mjs`);
+          const imported = onPhone
+            ? `import { setImmediate } from ${JSON.stringify(nodeUrl.pathToFileURL(standIn).href)};\n`
+            : "";
+          writeFileSync(script, `${imported}${body}\n`);
+          const ran = spawnSync(process.execPath, [script], { encoding: "utf8", timeout: 10_000, windowsHide: true });
+          return { printed: ran.stdout.trim(), ended: ran.status === 0 && ran.signal === null, error: ran.stderr };
+        };
+        const bodies = {
+          "an unreferenced immediate": `setImmediate(() => console.log("it ran")).unref();`,
+          "an unreferenced immediate that sets another": `
+            let ran = 0;
+            const again = () => { ran += 1; setImmediate(again).unref(); };
+            again();
+            process.on("exit", () => console.log(ran));`,
+          // 2,000 referenced immediates of 50 µs each wait for the timers' turn more than once on the way.
+          "a chain of referenced immediates, an unreferenced one beside it": `
+            let ran = 0;
+            const step = () => {
+              ran += 1;
+              const until = performance.now() + 0.05;
+              while (performance.now() < until);
+              if (ran < 2000) setImmediate(step);
+            };
+            setImmediate(step);
+            setImmediate(() => console.log("the unreferenced one ran")).unref();
+            process.on("exit", () => console.log(ran));`,
+        };
+        for (const [what, body] of Object.entries(bodies)) {
+          const onNode = run(body, false);
+          const onPhone = run(body, true);
+          assert.ok(onNode.ended, `${what} on Node: ${onNode.error}`);
+          assert.ok(onPhone.ended, `${what}: the stand-in's process did not end: ${onPhone.error}`);
+          assert.equal(onPhone.printed, onNode.printed, what);
+        }
       },
     },
     {

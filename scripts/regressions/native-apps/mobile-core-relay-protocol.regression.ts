@@ -21,8 +21,9 @@
 //   write the page waited for leaves at once, on its own, within the task that wrote it;
 // - the page and the core's worker (core-hop.mjs), in a worker thread here: the relay's pieces, the files' bytes and the
 //   HTTP's bodies cross both ways transferred, each sender's buffer left detached, and errors keep their code;
-// - a worker that does not load, fails to start the core or dies later: the page reports failed with why, ends what
-//   was in flight and answers every later request 503;
+// - a worker that does not load, fails to start the core or dies later, or that the web view refuses to make at once:
+//   the page reports failed with why, ends what was in flight, aborts the app's HTTP requests the worker had open and
+//   cancels their bodies, and answers every later request 503;
 // - the core's worker starts the core only under the page's content security policy;
 // - a web view below the floor (scripts/web-core-features.json) is refused with one plain line that says what to do,
 //   and a core bundle that does not load says the same, then what the engine said.
@@ -32,7 +33,7 @@ import { posix } from "node:path";
 import { MessagePort, Worker } from "node:worker_threads";
 import { countTransfers } from "../../../e2e/web-core-bed/transfers.mjs";
 import { hostCoreWorker } from "../../../mobile/core/core-hop.mjs";
-import { belowFloor } from "../../../mobile/core/core-page.mjs";
+import { belowFloor, startCorePage } from "../../../mobile/core/core-page.mjs";
 import { checkPolicy, dataFolderOf, startCore } from "../../../mobile/core/core-worker.mjs";
 import { FLOOR } from "../../../mobile/core/strings.mjs";
 import { PROTOCOL_VERSION, serveCore } from "../../../mobile/core/relay-protocol.mjs";
@@ -1018,6 +1019,122 @@ await runNamedCases([
       }
       await ended(unloaded);
       await refused.terminate();
+    },
+  },
+  {
+    name: "a core's worker that dies stops the app's HTTP it had open: each request aborted, each body cancelled",
+    run: async () => {
+      // The app's HTTP on the page: one answer whose body sends a piece and then waits, one that never answers.
+      const made: Array<{ path: string; signal: AbortSignal; cancelled?: unknown }> = [];
+      const http = {
+        async resolve() {
+          return [];
+        },
+        request(request: Any) {
+          const exchange: (typeof made)[number] = { path: new URL(request.url).pathname, signal: request.signal };
+          made.push(exchange);
+          if (exchange.path === "/silent") return new Promise(() => undefined);
+          let sent = false;
+          const body = new ReadableStream<Uint8Array>({
+            pull(controller) {
+              if (sent) return new Promise<void>(() => undefined);
+              sent = true;
+              controller.enqueue(new TextEncoder().encode("the first piece"));
+            },
+            cancel(reason) {
+              exchange.cancelled = reason;
+            },
+          });
+          return Promise.resolve({ status: 200, statusText: "OK", headers: [], body });
+        },
+      };
+      const worker = coreWorker(`async ({ http }) => ({
+        async handleRelayed(request) {
+          if (request.path === "/die") {
+            setTimeout(() => { throw new Error("the core broke"); });
+            return new Promise(() => undefined);
+          }
+          const got = await http.request({
+            url: "https://provider.invalid" + request.path, method: "GET", headers: [], body: null, signal: request.signal,
+          });
+          return { status: got.status, statusText: got.statusText, headers: [], body: got.body };
+        },
+      })`);
+      try {
+        const { relay } = hostedPage(worker, { settings: {}, files: {}, http });
+        await relay.take((message) => message.t === "hello", "its hello");
+        relay.send({ t: "hello", version: PROTOCOL_VERSION });
+        await relay.take((message) => message.t === "state" && message.state === "ready", "ready");
+        relay.send({ t: "request", id: 1, method: "GET", path: "/streaming", headers: [], body: false });
+        await relay.take((message) => message.id === 1 && message.t === "head", "the streaming head");
+        relay.send({ t: "pull", id: 1, n: 4 });
+        await relay.take((message) => message.id === 1 && message.t === "binary", "its first piece");
+        relay.send({ t: "request", id: 2, method: "GET", path: "/silent", headers: [], body: false });
+        for (let wait = 0; made.length < 2 && wait < 100; wait += 1) await pause(10);
+        assert.deepEqual(
+          made.map((exchange) => [exchange.path, exchange.signal.aborted]),
+          [
+            ["/streaming", false],
+            ["/silent", false],
+          ],
+          "both requests are open with the app",
+        );
+        relay.send({ t: "request", id: 3, method: "GET", path: "/die", headers: [], body: false });
+        await relay.take((message) => message.t === "state" && message.state === "failed", "failed");
+        const why = "The core's worker stopped: the core broke";
+        for (const exchange of made) {
+          assert.equal(exchange.signal.aborted, true, `${exchange.path}'s request was aborted`);
+          assert.equal((exchange.signal.reason as Error).message, why, `${exchange.path}'s request says why`);
+        }
+        await pause(10);
+        assert.equal((made[0]!.cancelled as Error | undefined)?.message, why, "the streaming body was cancelled");
+      } finally {
+        await worker.terminate();
+      }
+    },
+  },
+  {
+    name: "a web view that refuses at once to make the core's worker is answered 503 with why, as one that fails later",
+    run: async () => {
+      const scope = globalThis as Any;
+      const before = { document: scope.document, Worker: scope.Worker };
+      const line = { textContent: "" };
+      scope.document = {
+        getElementById: (id: string) => (id === "state" ? line : null),
+        querySelector: () => null,
+        addEventListener: () => undefined,
+      };
+      const refusal = "Access to the script is denied by the document's Content Security Policy.";
+      // Reads its options, as a web view with module workers does, then refuses.
+      scope.Worker = class {
+        constructor(_address: string, options: { type?: string }) {
+          void options.type;
+          throw new DOMException(refusal, "SecurityError");
+        }
+      };
+      try {
+        const relay = openRelay();
+        const page = startCorePage(relay.port as Any, new Promise<never>(() => undefined));
+        await relay.take((message) => message.t === "hello", "its hello");
+        relay.send({ t: "hello", version: PROTOCOL_VERSION });
+        const why = `The core's worker did not load: ${refusal}`;
+        assert.deepEqual(await relay.take((message) => message.t === "state", "failed"), {
+          t: "state",
+          state: "failed",
+          reason: why,
+        });
+        assert.match(line.textContent, new RegExp(`^The Engine's core stopped: ${why} \\(\\d+ ms`, "u"));
+        relay.send({ t: "request", id: 1, method: "GET", path: "/api/health", headers: [], body: false });
+        const { head, bytes } = await relay.readAnswer(1);
+        assert.equal(head.status, 503);
+        assert.deepEqual(JSON.parse(new TextDecoder().decode(bytes)), {
+          error: `The Engine's core could not start on this device: ${why}`,
+          code: "ERR_CORE_NOT_STARTED",
+        });
+        await assert.rejects(page.timeDirect(1, "/api/health"), { message: why });
+      } finally {
+        Object.assign(scope, before);
+      }
     },
   },
   {
