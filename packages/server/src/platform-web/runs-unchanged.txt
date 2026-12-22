@@ -13,3 +13,4 @@ package-documentation-cache.ts
 parameter-refusals-file.ts
 shard-file-names.ts
 toapis-task-receipts.ts
+zip-stream.ts
