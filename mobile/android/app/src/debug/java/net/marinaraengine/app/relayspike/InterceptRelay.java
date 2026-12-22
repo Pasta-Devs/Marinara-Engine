@@ -251,7 +251,11 @@ final class InterceptRelay extends WebViewClient {
         String type = "application/octet-stream";
         for (String[] pair : head.headers) {
             String name = pair[0];
-            if (name.equalsIgnoreCase("content-type")) type = pair[1];
+            if (name.equalsIgnoreCase("content-type")) {
+                // The web view writes Content-Type from the mime type and charset; in the map too, the page gets it twice.
+                type = pair[1];
+                continue;
+            }
             // A Map holds one value per name: a repeated header is joined, as the measurement reports.
             String before = map.get(name);
             map.put(name, before == null ? pair[1] : before + ", " + pair[1]);

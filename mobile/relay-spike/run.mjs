@@ -159,7 +159,7 @@ async function devtoolsAnswers() {
 }
 
 /** @param {string} url @param {string} what */
-async function connect(url, what) {
+async function connect(url, what, enableTimeoutMs = 120_000) {
   const socket = new WebSocket(url);
   await new Promise((resolve, reject) => {
     socket.onopen = resolve;
@@ -218,7 +218,10 @@ async function connect(url, what) {
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
     return result.value;
   };
-  await send("Runtime.enable");
+  await send("Runtime.enable", {}, enableTimeoutMs).catch((error) => {
+    socket.close();
+    throw error;
+  });
   return {
     what,
     send,
@@ -262,6 +265,42 @@ async function attach(predicate, what, timeoutMs = 60_000) {
     timeoutMs,
   );
   return connect(target.webSocketDebuggerUrl, what);
+}
+
+/**
+ * The interface's page: a page target other than the core's, attached to a window. Newer web views list more page
+ * targets (some empty, some that never answer), so each candidate gets a short try.
+ */
+async function attachInterface() {
+  /** @type {string[]} */
+  const seen = [];
+  const end = Date.now() + 60_000;
+  while (Date.now() < end) {
+    const list = await targets().catch(() => []);
+    const candidates = list.filter((target) => {
+      if (target.type !== "page" || target.url.startsWith("https://localhost")) return false;
+      try {
+        return JSON.parse(target.description || "{}").attached === true;
+      } catch {
+        return false;
+      }
+    });
+    for (const target of candidates) {
+      try {
+        return await connect(target.webSocketDebuggerUrl, "interface", 10_000);
+      } catch (error) {
+        seen.push(
+          `${target.url.slice(0, 60)} ${target.description}: ${error instanceof Error ? error.message : error}`,
+        );
+      }
+    }
+    if (!candidates.length)
+      seen.push(
+        `no candidate among ${JSON.stringify(list.map((target) => [target.type, target.url.slice(0, 60), target.description]))}`,
+      );
+    await sleep(500);
+  }
+  throw new Error(`No interface page answered: ${seen.slice(-6).join(" | ")}`);
 }
 
 /** @param {string} pid */
@@ -1121,7 +1160,7 @@ async function launch(mode, extras = [], { hold = false, uiReady = true } = {}) 
   const core = await attach((target) => target.url.startsWith("https://localhost/relay-spike/core.html"), "core page");
   await waitFor("the core page's hello", () => core.run("!!window.relay && relay.state.ready"), 30_000);
   const info = await core.run("relay.command('info')");
-  const ui = await attach((target) => !target.url.startsWith("https://localhost") && target.url !== "", "interface");
+  const ui = await attachInterface();
   if (uiReady && !hold) {
     await waitFor(
       "the interface's page",
