@@ -727,6 +727,22 @@ const INCOMPLETE = (): Array<[call: string, body: unknown, status: number, error
     [`POST ${preset}/preview`, undefined, 404, "Chat not found"],
     [`${cards}/pygmalion/character`, undefined, 400, "Missing character id"],
     [`${cards}/pygmalion/avatar/`, undefined, 400, "Missing asset path"],
+    // A parameter sent twice reaches a route as a list.
+    ...[
+      ["pygmalion/search", "tagsInclude"],
+      ["pygmalion/search", "tagsExclude"],
+      ["pygmalion/search", "q"],
+      ["pygmalion/character", "id"],
+      ["datacat/recent", "tagIds"],
+      ["datacat/recent", "q"],
+      ["datacat/tags", "activeTagIds"],
+      ["janny/search", "tagIds"],
+    ].map(([route, name]): [string, unknown, number, string] => [
+      `${cards}/${route}?${name}=1&${name}=2`,
+      undefined,
+      400,
+      `${name} was sent more than once`,
+    ]),
     [`${cards}/wyvern/search-users`, undefined, 400, "Missing query"],
     [`${cards}/wyvern/character/`, undefined, 400, "Missing character id"],
     [`${cards}/wyvern/characters/user/`, undefined, 400, "Missing user id"],
@@ -1084,6 +1100,43 @@ try {
         const empty = await ask("PUT", `${variables}/reorder`, { variableIds: [] });
         assert.deepEqual([empty.status, JSON.parse(empty.text)], [200, { success: true }]);
         assert.deepEqual(await ask("GET", variables), before);
+      },
+    },
+    {
+      name: "a reorder never drops a group or a section the preset has",
+      run: async () => {
+        const made = async (url: string, body: object): Promise<string> => {
+          const answer = await ask("POST", url, body);
+          assert.equal(answer.status, 200, answer.text);
+          return JSON.parse(answer.text).id;
+        };
+        for (const kind of ["group", "section"]) {
+          const preset = `/api/prompts/${await made("/api/prompts", { name: `Reordered ${kind}s` })}`;
+          const saved = async () => JSON.parse(JSON.parse((await ask("GET", preset)).text)[`${kind}Order`]) as string[];
+          const reorder = async (ids: string[]) => {
+            const answer = await ask("PUT", `${preset}/${kind}s/reorder`, { [`${kind}Ids`]: ids });
+            return [answer.status, JSON.parse(answer.text)];
+          };
+          const done = [200, { success: true }];
+          assert.deepEqual(await reorder([]), done, `a preset without ${kind}s takes an empty list`);
+          const ids: string[] = [];
+          for (const name of ["one", "two", "three"])
+            ids.push(await made(`${preset}/${kind}s`, { name, identifier: name, content: name }));
+          const [one, two, three] = ids as [string, string, string];
+          assert.deepEqual(await saved(), ids);
+
+          const everything = await ask("GET", `${preset}/full`);
+          const empty = { error: `${kind}Ids is empty, but this preset has ${kind}s` };
+          assert.deepEqual(await reorder([]), [400, empty]);
+          const foreign = { error: `Prompt ${kind} does not belong to this preset` };
+          assert.deepEqual(await reorder([three, two, one, "no-such-id"]), [400, foreign]);
+          assert.deepEqual(await ask("GET", `${preset}/full`), everything, "a refused reorder changes nothing");
+
+          assert.deepEqual(await reorder([three, one, two]), done);
+          assert.deepEqual(await saved(), [three, one, two], "a full list is saved as it is");
+          assert.deepEqual(await reorder([two]), done);
+          assert.deepEqual(await saved(), [two, three, one], `the ${kind}s a list leaves out follow in their order`);
+        }
       },
     },
     {
