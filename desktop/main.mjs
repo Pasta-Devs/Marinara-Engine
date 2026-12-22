@@ -512,8 +512,8 @@ async function superviseServer() {
     // Packaged, the server starts in its data folder: a path a library writes relative to it lands there too.
     // MARINARA_STOP_WITH_PARENT: when this process is gone, crashed or killed too, the IPC channel closes and the
     // server stops the way the stop message stops it (packages/server/src/platform/shutdown-signals.ts). On Windows
-    // the server is detached: Node may put a child in a job object that ends it at once when this process ends, which
-    // would drop its pending saves. Its process.ppid still names this process, which in-app restarts need.
+    // the server is detached: Node puts any other child in a job object that ends it at once when this process ends,
+    // which drops its pending saves. Its process.ppid still names this process, which in-app restarts need.
     const child = fork(serverEntry, [], {
       cwd: dataDir ?? root,
       execPath: process.execPath,
