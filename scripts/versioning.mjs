@@ -57,10 +57,11 @@ function updateInstallerNsi(content, version) {
   return replaceOrThrow(next, /!define RELEASE_TAG "v[^"]+"/, `!define RELEASE_TAG "v${version}"`, "NSIS RELEASE_TAG");
 }
 
+// The banner's version may carry a suffix (v2.6.0-beta.1), so the next sync and check find the one this wrote.
 function updateInstallerBat(content, version) {
   const next = replaceOrThrow(
     content,
-    /(echo\s+\^\|\s+v)(\d+\.\d+\.\d+)(\s+\^\|)/,
+    /(echo\s+\^\|\s+v)(\d+\.\d+\.\d+\S*)(\s+\^\|)/,
     `$1${version}$3`,
     "installer banner version",
   );
@@ -84,16 +85,35 @@ function updateAndroidBuildGradle(content, version, androidVersionCode) {
   return next;
 }
 
+// The phone apps carry the Engine's version up to its first - or + (2.6.0-beta.1 and 2.6.0+5 are 2.6.0), because
+// Apple accepts only one to three whole numbers separated by periods. Builds of one version differ by build number.
+export function phoneAppVersion(version) {
+  const cut = version.replace(/[-+].*/, "");
+  if (!/^\d+(\.\d+){0,2}$/.test(cut)) {
+    throw new Error(
+      "The phone apps' version must be one to three whole numbers separated by periods (such as 2.5.4), the only " +
+        `form Apple accepts, and it is "${cut}" (the root package.json version ${version} up to any - or +)`,
+    );
+  }
+  return cut;
+}
+
+// The same cut as phoneAppVersion, which Gradle makes when it builds the Android app.
+const GRADLE_ENGINE_VERSION = "rootProject.file('../../package.json')).version.replaceFirst(/[-+].*/, '')";
+
 // The phone app (mobile/android) reads versionName from the root package.json when Gradle builds it, so only its
-// versionCode is written. A literal versionName would not follow the Engine's version, so it fails here.
+// versionCode is written. A versionName that does not follow the Engine's version without its suffix fails here.
 function updateMobileAndroidBuildGradle(content, androidVersionCode) {
   const versionNames = content.match(/^\s*versionName\b.*$/gm) ?? [];
   const readsPackageJson =
-    /^def engineVersion = .*rootProject\.file\('\.\.\/\.\.\/package\.json'\)\)\.version$/m.test(content) &&
+    (content.match(/^def engineVersion = .*$/m)?.[0] ?? "").endsWith(GRADLE_ENGINE_VERSION) &&
     versionNames.length > 0 &&
     versionNames.every((line) => line.trim() === "versionName engineVersion");
   if (!readsPackageJson) {
-    throw new Error("versionName must be read from the root package.json (`versionName engineVersion`)");
+    throw new Error(
+      `versionName must be read from the root package.json without its suffix (\`${GRADLE_ENGINE_VERSION}\` ` +
+        "and `versionName engineVersion`)",
+    );
   }
 
   return replaceOrThrow(content, /versionCode \d+/, `versionCode ${androidVersionCode}`, "Android versionCode");
@@ -103,12 +123,7 @@ function updateMobileAndroidBuildGradle(content, androidVersionCode) {
 // bundle id: the app's and the UI tests') must set both, so a project file that Xcode or Capacitor rewrote cannot
 // leave one without a version and pass unchecked.
 function updateXcodeProject(content, version, buildNumber) {
-  if (!/^\d+(\.\d+){0,2}$/.test(version)) {
-    throw new Error(
-      "The iPhone app's version must be one to three whole numbers separated by periods (such as 2.5.4), " +
-        `the only form Apple accepts, and the root package.json version is ${version}`,
-    );
-  }
+  const marketingVersion = phoneAppVersion(version);
 
   const targetConfigurations = (content.match(/buildSettings = \{[\s\S]*?\n\t\t\t\};/g) ?? []).filter((settings) =>
     settings.includes("\tPRODUCT_BUNDLE_IDENTIFIER = "),
@@ -123,7 +138,7 @@ function updateXcodeProject(content, version, buildNumber) {
   }
 
   return content
-    .replace(/MARKETING_VERSION = [^;]*;/g, `MARKETING_VERSION = ${version};`)
+    .replace(/MARKETING_VERSION = [^;]*;/g, `MARKETING_VERSION = ${marketingVersion};`)
     .replace(/CURRENT_PROJECT_VERSION = [^;]*;/g, `CURRENT_PROJECT_VERSION = ${buildNumber};`);
 }
 

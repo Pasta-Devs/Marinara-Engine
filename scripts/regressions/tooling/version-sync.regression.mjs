@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { checkVersionDrift, REPO_ROOT, syncVersionFiles } from "../../versioning.mjs";
+import { checkVersionDrift, phoneAppVersion, REPO_ROOT, syncVersionFiles } from "../../versioning.mjs";
 import { runNamedCases } from "../fixtures/named-cases.ts";
 
 const TERMUX = "android/app/build.gradle";
@@ -187,14 +187,81 @@ await runNamedCases([
       }),
   },
   {
-    name: "a version Apple refuses fails the sync and the check, and the sync writes nothing",
+    name: "the phone apps carry the version up to its first - or +, and every other file keeps it whole",
     run: () =>
       withCopy(async (root) => {
-        for (const version of ["2.6.0-beta.1", "2.6.0+build.7", "1.2.3.4", "v2.6.0"]) {
+        const gradleCut = (await read(root, ANDROID)).match(/^def engineVersion = .*\.replaceFirst\(\/(.+)\/, ''\)$/m);
+        assert.ok(gradleCut, "the Android app's engineVersion line cuts the version");
+        let code = 77;
+        for (const [version, cut] of [
+          ["2.6.0-beta.1", "2.6.0"],
+          ["2.6.0-beta.2", "2.6.0"],
+          ["2.6.0+5", "2.6.0"],
+          ["2.7.1-rc.1+build.7", "2.7.1"],
+          ["2.5.4", "2.5.4"],
+        ]) {
+          assert.equal(phoneAppVersion(version), cut);
+          // Gradle's replaceFirst with the same pattern gives the Android app's versionName.
+          assert.equal(version.replace(new RegExp(gradleCut[1]), ""), cut);
+
+          await setVersion(root, version);
+          code += 1;
+          await syncVersionFiles({ androidVersionCode: code, root });
+          const xcode = await read(root, XCODE);
+          assert.deepEqual(xcode.match(/MARKETING_VERSION = [^;]*;/g), Array(4).fill(`MARKETING_VERSION = ${cut};`));
+          assert.deepEqual(
+            xcode.match(/CURRENT_PROJECT_VERSION = [^;]*;/g),
+            Array(4).fill(`CURRENT_PROJECT_VERSION = ${code};`),
+          );
+          assert.match(await read(root, ANDROID), new RegExp(`versionCode ${code}\\n`));
+          assert.match(
+            await read(root, "packages/client/package.json"),
+            new RegExp(`"version": "${escapeRegExp(version)}"`),
+          );
+          assert.match(
+            await read(root, "packages/shared/src/constants/defaults.ts"),
+            new RegExp(`APP_VERSION = "${escapeRegExp(version)}";`),
+          );
+          assert.match(
+            await read(root, "win/installer/installer.nsi"),
+            new RegExp(`APP_VERSION "${escapeRegExp(version)}"`),
+          );
+          assert.match(
+            await read(root, "win/installer/install.bat"),
+            new RegExp(`\\^\\|\\s+v${escapeRegExp(version)}\\s+\\^\\|`),
+          );
+          assert.match(await read(root, TERMUX), new RegExp(`versionName "${escapeRegExp(version)}"`));
+
+          assert.deepEqual((await checkVersionDrift({ root })).mismatches, []);
+          assert.deepEqual((await syncVersionFiles({ root })).changed, []);
+
+          // An iPhone app that carries the whole version is drift.
+          if (cut !== version) {
+            await write(root, XCODE, driftNth(xcode, "MARKETING_VERSION", 0, version));
+            assert.deepEqual((await checkVersionDrift({ root })).mismatches, [XCODE]);
+            await write(root, XCODE, xcode);
+          }
+        }
+      }),
+  },
+  {
+    name: "a version that is not one to three whole numbers up to its first - or + fails, and the sync writes nothing",
+    run: () =>
+      withCopy(async (root) => {
+        for (const [version, cut] of [
+          ["1.2.3.4", "1.2.3.4"],
+          ["1.2.3.4-beta.1", "1.2.3.4"],
+          ["2.x", "2.x"],
+          ["2.6a.0+5", "2.6a.0"],
+          ["v2.6.0", "v2.6.0"],
+          ["-beta.1", ""],
+        ]) {
+          assert.throws(() => phoneAppVersion(version));
           await setVersion(root, version);
           const message = new RegExp(
-            `^mobile/ios/App/App\\.xcodeproj/project\\.pbxproj: The iPhone app's version must be one to three whole ` +
-              `numbers separated by periods .*root package\\.json version is ${escapeRegExp(version)}$`,
+            `^mobile/ios/App/App\\.xcodeproj/project\\.pbxproj: The phone apps' version must be one to three whole ` +
+              `numbers separated by periods .*and it is "${escapeRegExp(cut)}" \\(the root package\\.json version ` +
+              `${escapeRegExp(version)} up to any - or \\+\\)$`,
           );
           const before = await snapshot(root);
           await assert.rejects(syncVersionFiles({ androidVersionCode: 77, root }), { message });
@@ -218,16 +285,23 @@ await runNamedCases([
     },
   },
   {
-    name: "the Android app's versionName must stay read from the root package.json",
+    name: "the Android app's versionName must stay read from the root package.json without its suffix",
     run: () =>
       withCopy(async (root) => {
         const android = await read(root, ANDROID);
-        const message =
-          /^mobile\/android\/app\/build\.gradle: versionName must be read from the root package\.json \(`versionName engineVersion`\)$/;
+        const message = new RegExp(
+          `^${escapeRegExp(
+            `${ANDROID}: versionName must be read from the root package.json without its suffix ` +
+              "(`rootProject.file('../../package.json')).version.replaceFirst(/[-+].*/, '')` and `versionName engineVersion`)",
+          )}$`,
+        );
+        const cut = ".replaceFirst(/[-+].*/, '')";
         for (const broken of [
           android.replace("versionName engineVersion", 'versionName "2.5.4"'),
           android.replace("'../../package.json'", "'package.json'"),
           android.replace("versionName engineVersion", 'versionName engineVersion\n        versionName "2.5.4"'),
+          android.replace(cut, ""),
+          android.replace(cut, ".replaceFirst(/-.*/, '')"),
         ]) {
           assert.notEqual(broken, android);
           await write(root, ANDROID, broken);
