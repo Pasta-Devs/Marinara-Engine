@@ -4,11 +4,14 @@
 // reads them from its own files), an in-memory store for its data folder (fixtures/device-files-backend.ts) and its
 // HTTP, which reaches a fake OpenAI-compatible provider on this computer and nothing else, as a phone with no internet.
 // Everything after the hand-over goes through handle(), as the app's page asks:
+// - the phone build ships the files its list names, at their sizes, nothing it leaves out, and stops with what to do
+//   when an entry of the server's assets has no decision;
 // - the entry refuses to start, naming what is missing, until all four are handed over, and starts once per page; a
 //   saved encryption key the storage cannot read stops the files from opening unless the host hands over a key;
 // - start-up runs the computer's steps in its order, seeds what a computer's first start seeds (the default preset,
-//   Professor Mari, every default background and game asset, byte for byte), and logs no warning or error a phone
-//   would log at every start;
+//   Professor Mari, the default regex scripts, every default background and game asset, byte for byte: what a
+//   computer's first start writes, but the package runtime's links and the local models' empty folders, both off on a
+//   phone), and logs no warning or error a phone would log at every start;
 // - the built-in tile packs, Professor Mari's built-in skills and the guides answer through their routes, and health
 //   carries the build's commit;
 // - a character, a chat and a message are made and read back, and a reply streams piece by piece as the provider sends
@@ -57,7 +60,6 @@ import {
   SHIPPED_FOLDER,
   SHIPPED_MANIFEST,
   shippedParts,
-  undecidedAssets,
   writeShippedFiles,
 } from "../../build-web-core.mjs";
 import { CORE_STARTUP_PHASES } from "../fixtures/core-startup-phases.ts";
@@ -460,8 +462,8 @@ try {
         // The guides leave out the docs folders the build leaves out.
         const { EXCLUDED_DIRS } = await import("../../../packages/server/src/platform/docs-files.ts");
         assert.deepEqual([...EXCLUDED_DIRS].sort(), [...DOCS_UNREAD_FOLDERS].sort());
-        // Every entry of the server's assets has a decision; a new one stops the build, saying what to do.
-        assert.deepEqual(undecidedAssets(root), [], "an asset with no decision for the phone build");
+        // An entry of the server's assets with no decision stops the build, saying what to do (here, the build at the
+        // top of this file, before any case).
         const newAsset = mkdtempSync(join(scratch, "new-asset-"));
         mkdirSync(join(newAsset, ASSETS), { recursive: true });
         writeFileSync(join(newAsset, ASSETS, "new-sounds.bin"), "x");
