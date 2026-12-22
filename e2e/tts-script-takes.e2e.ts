@@ -99,6 +99,9 @@ test("The voice script shows each line once, with its clips, takes and own edit"
     await shot("2-script");
 
     // Saving one line leaves the takes of the others alone.
+    const playSecond = card("That was not our stop.").getByRole("button", { name: "Play", exact: true });
+    await playSecond.click();
+    await expect(playSecond).toBeEnabled();
     await script.getByRole("button", { name: "Edit line 2" }).click();
     await script.getByLabel("Line 2 text").fill("[quietly] That was not our stop.");
     await shot("3-edit");
@@ -120,6 +123,13 @@ test("The voice script shows each line once, with its clips, takes and own edit"
     }
     await script.getByRole("button", { name: "Save", exact: true }).click();
     await expect(card("[quietly] That was not our stop.")).toHaveCount(1);
+    // The clip made before the edit stays as an old take, and says what it reads.
+    await expect(card("[quietly] That was not our stop.")).toContainText("Take 2 / 2");
+    await script.getByRole("button", { name: "Previous take" }).first().click();
+    await expect(script.getByText("Old text: That was not our stop.")).toBeVisible();
+    await shot("5-old-take");
+    await script.getByRole("button", { name: "Next take" }).first().click();
+    await script.getByRole("button", { name: "Edit line 2" }).focus();
     await expect(script.getByRole("button", { name: "Edit line 2" })).toBeFocused();
     await expect(card("conductor smiling")).toContainText("Take 2 / 2");
 

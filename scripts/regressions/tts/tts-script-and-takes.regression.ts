@@ -20,6 +20,8 @@ import {
   collectAllTakeCacheRequests,
   getActiveLineTake,
   getLineTakeState,
+  removeEarlierLineTake,
+  selectEarlierLineTake,
   getTTSTakesSnapshotVersion,
   migrateLineTakesForRequests,
   removeLineTake,
@@ -659,6 +661,58 @@ await runNamedCases([
         __resetEditedTTSScriptsForTests();
         if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
         else delete (globalThis as Record<string, unknown>).window;
+      }
+    },
+  },
+  {
+    name: "A changed line keeps its recorded takes, and gets them back as its own when it is changed back",
+    run: async () => {
+      __resetTTSMemoryCacheForTests();
+      __resetTTSTakesForTests();
+      try {
+        const keyed = (text: string, voice: string) =>
+          withTTSVoiceRequestCacheKeys([{ text, speaker: "Mira", voice }], config, "msg-earlier-1");
+        const change = (from: ReturnType<typeof keyed>, to: ReturnType<typeof keyed>) =>
+          migrateLineTakesForRequests(from, to, { originIndices: [0], purgeObsolete: true });
+        const original = keyed("Yes.", "alloy");
+        const edited = keyed("Oh, yes.", "alloy");
+        const revoiced = keyed("Oh, yes.", "nova");
+        const key = original[0]!.cacheKey;
+        allocateNextLineTake(key);
+        const first = new Blob(["first"]);
+        const second = new Blob(["second"]);
+        await setCachedTTSAudioBlob(key, first);
+        await setCachedTTSAudioBlob(takeCacheKey(key, 1), second);
+
+        // Two quick changes in a row. The edited text was never read, so it leaves no take behind.
+        await Promise.all([change(original, edited), change(edited, revoiced)]);
+        assert.deepEqual(
+          getLineTakeState(revoiced[0]!.cacheKey).earlier?.map((take) => [take.text, take.voice]),
+          [
+            ["Yes.", "alloy"],
+            ["Yes.", "alloy"],
+          ],
+        );
+        assert.equal(applyActiveTTSTakes(revoiced)[0]!.cacheKey, revoiced[0]!.cacheKey, "the new version plays");
+        assert.equal(await getCachedTTSAudioBlob(takeCacheKey(key, 1)), second, "the old audio is still there");
+
+        selectEarlierLineTake(revoiced[0]!.cacheKey, takeCacheKey(key, 1));
+        const played = applyActiveTTSTakes(revoiced)[0]!;
+        assert.deepEqual([played.text, played.voice, played.cacheKey], ["Yes.", "alloy", takeCacheKey(key, 1)]);
+
+        await change(revoiced, original);
+        assert.deepEqual(getLineTakeState(key), { takes: [0, 1], activeTake: 1 }, "changed back: its own takes again");
+
+        await change(original, edited);
+        await removeEarlierLineTake(edited[0]!.cacheKey, key);
+        assert.equal(await getCachedTTSAudioBlob(key), null);
+        assert.equal(getLineTakeState(edited[0]!.cacheKey).earlier?.length, 1);
+        await clearLineTakesForMessage("msg-earlier-1");
+        assert.equal(await getCachedTTSAudioBlob(takeCacheKey(key, 1)), null, "clearing the message clears old takes");
+        assert.deepEqual(getLineTakeState(edited[0]!.cacheKey), { takes: [0], activeTake: 0 });
+      } finally {
+        __resetTTSMemoryCacheForTests();
+        __resetTTSTakesForTests();
       }
     },
   },

@@ -1,18 +1,29 @@
 // Per-line TTS audio takes store (#10313)
 // Keeps multiple regenerated audio takes cached per voice line without
 // discarding previous attempts, and selects which take Speak plays by default.
-import { deleteCachedTTSAudioKeys, moveCachedTTSAudioFamily } from "./tts-audio-cache";
+import { deleteCachedTTSAudioKeys, listCachedTTSAudioFamilies, moveCachedTTSAudioFamily } from "./tts-audio-cache";
 import type { CachedTTSVoiceRequest } from "./tts-dialogue";
 
 const STORAGE_KEY = "marinara:tts-audio-takes-v1";
 const MAX_TRACKED_LINES = 300;
+const MAX_EARLIER_TAKES = 20;
 export const TTS_AUDIO_TAKE_DELIMITER = ":take:";
+
+/** A take of the line from before its text or voice changed, with all it needs to be read again as it was. */
+export type TTSEarlierTake = Pick<
+  CachedTTSVoiceRequest,
+  "cacheKey" | "cacheAliases" | "text" | "voice" | "speaker" | "tone" | "narrator"
+>;
 
 export interface TTSLineTakeState {
   /** Available take indices, sorted ascending (e.g. [0, 1, 2]). */
   takes: number[];
   /** Selected take index (always present in `takes`). */
   activeTake: number;
+  /** Takes from before the line changed, oldest first. */
+  earlier?: TTSEarlierTake[];
+  /** The `cacheKey` of the selected earlier take. While set, it plays instead of `activeTake`. */
+  activeEarlier?: string;
 }
 
 type PersistedTakeMap = Record<string, TTSLineTakeState>;
@@ -26,9 +37,51 @@ let takeMap = new Map<string, TTSLineTakeState>();
 const pendingLocalKeys = new Set<string>();
 let snapshotVersion = 0;
 
+/** The same line with other takes; its earlier takes stay. */
+function withTakes(state: TTSLineTakeState, takes: number[], activeTake: number, activeEarlier?: string) {
+  const next: TTSLineTakeState = { takes, activeTake };
+  if (state.earlier?.length) next.earlier = state.earlier;
+  if (activeEarlier && state.earlier?.some((take) => take.cacheKey === activeEarlier)) {
+    next.activeEarlier = activeEarlier;
+  }
+  return next;
+}
+
+/** A line with only its first take needs no record. */
+function isUntracked(state: TTSLineTakeState): boolean {
+  return state.takes.every((take) => take === 0) && !state.earlier?.length;
+}
+
+function isOptionalString(value: unknown): value is string | undefined {
+  return value === undefined || typeof value === "string";
+}
+
+function isEarlierTake(value: unknown): value is TTSEarlierTake {
+  if (!value || typeof value !== "object") return false;
+  const take = value as Record<string, unknown>;
+  return (
+    typeof take.cacheKey === "string" &&
+    typeof take.text === "string" &&
+    (take.cacheAliases === undefined || Array.isArray(take.cacheAliases)) &&
+    isOptionalString(take.voice) &&
+    isOptionalString(take.speaker) &&
+    isOptionalString(take.tone)
+  );
+}
+
+function earlierTakeOf(request: CachedTTSVoiceRequest, take: number): TTSEarlierTake {
+  const { cacheKey, cacheAliases, text, voice, speaker, tone, narrator } = applyTakeToTTSVoiceRequest(request, take);
+  return { cacheKey, cacheAliases, text, voice, speaker, tone, narrator };
+}
+
+/** Audio keys of a line's earlier takes. A first take is also stored under its aliases. */
+function earlierTakeKeys(state: TTSLineTakeState | undefined): string[] {
+  return (state?.earlier ?? []).flatMap((take) => [take.cacheKey, ...(take.cacheAliases ?? [])]);
+}
+
 function normalizeTakeState(raw: unknown): TTSLineTakeState | null {
   if (!raw || typeof raw !== "object") return null;
-  const record = raw as { takes?: unknown; activeTake?: unknown };
+  const record = raw as { takes?: unknown; activeTake?: unknown; earlier?: unknown; activeEarlier?: unknown };
   const takes = Array.isArray(record.takes)
     ? [
         ...new Set(record.takes.filter((n): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0)),
@@ -37,8 +90,14 @@ function normalizeTakeState(raw: unknown): TTSLineTakeState | null {
   if (takes.length === 0) return null;
   const activeTake =
     typeof record.activeTake === "number" && takes.includes(record.activeTake) ? record.activeTake : takes[0]!;
-  if (takes.length === 1 && takes[0] === 0 && activeTake === 0) return null;
-  return { takes, activeTake };
+  const earlier = Array.isArray(record.earlier) ? record.earlier.filter(isEarlierTake) : [];
+  const state = withTakes(
+    { takes, activeTake, earlier },
+    takes,
+    activeTake,
+    typeof record.activeEarlier === "string" ? record.activeEarlier : undefined,
+  );
+  return isUntracked(state) ? null : state;
 }
 
 function parsePersistedTakeMap(raw: string | null): Map<string, TTSLineTakeState> | null {
@@ -142,6 +201,7 @@ function persistAndNotify(options?: {
       for (const take of state.takes) {
         if (take > 0) evictedAudioKeys.push(takeCacheKey(key, take));
       }
+      evictedAudioKeys.push(...earlierTakeKeys(state));
     }
   }
   if (evictedAudioKeys.length > 0) {
@@ -220,8 +280,10 @@ export function applyTakeToTTSVoiceRequest<T extends CachedTTSVoiceRequest>(requ
 export function applyActiveTTSTakes<T extends CachedTTSVoiceRequest>(requests: readonly T[]): T[] {
   ensureLoaded();
   return requests.map((request) => {
-    const active = getActiveLineTake(request.cacheKey);
-    return active > 0 ? applyTakeToTTSVoiceRequest(request, active) : request;
+    const state = getLineTakeState(request.cacheKey);
+    const earlier = state.activeEarlier && state.earlier?.find((take) => take.cacheKey === state.activeEarlier);
+    if (earlier) return { ...request, ...earlier };
+    return state.activeTake > 0 ? applyTakeToTTSVoiceRequest(request, state.activeTake) : request;
   });
 }
 
@@ -233,10 +295,7 @@ export function allocateNextLineTake(baseKey: string): { nextTake: number; previ
   const latest = readStorageTakeMap();
   const current = latest?.get(key) ?? takeMap.get(key) ?? DEFAULT_TAKE_STATE;
   const nextTake = Math.max(0, ...current.takes) + 1;
-  const nextState: TTSLineTakeState = {
-    takes: [...current.takes, nextTake],
-    activeTake: nextTake,
-  };
+  const nextState = withTakes(current, [...current.takes, nextTake], nextTake);
   takeMap.delete(key);
   takeMap.set(key, nextState);
   const touched = new Set([key]);
@@ -261,10 +320,7 @@ export function allocateNextLineTakes(
     const current = latest?.get(key) ?? takeMap.get(key) ?? DEFAULT_TAKE_STATE;
     const nextTake = Math.max(0, ...current.takes) + 1;
     takeMap.delete(key);
-    takeMap.set(key, {
-      takes: [...current.takes, nextTake],
-      activeTake: nextTake,
-    });
+    takeMap.set(key, withTakes(current, [...current.takes, nextTake], nextTake));
     results.push({ baseKey: key, nextTake, previousActiveTake: current.activeTake });
   }
   if (results.length > 0) {
@@ -287,12 +343,25 @@ export interface MigrateLineTakesOptions {
 /**
  * Carry take inventory, active take selection, and Take 1+ cached audio blobs from old
  * index-keyed requests to new index-keyed requests when unchanged lines shift position
- * after a script edit (#10313).
+ * after a script edit (#10313). With `originIndices`, a line whose text or voice changed keeps its
+ * recorded takes as earlier takes. Runs one at a time, so quick changes in a row build on each other.
  */
-export async function migrateLineTakesForRequests(
+export function migrateLineTakesForRequests(
   previousRequests: readonly CachedTTSVoiceRequest[],
   nextRequests: readonly CachedTTSVoiceRequest[],
   options: MigrateLineTakesOptions = {},
+): Promise<void> {
+  const run = migrationQueue.then(() => migrateLineTakes(previousRequests, nextRequests, options));
+  migrationQueue = run.catch(() => undefined);
+  return run;
+}
+
+let migrationQueue: Promise<unknown> = Promise.resolve();
+
+async function migrateLineTakes(
+  previousRequests: readonly CachedTTSVoiceRequest[],
+  nextRequests: readonly CachedTTSVoiceRequest[],
+  options: MigrateLineTakesOptions,
 ): Promise<void> {
   ensureLoaded();
   if (previousRequests.length === 0) return;
@@ -311,6 +380,8 @@ export async function migrateLineTakesForRequests(
   const moves: Array<{ prevIndex: number; nextIndex: number }> = [];
   const consumedPrev = new Set<number>();
   const matchedNext = new Set<number>();
+  // Lines that are still there but read another text or voice.
+  const changedLines: Array<{ prevIndex: number; nextIndex: number }> = [];
 
   if (options.originIndices && options.originIndices.length === nextRequests.length) {
     for (let nextIndex = 0; nextIndex < nextRequests.length; nextIndex += 1) {
@@ -325,6 +396,9 @@ export async function migrateLineTakesForRequests(
         consumedPrev.add(origin);
         matchedNext.add(nextIndex);
         moves.push({ prevIndex: origin, nextIndex });
+      } else {
+        consumedPrev.add(origin);
+        changedLines.push({ prevIndex: origin, nextIndex });
       }
     }
   } else {
@@ -370,8 +444,32 @@ export async function migrateLineTakesForRequests(
   const prevSnapshots = new Map<string, TTSLineTakeState>();
   for (const prevKey of prevKeys) {
     const state = takeMap.get(prevKey);
-    if (state) prevSnapshots.set(prevKey, { takes: [...state.takes], activeTake: state.activeTake });
+    if (state) prevSnapshots.set(prevKey, withTakes(state, [...state.takes], state.activeTake, state.activeEarlier));
   }
+
+  const cachedFamilies = changedLines.length > 0 ? await listCachedTTSAudioFamilies() : new Set<string>();
+  const carriedStates = changedLines.map(({ prevIndex, nextIndex }) => {
+    const nextKey = nextKeys[nextIndex]!;
+    const state = prevSnapshots.get(prevKeys[prevIndex]!) ?? DEFAULT_TAKE_STATE;
+    const recorded = [
+      ...(state.earlier ?? []),
+      ...state.takes.map((take) => earlierTakeOf(previousRequests[prevIndex]!, take)),
+    ].filter((take) => [take.cacheKey, ...(take.cacheAliases ?? [])].some((key) => cachedFamilies.has(key)));
+    // Changed back to how it was: those takes are the line's own again.
+    const own = recorded
+      .filter((take) => stripTakeFromCacheKey(take.cacheKey) === nextKey)
+      .map((take) => (take.cacheKey === nextKey ? 0 : Number(take.cacheKey.slice(take.cacheKey.lastIndexOf(":") + 1))));
+    const current = takeMap.get(nextKey) ?? DEFAULT_TAKE_STATE;
+    const takes = [...new Set([...(own.length > 0 ? own : [0]), ...current.takes])].sort((a, b) => a - b);
+    const earlier = recorded
+      .filter((take) => stripTakeFromCacheKey(take.cacheKey) !== nextKey)
+      .slice(-MAX_EARLIER_TAKES);
+    return {
+      prevKey: prevKeys[prevIndex]!,
+      nextKey,
+      state: withTakes({ takes, activeTake: 0, earlier }, takes, own.at(-1) ?? current.activeTake),
+    };
+  });
 
   const touchedKeys = new Set<string>();
   const protectedKeys = new Set<string>(nextKeys);
@@ -413,6 +511,7 @@ export async function migrateLineTakesForRequests(
       const obsoleteState = prevSnapshots.get(obsoleteKey);
       if (!obsoleteState) continue;
       const deleteKeys = obsoleteState.takes.filter((take) => take > 0).map((take) => takeCacheKey(obsoleteKey, take));
+      deleteKeys.push(...(obsoleteState.earlier ?? []).map((take) => take.cacheKey));
       if (deleteKeys.length > 0) {
         await deleteCachedTTSAudioKeys(deleteKeys);
       }
@@ -420,6 +519,13 @@ export async function migrateLineTakesForRequests(
         touchedKeys.add(obsoleteKey);
         changed = true;
       }
+    }
+  }
+
+  for (const { prevKey } of carriedStates) {
+    if (takeMap.delete(prevKey)) {
+      touchedKeys.add(prevKey);
+      changed = true;
     }
   }
 
@@ -442,6 +548,13 @@ export async function migrateLineTakesForRequests(
     changed = true;
   }
 
+  for (const { nextKey, state } of carriedStates) {
+    if (isUntracked(state)) continue;
+    takeMap.set(nextKey, state);
+    touchedKeys.add(nextKey);
+    changed = true;
+  }
+
   if (changed) {
     persistAndNotify({ evict: false, protectedKeys, touchedKeys });
   }
@@ -453,9 +566,37 @@ export function selectLineTake(baseKey: string, take: number): void {
   const key = stripTakeFromCacheKey(baseKey);
   const latest = readStorageTakeMap();
   const current = latest?.get(key) ?? takeMap.get(key);
-  if (!current || !current.takes.includes(take) || current.activeTake === take) return;
+  if (!current || !current.takes.includes(take) || (current.activeTake === take && !current.activeEarlier)) return;
   takeMap.delete(key);
-  takeMap.set(key, { takes: current.takes, activeTake: take });
+  takeMap.set(key, withTakes(current, current.takes, take));
+  persistAndNotify({ touchedKeys: new Set([key]) });
+}
+
+/** Play an earlier take of the line (see `TTSLineTakeState.earlier`) by default. */
+export function selectEarlierLineTake(baseKey: string, earlierKey: string): void {
+  ensureLoaded();
+  const key = stripTakeFromCacheKey(baseKey);
+  const current = readStorageTakeMap()?.get(key) ?? takeMap.get(key);
+  if (!current?.earlier?.some((take) => take.cacheKey === earlierKey)) return;
+  takeMap.delete(key);
+  takeMap.set(key, withTakes(current, current.takes, current.activeTake, earlierKey));
+  persistAndNotify({ touchedKeys: new Set([key]) });
+}
+
+/** Delete an earlier take of the line and its audio. The line's current version plays afterwards. */
+export async function removeEarlierLineTake(baseKey: string, earlierKey: string): Promise<void> {
+  ensureLoaded();
+  const key = stripTakeFromCacheKey(baseKey);
+  const stateNow = () => readStorageTakeMap()?.get(key) ?? takeMap.get(key);
+  const removed = stateNow()?.earlier?.find((take) => take.cacheKey === earlierKey);
+  if (!removed) return;
+  await deleteCachedTTSAudioKeys([removed.cacheKey, ...(removed.cacheAliases ?? [])]);
+  const current = stateNow();
+  if (!current) return;
+  const earlier = current.earlier?.filter((take) => take.cacheKey !== earlierKey);
+  const next = withTakes({ ...current, earlier }, current.takes, current.activeTake, current.activeEarlier);
+  if (isUntracked(next)) takeMap.delete(key);
+  else takeMap.set(key, next);
   persistAndNotify({ touchedKeys: new Set([key]) });
 }
 
@@ -467,7 +608,9 @@ export function rollbackLineTake(baseKey: string, take: number, previousActiveTa
   const current = latest?.get(key) ?? takeMap.get(key);
   if (!current) return;
   const remaining = current.takes.filter((entry) => entry !== take);
-  if (remaining.length === 0 || (remaining.length === 1 && remaining[0] === 0)) {
+  // The current version always has a take to make, also when only earlier ones have audio.
+  if (remaining.length === 0) remaining.push(0);
+  if (!current.earlier?.length && remaining.every((entry) => entry === 0)) {
     takeMap.delete(key);
   } else {
     const active =
@@ -476,7 +619,7 @@ export function rollbackLineTake(baseKey: string, take: number, previousActiveTa
         : remaining.includes(previousActiveTake)
           ? previousActiveTake
           : remaining[remaining.length - 1]!;
-    takeMap.set(key, { takes: remaining, activeTake: active });
+    takeMap.set(key, withTakes(current, remaining, active, current.activeEarlier));
   }
   persistAndNotify({ touchedKeys: new Set([key]) });
 }
@@ -495,13 +638,15 @@ export async function removeLineTake(
   const current = latest?.get(key) ?? takeMap.get(key);
   if (!current) return;
   const remaining = current.takes.filter((entry) => entry !== take);
-  if (remaining.length === 0 || (remaining.length === 1 && remaining[0] === 0)) {
+  // The current version always has a take to make, also when only earlier ones have audio.
+  if (remaining.length === 0) remaining.push(0);
+  if (!current.earlier?.length && remaining.every((entry) => entry === 0)) {
     takeMap.delete(key);
   } else {
     const active = remaining.includes(current.activeTake)
       ? current.activeTake
       : remaining[Math.max(0, remaining.length - 1)]!;
-    takeMap.set(key, { takes: remaining, activeTake: active });
+    takeMap.set(key, withTakes(current, remaining, active, current.activeEarlier));
   }
   persistAndNotify({ touchedKeys: new Set([key]) });
 }
@@ -521,6 +666,7 @@ export function collectAllTakeCacheRequests(
       for (const take of state.takes) {
         if (take > 0) expanded.push({ cacheKey: takeCacheKey(baseKey, take), cacheAliases: [] });
       }
+      expanded.push(...(state.earlier ?? []));
     }
   }
   return expanded;
@@ -559,6 +705,7 @@ export async function clearLineTakesForMessage(messageId: string): Promise<void>
     for (const take of state.takes) {
       if (take > 0) deleteAudioKeys.push(takeCacheKey(key, take));
     }
+    deleteAudioKeys.push(...earlierTakeKeys(state));
     takeMap.delete(key);
   }
   if (deleteAudioKeys.length > 0) {

@@ -34,10 +34,13 @@ import {
   getLineTakeState,
   getTTSTakesSnapshotVersion,
   migrateLineTakesForRequests,
+  removeEarlierLineTake,
   removeLineTake,
   rollbackLineTake,
+  selectEarlierLineTake,
   selectLineTake,
   subscribeTTSTakes,
+  type TTSEarlierTake,
   type TTSLineTakeState,
 } from "../../lib/tts-audio-takes";
 import {
@@ -228,6 +231,28 @@ export function TTSScriptModal({
     return { requests: usesSpeakerExtractor && scriptLoading ? [] : [...baseVoiceRequests], origins: [] };
   }, [baseVoiceRequests, buildBaseRequestsWithOrigins, savedSegments, scriptLoading, usesSpeakerExtractor]);
   const activeBaseRequests = activeBase.requests;
+
+  // Another voice makes every line it reads a new clip. The takes recorded so far stay with their lines.
+  // A saved edit changes `savedSegments` too and carries its takes over itself.
+  const shownRef = useRef<{ segments: typeof savedSegments; requests: readonly CachedTTSVoiceRequest[] } | null>(null);
+  useEffect(() => {
+    if (!open || scriptLoading) {
+      shownRef.current = null;
+      return;
+    }
+    const shown = shownRef.current;
+    shownRef.current = { segments: savedSegments, requests: activeBaseRequests };
+    if (
+      shown?.segments !== savedSegments ||
+      shown.requests.length !== activeBaseRequests.length ||
+      shown.requests.some((request, index) => request.text !== activeBaseRequests[index]!.text) ||
+      shown.requests.every((request, index) => request.cacheKey === activeBaseRequests[index]!.cacheKey)
+    )
+      return;
+    void migrateLineTakesForRequests(shown.requests, activeBaseRequests, {
+      originIndices: activeBaseRequests.map((_request, index) => index),
+    }).catch((err) => console.warn("[TTS] Keeping takes after a voice change failed:", err));
+  }, [activeBaseRequests, open, savedSegments, scriptLoading]);
 
   const ttsBusy = ttsState === "loading" || ttsState === "playing" || ttsState === "paused" || ttsState === "blocked";
   const lineActivePrefix = `${messageId}:line:`;
@@ -484,8 +509,7 @@ export function TTSScriptModal({
         ttsService.stop();
         return;
       }
-      const activeTake = getLineTakeState(baseReq.cacheKey).activeTake;
-      const activeReq = applyTakeToTTSVoiceRequest(baseReq, activeTake);
+      const activeReq = applyActiveTTSTakes([baseReq])[0]!;
       try {
         await ttsService.speakSequence([activeReq], activeId, {
           chatId,
@@ -531,12 +555,13 @@ export function TTSScriptModal({
   );
 
   const handleDeleteLineTake = useCallback(
-    async (baseReq: CachedTTSVoiceRequest, take: number, lineActiveId: string) => {
+    async (baseReq: CachedTTSVoiceRequest, take: number | TTSEarlierTake, lineActiveId: string) => {
       if (ttsService.getActiveId() === lineActiveId || ttsService.getActiveId() === messageId) {
         ttsService.stop();
       }
       try {
-        await removeLineTake(baseReq.cacheKey, take, baseReq.cacheAliases);
+        if (typeof take === "number") await removeLineTake(baseReq.cacheKey, take, baseReq.cacheAliases);
+        else await removeEarlierLineTake(baseReq.cacheKey, take.cacheKey);
       } catch (err) {
         console.warn("[TTS] Deleting take failed:", err);
         toast.error(localizeUi("ui.chat.ttsscriptmodal.deleteTakeFailed"));
@@ -731,14 +756,38 @@ export function TTSScriptModal({
     <p className="whitespace-pre-wrap break-words text-[0.8125rem] leading-relaxed text-[var(--foreground)]">{text}</p>
   );
 
+  /** What an earlier take has that the line no longer does. */
+  const describeEarlierTake = (take: TTSEarlierTake, current: CachedTTSVoiceRequest) =>
+    [
+      take.voice && take.voice !== current.voice
+        ? localizeUi("ui.chat.ttsscriptmodal.earlierVoice", { voice: take.voice })
+        : "",
+      take.text !== current.text ? localizeUi("ui.chat.ttsscriptmodal.earlierText", { text: take.text }) : "",
+    ]
+      .filter(Boolean)
+      .join(" · ") || localizeUi("ui.chat.ttsscriptmodal.earlierSettings");
+
   const renderClipControls = ({ baseReq, index, takeState }: LineClip) => {
     const activeId = `${lineActivePrefix}${index}`;
     const isLineActive = ttsActiveId === activeId && ttsBusy;
     const isLineLoading = isLineActive && ttsState === "loading";
     const isLineRegenerating = regeneratingLineIndex === index;
-    const activeTake = takeState.activeTake;
-    const activePos = Math.max(0, takeState.takes.indexOf(activeTake));
-    const totalTakes = takeState.takes.length;
+    const takes: Array<number | TTSEarlierTake> = [...(takeState.earlier ?? []), ...takeState.takes];
+    const activePos = Math.max(
+      0,
+      takes.findIndex((take) =>
+        typeof take === "number"
+          ? !takeState.activeEarlier && take === takeState.activeTake
+          : take.cacheKey === takeState.activeEarlier,
+      ),
+    );
+    const activeTake = takes[activePos]!;
+    const totalTakes = takes.length;
+    const earlierTake = typeof activeTake === "number" ? null : activeTake;
+    const selectTake = (take: number | TTSEarlierTake | undefined) => {
+      if (typeof take === "number") selectLineTake(baseReq.cacheKey, take);
+      else if (take) selectEarlierLineTake(baseReq.cacheKey, take.cacheKey);
+    };
     const lineControlsBusy =
       globalActionDisabled ||
       (ttsBusy && !isLineActive) ||
@@ -777,10 +826,7 @@ export function TTSScriptModal({
             <div className="inline-flex min-h-11 items-center rounded-lg bg-[var(--background)] sm:min-h-8 ring-1 ring-[var(--border)]">
               <button
                 type="button"
-                onClick={() => {
-                  const prevTake = takeState.takes[activePos - 1];
-                  if (prevTake !== undefined) selectLineTake(baseReq.cacheKey, prevTake);
-                }}
+                onClick={() => selectTake(takes[activePos - 1])}
                 disabled={activePos <= 0 || globalActionDisabled || ttsBusy}
                 title={localizeUi("ui.chat.ttsscriptmodal.previousTake")}
                 aria-label={localizeUi("ui.chat.ttsscriptmodal.previousTake")}
@@ -796,10 +842,7 @@ export function TTSScriptModal({
               </span>
               <button
                 type="button"
-                onClick={() => {
-                  const nextTake = takeState.takes[activePos + 1];
-                  if (nextTake !== undefined) selectLineTake(baseReq.cacheKey, nextTake);
-                }}
+                onClick={() => selectTake(takes[activePos + 1])}
                 disabled={activePos >= totalTakes - 1 || globalActionDisabled || ttsBusy}
                 title={localizeUi("ui.chat.ttsscriptmodal.nextTake")}
                 aria-label={localizeUi("ui.chat.ttsscriptmodal.nextTake")}
@@ -820,6 +863,11 @@ export function TTSScriptModal({
               <Trash2 size="0.75rem" />
             </button>
           </>
+        )}
+        {earlierTake && (
+          <p className="w-full break-words text-[0.75rem] text-[var(--muted-foreground)]">
+            {describeEarlierTake(earlierTake, baseReq)}
+          </p>
         )}
       </div>
     );
