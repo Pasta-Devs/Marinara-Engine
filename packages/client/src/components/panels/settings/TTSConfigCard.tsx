@@ -1845,6 +1845,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                   max={12}
                   step={1}
                   value={localPlayback.linesAhead}
+                  className="min-w-0 flex-1"
                   readout={localPlayback.linesAhead}
                   onChange={(value) => changeLocalPlayback("linesAhead", value)}
                 />
@@ -1859,6 +1860,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                   max={900}
                   step={10}
                   value={localPlayback.narrationChars}
+                  className="min-w-0 flex-1"
                   readout={localPlayback.narrationChars}
                   onChange={(value) => changeLocalPlayback("narrationChars", value)}
                 />
@@ -1873,6 +1875,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                   max={500}
                   step={10}
                   value={localPlayback.speakerPauseMs}
+                  className="min-w-0 flex-1"
                   readout={localPlayback.speakerPauseMs}
                   onChange={(value) => changeLocalPlayback("speakerPauseMs", value)}
                 />
