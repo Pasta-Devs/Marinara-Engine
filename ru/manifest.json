@@ -1,6 +1,6 @@
 {
   "language": "ru",
-  "sourceCommit": "e91b77dc19ea2bb05c533d38c25a17a75873a812",
+  "sourceCommit": "8b8fa489726c8c8b2c3f1cfac5b400616c36a6ad",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -24,8 +24,8 @@
     },
     {
       "path": "TROUBLESHOOTING.md",
-      "sha256": "de27dbb5eb21e18492781c29699f904b357d35c38829a0a1a7d4a38d3ccce766",
-      "bytes": 85310
+      "sha256": "ace09c3d68d888f836650db9cd8a97e86d1242181e54f448856c70895bef16dc",
+      "bytes": 85382
     },
     {
       "path": "UPGRADING.md",

@@ -275,7 +275,7 @@ pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --froze
 
 ## ダウンロードできるエージェントの問題
 
-- **Agent Organizerでカタログを利用できない。** ブラウザーだけでなく、サーバーを動かしているコンピューターが、[Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents)のカタログにHTTPSで到達できる必要があります。インストール済みのエージェントは、オフラインでも動き続けます。接続を回復してから、**Refresh**(更新)か**Try again**(もう一度試す)をクリックしてください。
+- **Agent Organizerからカタログに接続できない。** インストール済みのエージェントはオフラインでも動作します。サーバーを実行しているコンピューターから、`raw.githubusercontent.com` にある[Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents)のカタログにHTTPSでアクセスできるか確認してください。接続が回復したら、**Try again**(もう一度試す)をクリックするか、**Refresh catalog**(カタログを更新)を選んでください。
 - **インストールしたマップや通話が表示されない。** Marinaraを完全に終了してから、もう一度起動してください。これらのパッケージは、次に起動するまで**Restart required**の状態のままです。Conversationのゲームは、すぐに有効になります。インストールに失敗した場合は、カタログを更新して、ゲームが準備完了と表示されているか確かめてください。チャットの**Commands**(コマンド)設定にゲームを追加する必要があるのは、キャラクター自身にゲームを始めさせたいときだけです。手動のスラッシュコマンドには必要ありません。
 - **最初のパッケージ移行が完了しない。** `data/capability-packages`やチャットのデータを削除しないでください。Marinaraは次回の起動時に再試行し、チャットの選択内容は保存されたままです。
 - **`data/capability-runtime-snapshots`や`data/capability-packages/versions`が大きい。** 整理は不要です。Marinaraは起動時に古いコピーを削除し、各エージェントの現在のバージョンと1つ前のバージョンを残します。
