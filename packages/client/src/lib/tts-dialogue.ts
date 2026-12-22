@@ -168,6 +168,8 @@ export function isTTSPersonaSpeaker(speaker: string | null | undefined, persona?
 
 export type TTSNpcVoiceGender = "male" | "female" | "unknown";
 
+export type RpVoiceLookup = (speaker: string) => GameNpcVoice | null;
+
 export interface TTSNpcVoiceHint {
   name: string;
   description?: string | null;
@@ -366,12 +368,16 @@ export function resolveTTSVoiceForSpeaker(
   npcHint?: TTSNpcVoiceHint | null,
   /** The speaker fits several chat cards (see isTTSSpeakerAmbiguous), so no card outside the chat may voice it. */
   ambiguousInChat = false,
+  rpVoice?: RpVoiceLookup,
 ): string {
   const fallbackVoice = config.voice ?? "";
   if (config.narratorVoiceEnabled && isTTSNarratorSpeaker(speaker)) return config.narratorVoice || fallbackVoice;
 
   // The voice the player picked for this NPC wins over a card's voice and the NPC pool.
-  const npcChosenVoice = getTTSNpcChosenVoice(config, npcHint?.ttsVoice);
+  const choice =
+    npcHint?.ttsVoice ??
+    (speaker && !characterId && !ambiguousInChat && !isTTSNarratorSpeaker(speaker) ? rpVoice?.(speaker) : null);
+  const npcChosenVoice = getTTSNpcChosenVoice(config, choice);
   if (npcChosenVoice) return npcChosenVoice;
 
   if (config.voiceMode === "per-character") {
@@ -726,6 +732,7 @@ export function buildTTSVoiceRequests(
   resolveCharacterIdForSpeaker?: (speaker?: string | null) => string | null | undefined,
   persona?: TTSVoicePersona | null,
   isAmbiguousSpeaker?: (speaker?: string | null) => boolean,
+  rpVoice?: RpVoiceLookup,
 ): TTSVoiceRequest[] {
   // Markup goes first, speaker tags apart, so a "Name:" line inside a non-speech block or a tag's attribute cannot
   // split it open and get read.
@@ -771,6 +778,7 @@ export function buildTTSVoiceRequests(
         resolvedCharacterId,
         undefined,
         !resolvedCharacterId && Boolean(isAmbiguousSpeaker?.(speaker)),
+        personaSpeaker ? undefined : rpVoice,
       );
     // The narrator's own source has voices of its own, so the main source's missing voice does not silence it.
     const narrator = isTTSNarratorSourceLine(config, speaker, personaVoice);

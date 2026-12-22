@@ -20,6 +20,7 @@ import {
   filterTTSText,
   findTTSCharacterIdBySpeakerName,
   isTTSSpeakerAmbiguous,
+  getTTSVoiceSourceKey,
   getCharacterNameVoice,
   withTTSVoiceRequestCacheKeys,
   getCharacterVoiceAssignment,
@@ -27,6 +28,7 @@ import {
   resolveTTSMessagePersona,
   resolveTTSVoiceForSpeaker,
 } from "../../../packages/client/src/lib/tts-dialogue.ts";
+import { readRpNpcVoices, resolveRpNpcVoice, rpVoiceLookup } from "../../../packages/client/src/lib/rp-npc-voices.ts";
 import { buildExtractedRoleplayTTSVoiceRequests } from "../../../packages/client/src/lib/tts-roleplay-speaker-extractor.ts";
 import { isTTSUserMessageReady } from "../../../packages/client/src/lib/tts-autoplay.ts";
 import { normalizeTTSPlaybackDelayMs, ttsService } from "../../../packages/client/src/lib/tts-service.ts";
@@ -1003,6 +1005,63 @@ assert.equal(
   "default-voice",
   "a speaker found as a card of its own keeps that card's voice, not another card's",
 );
+const rpConfig = ttsConfigSchema.parse({
+  source: "openai",
+  voice: "default",
+  voiceMode: "per-character",
+  voiceAssignments: [{ characterId: "card", characterName: "Suzu", voice: "card-voice" }],
+});
+const suzu = { characterId: "npc-1", name: "Suzu" };
+const rpPick = { id: "bright", source: getTTSVoiceSourceKey(rpConfig) };
+const rpEntries = resolveRpNpcVoice([], [suzu], "suzu").update(rpPick);
+const rpMeta = JSON.stringify({ rpNpcVoices: rpEntries });
+const lookup = rpVoiceLookup(rpMeta, [suzu]);
+assert.deepEqual(lookup?.("Suzu"), rpPick);
+assert.deepEqual(rpVoiceLookup(rpMeta, [])?.("Suzu"), rpPick);
+assert.equal(rpVoiceLookup({}, [suzu]), undefined);
+assert.equal(rpVoiceLookup(rpMeta, [{ ...suzu, characterId: "new" }])?.("Suzu"), null);
+assert.equal(rpVoiceLookup(rpMeta, [suzu, { ...suzu, characterId: "new" }])?.("Suzu"), null);
+assert.deepEqual(rpVoiceLookup(rpMeta, [{ characterId: "new", idAliases: ["npc-1"], name: "Sue" }])?.("Sue"), rpPick);
+assert.deepEqual(resolveRpNpcVoice(rpEntries, [suzu], suzu).update(null), []);
+const unbound = resolveRpNpcVoice([], [], "Suzu").update(rpPick);
+assert.deepEqual(resolveRpNpcVoice(unbound, [suzu], suzu).voice, rpPick);
+assert.deepEqual(readRpNpcVoices([{ ids: [null], name: "Suzu", voice: rpPick }, null]), []);
+const rpTag = '<speaker="Suzu">"Hi."</speaker>';
+assert.equal(
+  buildTTSVoiceRequests(rpTag, rpConfig, null, null, undefined, null, undefined, lookup)[0]?.voice,
+  "bright",
+);
+assert.equal(
+  buildTTSVoiceRequests(rpTag, rpConfig, null, null, () => "card", null, undefined, lookup)[0]?.voice,
+  "card-voice",
+);
+assert.equal(
+  buildTTSVoiceRequests(
+    rpTag,
+    { ...rpConfig, connectionId: "other" },
+    null,
+    null,
+    undefined,
+    null,
+    undefined,
+    lookup,
+  )[0]?.voice,
+  "card-voice",
+);
+assert.equal(
+  buildExtractedRoleplayTTSVoiceRequests(
+    [{ kind: "dialogue", speaker: "Suzu", text: "Hi." }],
+    rpConfig,
+    null,
+    null,
+    undefined,
+    null,
+    undefined,
+    lookup,
+  )[0]?.voice,
+  "bright",
+);
+
 // A chat card claims its own short name first, so it never speaks with another card's voice.
 const unvoicedJunpeiChat = [...aigisOnlyChat, ["iori-chat-id", { name: "Junpei Iori" }]] as const;
 assert.equal(findTTSCharacterIdBySpeakerName("Junpei", unvoicedJunpeiChat), "iori-chat-id");

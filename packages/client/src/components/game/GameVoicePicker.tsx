@@ -24,7 +24,8 @@ export function GameVoicePicker({
   gmVoice,
   onChange,
 }: {
-  npc?: GameNpc;
+  npc?: Pick<GameNpc, "id" | "name" | "ttsVoice"> &
+    Partial<Pick<GameNpc, "description" | "gender" | "pronouns" | "notes">>;
   /** The name the journal shows. */
   name?: string;
   gmVoice?: GameNpcVoice | null;
@@ -135,7 +136,7 @@ export function GameVoicePicker({
             </p>
           )}
           <div className="flex flex-wrap items-center gap-1.5">
-            <div className="flex min-w-[12rem] flex-1">
+            <div className="flex min-w-[min(100%,12rem)] flex-1">
               <VoiceSelect
                 value={chosenVoice}
                 options={voiceOptions}

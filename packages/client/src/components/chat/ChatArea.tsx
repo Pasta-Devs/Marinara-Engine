@@ -87,6 +87,7 @@ import { chatBackgroundMetadataToUrl, chatBackgroundUrlToMetadata } from "../../
 import { useLocationBackgroundPinFollower } from "../../hooks/use-location-background-pins";
 import { useChatGalleryBackgroundPins } from "../../hooks/use-chat-gallery-owners";
 import { useGameStateStore } from "../../stores/game-state.store";
+import { rpVoiceLookup } from "../../lib/rp-npc-voices";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { Check, X } from "lucide-react";
@@ -3869,6 +3870,7 @@ const LocalChatArea = memo(function LocalChatArea({
                 ? characterMap.get(message.characterId)?.name
                 : undefined;
           const fallbackId = ownUserMessage ? persona?.id : message.characterId;
+          const scene = useGameStateStore.getState().current;
           // The Speak button (ChatMessage) builds them the same way, so it replays these clips from the cache.
           const { requests } = await buildMessageTTSVoiceRequests({
             text,
@@ -3878,6 +3880,10 @@ const LocalChatArea = memo(function LocalChatArea({
             resolveCharacterIdForSpeaker: (speaker) => findTTSCharacterIdBySpeakerName(speaker, characterMap, persona),
             persona,
             isAmbiguousSpeaker: (speaker) => isTTSSpeakerAmbiguous(speaker, characterMap, persona),
+            rpVoice:
+              mode === "roleplay" && !ownUserMessage
+                ? rpVoiceLookup(chatMetadata, scene?.chatId === targetChatId ? scene.presentCharacters : [])
+                : undefined,
             speakers:
               mode === "roleplay" && !ownUserMessage
                 ? {

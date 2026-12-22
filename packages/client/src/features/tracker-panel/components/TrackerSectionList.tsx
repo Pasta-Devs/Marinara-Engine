@@ -295,6 +295,7 @@ export function TrackerSectionList({
             onUploadAvatar={openPicturePicker}
             onGeneratePortrait={canGeneratePortraits ? generateAvatar : undefined}
             onRevertScenePortrait={revertScenePortrait}
+            isNpc={(character) => resolveCardCharacterStatus(character).status === "npc"}
             isCardLookupPending={(character) => {
               const status = resolveCardCharacterStatus(character).status;
               return status === "pending" || status === "error";

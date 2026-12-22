@@ -142,6 +142,8 @@ import { HIGHLIGHT_CLASS, highlightAnswerValues } from "../../lib/onboarding-pre
 import { useApplyRegex } from "../../hooks/use-apply-regex";
 import { getDefaultChatTextColor, useUIStore } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
+import { useGameStateStore } from "../../stores/game-state.store";
+import { rpVoiceLookup } from "../../lib/rp-npc-voices";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { getChatDisplayName, parseChatMetadata } from "../../lib/chat-display";
 import { useTranslate } from "../../hooks/use-translate";
@@ -2802,6 +2804,19 @@ export const ChatMessage = memo(function ChatMessage({
   // TTS
   const { data: ttsConfig } = useTTSConfig();
   const ttsEnabled = ttsConfig?.enabled ?? false;
+  const rpVoiceMetadata = useChatStore((s) =>
+    isRoleplay && ttsEnabled && message.role !== "user" && s.activeChat?.id === message.chatId
+      ? s.activeChat.metadata
+      : undefined,
+  );
+  const hasRpVoices = useMemo(() => Boolean(parseChatMetadata(rpVoiceMetadata).rpNpcVoices?.length), [rpVoiceMetadata]);
+  const rpPresent = useGameStateStore((s) =>
+    hasRpVoices && s.current?.chatId === message.chatId ? s.current.presentCharacters : undefined,
+  );
+  const rpVoice = useMemo(
+    () => (hasRpVoices ? rpVoiceLookup(rpVoiceMetadata, rpPresent ?? []) : undefined),
+    [hasRpVoices, rpVoiceMetadata, rpPresent],
+  );
   // Text to speech reads what the message shows: {{user}}, {{char}} and the other macros resolved with the
   // same context and seed as the display, so "Hello {{user}}" is read as "Hello You", not "Hello user".
   // Only while text to speech is on: otherwise nothing reads it.
@@ -2868,11 +2883,13 @@ export const ChatMessage = memo(function ChatMessage({
         resolveTTSCharacterId,
         message.role === "user" && !mappedUserPersona ? undefined : ttsPersona,
         ambiguousTTSSpeaker,
+        rpVoice,
       ),
     );
   }, [
     spokenContent,
     ambiguousTTSSpeaker,
+    rpVoice,
     keyBaseTTSVoiceRequests,
     resolveTTSCharacterId,
     ttsConfig,
@@ -2895,6 +2912,7 @@ export const ChatMessage = memo(function ChatMessage({
         resolveTTSCharacterId,
         ttsPersona,
         ambiguousTTSSpeaker,
+        rpVoice,
       );
       return {
         requests: keyBaseTTSVoiceRequests(entries.map((entry) => entry.request)),
@@ -2903,6 +2921,7 @@ export const ChatMessage = memo(function ChatMessage({
     },
     [
       ambiguousTTSSpeaker,
+      rpVoice,
       keyBaseTTSVoiceRequests,
       resolveTTSCharacterId,
       ttsConfig,
@@ -2926,6 +2945,7 @@ export const ChatMessage = memo(function ChatMessage({
         resolveCharacterIdForSpeaker: resolveTTSCharacterId,
         persona: ttsPersona,
         isAmbiguousSpeaker: ambiguousTTSSpeaker,
+        rpVoice,
         speakers: {
           chatName: getChatDisplayName(useChatStore.getState().activeChat),
           characters: (chatCharacterIds ?? []).flatMap((id) => characterMap?.get(id)?.name || []),
@@ -2938,6 +2958,7 @@ export const ChatMessage = memo(function ChatMessage({
     },
     [
       ambiguousTTSSpeaker,
+      rpVoice,
       characterMap,
       chatCharacterIds,
       message.characterId,
@@ -4556,6 +4577,8 @@ export const ChatMessage = memo(function ChatMessage({
           volume={ttsLinePlaybackVolume}
           usesSpeakerExtractor={usesTTSSpeakerExtractor}
           baseVoiceRequests={baseTTSVoiceRequests}
+          npcChatId={isRoleplay && message.role !== "user" ? message.chatId : undefined}
+          canPickNpcVoice={(name) => !resolveTTSCharacterId(name) && !ambiguousTTSSpeaker(name)}
           buildBaseRequestsWithOrigins={buildBaseTTSRequestsWithOrigins}
           extractorInfo={ttsExtractorInfo}
           speakerSuggestions={ttsSpeakerSuggestions}

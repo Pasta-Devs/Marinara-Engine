@@ -12,6 +12,7 @@ import { useTrackerMutations } from "../hooks/use-tracker-mutations";
 import { useTrackerPanelModel } from "../hooks/use-tracker-panel-model";
 import { getSpriteExpressionForCharacter } from "../lib/sprite-expressions";
 import { FeaturedCharacterTrackerCard } from "./character-card/FeaturedCharacterTrackerCard";
+import { RpNpcVoicePicker } from "../../../components/chat/RpNpcVoicePicker";
 import { AddRowButton, EmptySection, SectionIconButton } from "./controls/SectionControls";
 import { useTrackerLockContext } from "./TrackerLockContext";
 import { TrackerPicturePicker } from "./TrackerPicturePicker";
@@ -220,6 +221,7 @@ export function TrackerWindowCharacters({
                   }
                   onRevertScenePortrait={() => revertScenePortrait(index)}
                 />
+                {cardLookupStatus === "npc" && <RpNpcVoicePicker chatId={chatId} target={character} />}
               </div>
             );
           })}
