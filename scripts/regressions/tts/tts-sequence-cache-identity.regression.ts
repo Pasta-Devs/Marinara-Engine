@@ -542,6 +542,60 @@ try {
   check(unread.join() === "sfx/generated/bell.mp3", "a sound plays as it comes unless a reading holds it");
   releaseUnplaced();
   check(unread.length === 2, "a held sound the reading had no place for plays when the reading ends");
+  // Hold a sound between the first two lines while the generator fills its window.
+  const scene = Array.from({ length: 6 }, (_, index) => ({ text: `Line ${index}`, narrator: index === 2 }));
+  const speechFetch = globalThis.fetch;
+  for (const mode of ["own", "remote", "builtin", "override", "narrator", "cancel", "failed"]) {
+    queryClient.setQueryData(["tts", "config"], {
+      ...ttsConfigSchema.parse({ source: mode === "builtin" ? "builtin" : "openai" }),
+      local: mode !== "remote",
+      narratorSourceIdentity: mode === "narrator" ? { source: "elevenlabs" } : null,
+    });
+    let release!: (play: null) => void;
+    const cue = new Promise<null>((resolve) => {
+      release = resolve;
+    });
+    const played: number[] = [];
+    const start = sent.length;
+    let pending = false;
+    globalThis.fetch = async (url, init) => {
+      check(!pending, "speech requests stay serial");
+      pending = true;
+      const response = await speechFetch(url, init);
+      await new Promise((resolve) => setImmediate(resolve));
+      pending = false;
+      if (mode === "failed" && sent.length === start + 3) throw new Error("expected lookahead failure");
+      return response;
+    };
+    const sequence = ttsService.speakSequence(scene, mode, {
+      progressive: true,
+      audioConnectionId: mode === "override" ? "other" : undefined,
+      soundCues: () => [{ index: 1, ready: cue }],
+      onChunkStart: (_, index) => played.push(index),
+    });
+    for (let turn = 0; turn < 12; turn++) await new Promise((resolve) => setImmediate(resolve));
+    const expected = mode === "failed" ? 3 : mode === "own" || mode === "cancel" ? 4 : 2;
+    check(sent.length === start + expected, `${mode} fills only its allowed window`);
+    assert.deepEqual(played, [0]);
+    if (mode === "cancel") ttsService.stop();
+    release(null);
+    await sequence;
+    if (mode === "cancel") {
+      assert.deepEqual(played, [0]);
+      check(sent.length === start + 4, "stop discards pending lookahead");
+    } else if (mode === "failed") {
+      assert.deepEqual(played, [0, 1]);
+      check(sent.length === start + 3 && ttsService.getState() === "error", "failure stops generation in order");
+    } else {
+      assert.deepEqual(played, [0, 1, 2, 3, 4, 5]);
+      assert.deepEqual(
+        sent.slice(start).map((body) => body.text),
+        scene.map((line) => line.text),
+      );
+    }
+  }
+  globalThis.fetch = speechFetch;
+  queryClient.removeQueries({ queryKey: ["tts", "config"], exact: true });
   assert.deepEqual(failures, [], `Cache identity failures: ${failures.join("; ")}`);
   console.log("TTS sequence cache identity: source, voice, aliases, cleanup and native chat/Game controls passed");
 } finally {
