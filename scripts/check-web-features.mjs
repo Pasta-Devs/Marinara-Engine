@@ -603,16 +603,32 @@ export function formatLacking(engine, version, { features, packages }) {
   return lines.join("\n");
 }
 
+/**
+ * The table's problems and each floor's report (`floors` holds [engine, version] pairs). A table with problems gets
+ * no report: a feature it misses or a version it misreads would be left out of the report, not named in it.
+ */
+export function floorReports(table, uses, packages, floors) {
+  const problems = checkTable(uses, table, packages);
+  const reports =
+    problems.length > 0
+      ? []
+      : floors.map(([engine, version]) => formatLacking(engine, version, lacking(table, uses, engine, version)));
+  return { problems, reports };
+}
+
 async function main(args) {
   const started = performance.now();
-  const value = (flag) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined);
-  const floors = Object.entries({ ios: value("--ios"), webview: value("--webview") }).filter(([, version]) => version);
+  // A flag given without a version fails, rather than being dropped from a run that then passes with no report.
+  const floors = Object.keys(ENGINES)
+    .filter((engine) => args.includes(`--${engine}`))
+    .map((engine) => [engine, args[args.indexOf(`--${engine}`) + 1]]);
   for (const [engine, version] of floors) {
-    if (!VERSION.test(version)) throw new Error(`--${engine} takes a version such as 16.4, not ${version}`);
+    if (!VERSION.test(version ?? ""))
+      throw new Error(`--${engine} takes a version such as 16.4${version ? `, not ${version}` : ""}`);
   }
   const table = JSON.parse(readFileSync(join(repositoryRoot, TABLE_FILE), "utf8"));
   const { files, packages, uses } = await findWebFeatures();
-  const problems = checkTable(uses, table, packages);
+  const { problems, reports } = floorReports(table, uses, packages, floors);
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
   if (args.includes("--list")) {
     for (const [feature, found] of byFeature(uses)) {
@@ -621,13 +637,12 @@ async function main(args) {
       console.log(`${feature}${needs}: ${counted(found.length, "place")}: ${places(found, Infinity)}`);
     }
   }
-  for (const [engine, version] of floors)
-    console.log(formatLacking(engine, version, lacking(table, uses, engine, version)));
   if (problems.length > 0) {
     console.error(problems.join("\n"));
     process.exitCode = 1;
     return;
   }
+  for (const report of reports) console.log(report);
   const fileCount = new Set(uses.map((use) => use.file)).size;
   console.log(
     `Web features OK: the ${files.length} first-party files the phone build loads use ` +

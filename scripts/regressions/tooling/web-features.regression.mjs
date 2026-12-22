@@ -1,7 +1,8 @@
 // scripts/check-web-features.mjs (#11270): on a tiny server tree made in a temp folder, the web features the phone
 // bundle's own files use are found with their file and line by the type checker, a feature outside the table fails
-// the check and one inside passes, an Engine method with a built-in's name is not one, the command runs when its path
-// goes through a linked folder, and on the repository the checked-in table is what the scan finds.
+// the check and one inside passes, an Engine method with a built-in's name is not one, a table with problems gets no
+// floor report, the command runs when its path goes through a linked folder and refuses a floor flag without a version,
+// and on the repository the checked-in table is what the scan finds.
 // regression-layout: source-path the fixture tree uses the server's paths, and the last case bundles and type-checks
 // the real phone build (a build check), which is what the checked-in table must match.
 import assert from "node:assert/strict";
@@ -14,6 +15,7 @@ import {
   byFeature,
   checkTable,
   findWebFeatures,
+  floorReports,
   formatLacking,
   lacking,
   regexFeatures,
@@ -197,6 +199,20 @@ try {
       },
     },
     {
+      name: "a table with problems gets no floor report, so a misread version cannot leave a need out of one",
+      run: () => {
+        const held = new Map([["pdf-parse", "2.4.5"]]);
+        const needs = (ios) => ({ "pdf-parse": { needs: { "pdf.js legacy build": { ios, webview: "110" } } } });
+        const valid = floorReports(tableOf(FOUND, needs("16.4")), uses, held, [["ios", "16.0"]]);
+        assert.deepEqual(valid.problems, []);
+        assert.equal(valid.reports.length, 1);
+        assert.match(valid.reports[0], /pdf-parse: pdf\.js legacy build \(iOS 16\.4\)/u);
+        const misread = floorReports(tableOf(FOUND, needs("16.x")), uses, held, [["ios", "16.0"]]);
+        assert.equal(misread.problems.length, 1, misread.problems.join("\n"));
+        assert.deepEqual(misread.reports, []);
+      },
+    },
+    {
       name: "run by a path through a linked folder, the check still runs instead of passing with nothing checked",
       run: () => {
         // The whole repository is linked, so its packages resolve from the linked path too.
@@ -217,6 +233,21 @@ try {
         } finally {
           // The link alone goes, never the repository behind it.
           unlinkSync(linked);
+        }
+      },
+    },
+    {
+      name: "a floor flag without a version fails before the scan instead of passing with no report",
+      run: () => {
+        const script = join(repositoryRoot, "scripts", "check-web-features.mjs");
+        for (const [args, flag] of [
+          [["--ios"], "--ios"],
+          [["--ios", "17.4", "--webview", ""], "--webview"],
+        ]) {
+          const run = spawnSync(process.execPath, [script, ...args], { encoding: "utf8", timeout: 60_000 });
+          assert.equal(run.status, 1, `${args.join(" ")}\nstdout: ${run.stdout}\nstderr: ${run.stderr}`);
+          assert.match(run.stderr, new RegExp(`${flag} takes a version such as 16\\.4\\n`, "u"), args.join(" "));
+          assert.equal(run.stdout, "", args.join(" "));
         }
       },
     },
