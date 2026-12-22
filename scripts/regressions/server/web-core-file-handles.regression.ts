@@ -1282,6 +1282,25 @@ await runNamedCases([
       await syncWritten;
       await syncWriter.close();
       keptSyncTarget.release();
+      // An append to, or a rename of, a file kept readable that a handle writes is not read synchronously until the
+      // handle closes, and its close fetches the bytes the append or rename left, at the file's name then.
+      const keptWritten = await phone.deviceFiles.makeReadable([at("written.txt"), at("renamed.txt")]);
+      await phone.fsp.writeFile(at("written.txt"), "old!");
+      const inPlace = await phone.fsp.open(at("written.txt"), "r+");
+      const placed = inPlace.write(B("new!"), 0, 4, 0);
+      const appended = phone.fsp.appendFile(at("written.txt"), "+more");
+      assert.throws(() => phone.fs.readFileSync(at("written.txt")), { name: "FileNotReadyError" });
+      await Promise.all([placed, appended, inPlace.close()]);
+      await phone.deviceFiles.flushDeviceFiles();
+      assert.equal(phone.fs.readFileSync(at("written.txt"), "utf8"), "new!+more");
+      const renamedWriter = await phone.fsp.open(at("written.txt"), "r+");
+      const movedWrite = renamedWriter.write(B("NEW!"), 0, 4, 0);
+      phone.fs.renameSync(at("written.txt"), at("renamed.txt"));
+      assert.throws(() => phone.fs.readFileSync(at("renamed.txt")), { name: "FileNotReadyError" });
+      await Promise.all([movedWrite, renamedWriter.close()]);
+      await phone.deviceFiles.flushDeviceFiles();
+      assert.equal(phone.fs.readFileSync(at("renamed.txt"), "utf8"), "NEW!+more");
+      keptWritten.release();
       // The handle open() gives is on the file it made, even when a rename moves that file before open() resolves.
       const opening = phone.fsp.open(at("bound.txt"), "w");
       const moving = phone.fsp.rename(at("bound.txt"), at("moved.txt"));
