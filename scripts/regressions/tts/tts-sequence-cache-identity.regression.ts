@@ -10,6 +10,7 @@ import {
 } from "../../../packages/client/src/lib/tts-dialogue.js";
 import {
   TTS_SOUND_CUE_WAIT_MS,
+  localSpeechPauseMs,
   ttsService,
   type TTSSpeakRequest,
 } from "../../../packages/client/src/lib/tts-service.js";
@@ -595,6 +596,38 @@ try {
     }
   }
   globalThis.fetch = speechFetch;
+  queryClient.setQueryData(["tts", "config"], { ...ttsConfigSchema.parse({ source: "openai" }), local: true });
+  const first = { text: "First.", speaker: "Magik", paragraphIndex: 0 };
+  const second = { text: "Second.", speaker: "Jubilee" };
+  assert.equal(localSpeechPauseMs(first, second), 180);
+  assert.equal(localSpeechPauseMs(first, { ...first, speaker: "magik", paragraphIndex: 1 }), 0);
+  assert.equal(localSpeechPauseMs(first), 0);
+  assert.equal(localSpeechPauseMs({ ...first, pauseAfterMs: 1000 }, second), 1000);
+  assert.equal(localSpeechPauseMs({ ...first, pauseAfterMs: 100 }, second), 180);
+  let ended = 0;
+  const gaps: number[] = [];
+  await ttsService.speakSequence(
+    [
+      { text: "Did you hear that?", speaker: "Jubilee" },
+      { text: "Wait.", speaker: "Magik" },
+      { text: "The door opened.", speaker: "Narrator", narrator: true },
+    ],
+    "speaker-gaps",
+    {
+      progressive: true,
+      onChunkEnd: () => {
+        ended = performance.now();
+      },
+      onChunkStart: () => {
+        if (ended) gaps.push(performance.now() - ended);
+      },
+    },
+  );
+  assert.equal(gaps.length, 2);
+  assert.ok(
+    gaps.every((ms) => ms >= 170),
+    `speaker changes need a beat, got ${gaps}`,
+  );
   queryClient.removeQueries({ queryKey: ["tts", "config"], exact: true });
   assert.deepEqual(failures, [], `Cache identity failures: ${failures.join("; ")}`);
   console.log("TTS sequence cache identity: source, voice, aliases, cleanup and native chat/Game controls passed");

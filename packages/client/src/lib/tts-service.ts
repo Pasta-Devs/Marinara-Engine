@@ -6,7 +6,7 @@ import {
   getOrCreateCachedTTSAudioBlob,
   ttsRequestCacheKey,
 } from "./tts-audio-cache";
-import { cleanTTSInputText } from "./tts-dialogue";
+import { cleanTTSInputText, normalizeTTSCharacterName } from "./tts-dialogue";
 import { queryClient } from "./query-client";
 import { SILENT_AUDIO_DATA_URI } from "./silent-audio";
 import { translate } from "../localization/i18n";
@@ -158,6 +158,19 @@ function playbackAbortError(): DOMException {
 export function normalizeTTSPlaybackDelayMs(delayMs: number | undefined): number {
   const maximumDelayMs = TTS_DIALOGUE_PAUSE_MAX_SECONDS * 1000;
   return typeof delayMs === "number" && Number.isFinite(delayMs) ? Math.max(0, Math.min(maximumDelayMs, delayMs)) : 0;
+}
+
+/** Local lookahead can remove every bit of silence between two different speakers. */
+export function localSpeechPauseMs(current: TTSSpeakRequest, next?: TTSSpeakRequest): number {
+  const pause = normalizeTTSPlaybackDelayMs(current.pauseAfterMs);
+  if (!next || pause >= 180) return pause;
+  const changed =
+    current.characterId && next.characterId
+      ? current.characterId !== next.characterId
+      : current.speaker && next.speaker
+        ? normalizeTTSCharacterName(current.speaker) !== normalizeTTSCharacterName(next.speaker)
+        : current.voice !== next.voice;
+  return changed || Boolean(current.narrator) !== Boolean(next.narrator) ? 180 : pause;
 }
 
 function waitForPlaybackDelay(delayMs: number | undefined, signal: AbortSignal): Promise<void> {
@@ -913,7 +926,11 @@ class TTSService {
 
           try {
             await playBlob(result.blob, result.request, result.index);
-            await waitForPlaybackDelay(result.request.pauseAfterMs, abortController.signal);
+            // The next fetch is already running, so generation time counts toward the gap.
+            const pause = ownServer
+              ? localSpeechPauseMs(result.request, playableRequests[index + 1])
+              : result.request.pauseAfterMs;
+            await waitForPlaybackDelay(pause, abortController.signal);
             if (upcoming.length && this.isCurrentSequence(sequence)) {
               this.setState("loading", id ?? null);
             }
