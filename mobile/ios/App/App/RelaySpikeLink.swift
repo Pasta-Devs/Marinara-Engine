@@ -51,11 +51,27 @@ final class SpikeExchange {
     var piecesOut = 0
     var reading = false
     var bodyEnded = false
+    // Where an exchange stands, for a request that never ends (the first run lost one in each relay).
+    var method = ""
+    var url = ""
+    let startedAt = RelaySpike.now()
+    var bodyPiecesSent = 0
+    var replyHeadAt: Double = 0
+    var replyPieces = 0
+    var lastAt: Double = 0
 
     init(id: UInt32, sink: SpikeSink, body: SpikeBody?) {
         self.id = id
         self.sink = sink
         self.body = body
+    }
+
+    var facts: [String: Any] {
+        let now = RelaySpike.now()
+        return ["id": Int(id), "method": method, "url": String(url.suffix(80)), "ageMs": (now - startedAt).rounded(),
+                "hasBody": body != nil, "bodyPiecesSent": bodyPiecesSent, "bodyEnded": bodyEnded,
+                "piecesOut": piecesOut, "replyHeadMs": replyHeadAt > 0 ? (replyHeadAt - startedAt).rounded() : -1,
+                "replyPieces": replyPieces, "quietMs": lastAt > 0 ? (now - lastAt).rounded() : -1]
     }
 }
 
@@ -120,6 +136,14 @@ final class CoreLink {
 
     var open: Int { exchanges.count }
 
+    /// The exchanges open for longer than five seconds.
+    var stale: [[String: Any]] { exchangesOpen(longerThan: 5000).prefix(20).map(\.facts) }
+
+    func exchangesOpen(longerThan ms: Double) -> [SpikeExchange] {
+        let now = RelaySpike.now()
+        return exchanges.values.filter { now - $0.startedAt > ms }.sorted { $0.id < $1.id }
+    }
+
     // MARK: Exchanges
 
     /// Passes one request to the core page. Returns its id.
@@ -129,6 +153,8 @@ final class CoreLink {
         let id = nextID
         nextID &+= 1
         let exchange = SpikeExchange(id: id, sink: sink, body: body)
+        exchange.method = method
+        exchange.url = url
         exchanges[id] = exchange
         var head: [String: Any] = [
             "method": method, "url": url, "headers": headers.map { [$0.0, $0.1] }, "via": via,
@@ -156,6 +182,7 @@ final class CoreLink {
             guard self.exchanges[exchange.id] != nil else { return }
             if let data {
                 exchange.piecesOut += 1
+                exchange.bodyPiecesSent += 1
                 self.send(2, exchange.id, data)
                 self.pump(exchange)
             } else if error != nil {
@@ -258,6 +285,8 @@ final class CoreLink {
                 note("coreHello", object())
             case 12:
                 guard let exchange = exchanges[id] else { continue }
+                exchange.replyHeadAt = RelaySpike.now()
+                exchange.lastAt = exchange.replyHeadAt
                 let json = object()
                 let headers = (json["headers"] as? [[String]] ?? []).compactMap { pair -> (String, String)? in
                     pair.count == 2 ? (pair[0], pair[1]) : nil
@@ -267,6 +296,8 @@ final class CoreLink {
                 if !(json["body"] as? Bool ?? false) { exchanges[id] = nil }
             case 13:
                 guard let exchange = exchanges[id] else { continue }
+                exchange.replyPieces += 1
+                exchange.lastAt = RelaySpike.now()
                 exchange.sink.piece(payload) { [weak self] in
                     guard let self, self.exchanges[id] != nil else { return }
                     self.send(4, id, SpikeFrame.json(["n": 1]))
@@ -296,7 +327,9 @@ final class CoreScheme: NSObject, WKURLSchemeHandler {
     let link: CoreLink
     let pass: SpikePassThrough
     var note: (String, [String: Any]) -> Void = { _, _ in }
-    private var stopped = Set<ObjectIdentifier>()
+    /// The tasks WebKit stopped, held so that a new task cannot take a stopped one's address (and its identifier):
+    /// with a set of identifiers alone, a later task at a reused address would count as stopped and get no answer.
+    private var stopped: [ObjectIdentifier: WKURLSchemeTask] = [:]
     private(set) var benchUpBytes = 0
     static let patternMiB: Data = Data((0..<(1 << 20)).map { UInt8(truncatingIfNeeded: $0 &* 7 &+ 3) })
 
@@ -306,7 +339,7 @@ final class CoreScheme: NSObject, WKURLSchemeHandler {
         super.init()
     }
 
-    func alive(_ task: WKURLSchemeTask) -> Bool { !stopped.contains(ObjectIdentifier(task as AnyObject)) }
+    func alive(_ task: WKURLSchemeTask) -> Bool { stopped[ObjectIdentifier(task as AnyObject)] == nil }
 
     static func body(of request: URLRequest) -> Data {
         if let body = request.httpBody { return body }
@@ -334,8 +367,11 @@ final class CoreScheme: NSObject, WKURLSchemeHandler {
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         guard let url = task.request.url else { return task.didFailWithError(URLError(.badURL)) }
-        let path = url.path
-        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        // URL.path drops a trailing slash and decodes escapes, which turned /pass/ (the client's own "/") into a missing
+        // file in the first run. The path as sent keeps both.
+        let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        let path = components?.percentEncodedPath ?? url.path
+        let query = components?.queryItems ?? []
         let number = { (name: String, fallback: Int) in Int(query.first { $0.name == name }?.value ?? "") ?? fallback }
         switch path {
         case "/link/down":
@@ -369,7 +405,7 @@ final class CoreScheme: NSObject, WKURLSchemeHandler {
             if alive(task) { task.didFinish() }
         default:
             if path.hasPrefix("/pass/") {
-                pass.start(task, path: String(path.dropFirst("/pass".count)), query: url.query)
+                pass.start(task, path: String(path.dropFirst("/pass".count)), query: components?.percentEncodedQuery)
             } else {
                 file(task, path)
             }
@@ -377,7 +413,7 @@ final class CoreScheme: NSObject, WKURLSchemeHandler {
     }
 
     func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {
-        stopped.insert(ObjectIdentifier(task as AnyObject))
+        stopped[ObjectIdentifier(task as AnyObject)] = task
         link.stopped(task)
         pass.stop(task)
     }

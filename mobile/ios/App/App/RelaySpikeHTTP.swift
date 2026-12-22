@@ -85,6 +85,9 @@ final class SpikeListener {
     }
 
     var openConnections: Int { connections.count }
+
+    /// Where each connection stands, for a request that never ends.
+    var connectionStates: [[String: Any]] { connections.values.map(\.facts) }
 }
 
 /// One accepted connection: requests one after another (keep-alive), each answered before the next is read.
@@ -145,13 +148,21 @@ final class SpikeConnection {
         onClosed(self)
     }
 
+    var facts: [String: Any] {
+        ["requests": requests, "target": String(head?.target.prefix(80) ?? ""), "replying": replying,
+         "bodyDone": bodyDone, "bodyLeft": bodyLeft, "receiving": receiving, "watching": watching,
+         "buffered": buffer.count, "bodyReader": bodyReader != nil, "closed": closed]
+    }
+
     private func gone() {
         guard !closed else { return }
         closed = true
         let reader = bodyReader
         bodyReader = nil
         reader?(nil, POSIXError(.ECONNRESET))
-        if replying || !bodyDone { onGone?() }
+        // A request is open from its head until its reply ends, the wait for the reply's head included: the first run
+        // checked only `replying || !bodyDone`, so the core never heard of a fetch aborted before its answer began.
+        if head != nil || replying || !bodyDone { onGone?() }
         onGone = nil
         onClosed(self)
     }

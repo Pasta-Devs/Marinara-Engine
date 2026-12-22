@@ -106,7 +106,23 @@ final class RelaySpike: UIViewController, WKNavigationDelegate, WKUIDelegate, WK
         entry["at"] = Self.now()
         events.append(entry)
         if events.count > 20_000 { events.removeFirst(5_000) }
+        entry["pid"] = Int(getpid())
+        if t != "nav", JSONSerialization.isValidJSONObject(entry), let line = try? JSONSerialization.data(withJSONObject: entry) {
+            try? Self.eventFile?.write(contentsOf: line + Data("\n".utf8))
+        }
     }
+
+    /// The log in a file of the app's own as well (tmp/relay-spike-events.jsonl in its data container), which the
+    /// workflow copies from the runner: it outlives an app that iOS ends, where the control endpoint cannot answer.
+    private static let eventFile: FileHandle? = {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("relay-spike-events.jsonl")
+        if !FileManager.default.fileExists(atPath: url.path) {
+            FileManager.default.createFile(atPath: url.path, contents: nil)
+        }
+        let handle = try? FileHandle(forWritingTo: url)
+        _ = try? handle?.seekToEnd()
+        return handle
+    }()
 
     // MARK: Views
 
@@ -121,6 +137,7 @@ final class RelaySpike: UIViewController, WKNavigationDelegate, WKUIDelegate, WK
         note("spikeStarted", ["mode": mode.rawValue, "backend": backend, "processStart": Self.processStart()])
         startControl()
         watchLifecycle()
+        startWatch()
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             guard let self else { return }
             self.heartbeat.append(Self.now())
@@ -303,7 +320,16 @@ final class RelaySpike: UIViewController, WKNavigationDelegate, WKUIDelegate, WK
     func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
                  decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
         let http = response.response as? HTTPURLResponse
-        let disposition = http?.value(forHTTPHeaderField: "Content-Disposition") ?? ""
+        let address = response.response.url?.absoluteString ?? ""
+        let seen = http?.value(forHTTPHeaderField: "Content-Disposition") ?? ""
+        let kept = schemeRelay?.dispositions[address] ?? ""
+        let disposition = seen.isEmpty ? kept : seen
+        if webView === ui, response.isForMainFrame {
+            note("navResponse", ["url": String(address.prefix(160)), "class": "\(type(of: response.response))",
+                                 "status": http?.statusCode ?? -1, "headers": http?.allHeaderFields.count ?? -1,
+                                 "dispositionSeen": seen, "dispositionKept": kept,
+                                 "mime": response.response.mimeType ?? "", "canShow": response.canShowMIMEType])
+        }
         if webView === ui, disposition.lowercased().hasPrefix("attachment") || !response.canShowMIMEType {
             note("downloadOffered", ["url": response.response.url?.absoluteString ?? "", "main": response.isForMainFrame])
             return decisionHandler(.download)
@@ -407,6 +433,45 @@ final class RelaySpike: UIViewController, WKNavigationDelegate, WKUIDelegate, WK
         }
     }
 
+    /// Whether the app's process ran and its main thread answered, read from a queue of its own: a gap in this queue's
+    /// ticks means the process was suspended; a late answer from the main thread means something held it. (The first
+    /// run's life job could not tell the two apart: the control endpoint went quiet under a background task in A.)
+    private var watch: DispatchSourceTimer?
+
+    private func startWatch() {
+        let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "relay-spike.watch"))
+        var last = Self.now()
+        timer.schedule(deadline: .now() + 0.5, repeating: 0.5)
+        timer.setEventHandler { [weak self] in
+            let at = Self.now()
+            let gap = at - last
+            last = at
+            DispatchQueue.main.async {
+                guard let self else { return }
+                let lag = Self.now() - at
+                if gap > 2000 { self.note("processPaused", ["ms": gap.rounded(), "until": at]) }
+                if lag > 1000 { self.note("mainHeld", ["ms": lag.rounded(), "from": at]) }
+                self.watchTicks += 1
+                if self.watchTicks % 10 == 0 { self.noteStale() }
+            }
+        }
+        timer.resume()
+        watch = timer
+    }
+
+    private var watchTicks = 0
+    private var staleNoted = Set<UInt32>()
+
+    /// Logs once each exchange that has been open for 10 s, with where it stands (and B's connections), so that a
+    /// request that never ends shows where it stopped.
+    private func noteStale() {
+        for exchange in link.exchangesOpen(longerThan: 10_000) where staleNoted.insert(exchange.id).inserted {
+            var facts = exchange.facts
+            if let loopback { facts["connections"] = loopback.connectionStates }
+            note("staleExchange", facts)
+        }
+    }
+
     private func lifecycle(_ label: String) {
         var extra: [String: Any] = ["listener": loopback?.listenerState ?? "none",
                                     "connections": loopback?.openConnections ?? 0]
@@ -442,6 +507,7 @@ final class RelaySpike: UIViewController, WKNavigationDelegate, WKUIDelegate, WK
         let listener = SpikeListener(port: port) { [weak self] connection, head in
             connection.readAll { body in self?.controlRequest(connection, head, body) }
         }
+        listener.onState = { [weak self] state in self?.note("controlListener", ["state": state]) }
         listener.start(reuse: true) { [weak self] error in
             self?.note("controlListening", ["port": Int(port), "error": error.map { "\($0)" } ?? ""])
         }
@@ -507,7 +573,8 @@ final class RelaySpike: UIViewController, WKNavigationDelegate, WKUIDelegate, WK
             "appPid": Int(getpid()), "footprintMiB": Self.footprintMiB(), "processStart": Self.processStart(),
             "uiLoadAt": uiLoadAt, "uiFinishedAt": uiFinishedAt, "coreLoadAt": coreLoadAt, "coreReadyAt": link.readyAt,
             "coreReady": link.ready, "downMode": link.downMode, "open": link.open, "framesDown": link.framesDown,
-            "framesUp": link.framesUp, "listener": loopback?.listenerState ?? "none",
+            "framesUp": link.framesUp, "stale": link.stale, "connectionStates": loopback?.connectionStates ?? [],
+            "listener": loopback?.listenerState ?? "none",
             "connections": loopback?.openConnections ?? 0, "refused": loopback?.refused ?? 0,
             "answered": loopback?.answered ?? 0, "schemeStarted": schemeRelay?.started ?? 0,
             "jar": schemeRelay?.jar.map { ["name": $0.name, "httpOnly": $0.httpOnly] } ?? [],

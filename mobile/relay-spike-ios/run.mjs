@@ -126,10 +126,41 @@ async function kase(
   } catch (error) {
     store[name] = { failed: String(error instanceof Error ? error.message : error) };
     log(`  ${name} FAILED (${Date.now() - started} ms): ${store[name].failed}`);
-    if (recoverAfterFailure) await recoverUI();
+    if (recoverAfterFailure) {
+      store[name].stood = await within(diagnose(), 20_000, "the diagnosis").catch(String);
+      log(`  where it stood: ${short(store[name].stood)}`);
+      await recoverUI();
+    }
   }
   save();
   return store[name];
+}
+
+/** Where the app's exchanges, B's connections and the core page's requests stood when a case gave up. */
+async function diagnose() {
+  const app = await appState(1e9, 5_000).catch(() => null);
+  const corePage = await core(
+    "({ open: relay.state.requests.filter((r) => !r.endAt && Date.now() - r.at < 600000).slice(-10).map((r) => ({ method: r.method, path: r.path.slice(0, 80), ageMs: Math.round(Date.now() - r.at), headAt: Math.round(r.headAt), bodyLength: r.bodyLength })), link: relay.state.link, events: relay.state.events.slice(-8) })",
+    8_000,
+  ).catch(String);
+  return {
+    appAnswered: !!app,
+    open: app?.open ?? null,
+    stale: app?.stale ?? null,
+    connections: app?.connectionStates ?? null,
+    corePage,
+  };
+}
+
+/** What the core page saw of the requests that `times` gave up on. @param {any} result @param {string} part */
+async function stuckAtCore(result, part) {
+  if (!result?.stuck?.length) return undefined;
+  const indices = JSON.stringify(result.stuck.map((/** @type {any} */ entry) => entry.index));
+  const atCore = await core(
+    `relay.state.requests.filter((r) => r.path.includes(${JSON.stringify(part)}) && ${indices}.some((i) => new RegExp("[?&]i=" + i + "(&|$)").test(r.path))).map((r) => ({ path: r.path.slice(0, 80), at: Math.round(r.at), headAt: Math.round(r.headAt), endAt: Math.round(r.endAt) }))`,
+    10_000,
+  ).catch(String);
+  return { stuck: result.stuck, atCore };
 }
 
 /** Set while a relay's cases run: a failed case then checks the interface's page still runs scripts. */
@@ -890,7 +921,12 @@ async function measureRelay(mode, { light = false } = {}) {
   });
   await kase(store, "hundredAtOnce", async () => {
     const result = await ui("times", "/s/json", 100, true);
-    return { ...result, times: undefined, perRequest: stats(result.times) };
+    return {
+      ...result,
+      times: undefined,
+      perRequest: stats(result.times),
+      stuck: await stuckAtCore(result, "/s/json"),
+    };
   });
   await kase(store, "connectionsAtOnce", async () => {
     const before = await coreCount();
@@ -914,6 +950,7 @@ async function measureRelay(mode, { light = false } = {}) {
     return {
       totalMs: Math.round(result.totalMs),
       failures: result.failures,
+      stuck: await stuckAtCore(result, "/s/wait"),
       mostAtOnceAtCore: overlap(reached),
       mostOpenInTheLink: open,
       mostLoopbackConnections: mode === "B" ? connections : null,
@@ -924,11 +961,21 @@ async function measureRelay(mode, { light = false } = {}) {
   await kase(store, "sequential500", async () => {
     await ui("times", "/s/json", 20);
     const result = await ui("times", "/s/json", 500);
-    return { perRequest: stats(result.times), totalMs: Math.round(result.totalMs), failures: result.failures };
+    return {
+      perRequest: stats(result.times),
+      totalMs: Math.round(result.totalMs),
+      failures: result.failures,
+      stuck: await stuckAtCore(result, "/s/json"),
+    };
   });
   await kase(store, "concurrent50", async () => {
     const result = await ui("times", "/s/json", 50, true);
-    return { perRequest: stats(result.times), totalMs: Math.round(result.totalMs), failures: result.failures };
+    return {
+      perRequest: stats(result.times),
+      totalMs: Math.round(result.totalMs),
+      failures: result.failures,
+      stuck: await stuckAtCore(result, "/s/json"),
+    };
   });
   await kase(store, "inCore500", async () => stats(await core("relay.inCore(500)")));
   await kase(store, "worker500", async () => {
@@ -937,6 +984,7 @@ async function measureRelay(mode, { light = false } = {}) {
       perRequest: stats(result.times),
       totalMs: Math.round(result.totalMs),
       failures: result.failures,
+      stuck: await stuckAtCore(result, "/s/worker-json"),
       worker: await core("relay.state.worker"),
     };
   });
@@ -1431,6 +1479,11 @@ async function lifecycle(mode) {
       store,
       name,
       async () => {
+        // A case before may have left the app ended (A after 300 s with a background task, first run).
+        if (!(await appState(1e9, 1500).catch(() => null))) {
+          log("  the app does not answer: launching it again");
+          await launch(mode);
+        }
         await cmd({ cmd: "bgTask", on: task });
         await core("relay.resetTimer()");
         await ui("tickStart", "/s/json", 1000);
@@ -1471,7 +1524,12 @@ async function lifecycle(mode) {
           () => appState(1e9, 1500).catch(() => null),
           60_000,
           100,
-        );
+        ).catch(async (error) => {
+          const alive = await sh("ps", ["-p", String(before.appPid), "-o", "pid=,stat=,etime="]).catch(() => "gone");
+          throw new Error(
+            `${error instanceof Error ? error.message : error}; the app's process ${before.appPid} then: ${alive}`,
+          );
+        });
         const answeredAfterMs = Date.now() - backAt;
         const helpers = await js("ui", "typeof window.uiCheck").catch((error) => String(error));
         if (helpers !== "object") await installHelpers().catch(() => null);
@@ -1675,17 +1733,29 @@ function proxyCounts(from, until = Infinity) {
   };
 }
 
-/** The Engine's client through today's app, D, A or B. @param {"today" | "D" | "A" | "B"} way */
-async function client(way) {
+/**
+ * The Engine's client through today's app, D, A or B. "cold" installs the app afresh first, so no way starts with a
+ * cache another filled (the first run's D came after today's app and found its cache full); "warm" launches the same
+ * install again, as a person's next start does.
+ * @param {"today" | "D" | "A" | "B"} way @param {"cold" | "warm"} round
+ */
+async function client(way, round) {
   /** @type {Record<string, any>} */
-  const store = (results.client[way] = {});
-  log(`=== the Engine's client: ${way} ===`);
+  const store = (results.client[round === "cold" ? way : `${way}Warm`] = {});
+  log(`=== the Engine's client: ${way}, ${round} ===`);
+  if (round === "cold") {
+    await simctl("terminate", udid, BUNDLE).catch(() => "");
+    await simctl("uninstall", udid, BUNDLE).catch(() => "");
+    if (values.app) await simctl("install", udid, /** @type {string} */ (values.app));
+  }
   const proxyFrom = sites.proxyLog.length;
   let target = "ui";
   let loadAt = 0;
-  if (way === "today") {
-    await simctl("uninstall", udid, BUNDLE).catch(() => "");
-    if (values.app) await simctl("install", udid, /** @type {string} */ (values.app));
+  if (way === "today" && round === "warm") {
+    // Today's app opens the saved Engine by itself at launch.
+    loadAt = (await launch(null, {})).launchedAt;
+    target = "engine";
+  } else if (way === "today") {
     await launch(null, {});
     await waitFor(
       "the connect screen",
@@ -1718,7 +1788,7 @@ async function client(way) {
       const home = await waitFor(
         "the Engine's Home",
         () => js(target, HOME_CHECK, 10_000).catch(() => null),
-        180_000,
+        120_000,
         250,
       );
       const state = await appState();
@@ -1729,7 +1799,7 @@ async function client(way) {
         processStartToHomeMs: state.processStart ? Math.round(home.at - state.processStart) : null,
       };
     },
-    200_000,
+    140_000,
   );
   const homeAt = store.home?.at ?? Date.now();
   store.atHome = {
@@ -1745,7 +1815,7 @@ async function client(way) {
   };
   const state = await appState(0);
   store.launch = facts(state);
-  await screenshot(`client-${way}-home`);
+  await screenshot(`client-${way}-${round}-home`);
   await kase(store, "memoryAtHome", async () => processes(await appState()), 60_000);
   if (way === "A" || way === "B") {
     store.coreTimeline = await core(
@@ -1753,6 +1823,7 @@ async function client(way) {
       30_000,
     ).catch((error) => String(error));
   }
+  if (round === "warm") return;
   await kase(store, "createPersona", () => js(target, CREATE_PERSONA, 90_000));
   await kase(store, "playVideo", async () => {
     const from = sites.proxyLog.length;
@@ -1770,7 +1841,7 @@ async function client(way) {
       ?.filter((/** @type {any} */ event) => /Failed|Terminated|refused|guard|Fallback|download/.test(event.t))
       .slice(0, 30),
   };
-  await screenshot(`client-${way}-end`);
+  await screenshot(`client-${way}-${round}-end`);
 }
 
 /** From the app's start to the interface's first paint, three launches each. @param {string} mode @param {Record<string, string>} [env] */
@@ -1834,7 +1905,7 @@ results.simulator = await simulatorFacts();
 results.assets = Object.fromEntries(Object.entries(ASSETS).map(([name, asset]) => [name, asset.name]));
 save();
 try {
-  if (values.app && values.part !== "client")
+  if (values.app)
     await simctl("install", udid, /** @type {string} */ (values.app)).catch((error) => log(String(error)));
   if (values.part === "relays") {
     await startHand();
@@ -1854,14 +1925,23 @@ try {
     await safari();
   } else if (values.part === "client") {
     results.client = {};
-    for (const way of /** @type {const} */ (["today", "A", "B", "D"])) {
-      try {
-        await client(way);
-      } catch (error) {
-        results.client[way] = { ...results.client[way], failed: String(error) };
-        log(`  the client through ${way} stopped: ${error}`);
+    // A first launch after the simulator boots is slow for reasons of its own: spend it on a page from the runner.
+    await kase(results, "warmUp", async () => {
+      const app = await launch("D", { MARINARA_SPIKE_URL: MADE_D });
+      return { uiLoadToFinishMs: Math.round(app.info.uiFinishedAt - app.info.uiLoadAt) };
+    });
+    // Each way's warm launch follows its cold one, in the same install.
+    for (const way of /** @type {const} */ (["today", "D", "A", "B"])) {
+      for (const round of /** @type {const} */ (["cold", "warm"])) {
+        const key = round === "cold" ? way : `${way}Warm`;
+        try {
+          await client(way, round);
+        } catch (error) {
+          results.client[key] = { ...results.client[key], failed: String(error) };
+          log(`  the client through ${way} (${round}) stopped: ${error}`);
+        }
+        save();
       }
-      save();
     }
     /** @type {Record<string, any>} */
     const paints = (results.firstPaint = {});

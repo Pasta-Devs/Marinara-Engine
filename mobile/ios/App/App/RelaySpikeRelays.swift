@@ -24,6 +24,9 @@ final class SpikeSchemeRelay: NSObject, WKURLSchemeHandler {
     private var stoppedEarly = Set<ObjectIdentifier>()
     private var reading = Set<ObjectIdentifier>()
     private(set) var started = 0
+    /// The Content-Disposition each address last answered with: WebKit hands the navigation delegate a custom scheme's
+    /// response without its headers (run 51079349847 showed an attachment drawn as a page), so the app keeps its own.
+    var dispositions: [String: String] = [:]
 
     init(link: CoreLink) {
         self.link = link
@@ -178,6 +181,7 @@ final class SchemeSink: SpikeSink {
         var fields: [String: String] = [:]
         for (name, value) in headers {
             if name.lowercased() == "set-cookie" { relay?.keep(value) }
+            if name.lowercased() == "content-disposition" { relay?.dispositions[url.absoluteString] = value }
             // HTTPURLResponse holds one value per name, so a repeated header is joined with a comma.
             if let key = fields.keys.first(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) {
                 fields[key] = fields[key]! + ", " + value
@@ -280,6 +284,7 @@ final class SpikeLoopback {
 
     var listenerState: String { listener?.state ?? "none" }
     var openConnections: Int { listener?.openConnections ?? 0 }
+    var connectionStates: [[String: Any]] { listener?.connectionStates ?? [] }
 
     private func handle(_ connection: SpikeConnection, _ head: SpikeHead) {
         let host = head.value("host") ?? ""

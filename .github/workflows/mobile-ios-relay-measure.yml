@@ -126,6 +126,28 @@ jobs:
           node mobile/relay-spike-ios/run.mjs --part "${{ matrix.part }}" --udid "$IPHONE" --project "$PROJECT" \
             --derived "$RUNNER_TEMP/debug" --app "$APP" --lan "$lan" --out "$QC_OUT"
 
+      # The image has no iOS 17 runtime (first run). Try to add one, in the shortest job, after its own cases: if it
+      # fails or takes too long the job goes on, and the report says what it cost.
+      - name: Add an iOS 17.5 or 17.4 runtime
+        if: ${{ !cancelled() && matrix.part == 'client' && env.LEGACY_RUNTIME == '' }}
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          df -h / || true
+          started=$(date +%s)
+          for build in 17.5 21F79 17.4 21E213; do
+            echo "Asking for iOS $build"
+            if xcodebuild -downloadPlatform iOS -buildVersion "$build"; then break; fi
+          done
+          echo "Adding a runtime took $(( $(date +%s) - started )) s"
+          df -h / || true
+          legacy=$(xcrun simctl list runtimes -j | node -e '
+            const runtimes = JSON.parse(require("fs").readFileSync(0, "utf8")).runtimes;
+            const found = runtimes.find((runtime) => runtime.isAvailable && /^17\.[45]/.test(runtime.version) && runtime.platform === "iOS");
+            console.log(found ? found.identifier : "");')
+          echo "LEGACY_RUNTIME=$legacy" >> "$GITHUB_ENV"
+          echo "An iOS 17.4 or 17.5 runtime now: ${legacy:-none}"
+
       - name: Measure on iOS 17.4 or 17.5
         if: ${{ !cancelled() && matrix.part == 'client' && env.LEGACY_RUNTIME != '' }}
         timeout-minutes: 40
@@ -151,6 +173,11 @@ jobs:
           mkdir -p "$QC_OUT"
           cp "$RUNNER_TEMP/server.log" "$QC_OUT/" 2>/dev/null || true
           # The simulator's own log reads back as "<compose failure>" on the runner (first run), so only crash reports.
+          # The spike's own log, which outlives an app that iOS ended (RelaySpike.note).
+          container=$(xcrun simctl get_app_container "$IPHONE" net.marinaraengine.app data 2>/dev/null || true)
+          if [ -n "$container" ]; then
+            cp "$container/tmp/relay-spike-events.jsonl" "$QC_OUT/app-events-${{ matrix.part }}.jsonl" 2>/dev/null || true
+          fi
           mkdir -p "$QC_OUT/crashes"
           find "$HOME/Library/Logs/DiagnosticReports" -name '*.ips' -mmin -180 \( -name 'App*' -o -name '*WebKit*' \) \
             -exec cp {} "$QC_OUT/crashes/" \; 2>/dev/null || true

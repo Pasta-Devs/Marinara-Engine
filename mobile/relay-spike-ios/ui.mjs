@@ -109,12 +109,23 @@ export function uiHelpers() {
     },
     /** n requests, one at a time or all at once; each one's time from fetch() to the body read. */
     async times(/** @type {string} */ url, /** @type {number} */ n, concurrent = false) {
+      /** Requests with no answer in 40 s (B queues 100 one-second requests for 17 s): given up and named. */
+      const stuck = /** @type {Array<{ index: number, at: number }>} */ ([]);
       const one = async (/** @type {number} */ index) => {
         const started = performance.now();
-        const response = await fetch(join(url, `i=${index}`), { cache: "no-store" });
-        await response.text();
-        if (!response.ok) throw new Error(`status ${response.status}`);
-        return performance.now() - started;
+        const controller = new AbortController();
+        const timer = setTimeout(() => {
+          stuck.push({ index, at: now() });
+          controller.abort();
+        }, 40_000);
+        try {
+          const response = await fetch(join(url, `i=${index}`), { cache: "no-store", signal: controller.signal });
+          await response.text();
+          if (!response.ok) throw new Error(`status ${response.status}`);
+          return performance.now() - started;
+        } finally {
+          clearTimeout(timer);
+        }
       };
       const started = performance.now();
       if (!concurrent) {
@@ -129,7 +140,7 @@ export function uiHelpers() {
             firstFailure ??= String(error);
           }
         }
-        return { times, totalMs: performance.now() - started, failures, firstFailure };
+        return { times, totalMs: performance.now() - started, failures, firstFailure, stuck };
       }
       const settled = await Promise.allSettled(Array.from({ length: n }, (_, index) => one(index)));
       return {
@@ -137,6 +148,7 @@ export function uiHelpers() {
         failures: settled.filter((entry) => entry.status === "rejected").length,
         firstFailure: String(settled.find((entry) => entry.status === "rejected")?.reason ?? ""),
         totalMs: performance.now() - started,
+        stuck,
       };
     },
     async fetchOnce(/** @type {string} */ url, /** @type {RequestInit} */ init = {}) {

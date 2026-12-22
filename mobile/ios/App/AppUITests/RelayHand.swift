@@ -76,7 +76,6 @@ final class RelayHand: XCTestCase {
         guard let base = ProcessInfo.processInfo.environment["RELAY_HAND_URL"], !base.isEmpty else {
             throw XCTSkip("RELAY_HAND_URL is not set")
         }
-        let app = XCUIApplication(bundleIdentifier: "net.marinaraengine.app")
         _ = exchange(base + "/hand/done", ["ready": true, "at": Self.now()], timeout: 10)
         let end = Date().addingTimeInterval(5 * 3600)
         while Date() < end {
@@ -86,6 +85,10 @@ final class RelayHand: XCTestCase {
             }
             let what = command["do"] as? String ?? "none"
             if what == "none" { continue }
+            // A new handle for each command: the driver relaunches the app with simctl between cases, and a handle made
+            // at the test's start then names a process that is gone ("Application ... is not running" on the first
+            // run's first tap, which ended the test).
+            let app = XCUIApplication(bundleIdentifier: "net.marinaraengine.app")
             var result: [String: Any] = ["seq": command["seq"] ?? 0, "do": what, "startedAt": Self.now()]
             switch what {
             case "stop":
@@ -97,6 +100,10 @@ final class RelayHand: XCTestCase {
                 let x = command["x"] as? Double ?? 0.5
                 let y = command["y"] as? Double ?? 0.55
                 var times: [Double] = []
+                if app.state != .runningForeground {
+                    result["activated"] = true
+                    app.activate()
+                }
                 for index in 0..<count {
                     if index > 0 { Thread.sleep(forTimeInterval: gap / 1000) }
                     times.append(Self.now())
