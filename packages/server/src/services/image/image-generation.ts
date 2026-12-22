@@ -10,7 +10,7 @@ import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { sha256Hex } from "../../utils/sha256.js";
 import { crc32Buffer } from "../../utils/crc32.js";
 import { inflateRawSync, inflateZlibSync } from "../../platform/zlib.js";
-import { WebSocket } from "undici";
+import { openWebSocketWithHeaders } from "../../platform/http-client.js";
 import { newId } from "../../utils/id-generator.js";
 import {
   CODEX_IMAGE_MODEL,
@@ -5510,8 +5510,9 @@ async function generateSwarmUiImageReference(
   return new Promise<string>((resolve, reject) => {
     const images = new Map<number, string>();
     const discarded = new Set<number>();
-    const socket = new WebSocket(socketUrl, {
-      headers: { ...resolveLocalBackendHeaders(apiKey, customHeaders), ...swarmUiHeaders(apiKey) },
+    const socket = openWebSocketWithHeaders(socketUrl, {
+      ...resolveLocalBackendHeaders(apiKey, customHeaders),
+      ...swarmUiHeaders(apiKey),
     });
     let settled = false;
 

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's own native text. The connect screen's text is in mobile/connect/strings.mjs. -->
+<resources>
+    <string name="app_name">Marinara Engine</string>
+    <string name="shortcut_change_server">Change server</string>
+    <string name="sign_in_title">Sign in</string>
+    <string name="sign_in_message">%1$s asks for a username and password.</string>
+    <string name="sign_in_user">Username</string>
+    <string name="sign_in_password">Password</string>
+    <string name="sign_in_remember">Remember on this phone</string>
+    <string name="sign_in_button">Sign in</string>
+    <string name="sign_in_cancel">Cancel</string>
+    <string name="saved_message">Saved %1$s to Downloads.</string>
+    <string name="saved_open">Open</string>
+    <string name="saved_close">Close</string>
+    <string name="save_failed">Could not save %1$s.</string>
+    <string name="save_needs_storage">To save files to Downloads, allow the app to use storage.</string>
+</resources>

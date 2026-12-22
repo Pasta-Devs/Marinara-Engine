@@ -37,7 +37,7 @@ import { createConnectionsStorage } from "../services/storage/connections.storag
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
 import { personaPromptFields, resolveChatUserIdentity } from "../services/chat-user-identity.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
-import AdmZip from "adm-zip";
+import { MemoryZip } from "../lib/zip-writer.js";
 import { openMediaStore } from "../platform/media-store.js";
 import { extensionFromImageMime, isAllowedImageBuffer } from "../utils/security.js";
 import { isPlainPictureName, sendStoredPicture } from "../utils/media-file-security.js";
@@ -325,7 +325,7 @@ export async function promptsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "ids array is required" });
     }
 
-    const zip = new AdmZip();
+    const zip = new MemoryZip();
     const usedSegments = new Set<string>();
     let exportedCount = 0;
     for (const id of ids) {

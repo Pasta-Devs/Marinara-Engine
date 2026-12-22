@@ -24,10 +24,12 @@ import {
   type MariTodoItem,
   type MariWorkspaceActionResult,
   type MariWorkspaceTraceItem,
+  isClaudePreservedThinkingModel,
   sanitizeMariTodos,
   supportsNativeToolCalls,
   DEFAULT_CONNECTION_MAX_CONTEXT,
 } from "@marinara-engine/shared";
+import { startsWithMessages, withoutReplayedThinkingMetadata } from "../llm/base-provider.js";
 import { parseTextualToolCalls, stripTextualToolCalls } from "../llm/textual-tool-call-parser.js";
 import { recoverSuggestionSuffix } from "./suggestion-suffix.js";
 import {
@@ -60,7 +62,7 @@ import {
   workspaceTextClaimsHeldChange,
   workspaceTextClaimsMutationCompletion,
   MARI_RUN_IMAGE_LIMIT,
-  WORKSPACE_TOOL_DEFINITIONS,
+  workspaceToolDefinitions,
   type PromptEventSink,
   type WorkspaceCommandCall,
   type WorkspaceCommandResult,
@@ -484,6 +486,8 @@ export async function runPiLoop(input: PiRunInput & { commands: WorkspaceCommand
   const maxToolRounds = input.maxToolRounds ?? MAX_PI_TOOL_ROUNDS;
   // Replay metadata of each tool turn, by its first tool call id (the id is stable across the transcript).
   const metadataByCallId = new Map<string, Record<string, unknown>>();
+  // The messages of the run's last agent turn: its thinking goes back only after them (see withoutReplayedThinking).
+  let sentMessages: ChatMessage[] | null = null;
   // #9342: `mari images look` pictures by tool call. pi's model is text-only, so they stay out of pi's own messages and
   // are attached here on every request of the run.
   const imagesByCallId = new Map<string, string[]>();
@@ -648,13 +652,26 @@ export async function runPiLoop(input: PiRunInput & { commands: WorkspaceCommand
             parameters: JSON.parse(JSON.stringify(tool.parameters)),
           },
         }));
+        // pi's own summary requests (no tools) get no per-turn context.
+        let messages = toChatMessages(context, textualTools, isAgentTurn);
+        if (isAgentTurn) {
+          // pi's compaction rewrites the messages the kept turns' thinking was written after: that thinking stays out.
+          if (
+            sentMessages &&
+            isClaudePreservedThinkingModel(input.connection.model) &&
+            !startsWithMessages(messages, sentMessages)
+          ) {
+            for (const [id, metadata] of metadataByCallId) {
+              const kept = withoutReplayedThinkingMetadata(metadata);
+              if (kept) metadataByCallId.set(id, kept);
+              else metadataByCallId.delete(id);
+            }
+            messages = toChatMessages(context, textualTools, isAgentTurn);
+          }
+          sentMessages = messages;
+        }
         // A textual connection gets no tools in the request: the calls are in the prompt and in the reply text.
-        const result = await completeWithDraft(
-          // pi's own summary requests (no tools) get no per-turn context.
-          toChatMessages(context, textualTools, isAgentTurn),
-          textualTools ? [] : toolDefs,
-          isAgentTurn,
-        );
+        const result = await completeWithDraft(messages, textualTools ? [] : toolDefs, isAgentTurn);
         // A reply cut short (a stream that failed, or a textual tag left open) may hold half a call: run none.
         // Rounds stream for the live draft, so a failed stream can leave partial words on any connection; an
         // error with no words at all (the Gemini repair) stays an empty answer and gets its retry.
@@ -1236,7 +1253,7 @@ export async function runPiLoop(input: PiRunInput & { commands: WorkspaceCommand
   };
 
   const tools: ToolDefinition[] = [
-    ...WORKSPACE_TOOL_DEFINITIONS.map((definition) => ({
+    ...workspaceToolDefinitions().map((definition) => ({
       name: definition.name as string,
       description: definition.description,
       parameters: definition.parameters,

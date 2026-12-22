@@ -56,6 +56,9 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   ['scripts/regressions/game-ruleset/combat/game-ruleset-combat-condition-values.regression.ts', 120_000],
   // A 12 s model silence, then a 15 s wait for the long Game routes' stream keepalive (#10917): about 30 s alone.
   ['scripts/regressions/game-generation-timeout.regression.ts', 90_000],
+  // The phone bundle, the store's work on Node and on the phone, and 1,500 random call sequences run twice each: about
+  // 15 s alone, 22 to 27 s on CI before the random sequences, which add about 5 s there.
+  ['scripts/regressions/server/web-core-device-files.regression.ts', 90_000],
 ]);
 
 export function regressionTimeoutMs(relativePath) {

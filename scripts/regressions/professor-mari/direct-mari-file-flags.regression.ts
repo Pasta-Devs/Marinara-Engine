@@ -3,10 +3,26 @@
 // tool's rule: inside the workspace, and never .env, the encryption key or Git internals. Ordinary workspace payload
 // files, and image sources given as an asset id, app URL or data URL, keep working. An asset id or app URL names a file
 // in an app folder, and is read only while its real path stays inside that folder (no link out of it).
+//
+// The installed desktop app (#11270) has no program files: its folder holds the build, and every update replaces it.
+// There her workspace is the data folder, which sits outside the app's folder, and her file tools and these flags reach
+// only the folders she adds files to there. Raw shell commands, mari code, mari db transform and dependency are off,
+// she is told so up front, and app_data, the guides and a mari command sent alone keep working. A checkout keeps all
+// of it as before.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join, sep } from "node:path";
+import { isAbsolute, join, relative, sep } from "node:path";
+import { runNamedCases } from "../fixtures/named-cases.js";
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), "marinara-mari-file-flags-")));
 const workspace = join(root, "workspace");
@@ -15,7 +31,12 @@ const KEY = "cd".repeat(32);
 const ENV_SECRET = "env-secret-mari-must-not-see";
 const OUTSIDE_SECRET = "outside-secret-mari-must-not-see";
 const shellPath = (path: string) => path.split(sep).join("/");
-const originalEnv = { DATA_DIR: process.env.DATA_DIR, FILE_STORAGE_DIR: process.env.FILE_STORAGE_DIR };
+const originalEnv = {
+  DATA_DIR: process.env.DATA_DIR,
+  FILE_STORAGE_DIR: process.env.FILE_STORAGE_DIR,
+  MARINARA_PACKAGED_APP: process.env.MARINARA_PACKAGED_APP,
+};
+delete process.env.MARINARA_PACKAGED_APP;
 mkdirSync(join(workspace, "packages", "server", "data"), { recursive: true });
 mkdirSync(join(workspace, "payloads"), { recursive: true });
 mkdirSync(join(dataDir, "storage"), { recursive: true });
@@ -139,6 +160,320 @@ try {
     assert.equal(result.success, true, `${command}\n${result.output}`);
     assert.ok(result.output.includes(source), `${command} reads its image:\n${result.output}`);
   }
+
+  // The installed app (#11270). The host decides from MARINARA_PACKAGED_APP, which the desktop app sets.
+  const { getMonorepoRoot } = await import("../../../packages/server/src/config/runtime-config.js");
+  const { setSkillGateEnabled } =
+    await import("../../../packages/server/src/services/professor-mari/workspace-commands.js");
+  const { getMariDbService } = await import("../../../packages/server/src/services/mari-db/mari-db.service.js");
+  const { INSTALLED_APP_COMMAND_REFUSAL, INSTALLED_APP_FILE_REFUSAL, INSTALLED_APP_TRANSFORM_REFUSAL } =
+    await import("../../../packages/server/src/services/professor-mari/workspace-change-policy.js");
+  const {
+    buildMariSystemPrompt,
+    workspaceCommandProtocolPrompt,
+    workspaceToolDefinitions,
+    WORKSPACE_TOOL_DEFINITIONS,
+  } = await import("../../../packages/server/src/services/professor-mari/workspace-agent.service.js");
+  type Service = InstanceType<typeof ProfessorMariWorkspaceService>;
+  const runOn =
+    (target: Service) =>
+    (name: string, args: Record<string, unknown>, actionResults: Array<{ reviewId?: string }> = []) =>
+      (target as unknown as typeof runner).executeWorkspaceCommand(
+        { id: `file-flags-${commandId++}`, name, arguments: args },
+        new AbortController().signal,
+        [],
+        () => undefined,
+        actionResults,
+      );
+  type Commands = {
+    commandDependency(args: Record<string, unknown>): Promise<string>;
+    ensureMariCliShim(): Promise<string | null>;
+  };
+  const commandsOf = (target: Service) => (target as unknown as { commands: Commands }).commands;
+  // The tool-call gate turns every dependency call away before it runs (it has no case for it), so the tool itself
+  // is called here.
+  const dependencyOn = (target: Service, args: Record<string, unknown>) =>
+    commandsOf(target)
+      .commandDependency(args)
+      .then(
+        (output) => ({ output, success: true }),
+        (err: Error) => ({ output: err.message, success: false }),
+      );
+  const installFolder = getMonorepoRoot();
+  const programFile = join(installFolder, "packages", "server", "package.json");
+  const programText = readFileSync(programFile, "utf8");
+  const REGISTRY = '{"pkg":{"sha256":"original"}}\n';
+  mkdirSync(join(dataDir, "capability-packages"), { recursive: true });
+  writeFileSync(join(dataDir, "capability-packages", "installed.json"), REGISTRY);
+  writeFileSync(join(dataDir, ".env"), `SECRET=${ENV_SECRET}\n`);
+  writeFileSync(join(dataDir, ".encryption-key"), `${KEY}\n`);
+  const shimDir = join(dataDir, ".mari-workspace", "bin");
+  const refusedWith = (result: { output: string; success: boolean }, message: string, what: string) => {
+    assert.equal(result.success, false, `${what} is refused:\n${result.output}`);
+    assert.ok(result.output.includes(message), `${what} gets the installed app's refusal:\n${result.output}`);
+  };
+
+  process.env.MARINARA_PACKAGED_APP = "true";
+  const installed = new ProfessorMariWorkspaceService({ db } as never);
+  installed.setEnabled(true);
+  const runInstalled = runOn(installed);
+  await runNamedCases([
+    {
+      name: "the installed app: her workspace is the data folder, outside the app's folder",
+      run: async () => {
+        const status = await installed.status();
+        assert.equal(status.workspace, join(root, "data-link"));
+        // On Windows, another drive gives an absolute path.
+        const fromApp = relative(installFolder, dataDir);
+        assert.ok(fromApp.startsWith("..") || isAbsolute(fromApp), "the data folder is outside the app's folder");
+        assert.equal(status.sourceCheckout, false, "the Context panel learns there are no program files");
+        assert.ok(!status.tools.includes("dependency"), status.tools.join(", "));
+      },
+    },
+    {
+      name: "the installed app: every program-file tool call is refused, and nothing is read or written",
+      run: async () => {
+        const calls: Array<[string, Record<string, unknown>]> = [
+          ["read", { path: programFile }],
+          ["read", { path: "packages/server/dist/index.js" }],
+          ["ls", { path: "packages" }],
+          ["ls", {}],
+          ["find", { pattern: "**/*.ts" }],
+          ["grep", { pattern: "marinara", path: programFile }],
+          ["write", { path: "packages/server/dist/planted.js", content: "planted" }],
+          ["write", { path: join(installFolder, "planted.ts"), content: "planted" }],
+          ["edit", { path: programFile, edits: [{ oldText: '"name"', newText: '"planted"' }] }],
+          ["copy", { source: programFile, destination: "fonts/package-copy.json" }],
+          ["move", { source: programFile, destination: "fonts/moved.json" }],
+          ["remove", { path: programFile }],
+        ];
+        for (const [name, args] of calls) {
+          const result = await runInstalled(name, args);
+          refusedWith(result, INSTALLED_APP_FILE_REFUSAL, `${name} ${JSON.stringify(args)}`);
+          assert.ok(!result.output.includes("@marinara-engine/server"), `${name} shows no program file`);
+        }
+        const flag = await runInstalled("bash", {
+          command: `mari themes create --name t --css-file ${shellPath(programFile)}`,
+        });
+        refusedWith(flag, INSTALLED_APP_FILE_REFUSAL, "a mari file flag naming a program file");
+        assert.equal(readFileSync(programFile, "utf8"), programText, "the program file is unchanged");
+        for (const path of [
+          join(installFolder, "planted.ts"),
+          join(dataDir, "packages"),
+          join(dataDir, "fonts", "package-copy.json"),
+        ]) {
+          assert.equal(existsSync(path), false, `${path} was not written`);
+        }
+      },
+    },
+    {
+      name: "the installed app: she still adds files where she adds them today, in the data folder",
+      run: async () => {
+        const write = await runInstalled("write", { path: "fonts/theme.css", content: "body { color: teal; }\n" });
+        assert.equal(write.success, true, write.output);
+        assert.equal(readFileSync(join(dataDir, "fonts", "theme.css"), "utf8"), "body { color: teal; }\n");
+        for (const [name, args, expected] of [
+          ["read", { path: "fonts/theme.css" }, "color: teal"],
+          ["ls", { path: "fonts" }, "theme.css"],
+          ["grep", { pattern: "teal", path: "fonts" }, "fonts/theme.css"],
+          ["copy", { source: "fonts/theme.css", destination: "custom-stickers/theme.css" }, "Copied"],
+          ["remove", { path: "custom-stickers/theme.css" }, "Removed"],
+        ] as const) {
+          const result = await runInstalled(name, args);
+          assert.equal(result.success, true, `${name}: ${result.output}`);
+          assert.ok(result.output.includes(expected), `${name}: ${result.output}`);
+        }
+        const theme = await runInstalled("bash", {
+          command: "mari themes create --name Teal --css-file fonts/theme.css",
+        });
+        assert.equal(theme.success, true, theme.output);
+        assert.match(theme.output, /color: teal/u, "a mari file flag still reads a file she added");
+      },
+    },
+    {
+      name: "the installed app: the rest of the data folder stays closed, and its secrets stay refused",
+      run: async () => {
+        for (const [name, args] of [
+          ["write", { path: "capability-packages/installed.json", content: "planted" }],
+          ["write", { path: "notes.txt", content: "planted" }],
+          ["write", { path: "backgrounds/new.png", content: "planted" }],
+          ["read", { path: "capability-packages/installed.json" }],
+          ["ls", { path: "storage" }],
+          ["read", { path: ".env" }],
+          ["read", { path: ".encryption-key" }],
+          ["write", { path: ".env", content: "planted" }],
+          // Her folders' names count exactly: on a case-sensitive volume these are other folders.
+          ["write", { path: "FONTS/caps.css", content: "planted" }],
+          ["write", { path: "fonts./dot.css", content: "planted" }],
+          ["write", { path: "fonts:evil/colon.css", content: "planted" }],
+          ["read", { path: "FONTS/theme.css" }],
+        ] as const) {
+          const result = await runInstalled(name, args);
+          refusedWith(result, INSTALLED_APP_FILE_REFUSAL, `${name} ${args.path}`);
+          assert.ok(!result.output.includes(ENV_SECRET) && !result.output.includes(KEY), `${name} shows no secret`);
+        }
+        const nested = await runInstalled("write", { path: "fonts/.env", content: "planted" });
+        assert.equal(nested.success, false, nested.output);
+        assert.match(nested.output, /cannot access secret files/u, "a secret name stays refused in her folders");
+        assert.equal(readFileSync(join(dataDir, "capability-packages", "installed.json"), "utf8"), REGISTRY);
+        assert.equal(readFileSync(join(dataDir, ".env"), "utf8"), `SECRET=${ENV_SECRET}\n`);
+        for (const path of [
+          "notes.txt",
+          join("backgrounds", "new.png"),
+          join("fonts", ".env"),
+          join("FONTS", "caps.css"),
+          join("fonts", "caps.css"),
+          join("fonts.", "dot.css"),
+          join("fonts", "dot.css"),
+          join("fonts", "colon.css"),
+        ]) {
+          assert.equal(existsSync(join(dataDir, path)), false, `${path} was not written`);
+        }
+      },
+    },
+    {
+      name: "the installed app: raw shell commands, mari code, mari db transform and dependency are off",
+      run: async () => {
+        for (const command of [
+          "ls",
+          "cat .env",
+          "npm install left-pad",
+          "mari code status",
+          "mari code check",
+          "mari code --help",
+          "mari db tables | head",
+        ]) {
+          refusedWith(await runInstalled("bash", { command }), INSTALLED_APP_COMMAND_REFUSAL, command);
+        }
+        refusedWith(
+          await dependencyOn(installed, { packageName: "left-pad", target: "server" }),
+          INSTALLED_APP_COMMAND_REFUSAL,
+          "dependency",
+        );
+        refusedWith(
+          await runInstalled("bash", { command: "mari db transform characters fonts/transform.mjs" }),
+          INSTALLED_APP_TRANSFORM_REFUSAL,
+          "mari db transform",
+        );
+        const lone = await runInstalled("bash", { command: "mari db tables" });
+        assert.equal(lone.success, true, lone.output);
+        assert.match(lone.output, /\(direct mari runtime\)/u, "a mari command sent alone still runs");
+      },
+    },
+    {
+      name: "the installed app: app_data saves with a change card and Undo, and the guides and package actions answer",
+      run: async () => {
+        setSkillGateEnabled(false);
+        try {
+          const actionResults: Array<{ reviewId?: string; resource?: { id: string } }> = [];
+          const created = await runInstalled(
+            "app_data",
+            {
+              action: "character.create",
+              data: { name: "Installed App Card" },
+              reason: "A card made in the installed app",
+              apply: true,
+            },
+            actionResults,
+          );
+          assert.equal(created.success, true, created.output);
+          const { reviewId, resource } = actionResults[0] ?? {};
+          assert.ok(reviewId && resource?.id, "the change gets a card with an Undo");
+          assert.equal((await runInstalled("app_data", { action: "character.get", id: resource.id })).success, true);
+          const restored = await getMariDbService(db).restoreAppliedReview(reviewId);
+          assert.ok(restored && !("outcome" in restored), "Undo puts it back");
+          const gone = await runInstalled("app_data", { action: "character.get", id: resource.id });
+          assert.equal(gone.success, false, "the card Undo removed is gone");
+        } finally {
+          setSkillGateEnabled(true);
+        }
+        const search = await runInstalled("docs_search", { query: "Professor Mari" });
+        assert.equal(search.success, true, search.output);
+        assert.match(search.output, /docs\/home\/professor-mari\.md/u, "the guides come from the app's own folder");
+        const guide = await runInstalled("docs_read", { path: "README.md" });
+        assert.equal(guide.success, true, guide.output);
+        assert.match(guide.output, /^Source: README\.md/u);
+        const packages = await runInstalled("package_service", {});
+        assert.equal(packages.success, true, packages.output);
+      },
+    },
+    {
+      name: "the installed app: she is told up front, and no mari shim is written",
+      run: async () => {
+        const tools = workspaceToolDefinitions();
+        assert.ok(!tools.some((tool) => tool.name === "dependency"), "no dependency tool is offered");
+        const bashTool = tools.find((tool) => tool.name === "bash");
+        assert.match(bashTool?.description ?? "", /raw shell commands and `mari code` are off/u);
+        const protocol = workspaceCommandProtocolPrompt();
+        assert.ok(!protocol.includes("|dependency|"), "the command schema names no dependency tool");
+        assert.ok(!protocol.includes("Run a simple shell command"), "nor the raw shell");
+        const rules = buildMariSystemPrompt("catalog");
+        assert.match(rules, /This is the installed app: it has no program files to read or change\./u);
+        for (const line of [
+          "Use the `dependency` tool",
+          "Ordinary source files can still be edited",
+          "- `mari code`:",
+          "code/workspace tasks",
+          "Inspect source only when",
+          "Use other workspace files",
+        ]) {
+          assert.ok(!rules.includes(line), `the rules leave out: ${line}`);
+        }
+        assert.match(rules, /answer questions about internals from the guides/u, "the guides answer internals");
+        assert.match(rules, /use `docs_search` and then `docs_read`/u);
+        const path = process.env.PATH;
+        assert.equal(await commandsOf(installed).ensureMariCliShim(), null);
+        assert.equal(existsSync(shimDir), false, "no shim is installed where nothing can run it");
+        assert.equal(process.env.PATH, path, "and the server's PATH is left alone");
+      },
+    },
+  ]);
+
+  // A checkout, Docker and Termux keep everything.
+  delete process.env.MARINARA_PACKAGED_APP;
+  const runCheckout = runOn(service);
+  await runNamedCases([
+    {
+      name: "a checkout: program files, the shell, mari code and dependency are as before",
+      run: async () => {
+        assert.equal((await service.status()).sourceCheckout, true);
+        assert.equal(workspaceToolDefinitions(), WORKSPACE_TOOL_DEFINITIONS, "every tool, as written");
+        const rules = buildMariSystemPrompt("catalog");
+        for (const line of [
+          "Use the `dependency` tool",
+          "- `mari code`:",
+          "code/workspace tasks",
+          "Inspect source only when",
+          "Use other workspace files",
+        ]) {
+          assert.ok(rules.includes(line), `the rules keep: ${line}`);
+        }
+        assert.ok(!rules.includes("installed app"));
+        assert.ok(workspaceCommandProtocolPrompt().includes("|remove|bash|dependency|app_data|"));
+        const read = await runCheckout("read", { path: "payloads/theme.css" });
+        assert.equal(read.success, true, read.output);
+        const write = await runCheckout("write", { path: "src/new.ts", content: "export {};\n" });
+        assert.equal(write.success, true, write.output);
+        const outside = await runCheckout("read", { path: shellPath(programFile) });
+        assert.match(outside.output, /escapes the workspace/u, "a path outside the checkout says so, as before");
+        for (const command of ["ls", "mari code status"]) {
+          const result = await runCheckout("bash", { command });
+          assert.ok(!result.output.includes(INSTALLED_APP_COMMAND_REFUSAL), `${command}: ${result.output}`);
+        }
+        const dependency = await dependencyOn(service, { packageName: "Not A Name!", target: "server" });
+        assert.match(dependency.output, /Use a valid public npm package name/u, "dependency reaches its review");
+        const env = { ...process.env };
+        try {
+          const bin = await commandsOf(service).ensureMariCliShim();
+          assert.equal(bin, join(root, "data-link", ".mari-workspace", "bin"));
+          assert.ok(existsSync(join(shimDir, "mari")), "the shim her shell uses is still written");
+        } finally {
+          for (const key of Object.keys(process.env)) if (!(key in env)) delete process.env[key];
+          Object.assign(process.env, env);
+        }
+      },
+    },
+  ]);
   console.log("Professor Mari direct mari file-flag regression passed.");
 } finally {
   await db._fileStore.close();

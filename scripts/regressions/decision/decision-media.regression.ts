@@ -197,6 +197,16 @@ assert.equal(fullLaunch.args[0], "/app/valen-onnx-server.mjs");
 assert.deepEqual(fullLaunch.args.slice(1, 5), ["--model", "/hub/valen", "--port", "4321"]);
 assert.ok(fullLaunch.args.includes("q8-mlp") && fullLaunch.args.includes("/bin/ffprobe"));
 assert.equal(fullLaunch.shim, null);
+// In the desktop app that Node is Electron's, which runs the script only with its run-as-Node switch; the allowlisted
+// environment the launch adds to would drop the server's own copy.
+assert.equal(fullLaunch.env.ELECTRON_RUN_AS_NODE, undefined, "plain Node needs no switch");
+Object.defineProperty(process.versions, "electron", { value: "45.8.2", configurable: true });
+try {
+  const onElectron = ggufLaunch(full, "/hub/valen/valen_onnx.json", { ...install, script: "/app/v.mjs" }, 4321, false);
+  assert.equal(onElectron.env.ELECTRON_RUN_AS_NODE, "1");
+} finally {
+  delete (process.versions as Record<string, string | undefined>).electron;
+}
 
 // A pasted GGUF reads pictures only with a projector, and only a safe one is kept.
 const pasted = {

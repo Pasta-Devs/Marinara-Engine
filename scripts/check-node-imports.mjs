@@ -2,8 +2,10 @@
 // Keeps Node's built-in modules where they are known (#10605): the native app is planned to run without Node on phones.
 // packages/client/src and packages/shared/src may import none. Under packages/server/src only the files named in
 // scripts/server-node-imports.txt may, with the node: prefix, and a file that stops importing them leaves the list,
-// so the list names every server file that needs Node and is meant to shrink. Only config/runtime-config.ts may import
-// platform/env.ts, which loads .env when it is imported (#10684).
+// so the list names every server file that needs Node and is meant to shrink. packages/server/src/platform-web/ is the
+// phone build's (#11270), which has no Node: its files may name a Node module only with `import type`, to state the
+// shape they keep. Only config/runtime-config.ts may import platform/env.ts at run time, which loads .env when it is
+// imported (#10684).
 // ponytail: covers import and export statements, import() and require(). The client and shared compile without Node's
 // types, so a Node global (process, Buffer) there fails their type check; in server files Node globals and
 // createRequire are not covered. Upgrade path: ESLint's no-restricted-imports once the server has an ESLint config.
@@ -17,6 +19,7 @@ const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LIST_FILE = "scripts/server-node-imports.txt";
 const SERVER = "packages/server/src/";
 const NO_NODE = ["packages/client/src/", "packages/shared/src/"];
+const PLATFORM_WEB = `${SERVER}platform-web/`;
 const ENV_MODULE = `${SERVER}platform/env`;
 const ENV_IMPORTER = `${SERVER}config/runtime-config.ts`;
 const isNodeBuiltin = (specifier) => specifier.startsWith("node:") || isBuiltin(specifier);
@@ -24,18 +27,20 @@ const isNodeBuiltin = (specifier) => specifier.startsWith("node:") || isBuiltin(
 /**
  * The modules the source file `text` imports or re-exports, spelled as written. `path` tells TypeScript how to parse it
  * (.tsx and .jsx read JSX). Imports are read from the syntax tree, type-only ones included: a comment, string, regular
- * expression or JSX text that mentions an import is not one, and none hides one.
+ * expression or JSX text that mentions an import is not one, and none hides one. With `valuesOnly`, `import type`,
+ * `export type` and `typeof import()` are left out, since they are gone at run time.
  */
-function moduleSpecifiers(text, path) {
+function moduleSpecifiers(text, path, valuesOnly = false) {
   const specifiers = [];
-  const add = (node) => {
-    if (node && ts.isStringLiteralLike(node)) specifiers.push(node.text);
+  const add = (node, typeOnly = false) => {
+    if (node && ts.isStringLiteralLike(node) && !(valuesOnly && typeOnly)) specifiers.push(node.text);
   };
   const visit = (node) => {
-    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) add(node.moduleSpecifier);
+    if (ts.isImportDeclaration(node)) add(node.moduleSpecifier, node.importClause?.isTypeOnly);
+    else if (ts.isExportDeclaration(node)) add(node.moduleSpecifier, node.isTypeOnly);
     else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference))
-      add(node.moduleReference.expression);
-    else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) add(node.argument.literal);
+      add(node.moduleReference.expression, node.isTypeOnly);
+    else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) add(node.argument.literal, true);
     else if (
       ts.isCallExpression(node) &&
       (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
@@ -63,7 +68,14 @@ export function checkNodeImports(files, listed) {
   const importing = new Set();
   for (const { path, text } of files) {
     const specifiers = moduleSpecifiers(text, path);
-    const importsEnv = specifiers.some(
+    if (
+      !path.startsWith(`${SERVER}platform/`) &&
+      specifiers.some((name) => name === "undici" || name.startsWith("undici/"))
+    ) {
+      problems.push(`${path}: imports undici. Move the import into a helper under ${SERVER}platform/.`);
+    }
+    // A type-only import loads nothing, so it may name platform/env.ts: the phone build's version states its shape so.
+    const importsEnv = moduleSpecifiers(text, path, true).some(
       (specifier) =>
         specifier.startsWith(".") &&
         posix.join(posix.dirname(path), specifier).replace(/\.[cm]?[jt]sx?$/u, "") === ENV_MODULE,
@@ -84,7 +96,6 @@ export function checkNodeImports(files, listed) {
       );
       continue;
     }
-    importing.add(path);
     const bare = imports.filter((specifier) => !specifier.startsWith("node:"));
     if (bare.length > 0) {
       problems.push(
@@ -92,6 +103,18 @@ export function checkNodeImports(files, listed) {
           `search for "node:" finds every use of Node.`,
       );
     }
+    if (path.startsWith(PLATFORM_WEB)) {
+      const values = moduleSpecifiers(text, path, true).filter(isNodeBuiltin);
+      if (values.length > 0) {
+        problems.push(
+          `${path}: imports ${values.join(", ")} at run time. platform-web/ is the phone build's, which has no Node: ` +
+            `import the stand-in in platform-web/node/ instead. A file there may name a Node module with ` +
+            `\`import type\`, to state the shape it keeps.`,
+        );
+      }
+      continue;
+    }
+    importing.add(path);
     if (!known.has(path)) {
       problems.push(
         `${path}: imports ${imports.join(", ")} but is not in ${LIST_FILE}. The list names every server file that ` +

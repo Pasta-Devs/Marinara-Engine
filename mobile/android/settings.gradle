@@ -1,0 +1,4 @@
+include ':app'
+
+// Written by `cap sync` (pnpm --dir mobile build): the Capacitor library in node_modules.
+apply from: 'capacitor.settings.gradle'

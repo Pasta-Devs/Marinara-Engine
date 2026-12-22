@@ -4,7 +4,8 @@ import {
   capabilityModelId,
   findKnownModel,
   impliesProxyThinking,
-  isClaudeOpus55Model,
+  isClaudeAlwaysThinkingMediumDefaultModel,
+  isClaudePreservedThinkingModel,
   isGeminiArgonOrCarbonModel,
   isXaiConfigurableReasoningModel,
   isZaiMaxReasoningEffortModel,
@@ -47,6 +48,8 @@ try {
       ["anthropic", "claude-opus-4-7-r", "claude-opus-4-7"],
       ["anthropic", "【限时】 claude-opus-4-8", "claude-opus-4-8"],
       ["anthropic", "[次]claude-opus-5-5", "claude-opus-5-5"],
+      ["anthropic", "[次]claude-opus-5-6", "claude-opus-5-6"],
+      ["claude_subscription", "claude-sonnet-5-6[1m]", "claude-sonnet-5-6"],
       ["anthropic", "anthropic/claude-opus-4-6", "claude-opus-4-6"],
       ["google", "[次]gemini-2.5-pro", "gemini-2.5-pro"],
       ["google", "gemini-3.1-pro-preview-r", "gemini-3.1-pro-preview"],
@@ -168,9 +171,46 @@ try {
   await test("capability predicates read through the channel tag", () => {
     assert.equal(supportsXhighReasoningEffort("[次]claude-opus-4-7-thinking"), true);
     assert.equal(supportsXhighReasoningEffort("[次]claude-opus-4-6"), false);
-    assert.equal(isClaudeOpus55Model("[SP]claude-opus-5-5-r"), true);
-    assert.equal(isClaudeOpus55Model("claude-opus-5-5[1m]"), true);
-    assert.equal(isClaudeOpus55Model("claude-opus-5-5@thinking:on"), true);
+    // Opus 5.5, Opus 5.6 and Sonnet 5.6 cannot turn thinking off and default to medium effort, behind any proxy form.
+    for (const id of [
+      "[SP]claude-opus-5-5-r",
+      "claude-opus-5-5[1m]",
+      "claude-opus-5-5@thinking:on",
+      "claude-opus-5-6",
+      "claude-sonnet-5-6",
+      "[次]claude-opus-5-6",
+      "claude-sonnet-5-6[1m]",
+      "claude-opus-5-6@thinking:on",
+      "anthropic/claude-opus-5.6",
+      "anthropic/claude-sonnet-5.6:thinking",
+      "claude-sonnet-5.6",
+      "global.anthropic.claude-opus-5-6",
+    ]) {
+      assert.equal(isClaudeAlwaysThinkingMediumDefaultModel(id), true, id);
+      assert.equal(supportsAnthropicThinkingDisable(id), false, id);
+    }
+    // Sonnet 5.5 turns thinking off with between_tools, older 5.x ids with disabled; undocumented ids stay out.
+    for (const id of ["claude-sonnet-5-5", "anthropic/claude-sonnet-5.5", "claude-opus-5", "claude-sonnet-5"]) {
+      assert.equal(isClaudeAlwaysThinkingMediumDefaultModel(id), false, id);
+    }
+    for (const id of ["claude-opus-5-60", "claude-sonnet-5-7", "claude-opus-5-7", "claude-haiku-5-6"]) {
+      assert.equal(isClaudeAlwaysThinkingMediumDefaultModel(id), false, id);
+    }
+    // Models with preserved thinking are recognized behind Bedrock's IDs too. Opus 5, Sonnet 5 and Fable 5 have none.
+    for (const id of [
+      "us.anthropic.claude-sonnet-5-5",
+      "global.anthropic.claude-fable-5-2",
+      "anthropic.claude-mythos-5-2",
+      "us.anthropic.claude-fable-5-1",
+      "anthropic.claude-haiku-5-5",
+      "global.anthropic.claude-opus-5-6",
+      "anthropic/claude-sonnet-5.5",
+    ]) {
+      assert.equal(isClaudePreservedThinkingModel(id), true, id);
+    }
+    for (const id of ["us.anthropic.claude-opus-5", "anthropic.claude-sonnet-5", "global.anthropic.claude-fable-5"]) {
+      assert.equal(isClaudePreservedThinkingModel(id), false, id);
+    }
     assert.equal(isGeminiArgonOrCarbonModel("[次]gemini-4-argon"), true);
     assert.equal(isGeminiArgonOrCarbonModel("[次]gemini-4-carbon"), true);
     assert.equal(isGeminiArgonOrCarbonModel("gemini-4-carbonate"), false);

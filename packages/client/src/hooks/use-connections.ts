@@ -9,6 +9,7 @@ import {
   modelIdReadsImages,
   MAX_PINNED_MODELS,
   parsePinnedModels,
+  type ClaudeCodeStatus,
   type ConnectionBilling,
   type GenerationParameterKey,
   type ModelParameterCapabilities,
@@ -55,6 +56,7 @@ export const connectionKeys = {
   accessCheck: (provider: string | null, baseUrl: string, apiKey: string, accountId: string | null) =>
     ["connection-access-check", provider, baseUrl, apiKey, accountId] as const,
   localServers: () => ["local-servers"] as const,
+  claudeCode: () => [...connectionKeys.all, "claude-code"] as const,
 };
 
 const DEFAULT_EMBEDDING_PATH = `/app-settings/${DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY}`;
@@ -1000,6 +1002,74 @@ export function useSubscriptionUsage(connectionId: string | null, enabled: boole
     staleTime: 60_000,
     retry: false,
   });
+}
+
+/** A sign-in from the connection window is running: Claude Code is downloading or checked, or the browser is open. */
+export function isSigningInToClaude(status: ClaudeCodeStatus | undefined): boolean {
+  return status?.signIn?.state === "starting" || status?.signIn?.state === "waiting";
+}
+
+/**
+ * Whether Claude (Subscription) has a Claude Code to run on the server's computer, and in the desktop app whether it
+ * is signed in. Read again every second while it downloads, while a sign-in runs, and while `active` (a test that may
+ * start the download is running).
+ */
+export function useClaudeCodeStatus(enabled: boolean, active = false) {
+  const query = useQuery({
+    queryKey: connectionKeys.claudeCode(),
+    queryFn: () => api.get<ClaudeCodeStatus>("/connections/claude-code"),
+    enabled,
+    refetchInterval: (query) =>
+      active || query.state.data?.state === "downloading" || isSigningInToClaude(query.state.data) ? 1_000 : false,
+  });
+  // A download can fail between two reads; read once more when the test ends so a failure shows.
+  const { refetch } = query;
+  const wasActive = useRef(active);
+  useEffect(() => {
+    if (wasActive.current && !active && enabled) void refetch();
+    wasActive.current = active;
+  }, [active, enabled, refetch]);
+  return query;
+}
+
+/** Try again after a failed Claude Code download. */
+export function useRetryClaudeCodeDownload() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<ClaudeCodeStatus>("/connections/claude-code/download"),
+    onSuccess: (status) => qc.setQueryData(connectionKeys.claudeCode(), status),
+  });
+}
+
+/** The last login the connection window saw, kept while it is closed, so a sign-in that ends meanwhile is noticed. */
+let lastClaudeAccount: NonNullable<ClaudeCodeStatus["signIn"]>["account"] | undefined;
+
+/**
+ * Sign in to Claude from the connection window (desktop app): Claude Code opens the browser on this computer. `status`
+ * is the window's useClaudeCodeStatus answer: once it turns signed in, what the window read from the login (the model
+ * lists and the plan usage) is read again.
+ */
+export function useClaudeSignIn(status: ClaudeCodeStatus | undefined) {
+  const qc = useQueryClient();
+  const account = status?.signIn?.account;
+  useEffect(() => {
+    if (!account) return;
+    if (account === "signed_in" && lastClaudeAccount !== undefined && lastClaudeAccount !== "signed_in") {
+      void qc.invalidateQueries({ queryKey: connectionKeys.all });
+    }
+    lastClaudeAccount = account;
+  }, [account, qc]);
+  const press = (path: string) => ({
+    // A status read already on its way must not land after this answer and undo it, and one that started during the
+    // press may hold an older answer: read again once the press is done.
+    onMutate: () => qc.cancelQueries({ queryKey: connectionKeys.claudeCode() }),
+    mutationFn: () => api.post<ClaudeCodeStatus>(path),
+    onSuccess: (status: ClaudeCodeStatus) => qc.setQueryData(connectionKeys.claudeCode(), status),
+    onSettled: () => qc.invalidateQueries({ queryKey: connectionKeys.claudeCode() }),
+  });
+  const start = useMutation(press("/connections/claude-code/sign-in"));
+  const cancel = useMutation(press("/connections/claude-code/sign-in/cancel"));
+  return { start, cancel };
 }
 
 export function useSaveConnectionDefaults() {

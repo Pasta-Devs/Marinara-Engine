@@ -1,6 +1,6 @@
 import { createServer } from "node:https";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { isIPv4, isIPv6, type Socket } from "node:net";
+import type { Socket } from "node:net";
 import type { Duplex } from "node:stream";
 import {
   MULTIPLAYER_LIMITS,
@@ -13,18 +13,13 @@ import {
   type MultiplayerErrorCode,
 } from "@marinara-engine/shared";
 import { stripAdventureFields } from "../../services/multiplayer/legacy-snapshot.js";
+import {
+  MULTIPLAYER_PEER_SERVER_LIMITS,
+  multiplayerPeerSocketKey,
+} from "../../services/multiplayer/peer-server-limits.js";
 
-export const MULTIPLAYER_PEER_SERVER_LIMITS = {
-  sockets: 64,
-  // A quarter of all sockets: each guest Engine holds about two (its poll and an
-  // action), so several guests behind one router fit while one address cannot fill it.
-  socketsPerAddress: 16,
-  inFlight: 24,
-  requestsPerAddress: 120,
-  requestsGlobal: 300,
-  addressBuckets: 256,
-  windowMs: 60_000,
-} as const;
+// Both builds load these from one place, which needs no Node (#11270).
+export { MULTIPLAYER_PEER_SERVER_LIMITS, multiplayerPeerSocketKey };
 
 export interface MultiplayerPeerContext {
   session: string | null;
@@ -43,20 +38,6 @@ interface PeerServerOptions {
 }
 
 type Bucket = { count: number; until: number };
-
-/** Groups a socket by IPv4 address or IPv6 /64, the block one household or host usually holds. */
-export function multiplayerPeerSocketKey(address = "") {
-  const ip = address.split("%", 1)[0]!.toLowerCase();
-  if (ip.startsWith("::ffff:") && isIPv4(ip.slice(7))) return ip.slice(7);
-  if (!isIPv6(ip)) return ip;
-  const [head = "", tail] = ip.split("::");
-  const left = head ? head.split(":") : [];
-  const right = tail ? tail.split(":") : [];
-  // An embedded dotted IPv4 tail fills two groups.
-  const zeros = tail === undefined ? 0 : 8 - left.length - right.length - (tail.includes(".") ? 1 : 0);
-  const groups = [...left, ...Array<string>(zeros).fill("0"), ...right].slice(0, 4);
-  return `${groups.map((group) => Number.parseInt(group, 16).toString(16)).join(":")}::/64`;
-}
 
 /** A room-only TLS listener. It never mounts Engine routes or forwards HTTP requests. */
 export async function startMultiplayerPeerServer(options: PeerServerOptions) {

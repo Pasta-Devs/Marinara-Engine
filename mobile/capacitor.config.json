@@ -1,0 +1,12 @@
+{
+  "appId": "net.marinaraengine.app",
+  "appName": "Marinara Engine",
+  "webDir": "connect",
+  "backgroundColor": "#121114",
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

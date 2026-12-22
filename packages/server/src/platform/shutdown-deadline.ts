@@ -1,4 +1,5 @@
 import { logger } from "../lib/logger.js";
+import { SHUTDOWN_CONNECTION_DEADLINE_MS, SHUTDOWN_FORCE_EXIT_DEADLINE_MS } from "../lib/shutdown-steps.js";
 import { noteSessionExitKind } from "./session-postmortem.js";
 
 /**
@@ -16,10 +17,9 @@ import { noteSessionExitKind } from "./session-postmortem.js";
  * still stuck, e.g. inside the flush itself - exit outright, because whatever
  * has not finished by then is exactly what the supervisor was about to
  * SIGKILL anyway, except we leave on our own terms with the session exit
- * stamp already recorded.
+ * stamp already recorded. The two deadlines live in lib/shutdown-steps.ts, which the phone build loads too (#11270).
  */
-export const SHUTDOWN_CONNECTION_DEADLINE_MS = 4_000;
-export const SHUTDOWN_FORCE_EXIT_DEADLINE_MS = 8_000;
+export { SHUTDOWN_CONNECTION_DEADLINE_MS, SHUTDOWN_FORCE_EXIT_DEADLINE_MS };
 
 export interface ShutdownDeadlineOptions {
   connectionDeadlineMs?: number;

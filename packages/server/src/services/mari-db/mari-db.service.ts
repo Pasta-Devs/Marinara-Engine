@@ -75,6 +75,7 @@ import { getFileTableConfig, isFileTable, type AnyFileColumn, type AnyFileTable 
 import * as schema from "../../db/schema/index.js";
 import { getFileStorageDir, isCustomToolScriptEnabled } from "../../config/runtime-config.js";
 import { logger } from "../../lib/logger.js";
+import { NotAvailableOnDeviceError } from "../../lib/app-error.js";
 import { chatIdForMariSession } from "../professor-mari/mari-session.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createChatsStorage, withChatSwipeSelectionQueue } from "../storage/chats.storage.js";
@@ -3929,6 +3930,8 @@ export class MariDbService {
       }
       return await this.executeDbCommand(argv.slice(1), { command, sessionId, cwd: envelope.cwd });
     } catch (err) {
+      // A command that is off on this device (#11270) is no failure: its caller answers with the refusal.
+      if (err instanceof NotAvailableOnDeviceError) throw err;
       logger.warn(err, "[mari-db] command failed");
       return { ok: false, mode: "read", command, error: err instanceof Error ? err.message : String(err) };
     }
@@ -3998,6 +4001,7 @@ export class MariDbService {
       // output cap while leaving every elided field re-readable (#4767).
       return applyReadBounding(await dispatch(), envelope);
     } catch (err) {
+      if (err instanceof NotAvailableOnDeviceError) throw err;
       logger.warn(err, "[mari-db] structured app_data action failed");
       return { ok: false, mode: "read", command, error: err instanceof Error ? err.message : String(err) };
     } finally {
@@ -10048,6 +10052,8 @@ export class MariDbService {
         journalPath,
       };
     } catch (err) {
+      // A device that keeps no change journal (a phone, #11270) refuses every apply before it writes anything.
+      if (err instanceof NotAvailableOnDeviceError) throw err;
       logger.error(err, "[mari-db] apply failed");
       await this.recordHistory({ plan, command: storedCommand, sessionId, status: "failed", journalPath: null });
       return {
@@ -11714,7 +11720,11 @@ export class MariDbService {
       .then(async () => {
         await appendMariDbHistory(JSON.stringify(entry) + "\n");
       });
-    await this.writeQueue.catch((err) => logger.warn(err, "[mari-db] failed to write history"));
+    await this.writeQueue.catch((err) => {
+      // A device that keeps no history (a phone, #11270) refuses the write: the entry goes, as it never was saved.
+      if (err instanceof NotAvailableOnDeviceError) this.history = this.history.filter((kept) => kept !== entry);
+      else logger.warn(err, "[mari-db] failed to write history");
+    });
     return entry;
   }
 
@@ -12150,8 +12160,18 @@ export class MariDbService {
       "Use -- before positional arguments that match option names, with options first: mari db get --parsed -- characters --apply",
       "Transform scripts use an OS sandbox where supported; on other systems, reviewed local scripts remain available only with MARI_DB_ALLOW_UNSAFE_TRANSFORMS=true.",
       `Known tables: ${FILE_BACKED_TABLES.slice(0, 8).join(", ")} ... (${FILE_BACKED_TABLES.length})`,
-      `Journal directory: ${mariDbJournalDir()} (${mariDbStorageFolderName()})`,
+      ...this.journalHelpLine(),
     ].join("\n");
+  }
+
+  /** None on a device that keeps no change journal (a phone, #11270): help names only what is there. */
+  private journalHelpLine(): string[] {
+    try {
+      return [`Journal directory: ${mariDbJournalDir()} (${mariDbStorageFolderName()})`];
+    } catch (err) {
+      if (err instanceof NotAvailableOnDeviceError) return [];
+      throw err;
+    }
   }
 }
 

@@ -867,7 +867,10 @@ export class FileTableDiskStore extends FileTableStore {
           // A name that does not round-trip would point the loader at a different file.
           chatId: decoded !== null && encodeShardKey(decoded) === name ? decoded : null,
           backupOnly,
-          read: async () => JSON.parse(readFileSync(path, "utf8")) as unknown,
+          read: async () => {
+            if (this.waitForShardFiles) await this.waitForShardFiles([{ table, name }]);
+            return JSON.parse(readFileSync(path, "utf8")) as unknown;
+          },
           readInBackground: async () => JSON.parse(await readFile(path, "utf8")) as unknown,
         };
       });
@@ -1401,6 +1404,8 @@ export class FileTableDiskStore extends FileTableStore {
           for (const fileName of dataFiles) {
             const encoded = fileName.slice(0, -".json".length);
             const path = join(dir, fileName);
+            // A host whose reads are asynchronous makes each shard readable first (#11270); Node never waits here.
+            if (this.waitForShardFiles) await this.waitForShardFiles([{ table, name: encoded }]);
             const { value, recoveredFromFallback, unreadablePaths } = parseJsonFile<Row[]>(path, [], Array.isArray);
             const parsedRows = Array.isArray(value) ? value : [];
             const usableRows = parsedRows.filter(isRecord);
@@ -1655,7 +1660,10 @@ export class FileTableDiskStore extends FileTableStore {
     // reindexMovedMessages), and the shard is pathological-tiny by design.
     // This also transitively pulls in any unit whose rows were mis-filed into
     // the orphan shard, restoring the eager loader's self-heal for them.
-    if (LAZY_UNIT_TABLES.size > 0) this.ensureUnitsLoaded([UNASSIGNED_SHARD_KEY]);
+    if (LAZY_UNIT_TABLES.size > 0) {
+      if (this.waitForShardFiles) await this.loadWithShardFiles({ units: [UNASSIGNED_SHARD_KEY], tables: [] });
+      else this.ensureUnitsLoaded([UNASSIGNED_SHARD_KEY]);
+    }
     logger.info({ tables: counts }, `[file-storage] Loaded file-native data from ${this.rootDir}`);
   }
 
@@ -1689,6 +1697,14 @@ export class FileTableDiskStore extends FileTableStore {
       if (bucket) bucket.push(row);
       else rowsByShard.set(key, [row]);
     }
+    // With waitForShardFiles, a load round that runs during this flush's writes can bring in a stray row of a chat
+    // whose own files load in the next round (#11270). A chat not loaded at this grouping keeps its shard for a later
+    // flush, even if it loads before its group is reached: written from this group, its shard would hold the stray
+    // alone, and over a shard that only has its .bak left, the next load would read it, not the .bak.
+    const unloadedAtGrouping =
+      this.waitForShardFiles && LAZY_UNIT_TABLES.has(table) && !this.fullyResidentTables.has(table)
+        ? new Set([...rowsByShard.keys()].filter((key) => !this.loadedUnits.has(key)))
+        : null;
     if (!this.shardDirsCreated.has(table)) {
       mkdirSync(shardDirPath(this.rootDir, table), { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
       this.shardDirsCreated.add(table);
@@ -1713,6 +1729,7 @@ export class FileTableDiskStore extends FileTableStore {
     for (const [key, shardRows] of rowsByShard) {
       const encoded = encodeShardKey(key);
       if (!effectiveDirty.has(key) && known.has(encoded)) continue;
+      if (unloadedAtGrouping?.has(key) && !effectiveDirty.has(key)) continue;
       // With skip-unchanged off and yielding set to false this is the plain
       // serializeTableRows + atomicWriteFile it always was.
       const saveStartedAt = performance.now();

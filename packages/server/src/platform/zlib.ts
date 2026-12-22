@@ -1,5 +1,4 @@
-// zlib for logic that reads PNG chunks and ZIP entries and computes CRC-32 (#10605): Node's native CRC-32 and bounded
-// inflates.
+// Native CRC-32, bounded inflates and raw DEFLATE for PNG and ZIP data (#10605).
 import zlib from "node:zlib";
 
 /**
@@ -19,4 +18,11 @@ export function inflateZlibSync(data: Uint8Array, maxOutputLength: number): Buff
  */
 export function inflateRawSync(data: Uint8Array, maxOutputLength: number): Buffer {
   return zlib.inflateRawSync(data, { maxOutputLength });
+}
+
+/** ZIP entries use raw DEFLATE without a zlib wrapper. */
+export function deflateRawSync(data: Uint8Array): Buffer {
+  const bytes = zlib.deflateRawSync(data);
+  // A tiny result can hold on to the full zlib output chunk for each file until the ZIP is complete.
+  return bytes.length < bytes.buffer.byteLength / 2 ? Buffer.from(bytes) : bytes;
 }

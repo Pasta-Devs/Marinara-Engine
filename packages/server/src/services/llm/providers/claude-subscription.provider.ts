@@ -30,6 +30,7 @@ import {
 import {
   BaseLLMProvider,
   markLlmRequestActivity,
+  markLlmThinking,
   type ChatMessage,
   type ChatOptions,
   type LLMUsage,
@@ -44,7 +45,7 @@ import {
   splitHistoryForResume,
 } from "./claude-subscription/jsonl-entries.js";
 import { ResumeSessionStore, resumeScratchCwd } from "./claude-subscription/session-store.js";
-import { claudeCodeExecutableOption, SDK_VERSION } from "./claude-subscription/installed-cli.js";
+import { claudeCodeExecutableOption, claudeSignInAdvice, SDK_VERSION } from "./claude-subscription/installed-cli.js";
 import {
   collectSdkErrorDetails,
   extractSystemPrompt,
@@ -116,11 +117,14 @@ export function loadSdk(): Promise<SdkModule> {
   return cachedSdk;
 }
 
-function formatClaudeSdkError(err: unknown): string {
+function formatClaudeSdkError(err: unknown, ownKey: boolean): string {
   const parts = collectSdkErrorDetails(err);
   const message = parts.length > 0 ? parts.join(" | ") : err instanceof Error ? err.message : String(err);
   if (/Claude Code request failed/i.test(message)) {
-    return `${message}. Confirm \`claude login\` was run by the same OS user/HOME as the Marinara server, or set ANTHROPIC_API_KEY/CLAUDE_CODE_OAUTH_TOKEN in the server environment. HOME=${process.env.HOME ?? "unset"}.`;
+    return `${message}. ${claudeSignInAdvice(
+      `Confirm \`claude login\` was run by the same OS user/HOME as the Marinara server, or set ANTHROPIC_API_KEY/CLAUDE_CODE_OAUTH_TOKEN in the server environment. HOME=${process.env.HOME ?? "unset"}`,
+      ownKey,
+    )}.`;
   }
   return message;
 }
@@ -147,11 +151,11 @@ export function stopIfClaudeCodeExposesMcp(
     "[claude-subscription] Claude Code exposed MCP servers/tools (likely claude.ai connectors) with permission checks off; request stopped",
   );
   const names = init.mcp_servers.length > 0 ? init.mcp_servers.map((server) => server.name) : mcpTools;
-  // Android has no bundled copy to fall back to.
+  // Android has no copy of Marinara's own to fall back to.
   const bundledFallback =
     process.platform === "android"
       ? ""
-      : ", or set CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI=false to use the copy bundled with Marinara";
+      : ", or set CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI=false to use Marinara's own copy";
   throw new Error(
     `Claude Code turned on claude.ai connectors (${names.join(", ")}). Marinara runs Claude Code with permission checks off, so it stopped the request. The installed Claude Code is likely too old to turn connectors off: update it${bundledFallback}.`,
   );
@@ -446,8 +450,27 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
       ...(this.apiKey ? { ANTHROPIC_API_KEY: this.apiKey } : {}),
     };
     // Run the host's self-updating Claude Code when it is at least as new as the
-    // SDK's bundled build, so new models work without an SDK bump.
-    Object.assign(sdkOptions, await claudeCodeExecutableOption());
+    // SDK's bundled build, so new models work without an SDK bump. Without a
+    // bundled build, a person's first message may wait for Claude Code to
+    // download, so keep the request's inactivity limit from ending it meanwhile.
+    // Cancelling stops this wait; the shared download goes on for the next caller.
+    const keepAlive = setInterval(markLlmRequestActivity, 10_000);
+    keepAlive.unref?.();
+    let stopWaiting = () => {};
+    try {
+      const cancelled = new Promise<never>((_, reject) => {
+        stopWaiting = () => reject(abortController.signal.reason);
+        if (abortController.signal.aborted) stopWaiting();
+        else abortController.signal.addEventListener("abort", stopWaiting, { once: true });
+      });
+      Object.assign(sdkOptions, await Promise.race([claudeCodeExecutableOption(), cancelled]));
+    } catch (error) {
+      options.signal?.removeEventListener("abort", onUpstreamAbort);
+      throw error;
+    } finally {
+      abortController.signal.removeEventListener("abort", stopWaiting);
+      clearInterval(keepAlive);
+    }
 
     const sdkOptionRecord = sdkOptions as Record<string, unknown>;
     const customGenerationOptions: Record<string, unknown> = {};
@@ -532,8 +555,10 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
             if (event.delta.type === "text_delta" && event.delta.text) {
               yield event.delta.text;
               emittedText = true;
-            } else if (event.delta.type === "thinking_delta" && event.delta.thinking && options.onThinking) {
-              options.onThinking(event.delta.thinking);
+            } else if (event.delta.type === "thinking_delta") {
+              // Opus 5.6 and Sonnet 5.6 send empty thinking deltas until each summary is written.
+              markLlmThinking();
+              if (event.delta.thinking) options.onThinking?.(event.delta.thinking);
             }
           }
         } else if (message.type === "system" && message.subtype === "init") {
@@ -702,7 +727,7 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
         options.model,
         resumeSessionId ?? "fold-path",
       );
-      const friendly = formatClaudeSdkError(err);
+      const friendly = formatClaudeSdkError(err, !!this.apiKey);
       throw new Error(`Claude (Subscription) request failed: ${friendly}`);
     } finally {
       if (options.signal) options.signal.removeEventListener("abort", onUpstreamAbort);
@@ -750,7 +775,10 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
       ].join(", ");
       logger.warn("[claude-subscription] SDK completed without usable text (%s)", diagnostic);
       throw new Error(
-        `Claude (Subscription) returned no content. Check that \`claude login\` was run for the same HOME/user as the Marinara server, then retry with LOG_LEVEL=debug if needed (${diagnostic}).`,
+        `Claude (Subscription) returned no content. ${claudeSignInAdvice(
+          "Check that `claude login` was run for the same HOME/user as the Marinara server, then retry with LOG_LEVEL=debug if needed",
+          !!this.apiKey,
+        )} (${diagnostic}).`,
       );
     }
 

@@ -504,6 +504,27 @@ try {
   await closedGateRuntime.start(db);
   assert.equal((await storage.getById(externalDraft.id))?.enabled, false);
   await closedGateRuntime.stop();
+
+  // A computer without a supported sandbox switches an enabled server extension off in storage until it has one. A
+  // phone, which starts no programs, leaves it on (#11270; web-core-refused-callers.regression.ts).
+  const noSandboxDraft = await storage.create(
+    { name: "Needs a sandbox", runtime: "server", serverJs: "export default {};" },
+    { source: "professor_mari" },
+  );
+  assert.ok(noSandboxDraft);
+  assert.equal((await storage.approve(noSandboxDraft.id, noSandboxDraft.contentHash))?.enabled, true);
+  const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
+  const noSandboxRuntime = new PersonalServerExtensionRuntime();
+  Object.defineProperty(process, "platform", { value: "freebsd" });
+  try {
+    await noSandboxRuntime.start(db);
+  } finally {
+    Object.defineProperty(process, "platform", platform);
+  }
+  const switchedOff = await storage.getById(noSandboxDraft.id);
+  assert.equal(switchedOff?.enabled, false);
+  assert.match(noSandboxRuntime.withRuntimeStatus(noSandboxDraft).serverError ?? "", /no supported OS sandbox/u);
+  await noSandboxRuntime.stop();
 } finally {
   await fileDb._fileStore.close();
   if (previousFileStorageDir === undefined) delete process.env.FILE_STORAGE_DIR;

@@ -10,6 +10,12 @@ import { USER_AGENT } from "../../services/sidecar/sidecar-fetch.js";
 
 export { fetchJson, isAbortError, retry } from "../../services/sidecar/sidecar-fetch.js";
 
+/** Sends a download's request and answers with the response. */
+export type DownloadRequest = (
+  url: string,
+  init: { signal?: AbortSignal; headers: Record<string, string> },
+) => Promise<Response>;
+
 export interface DownloadFileOptions {
   url: string;
   destPath: string;
@@ -17,6 +23,10 @@ export interface DownloadFileOptions {
   headers?: Record<string, string>;
   expectedBytes?: number | null;
   expectedSha256?: string | null;
+  /** An npm `integrity` value, `sha512-` and the base64 digest, checked like `expectedSha256`. */
+  expectedIntegrity?: string | null;
+  /** Sends the request instead of the global fetch, for a caller that needs its own outbound path. */
+  request?: DownloadRequest;
   progress: Omit<SidecarDownloadProgress, "downloaded" | "total" | "speed" | "status">;
   onProgress?: (progress: SidecarDownloadProgress) => void;
 }
@@ -25,6 +35,12 @@ export async function downloadFileWithProgress(options: DownloadFileOptions): Pr
   const expectedSha256 = options.expectedSha256?.trim().toLowerCase() || null;
   if (expectedSha256 && !/^[a-f0-9]{64}$/u.test(expectedSha256)) {
     throw new Error("Expected download SHA-256 must contain exactly 64 hexadecimal characters.");
+  }
+  const expectedSha512 = options.expectedIntegrity
+    ? (/^sha512-([A-Za-z0-9+/]{86}==)$/u.exec(options.expectedIntegrity.trim())?.[1] ?? null)
+    : null;
+  if (options.expectedIntegrity && !expectedSha512) {
+    throw new Error("Expected download integrity must be sha512- followed by a base64 digest.");
   }
   mkdirSync(dirname(options.destPath), { recursive: true });
 
@@ -40,13 +56,8 @@ export async function downloadFileWithProgress(options: DownloadFileOptions): Pr
     // Best-effort cleanup for stale destination files.
   }
 
-  const response = await fetch(options.url, {
-    signal: options.signal,
-    headers: {
-      "User-Agent": USER_AGENT,
-      ...(options.headers ?? {}),
-    },
-  });
+  const init = { signal: options.signal, headers: { "User-Agent": USER_AGENT, ...(options.headers ?? {}) } };
+  const response = await (options.request ? options.request(options.url, init) : fetch(options.url, init));
 
   if (!response.ok) {
     const raw = await response.text().catch(() => "");
@@ -63,6 +74,7 @@ export async function downloadFileWithProgress(options: DownloadFileOptions): Pr
     typeof options.expectedBytes === "number" && options.expectedBytes > 0 ? options.expectedBytes : total;
   const canValidateSize = expectedBytes > 0 && (!contentEncoding || contentEncoding === "identity");
   const sha256 = expectedSha256 ? createHash("sha256") : null;
+  const sha512 = expectedSha512 ? createHash("sha512") : null;
   let downloaded = 0;
   let lastReportTime = Date.now();
   let lastReportBytes = 0;
@@ -87,6 +99,7 @@ export async function downloadFileWithProgress(options: DownloadFileOptions): Pr
 
         downloaded += value.byteLength;
         sha256?.update(value);
+        sha512?.update(value);
         const now = Date.now();
         if (now - lastReportTime >= 250) {
           const elapsedSeconds = (now - lastReportTime) / 1000;
@@ -122,6 +135,12 @@ export async function downloadFileWithProgress(options: DownloadFileOptions): Pr
       const actualSha256 = sha256!.digest("hex");
       if (actualSha256 !== expectedSha256) {
         throw new Error(`Downloaded file SHA-256 mismatch: expected ${expectedSha256}, received ${actualSha256}.`);
+      }
+    }
+    if (expectedSha512) {
+      const actualSha512 = sha512!.digest("base64");
+      if (actualSha512 !== expectedSha512) {
+        throw new Error(`Downloaded file SHA-512 mismatch: expected ${expectedSha512}, received ${actualSha512}.`);
       }
     }
     renameSync(tempPath, options.destPath);

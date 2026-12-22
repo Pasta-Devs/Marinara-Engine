@@ -139,7 +139,53 @@ runner with KVM. The tap timings land in the run summary; screenshots and logs a
 Pull requests to `staging` or `main` that change `start-termux.sh`, the dependency files, the build configuration, the
 scripts the launcher runs or the storage format run the two `termux` jobs on their own.
 
+## Footprint
+
+`footprint.mjs` records what the Engine costs a machine: the time from start to ready, the number of processes and
+their total memory when ready and again after an idle period, memory per process after that period, and CPU use
+averaged over it. It is the baseline for the desktop app in #11270. It runs on macOS, Linux and Windows and needs a production build (`pnpm build`).
+
+```sh
+node scripts/perf/footprint.mjs server                  # the built server alone
+node scripts/perf/footprint.mjs browser                 # the server plus the app open in headless Chromium
+node scripts/perf/footprint.mjs tree --pid 12345        # a process that is already running, with everything below it
+```
+
+- `server` starts `packages/server/dist/index.js` on a free loopback port with an empty data folder in the system's
+  temporary folder, and waits for the server's ready message. `--data-dir DIR` uses another data folder instead; give
+  it a copy, since the server may migrate what it opens.
+- `browser` does the same, then opens the app in Playwright's Chromium (the full build in its new headless mode) and
+  waits for the page's load event and quiet network. It reports the server, the browser and both together.
+- `tree` measures a running process and all its descendants, for the desktop app or for a start through a launcher
+  (the launchers start the server through `scripts/run-server.mjs`, one more Node process that `server` mode leaves
+  out). Its first reading is taken when the script starts.
+- `--idle SECONDS` sets the idle period (default 30). The period starts at ready, so it also holds the work the server
+  defers until after start-up; a longer period shows the steady state.
+- `--json FILE` writes the same data as the table, with every process and the server's own start-up timeline.
+
+The script prints each memory metric it uses with a one-line description. On Linux it reads PSS from
+`/proc/PID/smaps_rollup`, which splits a shared page between the processes that map it, so totals add up; RSS is
+printed beside it. On macOS it prints RSS from `ps` and the physical footprint from `footprint`, the number Activity
+Monitor shows. On Windows it prints the working set and private bytes. RSS and the working set count a shared page in
+every process that maps it, so their totals for a browser's many processes read high: compare PSS or the physical
+footprint where the platform has one, and compare a platform only with itself.
+
+How to read it:
+
+- Memory at ready includes start-up garbage that the next collection frees, so the reading after the idle period is the
+  one to compare.
+- Idle CPU is a percentage of one core, from each process's CPU time at the two readings, so a process that exits
+  during the period is not counted. Headless Chromium paints in software, so animations cost more CPU here than in a
+  browser that paints on the GPU.
+- The server runs with `NODE_ENV=production`, `LOG_LEVEL=info` with request lines off and JSON log lines, so the script
+  can read its start-up timeline. It drops `FILE_STORAGE_DIR`, `MARINARA_FILE_STORAGE_DIR`, `SSL_CERT` and `SSL_KEY`
+  from the shell, so it always uses its own data folder over plain HTTP. Everything else is the default.
+- Run it on an otherwise quiet machine and compare runs on the same machine. Readings move by tens of MiB between
+  runs.
+
 ## Other scripts
 
-- `idle-animation-guard.mjs`: fails when an endless animation keeps running on something nobody can see (phone
-  battery). `node scripts/perf/idle-animation-guard.mjs [baseUrl]`.
+- `idle-animation-guard.mjs`: fails when an endless animation keeps running on something nobody can see on a phone or
+  tablet (battery). Then it leaves Home untouched on a computer (1280 by 860, a mouse) for 30 seconds, prints the
+  endless animations still running, and fails if a decorative loop is among them (the idle rest) or does not start
+  again after a pointer move. It needs a character on the server. `node scripts/perf/idle-animation-guard.mjs [baseUrl]`.

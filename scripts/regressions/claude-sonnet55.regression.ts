@@ -164,6 +164,22 @@ try {
     // Claude Sonnet 5 still accepts "disabled".
     await native.chatComplete(messages, { model: "claude-sonnet-5", stream: false, reasoningEffort: "none" });
     assert.deepEqual(requests.at(-1)!.thinking, { type: "disabled" });
+    // Claude Sonnet 5.6 rejects between_tools too ("thinking.type.between_tools" is not supported for this model):
+    // the same requests think at low effort.
+    assert.equal(isClaudeSonnet55Model("claude-sonnet-5-6"), false);
+    for (const tools of [undefined, [tool]]) {
+      for (const customParameters of [undefined, { thinking: { type: "disabled" } }]) {
+        await native.chatComplete(messages, {
+          model: "claude-sonnet-5-6",
+          stream: false,
+          tools,
+          reasoningEffort: "none",
+          customParameters,
+        });
+        assert.deepEqual(requests.at(-1)!.thinking, { type: "adaptive", display: "summarized" });
+        assert.equal(requests.at(-1)!.output_config.effort, "low");
+      }
+    }
   });
 
   await test("continuation avoids prefill and history system messages keep their position", async () => {

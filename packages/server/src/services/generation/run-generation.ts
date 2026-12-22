@@ -162,6 +162,7 @@ import { addsVisibleText, errorMessageWithCause, runToolRounds } from "../../rou
 import type { input as SchemaInput } from "zod";
 import { readChatMetadataSecret } from "../../utils/stored-secrets.js";
 import { translateGeneratedMessage } from "../translation.service.js";
+import { outsidePersonAction } from "../llm/providers/claude-subscription/installed-cli.js";
 import { listFolderSync, pathExists, readFileBytes } from "../../platform/files.js";
 import { extname as hostExtname } from "../../platform/host-path.js";
 import { extname } from "../../utils/posix-path.js";
@@ -2088,7 +2089,8 @@ export function createGenerationRunner(
       const messagesToTranslate = [...translationMessages];
       translationMessages.clear();
       pendingTranslations.set(input.chatId, (pendingTranslations.get(input.chatId) ?? 0) + 1);
-      void (async () => {
+      // It outlives the request, so it is not the person's own action and never downloads Claude Code.
+      void outsidePersonAction(async () => {
         try {
           for (const [messageId, swipeIndex] of messagesToTranslate) {
             if (!afterGenerationFailure && generationSignal.aborted) break;
@@ -2110,7 +2112,7 @@ export function createGenerationRunner(
           if (remaining > 0) pendingTranslations.set(input.chatId, remaining);
           else pendingTranslations.delete(input.chatId);
         }
-      })();
+      });
     };
 
     try {

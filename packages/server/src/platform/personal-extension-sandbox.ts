@@ -1,10 +1,11 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { closeSync, existsSync, openSync, realpathSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { getBubblewrapRuntimeStatus } from "./bubblewrap-runtime.js";
+import { nodeProgram, nodeProgramFiles, type NodeProgram } from "./process.js";
 
 export type PersonalExtensionSandboxBackend = "macos-seatbelt" | "linux-bubblewrap";
 
@@ -48,11 +49,11 @@ function sandboxLiteral(path: string) {
 
 function macosProfile(
   sandboxDir: string,
-  nodeExecutable: string,
+  program: NodeProgram,
   writablePaths: { outputPath: string; heartbeatPath: string; errorPath: string },
 ) {
   const readableRoots = [
-    dirname(dirname(nodeExecutable)),
+    ...nodeProgramFiles(program).files,
     sandboxDir,
     "/System",
     "/usr",
@@ -69,7 +70,7 @@ function macosProfile(
     .join("\n");
   return `(version 1)
 (deny default)
-(allow process-exec (literal ${sandboxLiteral(nodeExecutable)}))
+(allow process-exec (literal ${sandboxLiteral(program.executable)}))
 (allow process-info* (target self))
 (allow signal (target self))
 (allow sysctl-read)
@@ -88,7 +89,7 @@ ${writableFiles}
 
 function linuxArgs(
   sandboxDir: string,
-  nodeExecutable: string,
+  program: NodeProgram,
   writablePaths: { outputPath: string; heartbeatPath: string },
 ) {
   const args = [
@@ -105,14 +106,17 @@ function linuxArgs(
   for (const path of ["/usr", "/bin", "/sbin", "/lib", "/lib64", "/etc", "/nix/store"]) {
     if (existsSync(path)) args.push("--ro-bind", path, path);
   }
-  const nodeRoot = dirname(dirname(nodeExecutable));
-  args.push("--ro-bind", nodeRoot, "/runtime-node");
+  // The program's files keep their places below its root, so Node finds itself at /runtime-node/bin/node and
+  // Electron finds its libraries and data files beside /runtime-node/<program>.
+  const runtime = nodeProgramFiles(program);
+  const inRuntime = (path: string) => join("/runtime-node", relative(runtime.root, path));
+  for (const path of runtime.files) args.push("--ro-bind", path, inRuntime(path));
   args.push("--ro-bind", sandboxDir, "/sandbox");
   args.push("--bind", writablePaths.outputPath, "/sandbox/output.jsonl");
   args.push("--bind", writablePaths.heartbeatPath, "/sandbox/heartbeat");
   args.push("--chdir", "/sandbox");
   args.push(
-    `/runtime-node/bin/${basename(nodeExecutable)}`,
+    inRuntime(program.executable),
     "--permission",
     "--allow-fs-read=/sandbox/runner.mjs",
     "--allow-fs-read=/sandbox/input.jsonl",
@@ -144,7 +148,7 @@ export async function spawnSandboxedPersonalExtension(): Promise<SandboxedPerson
     writeFile(heartbeatPath, "", { mode: 0o600 }),
     writeFile(errorPath, "", { mode: 0o600 }),
   ]);
-  const nodeExecutable = realpathSync(process.execPath);
+  const program = nodeProgram();
   const environment: NodeJS.ProcessEnv = {
     LANG: process.env.LANG ?? "C",
     LC_ALL: process.env.LC_ALL ?? "C",
@@ -152,6 +156,7 @@ export async function spawnSandboxedPersonalExtension(): Promise<SandboxedPerson
     TMPDIR: sandboxDir,
     TMP: sandboxDir,
     TEMP: sandboxDir,
+    ...program.env,
   };
 
   let child: ChildProcess;
@@ -162,8 +167,8 @@ export async function spawnSandboxedPersonalExtension(): Promise<SandboxedPerson
         MACOS_SANDBOX_EXEC,
         [
           "-p",
-          macosProfile(sandboxDir, nodeExecutable, { outputPath, heartbeatPath, errorPath }),
-          nodeExecutable,
+          macosProfile(sandboxDir, program, { outputPath, heartbeatPath, errorPath }),
+          program.executable,
           "--permission",
           `--allow-fs-read=${runnerPath}`,
           `--allow-fs-read=${inputPath}`,
@@ -185,7 +190,7 @@ export async function spawnSandboxedPersonalExtension(): Promise<SandboxedPerson
     } else {
       child = spawn(
         getBubblewrapRuntimeStatus().executable!,
-        linuxArgs(sandboxDir, nodeExecutable, { outputPath, heartbeatPath }),
+        linuxArgs(sandboxDir, program, { outputPath, heartbeatPath }),
         {
           cwd: resolve(sandboxDir),
           env: environment,

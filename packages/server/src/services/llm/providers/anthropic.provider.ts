@@ -1,8 +1,10 @@
 import {
   BaseLLMProvider,
   ASSISTANT_CONTINUATION_PROMPT,
+  insertAssistantContinuation,
   llmFetch,
   llmHttpErrorFromResponse,
+  markLlmThinking,
   sanitizeApiError,
   toolCallFinishReason,
   type ChatCompletionResult,
@@ -21,8 +23,8 @@ import {
   findKnownModel,
   impliesProxyThinking,
   isClaudeAdaptiveOnlyNoSamplingModel,
+  isClaudeAlwaysThinkingMediumDefaultModel,
   isClaudeNoSamplingModel,
-  isClaudeOpus55Model,
   isClaudeSonnet55Model,
   isClaudeStrictRequestModel,
   shouldSuppressUnknownModelParameters,
@@ -102,7 +104,9 @@ function clampAnthropicTemperature(value: number): number {
 
 export function resolveAnthropicAdaptiveEffort(options: Pick<ChatOptions, "model" | "reasoningEffort">): string {
   if (options.reasoningEffort === undefined)
-    return isClaudeOpus55Model(options.model) || /claude-haiku-5[.-]5(?:$|-)/u.test(options.model) ? "medium" : "high";
+    return isClaudeAlwaysThinkingMediumDefaultModel(options.model) || /claude-haiku-5[.-]5(?:$|-)/u.test(options.model)
+      ? "medium"
+      : "high";
   return (
     resolveProviderReasoningEffort({
       provider: "anthropic",
@@ -157,8 +161,18 @@ function isAnthropicThinkingBlock(block: AnthropicContentBlock): boolean {
   return block.type === "thinking" || block.type === "redacted_thinking";
 }
 
+/** A thinking event counts as the model answering even without text: Opus 5.6 and Sonnet 5.6 summarize at the end. */
+function markAnthropicThinkingEvent(event: { content_block?: { type: string }; delta?: { type: string } }): void {
+  const blockType = event.content_block?.type;
+  if (event.delta?.type === "thinking_delta" || blockType === "thinking" || blockType === "redacted_thinking")
+    markLlmThinking();
+}
+
 export function supportsAnthropicThinkingDisable(model: string): boolean {
-  return !isClaudeOpus55Model(model) && /claude-(?:opus|sonnet)-5(?:$|[-.])/u.test(capabilityModelId(model));
+  return (
+    !isClaudeAlwaysThinkingMediumDefaultModel(model) &&
+    /claude-(?:opus|sonnet)-5(?:$|[-.])/u.test(capabilityModelId(model))
+  );
 }
 
 function normalizeStrictClaudeParameters(
@@ -175,7 +189,7 @@ function normalizeStrictClaudeParameters(
   if (isRecord(body.thinking)) {
     const effort = isRecord(body.output_config) ? body.output_config.effort : undefined;
     // Sonnet 5.5 rejects "disabled"; "between_tools" skips up-front thinking, takes no other
-    // field, and only runs up to high effort. Opus 5.5 has no off setting at all.
+    // field, and only runs up to high effort. Opus 5.5, Opus 5.6 and Sonnet 5.6 have no off setting at all.
     const skipsUpFrontThinking =
       isClaudeSonnet55Model(model) &&
       (body.thinking.type === "disabled" || body.thinking.type === "between_tools") &&
@@ -302,18 +316,9 @@ function splitAnthropicSystemMessages(messages: ChatMessage[], model: string, th
   });
   // Opus 5.5 and Sonnet 5.5 reject assistant prefill. Preserve the partial reply as history and
   // ask for only its continuation, which the caller appends to the same message.
-  const lastMessage = chatMessages.at(-1);
-  if (
-    (rejectsClaudeAssistantPrefill(model) || thinking) &&
-    lastMessage?.role === "assistant" &&
-    !lastMessage.tool_calls?.length
-  ) {
-    chatMessages.push({
-      role: "user",
-      content: ASSISTANT_CONTINUATION_PROMPT,
-    });
-  }
-  return { systemMessages, chatMessages };
+  if (!rejectsClaudeAssistantPrefill(model) && !thinking) return { systemMessages, chatMessages };
+  const continuation: ChatMessage = { role: "user", content: ASSISTANT_CONTINUATION_PROMPT };
+  return { systemMessages, chatMessages: insertAssistantContinuation(chatMessages, continuation, true) };
 }
 
 export function applyAnthropicToolChoice(
@@ -595,7 +600,7 @@ export class AnthropicProvider extends BaseLLMProvider {
     } else if (
       this.shouldSendParameter(options, "reasoningEffort") &&
       (options.enableThinking ||
-        isClaudeOpus55Model(options.model) ||
+        isClaudeAlwaysThinkingMediumDefaultModel(options.model) ||
         (isAdaptiveOnly &&
           (options.captureReasoning ||
             !!resolveProviderReasoningEffort({
@@ -624,7 +629,7 @@ export class AnthropicProvider extends BaseLLMProvider {
       if (
         !shouldDisableThinking &&
         this.shouldSendParameter(options, "reasoningEffort") &&
-        (options.enableThinking || options.captureReasoning || isClaudeOpus55Model(options.model))
+        (options.enableThinking || options.captureReasoning || isClaudeAlwaysThinkingMediumDefaultModel(options.model))
       ) {
         applyAdaptiveThinkingConfig(body, options);
       }
@@ -756,6 +761,7 @@ export class AnthropicProvider extends BaseLLMProvider {
       if (event.type === "error") {
         throw new Error(`Anthropic stream error: ${formatAnthropicStreamError(event.error)}`);
       }
+      markAnthropicThinkingEvent(event);
       if (event.type === "message_start" && event.message?.usage) {
         inputTokens = event.message.usage.input_tokens ?? 0;
         outputTokens = event.message.usage.output_tokens ?? 0;
@@ -955,7 +961,7 @@ export class AnthropicProvider extends BaseLLMProvider {
       !suppressModelParameters &&
       this.shouldSendParameter(options, "reasoningEffort") &&
       (options.enableThinking ||
-        isClaudeOpus55Model(options.model) ||
+        isClaudeAlwaysThinkingMediumDefaultModel(options.model) ||
         (isAdaptiveOnly &&
           (options.captureReasoning ||
             !!resolveProviderReasoningEffort({
@@ -992,7 +998,7 @@ export class AnthropicProvider extends BaseLLMProvider {
       if (
         !shouldDisableThinking &&
         this.shouldSendParameter(options, "reasoningEffort") &&
-        (options.enableThinking || options.captureReasoning || isClaudeOpus55Model(options.model))
+        (options.enableThinking || options.captureReasoning || isClaudeAlwaysThinkingMediumDefaultModel(options.model))
       ) {
         applyAdaptiveThinkingConfig(body, options);
       }
@@ -1089,6 +1095,7 @@ export class AnthropicProvider extends BaseLLMProvider {
       if (event.type === "error") {
         throw new Error(`Anthropic stream error: ${formatAnthropicStreamError(event.error)}`);
       }
+      markAnthropicThinkingEvent(event);
       // Capture input token count from message_start
       if (event.type === "message_start" && event.message?.usage) {
         inputTokens = event.message.usage.input_tokens ?? 0;

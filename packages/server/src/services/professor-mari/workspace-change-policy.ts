@@ -110,6 +110,20 @@ export const MARI_WRITABLE_DATA_FOLDERS = [
 /** What Professor Mari is told when a write would land in the data dir outside those folders. */
 export const DATA_DIR_WRITE_REFUSAL = `The data folder is managed by Marinara. Files can be added only inside its ${MARI_WRITABLE_DATA_FOLDERS.join(", ")} folders. Use mari db for saved data and mari images for app images.`;
 
+/**
+ * #11270: what Professor Mari is told in the installed app, which has no program files, when a file tool names a path
+ * outside those folders. Her workspace there is the data folder.
+ */
+export const INSTALLED_APP_FILE_REFUSAL = `The installed app has no program files to read or change, so your file tools reach only the data folder's ${MARI_WRITABLE_DATA_FOLDERS.join(", ")} folders: use app_data for saved data and docs_search or docs_read for the guides.`;
+
+/** #11270: what she is told there when she runs a raw shell command or mari code, or asks for a library. */
+export const INSTALLED_APP_COMMAND_REFUSAL =
+  "The installed app has no program files to change, so raw shell commands, mari code and dependency are off: use app_data (Personal Extension drafts included) or a mari command sent alone instead.";
+
+/** #11270: what a mari db transform is told there, where she has nowhere to keep its script. */
+export const INSTALLED_APP_TRANSFORM_REFUSAL =
+  "The installed app has no program files to change, so mari db transform is off: use mari db patch or app_data instead.";
+
 /** #6984: what Professor Mari is told, to pass on, when a change would land in build output. */
 export const BUILD_OUTPUT_WRITE_REFUSAL =
   "Build files are generated and must not be edited; change the source and rebuild instead.";
@@ -250,6 +264,9 @@ export function isPackageManagerMutationCommand(command: string) {
   ];
   return patterns.some((pattern) => pattern.test(normalized));
 }
+
+/** The only registry an approved dependency install resolves and fetches from. */
+export const PUBLIC_NPM_REGISTRY = "https://registry.npmjs.org/";
 
 export function packageNameIsValid(name: string) {
   return /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/u.test(name);

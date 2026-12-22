@@ -1,7 +1,7 @@
 // Profile exports: the profile JSON envelope and body, the compatible ZIP a character-card importer reads, the native
 // ZIP's temporary file, and the JSON size limit the route answers 413 with. The native ZIP is written in
 // platform/backup/profile-archive.ts.
-import AdmZip from "adm-zip";
+import { MemoryZip } from "../../lib/zip-writer.js";
 import { embedLorebookImages, LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../lorebook/lorebook-images.js";
 import { embedCardReferenceImages, embedExportedWardrobeImages } from "../lorebook/wardrobe-images.js";
 import { flatPersonaRow } from "../storage/characters.storage.js";
@@ -124,7 +124,7 @@ export async function buildCompatibleProfileZip(db: DB) {
     includeLegacyAvatarBase64: false,
   });
   const data = envelope.data as Record<string, any>;
-  const zip = new AdmZip();
+  const zip = new MemoryZip();
   // Folder prefixes differ, so one set keeps every name in the archive unique.
   const usedNames = new Set<string>();
   const exportBudget = { remainingBytes: LOREBOOK_EXPORT_IMAGE_MAX_BYTES };

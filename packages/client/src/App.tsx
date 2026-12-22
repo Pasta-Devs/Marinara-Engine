@@ -165,6 +165,9 @@ const ACCENT_RGB_GRADIENT_STOP_MS = 6_000;
 const CUSTOM_CURSOR_RECOLOR_SCROLL_FREEZE_MS = 360;
 const TOAST_DURATION_MS = 6_000;
 const TOAST_VISIBLE_LIMIT = 3;
+// After this long without input the app's decorative loops rest (data-marinara-idle-rest in globals.css).
+const IDLE_REST_MS = 30_000;
+const IDLE_REST_INPUT_EVENTS = ["pointermove", "pointerdown", "keydown", "wheel"] as const;
 const THEME_ACCENT_PULSE_VARIABLE = "--marinara-theme-accent-pulse";
 const THEME_ACCENT_PULSE_SOURCE_VARIABLE = "--marinara-theme-accent-pulse-source";
 const THEME_ACCENT_PULSE_ENABLED_VALUES = new Set(["1", "true", "yes", "on", "enabled", "enable", "pulse"]);
@@ -1038,6 +1041,39 @@ export function App() {
       delete root.dataset.marinaraEffectsPaused;
     };
   }, [appearanceSettingsActive]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    // A flag of its own, not the effects-paused one: avatars follow that, and a talking avatar keeps going while
+    // someone only listens. Input only records the time (pointermove fires hundreds of times a second); the flag
+    // changes when the state flips, and no timer runs while the app rests.
+    let lastInput = performance.now();
+    let timer: number | undefined;
+    const restWhenQuiet = () => {
+      const quietMs = performance.now() - lastInput;
+      if (quietMs < IDLE_REST_MS) {
+        timer = window.setTimeout(restWhenQuiet, IDLE_REST_MS - quietMs);
+        return;
+      }
+      timer = undefined;
+      root.dataset.marinaraIdleRest = "true";
+    };
+    const wake = () => {
+      lastInput = performance.now();
+      if (timer !== undefined) return;
+      delete root.dataset.marinaraIdleRest;
+      timer = window.setTimeout(restWhenQuiet, IDLE_REST_MS);
+    };
+
+    timer = window.setTimeout(restWhenQuiet, IDLE_REST_MS);
+    for (const type of IDLE_REST_INPUT_EVENTS) window.addEventListener(type, wake, { capture: true, passive: true });
+
+    return () => {
+      window.clearTimeout(timer);
+      for (const type of IDLE_REST_INPUT_EVENTS) window.removeEventListener(type, wake, { capture: true });
+      delete root.dataset.marinaraIdleRest;
+    };
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;

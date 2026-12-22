@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Capacitor's BridgeActivity switches to this theme by name, so this copy replaces the library's. -->
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <!-- The Engine's background, so start-up and page changes never flash white. -->
+        <item name="android:windowBackground">@color/background</item>
+        <item name="colorAccent">@color/accent</item>
+    </style>
+
+    <color name="background">#121114</color>
+    <!-- The accent of the Engine's own sign-in page. -->
+    <color name="accent">#F4A35D</color>
+</resources>

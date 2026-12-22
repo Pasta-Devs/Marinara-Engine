@@ -19,7 +19,8 @@ import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { activateRowFromKey } from "../../lib/activate-row-from-key";
 import {
-  fetchAllCharacterPages,
+  fetchAllCharacterCatalog,
+  useBulkEditCharacterTags,
   useCharacterPanelCatalog,
   useCharacterCatalogTags,
   useDeleteCharacter,
@@ -27,7 +28,6 @@ import {
   useCreateGroup,
   useUpdateGroup,
   useDeleteGroup,
-  useUpdateCharacter,
   useDuplicateCharacter,
 } from "../../hooks/use-characters";
 import { api } from "../../lib/api-client";
@@ -184,7 +184,7 @@ export function CharactersPanel() {
   const deleteCharacter = useDeleteCharacter();
   const duplicateCharacter = useDuplicateCharacter();
   const moveCard = useMoveCard();
-  const updateCharacter = useUpdateCharacter();
+  const bulkEditTags = useBulkEditCharacterTags();
   const createGroup = useCreateGroup();
   const updateGroup = useUpdateGroup();
   const deleteGroup = useDeleteGroup();
@@ -390,14 +390,13 @@ export function CharactersPanel() {
         return;
       }
       try {
-        const allCharacters = (await fetchAllCharacterPages({ sort })).map((char) =>
-          parseCharacterRow(char as CharacterRow),
-        );
-        const affected = allCharacters.filter((c) => getCharacterTags(c).includes(tag));
-        for (const c of affected) {
-          const newTags = getCharacterTags(c).filter((t) => t !== tag);
-          await updateCharacter.mutateAsync({ id: c.id, data: { tags: newTags } });
-        }
+        // The whole library's slim rows, so cards in closed folders or outside the search lose the tag too.
+        const ids = (await fetchAllCharacterCatalog()).filter((row) => row.tags.includes(tag)).map((row) => row.id);
+        // With no ids the hook sends nothing but still refreshes the lists, so a stale tag drops out of them.
+        const { failedIds } = await bulkEditTags.mutateAsync({ ids, remove: [tag] });
+        if (failedIds.length > 0) throw new Error("Some characters kept the tag");
+        if (ids.length === 0)
+          toast.warning(localizeUi("ui.panels.characterspanel.noCharacterHasTagValue1", { value1: tag }));
         if (includedTags.has(tag)) {
           const next = new Set(includedTags);
           next.delete(tag);
@@ -413,8 +412,7 @@ export function CharactersPanel() {
       }
     },
     [
-      sort,
-      updateCharacter,
+      bulkEditTags,
       includedTags,
       excludedTags,
       setCharacterPanelIncludedTags,

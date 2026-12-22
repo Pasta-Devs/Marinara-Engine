@@ -2,6 +2,9 @@
 // replacing each other, and the bulk chat export streams one transcript at a time (#7115) with the
 // same files and manifest as before.
 import assert from "node:assert/strict";
+import { runNamedCases } from "../fixtures/named-cases.js";
+import { openZipArchive } from "../../../packages/server/src/lib/zip-reader.js";
+import { MemoryZip } from "../../../packages/server/src/lib/zip-writer.js";
 
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
@@ -17,6 +20,69 @@ const { createLorebooksStorage } = await import("../../../packages/server/src/se
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { characterDataSchema } = await import("../../../packages/shared/src/index.ts");
+
+function checkZip(files: [string, Buffer][], method: "deflate" | "store" = "deflate") {
+  const zip = new MemoryZip(method);
+  const original = new AdmZip();
+  for (const [name, data] of files) {
+    zip.addFile(name, data);
+    original.addFile(name, data);
+  }
+  if (method === "store") {
+    for (const entry of original.getEntries()) entry.header.method = 0;
+  }
+  const bytes = zip.toBuffer();
+  const expected = new AdmZip(original.toBuffer()).getEntries();
+  const legacy = new AdmZip(bytes).getEntries();
+  const strict = openZipArchive(bytes).getEntries();
+  assert.equal(legacy.length, expected.length);
+  assert.equal(strict.length, expected.length);
+  for (const [index, file] of expected.entries()) {
+    const data = file.getData();
+    const entry = legacy[index]!;
+    assert.equal(entry.entryName, file.entryName);
+    assert.equal(entry.header.method, file.header.method);
+    assert.equal(entry.header.flags, file.header.flags);
+    assert.equal(entry.header.version, file.header.version);
+    assert.equal(entry.header.made, file.header.made);
+    assert.equal(entry.attr, file.attr);
+    assert.equal(entry.comment, file.comment);
+    assert.deepEqual(entry.getData(), data);
+    assert.equal(strict[index]!.entryName, file.entryName);
+    assert.deepEqual(strict[index]!.read(data.length), data);
+  }
+}
+
+await runNamedCases([
+  { name: "Empty ZIP", run: () => checkZip([]) },
+  {
+    name: "UTF-8 paths, name order and no implicit folder entries",
+    run: () =>
+      checkZip([
+        ["Żółw/表情.json", Buffer.from("Łódź")],
+        ["Z/preset.json", Buffer.from("first")],
+        ["a/preset.json", Buffer.from("second")],
+        ["Z\\preset.json", Buffer.from("replacement")],
+      ]),
+  },
+  { name: "Empty file", run: () => checkZip([["empty.csv", Buffer.alloc(0)]]) },
+  { name: "Large compressed file", run: () => checkZip([["data.bin", Buffer.alloc(2 * 1024 * 1024, 0xab)]]) },
+  {
+    name: "Many files with distinct contents",
+    run: () => checkZip(Array.from({ length: 1024 }, (_, i) => [`data/${i}.txt`, Buffer.from(String(i))])),
+  },
+  {
+    name: "Mesh avatars store every file without compression",
+    run: () =>
+      checkZip(
+        [
+          ["built/base.png", Buffer.from([1, 2, 3])],
+          ["avatar.json", Buffer.from("{}")],
+        ],
+        "store",
+      ),
+  },
+]);
 
 type Response = { statusCode: number; headers: Record<string, unknown>; rawPayload: Buffer; body: string };
 const app = (await buildApp()) as unknown as {
@@ -84,6 +150,21 @@ try {
   assert.equal(new Set(profileNames).size, profileNames.length);
   const alices = profileFiles.filter((file) => file.name.startsWith("characters/Alice"));
   assert.deepEqual(alices.map((file) => JSON.parse(file.text).data.description).sort(), ["Alice one", "Alice two"]);
+
+  // UTF-8 replaces a lone surrogate with U+FFFD. Number the second file before the writer sees the same path twice.
+  const collidingIds = [];
+  for (const name of ["book-\ud800", "book-\ufffd"]) {
+    collidingIds.push((await lorebooks.create({ name }))!.id);
+  }
+  const colliding = await app.inject({
+    method: "POST",
+    url: "/api/lorebooks/export-bulk",
+    payload: { ids: collidingIds, format: "compatible" },
+  });
+  const books = new Map(entriesOf(colliding).map((file) => [file.name, JSON.parse(file.text).name]));
+  assert.equal(books.get("book-\ufffd.json"), "book-\ud800");
+  assert.equal(books.get("book-\ufffd (2).json"), "book-\ufffd");
+  assert.equal(openZipArchive(colliding.rawPayload).getEntries().length, 2);
 
   // ── Chats: the bulk export streams, with one file per chat and the manifest last ──
   const chats = createChatsStorage(db);

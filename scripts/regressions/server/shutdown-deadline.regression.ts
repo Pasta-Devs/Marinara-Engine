@@ -146,8 +146,10 @@ const adminRoutes = readSource("packages/server/src/routes/admin.routes.ts");
 assert.match(adminRoutes, /scheduleRestart\(exitCode\)/u);
 assert.doesNotMatch(adminRoutes, /\bspawn\(/u);
 const helper = readSource("packages/server/src/platform/shutdown-deadline.ts");
-assert.match(helper, /SHUTDOWN_CONNECTION_DEADLINE_MS = 4_000;/u);
-assert.match(helper, /SHUTDOWN_FORCE_EXIT_DEADLINE_MS = 8_000;/u);
+// The deadlines live with the other shutdown timings, where the phone build loads them too (#11270).
+const shutdownSteps = readSource("packages/server/src/lib/shutdown-steps.ts");
+assert.match(shutdownSteps, /SHUTDOWN_CONNECTION_DEADLINE_MS = 4_000;/u);
+assert.match(shutdownSteps, /SHUTDOWN_FORCE_EXIT_DEADLINE_MS = 8_000;/u);
 assert.match(helper, /connectionTimer\.unref\(\);/u);
 // The force-exit watchdog must stay referenced: with an empty event loop an
 // unref'd timer never fires, Node exits naturally, and the postmortem stamps

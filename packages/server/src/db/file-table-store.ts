@@ -3,11 +3,7 @@
 // loads, saves, storage-format migrations and the writer lease; file-backed-store.ts opens the store and re-exports
 // these names.
 import { logger } from "../lib/logger.js";
-import {
-  getMaxResidentChatUnits,
-  residentChatEvictionDisabledByConfig,
-  isEagerStorageEnabled,
-} from "../config/runtime-config.js";
+import { getMaxResidentChatUnits, isEagerStorageEnabled } from "../config/runtime-config.js";
 import { takeRateLimitedSlot } from "../lib/log-rate-limit.js";
 import { inArray, isFileCondition, type FileCondition } from "./file-query.js";
 import { migrateLegacyNoodleAccountRow } from "./noodle-platform-migration.js";
@@ -19,6 +15,7 @@ import type { QuarantinedStorageTable } from "../platform/durable-file.js";
 import { StorageWriterLeaseError, type WriterLeaseTestHooks } from "../platform/writer-lease.js";
 import { createAsyncContext } from "../platform/async-context.js";
 import { decodeShardKey, encodeShardKey } from "../platform/shard-file-names.js";
+import { ShardFilesNotReadyError, type ShardFileNeeds, type ShardFileRef } from "./shard-file-wait.js";
 import {
   addToUniqueRowIndex,
   assertUniqueChangedRows,
@@ -93,6 +90,21 @@ type FileTransactionContext = {
   flushed: boolean;
 };
 
+/** One load round under waitForShardFiles: the files it waited for and what has to wait for the next round. */
+type ShardFileRound = {
+  /** shardFileKey of every file the round waited for. */
+  files: ReadonlySet<string>;
+  deferredUnits: Set<string>;
+  deferredTables: Set<string>;
+  /** The unit or whole table being read and its files in read order, to undo a round that throws part-way. */
+  reading: { unit: string | null; table: string | null; files: ShardFileRef[] } | null;
+};
+
+const shardFileKey = (file: ShardFileRef) => `${file.table}/${file.name}`;
+
+/** How often one operation is retried after waiting for the files it named, before the error reaches its caller. */
+const SHARD_FILE_RETRY_LIMIT = 10;
+
 /** Counts-only view of the live store, for the admin runtime diagnostics endpoint. */
 export type FileStoreStats = {
   tables: Record<string, { rows: number; lazy: boolean; fullyResident: boolean }>;
@@ -112,7 +124,8 @@ export type PeekedShardFile = {
   backupOnly: boolean;
   /**
    * Parses the file and returns its JSON root as stored, with no row checks or migrations. Rejects when unreadable.
-   * Reads synchronously, so awaiting it lets no timer or flush run between the listing and the read.
+   * Reads synchronously, so awaiting it lets no timer or flush run between the listing and the read. On a host with
+   * waitForShardFiles it waits for the file first, and a flush can run during that wait.
    */
   read: () => Promise<unknown>;
   /** The same as read(), but the file is read off the event loop, for scans over large shards that need no such guarantee. */
@@ -544,6 +557,8 @@ export abstract class FileTableStore {
   private pinnedUnits = new Set<string>([UNASSIGNED_SHARD_KEY]);
   /** Monotonic access clock for LRU eviction (#5592). */
   private unitTouchCounter = 0;
+  /** The caps asked for by the trimResidentChatUnits calls still waiting on their flushes. */
+  private waitingTrimCaps: number[] = [];
   /** Last time an unbounded query needed a whole lazy table resident (see releaseIdleTableLeases). */
   private lastUnboundedLeaseUse = 0;
   /** One pending deferred flush that lets read-only loads and idle leases shrink memory too. */
@@ -598,6 +613,15 @@ export abstract class FileTableStore {
   protected quarantinedTables: QuarantinedStorageTable[] = [];
   protected writesClosed = false;
   protected closePromise: Promise<void> | null = null;
+  /** The load round in progress, only ever set inside loadWithShardFiles (so never without waitForShardFiles). */
+  private shardFileRound: ShardFileRound | null = null;
+  /**
+   * Chats whose rows are partly in memory while the chat is not loaded: a round read another chat's file that held
+   * some of their rows (strays), and their own files have not been read yet, or a round failed part-way through them.
+   * A flush loads them before it takes its batch, because writing such a chat's shard now would replace its file
+   * with those rows alone. Always empty without waitForShardFiles, where one synchronous load pulls them in at once.
+   */
+  private unitsAwaitingFiles = new Set<string>();
 
   constructor(protected readonly testHooks?: FileNativeStoreTestHooks) {
     for (const table of FILE_BACKED_TABLES) {
@@ -619,6 +643,18 @@ export abstract class FileTableStore {
   protected abstract unitShardBytes(encoded: string): number;
   /** Reads a newly registered package table's existing shards. */
   protected abstract loadRegisteredTableRows(meta: TableMeta): Row[];
+  /**
+   * The wait before a chat's first read, for hosts whose file reads are asynchronous (the phone apps, #11270). Node
+   * and FileTableDiskStore leave it undefined, and then every load reads synchronously exactly as before: each place
+   * that uses it is skipped when it is undefined.
+   *
+   * Resolve once every listed shard file can be read synchronously (its primary and its `.bak`, which the read falls
+   * back to), or is known to be absent. The store reads them in the synchronous stretch right after the promise
+   * resolves and waits again before any later read, so the bytes may be dropped once read. Reject only when the files
+   * cannot be fetched at all: a missing or unreadable file is not a rejection, the synchronous read reports it as it
+   * does on Node. A synchronous read of a shard file that was not made readable must throw ShardFilesNotReadyError.
+   */
+  protected waitForShardFiles?(files: readonly ShardFileRef[]): Promise<void>;
 
   rows(table: Table | string) {
     const name = getMeta(table).name;
@@ -884,6 +920,8 @@ export abstract class FileTableStore {
   }
 
   count(table: Table, condition?: Condition) {
+    // Synchronous, so it cannot wait: with waitForShardFiles it throws ShardFilesNotReadyError for a chat or table
+    // whose files are not read yet (#11270), before reading or marking anything.
     const meta = getMeta(table);
     let count = 0;
     for (const _row of this.matchingRows(meta, condition)) count += 1;
@@ -896,7 +934,7 @@ export abstract class FileTableStore {
       values: (rows) => {
         // Without `set`, a conflicting row is skipped and the existing row kept.
         const runInsert = (onConflict?: { target: unknown; set?: Row }) =>
-          executable(async () => {
+          this.writeOperation(async () => {
             await this.waitForWritableTurn();
             this.assertWritable();
             const conflictColumns = normalizeConflictTargets(onConflict?.target);
@@ -1004,6 +1042,11 @@ export abstract class FileTableStore {
             placePendingLazyRows();
             // Every row was skipped: nothing changed, so nothing to dirty.
             if (affectedRows.length === 0 && preparedRows.length > 0) return 0;
+            // With waitForShardFiles, a conflict update that moves a row into an unloaded chat stops here, before
+            // anything changes, so the retry can wait for that chat's files; the load below then finds it in memory.
+            if (this.waitForShardFiles && LAZY_UNIT_TABLES.has(meta.name) && !this.fullyResidentTables.has(meta.name)) {
+              this.requireNoShardFileWait(this.shardKeysForRows(meta.name, affectedRows), []);
+            }
             this.recordTxMutation(meta.name);
             this.tables.set(meta.name, nextRows);
             if (uniqueIndex) cacheUniqueRowIndex(nextRows, uniqueIndex);
@@ -1037,7 +1080,7 @@ export abstract class FileTableStore {
     return {
       set: (patch) => {
         const runUpdate = (condition?: Condition) =>
-          executable(async () => {
+          this.writeOperation(async () => {
             await this.waitForWritableTurn();
             this.assertWritable();
             this.ensureQueryScopeLoaded(meta, condition);
@@ -1058,6 +1101,16 @@ export abstract class FileTableStore {
             });
             if (changedIndexes.length > 0) {
               assertUniqueChangedRows(meta, nextRows, changedIndexes);
+              // With waitForShardFiles, an update that moves rows into an unloaded chat stops here, before anything
+              // changes, so the retry can wait for that chat's files; the load below then finds it in memory.
+              if (
+                this.waitForShardFiles &&
+                LAZY_UNIT_TABLES.has(meta.name) &&
+                !this.fullyResidentTables.has(meta.name)
+              ) {
+                const movedRows = changedIndexes.flatMap((index) => [target[index]!, nextRows[index]!]);
+                this.requireNoShardFileWait(this.shardKeysForRows(meta.name, movedRows), []);
+              }
               this.recordTxMutation(meta.name);
               this.tables.set(meta.name, nextRows);
               if (SHARDED_TABLE_SET.has(meta.name)) {
@@ -1091,9 +1144,12 @@ export abstract class FileTableStore {
   delete(table: Table): DeleteBuilder {
     const meta = getMeta(table);
     const runDelete = (condition?: Condition) =>
-      executable(async () => {
+      this.writeOperation(async () => {
         await this.waitForWritableTurn();
         this.assertWritable();
+        // The cascades below load chats after the first row is gone, where nothing can wait. With waitForShardFiles,
+        // everything the whole delete loads must be in memory before it starts; otherwise it stops here unchanged.
+        if (this.waitForShardFiles) this.requireDeleteLoaded(meta, condition);
         this.deleteWhere(meta, condition);
       });
     const builder = runDelete() as DeleteBuilder;
@@ -1135,6 +1191,26 @@ export abstract class FileTableStore {
       return;
     }
     if (!force && !this.dirty && this.dirtyTables.size === 0) return;
+    // With waitForShardFiles, a chat can be partly in memory between two load rounds. Writing its shard now would
+    // replace its file with those rows alone, so it loads first, and the flush starts over: the wait may have let a
+    // transaction or another flush begin.
+    if (this.waitForShardFiles && this.unitsStillAwaitingFiles().length > 0) {
+      try {
+        await this.loadWithShardFiles({ units: this.unitsStillAwaitingFiles(), tables: [] });
+      } catch (err) {
+        this.lastFlushError = err;
+        logger.error(err, "[file-storage] Could not load chats that are partly in memory; nothing was written");
+        if (throwOnError) throw err;
+        return;
+      }
+      // close() may have begun during the wait: join its drain, as a flush that waited for activeFlush does above.
+      if (this.closePromise && !allowClosed && !transactionContext) {
+        await this.closePromise;
+        return;
+      }
+      await this.flush(force, throwOnError, allowClosed);
+      return;
+    }
     this.dirty = false;
     // Snapshot the dirty set and reset it BEFORE the async write. saveFileSnapshots
     // now yields the event loop, so a markDirty() that interleaves during the I/O
@@ -1165,6 +1241,7 @@ export abstract class FileTableStore {
     // healing write failed. Marks travel with the batch that consumes them.
     const recoveredPaths = this.backupRecoveredPaths;
     this.backupRecoveredPaths = new Set();
+    if (this.waitForShardFiles) this.holdBackUnbackedMarks(dirtyShards, staleShards);
     const flush = (async () => {
       try {
         await this.saveFileSnapshots(dirtyTables, dirtyShards, staleShards, recoveredPaths);
@@ -1247,6 +1324,15 @@ export abstract class FileTableStore {
    * correct fix if the Engine ever runs several stores at once.
    */
   registerTables(tables: readonly unknown[]) {
+    // ponytail: refused with waitForShardFiles, before any registry changes. The method reads a whole folder
+    // synchronously, and a table registered with its rows unread would later save over them. Ceiling: no package
+    // tables where file reads are asynchronous. Upgrade: an async registerTables that lists the folder and waits for
+    // its files first (no production caller uses this method yet).
+    if (this.waitForShardFiles) {
+      throw new ShardFilesNotReadyError(
+        "[file-storage] Package tables cannot be registered before their files are read",
+      );
+    }
     for (const candidate of tables) {
       if (!isFileTable(candidate)) {
         logger.warn("[file-storage] Ignored a package table registration that is not a file table definition.");
@@ -1403,22 +1489,29 @@ export abstract class FileTableStore {
     try {
       for (let start = 0; start < ordered.length; start += LAZY_SCAN_BATCH_UNITS) {
         const batch = new Set(ordered.slice(start, start + LAZY_SCAN_BATCH_UNITS));
-        this.ensureUnitsLoaded(batch);
-        // Loading can uncover misfiled rows (they pin units), and a write between batches can move
-        // a row to another chat. Either way batches could miss or repeat rows: the caller then
-        // discards what it got and reads those tables whole.
-        if (this.lazyScanUnsafe() || this.lazyScanRowMoved) return new Set();
-        const rowsByTable = new Map<string, Row[]>();
-        for (const table of scanned) {
-          // A lease taken by another request mid-scan holds the whole table, so read only this batch.
-          const strategy = strategies.get(table)!;
-          rowsByTable.set(
-            table,
-            (this.tables.get(table) ?? [])
-              .filter((row) => batch.has(this.unitKeyOfRowForEviction(strategy, row)))
-              .map((row) => unpackVectorColumns(table, cloneRow(row))),
-          );
-        }
+        // Loads the batch and takes its rows in one synchronous stretch; with waitForShardFiles, after waiting for
+        // the batch's files, so nothing can evict a chat of it in between.
+        const readBatch = () => {
+          this.ensureUnitsLoaded(batch);
+          // Loading can uncover misfiled rows (they pin units), and a write between batches can move
+          // a row to another chat. Either way batches could miss or repeat rows: the caller then
+          // discards what it got and reads those tables whole.
+          if (this.lazyScanUnsafe() || this.lazyScanRowMoved) return null;
+          const rowsByTable = new Map<string, Row[]>();
+          for (const table of scanned) {
+            // A lease taken by another request mid-scan holds the whole table, so read only this batch.
+            const strategy = strategies.get(table)!;
+            rowsByTable.set(
+              table,
+              (this.tables.get(table) ?? [])
+                .filter((row) => batch.has(this.unitKeyOfRowForEviction(strategy, row)))
+                .map((row) => unpackVectorColumns(table, cloneRow(row))),
+            );
+          }
+          return rowsByTable;
+        };
+        const rowsByTable = this.waitForShardFiles ? await this.runWithShardFiles(readBatch) : readBatch();
+        if (!rowsByTable) return new Set();
         await visit(rowsByTable);
         await this.trimResidentChatUnits(Number.MAX_SAFE_INTEGER);
       }
@@ -1578,6 +1671,316 @@ export abstract class FileTableStore {
     for (const row of this.tables.get("messages") ?? []) {
       if (typeof row.id === "string" && typeof row.chatId === "string") {
         this.messageShardIndex.set(row.id, row.chatId || UNASSIGNED_SHARD_KEY);
+      }
+    }
+  }
+
+  // Waiting for shard files before the first read (#11270). Everything in this section runs only when
+  // waitForShardFiles is defined: each caller checks it first and otherwise takes its original path, unchanged.
+
+  /** executable() for a write: it gets the body itself without waitForShardFiles, exactly as before. */
+  private writeOperation<T>(operation: () => Promise<T>): Executable<T> {
+    return executable(this.waitForShardFiles ? () => this.retryWhenShardFilesReady(operation) : operation);
+  }
+
+  /** Runs a synchronous read that may load chats: called directly without waitForShardFiles, retried with it. */
+  runWithShardFiles<T>(operation: () => T): T | Promise<T> {
+    if (!this.waitForShardFiles) return operation();
+    return this.retryWhenShardFilesReady(operation);
+  }
+
+  /**
+   * Runs `operation`, and when it stops on files it has to wait for (a ShardFilesNotReadyError that names them),
+   * loads them and runs it again from the start. Anything else, including a ShardFilesNotReadyError that names
+   * nothing (a file read the host was not asked to prepare), reaches the caller. Running again is safe because an
+   * operation stops before its first change: reads and the first load of a write come first, and insert, update and
+   * delete check every chat they load later (requireNoShardFileWait, requireDeleteLoaded) before they change a row.
+   */
+  private async retryWhenShardFilesReady<T>(operation: () => T | Promise<T>): Promise<T> {
+    for (let attempt = 1; ; attempt += 1) {
+      let needs: ShardFileNeeds;
+      try {
+        return await operation();
+      } catch (err) {
+        const retry =
+          err instanceof ShardFilesNotReadyError &&
+          (err.needs.units.length > 0 || err.needs.tables.length > 0) &&
+          attempt <= SHARD_FILE_RETRY_LIMIT;
+        if (!retry) throw err;
+        needs = err.needs;
+      }
+      await this.loadWithShardFiles(needs);
+    }
+  }
+
+  /**
+   * Loads the chats and whole lazy tables in `needs`, in rounds. A round waits for every file it is about to read,
+   * then runs the ordinary synchronous loaders with nothing in between, so another operation sees a chat either not
+   * loaded or loaded whole. A chat whose rows turn up in another chat's file (strays) is loaded in the next round,
+   * where Node's loader takes it in the same pass; until then a flush loads it first (unitsAwaitingFiles).
+   */
+  protected async loadWithShardFiles(needs: ShardFileNeeds): Promise<void> {
+    const waitForShardFiles = this.waitForShardFiles;
+    if (!waitForShardFiles) throw new Error("loadWithShardFiles needs waitForShardFiles");
+    let units: Iterable<string> = needs.units;
+    let tables: Iterable<string> = needs.tables;
+    let previousRound = "";
+    for (;;) {
+      const pendingTables = [...new Set(tables)].filter(
+        (table) => LAZY_UNIT_TABLES.has(table) && !this.fullyResidentTables.has(table),
+      );
+      const pendingUnits = [...new Set(units)].filter((key) => !this.loadedUnits.has(key));
+      if (pendingTables.length === 0 && pendingUnits.length === 0) return;
+      const files = new Map<string, ShardFileRef>();
+      const pendingFiles = [
+        ...pendingTables.flatMap((table) => this.tableShardFiles(table)),
+        ...pendingUnits.flatMap((key) => this.unitShardFiles(key)),
+      ];
+      for (const file of pendingFiles) files.set(shardFileKey(file), file);
+      // A round that would repeat the last one exactly has nothing new to wait for: stop instead of looping.
+      const thisRound = JSON.stringify([[...pendingTables].sort(), [...pendingUnits].sort(), [...files.keys()].sort()]);
+      if (thisRound === previousRound) {
+        throw new ShardFilesNotReadyError(
+          `[file-storage] Shard files were waited for but could not be loaded: ${[...files.keys()].join(", ")}`,
+        );
+      }
+      previousRound = thisRound;
+      if (files.size > 0) await waitForShardFiles.call(this, [...files.values()]);
+      const round: ShardFileRound = {
+        files: new Set(files.keys()),
+        deferredUnits: new Set(),
+        deferredTables: new Set(),
+        reading: null,
+      };
+      this.shardFileRound = round;
+      try {
+        for (const table of pendingTables) this.ensureTableLoaded(table);
+        round.reading = null;
+        if (pendingUnits.length > 0) this.ensureUnitsLoaded(pendingUnits);
+      } catch (err) {
+        this.undoFailedRound(round);
+        throw err;
+      } finally {
+        this.shardFileRound = null;
+      }
+      units = round.deferredUnits;
+      tables = round.deferredTables;
+    }
+  }
+
+  /**
+   * After a round threw part-way. The unit or table it was reading is not marked loaded, and the file whose read
+   * failed is marked unread again, so the next load reads it instead of skipping it: a skipped file would leave the
+   * chat loaded with rows missing, and a flush would then write that chat's shard without them. For a table the
+   * rows read so far were never merged, so all of its files are marked unread. Rows already merged stay, and every
+   * chat that now has rows in memory without being loaded waits in unitsAwaitingFiles, which a flush loads first.
+   */
+  private undoFailedRound(round: ShardFileRound) {
+    const reading = round.reading;
+    if (reading?.unit != null) {
+      this.loadedUnits.delete(reading.unit);
+      // Files load in this order and are marked read before they are parsed: the last one marked is the one that threw.
+      for (let index = reading.files.length - 1; index >= 0; index -= 1) {
+        const file = reading.files[index]!;
+        if (this.loadedShardEncodings.get(file.table)?.delete(file.name)) break;
+      }
+    } else if (reading?.table != null) {
+      for (const file of reading.files) this.loadedShardEncodings.get(file.table)?.delete(file.name);
+    }
+    for (const table of LAZY_UNIT_LOAD_ORDER) {
+      if (this.fullyResidentTables.has(table)) continue;
+      const strategy = getFileTableShardStrategy(table as FileBackedTable);
+      for (const row of this.tables.get(table) ?? []) {
+        const key = this.unitKeyOfRowForEviction(strategy, row);
+        if (!this.loadedUnits.has(key)) this.unitsAwaitingFiles.add(key);
+      }
+    }
+  }
+
+  /** The files ensureUnitsLoaded would read for this chat now, in the order it reads them. */
+  private unitShardFiles(key: string): ShardFileRef[] {
+    const encoded = encodeShardKey(key);
+    const files: ShardFileRef[] = [];
+    for (const table of LAZY_UNIT_LOAD_ORDER) {
+      if (this.fullyResidentTables.has(table)) continue;
+      if (!this.lazyDiscoveredShards.get(table)?.has(encoded)) continue;
+      if (this.loadedShardEncodings.get(table)?.has(encoded)) continue;
+      files.push({ table, name: encoded });
+    }
+    const strayFiles = this.messageStrayFilesByUnit.get(key);
+    if (strayFiles && !this.fullyResidentTables.has("messages")) {
+      const read = this.loadedShardEncodings.get("messages");
+      for (const strayEncoded of strayFiles) {
+        if (!read?.has(strayEncoded)) files.push({ table: "messages", name: strayEncoded });
+      }
+    }
+    return files;
+  }
+
+  /** The files ensureTableLoaded would read for this table now, in the order it reads them. */
+  private tableShardFiles(table: string): ShardFileRef[] {
+    const read = this.loadedShardEncodings.get(table);
+    return [...(this.lazyDiscoveredShards.get(table) ?? [])]
+      .filter((encoded) => !read?.has(encoded))
+      .map((encoded) => ({ table, name: encoded }));
+  }
+
+  /** Throws the chats and lazy tables among these that still have files to read; returns when there are none. */
+  private requireNoShardFileWait(units: Iterable<string>, tables: Iterable<string>) {
+    const neededUnits = [...new Set(units)].filter(
+      (key) => !this.loadedUnits.has(key) && this.unitShardFiles(key).length > 0,
+    );
+    const neededTables = [...new Set(tables)].filter(
+      (table) =>
+        LAZY_UNIT_TABLES.has(table) && !this.fullyResidentTables.has(table) && this.tableShardFiles(table).length > 0,
+    );
+    if (neededUnits.length === 0 && neededTables.length === 0) return;
+    throw new ShardFilesNotReadyError(
+      `[file-storage] Shard files must be waited for before they are read (chats: ${neededUnits.join(", ") || "none"}; tables: ${neededTables.join(", ") || "none"})`,
+      { units: neededUnits, tables: neededTables },
+    );
+  }
+
+  /** In ensureUnitsLoaded's loop: whether this chat may be read now. Only called with waitForShardFiles. */
+  private unitFilesWaitedFor(key: string): boolean {
+    const files = this.unitShardFiles(key);
+    const round = this.shardFileRound;
+    if (!round) {
+      if (files.length > 0) this.requireNoShardFileWait([key], []);
+    } else if (files.every((file) => round.files.has(shardFileKey(file)))) {
+      round.reading = { unit: key, table: null, files };
+    } else {
+      // A file this round did not wait for: a stray chat found in a file just read, or a file written since the wait.
+      round.deferredUnits.add(key);
+      this.unitsAwaitingFiles.add(key);
+      return false;
+    }
+    this.unitsAwaitingFiles.delete(key);
+    return true;
+  }
+
+  /** In ensureTableLoaded: whether this whole table may be read now. Only called with waitForShardFiles. */
+  private tableFilesWaitedFor(table: string): boolean {
+    const files = this.tableShardFiles(table);
+    const round = this.shardFileRound;
+    if (!round) {
+      if (files.length > 0) this.requireNoShardFileWait([], [table]);
+      return true;
+    }
+    if (!files.every((file) => round.files.has(shardFileKey(file)))) {
+      round.deferredTables.add(table);
+      return false;
+    }
+    round.reading = { unit: null, table, files };
+    return true;
+  }
+
+  /**
+   * A delete loads chats for its cascades and set-null relations after its first rows are gone, where nothing can
+   * wait. So with waitForShardFiles, before anything is deleted, this walks the same relations as deleteWhere over
+   * the rows in memory and throws whatever is still on disk; the retry loads it and the delete runs again. The walk
+   * can only name more than deleteWhere loads (it changes no rows), never less, while it follows deleteWhere,
+   * applySetNullRelations and applyCascades step for step. A chat not yet in memory hides its own children, so a
+   * deep cascade can take one retry per level.
+   */
+  private requireDeleteLoaded(meta: TableMeta, condition: Condition | undefined) {
+    const units = new Set<string>();
+    const tables = new Set<string>();
+    this.collectDeleteLoads(meta, condition, false, units, tables, new Map());
+    this.requireNoShardFileWait(units, tables);
+  }
+
+  private collectDeleteLoads(
+    meta: TableMeta,
+    condition: Condition | undefined,
+    unitsPreloaded: boolean,
+    units: Set<string>,
+    tables: Set<string>,
+    walked: Map<string, Set<Row>>,
+  ) {
+    // deleteWhere: ensureQueryScopeLoaded unless the cascade preloaded the units.
+    if (!unitsPreloaded && LAZY_UNIT_TABLES.has(meta.name) && !this.fullyResidentTables.has(meta.name)) {
+      const scope = this.unitScopeForCondition(meta, condition);
+      if (scope === null) tables.add(meta.name);
+      else for (const key of scope) units.add(key);
+    }
+    // Rows another branch of the walk already deletes are gone by the time this one runs.
+    const seen = walked.get(meta.name) ?? new Set<Row>();
+    walked.set(meta.name, seen);
+    const deleted: Row[] = [];
+    for (const row of this.rows(meta.name)) {
+      if (seen.has(row) || !evaluateCondition(condition, this.contextForRow(meta, row))) continue;
+      seen.add(row);
+      deleted.push(row);
+    }
+    if (deleted.length === 0) return;
+    const parentTable = meta.name as FileBackedTable;
+    // applySetNullRelations
+    for (const relation of SET_NULL_RELATIONS) {
+      if (relation.parent !== parentTable) continue;
+      const child = getMeta(relation.child).name;
+      if (LAZY_UNIT_TABLES.has(child) && !this.fullyResidentTables.has(child)) {
+        for (const key of this.unitKeysOfParentRows(parentTable, deleted)) units.add(key);
+      }
+    }
+    // applyCascades
+    for (const cascade of CASCADES) {
+      if (cascade.parent !== parentTable) continue;
+      const childMeta = getMeta(cascade.child);
+      const childColumn = childMeta.byKey.get(cascade.childKey)?.column;
+      if (!childColumn) continue;
+      let childUnitsPreloaded = false;
+      if (
+        LAZY_UNIT_TABLES.has(childMeta.name) &&
+        !this.fullyResidentTables.has(childMeta.name) &&
+        FileTableStore.CASCADE_INTRA_UNIT_CHILD_KEYS.has(cascade.childKey) &&
+        LAZY_UNIT_TABLES.has(parentTable)
+      ) {
+        for (const key of this.unitKeysOfParentRows(parentTable, deleted)) units.add(key);
+        childUnitsPreloaded = true;
+      }
+      const deletedValues = new Set(deleted.map((row) => row[cascade.parentKey]));
+      const childCondition = inArray(childColumn, Array.from(deletedValues));
+      this.collectDeleteLoads(childMeta, childCondition, childUnitsPreloaded, units, tables, walked);
+    }
+  }
+
+  /**
+   * Flush, with waitForShardFiles: whether chats are left partly in memory by a load still in progress (a stray
+   * found, its own files not read yet) or by a failed one. Those must load before a flush takes its batch.
+   */
+  private unitsStillAwaitingFiles(): string[] {
+    for (const key of this.unitsAwaitingFiles) if (this.loadedUnits.has(key)) this.unitsAwaitingFiles.delete(key);
+    return [...this.unitsAwaitingFiles];
+  }
+
+  /**
+   * Flush, with waitForShardFiles, right after it takes its batch: marks the batch cannot back with rows in memory
+   * go back to the live maps, for the flush after their chat loads. A dirty key of a chat that is not loaded, and a
+   * stale mark on a file that is not read, both in a lazy table that is not fully resident. Without the step such
+   * marks are empty by construction (the save path requeues them); with it, a chat loading during this flush's
+   * writes could otherwise make one look like a chat emptied by deletes, and its file would be removed.
+   */
+  private holdBackUnbackedMarks(dirtyShards: Map<string, Set<string>>, staleShards: Map<string, Set<string>>) {
+    for (const [table, keys] of dirtyShards) {
+      if (!LAZY_UNIT_TABLES.has(table) || this.fullyResidentTables.has(table)) continue;
+      for (const key of keys) {
+        if (this.loadedUnits.has(key)) continue;
+        keys.delete(key);
+        const live = this.dirtyShards.get(table) ?? new Set<string>();
+        live.add(key);
+        this.dirtyShards.set(table, live);
+      }
+    }
+    for (const [table, encodings] of staleShards) {
+      if (!LAZY_UNIT_TABLES.has(table) || this.fullyResidentTables.has(table)) continue;
+      const read = this.loadedShardEncodings.get(table);
+      for (const encoded of encodings) {
+        if (read?.has(encoded)) continue;
+        encodings.delete(encoded);
+        const live = this.staleShardFiles.get(table) ?? new Set<string>();
+        live.add(encoded);
+        this.staleShardFiles.set(table, live);
       }
     }
   }
@@ -1764,9 +2167,13 @@ export abstract class FileTableStore {
     for (const key of requested) this.unitLastTouch.set(key, ++this.unitTouchCounter);
     const queue = requested.filter((key) => !this.loadedUnits.has(key));
     if (queue.length === 0) return;
+    // With waitForShardFiles, a load outside loadWithShardFiles stops here, before marking anything, unless none of
+    // these chats has a file to read; inside it, a chat whose files the round did not wait for is left for the next.
+    if (this.waitForShardFiles && !this.shardFileRound) this.requireNoShardFileWait(queue, []);
     while (queue.length > 0) {
       const key = queue.shift()!;
       if (this.loadedUnits.has(key)) continue;
+      if (this.waitForShardFiles && !this.unitFilesWaitedFor(key)) continue;
       // Mark first: strays pointing back at this unit must not re-enqueue it.
       this.loadedUnits.add(key);
       const encoded = encodeShardKey(key);
@@ -1850,6 +2257,7 @@ export abstract class FileTableStore {
   ensureTableLoaded(table: Table | string) {
     const meta = getMeta(table);
     if (!LAZY_UNIT_TABLES.has(meta.name) || this.fullyResidentTables.has(meta.name)) return;
+    if (this.waitForShardFiles && !this.tableFilesWaitedFor(meta.name)) return;
     const discovered = this.lazyDiscoveredShards.get(meta.name);
     if (discovered && discovered.size > 0) {
       // loadShardFileSync's read-once set is the authoritative skip check —
@@ -2017,15 +2425,20 @@ export abstract class FileTableStore {
   // Unit eviction (#5592)
 
   /**
-   * Same safety argument as the flush-tail sweep: it runs right after a successful flush, and the
-   * sweep itself still skips units with pending marks and bails while a flush or transaction is
-   * active. A configured cap below `keep` wins, and MARINARA_MAX_RESIDENT_CHATS=0 turns it off.
+   * Every flush-tail sweep, the one safe trigger point, uses `keep` until the flushes this awaits are
+   * done, so the last of them ends with a sweep at `keep`. A sweep run here after the await could find
+   * the next flush already running and skip: a flush call that waited on ours starts it as soon as
+   * ours ends, before this method resumes (#11290). A configured cap below `keep` wins, and
+   * MARINARA_MAX_RESIDENT_CHATS=0 turns it off.
    */
   async trimResidentChatUnits(keep: number) {
-    await this.flush(true, true);
-    if (residentChatEvictionDisabledByConfig()) return;
-    const configured = getMaxResidentChatUnits();
-    this.maybeEvictUnits(Math.max(2, configured > 0 ? Math.min(configured, keep) : keep));
+    const cap = Math.max(2, keep);
+    this.waitingTrimCaps.push(cap);
+    try {
+      await this.flush(true, true);
+    } finally {
+      this.waitingTrimCaps.splice(this.waitingTrimCaps.indexOf(cap), 1);
+    }
   }
 
   /**
@@ -2114,12 +2527,16 @@ export abstract class FileTableStore {
    * (c) the just-flushed state means a clean unit is genuinely durable.
    * Multi-call storage flows can still lose a unit between their awaited
    * steps — that degrades to a reload (their write conditions carry a
-   * scope-resolvable conjunct), never to data loss.
+   * scope-resolvable conjunct), never to data loss. The cap is the configured
+   * one, read at each sweep, or the lowest one a still-waiting
+   * trimResidentChatUnits call asked for when that is lower.
    */
-  private maybeEvictUnits(cap = getMaxResidentChatUnits()) {
+  private maybeEvictUnits() {
     if (LAZY_UNIT_TABLES.size === 0 || this.writesClosed) return;
-    if (cap === 0) return;
     if (this.activeFlush || this.activeTransactionCount > 0 || this.txContext.getStore()) return;
+    const configured = getMaxResidentChatUnits();
+    if (configured === 0) return; // MARINARA_MAX_RESIDENT_CHATS=0: load and keep
+    const cap = Math.min(configured, ...this.waitingTrimCaps);
     const evictable = [...this.loadedUnits].filter((key) => !this.pinnedUnits.has(key));
     if (evictable.length <= cap) return;
     evictable.sort((a, b) => (this.unitLastTouch.get(a) ?? 0) - (this.unitLastTouch.get(b) ?? 0));
@@ -2348,6 +2765,11 @@ class SelectQuery implements SelectQueryBuilder<any> {
   }
 
   async run() {
+    // Without waitForShardFiles this calls read() at once and returns its rows, exactly as when its body was here.
+    return this.store.runWithShardFiles(() => this.read());
+  }
+
+  private read() {
     // No-join fast path (#5592): filter raw rows through the shared
     // scan and build contexts only for matches. Joined queries keep the eager
     // context array below — the join loop needs a context per base row.

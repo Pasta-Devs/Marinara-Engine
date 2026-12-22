@@ -2,6 +2,7 @@ import { sleep } from "../../utils/sleep.js";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { appendTextFile, fileInfo, openFileForReading, readTextFile } from "../../platform/files.js";
+import { getHostCapabilities } from "../../platform/host.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { createPersonalExtensionSettingsStorage } from "./personal-extension-settings.service.js";
 import { createPersonalExtensionsStorage } from "./personal-extension-storage.service.js";
@@ -160,7 +161,9 @@ export class PersonalServerExtensionRuntime {
       }
       if (!policy.serverSandboxAvailable) {
         this.statuses.set(extension.id, { status: "error", error: policy.serverSandboxReason });
-        await storage.disable(extension.id);
+        // A computer without a sandbox switches it off until it has one. A phone runs no server code at all (#11270):
+        // it starts none and saves nothing, so a profile moved back to a computer finds its extensions as they were.
+        if (getHostCapabilities().childProcesses) await storage.disable(extension.id);
         continue;
       }
       await this.tryLoad(extension);
@@ -178,7 +181,7 @@ export class PersonalServerExtensionRuntime {
       return;
     }
     if (!policy.serverSandboxAvailable) {
-      await createPersonalExtensionsStorage(this.db).disable(id);
+      if (getHostCapabilities().childProcesses) await createPersonalExtensionsStorage(this.db).disable(id);
       this.statuses.set(id, { status: "error", error: policy.serverSandboxReason });
       return;
     }

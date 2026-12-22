@@ -237,12 +237,16 @@ export function useCharacterPanelCatalog(options: {
   });
 }
 
+/** Every character as a slim catalog row. The summary view ignores paging, so one response holds the whole library. */
+export async function fetchAllCharacterCatalog(signal?: AbortSignal) {
+  return (await api.get<CharacterCatalogSummaryPage>("/characters/catalog?view=summary", { signal })).items;
+}
+
 /** Compact character rows for surfaces that need search and navigation only. */
 export function useAllCharacterCatalog(enabled = true) {
   return useQuery({
     queryKey: [...characterKeys.list(), "catalog", "all"] as const,
-    queryFn: async ({ signal }) =>
-      (await api.get<CharacterCatalogSummaryPage>("/characters/catalog?view=summary", { signal })).items,
+    queryFn: ({ signal }) => fetchAllCharacterCatalog(signal),
     enabled,
     staleTime: 5 * 60_000,
   });

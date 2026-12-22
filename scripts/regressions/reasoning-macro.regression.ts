@@ -46,6 +46,33 @@ const level = (args: Partial<Parameters<typeof resolveReasoningMacroValue>[0]> =
 
 assert.equal(level(), "medium");
 assert.equal(level({ baseReasoningEffort: null }), "low");
+// Opus 5.6 and Sonnet 5.6 cannot turn thinking off either; Sonnet 5.5 can on Claude's own API.
+for (const [provider, model] of [
+  ["anthropic", "claude-opus-5-6"],
+  ["anthropic", "claude-sonnet-5-6"],
+  ["claude_subscription", "claude-sonnet-5-6"],
+]) {
+  const connection = { provider, model, defaultParameters: null };
+  assert.equal(level({ connection, baseReasoningEffort: null }), "low", `${provider} ${model}`);
+  assert.equal(level({ connection, baseReasoningEffort: "maximum" }), "max", `${provider} ${model}`);
+}
+assert.equal(
+  level({
+    connection: { provider: "anthropic", model: "claude-sonnet-5-5", defaultParameters: null },
+    baseReasoningEffort: null,
+  }),
+  "off",
+);
+// A gateway sends a saved Off to these models as low (Sonnet 5.5 too: gateways cannot send between_tools).
+for (const provider of ["nanogpt", "custom", "openrouter"]) {
+  for (const model of ["claude-opus-5-6", "anthropic/claude-sonnet-5.6", "claude-opus-5-5", "claude-sonnet-5-5"]) {
+    const connection = { provider, model, defaultParameters: null };
+    assert.equal(level({ connection, baseReasoningEffort: null }), "low", `${provider} ${model}`);
+  }
+  // A model that can turn thinking off still reads off.
+  const opus5 = { provider, model: "claude-opus-5", defaultParameters: null };
+  assert.equal(level({ connection: opus5, baseReasoningEffort: null }), "off", `${provider} claude-opus-5`);
+}
 // Maximum is named by what the model is sent: Opus takes max, older GPT models top out lower.
 assert.equal(level({ baseReasoningEffort: "maximum" }), "max");
 assert.equal(

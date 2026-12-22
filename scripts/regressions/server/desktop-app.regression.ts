@@ -1,0 +1,171 @@
+// The server inside the desktop app (#11270). It runs on Electron's Node, so a Node child it starts must carry
+// ELECTRON_RUN_AS_NODE, an OS sandbox must let that child read Electron's own program files and nothing of the Engine,
+// and a Windows server must see a live writer on the app's Electron. In the packaged app, whose folder each update
+// replaces, relative path settings start at the folder that holds its .env; a checkout keeps the checkout root.
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  getDataDir,
+  getFileStorageDir,
+  getImportAllowedRoots,
+  getMonorepoRoot,
+  loadTlsOptions,
+} from "../../../packages/server/src/config/runtime-config.js";
+import { nodeProgram, nodeProgramFiles } from "../../../packages/server/src/platform/process.js";
+import { isWindowsWriterProgram } from "../../../packages/server/src/platform/writer-lease.js";
+import { runNamedCases } from "../fixtures/named-cases.js";
+
+const scratch = mkdtempSync(join(tmpdir(), "marinara-desktop-app-"));
+
+/** Runs `run` as if this process were Electron's Node. */
+function onElectron<T>(run: () => T): T {
+  Object.defineProperty(process.versions, "electron", { value: "45.8.2", configurable: true, enumerable: true });
+  try {
+    return run();
+  } finally {
+    delete (process.versions as Record<string, string | undefined>).electron;
+  }
+}
+
+/** Runs `run` with these environment variables set (undefined removes one), then puts them back. */
+function withEnv(values: Record<string, string | undefined>, run: () => void) {
+  const previous = Object.fromEntries(Object.keys(values).map((key) => [key, process.env[key]]));
+  const apply = (entries: Record<string, string | undefined>) => {
+    for (const [key, value] of Object.entries(entries)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  };
+  apply(values);
+  try {
+    run();
+  } finally {
+    apply(previous);
+  }
+}
+
+/** Creates the files and folders below `root`: a name ending in / is a folder. */
+function layout(root: string, entries: string[]) {
+  for (const entry of entries) {
+    const path = join(root, entry);
+    if (entry.endsWith("/")) mkdirSync(path, { recursive: true });
+    else {
+      mkdirSync(join(path, ".."), { recursive: true });
+      writeFileSync(path, "", "utf8");
+    }
+  }
+}
+
+try {
+  await runNamedCases([
+    {
+      name: "a Node child of a server on Electron's Node gets the run-as-Node switch",
+      run: () => {
+        const node = nodeProgram();
+        assert.equal(node.executable, realpathSync(process.execPath));
+        assert.deepEqual(node.env, {}, "plain Node needs nothing more");
+        const electron = onElectron(() => nodeProgram());
+        assert.equal(electron.electron, true);
+        assert.deepEqual(electron.env, { ELECTRON_RUN_AS_NODE: "1" });
+      },
+    },
+    {
+      name: "an OS sandbox reads Electron's own program files and nothing of the Engine",
+      run: () => {
+        const node = nodeProgram();
+        const nodeRoot = join(node.executable, "..", "..");
+        assert.deepEqual(
+          nodeProgramFiles(node),
+          { root: nodeRoot, files: [nodeRoot] },
+          "Node keeps its install folder",
+        );
+
+        let root: string;
+        let program: string;
+        let expected: string[];
+        if (process.platform === "darwin") {
+          root = join(scratch, "Marinara Engine.app", "Contents");
+          program = join(root, "MacOS", "Marinara Engine");
+          layout(root, [
+            "MacOS/Marinara Engine",
+            "Info.plist",
+            "Frameworks/Electron Framework.framework/",
+            "Frameworks/Squirrel.framework/",
+            "Frameworks/Marinara Engine Helper.app/",
+            "Resources/app.asar",
+            "Resources/packages/server/dist/index.js",
+          ]);
+          expected = [
+            program,
+            join(root, "Frameworks", "Electron Framework.framework"),
+            join(root, "Frameworks", "Squirrel.framework"),
+          ];
+        } else {
+          root = join(scratch, "linux-unpacked");
+          program = join(root, "marinara-engine");
+          layout(root, [
+            "marinara-engine",
+            "libffmpeg.so",
+            "icudtl.dat",
+            "v8_context_snapshot.bin",
+            "locales/en-US.pak",
+            "resources/app.asar",
+            "resources/packages/server/dist/index.js",
+          ]);
+          expected = ["icudtl.dat", "libffmpeg.so", "marinara-engine", "v8_context_snapshot.bin"].map((name) =>
+            join(root, name),
+          );
+        }
+        const files = nodeProgramFiles({ executable: program, env: { ELECTRON_RUN_AS_NODE: "1" }, electron: true });
+        assert.equal(files.root, root);
+        assert.deepEqual([...files.files].sort(), expected.sort());
+      },
+    },
+    {
+      name: "a Windows server sees a live writer on the desktop app's Electron",
+      run: () => {
+        for (const program of ["node.exe", "electron.exe", "Marinara Engine.exe", "MARINARA ENGINE.EXE"]) {
+          assert.equal(isWindowsWriterProgram(program), true, program);
+        }
+        assert.equal(isWindowsWriterProgram("svchost.exe"), false);
+      },
+    },
+    {
+      name: "relative path settings in the packaged app start at its .env folder, in a checkout at the checkout",
+      run: () => {
+        const profile = join(scratch, "profile");
+        layout(profile, ["tls/cert.pem", "tls/key.pem", ".env"]);
+        writeFileSync(join(profile, "tls", "cert.pem"), "certificate", "utf8");
+        writeFileSync(join(profile, "tls", "key.pem"), "key", "utf8");
+        const elsewhere = join(scratch, "elsewhere");
+        const settings = {
+          MARINARA_ENV_FILE: join(profile, ".env"),
+          SSL_CERT: "tls/cert.pem",
+          SSL_KEY: "tls/key.pem",
+          IMPORT_ALLOWED_ROOTS: `imports,${elsewhere}`,
+          DATA_DIR: "data",
+          FILE_STORAGE_DIR: "chats",
+          MARINARA_FILE_STORAGE_DIR: undefined,
+        };
+        withEnv({ ...settings, MARINARA_PACKAGED_APP: "true" }, () => {
+          const tls = loadTlsOptions();
+          assert.equal(tls?.cert.toString("utf8"), "certificate");
+          assert.equal(tls?.key.toString("utf8"), "key");
+          assert.deepEqual(getImportAllowedRoots(), [join(profile, "imports"), elsewhere]);
+          assert.equal(getDataDir(), join(profile, "data"));
+          assert.equal(getFileStorageDir(), join(profile, "chats"));
+        });
+        withEnv({ ...settings, MARINARA_PACKAGED_APP: undefined }, () => {
+          assert.deepEqual(getImportAllowedRoots(), [join(getMonorepoRoot(), "imports"), elsewhere]);
+          assert.equal(getDataDir(), join(getMonorepoRoot(), "packages", "server", "data"));
+          assert.equal(getFileStorageDir(), join(getMonorepoRoot(), "packages", "server", "chats"));
+          assert.throws(() => loadTlsOptions(), /Failed to load TLS certificate/u, "a checkout reads from its root");
+        });
+      },
+    },
+  ]);
+} finally {
+  rmSync(scratch, { recursive: true, force: true });
+}

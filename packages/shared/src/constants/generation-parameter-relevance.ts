@@ -7,6 +7,7 @@ import {
   lacksCompatibleReasoningEffort,
   isOpenAIAlwaysNoSamplingModel,
   isClaudeManualThinkingModel,
+  isClaudeAlwaysThinkingMediumDefaultModel,
   isCohereReasoningModel,
   supportsGeminiThinking,
   usesGeminiMinimalDefault,
@@ -446,6 +447,16 @@ export function modelIgnoredGenerationParameters(context: GenerationParameterCon
  * selected), so a model without an extra-high level does not show three buttons that all send "high".
  */
 export function reasoningEffortChoices(
+  context: GenerationParameterContext & { selected?: StoredEffortLevel | null },
+): Array<GenerationParameterChoice<StoredEffortLevel | null>> {
+  const choices = effortChoicesFor(context);
+  // Opus 5.5, Opus 5.6 and Sonnet 5.6 cannot turn thinking off through any service, gateways included.
+  return isClaudeAlwaysThinkingMediumDefaultModel(String(context.model ?? ""))
+    ? choices.filter((choice) => choice.value !== null)
+    : choices;
+}
+
+function effortChoicesFor(
   context: GenerationParameterContext & { selected?: StoredEffortLevel | null },
 ): Array<GenerationParameterChoice<StoredEffortLevel | null>> {
   const provider = String(context.provider ?? "").trim();

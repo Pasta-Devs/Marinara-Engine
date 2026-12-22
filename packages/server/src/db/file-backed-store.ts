@@ -17,6 +17,7 @@ export {
   type FileStoreStats,
   type PeekedShardFile,
 } from "./file-table-store.js";
+export { ShardFilesNotReadyError, type ShardFileNeeds, type ShardFileRef } from "./shard-file-wait.js";
 export { StorageFormatTooNewError, storageSerializationForTests } from "../platform/file-table-disk.js";
 export { encodeShardKey } from "../platform/shard-file-names.js";
 
@@ -63,7 +64,18 @@ export async function createFileNativeDB(testHooks?: FileNativeStoreTestHooks): 
   const rootDir = getFileStorageDir();
   const store = new FileTableDiskStore(rootDir, STORAGE_VERSION, testHooks);
   await store.initialize();
+  return fileNativeDBForStore(store, rootDir, testHooks);
+}
 
+/**
+ * The database object for a store that initialize() has opened. createFileNativeDB uses it; so can a host that
+ * opens a FileTableDiskStore subclass of its own, such as one with waitForShardFiles (#11270).
+ */
+export function fileNativeDBForStore(
+  store: FileTableDiskStore,
+  rootDir: string,
+  testHooks?: FileNativeStoreTestHooks,
+): FileNativeDB {
   const controller: FileNativeStoreController = {
     rootDir,
     flush: () => store.flush(true, true),

@@ -21,6 +21,13 @@ export const UNBOUNDED_RUNTIME_STOP_BUDGET_MS = Number.POSITIVE_INFINITY;
  */
 export const STORE_CLOSE_RESERVE_MS = 1_500;
 
+/**
+ * The shutdown deadline's two stages (see platform/shutdown-deadline.ts): when a stop severs open connections, and
+ * when it exits outright. They live here, with no Node behind them, so the phone build can load them too (#11270).
+ */
+export const SHUTDOWN_CONNECTION_DEADLINE_MS = 4_000;
+export const SHUTDOWN_FORCE_EXIT_DEADLINE_MS = 8_000;
+
 let activeRuntimeStopBudgetMs = UNBOUNDED_RUNTIME_STOP_BUDGET_MS;
 
 /** The runtime stop budget for the shutdown in progress. */

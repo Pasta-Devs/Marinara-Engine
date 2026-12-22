@@ -1,0 +1,121 @@
+name: Desktop Shell
+
+# The Electron desktop app (desktop/). On Linux: its type-check and Prettier, and its smoke test on a built checkout,
+# which starts the app, runs a server-side Personal Extension in its sandbox (Bubblewrap on Linux, Seatbelt on macOS),
+# quits it right after a change and checks the change was saved. On Linux, Windows and macOS: the
+# app packaged as a folder (desktop/package.mjs) outside the checkout, and the same smoke test on it, which also loads
+# the server's native modules on the app's Node and checks that the app writes nothing inside its own folder. The
+# package step reports the folder's size in the job summary; nothing is uploaded.
+# Runs only when the shell, a script it imports or the server's dependencies change; the manual run picks the branch
+# under "Use workflow from".
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [staging, main]
+    paths:
+      - desktop/**
+      - scripts/server-supervisor.mjs
+      - scripts/read-launcher-env.mjs
+      # What the smoke test checks of the server on Electron's Node: the Node helper, the extension sandbox, the
+      # packaged app's relative path settings and the stop when the app is gone.
+      - packages/server/src/platform/process.ts
+      - packages/server/src/platform/personal-extension-sandbox.ts
+      - packages/server/src/assets/personal-extension-runner.mjs
+      - packages/server/src/platform/env.ts
+      - packages/server/src/platform/shutdown-signals.ts
+      - packages/server/package.json
+      - pnpm-lock.yaml
+      - .github/workflows/desktop-shell.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-shell-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    name: desktop-shell (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            app: linux-unpacked/marinara-engine
+          - os: windows-latest
+            app: win-unpacked/Marinara Engine.exe
+          - os: macos-15
+            app: mac-arm64/Marinara Engine.app/Contents/MacOS/Marinara Engine
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    # The smoke test needs no CUDA add-on for onnxruntime-node (see playwright.yml).
+    env:
+      ONNXRUNTIME_NODE_INSTALL: skip
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          # Only Linux has a saved pnpm cache to restore; the other runners would write PR-only entries (see #8950, #8967).
+          cache: ${{ matrix.os == 'ubuntu-latest' && 'pnpm' || '' }}
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            desktop/pnpm-lock.yaml
+
+      - name: Build Marinara Engine
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      # Its postinstall downloads Electron's binary, checked against the locked package's checksums.
+      - name: Install the desktop app
+        run: pnpm --dir desktop install --frozen-lockfile
+
+      - name: Check the desktop app
+        if: runner.os == 'Linux'
+        run: pnpm --dir desktop check
+
+      # Ubuntu 24.04's AppArmor blocks the unprivileged user namespaces Electron's sandbox needs; the window keeps
+      # its sandbox on instead of running with --no-sandbox.
+      - name: Let Electron's sandbox start
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      # The smoke test's server-side Personal Extension runs inside Bubblewrap, which needs the same namespaces.
+      - name: Install Bubblewrap
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends bubblewrap
+
+      - name: Run the desktop smoke test
+        if: runner.os == 'Linux'
+        timeout-minutes: 10
+        run: xvfb-run --auto-servernum pnpm --dir desktop smoke
+
+      # Outside the checkout, so a packaged app that reaches into it fails the smoke test below.
+      - name: Package the desktop app
+        run: node desktop/package.mjs --out "$RUNNER_TEMP/marinara-desktop"
+
+      - name: Run the desktop smoke test on the packaged app
+        timeout-minutes: 10
+        env:
+          APP: ${{ runner.temp }}/marinara-desktop/${{ matrix.app }}
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run --auto-servernum node desktop/smoke.mjs --packaged "$APP"
+          else
+            node desktop/smoke.mjs --packaged "$APP"
+          fi

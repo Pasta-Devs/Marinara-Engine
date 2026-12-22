@@ -6,11 +6,12 @@ import fastifyStatic from "@fastify/static";
 import { getDB, closeDB, type DB } from "./db/connection.js";
 import { getRuntimeStopBudgetMs, runShutdownStepsWithin } from "./lib/shutdown-steps.js";
 import { registerRoutes } from "./routes/index.js";
+import { registerHealthRoute } from "./routes/health.routes.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { ipAllowlistHook } from "./middleware/ip-allowlist.js";
-import { basicAuthHook, isBasicAuthSatisfied } from "./middleware/basic-auth.js";
+import { basicAuthHook } from "./middleware/basic-auth.js";
 import { csrfProtectionHook } from "./middleware/csrf-protection.js";
-import { HEALTH_RATE_LIMIT, rateLimitAfterAccessHook, rateLimitHook } from "./middleware/rate-limit.js";
+import { rateLimitAfterAccessHook, rateLimitHook } from "./middleware/rate-limit.js";
 import { securityHeadersHook } from "./middleware/security-headers.js";
 import { compressJsonHook } from "./platform/compress-json.js";
 import { seedDefaultPreset } from "./db/seed.js";
@@ -33,21 +34,17 @@ import { migrateTtsSettingsToAudioConnection } from "./services/connections/tts-
 import { migrateGenerativeAudioConnections } from "./services/connections/generative-audio-connection-migration.js";
 import { migrateTripoConnectionsToApiKey } from "./services/avatars/generation/tripo-key.js";
 import { migrateLegacyDefaultAgentPrompts } from "./services/agents/default-prompt-migration.js";
-import { APP_VERSION, resetTurnGameRegistry } from "@marinara-engine/shared";
+import { resetTurnGameRegistry } from "@marinara-engine/shared";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { getBuildCommit, getBuildLabel } from "./config/build-info.js";
-import { buildStorageHealthSection } from "./lib/runtime-diagnostics.js";
 import {
   getNodeEnv,
   isRequestLoggingDisabled,
   isAutoCreateDefaultConnectionDisabled,
   getFileStorageDir,
-  getWakeLockStatus,
 } from "./config/runtime-config.js";
 import { corsDelegate } from "./config/cors-config.js";
 import { getHostCapabilities } from "./platform/host.js";
-import { describeServerOs } from "./platform/host-machine.js";
 import { pathExists } from "./platform/files.js";
 import { localModels } from "./services/sidecar/local-models.js";
 import { startServerAutonomousScheduler } from "./services/conversation/server-autonomous-scheduler.service.js";
@@ -64,19 +61,9 @@ import { acceptAnyBodyOnWebRoutes } from "./services/capability-packages/capabil
 import { migrateLegacyCapabilities } from "./services/capability-packages/legacy-capability-migration.js";
 import { createClientNotFoundHandler, createClientStaticOptions } from "./platform/client-static-config.js";
 import { hostValidationHook } from "./middleware/host-validation.js";
-import {
-  androidLocalAuthHook,
-  androidLocalLoginRoute,
-  isAndroidLocalAuthSatisfied,
-} from "./middleware/android-local-auth.js";
-import { getRuntimeMemorySnapshot } from "./platform/runtime-memory.js";
-import { getLastFreeze } from "./lib/freeze-detector.js";
-import { buildSidecarHealthSection } from "./services/sidecar/sidecar-slot-report.js";
-import { getPreviousSessionStatus, getUncleanExitHistory } from "./platform/session-postmortem.js";
+import { androidLocalAuthHook, androidLocalLoginRoute } from "./middleware/android-local-auth.js";
 import { followLogLevel, logger, prettyLogs, protectTerminalLogger } from "./lib/logger.js";
-import { isRestartPending, restartExitCode } from "./platform/server-restart.js";
 import { flushLorebookActivationStats } from "./services/lorebook/activation-stats.js";
-import { logRateLimited } from "./lib/log-rate-limit.js";
 import { genRequestId, registerRequestLogging, RequestLogController } from "./lib/request-logging.js";
 import { startup } from "./lib/startup-timeline.js";
 import { openCodeSessionHook } from "./utils/opencode-session.js";
@@ -87,8 +74,6 @@ import { createChatsStorage } from "./services/storage/chats.storage.js";
 
 const hasLocalModels = getHostCapabilities().localModels;
 const MAX_UPLOAD_BYTES = 256 * 1024 * 1024;
-
-const SERVER_OS = describeServerOs();
 
 export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   const hadUserStateBeforeStartup = pathExists(join(getFileStorageDir(), "manifest.json"));
@@ -442,73 +427,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     );
   }
 
-  app.get("/api/health", { config: { rateLimit: HEALTH_RATE_LIMIT } }, async (request, reply) => {
-    // The restart sheet counts any answer after this as the new server.
-    if (isRestartPending()) return reply.status(503).send({ status: "restarting" });
-    // The probe is exempt from sign-in, so a caller who could not open the app itself (this machine,
-    // a trusted network, or a signed-in browser) only learns that the server is up.
-    if (!isBasicAuthSatisfied(request) || !isAndroidLocalAuthSatisfied(request)) return { status: "ok" };
-    const commit = getBuildCommit();
-    let capabilityPackages: Awaited<ReturnType<typeof capabilityPackageManager.diagnostics>> | null = null;
-    try {
-      capabilityPackages = await capabilityPackageManager.diagnostics();
-    } catch (error) {
-      // The client polls health; one line a minute is enough for a lasting failure.
-      logRateLimited("warn", "health.capability-packages", error, "Capability package diagnostics are unavailable");
-    }
-    // A slot service that throws must not take the health endpoint down with it: this
-    // response is also the freeze detector's signal and an uptime check's target.
-    let sidecars: ReturnType<typeof buildSidecarHealthSection> | null = null;
-    try {
-      sidecars = buildSidecarHealthSection();
-    } catch (error) {
-      logRateLimited("warn", "health.sidecars", error, "Sidecar health diagnostics are unavailable");
-    }
-    let storage: ReturnType<typeof buildStorageHealthSection> | null = null;
-    try {
-      storage = buildStorageHealthSection();
-    } catch (error) {
-      logRateLimited("warn", "health.storage", error, "Storage health diagnostics are unavailable");
-    }
-    return {
-      status: "ok",
-      // Settings disables Restart Server when nothing would start this server again.
-      canRestart: restartExitCode() !== null,
-      version: APP_VERSION,
-      commit,
-      build: getBuildLabel(),
-      serverOs: SERVER_OS,
-      memory: getRuntimeMemorySnapshot(),
-      // Termux background-reliability telemetry (#5655/#5656): the launcher
-      // exports its wake-lock outcome, and the freeze detector records the
-      // most recent host-suspension it observed. Null on non-Termux hosts.
-      wakeLock: getWakeLockStatus(),
-      lastFreeze: getLastFreeze(),
-      // #5506 diagnostics: how the PREVIOUS session ended. An external kill
-      // (phantom process killer, battery manager, reboot) leaves no in-process
-      // trace, so the next startup's heartbeat postmortem is the witness.
-      // Tri-state by design: "unknown" is reported honestly rather than being
-      // collapsed into a clean shutdown nobody observed.
-      previousSession: getPreviousSessionStatus(),
-      uncleanExitCount: getUncleanExitHistory().length,
-      timestamp: new Date().toISOString(),
-      capabilityPackages: {
-        status: capabilityPackages
-          ? capabilityPackages.every((item) => item.ready || item.status === "restart-required")
-            ? "ok"
-            : "degraded"
-          : "error",
-        packages: capabilityPackages ?? [],
-      },
-      // What the local model slots cost on the server's own GPU. The report's existing
-      // GPU line is the *browser's* card, which says nothing about the machine running
-      // the sidecars when the client is a phone or another PC. Served from a cached
-      // probe: this endpoint is also the freeze detector's signal and must never wait
-      // on nvidia-smi, so a probe that has not finished yet reports itself as pending.
-      sidecars,
-      storage,
-    };
-  });
+  registerHealthRoute(app);
 
   releaseInjectGate();
   return app;

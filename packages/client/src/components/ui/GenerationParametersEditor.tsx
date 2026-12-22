@@ -5,7 +5,6 @@ import {
   GENERATION_PARAMETER_SEND_KEYS,
   SELF_HOSTED_PARAMETER_ID_PREFIX,
   definitionsForConnection,
-  isClaudeOpus55Model,
   takesSelfHostedParameters,
   customRequestHeadersSchema,
   normalizeThinkingTagPairs,
@@ -491,9 +490,7 @@ export function GenerationParametersFields({
   // and it stays on. A preset's custom values are never sent, so its field always edits its own Min P.
   const sentCustomMinP =
     showMinP && customMinP && provider && value.managedCustomParameters[customMinP.id]?.enabled ? customMinP : null;
-  const effortChoices = reasoningEffortChoices({ ...context, selected: value.reasoningEffort }).filter(
-    (choice) => choice.value !== null || !isClaudeOpus55Model(model ?? ""),
-  );
+  const effortChoices = reasoningEffortChoices({ ...context, selected: value.reasoningEffort });
   const verbosityOptions = verbosityChoices(context);
   const set = <K extends keyof EditableGenerationParameters>(key: K, nextValue: EditableGenerationParameters[K]) => {
     onChange({ ...value, [key]: nextValue });

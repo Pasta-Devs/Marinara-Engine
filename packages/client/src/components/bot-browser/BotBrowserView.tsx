@@ -4,6 +4,7 @@
 import { saveBlobToDevice } from "../../lib/file-download";
 import { crc32 } from "../../lib/crc32";
 import { readBlobAsDataUrl } from "../../lib/read-file";
+import { api } from "../../lib/api-client";
 import { useState, useCallback, useEffect, useId, useLayoutEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -45,7 +46,7 @@ import { HelpTooltip } from "../ui/HelpTooltip";
 import { DescriptionSplitDialog } from "../characters/DescriptionSplitDialog";
 import { requestMariDescriptionSplit } from "../../lib/description-split-mari";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
-import { characterKeys, fetchAllCharacterPages } from "../../hooks/use-characters";
+import { characterKeys } from "../../hooks/use-characters";
 import { fetchAllLorebookPages, lorebookKeys } from "../../hooks/use-lorebooks";
 import { regexKeys } from "../../hooks/use-regex-scripts";
 import { parsePngCharacterCard } from "../../lib/png-parser";
@@ -458,13 +459,13 @@ async function filterPersonaImportTags(sourceTags: string[], mode: TagImportMode
   if (mode === "all" || sourceTags.length === 0) return sourceTags;
   if (mode === "none") return [];
 
-  // #9114: one page per request; the whole library is drained for the tag comparison.
-  const characters = await fetchAllCharacterPages<{ data?: unknown }>();
-  const existingTagKeys = new Set(
-    characters
-      .flatMap((character) => readCardTags(optionalRecord(character.data)?.tags))
-      .map((tag) => tag.toLocaleLowerCase()),
-  );
+  // Tags a character or a persona already has, as the Import Persona window keeps (#11301).
+  const libraries = await Promise.all([
+    api.get<string[]>("/characters/catalog/tags"),
+    api.get<string[]>("/characters/catalog/tags?library=persona"),
+  ]);
+  // Source tags come trimmed (readCardTags); a stored tag may keep its spaces.
+  const existingTagKeys = new Set(libraries.flat().map((tag) => tag.trim().toLocaleLowerCase()));
   return sourceTags.filter((tag) => existingTagKeys.has(tag.toLocaleLowerCase()));
 }
 

@@ -1,0 +1,25 @@
+apply plugin: 'com.android.application'
+
+// The app carries the Engine's version: versionName is read from the repository's root package.json at build time.
+def engineVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../../package.json')).version
+
+android {
+    namespace = "net.marinaraengine.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "net.marinaraengine.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName engineVersion
+    }
+}
+
+dependencies {
+    implementation "androidx.appcompat:appcompat:$rootProject.ext.androidxAppCompatVersion"
+    implementation "androidx.webkit:webkit:$rootProject.ext.androidxWebkitVersion"
+    implementation project(':capacitor-android')
+}
+
+// Written by `cap sync`: Capacitor's Java version and the plugins' projects.
+apply from: 'capacitor.build.gradle'

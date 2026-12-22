@@ -1,16 +1,40 @@
-// Claude (Subscription) — host Claude Code install and model catalog
+// Claude (Subscription) — which Claude Code runs, and the model catalog
 //
 // The Agent SDK ships its own Claude Code build, which only changes when the
 // SDK dependency is bumped, so newly released models fail until then. The
 // native `claude` install updates itself, so prefer it when it is at least as
 // new as the bundled build, and read the model list Claude Code caches for the
-// signed-in account instead of relying only on the curated list.
+// signed-in account instead of relying only on the curated list. An install
+// without the bundled build (the packaged desktop app, #11270) downloads the
+// same build the first time a person tests or uses the connection. The desktop
+// app also signs in to Claude with that Claude Code from the connection window.
+import type { ClaudeCodeStatus, ClaudeSignInStatus, SidecarDownloadProgress } from "@marinara-engine/shared";
 import { delimiter, join } from "../../../../platform/host-path.js";
-import { isClaudeSubscriptionInstalledCliEnabled } from "../../../../config/runtime-config.js";
+import {
+  isClaudeSubscriptionDownloadEnabled,
+  isClaudeSubscriptionInstalledCliEnabled,
+} from "../../../../config/runtime-config.js";
 import { logger } from "../../../../lib/logger.js";
-import { readAgentSdkPackageFile, readCommandVersionOutput } from "../../../../platform/claude-code-cli.js";
+import { createAsyncContext } from "../../../../platform/async-context.js";
+import { linkCapabilityNativeDependencies } from "../../../../platform/capability-native-dependencies.service.js";
+import {
+  bundledClaudeCodeExecutable,
+  readAgentSdkPackageFile,
+  readCommandVersionOutput,
+  runClaudeCodeCommand,
+  type ClaudeCodeCommand,
+} from "../../../../platform/claude-code-cli.js";
+import {
+  claudeCodeBuild,
+  downloadClaudeCodeBuild,
+  downloadedClaudeCode,
+  type ClaudeCodeBuild,
+} from "../../../../platform/claude-code-download.js";
+import { dataPath } from "../../../../platform/data-layout.js";
 import { listFolder, readTextFile } from "../../../../platform/files.js";
 import { homeDirectory } from "../../../../platform/host-machine.js";
+import { getHostCapabilities } from "../../../../platform/host.js";
+import { DATA_DIR } from "../../../../utils/data-dir.js";
 import { catalogModels, compareVersions, parseVersion, type ClaudeCatalogModel } from "./model-catalog.js";
 
 export { compareVersions } from "./model-catalog.js";
@@ -63,10 +87,24 @@ function detectSdkVersion(): string {
 
 export const SDK_VERSION: string = detectSdkVersion();
 
-/** The native installer's location first, then `claude` on PATH. */
-function candidatePaths(env: NodeJS.ProcessEnv, home: string): string[] {
+/**
+ * The native installer's location first, then `claude` on PATH. On macOS and Linux, then the folders other installers
+ * put it in, since an app started from the Dock or a desktop menu gets a short PATH without them: Homebrew's
+ * prefixes, npm's per-user prefix, Volta and Bun. Windows apps get the person's full PATH.
+ */
+function candidatePaths(env: NodeJS.ProcessEnv, home: string, platform: string): string[] {
   const exe = process.platform === "win32" ? "claude.exe" : "claude";
   const dirs = [join(home, ".local", "bin"), ...(env.PATH ?? "").split(delimiter).filter(Boolean)];
+  if (platform === "darwin" || platform === "linux") {
+    dirs.push(
+      "/opt/homebrew/bin",
+      "/usr/local/bin",
+      "/home/linuxbrew/.linuxbrew/bin",
+      join(home, ".npm-global", "bin"),
+      join(env.VOLTA_HOME || join(home, ".volta"), "bin"),
+      join(env.BUN_INSTALL || join(home, ".bun"), "bin"),
+    );
+  }
   return [...new Set(dirs.map((dir) => join(dir, exe)))];
 }
 
@@ -88,7 +126,7 @@ export async function findClaudeCodeInstall(
   // Without the bundled version there is no safe floor, so keep the bundled build.
   if (!bundledVersion && bundledRuns) return null;
   let fallback: ClaudeCodeInstall | null = null;
-  for (const path of candidatePaths(env, home)) {
+  for (const path of candidatePaths(env, home, platform)) {
     const version = await probe(path);
     if (!version) continue;
     if (bundledVersion && compareVersions(version, bundledVersion) >= 0) return { path, version };
@@ -109,17 +147,416 @@ export function resolveClaudeCodeInstall(): Promise<ClaudeCodeInstall | null> {
   return cachedInstall.value;
 }
 
-/** SDK option pointing at the host install, or nothing to keep the bundled build. */
+const personAction = createAsyncContext<true>();
+
+/**
+ * Runs `work` as a person's own action on a Claude (Subscription) connection: a test, or a message they sent. Only
+ * such an action may download Claude Code. Start-up and background work, such as the usage meter, never do.
+ */
+export function asPersonAction<T>(work: () => T): T {
+  return personAction.run(true, work);
+}
+
+/** Runs `work`, started by a person's action but outliving it, as background work that never downloads. */
+export function outsidePersonAction<T>(work: () => T): T {
+  return personAction.exit(work);
+}
+
+const INSTALL_IT = "install Claude Code yourself (npm i -g @anthropic-ai/claude-code)";
+const DOWNLOAD_OFF = `Claude Code is not on this computer, and CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false stops Marinara from downloading it. Please ${INSTALL_IT}.`;
+
+/** Where the Claude Code to run can come from. The regression replaces each one. */
+export interface ClaudeCodeSources {
+  /** Whether this install carries the SDK's own build for this system (checkouts and Docker do). */
+  carries: () => boolean;
+  /** The computer's own Claude Code, when it may be used and is new enough. */
+  findInstall: () => Promise<ClaudeCodeInstall | null>;
+  /** The package to download for this system, or why there is none. */
+  build: () => ClaudeCodeBuild | string;
+  /** The program of a build downloaded earlier, or null. */
+  downloaded: (build: ClaudeCodeBuild) => string | null;
+  /** Downloads the build and returns its program. */
+  download: (build: ClaudeCodeBuild, onProgress: (progress: SidecarDownloadProgress) => void) => Promise<string>;
+  downloadEnabled: () => boolean;
+  /** Runs after a download, before anyone uses the new build. */
+  onDownloaded?: () => Promise<void>;
+  /** Drops a cached `findInstall` answer, so the next one looks again. */
+  forgetInstall?: () => void;
+  platform?: string;
+}
+
+/**
+ * Picks the Claude Code to run. An install that carries the SDK's build behaves as before: the computer's own Claude
+ * Code when it is at least as new, otherwise the bundled one. Without the bundled build: the computer's own when new
+ * enough, then a build downloaded earlier, then a download, which only a person's action starts. Android has no build
+ * to download and keeps its old behaviour.
+ */
+export function createClaudeCodeResolver(sources: ClaudeCodeSources) {
+  const platform = sources.platform ?? process.platform;
+  let inFlight: Promise<string> | null = null;
+  let progress = { downloaded: 0, total: 0 };
+  let failure: string | null = null;
+
+  /** One download at a time; a second caller gets the first one's promise. */
+  function start(build: ClaudeCodeBuild): Promise<string> {
+    if (inFlight) return inFlight;
+    failure = null;
+    progress = { downloaded: 0, total: 0 };
+    logger.info("[claude-subscription] Downloading Claude Code (%s@%s)", build.name, build.version);
+    inFlight = sources
+      .download(build, (update) => {
+        progress = { downloaded: update.downloaded, total: update.total };
+      })
+      .then(
+        async (program) => {
+          logger.info("[claude-subscription] Claude Code %s@%s is ready", build.name, build.version);
+          await sources.onDownloaded?.().catch((error: unknown) => {
+            logger.warn(error, "[claude-subscription] Could not link the downloaded Claude Code for packages");
+          });
+          return program;
+        },
+        (error: unknown) => {
+          failure = error instanceof Error ? error.message : String(error);
+          logger.warn(error, "[claude-subscription] Claude Code download failed");
+          throw new Error(`Marinara could not download Claude Code (${failure}). Try again, or ${INSTALL_IT}.`);
+        },
+      )
+      .finally(() => {
+        inFlight = null;
+      });
+    return inFlight;
+  }
+
+  /** The computer's own Claude Code, looked for afresh, so one installed by hand after a failed download is found. */
+  async function lookAgain(): Promise<ClaudeCodeInstall | null> {
+    sources.forgetInstall?.();
+    return sources.findInstall();
+  }
+
+  /** The downloaded build's program; a person's action downloads it first when it is not here. */
+  async function downloadedProgram(): Promise<string> {
+    const build = sources.build();
+    if (typeof build === "string") throw new Error(`${build} Please ${INSTALL_IT}.`);
+    const program = sources.downloaded(build);
+    if (program) return program;
+    if (!sources.downloadEnabled()) throw new Error(DOWNLOAD_OFF);
+    if (personAction.getStore()) {
+      if (inFlight) return inFlight;
+      const install = await lookAgain();
+      if (install) return install.path;
+      // Another caller may have finished the download while this one looked; start() joins one still running.
+      return sources.downloaded(build) ?? start(build);
+    }
+    throw new Error(
+      inFlight
+        ? "Marinara is still downloading Claude Code. Try again when it finishes."
+        : `Claude Code is not on this computer yet. Test this connection under Connections and Marinara downloads it, or ${INSTALL_IT}.`,
+    );
+  }
+
+  return {
+    /** SDK option pointing at the Claude Code to run, or nothing for the build this install carries. */
+    async executableOption(): Promise<{ pathToClaudeCodeExecutable?: string }> {
+      const install = await sources.findInstall();
+      if (install) return { pathToClaudeCodeExecutable: install.path };
+      if (sources.carries() || platform === "android") return {};
+      return { pathToClaudeCodeExecutable: await downloadedProgram() };
+    },
+
+    async status(): Promise<ClaudeCodeStatus> {
+      const none = { sizeBytes: null, downloadedBytes: 0, totalBytes: 0, error: null };
+      if (sources.carries() || (await sources.findInstall())) return { ...none, state: "ready" };
+      const build = sources.build();
+      if (typeof build === "string") return { ...none, state: "unavailable", error: build };
+      const sized = { ...none, sizeBytes: build.sizeBytes };
+      if (inFlight) {
+        return { ...sized, state: "downloading", downloadedBytes: progress.downloaded, totalBytes: progress.total };
+      }
+      if (sources.downloaded(build)) return { ...sized, state: "ready" };
+      if (failure) return { ...sized, state: "failed", error: failure };
+      if (!sources.downloadEnabled()) return { ...sized, state: "unavailable", error: DOWNLOAD_OFF };
+      return { ...sized, state: "missing" };
+    },
+
+    /** Try again in the connection editor: looks for Claude Code again, then starts the download. */
+    async retry(): Promise<void> {
+      if (inFlight) return;
+      if (await lookAgain()) {
+        failure = null;
+        return;
+      }
+      const build = sources.build();
+      if (typeof build === "string" || sources.downloaded(build) || !sources.downloadEnabled()) return;
+      start(build).catch(() => undefined);
+    },
+  };
+}
+
+let carries: boolean | undefined;
+
+const resolver = createClaudeCodeResolver({
+  carries: () => (carries ??= bundledClaudeCodeExecutable() !== null),
+  findInstall: resolveClaudeCodeInstall,
+  build: () => claudeCodeBuild(),
+  downloaded: (build) => downloadedClaudeCode(build),
+  download: (build, onProgress) => downloadClaudeCodeBuild(build, { onProgress }),
+  downloadEnabled: () => isClaudeSubscriptionDownloadEnabled(),
+  // Package code that bundles the SDK finds the platform package beside its runtime copies.
+  onDownloaded: () => linkCapabilityNativeDependencies(dataPath(DATA_DIR, "capabilityRuntimeSnapshots")),
+  forgetInstall: () => {
+    cachedInstall = null;
+  },
+});
+
+/** Whether Claude (Subscription) has a Claude Code to run here, for the connection editor. */
+export const claudeCodeStatus = () => resolver.status();
+
+/** The connection editor's Try again. */
+export const retryClaudeCodeDownload = () => resolver.retry();
+
+/** SDK option pointing at the Claude Code to run, or nothing to keep the bundled build. */
 export async function claudeCodeExecutableOption(): Promise<{ pathToClaudeCodeExecutable?: string }> {
-  const install = await resolveClaudeCodeInstall();
+  const option = await resolver.executableOption();
   // Shorten the home directory so debug logs don't carry the username.
   logger.debug(
     "[claude-subscription] Claude Code executable: %s",
-    install
-      ? `${install.path.replace(homeDirectory(), "~")} (${install.version})`
-      : `bundled (${BUNDLED_CLAUDE_CODE_VERSION ?? "unknown"})`,
+    option.pathToClaudeCodeExecutable?.replace(homeDirectory(), "~") ??
+      `bundled (${BUNDLED_CLAUDE_CODE_VERSION ?? "unknown"})`,
   );
-  return install ? { pathToClaudeCodeExecutable: install.path } : {};
+  return option;
+}
+
+const SIGN_IN_TIME_LIMIT_MS = 10 * 60_000;
+const ACCOUNT_CACHE_MS = 30_000;
+const STATUS_TIME_LIMIT_MS = 15_000;
+const SHUTDOWN_WAIT_MS = 2_000;
+const START_FAILED = "Marinara could not start Claude Code to sign in.";
+
+/** Where a sign-in gets its Claude Code and how it runs it. The regression replaces both. */
+export interface ClaudeSignInSources {
+  /** The Claude Code the chat runs. A call made as a person's action downloads it first when it is not here. */
+  program: () => Promise<string>;
+  /** Runs Claude Code without a terminal. */
+  run: typeof runClaudeCodeCommand;
+  /** How long the sign-in waits for the browser. */
+  timeLimitMs?: number;
+  /** How long a signed-in answer is reused. */
+  cacheMs?: number;
+}
+
+type ClaudeAccount = ClaudeSignInStatus["account"];
+
+/** A sign-in failure whose message may be shown: Marinara's own words, or Claude Code's with the addresses removed. */
+class SignInFailure extends Error {}
+
+/**
+ * Claude Code's reason for a failed sign-in, safe to show: without any word that holds an address, a query, an email,
+ * a path or a terminal code, and without long tokens such as one-time codes. Its last 300 characters.
+ */
+export function safeSignInReason(stderr: string): string {
+  const text = stderr
+    .split(/\s+/u)
+    .filter(
+      (word) =>
+        word &&
+        !/[/\\?=@]/u.test(word) &&
+        !/[\w+.~%-]{20,}/u.test(word) &&
+        ![...word].some((char) => char.charCodeAt(0) < 32),
+    )
+    .join(" ");
+  return text.length > 300 ? `…${text.slice(-300)}` : text;
+}
+
+/** `loggedIn` from `claude auth status --json`, the only field read; the rest (the account's email and organization) is dropped. */
+function readLoggedIn(stdout: string): ClaudeAccount {
+  try {
+    const loggedIn: unknown = (JSON.parse(stdout) as { loggedIn?: unknown } | null)?.loggedIn;
+    return loggedIn === true ? "signed_in" : loggedIn === false ? "signed_out" : "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
+/**
+ * Signing in to Claude from the connection window (#11270): `claude auth login` of the Claude Code the chat runs, which
+ * opens the browser itself and waits for its answer. One at a time; a second start joins the first. Whether Claude Code
+ * has a login is asked only when the window asks, kept for a short while, and dropped when a sign-in ends.
+ */
+export function createClaudeSignIn(sources: ClaudeSignInSources) {
+  const timeLimitMs = sources.timeLimitMs ?? SIGN_IN_TIME_LIMIT_MS;
+  const cacheMs = sources.cacheMs ?? ACCOUNT_CACHE_MS;
+  type Run = { state: "starting" | "waiting"; cancelled: boolean; command?: ClaudeCodeCommand };
+  let current: Run | null = null;
+  let failure: string | null = null;
+  let account: { at: number; value: Promise<ClaudeAccount> } | null = null;
+  let lastAccount: ClaudeAccount = "unknown";
+  /** Settles once every cancelled sign-in's Claude Code has exited; the next login waits for it. */
+  let stopping: Promise<unknown> = Promise.resolve();
+
+  /** Asks Claude Code whether it has a login. Never throws. A sign-in's own check is the run's command, for Cancel. */
+  async function check(program: string, run?: Run): Promise<ClaudeAccount> {
+    if (run?.cancelled) return "unknown";
+    let command: ClaudeCodeCommand;
+    try {
+      command = sources.run(program, ["auth", "status", "--json"], { readStdout: true });
+    } catch {
+      return "unknown";
+    }
+    if (run) run.command = command;
+    const timer = setTimeout(() => command.stop(), STATUS_TIME_LIMIT_MS);
+    try {
+      return readLoggedIn((await command.ended).stdout);
+    } catch {
+      return "unknown";
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function readAccount(): Promise<ClaudeAccount> {
+    if (!account || Date.now() - account.at > cacheMs) {
+      // Without a person's action the program is not downloaded: no Claude Code yet reads as unknown.
+      const value: Promise<ClaudeAccount> = sources
+        .program()
+        .then(check, () => "unknown" as const)
+        .then((answer) => {
+          // A read that a sign-in dropped from the cache says nothing about that sign-in.
+          if (account?.value === value) lastAccount = answer;
+          return answer;
+        });
+      account = { at: Date.now(), value };
+    }
+    return account.value;
+  }
+
+  async function signIn(run: Run): Promise<void> {
+    // The resolver's errors (download failed or turned off) are Marinara's own words.
+    const program = await sources.program();
+    if (run.cancelled) return;
+    // Someone may have signed in another way meanwhile.
+    if ((await check(program, run)) === "signed_in" || run.cancelled) return;
+    // A cancelled sign-in's Claude Code may still be exiting.
+    await stopping;
+    if (run.cancelled) return;
+    let command: ClaudeCodeCommand;
+    try {
+      command = sources.run(program, ["auth", "login"]);
+    } catch {
+      throw new SignInFailure(START_FAILED);
+    }
+    run.command = command;
+    run.state = "waiting";
+    logger.info("[claude-subscription] Signing in to Claude: waiting for the browser");
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      command.stop();
+    }, timeLimitMs);
+    let code: number | null;
+    let stderr: string;
+    try {
+      ({ code, stderr } = await command.ended);
+    } catch {
+      throw new SignInFailure(START_FAILED);
+    } finally {
+      clearTimeout(timer);
+    }
+    if (run.cancelled) return;
+    if (timedOut) {
+      throw new SignInFailure(
+        `The sign-in was not finished within ${Math.round(timeLimitMs / 60_000)} minutes. Try again.`,
+      );
+    }
+    if (code !== 0) throw new SignInFailure(safeSignInReason(stderr) || `Claude Code stopped (exit code ${code}).`);
+    if ((await check(program, run)) !== "signed_in") {
+      throw new SignInFailure("Claude Code finished, but it reports no login. Try again.");
+    }
+    logger.info("[claude-subscription] Signed in to Claude");
+  }
+
+  function cancel(): void {
+    failure = null;
+    const run = current;
+    if (!run) return;
+    run.cancelled = true;
+    if (run.command) {
+      // A command cancelled before this one may still be exiting, so the next login waits for both.
+      stopping = Promise.all([stopping, run.command.ended.catch(() => undefined)]);
+      run.command.stop();
+    }
+    current = null;
+    account = null;
+    logger.info("[claude-subscription] Sign-in to Claude cancelled");
+  }
+
+  return {
+    async status(): Promise<ClaudeSignInStatus> {
+      let answer: ClaudeAccount | null = null;
+      while (!current) {
+        const read = readAccount();
+        answer = await read;
+        // A sign-in that started meanwhile dropped this read. Report it, or read again once it is over.
+        if (current || account?.value === read) break;
+      }
+      const run = current;
+      if (run) return { account: lastAccount, state: run.state, error: null };
+      return { account: answer ?? lastAccount, state: failure ? "failed" : "idle", error: failure };
+    },
+
+    /** Starts the sign-in, or joins the one running. Run it as a person's action, so Claude Code may download. */
+    start(): void {
+      if (current) return;
+      failure = null;
+      account = null;
+      const run: Run = { state: "starting", cancelled: false };
+      current = run;
+      signIn(run)
+        .catch((error: unknown) => {
+          if (run.cancelled) return;
+          failure = error instanceof Error && error.message ? error.message : START_FAILED;
+          logger.warn("[claude-subscription] Sign-in to Claude failed: %s", failure);
+        })
+        .finally(() => {
+          if (current === run) current = null;
+          account = null;
+        });
+    },
+
+    cancel,
+
+    /** Stops a running sign-in for the server's shutdown, and waits a moment for Claude Code to exit. */
+    async shutdown(): Promise<void> {
+      const ended = current?.command?.ended;
+      cancel();
+      if (!ended) return;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([
+        ended.catch(() => undefined),
+        new Promise((done) => (timer = setTimeout(done, SHUTDOWN_WAIT_MS))),
+      ]);
+      clearTimeout(timer);
+    },
+  };
+}
+
+/** The Claude Code the chat runs: the resolver's choice, or the build this install carries. */
+async function claudeCodeProgram(): Promise<string> {
+  const program = (await resolver.executableOption()).pathToClaudeCodeExecutable ?? bundledClaudeCodeExecutable();
+  if (!program) throw new Error(`There is no Claude Code on this computer to sign in with. Please ${INSTALL_IT}.`);
+  return program;
+}
+
+/** The connection window's sign-in, for the routes. */
+export const claudeSignIn = createClaudeSignIn({ program: claudeCodeProgram, run: runClaudeCodeCommand });
+
+/**
+ * Advice on signing in for an error text, without its full stop: the connection window's button in the desktop app,
+ * `elsewhere` (a `claude login` hint) otherwise. A connection with its own key gets no button, so `elsewhere` too.
+ */
+export function claudeSignInAdvice(elsewhere: string, ownKey: boolean): string {
+  return getHostCapabilities().browserSignIn && !ownKey
+    ? "If Claude Code is not signed in, open this connection on the computer that runs Marinara and press Sign in"
+    : elsewhere;
 }
 
 /**

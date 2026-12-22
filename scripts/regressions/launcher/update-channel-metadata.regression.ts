@@ -50,6 +50,34 @@ try {
     fs.existsSync = existsSync;
     syncBuiltinESMExports();
   }
+
+  // The packaged desktop app is never a git install, even when its folder sits in a checkout like this one: the
+  // update screen shows an install that cannot update itself, and the check needs no git (none is on PATH here). No
+  // /.dockerenv and no Docker variables, so the case also holds when the regressions run in a container.
+  const dockerVariables = ["MARINARA_DOCKER", "MARINARA_DOCKER_USER", "MARINARA_DOCKER_GROUP"].map(
+    (name) => [name, process.env[name]] as const,
+  );
+  for (const [name] of dockerVariables) delete process.env[name];
+  fs.existsSync = ((path: Parameters<typeof existsSync>[0]) =>
+    String(path) !== "/.dockerenv" && existsSync(path)) as typeof existsSync;
+  syncBuiltinESMExports();
+  process.env.MARINARA_PACKAGED_APP = "true";
+  process.env.PATH = "";
+  try {
+    const check = (await app.inject({ method: "GET", url: "/api/updates/check" })).json();
+    assert.equal(check.installType, "standalone", JSON.stringify(check));
+    assert.equal(check.applyAvailable, false);
+    assert.equal(check.applyUnavailableReason, "unsupported-install");
+    const apply = await app.inject({ method: "POST", url: "/api/updates/apply", payload: { confirm: true } });
+    assert.equal(apply.statusCode, 400, apply.body);
+    assert.equal(apply.json().applyUnavailableReason, "unsupported-install");
+  } finally {
+    process.env.PATH = searchPath;
+    delete process.env.MARINARA_PACKAGED_APP;
+    fs.existsSync = existsSync;
+    syncBuiltinESMExports();
+    for (const [name, value] of dockerVariables) if (value !== undefined) process.env[name] = value;
+  }
 } finally {
   globalThis.fetch = originalFetch;
   await app.close();

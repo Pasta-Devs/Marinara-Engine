@@ -13,7 +13,14 @@ import { basename, dirname, fileURLToPath, join, relative, resolve } from "../..
 import { readWorkspaceText, writeWorkspaceText } from "../../platform/workspace-change-files.js";
 import type { FastifyInstance } from "fastify";
 import { executeMariDecisionAction, withMariDecisionContext } from "./decision-authoring.js";
-import { getFileStorageDir, getMonorepoRoot, getPort, getServerProtocol } from "../../config/runtime-config.js";
+import {
+  getDataDir,
+  getFileStorageDir,
+  getMonorepoRoot,
+  getPort,
+  getServerProtocol,
+} from "../../config/runtime-config.js";
+import { getHostCapabilities } from "../../platform/host.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
 import { logger } from "../../lib/logger.js";
@@ -52,6 +59,7 @@ import {
   BUILD_OUTPUT_WRITE_REFUSAL,
   bashCommandTargetsSensitivePath,
   bashCommandWritesBuildOutput,
+  INSTALLED_APP_COMMAND_REFUSAL,
   isPackageManagerMutationCommand,
   WorkspaceChangeReviewService,
   workspacePathAccessPolicy,
@@ -264,7 +272,9 @@ export function skillGateRefusal(
 }
 
 export class WorkspaceCommands {
-  workspaceRoot = getMonorepoRoot();
+  // #11270: the installed app has no program files (its folder holds the build and every update replaces it), so her
+  // workspace there is its data folder, where workspaceMutationTargetForPath opens only the folders she adds files to.
+  workspaceRoot = getHostCapabilities().sourceCheckout ? getMonorepoRoot() : resolve(getDataDir());
   readonly workspaceChangeReviews = new WorkspaceChangeReviewService(this.workspaceRoot);
   // Professor Mari is the only untrusted workspace writer. Serialize all of
   // her mutations so path validation and the operation cannot overlap another
@@ -286,6 +296,11 @@ export class WorkspaceCommands {
   setWorkspaceRoot(workspaceRoot: string) {
     this.workspaceRoot = resolve(workspaceRoot);
     this.workspaceChangeReviews.setWorkspaceRoot(this.workspaceRoot);
+  }
+
+  /** Where docs_search and docs_read find README.md and docs/: her workspace, or the installed app's own folder. */
+  get docsRoot() {
+    return getHostCapabilities().sourceCheckout ? this.workspaceRoot : getMonorepoRoot();
   }
 
   async executeWorkspaceCommandBatch(
@@ -475,12 +490,12 @@ export class WorkspaceCommands {
       case "docs_search": {
         const query = stringArg(command.arguments, "query");
         const limit = numberArg(command.arguments, "limit", 5, 1, 8);
-        const search = await searchCanonicalDocumentation(this.workspaceRoot, query, limit);
+        const search = await searchCanonicalDocumentation(this.docsRoot, query, limit);
         return formatDocumentationSearch(query, search);
       }
       case "docs_read": {
         const result = await readCanonicalDocumentation(
-          this.workspaceRoot,
+          this.docsRoot,
           stringArg(command.arguments, "path"),
           stringArg(command.arguments, "heading") || undefined,
           numberArg(command.arguments, "maxChars", 8_000, 1_000, 16_000),
@@ -901,6 +916,11 @@ export class WorkspaceCommands {
   ): Promise<WorkspaceCommandExecution | string> {
     const command = stringArg(args, "command");
     if (!command.trim()) throw new Error("bash requires command");
+    const directMariArgv = parseDirectMariArgv(command, this.workspaceRoot);
+    // #11270: the installed app has no program files, so a mari command sent alone is all that runs there.
+    if (!getHostCapabilities().sourceCheckout && (!directMariArgv || directMariArgv[0] === "code")) {
+      throw new Error(INSTALLED_APP_COMMAND_REFUSAL);
+    }
     if (isPackageManagerMutationCommand(command)) {
       throw new Error(
         "Raw package-manager installs are blocked, including cached installs. Use the dependency tool so the user can approve an exact public npm version and integrity.",
@@ -912,7 +932,6 @@ export class WorkspaceCommands {
     if (storageIssue) throw new Error(storageIssue);
     const storageTableJsonIssue = this.storageTableJsonFileIssue(command);
     if (storageTableJsonIssue) throw new Error(storageTableJsonIssue);
-    const directMariArgv = parseDirectMariArgv(command, this.workspaceRoot);
     const codeCheck = directMariArgv !== null && isMariCodeCheckArgv(directMariArgv);
     if (directMariArgv && !codeCheck) return this.commandMariDirect(command, directMariArgv);
     const sandboxStatus = codeCheck ? getWorkspaceShellSandboxStatus() : null;
@@ -1171,6 +1190,8 @@ export class WorkspaceCommands {
   }
 
   private async commandDependency(args: Record<string, unknown>): Promise<string> {
+    // #11270: the installed app has no manifest or lockfile, and every update replaces its libraries.
+    if (!getHostCapabilities().sourceCheckout) throw new Error(INSTALLED_APP_COMMAND_REFUSAL);
     const approval = await this.workspaceChangeReviews.requestDependencyInstall({
       packageName: stringArg(args, "packageName"),
       version: stringArg(args, "version") || "latest",
@@ -1371,6 +1392,9 @@ ${missingApplyMessage(action, args)}`
   }
 
   async ensureMariCliShim() {
+    // #11270: only her shell puts these on its PATH, and the installed app gives her none. Its shims would also find no
+    // `node` there (the app runs on Electron's) and no source to fall back on.
+    if (!getHostCapabilities().sourceCheckout) return null;
     const binDir = dataPath(DATA_DIR, "mariWorkspace", "bin");
     await makeFolder(binDir);
     const posixCliPath = join(binDir, "mari");

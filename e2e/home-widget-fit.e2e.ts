@@ -272,3 +272,67 @@ test("Home widgets: the hover glow is a faded box-shadow layer, not an animated 
     glowFollowsCard: true,
   });
 });
+
+test("Home: the decorative loops rest after 30 seconds without input and run again on the next one @desktop-only", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/");
+  await expect(page.locator('[data-home-widget-id="professor"]')).toBeVisible({ timeout: 30_000 });
+  // Home's decorative loops that are running, by animation name. The logo is a GIF: it runs while it is shown.
+  const decorativeLoops = () =>
+    page.evaluate(() => {
+      const decorative = [
+        "mari-home-browser-twinkle",
+        "twinkle-glow",
+        "mari-logo-title-shift",
+        "mari-home-professor-blink",
+        "float",
+        "logo-splash.gif",
+      ];
+      const running = document
+        .getAnimations()
+        .filter(
+          (animation): animation is CSSAnimation =>
+            animation instanceof CSSAnimation &&
+            animation.playState === "running" &&
+            animation.effect?.getTiming().iterations === Infinity,
+        )
+        .map((animation) => animation.animationName);
+      for (const logo of document.querySelectorAll('img[src="/logo-splash.gif"]')) {
+        if (getComputedStyle(logo).content === "normal") running.push("logo-splash.gif");
+      }
+      return decorative.filter((name) => running.includes(name));
+    });
+  // The first star's twinkle: its play state and how far it has run.
+  const twinkle = () =>
+    page.evaluate(() => {
+      const animation = document
+        .getAnimations()
+        .find(
+          (item): item is CSSAnimation =>
+            item instanceof CSSAnimation && item.animationName === "mari-home-browser-twinkle",
+        );
+      return animation && { playState: animation.playState, time: Number(animation.currentTime) };
+    });
+  const html = page.locator("html");
+
+  await page.mouse.move(2, 2);
+  await expect.poll(decorativeLoops).toEqual(expect.arrayContaining(["mari-home-professor-blink", "logo-splash.gif"]));
+  const awake = await decorativeLoops();
+  await expect.poll(async () => (await twinkle())?.time).toBeGreaterThan(0);
+  const awakeTwinkle = (await twinkle())!;
+  await expect(html).not.toHaveAttribute("data-marinara-idle-rest");
+
+  await page.clock.runFor(31_000);
+  await expect(html).toHaveAttribute("data-marinara-idle-rest", "true");
+  await expect.poll(decorativeLoops).toEqual([]);
+  // The stars hold the frame they were on, like the other loops: the same twinkle paused, not dropped or restarted.
+  const restedTwinkle = await twinkle();
+  expect(restedTwinkle?.playState).toBe("paused");
+  expect(restedTwinkle?.time).toBeGreaterThanOrEqual(awakeTwinkle.time);
+
+  await page.mouse.move(240, 320);
+  await expect(html).not.toHaveAttribute("data-marinara-idle-rest");
+  await expect.poll(decorativeLoops).toEqual(awake);
+});

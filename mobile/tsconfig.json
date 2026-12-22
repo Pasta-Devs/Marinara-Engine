@@ -1,0 +1,17 @@
+{
+  // Type-checks the app's JavaScript without a build step: the connect screen (connect/), the modules the core's page
+  // will import (core/), the script the app runs in the Engine's page (android/app/src/main/res/raw/) and the build
+  // and check scripts, every file that starts with // @ts-check.
+  "compilerOptions": {
+    "allowJs": true,
+    "noEmit": true,
+    "strict": true,
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "skipLibCheck": true
+  },
+  "include": ["*.mjs", "connect/*.mjs", "core/*.mjs", "scripts/*.mjs", "android/app/src/main/res/raw/*.js"]
+}

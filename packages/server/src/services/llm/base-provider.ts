@@ -13,6 +13,7 @@ import {
 } from "../../utils/security.js";
 import {
   estimateTextTokens,
+  isClaudePreservedThinkingModel,
   normalizeHistoryDropStep,
   sliceTextToTokenBudget,
   type GenerationParameterSendKey,
@@ -26,6 +27,24 @@ export { sanitizeApiError };
 /** For models that reject assistant prefill but can continue an existing reply from history. */
 export const ASSISTANT_CONTINUATION_PROMPT =
   "Continue the assistant's reply from where it stopped, without repeating existing text.";
+
+/**
+ * Puts `continuation` after a partial assistant reply that ends the prompt. With `toolRounds`, it also stays after that
+ * reply on the tool rounds that continued it, where the round's tool-call turn follows the reply: thinking blocks sent
+ * back must follow the messages they were written after, and the first round had the continuation there.
+ */
+export function insertAssistantContinuation<T extends { role: string; tool_calls?: unknown[] }>(
+  messages: T[],
+  continuation: T,
+  toolRounds: boolean,
+): T[] {
+  return messages.flatMap((message, index) => {
+    const next = messages[index + 1];
+    const partial = message.role === "assistant" && !message.tool_calls?.length;
+    const continued = !next || (toolRounds && next.role === "assistant" && !!next.tool_calls?.length);
+    return partial && continued ? [message, continuation] : [message];
+  });
+}
 
 /**
  * Shared undici Agent settings. Both the headers timeout (time to first byte) and the
@@ -75,6 +94,26 @@ export function withLlmRequestActivityListener<T>(onActivity: () => void, operat
 /** Real provider data, including subprocess events and text from non-HTTP providers. */
 export function markLlmRequestActivity(): void {
   llmRequestTimeout.getStore()?.onActivity?.();
+}
+
+const llmThinkingListener = createAsyncContext<() => void>();
+
+/**
+ * Hears the model think in the calls made inside `operation`, also when a thinking event carries no text: Claude Opus
+ * 5.6 and Sonnet 5.6 send empty thinking deltas while they reason and write each summary only afterwards. The fallback
+ * chain counts it as the primary answering, which bytes alone (SSE keep-alives) do not.
+ */
+export function withLlmThinkingListener<T>(onThinking: () => void, operation: () => T): T {
+  const parent = llmThinkingListener.getStore();
+  return llmThinkingListener.run(() => {
+    onThinking();
+    parent?.();
+  }, operation);
+}
+
+/** A thinking event from the model, with or without text. */
+export function markLlmThinking(): void {
+  llmThinkingListener.getStore()?.();
 }
 
 const llmQueueListener = createAsyncContext<(waiting: boolean) => void>();
@@ -933,6 +972,42 @@ export function fitMessagesToContext(
   };
 }
 
+/** Provider metadata without the signed thinking a reply sends back (Anthropic's blocks, a gateway's
+ *  `reasoning_details`), or undefined when nothing else is left. */
+export function withoutReplayedThinkingMetadata(
+  metadata: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined {
+  if (!metadata) return undefined;
+  const { anthropicThinking: _blocks, reasoning_details: _details, ...rest } = metadata;
+  return Object.keys(rest).length ? rest : undefined;
+}
+
+/**
+ * The messages without the thinking their replies would send back. On a Claude model with preserved thinking a block is
+ * valid only after the system prompt, tools and messages it was written after; once those changed, the turns go
+ * without it (the API accepts that, and Claude loses that reasoning). Once out, a block stays out.
+ * https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/change-tools-or-instructions
+ */
+export function withoutReplayedThinking(messages: ChatMessage[]): ChatMessage[] {
+  return messages.map((message) => {
+    const metadata = message.providerMetadata;
+    if (!metadata || !("anthropicThinking" in metadata || "reasoning_details" in metadata)) return message;
+    const { providerMetadata: _metadata, ...rest } = message;
+    const providerMetadata = withoutReplayedThinkingMetadata(metadata);
+    return providerMetadata ? { ...rest, providerMetadata } : rest;
+  });
+}
+
+/** Whether `messages` starts with `earlier`, message for message: the request before it was not changed, only added to. */
+export function startsWithMessages(messages: ChatMessage[], earlier: ChatMessage[]): boolean {
+  return (
+    earlier.length <= messages.length &&
+    earlier.every(
+      (message, index) => message === messages[index] || JSON.stringify(message) === JSON.stringify(messages[index]),
+    )
+  );
+}
+
 /**
  * Abstract base for all LLM providers.
  * Every provider must implement the `chat` method as an async generator.
@@ -971,8 +1046,14 @@ export abstract class BaseLLMProvider {
       : null;
   }
 
-  protected fitMessagesToContext(messages: ChatMessage[], options: ContextFitOptions) {
-    return fitMessagesToContext(messages, options, this.defaultMaxContext);
+  protected fitMessagesToContext(messages: ChatMessage[], options: ContextFitOptions & { model?: string }) {
+    const fit = fitMessagesToContext(messages, options, this.defaultMaxContext);
+    // A trim changed the messages the tool rounds' thinking was written after (see withoutReplayedThinking).
+    // ponytail: a trim that leaves them as the last request had them drops the thinking too. Upgrade path: compare
+    // with that request, as runToolRounds does with its own fit.
+    return fit.trimmed && options.model && isClaudePreservedThinkingModel(options.model)
+      ? { ...fit, messages: withoutReplayedThinking(fit.messages) }
+      : fit;
   }
 
   protected logContextTrim(result: ContextFitResult, model: string): void {

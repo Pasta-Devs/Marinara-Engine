@@ -1,0 +1,28 @@
+{
+  "name": "marinara-engine-desktop",
+  "productName": "Marinara Engine",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A local, AI-powered chat, roleplay and game engine.",
+  "license": "AGPL-3.0",
+  "author": "Pasta-Devs",
+  "homepage": "https://github.com/Pasta-Devs/Marinara-Engine",
+  "type": "module",
+  "main": "main.mjs",
+  "packageManager": "pnpm@12.15.0+sha512.b3951d6d6ff4a9f13dc7cf56cd28d2b8eb37dbcc9c68e52e1e1191873ea9f82a017287ab50baadc5ccc494f036c67c0e47eb13608c2fa36f47711b61ea128e61",
+  "scripts": {
+    "postinstall": "install-electron",
+    "start": "electron .",
+    "check": "tsc -p tsconfig.json && prettier --check --ignore-path ../.prettierignore .",
+    "smoke": "node smoke.mjs",
+    "package": "node package.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3"
+  }
+}

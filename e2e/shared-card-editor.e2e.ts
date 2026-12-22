@@ -232,6 +232,64 @@ for (const kind of ["characters", "personas"] as const) {
 
 for (const kind of ["characters", "personas"] as const) {
   test(
+    kind + " editor's Tags and Other names fields have 16px text on a touch screen",
+    async ({ page, request }, testInfo) => {
+      // iOS zooms into a focused field whose text is under 16px (#11299).
+      const character = kind === "characters";
+      const name = (character ? "Ivy Moss " : "Fern Moss ") + testInfo.project.name;
+      const url = character ? "/api/characters" : "/api/characters/personas";
+      const card = { name, tags: ["Fantasy", "Knight"] };
+      const res = await request.post(url, { data: character ? { data: card } : card });
+      expect(res.ok(), await res.text()).toBeTruthy();
+      const { id } = await res.json();
+      try {
+        await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+        await page.route("**/api/app-settings/ui", (route) =>
+          route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
+        );
+        await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+        await page.goto("/");
+        await clickTopbarPanel(page, kind);
+        await page.getByText(name, { exact: true }).first().click();
+        await expect(page.locator(".mari-editor-shell .mari-editor-title-input")).toHaveValue(name);
+        const tags = page.getByRole("combobox", { name: "Tags", exact: true });
+        const otherNames = page
+          .locator('[data-card-field="other-names"]')
+          .getByRole("textbox", { name: "Other names" });
+        await expect(page.locator('[data-mari-field="tags"]').getByText("Knight", { exact: true })).toBeVisible();
+        const touch = testInfo.project.name.startsWith("mobile-");
+        // The default Font Size, then the smallest, whose root is 12px.
+        for (const fontSize of [17, 12]) {
+          await page.evaluate(async (size) => {
+            const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+            useUIStore.getState().setFontSize(size);
+          }, fontSize);
+          for (const field of [tags, otherNames]) {
+            await expect
+              .poll(() =>
+                field.evaluate((element) => ({
+                  coarse: matchMedia("(pointer: coarse)").matches,
+                  root: parseFloat(getComputedStyle(document.documentElement).fontSize),
+                  text: parseFloat(getComputedStyle(element).fontSize),
+                })),
+              )
+              .toEqual({
+                coarse: touch,
+                root: fontSize,
+                // Every other text field's size on a touch screen; with a mouse the chip box keeps its smaller text.
+                text: touch ? Math.max(fontSize, 16) : fontSize * 0.8125,
+              });
+          }
+        }
+      } finally {
+        await request.delete(url + "/" + id);
+      }
+    },
+  );
+}
+
+for (const kind of ["characters", "personas"] as const) {
+  test(
     kind + " editor gives Colors" + (kind === "characters" ? " and Voice" : "") + " their own tabs",
     async ({ page, request }, testInfo) => {
       const character = kind === "characters";

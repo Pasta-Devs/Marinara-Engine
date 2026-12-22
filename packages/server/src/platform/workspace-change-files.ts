@@ -14,13 +14,16 @@ import {
   isServerSecretName,
   MARI_WRITABLE_DATA_FOLDERS,
   PACKAGE_CONTROL_FILES,
+  PUBLIC_NPM_REGISTRY,
   ROOT_LAUNCHER_FILES,
 } from "../services/professor-mari/workspace-change-policy.js";
 import { getDataDir } from "../utils/data-dir.js";
 
+// The phone build's version of this module re-exports the same value (#11270).
+export { PUBLIC_NPM_REGISTRY };
+
 const INSTALL_TIMEOUT_MS = 10 * 60_000;
 const MAX_PROCESS_OUTPUT = 32_000;
-export const PUBLIC_NPM_REGISTRY = "https://registry.npmjs.org/";
 
 const TARGET_FILTERS: Partial<Record<MariDependencyTarget, string>> = {
   client: "@marinara-engine/client",
@@ -142,12 +145,29 @@ export function workspacePathAccessPolicy(
  * reads it, so "DATA", "capability-packages." or a Windows drive letter in either case still counts.
  */
 export function isProtectedDataPath(dataDir: string, absolutePath: string): boolean {
-  const parts = (path: string) => resolve(path).split(sep).map(fileSystemName);
-  const base = parts(dataDir);
-  const target = parts(absolutePath);
-  if (target.length < base.length || base.some((part, index) => part !== target[index])) return false;
-  const rest = target.slice(base.length).join("/");
-  return !MARI_WRITABLE_DATA_FOLDERS.some((folder) => rest.startsWith(`${folder}/`));
+  const rest = dataDirRest(dataDir, absolutePath);
+  return rest !== null && !MARI_WRITABLE_DATA_FOLDERS.some((folder) => rest.startsWith(`${folder}/`));
+}
+
+/**
+ * #11270: whether `absolutePath` is one of MARI_WRITABLE_DATA_FOLDERS in `dataDir`, or inside one. Their names must
+ * match exactly: on a case-sensitive volume "FONTS" or "fonts." is another folder, which the app never reads.
+ */
+export function isMariDataFolderPath(dataDir: string, absolutePath: string): boolean {
+  const rest = dataDirRest(dataDir, absolutePath, true);
+  return rest !== null && MARI_WRITABLE_DATA_FOLDERS.some((folder) => rest === folder || rest.startsWith(`${folder}/`));
+}
+
+/**
+ * `absolutePath` below `dataDir`, with "/" between names; null outside it. Names are folded as the file system reads
+ * them, except below `dataDir` when `exact` is set.
+ */
+function dataDirRest(dataDir: string, absolutePath: string, exact = false): string | null {
+  const base = resolve(dataDir).split(sep).map(fileSystemName);
+  const target = resolve(absolutePath).split(sep);
+  if (target.length < base.length || base.some((part, index) => part !== fileSystemName(target[index]))) return null;
+  const rest = target.slice(base.length);
+  return (exact ? rest : rest.map(fileSystemName)).join("/");
 }
 
 /**

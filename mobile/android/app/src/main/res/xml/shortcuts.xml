@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Opens the connect screen. Once the web view shows the Engine the app has no screen of its own. -->
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="change_server"
+        android:shortcutLongLabel="@string/shortcut_change_server"
+        android:shortcutShortLabel="@string/shortcut_change_server">
+        <intent
+            android:action="net.marinaraengine.app.CHANGE_SERVER"
+            android:targetClass="net.marinaraengine.app.MainActivity"
+            android:targetPackage="net.marinaraengine.app" />
+    </shortcut>
+</shortcuts>

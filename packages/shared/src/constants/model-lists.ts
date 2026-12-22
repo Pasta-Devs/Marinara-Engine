@@ -171,9 +171,16 @@ export function impliesProxyThinking(model: string): boolean {
 // Opus 4.7 and later Opus 4 releases, but not the dated Opus 4 id (claude-opus-4-20250514), which still samples.
 const CLAUDE_ADAPTIVE_ONLY_OPUS_RE = /claude-opus-4-(?:[7-9]|[1-9]\d)(?!\d)/;
 
-/** Native Claude ID and the dotted ID used by OpenRouter/compatible gateways. */
-export function isClaudeOpus55Model(model: string): boolean {
-  return /(?:^|\/)claude-opus-5[.-]5(?:$|[-:])/u.test(capabilityModelId(model));
+/**
+ * Claude Opus 5.5, Opus 5.6 and Sonnet 5.6: thinking is always on, with no setting that turns it off ("disabled" and
+ * "between_tools" return a 400), and effort defaults to medium. Native IDs, the dotted IDs gateways use
+ * (`anthropic/claude-sonnet-5.6`) and Bedrock's (`global.anthropic.claude-opus-5-6`) all match. Later 5.x IDs do not:
+ * their rules are not published yet.
+ * https://platform.claude.com/docs/en/models/opus-5-6/whats-new-opus-5-6
+ * https://platform.claude.com/docs/en/models/sonnet-5-6/whats-new-sonnet-5-6
+ */
+export function isClaudeAlwaysThinkingMediumDefaultModel(model: string): boolean {
+  return /(?:^|[/.])claude-(?:opus-5[.-][56]|sonnet-5[.-]6)(?:$|[-:])/u.test(capabilityModelId(model));
 }
 
 /** Native Claude ID and the dotted ID used by OpenRouter/compatible gateways. */
@@ -190,9 +197,22 @@ export function isClaudeSonnet55Model(model: string): boolean {
  */
 export function isClaudeStrictRequestModel(model: string): boolean {
   return (
-    isClaudeOpus55Model(model) ||
+    isClaudeAlwaysThinkingMediumDefaultModel(model) ||
     isClaudeSonnet55Model(model) ||
     /(?:^|\/)claude-(?:fable|mythos)-5[.-]2(?:$|[-:])/u.test(capabilityModelId(model))
+  );
+}
+
+/**
+ * Claude models with preserved thinking: a thinking block sent back is tied to the system prompt, tools and messages
+ * before it, and a change there makes it invalid (a 400 by default on Opus 5.6, Sonnet 5.6, Fable 5.2, Mythos 5.2 and
+ * Mythos 5.1, and possibly on the others). Bedrock's IDs (`us.anthropic.claude-sonnet-5-5`) match too.
+ * https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks
+ */
+export function isClaudePreservedThinkingModel(model: string): boolean {
+  return (
+    isClaudeStrictRequestModel(model) ||
+    /(?:^|[/.])claude-(?:(?:fable|mythos)-5[.-][12]|(?:haiku|sonnet)-5[.-]5)(?:$|[-:])/u.test(capabilityModelId(model))
   );
 }
 
@@ -694,6 +714,8 @@ export const OPENAI_MODELS: KnownModel[] = [
 // Anthropic / Claude (from #model_claude_select)
 
 export const ANTHROPIC_MODELS: KnownModel[] = [
+  { id: "claude-opus-5-6", name: "claude-opus-5-6", context: 1000000, maxOutput: 128000 },
+  { id: "claude-sonnet-5-6", name: "claude-sonnet-5-6", context: 1000000, maxOutput: 128000 },
   { id: "claude-opus-5-5", name: "claude-opus-5-5", context: 1000000, maxOutput: 128000 },
   { id: "claude-opus-5", name: "claude-opus-5", context: 1000000, maxOutput: 128000 },
   { id: "claude-sonnet-5-5", name: "claude-sonnet-5-5", context: 1000000, maxOutput: 128000 },
@@ -740,6 +762,8 @@ export const ANTHROPIC_MODELS: KnownModel[] = [
 // fallback before Claude Code has cached one. We keep it to the current tool-eligible
 // families to avoid offering retired aliases the subscription path rejects.
 export const CLAUDE_SUBSCRIPTION_MODELS: KnownModel[] = [
+  { id: "claude-opus-5-6", name: "Claude Opus 5.6", context: 1000000, maxOutput: 128000 },
+  { id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6", context: 1000000, maxOutput: 128000 },
   { id: "claude-opus-5-5", name: "Claude Opus 5.5", context: 1000000, maxOutput: 128000 },
   { id: "claude-opus-5", name: "Claude Opus 5", context: 1000000, maxOutput: 128000 },
   { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", context: 1000000, maxOutput: 128000 },

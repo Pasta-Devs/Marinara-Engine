@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!--
+      RECORD_AUDIO: asked for only when the Engine's page (over https) asks for the microphone, never at install or at
+      start-up. MODIFY_AUDIO_SETTINGS needs no dialog; the web view uses it to set up audio capture.
+      WRITE_EXTERNAL_STORAGE: Android 8 and 9 only, asked for the first time the app saves a file to Downloads. From
+      Android 10 the app adds new files there through MediaStore, which needs no permission.
+    -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
+    <!--
+      usesCleartextTraffic: an Engine on a home network is reached over plain http (for example
+      http://192.168.1.50:7860), because a local address cannot get a certificate the phone trusts. Android refuses
+      http unless the app allows it. https hosts still need a certificate the system trusts.
+      allowBackup: the web view's sign-in cookies and any remembered password stay out of backups.
+    -->
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme.NoActionBar"
+        android:usesCleartextTraffic="true">
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:exported="true"
+            android:launchMode="singleTask">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Long press on the app icon: Change server. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity>
+    </application>
+</manifest>

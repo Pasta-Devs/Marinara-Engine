@@ -70,6 +70,29 @@ const cases = [
   },
 
   {
+    name: "only platform/ may import undici, even in a server file listed for Node built-ins",
+    run: () => {
+      const text = 'import { WebSocket } from "undici";';
+      assert.deepEqual(checkNodeImports([{ path: `${SERVER}platform/http-client.ts`, text }], []), []);
+      for (const [path, source] of [
+        [`${SERVER}services/image/image-generation.ts`, text],
+        [`${SERVER}routes/notices.routes.ts`, 'import type { Dispatcher } from "undici";'],
+        [`${SERVER}platform-web/http-client.ts`, 'await import("undici");'],
+        [`${SERVER}lib/request.ts`, 'require("undici/index.js");'],
+        ["packages/client/src/lib/request.ts", text],
+        ["packages/shared/src/utils/request.ts", text],
+      ]) {
+        const problems = checkNodeImports([{ path, text: source }], []);
+        assert.equal(problems.length, 1, path);
+        assert.match(problems[0], /undici.*packages\/server\/src\/platform\//u);
+      }
+      const path = SERVER + "listed.ts";
+      const [problem] = checkNodeImports([{ path, text: usesNode + text }], [path]);
+      assert.match(problem, /undici/u);
+    },
+  },
+
+  {
     name: "the list stays true: a file that stopped importing Node, or is gone, must leave it, and it stays sorted",
     run: () => {
       const a = `${SERVER}a.ts`;
@@ -86,6 +109,38 @@ const cases = [
       }
       assert.match(checkNodeImports(both, [b, a])[0], /keep the lines sorted, one path each/u);
       assert.match(checkNodeImports(both, [a, a, b])[0], /keep the lines sorted, one path each/u);
+    },
+  },
+
+  {
+    name: "platform-web/ is the phone build's: it may name a Node module as a type, never import one to run",
+    run: () => {
+      const web = (text) => [{ path: `${SERVER}platform-web/node/crypto.ts`, text }];
+      for (const text of [
+        'import type * as NodeCrypto from "node:crypto";\nexport type Shape = typeof NodeCrypto;\n',
+        'import type { BinaryLike } from "node:crypto";\nexport type { Hash } from "node:crypto";\n',
+        'export type Path = typeof import("node:path");\n',
+      ]) {
+        assert.deepEqual(checkNodeImports(web(text), []), [], text);
+      }
+      for (const [text, imported] of [
+        ['import { createHash } from "node:crypto";\n', "node:crypto"],
+        ['import { type Hash, createHash } from "node:crypto";\n', "node:crypto"],
+        ['export { sep } from "node:path";\n', "node:path"],
+        ['const fs = await import("node:fs");\n', "node:fs"],
+      ]) {
+        const problems = checkNodeImports(web(text), []);
+        assert.equal(problems.length, 1, text);
+        assert.match(
+          problems[0],
+          new RegExp(`crypto\\.ts: imports ${imported} at run time\\. platform-web/ is the`, "u"),
+        );
+      }
+      // Listing a platform-web file does not let it import Node: the line is reported as wrong instead.
+      const listed = [`${SERVER}platform-web/node/crypto.ts`];
+      const problems = checkNodeImports(web('import { createHash } from "node:crypto";\n'), listed);
+      assert.equal(problems.length, 2);
+      assert.match(problems[1], /crypto\.ts" is gone or no longer imports a Node built-in; remove its line/u);
     },
   },
 
@@ -107,6 +162,14 @@ const cases = [
       }
       const unrelated = importer(`${SERVER}utils/thing.ts`, "../platform/env-values.js");
       assert.deepEqual(checkNodeImports([env, allowed, unrelated], [env.path]), []);
+      // A type-only import loads nothing: the phone build's version of the module states its shape with one.
+      for (const text of [
+        'import type * as Platform from "../platform/env.js";\n',
+        'type Env = typeof import("../platform/env.js");\n',
+      ]) {
+        const typeOnly = { path: `${SERVER}platform-web/env.ts`, text };
+        assert.deepEqual(checkNodeImports([env, allowed, typeOnly], [env.path]), [], text);
+      }
     },
   },
 ];

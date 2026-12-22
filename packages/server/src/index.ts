@@ -32,6 +32,7 @@ import { dockerTrustWarning, getPasswordlessPeers, isLoopbackBind } from "./midd
 import { enableLoginSetupCode } from "./config/login-credential.js";
 import { startEnvWatcher } from "./platform/env-file-watcher.js";
 import { migrateTaskbarShortcuts } from "./platform/taskbar-shortcut-migration.js";
+import { getHostCapabilities } from "./platform/host.js";
 import { localModels } from "./services/sidecar/local-models.js";
 import { startRuntimeMemoryMonitor } from "./platform/runtime-memory.js";
 import { startModelCatalogRefresh } from "./services/connections/model-catalog.js";
@@ -200,7 +201,8 @@ async function main() {
       if (dockerWarning) logger.warn(dockerWarning);
     }
     if (!isLoopbackBind(boundHost)) enableLoginSetupCode();
-    scheduleTaskbarShortcutMigration();
+    // It points the Windows shortcuts at a checkout's launcher, which the packaged app does not have.
+    if (getHostCapabilities().sourceCheckout) scheduleTaskbarShortcutMigration();
     stopModelCatalogRefresh = startModelCatalogRefresh(app.db);
     // The platform launcher opens its browser only after this child has finished
     // loading configuration, registering routes and binding the listener.

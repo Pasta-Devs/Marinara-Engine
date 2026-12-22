@@ -11,7 +11,7 @@ import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
 import { stPosition, stSelectiveLogic } from "./character-book-sync.js";
 import { uniqueExportName } from "../../utils/export-stream.js";
 import { toSafeExportName } from "../../utils/security.js";
-import AdmZip from "adm-zip";
+import { MemoryZip } from "../../lib/zip-writer.js";
 
 export type ExportFormat = "native" | "compatible";
 
@@ -116,7 +116,7 @@ export async function exportLorebook(db: DB, id: string, format: ExportFormat) {
 /** The zip of /export-bulk: one file per lorebook found, in the format asked for. Null when none was found. */
 export async function exportLorebooksZip(db: DB, ids: string[], format: ExportFormat | "markdown" | "csv") {
   const storage = createLorebooksStorage(db);
-  const zip = new AdmZip();
+  const zip = new MemoryZip();
   const usedNames = new Set<string>();
   const exportBudget = { remainingBytes: LOREBOOK_EXPORT_IMAGE_MAX_BYTES };
   let exportedCount = 0;

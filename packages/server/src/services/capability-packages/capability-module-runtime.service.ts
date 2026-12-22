@@ -36,6 +36,7 @@ import { createCapabilityDecisionHost } from "./capability-decision.service.js";
 import { createCapabilityIntegrationHost } from "./capability-integrations.service.js";
 import { createCapabilityLanguageModelHost } from "./capability-language-model.service.js";
 import { CapabilityHostDependencyError } from "../../platform/capability-native-dependencies.service.js";
+import { NotAvailableOnDeviceError } from "../../lib/app-error.js";
 import {
   createVerifiedRuntimeSnapshot,
   importRuntimeEntrypoint,
@@ -492,8 +493,18 @@ class CapabilityModuleRuntime {
       logger.info("Activated and verified capability package %s@%s", installed.id, installed.version);
     } catch (error) {
       const hostLifecycleError = isHostLifecycleActivationError(error);
-      const hostDependencyError = error instanceof CapabilityHostDependencyError;
-      if (hostDependencyError) {
+      // A device that runs no package server code (a phone, #11270) refuses it: the host lacks it, as it can lack a
+      // dependency, and the package keeps its version.
+      const refusedOnDevice = error instanceof NotAvailableOnDeviceError;
+      const hostDependencyError = refusedOnDevice || error instanceof CapabilityHostDependencyError;
+      if (refusedOnDevice) {
+        logger.info(
+          "Capability package %s@%s keeps its version; its server code does not run here: %s",
+          installed.id,
+          installed.version,
+          error.message,
+        );
+      } else if (hostDependencyError) {
         logger.warn(
           error,
           "Capability package %s@%s could not load Engine dependencies; its version is unchanged and activation will be retried on the next start",

@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveDesktopClientBuildHeapMb } from "../../client/scripts/build-heap.mjs";
@@ -51,6 +52,38 @@ function copyRuntimeAssets() {
   }
 }
 
+/**
+ * The lockfile's sha512 for each Claude Code platform package the Agent SDK pins, as `name@version` and its integrity.
+ * An install without the package for its system (the packaged desktop app) downloads it from the npm registry and
+ * checks it against this file (#11270). The packaged app ships no lockfile, so the hashes go beside the build.
+ */
+function writeClaudeCodeIntegrity() {
+  const target = resolve(DIST_DIR, "config", "claude-code-integrity.json");
+  rmSync(target, { force: true });
+  const pins = {};
+  try {
+    const lock = readFileSync(resolve(PACKAGE_ROOT, "../../pnpm-lock.yaml"), "utf8");
+    const sdkEntry = createRequire(resolve(PACKAGE_ROOT, "package.json")).resolve("@anthropic-ai/claude-agent-sdk");
+    const sdk = JSON.parse(readFileSync(resolve(dirname(sdkEntry), "package.json"), "utf8"));
+    for (const [name, version] of Object.entries(sdk.optionalDependencies ?? {})) {
+      const key = `${name}@${version}`.replace(/[.*+?^${}()|[\]\\/]/gu, "\\$&");
+      const pinned = new RegExp(
+        `^ {2}'${key}':\\r?\\n {4}resolution: \\{integrity: (sha512-[A-Za-z0-9+/]+=*)\\}`,
+        "mu",
+      );
+      const integrity = pinned.exec(lock)?.[1];
+      if (integrity) pins[`${name}@${version}`] = integrity;
+    }
+  } catch (error) {
+    console.warn(`[build] Could not read the Claude Code hashes: ${error instanceof Error ? error.message : error}`);
+  }
+  if (Object.keys(pins).length === 0) {
+    console.warn("[build] No Claude Code hashes found in pnpm-lock.yaml; this build cannot download Claude Code.");
+    return;
+  }
+  writeFileSync(target, `${JSON.stringify(pins, null, 2)}\n`, "utf8");
+}
+
 if (LOW_MEMORY_BUILD) {
   await buildLowMemoryServer();
 } else {
@@ -82,5 +115,9 @@ if (LOW_MEMORY_BUILD) {
   process.exitCode = status;
 }
 
+// src/platform-web/ is for the phone build, which bundles it from source (#11270). Node never loads it, and the
+// packages it imports are devDependencies that a production install leaves out, so it stays out of dist.
+rmSync(resolve(DIST_DIR, "platform-web"), { recursive: true, force: true });
 copyRuntimeAssets();
+writeClaudeCodeIntegrity();
 writeBuildMeta({ failed: Boolean(process.exitCode) });

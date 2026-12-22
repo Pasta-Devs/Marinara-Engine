@@ -1,4 +1,4 @@
-import { logger } from "../lib/logger.js";
+import { logger, stopLoggingIfStdoutGone } from "../lib/logger.js";
 import { noteSessionExitKind } from "./session-postmortem.js";
 import type { ShutdownDeadlineOptions } from "./shutdown-deadline.js";
 import { UNBOUNDED_RUNTIME_STOP_BUDGET_MS } from "../lib/shutdown-steps.js";
@@ -6,6 +6,7 @@ import {
   getShutdownRuntimeStopBudgetMs,
   isShutdownForceExitOnRepeatEnabled,
   isShutdownWindowsConsoleSignalsEnabled,
+  isStopWithParentEnabled,
 } from "../config/runtime-config.js";
 
 /**
@@ -164,6 +165,39 @@ export function createShutdownSignalController(options: ShutdownSignalController
   };
 }
 
+/**
+ * A parent process that started this server with an IPC channel stops it with { type: "marinara:stop" }, the way
+ * SIGTERM does. Windows has no signal a parent can send a child that has no console: kill() there ends the process
+ * at once and drops the store's pending saves. The desktop app's server has no console.
+ *
+ * The channel also closes when the parent exits, crashed or killed too, and nothing else tells the server. When the
+ * parent set MARINARA_STOP_WITH_PARENT=true in the server's environment, as the desktop app does, parentGone (stop by
+ * default) runs then. It runs at once when the channel had already closed, because the parent went while the server
+ * started. Other parents (the launchers, test harnesses, a process manager) leave it unset, and the server keeps
+ * running when their channel closes.
+ * Returns the listeners' removal.
+ */
+export function onStopMessage(stop: () => void, parentGone: () => void = stop): () => void {
+  const listener = (message: unknown) => {
+    if ((message as { type?: unknown } | null)?.type === "marinara:stop") stop();
+  };
+  const disconnected = () => {
+    // The packaged app reads this server's output: with the app gone, a line still waiting would keep it from exiting.
+    stopLoggingIfStdoutGone();
+    parentGone();
+  };
+  process.on("message", listener);
+  // process.send exists only in a process started with a channel, and stays after the channel closes.
+  if (isStopWithParentEnabled() && process.send) {
+    if (process.connected) process.once("disconnect", disconnected);
+    else disconnected();
+  }
+  return () => {
+    process.off("message", listener);
+    process.off("disconnect", disconnected);
+  };
+}
+
 export function installShutdownSignalHandlers(
   controller: ShutdownSignalController,
   platform: NodeJS.Platform = process.platform,
@@ -176,7 +210,20 @@ export function installShutdownSignalHandlers(
     process.on(signal, listener);
     installed.push([signal, listener]);
   }
+  const removeStopMessage = onStopMessage(
+    () => {
+      controller.handle("SIGTERM");
+    },
+    () => {
+      // The parent asked for the stop before it went (the desktop app's quit on Linux sends SIGTERM and exits), so
+      // the close is already running.
+      if (controller.shuttingDown) return;
+      logger.warn("[shutdown] The process that started this server is gone; shutting down");
+      controller.handle("SIGTERM");
+    },
+  );
   return () => {
     for (const [signal, listener] of installed) process.off(signal, listener);
+    removeStopMessage();
   };
 }

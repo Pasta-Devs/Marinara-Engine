@@ -23,7 +23,7 @@ export {
   saveRequestTimeoutSettings,
   type EnvReloadResult,
 } from "../platform/env.js";
-export { isDockerRuntime, normalizeRuntimeTimezoneEnv } from "./env-values.js";
+export { isDockerRuntime, isPackagedDesktopApp, normalizeRuntimeTimezoneEnv } from "./env-values.js";
 
 const DEFAULT_PORT = 7860;
 const DEFAULT_HOST = "127.0.0.1";
@@ -187,6 +187,15 @@ export function getLogFormat(): "pretty" | "json" | null {
  * use the bundled build.
  */
 export function isClaudeSubscriptionInstalledCliEnabled(value = process.env.CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI) {
+  const raw = normalizeEnvValue(value);
+  return raw === null || !isDisabledFlag(raw);
+}
+
+/**
+ * Whether Marinara may download Claude Code when its install carries no build of its own (the packaged desktop app)
+ * and the computer has no usable one. Default `true`; `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI=false` never downloads it.
+ */
+export function isClaudeSubscriptionDownloadEnabled(value = process.env.CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI) {
   const raw = normalizeEnvValue(value);
   return raw === null || !isDisabledFlag(raw);
 }
@@ -541,12 +550,6 @@ export function platformDefaultMaxResidentChatUnits(constrained = constrainedPla
  */
 let lastInvalidMaxResidentChats: string | null = null;
 
-/** True when MARINARA_MAX_RESIDENT_CHATS is set to 0 on purpose: nothing may evict chat units. */
-export function residentChatEvictionDisabledByConfig() {
-  const raw = normalizeEnvValue(process.env.MARINARA_MAX_RESIDENT_CHATS);
-  return !!raw && /^0+$/.test(raw);
-}
-
 export function getMaxResidentChatUnits() {
   const raw = normalizeEnvValue(process.env.MARINARA_MAX_RESIDENT_CHATS);
   if (!raw) {
@@ -710,6 +713,14 @@ export function getWakeLockStatus() {
 /** The process id of the launcher that starts a new server on exit code 75, as the launcher exports it. Read per call. */
 export function getRestartSupervisorSetting() {
   return process.env.MARINARA_RESTART_SUPERVISOR;
+}
+
+/**
+ * MARINARA_STOP_WITH_PARENT is exactly "true": the parent that started this server with an IPC channel (the desktop
+ * app, desktop/main.mjs) asks it to stop when that channel closes.
+ */
+export function isStopWithParentEnabled() {
+  return process.env.MARINARA_STOP_WITH_PARENT === "true";
 }
 
 /** MARINARA_GIT_COMMIT, else GitHub Actions' GITHUB_SHA. */

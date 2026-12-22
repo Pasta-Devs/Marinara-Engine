@@ -2,22 +2,33 @@ import { createRequire, findPackageJSON } from "node:module";
 import { lstat, mkdir, readFile, realpath, symlink, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { logger } from "../lib/logger.js";
+import { CLAUDE_CODE_DOWNLOADS, downloadedClaudeCodeFolder } from "./claude-code-cli.js";
+import { CapabilityHostDependencyError } from "../services/capability-packages/capability-host-dependency-error.js";
 
-/** Bundled SDK code resolves native helpers from the package entrypoint, outside pnpm's dependency tree. */
+// The phone build's version of this module re-exports the same class (#11270).
+export { CapabilityHostDependencyError };
+
+/**
+ * Bundled SDK code resolves native helpers from the package entrypoint, outside pnpm's dependency tree. An install
+ * without the SDK's platform package links the build Marinara downloaded instead, once there is one.
+ */
 export async function linkCapabilityNativeDependencies(
   snapshotsRoot: string,
   sdkEntry = createRequire(import.meta.url).resolve("@anthropic-ai/claude-agent-sdk"),
+  downloads = CLAUDE_CODE_DOWNLOADS,
 ) {
   const sdkRequire = createRequire(sdkEntry);
   const manifest = JSON.parse(await readFile(join(dirname(sdkEntry), "package.json"), "utf8"));
-  for (const name of Object.keys(manifest.optionalDependencies ?? {})) {
+  for (const [name, version] of Object.entries<string>(manifest.optionalDependencies ?? {})) {
     if (!name.startsWith("@anthropic-ai/claude-agent-sdk-")) continue;
     let target: string;
     try {
       target = dirname(sdkRequire.resolve(`${name}/package.json`));
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "MODULE_NOT_FOUND") continue;
-      throw error;
+      if ((error as NodeJS.ErrnoException).code !== "MODULE_NOT_FOUND") throw error;
+      const downloaded = downloadedClaudeCodeFolder(name, version, downloads);
+      if (!downloaded) continue;
+      target = downloaded;
     }
     const link = join(snapshotsRoot, "node_modules", name);
     await mkdir(dirname(link), { recursive: true });
@@ -67,14 +78,6 @@ export async function linkCapabilityPackageDependencies(packageRoot: string, ser
     if (!linked || linked !== (await realpath(serverNodeModules).catch(() => null))) {
       logger.warn(error, "Could not link package runtime dependencies");
     }
-  }
-}
-
-/** An Engine dependency/setup failure, which changing package versions cannot repair. */
-export class CapabilityHostDependencyError extends Error {
-  constructor(message: string, options?: ErrorOptions) {
-    super(message, options);
-    this.name = "CapabilityHostDependencyError";
   }
 }
 
