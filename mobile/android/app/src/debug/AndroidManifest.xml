@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug builds only (this source set is not in a release build): the network security config that lets the emulator
+  check (mobile/scripts/emulator-http.mjs) reach its test server over https. A release build has no config of its own
+  and trusts the system's authorities alone.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:networkSecurityConfig="@xml/network_security_config" />
+</manifest>

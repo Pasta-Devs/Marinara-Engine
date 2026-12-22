@@ -7,16 +7,14 @@
 import type * as NodeFsPromises from "node:fs/promises";
 import type { Mode, OpenMode, PathLike, RmDirOptions, RmOptions, StatFsOptions, StatOptions, StatsFs } from "node:fs";
 import {
+  appendBytes,
   copyPath,
-  findInfo,
   fsError,
   infoOf,
   makeFolder,
-  makeReadable,
   namesIn,
   notInPhoneBuild,
   readAsync,
-  readSync,
   removePath,
   renamePath,
   settled,
@@ -123,9 +121,9 @@ export function writeFile(
 }
 
 /**
- * Adds to the end of the file, creating it when missing: the layer writes the whole file. The file is readable from
- * its turn in the queue, and a write keeps a readable file's bytes, so the bytes it adds to hold every change made
- * before them, another append's too.
+ * Adds to the end of the file, creating it when missing. Node opens the file before it writes, so an append lands
+ * after the caller's synchronous calls: the stand-in waits one microtask, then the layer adds the bytes to what the
+ * file holds when the append's turn in the queue comes.
  */
 export function appendFile(
   path: PathLike | NodeFsPromises.FileHandle,
@@ -136,16 +134,8 @@ export function appendFile(
     if (typeof path === "object" && path !== null && "fd" in path) throw notInPhoneBuild("appendFile to a file handle");
     const absolute = pathOf(path);
     const added = bytesOf(data, encodingOf(options ?? null));
-    const lease = await makeReadable([absolute]);
-    try {
-      const before = findInfo(absolute) ? readSync(absolute) : new Uint8Array(0);
-      const whole = new Uint8Array(before.byteLength + added.byteLength);
-      whole.set(before, 0);
-      whole.set(added, before.byteLength);
-      await writeBytes(absolute, whole, { syscall: "open" }, false);
-    } finally {
-      lease.release();
-    }
+    await Promise.resolve();
+    return appendBytes(absolute, added);
   });
 }
 
