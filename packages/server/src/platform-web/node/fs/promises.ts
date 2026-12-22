@@ -1,14 +1,16 @@
 // node:fs/promises for the phone build (#11270): the asynchronous calls the server's code makes, over the phone's
 // file layer (../../device-files.ts). Each change applies to the file list when it is called and resolves once the
 // app's storage has it, after every call made before it; a refusal from the storage rejects with Node's code (ENOSPC
-// for a full quota). Reads come from the bytes the layer holds or from the storage. A file handle reads, stats and
-// fsyncs; nothing in the phone build writes through one yet. Hard links are refused with EPERM and free space cannot
-// be read (ENOSYS), as on a file system without them. What nothing in the phone build calls yet throws by name.
+// for a full quota). Reads come from the bytes the layer holds or from the storage. File handles read and write parts
+// of a file (../../file-handles.ts); cp copies file by file in storage, and mkdtemp makes a folder in node:os's
+// tmpdir(), the layer's own. Hard links are refused with EPERM and free space cannot be read (ENOSYS), as on a file
+// system without them. What nothing in the phone build calls yet throws by name.
 import type * as NodeFsPromises from "node:fs/promises";
 import type { Mode, OpenMode, PathLike, RmDirOptions, RmOptions, StatFsOptions, StatOptions, StatsFs } from "node:fs";
 import {
   appendBytes,
   copyPath,
+  findInfo,
   fsError,
   infoOf,
   makeFolder,
@@ -17,9 +19,11 @@ import {
   readAsync,
   removePath,
   renamePath,
-  settled,
   writeBytes,
+  type FsError,
 } from "../../device-files.js";
+import { openFileHandle } from "../../file-handles.js";
+import { dirname } from "../path.js";
 import {
   bytesOf,
   decoded,
@@ -27,7 +31,6 @@ import {
   exclusiveFlag,
   flagOf,
   folderEntries,
-  opensForReading,
   pathOf,
   bigIntStatsOf,
   statsOf,
@@ -243,65 +246,110 @@ export function statfs(path: PathLike, _options?: StatFsOptions & { bigint?: fal
   });
 }
 
-/** What a file handle offers on the phone: read at a position, stat, fsync and close. */
-export type PhoneFileHandle = Pick<NodeFsPromises.FileHandle, "fd" | "close" | "sync" | "datasync"> & {
-  read<T extends NodeJS.ArrayBufferView>(
-    buffer: T,
-    offset?: number | null,
-    length?: number | null,
-    position?: number | null,
-  ): Promise<{ bytesRead: number; buffer: T }>;
-  stat(options?: StatOptions & { bigint?: false }): Promise<PhoneStats>;
-  stat(options: StatOptions & { bigint: true }): Promise<PhoneBigIntStats>;
-};
+/** Opens a file or folder as a file handle (../../file-handles.ts says what it offers). */
+export function open(path: PathLike, flags?: OpenMode, mode?: Mode) {
+  return now(() => openFileHandle(path, flags, mode));
+}
 
-let nextHandle = 1000;
+const NAME_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
 /**
- * Opens a file for reading, or a folder, as durable-file.ts does to fsync it. fsync waits for every backend call made
- * before it, since each is durable when it resolves.
+ * Makes a new folder named `prefix` and six random letters or digits, as mkdtemp does, trying other letters when the
+ * name is taken. Node's errors name the mkdtemp call and the name tried.
  */
-export function open(path: PathLike, flags?: OpenMode, _mode?: Mode): Promise<PhoneFileHandle> {
-  return now(() => {
-    if (!opensForReading(flags)) throw notInPhoneBuild(`open with the "${flags}" flag`);
-    const absolute = pathOf(path);
-    infoOf(absolute, "open");
-    let closed = false;
-    let position = 0;
-    const live = (syscall: string) => {
-      if (closed) throw fsError("EBADF", syscall, absolute);
+export function mkdtemp(prefix: string, options?: BufferEncoding | { encoding?: BufferEncoding | null } | null) {
+  return now(async () => {
+    const encoding = typeof options === "object" && options !== null ? options.encoding : options;
+    if (encoding && encoding !== "utf8" && encoding !== "utf-8") throw notInPhoneBuild(`mkdtemp in ${encoding}`);
+    for (let tries = 1; ; tries += 1) {
+      const name = `${prefix}${[...crypto.getRandomValues(new Uint8Array(6))].map((n) => NAME_CHARACTERS[n % 62]).join("")}`;
+      try {
+        await makeFolder(pathOf(name), false, false).done;
+        return name;
+      } catch (error) {
+        const { code } = error as FsError;
+        if (code === "EEXIST" && tries < 100) continue;
+        throw typeof code === "string" ? fsError(code, "mkdtemp", name, undefined, error) : error;
+      }
+    }
+  });
+}
+
+/** Node's SystemError from cp: `kind` is its code, `reason` what it says between the parentheses. */
+function cpError(kind: string, code: string, errno: number, what: string, reason: string, path: string) {
+  return Object.assign(new Error(`${what}: cp returned ${code} (${reason}) ${path}`), {
+    name: "SystemError",
+    code: kind,
+    errno,
+    syscall: "cp",
+    path,
+  });
+}
+
+/**
+ * Copies a file or, with recursive, a folder and what is in it, as cp does: `filter` is asked for every entry, a
+ * folder it refuses is skipped with what is in it, folders are made as needed and files are copied by storage, file by
+ * file, so the bytes never pass through the page. Any other option is refused by name.
+ */
+export function cp(
+  source: string | URL,
+  destination: string | URL,
+  options?: { recursive?: boolean; filter?: (source: string, destination: string) => boolean | Promise<boolean> },
+): Promise<void> {
+  return now(async () => {
+    const { recursive = false, filter, ...rest } = options ?? {};
+    const other = Object.keys(rest).find((name) => (rest as Record<string, unknown>)[name] !== undefined);
+    if (other) throw notInPhoneBuild(`cp with the ${other} option`);
+    const from = pathOf(source);
+    const to = pathOf(destination);
+    if (from === to)
+      throw cpError("ERR_FS_CP_EINVAL", "EINVAL", 22, "Invalid src or dest", "src and dest cannot be the same", from);
+    if (to.startsWith(`${from}/`)) {
+      throw cpError(
+        "ERR_FS_CP_EINVAL",
+        "EINVAL",
+        22,
+        "Invalid src or dest",
+        `cannot copy ${from} to a subdirectory of self ${to}`,
+        to,
+      );
+    }
+    const copy = async (at: string, into: string) => {
+      if (filter && !(await filter(at, into))) return;
+      const info = infoOf(at, "lstat");
+      const there = findInfo(into);
+      if (!info.folder) {
+        if (there?.folder) {
+          throw cpError(
+            "ERR_FS_CP_NON_DIR_TO_DIR",
+            "ENOTDIR",
+            20,
+            "Cannot overwrite directory with non-directory",
+            `cannot overwrite directory ${into} with non-directory ${at}`,
+            into,
+          );
+        }
+        await makeFolder(dirname(into), true, false).done;
+        await copyPath(at, into, false, false);
+        return;
+      }
+      if (!recursive) {
+        throw cpError("ERR_FS_EISDIR", "EISDIR", 21, "Path is a directory", `${at} is a directory (not copied)`, at);
+      }
+      if (there && !there.folder) {
+        throw cpError(
+          "ERR_FS_CP_DIR_TO_NON_DIR",
+          "EISDIR",
+          21,
+          "Cannot overwrite non-directory with directory",
+          `cannot overwrite non-directory ${into} with directory ${at}`,
+          into,
+        );
+      }
+      if (!there) await makeFolder(into, true, false).done;
+      for (const { name } of namesIn(at)) await copy(`${at}/${name}`, `${into}/${name}`);
     };
-    const handle: PhoneFileHandle = {
-      fd: nextHandle++,
-      async read(buffer, offset, length, at) {
-        live("read");
-        const bytes = await readAsync(absolute);
-        const target = new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
-        const start = at === null || at === undefined || at < 0 ? position : at;
-        const from = offset ?? 0;
-        const count = Math.max(0, Math.min(length ?? target.byteLength - from, bytes.byteLength - start));
-        target.set(bytes.subarray(start, start + count), from);
-        if (at === null || at === undefined || at < 0) position += count;
-        return { bytesRead: count, buffer };
-      },
-      stat: (async (options?: StatOptions) => {
-        live("fstat");
-        return (options?.bigint ? bigIntStatsOf : statsOf)(infoOf(absolute, "fstat"));
-      }) as PhoneFileHandle["stat"],
-      async sync() {
-        live("fsync");
-        await settled();
-      },
-      async datasync() {
-        live("fdatasync");
-        await settled();
-      },
-      async close() {
-        live("close");
-        closed = true;
-      },
-    };
-    return handle;
+    await copy(from, to);
   });
 }
 
@@ -309,9 +357,11 @@ const offered = {
   appendFile,
   chmod,
   copyFile,
+  cp,
   link,
   lstat,
   mkdir,
+  mkdtemp,
   open,
   readdir,
   readFile,

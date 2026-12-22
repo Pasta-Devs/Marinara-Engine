@@ -244,7 +244,13 @@ async function main() {
           await phone.deviceFiles.flushDeviceFiles();
           if (process.platform !== "win32") {
             assertSameFiles(filesInFolder(join(nodeRoot, "ops")), backend.filesUnder("ops"));
-            assert.deepEqual([...backend.folders].sort(), ["ops", "ops/a", "ops/a/b"]);
+            // The layer's temporary folder (node:os's tmpdir() on the phone) is made in storage when it opens.
+            assert.deepEqual([...backend.folders].sort(), [
+              phone.deviceFiles.TEMPORARY_FOLDER,
+              "ops",
+              "ops/a",
+              "ops/a/b",
+            ]);
           }
           // Where a phone has no such feature, it answers as a file system without it does on Node.
           const nodeDiffers = await runSteps(PHONE_DIFFERS, nodeModules, nodeRoot, async () => () => undefined);
@@ -696,7 +702,7 @@ async function main() {
           await phone.deviceFiles.flushDeviceFiles();
           assert.equal(fs.readFileSync(at("copied.json"), "utf8"), "second");
           // Two copies the storage refuses: the file is still the second.
-          backend.refuse = (call) => call === "write copied.json";
+          backend.refuse = (call) => call.startsWith("copy ") && call.endsWith(" copied.json");
           fs.copyFileSync(at("first.json"), at("copied.json"));
           fs.copyFileSync(at("old.json"), at("copied.json"));
           await assert.rejects(phone.deviceFiles.flushDeviceFiles());
@@ -789,15 +795,18 @@ async function main() {
           assert.equal(await fsp.readFile(at("data.json"), "utf8"), "{}");
           assert.equal(fs.readFileSync(at("data.json"), "utf8"), "{}");
           lease.release();
-          // A copy reads its source too.
+          // A copy is made by the storage and reads nothing into the page, so its source's error stays until a read.
           await fsp.writeFile(at("other.json"), "[]");
           refuseOnce("read other.json");
           const other = await phone.deviceFiles.makeReadable([at("other.json")]);
           assert.throws(() => fs.readFileSync(at("other.json")), { code: "EIO" });
           await fsp.copyFile(at("other.json"), at("copy.json"));
+          assert.throws(() => fs.readFileSync(at("other.json")), { code: "EIO" });
+          assert.equal(await fsp.readFile(at("copy.json"), "utf8"), "[]");
+          assert.equal(await fsp.readFile(at("other.json"), "utf8"), "[]");
           assert.equal(fs.readFileSync(at("other.json"), "utf8"), "[]");
           other.release();
-          // Also when the storage then refuses to write the copy, its folder never made.
+          // Also when the storage then refuses the copy, its folder never made.
           await fsp.writeFile(at("third.json"), "3");
           refuseOnce("read third.json", "makeFolder folder");
           const third = await phone.deviceFiles.makeReadable([at("third.json")]);
@@ -805,6 +814,8 @@ async function main() {
           fs.mkdirSync(at("folder"));
           fs.copyFileSync(at("third.json"), at("folder/third.json"));
           await assert.rejects(flush());
+          assert.equal(fs.existsSync(at("folder/third.json")), false);
+          assert.equal(await fsp.readFile(at("third.json"), "utf8"), "3");
           assert.equal(fs.readFileSync(at("third.json"), "utf8"), "3");
           third.release();
         },
@@ -850,7 +861,7 @@ async function main() {
         run: async () => {
           const { fsp, at, stored, refuseOnce } = await refusingPhone();
           await fsp.writeFile(at("log.txt"), "start;");
-          refuseOnce("write log.txt");
+          refuseOnce("writePart log.txt");
           const first = fsp.appendFile(at("log.txt"), "a;");
           const second = fsp.appendFile(at("log.txt"), "b;");
           await assert.rejects(first, { code: "EIO" });
@@ -911,7 +922,7 @@ async function main() {
           );
           // An append the storage refuses, copied while the layer shows it.
           const lease = await phone.deviceFiles.makeReadable([at("source.json"), at("appended.json")]);
-          refuseOnce("write source.json");
+          refuseOnce("writePart source.json");
           const appended = fsp.appendFile(at("source.json"), "+added");
           for (let tick = 0; tick < 3; tick += 1) await null;
           fs.copyFileSync(at("source.json"), at("appended.json"));

@@ -227,8 +227,8 @@ export function exclusiveFlag(flag: string, call: string): boolean {
 const O_NOFOLLOW = 0o400000;
 
 /**
- * Whether `flags` is an open() this layer serves: for reading, as "r" or O_RDONLY (with O_NOFOLLOW or without), or
- * "r+", which durable-file.ts opens only to fsync a file it wrote. Writing through a file handle is not served.
+ * Whether `flags` opens for reading: "r" or O_RDONLY (with O_NOFOLLOW or without), or "r+". openSync takes the first
+ * two only; file handles (file-handles.ts) take more.
  */
 export function opensForReading(flags: NodeFs.OpenMode | undefined): boolean {
   if (flags === undefined || flags === "r" || flags === "r+") return true;

@@ -1,5 +1,5 @@
-// node:fs for the phone build (#11270): the synchronous calls the server's code makes, over the phone's file layer
-// (../device-files.ts). Names and sizes are answered from the file list at once. A file's bytes are there only while
+// node:fs for the phone build (#11270): the synchronous calls the server's code makes, and file streams
+// (../file-handles.ts), over the phone's file layer (../device-files.ts). Names and sizes are answered from the file list at once. A file's bytes are there only while
 // the file was made readable; otherwise readFileSync throws FileNotReadyError, never old bytes. A change applies to the
 // list at once and reaches the app's storage through the layer's queue. Every entry is a file or a folder: no links,
 // modes read as private to the app (0600, 0700) and chmod changes nothing, free space cannot be read (ENOSYS), as on
@@ -37,6 +37,7 @@ import {
   type ReaddirOptions,
 } from "../fs-shapes.js";
 import type { StandsInFor } from "../shape.js";
+import { createFileReadStream, createFileWriteStream } from "../file-handles.js";
 import type * as Web from "./fs.js";
 
 export type Shape = StandsInFor<typeof Web, typeof NodeFs>;
@@ -273,11 +274,19 @@ export function closeSync(fd: number): void {
   openFiles.delete(fd);
 }
 
+/** A stream of a file's bytes from `start` to `end`, inclusive, read from storage a part at a time. */
+export const createReadStream = createFileReadStream;
+
+/** A stream that writes a new or emptied file, in parts, and syncs it before 'finish'. */
+export const createWriteStream = createFileWriteStream;
+
 const offered = {
   chmodSync,
   closeSync,
   constants,
   copyFileSync,
+  createReadStream,
+  createWriteStream,
   existsSync,
   lstatSync,
   mkdirSync,

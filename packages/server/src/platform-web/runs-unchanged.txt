@@ -5,10 +5,15 @@
 atomic-write.ts
 background-library-organization-file.ts
 backup/automatic-backup-retention.ts
+backup/automatic-backup-write.ts
+backup/backup-route-files.ts
 backup/backups-folder.ts
+backup/profile-archive.ts
+backup/stored-zip.ts
 capability-gallery-reference-image.ts
 capability-package-folders.ts
 card-folder-moves.ts
+card-media-files.ts
 clear-data-files.ts
 data-layout.ts
 docs-files.ts
