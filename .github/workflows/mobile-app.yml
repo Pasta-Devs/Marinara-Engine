@@ -1,19 +1,23 @@
 name: Mobile App
 
-# The Android app (mobile/): its type-check and Prettier, then a debug APK uploaded to the run (never to a release),
-# then checks on an Android emulator. First the app's native HTTP for the Engine's core, against a test server on the
+# The Android app (mobile/): its type-check and Prettier, then a debug APK with the Engine's core inside, uploaded to the
+# run (never to a release), and an unsigned release build that must hold none of the debug build's entry to the core.
+# Then checks on an Android emulator. First the app's native HTTP for the Engine's core, against a test server on the
 # runner. Then the Engine's files in the app's own folder: the contract's cases through the app's channel, timings, who
-# can reach the files, and a write cut short by stopping the app. Then the client: connect to an Engine started on the
-# runner, relaunch straight into it, sign in through the app's own dialog, save files from a stand-in site into
-# Downloads, then change server and see the Engine's Home. The iPhone and iPad app gets the same client checks on iOS
-# simulators (ios-simulator, see mobile/README.md). Runs when the app or this workflow changes; the manual run picks the
-# branch under "Use workflow from".
+# can reach the files, and a write cut short by stopping the app. Then the core itself in its own web view, driven
+# through the app's relay: its start, requests, streams, the app's life and the numbers. Then the client: connect to an
+# Engine started on the runner, relaunch straight into it, sign in through the app's own dialog, save files from a
+# stand-in site into Downloads, then change server and see the Engine's Home. The iPhone and iPad app gets the same
+# client checks on iOS simulators (ios-simulator, see mobile/README.md). Runs when the app, the core bundle's build
+# or this workflow changes; the manual run picks the branch under "Use workflow from".
 on:
   workflow_dispatch:
   pull_request:
     branches: [staging, main]
     paths:
       - mobile/**
+      - scripts/build-web-core.mjs
+      - scripts/web-core-switch.mjs
       - scripts/perf/setup-android.sh
       - .github/workflows/mobile-app.yml
 
@@ -52,7 +56,9 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: mobile/pnpm-lock.yaml
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mobile/pnpm-lock.yaml
 
       # Capacitor 9 builds with Java 21.
       - name: Set up JDK 21
@@ -79,8 +85,37 @@ jobs:
       - name: Check the app
         run: pnpm --dir mobile check
 
+      # The core's bundle comes from the repository's own build (scripts/build-web-core.mjs, run by the app's build),
+      # which needs the root's packages and the shared package. The app's project imports nothing from them.
+      - name: Install the Engine's packages for the core's bundle
+        env:
+          ONNXRUNTIME_NODE_INSTALL: skip
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build:shared
+
       - name: Build the debug APK
         run: pnpm --dir mobile apk
+
+      # Unsigned, never uploaded: built to show that the debug build's entry to the core and its driver
+      # (android/app/src/debug/) are not in it.
+      - name: Build for release and check it leaves the core's debug entry out
+        run: |
+          (cd mobile/android && ./gradlew assembleRelease --no-daemon -q)
+          release=mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          debug=mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          mkdir -p "$RUNNER_TEMP/dex/debug" "$RUNNER_TEMP/dex/release"
+          unzip -q -o "$debug" 'classes*.dex' 'assets/core/*' -d "$RUNNER_TEMP/dex/debug"
+          unzip -q -o "$release" 'classes*.dex' 'assets/core/*' -d "$RUNNER_TEMP/dex/release"
+          for text in net.marinaraengine.app.core-driver coreFloor MarinaraCoreEntry; do
+            cat "$RUNNER_TEMP"/dex/debug/classes*.dex | grep -q -a "$text" || { echo "::error::The debug build lacks '$text', so this check proves nothing"; exit 1; }
+            if cat "$RUNNER_TEMP"/dex/release/classes*.dex | grep -q -a "$text"; then echo "::error::The release build holds '$text'"; exit 1; fi
+          done
+          test -f "$RUNNER_TEMP/dex/debug/assets/core/check.html"
+          if [ -e "$RUNNER_TEMP/dex/release/assets/core/check.html" ]; then echo "::error::The release build holds check.html"; exit 1; fi
+          test -f "$RUNNER_TEMP/dex/release/assets/core/web-core/core-entry.js"
+          ls -la "$release" "$debug"
+          unzip -lv "$debug" | awk 'NR > 3 && $8 ~ /^assets\/core\// { core += $3 } END { printf "The core in the APK: %.1f MB compressed\n", core / 1e6 }'
 
       - name: Name the APK
         id: apk
@@ -184,6 +219,15 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           node mobile/scripts/emulator-device-files.mjs "$APK" --remote "$QC_REMOTE" --out "$RUNNER_TEMP/mobile-qc" \
             | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Before the client check, which ends with the emulator gone. The core's provider stand-in runs on this runner.
+      - name: Run the Engine's core in the app on the emulator
+        timeout-minutes: 25
+        env:
+          APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          node mobile/scripts/emulator-core.mjs "$APK" --out "$RUNNER_TEMP/mobile-qc" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Connect, relaunch, sign in and save files on the emulator
         timeout-minutes: 15

@@ -16,7 +16,9 @@
 // - a core that fails to start answers every waiting and later request 503 with why;
 // - a flush the relay asks for, and one the page makes itself, report what the storage refused;
 // - a relay that cannot send ArrayBuffers gets and sends base64 pieces;
-// - the core's page opens the data folder where the core reads DATA_DIR, a blank or relative one included.
+// - the core's page opens the data folder where the core reads DATA_DIR, a blank or relative one included;
+// - the Android app's embedder (mobile/core/android-embedder.mjs) takes the web view's three objects off the page,
+//   gives the relay's to the page as its port, the files' to the files and the HTTP's to host-http.mjs before it goes.
 import assert from "node:assert/strict";
 import { posix } from "node:path";
 import { dataFolderOf } from "../../../mobile/core/core-page.mjs";
@@ -689,6 +691,65 @@ await runNamedCases([
         assert.ok(folder.startsWith("/"), `DATA_DIR ${JSON.stringify(value)} opens an absolute folder`);
         assert.equal(posix.resolve(folder), coreReads(value), `DATA_DIR ${JSON.stringify(value)}`);
       }
+    },
+  },
+  {
+    name: "the Android embedder takes the three objects off the page and gives each to its own half",
+    run: async () => {
+      // What WebViewCompat.addWebMessageListener puts on the core's page: an object with postMessage and
+      // addEventListener per channel. The files' answers its hello, as DeviceFilesPlugin does.
+      const sent: Record<string, unknown[]> = { relay: [], files: [], http: [] };
+      const listening: Record<string, string[]> = { relay: [], files: [], http: [] };
+      const heard: Record<string, Array<(event: { data: unknown }) => void>> = { relay: [], files: [], http: [] };
+      const object = (name: string) => ({
+        postMessage(message: unknown) {
+          sent[name]!.push(typeof message === "string" ? JSON.parse(message.split("\n")[0]!) : message);
+          if (name === "files" && typeof message === "string" && JSON.parse(message).op === "hello") {
+            const { id } = JSON.parse(message);
+            queueMicrotask(() =>
+              heard.files!.forEach((listener) => listener({ data: JSON.stringify({ id, buffers: true }) })),
+            );
+          }
+        },
+        addEventListener(type: string, listener: (event: { data: unknown }) => void) {
+          listening[name]!.push(type);
+          if (type === "message") heard[name]!.push(listener);
+        },
+      });
+      const page = globalThis as Any;
+      page.marinaraCoreRelay = object("relay");
+      page.marinaraDeviceFiles = object("files");
+      page.marinaraHostHttp = object("http");
+      // The bits of a page that the core's page and host-http.mjs touch.
+      page.window = page;
+      page.top = page;
+      page.addEventListener ??= () => {};
+      page.document = { getElementById: () => null, addEventListener: () => {} };
+      await import("../../../mobile/core/android-embedder.mjs");
+      assert.deepEqual(
+        ["marinaraCoreRelay", "marinaraDeviceFiles", "marinaraHostHttp"].filter((name) => name in page),
+        [],
+        "nothing left on the page for a later script",
+      );
+      assert.deepEqual(
+        sent.relay![0],
+        { t: "hello", version: PROTOCOL_VERSION },
+        "the page spoke first on the relay's object",
+      );
+      assert.ok(listening.relay!.includes("message") && listening.relay!.includes("close"));
+      heard.relay!.forEach((listener) => listener({ data: JSON.stringify({ t: "hello", version: PROTOCOL_VERSION }) }));
+      // No core bundle here: the page fails at loading it, so the hand-over before it went through. Had host-http.mjs
+      // lost its object, the hand-over would have failed first, with the HTTP's reason.
+      const until = Date.now() + 5000;
+      let failed: Any;
+      while (!(failed = sent.relay!.find((message: Any) => message.t === "state" && message.state === "failed"))) {
+        assert.ok(Date.now() < until, `the page said ${JSON.stringify(sent.relay)}`);
+        await pause(20);
+      }
+      assert.doesNotMatch(failed.reason, /HTTP is not available/);
+      assert.match(failed.reason, /core-entry|web-core|Cannot find|import/i);
+      assert.equal((sent.files![0] as Any)?.op, "hello", "the files opened on the files' object");
+      assert.deepEqual(sent.http, [], "the HTTP says nothing until the core asks");
     },
   },
 ]);

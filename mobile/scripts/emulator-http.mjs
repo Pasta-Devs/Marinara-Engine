@@ -5,9 +5,10 @@
 //   node mobile/scripts/emulator-http.mjs <apk> --lan <this machine's network address> [--out <dir>]
 //
 // It starts a test server of its own on this machine (http-check-server.mjs), which the emulator reaches at 10.0.2.2
-// and at --lan, installs the app and runs each case in the app's own page against the real plugin: the page's module
-// asks, the app sends, and the server records what arrived. Then it connects the app to a stand-in Engine page on the
-// same server and checks that the page there has no way to the plugin. Every request goes to the test server, apart
+// and at --lan, installs the app and runs each case in the core's web view, on the debug build's check page
+// (adb shell am start ... --es core check, src/debug/), against the real plugin: the page's module asks, the app sends,
+// and the server records what arrived. Then it checks that the connect screen has no way to the plugin, connects the
+// app to a stand-in Engine page on the same server and checks that the page there, and frames in it, have none either. Every request goes to the test server, apart
 // from one lookup of a real name (example.com). The page is read through Chrome DevTools, which the debug build opens
 // to adb.
 import assert from "node:assert/strict";
@@ -20,7 +21,9 @@ import { GZIP_TEXT, TLS_NAME, pattern, sha256, startCheckServer } from "./http-c
 
 const PACKAGE = "net.marinaraengine.app";
 const ACTIVITY = `${PACKAGE}/.MainActivity`;
-const DEVTOOLS_PORT = 9334;
+/** The core's own web view (CoreView.java), where the channel is, and Capacitor's, where the connect screen is. */
+const CORE_ORIGIN = "https://marinara-core.invalid";
+const APP_ORIGIN = "https://localhost";
 const ADB = process.env.ADB ?? "adb";
 /** The emulator's name for this machine. */
 const HOST = "10.0.2.2";
@@ -81,14 +84,20 @@ async function deadPort() {
   return port;
 }
 
-/** The app's web view through Chrome DevTools, with the frames' own script contexts. */
-async function openWebView() {
+/**
+ * The page at `origin` in the app's web views through Chrome DevTools, on a local port of its own, with the frames' own
+ * script contexts.
+ * @param {string} origin @param {number} port
+ */
+async function openWebView(origin, port) {
   const pid = await waitFor("the app's process", () => adb("shell", "pidof", PACKAGE));
-  adb("forward", `tcp:${DEVTOOLS_PORT}`, `localabstract:webview_devtools_remote_${pid}`);
+  adb("forward", `tcp:${port}`, `localabstract:webview_devtools_remote_${pid}`);
   /** @type {{ type: string, webSocketDebuggerUrl: string }} */
-  const target = await waitFor("the web view's page", async () => {
-    const pages = await (await fetch(`http://127.0.0.1:${DEVTOOLS_PORT}/json`)).json();
-    return pages.find((/** @type {{ type: string }} */ page) => page.type === "page");
+  const target = await waitFor(`the page at ${origin}`, async () => {
+    const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+    return pages.find(
+      (/** @type {{ type: string, url: string }} */ page) => page.type === "page" && page.url.startsWith(origin),
+    );
   });
   const socket = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {
@@ -159,7 +168,7 @@ async function openWebView() {
     },
     close() {
       socket.close();
-      adb("forward", "--remove", `tcp:${DEVTOOLS_PORT}`);
+      adb("forward", "--remove", `tcp:${port}`);
     },
   };
 }
@@ -229,8 +238,8 @@ function pageHelpers() {
 
   page.httpCheck = {
     async load() {
-      // The module the core's page will import, as the app serves it.
-      const address = "/host-http.mjs";
+      // The module the core's page imports, as the app serves it in the core's web view.
+      const address = "/connect/host-http.mjs";
       const { createHostHttp } = await import(address);
       page.hostHttp = { binary: createHostHttp(), text: createHostHttp({ text: true }) };
       return true;
@@ -386,13 +395,13 @@ step(
 step(`installing ${apk}`);
 adb("install", "-r", apk);
 adb("shell", "pm", "clear", PACKAGE);
-adb("shell", "am", "start", "-W", "-n", ACTIVITY);
-const page = await openWebView();
-await waitFor("the app's own page", () =>
-  page.run("location.origin === 'https://localhost' && document.readyState === 'complete'"),
+adb("shell", "am", "start", "-W", "-n", ACTIVITY, "--es", "core", "check");
+const page = await openWebView(CORE_ORIGIN, 9334);
+await waitFor("the core's check page", () =>
+  page.run("location.pathname === '/check.html' && document.readyState === 'complete'"),
 );
 
-step("the app's own page has the channel's object, and loads the module");
+step("the core's web view has the channel's object, and loads the module");
 assert.equal(await page.run("typeof window.marinaraHostHttp"), "object");
 await page.run(`(${pageHelpers.toString()})(), true`);
 assert.equal(await page.run("httpCheck.load()"), true);
@@ -835,46 +844,47 @@ await checkBodies("binary", [20 * MIB]);
 screenshot("1-app-page");
 
 // 16. Who can reach it
-step("the Engine's page has no way to the plugin, and a frame of the app's origin inside it is not answered");
+step("the connect screen and the Engine's page have no way to the plugin, nor frames inside the Engine's page");
 {
-  await page.run(
+  const ui = await openWebView(APP_ORIGIN, 9335);
+  await waitFor("the connect screen", () =>
+    ui.run("document.readyState === 'complete' && !!document.querySelector('form')"),
+  );
+  const objects = "['marinaraHostHttp', 'marinaraDeviceFiles', 'marinaraCoreRelay'].filter((name) => name in window)";
+  assert.deepEqual(await ui.run(objects), [], "no channel's object on the connect screen");
+  await ui.run(
     "(() => { const field = document.getElementById('address'); field.value = ''; field.focus(); })(), true",
   );
-  await page.run(`document.getElementById('address').value = ${JSON.stringify(origin)}; true`);
-  await page.run("document.querySelector('form').requestSubmit(); true");
+  await ui.run(`document.getElementById('address').value = ${JSON.stringify(origin)}; true`);
+  await ui.run("document.querySelector('form').requestSubmit(); true");
   await waitFor(
     "the stand-in Engine page",
-    () => page.run(`location.origin === ${JSON.stringify(origin)} && document.readyState === 'complete'`),
+    () => ui.run(`location.origin === ${JSON.stringify(origin)} && document.readyState === 'complete'`),
     60_000,
   );
-  assert.equal(await page.run("'marinaraHostHttp' in window"), false, "no object on the Engine's page");
-  assert.equal(await page.run("typeof window.Capacitor"), "undefined");
-  await page.run(
-    "(() => { const frame = document.createElement('iframe'); frame.src = 'https://localhost/'; document.body.append(frame); return true; })()",
-  );
-  await sleep(3000);
-  const inFrame = await page.inFrame("https://localhost", "typeof window.marinaraHostHttp");
+  assert.deepEqual(await ui.run(objects), [], "no channel's object on the Engine's page");
+  assert.equal(await ui.run("typeof window.Capacitor"), "undefined");
   const before = server.requests.length;
-  if (inFrame === "object") {
-    // The frame posts as the module would, straight on the channel: the app must not answer it.
-    const answered = await page.inFrame(
-      "https://localhost",
-      `new Promise((resolve) => {
-        const channel = window.marinaraHostHttp;
-        channel.addEventListener("message", (event) => resolve(String(event.data).slice(0, 80)));
-        channel.postMessage(JSON.stringify({ t: "hello" }));
-        channel.postMessage(JSON.stringify({ t: "request", id: 1, url: ${JSON.stringify(`${origin}/echo?from=frame`)}, method: "GET", headers: [], connectTo: null, size: -1 }));
-        setTimeout(() => resolve(null), 5000);
-      })`,
+  /** @type {Record<string, unknown>} */
+  const inFrames = {};
+  for (const address of [`${APP_ORIGIN}/`, `${CORE_ORIGIN}/check.html`]) {
+    await ui.run(
+      `(() => { const frame = document.createElement('iframe'); frame.src = ${JSON.stringify(address)}; document.body.append(frame); return true; })()`,
     );
-    assert.equal(answered, null, `the app answered a frame: ${answered}`);
+    await sleep(3000);
+    const start = new URL(address).origin;
+    inFrames[start] = await ui.inFrame(start, objects).catch((/** @type {Error} */ error) => error.message);
   }
-  await sleep(1000);
-  assert.equal(server.requests.length, before, "nothing reached the server from the frame");
-  note(
-    `the Engine's page: no object; a frame of https://localhost inside it: object ${inFrame === "object" ? "present but never answered" : "absent"}`,
+  note(`the Engine's page: no object; frames inside it: ${JSON.stringify(inFrames)}`);
+  assert.deepEqual(inFrames[APP_ORIGIN], [], "no object in a frame of https://localhost");
+  assert.ok(
+    !Array.isArray(inFrames[CORE_ORIGIN]) || inFrames[CORE_ORIGIN].length === 0,
+    "no object in a frame of the core's address in Capacitor's web view",
   );
+  await sleep(1000);
+  assert.equal(server.requests.length, before, "nothing reached the server from the frames");
   screenshot("2-engine-page");
+  ui.close();
 }
 
 step("nothing about a request is in the app's log");

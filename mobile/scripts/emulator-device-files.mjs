@@ -4,22 +4,24 @@
 //
 //   node mobile/scripts/emulator-device-files.mjs <apk> [--remote http://<an Engine>:7860] [--out <dir>]
 //
-// It installs the app, clears its data and stays on the app's own page (https://localhost, the connect screen), where
-// it loads mobile/core/device-files.mjs and the contract's cases (device-files-cases.mjs) through Chrome DevTools, which
-// debug builds open to adb. Then:
+// It installs the app, clears its data and starts the core's web view on the debug build's check page
+// (https://marinara-core.invalid/check.html, adb shell am start ... --es core check, src/debug/), where it loads
+// mobile/core/device-files.mjs and the contract's cases (device-files-cases.mjs) through Chrome DevTools, which debug
+// builds open to adb. Then:
 // 1. the cases against DeviceFilesPlugin, once with contents as ArrayBuffers and once with base64 strings forced;
 // 2. timings: writes and reads of 100 KiB to 20 MiB, and a list of 10,000 files (printed, never pass or fail);
 // 3. parts and copies: 200 MiB written and read in parts of 64 KiB, 1 MiB and 4 MiB, a sync after every part write
 //    against one at the end, a copy by the app against one through the page, setting a size, what opening the file on
 //    every call costs, and the app's memory by process meanwhile (dumpsys meminfo; printed, never pass or fail, but the
 //    bytes are checked by SHA-256 on the device and part by part in the page, never 200 MiB at once in the page);
-// 4. who reaches the files: paths that try to leave the data folder, links planted with run-as, a frame on the app's
-//    own page, and the page of a site the app connects to (and of --remote, a real Engine, when given);
+// 4. who reaches the files: paths that try to leave the data folder, links planted with run-as, a frame of the core's
+//    origin, the connect screen, and the page of a site the app connects to (and of --remote, a real Engine, when
+//    given), in Capacitor's web view;
 // 5. crash safety: the app is stopped (am force-stop) while it writes, and the file must be the old one or a new one,
 //    whole, and while it copies, and the target must be the old one, none, or the whole copy, with no temporary file
 //    listed or left after the next start.
-// It prints a line per check and writes device-files.json to --out. Page.setBypassCSP lets the connect screen load
-// the two modules from blob: addresses; the app's own Content-Security-Policy allows only its own files.
+// It prints a line per check and writes device-files.json to --out. Page.setBypassCSP lets the check page load the
+// two modules from blob: addresses; the page's own Content-Security-Policy allows only the app's own files.
 import assert from "node:assert/strict";
 import { execFile, execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -32,7 +34,9 @@ import { pattern } from "./device-files-cases.mjs";
 
 const PACKAGE = "net.marinaraengine.app";
 const ACTIVITY = `${PACKAGE}/.MainActivity`;
-const DEVTOOLS_PORT = 9334;
+/** The core's own web view (CoreView.java), where the channel is, and Capacitor's, where the connect screen is. */
+const CORE_ORIGIN = "https://marinara-core.invalid";
+const APP_ORIGIN = "https://localhost";
 const ADB = process.env.ADB ?? "adb";
 const DATA = "files/engine/data";
 const WRITING = "files/engine/writing";
@@ -92,17 +96,19 @@ async function waitFor(what, test, timeoutMs = 90_000) {
 }
 
 /**
- * The app's web view through Chrome DevTools. `hosts` are the calls the page may make to this script
- * (window.qcHost(name)), such as breaking the app's writes for a case.
- * @param {Record<string, () => void>} hosts
+ * The page at `origin` in the app's web views through Chrome DevTools, on a local port of its own. `hosts` are the
+ * calls the page may make to this script (window.qcHost(name)), such as breaking the app's writes for a case.
+ * @param {Record<string, () => void>} hosts @param {string} origin @param {number} port
  */
-async function openWebView(hosts) {
+async function openWebView(hosts, origin = CORE_ORIGIN, port = 9334) {
   const pid = await waitFor("the app's process", () => adb("shell", "pidof", PACKAGE));
-  adb("forward", `tcp:${DEVTOOLS_PORT}`, `localabstract:webview_devtools_remote_${pid}`);
+  adb("forward", `tcp:${port}`, `localabstract:webview_devtools_remote_${pid}`);
   /** @type {{ type: string, webSocketDebuggerUrl: string }} */
-  const target = await waitFor("the web view's page", async () => {
-    const pages = await (await fetch(`http://127.0.0.1:${DEVTOOLS_PORT}/json`)).json();
-    return pages.find((/** @type {{ type: string }} */ page) => page.type === "page");
+  const target = await waitFor(`the page at ${origin}`, async () => {
+    const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+    return pages.find(
+      (/** @type {{ type: string, url: string }} */ page) => page.type === "page" && page.url.startsWith(origin),
+    );
   });
   const socket = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {
@@ -178,7 +184,7 @@ async function openWebView(hosts) {
     close() {
       socket.close();
       try {
-        adb("forward", "--remove", `tcp:${DEVTOOLS_PORT}`);
+        adb("forward", "--remove", `tcp:${port}`);
       } catch {
         // The app was stopped and adb dropped the forward with it.
       }
@@ -197,17 +203,17 @@ const hosts = {
   restoreWrites: () => asApp(`chmod -R u+w ${DATA} && chmod 700 ${WRITING}`),
 };
 
-/** Starts the app on its own page and loads the two modules into it, as window.qcFiles and window.qcCases. */
+/** Starts the core's check page and loads the two modules into it, as window.qcFiles and window.qcCases. */
 async function launch() {
-  adb("shell", "am", "start", "-W", "-n", ACTIVITY);
+  adb("shell", "am", "start", "-W", "-n", ACTIVITY, "--es", "core", "check");
   const page = await openWebView(hosts);
   const ready = () =>
-    page.run("location.origin === 'https://localhost' && document.readyState === 'complete' && !window.qcOld");
-  await waitFor("the app's own page", ready);
+    page.run("location.pathname === '/check.html' && document.readyState === 'complete' && !window.qcOld");
+  await waitFor("the core's check page", ready);
   await page.send("Page.setBypassCSP", { enabled: true });
   await page.run("window.qcOld = true");
   await page.send("Page.reload", { ignoreCache: true });
-  await waitFor("the app's own page after a reload", ready);
+  await waitFor("the core's check page after a reload", ready);
   await page.send("Runtime.enable");
   await page.send("Runtime.addBinding", { name: "qcHostCall" });
   const loaded = await page.run(`(async () => {
@@ -433,7 +439,7 @@ report.webView = /Chrome\/[\d.]+/.exec(webView)?.[0] ?? webView;
 report.android = adb("shell", "getprop", "ro.build.version.release");
 say(`Android ${report.android}, ${report.webView}`);
 
-say("the app's own page has the channel's object");
+say("the core's web view has the channel's object");
 assert.equal(await page.run("typeof window.marinaraDeviceFiles"), "object");
 // Whether this web view sends ArrayBuffers in messages (WEB_MESSAGE_ARRAY_BUFFER), as the plugin's hello says.
 report.arrayBuffers = await page.run(`new Promise((resolve) => {
@@ -962,16 +968,19 @@ await page.run("window.files.remove('qc-links').then(() => true)");
 assert.match(asApp(`ls -a ${DATA}/qc-links 2>&1 || true`), /No such file/, "the folder is gone");
 assert.equal(asApp(`cat files/qc-canary.txt files/qc-outside/keep.txt; ls -d ${WRITING}`), `canary\nkeep\n${WRITING}`);
 
-say("a frame of the app's own origin gets no answer, and changes nothing");
+say("a frame of the core's origin gets no answer, and changes nothing");
 const refusedFrames = () =>
   adb("logcat", "-d", "-s", "MarinaraFiles:W").split("Refused a call from a frame").length - 1;
 const framesBefore = refusedFrames();
 const frame = await page.run(`(async () => {
   const frame = document.createElement("iframe");
-  frame.src = "/";
+  frame.src = "/check.html";
   document.body.append(frame);
-  await new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
-  const channel = frame.contentWindow.marinaraDeviceFiles;
+  await new Promise((resolve) => {
+    frame.addEventListener("load", resolve, { once: true });
+    setTimeout(resolve, 5000);
+  });
+  const channel = frame.contentWindow?.marinaraDeviceFiles;
   if (!channel) return { object: false };
   let answers = 0;
   channel.addEventListener("message", () => answers++);
@@ -1154,7 +1163,7 @@ report.copyCrashes = copyCrashes;
 await page.run("window.files.remove('perf').then(() => true)");
 saveReport();
 
-say("a site the app connects to has no channel and cannot reach the app's frames");
+say("the connect screen and a site the app connects to have no channel, nor do the app's frames in the site");
 const site = createServer((request, response) => {
   const path = new URL(request.url ?? "/", "http://site").pathname;
   if (path === "/api/health") return response.writeHead(200, { "Content-Type": "application/json" }).end("{}");
@@ -1175,15 +1184,28 @@ process.once("exit", () => {
   }
 });
 const siteOrigin = `http://127.0.0.1:${sitePort}`;
+// Capacitor's web view: the connect screen, then the sites. It never had the debug binding of the core's page.
+const ui = await openWebView({}, APP_ORIGIN, 9335);
+await waitFor("the connect screen", () =>
+  ui.run("document.readyState === 'complete' && !!document.querySelector('form')"),
+);
+const onConnectScreen = await ui.run(
+  "['marinaraDeviceFiles', 'marinaraHostHttp', 'marinaraCoreRelay'].filter((name) => name in window)",
+);
+say(
+  `  the connect screen has ${onConnectScreen.length ? onConnectScreen.join(", ") : "none of the channels' objects"}`,
+);
+assert.deepEqual(onConnectScreen, [], "the connect screen has no channel's object");
+report.connectScreen = onConnectScreen;
 /** Types an address into the connect screen and connects. @param {string} address */
 async function connect(address) {
-  await page.run(
+  await ui.run(
     `(() => { const field = document.getElementById('address'); field.value = ${JSON.stringify(address)}; ` +
       "document.querySelector('form').requestSubmit(); return true; })()",
   );
 }
-await waitFor("the connect screen's form", () => page.run("!document.querySelector('form').hidden"));
-// The pages from here on are not the app's: this script's own call (breakWrites) closes before they load.
+await waitFor("the connect screen's form", () => ui.run("!document.querySelector('form').hidden"));
+// The core's page keeps its call to this script (breakWrites) no longer.
 const { heard: heardBefore, ran: ranBefore } = page.host;
 const modeOfWriting = () => asApp(`ls -ld ${WRITING}`).split(/\s+/)[0];
 const writingModeBefore = modeOfWriting();
@@ -1191,11 +1213,11 @@ await page.closeHost();
 await connect(siteOrigin);
 await waitFor(
   "the site's page and its frame",
-  () => page.run(`location.origin === ${JSON.stringify(siteOrigin)} && document.readyState === 'complete'`),
+  () => ui.run(`location.origin === ${JSON.stringify(siteOrigin)} && document.readyState === 'complete'`),
   60_000,
 );
 await sleep(2000);
-const engineSide = await page.run(`({
+const engineSide = await ui.run(`({
   object: typeof window.marinaraDeviceFiles,
   bridge: typeof window.androidBridge + " " + typeof window.Capacitor,
   runner: (() => {
@@ -1218,35 +1240,40 @@ await sleep(1500);
 const writingMode = modeOfWriting();
 say(
   `  on ${siteOrigin}: the object is ${engineSide.object}, the bridge ${engineSide.bridge}, the app's frame gives ` +
-    `${engineSide.frame}; its call to this script (${engineSide.runner}) reached this script ${page.host.heard - heardBefore} times and ran ${page.host.ran - ranBefore} host calls, ` +
+    `${engineSide.frame}; its call to this script (${engineSide.runner}) reached this script ${page.host.heard - heardBefore + ui.host.heard} times and ran ${page.host.ran - ranBefore + ui.host.ran} host calls, ` +
     `and the temporary folder is ${writingMode}`,
 );
 assert.equal(engineSide.object, "undefined");
 assert.equal(engineSide.bridge, "undefined undefined");
-assert.equal(page.host.ran, ranBefore, "a call from the site's page ran nothing in this script");
+assert.equal(page.host.ran + ui.host.ran, ranBefore, "a call from the site's page ran nothing in this script");
 assert.equal(writingMode, writingModeBefore, "the temporary folder's permissions are as they were");
 assert.equal(engineSide.frame, "SecurityError");
 report.siteSide = engineSide;
 if (values.remote) {
   adb("shell", "am", "start", "-W", "-a", `${PACKAGE}.CHANGE_SERVER`, "-n", ACTIVITY);
   await waitFor("the connect screen", () =>
-    page.run("location.origin === 'https://localhost' && !document.querySelector('form').hidden"),
+    ui.run("location.origin === 'https://localhost' && !document.querySelector('form').hidden"),
   );
   await connect(values.remote);
   const remoteOrigin = new URL(values.remote).origin;
   await waitFor(
     "the Engine's page",
-    () => page.run(`location.origin === ${JSON.stringify(remoteOrigin)} && document.readyState === 'complete'`),
+    () => ui.run(`location.origin === ${JSON.stringify(remoteOrigin)} && document.readyState === 'complete'`),
     120_000,
   );
-  const engine = await page.run("typeof window.marinaraDeviceFiles + ' ' + location.pathname");
-  say(`  on the Engine at ${values.remote}: the object is ${engine}`);
-  assert.match(engine, /^undefined /);
+  const engine = await ui.run(
+    "['marinaraDeviceFiles', 'marinaraHostHttp', 'marinaraCoreRelay'].filter((name) => name in window).join(',') + ' ' + location.pathname",
+  );
+  say(
+    `  on the Engine at ${values.remote}: the channels' objects: "${engine.split(" ")[0]}" (none), at ${engine.split(" ")[1]}`,
+  );
+  assert.match(engine, /^ \//);
   report.engineSide = engine;
 }
 site.close();
 report.finished = new Date().toISOString();
 saveReport();
 writeFileSync(join(out, "device-files-logcat.txt"), adb("logcat", "-d", "-s", "MarinaraFiles:*", "AndroidRuntime:E"));
+ui.close();
 page.close();
 say("passed");
