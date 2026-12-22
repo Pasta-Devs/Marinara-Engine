@@ -1489,7 +1489,13 @@ function copyShipped(
     current,
     { kind: "write", path: relative, entry },
     async (backend) => {
-      const bytes = known ?? current.shippedHeld.get(absolute)?.bytes ?? (await current.shipped!.read(absolute));
+      let bytes = known ?? current.shippedHeld.get(absolute)?.bytes;
+      if (!bytes) {
+        bytes = await current.shipped!.read(absolute);
+        // The read worked, so a held source is readable again, even if storage then refuses the copy.
+        const held = current.shippedHeld.get(absolute);
+        if (held) keepShipped(current, held, bytes);
+      }
       await backend.write(relative, bytes);
       learnFile(current, entry, bytes);
     },

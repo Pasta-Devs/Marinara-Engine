@@ -775,7 +775,8 @@ async function main() {
             manifest,
             read: () => new Promise<Uint8Array>((resolve, reject) => asked.push({ resolve, reject })),
           });
-          await flaky.deviceFiles.openDeviceFiles(new MemoryBackend(), PHONE_DATA);
+          const flakyStorage = new MemoryBackend();
+          await flaky.deviceFiles.openDeviceFiles(flakyStorage, PHONE_DATA);
           const readme = "/shipped-test/readme.txt";
           const readmeBytes = () => new TextEncoder().encode("shipped text\n");
           const appFailed = () => Object.assign(new Error("The app's files could not be read"), { code: "EIO" });
@@ -798,6 +799,19 @@ async function main() {
           assert.equal(await readAgain, "shipped text\n");
           assert.equal(flaky.fs.readFileSync(readme, "utf8"), "shipped text\n");
           failed.release();
+          // So does a copy out of it, which reads it too, even when storage refuses the copy.
+          const failingAgain = flaky.deviceFiles.makeReadable([readme]);
+          await tick();
+          asked.shift()!.reject(appFailed());
+          const failedAgain = await failingAgain;
+          assert.throws(() => flaky.fs.readFileSync(readme), { code: "EIO" });
+          flakyStorage.refuseWrite = (path) => path === "readme-copy.txt";
+          const copying = flaky.fsp.copyFile(readme, `${PHONE_DATA}/readme-copy.txt`);
+          await tick();
+          asked.shift()!.resolve(readmeBytes());
+          await assert.rejects(copying, { code: "ENOSPC", syscall: "copyfile" });
+          assert.equal(flaky.fs.readFileSync(readme, "utf8"), "shipped text\n");
+          failedAgain.release();
           assert.deepEqual([asked.length, flaky.deviceFiles.deviceFileStats().readableBytes], [0, 0]);
           // The app's read is called on the object the app handed over.
           const owned = await startPhone();
