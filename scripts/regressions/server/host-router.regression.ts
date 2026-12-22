@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { Readable } from "node:stream";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { makeTempStore } from "../fixtures/temp-store.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
@@ -1059,6 +1061,14 @@ async function buildHostApp() {
   });
   app.addHook("onSend", compressJsonHook);
   app.setErrorHandler(errorHandler);
+  // app.ts answers unknown paths with the page's not-found handler once the client is built; a local run after
+  // `pnpm build` has that build, CI does not.
+  const clientIndex = fileURLToPath(new URL("../../../packages/client/dist/index.html", import.meta.url));
+  if (existsSync(clientIndex)) {
+    const { createClientNotFoundHandler } =
+      await import("../../../packages/server/src/platform/client-static-config.js");
+    app.setNotFoundHandler(createClientNotFoundHandler(clientIndex));
+  }
   await registerRoutes(app as Any);
   await androidLocalLoginRoute(app as Any);
   acceptAnyBodyOnWebRoutes(app as Any);
@@ -1185,12 +1195,13 @@ async function engineCases() {
   assert.equal(renamed.fastifyAnswer.status, 200);
   assert.equal(renamed.handled.status, 200);
   assert.equal((await sameOnEngine({ url: `/api/chats/${created.router.id}` })).json.name, "Renamed");
-  // Deleted through the router, gone for both.
+  // Deleted through the router: in Recently deleted for both (it is kept until the retention sweep).
   const deleted = await engineRouter.handle(
     new Request(`http://localhost/api/chats/${created.fastify.id}`, { method: "DELETE" }),
   );
   assert.ok(deleted.status < 300, `delete answered ${deleted.status}`);
-  assert.equal((await sameOnEngine({ url: `/api/chats/${created.fastify.id}` })).status, 404);
+  const afterDelete = await sameOnEngine({ url: `/api/chats/${created.fastify.id}` });
+  assert.ok(afterDelete.status === 404 || afterDelete.json?.deletedAt, `deleted chat answered ${afterDelete.status}`);
 
   // A multipart import: a character card file through request.file().
   const card = new FormData();

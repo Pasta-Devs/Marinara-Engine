@@ -2399,7 +2399,7 @@ export function ConnectionEditor({
           connectionHasKey={connectionHasKey}
         />
       )}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {/* A chat Model of a Connection is tested on its card; only a Model with its own endpoint tests here. A
             Decision Model always does: only this Test reports an answer slower than its time limit. */}
         {(!accountLinked || hasOwnEndpoint || isDecisionProvider) && (
