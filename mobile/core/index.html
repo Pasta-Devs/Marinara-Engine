@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      Scripts from this page's own origin and nothing else: no inline script, no other origin, no frame, image, style,
+      worker or form. 'unsafe-eval' because the core compiles its tools' JSON schemas with Ajv, which builds each
+      validator with new Function, at start-up (services/tools/tool-arguments-validator.ts). connect-src 'self' for
+      the core's requests to its own origin, which go to the page's own fetch (platform-web/host-http.ts).
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'unsafe-eval'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Marinara Engine core</title>
+  </head>
+  <body>
+    <p id="state">The Engine's core is starting.</p>
+    <script type="module" src="./embedder.mjs"></script>
+  </body>
+</html>

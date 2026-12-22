@@ -1,0 +1,230 @@
+// The test bed's relay (#11270): what an app's native relay does, in Node. It passes the interface's HTTP requests to
+// the core's page over the protocol in mobile/core/relay-protocol.mjs and streams the answers back, both bodies piece
+// by piece as the other side asks for them. Never ships; the Android and iPhone relays are their own slices.
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { WebSocketLink } from "./web-socket.ts";
+
+export const PROTOCOL_VERSION = 1;
+/** Answer pieces asked for at first; one more is asked for each time the interface's socket takes one. */
+const ANSWER_WINDOW = 16;
+/** Headers about this one connection, which the core has no use for. */
+const HOP_BY_HOP = new Set(["connection", "keep-alive", "transfer-encoding", "upgrade", "proxy-connection", "te"]);
+
+type Message = Record<string, any>;
+type Exchange = { onMessage(message: Message): void; onPiece(bytes: Uint8Array): void; pageGone(): void };
+type PageLink = {
+  link: WebSocketLink;
+  exchanges: Map<number, Exchange>;
+  answers: Map<number, (message: Message) => void>;
+  mismatch: string | null;
+  state: Message | null;
+};
+
+export type Relay = ReturnType<typeof createRelay>;
+
+export function createRelay({ holdMs = 30_000 } = {}) {
+  let page: PageLink | null = null;
+  const waiting = new Set<() => void>();
+  let lastId = 0;
+  const nextId = () => (lastId = lastId >= 0xffffffff ? 1 : lastId + 1);
+  /** What the page said of itself: its states and the saves it made on its own, with when. */
+  const events: Array<{ at: number; message: Message }> = [];
+
+  const sendJson = (response: ServerResponse, status: number, json: unknown) => {
+    if (response.headersSent) return void response.destroy();
+    const body = JSON.stringify(json);
+    response.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+    response.end(body);
+  };
+
+  /** A core page's link: it says hello, and the relay answers with its own version. */
+  function attach(link: WebSocketLink) {
+    const own: PageLink = { link, exchanges: new Map(), answers: new Map(), mismatch: null, state: null };
+    link.onMessage((data) => {
+      if (typeof data !== "string") {
+        const id = new DataView(data.buffer, data.byteOffset, data.byteLength).getUint32(0, true);
+        own.exchanges.get(id)?.onPiece(data.subarray(4));
+        return;
+      }
+      const message = JSON.parse(data) as Message;
+      switch (message.t) {
+        case "hello":
+          link.send(JSON.stringify({ t: "hello", version: PROTOCOL_VERSION }));
+          own.mismatch =
+            message.version === PROTOCOL_VERSION
+              ? null
+              : `The Engine's core page speaks version ${message.version} of the relay protocol and this relay ` +
+                `speaks ${PROTOCOL_VERSION}: the app and its core page come from different builds`;
+          if (page && page !== own) for (const exchange of [...page.exchanges.values()]) exchange.pageGone();
+          page = own;
+          for (const release of [...waiting]) release();
+          return;
+        case "state":
+          own.state = message;
+          events.push({ at: Date.now(), message });
+          return;
+        case "flushed":
+        case "stats":
+          if (message.id !== undefined) own.answers.get(message.id)?.(message);
+          else events.push({ at: Date.now(), message });
+          return;
+        case "piece":
+          own.exchanges.get(message.id)?.onPiece(Buffer.from(String(message.data), "base64"));
+          return;
+        default:
+          own.exchanges.get(message.id)?.onMessage(message);
+      }
+    });
+    link.onClose(() => {
+      for (const exchange of [...own.exchanges.values()]) exchange.pageGone();
+      if (page === own) page = null;
+    });
+  }
+
+  /** The core page that said hello last, once there is one; null after `holdMs`. */
+  function whenPage(): Promise<PageLink | null> {
+    if (page) return Promise.resolve(page);
+    return new Promise((resolve) => {
+      const release = () => {
+        clearTimeout(timer);
+        waiting.delete(release);
+        resolve(page);
+      };
+      const timer = setTimeout(release, holdMs);
+      waiting.add(release);
+    });
+  }
+
+  /** Asks the page and waits for its answer. */
+  async function ask(t: string): Promise<Message> {
+    const own = await whenPage();
+    if (!own) throw new Error("No core page is open");
+    const id = nextId();
+    return new Promise((resolve) => {
+      own.answers.set(id, (message) => {
+        own.answers.delete(id);
+        resolve(message);
+      });
+      own.link.send(JSON.stringify({ t, id }));
+    });
+  }
+
+  /** One request of the interface, to the core's page and back. */
+  async function forward(request: IncomingMessage, response: ServerResponse) {
+    const own = await whenPage();
+    if (!own) return sendJson(response, 503, { error: "The Engine's core page is not open" });
+    if (own.mismatch) return sendJson(response, 502, { error: own.mismatch });
+    const id = nextId();
+    const send = (message: Message) => own.link.send(JSON.stringify({ ...message, id }));
+    const headers: Array<[string, string]> = [];
+    for (let at = 0; at < request.rawHeaders.length; at += 2) {
+      const name = request.rawHeaders[at]!.toLowerCase();
+      if (!HOP_BY_HOP.has(name)) headers.push([name, request.rawHeaders[at + 1]!]);
+    }
+    const length = request.headers["content-length"];
+    const hasBody = length !== undefined ? Number(length) > 0 : request.headers["transfer-encoding"] !== undefined;
+    const upload = request[Symbol.asyncIterator]();
+    let finished = false;
+    let headSent = false;
+    let bodyCredits = 0;
+    let bodyReading = false;
+    let bodyDone = !hasBody;
+
+    const done = () => {
+      finished = true;
+      own.exchanges.delete(id);
+    };
+    /** Sends the request's body as the page asks for it, as Node reads it from the interface. */
+    const pumpBody = async () => {
+      if (bodyReading || bodyDone) return;
+      bodyReading = true;
+      try {
+        while (bodyCredits > 0 && !finished && !bodyDone) {
+          const next = await upload.next();
+          if (finished) return;
+          if (next.done) {
+            bodyDone = true;
+            send({ t: "end" });
+            return;
+          }
+          const bytes = next.value as Buffer;
+          // Node reads at most 64 KiB at a time, under the protocol's 1 MiB.
+          const frame = new Uint8Array(4 + bytes.byteLength);
+          new DataView(frame.buffer).setUint32(0, id, true);
+          frame.set(bytes, 4);
+          own.link.send(frame);
+          bodyCredits -= 1;
+        }
+      } catch {
+        // The interface's upload broke off.
+        if (!finished) {
+          send({ t: "cancel" });
+          done();
+          response.destroy();
+        }
+      } finally {
+        bodyReading = false;
+      }
+    };
+    const exchange: Exchange = {
+      onMessage(message) {
+        if (finished) return;
+        switch (message.t) {
+          case "pull":
+            bodyCredits += Number(message.n) || 0;
+            void pumpBody();
+            return;
+          case "head": {
+            headSent = true;
+            const pairs = (message.headers as Array<[string, string]>).flat();
+            if (message.statusText) response.writeHead(message.status, message.statusText, pairs);
+            else response.writeHead(message.status, pairs);
+            if (message.body) send({ t: "pull", n: ANSWER_WINDOW });
+            return;
+          }
+          case "end":
+            done();
+            response.end();
+            return;
+          case "error":
+            done();
+            if (headSent) response.destroy(new Error(String(message.message)));
+            else sendJson(response, 502, { error: String(message.message) });
+            return;
+          default:
+        }
+      },
+      onPiece(bytes) {
+        if (finished) return;
+        if (response.write(bytes)) send({ t: "pull", n: 1 });
+        else response.once("drain", () => !finished && send({ t: "pull", n: 1 }));
+      },
+      pageGone() {
+        if (finished) return;
+        done();
+        if (headSent) response.destroy(new Error("The Engine's core page went away"));
+        else sendJson(response, 502, { error: "The Engine's core page went away before it answered" });
+      },
+    };
+    own.exchanges.set(id, exchange);
+    // The interface left before the answer ended: Stop, a closed tab, a dropped connection.
+    response.on("close", () => {
+      if (finished) return;
+      send({ t: "cancel" });
+      done();
+    });
+    send({ t: "request", method: request.method, path: request.url, headers, body: hasBody });
+  }
+
+  return {
+    attach,
+    forward,
+    events,
+    /** The page's last state message. */
+    state: () => page?.state ?? null,
+    /** Asks the page to write every pending save, as an app does when it pauses. */
+    flush: () => ask("flush"),
+    /** What the page holds now. */
+    stats: () => ask("stats") as Promise<{ open: number; heldBytes: number; peakHeldBytes: number }>,
+  };
+}

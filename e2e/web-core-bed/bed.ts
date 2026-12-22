@@ -1,0 +1,355 @@
+// The test bed for the on-device core (#11270): the core's page from mobile/core/ on one origin, the Engine's client on
+// another, and a relay between them, as the phone apps will put them together. Never ships.
+// - The core's server (http://localhost:<port>) serves the core's page as the app ships it (mobile/core/), the core
+//   bundle at web-core/core-entry.js, the app's page half of the HTTP (mobile/connect/host-http.mjs) and the bed's own
+//   embedder.mjs, which hands the page its stand-ins (stand-ins.ts) over WebSockets.
+// - The interface's server (http://127.0.0.1:<port>) is the relay: it serves the client's production build as the Node
+//   server does (packages/server/src/platform/client-static-config.ts: the same files, cache rules, precompressed
+//   copies and fall-back to index.html) and passes every /api request to the core's page over the protocol
+//   (relay.ts). It leaves the client's service worker out (sw.js answers 404), as an app's relay should: the
+//   interface's files are already on the phone, and a worker would keep a second copy of them and stand in front of
+//   every request. The client's registration fails quietly, as it does in a browser without service workers.
+// - A fake OpenAI-compatible provider, the only address the core's HTTP reaches.
+// node e2e/web-core-bed/start.ts runs it on its own; the Playwright checks start it in each worker (web-core-bed.bed.ts).
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { extname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { MemoryBackend } from "../../scripts/regressions/fixtures/device-files-backend.ts";
+import { startFakeProvider } from "../../scripts/regressions/fixtures/fake-provider.ts";
+import { createRelay } from "./relay.ts";
+import { serveDeviceFiles, serveHostHttp } from "./stand-ins.ts";
+import { acceptWebSocket } from "./web-socket.ts";
+
+export const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+export const CLIENT_DIST = join(ROOT, "packages/client/dist");
+/** Where the bed's build of the core bundle goes (global-setup.ts). */
+export const CORE_BUNDLE = join(ROOT, ".tmp/web-core-bed/core-entry.js");
+
+/** The core page's files, by the path the page asks for. */
+const CORE_PAGE_FILES: Record<string, string> = {
+  "/": "mobile/core/index.html",
+  "/index.html": "mobile/core/index.html",
+  "/core-page.mjs": "mobile/core/core-page.mjs",
+  "/relay-protocol.mjs": "mobile/core/relay-protocol.mjs",
+  "/device-files.mjs": "mobile/core/device-files.mjs",
+  "/host-http.mjs": "mobile/connect/host-http.mjs",
+  "/embedder.mjs": "e2e/web-core-bed/embedder.mjs",
+};
+/** The files the first start still needs by hand, until the core's bundled files reach the app (#11270). */
+const SHIPPED = ["packages/server/src/db/default-preset.json"];
+
+const TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".webmanifest": "application/manifest+json",
+  ".map": "application/json; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
+  ".mp3": "audio/mpeg",
+  ".ogg": "audio/ogg",
+  ".wav": "audio/wav",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".wasm": "application/wasm",
+  ".glb": "model/gltf-binary",
+};
+const typeOf = (path: string) => TYPES[extname(path).toLowerCase()] ?? "application/octet-stream";
+
+/** Files left out of the interface, as the relay should leave them: the service worker and its registration. */
+const LEFT_OUT = new Set(["/sw.js", "/registerSW.js"]);
+
+/** Whether a request is a page navigation, as the Node server's fall-back decides (createClientNotFoundHandler). */
+function isNavigation(request: IncomingMessage) {
+  const accept = request.headers.accept;
+  const acceptsHtml = accept?.split(",").some((range) => {
+    const [type, ...parameters] = range.split(";").map((part) => part.trim().toLowerCase());
+    const quality = parameters.find((parameter) => parameter.startsWith("q="))?.slice(2) ?? "1";
+    return type === "text/html" && /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/u.test(quality) && Number(quality) > 0;
+  });
+  const destination = request.headers["sec-fetch-dest"];
+  return (
+    (request.method === "GET" || request.method === "HEAD") &&
+    (destination === undefined || ["document", "iframe", "frame"].includes(String(destination))) &&
+    (acceptsHtml || (accept === undefined && destination === "document"))
+  );
+}
+
+/** One file, whole or a single byte range, as @fastify/static sends it. */
+function sendFile(request: IncomingMessage, response: ServerResponse, file: string, headers: Record<string, string>) {
+  const accepted = String(request.headers["accept-encoding"] ?? "");
+  for (const [encoding, suffix] of [
+    ["br", ".br"],
+    ["gzip", ".gz"],
+  ] as const) {
+    if (accepted.includes(encoding) && existsSync(file + suffix) && !request.headers.range) {
+      const bytes = readFileSync(file + suffix);
+      response.writeHead(200, {
+        ...headers,
+        "content-type": typeOf(file),
+        "content-encoding": encoding,
+        "content-length": String(bytes.byteLength),
+        vary: "accept-encoding",
+      });
+      return void response.end(request.method === "HEAD" ? undefined : bytes);
+    }
+  }
+  const bytes = readFileSync(file);
+  const range = /^bytes=(\d*)-(\d*)$/u.exec(String(request.headers.range ?? ""));
+  if (range && (range[1] || range[2])) {
+    const start = range[1] ? Number(range[1]) : Math.max(0, bytes.byteLength - Number(range[2]));
+    const end = range[1] && range[2] ? Math.min(Number(range[2]), bytes.byteLength - 1) : bytes.byteLength - 1;
+    if (start > end || start >= bytes.byteLength) {
+      response.writeHead(416, { "content-range": `bytes */${bytes.byteLength}` });
+      return void response.end();
+    }
+    response.writeHead(206, {
+      ...headers,
+      "content-type": typeOf(file),
+      "accept-ranges": "bytes",
+      "content-range": `bytes ${start}-${end}/${bytes.byteLength}`,
+      "content-length": String(end - start + 1),
+    });
+    return void response.end(request.method === "HEAD" ? undefined : bytes.subarray(start, end + 1));
+  }
+  response.writeHead(200, {
+    ...headers,
+    "content-type": typeOf(file),
+    "accept-ranges": "bytes",
+    "content-length": String(bytes.byteLength),
+  });
+  response.end(request.method === "HEAD" ? undefined : bytes);
+}
+
+/** The client's build, as the Node server serves it beside its routes. */
+function serveClient(request: IncomingMessage, response: ServerResponse, dist: string) {
+  const pathname = decodeURIComponent(new URL(request.url ?? "/", "http://relay").pathname);
+  const file = resolve(dist, `.${pathname}`);
+  const isFile =
+    (request.method === "GET" || request.method === "HEAD") &&
+    !LEFT_OUT.has(pathname) &&
+    !/\.(?:br|gz)$/u.test(file) &&
+    file.startsWith(`${dist}${sep}`) &&
+    existsSync(file) &&
+    statSync(file).isFile();
+  if (isFile) {
+    const name = pathname.slice(pathname.lastIndexOf("/") + 1);
+    const cache =
+      name === "index.html"
+        ? { "cache-control": "no-cache, must-revalidate", pragma: "no-cache", expires: "0" }
+        : name === "manifest.json"
+          ? { "cache-control": "no-store, no-cache, must-revalidate", pragma: "no-cache", expires: "0" }
+          : file.startsWith(`${dist}${sep}assets${sep}`)
+            ? { "cache-control": "public, max-age=31536000, immutable" }
+            : {};
+    return sendFile(request, response, file, cache);
+  }
+  if (pathname.startsWith("/assets/") || !isNavigation(request)) {
+    response.writeHead(404, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+    return void response.end(JSON.stringify({ error: "Not Found" }));
+  }
+  const index = readFileSync(join(dist, "index.html"));
+  response.writeHead(200, {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-cache, must-revalidate",
+    pragma: "no-cache",
+    expires: "0",
+  });
+  response.end(request.method === "HEAD" ? undefined : index);
+}
+
+/** What the fake provider was asked, and how each streamed answer ended. */
+export type ProviderCall = {
+  method: string;
+  path: string;
+  prompt: string;
+  startedAt: number;
+  /** When each piece was written. */
+  sentAt: number[];
+  /** Bytes written, and whether a write had to wait for the socket. */
+  bytesSent: number;
+  waited: boolean;
+  /** "finished" once the answer was sent whole, "left" when the core closed the request first. */
+  ended: "finished" | "left" | null;
+};
+
+/** The pieces of a plain reply, with a pause before each. */
+export const REPLY_PIECES = ["Hello", " from", " the", " phone"];
+export const PIECE_PAUSE_MS = 400;
+/** Words in a message that pick the provider's answer. */
+export const ENDLESS = "[endless]";
+export const FLOOD = "[flood]";
+
+async function startProvider() {
+  const calls: ProviderCall[] = [];
+  const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const provider = await startFakeProvider(async (request, response, raw) => {
+    const path = new URL(request.url ?? "/", "http://provider").pathname;
+    const body = raw ? (JSON.parse(raw) as { stream?: boolean; messages?: unknown }) : {};
+    const call: ProviderCall = {
+      method: request.method ?? "",
+      path,
+      prompt: JSON.stringify(body.messages ?? ""),
+      startedAt: Date.now(),
+      sentAt: [],
+      bytesSent: 0,
+      waited: false,
+      ended: null,
+    };
+    calls.push(call);
+    response.on("close", () => (call.ended ??= response.writableFinished ? "finished" : "left"));
+    if (path.endsWith("/models")) {
+      response.writeHead(200, { "content-type": "application/json" });
+      return response.end(JSON.stringify({ data: [{ id: "bed-model", name: "Bed model", context_length: 32_768 }] }));
+    }
+    if (!path.endsWith("/chat/completions")) {
+      response.writeHead(404, { "content-type": "application/json" });
+      return response.end(JSON.stringify({ error: { message: `fake provider: no ${request.method} ${path}` } }));
+    }
+    const event = (content: string, finish: string | null = null) =>
+      `data: ${JSON.stringify({ choices: [{ index: 0, delta: finish ? {} : { content }, finish_reason: finish }] })}\n\n`;
+    const write = async (text: string) => {
+      call.bytesSent += Buffer.byteLength(text);
+      call.sentAt.push(Date.now());
+      if (!response.write(text)) {
+        call.waited = true;
+        await new Promise((resolve) => {
+          response.once("drain", resolve);
+          response.once("close", resolve);
+        });
+      }
+    };
+    if (!body.stream) {
+      response.writeHead(200, { "content-type": "application/json" });
+      return response.end(
+        JSON.stringify({
+          choices: [
+            { index: 0, message: { role: "assistant", content: REPLY_PIECES.join("") }, finish_reason: "stop" },
+          ],
+        }),
+      );
+    }
+    response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
+    response.flushHeaders();
+    if (call.prompt.includes(ENDLESS)) {
+      // A reply that never ends, a word at a time, until the core leaves.
+      while (!response.destroyed) {
+        await write(event(" more"));
+        await pause(150);
+      }
+      return;
+    }
+    if (call.prompt.includes(FLOOD)) {
+      // As fast as the socket takes it: 8 MiB in pieces of 4 KiB.
+      const word = "x".repeat(4096);
+      for (let sent = 0; sent < 8 * 1024 * 1024 && !response.destroyed; sent += word.length) await write(event(word));
+      await write(event("", "stop"));
+      return response.end("data: [DONE]\n\n");
+    }
+    for (const piece of REPLY_PIECES) {
+      await pause(PIECE_PAUSE_MS);
+      await write(event(piece));
+    }
+    await write(event("", "stop"));
+    response.end("data: [DONE]\n\n");
+  });
+  return { ...provider, calls };
+}
+
+export type Bed = Awaited<ReturnType<typeof startBed>>;
+
+/** Starts the bed: the provider, the core's server, the relay. `files` outlasts the core's page. */
+export async function startBed({ coreBundle = CORE_BUNDLE, clientDist = CLIENT_DIST } = {}) {
+  if (!existsSync(join(clientDist, "index.html"))) {
+    throw new Error(`No client build at ${clientDist}: run pnpm build:client first`);
+  }
+  if (!existsSync(coreBundle)) {
+    throw new Error(`No core bundle at ${coreBundle}: run node scripts/build-web-core.mjs --out ${coreBundle}/..`);
+  }
+  const bundle = readFileSync(coreBundle);
+  const files = new MemoryBackend();
+  for (const file of SHIPPED) {
+    files.files.set(file, new Uint8Array(readFileSync(join(ROOT, file))));
+    for (let at = file.indexOf("/"); at >= 0; at = file.indexOf("/", at + 1)) files.folders.add(file.slice(0, at));
+  }
+  const provider = await startProvider();
+  const relay = createRelay();
+
+  const coreServer = createServer((request, response) => {
+    const path = new URL(request.url ?? "/", "http://core").pathname;
+    const headers = { "cache-control": "no-store" };
+    if (path === "/web-core/core-entry.js") {
+      response.writeHead(200, {
+        ...headers,
+        "content-type": typeOf(path),
+        "content-length": String(bundle.byteLength),
+      });
+      return void response.end(bundle);
+    }
+    const file = CORE_PAGE_FILES[path];
+    if (!file) {
+      response.writeHead(404, headers);
+      return void response.end();
+    }
+    const bytes = readFileSync(join(ROOT, file));
+    response.writeHead(200, { ...headers, "content-type": typeOf(file), "content-length": String(bytes.byteLength) });
+    response.end(bytes);
+  });
+  coreServer.on("upgrade", (request, socket, head) => {
+    const path = new URL(request.url ?? "/", "http://core").pathname;
+    const link = acceptWebSocket(request, socket, head);
+    if (path === "/bed/relay") relay.attach(link);
+    else if (path === "/bed/files") serveDeviceFiles(link, files);
+    else if (path === "/bed/http") serveHostHttp(link, provider.origin);
+    else link.close();
+  });
+
+  const interfaceServer = createServer((request, response) => {
+    const path = new URL(request.url ?? "/", "http://relay").pathname;
+    if (path === "/api" || path.startsWith("/api/")) void relay.forward(request, response);
+    else serveClient(request, response, clientDist);
+  });
+
+  const listen = (server: Server) =>
+    new Promise<number>((done) =>
+      server.listen(0, "127.0.0.1", () => {
+        const address = server.address();
+        done(typeof address === "object" && address ? address.port : 0);
+      }),
+    );
+  const [corePort, interfacePort] = await Promise.all([listen(coreServer), listen(interfaceServer)]);
+  const close = (server: Server) =>
+    new Promise<void>((done) => {
+      server.closeAllConnections();
+      server.close(() => done());
+    });
+  return {
+    /** The core's page, on an origin of its own. */
+    coreUrl: `http://localhost:${corePort}/`,
+    /** The interface, at the relay's address, as an app shows it. */
+    interfaceUrl: `http://127.0.0.1:${interfacePort}/`,
+    files,
+    provider,
+    relay,
+    bundleBytes: bundle.byteLength,
+    bundleSha256: createHash("sha256").update(bundle).digest("hex"),
+    async close() {
+      await Promise.all([close(interfaceServer), close(coreServer), provider.close()]);
+    },
+  };
+}

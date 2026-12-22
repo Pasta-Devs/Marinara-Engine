@@ -1,0 +1,78 @@
+// @ts-check
+// The core's page (#11270): the page an app runs the Engine's core in, apart from the interface. index.html loads one
+// script, embedder.mjs, which whoever embeds the page supplies: an app's passes its plugins' halves (device-files.mjs,
+// the HTTP's host-http.mjs and the relay's port), the test bed's passes stand-ins (e2e/web-core-bed/). It calls
+// startCorePage() once. The page then:
+// - answers the relay over its port at once (relay-protocol.mjs), and holds every request until the core is ready;
+// - loads the core bundle (web-core/core-entry.js, built by scripts/build-web-core.mjs), hands it the settings, the
+//   HTTP and the files, and starts it, or answers every request with why it could not;
+// - writes every pending save when the relay asks, and when the page is hidden or unloaded, since a phone may end the
+//   app right after;
+// - shows its state on one line for a person debugging, and tells the relay the same.
+// It exposes nothing else: no global, no other script, nothing drawn. Its content security policy (index.html) lets it
+// load scripts from its own origin and nothing else.
+
+import { serveCore } from "./relay-protocol.mjs";
+
+/**
+ * @typedef {import("./relay-protocol.mjs").Port} Port
+ * @typedef {import("./relay-protocol.mjs").ServedCore} ServedCore
+ * @typedef {{ path: string, folder: boolean, size: number, mtimeMs: number }} DeviceFileEntry
+ * @typedef {object} HandOver what the core needs from the app (packages/server/src/core-entry.ts)
+ * @property {Record<string, string>} settings the names and text values a .env holds (platform-web/host-settings.ts)
+ * @property {{ resolve(hostname: string): Promise<unknown>, request(request: any): Promise<unknown> }} http
+ *   the app's HTTP (platform-web/host-http.ts)
+ * @property {{ list(): Promise<Iterable<DeviceFileEntry>>, read(path: string): Promise<Uint8Array>, write(path: string, bytes: Uint8Array): Promise<void>, remove(path: string): Promise<void>, rename(from: string, to: string): Promise<void>, makeFolder(path: string): Promise<void> }} files
+ *   the app's storage for the data folder (platform-web/device-files.ts)
+ */
+
+/** Where the core bundle is, beside this page. */
+const CORE_BUNDLE = "./web-core/core-entry.js";
+/** The core's data folder when the settings name no DATA_DIR. */
+const DATA_FOLDER = "/packages/server/data";
+
+/**
+ * Starts the page: serves the relay over `port` at once, and starts the core once the hand-over arrives.
+ * @param {Port} port the page's end of the relay's port
+ * @param {HandOver | Promise<HandOver>} handOver
+ */
+export function startCorePage(port, handOver) {
+  const line = document.getElementById("state");
+  const opened = performance.now();
+  /** @param {string} text */
+  const show = (text) => {
+    if (line) line.textContent = text;
+  };
+
+  /** @type {Promise<ServedCore>} */
+  const core = (async () => {
+    const { settings, http, files } = await handOver;
+    /** @type {any} */
+    const entry = await import(/* @vite-ignore */ CORE_BUNDLE);
+    entry.provideHostSettings(settings);
+    entry.provideHostHttp(http);
+    await entry.openDeviceFiles(files, settings.DATA_DIR ?? DATA_FOLDER);
+    return entry.startCore();
+  })();
+
+  const served = serveCore(port, {
+    core,
+    onState(state, reason) {
+      const after = `${Math.round(performance.now() - opened)} ms after the page opened`;
+      if (state === "ready") show(`The Engine's core is ready (${after}).`);
+      else if (state === "failed") show(`The Engine's core stopped: ${reason} (${after}).`);
+      else show("The Engine's core is starting.");
+    },
+  });
+
+  /** @param {string} cause */
+  const flush = (cause) =>
+    served.flush(cause).then(
+      () => show(`Saved when the page was ${cause}.`),
+      (/** @type {Error} */ error) => show(`Saving when the page was ${cause} failed: ${error.message}`),
+    );
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") void flush("hidden");
+  });
+  addEventListener("pagehide", () => void flush("unloaded"));
+}
