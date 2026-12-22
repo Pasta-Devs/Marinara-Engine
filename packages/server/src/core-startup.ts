@@ -15,7 +15,7 @@
 // Fastify runs the hooks of one type in the order they were added, so a host adds its own hooks of a type the core
 // also adds (onSend) after the call that adds the core's. Nothing here imports Fastify at run time.
 import type { FastifyInstance } from "fastify";
-import { getDB, closeDB, type DB } from "./db/connection.js";
+import { getDB, closeDB } from "./db/connection.js";
 import { getRuntimeStopBudgetMs, runShutdownStepsWithin } from "./lib/shutdown-steps.js";
 import { registerRoutes } from "./routes/index.js";
 import { errorHandler } from "./middleware/error-handler.js";
@@ -379,11 +379,4 @@ export function logCoreReady(): void {
 /** The background work both hosts run once the core answers: the daily model list refresh. Returns its stop. */
 export function startCoreBackgroundWork(app: FastifyInstance): () => void {
   return startModelCatalogRefresh(app.db);
-}
-
-// Type augmentation so routes can access `fastify.db`, which openCore() decorates.
-declare module "fastify" {
-  interface FastifyInstance {
-    db: DB;
-  }
 }
