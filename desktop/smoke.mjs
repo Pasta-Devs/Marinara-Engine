@@ -47,6 +47,7 @@ import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { _electron as electron } from "playwright-core";
 import { STOP_TIMEOUT_MS } from "../scripts/server-supervisor.mjs";
+import { photo } from "./test-pictures.mjs";
 
 const desktop = import.meta.dirname;
 const packagedAt = process.argv.indexOf("--packaged");
@@ -446,38 +447,22 @@ async function runServerExtension() {
 }
 
 /**
- * Pictures of ordinary size, made with the checkout's sharp on this Node: colour fields with fine noise, which
- * compress like photographs, a few MB each. Returns them with that sharp, which reads back what the server sends.
+ * Pictures of ordinary size, made with the checkout's sharp on this Node (test-pictures.mjs), a few MB each. Returns
+ * them with that sharp, which reads back what the server sends.
  */
 async function testPictures() {
   const sharp = createRequire(join(desktop, "../packages/server/package.json"))("sharp");
-  /** @param {number} width @param {number} height @param {number} seed @param {number} noise */
-  const picture = (width, height, seed, noise) => {
-    const raw = Buffer.alloc(width * height * 3);
-    let state = seed;
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        state = (state * 1664525 + 1013904223) >>> 0;
-        const grain = noise * ((state >>> 24) / 255 - 0.5);
-        const at = (y * width + x) * 3;
-        raw[at] = 128 + 100 * Math.sin(x / 97 + seed) + grain;
-        raw[at + 1] = 128 + 100 * Math.cos(y / 61 + x / 211) + grain;
-        raw[at + 2] = 128 + 100 * Math.sin((x + y) / 151) + grain;
-      }
-    }
-    return sharp(raw, { raw: { width, height, channels: 3 } });
-  };
   return {
     sharp,
     avatars: {
-      "smoke-avatar.png": await picture(1024, 1024, 1, 30).png().toBuffer(),
-      "smoke-avatar.jpg": await picture(1200, 1600, 2, 80).jpeg({ quality: 95 }).toBuffer(),
+      "smoke-avatar.png": await photo(sharp, 1024, 1024, 1, 30).png().toBuffer(),
+      "smoke-avatar.jpg": await photo(sharp, 1200, 1600, 2, 80).jpeg({ quality: 95 }).toBuffer(),
     },
     backgrounds: {
-      "smoke-background.jpg": await picture(2560, 1440, 3, 60).jpeg({ quality: 95 }).toBuffer(),
-      "smoke-background.png": await picture(1920, 1080, 4, 30).png().toBuffer(),
-      "smoke-background.webp": await picture(2560, 1440, 5, 60).webp({ quality: 92 }).toBuffer(),
-      "smoke-background.avif": await picture(1280, 720, 6, 30).avif({ quality: 60 }).toBuffer(),
+      "smoke-background.jpg": await photo(sharp, 2560, 1440, 3, 60).jpeg({ quality: 95 }).toBuffer(),
+      "smoke-background.png": await photo(sharp, 1920, 1080, 4, 30).png().toBuffer(),
+      "smoke-background.webp": await photo(sharp, 2560, 1440, 5, 60).webp({ quality: 92 }).toBuffer(),
+      "smoke-background.avif": await photo(sharp, 1280, 720, 6, 30).avif({ quality: 60 }).toBuffer(),
     },
   };
 }
