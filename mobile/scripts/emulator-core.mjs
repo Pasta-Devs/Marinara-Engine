@@ -285,6 +285,16 @@ const forwardDriver = () => adb("forward", `tcp:${DRIVER_PORT}`, `localabstract:
 // DevTools
 
 /**
+ * Whether `url` is at `place`: the same origin, and a path that starts with `place`'s path.
+ * @param {string} url @param {string} place
+ */
+function isAt(url, place) {
+  if (!URL.canParse(url)) return false;
+  const [here, there] = [new URL(url), new URL(place)];
+  return here.origin === there.origin && here.pathname.startsWith(there.pathname);
+}
+
+/**
  * The page at an address starting with `origin` in the app's web views, through Chrome DevTools on its own local
  * port; not the page `notId`, one that is going.
  * @param {string} origin @param {number} port @param {string} [notId]
@@ -297,7 +307,7 @@ async function openPage(origin, port, notId) {
     const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
     return pages.find(
       (/** @type {{ id: string, type: string, url: string }} */ page) =>
-        page.type === "page" && page.url.startsWith(origin) && page.id !== notId,
+        page.type === "page" && isAt(page.url, origin) && page.id !== notId,
     );
   });
   const socket = new WebSocket(target.webSocketDebuggerUrl);
@@ -355,7 +365,7 @@ async function openPage(origin, port, notId) {
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
     return result.value;
   };
-  if (origin.startsWith(CORE_ORIGIN)) {
+  if (isAt(origin, CORE_ORIGIN)) {
     listeners.push((message) => {
       const at = new Date().toISOString();
       if (message.method === "Runtime.consoleAPICalled") {
@@ -383,7 +393,7 @@ async function openPage(origin, port, notId) {
       const { frameTree } = await send("Page.getFrameTree");
       /** @type {Array<{ frame: { id: string, url: string } }>} */
       const children = frameTree.childFrames ?? [];
-      const frame = children.map((child) => child.frame).find((child) => child.url.startsWith(start));
+      const frame = children.map((child) => child.frame).find((child) => isAt(child.url, start));
       if (!frame) return null;
       const context = contexts.get(frame.id);
       if (context === undefined) throw new Error(`No script context for the frame at ${start}`);
@@ -409,7 +419,7 @@ async function hasPage(origin, port) {
   adb("forward", `tcp:${port}`, `localabstract:webview_devtools_remote_${pid}`);
   const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
   return pages.some(
-    (/** @type {{ type: string, url: string }} */ page) => page.type === "page" && page.url.startsWith(origin),
+    (/** @type {{ type: string, url: string }} */ page) => page.type === "page" && isAt(page.url, origin),
   );
 }
 
@@ -460,8 +470,10 @@ function memory() {
 // The stand-in provider
 
 /**
- * An OpenAI-compatible provider on this machine. "[pieces]" in the last user message: 20 pieces 200 ms apart, each
- * " p<index>@<ms since 1970>;". "[endless]": a piece every 150 ms until the core leaves. Anything else: "ok".
+ * An OpenAI-compatible provider on this machine. The tag that comes last in the last user message decides the reply
+ * (the Engine joins the user messages that got no reply, so a chat's cancelled turns come before the new one).
+ * "[pieces]": 20 pieces 200 ms apart, each " p<index>@<ms since 1970>;". "[endless]": a piece every 150 ms until the
+ * core leaves. Anything else: "ok".
  */
 async function startProvider() {
   /** @type {Array<{ prompt: string, startedAt: number, sent: number[], closedAt: number | null, finished: boolean }>} */
@@ -504,7 +516,9 @@ async function startProvider() {
       `data: ${JSON.stringify({ choices: [{ index: 0, delta: finish ? {} : { content }, finish_reason: finish ? "stop" : null }] })}\n\n`;
     response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
     response.flushHeaders();
-    if (call.prompt.includes("[endless]")) {
+    const endless = call.prompt.lastIndexOf("[endless]");
+    const pieces = call.prompt.lastIndexOf("[pieces]");
+    if (endless > pieces) {
       for (let index = 0; !response.destroyed; index += 1) {
         const at = Date.now();
         call.sent.push(at);
@@ -513,7 +527,7 @@ async function startProvider() {
       }
       return;
     }
-    if (call.prompt.includes("[pieces]")) {
+    if (pieces > endless) {
       for (let index = 0; index < 20 && !response.destroyed; index += 1) {
         await sleep(200);
         const at = Date.now();

@@ -107,7 +107,8 @@ async function openWebView(hosts, origin = CORE_ORIGIN, port = 9334) {
   const target = await waitFor(`the page at ${origin}`, async () => {
     const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
     return pages.find(
-      (/** @type {{ type: string, url: string }} */ page) => page.type === "page" && page.url.startsWith(origin),
+      (/** @type {{ type: string, url: string }} */ page) =>
+        page.type === "page" && URL.canParse(page.url) && new URL(page.url).origin === origin,
     );
   });
   const socket = new WebSocket(target.webSocketDebuggerUrl);

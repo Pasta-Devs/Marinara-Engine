@@ -869,7 +869,7 @@ step("the connect screen and the Engine's page have no way to the plugin, nor fr
   const inFrames = {};
   for (const address of [`${APP_ORIGIN}/`, `${CORE_ORIGIN}/check.html`]) {
     await ui.run(
-      `(() => { const frame = document.createElement('iframe'); frame.src = ${JSON.stringify(address)}; document.body.append(frame); return true; })()`,
+      `(() => { const frame = document.createElement('iframe'); frame.src = '${address}'; document.body.append(frame); return true; })()`,
     );
     await sleep(3000);
     const start = new URL(address).origin;
