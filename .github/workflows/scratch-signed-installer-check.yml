@@ -1,0 +1,105 @@
+name: Scratch signed installer check
+
+# Temporary proof for #11352, removed before review: runs scripts/check-signed-installer.ps1 on installers signed here
+# with a throwaway self-signed certificate, and on broken ones, and checks the schema step rejects a broken file.
+on:
+  push:
+    branches: [ci/windows-code-signing]
+    paths: [.github/workflows/scratch-signed-installer-check.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y nsis
+      - name: Compile two installers from different commits
+        working-directory: win/installer
+        run: |
+          makensis -DRELEASE_COMMIT="$(git rev-parse HEAD)" installer.nsi
+          mkdir -p ../../out/a ../../out/b
+          mv Marinara-Engine-Installer-*.exe ../../out/a/
+          makensis -DRELEASE_COMMIT=0000000000000000000000000000000000000000 installer.nsi
+          mv Marinara-Engine-Installer-*.exe ../../out/b/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scratch-installers
+          path: out
+          retention-days: 1
+      - name: The schema step reports a broken configuration
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://app.signpath.io/Web/artifact-configuration/v1.xsd -OutFile "$env:RUNNER_TEMP/signpath.xsd"
+          (Get-Content win/installer/signpath-artifact-configuration.xml -Raw).Replace('product-version=', 'product-versoin=') |
+            Set-Content "$env:RUNNER_TEMP/broken.xml"
+          $settings = [System.Xml.XmlReaderSettings]::new()
+          $settings.ValidationType = 'Schema'
+          $settings.ValidationFlags = $settings.ValidationFlags -bor 'ReportValidationWarnings'
+          $null = $settings.Schemas.Add('http://signpath.io/artifact-configuration/v1', "$env:RUNNER_TEMP/signpath.xsd")
+          $problems = [System.Collections.Generic.List[string]]::new()
+          $settings.add_ValidationEventHandler({ param($source, $details) $problems.Add("line $($details.Exception.LineNumber): $($details.Message)") })
+          $reader = [System.Xml.XmlReader]::Create("$env:RUNNER_TEMP/broken.xml", $settings)
+          try { while ($reader.Read()) {} } finally { $reader.Dispose() }
+          $problems | ForEach-Object { Write-Host "reported: $_" }
+          if ($problems.Count -eq 0) { throw 'The broken configuration passed' }
+
+  check:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: scratch-installers
+          path: ${{ runner.temp }}/in
+      - name: Run the check on good and broken installers
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $name = "Marinara-Engine-Installer-$version.exe"
+          $built = "$env:RUNNER_TEMP/in/a"
+          $other = "$env:RUNNER_TEMP/in/b"
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Marinara scratch test signer' -CertStoreLocation Cert:\CurrentUser\My
+          function Make([string]$label, [scriptblock]$sign) {
+            $dir = "$env:RUNNER_TEMP/case-$label"
+            New-Item -ItemType Directory -Force $dir | Out-Null
+            Copy-Item "$built/$name" "$dir/$name"
+            & $sign "$dir/$name"
+            $dir
+          }
+          $ts = 'http://timestamp.digicert.com'
+          $good = Make good { param($f) Set-AuthenticodeSignature -FilePath $f -Certificate $cert -HashAlgorithm SHA256 -TimestampServer $ts | Format-List Status, StatusMessage }
+          $sha1 = Make sha1 { param($f) Set-AuthenticodeSignature -FilePath $f -Certificate $cert -HashAlgorithm SHA1 -TimestampServer $ts | Out-Null }
+          $nostamp = Make nostamp { param($f) Set-AuthenticodeSignature -FilePath $f -Certificate $cert -HashAlgorithm SHA256 | Out-Null }
+          $unsigned = Make unsigned { param($f) }
+          $tampered = Make tampered { param($f)
+            Set-AuthenticodeSignature -FilePath $f -Certificate $cert -HashAlgorithm SHA256 -TimestampServer $ts | Out-Null
+            $bytes = [IO.File]::ReadAllBytes($f); $bytes[100000] = $bytes[100000] -bxor 0xFF; [IO.File]::WriteAllBytes($f, $bytes) }
+          $cases = @(
+            @{ Label = 'test-signed installer, test policy'; Signed = $good; Unsigned = $built; Policy = 'test'; Version = $version; Pass = $true },
+            @{ Label = 'the unsigned installer given as the signed one'; Signed = $unsigned; Unsigned = $built; Policy = 'test'; Version = $version; Pass = $false },
+            @{ Label = 'a byte changed after signing'; Signed = $tampered; Unsigned = $built; Policy = 'test'; Version = $version; Pass = $false },
+            @{ Label = 'signed, but another build'; Signed = $good; Unsigned = $other; Policy = 'test'; Version = $version; Pass = $false },
+            @{ Label = 'SHA-1 digest'; Signed = $sha1; Unsigned = $built; Policy = 'test'; Version = $version; Pass = $false },
+            @{ Label = 'no timestamp'; Signed = $nostamp; Unsigned = $built; Policy = 'test'; Version = $version; Pass = $false },
+            @{ Label = 'test-signed installer, release policy'; Signed = $good; Unsigned = $built; Policy = 'release'; Version = $version; Pass = $false },
+            @{ Label = 'another version'; Signed = $good; Unsigned = $built; Policy = 'test'; Version = "$version-other"; Pass = $false }
+          )
+          $wrong = 0
+          foreach ($case in $cases) {
+            Write-Host "::group::$($case.Label)"
+            & pwsh -NoProfile -File scripts/check-signed-installer.ps1 -Signed $case.Signed -Unsigned $case.Unsigned -Policy $case.Policy -Version $case.Version
+            $passed = $LASTEXITCODE -eq 0
+            Write-Host '::endgroup::'
+            $result = if ($passed -eq $case.Pass) { 'as expected' } else { $wrong++; 'WRONG' }
+            Write-Host "$($case.Label): $(if ($passed) { 'passed' } else { 'failed' }), $result"
+          }
+          if ($wrong) { throw "$wrong cases came out wrong" }
