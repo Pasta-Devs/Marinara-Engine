@@ -188,7 +188,7 @@ try {
     {
       name: "a dropped response body keeps the catalog host's error status",
       run: async () => {
-        const cause = new Error("read interrupted");
+        const cause = new DOMException("read interrupted", "TimeoutError");
         const interrupted = (status: number) =>
           new Response(
             new ReadableStream({
@@ -201,7 +201,7 @@ try {
               headers: { "content-type": "application/json" },
             },
           );
-        await assert.rejects(read(interrupted(404)), { responseStatus: 404, cause });
+        await assert.rejects(read(interrupted(404)), { responseStatus: 404, name: "TimeoutError", cause });
         for (const status of [200, 429, 502]) await assert.rejects(read(interrupted(status)), unreachable);
       },
     },

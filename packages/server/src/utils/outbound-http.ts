@@ -429,6 +429,9 @@ export class OutboundResponseError extends Error {
     options?: ErrorOptions,
   ) {
     super(message, options);
+    // Translation and speech requests recognize timeouts by name.
+    const cause = options?.cause;
+    if (cause instanceof Error || cause instanceof DOMException) this.name = cause.name;
   }
 }
 
