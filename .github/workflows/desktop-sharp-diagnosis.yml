@@ -14,7 +14,7 @@ permissions:
 jobs:
   diagnose:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     env:
       ONNXRUNTIME_NODE_INSTALL: skip
     steps:
@@ -27,6 +27,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: pnpm install --frozen-lockfile && pnpm --dir desktop install --frozen-lockfile
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends gdb
+      - run: pnpm install --frozen-lockfile && pnpm build && pnpm --dir desktop install --frozen-lockfile
+      - run: node desktop/package.mjs --out "$RUNNER_TEMP/app"
       - run: bash desktop/sharp-diagnosis/run.sh
