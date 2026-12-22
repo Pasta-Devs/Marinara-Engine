@@ -339,13 +339,15 @@ test("the core runs in a worker under the page's own policy: no script or connec
   // A script from data: and a request to another origin, which the policy refuses (index.html) and which would work
   // with none; and new Function, which the core's Ajv needs and the policy allows.
   const tryAll = async (otherOrigin: string) => {
+    // A string, so the type check does not look for the module.
+    const dataScript: string = "data:text/javascript,export default 1";
     const outcome = (attempt: () => Promise<unknown>) =>
       attempt().then(
         () => "allowed",
         (error: Error) => `refused (${error.name})`,
       );
     return {
-      dataScript: await outcome(() => import("data:text/javascript,export default 1")),
+      dataScript: await outcome(() => import(dataScript)),
       otherOrigin: await outcome(() => fetch(otherOrigin, { mode: "no-cors" })),
       newFunction: await outcome(async () => new Function("return 1")()),
     };
