@@ -110,7 +110,7 @@ A feature that cannot work without a kind of model shows a **Needs an image mode
 
 A new chat uses your **Main** model. To give one chat a different model, click the model button in the chat input (the link icon, labeled with the current model), or use the **Model** field in **Chat Settings → Connection**. Both open **Model for this chat**:
 
-- **Now** shows the model the chat uses, with its jobs (such as **Main**) beside the whole name and its account under it. It stays in view while an account or **Starred** is open.
+- **Now** shows the model the chat uses, with its jobs (such as **Main**) beside the whole name and its account under it. It stays in view while an account or **Starred** is open. On a phone, the chooser that **Chat Settings** opens hides **Now** when the screen is short, the text is large or the keyboard is open, so more models fit. The list still marks the current model.
 - **Starred** lists your starred models, then **Recent** lists the last models you picked on this device. **Edit order** sets the order of **Starred** (see [Starred models](organizing-connections.md#starred-models)).
 - **Search models or paste an ID…** searches every account. With an account open, it searches that account only. Click **Search all accounts** to search the others.
 - Click an account to see its models: **Starred** first, then **Saved** (models you saved, with their own settings), then the rest. A long list starts folded behind **Browse all N models**. Click it to show every model.
