@@ -19,7 +19,7 @@ const store = makeTempStore("host-router");
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { default: multipart } = await import("../../../packages/server/node_modules/@fastify/multipart/index.js");
 const { z } = await import("../../../packages/server/node_modules/zod/index.js");
-const { HostRouter, HostRouterUnsupportedError, headerPairsOf } =
+const { HostRouter, HostRouterUnsupportedError, headerPairsOf, headersFromPairs } =
   await import("../../../packages/server/src/host-router/index.js");
 const { errorHandler } = await import("../../../packages/server/src/middleware/error-handler.js");
 const { AppError, NotAvailableOnDeviceError } = await import("../../../packages/server/src/lib/app-error.js");
@@ -1318,6 +1318,45 @@ const cases = [
       );
       assert.ok(pairs.some(([name, value]) => name.toLowerCase() === "x-mixed-case" && value === "Value"));
       await response.arrayBuffer();
+    },
+  },
+  {
+    name: "a request's headers given as pairs, as the phone's relay gives them, read as Node's HTTP server reads them",
+    run: async () => {
+      // Names a plain object already has, and a repeated name of each kind Node joins.
+      const pairs: Array<[string, string]> = [
+        ["Host", "localhost"],
+        ["Constructor", "a"],
+        ["constructor", "b"],
+        ["toString", "c"],
+        ["__proto__", "d"],
+        ["hasOwnProperty", "e"],
+        ["Cookie", "k=1"],
+        ["cookie", "j=2"],
+        ["X-Two", "1"],
+        ["x-two", "2"],
+        ["Set-Cookie", "s=1"],
+        ["set-cookie", "t=2"],
+        ["Connection", "close"],
+      ];
+      const server = http.createServer((_request, response) => response.end());
+      await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+      try {
+        const { port } = server.address() as AddressInfo;
+        const seen = await new Promise<http.IncomingHttpHeaders>((resolve, reject) => {
+          server.once("request", (request: http.IncomingMessage) => resolve(request.headers));
+          http
+            .request({ host: "127.0.0.1", port, headers: pairs.flat() }, (response) => response.resume())
+            .on("error", reject)
+            .end();
+        });
+        const record = headersFromPairs(pairs);
+        assert.deepEqual({ ...record }, { ...seen });
+        assert.equal(Object.getPrototypeOf(record), Object.getPrototypeOf(seen));
+      } finally {
+        await new Promise((resolve) => server.close(resolve));
+      }
+      assert.throws(() => headersFromPairs([["bad name", "x"]]), TypeError);
     },
   },
   {

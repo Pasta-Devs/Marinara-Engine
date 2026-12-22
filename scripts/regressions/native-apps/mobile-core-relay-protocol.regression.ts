@@ -9,10 +9,15 @@
 //   what was in flight; an answer that breaks off reaches the relay as an error;
 // - a body larger than the page takes is refused 413 before any of it travels when its length is known, and as soon as
 //   it passes the limit when not;
+// - a body longer than its Content-Length, a text piece that is not base64 and a header that is not a pair end their
+//   exchange with an error, and the core sees its client go;
 // - a core that fails to start answers every waiting and later request 503 with why;
 // - a flush the relay asks for, and one the page makes itself, report what the storage refused;
-// - a relay that cannot send ArrayBuffers gets and sends base64 pieces.
+// - a relay that cannot send ArrayBuffers gets and sends base64 pieces;
+// - the core's page opens the data folder where the core reads DATA_DIR, a blank or relative one included.
 import assert from "node:assert/strict";
+import { posix } from "node:path";
+import { dataFolderOf } from "../../../mobile/core/core-page.mjs";
 import { PROTOCOL_VERSION, serveCore } from "../../../mobile/core/relay-protocol.mjs";
 import { runNamedCases } from "../fixtures/named-cases.ts";
 
@@ -453,8 +458,60 @@ await runNamedCases([
       }
       const streamed = await relay.readAnswer(2, 16, head);
       assert.equal(streamed.head.status, 413, "an upload of no stated length is refused once it passes the limit");
+      assert.match(JSON.parse(new TextDecoder().decode(streamed.bytes)).error, /larger than the 2 MiB/u);
       assert.ok(sent <= 2 + 4, `it stopped asking soon after the limit (${sent} MiB sent)`);
       assert.equal(core.seen[0]!.signal.aborted, true, "the core sees its client go");
+    },
+  },
+  {
+    name: "a body longer than its Content-Length, a piece not in base64 and a header not a pair end their exchange",
+    run: async () => {
+      const reads = async (request: Relayed) => ok(new Uint8Array(await new Response(request.body).arrayBuffer()));
+      /** Sends a request whose body the core reads, then `spoil(id)` once the page asks for its body. */
+      const broken = async (
+        relay: ReturnType<typeof openRelay>,
+        core: ReturnType<typeof fakeCore>,
+        id: number,
+        headers: Pair[],
+        spoil: () => void,
+      ) => {
+        relay.send({ t: "request", id, method: "PUT", path: "/api/echo", headers, body: true });
+        await relay.take((message) => message.id === id && message.t === "pull", `a pull for ${id}`);
+        await pause(10);
+        spoil();
+        const ended = await relay.take(
+          (message) => message.id === id && ["head", "error"].includes(message.t),
+          `the end of ${id}`,
+        );
+        await pause(10);
+        assert.equal(core.seen.at(-1)!.signal.aborted, true, `the core sees the client of ${id} go`);
+        return ended;
+      };
+
+      const binary = await readyPage(reads);
+      const longer = await broken(binary.relay, binary.core, 1, [["content-length", "10"]], () =>
+        binary.relay.sendBytes(1, bytesOf(11)),
+      );
+      assert.equal(longer.t, "error");
+      assert.match(longer.message, /more of the body than its Content-Length of 10 bytes/u);
+
+      const text = await readyPage(reads, { text: true });
+      for (const [id, data] of [
+        [1, "not base64!"],
+        [2, undefined],
+      ] as const) {
+        const ended = await broken(text.relay, text.core, id, [], () =>
+          text.relay.send({ t: "piece", id, ...(data === undefined ? {} : { data }) }),
+        );
+        assert.equal(ended.t, "error");
+        assert.match(ended.message, /not base64/u);
+      }
+
+      text.relay.send({ t: "request", id: 3, method: "GET", path: "/api/health", headers: [null], body: false });
+      const unread = await text.relay.take((message) => message.id === 3, "an answer for 3");
+      assert.equal(unread.t, "error", "a request the page cannot read ends with an error, not in silence");
+      text.relay.send({ t: "request", id: 4, method: "GET", path: "/api/health", headers: [], body: false });
+      assert.equal((await text.relay.readAnswer(4)).head.status, 200, "the page goes on answering");
     },
   },
   {
@@ -545,6 +602,31 @@ await runNamedCases([
       assert.equal(core.seen[0]!.signal.aborted, true, "the first exchange's request is aborted");
       await pause(10);
       assert.equal(relay.of(1).length, 1, "and nothing more is sent for that id");
+    },
+  },
+  {
+    name: "the core's page opens the data folder where the core reads DATA_DIR, a blank or relative one included",
+    run: () => {
+      // The core's own reading (getDataDir() on the phone): trimmed, none when blank, a relative one inside the
+      // server's folder. The page's folder is opened resolved (openDeviceFiles()), and the core checks the two match.
+      const SERVER = "/packages/server";
+      const coreReads = (value: string | undefined) =>
+        value?.trim() ? posix.resolve(SERVER, value.trim()) : `${SERVER}/data`;
+      for (const value of [
+        undefined,
+        "",
+        "   ",
+        "/var/marinara",
+        " /var/marinara/ ",
+        "store",
+        " ./store ",
+        "../data",
+      ]) {
+        const settings: Record<string, string> = value === undefined ? {} : { DATA_DIR: value };
+        const folder = dataFolderOf(settings);
+        assert.ok(folder.startsWith("/"), `DATA_DIR ${JSON.stringify(value)} opens an absolute folder`);
+        assert.equal(posix.resolve(folder), coreReads(value), `DATA_DIR ${JSON.stringify(value)}`);
+      }
     },
   },
 ]);

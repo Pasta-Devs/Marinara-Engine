@@ -31,8 +31,21 @@ import { serveCore } from "./relay-protocol.mjs";
 const CORE_BUNDLE = "./web-core/core-entry.js";
 const SHIPPED_LIST = "./web-core/shipped.json";
 const SHIPPED_FOLDER = "./web-core/shipped/";
-/** The core's data folder when the settings name no DATA_DIR. */
-const DATA_FOLDER = "/packages/server/data";
+/** The server's folder, which a relative DATA_DIR is inside, and the core's data folder when the settings name none. */
+const SERVER_FOLDER = "/packages/server";
+const DATA_FOLDER = `${SERVER_FOLDER}/data`;
+
+/**
+ * The data folder to open the files at: the one the core reads DATA_DIR as (getDataDir() in config/runtime-config.ts),
+ * which it checks at start. A blank DATA_DIR names none, and a relative one is inside the server's folder;
+ * openDeviceFiles() resolves the "." and ".." in it.
+ * @param {Record<string, string>} settings
+ */
+export function dataFolderOf(settings) {
+  const named = settings.DATA_DIR?.trim();
+  if (!named) return DATA_FOLDER;
+  return named.startsWith("/") ? named : `${SERVER_FOLDER}/${named}`;
+}
 
 /**
  * Starts the page: serves the relay over `port` at once, and starts the core once the hand-over arrives. Returns the
@@ -58,7 +71,7 @@ export function startCorePage(port, handOver) {
     entry.provideHostSettings(settings);
     entry.provideHostHttp(http);
     entry.provideShippedFiles({ manifest: await fetchOwn(SHIPPED_LIST, "json"), read: readShipped });
-    await entry.openDeviceFiles(files, settings.DATA_DIR ?? DATA_FOLDER);
+    await entry.openDeviceFiles(files, dataFolderOf(settings));
     return entry.startCore();
   })();
 

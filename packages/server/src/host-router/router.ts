@@ -171,6 +171,26 @@ function basic404(request: HostRequest, reply: HostReply) {
 }
 
 /**
+ * Headers given as [name, value] pairs, as the phone's relay carries them (core-entry.ts handleRelayed()), in the shape
+ * Incoming holds them: as Node's HTTP server joins a repeated name, Cookie with "; ", Set-Cookie kept apart, others
+ * with ", ". Throws a TypeError for a name or value HTTP does not allow, as a web Headers does.
+ */
+export function headersFromPairs(pairs: ReadonlyArray<readonly [string, string]>): Record<string, string | string[]> {
+  new Headers(pairs as Array<[string, string]>);
+  const headers: Record<string, string | string[]> = {};
+  for (const [given, value] of pairs) {
+    const name = given.toLowerCase();
+    // A name a plain object already has (constructor) is read as its own only; __proto__ is dropped, as on Node.
+    if (name === "__proto__") continue;
+    const had = Object.hasOwn(headers, name) ? headers[name] : undefined;
+    if (had === undefined) headers[name] = value;
+    else if (name === "set-cookie") headers[name] = [...(Array.isArray(had) ? had : [had]), value];
+    else headers[name] = `${had as string}${name === "cookie" ? "; " : ", "}${value}`;
+  }
+  return headers;
+}
+
+/**
  * A web Request as handle() gives it to dispatch(): a direct local request, from 127.0.0.1 to 127.0.0.1. `stopWait`
  * ends the wait for the body's first chunk: the request's own signal, or one that also covers it.
  */

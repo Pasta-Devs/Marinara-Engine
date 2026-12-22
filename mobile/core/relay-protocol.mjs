@@ -27,7 +27,8 @@
 // One exchange
 // ------------
 // The relay picks the id, a whole number from 1 to 2^32 - 1, unused among the exchanges in flight. A request with an id
-// in flight ends that exchange too, with an error for both.
+// in flight ends that exchange too, with an error for both. A request the page cannot read, a piece over 1 MiB or not
+// in base64, and more of a body than its Content-Length end their exchange with an error.
 //   relay -> page  {t:"request", id, method, path, headers, body}
 //     `path` is the path and query as the interface sent it ("/api/chats?limit=20"); `headers` every header as
 //     received, [name, value] pairs, a repeated name as separate pairs, Cookie included (hop-by-hop headers may be left
@@ -284,7 +285,9 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState }
                 exchange,
                 new Error(`The relay sent a piece of ${piece.byteLength} bytes; the most is ${BODY_PIECE}`),
               );
-            } else if (received > maxBodyBytes || (declared !== null && received > declared)) {
+            } else if (declared !== null && received > declared) {
+              fail(exchange, new Error(`The relay sent more of the body than its Content-Length of ${declared} bytes`));
+            } else if (received > maxBodyBytes) {
               tooLarge(exchange);
             } else controller.enqueue(piece);
             woken();
@@ -429,9 +432,21 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState }
     const exchange = exchanges.get(message.id);
     switch (message.t) {
       case "request":
-        return void request(message);
-      case "piece":
-        return exchange?.bodyPiece?.(fromBase64(String(message.data)));
+        // A request the page cannot read (a header that is not a pair) ends its exchange, as a broken piece does.
+        return void request(message).catch((/** @type {unknown} */ error) => {
+          const open = exchanges.get(message.id);
+          if (open) fail(open, error);
+        });
+      case "piece": {
+        if (!exchange?.bodyPiece) return;
+        let bytes;
+        try {
+          bytes = fromBase64(message.data);
+        } catch {
+          return fail(exchange, new Error(`The relay sent a piece of the body of ${exchange.id} that is not base64`));
+        }
+        return exchange.bodyPiece(bytes);
+      }
       case "end":
         return exchange?.bodyEnd?.();
       case "pull":
@@ -497,8 +512,9 @@ function toBase64(bytes) {
   return btoa(text);
 }
 
-/** @param {string} text */
+/** Throws when `text` is not base64 text. @param {unknown} text */
 function fromBase64(text) {
+  if (typeof text !== "string") throw new TypeError("Not base64 text");
   const binary = atob(text);
   const bytes = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);

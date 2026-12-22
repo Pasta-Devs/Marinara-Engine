@@ -338,17 +338,7 @@ async function bootCore(): Promise<Core> {
       },
       async handleRelayed(request) {
         refuseWhileClosing();
-        // Headers as Node's HTTP server joins a repeated name: Cookie with "; ", Set-Cookie kept apart, others with ", ".
-        // The Headers below only checks each name and value as HTTP does.
-        new Headers(request.headers as Array<[string, string]>);
-        const headers: Record<string, string | string[]> = {};
-        for (const [given, value] of request.headers) {
-          const name = given.toLowerCase();
-          const had = headers[name];
-          if (had === undefined) headers[name] = value;
-          else if (name === "set-cookie") headers[name] = [...(Array.isArray(had) ? had : [had]), value];
-          else headers[name] = `${had as string}${name === "cookie" ? "; " : ", "}${value}`;
-        }
+        const headers = router.headersFromPairs(request.headers);
         if (request.body && headers["content-length"] === undefined) headers["transfer-encoding"] ??= "chunked";
         // The path as the interface wrote it, "//" at its start included, always at this device's address.
         const url = new URL(THIS_DEVICE);
