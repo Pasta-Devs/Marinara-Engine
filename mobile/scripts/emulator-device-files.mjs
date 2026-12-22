@@ -157,8 +157,8 @@ async function openWebView(hosts) {
     /** Before the web view leaves the app's page: no later page's call reaches this script. */
     async closeHost() {
       host.open = false;
-      // removeBinding stops DevTools reporting calls but leaves the function on the page (WebView 124 gives it to later
-      // pages too), so the flag above is what keeps their calls from running.
+      // On the emulator's WebView 124 a later page still has the function after removeBinding, and DevTools still
+      // reports its calls, so the flag above is what keeps them from running.
       await send("Runtime.removeBinding", { name: "qcHostCall" });
     },
     close() {
