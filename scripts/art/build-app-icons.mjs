@@ -36,7 +36,8 @@ function gradient(bleed = 0) {
   const at = (x, y) => (y * ART.side + x) * 4;
   const covered = (x, y) => x >= 0 && y >= 0 && x < ART.side && y < ART.side && data[at(x, y) + 3] === 255;
   let first = 0;
-  while (!covered(first, first)) first++;
+  while (first < ART.side && !covered(first, first)) first++;
+  if (first === ART.side) throw new Error("background.png has no opaque pixel on its diagonal.");
   let last = ART.side - 1;
   while (!covered(last, last)) last--;
   const pixels = Buffer.alloc(side * side * 3);
