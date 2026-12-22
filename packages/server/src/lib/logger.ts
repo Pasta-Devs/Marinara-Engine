@@ -171,6 +171,22 @@ export const logger = pino({
 protectTerminalLogger(logger, prettyLogs);
 
 /**
+ * Stops the log's writes to standard output once that output has gone, as it has when the process reading it exited:
+ * the packaged desktop app copies its server's output into its log file, and the app may have been killed. SonicBoom's
+ * exit-time flush retries a write that fails for good forever, so a line still waiting at exit would keep the process
+ * from exiting. Probes standard output with one NUL byte, as the terminal check above does, and returns whether the
+ * output had gone.
+ */
+export function stopLoggingIfStdoutGone(): boolean {
+  if (!isTerminalUnavailable()) return false;
+  const stream = Reflect.get(logger, pino.symbols.streamSym) as TerminalLogStream | undefined;
+  // File and custom transports are not standard output.
+  if (stream && (stream.fd === 1 || prettyLogs)) silenceTerminalStream(stream);
+  for (const terminal of terminalStreams) silenceTerminalStream(terminal);
+  return true;
+}
+
+/**
  * Keeps a child logger (Fastify's app.log) on the shared logger's level after
  * runtime changes; Pino children otherwise keep the level they were created with.
  */
