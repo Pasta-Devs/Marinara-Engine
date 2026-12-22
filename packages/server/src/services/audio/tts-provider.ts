@@ -740,13 +740,12 @@ export async function fetchProviderVoices(cfg: TTSConfig): Promise<TTSVoicesResp
     return voices.length > 0 ? responseFromVoiceOptions(cfg.source, voices, true) : fallbackVoices(cfg.source);
   }
 
-  // NanoGPT has no `/audio/voices`: each speech model lists its own voices.
+  // NanoGPT has no `/audio/voices`: each speech model lists its own voices. A model it does not list gets none, not OpenAI's.
   if (isNanoGptBaseUrl(base)) {
     const id = normalizeNanoGptTtsModelId(cfg.model);
     const model = (await fetchNanoGptSpeechModels(base, cfg.apiKey)).find((candidate) => candidate.id === id);
-    if (!model) return fallbackVoices(cfg.source);
-    const voices = model.voices.map((voice) => ({ id: voice, name: voice }));
-    return responseFromVoiceOptions(cfg.source, voices, true);
+    const voices = (model?.voices ?? []).map((voice) => ({ id: voice, name: voice }));
+    return responseFromVoiceOptions(cfg.source, voices, !!model);
   }
 
   const res = await safeFetch(openAiVoiceUrl(base, "/audio/voices"), {

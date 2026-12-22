@@ -221,6 +221,7 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
       rows,
       (data) => createRow.mutateAsync(data),
       (data) => updateRow.mutateAsync(data),
+      (id) => deleteRow.mutateAsync(id),
       backend && (use.kind === "image" || use.kind === "video") && backend[use.kind] ? backend.source : undefined,
     );
   };

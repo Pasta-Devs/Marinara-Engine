@@ -41,6 +41,7 @@ const { openAiVoiceUrl } = await import("../../../packages/server/src/utils/open
 const { discoverConnectionModels } =
   await import("../../../packages/server/src/services/connections/model-discovery.js");
 const { connectionAccountsRoutes } = await import("../../../packages/server/src/routes/connection-accounts.routes.js");
+const { connectionsRoutes } = await import("../../../packages/server/src/routes/connections.routes.js");
 
 // A voice server with three addresses: the card's own source, and two OpenAI-compatible services.
 type ProviderRequest = { path: string; search: string; authorization: string; body: Record<string, unknown> | null };
@@ -87,6 +88,7 @@ app.decorate("db", db);
 app.setErrorHandler(errorHandler);
 await app.register(ttsRoutes, { prefix: "/api/tts" });
 await app.register(connectionAccountsRoutes, { prefix: "/accounts" });
+await app.register(connectionsRoutes, { prefix: "/api/connections" });
 
 const stored = async () => JSON.parse((await settings.get(TTS_SETTINGS_KEY)) ?? "null") as TTSConfig;
 const readConfig = async () => (await app.inject({ method: "GET", url: "/api/tts/config" })).json<TTSConfig>();
@@ -465,12 +467,24 @@ try {
 
   // ── #11356: NanoGPT's /models list has no speech model. Its separate audio list adds the ones that can speak to the
   // account's list, and gives each one's voices; its music and voiceless models stay out. fetch stands in for NanoGPT.
-  const nanoGpt = await createAudioConnection({
-    name: "NanoGPT",
-    baseUrl: "https://nano-gpt.com/api/v1",
-    apiKey: "key-n",
-    model: "Elevenlabs-V3",
-  });
+  const nanoGptChat = await connections.create(
+    createConnectionSchema.parse({
+      provider: "nanogpt",
+      name: "NanoGPT",
+      baseUrl: "https://nano-gpt.com/api/v1",
+      apiKey: "key-n",
+      model: "deepseek-chat",
+    }),
+  );
+  // Like the Voice picker: the Model joins the account and sends no key of its own.
+  const createNanoGptVoice = async (model: string) =>
+    createAudioConnection({
+      name: model,
+      baseUrl: "https://nano-gpt.com/api/v1",
+      accountId: (await connections.getById(nanoGptChat.id))!.accountId,
+      model,
+    });
+  const nanoGpt = await createNanoGptVoice("Elevenlabs-V3");
   const speechModel = (id: string, voices: string[], speaks = true) => ({
     id,
     name: `${id} name`,
@@ -498,6 +512,10 @@ try {
       return result.models.map((model) => [model.id, (model as { outputModalities?: string[] }).outputModalities]);
     };
     assert.deepEqual(await listed(), [["deepseek-chat", undefined]], "a failing audio list keeps the chat models");
+    const voicesPath = `/api/tts/voices?connectionId=${nanoGpt.id}`;
+    const failedVoices = await getRoute(voicesPath);
+    assert.equal(failedVoices.statusCode, 502, "OpenAI's voices never stand in for a NanoGPT model's");
+    assert.match(failedVoices.json().error, /NanoGPT/);
     audioList = Response.json({
       data: [
         speechModel("Elevenlabs-V3", ["Rachel", "Adam"]),
@@ -511,8 +529,18 @@ try {
       ["tts-1", ["audio"]],
       ["Elevenlabs-V3", ["audio"]],
     ]);
-    const nanoVoices = await getRoute(`/api/tts/voices?connectionId=${nanoGpt.id}`);
+    const nanoVoices = await getRoute(voicesPath);
     assert.deepEqual(nanoVoices.json().voices, ["Rachel", "Adam"], nanoVoices.body);
+    // The voice Model's own model list holds the speech models, asked for with its Connection's key.
+    const ownList = await getRoute(`/api/connections/${nanoGpt.id}/models`);
+    assert.deepEqual(
+      ownList.json().models?.map((model: { id: string }) => model.id),
+      ["tts-1", "Elevenlabs-V3"],
+      ownList.body,
+    );
+    const unlisted = await createNanoGptVoice("voice-design");
+    const noVoices = await getRoute(`/api/tts/voices?connectionId=${unlisted.id}`);
+    assert.deepEqual([noVoices.statusCode, noVoices.json().voices], [200, []], noVoices.body);
   } finally {
     fetchMock.mock.restore();
     lookupMock.mock.restore();

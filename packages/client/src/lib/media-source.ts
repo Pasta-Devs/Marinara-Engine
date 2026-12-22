@@ -8,6 +8,7 @@ import {
   type TTSVoicesResponse,
 } from "@marinara-engine/shared";
 import type { CreateConnectionPayload } from "../hooks/use-connections";
+import { i18n } from "../localization/i18n";
 import { api } from "./api-client";
 import {
   IMAGE_VENDOR,
@@ -68,15 +69,22 @@ export function mediaSources(provider: string, kind: MediaKind): string[] {
 }
 
 type Account = { id: string; provider: string; baseUrl?: string | null };
-type Row = MediaSourceRow & { id: string; accountId?: string | null; audioSource?: string | null };
+type Row = MediaSourceRow & {
+  id: string;
+  accountId?: string | null;
+  audioSource?: string | null;
+  audioVoice?: string | null;
+};
 
-/** Saves the first voice a voice row's service lists for its model. */
+/** Saves the first voice a voice row's service lists for its model; false when it lists none. */
 export async function saveFirstVoice(
   id: string,
   updateRow: (data: { id: string; audioVoice: string }) => Promise<unknown>,
 ) {
   const { voices } = await api.get<TTSVoicesResponse>(`/tts/voices?connectionId=${encodeURIComponent(id)}`);
-  if (voices[0]) await updateRow({ id, audioVoice: voices[0] });
+  if (!voices[0]) return false;
+  await updateRow({ id, audioVoice: voices[0] });
+  return true;
 }
 
 /**
@@ -91,6 +99,7 @@ export async function mediaRowFor(
   rows: readonly Row[],
   createRow: (data: CreateConnectionPayload) => Promise<unknown>,
   updateRow: Parameters<typeof saveFirstVoice>[1],
+  deleteRow: (id: string) => Promise<unknown>,
   /** A media account's provider is just "image_generation"; the Add flow knows its backend and passes it. */
   knownSource?: string,
 ): Promise<string | undefined> {
@@ -104,14 +113,17 @@ export async function mediaRowFor(
       row.model === model &&
       (kind === "audio" ? row.audioSource === source : rowUsesMediaSource(row, source)),
   );
-  if (existing) return existing.id;
+  // NanoGPT speaks through the "openai" source at its own address, with voices that differ per model (#11356).
+  const borrowsSource = kind === "audio" && source !== account.provider;
+  if (existing) {
+    if (borrowsSource && !existing.audioVoice?.trim()) await saveFirstVoice(existing.id, updateRow);
+    return existing.id;
+  }
   const sourceDef = (kind === "image" ? IMAGE_GENERATION_SOURCES : VIDEO_GENERATION_SOURCES).find(
     (candidate) => candidate.id === source,
   );
   // A chat account's full "/chat/completions" address is not this row's address: it gets the part before it (#10193).
   const accountBaseUrl = chatRequestBaseUrl(account.provider, account.baseUrl ?? "");
-  // NanoGPT speaks through the "openai" source at its own address, with voices that differ per model (#11356).
-  const borrowsSource = kind === "audio" && source !== account.provider;
   const baseUrl =
     borrowsSource ||
     account.provider === "custom" ||
@@ -134,6 +146,14 @@ export async function mediaRowFor(
     ...(kind === "video" ? { videoGenerationSource: source, videoService: source } : {}),
     ...(kind === "audio" ? { audioSource: source, ...(voice ? { audioVoice: voice } : {}) } : {}),
   } as CreateConnectionPayload)) as { id?: string };
-  if (borrowsSource && created.id) await saveFirstVoice(created.id, updateRow);
+  if (borrowsSource && created.id) {
+    try {
+      if (!(await saveFirstVoice(created.id, updateRow))) throw new Error(i18n.t("connections.add.mediaCreateFailed"));
+    } catch (error) {
+      // Kept without a voice, the Model would be offered for Voice and could not speak.
+      await deleteRow(created.id).catch(() => undefined);
+      throw error;
+    }
+  }
   return created.id;
 }

@@ -159,6 +159,12 @@ function knownNovelAiImageModels() {
     .map((model) => ({ id: model.id, name: model.name }));
 }
 
+/** NanoGPT's speech models as catalog entries that only make audio. */
+async function nanoGptSpeechCatalog(baseUrl: string, apiKey: string) {
+  const speech = await fetchNanoGptSpeechModels(baseUrl, apiKey);
+  return speech.map(({ id, name }) => ({ id, name, outputModalities: ["audio"] }));
+}
+
 /**
  * Ask the provider for its model list. Returns the list, or the failure the route answers with.
  * `builtIn` marks a list answered without asking the provider, which is never saved.
@@ -649,6 +655,11 @@ export async function discoverConnectionModels(
       return { models: normalizeModelsResponse("google", { models: collected }) };
     }
 
+    // A voice Model at NanoGPT picks from its speech models; `/models` lists none of them (#11356).
+    if (conn.provider === "audio" && isNanoGptBaseUrl(baseUrl)) {
+      return { models: await nanoGptSpeechCatalog(baseUrl, conn.apiKey) };
+    }
+
     const modelsUrl =
       conn.provider === "google_vertex"
         ? buildGoogleVertexModelUrl(baseUrl, conn.model, "models")
@@ -694,8 +705,7 @@ export async function discoverConnectionModels(
     // NanoGPT lists its speech models apart, so Voice found none in the account's list (#11356).
     if (conn.provider === "nanogpt" && isNanoGptBaseUrl(baseUrl)) {
       try {
-        const speech = await fetchNanoGptSpeechModels(baseUrl, conn.apiKey);
-        models.push(...speech.map(({ id, name }) => ({ id, name, outputModalities: ["audio"] })));
+        models.push(...(await nanoGptSpeechCatalog(baseUrl, conn.apiKey)));
       } catch (error) {
         logger.warn(error, "[nanogpt] could not read the speech model list");
       }

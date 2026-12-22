@@ -76,23 +76,26 @@ for (const term of ["speech", "tts", "openai compatible", "kokoro", "alltalk"])
 // voice copy a chat proxy's address.
 const created: Array<Record<string, unknown>> = [];
 const updated: Array<Record<string, unknown>> = [];
+const deleted: string[] = [];
 const rowFor = (
   kind: "image" | "audio",
   account: { provider: string; baseUrl: string },
   model: string,
   knownSource?: string,
+  rows: Parameters<typeof mediaRowFor>[4] = [],
 ) =>
   mediaRowFor(
     kind,
     { id: `account-${created.length}`, ...account },
     model,
     undefined,
-    [],
+    rows,
     async (data) => {
       created.push(data as Record<string, unknown>);
       return { id: `row-${created.length}` };
     },
     async (data) => void updated.push(data),
+    async (id) => void deleted.push(id),
     knownSource,
   ).then(() => created.at(-1)?.baseUrl);
 assert.equal(
@@ -113,19 +116,47 @@ assert.equal(
 
 // #11356: NanoGPT's voice Model speaks at NanoGPT's address, not OpenAI's, and starts on its own model's first voice.
 const askedVoicesOf: string[] = [];
+let voiceList = () => Response.json({ voices: ["Rachel", "Adam"], voiceOptions: [], fromProvider: true });
 const voicesFetch = mock.method(globalThis, "fetch", async (url: string | URL | Request) => {
   askedVoicesOf.push(String(url));
-  return Response.json({ voices: ["Rachel", "Adam"], voiceOptions: [], fromProvider: true });
+  return voiceList();
 });
 try {
   const nanoGpt = { provider: "nanogpt", baseUrl: "https://nano-gpt.com/api/v1" };
   assert.equal(await rowFor("audio", nanoGpt, "Elevenlabs-V3"), "https://nano-gpt.com/api/v1");
+  assert.equal(created.at(-1)?.audioVoice, undefined, "OpenAI's default voice is not one of this model's");
+  assert.deepEqual(askedVoicesOf, [`/api/tts/voices?connectionId=row-${created.length}`]);
+  assert.deepEqual(updated, [{ id: `row-${created.length}`, audioVoice: "Rachel" }]);
+
+  // A saved Model with no voice gets one when it is picked again; one with a voice keeps the user's choice.
+  const saved = (audioVoice: string | null) => ({
+    id: `saved-${audioVoice}`,
+    provider: "audio",
+    accountId: `account-${created.length}`,
+    audioSource: "openai",
+    model: "Elevenlabs-V3",
+    audioVoice,
+  });
+  const createdBefore = created.length;
+  await rowFor("audio", nanoGpt, "Elevenlabs-V3", undefined, [saved(null)]);
+  await rowFor("audio", nanoGpt, "Elevenlabs-V3", undefined, [saved("Adam")]);
+  assert.equal(created.length, createdBefore, "a saved Model is used again");
+  assert.deepEqual(updated.slice(1), [{ id: "saved-null", audioVoice: "Rachel" }]);
+
+  // A new Model that gets no voice, because the list failed or has none for it, is not kept.
+  assert.deepEqual(deleted, []);
+  for (const failing of [
+    () => Response.json({ error: "Could not load NanoGPT voices." }, { status: 502 }),
+    () => Response.json({ voices: [], voiceOptions: [], fromProvider: false }),
+  ]) {
+    voiceList = failing;
+    await assert.rejects(rowFor("audio", nanoGpt, "Kokoro-82m"));
+    assert.equal(deleted.at(-1), `row-${created.length}`, "a Model without a voice is taken back");
+  }
+  assert.equal(deleted.length, 2);
 } finally {
   voicesFetch.mock.restore();
 }
-assert.equal(created.at(-1)?.audioVoice, undefined, "OpenAI's default voice is not one of this model's");
-assert.deepEqual(askedVoicesOf, [`/api/tts/voices?connectionId=row-${created.length}`]);
-assert.deepEqual(updated, [{ id: `row-${created.length}`, audioVoice: "Rachel" }]);
 // The Voice step lists a model its provider says only makes audio, whatever its id.
 const listedForVoice = mergeConnectionModelOptions(
   [
