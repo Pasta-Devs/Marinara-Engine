@@ -9,6 +9,7 @@ import type * as NodeFsPromises from "node:fs/promises";
 import type { Mode, OpenMode, PathLike, RmDirOptions, RmOptions, StatFsOptions, StatOptions, StatsFs } from "node:fs";
 import {
   appendBytes,
+  changeMode,
   copyPath,
   findInfo,
   fsError,
@@ -213,11 +214,9 @@ export function rmdir(path: PathLike, options?: RmDirOptions): Promise<void> {
   });
 }
 
-/** Modes are fixed on the phone: the entry must exist, and nothing changes. */
+/** Modes are fixed on the phone: the entry must exist, and nothing changes. A shipped file is read-only (EROFS). */
 export function chmod(path: PathLike, _mode: Mode): Promise<void> {
-  return now(() => {
-    infoOf(pathOf(path), "chmod");
-  });
+  return now(() => changeMode(pathOf(path)));
 }
 
 /** There are no links, so the real path is the path, once it exists. */

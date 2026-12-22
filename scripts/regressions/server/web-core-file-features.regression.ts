@@ -12,12 +12,13 @@
 //   asserted.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { crc32, deflateSync } from "node:zlib";
-import { buildWebCore, LEFT_OUT_OF_PHONE_BUILD } from "../../build-web-core.mjs";
+import { buildWebCore, LEFT_OUT_OF_PHONE_BUILD, SHIPPED_FOLDER, writeShippedFiles } from "../../build-web-core.mjs";
 import { modulesRunningUnchanged, PLATFORM } from "../../web-core-switch.mjs";
 import { openZipArchive } from "../../../packages/server/src/lib/zip-reader.ts";
 import { experienceFileParts } from "../../../packages/shared/src/features/world/experience-file.ts";
@@ -31,11 +32,9 @@ type Core = Awaited<ReturnType<Entry["startCore"]>>;
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), "web-core-file-features-"));
 process.on("exit", () => rmSync(scratch, { recursive: true, force: true }));
-// As in web-core-first-boot.regression.ts: the data folder is the whole tree, and the default preset is put where the
-// code reads it.
-const PHONE_DATA = "/";
-const SETTINGS = { LOG_LEVEL: "silent", DATA_DIR: PHONE_DATA };
-const SHIPPED = ["packages/server/src/db/default-preset.json"];
+// As in web-core-first-boot.regression.ts: the data folder where a phone keeps it when the settings name none.
+const PHONE_DATA = "/packages/server/data";
+const SETTINGS = { LOG_LEVEL: "silent" };
 const TEMPORARY = ".phone-temporary";
 const MiB = 1024 * 1024;
 /** The most bytes one storage call carries (device-files.ts's PART_BYTES). */
@@ -44,6 +43,11 @@ const PART_BYTES = MiB;
 const { text, found } = await buildWebCore({ root, minify: false });
 const bundleFile = join(scratch, "core-entry.mjs");
 writeFileSync(bundleFile, text, "utf8");
+// The files the Engine ships with, as the phone build writes them beside the bundle, read as the app reads them.
+const appFiles = {
+  manifest: writeShippedFiles({ root, out: scratch }),
+  read: async (path: string) => new Uint8Array(await readFile(join(scratch, SHIPPED_FOLDER, ...path.split("/")))),
+};
 let copies = 0;
 const loadBundle = (): Promise<Entry> => import(`${pathToFileURL(bundleFile).href}?copy=${++copies}`);
 
@@ -57,20 +61,12 @@ const noInternet = {
   },
 };
 
-function shippedBackend() {
-  const backend = new MemoryBackend();
-  for (const file of SHIPPED) {
-    backend.files.set(file, new Uint8Array(readFileSync(join(root, file))));
-    for (let at = file.indexOf("/"); at >= 0; at = file.indexOf("/", at + 1)) backend.folders.add(file.slice(0, at));
-  }
-  return backend;
-}
-
 /** The app starting the core on `backend`; the core's console lines are kept out of the output. */
 async function startPhone(backend: MemoryBackend) {
   const entry = await loadBundle();
   entry.provideHostSettings(SETTINGS);
   entry.provideHostHttp(noInternet);
+  entry.provideShippedFiles(appFiles);
   await entry.openDeviceFiles(backend, PHONE_DATA);
   const core = await entry.startCore();
   return { entry, core };
@@ -136,7 +132,7 @@ const inTemporary = (name: string) => name.split("/").includes(TEMPORARY);
 const storedUnder = (backend: MemoryBackend, prefix: string) =>
   [...backend.files.keys(), ...backend.folders].filter((path) => path === prefix || path.startsWith(`${prefix}/`));
 
-const backend = shippedBackend();
+const backend = new MemoryBackend();
 let started: Awaited<ReturnType<typeof startPhone>> | undefined;
 const made: { characterId?: string; avatar?: string; galleryUrl?: string; backupName?: string } = {};
 
