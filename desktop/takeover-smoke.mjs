@@ -408,6 +408,32 @@ async function serverAnswers(run, origin, timeout = 120_000) {
   ]);
 }
 
+/**
+ * Waits until the app's window shows the Engine's page from the server, rendered: the window is hidden, but it loads
+ * the page, which asks the server for the pictures' thumbnails as it opens.
+ * @param {Awaited<ReturnType<typeof launch>>} run
+ * @param {string} origin
+ */
+async function pageRendered(run, origin) {
+  let found = -1;
+  for (let waited = 0; waited < 120_000; waited += 500) {
+    // The renderer answers asynchronously; each poll reads the answer the one before asked for.
+    found = await run.evaluate(`((electron, origin) => {
+      const window = electron.BrowserWindow.getAllWindows().find((each) => each.webContents.getURL().startsWith(origin));
+      if (!window) return -1;
+      void window.webContents
+        .executeJavaScript("document.getElementById('root')?.childElementCount ?? 0")
+        .then((count) => (globalThis.smokeRootChildren = count), () => undefined);
+      return globalThis.smokeRootChildren ?? 0;
+    })(require("electron"), ${JSON.stringify(origin)})`);
+    if (found > 0) return;
+    await sleep(500);
+  }
+  assert.fail(
+    `the window did not render the Engine's page from ${origin} (${found === -1 ? "no window there" : "empty"})`,
+  );
+}
+
 /** Quits the app the way the tray's Quit does. @param {Awaited<ReturnType<typeof launch>>} run */
 async function quit(run) {
   await run.evaluate("void require('electron').app.quit()").catch(() => undefined);
@@ -673,6 +699,7 @@ try {
     assert.match(shown[9].detail, /did not change|was not changed/u);
     assert.match(shown[9].detail, /IMPORT_ALLOWED_ROOTS/u, "the notice names settings that still use the old install");
     await allThere(origin, seededA.made);
+    await pageRendered(run, origin);
     assert.ok(existsSync(join(data, "smoke-bulk", "39", "99.bin")), "every file was copied");
     assert.equal(existsSync(join(data, "outside-folder")), false, "a link out of the data folder is left out");
     assert.equal(existsSync(join(data, "outside-file.txt")), false, "a link to a file is left out");
@@ -690,7 +717,8 @@ try {
     unchanged(before, contents(f), "the dialogs");
     console.log(
       `[takeover] Through the dialogs: no data refused; a copy cancelled after ${shown[5].cancelledAt} files ` +
-        "left nothing; the copy has it all, and the links out of the data folder were left out.",
+        "left nothing; the copy has it all, the links out of the data folder were left out, and the window rendered " +
+        "the Engine's page.",
     );
   }
 
