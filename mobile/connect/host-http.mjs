@@ -85,26 +85,36 @@ function fromBase64(text) {
   return bytes;
 }
 
+/** Takes the app's answer to a hello. @type {((answer: { arrayBuffers: boolean }) => void) | undefined} */
+let onReady;
+let listening = false;
+
 /** Says hello once, which also stops the requests of an earlier page; resolves with what the web view can carry. */
 function open() {
   ready ??= new Promise((resolve, reject) => {
-    const app = /** @type {Channel} */ (channel);
+    if (!listening) {
+      listening = true;
+      /** @type {Channel} */ (channel).addEventListener("message", ({ data }) => {
+        if (typeof data !== "string") {
+          const id = new DataView(data).getUint32(0, true);
+          listeners.get(id)?.(null, new Uint8Array(data, 4));
+          return;
+        }
+        const message = JSON.parse(data);
+        if (message.t === "ready") onReady?.({ arrayBuffers: message.arrayBuffers === true });
+        else listeners.get(message.id)?.(message);
+      });
+    }
     const timer = setTimeout(() => {
       ready = undefined;
+      onReady = undefined;
       reject(new Error("The app's HTTP did not answer"));
     }, HELLO_MS);
-    app.addEventListener("message", ({ data }) => {
-      if (typeof data !== "string") {
-        const id = new DataView(data).getUint32(0, true);
-        listeners.get(id)?.(null, new Uint8Array(data, 4));
-        return;
-      }
-      const message = JSON.parse(data);
-      if (message.t === "ready") {
-        clearTimeout(timer);
-        resolve({ arrayBuffers: message.arrayBuffers === true });
-      } else listeners.get(message.id)?.(message);
-    });
+    onReady = (answer) => {
+      clearTimeout(timer);
+      onReady = undefined;
+      resolve(answer);
+    };
     send({ t: "hello" });
   });
   return ready;

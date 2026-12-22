@@ -1,9 +1,10 @@
 name: Mobile App
 
 # The Android app (mobile/): its type-check and Prettier, then a debug APK uploaded to the run (never to a release),
-# then a check on an Android emulator: connect to an Engine started on the runner, relaunch straight into it, sign in
-# through the app's own dialog, save files from a stand-in site into Downloads, then change server and see the Engine's
-# Home. Runs when the app or this workflow changes; the manual run picks the branch under "Use workflow from".
+# then checks on an Android emulator. First the app's native HTTP for the Engine's core, against a test server on the
+# runner. Then connect to an Engine started on the runner, relaunch straight into it, sign in through the app's own
+# dialog, save files from a stand-in site into Downloads, then change server and see the Engine's Home. Runs when the
+# app or this workflow changes; the manual run picks the branch under "Use workflow from".
 on:
   workflow_dispatch:
   pull_request:
@@ -158,6 +159,17 @@ jobs:
 
       - name: Boot the emulator
         run: scripts/perf/setup-android.sh --no-smoke
+
+      # Runs before the Engine check, which ends with the emulator gone. The emulator reaches the check's own test server
+      # at 10.0.2.2 and at the runner's network address, so one request can be pinned to each.
+      - name: Check the app's native HTTP on the emulator
+        timeout-minutes: 15
+        env:
+          APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          node mobile/scripts/emulator-http.mjs "$APK" --lan "$(hostname -I | awk '{print $1}')" \
+            --out "$RUNNER_TEMP/mobile-qc" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Connect, relaunch, sign in and save files on the emulator
         timeout-minutes: 15

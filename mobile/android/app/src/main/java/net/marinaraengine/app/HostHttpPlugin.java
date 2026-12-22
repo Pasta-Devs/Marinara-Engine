@@ -61,8 +61,8 @@ import org.json.JSONObject;
  * <p>Who can reach it. The web view gives the channel's object (marinaraHostHttp) only to pages of the app's own origin,
  * https://localhost, with the same origin rules that keep Capacitor's bridge there (see HostPlugin), and this plugin
  * answers that origin's main frame alone. The Engine the app shows has another origin, so it gets no object and has no
- * way to this plugin. A new page of the app's origin takes the channel over, and the requests of the page before it
- * stop.
+ * way to this plugin. A new page of the app's origin takes the channel over with its hello, and the requests of the
+ * page before it stop. One module instance per page: a second hello stops the first one's requests.
  *
  * <p>How it travels. Messages about a request are JSON strings. A request's body and its reply travel as ArrayBuffer
  * messages that start with the request's id (4 bytes, little-endian), or as base64 in JSON where the web view cannot
@@ -228,10 +228,10 @@ public class HostHttpPlugin extends Plugin {
         }
         String type = data.optString("t");
         if (type.equals("hello")) {
-            if (reply != page) {
-                leave();
-                page = reply;
-            }
+            // A page says hello once, when its module loads: whatever was running is an earlier page's. A reloaded page
+            // may get the same reply proxy as the page before it, and its ids start again at 1.
+            leave();
+            page = reply;
             boolean arrayBuffers = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER);
             send(reply, json("ready").put("arrayBuffers", arrayBuffers));
             return;
