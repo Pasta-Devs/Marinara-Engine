@@ -275,7 +275,7 @@ pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --froze
 
 ## 다운로드 에이전트 문제
 
-- **Agent Organizer에서 카탈로그를 사용할 수 없음.** 브라우저뿐 아니라 서버를 실행하는 컴퓨터도 HTTPS로 [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) 카탈로그에 접근할 수 있어야 합니다. 설치한 에이전트는 오프라인에서도 계속 동작합니다. 연결을 되살린 다음 **Refresh**(새로고침)나 **Try again**(재시도)을 클릭하세요.
+- **Agent Organizer에서 카탈로그에 연결할 수 없음.** 설치한 에이전트는 오프라인에서도 계속 동작합니다. 서버를 실행하는 컴퓨터에서 HTTPS로 `raw.githubusercontent.com`의 [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) 카탈로그에 접근할 수 있는지 확인하세요. 연결이 복구되면 **Try again**(재시도)을 클릭하거나 **Refresh catalog**(카탈로그 새로고침)를 선택하세요.
 - **설치한 지도나 통화가 보이지 않음.** Marinara를 완전히 종료했다가 다시 시작하세요. 이런 패키지는 다음 시작 전까지 **Restart required**(재시작 필요) 상태로 남습니다. Conversation 게임은 바로 활성화됩니다. 설치가 실패했다면 카탈로그를 새로 고치고 게임이 준비 상태로 표시되는지 확인하세요. 채팅의 **Commands**(명령어) 설정에 게임을 추가하는 것은 캐릭터가 스스로 게임을 시작하게 할 때만 필요하며, 수동 슬래시 명령어에는 필요하지 않습니다.
 - **첫 패키지 마이그레이션이 끝나지 않음.** `data/capability-packages`나 채팅 데이터를 지우지 마세요. Marinara는 다음 시작 때 다시 시도하며, 채팅 선택은 저장된 채로 남습니다.
 - **`data/capability-runtime-snapshots`나 `data/capability-packages/versions`가 커짐.** 정리할 필요는 없습니다. Marinara는 시작할 때 오래된 사본을 삭제하고 각 에이전트의 현재 버전과 이전 버전을 남깁니다.

@@ -275,7 +275,7 @@ pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --froze
 
 ## 可下载智能体的问题
 
-- **Agent Organizer 里提示目录不可用。** 运行服务器的那台电脑（而不只是你的浏览器）必须能通过 HTTPS 访问 [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) 目录。已安装的智能体离线时也能继续工作。恢复连接后，点击 **Refresh**(刷新) 或 **Try again**(再试一次)。
+- **Agent Organizer 无法连接到目录。** 已安装的智能体离线时也能继续工作。请确认运行服务器的电脑能通过 HTTPS 访问 `raw.githubusercontent.com` 上的 [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) 目录。连接恢复后，点击 **Try again**(再试一次) 或选择 **Refresh catalog**(刷新目录)。
 - **装好的地图或通话没有出现。** 把 Marinara 完全关掉，再重新启动。这些包会一直处于 **Restart required** 状态，直到下一次启动。Conversation 游戏会立即生效。如果安装失败，刷新目录，然后确认游戏显示为就绪。只有想让角色自己发起游戏时，才需要在聊天的 **Commands**(命令) 设置里添加它；用它的斜杠命令手动启动则不需要。
 - **首次包迁移无法完成。** 不要删除 `data/capability-packages` 或你的聊天数据。Marinara 会在下次启动时重试，你的聊天选择也会保留。
 - **`data/capability-runtime-snapshots` 或 `data/capability-packages/versions` 变得很大。** 不需要清理。Marinara 启动时会删除旧副本，每个智能体只保留当前版本和上一个版本。
