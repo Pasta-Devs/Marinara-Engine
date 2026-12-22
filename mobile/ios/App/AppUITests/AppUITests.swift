@@ -104,6 +104,7 @@ final class IPhoneTests: QCTestCase {
             if let shotName { shot(shotName) }
             app.buttons["sign_in_button"].tap()
         }
+        /// On the CI runner's simulator this answer has taken 20 to 31 seconds after the dialog closed.
         func apiAnswered() throws -> Bool {
             try enginePage(remote, path: "/api/chats")
                 && (js("return document.body.innerText.trim()") as? String ?? "").hasPrefix("[")
@@ -112,7 +113,7 @@ final class IPhoneTests: QCTestCase {
         try step("an HTTP Basic challenge opens the app's sign-in dialog, with Remember on this phone off") {
             try js("location.href = '/api/chats'; return true")
             try signInWithTheDialog(remembering: false, shotName: "05-sign-in-dialog")
-            try waitFor("the Engine's answer after signing in", timeout: 30) { try apiAnswered() }
+            try waitFor("the Engine's answer after signing in", timeout: 90) { try apiAnswered() }
             shot("06-signed-in")
         }
 
@@ -121,7 +122,7 @@ final class IPhoneTests: QCTestCase {
             try waitFor("the Engine after a relaunch", timeout: 120) { try enginePage(remote, path: "/login") }
             try js("location.href = '/api/chats'; return true")
             try signInWithTheDialog(remembering: true)
-            try waitFor("the Engine's answer after signing in", timeout: 30) { try apiAnswered() }
+            try waitFor("the Engine's answer after signing in", timeout: 90) { try apiAnswered() }
             XCTAssertGreaterThan(try state()["rememberedPasswords"] as? Int ?? 0, 0, "the keychain holds the password")
         }
 
@@ -129,7 +130,7 @@ final class IPhoneTests: QCTestCase {
             relaunch()
             try waitFor("the Engine after a relaunch", timeout: 120) { try enginePage(remote, path: "/login") }
             try js("location.href = '/api/chats'; return true")
-            try waitFor("the Engine's answer", timeout: 30) { try apiAnswered() }
+            try waitFor("the Engine's answer", timeout: 90) { try apiAnswered() }
             XCTAssertFalse(dialogUser.exists, "no dialog")
             XCTAssertEqual(try logged("Asked for a sign-in"), 0)
             // WebKit offers the remembered password itself, so the app's own fallback may not be asked.
@@ -242,7 +243,24 @@ final class IPhoneTests: QCTestCase {
             let before = try reached().count
             let target = app.webViews.buttons[button]
             try waitFor("the page's \(button) button", timeout: 30) { target.isHittable }
-            target.tap()
+            // The system can drop a tap while another process's dialog goes away, and then the page never sees it.
+            // The page counts its clicks, so only a tap that never reached it is tried again; a click that reached the
+            // page and that the app ignored still fails below.
+            let clicks = "return window.qcClicks || 0"
+            try js(
+                "if (!window.qcCounting) { window.qcCounting = true; "
+                    + "document.addEventListener('click', () => { window.qcClicks = (window.qcClicks || 0) + 1 }, true) } "
+                    + "return true")
+            let clicked = try js(clicks) as? Int ?? 0
+            for attempt in 1...3 {
+                target.tap()
+                do {
+                    try waitFor("the page to see the tap", timeout: 10) { try js(clicks) as? Int ?? 0 > clicked }
+                    break
+                } catch where attempt < 3 {
+                    print("[mobile-qc] the tap on \(button) did not reach the page, so it is tried again")
+                }
+            }
             var file: [String: Any] = [:]
             try waitFor("the file in the save dialog", timeout: 60) {
                 let now = try state()
