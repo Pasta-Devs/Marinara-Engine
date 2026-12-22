@@ -617,12 +617,12 @@ async function main(args) {
   );
 }
 
-// Node runs a script by its real path, so a path given through a linked folder is resolved first: compared as given,
-// it would skip the check and exit 0.
+// Node runs a script by its real path (by the linked one with --preserve-symlinks-main), so both sides are resolved:
+// compared as given, a path through a linked folder would skip the check and exit 0.
 if (
   process.argv[1] &&
   existsSync(process.argv[1]) &&
-  realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
 ) {
   main(process.argv.slice(2)).catch((error) => {
     console.error(error);

@@ -6,7 +6,7 @@
 // the real phone build (a build check), which is what the checked-in table must match.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -179,15 +179,25 @@ try {
     {
       name: "run by a path through a linked folder, the check still runs instead of passing with nothing checked",
       run: () => {
-        const linked = join(root, "linked-scripts");
-        symlinkSync(join(repositoryRoot, "scripts"), linked, process.platform === "win32" ? "junction" : "dir");
-        // A bad --ios fails before the scan; a run that skipped the check would exit 0 and print nothing.
-        const run = spawnSync(process.execPath, [join(linked, "check-web-features.mjs"), "--ios", "x"], {
-          encoding: "utf8",
-          timeout: 60_000,
-        });
-        assert.equal(run.status, 1, `stdout: ${run.stdout}\nstderr: ${run.stderr}`);
-        assert.match(run.stderr, /--ios takes a version such as 16\.4, not x/u);
+        // The whole repository is linked, so its packages resolve from the linked path too.
+        const linked = join(root, "linked-repository");
+        symlinkSync(repositoryRoot, linked, process.platform === "win32" ? "junction" : "dir");
+        try {
+          // Node runs the script by its real path, or by the linked one with --preserve-symlinks-main. A bad --ios
+          // fails before the scan; a run that skipped the check would exit 0 and print nothing.
+          for (const flags of [[], ["--preserve-symlinks-main"]]) {
+            const script = join(linked, "scripts", "check-web-features.mjs");
+            const run = spawnSync(process.execPath, [...flags, script, "--ios", "x"], {
+              encoding: "utf8",
+              timeout: 60_000,
+            });
+            assert.equal(run.status, 1, `${flags.join(" ")}\nstdout: ${run.stdout}\nstderr: ${run.stderr}`);
+            assert.match(run.stderr, /--ios takes a version such as 16\.4, not x/u, flags.join(" "));
+          }
+        } finally {
+          // The link alone goes, never the repository behind it.
+          unlinkSync(linked);
+        }
       },
     },
     {
