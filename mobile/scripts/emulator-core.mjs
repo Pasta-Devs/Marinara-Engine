@@ -32,7 +32,7 @@ import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { connect } from "node:net";
+import { connect, createServer as createTcpServer } from "node:net";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -1119,7 +1119,8 @@ await reloadCheckPage();
       picture.src = src;
       setTimeout(() => resolve("no answer"), 5000);
     });
-    const probe = ${JSON.stringify(`http://${HOST}:${net.port}`)};
+    // https: a page's http request would be stopped as mixed content before the network block is reached.
+    const probe = ${JSON.stringify(`https://${HOST}:${net.port}`)};
     return {
       ownPage: await outcome(() => fetch("/index.html")),
       ownBundle: await outcome(() => fetch("/web-core/shipped.json")),
@@ -1128,6 +1129,7 @@ await reloadCheckPage();
       outside: await outcome(() => fetch("/web-core/../../AndroidManifest.xml")),
       network: await outcome(() => fetch(probe + "/fetch")),
       networkNoCors: await outcome(() => fetch(probe + "/no-cors", { mode: "no-cors" })),
+      networkHttp: await outcome(() => fetch(${JSON.stringify(`http://${HOST}:${net.port}`)} + "/http")),
       image: await image(probe + "/image.png"),
       module: await outcome(() => import(probe + "/module.mjs")),
       capacitor: await outcome(() => fetch("https://localhost/")),
@@ -1136,7 +1138,8 @@ await reloadCheckPage();
   })()`);
   await sleep(1_000);
   note(JSON.stringify(cases));
-  report.network = { ...cases, probeRequests: net.requests.length };
+  report.network = { ...cases, probeConnections: net.connections() };
+  note(`connections that reached this machine: ${net.connections()}`);
   net.close();
   assert.equal(cases.ownPage, "status 200");
   assert.equal(cases.ownBundle, "status 200");
@@ -1144,8 +1147,8 @@ await reloadCheckPage();
   assert.equal(cases.post, "status 405");
   assert.notEqual(cases.outside, "status 200");
   assert.notEqual(cases.capacitor, "status 200");
-  assert.equal(net.requests.length, 0, `nothing reached this machine: ${JSON.stringify(net.requests)}`);
-  for (const name of ["network", "networkNoCors", "image", "module", "web"]) {
+  assert.equal(net.connections(), 0, "no connection reached this machine");
+  for (const name of ["network", "networkNoCors", "networkHttp", "image", "module", "web"]) {
     soft(!["loaded", "status 200"].includes(cases[name]), `the network block: ${name} ${cases[name]}`);
   }
 }
@@ -1199,20 +1202,32 @@ await reloadCheckPage();
   soft(made.trim() === "0", "a frame's makeFolder made nothing");
 }
 
-/** A server on this machine that records every request, for the network block. */
+/**
+ * A port on this machine that counts every connection made to it, for the network block: a TLS handshake or an http
+ * request reaching it shows a load went to the network, whatever the page then makes of the answer.
+ */
 async function startNetProbe() {
-  /** @type {string[]} */
-  const requests = [];
-  const server = createServer((request, response) => {
-    requests.push(request.url ?? "");
-    response
-      .writeHead(200, { "access-control-allow-origin": "*", "content-type": "text/javascript" })
-      .end("export default 1;");
+  let connections = 0;
+  /** @type {Set<import("node:net").Socket>} */
+  const open = new Set();
+  const server = createTcpServer((socket) => {
+    connections += 1;
+    open.add(socket);
+    socket.on("close", () => open.delete(socket));
+    socket.on("error", () => undefined);
+    socket.end();
   });
   server.listen(0, "0.0.0.0");
   await once(server, "listening");
   const { port } = /** @type {import("node:net").AddressInfo} */ (server.address());
-  return { port, requests, close: () => (server.closeAllConnections(), server.close()) };
+  return {
+    port,
+    connections: () => connections,
+    close: () => {
+      for (const socket of open) socket.destroy();
+      server.close();
+    },
+  };
 }
 
 /** Serves a fake core on the checks' page whose /big answers `size` bytes, made as the relay asks for them. */
