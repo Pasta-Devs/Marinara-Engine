@@ -1,8 +1,9 @@
 // @ts-check
 // The contract of the phone build's file backend (DeviceFileBackend in packages/server/src/platform-web/device-files.ts),
 // as cases that run against any backend. Nothing here uses Node or Android: the emulator check
-// (emulator-device-files.mjs) runs them in the app's own page against DeviceFilesPlugin, and a Node regression can run
-// them against the file layer's test backend.
+// (emulator-device-files.mjs) runs them in the app's own page against DeviceFilesPlugin, and
+// scripts/regressions/server/web-core-device-files-contract.regression.ts runs them against the file layer's test
+// backend.
 //
 //   const { passed, failed } = await runCases(backend, { root: "contract", breakWrites });
 //
@@ -96,6 +97,7 @@ export async function listUnder(backend, dir) {
   /** @type {Left} */
   const found = new Map();
   for (const entry of await backend.list()) {
+    check(entry.path !== "", "the data folder itself is listed");
     check(!entry.path.startsWith("/") && !entry.path.endsWith("/"), `a listed path has an outer "/": ${entry.path}`);
     check(Number.isFinite(entry.mtimeMs), `${entry.path} has no time`);
     if (entry.path.startsWith(`${dir}/`))
@@ -318,13 +320,22 @@ const CASES = [
       const refusals = [
         ["read of a missing file", () => backend.read(`${dir}/missing`), "ENOENT"],
         ["read of a folder", () => backend.read(`${dir}/folder`), "EISDIR"],
+        ["read under a file", () => backend.read(`${dir}/file.txt/x`), "ENOTDIR"],
         ["write into a missing folder", () => backend.write(`${dir}/nowhere/x`, text("x")), "ENOENT"],
         ["write over a folder", () => backend.write(`${dir}/folder`, text("x")), "EISDIR"],
         ["write under a file", () => backend.write(`${dir}/file.txt/x`, text("x")), "ENOTDIR"],
         ["remove of a missing path", () => backend.remove(`${dir}/missing`), "ENOENT"],
+        ["remove under a file", () => backend.remove(`${dir}/file.txt/x`), "ENOTDIR"],
         ["rename of a missing path", () => backend.rename(`${dir}/missing`, `${dir}/elsewhere`), "ENOENT"],
         ["rename into a missing folder", () => backend.rename(`${dir}/file.txt`, `${dir}/nowhere/x`), "ENOENT"],
+        ["rename of a path under a file", () => backend.rename(`${dir}/file.txt/x`, `${dir}/elsewhere`), "ENOTDIR"],
+        ["rename into a path under a file", () => backend.rename(`${dir}/folder`, `${dir}/file.txt/x`), "ENOTDIR"],
         ["rename of a file over a folder", () => backend.rename(`${dir}/file.txt`, `${dir}/folder`), "EISDIR"],
+        [
+          "rename of a file over an empty folder",
+          () => backend.rename(`${dir}/file.txt`, `${dir}/folder/inner`),
+          "EISDIR",
+        ],
         ["rename of a folder over a file", () => backend.rename(`${dir}/folder`, `${dir}/file.txt`), "ENOTDIR"],
         ["rename of a folder into itself", () => backend.rename(`${dir}/folder`, `${dir}/folder/inner/x`), "EINVAL"],
         ["makeFolder in a missing folder", () => backend.makeFolder(`${dir}/nowhere/x`), "ENOENT"],

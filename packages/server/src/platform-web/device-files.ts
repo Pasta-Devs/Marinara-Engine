@@ -37,7 +37,11 @@ export type DeviceFileEntry = { path: string; folder: boolean; size: number; mti
 
 /**
  * The app's storage for the data folder: the web view's private file system or the app's folder. Paths are relative
- * to the data folder, with "/". Each call resolves once it is done and durable; the layer never sends two at once.
+ * to the data folder, with "/". Each call resolves once it is done and durable. The layer never sends two at once, but
+ * calls sent before earlier ones answer still take effect in the order they were sent, as the Android app's do. A
+ * failed call rejects with an error that backendError reads as the code Node gives for the same call on Linux, such as
+ * ENOENT, EISDIR, ENOTDIR or ENOTEMPTY, and ENOSPC when storage is full. mobile/scripts/device-files-cases.mjs checks
+ * a backend against this contract.
  */
 export interface DeviceFileBackend {
   /** Every file and folder under the data folder, the data folder itself left out. */
@@ -47,7 +51,10 @@ export interface DeviceFileBackend {
   write(path: string, bytes: Uint8Array): Promise<void>;
   /** Removes a file, or a folder with everything in it. */
   remove(path: string): Promise<void>;
-  /** Moves a file or folder to `to`, replacing a file or an empty folder there. `to`'s folder exists. */
+  /**
+   * Moves a file or folder to `to`, replacing a file there with a file, or an empty folder with a folder. `to`'s folder
+   * exists.
+   */
   rename(from: string, to: string): Promise<void>;
   /** Makes one folder. Its parent exists. A folder already there is kept, as a refused remove may have left it. */
   makeFolder(path: string): Promise<void>;
