@@ -8,8 +8,8 @@ import WebKit
 /// only when the app is launched with MARINARA_DRIVER_PORT in its environment, and then answers HTTP on that port on the
 /// loopback interface (DriverServer in EngineCore):
 ///
-///   POST /js     {"target": "engine" | "connect", "script": "<a function body>"}  runs it in that page, like the
-///                page's own script, and answers {"value": ...} or {"error": "..."}
+///   POST /js     {"target": "engine" | "connect", "script": "<a function body>", "given": "<a text for it>"}  runs it
+///                in that page, like the page's own script, and answers {"value": ...} or {"error": "..."}
 ///   GET  /state  what the app shows, its log lines, the files that reached the save dialog and the status bar
 ///   POST /kill   ends the Engine page's process, as iOS does when memory runs short
 ///   POST /show-connect  shows the connect screen, as Change server does (the test checks the quick action itself once)
@@ -50,10 +50,10 @@ enum DebugDriver {
             reply(200, state(main))
         case ("POST", "/js"):
             let webView = input["target"] as? String == "connect" ? main.connect.webView : main.engine?.webView
-            guard let webView, let script = input["script"] as? String else {
+            guard let webView, input["script"] is String else {
                 return reply(404, ["error": "That page is not open"])
             }
-            DriverServer.run(script, in: webView, reply)
+            DriverServer.run(input, in: webView, reply)
         case ("POST", "/kill"):
             let kill = NSSelectorFromString("_killWebContentProcess")
             guard let webView = main.engine?.webView, webView.responds(to: kill) else {

@@ -78,9 +78,12 @@ public final class DriverServer {
         connection.send(content: Data(head.utf8) + body, completion: .contentProcessed { _ in connection.cancel() })
     }
 
-    /// Runs a function body in a page, like the page's own script, and answers {"value"} or {"error"}.
-    public static func run(_ script: String, in webView: WKWebView, _ reply: @escaping Reply) {
-        webView.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { result in
+    /// Runs a request's "script", a function body, in a page, like the page's own script, and answers {"value"} or
+    /// {"error"}. A request may bring a text in "given", which the body finds under that name.
+    public static func run(_ input: [String: Any], in webView: WKWebView, _ reply: @escaping Reply) {
+        let script = input["script"] as? String ?? ""
+        let given = (input["given"] as? String).map { ["given": $0] } ?? [:]
+        webView.callAsyncJavaScript(script, arguments: given, in: nil, in: .page) { result in
             switch result {
             case let .success(value):
                 reply(200, ["value": value])
@@ -95,7 +98,7 @@ public final class DriverServer {
 /// What mobile/scripts/ios-device-files.mjs asks of the core's page, through the driver:
 ///
 ///   POST /core/start {"folder": "..."}  makes the page from a folder, or from the app's own copy without one
-///   POST /core/js    {"script": "<a function body>"}  runs it in the page
+///   POST /core/js    {"script": "<a function body>", "given": "<a text for it>"}  runs it in the page
 ///   GET  /core/state the app's and the page's process ids, the data's folder and the page's address
 ///   POST /core/frames      lets the page load frames and go elsewhere, so that only the key stands before the files
 ///   POST /core/files-fault {"folderSync": bool, "write": bool}  makes every folder's sync fail, as on a failing disk,
@@ -131,7 +134,7 @@ public final class CoreDriver {
         guard let page else { return reply(404, ["error": "The core's page is not started"]) }
         switch (method, path) {
         case ("POST", "/core/js"):
-            DriverServer.run(input["script"] as? String ?? "", in: page.webView, reply)
+            DriverServer.run(input, in: page.webView, reply)
         case ("GET", "/core/state"):
             let process = page.webView.value(forKey: "_webProcessIdentifier") as? NSNumber
             reply(200, [

@@ -113,18 +113,24 @@ async function driver(path, body) {
   return answer;
 }
 
-/** Runs a function body in a page of the app and returns its value, through JSON. @param {string} path @param {object} target @param {string} script */
-async function run(path, target, script) {
+/**
+ * Runs a function body in a page of the app and returns its value, through JSON. What it works on goes in `given`, which
+ * the driver hands to the page as data and the body finds under that name. Do not write JSON into the body's text:
+ * CodeQL's js/bad-code-sanitization follows JSON.stringify into text that is code, and with that text it never finished.
+ * @param {string} path @param {object} target @param {string} script @param {unknown[]} [given]
+ */
+async function run(path, target, script, given = []) {
   const { value } = await driver(path, {
     ...target,
-    script: `return JSON.stringify(await (async () => { ${script} })())`,
+    script: `return JSON.stringify(await (async (given) => { ${script} })(JSON.parse(given)))`,
+    given: JSON.stringify(given),
   });
   return typeof value === "string" ? JSON.parse(value) : undefined;
 }
 
 /** Calls one of the check's functions in the core's page (ios-files-page.mjs). @param {string} name @param {unknown[]} args @returns {Promise<any>} */
 const qc = (name, ...args) =>
-  run("/core/js", {}, `return qc.${name}(${args.map((value) => JSON.stringify(value)).join(", ")})`);
+  run("/core/js", {}, "const [name, ...args] = given; return qc[name](...args)", [name, ...args]);
 
 /** The app's own log. On a Mac, what its stand-in printed. @type {string[]} */
 const macLines = [];
@@ -534,7 +540,7 @@ say("the page's process ends: the app loads the page again, with a new key, and 
 const oldKey = await run("/core/js", {}, "return qc.key");
 process.kill((await driver("/core/state")).page, "SIGKILL");
 await waitFor("the page after its process ended", () =>
-  run("/core/js", {}, `return typeof globalThis.qc === "object" && qc.key !== ${JSON.stringify(oldKey)}`),
+  run("/core/js", {}, "return typeof globalThis.qc === 'object' && qc.key !== given[0]", [oldKey]),
 );
 assert.deepEqual(await qc("snapshot"), [["qc-inside.txt", false, 7]]);
 
@@ -743,7 +749,7 @@ if (!values.mac) {
   const key = await run("/core/js", {}, "return qc.key");
   /** @param {string} target @param {string} name */
   const interfacePage = async (target, name) => {
-    const results = await run("/js", { target }, `return (${attempts.toString()})(${JSON.stringify(key)})`);
+    const results = await run("/js", { target }, `return (${attempts.toString()})(given[0])`, [key]);
     say(`  ${name}: ${JSON.stringify(results)}`);
     noAnswer(results, name);
     reached[name] = results;
