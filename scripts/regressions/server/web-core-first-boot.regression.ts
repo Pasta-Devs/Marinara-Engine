@@ -11,8 +11,10 @@
 // - every request is this device's own: a privileged route answers as for a local request on a computer, whatever
 //   forwarding headers or host the Request carries;
 // - a feature that is off on a phone answers 501 with its reason;
-// - after flush() and close(), a second start on the same files, in a fresh copy of the bundle, finds all of it, seeds
-//   nothing again and streams another reply with the saved API key.
+// - flush(), then close() while a reply still streams, which it waits for; a second start on the same files, in a fresh
+//   copy of the bundle, finds all of it, both replies included, seeds nothing again and streams another reply with the
+//   saved API key;
+// - a save the storage refuses at close() rejects it with the core still open, and the next close() saves it.
 // No start may have a read refused because a file was not ready. It prints both starts' times and what the file layer
 // held (deviceFileStats).
 import assert from "node:assert/strict";
@@ -216,6 +218,17 @@ const unexpectedLines = () =>
  * reader before the provider sends its last, and the reply is the saved assistant message it returns.
  */
 async function streamReply(core: Core): Promise<string> {
+  await streamPieces(core);
+  const messages = await ask(core, "GET", `/api/chats/${made.chatId}/messages`);
+  const replies = (messages.json as Any[]).filter((row) => row.role === "assistant");
+  assert.ok(replies.length, messages.text.slice(0, 600));
+  const reply = replies.at(-1).content;
+  assert.equal(reply.trim(), PIECES.join(""));
+  return reply;
+}
+
+/** Asks for a reply and reads handle()'s answer to its end; the first piece must arrive before the last is sent. */
+async function streamPieces(core: Core): Promise<void> {
   sentAt.length = 0;
   const response = await core.handle(
     new Request("http://localhost/api/generate/", {
@@ -243,12 +256,6 @@ async function streamReply(core: Core): Promise<string> {
     firstPiece.at < sentAt[PIECES.length - 1]!,
     `the first piece reached the reader ${firstPiece.at - sentAt[0]!} ms after it was sent, before the last was sent`,
   );
-  const messages = await ask(core, "GET", `/api/chats/${made.chatId}/messages`);
-  const replies = (messages.json as Any[]).filter((row) => row.role === "assistant");
-  assert.ok(replies.length, messages.text.slice(0, 600));
-  const reply = replies.at(-1).content;
-  assert.equal(reply.trim(), PIECES.join(""));
-  return reply;
 }
 
 /** One line of what the file layer held after a start, and its refused reads, each a finding. */
@@ -320,6 +327,8 @@ try {
         const health = await ask(first!.core, "GET", "/api/health");
         assert.equal(health.status, 200, health.text);
         assert.equal(health.json.status, "ok");
+        // A path that begins with "//" stays a path at this device's address, and names no route.
+        assert.equal((await ask(first!.core, "GET", "//example.invalid/api/health")).status, 404);
       },
     },
     {
@@ -415,7 +424,12 @@ try {
         const { core } = first!;
         await core.flush();
         assert.deepEqual(fileReport("First start", first!).notReadyReads, []);
-        await core.close();
+        // The app ends the core while a reply still streams: close() waits for it, so the reply is saved.
+        const streaming = streamPieces(core);
+        while (sentAt.length === 0) await new Promise((resolve) => setTimeout(resolve, 10));
+        const closed = core.close();
+        await streaming;
+        await closed;
         const filesAfterFirst = new Map(backend.files);
         second = await startPhone();
         const again = second.core;
@@ -436,6 +450,7 @@ try {
           [
             ["user", "Hi Ada"],
             ["assistant", made.reply],
+            ["assistant", made.reply],
           ],
         );
         // The connection's saved API key opens again: the second start reads the saved encryption key.
@@ -443,7 +458,18 @@ try {
         await again.flush();
         assert.deepEqual(unexpectedLines(), []);
         assert.deepEqual(fileReport("Second start", second).notReadyReads, []);
+        // A save the storage refuses at close rejects close() with the core still open; the next close() saves it.
+        const note = "Saved on the second try";
+        assert.equal(
+          (await ask(again, "POST", `/api/chats/${made.chatId}/messages`, { role: "user", content: note })).status,
+          200,
+        );
+        backend.refuseWrite = () => true;
+        await assert.rejects(again.close());
+        backend.refuseWrite = null;
         await again.close();
+        const decoder = new TextDecoder();
+        assert.ok([...backend.files.values()].some((bytes) => decoder.decode(bytes).includes(note)));
         second = undefined;
       },
     },

@@ -135,10 +135,12 @@ export function bigIntStatsOf(info: Info): PhoneBigIntStats {
   const big: Record<string, unknown> = {};
   for (const name of NUMBERS) big[name] = BigInt(stats[name]);
   for (const time of TIMES) {
-    const ms = Math.trunc(stats[`${time}Ms`]);
+    const ms = stats[`${time}Ms`];
+    const whole = Math.trunc(ms);
     big[time] = stats[time];
-    big[`${time}Ms`] = BigInt(ms);
-    big[`${time}Ns`] = BigInt(ms) * 1_000_000n;
+    big[`${time}Ms`] = BigInt(whole);
+    // The fraction of a millisecond too, as Node's nanosecond fields keep it.
+    big[`${time}Ns`] = BigInt(whole) * 1_000_000n + BigInt(Math.round((ms - whole) * 1_000_000));
   }
   for (const test of TESTS) big[test] = () => stats[test]();
   return big as PhoneBigIntStats;

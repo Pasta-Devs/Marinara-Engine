@@ -43,7 +43,11 @@ export interface Core {
   handle(request: Request): Promise<Response>;
   /** Resolves once every pending save is written to the app's storage. Call it when the phone pauses the app. */
   flush(): Promise<void>;
-  /** Stops the background work and closes the store, saving what is pending. The core answers nothing after. */
+  /**
+   * Stops the background work, waits a few seconds at most for answers still being read (a streamed reply), saves what
+   * is pending and closes the store. The core answers nothing after. Rejects, leaving the core open, when the storage
+   * refuses the save; call it again to retry.
+   */
   close(): Promise<void>;
 }
 
@@ -88,6 +92,7 @@ async function bootCore(): Promise<Core> {
       router,
       core,
       { registerHealthRoute },
+      { SHUTDOWN_CONNECTION_DEADLINE_MS },
     ] = await Promise.all([
       import("./config/runtime-config.js"),
       import("./platform/host-path.js"),
@@ -96,6 +101,7 @@ async function bootCore(): Promise<Core> {
       import("./host-router/index.js"),
       import("./core-startup.js"),
       import("./routes/health.routes.js"),
+      import("./lib/shutdown-steps.js"),
     ]);
     const dataDir = resolve(getDataDir());
     if (deviceFilesRoot() !== dataDir) {
@@ -133,16 +139,64 @@ async function bootCore(): Promise<Core> {
       "sec-fetch-site",
       ...PROXY_FORWARDING_HEADERS,
     ]);
+    // The answers still being read, as a streamed reply is until the core has saved it. close() waits for them as a
+    // computer's close waits for open connections, and as long (SHUTDOWN_CONNECTION_DEADLINE_MS).
+    const answering = new Set<Promise<void>>();
+    const followed = (response: Response): Response => {
+      if (!response.body) return response;
+      const reader = response.body.getReader();
+      let finish!: () => void;
+      const done = new Promise<void>((resolve) => (finish = resolve));
+      answering.add(done);
+      void done.then(() => answering.delete(done));
+      const body = new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          try {
+            const { done: ended, value } = await reader.read();
+            if (ended) {
+              controller.close();
+              finish();
+            } else controller.enqueue(value);
+          } catch (error) {
+            controller.error(error);
+            finish();
+          }
+        },
+        async cancel(reason) {
+          finish();
+          await reader.cancel(reason);
+        },
+      });
+      return new Response(body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      });
+    };
+    const answersEnded = async () => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([
+        Promise.allSettled([...answering]),
+        new Promise((resolve) => (timer = setTimeout(resolve, SHUTDOWN_CONNECTION_DEADLINE_MS))),
+      ]);
+      clearTimeout(timer);
+    };
+
     let closing: Promise<void> | undefined;
     return {
       async handle(request) {
         const incoming = await router.incomingFrom(request);
-        const url = new URL(`${incoming.url.pathname}${incoming.url.search}`, THIS_DEVICE);
+        // The path as the page wrote it, "//" at its start included, always at this device's address.
+        const url = new URL(THIS_DEVICE);
+        url.pathname = incoming.url.pathname;
+        url.search = incoming.url.search;
         const headers: Record<string, string | string[]> = { host: url.host };
         for (const [name, value] of Object.entries(incoming.headers)) {
           if (!callerHeaders.has(name)) headers[name] = value;
         }
-        return app.dispatch({ ...incoming, url, headers, remoteAddress: "127.0.0.1", localAddress: "127.0.0.1" });
+        return followed(
+          await app.dispatch({ ...incoming, url, headers, remoteAddress: "127.0.0.1", localAddress: "127.0.0.1" }),
+        );
       },
       async flush() {
         await flushDB();
@@ -151,9 +205,16 @@ async function bootCore(): Promise<Core> {
       close() {
         closing ??= (async () => {
           stopBackgroundWork();
+          await answersEnded();
+          // Saved before the store closes, which only logs a failed save: one the storage refuses rejects close()
+          // with the core still open, and the next close() tries again.
+          await flushDB();
           await app.close();
           await flushDeviceFiles();
-        })();
+        })().catch((error: unknown) => {
+          closing = undefined;
+          throw error;
+        });
         return closing;
       },
     };

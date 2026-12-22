@@ -257,10 +257,12 @@ async function main() {
           assert.deepEqual(phone.deviceFiles.deviceFileStats().notReadyReads, [path, path]);
           // The small files read synchronously outside the store stay readable from the start, written or not.
           phone.fs.mkdirSync(`${PHONE_DATA}/backgrounds`);
+          phone.fs.mkdirSync(`${PHONE_DATA}/game-assets`);
           const KEPT = [
             "parameter-refusals.json",
             "backgrounds/organization.json",
             "backgrounds/meta.json",
+            "game-assets/meta.json",
             ".remote-login.json",
             ".encryption-key",
           ];
