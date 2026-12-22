@@ -265,7 +265,19 @@ final class InterceptRelay extends WebViewClient {
             if (equals >= 0) charset = type.substring(equals + 8).replace("\"", "").trim();
         }
         String reason = head.statusText == null || head.statusText.isEmpty() ? "Status" : head.statusText;
-        InputStream stream = head.body ? new ReplyStream(exchange, requestId) : new ByteArrayInputStream(new byte[0]);
+        ReplyStream reply = head.body ? new ReplyStream(exchange, requestId) : null;
+        if (reply != null && rangeOf(headers) != null) {
+            // Chromium does Range itself on an intercepted reply: it asks the stream for the whole size, then skips to
+            // the first byte. A 206 from the core already starts there, so the skip is only pretended.
+            long[] range = contentRange(head.header("content-range"));
+            if (status == 206 && range != null) {
+                reply.seekTotal = range[2];
+                reply.pretendSkip = range[0];
+            } else if (head.header("content-length") != null) {
+                reply.seekTotal = Long.parseLong(head.header("content-length").trim());
+            }
+        }
+        InputStream stream = reply != null ? reply : new ByteArrayInputStream(new byte[0]);
         if (!head.body && requestId != null) byRequest.remove(requestId);
         return new WebResourceResponse(mime, charset, status, reason, map, stream);
     }
@@ -285,6 +297,19 @@ final class InterceptRelay extends WebViewClient {
         }
         link.event(event);
         return response;
+    }
+
+    private static String rangeOf(List<String[]> headers) {
+        for (String[] pair : headers) if (pair[0].equalsIgnoreCase("range")) return pair[1];
+        return null;
+    }
+
+    /** "bytes first-last/total" as { first, last, total }, or null. */
+    private static long[] contentRange(String value) {
+        if (value == null) return null;
+        java.util.regex.Matcher match = java.util.regex.Pattern.compile("bytes\\s+(\\d+)-(\\d+)/(\\d+)").matcher(value.trim());
+        if (!match.matches()) return null;
+        return new long[] { Long.parseLong(match.group(1)), Long.parseLong(match.group(2)), Long.parseLong(match.group(3)) };
     }
 
     private static int parseId(String text) {
@@ -316,6 +341,9 @@ final class InterceptRelay extends WebViewClient {
         private byte[] piece;
         private int at;
         private boolean ended;
+        /** For a Range request: the size Chromium's seek asks for first, and the bytes the core has already skipped. */
+        long seekTotal = -1;
+        long pretendSkip;
 
         ReplyStream(CoreLink.Exchange exchange, String requestId) {
             this.exchange = exchange;
@@ -333,6 +361,11 @@ final class InterceptRelay extends WebViewClient {
 
         @Override
         public int available() throws IOException {
+            if (seekTotal >= 0) {
+                long total = seekTotal;
+                seekTotal = -1;
+                return (int) Math.min(total, Integer.MAX_VALUE);
+            }
             if ("block".equals(streamVariant)) {
                 if (!fill()) return 0;
                 return piece.length - at;
@@ -340,6 +373,22 @@ final class InterceptRelay extends WebViewClient {
             if (piece != null && at < piece.length) return piece.length - at;
             Object waiting = exchange.peek();
             return waiting instanceof byte[] ? ((byte[]) waiting).length : 0;
+        }
+
+        @Override
+        public long skip(long n) throws IOException {
+            if (pretendSkip > 0) {
+                long skipped = Math.min(n, pretendSkip);
+                pretendSkip -= skipped;
+                return skipped;
+            }
+            long skipped = 0;
+            while (skipped < n && fill()) {
+                int count = (int) Math.min(n - skipped, piece.length - at);
+                at += count;
+                skipped += count;
+            }
+            return skipped;
         }
 
         @Override

@@ -89,7 +89,9 @@ public class RelaySpikeActivity extends BridgeActivity implements CoreLink.Host 
                 throw new IllegalStateException(e);
             }
             uiOrigin = "http://127.0.0.1:" + port;
-            ui.setWebViewClient(new PlainClient());
+            // With guard, the interface's web view refuses every other loopback port, so no other app's server there
+            // ever gets the secret cookie (cookies are not kept apart by port).
+            ui.setWebViewClient(new PlainClient(intent.getBooleanExtra("guard", false) ? port : 0, link));
             // The launch's secret, in the web view's cookie jar before the interface's first request.
             CookieManager.getInstance()
                 .setCookie(uiOrigin, LoopbackRelay.COOKIE + "=" + loopback.secret + "; Path=/; HttpOnly; SameSite=Strict", ok -> {
@@ -99,7 +101,7 @@ public class RelaySpikeActivity extends BridgeActivity implements CoreLink.Host 
         } else {
             directUrl = or(intent.getStringExtra("url"), "http://10.0.2.2:7860/");
             uiOrigin = directUrl;
-            ui.setWebViewClient(new PlainClient());
+            ui.setWebViewClient(new PlainClient(0, link));
             cookieSet = true;
         }
         // With hold, the driver attaches to the interface before its first load and starts it with the load command.
@@ -114,12 +116,28 @@ public class RelaySpikeActivity extends BridgeActivity implements CoreLink.Host 
         return new WebResourceResponse("text/html", "utf-8", 200, "OK", new java.util.HashMap<>(), new java.io.ByteArrayInputStream(page));
     }
 
-    /** B's and D's web view client: the other-origin frame, and nothing else intercepted. */
+    /** B's and D's web view client: the other-origin frame, and with a guard port, no other loopback port. */
     private static final class PlainClient extends WebViewClient {
+
+        private final int guardPort;
+        private final CoreLink link;
+
+        PlainClient(int guardPort, CoreLink link) {
+            this.guardPort = guardPort;
+            this.link = link;
+        }
 
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-            return otherOrigin(request.getUrl());
+            Uri url = request.getUrl();
+            String host = url.getHost() == null ? "" : url.getHost().toLowerCase(java.util.Locale.ROOT);
+            boolean loopback =
+                host.equals("127.0.0.1") || host.equals("localhost") || host.endsWith(".localhost") || host.equals("[::1]") || host.equals("::1");
+            if (guardPort != 0 && loopback && url.getPort() != guardPort && !host.equals("other.localhost")) {
+                link.event(CoreLink.json("guardRefused").put("url", url.toString()));
+                return new WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", new java.util.HashMap<>(), new java.io.ByteArrayInputStream(new byte[0]));
+            }
+            return otherOrigin(url);
         }
     }
 
@@ -186,6 +204,7 @@ public class RelaySpikeActivity extends BridgeActivity implements CoreLink.Host 
         PackageInfo webView = WebViewCompat.getCurrentWebViewPackage(this);
         result.put("webView", webView == null ? "?" : webView.packageName + " " + webView.versionName);
         result.put("stream", intercept == null ? "" : intercept.streamVariant);
+        result.put("guard", getIntent().getBooleanExtra("guard", false));
         result.put("coreVisibility", bridge.getWebView().getVisibility());
         return result;
     }

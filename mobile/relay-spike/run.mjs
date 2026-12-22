@@ -646,12 +646,18 @@ function uiHelpers() {
       audio.pause();
       audio.removeAttribute("src");
       audio.load();
-      const ranged = await fetch("/s/range.wav", { headers: { range: "bytes=100-199" } });
-      result.fetchRange = {
-        status: ranged.status,
-        length: (await ranged.arrayBuffer()).byteLength,
-        contentRange: ranged.headers.get("content-range"),
-      };
+      for (const range of ["bytes=100-199", "bytes=900000-"]) {
+        try {
+          const ranged = await fetch("/s/range.wav", { headers: { range } });
+          result[range] = {
+            status: ranged.status,
+            length: (await ranged.arrayBuffer()).byteLength,
+            contentRange: ranged.headers.get("content-range"),
+          };
+        } catch (error) {
+          result[range] = failed(error);
+        }
+      }
       return result;
     },
     async cookies() {
@@ -1119,9 +1125,15 @@ async function launch(mode, extras = [], { hold = false, uiReady = true } = {}) 
   if (uiReady && !hold) {
     await waitFor(
       "the interface's page",
-      () => ui.run(`document.readyState === "complete" && location.href !== "about:blank"`),
+      () => ui.run(`document.readyState === "complete" && location.href !== "about:blank"`, 5000),
       60_000,
-    );
+    ).catch(async (error) => {
+      const list = await targets().catch(() => []);
+      const info = await core.run("relay.command('info')").catch(() => null);
+      throw new Error(
+        `${error.message}; targets ${JSON.stringify(list.map((target) => [target.type, target.url.slice(0, 80), target.description]))}; app ${JSON.stringify(info)}`,
+      );
+    });
     await ui.run(`(${uiHelpers.toString()})()`);
   }
   return { mode, core, ui, info, pid, startedAt, amStart, extras };
@@ -1140,14 +1152,16 @@ const coreCall = (app, name, ...args) =>
 
 /** The app's processes: its own and the web view's renderers, with each one's PSS in MiB. */
 function processes() {
+  // The web view's renderers run as isolated services bound by the app: dumpsys names their process records.
+  const bound = new Set(
+    [...shell(`dumpsys activity services ${PACKAGE}`).matchAll(/app=ProcessRecord\{\S+ (\d+):/g)].map(
+      (match) => match[1],
+    ),
+  );
   const rows = shell("ps -A -o PID,RSS,NAME")
     .split("\n")
     .map((line) => line.trim().split(/\s+/))
-    .filter(
-      ([pid, , name]) =>
-        /^\d+$/.test(pid ?? "") &&
-        (name?.startsWith(PACKAGE) || /webview.*sandboxed|sandboxed.*webview/i.test(name ?? "")),
-    );
+    .filter(([pid, , name]) => /^\d+$/.test(pid ?? "") && (name?.startsWith(PACKAGE) || bound.has(pid ?? "")));
   return rows.map(([pid, rss, name]) => {
     let pss = null;
     try {
@@ -1171,6 +1185,19 @@ function processes() {
       threads: Number(threads) || null,
     };
   });
+}
+
+/** A page's JavaScript heap in MiB. @param {Session} session */
+const heapMiB = async (session) => {
+  const { usedSize } = await session.send("Runtime.getHeapUsage", {}, 10_000).catch(() => ({ usedSize: NaN }));
+  return Math.round((usedSize / MIB) * 10) / 10;
+};
+
+/** Sends the app to the background (its onPause writes cookies to disk), waits, then stops it, as a user who swipes it away. */
+async function stopLikeAUser(seconds = 5) {
+  shell("input keyevent KEYCODE_HOME");
+  await sleep(seconds * 1000);
+  adb("shell", "am", "force-stop", PACKAGE);
 }
 
 /** The page clock minus this machine's, from the DevTools round trip that took least time. @param {Session} session */
@@ -1579,6 +1606,8 @@ async function measureRelay(mode) {
       samples.push({
         second,
         coreWroteMiB: Math.round(((await app.core.run("relay.state.big.written")) / MIB) * 10) / 10,
+        interfaceHeapMiB: await heapMiB(app.ui),
+        coreHeapMiB: await heapMiB(app.core),
         processes: processes().map((process) => ({ name: process.name.slice(0, 60), pssMiB: process.pssMiB })),
       });
     }
@@ -1671,41 +1700,22 @@ async function measureRelay(mode) {
       ),
     };
   });
-  await kase(store, "otherLoopbackPort", async () => {
-    // Another app's server on a loopback port: does the interface's cookie (B's secret) go to it?
-    adb("reverse", `tcp:${LEAK_PORT}`, `tcp:${squatterPort}`);
-    try {
-      const before = squatterLog.length;
-      const image = await uiCall(app, "image", `http://127.0.0.1:${LEAK_PORT}/leak.png`);
-      const frame = await uiCall(app, "addFrame", `http://127.0.0.1:${LEAK_PORT}/frame`);
-      let fromFrame = null;
-      const coreBefore = await requestCount(app);
-      try {
-        fromFrame = await app.ui.inFrame(
-          `http://127.0.0.1:${LEAK_PORT}`,
-          crossOriginTries(`${app.info.uiOrigin}/s/cookie/get`),
-        );
-      } catch (error) {
-        fromFrame = String(error instanceof Error ? error.message : error);
-      }
-      const reached = await coreRequests(app, coreBefore, "from=frame");
-      await sleep(500);
-      const seen = squatterLog
-        .slice(before)
-        .map((entry) => ({ path: entry.path, cookie: entry.headers.cookie ?? null }));
-      return {
-        image,
-        frame,
-        squatterSaw: seen,
-        secretLeaked: seen.some((entry) => String(entry.cookie ?? "").includes("mr_relay=")),
-        fromSameSiteFrame: fromFrame,
-        reachedCoreFromSameSiteFrame: reached.length,
-      };
-    } finally {
-      adb("reverse", "--remove", `tcp:${LEAK_PORT}`);
-    }
-  });
-  if (mode === "B") await loopbackOutsiders(app, store);
+  await kase(store, "otherLoopbackPort", () => otherLoopbackPort(app));
+  if (mode === "B") {
+    await loopbackOutsiders(app, store);
+    await fresh();
+    await kase(store, "guardedOtherLoopbackPort", async () => {
+      app.core.close();
+      app.ui.close();
+      app = await launch("B", ["--ez", "guard", "true"]);
+      const result = await otherLoopbackPort(app);
+      result.guardRefused = await app.core.run(
+        `relay.state.events.filter((e) => e.t === "guardRefused").map((e) => e.url)`,
+      );
+      return result;
+    });
+    await fresh();
+  }
 
   // Service worker, after the cost cases (it then controls the page)
   await kase(store, "serviceWorker", async () => {
@@ -1727,6 +1737,7 @@ async function measureRelay(mode) {
   // The interface's state across a restart
   await kase(store, "stateSet", () => uiCall(app, "setState"));
   await kase(store, "stateAfterRestart", async () => {
+    await stopLikeAUser();
     await fresh();
     return uiCall(app, "getState");
   });
@@ -1738,6 +1749,40 @@ async function measureRelay(mode) {
   await kase(store, "memoryAfter", async () => processes());
   app.core.close();
   app.ui.close();
+}
+
+/** Another app's server on a loopback port: does the interface's cookie (B's secret) go to it? @param {App} app */
+async function otherLoopbackPort(app) {
+  // Another app's server on a loopback port: does the interface's cookie (B's secret) go to it?
+  adb("reverse", `tcp:${LEAK_PORT}`, `tcp:${squatterPort}`);
+  try {
+    const before = squatterLog.length;
+    const image = await uiCall(app, "image", `http://127.0.0.1:${LEAK_PORT}/leak.png`);
+    const frame = await uiCall(app, "addFrame", `http://127.0.0.1:${LEAK_PORT}/frame`);
+    let fromFrame = null;
+    const coreBefore = await requestCount(app);
+    try {
+      fromFrame = await app.ui.inFrame(
+        `http://127.0.0.1:${LEAK_PORT}`,
+        crossOriginTries(`${app.info.uiOrigin}/s/cookie/get`),
+      );
+    } catch (error) {
+      fromFrame = String(error instanceof Error ? error.message : error);
+    }
+    const reached = await coreRequests(app, coreBefore, "from=frame");
+    await sleep(500);
+    const seen = squatterLog.slice(before).map((entry) => ({ path: entry.path, cookie: entry.headers.cookie ?? null }));
+    return {
+      image,
+      frame,
+      squatterSaw: seen,
+      secretLeaked: seen.some((entry) => String(entry.cookie ?? "").includes("mr_relay=")),
+      fromSameSiteFrame: fromFrame,
+      reachedCoreFromSameSiteFrame: reached.length,
+    };
+  } finally {
+    adb("reverse", "--remove", `tcp:${LEAK_PORT}`);
+  }
 }
 
 /** B's outsiders: other processes on the port, Chrome, a changed port and a squatter. @param {App} app @param {Record<string, any>} store */
@@ -1893,7 +1938,15 @@ async function portCases() {
     const state = await uiCall(app, "getState");
     app.core.close();
     app.ui.close();
+    await stopLikeAUser();
     return state;
+  });
+  await kase(store, "samePortAfterRestart", async () => {
+    const app = await launch("B");
+    const state = await uiCall(app, "getState");
+    app.core.close();
+    app.ui.close();
+    return { port: app.info.port, ...state };
   });
   await kase(store, "changedPort", async () => {
     const app = await launch("B", ["--ei", "port", String(FIXED_PORT + 50)]);
@@ -1960,6 +2013,31 @@ async function direct() {
     const result = await uiCall(app, "stream", "/stream?n=20&gap=100", offset);
     return { ...result, delay: stats(result.delays), clockKnownTo: Math.ceil(rtt / 2) };
   });
+  await kase(store, "slowReader", async () => {
+    const before = processes();
+    await uiCall(app, "slowStart", `/big?size=${300 * MIB}`);
+    const reading = uiCall(app, "slowRead", 12, 50);
+    const samples = [];
+    for (let second = 3; second <= 12; second += 3) {
+      await sleep(3000);
+      samples.push({
+        second,
+        serverWroteMiB: Math.round((check.big.written / MIB) * 10) / 10,
+        interfaceHeapMiB: await heapMiB(app.ui),
+        processes: processes().map((process) => ({ name: process.name.slice(0, 60), pssMiB: process.pssMiB })),
+      });
+    }
+    const read = await reading;
+    return {
+      before: before.map((process) => ({ name: process.name.slice(0, 60), pssMiB: process.pssMiB })),
+      samples,
+      interfaceReadMiB: Math.round((read.read / MIB) * 10) / 10,
+      serverWroteMiB: Math.round((check.big.written / MIB) * 10) / 10,
+      aheadMiB: Math.round(((check.big.written - read.read) / MIB) * 10) / 10,
+      pieces: read.pieces,
+      largestPiece: read.largest,
+    };
+  });
   await kase(store, "upDown20x3", async () => {
     const up = [];
     const down = [];
@@ -1986,6 +2064,8 @@ async function rebootCase() {
       result[mode] = await uiCall(app, "setState");
       app.core.close();
       app.ui.close();
+      shell("input keyevent KEYCODE_HOME");
+      await sleep(10_000);
     }
     return result;
   });
@@ -2113,12 +2193,11 @@ async function client(relay) {
   if (core) {
     store.coreAtHome = await core
       .run(
-        "({ requests: relay.state.requests.length, withBody: relay.state.requests.filter((r) => r.body).length, cancels: relay.state.cancels.length, events: relay.state.events.slice(0, 30) })",
+        "({ requests: relay.state.requests.length, withBody: relay.state.requests.filter((r) => r.body).length, bodyBytes: relay.state.requests.reduce((sum, r) => sum + r.bodyLength, 0), cancels: relay.state.cancels.length, events: relay.state.events.slice(0, 30) })",
       )
       .catch((/** @type {unknown} */ error) => String(error));
   }
   screenshot(`client-${relay}-home`);
-  await kase(store, "memoryAtHome", async () => processes(), 60_000);
   await kase(store, "createPersona", () =>
     page.run(
       `(async () => {
@@ -2152,6 +2231,7 @@ async function client(relay) {
       )
       .catch((/** @type {unknown} */ error) => String(error));
   }
+  await kase(store, "memoryAfterPersona", async () => processes(), 60_000);
   await sleep(10_000);
   screenshot(`client-${relay}-later`);
   await kase(

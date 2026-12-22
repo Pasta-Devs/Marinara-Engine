@@ -81,7 +81,11 @@ final class CoreLink {
         void writeBody(byte[] bytes, int offset, int length) throws IOException {
             for (int at = 0; at < length; at += PIECE) {
                 int size = Math.min(PIECE, length - at);
-                while (!bodyCredits.tryAcquire(200)) if (cancelled || failure != null) throw failed();
+                try {
+                    while (!bodyCredits.tryAcquire(200, TimeUnit.MILLISECONDS)) if (cancelled || failure != null) throw failed();
+                } catch (InterruptedException e) {
+                    throw new IOException(e);
+                }
                 if (cancelled || failure != null) throw failed();
                 byte[] frame = new byte[4 + size];
                 ByteBuffer.wrap(frame).order(ByteOrder.LITTLE_ENDIAN).putInt(id);

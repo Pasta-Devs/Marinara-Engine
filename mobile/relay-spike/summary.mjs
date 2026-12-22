@@ -29,7 +29,7 @@ for (const file of process.argv.slice(2)) {
       "createPersona",
       "networkAfterPersona",
       "coreAfterPersona",
-      "memoryAtHome",
+      "memoryAfterPersona",
       "stillUp",
     ]) {
       console.log(`| ${key} | ${cell(run[key])} |`);
