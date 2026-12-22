@@ -13,8 +13,9 @@
 //    files/engine/data, the key file included, and nothing else;
 // 3. the app is removed and installed again, as on a new phone, and the transfer restored: the data folder's files are
 //    back with the same bytes, and nothing else is.
-// It needs Android 12 or later: before that the transport cannot say that a copy is a transfer. It uses `su`, which
-// Google's emulator images without the Play Store have, to read the transport's folder.
+// It needs Android 12 or later, since before that the transport cannot say that a copy is a transfer, and a web view new
+// enough for the core, which the emulator image of Android 12 lacks. It uses `su`, which Google's emulator images without
+// the Play Store have, to read the transport's folder.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 

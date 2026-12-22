@@ -28,8 +28,8 @@
       phone with a phone-to-phone transfer, from Android 9. Nothing goes to Google's cloud backup, and the rest of the
       app never leaves the phone: the web view's sign-in cookies, any remembered password and the saved address. Android
       12 and later read dataExtractionRules, Android 8 to 11 fullBackupContent. allowBackup has to be true: "false" stops
-      the transfer on Android 9 to 11, and on 12 and later it stops only the cloud backup, on many phones at least, and
-      a transfer without rules then takes the whole app, cookies included.
+      the transfer on Android 9 to 11. On 12 and later it stops only the cloud backup on phones from some makers, and a
+      transfer without rules then takes the whole app, cookies included.
     -->
     <application
         android:allowBackup="true"
