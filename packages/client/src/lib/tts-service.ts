@@ -1,12 +1,16 @@
 // TTS Service — Server-proxied audio playback
-import { TTS_DIALOGUE_PAUSE_MAX_SECONDS, type TTSConfigResponse } from "@marinara-engine/shared";
+import {
+  LOCAL_TTS_PLAYBACK_DEFAULTS,
+  TTS_DIALOGUE_PAUSE_MAX_SECONDS,
+  type TTSConfigResponse,
+} from "@marinara-engine/shared";
 import {
   deleteCachedTTSAudioKeys,
   getCachedTTSAudioBlob,
   getOrCreateCachedTTSAudioBlob,
   ttsRequestCacheKey,
 } from "./tts-audio-cache";
-import { cleanTTSInputText, normalizeTTSCharacterName } from "./tts-dialogue";
+import { cleanTTSInputText, localSpeechSettings, normalizeTTSCharacterName } from "./tts-dialogue";
 import { queryClient } from "./query-client";
 import { SILENT_AUDIO_DATA_URI } from "./silent-audio";
 import { translate } from "../localization/i18n";
@@ -161,16 +165,20 @@ export function normalizeTTSPlaybackDelayMs(delayMs: number | undefined): number
 }
 
 /** Local lookahead can remove every bit of silence between two different speakers. */
-export function localSpeechPauseMs(current: TTSSpeakRequest, next?: TTSSpeakRequest): number {
+export function localSpeechPauseMs(
+  current: TTSSpeakRequest,
+  next?: TTSSpeakRequest,
+  minimum = LOCAL_TTS_PLAYBACK_DEFAULTS.speakerPauseMs,
+): number {
   const pause = normalizeTTSPlaybackDelayMs(current.pauseAfterMs);
-  if (!next || pause >= 180) return pause;
+  if (!next || pause >= minimum) return pause;
   const changed =
     current.characterId && next.characterId
       ? current.characterId !== next.characterId
       : current.speaker && next.speaker
         ? normalizeTTSCharacterName(current.speaker) !== normalizeTTSCharacterName(next.speaker)
         : current.voice !== next.voice;
-  return changed || Boolean(current.narrator) !== Boolean(next.narrator) ? 180 : pause;
+  return changed || Boolean(current.narrator) !== Boolean(next.narrator) ? minimum : pause;
 }
 
 function waitForPlaybackDelay(delayMs: number | undefined, signal: AbortSignal): Promise<void> {
@@ -865,7 +873,7 @@ class TTSService {
         // The config describes the selected server, not explicit connection overrides.
         // Leave hosted, built-in and separately routed narration at one request ahead.
         const config = queryClient.getQueryData<TTSConfigResponse>(ttsKeys.config);
-        const ownServer = config?.local && config.source === "openai" && options.audioConnectionId === undefined;
+        const local = options.audioConnectionId === undefined ? localSpeechSettings(config) : undefined;
         const upcoming = [fetchChunk(playableRequests[0]!, 0)];
 
         for (let index = 0; index < playableRequests.length; index += 1) {
@@ -900,7 +908,7 @@ class TTSService {
 
           // Chain requests so long clips can cover more than one short line without
           // competing for the GPU. Never schedule past an error or a stopped reading.
-          const ahead = ownServer ? 3 : 1;
+          const ahead = local?.linesAhead ?? 1;
           while (
             !abortController.signal.aborted &&
             upcoming.length < ahead &&
@@ -927,8 +935,8 @@ class TTSService {
           try {
             await playBlob(result.blob, result.request, result.index);
             // The next fetch is already running, so generation time counts toward the gap.
-            const pause = ownServer
-              ? localSpeechPauseMs(result.request, playableRequests[index + 1])
+            const pause = local
+              ? localSpeechPauseMs(result.request, playableRequests[index + 1], local.speakerPauseMs)
               : result.request.pauseAfterMs;
             await waitForPlaybackDelay(pause, abortController.signal);
             if (upcoming.length && this.isCurrentSequence(sequence)) {

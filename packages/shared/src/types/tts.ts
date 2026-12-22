@@ -189,6 +189,13 @@ export const ELEVENLABS_TTS_LANGUAGE_OPTIONS = [
   { code: "cy", label: "Welsh" },
 ] as const;
 
+export const LOCAL_TTS_PLAYBACK_DEFAULTS = { linesAhead: 6, narrationChars: 320, speakerPauseMs: 180 };
+const localTTSPlaybackSchema = z.object({
+  linesAhead: z.number().int().min(1).max(12).default(LOCAL_TTS_PLAYBACK_DEFAULTS.linesAhead),
+  narrationChars: z.number().int().min(150).max(900).default(LOCAL_TTS_PLAYBACK_DEFAULTS.narrationChars),
+  speakerPauseMs: z.number().int().min(0).max(500).default(LOCAL_TTS_PLAYBACK_DEFAULTS.speakerPauseMs),
+});
+
 const ttsConfigBaseSchema = z.object({
   enabled: z.boolean().default(false),
   source: ttsSourceSchema.default("openai"),
@@ -225,6 +232,7 @@ const ttsConfigBaseSchema = z.object({
   autoplayConvo: z.boolean().default(false),
   autoplayGame: z.boolean().default(false),
   progressivePlayback: z.boolean().default(false),
+  localPlayback: localTTSPlaybackSchema.prefault({}),
   dialogueOnly: z.boolean().default(false),
   skipTagContent: z.boolean().default(false),
   skipCodeBlocks: z.boolean().default(true),

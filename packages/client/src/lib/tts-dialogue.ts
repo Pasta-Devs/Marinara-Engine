@@ -2,6 +2,7 @@ import {
   decodeEncodedSpeakerTags,
   isShortFormOfCharacterName,
   normalizeTextForMatch,
+  LOCAL_TTS_PLAYBACK_DEFAULTS,
   parseNamePrefixFormat,
   setCharacterVoiceAssignment,
   TTS_SOURCE_CONNECTION_PREFIX,
@@ -689,12 +690,29 @@ function splitCleanTTSInputIntoChunks(value: string, maxChars = DEFAULT_TTS_CHUN
   return packTTSChunkPieces(sentencePieces, maxChars);
 }
 
-export function splitTTSChunks(value: string, options: TTSReadOptions = {}): string[] {
+type PlaybackConfig = TTSConfig & Partial<Pick<TTSConfigResponse, "local" | "narratorSourceIdentity">>;
+
+export function localSpeechSettings(config?: PlaybackConfig) {
+  return config?.local && config.source === "openai"
+    ? (config.localPlayback ?? LOCAL_TTS_PLAYBACK_DEFAULTS)
+    : undefined;
+}
+
+export function localNarrationLimit(config: PlaybackConfig) {
+  if (!config.progressivePlayback || getTTSNarratorSource(config)) return undefined;
+  return localSpeechSettings(config)?.narrationChars;
+}
+
+export function splitTTSChunks(
+  value: string,
+  options: TTSReadOptions = {},
+  maxChars = DEFAULT_TTS_CHUNK_CHAR_LIMIT,
+): string[] {
   return filterTTSText(value, options)
     .split(/\r?\n+/)
     .map((chunk) => cleanTTSInputText(chunk, options))
     .filter(Boolean)
-    .flatMap((chunk) => splitCleanTTSInputIntoChunks(chunk));
+    .flatMap((chunk) => splitCleanTTSInputIntoChunks(chunk, maxChars));
 }
 
 /**
@@ -731,6 +749,7 @@ export function buildTTSVoiceRequests(
   // split it open and get read.
   const normalized = stripTTSMarkup(filterTTSText(decodeEncodedSpeakerTags(text), config), true);
   const hasSpeakerTags = /<speaker="[^"]*">/i.test(normalized);
+  const narrationLimit = localNarrationLimit(config);
   const shouldExtractUtterances = config.dialogueOnly || hasSpeakerTags;
   // Speaker tags win over name prefixes, as in the Conversation bubble (parseGroupedSpeakerSegments). Inline code is
   // never read, so it goes before the split for the same reason.
@@ -739,12 +758,12 @@ export function buildTTSVoiceRequests(
     : splitTTSNamePrefixes(normalized.replace(TTS_INLINE_CODE_RE, " "), fallbackSpeaker, resolveCharacterIdForSpeaker);
   const utterances = parts.flatMap(({ text: part, speaker: partSpeaker }) =>
     hasSpeakerTags && !config.dialogueOnly
-      ? extractSpeakerTaggedUtterances(part, partSpeaker, true, config)
+      ? extractSpeakerTaggedUtterances(part, partSpeaker, true, config, !!narrationLimit)
       : shouldExtractUtterances
         ? extractDialogueUtterances(part, partSpeaker, config)
         : [
             {
-              text: cleanTTSInputText(part, config),
+              text: narrationLimit && isTTSNarratorSpeaker(partSpeaker) ? part : cleanTTSInputText(part, config),
               speaker: partSpeaker || undefined,
             } satisfies TTSUtterance,
           ],
@@ -776,7 +795,7 @@ export function buildTTSVoiceRequests(
     const narrator = isTTSNarratorSourceLine(config, speaker, personaVoice);
     if (config.source === "elevenlabs" && !voice && !narrator) return [];
 
-    const chunks = splitTTSChunks(utterance.text, config);
+    const chunks = splitTTSChunks(utterance.text, config, isTTSNarratorSpeaker(speaker) ? narrationLimit : undefined);
     return chunks.map((chunk, chunkIndex) => ({
       text: chunk,
       speaker,
@@ -858,6 +877,7 @@ function extractSpeakerTaggedUtterances(
   fallbackSpeaker?: string | null,
   includeNarration = false,
   options: TTSReadOptions = {},
+  preserveNarrationBreaks = false,
 ): TTSUtterance[] {
   const utterances: TTSUtterance[] = [];
   const speakerTagRe = /<speaker="([^"]*)">([\s\S]*?)<\/speaker>/gi;
@@ -867,7 +887,7 @@ function extractSpeakerTaggedUtterances(
   const addNarration = (value: string) => {
     if (!includeNarration) return;
     const spoken = cleanTTSInputText(value, options);
-    if (spoken) utterances.push({ text: spoken, speaker: "Narrator" });
+    if (spoken) utterances.push({ text: preserveNarrationBreaks ? value : spoken, speaker: "Narrator" });
   };
 
   while ((speakerTagMatch = speakerTagRe.exec(text)) !== null) {
