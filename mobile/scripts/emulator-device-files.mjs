@@ -405,12 +405,24 @@ for (const [name, label] of [
   }
 }
 await page.run("window.files.remove('timing').then(() => true)");
+const unpack = () =>
+  execFileSync(ADB, ["exec-in", "run-as", PACKAGE, "tar", "-xf", "-", "-C", DATA], {
+    input: manyFiles("bench", 10_000),
+    timeout: 600_000,
+  });
+const onDevice = () => Number(asApp(`find ${DATA}/bench -type f | wc -l`));
 const started = Date.now();
-execFileSync(ADB, ["exec-in", "run-as", PACKAGE, "tar", "-xf", "-", "-C", DATA], {
-  input: manyFiles("bench", 10_000),
-  timeout: 600_000,
-});
-say(`  (unpacked 10,000 files in 20 folders through run-as in ${Date.now() - started} ms)`);
+unpack();
+// adb can return before the device holds every file (once the list found 9,871 of 10,000): wait for the rest, and
+// unpack again if they stop coming, so the list is measured against a full folder.
+let held = onDevice();
+for (let tries = 1; held < 10_000 && tries <= 20; tries++) {
+  if (tries === 10) unpack();
+  await sleep(1000);
+  held = onDevice();
+}
+say(`  (unpacked 10,000 files in 20 folders through run-as in ${Date.now() - started} ms; the device holds ${held})`);
+assert.equal(held, 10_000, "the device holds the 10,000 files");
 const listing = await page.run(`(async () => {
   const times = [];
   let count = 0;
