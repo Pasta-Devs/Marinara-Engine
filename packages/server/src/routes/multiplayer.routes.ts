@@ -16,6 +16,7 @@ import {
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { MULTIPLAYER_GUEST_VIEW_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { logger } from "../lib/logger.js";
+import { NotAvailableOnDeviceError } from "../lib/app-error.js";
 import { MultiplayerService } from "../services/multiplayer/service.js";
 import { MultiplayerError } from "../services/multiplayer/room-store.js";
 import { multiplayerGuestDocument } from "../services/multiplayer/guest-document.js";
@@ -84,6 +85,8 @@ const hostAction = z.discriminatedUnion("type", [
 export async function multiplayerRoutes(app: FastifyInstance, options: { service: MultiplayerService }) {
   const service = options.service;
   app.setErrorHandler((error, _request, reply) => {
+    // Off on this device (#11270): the app's error handler answers it with its reason.
+    if (error instanceof NotAvailableOnDeviceError) throw error;
     if (error instanceof MultiplayerError || error instanceof z.ZodError) {
       const code = error instanceof MultiplayerError ? error.code : "invalid-message";
       return reply

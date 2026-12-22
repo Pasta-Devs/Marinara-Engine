@@ -10,6 +10,8 @@ import type * as Web from "./host.js";
 export type Shape = WebVersionOf<typeof Web, typeof Platform>;
 
 export const getHostCapabilities: typeof Platform.getHostCapabilities = () => ({
+  // A web view starts no programs: no extension sandbox, no shell, no helper programs.
+  childProcesses: false,
   localModels: false,
   sourceCheckout: false,
   browserSignIn: false,
