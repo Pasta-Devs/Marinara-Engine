@@ -116,7 +116,7 @@ O **Connect** já testa a chave. Para testar de novo depois, abra o menu **⋯**
 
 Um chat novo usa o seu modelo **Main**. Para dar a um chat um modelo diferente, clique no botão de modelo na caixa de mensagem (o ícone de link, com o nome do modelo atual), ou use o campo **Model** (modelo) em **Chat Settings → Connection**. Os dois abrem **Model for this chat** (modelo para este chat):
 
-- **Now** mostra o modelo que o chat usa, com as tarefas dele, como **Main**, ao lado do nome completo e a conta abaixo. Permanece visível enquanto uma conta ou **Starred** estiver aberta.
+- **Now** mostra o modelo que o chat usa, com as tarefas dele, como **Main**, ao lado do nome completo e a conta abaixo. Permanece visível enquanto uma conta ou **Starred** estiver aberta. No celular, o seletor aberto em **Chat Settings** oculta **Now** quando a tela tem pouca altura, o texto é grande ou o teclado está aberto, para caberem mais modelos. A lista continua marcando o modelo atual.
 - **Starred** lista os modelos com estrela. Depois, **Recent** (recentes) lista os últimos modelos que você escolheu neste dispositivo. **Edit order** (editar ordem) ajusta a ordem de **Starred**. Veja [Modelos com estrela](organizing-connections.md#starred-models).
 - **Search models or paste an ID…** (buscar modelos ou colar um ID) busca em todas as contas. Com uma conta aberta, a busca abrange só essa conta. Clique em **Search all accounts** (buscar em todas as contas) para buscar nas outras.
 - Clique em uma conta para ver os modelos dela: primeiro **Starred**, depois **Saved** (salvos, os modelos que você salvou, com configurações próprias) e depois o resto. Uma lista longa começa recolhida em **Browse all N models** (ver todos os N modelos). Clique nele para mostrar todos os modelos.
