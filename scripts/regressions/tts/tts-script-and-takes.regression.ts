@@ -39,6 +39,7 @@ import {
   mapTTSRequestOriginIndices,
   readCachedRoleplayTTSSegments,
   saveCachedRoleplayTTSSegments,
+  extractRoleplayTTSSpeakers,
 } from "../../../packages/client/src/lib/tts-roleplay-speaker-extractor.js";
 import { ttsService } from "../../../packages/client/src/lib/tts-service.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
@@ -301,6 +302,53 @@ await runNamedCases([
           config,
           speakers: { chatName: "Tavern", characters: ["Mira"], user: "Ash", messageAuthor: "Mira", debugMode: false },
         };
+        const fetchAudio = globalThis.fetch;
+        const paths: string[] = [];
+        try {
+          globalThis.fetch = async (url, init) => {
+            paths.push(String(url));
+            if (!init?.body)
+              return Response.json({
+                presentCharacters: [
+                  { characterId: "mira", name: "Alias" },
+                  { characterId: "npc-1", name: " mira " },
+                  { characterId: "npc-2", name: "Suzu", thoughts: "private" },
+                  { characterId: "npc-3", name: "Suzu" },
+                ],
+              });
+            const body = JSON.parse(String(init.body));
+            assert.deepEqual(body.characters, ["Mira", "Disabled card", "Suzu"]);
+            assert.ok(!("scene" in body) && !String(init.body).includes("private"));
+            return Response.json({ segments: [] });
+          };
+          await extractRoleplayTTSSpeakers({
+            message: scriptInput.text,
+            group: "Tavern",
+            user: "Ash",
+            debugMode: false,
+            characters: ["Mira", "Disabled card"],
+            scene: { chatId: "room", messageId: "reply", swipeIndex: 2, cardIds: ["mira", "disabled"] },
+          });
+          assert.ok(paths[0]?.endsWith("/chats/room/messages/reply/game-state?swipeIndex=2"));
+          assert.ok(paths[1]?.endsWith("/tts/roleplay-speaker-extractor"));
+        } finally {
+          globalThis.fetch = fetchAudio;
+        }
+        const tagged = computeTTSSpeakerSegmentsCacheKey({
+          ...scriptInput,
+          text: '<speaker="Mira">"Hi!"</speaker>',
+        });
+        assert.ok(tagged);
+        const previousKey = tagged.speakersCacheKey.replace("tagged-v2:", "");
+        assert.notEqual(previousKey, tagged.speakersCacheKey);
+        await saveCachedRoleplayTTSSegments(previousKey, [{ kind: "narration", text: "</speaker>" }], {
+          userEdited: false,
+        });
+        assert.equal(await readCachedRoleplayTTSSegments(tagged.speakersCacheKey), null);
+        const edited = await saveCachedRoleplayTTSSegments(previousKey, [
+          { kind: "dialogue", speaker: "Mira", text: "My edit" },
+        ]);
+        assert.deepEqual(await readCachedRoleplayTTSSegments(tagged.speakersCacheKey), edited);
         const computed = computeTTSSpeakerSegmentsCacheKey(scriptInput);
         assert.ok(computed, "extractor cache key is computed when enabled");
         assert.equal(

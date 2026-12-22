@@ -1,10 +1,13 @@
 import {
+  decodeEncodedSpeakerTags,
+  type GameState,
   ttsRoleplaySpeakerExtractorResponseSchema,
   type TTSConfig,
   type TTSRoleplaySpeakerExtractorResponse,
   type TTSRoleplaySpeakerSegment,
 } from "@marinara-engine/shared";
 import { api } from "./api-client";
+import { useGameStateStore } from "../stores/game-state.store";
 import {
   deleteCachedTTSAudioKeys,
   getCachedTTSAudioBlob,
@@ -30,7 +33,13 @@ import {
   type TTSVoicePersona,
 } from "./tts-dialogue";
 
+type SpeakerScene = Pick<GameState, "chatId" | "messageId" | "swipeIndex"> & {
+  cardIds: readonly string[];
+  autoplay?: boolean;
+};
+
 export type ExtractRoleplayTTSSpeakersInput = {
+  scene?: SpeakerScene;
   message: string;
   group: string;
   user: string;
@@ -39,10 +48,52 @@ export type ExtractRoleplayTTSSpeakersInput = {
   debugMode: boolean;
 };
 
+async function sceneCharacters(scene: SpeakerScene) {
+  const { chatId, messageId, swipeIndex } = scene;
+  const current = useGameStateStore.getState().current;
+  // Auto-play can start before the tracker has processed the new reply.
+  if (
+    current?.chatId === chatId &&
+    (current.messageId === messageId ? current.swipeIndex === swipeIndex : scene.autoplay)
+  )
+    return current.presentCharacters;
+  try {
+    const snapshot = await api.get<GameState | null>(
+      `/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}/game-state?swipeIndex=${swipeIndex}`,
+    );
+    return snapshot?.presentCharacters ?? [];
+  } catch {
+    // Missing tracker context should never prevent speech.
+    return [];
+  }
+}
+
+function speakerRoster(
+  names: string[],
+  cardIds: readonly string[],
+  present: Pick<GameState["presentCharacters"][number], "characterId" | "name">[],
+) {
+  const seen = new Set<string>();
+  const roster: string[] = [];
+  const add = (name: string) => {
+    const key = normalizeTTSCharacterName(name);
+    if (!key || seen.has(key) || name.trim().length > 120 || roster.length >= 100) return;
+    seen.add(key);
+    roster.push(name.trim());
+  };
+  names.forEach(add);
+  for (const npc of present) {
+    if (typeof npc?.name === "string" && !cardIds.includes(npc.characterId)) add(npc.name);
+  }
+  return roster;
+}
+
 export async function extractRoleplayTTSSpeakers(
   input: ExtractRoleplayTTSSpeakersInput,
 ): Promise<TTSRoleplaySpeakerExtractorResponse> {
-  const response = await api.post<unknown>("/tts/roleplay-speaker-extractor", input);
+  const { scene, ...payload } = input;
+  if (scene) payload.characters = speakerRoster(input.characters, scene.cardIds, await sceneCharacters(scene));
+  const response = await api.post<unknown>("/tts/roleplay-speaker-extractor", payload);
   return ttsRoleplaySpeakerExtractorResponseSchema.parse(response);
 }
 
@@ -56,6 +107,7 @@ export type MessageTTSVoiceRequestsInput = {
   isAmbiguousSpeaker?: (speaker?: string | null) => boolean;
   /** Given for a Roleplay reply: while the speaker extractor is on, it splits the text by speaker. */
   speakers?: {
+    scene?: SpeakerScene;
     chatName?: string | null;
     characters: string[];
     user?: string | null;
@@ -65,6 +117,8 @@ export type MessageTTSVoiceRequestsInput = {
   /** Only reuse an answer the extractor already gave for this text; never ask it. */
   cachedOnly?: boolean;
 };
+
+const TAGGED_SCRIPT_VERSION = "tagged-v2:";
 
 /** Compute the deterministic cache key for a message's extracted speaker segments. */
 export function computeTTSSpeakerSegmentsCacheKey(
@@ -81,9 +135,12 @@ export function computeTTSSpeakerSegmentsCacheKey(
     debugMode: speakers.debugMode,
   };
   const { debugMode: _debugMode, ...prompt } = extractorInput;
-  const speakersCacheKey = `${TTS_SPEAKER_SEGMENTS_KEY_PREFIX}${hashTTSCacheKey(
+  const tagged = /<speaker="|<\/speaker>/.test(decodeEncodedSpeakerTags(prompt.message));
+  const speakersCacheKey = `${TTS_SPEAKER_SEGMENTS_KEY_PREFIX}${tagged ? TAGGED_SCRIPT_VERSION : ""}${hashTTSCacheKey(
     JSON.stringify([config.roleplaySpeakerExtractorEmotionsEnabled, prompt]),
   )}`;
+  // Scene context is a hint for new extractions. Tracker updates must not discard edits or takes.
+  if (speakers.scene) extractorInput.scene = speakers.scene;
   return { extractorInput, speakersCacheKey };
 }
 
@@ -183,7 +240,9 @@ export function editedTTSSpeakerSegmentsCacheKey(speakersCacheKey: string): stri
   const suffix = speakersCacheKey.startsWith(TTS_SPEAKER_SEGMENTS_KEY_PREFIX)
     ? speakersCacheKey.slice(TTS_SPEAKER_SEGMENTS_KEY_PREFIX.length)
     : speakersCacheKey;
-  return `${TTS_EDITED_SPEAKER_SEGMENTS_KEY_PREFIX}${suffix}`;
+  // Only automatic extractions need refreshing. Keep the original key for saved edits.
+  const fingerprint = suffix.startsWith(TAGGED_SCRIPT_VERSION) ? suffix.slice(TAGGED_SCRIPT_VERSION.length) : suffix;
+  return `${TTS_EDITED_SPEAKER_SEGMENTS_KEY_PREFIX}${fingerprint}`;
 }
 
 /** Read previously extracted (or user-edited) speaker segments from cache without calling the extractor LLM. */

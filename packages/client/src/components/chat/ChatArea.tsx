@@ -3883,6 +3883,13 @@ const LocalChatArea = memo(function LocalChatArea({
                 ? {
                     chatName: getChatDisplayName(chat),
                     characters: characterNames,
+                    scene: {
+                      chatId: targetChatId,
+                      messageId: message.id,
+                      swipeIndex: message.activeSwipeIndex ?? 0,
+                      cardIds: chatCharIds,
+                      autoplay: message.id === lastMsg.id,
+                    },
                     user: personaInfo?.name,
                     messageAuthor: message.characterId ? characterMap.get(message.characterId)?.name : undefined,
                     debugMode: useUIStore.getState().debugMode,
