@@ -638,6 +638,8 @@ async function twentyMiB(/** @type {string} */ label) {
     `${index.toString(36)}|${line}`.slice(0, 64),
   ).join("");
   const body = Buffer.from(JSON.stringify({ role: "user", content }));
+  // The connect screen may be a new page since the timer went on (a process killed, the renderer ended).
+  await app.run(`window.qcTicker ? true : (${TICKER})`);
   await app.run("qcTicker.reset()");
   const up = await request({
     method: "POST",

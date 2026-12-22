@@ -15,7 +15,6 @@ import android.view.Window;
 import android.webkit.CookieManager;
 import android.webkit.HttpAuthHandler;
 import android.webkit.PermissionRequest;
-import android.webkit.RenderProcessGoneDetail;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -41,7 +40,6 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
-import com.getcapacitor.WebViewListener;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -109,17 +107,6 @@ public class HostPlugin extends Plugin {
         if (saved != null && bridgeStaysHome()) channel.attach(saved);
         getBridge().getWebView().setDownloadListener(channel::onDownloadStart);
         watchBarPadding();
-        // The web views share one renderer process: when the core runs beside this page, its death is the app's to
-        // handle (MainActivity.rendererGone). Without the core, Android ends the app as before.
-        getBridge()
-            .addWebViewListener(
-                new WebViewListener() {
-                    @Override
-                    public boolean onRenderProcessGone(WebView webView, RenderProcessGoneDetail detail) {
-                        return getActivity() instanceof MainActivity && ((MainActivity) getActivity()).rendererGone(webView);
-                    }
-                }
-            );
         // Capacitor sets its own chrome client after the plugins load, so this one goes on right after.
         HostChromeClient chrome = new HostChromeClient(getBridge());
         getBridge().executeOnMainThread(() -> getBridge().getWebView().setWebChromeClient(chrome));

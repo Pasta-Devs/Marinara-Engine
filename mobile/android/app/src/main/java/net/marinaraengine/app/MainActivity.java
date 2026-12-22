@@ -4,9 +4,11 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.ViewGroup;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
 import java.util.ArrayDeque;
 
 /**
@@ -33,6 +35,16 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(HostPlugin.class);
+        // Capacitor's web view asks its listeners when the renderer ends. On the builder, before the bridge is made: the
+        // builder replaces the bridge's list after the plugins load, so a plugin's listener would never be asked.
+        bridgeBuilder.addWebViewListener(
+            new WebViewListener() {
+                @Override
+                public boolean onRenderProcessGone(WebView webView, RenderProcessGoneDetail detail) {
+                    return rendererGone(webView);
+                }
+            }
+        );
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         created = true;
