@@ -291,10 +291,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/release" CODE_SIGNING_ALLOWED=NO
           debug="$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app"
           release="$RUNNER_TEMP/release/Build/Products/Release-iphonesimulator/App.app"
-          for text in MARINARA_DRIVER_PORT _killWebContentProcess "The test driver listens"; do
-            grep -r -q -a "$text" "$debug" || { echo "::error::The debug build lacks '$text', so this check proves nothing"; exit 1; }
-            if grep -r -l -a "$text" "$release"; then echo "::error::The release build holds '$text'"; exit 1; fi
-          done
+          mobile/scripts/check-ios-release.sh "$release" "$debug"
           version=$(node -p "require('./package.json').version")
           shown=$(plutil -extract CFBundleShortVersionString raw "$release/Info.plist")
           build=$(plutil -extract CFBundleVersion raw "$release/Info.plist")
