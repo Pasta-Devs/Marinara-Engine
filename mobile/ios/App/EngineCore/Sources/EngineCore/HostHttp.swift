@@ -282,7 +282,10 @@ final class HostHttpExchange {
     private func send(_ report: NWConnection.EstablishmentReport?) {
         guard !isOver, !isSent else { return }
         reached = IPAddress(connection.currentPath?.remoteEndpoint)
-        guard let reached, report?.usedProxy == false, connectTo == nil || reached == connectTo else {
+        guard report?.usedProxy == false else {
+            return finish(HostHttpFailure(nil, "The connection would go through a proxy, which the app does not use"))
+        }
+        guard let reached, connectTo == nil || reached == connectTo else {
             return finish(HostHttpFailure(nil, "The connection reached \(reached?.text ?? "no address the app can tell"), not the address it was given"))
         }
         isSent = true

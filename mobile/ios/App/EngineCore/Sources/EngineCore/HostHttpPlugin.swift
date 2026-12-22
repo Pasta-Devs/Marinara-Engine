@@ -1,4 +1,5 @@
 import Foundation
+import Security
 
 /// The app's HTTP for the core's page. mobile/core/ios-http.mjs is its page half.
 ///

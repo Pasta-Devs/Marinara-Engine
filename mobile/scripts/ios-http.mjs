@@ -332,7 +332,7 @@ const more = [
     "a request goes out as the URL spells it, and none that could be read as two",
     async ({ say }) => {
       scripts.set("line", [`${OK}Content-Length: 0\r\n\r\n`]);
-      const address = `http://user:secret@${host}:${rawPort}/line?q=a|b^c%20d'"#part`.replace(`"`, "%22");
+      const address = `http://user:secret@${host}:${rawPort}/line?q=a|b^c%20d'%22#part`;
       const sent = await soon("line", { url: address, method: "POST", headers: [["x-text", "été"]] });
       assert.equal(sent.status, 200, JSON.stringify(sent));
       assert.deepEqual(rawRequests.get("line")?.head.split("\r\n"), [
