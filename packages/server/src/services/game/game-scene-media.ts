@@ -18,7 +18,7 @@ import {
   illustrationFileName,
   readGeneratedIllustrationFile,
 } from "../../platform/game-illustration-files.js";
-import { readFileBytesSync } from "../../platform/files.js";
+import { readFileBytes } from "../../platform/files.js";
 import { saveImageToDisk, readNovelAiPngSeed } from "../image/image-generation.js";
 import { readImageDimensionsFromFile } from "../../utils/image-metadata.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
@@ -75,7 +75,7 @@ export async function addGeneratedIllustrationToGallery(opts: {
   if (!assetPath) return null;
 
   try {
-    const { ext, bytes: assetBuffer } = readGeneratedIllustrationFile(assetPath);
+    const { ext, bytes: assetBuffer } = await readGeneratedIllustrationFile(assetPath);
     const filePath = saveImageToDisk(opts.chatId, bytesToBase64(assetBuffer), ext);
     const fileSeed = opts.generation?.seed ?? readNovelAiPngSeed(assetBuffer) ?? undefined;
     const generation =
@@ -143,7 +143,7 @@ export function resolveGeneratedIllustrationAssetPath(tag: unknown): string | nu
 }
 
 export async function readOmniReferenceImage(path: string, url?: string | null): Promise<VideoReferenceImage> {
-  return toVideoReferenceImage(bytesToBase64(readFileBytesSync(path)), url);
+  return toVideoReferenceImage(bytesToBase64(await readFileBytes(path)), url);
 }
 
 function titleCaseSlug(value: string): string {

@@ -119,7 +119,7 @@ assert.equal(locationBackgroundPinsApply("roleplay", meta), true);
 assert.equal(locationBackgroundPinsApply("game", meta), false, "Game Mode keeps its own scene backgrounds");
 assert.equal(locationBackgroundPinsApply("roleplay", {}), false);
 
-const shown = pinnedSceneBackground({
+const shown = await pinnedSceneBackground({
   chatMode: "roleplay",
   chatMetadata: meta,
   location: "John's bedroom",
@@ -156,19 +156,21 @@ assert.equal(
   "a pick by hand hides it",
 );
 assert.equal(
-  pinnedSceneBackground({
-    chatMode: "roleplay",
-    chatMetadata: meta,
-    location: "Smith House hallway",
-    projection: {
-      currentLocationId: "hall",
-      breadcrumb: [
-        { id: "house", name: "Smith House" },
-        { id: "hall", name: "Hallway" },
-      ],
-    } as never,
-    ...who,
-  })?.match.pin.id,
+  (
+    await pinnedSceneBackground({
+      chatMode: "roleplay",
+      chatMetadata: meta,
+      location: "Smith House hallway",
+      projection: {
+        currentLocationId: "hall",
+        breadcrumb: [
+          { id: "house", name: "Smith House" },
+          { id: "hall", name: "Hallway" },
+        ],
+      } as never,
+      ...who,
+    })
+  )?.match.pin.id,
   "house",
   "the server walks the World Maps breadcrumb up to a pinned building",
 );
@@ -200,7 +202,7 @@ assert.equal(
   shared.galleryBackgroundUrl("persona", "p 1", "personas/p 1/my room.png"),
   "/api/characters/personas/p 1/gallery/file/my%20room.png",
 );
-const withGallery = pinnedSceneBackground({
+const withGallery = await pinnedSceneBackground({
   chatMode: "roleplay",
   chatMetadata: {},
   location: "John's den",
@@ -209,7 +211,7 @@ const withGallery = pinnedSceneBackground({
 });
 assert.equal(withGallery?.match.pin.id, "gallery:g1", "a gallery background works without any chat pins");
 assert.equal(withGallery?.filename, "/api/characters/j1/gallery/file/den.png", "gallery pictures keep their URL");
-const tie = pinnedSceneBackground({
+const tie = await pinnedSceneBackground({
   chatMode: "roleplay",
   chatMetadata: {
     [shared.LOCATION_BACKGROUND_PINS_KEY]: [{ id: "own", names: ["John's den"], background: "mine.png" }],
@@ -230,7 +232,7 @@ assert.equal(
   "gallery pins still count when the chat has its full 100 pins",
 );
 assert.equal(
-  pinnedSceneBackground({ chatMode: "game", chatMetadata: {}, location: "John's den", galleryPins: johnGallery }),
+  await pinnedSceneBackground({ chatMode: "game", chatMetadata: {}, location: "John's den", galleryPins: johnGallery }),
   null,
   "Game Mode keeps its own scene backgrounds",
 );

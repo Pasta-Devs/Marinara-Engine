@@ -191,7 +191,7 @@ export function createPartyTurn(db: DB) {
       playerName,
       gameActiveState,
       partyArcs: (meta.gamePartyArcs as PartyArc[]) || undefined,
-      characterSprites: listPartySprites(partyIdNamePairs),
+      characterSprites: await listPartySprites(partyIdNamePairs),
     });
 
     const userPrompt = [

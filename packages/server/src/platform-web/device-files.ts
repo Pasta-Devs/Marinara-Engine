@@ -292,8 +292,11 @@ const parentOf = (relative: string) => (relative.includes("/") ? relative.slice(
  * instead: the saved key is never read then. Two more lose nothing to a refused read but would redo work on every use:
  * the game assets' list (asset-manifest.service.ts, a few hundred bytes per asset), which the background library, the
  * game assets and the music agent read on requests and would scan and write again each time, and the default game
- * assets' hash (seed-game-assets.ts), which tells each start the bundle is already copied. The shipped files read
- * synchronously are listed after them.
+ * assets' hash (seed-game-assets.ts), which tells each start the bundle is already copied. The built-in model's
+ * settings (services/sidecar/sidecar-model.service.ts) are read from property getters that the decision routes and
+ * the memory routes reach on a phone too, and a refused read there writes the defaults over them: 24 settings, about
+ * 600 bytes, of which only four model paths and names are text. The shipped files read synchronously are listed after
+ * them.
  */
 const KEPT_READABLE = (root: string) => [
   `${root}/parameter-refusals.json`,
@@ -303,6 +306,7 @@ const KEPT_READABLE = (root: string) => [
   dataPath(root, "gameAssets", "meta.json"),
   dataPath(root, "gameAssets", "manifest.json"),
   dataPath(root, "gameAssets", ".default-assets-seeded.sha256"),
+  dataPath(root, "models", "sidecar-config.json"),
   `${root}/.remote-login.json`,
   `${root}/.remote-sessions.json`,
   `${root}/.admin-secret.json`,

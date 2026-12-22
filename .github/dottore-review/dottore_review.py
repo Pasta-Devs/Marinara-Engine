@@ -1907,11 +1907,13 @@ def call_arguments(call):
 
 class OutputCapped(Exception):
     """A reply thought to its output cap at the last effort its ladder tries on the whole request (run_agent's
-    split), so the caller sends the request in parts (find_packet)."""
+    split), or too late for a resend as slow to end before the deadline (skipped names that resend's effort), so the
+    caller sends the request in parts (find_packet)."""
 
-    def __init__(self, effort):
+    def __init__(self, effort, skipped=""):
         super().__init__(effort)
         self.effort = effort
+        self.skipped = skipped
 
 
 def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", budget=None, output_budget=None, keep=None, split=False, effort=None):
@@ -1929,9 +1931,10 @@ def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", bud
     call restates them, and a limit loses only the reads not yet kept.
 
     A reply cut off at its output cap without a tool call is sent again at the next lower effort, and a second one at
-    the lowest; with split, a cap whose resend would run at the lowest effort, or that has no lower effort, raises
-    OutputCapped instead. A cap that cannot be retried, or a call that fails, raises, or ends a keep run that has kept
-    items with them. With effort, the run starts at that effort instead of the role's.
+    the lowest; with split, a cap whose resend would run at the lowest effort, that has no lower effort, or whose
+    resend would end past the deadline if it took as long as the capped reply, raises OutputCapped instead. A cap that
+    cannot be retried, or a call that fails, raises, or ends a keep run that has kept items with them. With effort,
+    the run starts at that effort instead of the role's.
     """
     settings = ctx.models[role] if effort is None else {**ctx.models[role], "effort": effort}
     budget = settings["reads"] if budget is None else budget
@@ -1972,6 +1975,7 @@ def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", bud
         if limits and claude and messages[-1]["role"] == "tool":
             # Claude cannot be made to submit, so it is told; its reads stay offered so the cached prefix holds.
             messages.append({"role": "user", "content": f"Your reads are spent and further reads are refused. Call {submit} now."})
+        sent = time.monotonic()
         try:
             message = chat(ctx, role, messages, tools, choice, cache_key, until=deadline, settings=settings)
         except ReviewWithheld:
@@ -1994,11 +1998,19 @@ def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", bud
             # One level down was enough for most capped Sonnet 5.5 finders. Where it was not, medium thought to the
             # cap as high had (#10876), so a second cap goes straight to low.
             lower = EFFORT_LEVELS[0] if lowered else lower_effort(settings["effort"])
-            late = time.monotonic() > min(deadline, box)
-            if split and not late and lower in ("", EFFORT_LEVELS[0]):
+            last = lower in ("", EFFORT_LEVELS[0])
+            now = time.monotonic()
+            # Sonnet 5.5 takes about a finder's whole box to think to its cap, often a second or two more (#11337), and
+            # the resend and the parts get boxes of their own, so a cap is late only past the deadline. A role with
+            # reads keeps its box, which a resend would renew for more reading.
+            late = now > (min(deadline, box) if budget else deadline)
+            # A reply thinks to the cap in about the same time at any effort, so when a resend as slow as this reply
+            # would end past the deadline, the parts take the time that is left instead.
+            short = now + (now - sent - message.lost) > deadline
+            if split and not late and (last or short):
                 # Sonnet 5.5 thought to the cap on #2906's whole packet at high, medium and low (#10876): effort only
                 # guides the thinking, so instead of the resend at low the caller halves what a reply must think through.
-                raise OutputCapped(settings["effort"])
+                raise OutputCapped(settings["effort"], "" if last else lower)
             if lower in ("", settings["effort"]) or late:
                 if kept:
                     # Like any other limit, the cap ends a keep run with the items already kept.
@@ -2327,16 +2339,18 @@ def finder_parts(ctx, index):
 
 def find_packet(ctx, index, messages, **options):
     """One finder on one packet, with run_agent's options; returns its reports. One that thinks to its output cap on
-    the whole packet at each effort its ladder tries is sent again as one finder per part (finder_parts) at the lowest
-    effort, each with the same bundle in view and told to review only its part's files."""
+    the whole packet at each effort its ladder tries, or too late for a resend to finish before the deadline, is sent
+    again as one finder per part (finder_parts) at the lowest effort, each with the same bundle in view and told to
+    review only its part's files."""
     parts = finder_parts(ctx, index)
     try:
         return [run_agent(ctx, "finder", messages, SUBMIT_FINDINGS, split=len(parts) > 1, **options)]
     except OutputCapped as capped:
         effort = EFFORT_LEVELS[0] if str(capped.effort).lower() in EFFORT_LEVELS else capped.effort
+        skipped = f"skipped the resend at {capped.skipped} for lack of time; " if capped.skipped else ""
         print(
             f"Dottore finder reached its {ctx.models['finder']['max_tokens']}-token output cap at effort {capped.effort}; "
-            f"reviewing packet {index + 1} in {len(parts)} parts of {' and '.join(str(len(part)) for part in parts)} files "
+            f"{skipped}reviewing packet {index + 1} in {len(parts)} parts of {' and '.join(str(len(part)) for part in parts)} files "
             f"at {effort or '-'}",
             flush=True,
         )

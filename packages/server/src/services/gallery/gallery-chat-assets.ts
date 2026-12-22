@@ -86,14 +86,14 @@ function getPersonaName(row: { name?: string | null } | null, fallback: string):
   return typeof row?.name === "string" && row.name.trim() ? row.name.trim() : fallback;
 }
 
-function buildSpriteAssets(
+async function buildSpriteAssets(
   ownerId: string,
   ownerName: string,
   ownerType: "character" | "persona",
-): ChatAssetBrowserItem[] {
+): Promise<ChatAssetBrowserItem[]> {
   try {
     if (!sprites.existsSync(ownerId)) return [];
-    return listSpriteCatalog(ownerId).sprites.map(({ filename, expression, label, url }) => {
+    return (await listSpriteCatalog(ownerId)).sprites.map(({ filename, expression, label, url }) => {
       const cleanExpression = (label ?? expression).replace(/^full[_-]/i, "");
       return {
         id: `sprite:${ownerType}:${ownerId}:${filename}`,
@@ -228,7 +228,7 @@ export function createGalleryChatAssets(db: DB) {
       if (!isSafeAssetSegment(ownerId)) continue;
       if (!sprites.existsSync(ownerId)) continue;
       try {
-        const sprites = listSpriteCatalog(ownerId).sprites;
+        const sprites = (await listSpriteCatalog(ownerId)).sprites;
         const match = sprites.find((sprite) => spriteMatchesTarget(sprite.filename, category, target));
         if (match) return { ownerId, filename: match.filename };
         if (!labelMatch) {
@@ -290,7 +290,7 @@ export function createGalleryChatAssets(db: DB) {
           cardUrl: cardUrl("characters", characterId, "gallery", filename),
         });
       }
-      assets.push(...buildSpriteAssets(characterId, ownerName, "character"));
+      assets.push(...(await buildSpriteAssets(characterId, ownerName, "character")));
     }
 
     for (const personaId of personaIds) {
@@ -316,7 +316,7 @@ export function createGalleryChatAssets(db: DB) {
           cardUrl: cardUrl("personas", personaId, "gallery", filename),
         });
       }
-      assets.push(...buildSpriteAssets(personaId, ownerName, "persona"));
+      assets.push(...(await buildSpriteAssets(personaId, ownerName, "persona")));
     }
 
     return assets;

@@ -76,9 +76,7 @@ try {
   const importedId = imported.json().characterId as string;
   assert.ok(importedId && importedId !== owner.id, imported.body);
   assert.deepEqual(
-    listSpriteCatalog(importedId)
-      .sprites.map((sprite) => sprite.expression)
-      .sort(),
+    (await listSpriteCatalog(importedId)).sprites.map((sprite) => sprite.expression).sort(),
     ["happy", "sad"],
     "the imported character has the card's sprites",
   );
