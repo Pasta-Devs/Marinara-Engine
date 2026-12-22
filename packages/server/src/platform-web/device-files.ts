@@ -13,10 +13,9 @@
 //   no later change has taken the path. A synchronous call returns at once, and its backend call is lost if the
 //   app is killed before the queue reaches it: the host awaits flushDeviceFiles() when the phone pauses the app.
 //
-//   import { openDeviceFiles } from ".../platform-web/device-files.js";
 //   provideHostSettings(settings);
 //   await openDeviceFiles(backend, "/packages/server/data");
-//   const core = await import(".../core-entry.js");
+//   const core = await startCore();         all three from core-entry.ts
 //
 // What a phone's storage cannot do answers as a file system without it does on Node: every entry is a file or a
 // folder, never a link; modes read as private to the app (0600, 0700) and chmod changes nothing; a hard link is
@@ -341,6 +340,11 @@ export async function flushDeviceFiles(): Promise<void> {
   const failures = current.failures.splice(0);
   if (failures.length === 1) throw failures[0];
   if (failures.length > 1) throw new AggregateError(failures, "The phone's storage refused some file changes");
+}
+
+/** The data folder the files were opened at, or null before openDeviceFiles(). */
+export function deviceFilesRoot(): string | null {
+  return state?.root ?? null;
 }
 
 export function deviceFileStats(): DeviceFileStats {

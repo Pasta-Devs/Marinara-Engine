@@ -185,6 +185,11 @@ export function rmSync(path: NodeFs.PathLike, options?: NodeFs.RmOptions): void 
   );
 }
 
+export function rmdirSync(path: NodeFs.PathLike, options?: NodeFs.RmDirOptions): void {
+  if ((options as { recursive?: boolean } | undefined)?.recursive) throw notInPhoneBuild("rmdirSync with recursive");
+  void removePath(pathOf(path), { kind: "folder", syscall: "rmdir" }, true);
+}
+
 export function unlinkSync(path: NodeFs.PathLike): void {
   void removePath(pathOf(path), { kind: "file", syscall: "unlink" }, true);
 }
@@ -278,6 +283,7 @@ const offered = {
   readSync,
   realpathSync,
   renameSync,
+  rmdirSync,
   rmSync,
   statfsSync,
   statSync,

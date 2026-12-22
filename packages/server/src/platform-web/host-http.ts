@@ -3,9 +3,8 @@
 // which address a name connects to, and it hides redirects. So the app lends the core its native HTTP, the way it
 // hands over its settings (host-settings.ts):
 //
-//   import { provideHostHttp } from ".../platform-web/host-http.js";
 //   provideHostHttp({ resolve: (name) => ..., request: (request) => ... });
-//   const core = await import(".../core-entry.js");
+//   const core = await startCore();         both from core-entry.ts
 //
 // The core sends every outbound request through it: safeFetch's checked requests (platform-web/http-client.ts, on the
 // address rules the computer uses, utils/outbound-http.ts) and the core's own calls of fetch (node/globals.ts gives

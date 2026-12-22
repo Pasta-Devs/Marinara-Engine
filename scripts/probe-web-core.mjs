@@ -196,7 +196,7 @@ export const PLATFORM_NEEDS = [
   {
     group: "Crypto",
     need: "web",
-    modules: ["encryption-key-file.ts", "safe-compare.ts"],
+    modules: ["encryption-key-file.ts", "key-file-permissions.ts", "safe-compare.ts"],
     reason:
       "The key that encrypts saved secrets, and a constant-time compare. Web Crypto covers the cryptography. Where the " +
       "key lives on a phone (a file in app storage, or the system keychain) is a decision.",
@@ -565,9 +565,9 @@ export function readSourceFacts(text, path) {
       ts.isPropertyAccessExpression(node) &&
       ts.isMetaProperty(node.expression) &&
       node.expression.keywordToken === ts.SyntaxKind.ImportKeyword &&
-      ["url", "dirname", "filename", "resolve"].includes(node.name.text)
+      ["dirname", "filename", "resolve"].includes(node.name.text)
     ) {
-      // The module's own place on disk, which a bundle does not have.
+      // The module's own place on disk, which a bundle does not have. The switch gives import.meta.url its place.
       load(`import.meta.${node.name.text}`, node, node.parent ?? node);
     }
 
