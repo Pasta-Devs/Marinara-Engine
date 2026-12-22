@@ -34,3 +34,4 @@ seed-backgrounds.ts
 seed-game-assets.ts
 shard-file-names.ts
 toapis-task-receipts.ts
+zip-stream.ts

@@ -8,6 +8,7 @@
 // of what comes out, the ZIP reader its CRC-32 too. Upgrade path: a decoder that reports where the stream ended.
 import { deflateSync, Inflate } from "fflate";
 import type * as Platform from "../platform/zlib.js";
+import { inflateEnded } from "./inflate-end.js";
 import { outOfRange } from "./out-of-range.js";
 import type { WebVersionOf } from "./shape.js";
 import type * as Web from "./zlib.js";
@@ -46,8 +47,9 @@ function inflateBounded(data: Uint8Array, maxOutputLength: number): Buffer {
     chunks.push(chunk);
   });
   try {
-    // The last slice is never empty, so a stream that has not ended fails on it.
-    for (let at = 0; at < data.length; at += SLICE_BYTES) {
+    // The last slice is never empty, so a stream that has not ended fails on it. What follows the end of the data is
+    // ignored, as Node ignores it, and is not pushed: fflate would keep it all and copy it again at every push.
+    for (let at = 0; at < data.length && !inflateEnded(inflater); at += SLICE_BYTES) {
       inflater.push(data.subarray(at, at + SLICE_BYTES), at + SLICE_BYTES >= data.length);
     }
   } catch (error) {

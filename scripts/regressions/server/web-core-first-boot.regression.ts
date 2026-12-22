@@ -1,14 +1,22 @@
 // The phone's first boot (#11270): the whole core, built as the phone app gets it (scripts/build-web-core.mjs), starts
 // on an empty data folder through its entry (packages/server/src/core-entry.ts). The app's side is played here: its
-// settings, an in-memory store for its files (fixtures/device-files-backend.ts) and its HTTP, which reaches a fake
-// OpenAI-compatible provider on this computer and nothing else, as a phone with no internet. Everything after the
-// hand-over goes through handle(), as the app's page asks:
-// - the entry refuses to start, naming what is missing, until all three are handed over, and starts once per page; a
+// settings, the files the Engine ships with as the phone build writes them (read from the build's folder, as the app
+// reads them from its own files), an in-memory store for its data folder (fixtures/device-files-backend.ts) and its
+// HTTP, which reaches a fake OpenAI-compatible provider on this computer and nothing else, as a phone with no internet.
+// Everything after the hand-over goes through handle(), as the app's page asks:
+// - the phone build ships the files its list names, at their sizes, nothing it leaves out, and stops with what to do
+//   when an entry of the server's assets has no decision;
+// - the entry refuses to start, naming what is missing, until all four are handed over, and starts once per page; a
 //   saved encryption key the storage cannot read stops the files from opening unless the host hands over a key;
-// - start-up runs the computer's steps in its order, seeds Professor Mari and the default preset, and logs no warning
-//   or error a phone would log at every start;
+// - start-up runs the computer's steps in its order, seeds what a computer's first start seeds (the default preset,
+//   Professor Mari, the default regex scripts, every default background and game asset, byte for byte: what a
+//   computer's first start writes, but the package runtime's links and the local models' empty folders, both off on a
+//   phone), and logs no warning or error a phone would log at every start;
+// - the built-in tile packs, Professor Mari's built-in skills and the guides answer through their routes, and health
+//   carries the build's commit;
 // - a character, a chat and a message are made and read back, and a reply streams piece by piece as the provider sends
 //   it, and is saved;
+// - a chat export streams a ZIP from the ZIP writer (platform/zip-stream.ts) on the phone's stand-ins, and Node opens it;
 // - every request is this device's own: a privileged route answers as for a local request on a computer, whatever
 //   forwarding headers or host the Request carries;
 // - a feature that is off on a phone answers 501 with its reason;
@@ -23,15 +31,39 @@
 //   it and every later close(), since that change is lost;
 // - a third start whose close() meets a stop step that fails still drains the files and reports both failures;
 // - a fourth start whose stop step saves lorebook counts that the storage refuses as the store closes rejects close().
-// No start may have a read refused because a file was not ready. It prints both starts' times and what the file layer
-// held (deviceFileStats).
+// No start may have a read refused because a file was not ready, and none changes a shipped file (no route writes
+// there; web-core-device-files.regression.ts refuses each change). It prints both starts' times, the bytes each wrote
+// to the data folder and what the file layer held (deviceFileStats).
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  type Dirent,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { readFile } from "node:fs/promises";
 import type { ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { buildWebCore } from "../../build-web-core.mjs";
+import {
+  ASSETS,
+  BUILD_META,
+  buildWebCore,
+  DOCS_UNREAD_FOLDERS,
+  LEFT_OUT_FILES,
+  SHIPPED_FILES,
+  SHIPPED_FOLDER,
+  SHIPPED_MANIFEST,
+  shippedParts,
+  writeShippedFiles,
+} from "../../build-web-core.mjs";
+import { openZipArchive } from "../../../packages/server/src/lib/zip-reader.ts";
 import { CORE_STARTUP_PHASES } from "../fixtures/core-startup-phases.ts";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { startFakeProvider } from "../fixtures/fake-provider.ts";
@@ -44,23 +76,13 @@ type Core = Awaited<ReturnType<Entry["startCore"]>>;
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), "web-core-first-boot-"));
 process.on("exit", () => rmSync(scratch, { recursive: true, force: true }));
-// The phone's file layer answers only inside the data folder, and start-up cannot go on without the default preset
-// (packages/server/src/db/default-preset.json), which the app does not hand over yet. So the data folder is the whole
-// tree here, "/", and the preset is put where the code reads it; every other file the core ships is missing, as on a
-// phone today.
-const PHONE_DATA = "/";
-const SETTINGS = { LOG_LEVEL: "debug", DATA_DIR: PHONE_DATA };
-const SHIPPED = ["packages/server/src/db/default-preset.json"];
+// The data folder where a phone keeps it when the settings name none.
+const PHONE_DATA = "/packages/server/data";
+const SETTINGS = { LOG_LEVEL: "debug" };
 // What a computer without internet logs too: the Agent store and Marinara's notices cannot be read.
 const OFFLINE_WARNINGS = [
   /Could not read Agent store data; continuing without it/u,
   /\[notices\] Could not fetch Marinara notices/u,
-];
-// The files the core ships that the app does not hand over yet (the next slice's): the start-up looks for them, logs
-// that they are missing, and goes on as a computer does without them.
-const NOT_HANDED_OVER_YET = [
-  /\[seed\] Default backgrounds assets not found — skipping/u,
-  /\[seed\] Default game assets bundle not found — skipping/u,
 ];
 
 const built = Date.now();
@@ -68,6 +90,47 @@ const { text } = await buildWebCore({ root, minify: false });
 const bundleFile = join(scratch, "core-entry.mjs");
 writeFileSync(bundleFile, text, "utf8");
 console.info(`Phone bundle built in ${Date.now() - built} ms: ${(text.length / 1024 / 1024).toFixed(2)} MB unminified`);
+// The files the Engine ships with, as the phone build writes them beside the bundle. The app reads one by its path in
+// the list; here it is read from the build's folder, and every read is counted.
+const manifest = writeShippedFiles({ root, out: scratch });
+const shippedAt = (path: string) => join(scratch, SHIPPED_FOLDER, ...path.split("/"));
+const shippedHash = () =>
+  createHash("sha256")
+    .update(
+      manifest.files
+        .map(
+          ({ path }) =>
+            `${path}\0${createHash("sha256")
+              .update(readFileSync(shippedAt(path)))
+              .digest("hex")}`,
+        )
+        .join("\n"),
+    )
+    .digest("hex");
+const shippedBefore = shippedHash();
+const shippedReads = { files: 0, bytes: 0, inFlight: 0, mostInFlight: 0, largest: 0 };
+const appFiles = {
+  manifest,
+  async read(path: string) {
+    shippedReads.inFlight += 1;
+    shippedReads.mostInFlight = Math.max(shippedReads.mostInFlight, shippedReads.inFlight);
+    try {
+      const bytes = new Uint8Array(await readFile(shippedAt(path)));
+      shippedReads.files += 1;
+      shippedReads.bytes += bytes.byteLength;
+      shippedReads.largest = Math.max(shippedReads.largest, bytes.byteLength);
+      return bytes;
+    } finally {
+      shippedReads.inFlight -= 1;
+    }
+  },
+};
+const shippedBytesOf = (prefix: string) =>
+  new Map(
+    manifest.files
+      .filter(({ path }) => path.startsWith(prefix))
+      .map(({ path }) => [path.slice(prefix.length), new Uint8Array(readFileSync(shippedAt(path)))]),
+  );
 // The page's timers as the core uses them: platform-web/node/globals.ts takes setInterval and clearTimeout from the
 // page as the bundle loads, so these see every interval the core sets and clears. `failNextClear`, once set, is thrown
 // by the next interval the core clears, as a stop step that fails would throw.
@@ -189,21 +252,26 @@ const appHttp = {
 };
 
 const backend = new MemoryBackend();
-for (const file of SHIPPED) {
-  backend.files.set(file, new Uint8Array(readFileSync(join(root, file))));
-  for (let at = file.indexOf("/"); at >= 0; at = file.indexOf("/", at + 1)) backend.folders.add(file.slice(0, at));
-}
+// The bytes the core wrote to the data folder.
+let bytesWritten = 0;
+const backendWrite = backend.write.bind(backend);
+backend.write = (path, bytes) => {
+  bytesWritten += bytes.byteLength;
+  return backendWrite(path, bytes);
+};
 
-type Started = { entry: Entry; core: Core; bootMs: number; phases: string[] };
-/** The app starting the core: settings, HTTP and files handed over, then startCore(). */
+type Started = { entry: Entry; core: Core; bootMs: number; phases: string[]; seedMs: string; writtenBefore: number };
+/** The app starting the core: settings, HTTP, the shipped files and the data folder handed over, then startCore(). */
 async function startPhone(): Promise<Started> {
   logged.length = 0;
   captureConsole();
   try {
     const started = performance.now();
+    const writtenBefore = bytesWritten;
     const entry = await loadBundle();
     entry.provideHostSettings(SETTINGS);
     entry.provideHostHttp(appHttp);
+    entry.provideShippedFiles(appFiles);
     await entry.openDeviceFiles(backend, PHONE_DATA);
     const core = await entry.startCore();
     const bootMs = Math.round(performance.now() - started);
@@ -214,7 +282,17 @@ async function startPhone(): Promise<Started> {
         ),
       ),
     ];
-    return { entry, core, bootMs, phases };
+    // How long each seed took, as the start-up's own timeline logs it.
+    const seedMs = [
+      ...new Map(
+        logged
+          .flatMap(({ text }) => [
+            ...text.matchAll(/"event":"startup\.phase","stage":"seed\.([^"]+)","elapsedMs":(\d+)/gu),
+          ])
+          .map((m) => [m[1], `${m[1]} ${m[2]} ms`]),
+      ).values(),
+    ].join(", ");
+    return { entry, core, bootMs, phases, seedMs, writtenBefore };
   } finally {
     releaseConsole();
   }
@@ -250,13 +328,12 @@ async function assistantReplies(core: Core): Promise<number> {
   return (messages.json as Any[]).filter((row) => row.role === "assistant").length;
 }
 
-/** The warnings and errors logged since the last start, but those having no internet and the missing files bring. */
+/** The warnings and errors logged since the last start, but those having no internet brings. */
 const unexpectedLines = () =>
   logged
     .filter(
       ({ level, text }) =>
-        (level === "warn" || level === "error") &&
-        ![...OFFLINE_WARNINGS, ...NOT_HANDED_OVER_YET].some((warning) => warning.test(text)),
+        (level === "warn" || level === "error") && !OFFLINE_WARNINGS.some((warning) => warning.test(text)),
     )
     .map(({ text }) => text.slice(0, 400));
 
@@ -311,15 +388,28 @@ async function streamPieces(core: Core): Promise<void> {
   );
 }
 
-/** One line of what the file layer held after a start, and its refused reads, each a finding. */
-function fileReport(label: string, started: Started) {
+/**
+ * One line of what a start took and wrote, and what the file layer held after it, and its refused reads, each a
+ * finding. `storedMs` is how long after it the copies it queued took to reach storage.
+ */
+function fileReport(label: string, started: Started, storedMs: number) {
   const stats = started.entry.deviceFileStats();
   report.push(
-    `${label}: ${started.bootMs} ms; ${stats.files} files in ${stats.folders} folders, peak readable ` +
-      `${stats.peakReadableBytes} bytes, ${stats.notReadyReads.length} reads refused as not ready` +
+    `${label}: ${started.bootMs} ms (seeds: ${started.seedMs}), its files stored ${storedMs} ms later; ` +
+      `${(bytesWritten - started.writtenBefore).toLocaleString("en")} bytes written to the data folder; ` +
+      `${stats.files} files in ${stats.folders} folders, peak readable ${stats.peakReadableBytes} bytes, ` +
+      `${stats.notReadyReads.length} reads refused as not ready` +
       (stats.notReadyReads.length ? ` (${stats.notReadyReads.join(", ")})` : ""),
   );
   return stats;
+}
+/** What was read from the app's shipped files since the last call. */
+function shippedReport(label: string) {
+  report.push(
+    `${label}: read ${shippedReads.files} shipped files (${shippedReads.bytes.toLocaleString("en")} bytes) from the ` +
+      `app's files, at most ${shippedReads.mostInFlight} at once, the largest ${shippedReads.largest.toLocaleString("en")} bytes`,
+  );
+  Object.assign(shippedReads, { files: 0, bytes: 0, mostInFlight: 0, largest: 0 });
 }
 
 const report: string[] = [];
@@ -331,6 +421,71 @@ const made: { characterId?: string; chatId?: string; reply?: string; note?: stri
 
 try {
   await runNamedCases([
+    {
+      name: "the phone build ships what its core reads, as its list says, nothing it leaves out, and no undecided asset",
+      run: async () => {
+        // The folder holds exactly the listed files, at their sizes.
+        const onDisk = (
+          readdirSync(join(scratch, SHIPPED_FOLDER), { recursive: true, withFileTypes: true }) as Dirent[]
+        )
+          .filter((entry) => entry.isFile())
+          .map((entry) => {
+            const path = relative(join(scratch, SHIPPED_FOLDER), join(entry.parentPath, entry.name))
+              .split(sep)
+              .join("/");
+            return { path, size: statSync(shippedAt(path)).size };
+          })
+          .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+        assert.deepEqual(onDisk, manifest.files);
+        assert.deepEqual(JSON.parse(readFileSync(join(scratch, SHIPPED_MANIFEST), "utf8")), manifest);
+        // Each is under an entry of SHIPPED_FILES and passes its filter, or is the build's facts; none is left out.
+        const under = (path: string, folder: string) => path === folder || path.startsWith(`${folder}/`);
+        for (const { path } of manifest.files) {
+          if (path === BUILD_META) continue;
+          const shipped = SHIPPED_FILES.find((file) => under(path, file.path));
+          assert.ok(shipped, `${path} ships, but no entry of SHIPPED_FILES names it`);
+          assert.ok(
+            !shipped.only || shipped.only(path.slice(shipped.path.length + 1)),
+            `${path} ships past its filter`,
+          );
+          assert.ok(!path.split("/").some((part) => part.startsWith(".")), `${path} is hidden`);
+          const leftOut = Object.keys(LEFT_OUT_FILES).find((folder) => under(path, folder));
+          assert.equal(leftOut, undefined, `${path} ships, but LEFT_OUT_FILES leaves ${leftOut} out`);
+        }
+        // Each entry ships something, but the board packs, of which none is built in yet.
+        for (const { path } of SHIPPED_FILES) {
+          assert.ok(manifest.files.some((file) => under(file.path, path)) || path.endsWith("/board-packs"), `${path}`);
+        }
+        // The build's facts, as the Node build writes its own.
+        const meta = JSON.parse(readFileSync(shippedAt(BUILD_META), "utf8"));
+        assert.match(meta.commit, /^[0-9a-f]{12}$/u);
+        assert.equal(meta.builtAt, manifest.builtAt);
+        assert.ok("branch" in meta);
+        // The guides leave out the docs folders the build leaves out.
+        const { EXCLUDED_DIRS } = await import("../../../packages/server/src/platform/docs-files.ts");
+        assert.deepEqual([...EXCLUDED_DIRS].sort(), [...DOCS_UNREAD_FOLDERS].sort());
+        // An entry of the server's assets with no decision stops the build, saying what to do (here, the build at the
+        // top of this file, before any case).
+        const newAsset = mkdtempSync(join(scratch, "new-asset-"));
+        mkdirSync(join(newAsset, ASSETS), { recursive: true });
+        writeFileSync(join(newAsset, ASSETS, "new-sounds.bin"), "x");
+        assert.throws(
+          () => writeShippedFiles({ root: newAsset, out: newAsset }),
+          new RegExp(
+            "^Error: packages/server/src/assets/new-sounds\\.bin: no decision for the phone build\\. Name each in " +
+              "scripts/build-web-core\\.mjs, in SHIPPED_FILES with the code that reads it when a phone's core reads it, " +
+              "or in LEFT_OUT_FILES with why a phone never does\\.$",
+            "u",
+          ),
+        );
+        console.info(
+          `Shipped: ${manifest.files.length} files, ${shippedParts(manifest)
+            .slice(0, 3)
+            .map((part) => `${part.path} ${part.bytes.toLocaleString("en")} bytes`)
+            .join(", ")} the largest`,
+        );
+      },
+    },
     {
       name: "the entry refuses to start until the settings, the HTTP and the files are handed over",
       run: async () => {
@@ -357,6 +512,22 @@ try {
         const keyed = await loadBundle();
         keyed.provideHostSettings({ ...SETTINGS, ENCRYPTION_KEY: "cd".repeat(32) });
         await keyed.openDeviceFiles(unreadableKey(), PHONE_DATA);
+        // Files opened without the files the Engine ships with, which come too late after them: no start, since the
+        // core has no default preset to start on.
+        keyed.provideHostHttp(appHttp);
+        keyed.provideShippedFiles(appFiles);
+        await assert.rejects(
+          keyed.startCore(),
+          /before the phone host handed over the files the Engine ships with: call provideShippedFiles\(\) from platform-web\/shipped-files\.ts before openDeviceFiles\(\)/u,
+        );
+        // A data folder that would hide a shipped file is refused.
+        const overlapping = await loadBundle();
+        overlapping.provideHostSettings({ ...SETTINGS, DATA_DIR: "/packages/server" });
+        overlapping.provideShippedFiles(appFiles);
+        await assert.rejects(
+          overlapping.openDeviceFiles(new MemoryBackend(), "/packages/server"),
+          /data folder \/packages\/server overlaps the shipped file \/packages\/server\/src\/[^ ]+: open it elsewhere/u,
+        );
       },
     },
     {
@@ -368,14 +539,21 @@ try {
         assert.deepEqual(first.phases.slice(0, 1), ["storage.diagnostics"]);
         assert.ok(first.phases.includes("app.build"));
         await assert.rejects(first.entry.startCore(), /The core was already started on this page/u);
+        // The copies the seeds queued reach storage after the start; the app's pause would wait for them.
+        const stored = performance.now();
+        await first.core.flush();
+        assert.deepEqual(fileReport("First start", first, Math.round(performance.now() - stored)).notReadyReads, []);
+        shippedReport("First start");
+        // The layer sends one call at a time, so a copy holds one shipped file's bytes at a time.
+        assert.equal(backend.mostAtOnce, 1);
       },
     },
     {
-      name: "it logs no warning or error at start-up but what having no internet and the missing shipped files bring",
+      name: "it logs no warning or error at start-up but what having no internet brings",
       run: () => assert.deepEqual(unexpectedLines(), []),
     },
     {
-      name: "the seeds ran: Professor Mari and the default preset answer through their routes",
+      name: "the first start seeds what a computer's does: the preset, Professor Mari, every default background and game asset",
       run: async () => {
         const { core } = first!;
         const mari = await ask(core, "GET", "/api/characters/__professor_mari__");
@@ -386,14 +564,132 @@ try {
           (presets.json as Any[]).some((preset) => preset.isDefault || /default/iu.test(preset.name)),
           presets.text.slice(0, 400),
         );
+        // The preset seeded is the shipped one: the seed records the hash of the file it read.
+        const presetSeed = backend.files.get(
+          "storage/tables/app_settings/seed%3Amarinara-universal-preset%3Asha256.json",
+        );
+        assert.equal(
+          JSON.parse(new TextDecoder().decode(presetSeed))[0].value,
+          createHash("sha256")
+            .update(readFileSync(shippedAt("packages/server/src/db/default-preset.json")))
+            .digest("hex"),
+        );
+        // The rest of what a computer's first start on an empty data folder writes, file by file (the preset's rows
+        // carry a new id on every install). A computer also writes the package runtime's links and the local models'
+        // empty folders, for two features that are off on a phone.
+        const written = [...backend.files.keys()].map((path) =>
+          path.replace(/^(storage\/tables\/(?:chat_presets|choice_blocks|prompt_\w+))\/[^/]+$/u, "$1/<id>"),
+        );
+        for (const path of [
+          "storage/manifest.json",
+          "storage/tables/app_settings/chat-window-default-upgrade-v1.json",
+          "storage/tables/app_settings/connection%4Dodel%53tars%4Digrated.json",
+          "storage/tables/app_settings/mari-runtime.json",
+          "storage/tables/app_settings/migration%3Amari-pi-default.json",
+          "storage/tables/app_settings/seed%3Amarinara-universal-preset%3Asnapshot-sha256.json",
+          "storage/tables/app_settings/tts%41udio%43onnection%4Digrated.json",
+          "storage/tables/characters/%5F%5Fprofessor%5Fmari%5F%5F.json",
+          "storage/tables/choice_blocks/<id>",
+          "storage/tables/prompt_groups/<id>",
+          "storage/tables/prompt_presets/<id>",
+          "storage/tables/prompt_sections/<id>",
+          "storage/tables/regex_scripts/default-clean-html.json",
+          "storage/tables/regex_scripts/default-collapse-newlines.json",
+          "capability-packages/availability-migration-v1.json",
+          "capability-packages/hierarchical-maps-selection-correction-v1.json",
+          "capability-packages/noodle-extraction-migration-v1.json",
+          "game-assets/manifest.json",
+        ])
+          assert.ok(written.includes(path), `the first start wrote ${path}`);
+        assert.equal(written.filter((path) => path === "storage/tables/chat_presets/<id>").length, 2);
+        // The backgrounds: the built-in black one and every shipped one, byte for byte, each with its tags.
+        const backgrounds = shippedBytesOf("packages/server/src/assets/default-backgrounds/");
+        const stored = backend.filesUnder("backgrounds");
+        assert.deepEqual(
+          [...stored.keys()].filter((name) => name !== "meta.json").sort(),
+          ["Black.jpg", ...backgrounds.keys()].sort(),
+        );
+        for (const [name, bytes] of backgrounds) assert.deepEqual(stored.get(name), bytes, name);
+        const tags = JSON.parse(new TextDecoder().decode(stored.get("meta.json")));
+        for (const name of ["Black.jpg", ...backgrounds.keys()])
+          assert.ok(tags[name]?.tags?.length, `${name} is tagged`);
+        const library = await ask(core, "GET", "/api/backgrounds/");
+        assert.equal(library.status, 200, library.text);
+        assert.equal((library.json as Any[]).length, backgrounds.size + 1, library.text.slice(0, 300));
+        // The game assets: every shipped one at its path, byte for byte, a .native marker in every folder of the
+        // bundle, and the bundle's hash, which tells the next start there is nothing to copy.
+        const gameAssets = shippedBytesOf("packages/server/src/assets/default-game-assets/");
+        const assets = backend.filesUnder("game-assets");
+        for (const [path, bytes] of gameAssets) assert.deepEqual(assets.get(path), bytes, path);
+        const folders = new Set(["", ...[...gameAssets.keys()].map((path) => path.split("/").slice(0, -1).join("/"))]);
+        for (const path of gameAssets.keys()) {
+          const parts = path.split("/");
+          for (let at = 1; at < parts.length; at += 1) folders.add(parts.slice(0, at).join("/"));
+        }
+        for (const folder of folders)
+          assert.ok(assets.has(folder ? `${folder}/.native` : ".native"), `${folder}/.native`);
+        assert.match(new TextDecoder().decode(assets.get(".default-assets-seeded.sha256")), /^[0-9a-f]{64}\n$/u);
+        // The game assets' list names them: what the game assets route and the music agent read.
+        const list = await ask(core, "GET", "/api/game-assets/manifest");
+        assert.equal(list.status, 200, list.text.slice(0, 300));
+        const listed = new Set(Object.values(list.json.assets as Record<string, { path: string }>).map((a) => a.path));
+        for (const path of gameAssets.keys()) {
+          if (/^(?:music|sfx|ambient)\/.+\.(?:mp3|ogg|wav)$/u.test(path))
+            assert.ok(listed.has(path), `${path} is listed`);
+        }
+        assert.ok(listed.size > 0, list.text.slice(0, 300));
       },
     },
     {
-      name: "the health route answers",
+      name: "the built-in tile packs, Professor Mari's skills and the guides answer with the shipped content",
+      run: async () => {
+        const { core } = first!;
+        const tilePacks = await ask(core, "GET", "/api/game-tile-packs/");
+        assert.equal(tilePacks.status, 200, tilePacks.text);
+        for (const family of tilePacks.json.builtIn as string[]) {
+          const pack = await ask(core, "GET", `/api/game-tile-packs/builtin/${family}`);
+          assert.equal(pack.status, 200, `${family}: ${pack.text.slice(0, 300)}`);
+          assert.equal(pack.json.pack.family, family);
+        }
+        assert.ok((tilePacks.json.builtIn as string[]).length >= 6, tilePacks.text.slice(0, 300));
+        // No built-in board pack ships yet, so a board finds none, as on a computer.
+        const boards = await ask(core, "GET", "/api/game-tile-packs/boards/for?environment=forest");
+        assert.equal(boards.status, 200, boards.text);
+        assert.deepEqual(boards.json, { board: null, props: null });
+        const skills = await ask(core, "GET", "/api/professor-mari/workspace/skills");
+        assert.equal(skills.status, 200, skills.text);
+        const shippedSkills = manifest.files.filter(({ path }) =>
+          path.startsWith("packages/server/src/assets/mari-skills/"),
+        );
+        const builtIn = (skills.json.skills as Any[]).filter((skill) => skill.origin === "builtin");
+        assert.equal(builtIn.length, shippedSkills.length, skills.text.slice(0, 400));
+        assert.deepEqual(skills.json.diagnostics, []);
+        const guides = await ask(core, "GET", "/api/docs/");
+        assert.equal(guides.status, 200, guides.text.slice(0, 300));
+        assert.ok(
+          guides.json.docs.some((doc: Any) => doc.path === "FAQ.md"),
+          guides.text.slice(0, 300),
+        );
+        const guide = await ask(core, "GET", "/api/docs/content?path=FAQ.md");
+        assert.equal(guide.status, 200, guide.text.slice(0, 300));
+        assert.equal(guide.json.content, readFileSync(join(root, "docs/FAQ.md"), "utf8"));
+        const mariDocs = await ask(core, "GET", "/api/professor-mari/workspace/docs");
+        assert.equal(mariDocs.status, 200, mariDocs.text.slice(0, 300));
+        assert.ok(JSON.stringify(mariDocs.json).includes("README.md"), mariDocs.text.slice(0, 300));
+        const schema = await ask(core, "GET", "/api/game-rulesets/schema");
+        assert.equal(schema.status, 200, schema.text.slice(0, 300));
+        assert.equal(schema.text, readFileSync(join(root, "docs/extending/ruleset.schema.json"), "utf8"));
+      },
+    },
+    {
+      name: "the health route answers, with the build's commit",
       run: async () => {
         const health = await ask(first!.core, "GET", "/api/health");
         assert.equal(health.status, 200, health.text);
         assert.equal(health.json.status, "ok");
+        const meta = JSON.parse(readFileSync(shippedAt(BUILD_META), "utf8"));
+        assert.ok(meta.commit, "the build recorded a commit");
+        assert.equal(health.json.commit, meta.commit);
         // A path that begins with "//" stays a path at this device's address, and names no route.
         assert.equal((await ask(first!.core, "GET", "//example.invalid/api/health")).status, 404);
       },
@@ -439,6 +735,35 @@ try {
       name: "a reply streams piece by piece as the provider sends it, and is saved",
       run: async () => {
         made.reply = await streamReply(first!.core);
+      },
+    },
+    {
+      name: "a chat export streams a ZIP that Node opens, from platform/zip-stream.ts on the stand-ins",
+      run: async () => {
+        const response = await first!.core.handle(
+          new Request("http://localhost/api/chats/export/bulk", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ chatIds: [made.chatId], format: "jsonl" }),
+          }),
+        );
+        const archive = Buffer.from(await response.arrayBuffer());
+        assert.equal(response.status, 200, archive.toString("utf8", 0, 600));
+        assert.equal(response.headers.get("content-type"), "application/zip");
+        const entries = openZipArchive(archive).getEntries();
+        const text = (name: string) =>
+          entries
+            .find((entry) => entry.entryName === name)!
+            .read(1024 * 1024)
+            .toString();
+        const manifest = JSON.parse(text("manifest.json"));
+        assert.deepEqual(
+          manifest.chats.map((chat: Any) => [chat.id, chat.file, chat.messageCount]),
+          [[made.chatId, entries[0]!.entryName, 2]],
+        );
+        const transcript = text(entries[0]!.entryName);
+        for (const content of ["Hi Ada", made.reply!])
+          assert.ok(transcript.includes(JSON.stringify(content)), transcript);
       },
     },
     {
@@ -490,7 +815,7 @@ try {
       run: async () => {
         const { core } = first!;
         await core.flush();
-        assert.deepEqual(fileReport("First start", first!).notReadyReads, []);
+        assert.deepEqual(first!.entry.deviceFileStats().notReadyReads, []);
         // The app ends the core while a reply still streams: close() waits for it, so the reply is saved.
         const streaming = streamPieces(core);
         while (sentAt.length === 0) await sleep(10);
@@ -498,12 +823,31 @@ try {
         await streaming;
         await closed;
         const filesAfterFirst = new Map(backend.files);
+        backend.calls.length = 0;
+        Object.assign(shippedReads, { files: 0, bytes: 0, mostInFlight: 0, largest: 0 });
         second = await startPhone();
         const again = second.core;
+        const stored = performance.now();
+        await again.flush();
+        assert.deepEqual(fileReport("Second start", second, Math.round(performance.now() - stored)).notReadyReads, []);
+        shippedReport("Second start");
         const seeded = logged.filter(({ text }) => /\[seed\] (Created|Installed|Seeded)/u.test(text));
         assert.deepEqual(
           seeded.map(({ text }) => text.slice(0, 200)),
           [],
+        );
+        // Nothing shipped is copied again. What a computer's start writes there each time is written again: the
+        // backgrounds' tags (seed-backgrounds.ts) and the game assets' list, built at start-up and after the packages
+        // start (core-startup.ts).
+        assert.deepEqual(
+          backend.calls
+            .filter((call) => /^write (?:backgrounds|game-assets)\//u.test(call))
+            .map((call) => call.replace(/\.[0-9a-f]+\.tmp$/u, ".tmp")),
+          [
+            "write backgrounds/.meta.json.tmp",
+            "write game-assets/.manifest.json.tmp",
+            "write game-assets/.manifest.json.tmp",
+          ],
         );
         const changed = [...backend.files.keys()].filter(
           (path) =>
@@ -524,7 +868,7 @@ try {
         await streamReply(again);
         await again.flush();
         assert.deepEqual(unexpectedLines(), []);
-        assert.deepEqual(fileReport("Second start", second).notReadyReads, []);
+        assert.deepEqual(second.entry.deviceFileStats().notReadyReads, []);
       },
     },
     {
@@ -758,6 +1102,10 @@ try {
           backend.refuseWrite = null;
         }
       },
+    },
+    {
+      name: "nothing the core did on four starts changed a shipped file",
+      run: () => assert.equal(shippedHash(), shippedBefore),
     },
   ]);
 } finally {

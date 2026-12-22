@@ -30,13 +30,15 @@ import org.json.JSONObject;
  * web view, never has it. The app reads messages from that origin's main frame only. Without the WebView feature
  * WEB_MESSAGE_LISTENER there is no channel at all (never addJavascriptInterface, which every page would reach).
  *
- * <p>Messages. A call is a JSON header, {"id", "op", "path", "to", "base64"}, as a string. A write's bytes come in the
- * same message: an ArrayBuffer of the header's length (4 bytes, big-endian), the header in UTF-8 and the bytes, or,
- * with "base64", a string of the header, a newline and the bytes in base64. An answer is a JSON header as a string:
- * {"id"}, or {"id", "error", "message"} with Node's code for the failure. When it has contents (read, list) the next
- * message holds them, as an ArrayBuffer, or as base64 in a string when the call asked for it or the web view cannot
- * send an ArrayBuffer (WEB_MESSAGE_ARRAY_BUFFER). File contents never pass through JSON. "hello" answers {"id",
- * "buffers"}: whether ArrayBuffers can travel.
+ * <p>Messages. A call is a JSON header, {"id", "op", "path", "to", "position", "length", "size", "base64"}, as a
+ * string. The bytes of a write or a part write come in the same message: an ArrayBuffer of the header's length (4
+ * bytes, big-endian), the header in UTF-8 and the bytes, or, with "base64", a string of the header, a newline and the
+ * bytes in base64. An answer is a JSON header as a string: {"id"}, or {"id", "error", "message"} with Node's code for
+ * the failure. When it has contents (read, readPart, list) the next message holds them, as an ArrayBuffer, or as base64
+ * in a string when the call asked for it or the web view cannot send an ArrayBuffer (WEB_MESSAGE_ARRAY_BUFFER). File
+ * contents never pass through JSON. "hello" answers {"id", "buffers"}: whether ArrayBuffers can travel. A position,
+ * length or size must be a JSON whole number from 0 to 2^53 - 1, else the call answers EINVAL before its path is
+ * checked.
  */
 @CapacitorPlugin(name = "DeviceFiles")
 public class DeviceFilesPlugin extends Plugin {
@@ -131,21 +133,37 @@ public class DeviceFilesPlugin extends Plugin {
                 case "read":
                     out = files.read(path);
                     break;
+                case "readPart":
+                    out = files.readPart(path, whole(header, "position"), whole(header, "length"));
+                    break;
                 case "write":
-                    if (bytes != null) {
-                        files.write(path, bytes, start, bytes.length - start);
-                    } else if (newline >= 0) {
-                        byte[] decoded = fromBase64(text.substring(newline + 1));
-                        files.write(path, decoded, 0, decoded.length);
-                    } else {
-                        throw new DeviceFiles.Failure("EINVAL", "A write without its bytes");
+                case "writePart": {
+                    long position = op.equals("write") ? 0 : whole(header, "position");
+                    byte[] data = bytes;
+                    int offset = start;
+                    if (data == null) {
+                        if (newline < 0) throw new DeviceFiles.Failure("EINVAL", "A " + op + " without its bytes");
+                        data = fromBase64(text.substring(newline + 1));
+                        offset = 0;
                     }
+                    if (op.equals("write")) files.write(path, data, offset, data.length - offset);
+                    else files.writePart(path, position, data, offset, data.length - offset);
+                    break;
+                }
+                case "setSize":
+                    files.setSize(path, whole(header, "size"));
+                    break;
+                case "sync":
+                    files.sync(path);
                     break;
                 case "remove":
                     files.remove(path);
                     break;
                 case "rename":
                     files.rename(path, stringOf(header, "to"));
+                    break;
+                case "copy":
+                    files.copy(path, stringOf(header, "to"));
                     break;
                 case "makeFolder":
                     files.makeFolder(path);
@@ -177,6 +195,14 @@ public class DeviceFilesPlugin extends Plugin {
     private static String stringOf(JSONObject header, String key) {
         Object value = header.opt(key);
         return value instanceof String ? (String) value : null;
+    }
+
+    /** A position, length or size: a JSON whole number from 0 to 2^53 - 1, else EINVAL (a fraction parses as a Double). */
+    private static long whole(JSONObject header, String key) throws DeviceFiles.Failure {
+        Object value = header.opt(key);
+        long number = value instanceof Integer || value instanceof Long ? ((Number) value).longValue() : -1;
+        if (number < 0 || number > DeviceFiles.MOST) throw new DeviceFiles.Failure("EINVAL", key + " is not a whole number from 0 to 2^53 - 1");
+        return number;
     }
 
     private static byte[] fromBase64(String text) throws DeviceFiles.Failure {

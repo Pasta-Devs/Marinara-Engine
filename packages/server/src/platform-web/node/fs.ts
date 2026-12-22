@@ -6,6 +6,7 @@
 // a file system without them. What nothing in the phone build calls yet throws by name.
 import type * as NodeFs from "node:fs";
 import {
+  changeMode,
   copyPath,
   findInfo,
   fsError,
@@ -206,9 +207,9 @@ export function copyFileSync(src: NodeFs.PathLike, dest: NodeFs.PathLike, mode?:
   void copyPath(pathOf(src), pathOf(dest), ((mode ?? 0) & constants.COPYFILE_EXCL) !== 0, true);
 }
 
-/** Modes are fixed on the phone: the entry must exist, and nothing changes. */
+/** Modes are fixed on the phone: the entry must exist, and nothing changes. A shipped file is read-only (EROFS). */
 export function chmodSync(path: NodeFs.PathLike, _mode: NodeFs.Mode): void {
-  infoOf(pathOf(path), "chmod");
+  changeMode(pathOf(path));
 }
 
 /** There are no links, so the real path is the path, once it exists. Node's own walk reports lstat, native realpath. */
