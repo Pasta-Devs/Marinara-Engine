@@ -333,12 +333,14 @@ async function killApp(name) {
   // "exit", not "close": a checkout's server writes to the app's own output, which stays open while the server runs.
   const mainExited = once(main, "exit");
   const chat = await createChat(name);
+  const killedAt = Date.now();
   main.kill("SIGKILL");
   await mainExited;
   app = undefined;
   leftoverServer = serverPid;
-  for (let waited = 0; running(serverPid) && waited < STOP_TIMEOUT_MS; waited += 100) await sleep(100);
+  while (running(serverPid) && Date.now() - killedAt < STOP_TIMEOUT_MS) await sleep(100);
   assert.equal(running(serverPid), false, `the server stopped within ${STOP_TIMEOUT_MS / 1000} s of its app's end`);
+  console.log(`[smoke] The server stopped ${Date.now() - killedAt} ms after its app was killed.`);
   leftoverServer = undefined;
   assert.equal(existsSync(lease), false, "the server shut down gracefully: it released its writer lease");
   await assert.rejects(fetch(`${origin}/api/health`), "no server is left on the port");

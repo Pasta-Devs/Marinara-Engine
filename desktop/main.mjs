@@ -510,12 +510,17 @@ async function superviseServer() {
     // message, the stop message) and starts process.execPath for its own Node helpers. A packaged app must keep
     // Electron's RunAsNode fuse on, or move this to utilityProcess with a parentPort bridge.
     // Packaged, the server starts in its data folder: a path a library writes relative to it lands there too.
+    // MARINARA_STOP_WITH_PARENT: when this process is gone, crashed or killed too, the IPC channel closes and the
+    // server stops the way the stop message stops it (packages/server/src/platform/shutdown-signals.ts). On Windows
+    // the server is detached: Node may put a child in a job object that ends it at once when this process ends, which
+    // would drop its pending saves. Its process.ppid still names this process, which in-app restarts need.
     const child = fork(serverEntry, [], {
       cwd: dataDir ?? root,
       execPath: process.execPath,
       execArgv: heapMb ? [`--max-old-space-size=${heapMb}`] : [],
-      env: { ...supervisedServerEnv(), ELECTRON_RUN_AS_NODE: "1" },
+      env: { ...supervisedServerEnv(), ELECTRON_RUN_AS_NODE: "1", MARINARA_STOP_WITH_PARENT: "true" },
       stdio: logFile ? ["ignore", "pipe", "pipe", "ipc"] : ["ignore", "inherit", "inherit", "ipc"],
+      detached: process.platform === "win32",
     });
     child.stdout?.on("data", (chunk) => process.stdout.write(chunk));
     child.stderr?.on("data", (chunk) => process.stderr.write(chunk));
@@ -571,11 +576,11 @@ function stopServer() {
 
 /**
  * Windows ends a session (shut down, restart, sign out) without before-quit: Electron tells every window, then ends
- * the app and its child processes as soon as the handlers return (native_window_views_win.cc in Electron). So the
- * server is asked to stop here and this waits for it, up to Quit's bound. While it waits, nothing else in this process
- * runs: a server still starting, which may not listen for the stop message yet and whose ready message cannot arrive,
- * is asked again every second, and one still running at the bound is ended, as Quit's timer would. The window is left
- * alone: it may be the one whose message is being handled.
+ * the app as soon as the handlers return (native_window_views_win.cc in Electron). So the server is asked to stop here
+ * and this waits for it, up to Quit's bound. While it waits, nothing else in this process runs: a server still
+ * starting, which may not listen for the stop message yet and whose ready message cannot arrive, is asked again every
+ * second, and one still running at the bound is ended, as Quit's timer would. The window is left alone: it may be the
+ * one whose message is being handled.
  */
 function stopServerBeforeSessionEnds() {
   const child = server;

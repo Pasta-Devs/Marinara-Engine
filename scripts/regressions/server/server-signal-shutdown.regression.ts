@@ -23,8 +23,9 @@ const dir = mkdtempSync(join(tmpdir(), "marinara-signal-shutdown-"));
 // #11270: the desktop app asks its server to stop when the app is gone (MARINARA_STOP_WITH_PARENT), which the server
 // learns when its IPC channel to the app closes, also when the app was killed outright. Here a server-like child with
 // the server's own stop handlers (fixtures/parent-gone-shutdown.ts) loses its parent. Asked, it stops the way SIGTERM
-// stops it, once, also when the parent had asked it to stop before it went, as a graceful quit does. Not asked (the
-// launchers, test harnesses, a process manager), it keeps running after its channel closes.
+// stops it, once, also when the parent had asked it to stop before it went, as a graceful quit does, and when the parent
+// had been reading its output, as the packaged app does. Not asked (the launchers, test harnesses, a process manager),
+// it keeps running after its channel closes.
 const isRunning = (pid: number) => {
   try {
     return process.kill(pid, 0);
@@ -64,9 +65,9 @@ async function loseParent(options: string[]) {
     // On Windows too, kill() ends this process only, as the task manager does.
     parent.kill("SIGKILL");
     await parentExited;
-    for (let waited = 0; !recorded().includes("disconnected") && waited < 10_000; waited += 50) await sleep(50);
-    assert.match(recorded(), /disconnected/u, `${name}: the child's channel closed when its parent went:\n${output}`);
     if (!options.includes("ask")) {
+      for (let waited = 0; !recorded().includes("disconnected") && waited < 10_000; waited += 50) await sleep(50);
+      assert.match(recorded(), /disconnected/u, `${name}: the child's channel closed when its parent went:\n${output}`);
       await sleep(500);
       assert.equal(isRunning(child), true, `${name}: a child whose parent did not ask keeps running:\n${output}`);
       assert.equal(recorded(), "disconnected\n", `${name}: and it did not start to stop`);
@@ -74,7 +75,9 @@ async function loseParent(options: string[]) {
     }
     for (let waited = 0; isRunning(child) && waited < 10_000; waited += 50) await sleep(50);
     assert.equal(isRunning(child), false, `${name}: a child whose parent asked stops when it goes:\n${output}`);
-    assert.equal(recorded(), "SIGTERM\ndisconnected\n", `${name}: once, the way SIGTERM stops it:\n${output}`);
+    // The piped child exits within its close, before its own listener records the closed channel.
+    const stopped = options.includes("piped") ? "SIGTERM\n" : "SIGTERM\ndisconnected\n";
+    assert.equal(recorded(), stopped, `${name}: once, the way SIGTERM stops it:\n${output}`);
     if (options.includes("stop")) {
       assert.doesNotMatch(
         output,
@@ -86,7 +89,7 @@ async function loseParent(options: string[]) {
     if (child && isRunning(child)) process.kill(child, "SIGKILL");
   }
 }
-await Promise.all([loseParent([]), loseParent(["ask"]), loseParent(["ask", "stop"])]);
+await Promise.all([loseParent([]), loseParent(["ask"]), loseParent(["ask", "stop"]), loseParent(["ask", "piped"])]);
 console.log("A server-like child stopped with the parent that asked for it, once, and kept running for any other.");
 
 const probe = createServer();
