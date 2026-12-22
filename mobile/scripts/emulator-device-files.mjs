@@ -533,65 +533,66 @@ if (frame.object) {
 saveReport();
 
 say("crash safety: the app is stopped while it writes");
-/** @type {unknown[]} */
+/** The names in files/engine/writing. */
+const temporaryFiles = () =>
+  asApp(`ls -a ${WRITING}`)
+    .split(/\s+/)
+    .filter((name) => name && name !== "." && name !== "..");
+/** @type {{ round: number, matched: number | null, size: number, stoppedMidWrite: boolean }[]} */
 const crashes = [];
-for (const round of [1, 2]) {
+for (const round of [1, 2, 3]) {
+  // The old file: a pattern. The new versions: every byte the version's number, so a part of one shows.
   await page.run(`(async () => {
     await window.files.makeFolder("crash").catch(() => {});
-    await window.files.write("crash/big.bin", window.qcCases.pattern(${20 * MiB}, ${round * 100}));
+    await window.files.write("crash/big.bin", window.qcCases.pattern(${20 * MiB}, ${round}));
+    window.qcVersions = [1, 2, 3, 4].map((version) => new Uint8Array(${20 * MiB}).fill(version));
     return true;
   })()`);
-  assert.equal(
-    asApp(`ls -a ${WRITING}`)
-      .split(/\s+/)
-      .filter((name) => name && name !== "." && name !== "..").length,
-    0,
-  );
-  // On the emulator: as the app, wait until a write's temporary file appears, then stop the app at once.
+  assert.deepEqual(temporaryFiles(), [], "no temporary file before the writes");
+  // As the app on the emulator: wait (with shell builtins only) for a write's temporary file, then stop the app.
   const stopper = spawn(ADB, [
     "shell",
-    `run-as ${PACKAGE} sh -c 'until [ -n "$(ls ${WRITING})" ]; do :; done; ls -l ${WRITING}'; am force-stop ${PACKAGE}`,
+    `run-as ${PACKAGE} sh -c 'set -- ${WRITING}/*; until [ -e "$1" ]; do set -- ${WRITING}/*; done; ls -l ${WRITING}'; ` +
+      `am force-stop ${PACKAGE}`,
   ]);
   let seen = "";
   stopper.stdout.on("data", (chunk) => (seen += chunk));
   const stopped = new Promise((resolve) => stopper.on("exit", resolve));
-  await sleep(500);
-  // Four new versions in a row, none awaited: the stop comes during one of them, maybe before this call returns.
+  await sleep(1000);
+  // Four 20 MiB versions sent back to back, none awaited, so the plugin writes one after another until the stop.
   page
-    .run(
-      `(() => {
-        for (let version = 1; version <= 4; version++) {
-          window.files.write("crash/big.bin", window.qcCases.pattern(${20 * MiB}, ${round * 100} + version)).catch(() => {});
-        }
-        return true;
-      })()`,
-    )
+    .run("window.qcVersions.forEach((bytes) => window.files.write('crash/big.bin', bytes).catch(() => {})), true")
     .catch(() => {});
   await Promise.race([stopped, sleep(60_000).then(() => assert.fail("the app was not stopped during a write"))]);
   page.close();
   await waitFor("the app's process to end", () => !adb("shell", `pidof ${PACKAGE} || true`), 30_000);
-  const left = asApp(`ls -l ${WRITING}`);
-  say(`  round ${round}: stopped with ${seen.trim().split("\n").slice(1).join("; ") || "nothing"} being written`);
+  const left = temporaryFiles();
   page = await launch();
   await openBackend(page, "files");
   const after = await page.run(`(async () => {
     const bytes = await window.files.read("crash/big.bin");
+    const old = window.qcCases.pattern(${20 * MiB}, ${round});
     let matched = null;
-    for (const version of [0, 1, 2, 3, 4]) {
-      const want = window.qcCases.pattern(${20 * MiB}, ${round * 100} + version);
-      if (want.length === bytes.length && want.every((byte, index) => bytes[index] === byte)) matched = version;
-    }
+    if (bytes.length === old.length && old.every((byte, index) => bytes[index] === byte)) matched = 0;
+    else if (bytes.length === ${20 * MiB} && bytes.every((byte) => byte === bytes[0])) matched = bytes[0];
     const listed = [...(await window.files.list())].filter((entry) => entry.path.startsWith("crash"));
     return { size: bytes.length, matched, listed: listed.map((entry) => [entry.path, entry.size]) };
   })()`);
-  const leftAfterStart = asApp(`ls -a ${WRITING}`)
-    .split(/\s+/)
-    .filter((name) => name && name !== "." && name !== "..");
+  const leftAfterStart = temporaryFiles();
+  const was = after.matched === 0 ? "the old one" : after.matched ? `new version ${after.matched}` : "NEITHER";
   say(
-    `  round ${round}: after the restart the file is ${after.matched === 0 ? "the old one" : after.matched ? `new version ${after.matched}` : "NEITHER"}, ` +
-      `whole (${after.size} bytes); temporary files left by the stop: ${left.split("\n").filter((line) => /^-/.test(line)).length}, after the start: ${leftAfterStart.length}`,
+    `  round ${round}: stopped while ${seen.trim().split("\n").slice(1).join("; ")} was being written; ` +
+      `${left.length ? `the stop left ${left.join(", ")} in the temporary folder` : "the stop came between writes"}. ` +
+      `After the restart the file is ${was}, whole (${after.size} bytes), and the temporary folder holds ${leftAfterStart.length} files`,
   );
-  crashes.push({ round, writing: seen.trim(), leftByStop: left, ...after, leftAfterStart });
+  crashes.push({
+    round,
+    writing: seen.trim(),
+    leftByStop: left,
+    ...after,
+    leftAfterStart,
+    stoppedMidWrite: left.length > 0,
+  });
   assert.notEqual(after.matched, null, "the file is the old one or a new one, whole");
   assert.deepEqual(after.listed, [
     ["crash", 0],
@@ -599,6 +600,10 @@ for (const round of [1, 2]) {
   ]);
   assert.deepEqual(leftAfterStart, [], "the start cleared the temporary folder");
 }
+assert.ok(
+  crashes.some((crash) => crash.stoppedMidWrite),
+  "at least one stop came in the middle of a write (it left a temporary file)",
+);
 report.crashes = crashes;
 saveReport();
 
@@ -665,5 +670,6 @@ if (values.remote) {
 site.close();
 report.finished = new Date().toISOString();
 saveReport();
+writeFileSync(join(out, "device-files-logcat.txt"), adb("logcat", "-d", "-s", "MarinaraFiles:*", "AndroidRuntime:E"));
 page.close();
 say("passed");
