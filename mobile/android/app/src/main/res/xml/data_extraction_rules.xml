@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12 and later: what of the app's storage may leave the phone (android:dataExtractionRules in the manifest).
+  Android 8 to 11 read backup_rules.xml instead, in res/xml/ and res/xml-v28/.
+
+  The Engine's data folder, files/engine/data with its key file .encryption-key, moves to a new phone, and nothing goes
+  to Google's cloud backup, which holds 25 MB for an app. The rest of the app's storage does neither: the web views'
+  cookies and storage (app_webview), remembered passwords (databases), the saved address (shared_prefs) and writes in
+  progress (files/engine/writing).
+
+  A section that is missing lets everything through, so each kind of copy has one. Once a section includes something,
+  Android leaves out all it does not include. A section with nothing to include has to exclude every place by name: an
+  exclude works only on the exact folder a place starts at, so "root" does not cover "file" or the others inside it.
+  mobile/scripts/check-backup-rules.mjs and emulator-backup.mjs check this in CI.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
+    </cloud-backup>
+
+    <device-transfer>
+        <include domain="file" path="engine/data" />
+    </device-transfer>
+
+    <!-- To an iPhone, from Android 16 QPR2: nothing. The iPhone app has no data folder to put it in yet. -->
+    <cross-platform-transfer platform="ios">
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
+    </cross-platform-transfer>
+</data-extraction-rules>
