@@ -1,9 +1,10 @@
 // The phone app's entry to the core (#11270): the module its page loads from the phone bundle
 // (scripts/build-web-core.mjs). The page hands over what a phone has no other way to give the core, then starts it:
 //
-//   import { openDeviceFiles, provideHostHttp, provideHostSettings, startCore } from "./web-core/core-entry.js";
+//   import { openDeviceFiles, provideHostHttp, provideHostSettings, provideShippedFiles, startCore } from "./web-core/core-entry.js";
 //   provideHostSettings(settings);                           platform-web/host-settings.ts
 //   provideHostHttp({ resolve, request });                   platform-web/host-http.ts
+//   provideShippedFiles({ manifest, read });                 platform-web/shipped-files.ts
 //   await openDeviceFiles(backend, "/packages/server/data"); platform-web/device-files.ts
 //   const core = await startCore();
 //   const response = await core.handle(new Request("http://localhost/api/health"));
@@ -31,12 +32,34 @@
 // this computer" checks answer yes as they do for a browser on a computer. The Engine's login screen has no part here.
 import type { Incoming } from "./host-router/index.js";
 import type { DeviceFileBackend, DeviceFileEntry, DeviceFileStats } from "./platform-web/device-files.js";
-import { deviceFilesRoot, deviceFileStats, flushDeviceFiles, openDeviceFiles } from "./platform-web/device-files.js";
+import {
+  deviceFilesRoot,
+  deviceFilesShipped,
+  deviceFileStats,
+  flushDeviceFiles,
+  openDeviceFiles,
+} from "./platform-web/device-files.js";
 import { provideHostHttp, readHostHttp, type HostHttp } from "./platform-web/host-http.js";
 import { provideHostSettings, readHostSettings, type HostSettings } from "./platform-web/host-settings.js";
+import { provideShippedFiles, type ShippedFiles, type ShippedManifest } from "./platform-web/shipped-files.js";
 
-export { deviceFileStats, flushDeviceFiles, openDeviceFiles, provideHostHttp, provideHostSettings };
-export type { DeviceFileBackend, DeviceFileEntry, DeviceFileStats, HostHttp, HostSettings };
+export {
+  deviceFileStats,
+  flushDeviceFiles,
+  openDeviceFiles,
+  provideHostHttp,
+  provideHostSettings,
+  provideShippedFiles,
+};
+export type {
+  DeviceFileBackend,
+  DeviceFileEntry,
+  DeviceFileStats,
+  HostHttp,
+  HostSettings,
+  ShippedFiles,
+  ShippedManifest,
+};
 
 /** The started core, as the app's page uses it. */
 export interface Core {
@@ -94,6 +117,13 @@ export async function startCore(): Promise<Core> {
     throw new Error(
       "The core was started before the phone's files were opened: await openDeviceFiles() from " +
         "platform-web/device-files.ts first",
+    );
+  }
+  // Without them the core has no default preset to start on, and a first start would seed half of what it should.
+  if (!deviceFilesShipped()) {
+    throw new Error(
+      "The phone's files were opened before the phone host handed over the files the Engine ships with: call " +
+        "provideShippedFiles() from platform-web/shipped-files.ts before openDeviceFiles()",
     );
   }
   started = true;

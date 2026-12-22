@@ -19,7 +19,8 @@ function normalizeCommit(value) {
   return trimmed.slice(0, COMMIT_LENGTH);
 }
 
-function resolveCommit() {
+/** The commit a build records: MARINARA_GIT_COMMIT, else GitHub Actions' GITHUB_SHA, else the checkout's HEAD. */
+export function resolveCommit() {
   const envCommit = normalizeCommit(process.env.MARINARA_GIT_COMMIT ?? process.env.GITHUB_SHA);
   if (envCommit) return envCommit;
 
