@@ -2,20 +2,13 @@
 // character cut between two chunks until the rest arrives. end() gives U+FFFD for a character cut short, as Node does,
 // and a byte order mark stays in the text. Other encodings throw by name: the code reads only UTF-8.
 import type * as NodeStringDecoder from "node:string_decoder";
+import { invalidArgType } from "../out-of-range.js";
 import type { StandsInFor } from "../shape.js";
 import type * as Web from "./string_decoder.js";
 
 export type Shape = StandsInFor<typeof Web, typeof NodeStringDecoder>;
 
 const decoders = new WeakMap<StringDecoder, InstanceType<typeof TextDecoder>>();
-
-function invalidBuffer(value: unknown) {
-  const received = value === null || value === undefined ? String(value) : `type ${typeof value}`;
-  return Object.assign(
-    new TypeError(`The "buf" argument must be an instance of Buffer, TypedArray, or DataView. Received ${received}`),
-    { code: "ERR_INVALID_ARG_TYPE" },
-  );
-}
 
 export class StringDecoder {
   constructor(encoding?: BufferEncoding) {
@@ -28,7 +21,8 @@ export class StringDecoder {
   /** The text of the complete characters so far; a string is given back as it is, as Node does. */
   write(buffer: string | NodeJS.ArrayBufferView): string {
     if (typeof buffer === "string") return buffer;
-    if (!ArrayBuffer.isView(buffer)) throw invalidBuffer(buffer);
+    if (!ArrayBuffer.isView(buffer))
+      throw invalidArgType("buf", "an instance of Buffer, TypedArray, or DataView", buffer);
     return decoders.get(this)!.decode(new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength), {
       stream: true,
     });

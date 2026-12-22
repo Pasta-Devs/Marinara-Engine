@@ -12,10 +12,10 @@
 import type * as NodeZlib from "node:zlib";
 import { Deflate, Inflate } from "fflate";
 import { finishCrc32, updateCrc32State } from "../../utils/crc32.js";
-import { outOfRange } from "../out-of-range.js";
+import { invalidArgType, outOfRange } from "../out-of-range.js";
 import type { StandsInFor } from "../shape.js";
 import { inflateRawSync as inflateBounded } from "../zlib.js";
-import { Buffer } from "./globals.js";
+import { Buffer, queueMicrotask as nextTick } from "./globals.js";
 import { Transform } from "./stream.js";
 import type * as Web from "./zlib.js";
 
@@ -23,7 +23,7 @@ export type Shape = StandsInFor<typeof Web, typeof NodeZlib>;
 
 type TransformCallback = (error?: Error | null, data?: unknown) => void;
 
-/** Output is pushed once about this much has come out, as Node's zlib pushes chunks of its chunkSize. */
+/** Node's chunkSize: the size of its output buffer, and so of the chunks a reader gets. */
 const OUTPUT_CHUNK_BYTES = 16 * 1024;
 /** Compressed bytes inflated per step: DEFLATE's ratio is at most 1,032 to 1, so one step makes at most about 1 MiB. */
 const INFLATE_SLICE_BYTES = 1024;
@@ -43,21 +43,14 @@ function asZlibError(error: unknown): unknown {
   return code === 0 ? endOfData() : zlibError("Z_DATA_ERROR", -3, (error as Error).message);
 }
 
-function invalidType(name: string, expected: string, value: unknown) {
-  const received = value === null || value === undefined ? String(value) : `type ${typeof value}`;
-  return Object.assign(new TypeError(`The "${name}" argument must be ${expected}. Received ${received}`), {
-    code: "ERR_INVALID_ARG_TYPE",
-  });
-}
-
 const bytesOf = (data: NodeJS.ArrayBufferView) => new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
 
 /** Node's zlib.crc32: the CRC-32 of `data` (a string is read as UTF-8), continuing from the finished CRC `value`. */
 export function crc32(data: string | NodeJS.ArrayBufferView, value = 0): number {
   if (typeof data !== "string" && !ArrayBuffer.isView(data)) {
-    throw invalidType("data", "of type string or an instance of Buffer, TypedArray, or DataView", data);
+    throw invalidArgType("data", "of type string or an instance of Buffer, TypedArray, or DataView", data);
   }
-  if (typeof value !== "number") throw invalidType("value", "of type number", value);
+  if (typeof value !== "number") throw invalidArgType("value", "of type number", value);
   if (!Number.isInteger(value)) throw outOfRange("value", "an integer", value);
   if (value < 0 || value > 0xffffffff) throw outOfRange("value", ">= 0 && <= 4294967295", value);
   const bytes = typeof data === "string" ? Buffer.from(data, "utf8") : bytesOf(data);
@@ -66,29 +59,34 @@ export function crc32(data: string | NodeJS.ArrayBufferView, value = 0): number 
 
 /** Node's inflateRawSync for the one option the code passes: it throws ERR_BUFFER_TOO_LARGE past maxOutputLength. */
 export function inflateRawSync(
-  buffer: NodeJS.ArrayBufferView | ArrayBuffer,
+  buffer: string | NodeJS.ArrayBufferView | ArrayBuffer,
   options?: { maxOutputLength?: number },
 ): Buffer {
   for (const name of Object.keys(options ?? {})) {
     if (name !== "maxOutputLength") throw unavailable(`inflateRawSync({ ${name} })`, "it takes maxOutputLength");
   }
-  if (!(buffer instanceof ArrayBuffer) && !ArrayBuffer.isView(buffer)) {
-    throw invalidType("buffer", "an instance of Buffer, TypedArray, DataView, or ArrayBuffer", buffer);
+  let bytes: Uint8Array;
+  if (typeof buffer === "string") bytes = Buffer.from(buffer, "utf8");
+  else if (ArrayBuffer.isView(buffer)) bytes = bytesOf(buffer);
+  else if (buffer instanceof ArrayBuffer) bytes = new Uint8Array(buffer);
+  else {
+    const expected = "of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer";
+    throw invalidArgType("buffer", expected, buffer);
   }
-  const bytes = buffer instanceof ArrayBuffer ? new Uint8Array(buffer) : bytesOf(buffer);
   return inflateBounded(bytes, options?.maxOutputLength ?? NaN);
 }
 
 /**
  * A raw DEFLATE stream as Node's createDeflateRaw() and createInflateRaw() give it: a Transform that takes bytes and
- * gives the other form. Each written chunk goes to fflate a slice at a time; what comes out is pushed in pieces of about
- * OUTPUT_CHUNK_BYTES, and while the readable side is full the stream waits for a reader before the next slice.
+ * gives the other form. Each written chunk goes to fflate a slice at a time; what comes out is pushed in Node's chunks
+ * (see #pushOutput), and while the readable side is full the stream waits for a reader before the next slice.
  */
 class RawDeflateStream extends Transform {
   readonly #inflating: boolean;
   readonly #engine: Deflate | Inflate;
   #output: Uint8Array[] = [];
   #outputBytes = 0;
+  #pushedBytes = 0;
   #readInput = false;
   #resume: (() => void) | null = null;
 
@@ -109,6 +107,11 @@ class RawDeflateStream extends Transform {
 
   _flush(callback: TransformCallback): void {
     this.#feed(EMPTY, true, callback);
+  }
+
+  /** As Node's zlib streams: 'finish' comes once the last write is taken, and the flush runs after it. */
+  _final(callback: (error?: Error | null) => void): void {
+    callback();
   }
 
   _read(size: number): void {
@@ -133,7 +136,7 @@ class RawDeflateStream extends Transform {
     const step = () => {
       try {
         for (;;) {
-          if (this.destroyed) return callback();
+          if (this.destroyed) return;
           // fflate takes an empty raw stream as no data; Node, as a stream cut short.
           if (final && this.#inflating && !this.#readInput) throw endOfData();
           const end = Math.min(input.length, at + slice);
@@ -151,17 +154,30 @@ class RawDeflateStream extends Transform {
         callback(asZlibError(error) as Error);
       }
     };
-    step();
+    // Node's zlib works on another thread and calls back later; this calls back on a later microtask.
+    nextTick(step);
   }
 
-  /** Pushes what came out once there is a chunk of it, or all of it when `all`; false when the reader is full. */
+  /**
+   * Pushes what came out in Node's chunks: each ends where the output reaches a multiple of OUTPUT_CHUNK_BYTES, as
+   * Node's output buffer fills, and with `all` (the end of a write) the rest goes too. False when the reader is full.
+   */
   #pushOutput(all: boolean): boolean {
-    if (this.#outputBytes === 0 || (!all && this.#outputBytes < OUTPUT_CHUNK_BYTES)) return true;
-    const output = this.#output;
-    const bytes = output.length === 1 ? output[0]! : Buffer.concat(output, this.#outputBytes);
-    this.#output = [];
-    this.#outputBytes = 0;
-    return this.push(Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+    const first = OUTPUT_CHUNK_BYTES - (this.#pushedBytes % OUTPUT_CHUNK_BYTES);
+    if (this.#outputBytes === 0 || (!all && this.#outputBytes < first)) return true;
+    const output = Buffer.concat(this.#output, this.#outputBytes);
+    let room = true;
+    let at = 0;
+    for (let size = first; at < output.length; size = OUTPUT_CHUNK_BYTES) {
+      if (!all && output.length - at < size) break;
+      const end = Math.min(output.length, at + size);
+      room = this.push(output.subarray(at, end));
+      this.#pushedBytes += end - at;
+      at = end;
+    }
+    this.#output = at < output.length ? [output.subarray(at)] : [];
+    this.#outputBytes = output.length - at;
+    return room;
   }
 }
 

@@ -1,5 +1,6 @@
-// Node's ERR_OUT_OF_RANGE in Node's words (lib/internal/errors.js), for the web versions that check a number argument
-// as the Node module they replace does (#11270), so a caller that reads the error sees the same one.
+// Node's ERR_OUT_OF_RANGE and ERR_INVALID_ARG_TYPE in Node's words (lib/internal/errors.js), for the web versions and
+// stand-ins that check an argument as the Node module they replace does (#11270), so a caller that reads the error sees
+// the same one.
 
 /** Node's addNumericalSeparator: an underscore before every third character from the end. */
 function grouped(text: string): string {
@@ -19,4 +20,33 @@ export function outOfRange(name: string, rule: string, value: number): RangeErro
     new RangeError(`The value of "${name}" is out of range. It must be ${rule}. Received ${received}`),
     { code: "ERR_OUT_OF_RANGE" },
   );
+}
+
+/** Node's determineSpecificType: how ERR_INVALID_ARG_TYPE names the value it got. */
+function received(value: unknown): string {
+  if (value === null || value === undefined) return String(value);
+  switch (typeof value) {
+    case "bigint":
+      return `type bigint (${value}n)`;
+    case "number":
+      return `type number (${Object.is(value, -0) ? "-0" : Number.isFinite(value) ? grouped(String(value)) : value})`;
+    case "boolean":
+    case "symbol":
+      return `type ${typeof value} (${String(value)})`;
+    case "function":
+      return `function ${value.name}`;
+    case "string": {
+      const shown = value.length > 28 ? `${value.slice(0, 25)}...` : value;
+      return `type string (${shown.includes("'") ? JSON.stringify(shown) : `'${shown}'`})`;
+    }
+    default:
+      return `an instance of ${(value as object).constructor?.name ?? "Object"}`;
+  }
+}
+
+/** The TypeError Node throws when the argument `name` is not what it takes (`expected`, as "of type function"). */
+export function invalidArgType(name: string, expected: string, value: unknown): TypeError {
+  return Object.assign(new TypeError(`The "${name}" argument must be ${expected}. Received ${received(value)}`), {
+    code: "ERR_INVALID_ARG_TYPE",
+  });
 }
