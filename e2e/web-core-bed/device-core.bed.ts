@@ -46,8 +46,8 @@ const KNOWN = {
       why: "Local models are off on a phone, so the core registers no sidecar routes; the client asks for their status anyway.",
     },
     {
-      match: /^500 GET \/api\/capability-packages\/catalog$/u,
-      why: "The package catalog is read from raw.githubusercontent.com, which the bed's HTTP does not reach, as a phone without internet.",
+      match: /^503 GET \/api\/capability-packages\/catalog$/u,
+      why: "The phone cannot reach raw.githubusercontent.com when the test simulates a DNS failure.",
     },
     {
       match: /^500 GET \/api\/(?:avatars|backgrounds)\/file\//u,
@@ -70,15 +70,11 @@ const KNOWN = {
     },
     {
       // The browser's own line for each answer above, which the answer list judges.
-      match: /^Failed to load resource: the server responded with a status of (404|500)/u,
+      match: /^Failed to load resource: the server responded with a status of (404|500|503)/u,
       why: "The browser's line for an answer already judged above.",
     },
   ],
   coreConsole: [
-    {
-      match: /getaddrinfo EAI_AGAIN raw\.githubusercontent\.com/u,
-      why: "The catalog's request, which the bed's HTTP cannot reach (above).",
-    },
     { match: /createReadStream is not a function/u, why: "The picture answers above." },
     {
       match: /from packages\/server\/src\/platform\/card-media-files\.ts is not in the phone build yet/u,
@@ -295,6 +291,10 @@ test("the core starts on empty files, and the interface draws Home with nothing 
   const requests: string[] = [];
   const count = (request: { url(): string }) => void requests.push(request.url());
   ui.on("request", count);
+  const catalog = ui.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" && new URL(response.url()).pathname === "/api/capability-packages/catalog",
+  );
   const started = Date.now();
   await ui.goto(bed.interfaceUrl);
   await expect(ui.getByRole("button", { name: "Start a new conversation" })).toBeVisible();
@@ -302,6 +302,9 @@ test("the core starts on empty files, and the interface draws Home with nothing 
   // What Home asks for once it is drawn and settles.
   await ui.waitForTimeout(3_000);
   ui.off("request", count);
+  const offline = await catalog;
+  expect(offline.status()).toBe(503);
+  expect(await offline.json()).toMatchObject({ code: "catalog_unreachable" });
   numbers.homeRequests = {
     all: requests.length,
     api: requests.filter((url) => new URL(url).pathname.startsWith("/api/")).length,

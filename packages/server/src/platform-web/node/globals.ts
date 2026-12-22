@@ -73,15 +73,33 @@ export const Buffer = PackageBuffer as unknown as typeof globalThis.Buffer;
 // no name for iOS. Phones are arm64, there is no process id or Node version, and the working folder is "/". A web view
 // has no process events (the table store's beforeExit save among them): once, on and off listen to nothing, and the
 // app flushes the store when the phone pauses it.
+// A web view tells a page nothing of the memory it uses, so memoryUsage() counts 0 bytes of each kind. Its one caller,
+// a profile import reading an archive's tables (platform/backup/profile-archive.ts), logs them at debug level and warns
+// past 512 MiB.
+// ponytail: its ceiling is that the import's debug lines read 0 MiB and its 512 MiB warning never shows on a phone;
+// the upgrade path is a reading of the app's own memory that the app hands over with its settings.
 const started = performance.now();
+const noMemoryCounted = () => ({ rss: 0, heapTotal: 0, heapUsed: 0, external: 0, arrayBuffers: 0 });
 export const process: Pick<
   NodeJS.Process,
-  "arch" | "cwd" | "emitWarning" | "env" | "off" | "on" | "once" | "pid" | "platform" | "uptime" | "version"
+  | "arch"
+  | "cwd"
+  | "emitWarning"
+  | "env"
+  | "memoryUsage"
+  | "off"
+  | "on"
+  | "once"
+  | "pid"
+  | "platform"
+  | "uptime"
+  | "version"
 > = {
   arch: "arm64",
   cwd: () => "/",
   emitWarning: () => undefined,
   env: {},
+  memoryUsage: Object.assign(noMemoryCounted, { rss: () => 0 }),
   off: () => process as NodeJS.Process,
   on: () => process as NodeJS.Process,
   once: () => process as NodeJS.Process,

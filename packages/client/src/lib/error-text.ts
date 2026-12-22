@@ -34,6 +34,8 @@ function openRequestTimeouts() {
 
 function describeAppError(info: AppErrorInfo): DescribedError {
   switch (info.code) {
+    case "catalog_unreachable":
+      return { message: i18n.t("errors.catalogUnreachable") };
     case "generation_timeout":
       return {
         message: i18n.t(`errors.generationTimeout.${info.params.task}`, { duration: duration(info.params.seconds) }),

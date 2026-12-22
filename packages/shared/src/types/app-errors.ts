@@ -10,6 +10,7 @@ export const GENERATION_TIMEOUT_TASKS = ["text", "imagePrompt", "image", "sprite
 export type GenerationTimeoutTask = (typeof GENERATION_TIMEOUT_TASKS)[number];
 
 export interface AppErrorParamsByCode {
+  catalog_unreachable: Record<string, never>;
   generation_timeout: {
     /** The limit that ran out, in whole seconds. */
     seconds: number;
@@ -30,7 +31,9 @@ export type AppErrorInfo = {
  * so a newer server's code falls back to the caller's own text instead of a half-filled sentence.
  */
 export function readAppError(body: unknown): AppErrorInfo | null {
-  if (!isJsonRecord(body) || !isJsonRecord(body.params)) return null;
+  if (!isJsonRecord(body)) return null;
+  if (body.code === "catalog_unreachable") return { code: body.code, params: {} };
+  if (!isJsonRecord(body.params)) return null;
   const params = body.params;
   if (body.code === "generation_timeout") {
     const { seconds, task, setting } = params;
