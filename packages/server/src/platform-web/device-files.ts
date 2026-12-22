@@ -129,8 +129,15 @@ export function notInPhoneBuild(what: string): Error {
   return new Error(`${what} is not in the phone build yet`);
 }
 
-/** What the list holds for a file or folder: its size and times, and once something needs them, a file's contents. */
-type Entry = Info & { contents?: Contents };
+/**
+ * What the list holds for a file or folder: its size and times, and once something needs them, a file's contents. An
+ * entry is one file as storage keeps it: a rename moves the entry, a write or copy makes a new one.
+ */
+type Entry = Info & {
+  contents?: Contents;
+  /** What storage gave the last read of this file when it failed, until a read of it works. */
+  error?: FsError;
+};
 
 /**
  * One version of a file's contents, shared by every name a rename or copy gave it until a change replaces it there.
@@ -140,11 +147,9 @@ type Contents = {
   bytes?: Uint8Array;
   /** The first byte, once the layer has seen it. */
   head?: number;
-  /** What storage gave the last read of these contents when it failed, until a read works. */
-  error?: FsError;
   /** Names kept readable whose file shows these contents. */
   heldBy: number;
-  /** Waiting writes that send these bytes. */
+  /** Waiting writes and copies that send these bytes. */
   sending: number;
   /** An append's contents, until storage takes it: the bytes it adds, after `appendedTo` (null: after nothing). */
   added?: Uint8Array;
@@ -153,17 +158,19 @@ type Contents = {
 
 /**
  * A change the core asked for, from its call until storage answers it: enough to apply it to a state and to send it.
- * A copy and an append keep the entry they last gave their file, which is what storage gets when it takes them.
+ * A copy and an append keep the entry they last gave their file, which is what storage gets when it takes them. A copy
+ * asked for while the layer held its source's bytes keeps them as a write does (`made`), for as long as its source
+ * shows the contents it copied (`version`); otherwise it gives its file the source's contents, which storage reads.
  */
 type Change =
   | { kind: "write"; path: string; entry: Entry }
   | { kind: "folders"; paths: string[]; entries: Entry[]; made: number }
   | { kind: "remove"; path: string }
   | { kind: "rename"; from: string; to: string }
-  | { kind: "copy"; from: string; to: string; stamp: Stamp; entry?: Entry }
+  | { kind: "copy"; from: string; to: string; stamp: Stamp; version: Contents; made?: Contents; entry?: Entry }
   | { kind: "append"; path: string; added: Uint8Array; stamp: Stamp; entry?: Entry };
-/** The time a copy or append was called, and the number its file gets if it makes one. */
-type Stamp = { mtimeMs: number; ino: number };
+/** The time a copy or append was called, and the number its file gets if it makes one (numbered when first needed). */
+type Stamp = { mtimeMs: number; ino?: number };
 
 type Held = { holds: number; reads: number };
 type Scope = { prefix: string; paths: Set<string> };
@@ -277,7 +284,7 @@ export async function openDeviceFiles(backend: DeviceFileBackend, root: string):
     // Their readers would take its error as "no file": one the storage cannot read stops the start instead.
     for (const path of KEPT_READABLE(next.root)) {
       const place = placeOf(path);
-      const error = "relative" in place ? next.entries.get(place.relative)?.contents?.error : undefined;
+      const error = "relative" in place ? next.entries.get(place.relative)?.error : undefined;
       if (error) throw error;
     }
   } catch (error) {
@@ -479,12 +486,18 @@ const fileFits = (tree: Tree, relative: string) =>
   tree.get(parentOf(relative))?.folder === true && !tree.get(relative)?.folder;
 
 /** A copy's or append's file, numbered and timed as the file it replaces, or as made at the call. */
-const madeFile = (stamp: Stamp, replaced: Entry | undefined, size: number, contents: Contents): Entry => ({
+const madeFile = (
+  current: State,
+  stamp: Stamp,
+  replaced: Entry | undefined,
+  size: number,
+  contents: Contents,
+): Entry => ({
   folder: false,
   size,
   mtimeMs: stamp.mtimeMs,
   birthtimeMs: replaced?.birthtimeMs ?? stamp.mtimeMs,
-  ino: replaced?.ino ?? stamp.ino,
+  ino: replaced?.ino ?? (stamp.ino ??= current.nextIno++),
   contents,
 });
 
@@ -533,10 +546,11 @@ function apply(current: State, tree: Tree, change: Change, taken = false) {
       change.entry = undefined;
       if (!fileFits(tree, path)) return;
       if (change.kind === "copy") {
-        // The source's contents, which storage reads when it gets the copy.
         const source = tree.get(change.from);
         if (!source || source.folder) return;
-        change.entry = madeFile(change.stamp, there, source.size, contentsOf(source));
+        // The bytes it was asked with while the source shows what it copied; else the source's, which storage reads.
+        const contents = change.made && source.contents === change.version ? change.made : contentsOf(source);
+        change.entry = madeFile(current, change.stamp, there, source.size, contents);
         tree.set(path, change.entry);
         return;
       }
@@ -545,7 +559,7 @@ function apply(current: State, tree: Tree, change: Change, taken = false) {
       contents.head = before ? before.head : headOf(change.added);
       const known = before ? before.bytes : new Uint8Array(0);
       if (known) contents.bytes = joined(known, change.added);
-      change.entry = madeFile(change.stamp, there, (there?.size ?? 0) + change.added.byteLength, contents);
+      change.entry = madeFile(current, change.stamp, there, (there?.size ?? 0) + change.added.byteLength, contents);
       tree.set(path, change.entry);
       // Kept only while a name kept readable shows them.
       forget(current, contents);
@@ -611,13 +625,18 @@ function forget(current: State, contents: Contents) {
   else delete contents.bytes;
 }
 
-/** Storage gave `bytes` for `contents`: the first byte is known, a read error is over, and a readable name has them. */
+/** Storage gave `bytes` for `contents`: the first byte is known, and a readable name has them. */
 function learn(current: State, contents: Contents, bytes: Uint8Array) {
   contents.head = headOf(bytes);
-  delete contents.error;
   if (contents.bytes || contents.heldBy === 0) return;
   contents.bytes = bytes;
   countReadable(current, contents.heldBy * bytes.byteLength);
+}
+
+/** Storage holds `bytes` in the file `entry`, as a read of it that worked or a write it took shows: no read error is left. */
+function learnFile(current: State, entry: Entry, bytes: Uint8Array) {
+  delete entry.error;
+  learn(current, contentsOf(entry), bytes);
 }
 
 function hold(current: State, relative: string) {
@@ -704,18 +723,19 @@ function fetchHeld(current: State, relative: string): Promise<void> {
   return enqueue(current, async (backend) => {
     const now = current.entries.get(relative);
     if (!current.held.has(relative) || !now || now.folder || now.contents?.bytes) return;
-    await fetchContents(current, backend, contentsOf(now), relative);
+    await fetchContents(current, backend, now, relative);
   });
 }
 
 /**
- * Reads `wanted`'s bytes in a turn of the queue, from a file storage holds them in now: `near`, or the one a waiting
- * rename or copy takes them from. An append's bytes are what it adds to the contents before it. Contents that only a
- * waiting change gives storage are left to that change. Never rejects: a failed read is kept as the contents' error.
+ * Reads the bytes of `wanted`, the file at `near`, in a turn of the queue, from a file storage holds them in now:
+ * `near`, or the one a waiting rename or copy takes them from. An append's bytes are what it adds to the contents
+ * before it. Contents that only a waiting change gives storage are left to that change. Never rejects: a failed read
+ * is kept as the error of the file read and of `wanted`.
  */
-async function fetchContents(current: State, backend: DeviceFileBackend, wanted: Contents, near: string) {
+async function fetchContents(current: State, backend: DeviceFileBackend, wanted: Entry, near: string) {
   const appends: Contents[] = [];
-  let base: Contents | null = wanted;
+  let base: Contents | null = contentsOf(wanted);
   while (base && !base.bytes && base.added) {
     appends.unshift(base);
     base = base.appendedTo ?? null;
@@ -724,21 +744,23 @@ async function fetchContents(current: State, backend: DeviceFileBackend, wanted:
   if (!bytes && base) {
     const at = storedAt(current, base, near);
     if (at === undefined) return;
+    const stored = confirmedState(current).get(at)!;
     try {
       bytes = await backend.read(at);
     } catch (failure) {
-      base.error = wanted.error = backendError(failure, "open", absoluteOf(current, near));
+      stored.error = wanted.error = backendError(failure, "open", absoluteOf(current, near));
       return;
     }
-    learn(current, base, bytes);
+    learnFile(current, stored, bytes);
   }
   for (const contents of appends) {
     bytes = joined(bytes!, contents.added!);
     learn(current, contents, bytes);
   }
+  delete wanted.error;
 }
 
-/** The name of a file storage holds `contents` in, as far as the layer knows: `near` when it is there. */
+/** The name of the file storage holds `contents` in, as far as the layer knows: `near` when it is there. */
 function storedAt(current: State, contents: Contents, near: string): string | undefined {
   if (confirmedState(current).get(near)?.contents === contents) return near;
   // Moved or copied by a waiting change: rare, so the list is searched.
@@ -752,14 +774,13 @@ function storedAt(current: State, contents: Contents, near: string): string | un
 /**
  * After what the core sees was worked out again: the bytes names kept readable need and the layer lost, read from
  * storage in the same turn of the queue, so no flush, fsync or rejection that waits for the queue answers before
- * they are readable. Contents with a read error keep it until a read works.
+ * they are readable. A file with a read error keeps it until a read of it works.
  */
 async function refetch(current: State, backend: DeviceFileBackend) {
   for (const relative of [...current.held.keys()]) {
     const entry = current.entries.get(relative);
     if (!current.held.has(relative) || !entry || entry.folder || entry.size === 0) continue;
-    const contents = contentsOf(entry);
-    if (!contents.bytes && !contents.error) await fetchContents(current, backend, contents, relative);
+    if (!contentsOf(entry).bytes && !entry.error) await fetchContents(current, backend, entry, relative);
   }
 }
 
@@ -771,7 +792,7 @@ export function readSync(path: string, syscall = "open"): Uint8Array {
   const { relative } = placeOf(path) as { relative: string };
   const held = current.held.get(relative);
   // A read storage failed is the answer until one works, for an empty file too.
-  if (held && info.contents?.error) throw info.contents.error;
+  if (held && info.error) throw info.error;
   if (info.size === 0) {
     if (held) held.reads += 1;
     return new Uint8Array(0);
@@ -800,8 +821,8 @@ export function readRangeSync(path: string, position: number, length: number): U
 }
 
 /**
- * The whole file, from the readable bytes or else from the backend after the calls queued before. An empty file is
- * read from the backend only when its last read failed.
+ * The whole file, from the readable bytes or else from the backend after the calls queued before. A file whose last
+ * read failed is read from the backend, an empty one too.
  */
 export async function readAsync(path: string): Promise<Uint8Array> {
   const current = opened();
@@ -809,13 +830,13 @@ export async function readAsync(path: string): Promise<Uint8Array> {
   if (info.folder) throw fsError("EISDIR", "read");
   const { relative } = placeOf(path) as { relative: string };
   const contents = info.contents;
-  if (current.held.has(relative) && contents?.bytes) return contents.bytes;
-  if (info.size === 0 && !contents?.error) return new Uint8Array(0);
+  if (current.held.has(relative) && contents?.bytes && !info.error) return contents.bytes;
+  if (info.size === 0 && !info.error) return new Uint8Array(0);
   return enqueue(current, async (backend) => {
     const bytes = await backend.read(relative);
     // What storage holds there now, which may not be what the core sees yet: a later change may be waiting.
     const read = confirmedState(current).get(relative);
-    if (read && !read.folder) learn(current, contentsOf(read), bytes);
+    if (read && !read.folder) learnFile(current, read, bytes);
     return bytes;
   }).catch((error: unknown) => {
     throw backendError(error, "read", path);
@@ -911,9 +932,9 @@ function change(
       // ponytail: the list was wrong about this file (storage took a change the layer had found could not apply, or
       // holds other bytes than listed): storage's file stands, and what the core sees is worked out again. Listing
       // the backend again would also correct the rest.
-      description.entry = madeFile(description.stamp, undefined, result.byteLength, { heldBy: 0, sending: 0 });
+      description.entry = madeFile(current, description.stamp, undefined, result.byteLength, { heldBy: 0, sending: 0 });
     }
-    learn(current, contentsOf(description.entry!), result);
+    learnFile(current, description.entry!, result);
     apply(current, confirmedState(current), description, true);
     if (!expected) {
       workOut(current);
@@ -926,10 +947,15 @@ function change(
 
 /** A change storage answered: the bytes it sent are no longer held for it. */
 function sent(current: State, description: Change) {
-  if (description.kind === "write") {
-    const contents = contentsOf(description.entry);
-    contents.sending -= 1;
-    forget(current, contents);
+  const sending =
+    description.kind === "write"
+      ? contentsOf(description.entry)
+      : description.kind === "copy"
+        ? description.made
+        : undefined;
+  if (sending) {
+    sending.sending -= 1;
+    forget(current, sending);
   } else if (description.kind === "append" && description.entry?.contents) {
     // Storage holds the result now, or never will: nothing reads it as an addition any more.
     delete description.entry.contents.added;
@@ -945,24 +971,34 @@ function folderMustExist(current: State, relative: string, syscall: string, path
   if (!parent.folder) throw fsError("ENOTDIR", syscall, path, dest);
 }
 
-/** Creates or replaces a file's bytes. `exclusive` refuses an existing file with EEXIST, as the "wx" flag does. */
-export function writeBytes(
+/** Where a write of a whole file may go, checked as Node checks it; `from` is a copy's source, named first in errors. */
+function fileTarget(
+  current: State,
   path: string,
-  bytes: Uint8Array,
-  options: { exclusive?: boolean; syscall?: string; from?: string; dest?: string },
-  sync: boolean,
-): Promise<void> {
-  const current = opened();
-  const syscall = options.syscall ?? "open";
-  // A copy names its source first in its errors, as Node's do.
+  options: { exclusive?: boolean; syscall: string; from?: string; dest?: string },
+): string {
+  const { syscall } = options;
   const [errorPath, dest] = options.from === undefined ? [path, undefined] : [options.from, options.dest];
   const place = placeOf(path);
   if ("relative" in place && current.entries.get(place.relative)?.folder)
     throw fsError("EISDIR", syscall, errorPath, dest);
   const relative = changeable(path, syscall, errorPath, dest);
-  const existing = current.entries.get(relative);
-  if (existing && options.exclusive) throw fsError("EEXIST", syscall, errorPath, dest);
+  if (current.entries.has(relative) && options.exclusive) throw fsError("EEXIST", syscall, errorPath, dest);
   folderMustExist(current, relative, syscall, errorPath, dest);
+  return relative;
+}
+
+/** Creates or replaces a file's bytes. `exclusive` refuses an existing file with EEXIST, as the "wx" flag does. */
+export function writeBytes(
+  path: string,
+  bytes: Uint8Array,
+  options: { exclusive?: boolean; syscall?: string },
+  sync: boolean,
+): Promise<void> {
+  const current = opened();
+  const syscall = options.syscall ?? "open";
+  const relative = fileTarget(current, path, { exclusive: options.exclusive, syscall });
+  const existing = current.entries.get(relative);
   const now = Date.now();
   // The write holds its bytes until storage answers, so a rename or copy right after it carries them to a readable
   // name, as writeFileAtomicSync's write and rename do.
@@ -979,7 +1015,7 @@ export function writeBytes(
     current,
     { kind: "write", path: relative, entry },
     (backend) => backend.write(relative, bytes),
-    { syscall: "write", path: errorPath, dest },
+    { syscall: "write", path },
     sync,
   );
 }
@@ -1004,7 +1040,7 @@ export function appendBytes(path: string, added: Uint8Array): Promise<void> {
       let before: Uint8Array = new Uint8Array(0);
       if (there && !there.folder && there.size > 0) {
         before = await backend.read(relative);
-        learn(current, contentsOf(there), before);
+        learnFile(current, there, before);
       }
       const whole = joined(before, added);
       await backend.write(relative, whole);
@@ -1151,33 +1187,50 @@ export function renamePath(from: string, to: string, sync: boolean): Promise<voi
 
 /**
  * Copies a file's bytes to `to`; `exclusive` refuses an existing `to` with EEXIST, as COPYFILE_EXCL does. The list
- * changes at once. The bytes come from the readable copy or the file's write still in the queue, or else the backend
- * reads the file once it gets the call, which is the file as it was when the copy was asked for.
+ * changes at once. Storage gets what it holds at `from` when the copy's turn comes: the bytes the layer held when the
+ * copy was asked for (the readable copy or the file's write still in the queue) if `from` still holds them then, or
+ * else `from` read from storage. So a copy of a write or append storage refuses copies the file as storage keeps it.
  */
 export function copyPath(from: string, to: string, exclusive: boolean, sync: boolean): Promise<void> {
   const current = opened();
-  const source = findInfo(from);
+  const source = findInfo(from) as Entry | undefined;
   if (!source) {
     const place = placeOf(from);
     throw fsError("relative" in place ? missingCode(current, place.relative) : "ENOENT", "copyfile", from, to);
   }
   if (source.folder) throw fsError("EISDIR", "copyfile", from, to);
   const fromRelative = (placeOf(from) as { relative: string }).relative;
-  const known = (source as Entry).contents?.bytes ?? (source.size === 0 ? new Uint8Array(0) : null);
-  if (known) return writeBytes(to, known, { exclusive, syscall: "copyfile", dest: to, from }, sync);
-  const target = findInfo(to);
-  if (target?.folder) throw fsError("EISDIR", "copyfile", from, to);
-  if (target && exclusive) throw fsError("EEXIST", "copyfile", from, to);
-  const toRelative = changeable(to, "copyfile", from, to);
-  folderMustExist(current, toRelative, "copyfile", from, to);
+  const version = contentsOf(source);
+  const known = version.bytes ?? (source.size === 0 ? new Uint8Array(0) : undefined);
+  let toRelative: string;
+  if (known) toRelative = fileTarget(current, to, { exclusive, syscall: "copyfile", from, dest: to });
+  else {
+    const target = findInfo(to);
+    if (target?.folder) throw fsError("EISDIR", "copyfile", from, to);
+    if (target && exclusive) throw fsError("EEXIST", "copyfile", from, to);
+    toRelative = changeable(to, "copyfile", from, to);
+    folderMustExist(current, toRelative, "copyfile", from, to);
+  }
+  // Known bytes make the file a write of them makes: its own contents, held until storage answers, numbered alike.
+  const made: Contents | undefined = known && { bytes: known, head: headOf(known), heldBy: 0, sending: 1 };
+  const replaced = known && current.entries.has(toRelative);
   holdForScopes(current, toRelative);
   return change(
     current,
-    { kind: "copy", from: fromRelative, to: toRelative, stamp: { mtimeMs: Date.now(), ino: current.nextIno++ } },
+    {
+      kind: "copy",
+      from: fromRelative,
+      to: toRelative,
+      stamp: { mtimeMs: Date.now(), ino: replaced ? undefined : current.nextIno++ },
+      version,
+      made,
+    },
     async (backend) => {
-      const bytes = await backend.read(fromRelative);
       const read = confirmedState(current).get(fromRelative);
-      if (read && !read.folder) learn(current, contentsOf(read), bytes);
+      // The bytes the copy was asked with, while storage still holds them at its source.
+      if (known && read?.contents === version) return backend.write(toRelative, known);
+      const bytes = await backend.read(fromRelative);
+      if (read && !read.folder) learnFile(current, read, bytes);
       await backend.write(toRelative, bytes);
       return bytes;
     },

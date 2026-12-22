@@ -888,6 +888,69 @@ async function main() {
         },
       },
       {
+        name: "#11326: a copy of a file whose write or append the storage then refuses copies what the storage holds",
+        run: async () => {
+          const { phone, fs, fsp, flush, at, stored, refuseOnce } = await refusingPhone();
+          await fsp.writeFile(at("source.json"), "old");
+          refuseOnce("write source.json");
+          fs.writeFileSync(at("source.json"), "refused");
+          fs.copyFileSync(at("source.json"), at("copy.json"));
+          await assert.rejects(flush(), { code: "EIO", syscall: "write" });
+          assert.deepEqual([stored("source.json"), stored("copy.json")], ["old", "old"]);
+          assert.deepEqual(
+            [fs.statSync(at("copy.json")).size, await fsp.readFile(at("copy.json"), "utf8")],
+            [3, "old"],
+          );
+          // An append the storage refuses, copied while the layer shows it.
+          const lease = await phone.deviceFiles.makeReadable([at("source.json"), at("appended.json")]);
+          refuseOnce("write source.json");
+          const appended = fsp.appendFile(at("source.json"), "+added");
+          for (let tick = 0; tick < 3; tick += 1) await null;
+          fs.copyFileSync(at("source.json"), at("appended.json"));
+          await assert.rejects(appended, { code: "EIO" });
+          await flush();
+          assert.deepEqual([stored("source.json"), stored("appended.json")], ["old", "old"]);
+          assert.equal(fs.readFileSync(at("appended.json"), "utf8"), "old");
+          lease.release();
+        },
+      },
+      {
+        name: "#11326: a read the storage fails is the error of the file it read, not of its copy, until a read of that file works",
+        run: async () => {
+          const { phone, fs, fsp, flush, at, refuseOnce } = await refusingPhone();
+          await fsp.writeFile(at("primary.json"), "rows");
+          fs.copyFileSync(at("primary.json"), at("primary.json.bak"));
+          await flush();
+          refuseOnce("read primary.json");
+          const lease = await phone.deviceFiles.makeReadable([at("primary.json"), at("primary.json.bak")]);
+          assert.equal(fs.readFileSync(at("primary.json.bak"), "utf8"), "rows");
+          assert.throws(() => fs.readFileSync(at("primary.json")), { code: "EIO" });
+          assert.equal(await fsp.readFile(at("primary.json"), "utf8"), "rows");
+          assert.equal(fs.readFileSync(at("primary.json"), "utf8"), "rows");
+          lease.release();
+          // A waiting append's file, whose read the storage fails and then gives: readable before and after it is taken.
+          await fsp.writeFile(at("log.txt"), "start;");
+          refuseOnce("read log.txt");
+          const appended = fsp.appendFile(at("log.txt"), "a;");
+          const leases = await Promise.all([
+            phone.deviceFiles.makeReadable([at("log.txt")]),
+            phone.deviceFiles.makeReadable([at("log.txt")]),
+          ]);
+          assert.equal(fs.readFileSync(at("log.txt"), "utf8"), "start;a;");
+          await appended;
+          assert.equal(fs.readFileSync(at("log.txt"), "utf8"), "start;a;");
+          for (const each of leases) each.release();
+          // Only the append's own read works: the file it writes has no read error.
+          refuseOnce("read log.txt");
+          const again = fsp.appendFile(at("log.txt"), "b;");
+          const one = await phone.deviceFiles.makeReadable([at("log.txt")]);
+          assert.throws(() => fs.readFileSync(at("log.txt")), { code: "EIO" });
+          await again;
+          assert.equal(fs.readFileSync(at("log.txt"), "utf8"), "start;a;b;");
+          one.release();
+        },
+      },
+      {
         name: "random overlapping calls answer as on Node, and with the storage refusing some, leave the layer showing what the storage holds",
         run: async () => {
           const backend = new MemoryBackend();
