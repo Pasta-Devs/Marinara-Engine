@@ -23,6 +23,13 @@ export class AppError<C extends AppErrorCode = AppErrorCode> extends Error {
   }
 }
 
+/** Keep the transport failure out of the public reply and its stack out of the request log. */
+export class CatalogUnreachableError extends AppError<"catalog_unreachable"> {
+  constructor(readonly reason: string) {
+    super(503, "catalog_unreachable", "The agent catalog can’t be reached. Installed agents keep working.", {});
+  }
+}
+
 /** The `{ code, params }` an AppError adds to a reply body; empty for any other error. For routes that send
  *  their own error reply instead of throwing to the handler. */
 export function appErrorFields(error: unknown): { code?: AppErrorCode; params?: AppErrorParamsByCode[AppErrorCode] } {

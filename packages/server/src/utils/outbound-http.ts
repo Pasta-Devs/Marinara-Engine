@@ -233,7 +233,19 @@ function preferIpv4Records(
   return [...records].sort((a, b) => a.family - b.family);
 }
 
-export type OutboundUrlPolicyError = Error & { flagName?: string };
+/** A malformed or disallowed URL, distinct from a failed DNS lookup or connection. */
+export class OutboundUrlPolicyError extends Error {
+  declare flagName?: string;
+}
+
+function parseOutboundUrl(url: string | URL, base?: URL): URL {
+  try {
+    return new URL(url, base);
+  } catch (error) {
+    if (error instanceof TypeError) throw new OutboundUrlPolicyError(error.message, { cause: error });
+    throw error;
+  }
+}
 
 function flagHint(policy: OutboundUrlPolicy): string {
   if (!policy.flagName) return "";
@@ -241,7 +253,7 @@ function flagHint(policy: OutboundUrlPolicy): string {
 }
 
 function localUrlBlockedError(message: string, policy: OutboundUrlPolicy): OutboundUrlPolicyError {
-  const error: OutboundUrlPolicyError = new Error(message);
+  const error = new OutboundUrlPolicyError(message);
   if (policy.flagName) error.flagName = policy.flagName;
   return error;
 }
@@ -298,14 +310,14 @@ export async function validateOutboundUrlWith(
   url: string | URL,
   policy: OutboundUrlPolicy = {},
 ): Promise<URL> {
-  const parsed = typeof url === "string" ? new URL(url) : new URL(url.toString());
+  const parsed = parseOutboundUrl(url);
   const original = typeof url === "string" ? url : parsed.toString();
   const allowedProtocols = policy.allowedProtocols ?? ["https:"];
   if (!allowedProtocols.includes(parsed.protocol)) {
     // Protocol gate is independent of policy.allowLocal — flipping
     // PROVIDER_LOCAL_URLS_ENABLED won't allow gopher://, ftp://, etc.
     // Don't append the flag hint to this rejection.
-    throw new Error(
+    throw new OutboundUrlPolicyError(
       `Refused to fetch ${original}: protocol '${parsed.protocol.replace(/:$/, "")}' is not allowed (allowed: ${allowedProtocols.map((proto) => proto.replace(/:$/, "")).join(", ")}).`,
     );
   }
@@ -320,14 +332,14 @@ export async function validateOutboundUrlWith(
       }
     })
   ) {
-    throw new Error(`Refused to fetch ${original}: origin '${parsed.origin}' is not allowed.`);
+    throw new OutboundUrlPolicyError(`Refused to fetch ${original}: origin '${parsed.origin}' is not allowed.`);
   }
 
   if (
     policy.allowedHostnames?.length &&
     !policy.allowedHostnames.some((hostname) => hostname.toLowerCase() === parsed.hostname.toLowerCase())
   ) {
-    throw new Error(`Refused to fetch ${original}: hostname '${parsed.hostname}' is not allowed.`);
+    throw new OutboundUrlPolicyError(`Refused to fetch ${original}: hostname '${parsed.hostname}' is not allowed.`);
   }
 
   if (!policy.allowLocal) {
@@ -364,14 +376,14 @@ async function validateRemoteHopTarget(
   original: string,
 ): Promise<Array<{ address: string; family: 4 | 6 }>> {
   if (isLocalHostname(hostname)) {
-    throw new Error(
+    throw new OutboundUrlPolicyError(
       `Refused to fetch ${original}: hostname '${hostname}' is local, and a remote server redirected here.`,
     );
   }
   const addresses = await resolveHostname(transport.resolve, hostname).catch(() => []);
   const local = addresses.filter((record) => isLocalTargetAddress(record.address)).map((record) => record.address);
   if (local.length > 0) {
-    throw new Error(
+    throw new OutboundUrlPolicyError(
       `Refused to fetch ${original}: '${hostname}' (resolved to ${local.join(", ")}) is on this machine or the local network, and a remote server redirected here.`,
     );
   }
@@ -409,6 +421,20 @@ async function openCheckedConnection(
   return { url: parsed, connection: transport.open(parsed, addresses, original) };
 }
 
+/** The host answered, but the body could not be read or failed a content or size check. */
+export class OutboundResponseError extends Error {
+  constructor(
+    readonly responseStatus: number,
+    message: string,
+    options?: ErrorOptions,
+  ) {
+    super(message, options);
+    // Translation and speech requests recognize timeouts by name.
+    const cause = options?.cause;
+    if (cause instanceof Error || cause instanceof DOMException) this.name = cause.name;
+  }
+}
+
 async function readCappedResponse(
   response: Response,
   maxBytes: number,
@@ -434,7 +460,7 @@ async function readCappedResponse(
       if (nextTotal > maxBytes) {
         if (!truncate) {
           await reader.cancel().catch(() => undefined);
-          throw new Error(`Outbound response exceeded ${maxBytes} bytes`);
+          throw new OutboundResponseError(response.status, `Outbound response exceeded ${maxBytes} bytes`);
         }
         const room = maxBytes - total;
         if (room > 0) chunks.push(value.subarray(0, room));
@@ -446,13 +472,23 @@ async function readCappedResponse(
       total = nextTotal;
       chunks.push(value);
     }
+  } catch (error) {
+    if (response.ok || error instanceof OutboundResponseError) throw error;
+    const message = error instanceof Error ? error.message : "Could not read the response body";
+    throw new OutboundResponseError(response.status, message, { cause: error });
   } finally {
     await connection.close().catch(() => undefined);
   }
   const rawBody = Buffer.concat(chunks);
-  const normalized = decoders
-    ? normalizeCompressedBody(decoders, rawBody, response.headers, maxBytes)
-    : { body: rawBody, headers: response.headers };
+  let normalized;
+  try {
+    normalized = decoders
+      ? normalizeCompressedBody(decoders, rawBody, response.headers, maxBytes)
+      : { body: rawBody, headers: response.headers };
+  } catch (error) {
+    if (error instanceof Error) throw new OutboundResponseError(response.status, error.message, { cause: error });
+    throw error;
+  }
   return new Response(normalized.body, {
     status: response.status,
     statusText: response.statusText,
@@ -690,9 +726,9 @@ export async function guardedFetch(
     if (response.status >= 300 && response.status < 400 && response.headers.has("location")) {
       await response.body?.cancel().catch(() => undefined);
       await connection.close().catch(() => undefined);
-      if (i === redirects) throw new Error("Outbound request exceeded redirect limit");
+      if (i === redirects) throw new OutboundUrlPolicyError("Outbound request exceeded redirect limit");
       const previousUrl = current.url;
-      const nextUrl = new URL(response.headers.get("location")!, previousUrl);
+      const nextUrl = parseOutboundUrl(response.headers.get("location")!, previousUrl);
       if (nextUrl.origin !== previousUrl.origin) {
         currentHeaders = stripCrossOriginRedirectHeaders(currentHeaders);
         currentInit = { ...currentInit };
@@ -723,7 +759,10 @@ export async function guardedFetch(
       if (!isAllowedResponseContentType(contentType, allowedContentTypes, allowMissingContentType)) {
         await connection.close().catch(() => undefined);
         await response.body?.cancel().catch(() => undefined);
-        throw new Error(`Outbound response content type is not allowed: ${contentType?.toLowerCase() || "(missing)"}`);
+        throw new OutboundResponseError(
+          response.status,
+          `Outbound response content type is not allowed: ${contentType?.toLowerCase() || "(missing)"}`,
+        );
       }
     }
 
@@ -741,7 +780,7 @@ export async function guardedFetch(
       : capStreamingResponse(response, maxResponseBytes, connection, onResponseData);
   }
 
-  throw new Error("Outbound request exceeded redirect limit");
+  throw new OutboundUrlPolicyError("Outbound request exceeded redirect limit");
 }
 
 /** Public HTTPS addresses only: no plain HTTP, and no private, loopback or `.local` hosts. */
