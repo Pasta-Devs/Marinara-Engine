@@ -714,6 +714,7 @@ async function twentyMiB(/** @type {string} */ label) {
   });
   const pause = await app.run("qcTicker.read()");
   assert.equal(up.head.status, 200, JSON.stringify(up.head));
+  assert.equal(up.trailer.error, null, "the upload's answer ended once its save was written");
   assert.equal(up.trailer.sentSha256, sha256(body), "the app sent the bytes this script gave it");
   const down = await request({
     path: `/api/chats/${chat.json.id}/messages`,

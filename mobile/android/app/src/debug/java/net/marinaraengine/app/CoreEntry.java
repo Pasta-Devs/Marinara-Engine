@@ -65,6 +65,8 @@ final class CoreEntry {
         int askedFloor = intent.getIntExtra("coreFloor", CoreView.WEBVIEW_FLOOR);
         if ("stop".equals(what)) {
             page = null;
+            // A core that is going may still say ready: its ready time belongs to no start.
+            starts += 1;
             event("stop", null);
             on.startCore(null, false, 0, null);
             return;
