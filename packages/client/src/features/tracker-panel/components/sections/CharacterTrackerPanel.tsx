@@ -13,9 +13,10 @@ import { getCharacterFeatureKey } from "../../lib/character-tracker-data";
 import { getSpriteExpressionForCharacter } from "../../lib/sprite-expressions";
 import type { TrackerProfileColors } from "../../lib/tracker-profile-style";
 import { AddRowButton, EmptySection, SectionHeader, TRACKER_SECTION_SHELL_CLASS } from "../controls/SectionControls";
+import { TRACKER_PROFILE_NAMEPLATE_ICON_BUTTON_CLASS } from "../controls/TrackerProfileNameplate";
 import { CharacterTrackerCard } from "../character-card/CharacterTrackerCard";
 import { FeaturedCharacterTrackerCard } from "../character-card/FeaturedCharacterTrackerCard";
-import { RpNpcVoicePicker } from "../../../../components/chat/RpNpcVoicePicker";
+import { RpNpcVoicePicker, useRpNpcVoicesAvailable } from "../../../../components/chat/RpNpcVoicePicker";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 const COMPACT_CHARACTER_GHOST_SLOT_CLASS =
@@ -84,6 +85,7 @@ export function CharacterTrackerPanel({
   onToggleCollapsed?: () => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
+  const voicesAvailable = useRpNpcVoicesAvailable(activeChatId);
   const renderCharacterCards = () => {
     if (characters.length === 0) {
       return (
@@ -131,9 +133,17 @@ export function CharacterTrackerPanel({
           deleteMode={deleteMode}
           addMode={addMode}
           onToggleFeatured={() => onToggleFeatured(entry.cardKey)}
+          voiceControl={
+            voicesAvailable && isNpc?.(entry.character) ? (
+              <RpNpcVoicePicker
+                chatId={activeChatId}
+                target={entry.character}
+                iconClassName={TRACKER_PROFILE_NAMEPLATE_ICON_BUTTON_CLASS}
+              />
+            ) : undefined
+          }
           onUploadAvatar={entry.cardLookupPending ? undefined : () => onUploadAvatar(entry.index)}
         />
-        {isNpc?.(entry.character) && <RpNpcVoicePicker chatId={activeChatId} target={entry.character} />}
       </div>
     );
     const renderFeaturedCharacterCard = (entry: (typeof characterEntries)[number]) => (
@@ -161,6 +171,15 @@ export function CharacterTrackerPanel({
           deleteMode={deleteMode}
           addMode={addMode}
           onToggleFeatured={() => onToggleFeatured(entry.cardKey)}
+          voiceControl={
+            voicesAvailable && isNpc?.(entry.character) ? (
+              <RpNpcVoicePicker
+                chatId={activeChatId}
+                target={entry.character}
+                iconClassName={TRACKER_PROFILE_NAMEPLATE_ICON_BUTTON_CLASS}
+              />
+            ) : undefined
+          }
           onUploadAvatar={entry.cardLookupPending ? undefined : () => onUploadAvatar(entry.index)}
           onGeneratePortrait={
             onGeneratePortrait && !entry.cardLookupPending
@@ -169,7 +188,6 @@ export function CharacterTrackerPanel({
           }
           onRevertScenePortrait={onRevertScenePortrait ? () => onRevertScenePortrait(entry.index) : undefined}
         />
-        {isNpc?.(entry.character) && <RpNpcVoicePicker chatId={activeChatId} target={entry.character} />}
       </div>
     );
 

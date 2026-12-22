@@ -1,5 +1,5 @@
 // Game voice picks are local to the campaign and the source on which they were chosen.
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { ChevronDown, RotateCcw, Volume2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { GameNpc, GameNpcVoice } from "@marinara-engine/shared";
@@ -13,6 +13,7 @@ import {
 } from "../../lib/tts-dialogue";
 import { cn } from "../../lib/utils";
 import { VoicePreviewButton } from "../characters/CharacterVoicePicker";
+import { Popover } from "../ui/Popover";
 import { buildTTSVoiceOptions, VoiceSelect } from "../panels/settings/TTSConfigCard";
 
 const ACTION_CLS =
@@ -22,6 +23,7 @@ export function GameVoicePicker({
   npc,
   name,
   gmVoice,
+  iconClassName,
   onChange,
 }: {
   npc?: Pick<GameNpc, "id" | "name" | "ttsVoice"> &
@@ -29,11 +31,14 @@ export function GameVoicePicker({
   /** The name the journal shows. */
   name?: string;
   gmVoice?: GameNpcVoice | null;
+  /** Show only an icon button with these classes; the choice opens beside it. For a tight row, such as a card's name. */
+  iconClassName?: string;
   onChange: (voice: GameNpcVoice | null) => void;
 }) {
   const { t } = useTranslation();
   const panelId = useId();
   const [open, setOpen] = useState(false);
+  const iconRef = useRef<HTMLButtonElement | null>(null);
   const { data: config } = useTTSConfig();
   const enabled = config?.enabled === true;
   const voiceSource = config && !npc ? gameGmVoiceSource(config) : config;
@@ -103,6 +108,91 @@ export function GameVoicePicker({
     onChange(voice ? { id: voice, source: getTTSVoiceSourceKey(voiceSource) } : null);
   };
 
+  const summary = t(npc ? "ui.game.npcvoicepicker.summary" : "ui.game.gmVoice.summary", {
+    voice: chosenVoice ? voiceName(chosenVoice) : automaticLabel,
+  });
+  const elsewhereNote = pickedElsewhere && (
+    <p className="text-xs leading-relaxed text-[var(--warning)]">{t("ui.game.npcvoicepicker.pickedElsewhere")}</p>
+  );
+  const controls = (
+    <>
+      {usesCard && (
+        <p className="break-words text-xs text-[var(--muted-foreground)]">
+          {t("ui.game.gmVoice.recipient", { recipient })}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex min-w-[min(100%,12rem)] flex-1">
+          <VoiceSelect
+            value={chosenVoice}
+            options={voiceOptions}
+            disabled={voicesQuery.isLoading || voiceOptions.length === 0}
+            placeholder={voicesQuery.isLoading ? t("ui.panels.ttsconfigcard.loadingVoices") : automaticLabel}
+            ariaLabel={
+              npc ? t("ui.panels.ttsconfigcard.characterVoiceFor", { name: label }) : t("ui.game.gmVoice.label")
+            }
+            compact
+            onChange={changeVoice}
+          />
+        </div>
+        <VoicePreviewButton
+          previewId={npc ? `game-npc-voice-preview:${npc.id || npc.name}` : "game-gm-voice-preview"}
+          campaignNarratorSource={!npc && voiceSource ? getTTSVoiceSourceKey(voiceSource) : undefined}
+          voice={previewVoice}
+          speaker={npc?.name ?? "GM"}
+          spokenName={label}
+          blocked={source === "elevenlabs" && !previewVoice}
+          className={ACTION_CLS}
+        />
+        {picked && (
+          <button type="button" onClick={() => onChange(null)} className={ACTION_CLS}>
+            <RotateCcw size="0.8rem" />
+            {t(npc ? "ui.game.npcvoicepicker.useAutomatic" : "ui.game.gmVoice.reset")}
+          </button>
+        )}
+      </div>
+      {voicesQuery.isError && (
+        <p className="text-[0.6rem] text-[var(--destructive)]">{t("ui.panels.ttsconfigcard.couldNotLoadVoices")}</p>
+      )}
+    </>
+  );
+
+  if (iconClassName !== undefined) {
+    return (
+      <>
+        <button
+          ref={iconRef}
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            setOpen((current) => !current);
+          }}
+          title={summary}
+          aria-label={t("ui.panels.ttsconfigcard.characterVoiceFor", { name: label })}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          className={cn(iconClassName, pickedElsewhere && "text-[var(--warning)]")}
+        >
+          <Volume2 size="0.6875rem" />
+        </button>
+        <Popover
+          open={open}
+          onClose={() => setOpen(false)}
+          anchorRef={iconRef}
+          role="dialog"
+          aria-label={t("ui.panels.ttsconfigcard.characterVoiceFor", { name: label })}
+          className="w-80 max-w-[calc(100vw-1rem)] space-y-2 p-3"
+        >
+          <p className="break-words text-xs font-medium text-[var(--foreground)]">
+            {t("ui.panels.ttsconfigcard.characterVoiceFor", { name: label })}
+          </p>
+          {elsewhereNote}
+          {controls}
+        </Popover>
+      </>
+    );
+  }
+
   return (
     <div className={npc ? "mt-1" : "mb-2"}>
       <button
@@ -118,56 +208,13 @@ export function GameVoicePicker({
         )}
       >
         <Volume2 size="0.7rem" className="shrink-0" />
-        <span className="truncate">
-          {t(npc ? "ui.game.npcvoicepicker.summary" : "ui.game.gmVoice.summary", {
-            voice: chosenVoice ? voiceName(chosenVoice) : automaticLabel,
-          })}
-        </span>
+        <span className="truncate">{summary}</span>
         <ChevronDown size="0.7rem" className={cn("shrink-0 transition-transform", open && "rotate-180")} />
       </button>
-      {pickedElsewhere && (
-        <p className="text-xs leading-relaxed text-[var(--warning)]">{t("ui.game.npcvoicepicker.pickedElsewhere")}</p>
-      )}
+      {elsewhereNote}
       {open && (
         <div id={panelId} className="mt-1 space-y-1.5">
-          {usesCard && (
-            <p className="break-words text-xs text-[var(--muted-foreground)]">
-              {t("ui.game.gmVoice.recipient", { recipient })}
-            </p>
-          )}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <div className="flex min-w-[min(100%,12rem)] flex-1">
-              <VoiceSelect
-                value={chosenVoice}
-                options={voiceOptions}
-                disabled={voicesQuery.isLoading || voiceOptions.length === 0}
-                placeholder={voicesQuery.isLoading ? t("ui.panels.ttsconfigcard.loadingVoices") : automaticLabel}
-                ariaLabel={
-                  npc ? t("ui.panels.ttsconfigcard.characterVoiceFor", { name: label }) : t("ui.game.gmVoice.label")
-                }
-                compact
-                onChange={changeVoice}
-              />
-            </div>
-            <VoicePreviewButton
-              previewId={npc ? `game-npc-voice-preview:${npc.id || npc.name}` : "game-gm-voice-preview"}
-              campaignNarratorSource={!npc && voiceSource ? getTTSVoiceSourceKey(voiceSource) : undefined}
-              voice={previewVoice}
-              speaker={npc?.name ?? "GM"}
-              spokenName={label}
-              blocked={source === "elevenlabs" && !previewVoice}
-              className={ACTION_CLS}
-            />
-            {picked && (
-              <button type="button" onClick={() => onChange(null)} className={ACTION_CLS}>
-                <RotateCcw size="0.8rem" />
-                {t(npc ? "ui.game.npcvoicepicker.useAutomatic" : "ui.game.gmVoice.reset")}
-              </button>
-            )}
-          </div>
-          {voicesQuery.isError && (
-            <p className="text-[0.6rem] text-[var(--destructive)]">{t("ui.panels.ttsconfigcard.couldNotLoadVoices")}</p>
-          )}
+          {controls}
         </div>
       )}
     </div>

@@ -17,7 +17,22 @@ const Picker = lazy(() =>
 // Two different pickers may save in quick succession. Read the latest chat only after the previous save settles.
 const saves = new Map<string, Promise<void>>();
 
-export function RpNpcVoicePicker({ chatId, target }: { chatId: string; target: string | PresentCharacter }) {
+/** Whether NPC voices can be picked in this chat at all, so a card saves no room for a button that never shows. */
+export function useRpNpcVoicesAvailable(chatId: string): boolean {
+  const { data: config } = useTTSConfig();
+  const roleplay = useChatStore((s) => s.activeChat?.id === chatId && s.activeChat.mode === "roleplay");
+  return config?.enabled === true && roleplay;
+}
+
+export function RpNpcVoicePicker({
+  chatId,
+  target,
+  iconClassName,
+}: {
+  chatId: string;
+  target: string | PresentCharacter;
+  iconClassName?: string;
+}) {
   const { t } = useTranslation();
   const { data: config } = useTTSConfig();
   const chat = useChatStore((s) => s.activeChat);
@@ -50,6 +65,7 @@ export function RpNpcVoicePicker({ chatId, target }: { chatId: string; target: s
       <Picker
         name={name}
         npc={{ id: typeof target === "string" ? name : target.characterId, name, ttsVoice: choice.voice }}
+        iconClassName={iconClassName}
         onChange={save}
       />
     </Suspense>

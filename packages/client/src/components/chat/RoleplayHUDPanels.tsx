@@ -616,6 +616,13 @@ export function CombinedPlayerPanel({
                           value1: char.name || localizeUi("ui.noodle.noodlehome.character"),
                         })}
                       />
+                      {resolveCardCharacterStatus(char).status === "npc" && (
+                        <RpNpcVoicePicker
+                          chatId={chatId}
+                          target={char}
+                          iconClassName="relative flex size-6 shrink-0 items-center justify-center rounded text-[var(--muted-foreground)] transition-colors before:absolute before:-inset-2 before:content-[''] hover:text-[var(--foreground)]"
+                        />
+                      )}
                       <button
                         onClick={() => removeCharacter(idx)}
                         className="text-[var(--muted-foreground)]/40 hover:text-[var(--marinara-app-accent-static)] transition-colors shrink-0"
@@ -681,9 +688,6 @@ export function CombinedPlayerPanel({
                           );
                         })}
                       </div>
-                    )}
-                    {resolveCardCharacterStatus(char).status === "npc" && (
-                      <RpNpcVoicePicker chatId={chatId} target={char} />
                     )}
                     {fieldOn("stats") && Array.isArray(char.stats) && char.stats.length > 0 && (
                       <div className="space-y-1 pt-1 border-t border-[var(--border)]">
