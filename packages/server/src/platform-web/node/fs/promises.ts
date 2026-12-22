@@ -31,10 +31,12 @@ import {
   folderEntries,
   opensForReading,
   pathOf,
+  bigIntStatsOf,
   statsOf,
   type Encoding,
   type FileOptions,
   type PhoneDirent,
+  type PhoneBigIntStats,
   type PhoneStats,
   type ReaddirOptions,
 } from "../../fs-shapes.js";
@@ -175,19 +177,17 @@ export function readdir(path: PathLike, options?: ReaddirOptions) {
   });
 }
 
-export function stat(path: PathLike, options?: StatOptions & { bigint?: false }): Promise<PhoneStats> {
-  return now(() => {
-    if (options?.bigint) throw notInPhoneBuild("stat with bigint");
-    return statsOf(infoOf(pathOf(path), "stat"));
-  });
+export function stat(path: PathLike, options?: StatOptions & { bigint?: false }): Promise<PhoneStats>;
+export function stat(path: PathLike, options: StatOptions & { bigint: true }): Promise<PhoneBigIntStats>;
+export function stat(path: PathLike, options?: StatOptions) {
+  return now(() => (options?.bigint ? bigIntStatsOf : statsOf)(infoOf(pathOf(path), "stat")));
 }
 
 /** No entry is a link, so lstat gives what stat gives. */
-export function lstat(path: PathLike, options?: StatOptions & { bigint?: false }): Promise<PhoneStats> {
-  return now(() => {
-    if (options?.bigint) throw notInPhoneBuild("lstat with bigint");
-    return statsOf(infoOf(pathOf(path), "lstat"));
-  });
+export function lstat(path: PathLike, options?: StatOptions & { bigint?: false }): Promise<PhoneStats>;
+export function lstat(path: PathLike, options: StatOptions & { bigint: true }): Promise<PhoneBigIntStats>;
+export function lstat(path: PathLike, options?: StatOptions) {
+  return now(() => (options?.bigint ? bigIntStatsOf : statsOf)(infoOf(pathOf(path), "lstat")));
 }
 
 export function rename(oldPath: PathLike, newPath: PathLike): Promise<void> {
@@ -261,7 +261,8 @@ export type PhoneFileHandle = Pick<NodeFsPromises.FileHandle, "fd" | "close" | "
     length?: number | null,
     position?: number | null,
   ): Promise<{ bytesRead: number; buffer: T }>;
-  stat(): Promise<PhoneStats>;
+  stat(options?: StatOptions & { bigint?: false }): Promise<PhoneStats>;
+  stat(options: StatOptions & { bigint: true }): Promise<PhoneBigIntStats>;
 };
 
 let nextHandle = 1000;
@@ -293,10 +294,10 @@ export function open(path: PathLike, flags?: OpenMode, _mode?: Mode): Promise<Ph
         if (at === null || at === undefined || at < 0) position += count;
         return { bytesRead: count, buffer };
       },
-      async stat() {
+      stat: (async (options?: StatOptions) => {
         live("fstat");
-        return statsOf(infoOf(absolute, "fstat"));
-      },
+        return (options?.bigint ? bigIntStatsOf : statsOf)(infoOf(absolute, "fstat"));
+      }) as PhoneFileHandle["stat"],
       async sync() {
         live("fsync");
         await settled();

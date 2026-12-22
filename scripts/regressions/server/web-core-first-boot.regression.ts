@@ -38,8 +38,17 @@ process.on("exit", () => rmSync(scratch, { recursive: true, force: true }));
 const PHONE_DATA = "/";
 const SETTINGS = { LOG_LEVEL: "debug", DATA_DIR: PHONE_DATA };
 const SHIPPED = ["packages/server/src/db/default-preset.json"];
-// With no internet, the Agent store cannot be read, which a computer without internet logs too.
-const OFFLINE_WARNINGS = [/Could not read Agent store data; continuing without it/u];
+// What a computer without internet logs too: the Agent store and Marinara's notices cannot be read.
+const OFFLINE_WARNINGS = [
+  /Could not read Agent store data; continuing without it/u,
+  /\[notices\] Could not fetch Marinara notices/u,
+];
+// The files the core ships that the app does not hand over yet (the next slice's): the start-up looks for them, logs
+// that they are missing, and goes on as a computer does without them.
+const NOT_HANDED_OVER_YET = [
+  /\[seed\] Default backgrounds assets not found — skipping/u,
+  /\[seed\] Default game assets bundle not found — skipping/u,
+];
 
 const built = Date.now();
 const { text } = await buildWebCore({ root, minify: false });
@@ -96,7 +105,9 @@ const provider = await startFakeProvider(async (request, response: ServerRespons
   response.writeHead(200, { "content-type": "text/event-stream" });
   for (const piece of PIECES) {
     await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
-    response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: piece }, finish_reason: null }] })}\n\n`);
+    response.write(
+      `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: piece }, finish_reason: null }] })}\n\n`,
+    );
     sentAt.push(Date.now());
   }
   response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\n`);
@@ -154,7 +165,9 @@ async function startPhone(): Promise<Started> {
     const bootMs = Math.round(performance.now() - started);
     const phases = [
       ...new Set(
-        logged.flatMap(({ text }) => [...text.matchAll(/"event":"startup\.phase","stage":"([^"]+)"/gu)].map((m) => m[1])),
+        logged.flatMap(({ text }) =>
+          [...text.matchAll(/"event":"startup\.phase","stage":"([^"]+)"/gu)].map((m) => m[1]),
+        ),
       ),
     ];
     return { entry, core, bootMs, phases };
@@ -182,6 +195,70 @@ async function ask(core: Core, method: string, path: string, body?: unknown, hea
   return { status: response.status, headers: response.headers, text, json };
 }
 
+/** A character's name from its route's answer, whose card data is JSON text. */
+const nameOf = (character: { json: Any }) => JSON.parse(character.json?.data ?? "{}").name;
+
+/** The warnings and errors logged since the last start, but those having no internet and the missing files bring. */
+const unexpectedLines = () =>
+  logged
+    .filter(
+      ({ level, text }) =>
+        (level === "warn" || level === "error") &&
+        ![...OFFLINE_WARNINGS, ...NOT_HANDED_OVER_YET].some((warning) => warning.test(text)),
+    )
+    .map(({ text }) => text.slice(0, 400));
+
+/**
+ * Asks for a reply in the chat and reads handle()'s answer as the page does. The provider's first piece must reach the
+ * reader before the provider sends its last, and the reply is the saved assistant message it returns.
+ */
+async function streamReply(core: Core): Promise<string> {
+  sentAt.length = 0;
+  const response = await core.handle(
+    new Request("http://localhost/api/generate/", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ chatId: made.chatId }),
+    }),
+  );
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type") ?? "", /event-stream/u);
+  const reader = response.body!.getReader();
+  const decoder = new TextDecoder();
+  const arrivals: Array<{ at: number; text: string }> = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    arrivals.push({ at: Date.now(), text: decoder.decode(value, { stream: true }) });
+  }
+  const all = arrivals.map((arrival) => arrival.text).join("");
+  assert.ok(!all.includes('"type":"error"'), all.slice(0, 600));
+  const firstPiece = arrivals.find((arrival) => arrival.text.includes(PIECES[0]));
+  assert.ok(firstPiece, `the stream carries the first piece: ${all.slice(0, 600)}`);
+  assert.equal(sentAt.length, PIECES.length, "the provider sent every piece");
+  assert.ok(
+    firstPiece.at < sentAt[PIECES.length - 1]!,
+    `the first piece reached the reader ${firstPiece.at - sentAt[0]!} ms after it was sent, before the last was sent`,
+  );
+  const messages = await ask(core, "GET", `/api/chats/${made.chatId}/messages`);
+  const replies = (messages.json as Any[]).filter((row) => row.role === "assistant");
+  assert.ok(replies.length, messages.text.slice(0, 600));
+  const reply = replies.at(-1).content;
+  assert.equal(reply.trim(), PIECES.join(""));
+  return reply;
+}
+
+/** One line of what the file layer held after a start, and its refused reads, each a finding. */
+function fileReport(label: string, started: Started) {
+  const stats = started.entry.deviceFileStats();
+  report.push(
+    `${label}: ${started.bootMs} ms; ${stats.files} files in ${stats.folders} folders, peak readable ` +
+      `${stats.peakReadableBytes} bytes, ${stats.notReadyReads.length} reads refused as not ready` +
+      (stats.notReadyReads.length ? ` (${stats.notReadyReads.join(", ")})` : ""),
+  );
+  return stats;
+}
+
 const report: string[] = [];
 let first: Started | undefined;
 let second: Started | undefined;
@@ -200,17 +277,8 @@ try {
       },
     },
     {
-      name: "it logs no warning or error at start-up but what having no internet brings",
-      run: () => {
-        const loud = logged.filter(
-          ({ level, text }) =>
-            (level === "warn" || level === "error") && !OFFLINE_WARNINGS.some((warning) => warning.test(text)),
-        );
-        assert.deepEqual(
-          loud.map(({ text }) => text.slice(0, 400)),
-          [],
-        );
-      },
+      name: "it logs no warning or error at start-up but what having no internet and the missing shipped files bring",
+      run: () => assert.deepEqual(unexpectedLines(), []),
     },
     {
       name: "the seeds ran: Professor Mari and the default preset answer through their routes",
@@ -241,7 +309,7 @@ try {
         const character = await ask(core, "POST", "/api/characters/", { data: { name: "Ada" } });
         assert.equal(character.status, 200, character.text);
         made.characterId = character.json.id;
-        assert.equal((await ask(core, "GET", `/api/characters/${made.characterId}`)).json.data.name, "Ada");
+        assert.equal(nameOf(await ask(core, "GET", `/api/characters/${made.characterId}`)), "Ada");
         const connection = await ask(core, "POST", "/api/connections/", {
           name: "Fake provider",
           provider: "custom",
@@ -274,39 +342,7 @@ try {
     {
       name: "a reply streams piece by piece as the provider sends it, and is saved",
       run: async () => {
-        const { core } = first!;
-        sentAt.length = 0;
-        const response = await core.handle(
-          new Request("http://localhost/api/generate/", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ chatId: made.chatId }),
-          }),
-        );
-        assert.equal(response.status, 200);
-        assert.match(response.headers.get("content-type") ?? "", /event-stream/u);
-        const reader = response.body!.getReader();
-        const decoder = new TextDecoder();
-        const arrivals: Array<{ at: number; text: string }> = [];
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          arrivals.push({ at: Date.now(), text: decoder.decode(value, { stream: true }) });
-        }
-        const all = arrivals.map((arrival) => arrival.text).join("");
-        assert.ok(!all.includes('"type":"error"'), all.slice(0, 600));
-        const firstPiece = arrivals.find((arrival) => arrival.text.includes(PIECES[0]));
-        assert.ok(firstPiece, `the stream carries the first piece: ${all.slice(0, 600)}`);
-        assert.equal(sentAt.length, PIECES.length, "the provider sent every piece");
-        assert.ok(
-          firstPiece.at < sentAt[PIECES.length - 1]!,
-          `the first piece reached the reader ${firstPiece.at - sentAt[0]!} ms after it was sent, before the last was sent`,
-        );
-        const messages = await ask(core, "GET", `/api/chats/${made.chatId}/messages`);
-        const reply = (messages.json as Any[]).find((row) => row.role === "assistant");
-        assert.ok(reply, messages.text.slice(0, 600));
-        assert.equal(reply.content.trim(), PIECES.join(""));
-        made.reply = reply.content;
+        made.reply = await streamReply(first!.core);
       },
     },
     {
@@ -336,21 +372,17 @@ try {
       name: "a feature that is off on a phone answers as its off switch says",
       run: async () => {
         const refused = await ask(first!.core, "POST", "/api/fonts/open-folder");
-        report.push(`POST /api/fonts/open-folder answered ${refused.status}: ${refused.text.slice(0, 200)}`);
-        assert.match(refused.text, /Opening a folder in the file manager is not available on this device/u);
+        assert.equal(refused.status, 501, refused.text);
+        assert.equal(refused.json.code, "ERR_NOT_AVAILABLE_ON_DEVICE");
+        assert.match(refused.json.error, /is not available on this device\.$/u);
       },
     },
     {
       name: "flush() and close() save everything, and a second start in a fresh bundle finds it and seeds nothing",
       run: async () => {
-        const { core, entry } = first!;
+        const { core } = first!;
         await core.flush();
-        const stats = entry.deviceFileStats();
-        report.push(
-          `First start: ${first!.bootMs} ms; ${stats.files} files in ${stats.folders} folders, peak readable ` +
-            `${stats.peakReadableBytes} bytes, ${stats.notReadyReads.length} reads refused as not ready` +
-            (stats.notReadyReads.length ? ` (${stats.notReadyReads.join(", ")})` : ""),
-        );
+        assert.deepEqual(fileReport("First start", first!).notReadyReads, []);
         await core.close();
         const filesAfterFirst = new Map(backend.files);
         second = await startPhone();
@@ -360,7 +392,12 @@ try {
           seeded.map(({ text }) => text.slice(0, 200)),
           [],
         );
-        assert.equal((await ask(again, "GET", `/api/characters/${made.characterId}`)).json?.data?.name, "Ada");
+        const changed = [...backend.files.keys()].filter(
+          (path) =>
+            !filesAfterFirst.has(path) || filesAfterFirst.get(path)!.byteLength !== backend.files.get(path)!.byteLength,
+        );
+        report.push(`Files the second start wrote or changed: ${changed.length ? changed.join(", ") : "none"}`);
+        assert.equal(nameOf(await ask(again, "GET", `/api/characters/${made.characterId}`)), "Ada");
         const messages = await ask(again, "GET", `/api/chats/${made.chatId}/messages`);
         assert.deepEqual(
           (messages.json as Any[]).map((row) => [row.role, row.content]),
@@ -369,20 +406,11 @@ try {
             ["assistant", made.reply],
           ],
         );
+        // The connection's saved API key opens again: the second start reads the saved encryption key.
+        await streamReply(again);
         await again.flush();
-        const secondStats = second.entry.deviceFileStats();
-        report.push(
-          `Second start: ${second.bootMs} ms; ${secondStats.files} files, peak readable ` +
-            `${secondStats.peakReadableBytes} bytes, ${secondStats.notReadyReads.length} reads refused as not ready` +
-            (secondStats.notReadyReads.length ? ` (${secondStats.notReadyReads.join(", ")})` : ""),
-        );
-        const loud = logged.filter(({ level }) => level === "warn" || level === "error");
-        report.push(`Second start logged ${loud.length} warnings or errors`);
-        for (const { text: line } of loud) report.push(`  ${line.slice(0, 300)}`);
-        const changed = [...backend.files.keys()].filter(
-          (path) => !filesAfterFirst.has(path) || filesAfterFirst.get(path)!.byteLength !== backend.files.get(path)!.byteLength,
-        );
-        report.push(`Files the second start wrote or changed: ${changed.length ? changed.join(", ") : "none"}`);
+        assert.deepEqual(unexpectedLines(), []);
+        assert.deepEqual(fileReport("Second start", second).notReadyReads, []);
         await again.close();
         second = undefined;
       },

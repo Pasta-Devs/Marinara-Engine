@@ -110,6 +110,40 @@ class Stats implements PhoneStats {
 
 export const statsOf = (info: Info): PhoneStats => new Stats(info);
 
+/** What a stat with bigint gives: the same, in bigints, with each time in nanoseconds too. */
+export type PhoneBigIntStats = {
+  [Name in Exclude<keyof PhoneStats, "atime" | "mtime" | "ctime" | "birthtime">]: NodeFs.BigIntStats[Name];
+} & Pick<
+  NodeFs.BigIntStats,
+  "atime" | "mtime" | "ctime" | "birthtime" | "atimeNs" | "mtimeNs" | "ctimeNs" | "birthtimeNs"
+>;
+
+const NUMBERS = ["dev", "ino", "mode", "nlink", "uid", "gid", "rdev", "size", "blksize", "blocks"] as const;
+const TIMES = ["atime", "mtime", "ctime", "birthtime"] as const;
+const TESTS = [
+  "isFile",
+  "isDirectory",
+  "isSymbolicLink",
+  "isSocket",
+  "isFIFO",
+  "isBlockDevice",
+  "isCharacterDevice",
+] as const;
+
+export function bigIntStatsOf(info: Info): PhoneBigIntStats {
+  const stats = new Stats(info);
+  const big: Record<string, unknown> = {};
+  for (const name of NUMBERS) big[name] = BigInt(stats[name]);
+  for (const time of TIMES) {
+    const ms = Math.trunc(stats[`${time}Ms`]);
+    big[time] = stats[time];
+    big[`${time}Ms`] = BigInt(ms);
+    big[`${time}Ns`] = BigInt(ms) * 1_000_000n;
+  }
+  for (const test of TESTS) big[test] = () => stats[test]();
+  return big as PhoneBigIntStats;
+}
+
 /** A folder entry as readdir gives it with file types. */
 export type PhoneDirent = Pick<
   NodeFs.Dirent,

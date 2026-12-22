@@ -259,16 +259,20 @@ function putBack(current: State, entries: Array<[string, Entry]>, own: (relative
  * as the layer is open. Their readers take a failed read as "no file", so a read the layer refused would lose what
  * they hold or drop a login. Each is a few kilobytes: the saved parameter refusals (parameter-refusals-file.ts), the
  * marker of an unfinished data clear (clear-data-files.ts), the background library's folders
- * (background-library-organization-file.ts), and the app login, its browser sessions and the admin secret
- * (config/login-credential.ts, through files.ts).
+ * (background-library-organization-file.ts) and its tags (background-library-meta.ts, which the start-up's background
+ * seed updates), the app login, its browser sessions and the admin secret (config/login-credential.ts, through
+ * files.ts), and the saved encryption key (utils/crypto.ts, through encryption-key-file.ts), without which no saved API
+ * key opens.
  */
 const KEPT_READABLE = (root: string) => [
   `${root}/parameter-refusals.json`,
   `${root}/expunge-in-progress.json`,
   dataPath(root, "backgrounds", "organization.json"),
+  dataPath(root, "backgrounds", "meta.json"),
   `${root}/.remote-login.json`,
   `${root}/.remote-sessions.json`,
   `${root}/.admin-secret.json`,
+  `${root}/.encryption-key`,
 ];
 
 /**
