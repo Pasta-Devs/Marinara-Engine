@@ -19,6 +19,7 @@
     "dev:client": "node ./scripts/pnpm-runner.mjs build:shared && node ./scripts/pnpm-runner.mjs --filter @marinara-engine/client dev",
     "build": "node ./scripts/pnpm-runner.mjs clean:stale-client && node ./scripts/pnpm-runner.mjs --filter @marinara-engine/shared build && node ./scripts/pnpm-runner.mjs --filter @marinara-engine/server --filter @marinara-engine/client --parallel run build",
     "build:shared": "node ./scripts/pnpm-runner.mjs --filter @marinara-engine/shared build",
+    "art:app-icons": "node scripts/art/build-app-icons.mjs",
     "art:overworld": "node scripts/art/build-overworld-tiles.mjs",
     "build:server": "node ./scripts/pnpm-runner.mjs --filter @marinara-engine/server build",
     "build:client": "node ./scripts/pnpm-runner.mjs build:shared && node ./scripts/pnpm-runner.mjs --filter @marinara-engine/client build",

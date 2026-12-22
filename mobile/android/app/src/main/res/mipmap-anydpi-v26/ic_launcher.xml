@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The app's icon: layers the launcher cuts to its own shape, and one it tints for Android 13's themed icons. The pictures
+  come from scripts/art/build-app-icons.mjs. The app needs Android 8, the first version with adaptive icons, so there is
+  no older icon beside this one.
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>
