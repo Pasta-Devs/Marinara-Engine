@@ -89,10 +89,18 @@ async function loseParent(options: string[]) {
     // A failure before the kill leaves the parent running.
     if (parent.exitCode === null && parent.signalCode === null) parent.kill("SIGKILL");
     await parentExited;
-    if (child && isRunning(child)) process.kill(child, "SIGKILL");
+    const forked = Number(/^forked (\d+)$/mu.exec(output)?.[1] ?? 0);
+    if (forked && isRunning(forked)) process.kill(forked, "SIGKILL");
   }
 }
-await Promise.all([loseParent([]), loseParent(["ask"]), loseParent(["ask", "stop"]), loseParent(["ask", "piped"])]);
+// allSettled, so every case cleans up its processes before the first failure is thrown.
+const lost = await Promise.allSettled([
+  loseParent([]),
+  loseParent(["ask"]),
+  loseParent(["ask", "stop"]),
+  loseParent(["ask", "piped"]),
+]);
+for (const result of lost) if (result.status === "rejected") throw result.reason;
 console.log("A server-like child stopped with the parent that asked for it, once, and kept running for any other.");
 
 const probe = createServer();

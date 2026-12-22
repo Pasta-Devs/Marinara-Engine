@@ -2,7 +2,7 @@
 // server/server-signal-shutdown.regression.ts. The child installs the server's own stop handlers
 // (platform/shutdown-signals.ts) with a close that records its signal, takes a moment and exits, and it records when its
 // channel closes. Like a listening server, it runs until something stops it. The parent prints the child's process id
-// once the child is ready, then runs until the test kills it.
+// when it starts the child and again once the child is ready, then runs until the test kills it.
 //
 // node --import tsx/esm parent-gone-shutdown.ts parent <record file> [ask] [stop] [piped]
 //   ask    the parent asks the child to stop with it (MARINARA_STOP_WITH_PARENT=true), as the desktop app does.
@@ -24,6 +24,8 @@ if (role === "parent") {
     // As the desktop app does: Windows ends the children in a parent's job object together with the parent.
     detached: process.platform === "win32",
   });
+  // Before readiness too, so the test can stop a child that never gets ready.
+  process.stdout.write(`forked ${child.pid}\n`);
   child.stdout?.on("data", (chunk) => process.stdout.write(chunk));
   child.stderr?.on("data", (chunk) => process.stderr.write(chunk));
   child.once("message", () => {
