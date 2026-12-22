@@ -340,8 +340,12 @@ async function openPage(origin, port, notId) {
     for (const settle of pending.values()) settle({ error: { message: "the page went away" } });
     pending.clear();
   };
-  /** @param {string} method @param {object} [params] @returns {Promise<any>} */
-  const send = (method, params = {}, timeoutMs = 120_000) =>
+  /**
+   * A command to the page, or to a target attached to it (`sessionId`, such as the core's worker).
+   * @param {string} method @param {object} [params] @param {number} [timeoutMs] @param {string} [sessionId]
+   * @returns {Promise<any>}
+   */
+  const send = (method, params = {}, timeoutMs = 120_000, sessionId = undefined) =>
     new Promise((resolve, reject) => {
       const id = ++nextId;
       const timer = setTimeout(() => {
@@ -353,7 +357,7 @@ async function openPage(origin, port, notId) {
         if (message.error) reject(new Error(message.error.message));
         else resolve(message.result);
       });
-      socket.send(JSON.stringify({ id, method, params }));
+      socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
     });
   /** @param {string} expression @param {number} [contextId] @returns {Promise<any>} */
   const evaluate = async (expression, contextId, timeoutMs = 120_000) => {
@@ -859,14 +863,28 @@ report.cancel = await cancelMidStream();
 note(`the provider saw its request end ${report.cancel.ms} ms after the app cancelled`);
 assert.ok(report.cancel.ms < 5_000);
 
-say("a reload of the core's page fails what was in flight, and the page loads only the app's own files");
+say("a reload of the core's page fails what was in flight, and the page and its worker load only the app's own files");
 {
+  /** What the page asked for, and what the core's worker did, which DevTools shows as a target of its own. */
   /** @type {string[]} */
   const loaded = [];
+  /** @type {string[]} */
+  const workerLoaded = [];
   core.on((message) => {
-    if (message.method === "Network.requestWillBeSent") loaded.push(message.params.request.url);
+    if (message.method === "Network.requestWillBeSent") {
+      (message.sessionId ? workerLoaded : loaded).push(message.params.request.url);
+    }
+    if (message.method === "Target.attachedToTarget" && message.params.targetInfo.type === "worker") {
+      // The worker waits for this, so its first request is seen too.
+      const { sessionId } = message.params;
+      void core
+        .send("Network.enable", {}, 30_000, sessionId)
+        .finally(() => core.send("Runtime.runIfWaitingForDebugger", {}, 30_000, sessionId))
+        .catch(() => undefined);
+    }
   });
   await core.send("Network.enable");
+  await core.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
   const calls = provider.calls.length;
   const inFlight = request({
     method: "POST",
@@ -886,11 +904,18 @@ say("a reload of the core's page fails what was in flight, and the page loads on
   await ready();
   await waitFor("the provider to see its request end", () => call.closedAt !== null, 15_000);
   await sleep(500);
-  const others = loaded.filter((url) => !url.startsWith(`${CORE_ORIGIN}/`));
-  report.reload = { requests: loaded.length, notTheAppsOwn: others };
-  note(`the page asked for ${loaded.length} addresses, all at ${CORE_ORIGIN}/ (${others.length} others)`);
+  const others = [...loaded, ...workerLoaded].filter((url) => !url.startsWith(`${CORE_ORIGIN}/`));
+  report.reload = { requests: loaded.length, workerRequests: workerLoaded.length, notTheAppsOwn: others };
+  note(
+    `the page asked for ${loaded.length} addresses and its worker for ${workerLoaded.length}, all at ${CORE_ORIGIN}/ ` +
+      `(${others.length} others)`,
+  );
   assert.deepEqual(others, []);
-  assert.ok(loaded.some((url) => url.endsWith("/web-core/core-entry.js")));
+  assert.ok(loaded.some((url) => url.endsWith("/core-page.mjs")));
+  assert.ok(
+    workerLoaded.some((url) => url.endsWith("/web-core/core-entry.js")),
+    JSON.stringify(workerLoaded),
+  );
   core.close();
   core = await openPage(CORE_ORIGIN, CORE_DEVTOOLS_PORT);
   assert.equal((await api("GET", "/api/health")).status, 200);
