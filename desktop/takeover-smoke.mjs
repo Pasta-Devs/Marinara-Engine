@@ -8,9 +8,11 @@
 // provider. One keeps its encryption key in the data folder's key file, the other as ENCRYPTION_KEY in its .env with
 // its data folder named by a relative DATA_DIR. After each takeover the app's server must give all of it back, the API
 // key included (the stand-in provider receives it), and in every case the old install's folder must be the same file
-// by file, contents included, before and after. The cases:
-// - the dialogs, answered by a stub that the inspector loads before the app's first line and that keeps every window
-//   hidden: Start fresh, then a second start with data that asks nothing; a folder with no data refused, then a copy
+// by file, contents included, before and after. Every start loads a stub through the inspector before the app's first
+// line. It keeps every window hidden and the main window from loading the Engine's page: on Linux the server can crash
+// the first time it uses sharp under Electron (electron/electron#46323), and the page asks for thumbnails as it opens.
+// That crash has nothing to do with the takeover. The cases:
+// - the dialogs, answered by the stub: Start fresh, then a second start with data that asks nothing; a folder with no data refused, then a copy
 //   cancelled from the progress window part-way, which leaves nothing behind, then the whole copy with its notice. The
 //   old install there has links out of its data folder, which are left out;
 // - --take-over-from: the install with ENCRYPTION_KEY and a relative DATA_DIR; then a DATA_DIR line added to the app's
@@ -323,12 +325,12 @@ async function runToExit(profile, args) {
 }
 
 /**
- * Starts the app with Node's inspector paused before its first line, which is where the dialog stub goes in: a
+ * Starts the app with Node's inspector paused before its first line, which is where the stub goes in: a
  * packaged app ignores -r and most of NODE_OPTIONS, and the first question comes as soon as the app is ready. The
  * inspector stays connected, to quit the app the way the tray's Quit does.
  * @param {string} profile
  * @param {string[]} args
- * @param {{ env?: Record<string, string>, stub?: boolean }} [options]
+ * @param {{ env?: Record<string, string> }} [options]
  */
 async function launch(profile, args, options = {}) {
   dialogRecord = options.env?.SMOKE_RECORD ?? "";
@@ -384,7 +386,7 @@ async function launch(profile, args, options = {}) {
   const atStart = new Promise((done) => (paused = () => done(undefined)));
   void send("Runtime.runIfWaitingForDebugger");
   await atStart;
-  if (options.stub) await evaluate(`require(${JSON.stringify(stub)})`);
+  await evaluate(`require(${JSON.stringify(stub)})`);
   await send("Debugger.resume");
   await send("Debugger.disable");
   return { child, output: () => output, closed, evaluate, socket };
@@ -444,7 +446,7 @@ async function allThere(origin, made) {
 
 /**
  * The stub that answers the dialogs in the app's own process, in order, and records what they showed. It keeps every
- * window hidden, and with SMOKE_CANCEL it clicks the progress window's Cancel once the window shows 20 files copied. It
+ * window hidden and the main window without the Engine's page (see the top), and with SMOKE_CANCEL it clicks the progress window's Cancel once the window shows 20 files copied. It
  * reads that from the progress the app sends the window, so it adds no work while the app copies.
  */
 const stub = join(scratch, "dialog-stub.cjs");
@@ -454,10 +456,15 @@ writeFileSync(
 const { appendFileSync, existsSync } = require("node:fs");
 const { join } = require("node:path");
 const answers = JSON.parse(process.env.SMOKE_ANSWERS || "[]");
-const record = (entry) => appendFileSync(process.env.SMOKE_RECORD, JSON.stringify(entry) + "\\n");
+const record = (entry) =>
+  process.env.SMOKE_RECORD && appendFileSync(process.env.SMOKE_RECORD, JSON.stringify(entry) + "\\n");
 const data = () => join(app.getPath("userData"), "data");
 const state = () => ({ copy: existsSync(data() + ".incoming"), storage: existsSync(join(data(), "storage")) });
 BrowserWindow.prototype.show = function () {};
+const load = BrowserWindow.prototype.loadURL;
+BrowserWindow.prototype.loadURL = function (url, ...rest) {
+  return url.startsWith("data:") ? load.call(this, url, ...rest) : Promise.resolve();
+};
 app.focus = () => {};
 dialog.showMessageBox = async (...args) => {
   const options = args.at(-1);
@@ -500,7 +507,6 @@ async function launchWithDialogs(profile, answers, extra = {}) {
   rmSync(record, { force: true });
   const run = await launch(profile, [], {
     env: { SMOKE_ANSWERS: JSON.stringify(answers), SMOKE_RECORD: record, ...extra },
-    stub: true,
   });
   /** @returns {any[]} */
   const shown = () =>
@@ -904,10 +910,11 @@ try {
     console.error(`[takeover] The app's output (exit: ${code}; ${lines.length} lines, requests left out):`);
     console.error(kept.join("\n"));
     if (existsSync(dialogRecord)) console.error(`[takeover] Its dialogs:\n${readFileSync(dialogRecord, "utf8")}`);
+    // Its log keeps the app's last lines even when its output was cut off; with requests, it shows what came last.
     if (existsSync(appLog)) {
-      const lines = readFileSync(appLog, "utf8").split("\n");
-      const kept = lines.filter((line) => !line.startsWith('{"level":30')).slice(-40);
-      console.error(`[takeover] The end of its log (${lines.length} lines, requests left out):\n${kept.join("\n")}`);
+      console.error(
+        `[takeover] The last lines of its log:\n${readFileSync(appLog, "utf8").split("\n").slice(-25).join("\n")}`,
+      );
     }
   }
 } finally {
