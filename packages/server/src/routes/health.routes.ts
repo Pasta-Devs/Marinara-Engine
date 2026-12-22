@@ -1,6 +1,6 @@
-// GET /api/health, registered by app.ts on the root app. The client polls it (the restart sheet, the storage banner,
-// Android's keep-alive), an uptime check reads it and the freeze detector counts on it, so a section that cannot be
-// read is left out or reported as unavailable, and the answer itself still comes.
+// GET /api/health, registered on the root app by both hosts' start-up (app.ts, core-entry.ts). The client polls it (the
+// restart sheet, the storage banner, Android's keep-alive), an uptime check reads it and the freeze detector counts on
+// it, so a section that cannot be read is left out or reported as unavailable, and the answer itself still comes.
 import type { FastifyInstance } from "fastify";
 import { APP_VERSION } from "@marinara-engine/shared";
 import { isBasicAuthSatisfied } from "../middleware/basic-auth.js";

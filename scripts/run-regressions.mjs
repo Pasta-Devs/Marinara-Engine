@@ -60,6 +60,9 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   // 200 MiB through deflate and through inflate behind a slow destination, on Node and on the phone build's stand-ins,
   // and a 256 MiB archive bomb: about 9 s alone on a Mac, 33 s in the CI pool.
   ['scripts/regressions/server/web-core-stream-stand-ins.regression.ts', 150_000],
+  // The phone bundle built and started four times, streamed replies, and two answers held past close()'s 4 s deadline:
+  // about 23 s alone and 65 s on CI, where 90 s left too little room.
+  ['scripts/regressions/server/web-core-first-boot.regression.ts', 120_000],
 ]);
 
 export function regressionTimeoutMs(relativePath) {

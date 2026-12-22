@@ -284,7 +284,16 @@ async function main() {
           assert.deepEqual(phone.deviceFiles.deviceFileStats().notReadyReads, [path, path]);
           // The small files read synchronously outside the store stay readable from the start, written or not.
           phone.fs.mkdirSync(`${PHONE_DATA}/backgrounds`);
-          for (const kept of ["parameter-refusals.json", "backgrounds/organization.json", ".remote-login.json"]) {
+          phone.fs.mkdirSync(`${PHONE_DATA}/game-assets`);
+          const KEPT = [
+            "parameter-refusals.json",
+            "backgrounds/organization.json",
+            "backgrounds/meta.json",
+            "game-assets/meta.json",
+            ".remote-login.json",
+            ".encryption-key",
+          ];
+          for (const kept of KEPT) {
             const at = `${PHONE_DATA}/${kept}`;
             phone.fs.writeFileSync(`${at}.tmp`, `{"kept":"${kept}"}`, { flag: "wx" });
             phone.fs.renameSync(`${at}.tmp`, at);
@@ -292,10 +301,9 @@ async function main() {
           }
           await phone.deviceFiles.flushDeviceFiles();
           const reopened = await openPhone(backend);
-          assert.equal(
-            reopened.fs.readFileSync(`${PHONE_DATA}/.remote-login.json`, "utf8"),
-            '{"kept":".remote-login.json"}',
-          );
+          for (const kept of KEPT) {
+            assert.equal(reopened.fs.readFileSync(`${PHONE_DATA}/${kept}`, "utf8"), `{"kept":"${kept}"}`);
+          }
         },
       },
       {

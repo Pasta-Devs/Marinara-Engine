@@ -28,9 +28,11 @@ import {
   folderEntries,
   opensForReading,
   pathOf,
+  bigIntStatsOf,
   statsOf,
   type FileOptions,
   type PhoneDirent,
+  type PhoneBigIntStats,
   type PhoneStats,
   type ReaddirOptions,
 } from "../fs-shapes.js";
@@ -100,27 +102,29 @@ export function statSync(
 ): PhoneStats | undefined;
 export function statSync(
   path: NodeFs.PathLike,
-  options?: NodeFs.StatSyncOptions & { bigint?: false },
-): PhoneStats | undefined {
-  if (options?.bigint) throw notInPhoneBuild("statSync with bigint");
-  const absolute = pathOf(path);
-  if (options?.throwIfNoEntry === false) {
-    const info = findInfo(absolute);
-    return info ? statsOf(info) : undefined;
-  }
-  return statsOf(infoOf(absolute, "stat"));
+  options: NodeFs.StatSyncOptions & { bigint: true; throwIfNoEntry: false },
+): PhoneBigIntStats | undefined;
+export function statSync(path: NodeFs.PathLike, options: NodeFs.StatSyncOptions & { bigint: true }): PhoneBigIntStats;
+export function statSync(
+  path: NodeFs.PathLike,
+  options?: NodeFs.StatSyncOptions,
+): PhoneStats | PhoneBigIntStats | undefined {
+  return statOf(path, options, "stat");
 }
 
 /** No entry is a link, so lstat gives what stat gives. */
-export const lstatSync: typeof statSync = ((path: NodeFs.PathLike, options?: NodeFs.StatSyncOptions) => {
-  if (options?.bigint) throw notInPhoneBuild("lstatSync with bigint");
+export const lstatSync: typeof statSync = ((path: NodeFs.PathLike, options?: NodeFs.StatSyncOptions) =>
+  statOf(path, options, "lstat")) as typeof statSync;
+
+function statOf(path: NodeFs.PathLike, options: NodeFs.StatSyncOptions | undefined, syscall: string) {
   const absolute = pathOf(path);
+  const shape = options?.bigint ? bigIntStatsOf : statsOf;
   if (options?.throwIfNoEntry === false) {
     const info = findInfo(absolute);
-    return info ? statsOf(info) : undefined;
+    return info ? shape(info) : undefined;
   }
-  return statsOf(infoOf(absolute, "lstat"));
-}) as typeof statSync;
+  return shape(infoOf(absolute, syscall));
+}
 
 export function readdirSync(
   path: NodeFs.PathLike,
@@ -183,6 +187,11 @@ export function rmSync(path: NodeFs.PathLike, options?: NodeFs.RmOptions): void 
     { kind: "any", recursive: options?.recursive, force: options?.force, syscall: "rm" },
     true,
   );
+}
+
+export function rmdirSync(path: NodeFs.PathLike, options?: NodeFs.RmDirOptions): void {
+  if ((options as { recursive?: boolean } | undefined)?.recursive) throw notInPhoneBuild("rmdirSync with recursive");
+  void removePath(pathOf(path), { kind: "folder", syscall: "rmdir" }, true);
 }
 
 export function unlinkSync(path: NodeFs.PathLike): void {
@@ -278,6 +287,7 @@ const offered = {
   readSync,
   realpathSync,
   renameSync,
+  rmdirSync,
   rmSync,
   statfsSync,
   statSync,

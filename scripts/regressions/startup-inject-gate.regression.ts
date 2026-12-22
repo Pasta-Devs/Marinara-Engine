@@ -102,21 +102,24 @@ await assert.rejects(
 clearTimeout(keepAlive);
 await app4.close();
 
-// buildApp installs the gate right after creating the instance and releases it only at the very end.
-const appSource = readFileSync(new URL("../../packages/server/src/app.ts", import.meta.url), "utf8");
-const install = appSource.indexOf("holdInjectUntilRegistered(app)");
-const runtimeStart = appSource.indexOf("capabilityModuleRuntime.start(app)");
-const schedulerStart = appSource.search(/startServerAutonomousScheduler\(\s*app\s*[,)]/u);
-const releaseAt = appSource.indexOf("releaseInjectGate();");
-const returnAt = appSource.lastIndexOf("return app;");
-assert.ok(
-  install > 0 && install < schedulerStart && install < runtimeStart,
-  "gate is installed before background work and packages start",
-);
-assert.ok(
-  releaseAt > runtimeStart && releaseAt < returnAt,
-  "gate is released after package activation, just before buildApp returns",
-);
+// buildApp installs the gate right after creating the instance and releases it only at the very end: a call a package
+// makes while the runtime starts is held until every route is registered, the health route (the last) included.
+{
+  const { buildApp } = await import("../../packages/server/src/app.js");
+  const { capabilityModuleRuntime } =
+    await import("../../packages/server/src/services/capability-packages/capability-module-runtime.service.js");
+  const startRuntime = capabilityModuleRuntime.start.bind(capabilityModuleRuntime);
+  let heldCall: Promise<{ statusCode: number }> | undefined;
+  capabilityModuleRuntime.start = async (host) => {
+    heldCall = host.inject({ method: "GET", url: "/api/health" }) as unknown as Promise<{ statusCode: number }>;
+    return startRuntime(host);
+  };
+  const built = await buildApp();
+  capabilityModuleRuntime.start = startRuntime;
+  assert.ok(heldCall, "the package runtime started inside buildApp");
+  assert.equal((await heldCall).statusCode, 200, "the call made while packages start waits for the last route");
+  await built.close();
+}
 
 console.log("startup-inject-gate regression passed");
 

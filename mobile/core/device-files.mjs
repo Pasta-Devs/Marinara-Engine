@@ -15,7 +15,8 @@
  * @property {(path: string) => Promise<Uint8Array>} read
  * @property {(path: string, bytes: Uint8Array) => Promise<void>} write creates or replaces the whole file; its folder exists
  * @property {(path: string) => Promise<void>} remove a file, or a folder with everything in it
- * @property {(from: string, to: string) => Promise<void>} rename replaces a file or an empty folder at `to`
+ * @property {(from: string, to: string) => Promise<void>} rename replaces a file at `to` with a file, an empty folder
+ *   with a folder
  * @property {(path: string) => Promise<void>} makeFolder one folder; its parent exists; a folder there is kept
  */
 /**

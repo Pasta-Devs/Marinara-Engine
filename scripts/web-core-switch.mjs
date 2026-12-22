@@ -16,9 +16,14 @@
 //   Promise, which async-frame.ts sets, so esbuild's helpers for the lowering use it too (they never see injected
 //   names); and the receiver of every then(), catch() and finally() call is put through async-frame.ts's promiseOf, for
 //   promises the browser made. The bundle must be one ES module, so that the banner's names are the module's own and
-//   not the page's: the switch refuses another format and code splitting.
+//   not the page's: the switch refuses another format and code splitting;
+// - import.meta.url in a file of the repository (not in node_modules) reads as that file's place in the phone's own
+//   tree, a file URL of its repository-relative path under "/" (file:///packages/server/src/db/seed.ts), where
+//   platform-web/env.ts puts the repository and the data folder. In one bundle every file would otherwise read the
+//   bundle's own address, which no stand-in turns into a path.
 // Anything else from platform/ and Node is missing. In "probe" mode it is recorded and left out of the bundle, which
-// goes on; in "build" mode the build fails with the full list. A web version or stand-in that lacks a name its importer
+// goes on; in "build" mode the build fails with the full list, unless the build names the module as left out for now
+// (`leftOut`), when every export of it throws on use. A web version or stand-in that lacks a name its importer
 // asks for is missing too: esbuild refuses the bundle for it, and bundleWithSwitch records it in probe mode.
 // A later slice adds a web version or a stand-in as a file in platform-web/ and changes nothing here.
 import { existsSync, readFileSync, realpathSync } from "node:fs";
@@ -78,6 +83,7 @@ const BARE_BUILTINS = builtinModules.filter((name) => !name.startsWith("node:"))
 const BUILTIN_FILTER = new RegExp(`^(?:node:(?:${BUILTIN_NAMES.join("|")})|${BARE_BUILTINS.join("|")})$`);
 const NODE_ONLY_FILTER = new RegExp(`^(?:${NODE_ONLY_PACKAGES.map(escape).join("|")})(?:/.*)?$`);
 const STUB = "node-only-package";
+const LEFT_OUT = "left-out-of-build";
 const SKIP = "webCoreSwitchSkip";
 const toPosix = (path) => path.split(sep).join("/");
 
@@ -149,6 +155,52 @@ export function carryPromiseCalls(text, path, loader = "js") {
   return carried + text.slice(from);
 }
 
+/**
+ * `text` with each `import.meta.url` replaced by `url`, the file's own place in the phone's tree. Read from the syntax
+ * tree, so a comment or a string that spells it is left alone, and so is `import.meta` used any other way.
+ */
+export function placeModuleUrl(text, path, url, loader = "js") {
+  if (!text.includes("import.meta")) return text;
+  const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, false, SCRIPT_KINDS[loader]);
+  const places = [];
+  const visit = (node) => {
+    const meta =
+      (ts.isPropertyAccessExpression(node) && node.name.text === "url") ||
+      (ts.isElementAccessExpression(node) &&
+        ts.isStringLiteralLike(node.argumentExpression) &&
+        node.argumentExpression.text === "url");
+    if (meta && ts.isMetaProperty(node.expression) && node.expression.keywordToken === ts.SyntaxKind.ImportKeyword) {
+      places.push([node.getStart(source), node.end]);
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  let placed = "";
+  let from = 0;
+  for (const [start, end] of places) {
+    placed += `${text.slice(from, start)}${sourceString(url)}`;
+    from = end;
+  }
+  return placed + text.slice(from);
+}
+
+const IDENTIFIER = /^[A-Za-z_$][\w$]*$/u;
+const UNSAFE_IN_SOURCE = {
+  "<": "\\u003C",
+  ">": "\\u003E",
+  "/": "\\u002F",
+  "\u2028": "\\u2028",
+  "\u2029": "\\u2029",
+};
+
+/** `value` as a JavaScript string literal for generated code: JSON's quoting, with what could end a script escaped. */
+const sourceString = (value) =>
+  JSON.stringify(String(value)).replace(/[<>/\u2028\u2029]/gu, (char) => UNSAFE_IN_SOURCE[char]);
+
+/** A repository-relative "/" path as a file URL under the phone tree's root, "/". */
+export const phoneFileUrl = (relativePath) => `file:///${relativePath.split("/").map(encodeURIComponent).join("/")}`;
+
 /** The source file a path names without its extension, or a folder's index file, or null. */
 function sourceFile(stem) {
   const candidates = [
@@ -177,22 +229,28 @@ export function exportedNames(file) {
       }
     }
   }
-  return names.sort();
+  // An overloaded function declares its name once per signature.
+  return [...new Set(names)].sort();
 }
 
 /**
  * The switch for a repository at `root`. `mode` is "probe" or "build" (see the top of this file). `cut` maps
  * "importer\0target" to the names `target` lacks, so that importer's import of it counts as missing; bundleWithSwitch
- * fills it. `rewrite(text, path)` changes a source file before the switch reads it, since a file has one loader. Returns the plugin and what it found, with repository-relative "/" paths:
+ * fills it. `rewrite(text, path)` changes a source file before the switch reads it, since a file has one loader.
+ * `leftOut` maps a platform module with no web version yet ("backup/stored-zip.ts", relative to platform/) to why a
+ * build leaves it out: its import goes to a module whose every export throws, naming the module and the reason, when it
+ * is called, read or built on, so the bundle builds and any use fails loudly. Returns the plugin and what it found, with
+ * repository-relative "/" paths:
  * - webVersions: { importer, specifier, module, webVersion }, platform imports swapped for their web version;
  * - unchanged: { importer, specifier, module }, imports of a platform module that runs as it is (runs-unchanged.txt);
  * - standIns: { importer, specifier, builtin, standIn }, Node built-ins swapped for their stand-in;
  * - nodeOnlyPackages: { importer, package, kind }, imports of a package a phone never loads, kind as esbuild names it;
  * - missing: { kind: "platform" | "builtin", module, importer, specifier }, and `names` and `file` when the web version
  *   or stand-in `file` exists but lacks those names;
+ * - leftOut: { importer, specifier, module }, imports of a module `leftOut` names;
  * - globals: { file, names }, the Node globals supplied.
  */
-export function webCoreSwitch({ root: givenRoot, mode = "build", cut = new Map(), rewrite }) {
+export function webCoreSwitch({ root: givenRoot, mode = "build", cut = new Map(), rewrite, leftOut = {} }) {
   // esbuild names files by their real path, so a root behind a link (macOS's /var) is resolved first.
   const root = realpathSync.native(givenRoot);
   const platformDir = join(root, PLATFORM);
@@ -208,6 +266,7 @@ export function webCoreSwitch({ root: givenRoot, mode = "build", cut = new Map()
     standIns: [],
     nodeOnlyPackages: [],
     missing: [],
+    leftOut: [],
     globals: { file: GLOBALS, names: existsSync(globalsFile) ? exportedNames(globalsFile) : [] },
   };
   const seen = new Set();
@@ -240,15 +299,15 @@ export function webCoreSwitch({ root: givenRoot, mode = "build", cut = new Map()
         // Loaded first, so the bundle's Promise is set before any other file's code runs.
         options.inject = [asyncFrameFile, ...(options.inject ?? [])];
       }
-      if (carrying || rewrite) {
-        switcher.onLoad({ filter: /\.[cm]?[jt]sx?$/, namespace: "file" }, async (args) => {
-          const original = await readFile(args.path, "utf8");
-          const loader = options.loader?.[extname(args.path)] ?? LOADERS[extname(args.path)] ?? "js";
-          let text = rewrite ? rewrite(original, args.path) : original;
-          if (carrying && args.path !== asyncFrameFile) text = carryPromiseCalls(text, rel(args.path), loader);
-          return text === original ? undefined : { contents: text, loader };
-        });
-      }
+      switcher.onLoad({ filter: /\.[cm]?[jt]sx?$/, namespace: "file" }, async (args) => {
+        const original = await readFile(args.path, "utf8");
+        const loader = options.loader?.[extname(args.path)] ?? LOADERS[extname(args.path)] ?? "js";
+        let text = rewrite ? rewrite(original, args.path) : original;
+        const ownFile = !relative(root, args.path).startsWith("..") && !args.path.split(sep).includes("node_modules");
+        if (ownFile) text = placeModuleUrl(text, rel(args.path), phoneFileUrl(rel(args.path)), loader);
+        if (carrying && args.path !== asyncFrameFile) text = carryPromiseCalls(text, rel(args.path), loader);
+        return text === original ? undefined : { contents: text, loader };
+      });
 
       switcher.onResolve({ filter: NODE_ONLY_FILTER }, (args) => {
         const name = NODE_ONLY_PACKAGES.find((entry) => args.path === entry || args.path.startsWith(`${entry}/`));
@@ -258,7 +317,7 @@ export function webCoreSwitch({ root: givenRoot, mode = "build", cut = new Map()
       // A CommonJS module, so a static import of a name from it still bundles and fails only when it runs.
       switcher.onLoad({ filter: /.*/, namespace: STUB }, (args) => ({
         contents:
-          `throw Object.assign(new Error(${JSON.stringify(`Cannot find package '${args.path}': the phone build leaves it out`)}), ` +
+          `throw Object.assign(new Error(${sourceString(`Cannot find package '${args.path}': the phone build leaves it out`)}), ` +
           `{ code: "ERR_MODULE_NOT_FOUND" });\nmodule.exports = {};\n`,
         loader: "js",
       }));
@@ -304,7 +363,29 @@ export function webCoreSwitch({ root: givenRoot, mode = "build", cut = new Map()
           found.webVersions.push({ importer, specifier: args.path, module: rel(module), webVersion: rel(webVersion) });
           return { path: webVersion };
         }
+        const leftOutAs = toPosix(relative(platformDir, module));
+        if (!webVersion && Object.hasOwn(leftOut, leftOutAs)) {
+          found.leftOut.push({ importer, specifier: args.path, module: rel(module) });
+          return { path: module, namespace: LEFT_OUT, pluginData: { reason: leftOut[leftOutAs] } };
+        }
         return missing("platform", rel(module), importer, args.path, webVersion && rel(webVersion));
+      });
+      switcher.onLoad({ filter: /.*/, namespace: LEFT_OUT }, (args) => {
+        const module = rel(args.path);
+        const why = `is not in the phone build yet (${args.pluginData.reason})`;
+        return {
+          contents: [
+            `const leftOut = (name) => { const refuse = () => { throw new Error(name + ${sourceString(` from ${module} ${why}`)}); };`,
+            "  return new Proxy(function () {}, { apply: refuse, construct: refuse, get: refuse, has: refuse }); };",
+            ...exportedNames(args.path).map((name) => {
+              if (name === "default") return 'export default leftOut("default");';
+              if (!IDENTIFIER.test(name))
+                throw new Error(`${module} exports ${sourceString(name)}, which is no identifier`);
+              return `export const ${name} = leftOut(${sourceString(name)});`;
+            }),
+          ].join("\n"),
+          loader: "js",
+        };
       });
 
       switcher.onEnd(() => {
@@ -329,12 +410,12 @@ const NAME_MISS = /^No matching export in "(.+)" for import "(.+)"$/u;
 /**
  * esbuild's build() with the switch in front of `options.plugins`, run from `root`. In probe mode, an import of a name
  * a web version or stand-in lacks is recorded as missing and the bundle is made again without that import, until it
- * bundles. `rewrite` goes to the switch. Returns esbuild's result and what the switch found.
+ * bundles. `rewrite` and `leftOut` go to the switch. Returns esbuild's result and what the switch found.
  */
-export async function bundleWithSwitch(options, { root, mode = "build", rewrite }) {
+export async function bundleWithSwitch(options, { root, mode = "build", rewrite, leftOut }) {
   const cut = new Map();
   for (let pass = 1; ; pass += 1) {
-    const { plugin, found } = webCoreSwitch({ root, mode, cut, rewrite });
+    const { plugin, found } = webCoreSwitch({ root, mode, cut, rewrite, leftOut });
     try {
       const result = await build({ ...options, absWorkingDir: root, plugins: [plugin, ...(options.plugins ?? [])] });
       return { result, found };

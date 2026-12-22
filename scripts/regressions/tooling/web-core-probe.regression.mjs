@@ -87,6 +87,15 @@ const PHONE_ENTRY = [
   "export const platformName = () => process.platform;",
   "export { hashA, resizeE };",
 ];
+// Files that find their place from import.meta.url, and a package that reads its own.
+const PLACE_ENTRY = [
+  'import { ownPlace } from "place-package";',
+  "// import.meta.url in a comment stays as it is.",
+  'export const assets = () => new URL("../assets/board-packs/", import.meta.url).href;',
+  'export const here = () => import.meta["url"];',
+  'export const spelled = () => "import.meta.url";',
+  "export { ownPlace };",
+];
 const BROKEN_ENTRY = [
   'import { readB } from "./uses-platform.js";',
   'import { runLocalModel } from "./sidecar/local-model.js";',
@@ -100,11 +109,19 @@ try {
     ...FILES,
     "services/phone-entry.ts": PHONE_ENTRY,
     "services/broken-entry.ts": BROKEN_ENTRY,
+    "routes/place-entry.ts": PLACE_ENTRY,
   })) {
     const path = join(root, SERVER, file);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, `${lines.join("\n")}\n`, "utf8");
   }
+  const placePackage = join(root, "node_modules", "place-package");
+  mkdirSync(placePackage, { recursive: true });
+  writeFileSync(
+    join(placePackage, "package.json"),
+    '{ "name": "place-package", "type": "module", "main": "index.js" }',
+  );
+  writeFileSync(join(placePackage, "index.js"), "export const ownPlace = () => import.meta.url;\n");
   const report = await probeWebCore({ root });
   const at = (file) => `${SERVER}${file}`;
   const bundle = (entry, mode) =>
@@ -278,6 +295,22 @@ try {
         assert.equal(phone.platformName(), "android");
         assert.equal(phone.hashA(), "web:a/stand-in sha256:a");
         assert.equal(await phone.resizeE(), "ERR_MODULE_NOT_FOUND");
+      },
+    },
+    {
+      name: "a repository file's import.meta.url reads as its place under the phone tree's root; a package's is its own",
+      run: async () => {
+        const { result } = await bundle("routes/place-entry.ts", "build");
+        const url = `data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`;
+        const phone = await import(url);
+        assert.equal(phone.assets(), "file:///packages/server/src/assets/board-packs/");
+        assert.equal(phone.here(), "file:///packages/server/src/routes/place-entry.ts");
+        assert.equal(phone.spelled(), "import.meta.url");
+        assert.match(
+          phone.ownPlace(),
+          /^data:text\/javascript;/u,
+          "a package in node_modules keeps the bundle's address",
+        );
       },
     },
     {
