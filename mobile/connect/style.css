@@ -85,6 +85,9 @@ input {
   width: 100%;
   padding: 10px 12px;
   font: inherit;
+  /* At least 16px on every field: iOS zooms the page when a field with smaller text gets the focus, and does not zoom
+     back, so the page scrolls sideways. */
+  font-size: 16px;
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--border);
