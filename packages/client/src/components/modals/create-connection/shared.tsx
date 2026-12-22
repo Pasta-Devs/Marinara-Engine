@@ -171,8 +171,8 @@ export const SERVICE_KINDS: Partial<Record<ServiceId, Kind[]>> = {
   decision: ["decision"],
   decision_builtin: ["decision"],
 };
-/** A speech model id, for the voice step's list (any id can still be typed). */
-export const isSpeechModel = (row: { id: string }) => /tts|speech|voice/i.test(row.id);
+/** A model the provider lists as speech or whose id says so, for the voice step's list (any id can still be typed). */
+export const isSpeechModel = (row: { id: string; speech?: true }) => !!row.speech || /tts|speech|voice/i.test(row.id);
 /** A picker row the provider lists as a decision model. */
 export const isDecisionModel = (row: { decision?: true }) => !!row.decision;
 /**

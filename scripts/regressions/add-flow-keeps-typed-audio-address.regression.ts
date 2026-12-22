@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
+import { mock } from "node:test";
 import ts from "typescript";
 
 // The Add flow's lists and row helpers do not render icons. Vite supplies this asset glob in the browser.
@@ -12,9 +13,10 @@ const hooks = registerHooks({
     return nextLoad(url, context);
   },
 });
-const { isSelfHosted, kindsOf, mediaBackendOf, OWN_SPEECH_SERVER, SEARCH_ALIASES, SERVICE_GROUPS } =
+const { isSelfHosted, isSpeechModel, kindsOf, mediaBackendOf, OWN_SPEECH_SERVER, SEARCH_ALIASES, SERVICE_GROUPS } =
   await import("../../packages/client/src/components/modals/create-connection/shared.js");
 const { mediaRowFor } = await import("../../packages/client/src/lib/media-source.js");
+const { mergeConnectionModelOptions } = await import("../../packages/client/src/lib/connection-model-selection.js");
 hooks.deregister();
 
 // The Add flow stores a local voice source (PocketTTS) at the address the user typed, not the source default.
@@ -73,6 +75,7 @@ for (const term of ["speech", "tts", "openai compatible", "kokoro", "alltalk"])
 // full "/chat/completions" chat address loses that ending, and the Own speech server does not make an OpenAI key's
 // voice copy a chat proxy's address.
 const created: Array<Record<string, unknown>> = [];
+const updated: Array<Record<string, unknown>> = [];
 const rowFor = (
   kind: "image" | "audio",
   account: { provider: string; baseUrl: string },
@@ -89,6 +92,7 @@ const rowFor = (
       created.push(data as Record<string, unknown>);
       return { id: `row-${created.length}` };
     },
+    async (data) => void updated.push(data),
     knownSource,
   ).then(() => created.at(-1)?.baseUrl);
 assert.equal(
@@ -105,5 +109,34 @@ assert.equal(
   await rowFor("image", { provider: "image_generation", baseUrl: "http://gpu.lan:8188" }, "sdxl", "comfyui"),
   "http://gpu.lan:8188",
   "A server you run keeps its typed address",
+);
+
+// #11356: NanoGPT's voice Model speaks at NanoGPT's address, not OpenAI's, and starts on its own model's first voice.
+const askedVoicesOf: string[] = [];
+const voicesFetch = mock.method(globalThis, "fetch", async (url: string | URL | Request) => {
+  askedVoicesOf.push(String(url));
+  return Response.json({ voices: ["Rachel", "Adam"], voiceOptions: [], fromProvider: true });
+});
+try {
+  const nanoGpt = { provider: "nanogpt", baseUrl: "https://nano-gpt.com/api/v1" };
+  assert.equal(await rowFor("audio", nanoGpt, "Elevenlabs-V3"), "https://nano-gpt.com/api/v1");
+} finally {
+  voicesFetch.mock.restore();
+}
+assert.equal(created.at(-1)?.audioVoice, undefined, "OpenAI's default voice is not one of this model's");
+assert.deepEqual(askedVoicesOf, [`/api/tts/voices?connectionId=row-${created.length}`]);
+assert.deepEqual(updated, [{ id: `row-${created.length}`, audioVoice: "Rachel" }]);
+// The Voice step lists a model its provider says only makes audio, whatever its id.
+const listedForVoice = mergeConnectionModelOptions(
+  [
+    { id: "Elevenlabs-V3", name: "Elevenlabs V3", outputModalities: ["audio"] },
+    { id: "gpt-audio", name: "GPT Audio", outputModalities: ["text", "audio"] },
+    { id: "deepseek-chat", name: "DeepSeek Chat" },
+  ],
+  [],
+).filter(isSpeechModel);
+assert.deepEqual(
+  listedForVoice.map((row) => row.id),
+  ["Elevenlabs-V3"],
 );
 console.log("Typed addresses are kept, and Models copy an account's address without its chat ending.");

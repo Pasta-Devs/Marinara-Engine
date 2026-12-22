@@ -13,18 +13,16 @@ import {
   isChatProvider,
   type APIProvider,
   type DecisionSource,
-  type TTSVoicesResponse,
   type ConnectionAccountListItem,
 } from "@marinara-engine/shared";
 import type { ModelsFor } from "../../../lib/add-connection";
-import { rowUsesMediaSource } from "../../../lib/media-source";
+import { rowUsesMediaSource, saveFirstVoice } from "../../../lib/media-source";
 import {
   useCreateConnection,
   useDeleteConnection,
   useTestConnection,
   useUpdateConnection,
 } from "../../../hooks/use-connections";
-import { api } from "../../../lib/api-client";
 import { decisionConnectionTestMessage } from "../../../lib/decision-test-message";
 import { ttsService } from "../../../lib/tts-service";
 import { ConnectionModelPicker } from "../../connections/ConnectionModelPicker";
@@ -301,10 +299,7 @@ export function ModelsStep(props: ModelsStepProps) {
             ? { ok: false, message: t("connections.add.decisionNoLogprobs") }
             : { ...decisionConnectionTestMessage(t, tested), ok: tested.success };
       } else {
-        if (!row.audioVoice?.trim()) {
-          const { voices } = await api.get<TTSVoicesResponse>(`/tts/voices?connectionId=${encodeURIComponent(row.id)}`);
-          if (voices[0]) await updateRow.mutateAsync({ id: row.id, audioVoice: voices[0] });
-        }
+        if (!row.audioVoice?.trim()) await saveFirstVoice(row.id, (data) => updateRow.mutateAsync(data));
         ttsService.preparePlayback();
         await ttsService.speak(t("connections.add.voiceTestSentence"), "add-connection-voice-test", {
           throwOnError: true,
@@ -330,7 +325,17 @@ export function ModelsStep(props: ModelsStepProps) {
   const chooseJobModel = async (choice: import("@marinara-engine/shared").ChatModelChoice) => {
     if (!props.mediaRow) return;
     props.setJobTest(null);
-    await updateRow.mutateAsync({ id: props.mediaRow.id, model: choice.model, name: choice.name || choice.model });
+    // NanoGPT's voices belong to one model, so another model's test starts on its own first voice.
+    const newVoice =
+      props.setupKind === "voice" &&
+      props.pickerRow?.provider === "nanogpt" &&
+      choice.model !== props.mediaRow.model?.trim();
+    await updateRow.mutateAsync({
+      id: props.mediaRow.id,
+      model: choice.model,
+      name: choice.name || choice.model,
+      ...(newVoice ? { audioVoice: "" } : {}),
+    });
   };
   useEffect(() => {
     props.runJobTestAction.current = runJobTest;

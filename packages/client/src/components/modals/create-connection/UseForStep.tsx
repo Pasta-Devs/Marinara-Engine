@@ -15,6 +15,7 @@ import {
   useCreateConnection,
   useDeleteConnection,
   useTestConnection,
+  useUpdateConnection,
 } from "../../../hooks/use-connections";
 import { decisionConnectionTestMessage } from "../../../lib/decision-test-message";
 import { usePickModel } from "../../../hooks/use-connection-accounts";
@@ -126,6 +127,7 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
   const selectDecision = useSelectDecisionModel();
   const pickModel = usePickModel();
   const createRow = useCreateConnection();
+  const updateRow = useUpdateConnection();
   const deleteRow = useDeleteConnection();
   const testRow = useTestConnection();
   const [ticked, setTicked] = useState<Set<JobKey> | null>(null);
@@ -218,6 +220,7 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
       use.name,
       rows,
       (data) => createRow.mutateAsync(data),
+      (data) => updateRow.mutateAsync(data),
       backend && (use.kind === "image" || use.kind === "video") && backend[use.kind] ? backend.source : undefined,
     );
   };

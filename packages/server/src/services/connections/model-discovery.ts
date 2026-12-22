@@ -16,6 +16,7 @@ import { isProviderLocalUrlsEnabled } from "../../config/runtime-config.js";
 import { logger } from "../../lib/logger.js";
 import { isRecord } from "../../utils/large-json.js";
 import { requestHeadersWithDefaultUserAgent, safeFetch } from "../../utils/security.js";
+import { fetchNanoGptSpeechModels } from "../audio/tts-provider.js";
 import type { DecisionConnectionRow } from "../decision/decision-connection.js";
 import { buildSpicyApiUrl, normalizeSpicyApiImageModels } from "../image/spicyapi-image.js";
 import { buildHordeUrl, buildStabilityUrl, hordeHeaders, isStabilityV1Base } from "../image/image-generation.js";
@@ -690,6 +691,15 @@ export async function discoverConnectionModels(
     }
 
     const models = normalizeModelsResponse(conn.provider, json);
+    // NanoGPT lists its speech models apart, so Voice found none in the account's list (#11356).
+    if (conn.provider === "nanogpt" && isNanoGptBaseUrl(baseUrl)) {
+      try {
+        const speech = await fetchNanoGptSpeechModels(baseUrl, conn.apiKey);
+        models.push(...speech.map(({ id, name }) => ({ id, name, outputModalities: ["audio"] })));
+      } catch (error) {
+        logger.warn(error, "[nanogpt] could not read the speech model list");
+      }
+    }
     return { models };
   } catch (err) {
     if (conn.id) logger.warn(err, "Model discovery failed for connection %s", conn.id);

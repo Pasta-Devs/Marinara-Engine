@@ -91,6 +91,7 @@ type PickerRow = {
   deprecated?: boolean;
   retiresAt?: string;
   decision?: true;
+  speech?: true;
 };
 
 type CostFilter = "free" | "included" | "paid";
@@ -274,13 +275,14 @@ export function ConnectionModelPicker({
       ),
     [builtInModels, modelList.isLoading, provider, remoteModels],
   );
-  // A decision model can't chat, so it is listed only where the caller asks for it (the Decision tab). The
-  // vendor and cost chips come from the rows this list can show, so none of them leads to an empty list.
-  const listable = (row: PickerRow) => (only ? only(row) : !row.decision);
+  // A decision or speech model can't chat, so it is listed only where the caller asks for it (the Decision and Voice
+  // tabs) or on a voice Model itself. The vendor and cost chips come from the rows this list can show, so none of
+  // them leads to an empty list.
+  const listable = (row: PickerRow) => (only ? only(row) : !row.decision && !(row.speech && isChatProvider(provider)));
   const listed = useMemo(
     () => options.filter(listable),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- listable reads only `only`
-    [options, only],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- listable reads only `only` and provider
+    [options, only, provider],
   );
   // "Paid" only says something where the catalog also has models in the plan (NanoGPT).
   const showCostBadges = useUIStore((s) => s.showCostBadges);

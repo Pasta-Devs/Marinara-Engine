@@ -5,8 +5,10 @@ import {
   inferImageSource,
   inferVideoSource,
   VIDEO_GENERATION_SOURCES,
+  type TTSVoicesResponse,
 } from "@marinara-engine/shared";
 import type { CreateConnectionPayload } from "../hooks/use-connections";
+import { api } from "./api-client";
 import {
   IMAGE_VENDOR,
   MEDIA_BACKENDS,
@@ -68,6 +70,15 @@ export function mediaSources(provider: string, kind: MediaKind): string[] {
 type Account = { id: string; provider: string; baseUrl?: string | null };
 type Row = MediaSourceRow & { id: string; accountId?: string | null; audioSource?: string | null };
 
+/** Saves the first voice a voice row's service lists for its model. */
+export async function saveFirstVoice(
+  id: string,
+  updateRow: (data: { id: string; audioVoice: string }) => Promise<unknown>,
+) {
+  const { voices } = await api.get<TTSVoicesResponse>(`/tts/voices?connectionId=${encodeURIComponent(id)}`);
+  if (voices[0]) await updateRow({ id, audioVoice: voices[0] });
+}
+
 /**
  * The image, video or voice row that runs one catalog model of an account: an existing one, else a
  * new row under the account. Undefined when the account's provider drives no source of that kind.
@@ -79,6 +90,7 @@ export async function mediaRowFor(
   name: string | undefined,
   rows: readonly Row[],
   createRow: (data: CreateConnectionPayload) => Promise<unknown>,
+  updateRow: Parameters<typeof saveFirstVoice>[1],
   /** A media account's provider is just "image_generation"; the Add flow knows its backend and passes it. */
   knownSource?: string,
 ): Promise<string | undefined> {
@@ -98,7 +110,10 @@ export async function mediaRowFor(
   );
   // A chat account's full "/chat/completions" address is not this row's address: it gets the part before it (#10193).
   const accountBaseUrl = chatRequestBaseUrl(account.provider, account.baseUrl ?? "");
+  // NanoGPT speaks through the "openai" source at its own address, with voices that differ per model (#11356).
+  const borrowsSource = kind === "audio" && source !== account.provider;
   const baseUrl =
+    borrowsSource ||
     account.provider === "custom" ||
     account.provider === "linkapi" ||
     // The Own speech server's "openai" source names its protocol, not an account of its own.
@@ -107,7 +122,7 @@ export async function mediaRowFor(
       : (sourceDef?.defaultBaseUrl ??
         AUDIO_SOURCE_OPTIONS.find((option) => option.id === source)?.defaultBaseUrl ??
         accountBaseUrl);
-  const voice = AUDIO_SOURCE_OPTIONS.find((option) => option.id === source)?.defaultVoice;
+  const voice = borrowsSource ? undefined : AUDIO_SOURCE_OPTIONS.find((option) => option.id === source)?.defaultVoice;
   const created = (await createRow({
     name: name ?? model,
     provider,
@@ -119,5 +134,6 @@ export async function mediaRowFor(
     ...(kind === "video" ? { videoGenerationSource: source, videoService: source } : {}),
     ...(kind === "audio" ? { audioSource: source, ...(voice ? { audioVoice: voice } : {}) } : {}),
   } as CreateConnectionPayload)) as { id?: string };
+  if (borrowsSource && created.id) await saveFirstVoice(created.id, updateRow);
   return created.id;
 }
