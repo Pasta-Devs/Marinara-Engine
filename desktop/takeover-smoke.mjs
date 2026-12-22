@@ -9,9 +9,7 @@
 // its data folder named by a relative DATA_DIR. After each takeover the app's server must give all of it back, the API
 // key included (the stand-in provider receives it), and in every case the old install's folder must be the same file
 // by file, contents included, before and after. Every start loads a stub through the inspector before the app's first
-// line. It keeps every window hidden and the main window from loading the Engine's page: on Linux the server can crash
-// the first time it uses sharp under Electron (electron/electron#46323), and the page asks for thumbnails as it opens.
-// That crash has nothing to do with the takeover. The cases:
+// line, which keeps every window hidden. The cases:
 // - the dialogs, answered by the stub: Start fresh, then a second start with data that asks nothing; a folder with no data refused, then a copy
 //   cancelled from the progress window part-way, which leaves nothing behind, then the whole copy with its notice. The
 //   old install there has links out of its data folder, which are left out;
@@ -452,7 +450,7 @@ async function allThere(origin, made) {
 
 /**
  * The stub that answers the dialogs in the app's own process, in order, and records what they showed. It keeps every
- * window hidden and the main window without the Engine's page (see the top), and with SMOKE_CANCEL it clicks the progress window's Cancel once the window shows 20 files copied. It
+ * window hidden, and with SMOKE_CANCEL it clicks the progress window's Cancel once the window shows 20 files copied. It
  * reads that from the progress the app sends the window, so it adds no work while the app copies.
  */
 const stub = join(scratch, "dialog-stub.cjs");
@@ -467,10 +465,6 @@ const record = (entry) =>
 const data = () => join(app.getPath("userData"), "data");
 const state = () => ({ copy: existsSync(data() + ".incoming"), storage: existsSync(join(data(), "storage")) });
 BrowserWindow.prototype.show = function () {};
-const load = BrowserWindow.prototype.loadURL;
-BrowserWindow.prototype.loadURL = function (url, ...rest) {
-  return url.startsWith("data:") ? load.call(this, url, ...rest) : Promise.resolve();
-};
 app.focus = () => {};
 dialog.showMessageBox = async (...args) => {
   const options = args.at(-1);
