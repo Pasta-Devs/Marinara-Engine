@@ -1,7 +1,7 @@
 // Saved sprite files
 // Uploading, exporting, renaming, deleting and background-cleaning a character's saved sprites (with the cleanup's
 // backups), and reading a picture a request gives as a data URL, base64 or a local avatar or sprite URL.
-import { base64ToBytes, bytesToBase64 } from "@marinara-engine/shared";
+import { base64ToBytes, bytesToBase64, type SpriteCatalog } from "@marinara-engine/shared";
 import { MemoryZip } from "../../lib/zip-writer.js";
 import { basename, dirname, extname, fileURLToPath, resolve } from "../../platform/host-path.js";
 import { logger } from "../../lib/logger.js";
@@ -13,13 +13,7 @@ import {
   type SpriteCleanupEngine,
   type UsedSpriteCleanupEngine,
 } from "../image/sprite-background.service.js";
-import {
-  listSpriteCatalog,
-  readSpriteCatalog,
-  readOptionalSpriteCatalog,
-  writeSpriteCatalog,
-  withSpriteCatalogLock,
-} from "./sprite-catalog.js";
+import { listSpriteCatalog, readSpriteCatalog, writeSpriteCatalog, withSpriteCatalogLock } from "./sprite-catalog.js";
 import { normalizeSpriteExpression } from "./sprite-prompts.js";
 
 const spriteStore = openMediaStore("sprites");
@@ -244,8 +238,10 @@ export async function exportSprites(
 
   const folderName = sanitizeSpriteExportName(body.folderName, `sprites-${characterId}`);
   const zip = new MemoryZip();
+  // One read of the catalog for the sprites and their folders, so a folder changed while the pictures are read can't
+  // leave the exported catalog naming a folder it doesn't hold.
   const catalog = await listSpriteCatalog(characterId);
-  const metadata = await readOptionalSpriteCatalog(characterId);
+  const metadata: SpriteCatalog = { version: 1, folders: catalog.folders, sprites: {} };
   const selected = catalog.sprites.filter((sprite) => targets.includes(sprite.filename));
   for (const sprite of selected) {
     const folder = sprite.folderName ? sanitizeSpriteExportName(sprite.folderName, sprite.folderId!) : "Unfiled";

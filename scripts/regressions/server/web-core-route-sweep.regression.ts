@@ -21,19 +21,13 @@ import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, s
 import { readFile } from "node:fs/promises";
 import type { ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
-import { dirname, join, sep } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 import { buildWebCore, writeShippedFiles } from "../../build-web-core.mjs";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { startFakeProvider } from "../fixtures/fake-provider.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
-
-// The phone's paths are POSIX paths, which cannot name a Windows data folder the seed writes on this computer.
-if (sep !== "/") {
-  console.info("web-core-route-sweep: skipped, the phone build's POSIX paths cannot name a Windows data folder");
-  process.exit(0);
-}
 
 type Any = any;
 type Entry = typeof import("../../../packages/server/src/core-entry.ts");
@@ -450,7 +444,10 @@ function seedFeatureFiles() {
   seedFile("models/sidecar-config.json", JSON.stringify({ ...sidecar, contextSize: 4096 }, null, 2));
 }
 
-/** The seeded folder as the app's storage, links left out: the phone's storage holds none. */
+/**
+ * The seeded folder as the app's storage, links left out: the phone's storage holds none. Names are joined with "/"
+ * on every computer, Windows included, and the seed stores no path of this computer in its files.
+ */
 function storageOf(dir: string): MemoryBackend {
   const storage = new MemoryBackend();
   const walk = (folder: string, prefix: string) => {
@@ -1069,8 +1066,18 @@ try {
         const before = entry.deviceFileStats().notReadyReads.length;
         report.push(`Background timers: ${startTimers.map((timer) => `${timer.kind} ${timer.ms} ms`).join(", ")}`);
         for (const timer of startTimers) await Promise.resolve(timer.run()).catch(() => undefined);
-        await new Promise((resolve) => setTimeout(resolve, 200));
+        // A timer's work that the timer does not wait for ends in its saves, and flush() waits for those.
+        await core.flush();
         assert.deepEqual(await refusedSince(before), []);
+      },
+    },
+    {
+      name: "the core closes with no read refused in the whole sweep",
+      run: async () => {
+        // close() stops the background work and waits for the answers still open, so work a route or a timer left
+        // running has read what it reads by now: every refused read of the run, once more.
+        await core.close();
+        assert.deepEqual(await refusedSince(0), []);
       },
     },
   ]);

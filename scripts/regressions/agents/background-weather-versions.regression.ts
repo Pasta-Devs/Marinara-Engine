@@ -2,10 +2,11 @@
 // weather and/or at its time of day, made once per picture, weather and time, and no full-screen weather while
 // the story is indoors.
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "bg-weather-"));
 process.env.DATA_DIR = dataDir;
@@ -23,6 +24,7 @@ const {
   windowMaskFromRepaint,
   chatBackgroundWindowMaskPath,
   chatBackgroundWindowMaskKnown,
+  generateChatBackgroundWindowMask,
   existingChatBackgroundVersion,
   chatBackgroundVersionParts,
   weatherNamedInPrompt,
@@ -391,6 +393,45 @@ if (sharp) {
     "the whole room painted is a wrong answer",
   );
   stencilPng = cleaned!.png;
+
+  // A stencil is saved only for the picture it was made from: one replaced while the model painted gets none, and
+  // no stencil file is written for it. The same picture left alone gets its stencil.
+  let replaceDuring = "";
+  const provider = await startFakeProvider((_request, response) => {
+    if (replaceDuring) writeFileSync(join(bgDir, replaceDuring), answer);
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(JSON.stringify({ data: [{ b64_json: answer.toString("base64") }] }));
+  });
+  try {
+    const makeStencil = (baseFilename: string) =>
+      generateChatBackgroundWindowMask({
+        baseFilename,
+        chatId: "stencil-chat",
+        locationSlug: "parlour",
+        sceneDescription: "A parlour",
+        imgSource: "openai",
+        imgModel: "fixture",
+        imgBaseUrl: `${provider.origin}/v1`,
+        imgApiKey: "fixture",
+      });
+    const stencilFiles = () =>
+      existsSync(join(bgDir, "weather-masks"))
+        ? readdirSync(join(bgDir, "weather-masks")).filter((name) => name.startsWith("parlour"))
+        : [];
+    writeFileSync(join(bgDir, "parlour.png"), picture);
+    replaceDuring = "parlour.png";
+    assert.equal(await makeStencil("parlour.png"), null, "a picture replaced meanwhile gets no stencil");
+    assert.equal(await chatBackgroundWindowMaskKnown("parlour.png"), false, "nothing recorded for it");
+    assert.deepEqual(stencilFiles(), [], "and no stencil file written");
+    replaceDuring = "";
+    writeFileSync(join(bgDir, "parlour.png"), picture);
+    const made = await makeStencil("parlour.png");
+    assert.match(String(made), /^parlour-[0-9a-f]{10}\.png$/u, "the picture left alone gets its stencil");
+    assert.deepEqual(stencilFiles(), [made]);
+    assert.equal(await chatBackgroundWindowMaskPath("parlour.png"), join(bgDir, "weather-masks", made!));
+  } finally {
+    await provider.close();
+  }
 }
 // A stencil on record is shared by every version of the picture; names come only from the record.
 mkdirSync(join(bgDir, "weather-masks"), { recursive: true });

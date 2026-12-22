@@ -1933,19 +1933,29 @@ async function readChatBackgroundMasks(): Promise<ChatBackgroundMasks> {
 }
 
 /**
- * Records a picture's stencil in masks.json. False when the index couldn't be written, or when `unless` is given and
- * the picture's entry is no longer `unless.was`: a stencil turned off or remade meanwhile wins.
+ * Records a picture's stencil in masks.json. False when the index couldn't be written. With `made`, a stencil made
+ * from `made.source` is saved (its `png` too) only while the picture's entry is still `made.was` and the picture is
+ * still the one it was made from: a stencil turned off or remade meanwhile wins, and a picture replaced meanwhile gets
+ * none. Both are checked in the index's turn, with nothing awaited between the checks and the writes.
  */
 function rememberChatBackgroundMask(
   baseFilename: string,
   value: string,
-  unless?: { was: string | undefined },
+  made?: { was: string | undefined; source: { path: string; hash: string }; png?: Buffer },
 ): Promise<boolean> {
   return inIndexTurn(async () => {
     try {
       if (!pathExists(CHAT_BACKGROUND_MASK_DIR)) makeFolderSync(CHAT_BACKGROUND_MASK_DIR);
       const masks = await readChatBackgroundMasks();
-      if (unless && masks[baseFilename] !== unless.was) return false;
+      if (made) {
+        if (masks[baseFilename] !== made.was) return false;
+        const { path, hash } = made.source;
+        if ((pathExists(path) ? sha256Hex(await readFileBytes(path)) : "") !== hash) {
+          logger.info('[background-weather] "%s" was replaced while its stencil was made; dropping it', baseFilename);
+          return false;
+        }
+        if (made.png) writeFileAtomicSync(join(CHAT_BACKGROUND_MASK_DIR, value), made.png);
+      }
       masks[baseFilename] = value;
       writeFileAtomicSync(CHAT_BACKGROUND_MASKS_PATH, JSON.stringify(masks, null, 2));
       return true;
@@ -2156,24 +2166,19 @@ async function makeChatBackgroundWindowMask(
       logger.info('[background-weather] The stencil of "%s" changed meanwhile; keeping that one', baseFilename);
       return maskNow ?? null;
     }
-    const sourceNow = pathExists(basePath) ? sha256Hex(await readFileBytes(basePath)) : "";
-    if (sourceNow !== sourceHash) {
-      logger.info('[background-weather] "%s" was replaced while its stencil was made; dropping it', baseFilename);
-      return null;
-    }
+    const made = { was: maskBefore, source: { path: basePath, hash: sourceHash } };
     if (!cleaned) {
+      if (!(await rememberChatBackgroundMask(baseFilename, "none", made))) return null;
       logger.info('[background-weather] No usable windows in "%s"', baseFilename);
-      return (await rememberChatBackgroundMask(baseFilename, "none", { was: maskBefore })) ? "none" : null;
+      return "none";
     }
     const { png, coverage } = cleaned;
-    if (!pathExists(CHAT_BACKGROUND_MASK_DIR)) makeFolderSync(CHAT_BACKGROUND_MASK_DIR);
     // Named by a hash of the whole file name, so inn.png and inn.jpg keep stencils of their own and a
     // long name stays within file name limits.
     const maskName = source.gallery
       ? `${source.stem}.png`
       : `${source.stem.slice(0, 80)}-${sha256Hex(basename(source.path)).slice(0, 10)}.png`;
-    writeFileAtomicSync(join(CHAT_BACKGROUND_MASK_DIR, maskName), png);
-    if (!(await rememberChatBackgroundMask(baseFilename, maskName, { was: maskBefore }))) return null;
+    if (!(await rememberChatBackgroundMask(baseFilename, maskName, { ...made, png }))) return null;
     logger.info(
       '[background-weather] Made the window stencil of "%s" (%s%% glass)',
       baseFilename,

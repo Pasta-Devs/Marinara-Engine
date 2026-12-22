@@ -47,22 +47,35 @@ async function writeKept(store: Kept): Promise<void> {
 // Read asynchronously: on a phone a synchronous read is refused for a file nothing made readable
 // (platform-web/device-files.ts), and this would take that refusal for no vectors, embed every picture again and
 // write over the file.
-async function load(space: string): Promise<Kept> {
-  if (kept?.space === space) return kept;
-  let found: Kept = { space, vectors: {} };
+async function readKept(space: string): Promise<Kept> {
   try {
     if (linkInfoSync(VECTORS_FILE)?.isFile) {
       const parsed = JSON.parse(await readTextFile(VECTORS_FILE)) as Partial<Kept>;
       if (parsed.space === space && parsed.vectors && typeof parsed.vectors === "object") {
-        found = { space, vectors: parsed.vectors };
+        return { space, vectors: parsed.vectors };
       }
     }
   } catch {
     // Missing or unreadable: made again.
   }
-  // A load of this space that finished during the read wins, so every caller keeps one store.
-  if (kept?.space === space) return kept;
-  return (kept = found);
+  return { space, vectors: {} };
+}
+
+/**
+ * The vectors of `space`, read from the file once. `prepare` changes them before an edit asked for after this call
+ * does: right away when they are in memory, or as they are read. The read waits for the file's turn, so an edit asked
+ * for meanwhile is applied to what it read (editKeptVectors).
+ */
+async function load(space: string, prepare?: (store: Kept) => void): Promise<Kept> {
+  if (kept?.space === space) {
+    prepare?.(kept);
+    return kept;
+  }
+  return inFileTurn(async () => {
+    const store = kept?.space === space ? kept : (kept = await readKept(space));
+    prepare?.(store);
+    return store;
+  });
 }
 
 /**
@@ -72,8 +85,11 @@ async function load(space: string): Promise<Kept> {
 function editKeptVectors(edit: (vectors: Kept["vectors"]) => boolean): Promise<void> {
   // In memory right away, so a reading pass that starts meanwhile sees it; pending until written, so a failed write
   // is tried again with the next warm.
+  const edited = kept;
   if (kept && edit(kept.vectors)) changes += 1;
   return inFileTurn(async () => {
+    // Vectors loaded since this edit was asked for were read before its turn: they get it now.
+    if (kept && kept !== edited && edit(kept.vectors)) changes += 1;
     let onDisk: Partial<Kept> | null = null;
     try {
       if (linkInfoSync(VECTORS_FILE)?.isFile) {
@@ -136,13 +152,16 @@ function backgroundFile(filename: string): { path: string; stamp: string } | nul
 function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: string[]): void {
   if (warming) return;
   warming = (async () => {
-    const store = await load(space);
-    for (const filename of Object.keys(store.vectors)) {
-      if (!filenames.includes(filename)) {
-        delete store.vectors[filename];
-        changes += 1;
+    // Vectors of pictures gone from the library are dropped as the vectors are loaded, before a rename asked for
+    // after this call moves one to a name this list doesn't have.
+    const store = await load(space, (loaded) => {
+      for (const filename of Object.keys(loaded.vectors)) {
+        if (!filenames.includes(filename)) {
+          delete loaded.vectors[filename];
+          changes += 1;
+        }
       }
-    }
+    });
     // Pictures that failed before go after the rest, once their wait is over.
     pictures: for (const pass of ["fresh", "due"] as const) {
       // Due pictures go oldest attempt first, so one that fails again cannot keep the others from their retry.
