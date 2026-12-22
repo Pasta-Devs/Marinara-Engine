@@ -342,7 +342,7 @@ async function killApp(name) {
   while (running(serverPid) && Date.now() - killedAt < STOP_TIMEOUT_MS) await sleep(100);
   if (running(serverPid)) {
     // Tells a server that never noticed (still answering) from one stuck while stopping or at its exit.
-    const health = await fetch(`${origin}/api/health`).then(
+    const health = await fetch(`${origin}/api/health`, { signal: AbortSignal.timeout(5_000) }).then(
       (response) => `answers ${response.status}`,
       () => "does not answer",
     );

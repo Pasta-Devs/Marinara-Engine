@@ -86,6 +86,9 @@ async function loseParent(options: string[]) {
       );
     }
   } finally {
+    // A failure before the kill leaves the parent running.
+    if (parent.exitCode === null && parent.signalCode === null) parent.kill("SIGKILL");
+    await parentExited;
     if (child && isRunning(child)) process.kill(child, "SIGKILL");
   }
 }
