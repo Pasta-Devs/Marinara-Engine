@@ -76,7 +76,7 @@ jobs:
             $dir
           }
           $ts = 'http://timestamp.digicert.com'
-          $good = Make good { param($f) Set-AuthenticodeSignature -FilePath $f -Certificate $cert -HashAlgorithm SHA256 -TimestampServer $ts | Format-List Status, StatusMessage }
+          $good = Make good { param($f) Set-AuthenticodeSignature -FilePath $f -Certificate $cert -HashAlgorithm SHA256 -TimestampServer $ts | Out-Null }
           $sha1 = Make sha1 { param($f) Set-AuthenticodeSignature -FilePath $f -Certificate $cert -HashAlgorithm SHA1 -TimestampServer $ts | Out-Null }
           $nostamp = Make nostamp { param($f) Set-AuthenticodeSignature -FilePath $f -Certificate $cert -HashAlgorithm SHA256 | Out-Null }
           $unsigned = Make unsigned { param($f) }
