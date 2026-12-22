@@ -17,6 +17,7 @@ import com.getcapacitor.WebViewListener;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.IOException;
 import java.net.InetAddress;
+import java.net.ProtocolException;
 import java.net.Proxy;
 import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
@@ -338,6 +339,8 @@ public class HostHttpPlugin extends Plugin {
             try (Response response = call.execute()) {
                 Response answer = exchange.answer != null ? exchange.answer : response;
                 int status = answer.code();
+                // The contract answers a final status, 200 to 599; OkHttp passes any three digits, 101 included.
+                if (status < 200 || status > 599) throw new ProtocolException("The server answered with status " + status);
                 boolean hasBody = !exchange.method.equals("HEAD") && status != 204 && status != 304;
                 JSONObject head = json("head")
                     .put("id", exchange.id)
@@ -362,6 +365,9 @@ public class HostHttpPlugin extends Plugin {
      * connection has, without waiting to fill a buffer, so each piece reaches the page as soon as it came.
      */
     private void stream(Exchange exchange, BufferedSource source) throws IOException {
+        // ponytail: a piece is one read of the connection, which okio caps at one 8 KiB segment, and each goes to the
+        // page through the UI thread: about 3 MiB a second on the CI emulator. Plenty for a streamed reply; to go faster,
+        // send what the connection already holds in one piece.
         byte[] buffer = new byte[PIECE];
         while (true) {
             exchange.credits.acquireUninterruptibly();

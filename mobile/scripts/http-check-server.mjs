@@ -104,7 +104,12 @@ export async function startCheckServer() {
     requests.push({ path: url.pathname, connection, headers, at: Date.now() });
     /** @type {Buffer[]} */
     const parts = [];
-    for await (const part of request) parts.push(part);
+    const receivedAt = Date.now();
+    let lastPartAt = receivedAt;
+    for await (const part of request) {
+      parts.push(part);
+      lastPartAt = Date.now();
+    }
     const body = Buffer.concat(parts);
     const json = (/** @type {number} */ status, /** @type {unknown} */ value, extra = {}) =>
       response.writeHead(status, { "content-type": "application/json", ...extra }).end(JSON.stringify(value));
@@ -134,6 +139,8 @@ export async function startCheckServer() {
           headers,
           bodyLength: body.length,
           bodySha256: sha256(body),
+          receivedAt,
+          bodyMs: lastPartAt - receivedAt,
         });
       case "/stream": {
         // Pieces apart in time, each with the time it left: "<index> <ms since 1970>\n".
@@ -152,6 +159,9 @@ export async function startCheckServer() {
         return response.writeHead(503, { "retry-after": "0" }).end("busy");
       case "/request-timeout":
         return response.writeHead(408, { connection: "close" }).end();
+      case "/status":
+        // Any three digits, as a server may send them.
+        return response.writeHead(Number(url.searchParams.get("code") ?? 200)).end();
       case "/proxy-auth":
         return response.writeHead(407, { "proxy-authenticate": 'Basic realm="check"' }).end();
       case "/repeat":

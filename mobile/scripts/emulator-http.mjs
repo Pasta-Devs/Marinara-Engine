@@ -47,10 +47,12 @@ if (!apk || !lan) throw new Error("Usage: emulator-http.mjs <apk> --lan <this ma
 const out = values.out ?? "/tmp/mobile-qc";
 mkdirSync(out, { recursive: true });
 
+/** The first line of an error's message (OkHttp's TLS messages go on with the certificate). @param {string} text */
+const firstLine = (text) => text.split("\n")[0] ?? "";
 /** @param {number} ms */
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /** @param {string[]} args */
-const adb = (...args) => execFileSync(ADB, args, { encoding: "utf8", timeout: 60_000 }).trim();
+const adb = (...args) => execFileSync(ADB, args, { encoding: "utf8", timeout: 60_000, maxBuffer: 256 * MIB }).trim();
 const step = (/** @type {string} */ text) => console.log(`[mobile-http] ${text}`);
 const note = (/** @type {string} */ text) => console.log(`[mobile-http]   ${text}`);
 /** @param {string} name */
@@ -212,6 +214,8 @@ function pageHelpers() {
     const bytes =
       ask.bodySize !== undefined ? pattern(ask.bodySize) : ask.body ? new TextEncoder().encode(ask.body) : null;
     const http = page.hostHttp[ask.mode ?? "binary"];
+    const sentSha256 = bytes ? await hash(bytes) : null;
+    const askedAt = Date.now();
     const response = await http.request({
       url: ask.url,
       method: ask.method ?? "GET",
@@ -222,7 +226,7 @@ function pageHelpers() {
       idleTimeoutMs: 0,
       signal,
     });
-    return { response, sentSha256: bytes ? await hash(bytes) : null };
+    return { response, sentSha256, askedAt };
   };
   /** @param {any} response */
   const head = (response) => ({
@@ -243,9 +247,10 @@ function pageHelpers() {
     },
     /** One request, read to the end: its head, its body's size and hash, and when each piece arrived. @param {Ask} ask */
     async fetch(ask) {
-      const started = Date.now();
+      let started = Date.now();
       try {
-        const { response, sentSha256 } = await send(ask, new AbortController().signal);
+        const { response, sentSha256, askedAt } = await send(ask, new AbortController().signal);
+        started = askedAt;
         /** @type {Uint8Array[]} */
         const pieces = [];
         const arrivals = [];
@@ -272,6 +277,7 @@ function pageHelpers() {
           text: size < 200_000 ? new TextDecoder().decode(all) : null,
           sentSha256,
           pieces: pieces.length,
+          askedAt,
           ms: Date.now() - started,
           arrivals: ask.url.includes("/stream") ? arrivals : undefined,
         };
@@ -487,13 +493,22 @@ await checkStream("binary");
 
 // 3. Bodies
 step("request bodies of 1 byte, 1 MiB and 20 MiB arrive whole; a 20 MiB reply arrives whole");
-for (const size of [1, MIB, 20 * MIB]) {
-  const result = await pageFetch({ url: `${origin}/echo`, method: "POST", bodySize: size });
-  const echoed = JSON.parse(result.text);
-  assert.equal(echoed.bodyLength, size);
-  assert.equal(echoed.bodySha256, result.sentSha256, `the ${size}-byte body arrived as sent`);
-  note(`${size} bytes up in ${result.ms} ms, same SHA-256 on both sides`);
+/** @param {"binary" | "text"} mode @param {number[]} sizes */
+async function checkBodies(mode, sizes) {
+  const { offset } = await clockOffset();
+  for (const size of sizes) {
+    const result = await pageFetch({ mode, url: `${origin}/echo`, method: "POST", bodySize: size });
+    const echoed = JSON.parse(result.text);
+    assert.equal(echoed.bodyLength, size);
+    assert.equal(echoed.bodySha256, result.sentSha256, `the ${size}-byte body arrived as sent`);
+    note(
+      `${mode}: ${size} bytes up, same SHA-256 on both sides; the request reached the server ` +
+        `${Math.round(echoed.receivedAt - (result.askedAt - offset))} ms after the page asked, its body took ` +
+        `${echoed.bodyMs} ms more, ${result.ms} ms in all`,
+    );
+  }
 }
+await checkBodies("binary", [1, MIB, 20 * MIB]);
 {
   const size = 20 * MIB;
   const result = await pageFetch({ url: `${origin}/bytes?size=${size}` });
@@ -545,6 +560,10 @@ step("one exchange: a 3xx comes back as it is, and the server sees no second req
   assert.equal(proxyAuth.status, 407, JSON.stringify(proxyAuth));
   const timeout = await pageFetch({ url: `${origin}/request-timeout`, method: "POST", body: "once" });
   assert.equal(timeout.status, 408);
+  // The contract answers 200 to 599 only, which the core's Response accepts.
+  const odd = await pageFetch({ url: `${origin}/status?code=600` });
+  assert.ok(odd.error, JSON.stringify(odd));
+  note(`a status of 600 fails the request: ${odd.error.code}, "${odd.error.message}"`);
   await sleep(1000);
   const counts = ["/redirect", "/never", "/unavailable", "/proxy-auth", "/request-timeout"].map(
     (path) => `${path} ${server.hits(path).length}`,
@@ -639,7 +658,8 @@ step("TLS: the URL's name is checked, not the address");
   const byAddress = await pageFetch({ url: `https://${HOST}:${tlsPort}/echo`, connectTo: HOST });
   assert.ok(byAddress.error, JSON.stringify(byAddress));
   note(
-    `${TLS_NAME} via ${HOST}: ${good.status}; another name: "${otherName.error.message}"; the address itself: "${byAddress.error.message}"`,
+    `${TLS_NAME} via ${HOST}: ${good.status}; another name: "${firstLine(otherName.error.message)}"; ` +
+      `the address itself: "${firstLine(byAddress.error.message)}"`,
   );
 }
 
@@ -786,12 +806,11 @@ step("resolve: a real name answers addresses; a name that does not exist answers
 step("base64 on the same channel, where a web view cannot send ArrayBuffers (forced here)");
 {
   await checkStream("text");
-  const up = await pageFetch({ mode: "text", url: `${origin}/echo`, method: "POST", bodySize: MIB });
-  assert.equal(JSON.parse(up.text).bodySha256, up.sentSha256);
+  await checkBodies("text", [MIB, 20 * MIB]);
   const size = 20 * MIB;
   const down = await pageFetch({ mode: "text", url: `${origin}/bytes?size=${size}` });
   assert.equal(down.sha256, sha256(pattern(size)));
-  note(`1 MiB up in ${up.ms} ms; 20 MiB down in ${down.ms} ms (${down.pieces} pieces), same SHA-256 on both sides`);
+  note(`text: 20 MiB down in ${down.ms} ms (${down.pieces} pieces), same SHA-256 on both sides`);
 }
 screenshot("1-app-page");
 
