@@ -1415,21 +1415,21 @@ async function localMusicCases() {
   assert.deepEqual(JSON.parse(refused.body), { error: "Music file not found" });
 }
 
-// A reply far longer than the sockets between the provider, the Engine and its client hold, so what the Engine does not
-// send on is either still at the provider or piled up in the Engine. Each piece of the provider's stream carries a
-// field no parser reads, to make its stream longer than the sockets hold too.
+// A reply that goes on for as long as the Engine takes it, until the case has seen enough. So the provider comes to rest
+// only because the Engine stopped reading, whatever the sockets on both sides hold: less than 1 MB of events on macOS,
+// but Linux grows them by megabytes, and a reply of a fixed length then fitted in them. Each piece of the provider's
+// stream carries a field no parser reads, so the sockets hold little of the reply's text.
 const FLOOD = "[flood]";
-const FLOOD_PIECES = 2048;
-const FLOOD_TEXT = Array.from({ length: FLOOD_PIECES * 128 }, (_, word) => `${String(word).padStart(7, "0")} `).join(
-  "",
-);
-const flooded = { pieces: 0, ended: "" };
+const FLOOD_LIMIT = 16 * 1024; // An Engine that does not wait gets no more than 16 MiB of text.
+let flood = { pieces: 0, enough: false, ended: "" };
+const floodPiece = (piece: number) =>
+  Array.from({ length: 128 }, (_, word) => `${String(piece * 128 + word).padStart(7, "0")} `).join("");
 
 /** Sends the flood as fast as the Engine takes it, as a model server does. */
 async function sendFlood(response: http.ServerResponse) {
   const padding = "x".repeat(12 * 1024);
-  Object.assign(flooded, { pieces: 0, ended: "" });
-  response.on("close", () => (flooded.ended ||= "cut off"));
+  const sent = (flood = { pieces: 0, enough: false, ended: "" });
+  response.on("close", () => (sent.ended ||= "cut off"));
   const send = async (choice: object) => {
     if (response.write(`data: ${JSON.stringify({ choices: [{ index: 0, ...choice }], padding })}\n\n`)) return;
     await new Promise<void>((resolve) => {
@@ -1442,11 +1442,11 @@ async function sendFlood(response: http.ServerResponse) {
       response.on("close", go);
     });
   };
-  for (; flooded.pieces < FLOOD_PIECES && !response.destroyed; flooded.pieces += 1) {
-    await send({ delta: { content: FLOOD_TEXT.slice(flooded.pieces * 1024, (flooded.pieces + 1) * 1024) } });
+  for (; !sent.enough && sent.pieces < FLOOD_LIMIT && !response.destroyed; sent.pieces += 1) {
+    await send({ delta: { content: floodPiece(sent.pieces) } });
   }
   if (response.destroyed) return;
-  flooded.ended = "finished";
+  sent.ended = "finished";
   await send({ delta: {}, finish_reason: "stop" });
   response.end("data: [DONE]\n\n");
 }
@@ -1536,13 +1536,16 @@ async function slowReaderCases() {
         let still = 0;
         let last = -1;
         await within(`${label}: the provider comes to rest`, () => {
-          still = flooded.pieces === last ? still + 1 : 0;
-          last = flooded.pieces;
+          const held = host === "fastify" ? onNode!.writableLength : written - read;
+          assert.ok(held <= 128 * 1024, `${label}: the Engine holds ${held} bytes`);
+          still = flood.pieces === last ? still + 1 : 0;
+          last = flood.pieces;
           return still === 15;
         });
-        const held = host === "fastify" ? onNode!.writableLength : written - read;
-        assert.ok(held <= 128 * 1024, `${label}: the Engine holds ${held} bytes`);
-        assert.equal(flooded.ended, "", `${label}: the provider has more to send (${flooded.pieces} pieces sent)`);
+        assert.equal(flood.ended, "", `${label}: the provider has more to send (${flood.pieces} pieces sent)`);
+        // A Stop has to end a reply that would go on; the other two get its end.
+        flood.enough = ending !== "stops";
+        const floodText = () => Array.from({ length: flood.pieces }, (_, piece) => floodPiece(piece)).join("");
 
         const idle = async () => (await ask("GET", `/api/generate/status/${chat.id}`)).active === false;
         if (ending === "reads on") {
@@ -1552,25 +1555,26 @@ async function slowReaderCases() {
             .filter((event) => event.startsWith("data: "))
             .map((event) => JSON.parse(event.slice(6)));
           const reply = events.flatMap((event) => (event.type === "token" ? [event.data] : [])).join("");
-          assert.ok(reply === FLOOD_TEXT, `${label}: the whole reply arrives in order (${reply.length} characters)`);
+          assert.ok(reply === floodText(), `${label}: the whole reply arrives in order (${reply.length} characters)`);
           assert.equal(events.at(-1).type, "done", label);
         } else if (ending === "stops") {
           assert.equal((await ask("POST", "/api/generate/abort", { chatId: chat.id })).aborted, true, label);
           await within(`${label}: the run ends`, idle);
-          await within(`${label}: the provider is let go`, () => flooded.ended !== "");
-          assert.equal(flooded.ended, "cut off", label);
+          await within(`${label}: the provider is let go`, () => flood.ended !== "");
+          assert.equal(flood.ended, "cut off", label);
           while (await take());
         } else {
           // A client that goes away is not a Stop: the reply is finished and saved for it.
           leaving.abort();
           await within(`${label}: the run ends`, idle);
-          assert.equal(flooded.ended, "finished", label);
+          assert.equal(flood.ended, "finished", label);
           const reply = (await ask("GET", `/api/chats/${chat.id}/messages`)).at(-1);
-          assert.ok(reply.content === FLOOD_TEXT.trimEnd(), `${label}: the whole reply is saved`);
+          assert.ok(reply.content === floodText().trimEnd(), `${label}: the whole reply is saved`);
         }
       }
     }
   } finally {
+    flood.enough = true;
     RawResponse.prototype.write = write;
     engineFastify.server.off("request", seeResponse);
   }
