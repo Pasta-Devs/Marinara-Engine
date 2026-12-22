@@ -961,10 +961,15 @@ function keepShipped(current: State, held: ShippedHeld, bytes: Uint8Array) {
   countReadable(current, bytes.byteLength);
 }
 
-/** Fetches a held file's bytes after the calls queued before, unless they are known by then or it is no file. */
-function fetchHeld(current: State, relative: string): Promise<void> {
+/**
+ * Fetches a held file's bytes after the calls queued before, unless they are known by then or it is no file. With
+ * `reserve`, the turn is taken even when they are known now, for a call before it that may make them unknown.
+ */
+function fetchHeld(current: State, relative: string, reserve = false): Promise<void> {
   const entry = current.entries.get(relative);
-  if (!current.held.has(relative) || !entry || entry.folder || entry.contents?.bytes) return Promise.resolve();
+  if (!current.held.has(relative) || !entry || entry.folder || (entry.contents?.bytes && !reserve)) {
+    return Promise.resolve();
+  }
   return enqueue(current, async (backend) => {
     const now = current.entries.get(relative);
     if (!current.held.has(relative) || !now || now.folder || now.contents?.bytes) return;
@@ -1492,19 +1497,19 @@ export function copyPath(from: string, to: string, exclusive: boolean, sync: boo
       to: toRelative,
       stamp: { mtimeMs: Date.now(), ino: target ? undefined : current.nextIno++ },
     },
-    (backend) => backend.copy(fromRelative, toRelative),
+    // A removal of the target that storage refused may have put it back since the call: COPYFILE_EXCL refuses it then.
+    (backend) =>
+      exclusive && confirmedState(current).get(toRelative)
+        ? Promise.reject(fsError("EEXIST", "copyfile", from, to))
+        : backend.copy(fromRelative, toRelative),
     { syscall: "copyfile", path: from, dest: to },
     sync,
   );
-  const fetched = fetchHeld(current, toRelative);
-  // Again after the copy: a handle's write to the source may make the bytes the core sees for the copy unknown before
-  // the copy's turn. Nothing is fetched when they are known.
-  const refetched = done.then(
-    () => fetchHeld(current, toRelative),
-    () => undefined,
-  );
+  // The turn after the copy's is taken even when the core knows the copy's bytes now: a handle's write to the source
+  // before the copy's turn makes them unknown. The turn fetches nothing when they are known.
+  const fetched = fetchHeld(current, toRelative, true);
   if (sync) return done;
-  return Promise.all([done, fetched, refetched]).then(() => undefined);
+  return Promise.all([done, fetched]).then(() => undefined);
 }
 
 // Files changed in place: what handles and streams (file-handles.ts) call. See the top of this file for the rule.

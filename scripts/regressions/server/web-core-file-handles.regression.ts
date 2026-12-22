@@ -1233,6 +1233,12 @@ await runNamedCases([
       const creating = phone.fsp.open(at("kept.txt"), "wx");
       await assert.rejects(removing, { code: "EIO" });
       await assert.rejects(creating, { code: "EEXIST" });
+      // So must an exclusive copy queued after it.
+      await phone.fsp.writeFile(at("other.txt"), "other");
+      const removingAgain = phone.fsp.unlink(at("kept.txt"));
+      const copyingOnto = phone.fsp.copyFile(at("other.txt"), at("kept.txt"), nodeFs.constants.COPYFILE_EXCL);
+      await assert.rejects(removingAgain, { code: "EIO" });
+      await assert.rejects(copyingOnto, { code: "EEXIST", syscall: "copyfile" });
       backend.refuse = null;
       assert.equal(await phone.fsp.readFile(at("kept.txt"), "utf8"), "kept");
       // A copy whose file is in place when only the sync of its folder failed: the layer shows what storage holds.
@@ -1264,6 +1270,18 @@ await runNamedCases([
       await phone.deviceFiles.flushDeviceFiles();
       assert.equal(phone.fs.readFileSync(at("target.txt"), "utf8"), "new!");
       keptTarget.release();
+      // So with a synchronous copy made while the core still knows the source's bytes, kept readable too: the flush
+      // after it waits for the turn that fetches the copy's.
+      const keptSyncTarget = await phone.deviceFiles.makeReadable([at("sync-target.txt"), at("sync-source.txt")]);
+      await phone.fsp.writeFile(at("sync-source.txt"), "old!");
+      const syncWriter = await phone.fsp.open(at("sync-source.txt"), "r+");
+      const syncWritten = syncWriter.write(B("new!"), 0, 4, 0);
+      phone.fs.copyFileSync(at("sync-source.txt"), at("sync-target.txt"));
+      await phone.deviceFiles.flushDeviceFiles();
+      assert.equal(phone.fs.readFileSync(at("sync-target.txt"), "utf8"), "new!");
+      await syncWritten;
+      await syncWriter.close();
+      keptSyncTarget.release();
       // The handle open() gives is on the file it made, even when a rename moves that file before open() resolves.
       const opening = phone.fsp.open(at("bound.txt"), "w");
       const moving = phone.fsp.rename(at("bound.txt"), at("moved.txt"));
