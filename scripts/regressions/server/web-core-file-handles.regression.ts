@@ -27,6 +27,8 @@ import { basename, join } from "node:path";
 import { pipeline as nodePipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
@@ -1364,13 +1366,26 @@ await runNamedCases([
       const phone = await openPhone(backend);
       const count = countBytes(backend);
       const report: string[] = [];
+      // The counts below are the bytes in flight. What a stream keeps once its bytes went on is measured too: the bytes
+      // in ArrayBuffers after a collection, less the buffers storage holds, from before the first stream.
+      setFlagsFromString("--expose_gc");
+      const gc = runInNewContext("gc") as () => void;
+      const pageBytes = () => {
+        gc();
+        gc();
+        const stored = new Set([...backend.files.values()].map((bytes) => bytes.buffer));
+        return process.memoryUsage().arrayBuffers - [...stored].reduce((sum, buffer) => sum + buffer.byteLength, 0);
+      };
+      const pageBefore = pageBytes();
+      const KEPT_BOUND = 8 * MiB;
 
       // A read stream: storage hands out one part at a time, when the reader wants more.
       let started = performance.now();
       let consumed = 0;
       let mostHeld = 0;
       const hash = createHash("sha256");
-      for await (const chunk of phone.fs.createReadStream(`${PHONE_DATA}/big.bin`)) {
+      const reading = phone.fs.createReadStream(`${PHONE_DATA}/big.bin`);
+      for await (const chunk of reading) {
         mostHeld = Math.max(mostHeld, count.out - consumed);
         hash.update(chunk as Uint8Array);
         consumed += (chunk as Uint8Array).byteLength;
@@ -1379,6 +1394,11 @@ await runNamedCases([
       assert.equal(hash.digest("hex"), sha(source));
       report.push(`read stream ${Math.round(performance.now() - started)} ms, most held ${mostHeld} bytes`);
       assert.ok(mostHeld <= 2 * PART_BYTES, `the read stream held ${mostHeld} bytes`);
+      // Measured while the stream is still referenced, so what it kept is counted.
+      const keptByReading = pageBytes() - pageBefore;
+      assert.ok(reading.destroyed);
+      report.push(`kept after it ${keptByReading} bytes`);
+      assert.ok(keptByReading <= KEPT_BOUND, `the read stream kept ${keptByReading} bytes`);
 
       // A write stream fed 64 KiB at a time, as an upload is, waiting for 'drain'.
       started = performance.now();
@@ -1396,6 +1416,10 @@ await runNamedCases([
       assert.equal(sha(backend.files.get("written.bin")!), sha(source));
       report.push(`write stream ${Math.round(performance.now() - started)} ms, most held ${mostHeld} bytes`);
       assert.ok(mostHeld <= PART_BYTES + 4 * 64 * 1024, `the write stream held ${mostHeld} bytes`);
+      const keptByWriting = pageBytes() - pageBefore;
+      assert.equal(stream.bytesWritten, SIZE);
+      report.push(`kept after it ${keptByWriting} bytes`);
+      assert.ok(keptByWriting <= KEPT_BOUND, `the write stream kept ${keptByWriting} bytes`);
 
       // A copy and a folder copy: storage copies, no byte passes through the page.
       started = performance.now();
