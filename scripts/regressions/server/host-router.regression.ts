@@ -1323,40 +1323,76 @@ const cases = [
   {
     name: "a request's headers given as pairs, as the phone's relay gives them, read as Node's HTTP server reads them",
     run: async () => {
-      // Names a plain object already has, and a repeated name of each kind Node joins.
-      const pairs: Array<[string, string]> = [
-        ["Host", "localhost"],
-        ["Constructor", "a"],
-        ["constructor", "b"],
-        ["toString", "c"],
-        ["__proto__", "d"],
-        ["hasOwnProperty", "e"],
-        ["Cookie", "k=1"],
-        ["cookie", "j=2"],
-        ["X-Two", "1"],
-        ["x-two", "2"],
-        ["Set-Cookie", "s=1"],
-        ["set-cookie", "t=2"],
-        ["Connection", "close"],
+      // Names a plain object already has, a repeated name of each kind, and one Set-Cookie. Node's parser refuses a
+      // repeated Content-Length, so the names Node keeps the first of are sent twice without it.
+      const lists: Array<Array<[string, string]>> = [
+        [
+          ["Host", "localhost"],
+          ["Constructor", "a"],
+          ["constructor", "b"],
+          ["toString", "c"],
+          ["__proto__", "d"],
+          ["hasOwnProperty", "e"],
+          ["Cookie", "k=1"],
+          ["cookie", "j=2"],
+          ["X-Two", "1"],
+          ["x-two", "2"],
+          ["Set-Cookie", "s=1"],
+          ["set-cookie", "t=2"],
+        ],
+        [["Set-Cookie", "only=1"]],
+        [
+          "age",
+          "authorization",
+          "content-type",
+          "etag",
+          "expires",
+          "from",
+          "host",
+          "if-modified-since",
+          "if-unmodified-since",
+          "last-modified",
+          "location",
+          "max-forwards",
+          "proxy-authorization",
+          "referer",
+          "retry-after",
+          "server",
+          "user-agent",
+        ].flatMap((name): Array<[string, string]> => [
+          [name, "first"],
+          [name, "second"],
+        ]),
       ];
       const server = http.createServer((_request, response) => response.end());
       await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
       try {
         const { port } = server.address() as AddressInfo;
-        const seen = await new Promise<http.IncomingHttpHeaders>((resolve, reject) => {
-          server.once("request", (request: http.IncomingMessage) => resolve(request.headers));
-          http
-            .request({ host: "127.0.0.1", port, headers: pairs.flat() }, (response) => response.resume())
-            .on("error", reject)
-            .end();
-        });
-        const record = headersFromPairs(pairs);
-        assert.deepEqual({ ...record }, { ...seen });
-        assert.equal(Object.getPrototypeOf(record), Object.getPrototypeOf(seen));
+        for (const given of lists) {
+          const pairs: Array<[string, string]> = [...given, ["Connection", "close"]];
+          if (!pairs.some(([name]) => name.toLowerCase() === "host")) pairs.unshift(["Host", "localhost"]);
+          const seen = await new Promise<http.IncomingHttpHeaders>((resolve, reject) => {
+            server.once("request", (request: http.IncomingMessage) => resolve(request.headers));
+            http
+              .request({ host: "127.0.0.1", port, headers: pairs.flat() }, (response) => response.resume())
+              .on("error", reject)
+              .end();
+          });
+          const record = headersFromPairs(pairs);
+          assert.deepEqual({ ...record }, { ...seen }, JSON.stringify(given));
+          assert.equal(Object.getPrototypeOf(record), Object.getPrototypeOf(seen));
+        }
       } finally {
         await new Promise((resolve) => server.close(resolve));
       }
-      assert.throws(() => headersFromPairs([["bad name", "x"]]), TypeError);
+      // What Node refuses in a header, a CR or LF at either end of a value included.
+      for (const bad of [
+        ["bad name", "x"],
+        ["x-test", "\r\nvalue\r\n"],
+        ["x-test", "a\u0000b"],
+      ]) {
+        assert.throws(() => headersFromPairs([bad as [string, string]]), TypeError, JSON.stringify(bad));
+      }
     },
   },
   {

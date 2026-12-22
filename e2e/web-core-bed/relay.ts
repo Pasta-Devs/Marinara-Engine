@@ -15,7 +15,8 @@ type Exchange = { onMessage(message: Message): void; onPiece(bytes: Uint8Array):
 type PageLink = {
   link: WebSocketLink;
   exchanges: Map<number, Exchange>;
-  answers: Map<number, (message: Message) => void>;
+  /** The flushes and stats asked of the page and not answered yet. */
+  answers: Map<number, { done(message: Message): void; fail(error: Error): void }>;
   mismatch: string | null;
   state: Message | null;
 };
@@ -53,6 +54,14 @@ export function createRelay({ holdMs = 30_000 } = {}) {
     response.end(body);
   };
 
+  /** A page went away or another said hello in its place: what it was asked and has not answered fails. */
+  function gone(own: PageLink) {
+    for (const exchange of [...own.exchanges.values()]) exchange.pageGone();
+    for (const asked of own.answers.values())
+      asked.fail(new Error("The Engine's core page went away before it answered"));
+    own.answers.clear();
+  }
+
   /** A core page's link: it says hello, and the relay answers with its own version. */
   function attach(link: WebSocketLink) {
     const own: PageLink = { link, exchanges: new Map(), answers: new Map(), mismatch: null, state: null };
@@ -71,7 +80,7 @@ export function createRelay({ holdMs = 30_000 } = {}) {
               ? null
               : `The Engine's core page speaks version ${message.version} of the relay protocol and this relay ` +
                 `speaks ${PROTOCOL_VERSION}: the app and its core page come from different builds`;
-          if (page && page !== own) for (const exchange of [...page.exchanges.values()]) exchange.pageGone();
+          if (page && page !== own) gone(page);
           page = own;
           for (const release of [...waiting]) release();
           return;
@@ -81,7 +90,7 @@ export function createRelay({ holdMs = 30_000 } = {}) {
           return;
         case "flushed":
         case "stats":
-          if (message.id !== undefined) own.answers.get(message.id)?.(message);
+          if (message.id !== undefined) own.answers.get(message.id)?.done(message);
           else events.push({ at: Date.now(), message });
           return;
         case "piece":
@@ -92,7 +101,7 @@ export function createRelay({ holdMs = 30_000 } = {}) {
       }
     });
     link.onClose(() => {
-      for (const exchange of [...own.exchanges.values()]) exchange.pageGone();
+      gone(own);
       if (page === own) page = null;
     });
   }
@@ -116,10 +125,13 @@ export function createRelay({ holdMs = 30_000 } = {}) {
     const own = await whenPage();
     if (!own) throw new Error("No core page is open");
     const id = nextId();
-    return new Promise((resolve) => {
-      own.answers.set(id, (message) => {
-        own.answers.delete(id);
-        resolve(message);
+    return new Promise((resolve, reject) => {
+      own.answers.set(id, {
+        done(message) {
+          own.answers.delete(id);
+          resolve(message);
+        },
+        fail: reject,
       });
       own.link.send(JSON.stringify({ t, id }));
     });

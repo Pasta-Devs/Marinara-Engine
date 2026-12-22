@@ -84,6 +84,7 @@ export function startCorePage(port, handOver) {
       else show("The Engine's core is starting.");
     },
   });
+  port.addEventListener("close", () => served.close("The relay's port closed"));
 
   /** @param {string} cause */
   const flush = (cause) =>

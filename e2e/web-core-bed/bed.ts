@@ -309,10 +309,12 @@ export async function startBed({ coreBundle = CORE_BUNDLE, clientDist = CLIENT_D
   const provider = await startProvider();
   const relay = createRelay();
 
-  // The embedder's measuring channel (embedder.mjs).
+  // The embedder's measuring channel (embedder.mjs), and what was asked on it and not answered yet.
   let measure: WebSocketLink | null = null;
   let measureId = 0;
-  const measured = new Map<number, (answer: unknown) => void>();
+  const measured = new Map<number, { link: WebSocketLink; done(answer: unknown): void; fail(error: Error): void }>();
+  // The core page's links: server.close() waits for them, and closeAllConnections() leaves them open.
+  const links = new Set<WebSocketLink>();
 
   const coreServer = createServer((request, response) => {
     const path = new URL(request.url ?? "/", "http://core").pathname;
@@ -348,6 +350,8 @@ export async function startBed({ coreBundle = CORE_BUNDLE, clientDist = CLIENT_D
   coreServer.on("upgrade", (request, socket, head) => {
     const path = new URL(request.url ?? "/", "http://core").pathname;
     const link = acceptWebSocket(request, socket, head);
+    links.add(link);
+    link.onClose(() => links.delete(link));
     if (path === "/bed/relay") relay.attach(link);
     else if (path === "/bed/files") serveDeviceFiles(link, files);
     else if (path === "/bed/http") serveHostHttp(link, provider.origin);
@@ -355,8 +359,16 @@ export async function startBed({ coreBundle = CORE_BUNDLE, clientDist = CLIENT_D
       measure = link;
       link.onMessage((data) => {
         const answer = JSON.parse(String(data)) as { id: number };
-        measured.get(answer.id)?.(answer);
+        measured.get(answer.id)?.done(answer);
         measured.delete(answer.id);
+      });
+      link.onClose(() => {
+        if (measure === link) measure = null;
+        for (const [id, asked] of measured) {
+          if (asked.link !== link) continue;
+          measured.delete(id);
+          asked.fail(new Error("The core's page closed its measuring channel before it answered"));
+        }
       });
     } else link.close();
   });
@@ -394,12 +406,13 @@ export async function startBed({ coreBundle = CORE_BUNDLE, clientDist = CLIENT_D
       const link = measure;
       if (!link) throw new Error("The core's page has no measuring channel open");
       const id = (measureId += 1);
-      return new Promise<{ times: number[]; usedJSHeapSize: number | null }>((done) => {
-        measured.set(id, done as (answer: unknown) => void);
+      return new Promise<{ times: number[]; usedJSHeapSize: number | null }>((done, fail) => {
+        measured.set(id, { link, done: done as (answer: unknown) => void, fail });
         link.send(JSON.stringify({ id, n, path }));
       });
     },
     async close() {
+      for (const link of links) link.close();
       await Promise.all([close(interfaceServer), close(coreServer), provider.close()]);
     },
   };

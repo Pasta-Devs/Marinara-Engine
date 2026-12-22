@@ -10,10 +10,12 @@
 // --------
 // An object with postMessage(message) and addEventListener("message", listener), whose events carry `data` as a string
 // or an ArrayBuffer: what Android's WebViewCompat.addWebMessageListener gives the page (the native side answers through
-// the JavaScriptReplyProxy of the page's first message), or a WebSocket wrapped in two lines. Messages arrive in the
-// order they were sent. Strings are JSON objects with a type `t`. An ArrayBuffer is a piece of a body: the exchange's
-// id (4 bytes, little-endian), then the bytes. A relay that cannot send ArrayBuffers (an iPhone's WKWebView carries
-// only JSON-like values) sends {t:"piece", id, data} with the bytes in base64, and asks for the same with `text`.
+// the JavaScriptReplyProxy of the page's first message), or a WebSocket wrapped in two lines. A port that can tell when
+// it goes away, as a WebSocket can, also sends a "close" event, and the page then ends what is in flight (below).
+// Messages arrive in the order they were sent. Strings are JSON objects with a type `t`. An ArrayBuffer is a piece of a
+// body: the exchange's id (4 bytes, little-endian), then the bytes. A relay that cannot send ArrayBuffers (an iPhone's
+// WKWebView carries only JSON-like values) sends {t:"piece", id, data} with the bytes in base64, and asks for the same
+// with `text`.
 //
 // Agreeing on a version
 // ---------------------
@@ -92,7 +94,7 @@ const BODY_PIECE = 1024 * 1024;
 const BODY_WINDOW = 4;
 
 /**
- * @typedef {{ postMessage(message: string | ArrayBuffer): void, addEventListener(type: "message", listener: (event: { data: unknown }) => void): void }} Port
+ * @typedef {{ postMessage(message: string | ArrayBuffer): void, addEventListener(type: "message" | "close", listener: (event: { data?: unknown }) => void): void }} Port
  * @typedef {{ method: string, path: string, headers: Array<[string, string]>, body: ReadableStream<Uint8Array> | null, signal: AbortSignal }} RelayedRequest
  * @typedef {{ status: number, statusText: string, headers: Array<[string, string]>, body: ReadableStream<Uint8Array> | null }} RelayedAnswer
  * @typedef {{ handleRelayed(request: RelayedRequest): Promise<RelayedAnswer>, flush(): Promise<void> }} ServedCore

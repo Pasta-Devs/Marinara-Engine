@@ -18,7 +18,7 @@ import {
 import { inject, type InjectOptions, type InjectResponse } from "./inject.js";
 import type { MultipartLimits } from "./multipart.js";
 import { compilePath, decodePath, matchRoute, pathShape, type RouteEntry } from "./paths.js";
-import { BodySource, RawRequest, RawResponse, type ExchangeSink, type Socket } from "./raw.js";
+import { BodySource, RawRequest, RawResponse, validateHeader, type ExchangeSink, type Socket } from "./raw.js";
 import { HostReply, ROOT_ERROR_HANDLER, wrapThenable, type Logger } from "./reply.js";
 import { HostRequest } from "./request.js";
 
@@ -170,22 +170,45 @@ function basic404(request: HostRequest, reply: HostReply) {
   reply.code(404).send({ message: `Route ${method}:${url} not found`, error: "Not Found", statusCode: 404 });
 }
 
+/** The names whose repeats Node's HTTP server drops, keeping the first (IncomingMessage's headers). */
+const FIRST_ONLY = new Set([
+  "age",
+  "authorization",
+  "content-length",
+  "content-type",
+  "etag",
+  "expires",
+  "from",
+  "host",
+  "if-modified-since",
+  "if-unmodified-since",
+  "last-modified",
+  "location",
+  "max-forwards",
+  "proxy-authorization",
+  "referer",
+  "retry-after",
+  "server",
+  "user-agent",
+]);
+
 /**
  * Headers given as [name, value] pairs, as the phone's relay carries them (core-entry.ts handleRelayed()), in the shape
- * Incoming holds them: as Node's HTTP server joins a repeated name, Cookie with "; ", Set-Cookie kept apart, others
- * with ", ". Throws a TypeError for a name or value HTTP does not allow, as a web Headers does.
+ * Incoming holds them, as Node's HTTP server reads the same lines: Set-Cookie always a list, a repeated Cookie joined
+ * with "; ", the first kept of the names in FIRST_ONLY, and others joined with ", ". Throws a TypeError for a name or
+ * value Node does not allow.
  */
 export function headersFromPairs(pairs: ReadonlyArray<readonly [string, string]>): Record<string, string | string[]> {
-  new Headers(pairs as Array<[string, string]>);
   const headers: Record<string, string | string[]> = {};
   for (const [given, value] of pairs) {
+    validateHeader(given, value);
     const name = given.toLowerCase();
     // A name a plain object already has (constructor) is read as its own only; __proto__ is dropped, as on Node.
     if (name === "__proto__") continue;
     const had = Object.hasOwn(headers, name) ? headers[name] : undefined;
-    if (had === undefined) headers[name] = value;
-    else if (name === "set-cookie") headers[name] = [...(Array.isArray(had) ? had : [had]), value];
-    else headers[name] = `${had as string}${name === "cookie" ? "; " : ", "}${value}`;
+    if (name === "set-cookie") headers[name] = [...((had as string[] | undefined) ?? []), value];
+    else if (had === undefined) headers[name] = value;
+    else if (!FIRST_ONLY.has(name)) headers[name] = `${had as string}${name === "cookie" ? "; " : ", "}${value}`;
   }
   return headers;
 }

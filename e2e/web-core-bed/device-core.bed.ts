@@ -437,6 +437,7 @@ test("the core's page reloaded on the same files finds the chat, and the interfa
   await send(ui, "Still there?");
   await expect(ui.locator(".mari-message-content").filter({ hasText: whole })).toHaveCount(2, { timeout: 30_000 });
   expect(await ui.evaluate(() => (window as unknown as { __bedStillHere?: boolean }).__bedStillHere)).toBe(true);
+  expect(unknownProblems(["reload"])).toEqual([]);
 });
 
 test("hiding the core's page writes what was pending into the files at once", async () => {
@@ -470,6 +471,7 @@ test("hiding the core's page writes what was pending into the files at once", as
     delete (document as unknown as { visibilityState?: string }).visibilityState;
     document.dispatchEvent(new Event("visibilitychange"));
   });
+  expect(unknownProblems(["hidden"])).toEqual([]);
 });
 
 /** Makes a chat with Ada through the interface's page, for answers the chat on screen should not hold. */

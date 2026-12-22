@@ -48,7 +48,7 @@ function nodeError(code: string, message: string) {
   return Object.assign(new TypeError(message), { code });
 }
 
-function validateHeader(name: string, value: HeaderValue) {
+export function validateHeader(name: string, value: HeaderValue) {
   if (!HTTP_TOKEN.test(name))
     throw nodeError("ERR_INVALID_HTTP_TOKEN", `Header name must be a valid HTTP token ["${name}"]`);
   for (const item of Array.isArray(value) ? value : [value]) {
