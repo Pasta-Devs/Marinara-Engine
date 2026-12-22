@@ -99,7 +99,10 @@ enum Address {
         while true {
             guard let url = URL(string: current + "/api/health") else { return Check(error: "invalid") }
             do {
-                let (_, response) = try await session.data(for: URLRequest(url: url), delegate: NoRedirects())
+                // The status and headers are all the check reads, as on Android. The 8 seconds count from the last
+                // bytes that came, so a body that never ends would hold the check for good.
+                let (body, response) = try await session.bytes(for: URLRequest(url: url), delegate: NoRedirects())
+                body.task.cancel()
                 let http = response as? HTTPURLResponse
                 let status = http?.statusCode ?? 0
                 let isRedirect = (300..<400).contains(status)
@@ -140,8 +143,9 @@ enum Address {
     /// Whether iOS keeps the app off the local network, because the user turned Local Network off for it (or has not
     /// answered its prompt yet). A connection to the address says so within three seconds.
     static func localNetworkDenied(_ origin: String) async -> Bool {
+        // URL keeps a port above 65535, which a redirect can give.
         guard let url = URL(string: origin), let host = url.host,
-              let port = NWEndpoint.Port(rawValue: UInt16(defaultPort(url)))
+              let port = UInt16(exactly: defaultPort(url)).flatMap(NWEndpoint.Port.init(rawValue:))
         else { return false }
         let probe = Probe(NWConnection(host: NWEndpoint.Host(host), port: port, using: .tcp))
         return await withCheckedContinuation { continuation in probe.start(continuation) }

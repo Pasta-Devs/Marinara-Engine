@@ -11,6 +11,8 @@ final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate {
     private unowned let engine: EngineViewController
     private var destinations: [ObjectIdentifier: URL] = [:]
     private var downloads: [WKDownload] = []
+    /// Downloads the app stopped at a redirect to another origin: they end without the alert that a failure shows.
+    private var refused: Set<ObjectIdentifier> = []
     private var finished: [URL] = []
     private var showing: URL?
     private var closed = false
@@ -65,6 +67,21 @@ final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate {
         engine.respond(to: challenge, completionHandler)
     }
 
+    /// A download stays on the Engine's origin: one that redirects to another origin is refused, as a link there is.
+    func download(
+        _ download: WKDownload,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        decisionHandler: @escaping (WKDownload.RedirectPolicy) -> Void
+    ) {
+        guard Address.sameOrigin(request.url, engine.origin) else {
+            Trace.note("Refused a download from another origin")
+            refused.insert(ObjectIdentifier(download))
+            return decisionHandler(.cancel)
+        }
+        decisionHandler(.allow)
+    }
+
     func downloadDidFinish(_ download: WKDownload) {
         downloads.removeAll { $0 === download }
         guard let file = destinations.removeValue(forKey: ObjectIdentifier(download)), !closed else { return }
@@ -80,7 +97,8 @@ final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate {
         downloads.removeAll { $0 === download }
         let file = destinations.removeValue(forKey: ObjectIdentifier(download))
         if let file { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
-        guard !closed else { return }
+        let wasRefused = refused.remove(ObjectIdentifier(download)) != nil
+        guard !closed, !wasRefused else { return }
         Trace.note("A download failed: \((error as NSError).domain) \((error as NSError).code)")
         let alert = UIAlertController(
             title: nil,

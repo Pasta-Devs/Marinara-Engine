@@ -10,10 +10,11 @@
 //   7863  http   an address that redirects to another site
 //   7864  https  the stand-in, with a certificate nobody trusts
 //   7865  https  the stand-in, with a certificate from <folder>/ca.pem
-// The stand-in has buttons that save files the ways the Engine's client does, a button that shares an image, a frame on
-// its origin and one on another origin. Each frame reports to the page what it found (window.qcFrames): whether it
-// has Capacitor or any script message handler, and what came of its microphone request. Its own button offers a
-// download, which the app must refuse.
+// The stand-in has buttons that save files the ways the Engine's client does, one whose file redirects to another
+// origin, a button that shares an image, a frame on its origin and one on another origin. Each frame reports to the
+// page what it found (window.qcFrames): whether it has Capacitor or any script message handler, and what came of its
+// microphone request. Its buttons offer a download, load a file of the page's origin into the page (target=_top) and
+// open it in a new window, which the app must all refuse. The frames report their clicks to the page (window.qcClicks).
 // GET /qc/state says how often /api/once was requested.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -121,13 +122,14 @@ const page = `<!doctype html>
   body { background: #121114; color: #eee; font: 16px system-ui; margin: 0;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   button { display: block; margin: 8px 16px; padding: 10px 16px; font-size: 17px; }
-  iframe { width: 220px; height: 60px; border: 1px solid #555; margin: 4px 16px; }
+  iframe { width: 220px; height: 100px; border: 1px solid #555; margin: 4px 16px; }
 </style>
 <p style="margin: 8px 16px">A site that stands in for an Engine.</p>
 <button id="blob">Save blob</button>
 <button id="link">Save link</button>
 <button id="backup">Save backup</button>
 <button id="path">Save path</button>
+<button id="elsewhere">Save redirect</button>
 <button id="data">Save data</button>
 <button id="share">Share image</button>
 <p id="shared" style="margin: 8px 16px"></p>
@@ -135,11 +137,12 @@ const page = `<!doctype html>
   window.qcFrames = [];
   addEventListener("message", (event) => {
     if (event.data && event.data.qcFrame) window.qcFrames.push(Object.assign({ from: event.origin }, event.data.qcFrame));
+    if (event.data && event.data.qcFrameClick) window.qcClicks = (window.qcClicks || 0) + 1;
   });
   const other = location.protocol + "//" + (location.hostname === "localhost" ? "127.0.0.1" : "localhost") + ":" + location.port;
   for (const source of ["/frame", other + "/frame"]) {
     const frame = document.createElement("iframe");
-    frame.src = source;
+    frame.src = source + "?top=" + encodeURIComponent(location.origin);
     frame.allow = "microphone; camera";
     document.body.append(frame);
   }
@@ -159,6 +162,7 @@ const page = `<!doctype html>
   document.getElementById("link").onclick = () => save("/files/link.bin", "mobile-qc-link.bin");
   document.getElementById("backup").onclick = () => location.assign("/api/once");
   document.getElementById("path").onclick = () => save(blob("path"), "../mobile-qc-path.txt");
+  document.getElementById("elsewhere").onclick = () => save("/files/elsewhere.bin", "mobile-qc-elsewhere.bin");
   document.getElementById("data").onclick = () => save("data:text/plain;base64,ZGF0YQ==", "mobile-qc-data.txt");
   // navigator.share needs the tap's activation, so the image is ready before the tap.
   let image;
@@ -174,20 +178,29 @@ const page = `<!doctype html>
     );
 </script>`;
 
-// A frame tries the bridge and asks for the microphone, then tells the page what happened. Its button saves a file the
-// way the page's own buttons do.
+// A frame tries the bridge and asks for the microphone, then tells the page what happened. Its buttons save a file
+// the way the page's own buttons do, load a file of the page's origin into the page, and open it in a new window.
 const frame = `<!doctype html>
-<button id="save" style="font-size: 15px">Save from frame</button>
+<style>button { display: block; font-size: 13px; margin: 2px 0 }</style>
+<button id="save">Save from frame</button>
+<button id="top">Open file from frame</button>
+<button id="window">New window from frame</button>
 <script>
-  document.getElementById("save").onclick = () => {
+  const file = new URLSearchParams(location.search).get("top") + "/api/frame-file";
+  document.addEventListener("click", () => parent.postMessage({ qcFrameClick: true }, "*"), true);
+  const click = (href, target, name) => {
     const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob(["frame"]));
-    link.download = "mobile-qc-frame.txt";
-    link.target = "_blank";
+    link.href = href;
+    link.target = target;
+    if (name) link.download = name;
     document.body.append(link);
     link.click();
     link.remove();
   };
+  document.getElementById("save").onclick = () =>
+    click(URL.createObjectURL(new Blob(["frame"])), "_blank", "mobile-qc-frame.txt");
+  document.getElementById("top").onclick = () => click(file, "_top");
+  document.getElementById("window").onclick = () => window.open(file);
   (async () => {
     const report = { origin: location.origin, capacitor: typeof window.Capacitor, webkit: typeof window.webkit };
     try {
@@ -227,6 +240,17 @@ function standIn(request, response) {
   if (path === "/frame") return send(response, 200, { "Content-Type": "text/html" }, frame);
   if (path === "/api/health") return send(response, 200, { "Content-Type": "application/json" }, "{}");
   if (path === "/files/link.bin") return send(response, 200, { "Content-Type": "application/octet-stream" }, linkBytes);
+  if (path === "/files/elsewhere.bin") {
+    const other = request.headers.host?.startsWith("localhost") ? "127.0.0.1" : "localhost";
+    return send(response, 302, { Location: `http://${other}:7861/files/link.bin` });
+  }
+  if (path === "/api/frame-file") {
+    const headers = {
+      "Content-Type": "text/plain",
+      "Content-Disposition": 'attachment; filename="mobile-qc-frame-file.txt"',
+    };
+    return send(response, 200, headers, "a file a frame loads into the page");
+  }
   if (path === "/api/once") {
     onceRequests++;
     if (onceRequests > 1) return send(response, 404, {}, "used up");

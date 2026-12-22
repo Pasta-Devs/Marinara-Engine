@@ -241,26 +241,7 @@ final class IPhoneTests: QCTestCase {
             throws
         {
             let before = try reached().count
-            let target = app.webViews.buttons[button]
-            try waitFor("the page's \(button) button", timeout: 30) { target.isHittable }
-            // The system can drop a tap while another process's dialog goes away, and then the page never sees it.
-            // The page counts its clicks, so only a tap that never reached it is tried again; a click that reached the
-            // page and that the app ignored still fails below.
-            let clicks = "return window.qcClicks || 0"
-            try js(
-                "if (!window.qcCounting) { window.qcCounting = true; "
-                    + "document.addEventListener('click', () => { window.qcClicks = (window.qcClicks || 0) + 1 }, true) } "
-                    + "return true")
-            let clicked = try js(clicks) as? Int ?? 0
-            for attempt in 1...3 {
-                target.tap()
-                do {
-                    try waitFor("the page to see the tap", timeout: 10) { try js(clicks) as? Int ?? 0 > clicked }
-                    break
-                } catch where attempt < 3 {
-                    print("[mobile-qc] the tap on \(button) did not reach the page, so it is tried again")
-                }
-            }
+            try tapInPage(app.webViews.buttons[button], button)
             var file: [String: Any] = [:]
             try waitFor("the file in the save dialog", timeout: 60) {
                 let now = try state()
@@ -325,20 +306,49 @@ final class IPhoneTests: QCTestCase {
             }
         }
 
-        try step("downloads offered by a frame on the site's origin and by a frame on another origin are refused") {
-            let refused = try logged("Refused a download")
+        try step("a file on the site's origin that redirects to another origin is refused") {
+            let refused = try logged("Refused a download from another origin")
             let before = try reached().count
-            let buttons = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "Save from frame"))
-            print("[mobile-qc] frame buttons found: \(buttons.count)")
-            XCTAssertGreaterThanOrEqual(buttons.count, 1)
-            for index in 0..<buttons.count {
-                buttons.element(boundBy: index).tap()
+            try tapInPage(app.webViews.buttons["Save redirect"], "Save redirect")
+            try waitFor("the app to refuse it", timeout: 30) {
+                try logged("Refused a download from another origin") > refused
+            }
+            pause(3)
+            XCTAssertEqual(try reached().count, before, "nothing from another origin reached the save dialog")
+            XCTAssertEqual(try state()["presented"] as? String, "")
+        }
+
+        try step("frames on the site's origin and on another origin cannot save a file: not their own download, not a "
+            + "file they load into the page (target=_top) and not one they open in a new window") {
+            let downloads = "Refused a download that a frame offered"
+            let windows = "Refused a new window that a frame opened"
+            let refusedDownloads = try logged(downloads)
+            let refusedWindows = try logged(windows)
+            let before = try reached().count
+            func frameButtons(_ label: String) -> [XCUIElement] {
+                let found = app.webViews.buttons.matching(NSPredicate(format: "label == %@", label))
+                return (0..<found.count).map { found.element(boundBy: $0) }
+            }
+            let saves = frameButtons("Save from frame")
+            let loads = frameButtons("Open file from frame")
+            let opens = frameButtons("New window from frame")
+            print("[mobile-qc] frame buttons found: \(saves.count) save, \(loads.count) load, \(opens.count) open")
+            XCTAssertEqual([saves.count, loads.count, opens.count], [2, 2, 2])
+            for (index, button) in (saves + loads + opens).enumerated() {
+                try tapInPage(button, "\(button.label) \(index % 2 + 1)")
                 pause(2)
             }
-            try waitFor("the app to refuse them", timeout: 20) { try logged("Refused a download") - refused >= buttons.count }
+            // WebKit itself may stop the frame of another origin from loading the page or opening a window, so the
+            // frame of the site's own origin must reach the app at least.
+            try waitFor("the app to refuse them", timeout: 30) {
+                try logged(downloads) - refusedDownloads >= saves.count + 1 && logged(windows) - refusedWindows >= 1
+            }
             pause(3)
+            let refused = try (logged(downloads) - refusedDownloads, logged(windows) - refusedWindows)
+            print("[mobile-qc] the app refused \(refused.0) downloads and \(refused.1) new windows of the frames")
             XCTAssertEqual(try reached().count, before, "nothing from a frame reached the save dialog")
             XCTAssertEqual(try state()["presented"] as? String, "")
+            XCTAssertTrue(try enginePage(site, path: "/"), "the page stayed where it was")
         }
 
         try step("the microphone is refused to an http page, and so are the camera and both together") {

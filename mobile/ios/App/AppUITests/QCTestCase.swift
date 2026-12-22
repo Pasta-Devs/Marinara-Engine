@@ -198,6 +198,29 @@ class QCTestCase: XCTestCase {
         try js("return document.getElementById('address').value", in: "connect") as? String ?? ""
     }
 
+    /// Taps a button of the Engine's page, or of a frame in it, and taps again only when the page saw no click: the
+    /// system can drop a tap while another process's dialog goes away, and then the page never sees it. A click that
+    /// reached the page and that the app ignored is not tried again. The stand-in's frames report their clicks to the
+    /// page (mobile/scripts/ios-sites.mjs).
+    func tapInPage(_ target: XCUIElement, _ name: String) throws {
+        try waitFor("the page's \(name) button", timeout: 30) { target.isHittable }
+        let clicks = "return window.qcClicks || 0"
+        try js(
+            "if (!window.qcCounting) { window.qcCounting = true; "
+                + "document.addEventListener('click', () => { window.qcClicks = (window.qcClicks || 0) + 1 }, true) } "
+                + "return true")
+        let clicked = try js(clicks) as? Int ?? 0
+        for attempt in 1...3 {
+            target.tap()
+            do {
+                try waitFor("the page to see the tap on \(name)", timeout: 10) { try js(clicks) as? Int ?? 0 > clicked }
+                return
+            } catch where attempt < 3 {
+                print("[mobile-qc] the tap on \(name) did not reach the page, so it is tried again")
+            }
+        }
+    }
+
     /// Whether the Engine's page shows an address of an origin and has loaded.
     func enginePage(_ origin: String, path: String? = nil) throws -> Bool {
         guard try state()["front"] as? String == "engine" else { return false }

@@ -17,6 +17,10 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     private var observations: [NSKeyValueObservation] = []
     private var lightPage = false
     private var crashes: [Date] = []
+    /// Whether the Engine's main frame or the app started the main frame's latest navigation, so that its answer may
+    /// become a download. A frame can navigate the main frame too (a link with target=_top), and a file it gets that
+    /// way is refused like any other download a frame offers.
+    private var mainFrameNavigationByEngine = true
     /// HTTP sign-in challenges waiting for the dialog, the one it shows first.
     private var signIns: [(challenge: URLAuthenticationChallenge, answer: Answer)] = []
     private var signInShowing = false
@@ -135,15 +139,17 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     ) {
         guard let url = action.request.url else { return decisionHandler(.cancel) }
         if action.shouldPerformDownload {
-            // sourceFrame can be nil, though Swift does not say so.
-            let source = action.value(forKey: "sourceFrame") as? WKFrameInfo
-            return decisionHandler(mayDownload(url, offeredBy: source) ? .download : .cancel)
+            return decisionHandler(mayDownload(url, offeredBy: Self.source(of: action)) ? .download : .cancel)
         }
         let inFrame = action.targetFrame.map { !$0.isMainFrame } ?? false
         switch url.scheme?.lowercased() ?? "" {
         case "http", "https":
             // Frames load in place. The page stays on the Engine's origin, and any other site opens in Safari.
-            if inFrame || Address.sameOrigin(url, origin) { return decisionHandler(.allow) }
+            if inFrame { return decisionHandler(.allow) }
+            if Address.sameOrigin(url, origin) {
+                if action.targetFrame?.isMainFrame == true { mainFrameNavigationByEngine = startedByEngine(action) }
+                return decisionHandler(.allow)
+            }
             Trace.note("Opened another site outside the app")
             UIApplication.shared.open(url)
             decisionHandler(.cancel)
@@ -157,7 +163,8 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         }
     }
 
-    /// The app opens no second window: a link to the Engine opens in place, and another site opens in Safari.
+    /// The app opens no second window: a link to the Engine opens in place, and another site opens in Safari. A frame's
+    /// new window on the Engine's origin is refused, because the app's own load of it may become a download.
     func webView(
         _ webView: WKWebView,
         createWebViewWith configuration: WKWebViewConfiguration,
@@ -165,9 +172,27 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         windowFeatures: WKWindowFeatures
     ) -> WKWebView? {
         if let url = action.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
-            if Address.sameOrigin(url, origin) { webView.load(action.request) } else { UIApplication.shared.open(url) }
+            if !Address.sameOrigin(url, origin) {
+                UIApplication.shared.open(url)
+            } else if startedByEngine(action) {
+                webView.load(action.request)
+            } else {
+                Trace.note("Refused a new window that a frame opened")
+            }
         }
         return nil
+    }
+
+    /// The frame that started a navigation. It can be nil, though Swift does not say so: WebKit leaves it out for a
+    /// load the app starts (webView.load).
+    private static func source(of action: WKNavigationAction) -> WKFrameInfo? {
+        action.value(forKey: "sourceFrame") as? WKFrameInfo
+    }
+
+    /// Whether the Engine's main frame started a navigation, or the app did.
+    private func startedByEngine(_ action: WKNavigationAction) -> Bool {
+        guard let source = Self.source(of: action) else { return true }
+        return source.isMainFrame && Address.sameOrigin(source.securityOrigin, origin)
     }
 
     // MARK: Downloads
@@ -194,7 +219,8 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     }
 
     /// A page load that answers with a file, such as the Engine's backup link (which works for one request), becomes a
-    /// download of that same answer, and the page stays where it was.
+    /// download of that same answer, and the page stays where it was. Only a load of the main frame that the Engine's
+    /// main frame or the app started counts.
     func webView(
         _ webView: WKWebView,
         decidePolicyFor response: WKNavigationResponse,
@@ -203,7 +229,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         let disposition = (response.response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Disposition")
         let attachment = disposition?.lowercased().hasPrefix("attachment") ?? false
         guard attachment || !response.canShowMIMEType else { return decisionHandler(.allow) }
-        if response.isForMainFrame, Address.sameOrigin(response.response.url, origin) {
+        if response.isForMainFrame, mainFrameNavigationByEngine, Address.sameOrigin(response.response.url, origin) {
             return decisionHandler(.download)
         }
         Trace.note("Refused a download that a frame offered")
