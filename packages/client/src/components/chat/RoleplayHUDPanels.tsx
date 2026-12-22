@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { useTrackerPanelModel } from "../../features/tracker-panel/hooks/use-tracker-panel-model";
+import { RpNpcVoicePicker } from "./RpNpcVoicePicker";
 import {
   CalendarDays,
   Backpack,
@@ -336,6 +338,12 @@ export function CombinedPlayerPanel({
   isTrackerRetryBusy,
 }: CombinedPlayerPanelProps) {
   const { t: localizeUi } = useUiTranslation();
+  const { resolveCardCharacterStatus } = useTrackerPanelModel({
+    activeChatId: showCharacters ? chatId : null,
+    presentCharacters: characters,
+    trackerPanelSectionOrder: ["characters"],
+    trackerPanelUseExpressionSprites: false,
+  });
   const { lockMode, onSetLockMode, onUpdateFieldLocks, onUpdateHiddenFields } = useTrackerLockContext();
   const updateBar = (idx: number, field: "value" | "max" | "name", val: number | string) => {
     const previous = personaStats[idx];
@@ -673,6 +681,9 @@ export function CombinedPlayerPanel({
                           );
                         })}
                       </div>
+                    )}
+                    {resolveCardCharacterStatus(char).status === "npc" && (
+                      <RpNpcVoicePicker chatId={chatId} target={char} />
                     )}
                     {fieldOn("stats") && Array.isArray(char.stats) && char.stats.length > 0 && (
                       <div className="space-y-1 pt-1 border-t border-[var(--border)]">

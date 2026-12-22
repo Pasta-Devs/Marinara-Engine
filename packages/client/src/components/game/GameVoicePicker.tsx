@@ -111,9 +111,9 @@ export function GameVoicePicker({
         aria-expanded={open}
         aria-controls={panelId}
         className={cn(
-          "-ml-1 inline-flex min-h-8 max-w-full items-center gap-1 rounded px-1 transition-colors",
+          "-ml-1 inline-flex min-h-11 max-w-full items-center gap-1 rounded px-1 transition-colors sm:min-h-8",
           npc
-            ? "text-[0.6rem] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+            ? "text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] sm:text-[0.6rem]"
             : "text-xs font-medium text-[var(--foreground)] hover:bg-[var(--secondary)]",
         )}
       >
