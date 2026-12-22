@@ -200,6 +200,7 @@ export function ConnectionSection({
                 menu
                 mobileFullscreen
                 chatFloatingPanel
+                closeButtonClassName="sm:!min-h-11 sm:!min-w-11"
                 contentRef={chooserRef}
                 restoreFocusRef={fieldRef}
                 panelClassName="mari-chat-style-surface mari-chat-solid-surface sm:h-[calc(var(--mari-visual-viewport-height,100dvh)-1.5rem)]"
