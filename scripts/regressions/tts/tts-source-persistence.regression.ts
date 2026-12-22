@@ -616,6 +616,18 @@ assert.equal(legacyConfigWithoutDialoguePause.roleplaySpeakerExtractorEnabled, f
 assert.equal(legacyConfigWithoutDialoguePause.roleplaySpeakerExtractorConnectionId, "");
 assert.equal(legacyConfigWithoutDialoguePause.roleplaySpeakerExtractorEmotionsEnabled, false);
 
+assert.deepEqual(
+  parseRoleplaySpeakerExtractorOutput(
+    '{"dialogue":[]}',
+    '<speaker="Mira">Wait</speaker><speaker="Mira">Listen</speaker>',
+    false,
+  ).segments,
+  [
+    { kind: "dialogue", speaker: "Mira", text: "Wait" },
+    { kind: "dialogue", speaker: "Mira", text: "Listen" },
+  ],
+);
+
 const wrapped = '<speaker="Mira">"Yes."</speaker>';
 const annotated = (speech: string) =>
   parseRoleplaySpeakerExtractorOutput(

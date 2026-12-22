@@ -89,10 +89,12 @@ const ROLEPLAY_SPEAKER_TAG_RE = /<speaker="([^"]*)">|<\/speaker>/g;
  * opener while another tag is open closes that tag first, and a stray `</speaker>` with nothing open is dropped.
  * `openSpeaker` continues a tag left open by the text before this piece, as when Markdown splits a reply into blocks;
  * `openAtEnd` names the tag still open after it. Protect Markdown code first, since a tag inside code is text.
+ * Speech keeps adjacent turns separate so two words on either side of a tag cannot run together.
  */
 export function splitRoleplaySpeakerParts(
   text: string,
   openSpeaker: string | null = null,
+  options?: { preserveTurns?: boolean },
 ): { parts: RoleplaySpeakerPart[]; openAtEnd: string | null } {
   const parts: RoleplaySpeakerPart[] = [];
   let speaker = openSpeaker;
@@ -100,7 +102,7 @@ export function splitRoleplaySpeakerParts(
   const push = (end: number) => {
     if (end <= last) return;
     const previous = parts[parts.length - 1];
-    if (previous && previous.speaker === speaker) previous.text += text.slice(last, end);
+    if (!options?.preserveTurns && previous && previous.speaker === speaker) previous.text += text.slice(last, end);
     else parts.push({ speaker, text: text.slice(last, end) });
   };
   for (const match of text.matchAll(ROLEPLAY_SPEAKER_TAG_RE)) {

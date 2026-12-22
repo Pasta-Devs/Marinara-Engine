@@ -133,7 +133,7 @@ export function parseRoleplaySpeakerExtractorOutput(
   includeEmotions: boolean,
 ): TTSRoleplaySpeakerExtractorResponse {
   const extracted = extractedDialogueSchema.parse(JSON.parse(extractJsonObject(raw)));
-  const { parts } = splitRoleplaySpeakerParts(decodeEncodedSpeakerTags(message));
+  const { parts } = splitRoleplaySpeakerParts(decodeEncodedSpeakerTags(message), null, { preserveTurns: true });
   if (parts.some((part) => part.speaker !== null)) {
     // Providers sometimes echo the wrapper in text but omit it in speech (or vice versa).
     // Strip only structural tags before comparing the actual words and validating the cues.
