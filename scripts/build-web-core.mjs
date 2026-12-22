@@ -11,6 +11,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { resolveCommit } from "../packages/server/scripts/write-build-meta.mjs";
+import { gameAssetsBundleHash } from "../packages/server/src/platform/game-assets-bundle-hash.ts";
 import { isExcludedDevelopmentDoc } from "../packages/server/src/services/professor-mari/documentation-text.ts";
 import { bundleWithSwitch } from "./web-core-switch.mjs";
 
@@ -21,6 +22,8 @@ export const WEB_CORE_FILE = "core-entry.js";
 export const SHIPPED_FOLDER = "shipped";
 export const SHIPPED_MANIFEST = "shipped.json";
 export const ASSETS = "packages/server/src/assets";
+/** The default game assets. shipped.json carries their hash (folderHashes), which a phone's seed takes from there. */
+export const GAME_ASSETS_BUNDLE = `${ASSETS}/default-game-assets`;
 
 /** The docs' top-level folders the guides leave out: platform/docs-files.ts's EXCLUDED_DIRS. */
 export const DOCS_UNREAD_FOLDERS = ["evidence", "pr-evidence", "screenshots", "examples", "i18n"];
@@ -49,7 +52,7 @@ export const SHIPPED_FILES = [
     readBy: "db/seed.ts: the default preset, without which no start",
   },
   {
-    path: `${ASSETS}/default-game-assets`,
+    path: GAME_ASSETS_BUNDLE,
     readBy: "platform/seed-game-assets.ts copies them into the data folder; services/game/native-game-assets.ts",
   },
   { path: `${ASSETS}/default-backgrounds`, readBy: "platform/seed-backgrounds.ts copies them into a new data folder" },
@@ -149,10 +152,11 @@ function resolveBranch() {
 
 /**
  * Writes the shipped files from `root` under `out`/shipped/ at their repository paths, with the build's facts (its
- * commit, branch and time), and their list to `out`/shipped.json, and returns the list. Throws, saying what to do, when
- * an entry of packages/server/src/assets/ has no decision.
+ * commit, branch and time), and their list to `out`/shipped.json with the default game assets' hash, taken from the
+ * copy in shipped/ with the seed's own function, and returns the list. Rejects, saying what to do, when an entry of
+ * packages/server/src/assets/ has no decision.
  */
-export function writeShippedFiles({ root = repositoryRoot, out }) {
+export async function writeShippedFiles({ root = repositoryRoot, out }) {
   const undecided = undecidedAssets(root);
   if (undecided.length > 0) {
     throw new Error(
@@ -175,7 +179,8 @@ export function writeShippedFiles({ root = repositoryRoot, out }) {
   writeFileSync(join(folder, BUILD_META), meta);
   files.push({ path: BUILD_META, size: Buffer.byteLength(meta) });
   files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-  const manifest = { builtAt, files };
+  const folderHashes = { [GAME_ASSETS_BUNDLE]: await gameAssetsBundleHash(join(folder, GAME_ASSETS_BUNDLE)) };
+  const manifest = { builtAt, folderHashes, files };
   writeFileSync(join(out, SHIPPED_MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
   return manifest;
 }
@@ -241,7 +246,7 @@ async function main() {
   console.log(`${relative(process.cwd(), file) || file}: ${mb(bytes)} MB, ${mb(gzip)} MB gzipped`);
   const leftOut = [...new Set(found.leftOut.map((use) => use.module))].sort();
   console.log(`Left out for now (every use throws): ${leftOut.length ? leftOut.join(", ") : "nothing"}`);
-  const manifest = writeShippedFiles({ out });
+  const manifest = await writeShippedFiles({ out });
   const parts = shippedParts(manifest);
   const total = parts.reduce((sum, part) => sum + part.bytes, 0);
   const largest = parts.slice(0, 3).map((part) => `${part.path} ${mb(part.bytes)} MB`);
