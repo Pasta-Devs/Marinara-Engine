@@ -106,10 +106,30 @@ final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate {
         guard showing == nil, !closed, !finished.isEmpty else { return }
         let file = finished.removeFirst()
         showing = file
+        Trace.note("Showed the save dialog for \(file.lastPathComponent)")
+        present(file, attempt: 1)
+    }
+
+    /// The system can drop a presentation without telling the app (the simulator did, right after another save dialog
+    /// closed), and the file would then wait for good, with every later one behind it. So when no save dialog shows a
+    /// second later and the file still waits, the app presents it again, ten times at most, then gives the file up.
+    private func present(_ file: URL, attempt: Int) {
         let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
         picker.delegate = self
-        Trace.note("Showed the save dialog for \(file.lastPathComponent)")
         engine.topmost().present(picker, animated: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self, weak picker] in
+            guard let self, !closed, showing == file, picker?.presentingViewController == nil,
+                  !(engine.topmost() is UIDocumentPickerViewController)
+            else { return }
+            guard attempt < 10 else {
+                Trace.note("The save dialog did not show for \(file.lastPathComponent)")
+                try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
+                showing = nil
+                return showNext()
+            }
+            Trace.note("The save dialog did not show, so it shows again")
+            present(file, attempt: attempt + 1)
+        }
     }
 
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {

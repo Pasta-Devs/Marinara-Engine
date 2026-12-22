@@ -104,7 +104,8 @@ final class IPhoneTests: QCTestCase {
             if let shotName { shot(shotName) }
             app.buttons["sign_in_button"].tap()
         }
-        /// On the CI runner's simulator this answer has taken 20 to 31 seconds after the dialog closed.
+        /// On the CI runner's simulator this answer has taken 20 to 92 seconds after the dialog closed, and longer while
+        /// the runner stalls.
         func apiAnswered() throws -> Bool {
             try enginePage(remote, path: "/api/chats")
                 && (js("return document.body.innerText.trim()") as? String ?? "").hasPrefix("[")
@@ -113,7 +114,7 @@ final class IPhoneTests: QCTestCase {
         try step("an HTTP Basic challenge opens the app's sign-in dialog, with Remember on this phone off") {
             try js("location.href = '/api/chats'; return true")
             try signInWithTheDialog(remembering: false, shotName: "05-sign-in-dialog")
-            try waitFor("the Engine's answer after signing in", timeout: 90) { try apiAnswered() }
+            try waitFor("the Engine's answer after signing in", timeout: 180) { try apiAnswered() }
             shot("06-signed-in")
         }
 
@@ -122,7 +123,7 @@ final class IPhoneTests: QCTestCase {
             try waitFor("the Engine after a relaunch", timeout: 120) { try enginePage(remote, path: "/login") }
             try js("location.href = '/api/chats'; return true")
             try signInWithTheDialog(remembering: true)
-            try waitFor("the Engine's answer after signing in", timeout: 90) { try apiAnswered() }
+            try waitFor("the Engine's answer after signing in", timeout: 180) { try apiAnswered() }
             XCTAssertGreaterThan(try state()["rememberedPasswords"] as? Int ?? 0, 0, "the keychain holds the password")
         }
 
@@ -130,7 +131,7 @@ final class IPhoneTests: QCTestCase {
             relaunch()
             try waitFor("the Engine after a relaunch", timeout: 120) { try enginePage(remote, path: "/login") }
             try js("location.href = '/api/chats'; return true")
-            try waitFor("the Engine's answer", timeout: 90) { try apiAnswered() }
+            try waitFor("the Engine's answer", timeout: 180) { try apiAnswered() }
             XCTAssertFalse(dialogUser.exists, "no dialog")
             XCTAssertEqual(try logged("Asked for a sign-in"), 0)
             // WebKit offers the remembered password itself, so the app's own fallback may not be asked.
