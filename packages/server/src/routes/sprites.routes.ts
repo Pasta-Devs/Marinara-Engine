@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { basename } from "../platform/host-path.js";
 import { bytesToBase64 } from "@marinara-engine/shared";
 import { z } from "zod";
-import { appErrorFields } from "../lib/app-error.js";
+import { appErrorFields, NotAvailableOnDeviceError } from "../lib/app-error.js";
 import { logger } from "../lib/logger.js";
 import { SPRITE_RENAME_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { getBackgroundRemoverStatus } from "../platform/background-remover.js";
@@ -545,6 +545,7 @@ export async function spritesRoutes(app: FastifyInstance) {
     try {
       resolveFfmpegCommand();
     } catch (err: any) {
+      if (err instanceof NotAvailableOnDeviceError) throw err;
       return reply.status(500).send({ error: err?.message || "Animated expression GIF conversion is unavailable" });
     }
 
@@ -637,6 +638,7 @@ export async function spritesRoutes(app: FastifyInstance) {
     try {
       return await cleanupSpriteCells(body.cells, cleanupStrength, cleanupEngine);
     } catch (err: any) {
+      if (err instanceof NotAvailableOnDeviceError) throw err;
       logger.error(err, "Sprite cleanup failed");
       return reply.status(500).send({
         error: err?.message || "Sprite cleanup failed",

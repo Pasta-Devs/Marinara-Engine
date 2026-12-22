@@ -4,6 +4,12 @@ import { isLiteBuild, isPackagedDesktopApp } from "../config/runtime-config.js";
 
 export interface HostCapabilities {
   /**
+   * The server may start other programs: a personal extension's server code in its OS sandbox, Professor Mari's shell
+   * and the helper programs (git, ffmpeg, tar). Every computer can, though one may lack the sandbox or a program. A
+   * phone app's web view starts none, so these features are off there, not missing from one machine.
+   */
+  readonly childProcesses: boolean;
+  /**
    * Local AI models: llama.cpp servers run as child processes (the chat, utility, decision and embedding models) and
    * ONNX models run in this process (voice input, the built-in voices, the local embedder, the emotion classifier).
    * The Lite build has none.
@@ -19,5 +25,5 @@ export interface HostCapabilities {
 
 /** Read on every call, as isLiteBuild() is, so a module that reads it at import still does so then. */
 export function getHostCapabilities(): HostCapabilities {
-  return { localModels: !isLiteBuild(), sourceCheckout: !isPackagedDesktopApp() };
+  return { childProcesses: true, localModels: !isLiteBuild(), sourceCheckout: !isPackagedDesktopApp() };
 }

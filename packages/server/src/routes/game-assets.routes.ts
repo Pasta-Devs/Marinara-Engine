@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { RESOURCE_LIST_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { logger } from "../lib/logger.js";
+import { NotAvailableOnDeviceError } from "../lib/app-error.js";
 import { join, extname, basename, dirname, relative, resolve, sep } from "../platform/host-path.js";
 import { z } from "zod";
 import { assetTagNeedsMatch, base64ToBytes, utf8ByteLength } from "@marinara-engine/shared";
@@ -423,6 +424,7 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     try {
       await openFolderInFileManager(assets.pathOf(realTarget));
     } catch (err) {
+      if (err instanceof NotAvailableOnDeviceError) throw err;
       logger.warn(err, "Could not open game assets folder");
       return reply.status(500).send({ error: "Could not open game assets folder" });
     }

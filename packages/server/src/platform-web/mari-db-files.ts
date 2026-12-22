@@ -1,8 +1,8 @@
 // platform/mari-db-files.ts for the phone build (#11270). Professor Mari's `mari db` and `mari code` commands run git
 // and pnpm, read files a command names and keep a change journal with its history and pending reviews in the data
 // folder. A phone runs no programs and keeps no journal, so it has no history and no pending review files, and each
-// command or write refuses. A review or history entry made in this session stays in memory only, as on a computer
-// whose journal files cannot be written.
+// command or write refuses. services/mari-db/mari-db.service.ts drops a history entry whose write is refused, and no
+// review is made, because every change refuses at the journal before one could be.
 import type * as Platform from "../platform/mari-db-files.js";
 import { refuse } from "./not-available.js";
 import type { WebVersionOf } from "./shape.js";

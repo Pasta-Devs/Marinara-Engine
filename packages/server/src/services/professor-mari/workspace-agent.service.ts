@@ -3736,7 +3736,7 @@ export class ProfessorMariWorkspaceService {
     const proposal = this.quickEditProposals.get(id);
     if (!proposal) throw new QuickEditConflictError("Quick edit proposal was not found or has already been applied.");
     this.quickEditProposals.delete(id);
-    const result = await this.commands.serializeWorkspaceMutation(async () => {
+    const applying = this.commands.serializeWorkspaceMutation(async () => {
       const target = await this.readQuickEditTarget({
         source: "command-center",
         capability: "edit",
@@ -3761,6 +3761,12 @@ export class ProfessorMariWorkspaceService {
         reason: `Quick Prof. Mari edit proposal for ${proposal.fieldLabel}`,
         sessionId: "professor-mari-quick",
       });
+    });
+    // Any failure but a conflict hands the proposal back for a retry: a full disk, or a device that keeps no change
+    // journal (a phone, #11270). A retry after a write that did land finds the field changed and is refused as stale.
+    const result = await applying.catch((error: unknown) => {
+      if (!(error instanceof QuickEditConflictError)) this.quickEditProposals.set(id, proposal);
+      throw error;
     });
     if (!result.ok) {
       // The write failed, not a conflict, so hand the proposal back for a retry.

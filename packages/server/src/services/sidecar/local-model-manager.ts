@@ -156,8 +156,10 @@ class LocalModelManager {
   }
 
   updateSettings(patch: Partial<LocalModelSettings>): LocalModelSettings {
-    this.settings = normalizeSettings({ ...this.settings, ...patch });
-    writeLocalModelSettingsText(`${JSON.stringify(this.settings, null, 2)}\n`);
+    const next = normalizeSettings({ ...this.settings, ...patch });
+    // Saved first: a write that fails or is refused (a phone keeps no settings file, #11270) leaves the old value.
+    writeLocalModelSettingsText(`${JSON.stringify(next, null, 2)}\n`);
+    this.settings = next;
     // A new limit counts from now for every model that is up.
     for (const slot of this.slots.values()) {
       if (slot.handle.isLoaded() && slot.active === 0) this.armIdleTimer(slot);
