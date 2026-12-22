@@ -849,6 +849,27 @@ const phoneCases = [
     },
   },
   {
+    name: "phone: a status text a Response cannot hold fails as fetch does and stops the app's request",
+    async run() {
+      for (const status of [200, 204]) {
+        const body = watchedBody([Buffer.from("ok")]);
+        let signal: AbortSignal | undefined;
+        const failed = await withAnswer(
+          (request) => {
+            signal = request.signal;
+            return answered(request, { status, statusText: "OK\n", body: body.stream });
+          },
+          () => phoneSafeFetch("https://public.test/ok").catch((error: unknown) => error),
+        );
+        assert.ok(failed instanceof TypeError, `${status}: ${String(failed)}`);
+        assert.equal(failed.message, "fetch failed", `${status}`);
+        assert.ok(failed.cause instanceof TypeError, `${status}: the cause is the Response's own error`);
+        assert.equal(signal?.aborted, true, `${status}: the app's request was stopped`);
+        assert.equal(body.seen.cancelled, true, `${status}: the app's body was let go`);
+      }
+    },
+  },
+  {
     name: "phone: the core's direct fetch has no address rules and follows redirects as Node's fetch does",
     async run() {
       assert.equal(fetchAfterTheCore, fetchBeforeTheCore, "loading the core leaves the page's fetch alone");

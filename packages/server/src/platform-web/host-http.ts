@@ -294,7 +294,13 @@ export async function sendThroughHost(
     void answer.body?.cancel().catch(() => undefined);
     release();
   }
-  const response = new Response(body, { status: answer.status, statusText: answer.statusText ?? "", headers });
+  let response: Response;
+  try {
+    // A status text the Response refuses (a control byte from the server's status line) fails like a bad header.
+    response = new Response(body, { status: answer.status, statusText: answer.statusText ?? "", headers });
+  } catch (error) {
+    return refuse(fetchFailed(error));
+  }
   Object.defineProperty(response, "url", { value: url.href });
   return { response, reachedAddress: answer.reachedAddress };
 }

@@ -7,6 +7,8 @@
 //   minutes when they are not set. undici's other options (connections, TLS, pipelining) have no equivalent and are
 //   ignored, as is keepAliveInitialDelayMs: the phone's HTTP stack keeps its own connections alive;
 // - there is no env proxy, so a remote hop's redirect to a name that does not resolve here is always refused;
+// - `localhost` connects to 127.0.0.1 only, where llama.cpp and KoboldCPP listen by default (#7513). A computer also
+//   tries ::1 when 127.0.0.1 refuses, so a server that listens on ::1 alone answers there and not here;
 // - a caller's own undici dispatcher, createDispatcher() and the WebSocket with headers (SwarmUI) refuse with the
 //   build's not-available error;
 // - the notices fetch is a plain fetch through the app, with redirects refused and its time limit. On a computer it
