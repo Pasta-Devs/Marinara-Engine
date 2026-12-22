@@ -86,6 +86,8 @@ try {
     const response = await app.inject({ method: "GET", url: `/api/characters/${linkedOwner}/${suffix}` });
     assert.equal(response.statusCode, 500, "export must refuse a linked owner directory");
   }
+  const spriteExport = await app.inject({ method: "POST", url: `/api/sprites/${linkedOwner}/export`, payload: {} });
+  assert.equal(spriteExport.statusCode, 500, "a sprite export must refuse a linked owner directory, not answer empty");
   const { listCharacterSprites, listPartySprites } =
     await import("../../../packages/server/src/services/game/sprite.service.js");
   const { listSpriteCatalog } = await import("../../../packages/server/src/services/sprites/sprite-catalog.js");

@@ -13,7 +13,13 @@ import {
   type SpriteCleanupEngine,
   type UsedSpriteCleanupEngine,
 } from "../image/sprite-background.service.js";
-import { listSpriteCatalog, readSpriteCatalog, writeSpriteCatalog, withSpriteCatalogLock } from "./sprite-catalog.js";
+import {
+  listSpriteCatalog,
+  readSpriteCatalog,
+  spriteDirectory,
+  writeSpriteCatalog,
+  withSpriteCatalogLock,
+} from "./sprite-catalog.js";
 import { normalizeSpriteExpression } from "./sprite-prompts.js";
 
 const spriteStore = openMediaStore("sprites");
@@ -241,6 +247,8 @@ export async function exportSprites(
   // One read of the catalog for the sprites and their folders, so a folder changed while the pictures are read can't
   // leave the exported catalog naming a folder it doesn't hold.
   const catalog = await listSpriteCatalog(characterId);
+  // listSpriteCatalog answers a refused sprite folder (a link) with no sprites; the export refuses it instead.
+  spriteDirectory(characterId);
   const metadata: SpriteCatalog = { version: 1, folders: catalog.folders, sprites: {} };
   const selected = catalog.sprites.filter((sprite) => targets.includes(sprite.filename));
   for (const sprite of selected) {
