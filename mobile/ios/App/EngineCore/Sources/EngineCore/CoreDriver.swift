@@ -40,13 +40,14 @@ public final class DriverServer {
             let lines = String(decoding: data[..<end.lowerBound], as: UTF8.self).components(separatedBy: "\r\n")
             let parts = lines.first?.split(separator: " ") ?? []
             guard parts.count >= 2 else { return nil }
+            // A length that is no whole number, or a negative one, counts as none.
             let length = lines.dropFirst().compactMap { line -> Int? in
                 let pair = line.split(separator: ":", maxSplits: 1)
                 guard pair.count == 2, pair[0].lowercased() == "content-length" else { return nil }
-                return Int(pair[1].trimmingCharacters(in: .whitespaces))
+                return UInt32(pair[1].trimmingCharacters(in: .whitespaces)).map(Int.init)
             }.first ?? 0
             let body = data[end.upperBound...]
-            guard length >= 0, body.count >= length else { return nil }
+            guard body.count >= length else { return nil }
             method = String(parts[0])
             path = String(parts[1])
             self.body = Data(body.prefix(length))
