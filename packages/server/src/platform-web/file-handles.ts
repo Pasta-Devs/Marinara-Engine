@@ -12,6 +12,7 @@ import {
   fsError,
   notInPhoneBuild,
   PART_BYTES,
+  readFileParts,
   readFilePart,
   setFileSize,
   startWriting,
@@ -19,6 +20,7 @@ import {
   syncFile,
   writeBytes,
   writeFilePart,
+  type Cursor,
   type FileRef,
 } from "./device-files.js";
 import { bigIntStatsOf, pathOf, statsOf, type PhoneBigIntStats, type PhoneStats } from "./fs-shapes.js";
@@ -102,8 +104,9 @@ function handleOn(ref: FileRef, access: Access): PhoneFileHandle {
   let closed = false;
   let closing: Promise<void> | undefined;
   let wrote = false;
-  // The position reads and writes without one start at, and move on from.
-  const cursor = { at: 0 };
+  // The position reads and writes without one start at, and move on from. The layer takes and moves it in each call's
+  // turn of its queue, so every call on the handle keeps the order it was made in.
+  const cursor: Cursor = { at: 0 };
   const live = (syscall: string) => {
     if (closed) throw closedError(syscall);
   };
@@ -119,43 +122,9 @@ function handleOn(ref: FileRef, access: Access): PhoneFileHandle {
       startWriting(ref);
     }
   };
-  // Reads and writes at the cursor run one after another, as a file's position moves: each starts at once when none
-  // runs, else after the one before it ends, and moves the cursor on by what it read or wrote.
-  let atCursorRunning = 0;
-  let atCursorLast: Promise<unknown> = Promise.resolve();
-  const atCursor = <T>(run: () => Promise<T>): Promise<T> => {
-    atCursorRunning += 1;
-    const start = async () => {
-      try {
-        return await run();
-      } finally {
-        atCursorRunning -= 1;
-      }
-    };
-    const next = atCursorRunning === 1 ? start() : atCursorLast.then(start);
-    atCursorLast = next.catch(() => undefined);
-    return next;
-  };
   /** `bytes` written at `position`, or at the cursor, which moves on once storage took them. */
-  const writeAt = (bytes: Uint8Array, position: number | null | undefined) => {
-    if (isPosition(position)) return writeFilePart(ref, position, bytes);
-    return atCursor(async () => {
-      await writeFilePart(ref, cursor.at, bytes);
-      cursor.at += bytes.byteLength;
-    });
-  };
-  /** Up to `length` bytes from `position` into `target`, in parts, stopping at the end of the file. */
-  const readInto = async (target: Uint8Array, position: number, length: number) => {
-    let got = 0;
-    while (got < length) {
-      const wanted = Math.min(PART_BYTES, length - got);
-      const part = await readFilePart(ref, position + got, wanted);
-      target.set(part, got);
-      got += part.byteLength;
-      if (part.byteLength < wanted) break;
-    }
-    return got;
-  };
+  const writeAt = (bytes: Uint8Array, position: number | null | undefined) =>
+    writeFilePart(ref, isPosition(position) ? position : cursor, bytes);
   const handle: PhoneFileHandle = {
     fd: nextHandle++,
     async read(buffer, offset, length, position) {
@@ -168,13 +137,12 @@ function handleOn(ref: FileRef, access: Access): PhoneFileHandle {
       if (count < 0) throw outOfRange("length", ">= 0", count);
       if (from + count > view.byteLength) throw outOfRange("length", `<= ${view.byteLength - from}`, count);
       reading("read");
-      const target = view.subarray(from, from + count);
-      if (isPosition(position)) return { bytesRead: await readInto(target, position, count), buffer };
-      return atCursor(async () => {
-        const bytesRead = await readInto(target, cursor.at, count);
-        cursor.at += bytesRead;
-        return { bytesRead, buffer };
-      });
+      const parts = await readFileParts(
+        ref,
+        isPosition(position) ? position : cursor,
+        view.subarray(from, from + count),
+      );
+      return { bytesRead: parts.reduce((sum, part) => sum + part.byteLength, 0), buffer };
     },
     async write(buffer, offset, length, position) {
       if (typeof buffer === "string") throw notInPhoneBuild("FileHandle.write of a string");
@@ -197,16 +165,7 @@ function handleOn(ref: FileRef, access: Access): PhoneFileHandle {
       reading("read");
       if (fileInfoOf(ref, "fstat").folder) throw fsError("EISDIR", "read");
       // To the end of the file as storage holds it after the calls made before, not to the size the core sees now.
-      return atCursor(async () => {
-        const parts: Uint8Array[] = [];
-        for (;;) {
-          const part = await readFilePart(ref, cursor.at, PART_BYTES);
-          cursor.at += part.byteLength;
-          if (part.byteLength > 0) parts.push(part);
-          if (part.byteLength < PART_BYTES) break;
-        }
-        return Buffer.concat(parts) as NonSharedBuffer;
-      });
+      return Buffer.concat(await readFileParts(ref, cursor)) as NonSharedBuffer;
     },
     async writeFile(data, ...options: unknown[]) {
       if (options.length > 0) throw notInPhoneBuild("FileHandle.writeFile with options");
@@ -239,6 +198,10 @@ function handleOn(ref: FileRef, access: Access): PhoneFileHandle {
     createReadStream(options) {
       live("read");
       const { autoClose = true, ...range } = options ?? {};
+      // Where such a stream would end depends on the cursor when it starts, which nothing in the server's code asks.
+      if (range.start === undefined && range.end !== undefined) {
+        throw notInPhoneBuild("FileHandle.createReadStream with an end but no start");
+      }
       // A handle that cannot read gives its stream Node's error.
       const from = access.read ? ref : fsError("EBADF", "read");
       return readStreamOver(from, undefined, range, cursor, autoClose ? () => handle.close() : undefined);
@@ -325,19 +288,22 @@ export function createFileReadStream(path: NodeFs.PathLike, options?: { start?: 
 }
 
 /**
- * A stream of `ref`'s file from `start` (else from the cursor, which it moves on) to `end`, inclusive, one part of at
- * most PART_BYTES per backend call, asked for only when its reader wants more. A file that could not be opened
+ * A stream of `ref`'s file from `start` to `end`, inclusive, one part of at most PART_BYTES per backend call, asked for
+ * only when its reader wants more. With no start it reads from `cursor`, which the layer takes in each part's turn of
+ * its queue and moves on, so a handle's stream follows the handle's calls made before it. A file that could not be opened
  * (`ref` is the error) destroys it once it is made, as Node's open does. `close` runs when it ends or is destroyed.
  */
 function readStreamOver(
   ref: FileRef | Error,
   path: string | undefined,
   options: object,
-  cursor: { at: number },
+  cursor: Cursor,
   close: (() => Promise<void>) | undefined,
 ): PhoneReadStream {
   const { start, end } = rangeOf(options);
-  let position = start ?? cursor.at;
+  // Where the next part starts when `start` was given; with no start, `end` (Infinity for a handle's stream) is counted
+  // from here too, as the stream's own cursor starts at 0.
+  let position = start ?? 0;
   const stream = new Readable({
     // Node's for file streams: one part is more than this, so the stream asks for the next once that one was taken.
     highWaterMark: 64 * 1024,
@@ -347,10 +313,9 @@ function readStreamOver(
         this.push(null);
         return;
       }
-      readFilePart(ref, position, wanted).then(
+      readFilePart(ref, start === undefined ? cursor : position, wanted).then(
         (part) => {
           position += part.byteLength;
-          if (start === undefined) cursor.at = position;
           if (part.byteLength > 0) this.push(Buffer.from(part.buffer, part.byteOffset, part.byteLength));
           // A short part is the end of the file.
           if (part.byteLength < wanted) this.push(null);

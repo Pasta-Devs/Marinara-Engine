@@ -1563,13 +1563,23 @@ function storedFile(current: State, ref: FileRef, syscall: string): string {
   return at;
 }
 
+/**
+ * A handle's position. A read or write given one instead of a number takes the position in its own turn of the queue,
+ * after every call made before it, and moves it on by what it read or wrote, as a file's position moves on Node.
+ */
+export type Cursor = { at: number };
+
+const positionOf = (position: number | Cursor) => (typeof position === "number" ? position : position.at);
+
 /** Up to `length` bytes (at most PART_BYTES) of `ref`'s file from `position`, as storage holds them in its turn. */
-export function readFilePart(ref: FileRef, position: number, length: number): Promise<Uint8Array> {
+export function readFilePart(ref: FileRef, position: number | Cursor, length: number): Promise<Uint8Array> {
   const current = opened();
   return enqueue(current, async (backend) => {
     const at = storedFile(current, ref, "read");
     try {
-      return await backend.readPart(at, position, length);
+      const bytes = await backend.readPart(at, positionOf(position), length);
+      if (typeof position !== "number") position.at += bytes.byteLength;
+      return bytes;
     } catch (failure) {
       throw backendError(failure, "read");
     }
@@ -1577,26 +1587,58 @@ export function readFilePart(ref: FileRef, position: number, length: number): Pr
 }
 
 /**
+ * Reads `ref`'s file from `position` into `target`, or with no target to the end of the file, in parts of at most
+ * PART_BYTES, all in one turn of the queue, as one read on Node is one call; stops at the end of the file. Resolves
+ * with the parts read into `target` or, with no target, the parts themselves.
+ */
+export function readFileParts(ref: FileRef, position: number | Cursor, target?: Uint8Array): Promise<Uint8Array[]> {
+  const current = opened();
+  return enqueue(current, async (backend) => {
+    const at = storedFile(current, ref, "read");
+    const from = positionOf(position);
+    const parts: Uint8Array[] = [];
+    let got = 0;
+    try {
+      for (;;) {
+        const wanted = target ? Math.min(PART_BYTES, target.byteLength - got) : PART_BYTES;
+        if (wanted <= 0) break;
+        const part = await backend.readPart(at, from + got, wanted);
+        if (target) target.set(part, got);
+        parts.push(part);
+        got += part.byteLength;
+        if (part.byteLength < wanted) break;
+      }
+    } catch (failure) {
+      throw backendError(failure, "read");
+    }
+    if (typeof position !== "number") position.at += got;
+    return parts;
+  });
+}
+
+/**
  * Writes `bytes` into `ref`'s file at `position` in parts of PART_BYTES, in one turn of the queue. The core sees the
  * new size once storage took every part; a refusal rejects with Node's error, and the file's size is then storage's.
  */
-export function writeFilePart(ref: FileRef, position: number, bytes: Uint8Array): Promise<void> {
+export function writeFilePart(ref: FileRef, position: number | Cursor, bytes: Uint8Array): Promise<void> {
   const current = opened();
   return enqueue(current, async (backend) => {
     const at = storedFile(current, ref, "write");
+    const from = positionOf(position);
     const before = confirmedState(current).get(at)!;
     current.unsynced.add(ref.ino);
     try {
       for (let done = 0; done < bytes.byteLength; done += PART_BYTES) {
-        await backend.writePart(at, position + done, bytes.subarray(done, done + PART_BYTES));
+        await backend.writePart(at, from + done, bytes.subarray(done, done + PART_BYTES));
       }
     } catch (failure) {
       await refusedInPlace(current, backend, at);
       throw backendError(failure, "write");
     }
     // A part past the end of an empty file leaves zeros before it.
-    const head = position === 0 ? bytes[0] : before.size === 0 ? 0 : before.contents?.head;
-    changedInPlace(current, at, before, Math.max(before.size, position + bytes.byteLength), head);
+    const head = from === 0 ? bytes[0] : before.size === 0 ? 0 : before.contents?.head;
+    changedInPlace(current, at, before, Math.max(before.size, from + bytes.byteLength), head);
+    if (typeof position !== "number") position.at += bytes.byteLength;
   });
 }
 

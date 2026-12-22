@@ -1175,6 +1175,38 @@ await runNamedCases([
     },
   },
   {
+    name: "a truncate, a close() and a read stream made after a handle's reads and writes at its cursor come after them",
+    run: async () => {
+      const backend = new MemoryBackend();
+      const phone = await openPhone(backend);
+      const at = (path: string) => `${PHONE_DATA}/${path}`;
+      const ofFile = (name: string) =>
+        backend.calls.filter((call) => /^(writePart|setSize|sync) /u.test(call) && call.endsWith(` ${name}`));
+      // A truncate made after two writes at the cursor empties what they wrote.
+      const cut = await phone.fsp.open(at("cut.txt"), "w");
+      await Promise.all([cut.write(B("A")), cut.write(B("B")), cut.truncate(0)]);
+      assert.equal((await cut.stat()).size, 0);
+      await cut.close();
+      assert.equal(await phone.fsp.readFile(at("cut.txt"), "utf8"), "");
+      // A close() made after two writes at the cursor syncs once storage took both.
+      const closer = await phone.fsp.open(at("closed.txt"), "w");
+      await Promise.all([closer.write(B("A")), closer.write(B("B")), closer.close()]);
+      assert.deepEqual(ofFile("closed.txt"), ["writePart closed.txt", "writePart closed.txt", "sync closed.txt"]);
+      assert.equal(await phone.fsp.readFile(at("closed.txt"), "utf8"), "AB");
+      // A read stream made while a read at the cursor waits starts where that read leaves the cursor.
+      await phone.fsp.writeFile(at("stream.txt"), "abcdef");
+      const reader = await phone.fsp.open(at("stream.txt"), "r");
+      const first = reader.read(Buffer.alloc(2), 0, 2, null);
+      const rest = await collect(reader.createReadStream({ autoClose: false }));
+      assert.equal((await first).buffer.toString(), "ab");
+      assert.equal(rest.toString(), "cdef");
+      // Where a stream with an end but no start would end depends on the cursor, which nothing in the server's code asks.
+      assert.throws(() => reader.createReadStream({ end: 3 }), /with an end but no start is not in the phone build/u);
+      await reader.close();
+      await assertLayerShowsStorage(phone, backend);
+    },
+  },
+  {
     name: "an exclusive create after a refused removal, a copy refused after it placed its file, a rename while open runs",
     run: async () => {
       const backend = new MemoryBackend();
