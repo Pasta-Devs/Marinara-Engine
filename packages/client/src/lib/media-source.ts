@@ -5,7 +5,9 @@ import {
   inferImageSource,
   inferVideoSource,
   isNanoGptBaseUrl,
+  ttsSourceProfileOf,
   VIDEO_GENERATION_SOURCES,
+  type TTSConfigResponse,
   type TTSVoicesResponse,
 } from "@marinara-engine/shared";
 import type { CreateConnectionPayload } from "../hooks/use-connections";
@@ -119,9 +121,16 @@ export async function voiceForEditedModel({
 }): Promise<string | null> {
   const voice = edited.audioVoice || null;
   const model = edited.model?.trim();
-  const onNanoGpt = (row: VoiceFields) => row.audioSource === "openai" && isNanoGptBaseUrl(row.baseUrl ?? "");
-  if (!model || model === saved.model?.trim() || !onNanoGpt(saved) || !onNanoGpt(edited)) return voice;
-  if (voice?.trim() && voice !== saved.audioVoice) return voice;
+  if (!model || model === saved.model?.trim() || (voice?.trim() && voice !== saved.audioVoice)) return voice;
+  if (saved.audioSource !== "openai" || edited.audioSource !== "openai") return voice;
+  // As on the server (`resolveAudioConfig`), a Model with no address speaks at the voice settings' OpenAI address,
+  // unless the settings keep a profile for the Model itself.
+  let settingsAddress = "";
+  if (!saved.baseUrl || !edited.baseUrl) {
+    const settings = await api.get<TTSConfigResponse>("/tts/config");
+    if (!settings.connectionProfiles[saved.id]) settingsAddress = ttsSourceProfileOf(settings, "openai")?.baseUrl ?? "";
+  }
+  if (![saved, edited].every((row) => isNanoGptBaseUrl(row.baseUrl || settingsAddress))) return voice;
   // As in Add connection, a typed model NanoGPT does not list speaks with "alloy".
   return listedVoice(saved.id, { model, current: voice, unlisted: "alloy" });
 }

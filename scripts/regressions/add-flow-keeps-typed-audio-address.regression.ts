@@ -126,7 +126,9 @@ assert.equal(
 // #11356: NanoGPT's voice Model speaks at NanoGPT's address, not OpenAI's, and starts on its own model's first voice.
 const askedVoicesOf: string[] = [];
 let voiceList = () => Response.json({ voices: ["Rachel", "Adam"], voiceOptions: [], fromProvider: true });
+let voiceSettings = {};
 const voicesFetch = mock.method(globalThis, "fetch", async (url: string | URL | Request) => {
+  if (String(url) === "/api/tts/config") return Response.json(voiceSettings);
   askedVoicesOf.push(String(url));
   return voiceList();
 });
@@ -217,6 +219,24 @@ try {
     assert.equal(await editedVoice({ model: "other" }, { audioSource, baseUrl, audioVoice: "ash" }), "ash");
   }
   assert.equal(askedVoicesOf.length, asksBefore + 5);
+  // A Model with no address of its own speaks at the voice settings' one, unless it has saved voices of its own there.
+  voiceList = () => Response.json({ voices: ["af_alloy"], voiceOptions: [], fromProvider: true });
+  const noAddress = { baseUrl: "" };
+  const settingsAt = (baseUrl: string) => ({ source: "openai", connectionId: "", baseUrl, connectionProfiles: {} });
+  voiceSettings = settingsAt(nanoVoice.baseUrl);
+  assert.equal(await editedVoice(toKokoro, noAddress), "af_alloy", "NanoGPT from the settings' active source");
+  voiceSettings = {
+    ...settingsAt(""),
+    connectionId: "another",
+    sourceProfiles: { openai: { baseUrl: nanoVoice.baseUrl } },
+  };
+  assert.equal(await editedVoice(toKokoro, noAddress), "af_alloy", "NanoGPT from the settings' OpenAI profile");
+  assert.equal(askedVoicesOf.length, asksBefore + 7);
+  voiceSettings = { ...settingsAt(nanoVoice.baseUrl), connectionProfiles: { nano: { voice: "" } } };
+  assert.equal(await editedVoice(toKokoro, noAddress), "Rachel", "its own profile means OpenAI's address");
+  voiceSettings = settingsAt("http://127.0.0.1:8880/v1");
+  assert.equal(await editedVoice(toKokoro, noAddress), "Rachel", "another server's voices fit every model");
+  assert.equal(askedVoicesOf.length, asksBefore + 7);
 } finally {
   voicesFetch.mock.restore();
 }
