@@ -13,12 +13,18 @@
 // - shows its state on one line for a person debugging, and tells the relay the same;
 // - answers every request 503 with the reason when the core cannot start, and when its worker does not load, throws
 //   or cannot read a message: the worker is stopped, every exchange in flight ends, and the app's relay reloads the
-//   page to start again.
+//   page to start again;
+// - first checks that the web view is not older than the floor the on-device core needs (belowFloor()), and refuses
+//   with a plain line that says what to do (strings.mjs) when it is, as the core would otherwise throw somewhere or
+//   not load at all. The apps check their web view before they offer to run the Engine on the device; this is the
+//   second line.
 // It exposes nothing else: no global, no other script, nothing drawn, and nothing reaches the core but the worker's
 // messages. Its content security policy (index.html) lets it load scripts and its worker from its own origin and
 // nothing else.
 
 import { hostCoreWorker } from "./core-hop.mjs";
+import { serveCore } from "./relay-protocol.mjs";
+import { FLOOR, format, strings, tooOld } from "./strings.mjs";
 
 /**
  * @typedef {import("./relay-protocol.mjs").Port} Port
@@ -52,6 +58,12 @@ export function startCorePage(port, handOver) {
     else show("The Engine's core is starting.");
   };
 
+  const old = belowFloor(globalThis);
+  if (old) {
+    serveCore(port, { core: Promise.reject(new Error(old)), onState });
+    return { timeDirect: () => Promise.reject(new Error(old)) };
+  }
+
   const worker = new Worker(new URL(CORE_WORKER, import.meta.url), { type: "module", name: "Marinara Engine core" });
   const hosted = hostCoreWorker({
     port,
@@ -76,4 +88,44 @@ export function startCorePage(port, handOver) {
   });
   addEventListener("pagehide", () => void flush("unloaded"));
   return { timeDirect: hosted.timeDirect };
+}
+
+/**
+ * Why this web view is older than the floor the on-device core needs (FLOOR, "floor" in scripts/web-core-features.json),
+ * as the page tells a person, or "" when it is not. It looks for the features that mark the floor, AbortSignal.any and
+ * AbortSignal.timeout and a module worker, and where the web view is Chromium's, at its major version.
+ * @param {any} scope the page's global, or a stand-in for one
+ */
+export function belowFloor(scope) {
+  const userAgent = String(scope.navigator?.userAgent ?? "");
+  const lacks = [];
+  if (typeof scope.AbortSignal?.any !== "function") lacks.push("AbortSignal.any");
+  if (typeof scope.AbortSignal?.timeout !== "function") lacks.push("AbortSignal.timeout");
+  if (!startsModuleWorkers(scope)) lacks.push("module workers");
+  if (lacks.length > 0) return tooOld(userAgent, format(strings.lacks, { features: lacks.join(", ") }));
+  const version = Number(/Chrome\/(\d+)/u.exec(userAgent)?.[1] ?? Infinity);
+  if (version < Number(FLOOR.webview)) return tooOld(userAgent, format(strings.version, { version }));
+  return "";
+}
+
+/**
+ * Whether the web view starts a worker as a module: one that can reads `type` from the options it is given. The address
+ * does not parse, so no worker starts and nothing is fetched or refused.
+ * @param {any} scope
+ */
+function startsModuleWorkers(scope) {
+  if (typeof scope.Worker !== "function") return false;
+  let read = false;
+  const options = {
+    get type() {
+      read = true;
+      return "module";
+    },
+  };
+  try {
+    new scope.Worker("http://[", options).terminate();
+  } catch {
+    // What an address that does not parse throws, after the options were read.
+  }
+  return read;
 }

@@ -58,6 +58,7 @@ const CORE_PAGE_FILES: Record<string, string> = {
   "/core-page.mjs": "mobile/core/core-page.mjs",
   "/core-worker.mjs": "mobile/core/core-worker.mjs",
   "/core-hop.mjs": "mobile/core/core-hop.mjs",
+  "/strings.mjs": "mobile/core/strings.mjs",
   "/hop-worker.mjs": "e2e/web-core-bed/hop-worker.mjs",
   "/transfers.mjs": "e2e/web-core-bed/transfers.mjs",
   "/relay-protocol.mjs": "mobile/core/relay-protocol.mjs",

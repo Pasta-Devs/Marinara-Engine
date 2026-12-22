@@ -21,13 +21,18 @@
 //   HTTP's bodies cross both ways transferred, each sender's buffer left detached, and errors keep their code;
 // - a worker that does not load, fails to start the core or dies later: the page reports failed with why, ends what
 //   was in flight and answers every later request 503;
-// - the core's worker starts the core only under the page's content security policy.
+// - the core's worker starts the core only under the page's content security policy;
+// - a web view below the floor (scripts/web-core-features.json) is refused with one plain line that says what to do,
+//   and a core bundle that does not load says the same, then what the engine said.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { posix } from "node:path";
 import { MessagePort, Worker } from "node:worker_threads";
 import { countTransfers } from "../../../e2e/web-core-bed/transfers.mjs";
 import { hostCoreWorker } from "../../../mobile/core/core-hop.mjs";
-import { checkPolicy, dataFolderOf } from "../../../mobile/core/core-worker.mjs";
+import { belowFloor } from "../../../mobile/core/core-page.mjs";
+import { checkPolicy, dataFolderOf, startCore } from "../../../mobile/core/core-worker.mjs";
+import { FLOOR } from "../../../mobile/core/strings.mjs";
 import { PROTOCOL_VERSION, serveCore } from "../../../mobile/core/relay-protocol.mjs";
 import { runNamedCases } from "../fixtures/named-cases.ts";
 
@@ -957,6 +962,65 @@ await runNamedCases([
           header.value = value;
           await assert.rejects(checkPolicy(page), /came without the page's content security policy/u);
         }
+      } finally {
+        Object.assign(scope, before);
+      }
+    },
+  },
+  {
+    name: "a web view below the floor is refused with one plain line, and a core that does not load says it too",
+    run: async () => {
+      const table = JSON.parse(readFileSync(new URL("../../web-core-features.json", import.meta.url), "utf8"));
+      assert.deepEqual(FLOOR, { ios: table.floor.ios, webview: table.floor.webview }, "the floor the check holds");
+      const ANDROID = "Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/";
+      const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)";
+      const android =
+        "This phone's Android System WebView is too old to run the Engine on the phone: it needs version 124 or " +
+        "later. Update Android System WebView in Google Play, or keep using the app with an Engine on a computer.";
+      const ios =
+        "This device's iOS is too old to run the Engine on it: it needs iOS 17.4 or later. Update iOS, or keep using " +
+        "the app with an Engine on a computer.";
+      /** A web view's global with what the floor asks for, less what `without` names. */
+      const webView = (userAgent: string, without: string[] = []) => ({
+        navigator: { userAgent },
+        AbortSignal: {
+          ...(without.includes("any") ? {} : { any: () => undefined }),
+          ...(without.includes("timeout") ? {} : { timeout: () => undefined }),
+        },
+        Worker: class {
+          constructor(address: string, options: { type?: string }) {
+            if (!without.includes("module workers")) void options.type;
+            throw new SyntaxError(`${address} is not an address`);
+          }
+        },
+      });
+      assert.equal(belowFloor(webView(`${ANDROID}124.0.6367.82 Mobile Safari/537.36`)), "");
+      assert.equal(belowFloor(webView(IPHONE.replace("17_3", "17_4"))), "");
+      assert.equal(
+        belowFloor(webView(`${ANDROID}123.0.6312.99 Mobile Safari/537.36`)),
+        `${android} It is version 123.`,
+      );
+      assert.equal(belowFloor(webView(IPHONE, ["any"])), `${ios} It lacks AbortSignal.any.`);
+      assert.equal(
+        belowFloor(webView(`${ANDROID}115.0.0.0 Mobile Safari/537.36`, ["any", "module workers"])),
+        `${android} It lacks AbortSignal.any, module workers.`,
+      );
+      assert.equal(belowFloor({ ...webView(IPHONE), Worker: undefined }), `${ios} It lacks module workers.`);
+
+      // The bundle beside core-worker.mjs is not there in the checks, as a bundle that does not load.
+      const scope = globalThis as Any;
+      const before = { location: scope.location, fetch: scope.fetch };
+      const policy = "default-src 'none'";
+      scope.location = { href: "https://core.invalid/core-worker.mjs" };
+      scope.fetch = async () => new Response("", { headers: { "content-security-policy": policy } });
+      try {
+        const handOver = new Promise<never>(() => undefined);
+        await assert.rejects(startCore({ handOver, policy }), (error: Error) => {
+          const line = /Chrome\/\d+/u.test(navigator.userAgent) ? android : ios;
+          assert.ok(error.message.startsWith(`${line} Loading the core failed: `), error.message);
+          assert.match(error.message, /core-entry\.js/u, "with what the engine said");
+          return true;
+        });
       } finally {
         Object.assign(scope, before);
       }

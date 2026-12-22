@@ -7,6 +7,7 @@
 // web-core/shipped/, the build's own folder), so their bytes never cross the page, and starts it.
 
 import { serveCoreWorker } from "./core-hop.mjs";
+import { format, strings, tooOld } from "./strings.mjs";
 
 /** @typedef {import("./core-hop.mjs").HandOver} HandOver */
 
@@ -38,7 +39,7 @@ export function dataFolderOf(settings) {
 export async function startCore({ handOver, policy }) {
   await checkPolicy(policy);
   /** @type {[any, HandOver]} */
-  const [entry, { settings, http, files }] = await Promise.all([import(/* @vite-ignore */ CORE_BUNDLE), handOver]);
+  const [entry, { settings, http, files }] = await Promise.all([loadBundle(), handOver]);
   entry.provideHostSettings(settings);
   entry.provideHostHttp(http);
   entry.provideShippedFiles({ manifest: await fetchOwn(SHIPPED_LIST, "json"), read: readShipped });
@@ -64,6 +65,19 @@ export async function checkPolicy(policy) {
       "The core's worker came without the page's content security policy, so it does not start the core: serve " +
         `core-worker.mjs with the header Content-Security-Policy: ${policy}`,
     );
+  }
+}
+
+/**
+ * The core bundle. One that does not parse or load is told as a web view older than the floor, then what the engine
+ * said: a web view that passed the page's check (core-page.mjs) and still cannot run it lacks something else.
+ */
+async function loadBundle() {
+  try {
+    return await import(/* @vite-ignore */ CORE_BUNDLE);
+  } catch (error) {
+    const said = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    throw new Error(tooOld(navigator.userAgent, format(strings.loadFailed, { said })));
   }
 }
 

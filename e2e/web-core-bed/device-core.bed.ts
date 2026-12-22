@@ -11,7 +11,8 @@
 // - hiding the core's page writes what was pending into the files at once;
 // - an answer the interface reads slowly waits at the core, and a 20 MiB upload and download arrive whole;
 // - file calls through the core's worker cost little more than on the page, and their bytes are transferred;
-// - a reply paced at 100 ms reaches the relay piece by piece, each as it comes.
+// - a reply paced at 100 ms reaches the relay piece by piece, each as it comes;
+// - a web view below the floor is refused with a plain line, and the relay's requests get 503 with it.
 // It records the numbers on the way, the core page's longest main-thread block among them, and attaches them, with
 // everything the pages logged, to the report.
 import { gzipSync } from "node:zlib";
@@ -89,6 +90,11 @@ const KNOWN = {
     {
       match: /from packages\/server\/src\/platform\/card-media-files\.ts is not in the phone build yet/u,
       why: "The gallery answers above.",
+    },
+    {
+      // WebKit only, in the policy and floor checks, which inspect the page's workers and open a page of their own.
+      match: /^Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' appears in neither/u,
+      why: "The core's page has no style; WebKit reports one of its driver's, which the page's policy refuses.",
     },
   ],
 };
@@ -797,4 +803,45 @@ test("numbers: a request through the relay against a direct call of the core", a
   };
   numbers.coreHeapAtEnd = direct.usedJSHeapSize;
   expect(unknownProblems(["numbers"])).toEqual([]);
+});
+
+test("a web view below the floor is refused plainly, and the relay's requests get 503 with the same line", async ({
+  browser,
+}, testInfo) => {
+  step = "floor";
+  // The core's page of a web view without AbortSignal.any, as Android System WebView before 116 and iOS before 17.4.
+  await core.close();
+  const oldContext = await browser.newContext();
+  await oldContext.addInitScript(() => {
+    delete (AbortSignal as { any?: unknown }).any;
+  });
+  try {
+    const old = await oldContext.newPage();
+    watch(old, "core", () => bed.coreUrl);
+    await old.goto(bed.coreUrl);
+    const line =
+      testInfo.project.name === "chromium"
+        ? "This phone's Android System WebView is too old to run the Engine on the phone: it needs version 124 or later. " +
+          "Update Android System WebView in Google Play, or keep using the app with an Engine on a computer."
+        : "This device's iOS is too old to run the Engine on it: it needs iOS 17.4 or later. Update iOS, or keep using " +
+          "the app with an Engine on a computer.";
+    const said = `${line} It lacks AbortSignal.any.`;
+    await expect(old.locator("#state")).toContainText(`The Engine's core stopped: ${said} (`);
+    expect(old.workers()).toEqual([]);
+    const answer = await ui.evaluate(async () => {
+      const response = await fetch("/api/health");
+      return { status: response.status, body: await response.json() };
+    });
+    expect(answer).toEqual({
+      status: 503,
+      body: { error: `The Engine's core could not start on this device: ${said}`, code: "ERR_CORE_NOT_STARTED" },
+    });
+    numbers.belowFloor = said;
+    // The interface's own lines for that 503, and any of its requests made while the page was away.
+    const expected = (entry: { kind: string; text: string }) =>
+      /^503 /u.test(entry.text) || /status of 503/u.test(entry.text);
+    expect(unknownProblems(["floor"]).filter((entry) => !expected(entry))).toEqual([]);
+  } finally {
+    await oldContext.close();
+  }
 });
