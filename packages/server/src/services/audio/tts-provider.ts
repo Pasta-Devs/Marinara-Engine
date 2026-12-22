@@ -636,6 +636,13 @@ async function fetchElevenLabsModelOptions(baseUrl: string, apiKey: string): Pro
   return parseElevenLabsModelOptions(await res.json());
 }
 
+/** NanoGPT answered the speech model list with an error status. */
+export class NanoGptSpeechListError extends Error {
+  constructor(public readonly status: number) {
+    super(`NanoGPT speech models request failed (${status})`);
+  }
+}
+
 /**
  * NanoGPT's speech models with each one's own voices. Its `/models` list leaves them out; they are in a separate
  * audio list (https://docs.nano-gpt.com/api-reference/endpoint/audio-models), whose `tts` filter also returns music
@@ -656,7 +663,7 @@ export async function fetchNanoGptSpeechModels(
     maxResponseBytes: 5 * 1024 * 1024,
     decodeCompressedResponse: true,
   });
-  if (!res.ok) throw new Error(`NanoGPT speech models request failed (${res.status})`);
+  if (!res.ok) throw new NanoGptSpeechListError(res.status);
   const data = recordOrNull(await res.json())?.data;
   const models = (Array.isArray(data) ? data : []).flatMap((value) => {
     const model = recordOrNull(value);

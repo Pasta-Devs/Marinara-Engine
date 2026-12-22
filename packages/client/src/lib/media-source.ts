@@ -76,15 +76,16 @@ type Row = MediaSourceRow & {
   audioVoice?: string | null;
 };
 
-/** Saves the first voice a voice row's service lists for its model; false when it lists none. */
+/** Saves the first voice a voice row's service lists for its model and returns it; null when it lists none. */
 export async function saveFirstVoice(
   id: string,
   updateRow: (data: { id: string; audioVoice: string }) => Promise<unknown>,
 ) {
   const { voices } = await api.get<TTSVoicesResponse>(`/tts/voices?connectionId=${encodeURIComponent(id)}`);
-  if (!voices[0]) return false;
-  await updateRow({ id, audioVoice: voices[0] });
-  return true;
+  const voice = voices[0];
+  if (!voice) return null;
+  await updateRow({ id, audioVoice: voice });
+  return voice;
 }
 
 /**
@@ -115,8 +116,12 @@ export async function mediaRowFor(
   );
   // NanoGPT speaks through the "openai" source at its own address, with voices that differ per model (#11356).
   const borrowsSource = kind === "audio" && source !== account.provider;
+  // Without a voice of its own the Model could not speak, so it is not handed out for Voice.
+  const giveVoice = async (id: string) => {
+    if (!(await saveFirstVoice(id, updateRow))) throw new Error(i18n.t("connections.add.mediaCreateFailed"));
+  };
   if (existing) {
-    if (borrowsSource && !existing.audioVoice?.trim()) await saveFirstVoice(existing.id, updateRow);
+    if (borrowsSource && !existing.audioVoice?.trim()) await giveVoice(existing.id);
     return existing.id;
   }
   const sourceDef = (kind === "image" ? IMAGE_GENERATION_SOURCES : VIDEO_GENERATION_SOURCES).find(
@@ -148,9 +153,8 @@ export async function mediaRowFor(
   } as CreateConnectionPayload)) as { id?: string };
   if (borrowsSource && created.id) {
     try {
-      if (!(await saveFirstVoice(created.id, updateRow))) throw new Error(i18n.t("connections.add.mediaCreateFailed"));
+      await giveVoice(created.id);
     } catch (error) {
-      // Kept without a voice, the Model would be offered for Voice and could not speak.
       await deleteRow(created.id).catch(() => undefined);
       throw error;
     }

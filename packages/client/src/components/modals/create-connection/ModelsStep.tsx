@@ -37,6 +37,7 @@ import {
   type ConnectionRowLite,
   type MediaBackend,
   type ModelPick,
+  type PassedJob,
   type ServiceId,
   type Target,
   isSpeechModel,
@@ -62,7 +63,7 @@ export interface ModelsStepProps {
   setPicks: (value: ModelPick[] | ((current: ModelPick[]) => ModelPick[])) => void;
   setJobTest: (value: { ok: boolean; message: string } | null) => void;
   setJobTesting: (value: boolean) => void;
-  passedJob: MutableRefObject<Record<string, { model: string; name: string }>>;
+  passedJob: MutableRefObject<Record<string, PassedJob>>;
   setMediaCreating: (value: boolean) => void;
   mediaSetupStarted: MutableRefObject<string>;
   onMediaError: (error: unknown) => void;
@@ -292,6 +293,7 @@ export function ModelsStep(props: ModelsStepProps) {
     props.setJobTesting(true);
     try {
       let result: { ok: boolean; message: string };
+      let audioVoice = row.audioVoice?.trim() || null;
       if (props.setupKind === "decision") {
         const tested = await testConnection.mutateAsync(row.id);
         result =
@@ -299,7 +301,7 @@ export function ModelsStep(props: ModelsStepProps) {
             ? { ok: false, message: t("connections.add.decisionNoLogprobs") }
             : { ...decisionConnectionTestMessage(t, tested), ok: tested.success };
       } else {
-        if (!row.audioVoice?.trim()) await saveFirstVoice(row.id, (data) => updateRow.mutateAsync(data));
+        audioVoice ??= await saveFirstVoice(row.id, (data) => updateRow.mutateAsync(data));
         ttsService.preparePlayback();
         await ttsService.speak(t("connections.add.voiceTestSentence"), "add-connection-voice-test", {
           throwOnError: true,
@@ -309,7 +311,7 @@ export function ModelsStep(props: ModelsStepProps) {
       }
       props.setJobTest(result);
       if (result.ok) {
-        props.passedJob.current[row.id] = { model: row.model ?? "", name: row.name ?? row.model ?? "" };
+        props.passedJob.current[row.id] = { model: row.model ?? "", name: row.name ?? row.model ?? "", audioVoice };
         props.setPicks((current) => [
           ...current.filter((pick) => pick.connectionId !== row.id),
           { connectionId: row.id, modelId: row.model ?? "", kind: props.setupKind! },

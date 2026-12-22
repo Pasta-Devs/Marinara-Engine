@@ -13,8 +13,16 @@ const hooks = registerHooks({
     return nextLoad(url, context);
   },
 });
-const { isSelfHosted, isSpeechModel, kindsOf, mediaBackendOf, OWN_SPEECH_SERVER, SEARCH_ALIASES, SERVICE_GROUPS } =
-  await import("../../packages/client/src/components/modals/create-connection/shared.js");
+const {
+  isSelfHosted,
+  isSpeechModel,
+  kindsOf,
+  mediaBackendOf,
+  OWN_SPEECH_SERVER,
+  passedJobUpdate,
+  SEARCH_ALIASES,
+  SERVICE_GROUPS,
+} = await import("../../packages/client/src/components/modals/create-connection/shared.js");
 const { mediaRowFor } = await import("../../packages/client/src/lib/media-source.js");
 const { mergeConnectionModelOptions } = await import("../../packages/client/src/lib/connection-model-selection.js");
 hooks.deregister();
@@ -143,7 +151,7 @@ try {
   assert.equal(created.length, createdBefore, "a saved Model is used again");
   assert.deepEqual(updated.slice(1), [{ id: "saved-null", audioVoice: "Rachel" }]);
 
-  // A new Model that gets no voice, because the list failed or has none for it, is not kept.
+  // A Model that gets no voice, because the list failed or has none for it, is not used; a new one is not kept.
   assert.deepEqual(deleted, []);
   for (const failing of [
     () => Response.json({ error: "Could not load NanoGPT voices." }, { status: 502 }),
@@ -152,11 +160,19 @@ try {
     voiceList = failing;
     await assert.rejects(rowFor("audio", nanoGpt, "Kokoro-82m"));
     assert.equal(deleted.at(-1), `row-${created.length}`, "a Model without a voice is taken back");
+    await assert.rejects(rowFor("audio", nanoGpt, "Elevenlabs-V3", undefined, [saved(null)]));
   }
   assert.equal(deleted.length, 2);
 } finally {
   voicesFetch.mock.restore();
 }
+// Another model tapped after a passed test clears the voice, so closing puts back the tested model with its voice.
+const passed = { model: "Elevenlabs-V3", name: "Elevenlabs V3", audioVoice: "Rachel" };
+const voiceRow = (model: string, audioVoice: string | null) => ({ id: "row", model, audioVoice });
+assert.equal(passedJobUpdate(voiceRow("Elevenlabs-V3", "Rachel"), passed), null);
+assert.deepEqual(passedJobUpdate(voiceRow("Kokoro-82m", ""), passed), passed);
+assert.deepEqual(passedJobUpdate(voiceRow("Elevenlabs-V3", ""), passed), passed, "the tested model tapped again");
+assert.equal(passedJobUpdate(voiceRow("jev", null), { model: "jev", name: "Jev", audioVoice: null }), null);
 // The Voice step lists a model its provider says only makes audio, whatever its id.
 const listedForVoice = mergeConnectionModelOptions(
   [

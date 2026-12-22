@@ -516,6 +516,11 @@ try {
     const failedVoices = await getRoute(voicesPath);
     assert.equal(failedVoices.statusCode, 502, "OpenAI's voices never stand in for a NanoGPT model's");
     assert.match(failedVoices.json().error, /NanoGPT/);
+    // The voice Model's own model list tells a rejected key from a service that is down, as other lists do.
+    const ownModelsPath = `/api/connections/${nanoGpt.id}/models`;
+    assert.equal((await getRoute(ownModelsPath)).statusCode, 502);
+    audioList = Response.json({}, { status: 401 });
+    assert.equal((await getRoute(ownModelsPath)).statusCode, 401);
     audioList = Response.json({
       data: [
         speechModel("Elevenlabs-V3", ["Rachel", "Adam"]),
@@ -532,7 +537,7 @@ try {
     const nanoVoices = await getRoute(voicesPath);
     assert.deepEqual(nanoVoices.json().voices, ["Rachel", "Adam"], nanoVoices.body);
     // The voice Model's own model list holds the speech models, asked for with its Connection's key.
-    const ownList = await getRoute(`/api/connections/${nanoGpt.id}/models`);
+    const ownList = await getRoute(ownModelsPath);
     assert.deepEqual(
       ownList.json().models?.map((model: { id: string }) => model.id),
       ["tts-1", "Elevenlabs-V3"],
