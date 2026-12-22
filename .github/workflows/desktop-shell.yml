@@ -16,12 +16,13 @@ on:
       - desktop/**
       - scripts/server-supervisor.mjs
       - scripts/read-launcher-env.mjs
-      # What the smoke test checks of the server on Electron's Node: the Node helper, the extension sandbox and the
-      # packaged app's relative path settings.
+      # What the smoke test checks of the server on Electron's Node: the Node helper, the extension sandbox, the
+      # packaged app's relative path settings and the stop when the app is gone.
       - packages/server/src/platform/process.ts
       - packages/server/src/platform/personal-extension-sandbox.ts
       - packages/server/src/assets/personal-extension-runner.mjs
       - packages/server/src/platform/env.ts
+      - packages/server/src/platform/shutdown-signals.ts
       - packages/server/package.json
       - pnpm-lock.yaml
       - .github/workflows/desktop-shell.yml

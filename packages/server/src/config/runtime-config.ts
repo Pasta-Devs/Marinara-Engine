@@ -715,6 +715,14 @@ export function getRestartSupervisorSetting() {
   return process.env.MARINARA_RESTART_SUPERVISOR;
 }
 
+/**
+ * MARINARA_STOP_WITH_PARENT is exactly "true": the parent that started this server with an IPC channel (the desktop
+ * app, desktop/main.mjs) asks it to stop when that channel closes.
+ */
+export function isStopWithParentEnabled() {
+  return process.env.MARINARA_STOP_WITH_PARENT === "true";
+}
+
 /** MARINARA_GIT_COMMIT, else GitHub Actions' GITHUB_SHA. */
 export function getBuildCommitSetting() {
   return process.env.MARINARA_GIT_COMMIT ?? process.env.GITHUB_SHA;

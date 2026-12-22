@@ -11,8 +11,8 @@ const FEATURE = "Running an extension's server code";
 
 /**
  * services/extensions/personal-extension-policy.service.ts reports it, and personal-server-extension-runtime.ts then
- * starts no server extension: it marks each enabled one with this reason and switches it off in storage, as it does
- * on a computer without a sandbox.
+ * starts no server extension: it marks each enabled one with this reason. It leaves them on in storage, which a
+ * computer without a sandbox does not, because a phone starts no programs at all (host.ts, childProcesses).
  */
 export const getPersonalExtensionSandboxStatus: typeof Platform.getPersonalExtensionSandboxStatus = () => ({
   available: false,

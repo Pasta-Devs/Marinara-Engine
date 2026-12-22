@@ -1,6 +1,6 @@
-// GET /api/health, registered on the root app by both hosts' start-up (core-startup.ts). The client polls it (the
+// GET /api/health, registered on the root app by both hosts' start-up (app.ts, core-entry.ts). The client polls it (the
 // restart sheet, the storage banner, Android's keep-alive), an uptime check reads it and the freeze detector counts on
-// it, so a section that cannot be read is reported as unavailable, and the answer itself still comes.
+// it, so a section that cannot be read is left out or reported as unavailable, and the answer itself still comes.
 import type { FastifyInstance } from "fastify";
 import { APP_VERSION } from "@marinara-engine/shared";
 import { isBasicAuthSatisfied } from "../middleware/basic-auth.js";
@@ -11,6 +11,7 @@ import { getWakeLockStatus } from "../config/runtime-config.js";
 import { buildStorageHealthSection } from "../lib/runtime-diagnostics.js";
 import { getLastFreeze } from "../lib/freeze-detector.js";
 import { logRateLimited } from "../lib/log-rate-limit.js";
+import { NotAvailableOnDeviceError } from "../lib/app-error.js";
 import { describeServerOs } from "../platform/host-machine.js";
 import { getRuntimeMemorySnapshot } from "../platform/runtime-memory.js";
 import { getPreviousSessionStatus, getUncleanExitHistory } from "../platform/session-postmortem.js";
@@ -49,6 +50,14 @@ export function registerHealthRoute(app: FastifyInstance) {
     } catch (error) {
       logRateLimited("warn", "health.storage", error, "Storage health diagnostics are unavailable");
     }
+    // A phone's web view cannot read its own memory use (#11270), so its answer has no memory section, which the
+    // client reads as unavailable. Nothing is logged: that is how a phone is, not a failure.
+    let memory: ReturnType<typeof getRuntimeMemorySnapshot> | null = null;
+    try {
+      memory = getRuntimeMemorySnapshot();
+    } catch (error) {
+      if (!(error instanceof NotAvailableOnDeviceError)) throw error;
+    }
     return {
       status: "ok",
       // Settings disables Restart Server when nothing would start this server again.
@@ -57,7 +66,7 @@ export function registerHealthRoute(app: FastifyInstance) {
       commit,
       build: getBuildLabel(),
       serverOs: SERVER_OS,
-      memory: getRuntimeMemorySnapshot(),
+      ...(memory ? { memory } : {}),
       // Termux background-reliability telemetry (#5655/#5656): the launcher
       // exports its wake-lock outcome, and the freeze detector records the
       // most recent host-suspension it observed. Null on non-Termux hosts.
