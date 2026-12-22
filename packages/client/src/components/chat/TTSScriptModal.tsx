@@ -39,6 +39,7 @@ import {
   rollbackLineTake,
   selectEarlierLineTake,
   selectLineTake,
+  settleLineTakeMigrations,
   subscribeTTSTakes,
   type TTSEarlierTake,
   type TTSLineTakeState,
@@ -658,6 +659,7 @@ export function TTSScriptModal({
     }
     setClearingTakes(true);
     try {
+      await settleLineTakeMigrations();
       const allBase = [...baseVoiceRequests, ...activeBaseRequests];
       await ttsService.clearCachedAudio(collectAllTakeCacheRequests(allBase));
       clearLineTakes(allBase.map((request) => request.cacheKey));

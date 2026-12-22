@@ -703,6 +703,29 @@ await runNamedCases([
         await change(revoiced, original);
         assert.deepEqual(getLineTakeState(key), { takes: [0, 1], activeTake: 1 }, "changed back: its own takes again");
 
+        // Line 1 takes over the words of line 0, which is gone: line 0's takes are not line 1's.
+        const other = withTTSVoiceRequestCacheKeys(
+          [{ text: "Yes.", speaker: "Mira", voice: "alloy" }, { text: "No." }],
+          config,
+          "msg-earlier-2",
+        );
+        const taken = withTTSVoiceRequestCacheKeys(
+          [{ text: "Yes.", speaker: "Mira", voice: "alloy" }],
+          config,
+          "msg-earlier-2",
+        );
+        allocateNextLineTake(other[0]!.cacheKey);
+        await setCachedTTSAudioBlob(other[1]!.cacheKey, new Blob(["no"]));
+        await migrateLineTakesForRequests(other, taken, { originIndices: [1], purgeObsolete: true });
+        const takenState = getLineTakeState(taken[0]!.cacheKey);
+        assert.deepEqual([takenState.takes, takenState.earlier?.map((take) => take.text)], [[0], ["No."]]);
+        // As read back from storage, where unset fields are gone: the old take must not borrow the new line's.
+        delete takenState.earlier![0]!.voice;
+        delete takenState.earlier![0]!.speaker;
+        selectEarlierLineTake(taken[0]!.cacheKey, other[1]!.cacheKey);
+        const borrowed = applyActiveTTSTakes(taken)[0]!;
+        assert.deepEqual([borrowed.text, borrowed.voice, borrowed.speaker], ["No.", undefined, undefined]);
+
         await change(original, edited);
         await removeEarlierLineTake(edited[0]!.cacheKey, key);
         assert.equal(await getCachedTTSAudioBlob(key), null);

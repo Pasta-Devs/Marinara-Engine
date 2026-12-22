@@ -282,7 +282,11 @@ export function applyActiveTTSTakes<T extends CachedTTSVoiceRequest>(requests: r
   return requests.map((request) => {
     const state = getLineTakeState(request.cacheKey);
     const earlier = state.activeEarlier && state.earlier?.find((take) => take.cacheKey === state.activeEarlier);
-    if (earlier) return { ...request, ...earlier };
+    if (earlier) {
+      // Named one by one: a stored take has no entry for what it did not set, and must not take that from the new line.
+      const { cacheKey, cacheAliases, text, voice, speaker, tone, narrator } = earlier;
+      return { ...request, cacheKey, cacheAliases, text, voice, speaker, tone, narrator };
+    }
     return state.activeTake > 0 ? applyTakeToTTSVoiceRequest(request, state.activeTake) : request;
   });
 }
@@ -357,6 +361,11 @@ export function migrateLineTakesForRequests(
 }
 
 let migrationQueue: Promise<unknown> = Promise.resolve();
+
+/** Resolves once the takes of every change so far are in place, so clearing them misses none. */
+export async function settleLineTakeMigrations(): Promise<void> {
+  await migrationQueue;
+}
 
 async function migrateLineTakes(
   previousRequests: readonly CachedTTSVoiceRequest[],
@@ -459,15 +468,11 @@ async function migrateLineTakes(
     const own = recorded
       .filter((take) => stripTakeFromCacheKey(take.cacheKey) === nextKey)
       .map((take) => (take.cacheKey === nextKey ? 0 : Number(take.cacheKey.slice(take.cacheKey.lastIndexOf(":") + 1))));
-    const current = takeMap.get(nextKey) ?? DEFAULT_TAKE_STATE;
-    const takes = [...new Set([...(own.length > 0 ? own : [0]), ...current.takes])].sort((a, b) => a - b);
-    const earlier = recorded
-      .filter((take) => stripTakeFromCacheKey(take.cacheKey) !== nextKey)
-      .slice(-MAX_EARLIER_TAKES);
     return {
       prevKey: prevKeys[prevIndex]!,
       nextKey,
-      state: withTakes({ takes, activeTake: 0, earlier }, takes, own.at(-1) ?? current.activeTake),
+      own,
+      earlier: recorded.filter((take) => stripTakeFromCacheKey(take.cacheKey) !== nextKey),
     };
   });
 
@@ -548,7 +553,16 @@ async function migrateLineTakes(
     changed = true;
   }
 
-  for (const { nextKey, state } of carriedStates) {
+  for (const { nextKey, own, earlier } of carriedStates) {
+    // Read only now: a line that is gone or moved away no longer holds its takes under this key.
+    const current = takeMap.get(nextKey);
+    const takes = [...new Set([...own, ...(current?.takes ?? [])])].sort((a, b) => a - b);
+    if (takes.length === 0) takes.push(0);
+    const state = withTakes(
+      { takes, activeTake: 0, earlier: [...(current?.earlier ?? []), ...earlier].slice(-MAX_EARLIER_TAKES) },
+      takes,
+      own.at(-1) ?? current?.activeTake ?? 0,
+    );
     if (isUntracked(state)) continue;
     takeMap.set(nextKey, state);
     touchedKeys.add(nextKey);
