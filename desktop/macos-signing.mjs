@@ -350,15 +350,18 @@ function check() {
     return;
   }
   // The smoke tests prove the entitlements only on a Mac that refuses what the app has none for (package.mjs, signing).
-  const bare = join(scratch, APP);
-  must("The app was not copied", "cp", ["-Rc", target, bare]);
-  must("The copy was not signed", "codesign", ["--force", "--sign", "-", "--options", built.flags.join(","), bare]);
-  /** @param {string} bundle */
-  const starts = (bundle) =>
-    spawnSync(join(bundle, "Contents/MacOS/Marinara Engine"), ["-e", "0"], { env: { ELECTRON_RUN_AS_NODE: "1" } })
-      .status === 0;
-  assert.ok(starts(target), "The signed app does not start.");
-  assert.ok(!starts(bare), "This runner starts the app without its entitlements too, so a trial proves nothing here.");
+  // A copy gets the same signature twice, with the entitlements and without, so nothing else can explain a difference.
+  const copy = join(scratch, APP);
+  must("The app was not copied", "cp", ["-Rc", target, copy]);
+  /** @param {string[]} withEntitlements */
+  const starts = (...withEntitlements) => {
+    const adHoc = ["--force", "--sign", "-", "--options", built.flags.join(","), ...withEntitlements, copy];
+    must("The copy was not signed", "codesign", adHoc);
+    const program = join(copy, "Contents/MacOS/Marinara Engine");
+    return spawnSync(program, ["-e", "0"], { env: { ELECTRON_RUN_AS_NODE: "1" } }).status === 0;
+  };
+  assert.ok(starts("--entitlements", join(desktop, "entitlements.mac.plist")), "The app's copy does not start.");
+  assert.ok(!starts(), "This runner starts the app without its entitlements too, so a trial proves nothing here.");
   say("Without its entitlements the app does not start on this runner, so the smoke tests cover them.");
   say("Not checked in a trial: Apple's notarization, the stapled tickets and Gatekeeper.");
 }
