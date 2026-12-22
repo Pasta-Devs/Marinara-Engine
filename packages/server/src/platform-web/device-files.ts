@@ -42,13 +42,34 @@ export type DeviceFileEntry = { path: string; folder: boolean; size: number; mti
  * failed call rejects with an error that backendError reads as the code Node gives for the same call on Linux, such as
  * ENOENT, EISDIR, ENOTDIR or ENOTEMPTY, and ENOSPC when storage is full. mobile/scripts/device-files-cases.mjs checks
  * a backend against this contract.
+ *
+ * Four calls work on part of a file or copy one, as pread, pwrite, truncate and copyFile do. Their positions, lengths
+ * and sizes are whole numbers from 0 to Number.MAX_SAFE_INTEGER. Any other value, or a part write that would end past
+ * that number, is refused with EINVAL before the path is looked at. Nothing else limits a part's length, but both sides
+ * hold a part in memory at once, so the layer asks for a few MiB at a time (the Android app's channel has carried
+ * 20 MiB in one message). A size or a part's end past the largest file storage can hold fails as storage answers it
+ * (EIO on Android, whose EFBIG the layer does not read).
  */
 export interface DeviceFileBackend {
   /** Every file and folder under the data folder, the data folder itself left out. */
   list(): Promise<Iterable<DeviceFileEntry>>;
   read(path: string): Promise<Uint8Array>;
+  /**
+   * Up to `length` bytes of a file from `position`: fewer at its end, none at or past it. Refuses what read refuses,
+   * with the same codes.
+   */
+  readPart(path: string, position: number, length: number): Promise<Uint8Array>;
   /** Creates the file or replaces all of its bytes, all or nothing: a failed write leaves the file as it was. Its folder exists. */
   write(path: string, bytes: Uint8Array): Promise<void>;
+  /**
+   * Writes `bytes` at `position`, in place, in a file that exists or a new one whose folder exists. A position past the
+   * end leaves zeros before the part. An empty part makes a missing file and changes no size. Not all or nothing: a
+   * failed call may have written some of the part, made the file, or made it longer up to the part's end (zeros before
+   * the part), and changes no byte outside the part. Refuses what write refuses.
+   */
+  writePart(path: string, position: number, bytes: Uint8Array): Promise<void>;
+  /** Makes a file `size` bytes long: shorter drops its end, longer adds zeros. The file exists. */
+  setSize(path: string, size: number): Promise<void>;
   /** Removes a file, or a folder with everything in it. */
   remove(path: string): Promise<void>;
   /**
@@ -56,6 +77,11 @@ export interface DeviceFileBackend {
    * exists.
    */
   rename(from: string, to: string): Promise<void>;
+  /**
+   * Copies a file to `to`, making or replacing a file there, all or nothing as write is: a failed copy leaves `to` as
+   * it was. `to`'s folder exists. A folder at either end is refused (EISDIR). The bytes never pass through the page.
+   */
+  copy(from: string, to: string): Promise<void>;
   /** Makes one folder. Its parent exists. A folder already there is kept, as a refused remove may have left it. */
   makeFolder(path: string): Promise<void>;
 }
