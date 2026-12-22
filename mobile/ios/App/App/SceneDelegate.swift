@@ -8,6 +8,17 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
+        #if DEBUG
+        // MEASUREMENT ONLY (#11270, not for merge): the relay spike, when the launch environment asks for it.
+        if let spike = RelaySpike.controllerIfAsked() {
+            let window = UIWindow(windowScene: scene)
+            window.backgroundColor = .appBackground
+            window.rootViewController = spike
+            window.makeKeyAndVisible()
+            self.window = window
+            return
+        }
+        #endif
         let main = MainViewController()
         // Change server, picked while the app was not running: the connect screen waits for a tap.
         if connectionOptions.shortcutItem?.type == Self.changeServer { main.autoConnect = false }

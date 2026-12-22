@@ -1,0 +1,165 @@
+name: Mobile iOS relay measurement
+
+# MEASUREMENT ONLY (#11270, not for merge; the pull request that adds this is closed once its numbers are read).
+# Builds the iPhone app for the simulator and runs the relay spike's cases (mobile/relay-spike-ios/run.mjs) on CI's
+# iPhone simulator, the way mobile-app.yml's ios-simulator job runs the UI tests: the same image and Xcode, no team and
+# no certificate, an Engine on the runner. Three jobs share the cases: what each relay carries and costs (relays), the
+# app covered, hidden and in the background (life), and the Engine's real client through each way (client).
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [staging]
+    paths:
+      - mobile/relay-spike-ios/**
+      - mobile/ios/**
+      - .github/workflows/mobile-ios-relay-measure.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ios-relay-measure-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  measure:
+    name: ios-relay-${{ matrix.part }}
+    runs-on: xcode-27
+    timeout-minutes: 130
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [relays, life, client]
+    env:
+      ONNXRUNTIME_NODE_INSTALL: skip
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      CAP_TELEMETRY_DISABLED: "1"
+      PROJECT: mobile/ios/App/App.xcodeproj
+      QC_OUT: ${{ github.workspace }}/relay-spike
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mobile/pnpm-lock.yaml
+
+      - name: Install the app's packages
+        run: pnpm --dir mobile install --frozen-lockfile
+
+      - name: Check the app
+        run: pnpm --dir mobile check
+
+      - name: Copy the connect screen into the iOS project
+        run: pnpm --dir mobile build:ios
+
+      - name: Find the simulator
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+          iphone=$(xcrun simctl list devices available -j | node -e '
+            const devices = JSON.parse(require("fs").readFileSync(0, "utf8")).devices;
+            const key = Object.keys(devices).find((key) => key.endsWith("iOS-27-2"));
+            const device = (devices[key] ?? []).find((device) => device.name === "iPhone 17");
+            if (!device) { console.error("No iPhone 17 on iOS 27.2:", Object.keys(devices)); process.exit(1); }
+            console.log(device.udid);')
+          echo "IPHONE=$iphone" >> "$GITHUB_ENV"
+          # iOS 17.4 is the oldest system the on-device core will run on. Use an iOS 17.4 or 17.5 runtime when the
+          # image already has one; downloading one is not cheap, so the run says so and stays on one system.
+          legacy=$(xcrun simctl list runtimes -j | node -e '
+            const runtimes = JSON.parse(require("fs").readFileSync(0, "utf8")).runtimes;
+            const found = runtimes.find((runtime) => runtime.isAvailable && /^17\.[45]/.test(runtime.version) && runtime.platform === "iOS");
+            console.log(found ? found.identifier : "");')
+          echo "LEGACY_RUNTIME=$legacy" >> "$GITHUB_ENV"
+          echo "An iOS 17.4 or 17.5 runtime on this image: ${legacy:-none}"
+
+      - name: Build the app and its UI tests for the simulator
+        run: |
+          xcodebuild build-for-testing -quiet -project "$PROJECT" -scheme App -configuration Debug \
+            -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/debug"
+          echo "APP=$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app" >> "$GITHUB_ENV"
+          ls "$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app/relay-spike"
+
+      - name: Build Marinara Engine
+        if: matrix.part != 'life'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      # No login: the simulator reaches the Engine at 127.0.0.1, which counts as this computer.
+      - name: Start the Engine
+        if: matrix.part != 'life'
+        run: |
+          mkdir -p "$RUNNER_TEMP/marinara-data" "$QC_OUT"
+          DATA_DIR="$RUNNER_TEMP/marinara-data" PORT=7860 HOST=127.0.0.1 AUTO_OPEN_BROWSER=false \
+            nohup pnpm start >"$RUNNER_TEMP/server.log" 2>&1 &
+          for _ in $(seq 90); do curl -fs -o /dev/null http://127.0.0.1:7860/api/health && exit 0; sleep 2; done
+          tail -50 "$RUNNER_TEMP/server.log"; exit 1
+
+      - name: Boot the iPhone simulator
+        run: |
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          xcrun simctl boot "$IPHONE"
+          xcrun simctl bootstatus "$IPHONE" -b
+
+      - name: Measure the relays (${{ matrix.part }})
+        timeout-minutes: 90
+        run: |
+          mkdir -p "$QC_OUT"
+          lan="$(ipconfig getifaddr en0 || ipconfig getifaddr en1 || true)"
+          node mobile/relay-spike-ios/run.mjs --part "${{ matrix.part }}" --udid "$IPHONE" --project "$PROJECT" \
+            --derived "$RUNNER_TEMP/debug" --app "$APP" --lan "$lan" --out "$QC_OUT"
+
+      - name: Measure on iOS 17.4 or 17.5
+        if: ${{ !cancelled() && matrix.part == 'client' && env.LEGACY_RUNTIME != '' }}
+        timeout-minutes: 40
+        run: |
+          xcrun simctl shutdown "$IPHONE" || true
+          legacy=$(xcrun simctl create "relay-legacy" "iPhone 15" "$LEGACY_RUNTIME")
+          xcrun simctl boot "$legacy"
+          xcrun simctl bootstatus "$legacy" -b
+          lan="$(ipconfig getifaddr en0 || ipconfig getifaddr en1 || true)"
+          node mobile/relay-spike-ios/run.mjs --part legacy --udid "$legacy" --app "$APP" --skip-hand \
+            --lan "$lan" --out "$QC_OUT"
+
+      - name: Print the numbers
+        if: always()
+        run: |
+          mkdir -p "$QC_OUT"
+          node mobile/relay-spike-ios/summary.mjs "$QC_OUT" >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Collect the logs
+        if: always()
+        timeout-minutes: 10
+        run: |
+          mkdir -p "$QC_OUT"
+          cp "$RUNNER_TEMP/server.log" "$QC_OUT/" 2>/dev/null || true
+          xcrun simctl spawn "$IPHONE" log show --style compact --last 3h \
+            --predicate 'process == "App" OR process CONTAINS "WebKit" OR process == "runningboardd"' 2>/dev/null \
+            | gzip > "$QC_OUT/simulator-log-${{ matrix.part }}.txt.gz" || true
+          du -sh "$QC_OUT" || true
+
+      - name: Upload the results and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-relay-${{ matrix.part }}
+          path: ${{ env.QC_OUT }}/
+          if-no-files-found: ignore
+          retention-days: 14

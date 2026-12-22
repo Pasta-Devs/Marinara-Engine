@@ -25,6 +25,11 @@
 		A1B2C3D40000000000000108 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000008 /* PrivacyInfo.xcprivacy */; };
 		A1B2C3D40000000000000111 /* QCTestCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000011 /* QCTestCase.swift */; };
 		A1B2C3D40000000000000112 /* AppUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000012 /* AppUITests.swift */; };
+		A1B2C3D40000000000000141 /* RelaySpike.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000041 /* RelaySpike.swift */; };
+		A1B2C3D40000000000000142 /* RelaySpikeHTTP.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000042 /* RelaySpikeHTTP.swift */; };
+		A1B2C3D40000000000000143 /* RelaySpikeLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000043 /* RelaySpikeLink.swift */; };
+		A1B2C3D40000000000000144 /* RelaySpikeRelays.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000044 /* RelaySpikeRelays.swift */; };
+		A1B2C3D40000000000000145 /* RelayHand.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000045 /* RelayHand.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -58,6 +63,11 @@
 		A1B2C3D40000000000000011 /* QCTestCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QCTestCase.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000012 /* AppUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUITests.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000013 /* AppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1B2C3D40000000000000041 /* RelaySpike.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelaySpike.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000042 /* RelaySpikeHTTP.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelaySpikeHTTP.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000043 /* RelaySpikeLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelaySpikeLink.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000044 /* RelaySpikeRelays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelaySpikeRelays.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000045 /* RelayHand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelayHand.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -109,6 +119,10 @@
 				A1B2C3D40000000000000005 /* SignInViewController.swift */,
 				A1B2C3D40000000000000006 /* Strings.swift */,
 				A1B2C3D40000000000000007 /* DebugDriver.swift */,
+				A1B2C3D40000000000000041 /* RelaySpike.swift */,
+				A1B2C3D40000000000000042 /* RelaySpikeHTTP.swift */,
+				A1B2C3D40000000000000043 /* RelaySpikeLink.swift */,
+				A1B2C3D40000000000000044 /* RelaySpikeRelays.swift */,
 				A1B2C3D40000000000000008 /* PrivacyInfo.xcprivacy */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
@@ -125,6 +139,7 @@
 			children = (
 				A1B2C3D40000000000000011 /* QCTestCase.swift */,
 				A1B2C3D40000000000000012 /* AppUITests.swift */,
+				A1B2C3D40000000000000045 /* RelayHand.swift */,
 			);
 			path = AppUITests;
 			sourceTree = "<group>";
@@ -140,6 +155,7 @@
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
 				A1B2C3D40000000000000030 /* Set the version */,
+				A1B2C3D40000000000000031 /* Copy the relay spike (Debug only) */,
 			);
 			buildRules = (
 			);
@@ -258,6 +274,25 @@
 			shellPath = /bin/sh;
 			shellScript = "# The app's version is the Engine's, from the repository's package.json, as the Android build reads it.\nset -e\nversion=$(plutil -extract version raw -o - \"$SRCROOT/../../../package.json\")\n/usr/libexec/PlistBuddy -c \"Set :CFBundleShortVersionString $version\" \"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\n";
 		};
+		A1B2C3D40000000000000031 /* Copy the relay spike (Debug only) */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Copy the relay spike (Debug only)";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# MEASUREMENT ONLY (#11270, not for merge): the relay spike's stand-in core page, in debug builds alone.\nset -e\nif [ \"$CONFIGURATION\" = Debug ]; then\n  target=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/relay-spike\"\n  rm -rf \"$target\"\n  cp -R \"$SRCROOT/../../relay-spike-ios/web\" \"$target\"\nfi\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -274,6 +309,10 @@
 				A1B2C3D40000000000000105 /* SignInViewController.swift in Sources */,
 				A1B2C3D40000000000000106 /* Strings.swift in Sources */,
 				A1B2C3D40000000000000107 /* DebugDriver.swift in Sources */,
+				A1B2C3D40000000000000141 /* RelaySpike.swift in Sources */,
+				A1B2C3D40000000000000142 /* RelaySpikeHTTP.swift in Sources */,
+				A1B2C3D40000000000000143 /* RelaySpikeLink.swift in Sources */,
+				A1B2C3D40000000000000144 /* RelaySpikeRelays.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -283,6 +322,7 @@
 			files = (
 				A1B2C3D40000000000000111 /* QCTestCase.swift in Sources */,
 				A1B2C3D40000000000000112 /* AppUITests.swift in Sources */,
+				A1B2C3D40000000000000145 /* RelayHand.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

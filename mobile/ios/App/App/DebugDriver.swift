@@ -143,6 +143,12 @@ enum DebugDriver {
             "rememberedPasswords": URLCredentialStorage.shared.allCredentials.count,
             "lines": Trace.lines,
             "reached": SavedFiles.reached,
+            // MEASUREMENT ONLY (#11270, the relay spike): today's app's processes and memory, beside the spike's.
+            "enginePid": RelaySpike.pid(of: main.engine?.webView),
+            "connectPid": RelaySpike.pid(of: main.connect.webView),
+            "appPid": Int(getpid()),
+            "footprintMiB": RelaySpike.footprintMiB(),
+            "processStart": RelaySpike.processStart(),
         ]
     }
 }
