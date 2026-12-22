@@ -203,7 +203,7 @@ export function ConnectionSection({
                 closeButtonClassName="sm:!min-h-11 sm:!min-w-11"
                 contentRef={chooserRef}
                 restoreFocusRef={fieldRef}
-                panelClassName="mari-chat-style-surface mari-chat-solid-surface sm:h-[calc(var(--mari-visual-viewport-height,100dvh)-1.5rem)]"
+                panelClassName="mari-chat-style-surface mari-chat-solid-surface sm:h-full sm:max-h-full!"
                 contentClassName="mari-model-chooser-sheet flex flex-col overflow-hidden !p-0"
               >
                 {chooser}
