@@ -384,21 +384,23 @@ Current policy:
 
 Current version touchpoints:
 
-| File                                        | Role                                                   |
-| ------------------------------------------- | ------------------------------------------------------ |
-| `package.json`                              | Canonical application version                          |
-| `packages/client/package.json`              | Derived workspace version                              |
-| `packages/server/package.json`              | Derived workspace version                              |
-| `packages/shared/package.json`              | Derived workspace version                              |
-| `packages/shared/src/constants/defaults.ts` | Shared `APP_VERSION` used by the app and update checks |
-| `win/installer/installer.nsi`               | Windows installer output version                       |
-| `win/installer/install.bat`                 | Windows installer banner text                          |
-| `android/app/build.gradle`                  | Android `versionName` and `versionCode`                |
+| File                                           | Role                                                                         |
+| ---------------------------------------------- | ---------------------------------------------------------------------------- |
+| `package.json`                                 | Canonical application version                                                |
+| `packages/client/package.json`                 | Derived workspace version                                                    |
+| `packages/server/package.json`                 | Derived workspace version                                                    |
+| `packages/shared/package.json`                 | Derived workspace version                                                    |
+| `packages/shared/src/constants/defaults.ts`    | Shared `APP_VERSION` used by the app and update checks                       |
+| `win/installer/installer.nsi`                  | Windows installer output version                                             |
+| `win/installer/install.bat`                    | Windows installer banner text                                                |
+| `android/app/build.gradle`                     | Termux APK's `versionName` and `versionCode`                                 |
+| `mobile/android/app/build.gradle`              | Android app's `versionCode` (Gradle reads `versionName` from `package.json`) |
+| `mobile/ios/App/App.xcodeproj/project.pbxproj` | iPhone app's `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`               |
 
-Android policy:
+Android and iPhone policy:
 
-- `versionName` must match the app version.
-- `versionCode` must increase monotonically for every shipped APK.
+- The Termux APK's `versionName` must match the app version. The Android app's `versionName` and the iPhone app's `MARKETING_VERSION` carry it up to its first `-` or `+` (2.6.0-beta.1 becomes 2.6.0), because Apple accepts only one to three whole numbers separated by periods; `pnpm version:sync` and `pnpm version:check` fail when what is left is anything else.
+- The Termux APK, the Android app and the iPhone app share one build number: `versionCode` in both `build.gradle` files and `CURRENT_PROJECT_VERSION` in the iPhone app. It must increase monotonically for every shipped APK or iPhone build. `--android-version-code` sets it; without the flag, `pnpm version:sync` keeps the Termux APK's `versionCode`. Two builds of one version, such as 2.6.0-beta.1 and 2.6.0-beta.2, are told apart in the stores only by this number, which each store requires to rise.
 - Stable and tagged release APKs require the repository maintainers' configured `ANDROID_SIGNING_*` keystore credentials. These are CI build inputs, never information requested from APK downloaders.
 
 Release-related behavior already in the repo:
@@ -420,7 +422,7 @@ alongside this Engine release. Copying the preview catalog to `main` alone keeps
 from stable Engine users. Leave other staging-only packages at their existing release tier.
 
 1. Bump the canonical version in root `package.json`.
-2. Run `pnpm version:sync -- --android-version-code <next-code>` to sync all derived version fields.
+2. Run `pnpm version:sync -- --android-version-code <next-code>` to sync all derived version fields and give the Termux APK and both phone apps the next build number.
 3. Run `pnpm credits:check`; if it reports stale contributor credits, run `pnpm credits:sync` and include the Credits modal update in the release PR.
 4. Compile `CHANGELOG.md` from the PRs merged to `staging` since the last release. List them with `git fetch origin --tags && git log --first-parent --format='%h %s%n%b' "$(git describe --tags --abbrev=0 --match 'v*' origin/main)"..origin/staging`: merged PRs appear as `Merge pull request #N …` with the PR title on the next line, squashed ones as `… (#N)`. Read each with `gh pr view N`, then write one concise, user-focused entry per user-visible change under the new version heading, from the PR's "What changed". Group related PRs, skip purely internal ones, and put anything that stops working first. Move any entries still under `[Unreleased]` into the same heading. When publishing a stable release, update README's current-stable-release link to the matching tag.
 5. Open the promotion PR from `staging` to `main` and wait for its full browser matrix and required checks to pass before merging. If the candidate changes, validate the updated candidate. For a release without a promotion PR, manually run the full matrix against its exact candidate commit before tagging.
@@ -429,7 +431,7 @@ from stable Engine users. Leave other staging-only packages at their existing re
 
 Release helpers now in the repo:
 
-- `pnpm version:sync -- --android-version-code <next-code>` updates the derived version files from the root `package.json` version. README's current-stable-release link changes only when that release is published.
+- `pnpm version:sync -- --android-version-code <next-code>` updates the derived version files from the root `package.json` version and writes `<next-code>` as the build number of the Termux APK and both phone apps. README's current-stable-release link changes only when that release is published.
 - `pnpm version:check` fails when those derived files drift out of sync.
 - `pnpm credits:check` compares the in-app Credits modal with the GitHub contributors list, and `pnpm credits:sync` refreshes it.
 - `pnpm guard:installer-artifacts` fails when tracked installer binaries appear under `win/installer/*.exe`.

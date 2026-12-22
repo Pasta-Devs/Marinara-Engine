@@ -15,6 +15,7 @@ on:
     paths:
       - mobile/**
       - scripts/perf/setup-android.sh
+      - scripts/versioning.mjs
       - .github/workflows/mobile-app.yml
 
 permissions:
@@ -82,13 +83,19 @@ jobs:
       - name: Build the debug APK
         run: pnpm --dir mobile apk
 
+      # The APK must carry the Engine's version up to any - or + and the build number that `pnpm version:sync` keeps.
       - name: Name the APK
         id: apk
         run: |
           version=$(node -p "require('./package.json').version")
+          phone_version=$(node --input-type=module -e 'import { phoneAppVersion, readCanonicalVersion } from "./scripts/versioning.mjs"; console.log(phoneAppVersion(await readCanonicalVersion()))')
+          build=$(node --input-type=module -e 'import { readAndroidVersionCode } from "./scripts/versioning.mjs"; console.log(await readAndroidVersionCode())')
           file="marinara-engine-${version}-android-client-debug.apk"
           cp mobile/android/app/build/outputs/apk/debug/app-debug.apk "$file"
           ls -la "$file"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$file" > "$RUNNER_TEMP/badging.txt"
+          grep '^package:' "$RUNNER_TEMP/badging.txt"
+          grep -F -q "versionCode='$build' versionName='$phone_version'" "$RUNNER_TEMP/badging.txt"
           echo "file=$file" >> "$GITHUB_OUTPUT"
           echo "artifact=${file%.apk}" >> "$GITHUB_OUTPUT"
 
@@ -284,7 +291,8 @@ jobs:
             -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/debug"
 
       # The release build, with signing off, is the one uploaded. The test driver (App/DebugDriver.swift) must be in
-      # the debug build and nowhere in the release build.
+      # the debug build and nowhere in the release build, and the release build must carry the Engine's version up to
+      # any - or + and the build number that `pnpm version:sync` keeps.
       - name: Build for release and check it leaves the test driver out
         run: |
           xcodebuild build -quiet -project "$PROJECT" -scheme App -configuration Release \
@@ -293,10 +301,13 @@ jobs:
           release="$RUNNER_TEMP/release/Build/Products/Release-iphonesimulator/App.app"
           mobile/scripts/check-ios-release.sh "$release" "$debug"
           version=$(node -p "require('./package.json').version")
+          phone_version=$(node --input-type=module -e 'import { phoneAppVersion, readCanonicalVersion } from "./scripts/versioning.mjs"; console.log(phoneAppVersion(await readCanonicalVersion()))')
+          build=$(node --input-type=module -e 'import { readAndroidVersionCode } from "./scripts/versioning.mjs"; console.log(await readAndroidVersionCode())')
           shown=$(plutil -extract CFBundleShortVersionString raw "$release/Info.plist")
-          build=$(plutil -extract CFBundleVersion raw "$release/Info.plist")
-          echo "The release build is version $shown ($build)"
-          test "$shown" = "$version" && test "$build" = 1
+          shown_build=$(plutil -extract CFBundleVersion raw "$release/Info.plist")
+          echo "The release build is version $shown ($shown_build)"
+          test "$shown" = "$phone_version"
+          test "$shown_build" = "$build"
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
       # A workflow artifact only, kept for a week. It runs in a simulator, not on a phone.
