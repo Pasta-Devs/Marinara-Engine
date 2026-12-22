@@ -14,6 +14,8 @@ import {
   useEffectiveChatModel,
 } from "../../../components/connections/ConnectionSwitcherBody";
 import { isConnectionFlagTrue, resolveUsageConnection } from "../../../lib/connection-filters";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../../hooks/use-match-media";
+import { Modal } from "../../../components/ui/Modal";
 import { cn } from "../../../lib/utils";
 import type { ProfessorMariContextBudget } from "../../../lib/professor-mari-context-budget";
 
@@ -69,10 +71,13 @@ export function ConnectionSection({
   const mainConnection = connections.find((connection) => isConnectionFlagTrue(connection.isDefault));
   // The game generates with remote models only, as in the composer.
   const offersLocalModel = !isGame && connections.some((connection) => connection.id === LOCAL_SIDECAR_CONNECTION_ID);
-  // On a phone the field can sit near the bottom of the sheet; bring the opened chooser into view.
+  // On a phone the chooser is a window of its own, as from the composer, and fills the screen: a box inside Chat
+  // Settings left its list a strip a row tall (#11357).
+  const phoneLayout = useMatchMedia(PHONE_LAYOUT_QUERY);
+  // The field can sit near the bottom of the window; bring the chooser that opens under it into view.
   useEffect(() => {
-    if (open) chooserRef.current?.scrollIntoView({ block: "nearest" });
-  }, [open]);
+    if (open && !phoneLayout) chooserRef.current?.scrollIntoView({ block: "nearest" });
+  }, [open, phoneLayout]);
   const close = () => {
     setOpen(false);
     fieldRef.current?.focus();
@@ -100,6 +105,19 @@ export function ConnectionSection({
         ? localizeUi("chat.settings.connectionModel.shuffleDetail")
         : localizeUi("connections.switcher.noMain");
   const unavailable = effective?.unavailable ? localizeUi(`connections.accounts.state.${effective.unavailable}`) : null;
+  const chooser = (
+    <ConnectionSwitcherBody
+      rememberAs="chat-settings"
+      onAdd={() => openAddConnection()}
+      current={chatPick.current}
+      onApply={chatPick.apply}
+      onDone={close}
+      autoFocusSearch
+      showLocalModel={offersLocalModel}
+      shuffle={{ active: isRandom, onToggle: () => onConnectionChange(isRandom ? null : "random") }}
+      followDefault={{ active: chatPick.followsMain, onSelect: chatPick.useDefault, pins: true }}
+    />
+  );
 
   return (
     <ChatSettingsSection
@@ -132,6 +150,7 @@ export function ConnectionSection({
           <button
             ref={fieldRef}
             type="button"
+            aria-haspopup={phoneLayout ? "dialog" : undefined}
             aria-expanded={open}
             aria-label={localizeUi("chat.settings.connectionModel.buttonLabel", { model: name })}
             onClick={() => setOpen((value) => !value)}
@@ -171,24 +190,31 @@ export function ConnectionSection({
               )}
             </p>
           )}
-          {open && (
-            <div
-              ref={chooserRef}
-              className="mt-2 flex h-[min(28rem,65dvh)] flex-col overflow-hidden rounded-lg bg-[var(--card)] ring-1 ring-foreground/10 [--mari-chat-existing-bg:var(--card)]"
-            >
-              <ConnectionSwitcherBody
-                rememberAs="chat-settings"
-                onAdd={() => openAddConnection()}
-                current={chatPick.current}
-                onApply={chatPick.apply}
-                onDone={close}
-                autoFocusSearch
-                showLocalModel={offersLocalModel}
-                shuffle={{ active: isRandom, onToggle: () => onConnectionChange(isRandom ? null : "random") }}
-                followDefault={{ active: chatPick.followsMain, onSelect: chatPick.useDefault, pins: true }}
-              />
-            </div>
-          )}
+          {open &&
+            (phoneLayout ? (
+              <Modal
+                open
+                onClose={close}
+                title={localizeUi("connections.switcher.title")}
+                width="max-w-2xl"
+                menu
+                mobileFullscreen
+                chatFloatingPanel
+                contentRef={chooserRef}
+                restoreFocusRef={fieldRef}
+                panelClassName="mari-chat-style-surface mari-chat-solid-surface sm:h-[calc(var(--mari-visual-viewport-height,100dvh)-1.5rem)]"
+                contentClassName="mari-model-chooser-sheet flex flex-col overflow-hidden !p-0"
+              >
+                {chooser}
+              </Modal>
+            ) : (
+              <div
+                ref={chooserRef}
+                className="mt-2 flex h-[min(28rem,65dvh)] flex-col overflow-hidden rounded-lg bg-[var(--card)] ring-1 ring-foreground/10 [--mari-chat-existing-bg:var(--card)]"
+              >
+                {chooser}
+              </div>
+            ))}
         </div>
         {isRandom && (
           <p className="text-[0.625rem] text-foreground/50">

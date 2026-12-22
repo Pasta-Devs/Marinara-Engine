@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { hideExistingItems } from "./connections-panel.js";
-import { drawerToggle, openChatSettings } from "./chat-settings-tools.js";
+import { chatSettingsModelChooser, drawerToggle, openChatSettings } from "./chat-settings-tools.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -259,9 +259,11 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
     const field = settings.locator("[data-chat-settings-model-field]");
     await field.scrollIntoViewIfNeeded();
     await field.locator("button[aria-expanded]").click();
-    const fieldBack = field.locator("[data-switcher-back]");
+    const chooser = chatSettingsModelChooser(page);
+    await expect(chooser).toBeVisible();
+    const fieldBack = chooser.locator("[data-switcher-back]");
     if (await fieldBack.isVisible()) await fieldBack.click();
-    const fieldMore = field.locator("[data-switcher-actions] [data-switcher-more]");
+    const fieldMore = chooser.locator("[data-switcher-actions] [data-switcher-more]");
     // Toggle and toggle back, so no later test inherits a changed setting.
     const before = await costBadges();
     for (const expected of [!before, before]) {
@@ -269,7 +271,7 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
       await sheet.getByText("Show cost badges").click();
       await expect.poll(costBadges).toBe(expected);
     }
-    await expect(field.locator('[data-switcher-section="now"]')).toBeVisible();
+    await expect(chooser.locator('[data-switcher-section="now"]')).toBeVisible();
     expect(errors).toEqual([]);
   } finally {
     await cleanup();
