@@ -153,6 +153,12 @@ const once = (emitter: Any, event: string) =>
     emitter.once(event, done);
     if (event !== "error") emitter.once("error", failed);
   });
+/** The stream's error, or "finished" when it emits 'finish' instead. */
+const failureOf = (stream: Any) =>
+  new Promise<unknown>((resolve) => {
+    stream.once("error", resolve);
+    stream.once("finish", () => resolve("finished"));
+  });
 /** 'close', which follows 'error' at once: wait for it from before the error. */
 const closeOf = (emitter: Any) => new Promise<void>((resolve) => emitter.once("close", () => resolve()));
 const collect = async (stream: AsyncIterable<Uint8Array>) => {
@@ -838,8 +844,11 @@ await runNamedCases([
       const stream = phone.fs.createWriteStream(`${PHONE_DATA}/slow.bin`);
       const chunk = new Uint8Array(64 * 1024);
       let accepted = 0;
-      while (stream.write(chunk)) accepted += chunk.byteLength;
-      accepted += chunk.byteLength;
+      // At most 64 writes (4 MiB), so a stream that never holds its writer back fails here rather than hanging.
+      for (let writes = 0; writes < 64; writes += 1) {
+        accepted += chunk.byteLength;
+        if (!stream.write(chunk)) break;
+      }
       // The writer waits for 'drain', which does not come while storage holds the part.
       let drained = false;
       stream.once("drain", () => (drained = true));
@@ -872,7 +881,7 @@ await runNamedCases([
       const stream = phone.fs.createWriteStream(`${PHONE_DATA}/stream.bin`);
       let finished = false;
       stream.on("finish", () => (finished = true));
-      const errored = once(stream, "error");
+      const errored = failureOf(stream);
       const closed = closeOf(stream);
       for (let index = 0; index < 5; index += 1) stream.write(pattern(PART_BYTES, index));
       stream.end();
@@ -903,7 +912,7 @@ await runNamedCases([
       let writes = 0;
       backend.refuseWrite = (path) => path === "full.bin" && ++writes === 3;
       const stream = phone.fs.createWriteStream(`${PHONE_DATA}/full.bin`);
-      const errored = once(stream, "error");
+      const errored = failureOf(stream);
       stream.write(pattern(3 * PART_BYTES));
       stream.end();
       const error = (await errored) as Any;
@@ -993,7 +1002,7 @@ await runNamedCases([
       let finished = false;
       stream.on("finish", () => (finished = true));
       backend.refuse = (call) => call === "sync stream-synced.txt";
-      const errored = once(stream, "error");
+      const errored = failureOf(stream);
       stream.end("bytes");
       const error = (await errored) as Any;
       backend.refuse = null;
