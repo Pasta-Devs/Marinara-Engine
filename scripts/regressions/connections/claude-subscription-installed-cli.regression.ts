@@ -560,6 +560,13 @@ const args = process.argv.slice(2);
 appendFileSync(join(dir, "calls.log"), args.join(" ") + "\\n", "utf8");
 if (args[0] === "auth" && args[1] === "status") {
   const loggedIn = existsSync(join(dir, "signed-in"));
+  // With slow-status, the first status check answers three seconds late.
+  if (existsSync(join(dir, "slow-status"))) {
+    try {
+      writeFileSync(join(dir, "slow-claimed"), String(process.pid), { flag: "wx" });
+      await new Promise((done) => setTimeout(done, 3000));
+    } catch {}
+  }
   process.stdout.write(JSON.stringify({ loggedIn, authMethod: loggedIn ? "claude.ai" : "none",
     email: ${JSON.stringify(SECRET_EMAIL)}, orgName: ${JSON.stringify(SECRET_ORG)}, subscriptionType: "max" }));
   process.exitCode = loggedIn ? 0 : 1;
@@ -605,6 +612,7 @@ async function withFakeClaude(
     signIn: ReturnType<typeof createClaudeSignIn>;
     calls: (prefix: string) => Promise<number>;
     loginPid: () => Promise<number>;
+    dir: string;
   }) => Promise<void>,
   options: Partial<ClaudeSignInSources> = {},
 ) {
@@ -627,7 +635,7 @@ async function withFakeClaude(
     return readPid();
   };
   try {
-    await check({ signIn, calls, loginPid });
+    await check({ signIn, calls, loginPid, dir });
   } finally {
     await signIn.shutdown();
     const pid = await readPid();
@@ -692,11 +700,25 @@ try {
           signIn.cancel();
           signIn.start();
           while (alive(first)) {
-            assert.equal(await calls("auth login"), 1, "no second sign-in command while the first one runs");
+            // The first one may exit while the count is read; only a second call while it still runs counts.
+            if ((await calls("auth login")) > 1) assert.ok(!alive(first), "no second command while the first runs");
             await sleep(20);
           }
           await until(async () => (await calls("auth login")) === 2, "the second sign-in command starts");
           await until(waiting(signIn), "the browser waits again");
+        }),
+    },
+    {
+      name: "Cancel during the sign-in's first status check stops that check too",
+      run: () =>
+        withFakeClaude("hang", async ({ signIn, dir }) => {
+          await writeFile(join(dir, "slow-status"), "", "utf8");
+          const claimed = async () => Number(await readFile(join(dir, "slow-claimed"), "utf8").catch(() => "0"));
+          signIn.start();
+          await until(async () => (await claimed()) > 0, "the status check starts");
+          const pid = await claimed();
+          signIn.cancel();
+          await until(() => !alive(pid), "the status check exits", 1_500);
         }),
     },
     {
@@ -706,6 +728,18 @@ try {
           const read = signIn.status();
           signIn.start();
           assert.notEqual((await read).state, "idle");
+        }),
+    },
+    {
+      name: "a status read that a whole sign-in overtakes does not answer with the login from before it",
+      run: () =>
+        withFakeClaude("succeed", async ({ signIn, calls, dir }) => {
+          await writeFile(join(dir, "slow-status"), "", "utf8");
+          const read = signIn.status();
+          await until(async () => (await calls("auth status")) === 1, "the slow status check starts");
+          signIn.start();
+          await until(settled(signIn), "the sign-in ends");
+          assert.notDeepEqual(await read, { account: "signed_out", state: "idle", error: null });
         }),
     },
     {

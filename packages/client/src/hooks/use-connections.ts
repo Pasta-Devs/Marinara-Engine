@@ -1024,10 +1024,12 @@ export function useClaudeSignIn(status: ClaudeCodeStatus | undefined) {
     lastClaudeAccount = account;
   }, [account, qc]);
   const press = (path: string) => ({
-    // A status read already on its way must not land after this answer and undo it.
+    // A status read already on its way must not land after this answer and undo it, and one that started during the
+    // press may hold an older answer: read again once the press is done.
     onMutate: () => qc.cancelQueries({ queryKey: connectionKeys.claudeCode() }),
     mutationFn: () => api.post<ClaudeCodeStatus>(path),
     onSuccess: (status: ClaudeCodeStatus) => qc.setQueryData(connectionKeys.claudeCode(), status),
+    onSettled: () => qc.invalidateQueries({ queryKey: connectionKeys.claudeCode() }),
   });
   const start = useMutation(press("/connections/claude-code/sign-in"));
   const cancel = useMutation(press("/connections/claude-code/sign-in/cancel"));

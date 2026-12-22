@@ -393,14 +393,16 @@ export function createClaudeSignIn(sources: ClaudeSignInSources) {
   /** Settles once a cancelled sign-in's Claude Code has exited; the next login waits for it. */
   let stopping: Promise<unknown> = Promise.resolve();
 
-  /** Asks Claude Code whether it has a login. Never throws. */
-  async function check(program: string): Promise<ClaudeAccount> {
+  /** Asks Claude Code whether it has a login. Never throws. A sign-in's own check is the run's command, for Cancel. */
+  async function check(program: string, run?: Run): Promise<ClaudeAccount> {
+    if (run?.cancelled) return "unknown";
     let command: ClaudeCodeCommand;
     try {
       command = sources.run(program, ["auth", "status", "--json"], { readStdout: true });
     } catch {
       return "unknown";
     }
+    if (run) run.command = command;
     const timer = setTimeout(() => command.stop(), STATUS_TIME_LIMIT_MS);
     try {
       return readLoggedIn((await command.ended).stdout);
@@ -432,7 +434,7 @@ export function createClaudeSignIn(sources: ClaudeSignInSources) {
     const program = await sources.program();
     if (run.cancelled) return;
     // Someone may have signed in another way meanwhile.
-    if ((await check(program)) === "signed_in" || run.cancelled) return;
+    if ((await check(program, run)) === "signed_in" || run.cancelled) return;
     // A cancelled sign-in's Claude Code may still be exiting.
     await stopping;
     if (run.cancelled) return;
@@ -466,7 +468,7 @@ export function createClaudeSignIn(sources: ClaudeSignInSources) {
       );
     }
     if (code !== 0) throw new SignInFailure(safeSignInReason(stderr) || `Claude Code stopped (exit code ${code}).`);
-    if ((await check(program)) !== "signed_in") {
+    if ((await check(program, run)) !== "signed_in") {
       throw new SignInFailure("Claude Code finished, but it reports no login. Try again.");
     }
     logger.info("[claude-subscription] Signed in to Claude");
@@ -488,8 +490,13 @@ export function createClaudeSignIn(sources: ClaudeSignInSources) {
 
   return {
     async status(): Promise<ClaudeSignInStatus> {
-      const answer = current ? null : await readAccount();
-      // A sign-in may have started while Claude Code was asked.
+      let answer: ClaudeAccount | null = null;
+      while (!current) {
+        const read = readAccount();
+        answer = await read;
+        // A sign-in that started meanwhile dropped this read. Report it, or read again once it is over.
+        if (current || account?.value === read) break;
+      }
       const run = current;
       if (run) return { account: lastAccount, state: run.state, error: null };
       return { account: answer ?? lastAccount, state: failure ? "failed" : "idle", error: failure };
