@@ -1,0 +1,190 @@
+name: Mobile relay measurement
+
+# MEASUREMENT ONLY (#11270; not for merge, closed after its numbers are read). Builds the debug APK with the relay
+# spike (mobile/relay-spike/, the debug source set's relayspike package) and measures, on the emulator, two ways to
+# carry the interface's requests to the on-device core's page: A, interception, and B, a loopback server. The measure
+# job runs on Android 15, 16 and 17; the client job loads the Engine's real client through each way on Android 15.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [staging]
+    paths:
+      - mobile/relay-spike/**
+      - mobile/android/app/src/debug/**
+      - .github/workflows/mobile-relay-measure.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-relay-measure-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  apk:
+    name: debug-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: mobile/pnpm-lock.yaml
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: "platform-tools platforms;android-37.0 build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: "9.8.2"
+          cache-read-only: true
+
+      - name: Install, check and build
+        run: |
+          pnpm --dir mobile install --frozen-lockfile
+          pnpm --dir mobile check
+          pnpm --dir mobile apk
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk relay-spike.apk
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: relay-spike-apk
+          path: relay-spike.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  measure:
+    name: measure (API ${{ matrix.api }})
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ["35", "36", "37.0"]
+    env:
+      ONNXRUNTIME_NODE_INSTALL: skip
+      ANDROID_QC_API: ${{ matrix.api }}
+    steps: &emulator-steps
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Build Marinara Engine
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      # No login: the emulator reaches the runner at 10.0.2.2, which the Engine sees as a loopback connection with that
+      # Host; REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false (for this measurement only) lets it count as this computer.
+      - name: Start the Engine
+        run: |
+          mkdir -p "$RUNNER_TEMP/marinara-data" "$RUNNER_TEMP/relay"
+          DATA_DIR="$RUNNER_TEMP/marinara-data" PORT=7860 HOST=0.0.0.0 AUTO_OPEN_BROWSER=false \
+            REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false nohup pnpm start >"$RUNNER_TEMP/relay/server.log" 2>&1 &
+          for _ in $(seq 90); do curl -fs -o /dev/null http://127.0.0.1:7860/api/health && exit 0; sleep 2; done
+          tail -50 "$RUNNER_TEMP/relay/server.log"; exit 1
+
+      - name: Download the APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: relay-spike-apk
+          path: ${{ runner.temp }}/apk
+
+      # Newer images may have no Chrome that ChromeDriver can drive; the measurement needs only the app.
+      - name: Boot the emulator
+        run: |
+          scripts/perf/setup-android.sh --no-smoke && exit 0
+          "$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | grep -q 1
+          echo "The emulator is up; going on without Chrome."
+
+      - name: Measure
+        timeout-minutes: 120
+        env:
+          PART: ${{ matrix.relay && 'client' || 'measure' }}
+          RELAY: ${{ matrix.relay || 'A' }}
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          extra=""
+          if [ "$PART" = measure ]; then extra="--reboot"; fi
+          node mobile/relay-spike/run.mjs "$RUNNER_TEMP/apk/relay-spike.apk" --part "$PART" --relay "$RELAY" \
+            --out "$RUNNER_TEMP/relay" $extra
+          node mobile/relay-spike/summary.mjs "$RUNNER_TEMP"/relay/results-*.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Collect the logs
+        if: always()
+        timeout-minutes: 5
+        run: |
+          adb="$ANDROID_HOME/platform-tools/adb"
+          timeout 10 "$adb" devices -l || true
+          timeout 60 "$adb" logcat -d > "$RUNNER_TEMP/relay/logcat.txt" 2>/dev/null || true
+          cp /tmp/android-qc/emulator.log "$RUNNER_TEMP/relay/" 2>/dev/null || true
+
+      - name: Upload the results and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: relay-${{ matrix.relay && format('client-{0}', matrix.relay) || format('measure-api-{0}', matrix.api) }}
+          path: ${{ runner.temp }}/relay/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The Engine's real client through each way, and directly as the client app shows it today, each on its own
+  # emulator: the emulator tends to stop about a minute after the client draws Home.
+  client:
+    name: client (${{ matrix.relay }})
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        relay: [direct, A, B]
+    env:
+      ONNXRUNTIME_NODE_INSTALL: skip
+      ANDROID_QC_API: "35"
+    steps: *emulator-steps
