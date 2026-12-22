@@ -56,9 +56,11 @@ export interface Core {
    * for the answers still open (a streamed reply) and then ends those, saves what is pending and closes the store. The
    * core answers nothing after. When the storage refuses the store's save, it rejects with the core still open and its
    * background work running again, and the next close() tries again.
-   * A file change the storage refused since the last flush() is lost, a stop step that failed cannot run again, and a
+   * A file change the storage refused since the last flush() is lost, an onClose hook that threw cannot run again, and a
    * save a stop step made is lost when the storage refuses the store's last save: each rejects it with the core closed
    * (a refused file change and either of the others at once in an AggregateError), and so does every later call.
+   * The named stop steps in the core's own onClose hook (core-startup.ts) are not among them: as on a computer, that
+   * hook logs a step that fails and still closes the store, so close() resolves.
    */
   close(): Promise<void>;
 }
