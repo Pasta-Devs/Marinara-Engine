@@ -571,11 +571,11 @@ export function readSync(path: string, syscall = "open"): Uint8Array {
   if (info.folder) throw fsError("EISDIR", "read");
   const { relative } = placeOf(path) as { relative: string };
   const held = heldOf(current, relative);
+  if (held?.error) throw held.error;
   if (info.size === 0) {
     if (held) held.reads += 1;
     return new Uint8Array(0);
   }
-  if (held?.error) throw held.error;
   if (!held?.bytes) {
     if (current.notReadyReads.length < 100) current.notReadyReads.push(absoluteOf(current, relative));
     throw new FileNotReadyError(absoluteOf(current, relative));
@@ -950,6 +950,11 @@ export function renamePath(from: string, to: string, sync: boolean): Promise<voi
       paths: [...new Set([...moves.flatMap(({ old, now }) => [old, now]), ...replaced.map(([gone]) => gone)])],
       // The backend moved nothing: the moved names go back, and the target as it was, where no later change took them.
       undo: (own) => {
+        // What later changes put under the new name, with its bytes: it stays wherever the old target takes it back.
+        const later = subtree(current, toRelative)
+          .reverse()
+          .filter((path) => current.entries.has(path) && !own(path))
+          .map((path) => ({ path, entry: current.entries.get(path)!, bytes: heldOf(current, path)?.bytes ?? null }));
         if (own(toRelative) && current.entries.get(toRelative) === source) dropTree(current, toRelative);
         // As the backend holds them: a write queued since may have changed a moved entry.
         const asSaved = (entries: Array<[string, Entry]>) =>
@@ -959,6 +964,11 @@ export function renamePath(from: string, to: string, sync: boolean): Promise<voi
           });
         putBack(current, asSaved(replaced), own);
         putBack(current, asSaved(sources), own);
+        for (const { path, entry, bytes } of later) {
+          if (current.entries.has(path) || !current.entries.get(parentOf(path))?.folder) continue;
+          addEntry(current, path, entry);
+          if (bytes) setBytes(current, path, bytes);
+        }
       },
     },
     sync,

@@ -658,6 +658,16 @@ async function main() {
           fs.copyFileSync(at("second.json"), at("copied.json"));
           await phone.deviceFiles.flushDeviceFiles();
           assert.equal(fs.readFileSync(at("copied.json"), "utf8"), "second");
+          // Two copies the storage refuses: the file is still the second.
+          backend.refuse = (call) => call === "write copied.json";
+          fs.copyFileSync(at("first.json"), at("copied.json"));
+          fs.copyFileSync(at("old.json"), at("copied.json"));
+          await assert.rejects(phone.deviceFiles.flushDeviceFiles());
+          backend.refuse = null;
+          assert.deepEqual(
+            [fs.readFileSync(at("copied.json"), "utf8"), fs.statSync(at("copied.json")).size],
+            ["second", 6],
+          );
           // A refused write, then a rename the storage makes: the new name holds the file as it was.
           let refused = false;
           backend.refuse = (call) => call === "write old.json" && !refused && (refused = true);
@@ -679,6 +689,24 @@ async function main() {
             [await fsp.readFile(at("a.json"), "utf8"), await fsp.readFile(at("b.json"), "utf8")],
             ["aaa", "later!"],
           );
+          // A folder's rename onto an empty folder, refused, then a file written under the new name: the storage
+          // writes it into the empty folder, and the list has it there.
+          await fsp.mkdir(at("from"));
+          await fsp.writeFile(at("from/x.json"), "x");
+          await fsp.mkdir(at("onto"));
+          const kept = await phone.deviceFiles.makeReadable([at("onto/new.json")]);
+          backend.refuse = (call) => call === "rename from onto";
+          fs.renameSync(at("from"), at("onto"));
+          fs.writeFileSync(at("onto/new.json"), "new");
+          await assert.rejects(phone.deviceFiles.flushDeviceFiles(), { code: "EIO", syscall: "rename" });
+          backend.refuse = null;
+          assert.deepEqual([fs.readdirSync(at("from")), fs.readdirSync(at("onto"))], [["x.json"], ["new.json"]]);
+          assert.equal(fs.readFileSync(at("onto/new.json"), "utf8"), "new");
+          kept.release();
+          assert.deepEqual([...backend.files.keys()].filter((path) => /^(from|onto)\//u.test(path)).sort(), [
+            "from/x.json",
+            "onto/new.json",
+          ]);
           assert.deepEqual(phone.deviceFiles.deviceFileStats().notReadyReads, []);
         },
       },
@@ -722,9 +750,15 @@ async function main() {
           const backend = new MemoryBackend();
           const phone = await openPhone(backend);
           await phone.fsp.writeFile(`${PHONE_DATA}/damaged.json`, "{}");
-          backend.refuse = (call) => call === "read damaged.json";
-          const lease = await phone.deviceFiles.makeReadable([`${PHONE_DATA}/damaged.json`]);
-          assert.throws(() => phone.fs.readFileSync(`${PHONE_DATA}/damaged.json`), { code: "EIO", syscall: "open" });
+          await phone.fsp.writeFile(`${PHONE_DATA}/empty.json`, "");
+          backend.refuse = (call) => call === "read damaged.json" || call === "read empty.json";
+          const lease = await phone.deviceFiles.makeReadable([
+            `${PHONE_DATA}/damaged.json`,
+            `${PHONE_DATA}/empty.json`,
+          ]);
+          for (const name of ["damaged.json", "empty.json"]) {
+            assert.throws(() => phone.fs.readFileSync(`${PHONE_DATA}/${name}`), { code: "EIO", syscall: "open" }, name);
+          }
           lease.release();
           // The login, whose reader takes a failed read as no login: the start stops instead.
           const withLogin = new MemoryBackend();
@@ -746,6 +780,17 @@ async function main() {
           writeFileSync(onNode, "start;");
           await Promise.all(["a;", "b;", "c;"].map((line) => nodeFsPromises.appendFile(onNode, line)));
           assert.equal(readFileSync(onNode, "utf8").length, "start;a;b;c;".length);
+          // An append, then a synchronous write before it settles: the append lands after the write, as on Node.
+          const appending = phone.fsp.appendFile(path, "d;");
+          phone.fs.writeFileSync(path, "new;");
+          await appending;
+          const appendingOnNode = nodeFsPromises.appendFile(onNode, "d;");
+          writeFileSync(onNode, "new;");
+          await appendingOnNode;
+          assert.deepEqual(
+            [await phone.fsp.readFile(path, "utf8"), readFileSync(onNode, "utf8")],
+            ["new;d;", "new;d;"],
+          );
 
           const atRoot = new MemoryBackend();
           atRoot.files.set("x.json", new Uint8Array([123, 125]));
