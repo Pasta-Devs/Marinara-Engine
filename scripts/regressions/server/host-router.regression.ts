@@ -1359,6 +1359,62 @@ async function musicCases() {
   }
 }
 
+/**
+ * A track from the person's own music folder (GET /game-assets/local-music-file) answers byte ranges through the same
+ * code as a game music file. WebKit asks an audio source for bytes=0-1 first and refuses one that answers 200.
+ */
+async function localMusicCases() {
+  const folder = join(store.dir, "own-music");
+  const track = join(folder, "track.wav");
+  const outside = join(store.dir, "outside.wav");
+  const bytes = Buffer.from(Array.from({ length: 1000 }, (_, index) => index % 251));
+  mkdirSync(folder);
+  writeFileSync(track, bytes);
+  writeFileSync(outside, bytes);
+  const chat = await engineFastify.inject({
+    method: "POST",
+    url: "/api/chats",
+    payload: { name: "Own music", mode: "roleplay", characterIds: [] },
+  });
+  assert.equal(chat.statusCode, 200, chat.body);
+  const saved = await engineFastify.inject({
+    method: "PATCH",
+    url: `/api/chats/${chat.json().id}/metadata`,
+    payload: { customMusicExternalFolder: folder },
+  });
+  assert.equal(saved.statusCode, 200, saved.body);
+
+  const play = (path: string, range?: string) =>
+    same(
+      engineFastify,
+      engineRouter,
+      {
+        url: `/api/game-assets/local-music-file?path=${Buffer.from(path).toString("base64url")}`,
+        headers: range === undefined ? {} : { range },
+      },
+      ENGINE_IGNORE,
+    );
+  for (const [range, status, contentRange, body] of [
+    [undefined, 200, undefined, bytes],
+    ["bytes=0-1", 206, "bytes 0-1/1000", bytes.subarray(0, 2)],
+    ["bytes=100-", 206, "bytes 100-999/1000", bytes.subarray(100)],
+    ["bytes=1000-", 416, "bytes */1000", Buffer.alloc(0)],
+    ["bytes=abc", 200, undefined, bytes],
+  ] as const) {
+    const answer = await play(track, range);
+    assert.equal(answer.status, status, `${range}: ${answer.body.slice(0, 200)}`);
+    assert.equal(answer.headers["content-range"], contentRange, range);
+    assert.equal(answer.headers["accept-ranges"], "bytes", range);
+    assert.equal(answer.headers["content-type"], "audio/wav", range);
+    assert.equal(answer.headers["cache-control"], "private, max-age=60", range);
+    assert.deepEqual(answer.bytes, body, range);
+  }
+  // A range request learns no more about a file outside the folders than a plain one does.
+  const refused = await play(outside, "bytes=0-1");
+  assert.equal(refused.status, 404, refused.body);
+  assert.deepEqual(JSON.parse(refused.body), { error: "Music file not found" });
+}
+
 const provider = await startFakeProvider((_request, response) => {
   response.writeHead(200, { "content-type": "text/event-stream" });
   response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: "Streamed reply." } }] })}\n\n`);
@@ -1578,6 +1634,10 @@ const cases = [
   {
     name: "a game music file answers alike, whole, by byte range, conditionally and missing, with the exact bytes",
     run: musicCases,
+  },
+  {
+    name: "a track from the person's own music folder answers byte ranges alike, and one outside it as missing",
+    run: localMusicCases,
   },
   {
     name: "unsupported calls throw an error that names them",
