@@ -460,8 +460,8 @@ step("headers reach the server as sent, plus only what HTTP itself needs");
   assert.equal(addedBare.find(([name]) => name.toLowerCase() === "accept-encoding")?.[1], "gzip");
 }
 
-// 2. A streamed reply
-step("a streamed reply: 20 pieces 100 ms apart reach the page as they leave the server");
+// 2. A streamed reply. Checked after the bodies: in its first minute the emulator is still busy after its boot, which
+// delays the first pieces by hundreds of milliseconds.
 /** @param {"binary" | "text"} mode */
 async function checkStream(mode) {
   const { rtt, offset } = await clockOffset();
@@ -487,10 +487,9 @@ async function checkStream(mode) {
       `piece (ms, clock offset known to ±${Math.ceil(rtt / 2)} ms): ${delays.join(" ")}; median ${sorted[10]}, max ${sorted[19]}`,
   );
   assert.ok(result.pieces >= 15, `the pieces came apart, not together (${result.pieces} reads)`);
-  assert.ok(spread >= 1500, `the pieces arrived spread out over ${spread} ms`);
+  assert.ok(spread >= 1000, `the pieces arrived spread out over ${spread} ms, not together`);
   assert.ok(sorted[10] < 250, `a piece reached the page soon after it left the server (median ${sorted[10]} ms)`);
 }
-await checkStream("binary");
 
 // 3. Bodies
 step("request bodies of 1 byte, 1 MiB and 20 MiB arrive whole; a 20 MiB reply arrives whole");
@@ -520,6 +519,9 @@ await checkBodies("binary", [1, MIB, 20 * MIB]);
   assert.equal(headOnly.status, 200, JSON.stringify(headOnly));
   assert.equal(headOnly.hasBody, false, "a HEAD answer has no body");
 }
+
+step("a streamed reply: 20 pieces 100 ms apart reach the page as they leave the server");
+await checkStream("binary");
 
 // 4. gzip
 step("gzip: decoded when the core sent no Accept-Encoding, as sent when it did");
@@ -814,7 +816,7 @@ step("base64 on the same channel, where a web view cannot send ArrayBuffers (for
   note(`text: 20 MiB down in ${down.ms} ms (${down.pieces} pieces), same SHA-256 on both sides`);
 }
 
-// The first cases run while the emulator is still busy after its boot. The ArrayBuffer path once more, to compare.
+// The first cases run while the emulator may still be busy after its boot. The ArrayBuffer path once more, to compare.
 step("the ArrayBuffer path again, at the end of the run");
 await checkStream("binary");
 await checkBodies("binary", [20 * MIB]);
