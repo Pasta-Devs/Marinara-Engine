@@ -1415,8 +1415,219 @@ async function localMusicCases() {
   assert.deepEqual(JSON.parse(refused.body), { error: "Music file not found" });
 }
 
-const provider = await startFakeProvider((_request, response) => {
+// A reply far longer than the sockets between the provider, the Engine and its client hold, so what the Engine does not
+// send on is either still at the provider or piled up in the Engine. Each piece of the provider's stream carries a
+// field no parser reads, to make its stream longer than the sockets hold too.
+const FLOOD = "[flood]";
+const FLOOD_PIECES = 2048;
+const FLOOD_TEXT = Array.from({ length: FLOOD_PIECES * 128 }, (_, word) => `${String(word).padStart(7, "0")} `).join(
+  "",
+);
+const flooded = { pieces: 0, ended: "" };
+
+/** Sends the flood as fast as the Engine takes it, as a model server does. */
+async function sendFlood(response: http.ServerResponse) {
+  const padding = "x".repeat(12 * 1024);
+  Object.assign(flooded, { pieces: 0, ended: "" });
+  response.on("close", () => (flooded.ended ||= "cut off"));
+  const send = async (choice: object) => {
+    if (response.write(`data: ${JSON.stringify({ choices: [{ index: 0, ...choice }], padding })}\n\n`)) return;
+    await new Promise<void>((resolve) => {
+      const go = () => {
+        response.off("drain", go);
+        response.off("close", go);
+        resolve();
+      };
+      response.on("drain", go);
+      response.on("close", go);
+    });
+  };
+  for (; flooded.pieces < FLOOD_PIECES && !response.destroyed; flooded.pieces += 1) {
+    await send({ delta: { content: FLOOD_TEXT.slice(flooded.pieces * 1024, (flooded.pieces + 1) * 1024) } });
+  }
+  if (response.destroyed) return;
+  flooded.ended = "finished";
+  await send({ delta: {}, finish_reason: "stop" });
+  response.end("data: [DONE]\n\n");
+}
+
+/**
+ * A reply its reader takes more slowly than the model writes it (#11270): the Engine holds one full buffer and leaves
+ * the rest at the provider. The reader here takes one piece and stops. Then it reads on and gets the whole reply, or
+ * the user presses Stop, or the reader leaves; none of them waits for the limit on a reader that takes nothing.
+ */
+async function slowReaderCases() {
+  const { RawResponse } = await import("../../../packages/server/src/host-router/raw.js");
+  await engineFastify.listen({ host: "127.0.0.1", port: 0 });
+  const origin = `http://127.0.0.1:${(engineFastify.server.address() as AddressInfo).port}`;
+  const connection = await createConnectionsStorage(await getDB()).create({
+    name: "Flood fixture",
+    provider: "custom",
+    baseUrl: `${provider.origin}/v1`,
+    model: "fixture",
+    apiKey: "fixture",
+  });
+  // What the Engine holds of the answer: Node counts it, and on the router it is what was written and not yet read.
+  let onNode: http.ServerResponse | undefined;
+  let written = 0;
+  let read = 0;
+  const seeResponse = (_request: unknown, response: http.ServerResponse) => (onNode = response);
+  const write = RawResponse.prototype.write;
+  engineFastify.server.on("request", seeResponse);
+  RawResponse.prototype.write = function (chunk: unknown, ...rest: unknown[]) {
+    written += Buffer.byteLength(chunk as string);
+    return write.call(this, chunk, ...rest);
+  };
+  const within = async (what: string, condition: () => boolean | Promise<boolean>) => {
+    const deadline = Date.now() + 15_000;
+    while (!(await condition())) {
+      assert.ok(Date.now() < deadline, `${what} within 15 s`);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+  };
+  try {
+    for (const host of ["fastify", "router"] as const) {
+      // Each host keeps its own list of the generations it runs.
+      const engine = host === "fastify" ? engineFastify : engineRouter;
+      const ask = async (method: string, url: string, payload?: object) => {
+        const answer = await engine.inject({ method, url, payload });
+        assert.equal(answer.statusCode, 200, answer.body);
+        return answer.json();
+      };
+      for (const [route, ending] of [
+        ["/api/generate", "reads on"],
+        ["/api/generate", "stops"],
+        ["/api/generate", "leaves"],
+        ["/api/generate/dryRun", "reads on"],
+        ["/api/generate/raw", "reads on"],
+      ] as const) {
+        const label = `${host} ${route}, the reader ${ending}`;
+        const chat = await ask("POST", "/api/chats", { name: label, mode: "roleplay", connectionId: connection.id });
+        await ask("PATCH", `/api/chats/${chat.id}/metadata`, { enableAgents: false });
+        written = read = 0;
+        const leaving = new AbortController();
+        const request = {
+          method: "POST",
+          headers: JSON_BODY,
+          body: JSON.stringify(
+            route === "/api/generate/raw"
+              ? { connectionId: connection.id, messages: [{ role: "user", content: FLOOD }], streaming: true }
+              : { chatId: chat.id, userMessage: FLOOD, streaming: true },
+          ),
+          signal: leaving.signal,
+        };
+        const response: Response =
+          host === "fastify"
+            ? await fetch(`${origin}${route}`, request)
+            : await engineRouter.handle(new Request(`http://localhost${route}`, request));
+        assert.equal(response.status, 200, label);
+        const reader = response.body!.getReader();
+        const decoder = new TextDecoder();
+        let text = "";
+        const take = async () => {
+          const { done, value } = await reader.read();
+          if (!done) read += value.byteLength;
+          text += decoder.decode(value, { stream: !done });
+          return !done;
+        };
+        while (!text.includes('"token"')) assert.ok(await take(), `${label}: the reply starts`);
+
+        // The reader has stopped. Once the provider sends no more, everything that will pile up has.
+        let still = 0;
+        let last = -1;
+        await within(`${label}: the provider comes to rest`, () => {
+          still = flooded.pieces === last ? still + 1 : 0;
+          last = flooded.pieces;
+          return still === 15;
+        });
+        const held = host === "fastify" ? onNode!.writableLength : written - read;
+        assert.ok(held <= 128 * 1024, `${label}: the Engine holds ${held} bytes`);
+        assert.equal(flooded.ended, "", `${label}: the provider has more to send (${flooded.pieces} pieces sent)`);
+
+        const idle = async () => (await ask("GET", `/api/generate/status/${chat.id}`)).active === false;
+        if (ending === "reads on") {
+          while (await take());
+          const events = text
+            .split("\n\n")
+            .filter((event) => event.startsWith("data: "))
+            .map((event) => JSON.parse(event.slice(6)));
+          const reply = events.flatMap((event) => (event.type === "token" ? [event.data] : [])).join("");
+          assert.ok(reply === FLOOD_TEXT, `${label}: the whole reply arrives in order (${reply.length} characters)`);
+          assert.equal(events.at(-1).type, "done", label);
+        } else if (ending === "stops") {
+          assert.equal((await ask("POST", "/api/generate/abort", { chatId: chat.id })).aborted, true, label);
+          await within(`${label}: the run ends`, idle);
+          await within(`${label}: the provider is let go`, () => flooded.ended !== "");
+          assert.equal(flooded.ended, "cut off", label);
+          while (await take());
+        } else {
+          // A client that goes away is not a Stop: the reply is finished and saved for it.
+          leaving.abort();
+          await within(`${label}: the run ends`, idle);
+          assert.equal(flooded.ended, "finished", label);
+          const reply = (await ask("GET", `/api/chats/${chat.id}/messages`)).at(-1);
+          assert.ok(reply.content === FLOOD_TEXT.trimEnd(), `${label}: the whole reply is saved`);
+        }
+      }
+    }
+  } finally {
+    RawResponse.prototype.write = write;
+    engineFastify.server.off("request", seeResponse);
+  }
+}
+
+/** A reader that takes nothing holds a reply for a limited time; once it takes more, the next full buffer waits again. */
+async function stalledReaderCases() {
+  for (const app of [Fastify(), new HostRouter()] as Any[]) {
+    const readOn = Promise.withResolvers<void>();
+    readOn.promise.catch(() => undefined); // It may fail before the answer's head is here to wait on.
+    let checked: Promise<void> | undefined;
+    const check = async (reply: Any) => {
+      // Longer than the sockets hold, so the buffer stays full until the reader takes it.
+      const fill = () => sse.sendSseEvent(reply, { type: "token", data: "x".repeat(24 * 1024 * 1024) });
+      const wait = async (limit: number) => {
+        const started = performance.now();
+        await sse.waitForOutputRoom(reply, undefined, limit);
+        return { ms: performance.now() - started, full: reply.raw.writableNeedDrain };
+      };
+      assert.equal(fill(), false, "the buffer is full");
+      const first = await wait(100);
+      assert.ok(first.full && first.ms > 90, `it waited for the reader, then went on: ${JSON.stringify(first)}`);
+      const second = await wait(60_000);
+      assert.ok(second.full && second.ms < 1000, `it does not wait for that reader again: ${JSON.stringify(second)}`);
+      const drained = new Promise((resolve) => reply.raw.once("drain", resolve));
+      readOn.resolve();
+      await drained;
+      assert.equal(fill(), false, "the buffer is full again");
+      const third = await wait(60_000);
+      assert.equal(third.full, false, "a reader that reads again is waited for");
+    };
+    app.get("/stalled", async (_request: unknown, reply: Any) => {
+      sse.startSseReply(reply);
+      await new Promise((resolve) => setTimeout(resolve)); // The router builds its Response once the head is written.
+      checked = check(reply);
+      await checked.catch(readOn.reject);
+      sse.endGenerationOutput(reply);
+    });
+    try {
+      const response: Response =
+        app instanceof HostRouter
+          ? await app.handle(new Request("http://localhost/stalled"))
+          : await fetch(`${await app.listen({ host: "127.0.0.1", port: 0 })}/stalled`);
+      await readOn.promise;
+      const reader = response.body!.getReader();
+      while (!(await reader.read()).done);
+      await checked;
+    } finally {
+      app.server?.closeAllConnections?.();
+      await app.close();
+    }
+  }
+}
+
+const provider = await startFakeProvider((_request, response, body) => {
   response.writeHead(200, { "content-type": "text/event-stream" });
+  if (body.includes(FLOOD)) return sendFlood(response);
   response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: "Streamed reply." } }] })}\n\n`);
   response.end(
     `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
@@ -1630,6 +1841,14 @@ const cases = [
   {
     name: "the Engine's routes answer real requests alike",
     run: engineCases,
+  },
+  {
+    name: "a reply read slowly waits at the provider and not in the Engine, until it is read, stopped or left",
+    run: slowReaderCases,
+  },
+  {
+    name: "a reader that takes nothing holds a reply for a limited time",
+    run: stalledReaderCases,
   },
   {
     name: "a game music file answers alike, whole, by byte range, conditionally and missing, with the exact bytes",

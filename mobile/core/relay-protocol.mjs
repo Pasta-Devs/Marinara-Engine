@@ -51,10 +51,10 @@
 // answer the interface reads slowly waits in the core. A piece carries what the core has already written, joined, up to
 // 64 KiB, so a stream of small writes travels in few messages; a write the page had to wait for leaves at once, on its
 // own. The page holds at most a piece and what one read of the core's answer gave beyond it. (In the core it waits in
-// the router's queue, which a route that writes without waiting for "drain", as the generate route does, can still
-// fill; that is the route's to fix.) The relay asks for a few pieces at first (the test bed's relay asks for 16) and
-// for one more each time the interface has taken one. The request's body moves the same way: the page
-// asks for 4 pieces at a time, as the core reads them.
+// the router's queue. The generate route waits for room there, so a long reply stays at its provider; a route that
+// writes without waiting for "drain" can still fill it.) The relay asks for a few pieces at first (the test bed's
+// relay asks for 16) and for one more each time the interface has taken one. The request's body moves the same way:
+// the page asks for 4 pieces at a time, as the core reads them.
 //
 // Ending an exchange
 // ------------------
