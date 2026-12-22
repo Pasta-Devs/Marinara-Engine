@@ -280,20 +280,17 @@ try {
  * @returns {import("electron-builder").MacConfiguration}
  */
 function signing(hash) {
-  // A user's Mac holds an app with the runtime flag to its entitlements and to libraries of its own team. GitHub's
-  // macOS runners do not (System Integrity Protection is off there), so the smoke tests would pass whatever the
-  // entitlements are. These flags ask for the same rules by name, which the runners do enforce:
-  // - library: only Apple's libraries and those of the app's own team load. Chrome is signed with it too.
-  // - enforcement, kill and hard: no executable memory without its entitlement, and the program ends when it runs
-  //   unsigned code. For the trial, because Apple does not document enforcement. A self-signed certificate has no
-  //   team, so the library flag would keep the trial's app from loading its own framework.
-  const flags = args.includes("--trial") ? "runtime,enforcement,kill,hard" : "runtime,library";
+  // On a user's Mac the hardened runtime refuses an app what it has no entitlement for. GitHub's macOS runners do not
+  // (System Integrity Protection is off there), so smoke tests on them would pass whatever the entitlements are. A
+  // trial also asks for the rule by name, which the runners do follow: no executable memory without its entitlement,
+  // and the end of a program that runs unsigned code. Apple does not document "enforcement", so only a trial has it.
+  const trialFlags = ["--options", "runtime,enforcement,kill,hard"];
   return {
     identity: hash,
     hardenedRuntime: true,
     entitlements: join(desktop, "entitlements.mac.plist"),
     entitlementsInherit: join(desktop, "entitlements.mac.plist"),
-    additionalArguments: ["--options", flags],
+    additionalArguments: args.includes("--trial") ? trialFlags : [],
     // Only programs, libraries and bundles. electron-builder would also sign every other binary file, thousands of
     // pictures among them, each with a request to Apple's timestamp server; the app's seal covers those.
     signIgnore: ["\\.(?!(?:node|dylib|framework|app)$)[^./]+$"],

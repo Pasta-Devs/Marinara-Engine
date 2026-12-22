@@ -40,7 +40,9 @@ import { setTimeout as sleep } from "node:timers/promises";
 const BUNDLE_ID = "net.marinaraengine.desktop";
 const APP = "Marinara Engine.app";
 const DEVELOPER_ID = "Developer ID Application: ";
-const TRIAL_NAME = "Marinara Engine signing trial";
+// Shaped like a real certificate's name, so the log of a trial shows whether the person's name stays out of it.
+const TRIAL_TEAM = "TRIAL00000";
+const TRIAL_NAME = `${DEVELOPER_ID}Trial Person (${TRIAL_TEAM})`;
 const desktop = import.meta.dirname;
 const [command, ...rest] = process.argv.slice(2);
 const trial = rest.includes("--trial");
@@ -105,7 +107,7 @@ function makeTrialCertificate(p12, password) {
   );
   // macOS's own openssl writes the .p12 format that security import reads.
   const openssl = "/usr/bin/openssl";
-  const request = ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-config", config];
+  const request = ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "90", "-config", config];
   must("openssl made no certificate", openssl, [...request, "-keyout", key, "-out", certificate]);
   const pkcs12 = ["pkcs12", "-export", "-inkey", key, "-in", certificate, "-out", p12];
   must("openssl made no .p12 file", openssl, [...pkcs12, "-passout", `pass:${password}`]);
@@ -140,7 +142,7 @@ function makeKeychain() {
   security("The keychain was not listed", "list-keychains", "-d", "user", "-s", keychain, ...others);
 
   const all = security("The certificate was not read", "find-identity", "-p", "codesigning", keychain);
-  for (const [, name] of trial ? [] : all.matchAll(/"([^"\n]+)"/gu)) {
+  for (const [, name] of all.matchAll(/"([^"\n]+)"/gu)) {
     mask(name);
     // The legal name alone, without the certificate's kind in front of it and the team in brackets behind it.
     mask(name.replace(/^[^:]*: /u, "").replace(/ \([^()]*\)$/u, ""));
@@ -154,22 +156,19 @@ function makeKeychain() {
       "None: it expired or was revoked, or it was exported without its key.",
   );
   const [[, identity, name]] = identities;
-  if (trial) {
-    say("Signing with a self-signed certificate made for this run, which only this runner trusts.");
-  } else {
-    const team = env("APPLE_TEAM_ID");
-    assert.ok(name.startsWith(DEVELOPER_ID), "The certificate is not a Developer ID Application certificate.");
-    assert.ok(name.endsWith(` (${team})`), `The certificate is not one of the team ${team} (APPLE_TEAM_ID).`);
-    const pem = security("The certificate was not read", "find-certificate", "-c", name, "-p", keychain);
-    const x509 = ["x509", "-noout", "-enddate"];
-    const end = must("The certificate was not read", "/usr/bin/openssl", x509, pem).stdout.replace("notAfter=", "");
-    const day = new Date(end).toISOString().slice(0, 10);
-    say(`Signing with a Developer ID Application certificate of team ${team}, valid until ${day}.`);
-    if (Date.parse(end) - Date.now() < 60 * 86_400_000) {
-      console.log(
-        `::warning::The Developer ID Application certificate expires on ${day}. How to renew it: CONTRIBUTING.md § Signing the macOS app.`,
-      );
-    }
+  const team = trial ? TRIAL_TEAM : env("APPLE_TEAM_ID");
+  assert.ok(name.startsWith(DEVELOPER_ID), "The certificate is not a Developer ID Application certificate.");
+  assert.ok(name.endsWith(` (${team})`), `The certificate is not one of the team ${team} (APPLE_TEAM_ID).`);
+  const pem = security("The certificate was not read", "find-certificate", "-c", name, "-p", keychain);
+  const x509 = ["x509", "-noout", "-enddate"];
+  const end = must("The certificate was not read", "/usr/bin/openssl", x509, pem).stdout.replace("notAfter=", "");
+  const day = new Date(end).toISOString().slice(0, 10);
+  if (trial) say("Signing with a self-signed certificate made for this run, which only this runner trusts.");
+  else say(`Signing with a Developer ID Application certificate of team ${team}, valid until ${day}.`);
+  if (Date.parse(end) - Date.now() < 60 * 86_400_000) {
+    console.log(
+      `::warning::The Developer ID Application certificate expires on ${day}. How to renew it: CONTRIBUTING.md § Signing the macOS app.`,
+    );
   }
   appendFileSync(env("GITHUB_OUTPUT"), `identity=${identity}\nkeychain=${keychain}\n`);
 }
@@ -270,6 +269,7 @@ function* machO(at) {
 
 function check() {
   const { version } = JSON.parse(readFileSync(join(desktop, "../package.json"), "utf8"));
+  // codesign takes a team only from a certificate Apple issued, so a trial's signature has none.
   const team = trial ? "" : env("APPLE_TEAM_ID");
   /** @param {string} path */
   const verify = (path) =>
@@ -278,7 +278,7 @@ function check() {
   const signedByUs = (path) => {
     const found = signature(path);
     assert.equal(found.team, team, `${path}: the signature's team`);
-    assert.equal(found.developerId, !trial, `${path}: signed with a Developer ID Application certificate`);
+    assert.ok(found.developerId, `${path}: signed with a Developer ID Application certificate`);
     assert.ok(found.timestamp, `${path}: the signature has Apple's timestamp`);
     const leaf = join(scratch, "leaf");
     must(`${path}: no certificate`, "codesign", ["--display", `--extract-certificates=${leaf}`, path]);
