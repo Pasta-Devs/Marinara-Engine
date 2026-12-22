@@ -9,7 +9,8 @@
 // the window back on the server's address; Open in browser asks the system browser for it; Quit with the window closed
 // keeps a save made just before. Then it proves that quitting keeps pending writes: with Keep running off, it creates a
 // chat and closes the window at once, while the store still holds the save in its debounce, starts the app again and
-// reads the chat back. Turning hardware acceleration off asks to restart, restarts through the same graceful stop, and
+// reads the chat back. The same holds when the app's main process is killed outright: its server stops by itself within
+// Quit's bound. Turning hardware acceleration off asks to restart, restarts through the same graceful stop, and
 // the next start runs without it (on Windows, a session that ends with the window closed keeps a save first). Last, a
 // restart onto an unusable PORT must quit the app with its error. Exits non-zero on any failure.
 //
@@ -45,6 +46,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { _electron as electron } from "playwright-core";
+import { STOP_TIMEOUT_MS } from "../scripts/server-supervisor.mjs";
 
 const desktop = import.meta.dirname;
 const packagedAt = process.argv.indexOf("--packaged");
@@ -160,6 +162,8 @@ const appFolderBefore = appFolder ? snapshot(appFolder) : null;
 let app;
 /** The app's output (its server's log too), shown when a step fails. */
 let output = "";
+/** @type {number | undefined} A server whose app was killed and that has not stopped yet: the test ends it. */
+let leftoverServer;
 /** @type {Promise<number | null>} */
 let exited = Promise.resolve(null);
 
@@ -302,6 +306,43 @@ async function chatIsThere(id, name) {
   const reread = await fetch(`${origin}/api/chats/${id}`, { headers });
   assert.equal(reread.status, 200, `the chat "${name}" made before the quit is still there after a new start`);
   assert.equal(/** @type {{ name?: string }} */ (await reread.json()).name, name);
+}
+
+/** Whether a process is still running. A process that has exited answers ESRCH, one of another user's EPERM. */
+function running(/** @type {number} */ pid) {
+  try {
+    return process.kill(pid, 0);
+  } catch (error) {
+    return /** @type {NodeJS.ErrnoException} */ (error).code === "EPERM";
+  }
+}
+
+/**
+ * Kills the app's main process outright, as a crash, a force quit or the task manager does, right after a chat is made
+ * while its save is still pending. Only that process ends: on Windows too, kill() ends the process and not its tree.
+ * The server must notice that its app is gone and stop the way Quit stops it, within Quit's bound: its process gone,
+ * its writer lease released and the port free. Its process id comes from that lease, which the server holds on the data
+ * folder (packages/server/src/platform/writer-lease.ts).
+ * @param {string} name
+ * @returns {Promise<string>} the chat's id
+ */
+async function killApp(name) {
+  const lease = join(dataDir, "storage", ".writer-lease");
+  const serverPid = /** @type {number} */ (JSON.parse(readFileSync(join(lease, "owner.json"), "utf8")).pid);
+  const main = /** @type {import("node:child_process").ChildProcess} */ (app?.process());
+  // "exit", not "close": a checkout's server writes to the app's own output, which stays open while the server runs.
+  const mainExited = once(main, "exit");
+  const chat = await createChat(name);
+  main.kill("SIGKILL");
+  await mainExited;
+  app = undefined;
+  leftoverServer = serverPid;
+  for (let waited = 0; running(serverPid) && waited < STOP_TIMEOUT_MS; waited += 100) await sleep(100);
+  assert.equal(running(serverPid), false, `the server stopped within ${STOP_TIMEOUT_MS / 1000} s of its app's end`);
+  leftoverServer = undefined;
+  assert.equal(existsSync(lease), false, "the server shut down gracefully: it released its writer lease");
+  await assert.rejects(fetch(`${origin}/api/health`), "no server is left on the port");
+  return chat;
 }
 
 const headers = { "content-type": "application/json", "x-marinara-csrf": "1" };
@@ -704,6 +745,14 @@ try {
   console.log("[smoke] After a new start the chat was still there.");
   if (packaged) rmSync(`${logFile}.1`, { recursive: true, maxRetries: 10 });
 
+  // The app's main process killed outright: its server stops by itself and keeps a save made just before.
+  const killedChat = await killApp("Desktop smoke killed app chat");
+  await launch();
+  await chatIsThere(killedChat, "Desktop smoke killed app chat");
+  console.log(
+    "[smoke] The app's main process was killed; its server stopped by itself and kept a save made just before.",
+  );
+
   // Hardware acceleration off: the switch is saved and asks to restart. Later keeps the app running; turned back on
   // to what this run started with, there is nothing to ask; Restart now goes through Quit's graceful stop and asks
   // Electron to start the app again (recorded here, so the test starts the next copy itself).
@@ -803,6 +852,12 @@ try {
     const closing = app.close().catch(() => undefined);
     if ((await Promise.race([closing, sleep(20_000, "still running")])) === "still running")
       app.process().kill("SIGKILL");
+  }
+  // SIGTERM first, which the server handles as it handles Quit, so its own children (the extension sandbox) stop too.
+  if (leftoverServer && running(leftoverServer)) {
+    process.kill(leftoverServer, "SIGTERM");
+    for (let waited = 0; running(leftoverServer) && waited < STOP_TIMEOUT_MS; waited += 100) await sleep(100);
+    if (running(leftoverServer)) process.kill(leftoverServer, "SIGKILL");
   }
   appImageMount?.kill();
   rmSync(scratch, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
