@@ -50,7 +50,7 @@ import { readFile } from "node:fs/promises";
 import type { ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import {
   ASSETS,
   BUILD_META,
@@ -70,6 +70,7 @@ import { CORE_STARTUP_PHASES } from "../fixtures/core-startup-phases.ts";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { startFakeProvider } from "../fixtures/fake-provider.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
+import { loadPhoneBundle } from "../fixtures/phone-bundle.ts";
 
 type Any = any;
 type Entry = typeof import("../../../packages/server/src/core-entry.ts");
@@ -89,8 +90,6 @@ const OFFLINE_WARNINGS = [
 
 const built = Date.now();
 const { text } = await buildWebCore({ root, minify: false });
-const bundleFile = join(scratch, "core-entry.mjs");
-writeFileSync(bundleFile, text, "utf8");
 console.info(`Phone bundle built in ${Date.now() - built} ms: ${(text.length / 1024 / 1024).toFixed(2)} MB unminified`);
 // The files the Engine ships with, as the phone build writes them beside the bundle. The app reads one by its path in
 // the list; here it is read from the build's folder, and every read is counted.
@@ -156,12 +155,11 @@ const watchedTimers = {
     pageTimers.clearTimeout(timer);
   }) as typeof clearTimeout,
 };
-let copies = 0;
 /** A fresh copy of the bundle, with module state of its own, as after the app starts again. */
 async function loadBundle(): Promise<Entry> {
   Object.assign(globalThis, watchedTimers);
   try {
-    return await import(`${pathToFileURL(bundleFile).href}?copy=${++copies}`);
+    return await loadPhoneBundle<Entry>(text);
   } finally {
     Object.assign(globalThis, pageTimers);
   }

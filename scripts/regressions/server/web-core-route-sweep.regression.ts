@@ -22,12 +22,13 @@ import { readFile } from "node:fs/promises";
 import type { ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { buildWebCore, writeShippedFiles } from "../../build-web-core.mjs";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { startFakeProvider } from "../fixtures/fake-provider.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
+import { loadPhoneBundle } from "../fixtures/phone-bundle.ts";
 
 type Any = any;
 type Entry = typeof import("../../../packages/server/src/core-entry.ts");
@@ -512,8 +513,6 @@ const recordRoutes = {
   },
 };
 const { text } = await buildWebCore({ root, minify: false, plugins: [recordRoutes] });
-const bundleFile = join(scratch, "core-entry.mjs");
-writeFileSync(bundleFile, text, "utf8");
 const manifest = await writeShippedFiles({ root, out: scratch });
 const appFiles = {
   manifest,
@@ -801,7 +800,7 @@ try {
         backend = storageOf(nodeData);
         Object.assign(globalThis, watchedTimers);
         try {
-          entry = await import(`${pathToFileURL(bundleFile).href}?sweep`);
+          entry = await loadPhoneBundle<Entry>(text);
         } finally {
           Object.assign(globalThis, pageTimers);
         }
