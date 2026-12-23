@@ -34,8 +34,12 @@ export const ENGLISH = { locale: "en", direction: "ltr", text: readEnglish() };
 export let spoken = ENGLISH;
 export const speak = (/** @type {Words} */ words) => void (spoken = words);
 
-/** A sentence's placeholders, and the marks that could begin a tag where a text is read as markup. */
-const marks = (/** @type {string} */ text) => (text.match(/\{\{\w+\}\}|</gu) ?? []).sort().join();
+/**
+ * A sentence's placeholders, the mark that could begin a tag where a text is read as markup, and the characters that
+ * change the order in which the text after them is shown.
+ */
+const marks = (/** @type {string} */ text) =>
+  (text.match(/\{\{\w+\}\}|[<\u202a-\u202e\u2066-\u2069]/gu) ?? []).sort().join();
 
 /** Button words that Windows, macOS or GTK give a place, a key or a text of their own (Electron's message boxes). */
 const SYSTEM_BUTTON = /^(?:ok|yes|no|cancel|retry|close|don't save)$/iu;

@@ -159,7 +159,7 @@ const defaultSettings = {
  */
 
 /** A language other than English by its code, which is a file's name too. @param {unknown} code @returns {code is string} */
-const isLanguage = (code) => typeof code === "string" && /^[a-z]{2,3}(?:-[A-Za-z]+)*$/u.test(code) && code !== "en";
+const isLanguage = (code) => typeof code === "string" && /^[a-z]{2,3}(?:-[A-Za-z0-9]+)*$/u.test(code) && code !== "en";
 
 function readSettings() {
   /** @type {any} */
