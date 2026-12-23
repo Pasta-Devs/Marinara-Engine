@@ -909,11 +909,12 @@ const startEndless = (chat) =>
   page.run(`(async () => {
     window.qcStays = true;
     window.qcEnded = null;
+    window.qcReads = 0;
     const answer = await fetch("/api/generate", { method: "POST", headers: { "content-type": "application/json", "x-marinara-csrf": "1" },
       body: JSON.stringify({ chatId: ${js(chat)}, userMessage: "[endless]" }) });
     const reader = answer.body.getReader();
     for (let reads = 0; reads < 3; reads += 1) await reader.read();
-    (async () => { while (!(await reader.read()).done); return "ended"; })().catch((error) => "broke: " + error).then((how) => (window.qcEnded = { how, at: Date.now() }));
+    (async () => { while (!(await reader.read()).done) window.qcReads += 1; return "ended"; })().catch((error) => "broke: " + error).then((how) => (window.qcEnded = { how, at: Date.now() }));
     return true;
   })()`);
 
@@ -997,13 +998,9 @@ await part("third end", "the core's third end in two minutes: the app gives up a
 if (device) {
   const toFront = () => sh("xcrun", ["simctl", "launch", device, BUNDLE]);
   await part("background", "the app leaves the foreground in the middle of a reply, and comes back", async () => {
-    await page.run(STREAM);
     const chat = await makeChat("QC background");
     const before = await state();
-    await page.run(
-      `(window.qcStays = true, window.qcBack = null, qcStream(${js(chat)}, "[pieces]").then((stream) => (window.qcBack = stream.pieces.filter(Boolean).length), (error) => (window.qcBack = String(error))), true)`,
-    );
-    await sleep(1_000);
+    await startEndless(chat);
     const leftAt = Date.now();
     await sh("xcrun", ["simctl", "launch", device, "com.apple.Preferences"]);
     await sleep(15_000);
@@ -1013,7 +1010,13 @@ if (device) {
       page.run(`fetch("/api/health").then((answer) => answer.status)`),
     );
     const answeredAfterMs = Date.now() - backAt;
-    const reply = await waitFor("the reply to end", () => page.run("window.qcBack"), 60_000);
+    // iOS stops an app a few seconds after it left the screen, and what a stopped app's connections do is iOS's choice:
+    // the reply goes on or breaks off, and the page must know which.
+    const reads = await page.run("window.qcReads");
+    const reply = await waitFor("the reply to go on or to end", () =>
+      page.run(`window.qcEnded?.how ?? (window.qcReads > ${reads} && "went on")`),
+    );
+    await api(page, "POST", "/api/generate/abort", { chatId: chat });
     const after = await state();
     report.background = {
       awayMs: backAt - leftAt,
