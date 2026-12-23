@@ -30,6 +30,7 @@ import-files.ts
 lorebook-image-files.ts
 mari-documentation-files.ts
 mari-image-files.ts
+mari-journal-files.ts
 mari-pending-files.ts
 mari-skill-files.ts
 media-files.ts

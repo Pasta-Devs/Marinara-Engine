@@ -324,14 +324,14 @@ try {
         }),
     },
     {
-      name: "Professor Mari's help answers without the journal, and a history entry whose write is refused is not kept",
+      name: "Professor Mari's help answers, a command of hers that runs git refuses, and a dry run is in her history",
       run: () =>
         quietly(async () => {
           const help = await ask("POST", "/api/professor-mari/workspace/db/command", { argv: ["db", "help"] });
           assert.equal(help.status, 200);
           assert.equal(help.json.ok, true, JSON.stringify(help.json));
           assert.match(help.json.output, /^Usage: mari db <command>/u);
-          assert.doesNotMatch(help.json.output, /Journal directory/u);
+          assert.match(help.json.output, /Journal directory: /u);
           // A command that runs git answers with the refusal, not as a failed command.
           assertRefused(
             await ask("POST", "/api/professor-mari/workspace/db/command", { argv: ["code", "status"] }),
@@ -351,11 +351,69 @@ try {
             sessionId: "phone",
           });
           assert.equal(dryRun.ok, true, JSON.stringify(dryRun));
-          assert.deepEqual(await mari.getHistory(), []);
+          const [entry, ...others] = await mari.getHistory();
+          assert.equal(entry.reason, "A dry run records history");
+          assert.deepEqual(others, []);
+          const kept = await phone.characters.createCharactersStorage(db).getById(character.id);
+          assert.equal(JSON.parse(kept.data).description, "As saved.");
         }),
     },
     {
-      name: "a Quick Prof. Mari apply refused on a phone answers 501 and keeps the proposal for a retry",
+      name: "Professor Mari is offered only the tools a phone has, and her rules send her to no others",
+      run: () => {
+        const names = phone.workspace.workspaceToolDefinitions().map((tool: Any) => tool.name);
+        assert.deepEqual(names, ["docs_search", "docs_read", "app_data", "package_service"]);
+        assert.ok(phone.workspace.workspaceCommandProtocolPrompt().includes(`"name": "${names.join("|")}"`));
+        const rules: string = phone.workspace.buildMariSystemPrompt("catalog");
+        const off = "Raw shell commands, `mari code`, `mari db transform` and the `dependency` tool are off.";
+        assert.ok(rules.includes(`it has no program files to read or change. ${off}`));
+        const others = rules.replace(off, "");
+        for (const absent of ["`mari ", "`bash`", "`read`", "`dependency`", "file tools", "CLI", "undefined"]) {
+          assert.ok(!others.includes(absent), `her rules on a phone name: ${absent}`);
+        }
+        assert.match(rules, /\n- `app_data`: no-shell structured actions/u);
+        assert.match(rules, /\n\nRaw DB row contracts:\n- /u);
+      },
+    },
+    {
+      name: "a step of Professor Mari's that a phone lacks says so in its trace, and a Server Extension is not saved",
+      run: () =>
+        quietly(async () => {
+          const service = phone.workspace.getProfessorMariWorkspaceService(app);
+          const storage = phone.extensions.createPersonalExtensionsStorage(db);
+          const before = (await storage.list()).length;
+          const run = async (name: string, args: object) => {
+            const trace: Any[] = [];
+            const events: Any[] = [];
+            const signal = new AbortController().signal;
+            const call = { id: `step-${name}`, name, arguments: args };
+            const result = await service.commands.executeWorkspaceCommand(call, signal, trace, (event: Any) =>
+              events.push(event),
+            );
+            const step = phone.workspace.sanitizeTraceForStorage(trace).at(-1).tool;
+            return { result, step, ended: events.at(-1).data };
+          };
+          const server = { action: "personal_extension.create", name: "Clock", runtime: "server", serverJs: "1;" };
+          for (const [name, args, feature] of [
+            ["bash", { command: "mari images list" }, "Professor Mari's workspace"],
+            ["read", { path: "README.md" }, "Professor Mari's workspace"],
+            ["app_data", { ...server, apply: true }, "Running an extension's server code"],
+          ] as const) {
+            const { result, step, ended } = await run(name, args);
+            assert.equal(result.success, false, name);
+            assert.equal(result.output, `${feature} is not available on this device.`);
+            assert.equal(step.notOnDevice, true, `${name}: the saved step`);
+            assert.equal(ended.notOnDevice, true, `${name}: the live step`);
+          }
+          assert.equal((await storage.list()).length, before, "no draft that could never run");
+          // Another failure is one she may try again.
+          const missing = await run("docs_read", { path: "docs/none.md" });
+          assert.equal(missing.result.success, false);
+          assert.equal("notOnDevice" in missing.step, false);
+        }),
+    },
+    {
+      name: "a Quick Prof. Mari apply saves on a phone and leaves a review to undo",
       run: () =>
         quietly(async () => {
           const character = await phone.characters
@@ -374,12 +432,18 @@ try {
             fingerprint: phone.quickEdit.quickEditFingerprint("Before."),
             expiresAt: new Date(Date.now() + 60_000).toISOString(),
           });
-          const url = `/api/professor-mari/quick/proposals/${id}/apply`;
-          assertRefused(await ask("POST", url), "Professor Mari's workspace");
-          assert.ok(proposals.has(id), "the proposal is handed back");
-          assertRefused(await ask("POST", url), "Professor Mari's workspace");
-          const saved = await phone.characters.createCharactersStorage(db).getById(character.id);
-          assert.equal(JSON.parse(saved.data).description, "Before.");
+          const applied = await ask("POST", `/api/professor-mari/quick/proposals/${id}/apply`);
+          assert.equal(applied.status, 200, JSON.stringify(applied.json));
+          const description = async () => {
+            const saved = await phone.characters.createCharactersStorage(db).getById(character.id);
+            return JSON.parse(saved.data).description;
+          };
+          assert.equal(await description(), "After.");
+          const mari = phone.mariDb.getMariDbService(db);
+          const reviews = await mari.getPendingApprovals();
+          assert.equal(reviews.length, 1);
+          await mari.restoreAppliedReview(reviews[0].id);
+          assert.equal(await description(), "Before.");
         }),
     },
     {

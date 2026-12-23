@@ -239,6 +239,8 @@ export const FLOOD_TEXT_BYTES = 512 * 1024;
 
 async function startProvider() {
   const calls: ProviderCall[] = [];
+  /** What Professor Mari does when the last message holds these words: her commands, by the words. */
+  const mariCommands = new Map<string, object[]>();
   const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
   const provider = await startFakeProvider(async (request, response, raw) => {
     const path = new URL(request.url ?? "/", "http://provider").pathname;
@@ -320,7 +322,9 @@ async function startProvider() {
     }
     // Professor Mari's Classic prompt asks for one JSON object with her words in `say`, as a real model sends it.
     const framed = raw.includes("<workspace_command_protocol>");
-    const pieces = framed ? ['{"say":"', ...REPLY_PIECES, '","commands":[],"stop":true}'] : REPLY_PIECES;
+    const [words, commands] = [...mariCommands].find(([words]) => call.prompt.includes(words)) ?? ["", []];
+    const rest = JSON.stringify({ understoodRequest: words, commands, stop: commands.length === 0 }).slice(1);
+    const pieces = framed ? ['{"say":"', ...REPLY_PIECES, `",${rest}`] : REPLY_PIECES;
     for (const piece of pieces) {
       await pause(PIECE_PAUSE_MS);
       await write(event(piece));
@@ -328,7 +332,7 @@ async function startProvider() {
     await write(event("", "stop"));
     response.end("data: [DONE]\n\n");
   });
-  return { ...provider, calls };
+  return { ...provider, calls, mariCommands };
 }
 
 export type Bed = Awaited<ReturnType<typeof startBed>>;

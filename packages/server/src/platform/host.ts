@@ -32,6 +32,12 @@ export interface HostCapabilities {
    * (NODE_ONLY_PACKAGES in scripts/web-core-switch.mjs), so she answers on Classic there.
    */
   readonly piRuntime: boolean;
+  /**
+   * Professor Mari has a workspace: files her tools may read and write, a shell, and `mari` commands. Every computer
+   * gives her one; in the installed app it is the data folder. The phone build refuses all of it, so she is offered
+   * only the tools that work on the app's own data there.
+   */
+  readonly mariWorkspace: boolean;
 }
 
 /** Read on every call, as isLiteBuild() is, so a module that reads it at import still does so then. */
@@ -43,5 +49,6 @@ export function getHostCapabilities(): HostCapabilities {
     sourceCheckout: !packaged,
     browserSignIn: packaged,
     piRuntime: true,
+    mariWorkspace: true,
   };
 }

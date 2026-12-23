@@ -44,6 +44,8 @@ type Screen = {
   open?: (page: Page) => Promise<unknown>;
   /** Drawn on both, which shows that the screen is open. */
   stays: Find;
+  /** Drawn on both too. */
+  both?: Find[];
   /** Drawn on a computer and gone on a phone. */
   hidden?: Find[];
   /** Drawn on neither. */
@@ -235,7 +237,9 @@ const SCREENS: Screen[] = [
   {
     name: "Home",
     stays: button("Ask Professor Mari"),
-    hidden: [text(/I can also create characters/u)],
+    both: [text(/I can also create characters/u)],
+    // The keys that open the search.
+    hidden: [text(/and type it\.$/u)],
     asks: ["/api/sidecar/status", "/api/updates/channel", "/api/access/status", "/api/access/refusals"],
   },
   {
@@ -395,7 +399,7 @@ const SCREENS: Screen[] = [
     name: "Professor Mari",
     open: (page) => page.getByRole("button", { name: "Ask Professor Mari", exact: true }).click(),
     stays: button("What can you do?"),
-    hidden: [tab("Changes"), button("Create a character"), button("Create a lorebook"), button("Create a persona")],
+    both: [tab("Changes"), button("Create a character"), button("Create a lorebook"), button("Create a persona")],
   },
   {
     name: "Professor Mari's own settings",
@@ -405,10 +409,8 @@ const SCREENS: Screen[] = [
       await page.getByRole("button", { name: "Open Search and Professor Mari settings", exact: true }).click();
     },
     stays: (page) => page.locator("#omnibar-setting-mari-permissions-mode"),
-    hidden: [
-      (page) => page.locator("#omnibar-setting-mari-runtime"),
-      (page) => page.locator("#omnibar-setting-mari-skill-gate"),
-    ],
+    both: [(page) => page.locator("#omnibar-setting-mari-skill-gate")],
+    hidden: [(page) => page.locator("#omnibar-setting-mari-runtime")],
   },
   {
     name: "a search of the settings for her runtime",
@@ -436,7 +438,12 @@ const SCREENS: Screen[] = [
       text("Animated expression length"),
     ],
   },
-  { name: "Settings, Addons", open: settings("Addons"), stays: text("Personal Extensions") },
+  {
+    name: "Settings, Addons",
+    open: settings("Addons"),
+    stays: text("Personal Extensions"),
+    both: [text("Ask Professor Mari to create an extension.")],
+  },
   {
     name: "Settings, Data",
     open: settings("Data"),
@@ -586,6 +593,7 @@ for (const { size, viewport } of [
     for (const screen of SCREENS) {
       test(`${screen.name}: nothing a phone cannot do`, async () => {
         const { page, asked, failed } = await visit(context, phone, screen);
+        for (const find of screen.both ?? []) await expect.soft(find(page).first()).toBeVisible();
         for (const find of [...(screen.hidden ?? []), ...(screen.absent ?? [])]) {
           await expect.soft(find(page)).toHaveCount(0);
         }
@@ -735,9 +743,10 @@ test.describe("the same build as a computer serves it", () => {
     await computer?.close();
   });
 
-  for (const screen of SCREENS.filter(({ hidden, asks }) => hidden || asks)) {
+  for (const screen of SCREENS.filter(({ both, hidden, asks }) => both || hidden || asks)) {
     test(`${screen.name}: everything the app leaves out`, async () => {
       const { page, asked } = await visit(context, computer, screen);
+      for (const find of screen.both ?? []) await expect.soft(find(page).first()).toBeVisible();
       for (const find of screen.hidden ?? []) await expect.soft(find(page).first()).toBeVisible();
       for (const find of screen.absent ?? []) await expect.soft(find(page)).toHaveCount(0);
       for (const path of screen.asks ?? []) expect.soft(asked).toContain(path);

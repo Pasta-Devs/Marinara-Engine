@@ -10,7 +10,6 @@ import {
   isMariReviewWaiting,
   countBlockingReviews,
 } from "../../../lib/professor-mari-presentation";
-import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 import { ProfessorMariWorkspaceDestination } from "../../../lib/professor-mari-workspace-navigation";
 import { revealWaitingField } from "../../layout/omnibar/use-mari-companion";
 import { useUIStore } from "../../../stores/ui.store";
@@ -120,10 +119,6 @@ export function MariOmnibarHeaderChrome({
     shortLabel?: string;
     count: number;
   }>;
-  // On a phone's own core she changes nothing, so there is no Changes page to open.
-  const shownDestinations = RUNS_ON_PHONE
-    ? headerDestinations.filter(({ id }) => id !== "approvals")
-    : headerDestinations;
 
   const selectHeaderDestination = (destination: Exclude<ProfessorMariWorkspaceDestination, "chat">) => {
     setWorkspaceDestination(workspaceDestination === destination ? "chat" : destination);
@@ -136,7 +131,7 @@ export function MariOmnibarHeaderChrome({
   // A disabled tab cannot take focus, so it never holds the one tab stop (Chats while she works).
   const tabStop = preferredTabStop === "chats" && isBusy ? "skills" : preferredTabStop;
   const onTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const enabledTabs = shownDestinations.filter(({ id }) => !(id === "chats" && isBusy));
+    const enabledTabs = headerDestinations.filter(({ id }) => !(id === "chats" && isBusy));
     const currentId = (event.target as HTMLElement).closest<HTMLElement>("[data-destination]")?.dataset.destination;
     const index = enabledTabs.findIndex(({ id }) => id === currentId);
     if (index < 0) return;
@@ -174,7 +169,7 @@ export function MariOmnibarHeaderChrome({
                 aria-label={localizeUi("ui.chat.homeprofessormarichat.workspaceDestinations")}
                 onKeyDown={onTabKeyDown}
               >
-                {shownDestinations.map(({ id, Icon, label, shortLabel, count }) => (
+                {headerDestinations.map(({ id, Icon, label, shortLabel, count }) => (
                   <button
                     key={id}
                     ref={(element) => {
@@ -243,7 +238,7 @@ export function MariOmnibarHeaderChrome({
                 className="mari-menu mari-omnibar-header-menu__popover"
                 onKeyDown={onHeaderMenuKeyDown}
               >
-                {shownDestinations.map(({ id, Icon, label, count }) => (
+                {headerDestinations.map(({ id, Icon, label, count }) => (
                   <button
                     key={id}
                     type="button"
