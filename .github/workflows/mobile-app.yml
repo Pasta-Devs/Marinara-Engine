@@ -10,13 +10,13 @@ name: Mobile App
 # streams, the app's life and the numbers. Then what a message between the core and the app waits for, in numbers. Then
 # the Engine's own interface on that core: Home, a chat, files in and out, and the guards around its server. Then the
 # client: connect to an Engine started on the runner, relaunch straight into it, sign in through the app's own dialog,
-# save files from a stand-in site into Downloads, then change server and see the Engine's Home. The iPhone and iPad
-# app gets the check of the Engine's files and the same client checks on iOS simulators (ios-simulator, see
-# mobile/README.md). Runs when the app, the core bundle's build or this workflow changes.
-# The check job runs the type-check and Prettier for every such change and works out which app the pull request's files
-# reach, from the lists in its step "Find the apps the change reaches": the Android jobs run only for a change that
-# reaches the Android app and the iPhone job only for one that reaches the iPhone app. A job left out shows as skipped.
-# The manual run runs every job, on the branch picked under "Use workflow from".
+# save files from a stand-in site into Downloads, then change server and see the Engine's Home. The iPhone and iPad app
+# gets the checks of the Engine's files and of the core's HTTP, and the same client checks, on iOS simulators
+# (ios-simulator, see mobile/README.md). Runs when the app, the core bundle's build or this workflow changes. The check
+# job runs the type-check and Prettier for every such change and works out which app the pull request's files reach,
+# from the lists in its step "Find the apps the change reaches": the Android jobs run only for a change that reaches the
+# Android app and the iPhone job only for one that reaches the iPhone app. A job left out shows as skipped. The manual
+# run runs every job, on the branch picked under "Use workflow from".
 on:
   workflow_dispatch:
   pull_request:
@@ -77,11 +77,14 @@ jobs:
               case "$file" in
                 # Neither: read only by the type-check and Prettier, which run for every change.
                 mobile/*.md | mobile/tsconfig.json) ;;
-                # The iPhone app: its build, its own files of the core's page, and the simulator's checks.
+                # The iPhone app: its build, its own files of the core's page, and the simulator's checks with what they
+                # load.
                 mobile/ios/* | \
                   mobile/build-ios-* | \
                   mobile/core/ios-* | \
-                  mobile/scripts/ios-*)
+                  mobile/scripts/ios-* | \
+                  mobile/scripts/http-check-cases.mjs | \
+                  mobile/scripts/http-check-page.mjs)
                   ios=true ;;
                 # The Android app: its build, its own files of the core's page, and the emulator's checks with what they
                 # load.
@@ -97,15 +100,15 @@ jobs:
                   mobile/scripts/emulator-* | \
                   mobile/scripts/check-android-release.mjs | \
                   mobile/scripts/check-backup-rules.mjs | \
-                  mobile/scripts/http-check-server.mjs | \
                   scripts/perf/setup-android.sh)
                   android=true ;;
-                # Both: the connect screen both apps copy in, the core's page, the cases both files' checks run,
-                # Capacitor's config, the app's packages, the version checks and this workflow. Then any other file
-                # under mobile/.
+                # Both: the connect screen both apps copy in, the core's page, the cases both files' checks run, the
+                # test server of both HTTP checks, Capacitor's config, the app's packages, the version checks and
+                # this workflow. Then any other file under mobile/.
                 mobile/connect/* | \
                   mobile/core/* | \
                   mobile/scripts/device-files-cases.mjs | \
+                  mobile/scripts/http-check-server.mjs | \
                   mobile/capacitor.config.json | \
                   mobile/package.json | \
                   mobile/pnpm-lock.yaml | \
@@ -403,10 +406,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The iPhone and iPad app (mobile/ios/): built for the simulator with signing off, then the check of the Engine's
-  # files (mobile/scripts/ios-device-files.mjs) on an iPhone simulator, then its UI tests (mobile/ios/App/AppUITests/)
-  # on an iPhone and an iPad simulator against an Engine on this runner and the stand-in sites of
-  # mobile/scripts/ios-sites.mjs. Capacitor 9.2.0 needs Xcode 27, which the xcode-27 image has.
+  # The iPhone and iPad app (mobile/ios/): built for the simulator with signing off, then the checks of the Engine's
+  # files (mobile/scripts/ios-device-files.mjs) and of the core's HTTP (mobile/scripts/ios-http.mjs) on an iPhone
+  # simulator, then its UI tests (mobile/ios/App/AppUITests/) on an iPhone and an iPad simulator against an Engine on
+  # this runner and the stand-in sites of mobile/scripts/ios-sites.mjs. Capacitor 9.2.0 needs Xcode 27, which the
+  # xcode-27 image has.
   ios:
     name: ios-simulator
     needs: check
@@ -548,7 +552,16 @@ jobs:
             --app "$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app" --out "$QC_OUT" \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Runs after a failed check of the files too, so that one run shows both.
+      # Runs after a failed check of the files too, so that one run shows both. Like that one, it deletes the app at its
+      # end. Its test servers run on this machine, whose network the simulator shares.
+      - name: Send the core's requests from the iPhone
+        if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
+        timeout-minutes: 12
+        run: |
+          node mobile/scripts/ios-http.mjs --device "$IPHONE" \
+            --app "$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Runs after a failed check of the files or the HTTP too, so that one run shows all.
       - name: Connect, sign in, save files and check the boundary on the iPhone
         if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
         timeout-minutes: 35
