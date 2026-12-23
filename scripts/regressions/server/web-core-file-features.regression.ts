@@ -474,12 +474,13 @@ try {
         // Storage that refuses her files for once costs no undo copy: neither one it did not read at the start, nor one
         // it did not move when the change was kept.
         const kept = journal.find((path) => path.startsWith("storage/journal/pending/"))!;
-        const refuse = (...calls: Array<"read" | "readPart" | "rename">) => {
+        const refuse = (moves: boolean, ...calls: Array<"read" | "readPart" | "rename">) => {
           for (const call of calls) {
             const real = backend[call].bind(backend) as (path: string, ...rest: Any[]) => Promise<Any>;
             const refusing = async (path: string, ...rest: Any[]) => {
+              const answer = path !== kept || moves ? await real(path, ...rest) : null;
               if (path === kept) throw Object.assign(new Error("EIO: i/o error"), { code: "EIO" });
-              return real(path, ...rest);
+              return answer;
             };
             Object.assign(backend, { [call]: refusing });
           }
@@ -487,7 +488,7 @@ try {
           return () => calls.forEach((call) => Reflect.deleteProperty(backend, call));
         };
         await started.core.close();
-        const readAgain = refuse("read", "readPart");
+        const readAgain = refuse(false, "read", "readPart");
         started = await startPhone(backend);
         assert.equal((await reviews()).length, 3);
         await started.core.close();
@@ -495,12 +496,16 @@ try {
         started = await startPhone(backend);
         const open = await reviews();
         assert.equal(open.length, 4, "the undo copy storage did not read is there at the next start");
-        const moveAgain = refuse("rename");
         const id = kept.slice(kept.lastIndexOf("/") + 1, -".json".length);
-        const refused = await ask(started.core, "POST", `/api/professor-mari/workspace/approvals/${id}/approve`, {});
-        moveAgain();
-        assert.equal(refused.status, 500, refused.text);
-        assert.equal((await reviews()).length, 4, "a change whose undo copy stayed is not reported as kept");
+        // Storage may also refuse a move it made, when it cannot write the folder down.
+        for (const moves of [false, true]) {
+          const moveAgain = refuse(moves, "rename");
+          const refused = await ask(started.core, "POST", `/api/professor-mari/workspace/approvals/${id}/approve`, {});
+          moveAgain();
+          assert.equal(refused.status, 500, refused.text);
+          assert.equal((await reviews()).length, 4, "a change whose undo copy stayed is not reported as kept");
+          assert.ok(backend.files.has(kept), `the undo copy has its name${moves ? " again" : ""}`);
+        }
 
         for (const { id } of open) {
           const undone = await ask(started.core, "POST", `/api/professor-mari/workspace/approvals/${id}/reject`, {});

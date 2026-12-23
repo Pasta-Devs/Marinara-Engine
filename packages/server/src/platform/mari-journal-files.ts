@@ -94,6 +94,12 @@ export async function retirePendingSidecar(id: string): Promise<string | null> {
     return retiredPath;
   } catch (err) {
     logger.warn(err, "[mari-db] failed to retire pending review %s", id);
+    // A phone's storage may move the file and then refuse. It goes back, since the next start deletes retired files.
+    if (existsSync(retiredPath) && !existsSync(finalPath)) {
+      await rename(retiredPath, finalPath).catch((undoErr: unknown) =>
+        logger.warn(undoErr, "[mari-db] failed to put pending review %s back", id),
+      );
+    }
     throw err;
   }
 }
