@@ -348,7 +348,7 @@ async function until(check, what, milliseconds = 60_000) {
   const ended = () => app !== null && app.child.exitCode !== null;
   for (const end = performance.now() + milliseconds; performance.now() < end && !ended();) {
     if (await check()) return;
-    await sleep(50);
+    await sleep(20);
   }
   const shown = await app?.evaluate("JSON.stringify(smoke.shown)").catch(() => "");
   assert.fail(`${what}, but it did not. Shown: ${shown}. Requests: ${asked().join(", ")}\n${app?.output()}`);
@@ -365,10 +365,13 @@ const entry = (/** @type {string} */ id) =>
 const shown = async () => JSON.parse(await act("JSON.stringify(smoke.shown.splice(0))"));
 /** Waits for the next dialog and returns it, once the app has taken in its answer. */
 async function nextDialog() {
-  await until(() => act("smoke.shown.length > 0"), "a dialog shows");
-  // The inspector can run a line in the middle of the app's own code: the app finishes that first.
-  await app?.evaluate("new Promise((done) => setTimeout(done, 20))", true);
-  return JSON.parse(await act("JSON.stringify(smoke.shown.shift())"));
+  let dialog = null;
+  const shift = async () => (dialog = JSON.parse(await act("JSON.stringify(smoke.shown.shift() ?? null)"))) !== null;
+  await until(shift, "a dialog shows");
+  // The inspector can run a line in the middle of the app's own code: the app finishes that first. After Install and
+  // restart it may be gone already.
+  await app?.evaluate("new Promise((done) => setTimeout(done, 20))", true).catch(() => undefined);
+  return /** @type {any} */ (dialog);
 }
 const logged = () => (app?.output().match(/^ {2}\[update\].*$/gmu) ?? []).length;
 /** Moves the app's clock on and lets it look at it, as its hourly timer does. */
