@@ -1002,7 +1002,7 @@ await runNamedCases([
         beforeTableWrite: async () => {
           if (writing) return;
           // A slow disk. waitUntil gave up after 2,000 turns of the event loop, and closing the store then waited for
-          // the flush the failed case still held back, so the file ended there without a word (#11270).
+          // the flush the failed case still held back, so the process ended before the case's error was shown (#11270).
           await new Promise((resolve) => setTimeout(resolve, 200));
           writing = true;
           changed();
