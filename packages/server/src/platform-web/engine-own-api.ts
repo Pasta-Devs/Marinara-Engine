@@ -35,12 +35,14 @@ const streamOf = (bytes: Uint8Array | null) =>
 
 let handleRelayed: Core["handleRelayed"] | undefined;
 
-/** Hands over what answers a request, once the core answers them. */
-export function provideEngineApi(answer: Core["handleRelayed"]): void {
+/** Hands over what answers a request, once the core answers them, and takes it back as the core stops. */
+export function provideEngineApi(answer: Core["handleRelayed"] | undefined): void {
   handleRelayed = answer;
 }
 
 const engine: OwnServer = {
+  // https as well: with a certificate set, a computer's Engine answers there and packages ask there (SSL_CERT, SSL_KEY).
+  // Nothing here travels, and the route sees a plain local request whichever was written.
   answers: ({ protocol, hostname, port }) =>
     (protocol === "http:" || protocol === "https:") &&
     LOOPBACK_HOSTS.has(hostname) &&

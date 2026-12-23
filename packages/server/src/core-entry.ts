@@ -395,6 +395,7 @@ async function bootCore(): Promise<Core> {
           // with the core still open, and the next close() tries again.
           await flushDB();
           stopped = true;
+          provideEngineApi(undefined);
           // The file queue is drained and what the storage refused reported even when a stop step fails.
           await allOf("The core could not close cleanly, and the storage refused a file change", [
             async () => {
