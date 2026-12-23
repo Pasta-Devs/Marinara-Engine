@@ -344,7 +344,7 @@ test("An import that did not finish leads to its safety copy, and Undo and Delet
       const json = { available: true, savedAt: "2026-12-23T02:43:55.869Z", copy: newest, unfinished: newest === copy };
       return route.fulfill({ json });
     }
-    asked.push(`${method} ${new URL(route.request().url()).searchParams.get("copy")}`);
+    asked.push(`${method} ${new URL(route.request().url()).search}`);
     if (method === "POST") return route.fulfill({ status: 409, json: { code: "PROFILE_IMPORT_RUNNING", error: "" } });
     if (newest === newer) return route.fulfill({ json: { success: true } });
     newest = newer;
@@ -369,7 +369,9 @@ test("An import that did not finish leads to its safety copy, and Undo and Delet
   // The refusal reads the newest copy again, so the next click names that one.
   await expect(unfinished).toBeHidden();
   await answer("Delete Safety Copy");
-  await expect.poll(() => asked).toEqual([`POST ${copy}`, `DELETE ${copy}`, `DELETE ${newer}`]);
+  await expect
+    .poll(() => asked)
+    .toEqual([`POST ?copy=${copy}`, `DELETE ?copy=${copy}&unfinished=true`, `DELETE ?copy=${newer}`]);
 });
 
 test("A theme draft stays in its topic and survives a topic change", async ({ page }) => {

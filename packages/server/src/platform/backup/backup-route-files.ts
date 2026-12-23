@@ -136,8 +136,9 @@ export async function createBackupFolder(db: DB, backupName: string): Promise<st
     // ponytail: the copied data folders are left to the operating system, so a power cut seconds later can lose files
     // of theirs. Flushing each took a backup of 2,400 files from 1.6 to 5 seconds; do that if by-hand restores need it.
     for (const entry of await readdir(backupDir, { withFileTypes: true })) {
-      if (entry.isFile()) await flushFile(join(backupDir, entry.name));
+      if (entry.isFile()) await flushFile(join(backupDir, entry.name), true);
     }
+    await flushDirectory(backupDir, true);
 
     // Checked and reserved in one step, so two backups that end together can't both see the name as free.
     const taken = (candidate: string) => backupNamesInUse.has(candidate) || existsSync(join(backupsRoot, candidate));
@@ -163,17 +164,17 @@ export function listBackupFolders(): Array<{ name: string; createdAt: string }> 
   const backupsRoot = getBackupsRoot();
   if (!existsSync(backupsRoot)) return [];
 
-  return readdirSync(backupsRoot)
-    .filter((name) => {
-      const p = join(backupsRoot, name);
-      return statSync(p).isDirectory() && name.startsWith("marinara-backup-");
-    })
-    .map((name) => {
-      const p = join(backupsRoot, name);
-      const st = statSync(p);
-      return { name, createdAt: st.birthtime.toISOString() };
-    })
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return (
+    readdirSync(backupsRoot)
+      // The name first: a hidden folder may be gone, renamed, before stat reaches it.
+      .filter((name) => name.startsWith("marinara-backup-") && statSync(join(backupsRoot, name)).isDirectory())
+      .map((name) => {
+        const p = join(backupsRoot, name);
+        const st = statSync(p);
+        return { name, createdAt: st.birthtime.toISOString() };
+      })
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  );
 }
 
 /**

@@ -39,7 +39,7 @@ export async function writeAutomaticBackup(db: DB, retentionCount: number) {
       (archiveBytes) => assertBackupFits(backupsRoot, archiveBytes, "the automatic backup"),
     );
     // On disk for good before it takes the place of a backup that is.
-    await flushFile(pendingPath);
+    await flushFile(pendingPath, true);
     const hadPreviousBackup = existsSync(finalPath);
     try {
       if (hadPreviousBackup) {

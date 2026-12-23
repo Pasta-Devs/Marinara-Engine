@@ -86,8 +86,9 @@ export async function readUndoRecord(db: DB): Promise<ProfileImportUndoRecord | 
 export async function clearStoppedImports(db: DB): Promise<void> {
   try {
     await clearStoppedPreImportBackups();
-    await removeLeftoverStagedAssets(getDataDir());
-    if ((await readUndoRecord(db))?.unfinished) {
+    const record = await readUndoRecord(db);
+    await removeLeftoverStagedAssets(getDataDir(), record !== null);
+    if (record?.unfinished) {
       logger.warn(
         "[backup] The last profile import or undo did not finish; Undo Last Import can put back what it replaced",
       );
@@ -97,10 +98,20 @@ export async function clearStoppedImports(db: DB): Promise<void> {
   }
 }
 
-/** Delete Safety Copy: the record, then every copy with its journal, so nothing is left taking space. */
-export async function removeAllPreImportBackups(db: DB) {
+/**
+ * Delete Safety Copy, for the newest copy as the person confirmed it: `unfinished` says that the dialog told them what an
+ * import or undo that did not finish loses with it. Returns false when that is not how things are now, and deletes
+ * nothing. An older import that did not finish keeps its copy, which is offered next with its own warning.
+ */
+export async function deleteSafetyCopy(db: DB, confirmed: { copy?: string; unfinished: boolean }): Promise<boolean> {
+  const newest = (await listPreImportBackups()).at(-1);
+  if (newest) {
+    if (newest !== confirmed.copy) return false;
+    if (!confirmed.unfinished && (await readUndoRecord(db))?.unfinished) return false;
+  }
   await createAppSettingsStorage(db).remove(PROFILE_IMPORT_UNDO_SETTING);
-  await removePreImportBackupFiles();
+  await removePreImportBackupFiles(newest);
+  return true;
 }
 
 /** Keep only the rows and files the last import wrote, so Undo leaves everything else as it is now. */

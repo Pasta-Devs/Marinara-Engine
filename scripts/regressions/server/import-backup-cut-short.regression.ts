@@ -46,7 +46,8 @@ async function openEngine(folder: string) {
     offer: async () => (await ask("GET", "/import-profile/undo")).json,
     /** Undo and Delete name the copy the panel showed. */
     undo: async (copy: string) => ask("POST", `/import-profile/undo?copy=${encodeURIComponent(copy)}`),
-    deleteCopy: async (copy: string) => ask("DELETE", `/import-profile/undo?copy=${encodeURIComponent(copy)}`),
+    deleteCopy: async (copy: string, unfinished: boolean) =>
+      ask("DELETE", `/import-profile/undo?copy=${encodeURIComponent(copy)}&unfinished=${unfinished}`),
     close: async () => {
       await app.close();
       await closeDB();
@@ -334,7 +335,7 @@ async function main() {
         const nextUndone = next.available ? await reopened.undo(next.copy) : null;
         const afterNext = nextUndone ? await read(reopened, folder) : null;
         const last = await reopened.offer();
-        if (last.savedAt) await reopened.deleteCopy(last.copy);
+        if (last.savedAt) await reopened.deleteCopy(last.copy, last.unfinished);
         return { data, offered, onDisk, undone, afterUndo, next, afterNext, left: backupFiles(folder) };
       } finally {
         await reopened.close();

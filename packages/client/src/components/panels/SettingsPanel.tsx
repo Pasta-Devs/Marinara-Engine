@@ -6204,7 +6204,8 @@ function ProfileImportSettings() {
     });
     if (!confirmed) return;
     try {
-      await api.delete(undoUrl);
+      // The dialog above said what an import that did not finish loses; the server deletes that copy only if it did.
+      await api.delete(lastImportUnfinished ? `${undoUrl}&unfinished=true` : undoUrl);
       toast.success(localizeUi("ui.panels.importsettings.deleteSafetyCopyComplete"));
     } catch (err) {
       const refusal = err instanceof ApiError ? safetyCopyRefusal(err.payload) : null;

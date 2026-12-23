@@ -22,19 +22,24 @@ let freeBytes = 0;
 // Windows refuses to delete a file another program holds open; one case makes removing a copy fail.
 const originalRm = fs.rm;
 let copyBusy = false;
-// Set by the cases below: a file another program keeps locked, a pause before files are moved into place, and a disk
-// that is full once the store has written one characters file.
+// Set by the cases below: a file another program keeps locked, a file whose write the disk loses, a pause before files
+// are moved into place, and a disk that is full once the store has written one characters file.
 const originalOpen = fs.open;
 const originalReadFile = fs.readFile;
 const originalRename = fs.rename;
 let lockedFile: string | null = null;
+let lostFile: string | null = null;
 let beforeMove: (() => Promise<void>) | null = null;
 let diskFills = false;
 let diskFull = false;
 Object.assign(fs, {
   open: async (path: string, ...rest: any[]) => {
     if (lockedFile !== null && path === lockedFile) throw Object.assign(new Error("resource busy"), { code: "EBUSY" });
-    return (originalOpen as any)(path, ...rest);
+    const file = await (originalOpen as any)(path, ...rest);
+    if (lostFile !== null && String(path).includes(lostFile)) {
+      file.sync = () => Promise.reject(Object.assign(new Error("i/o error"), { code: "EIO" }));
+    }
+    return file;
   },
   readFile: async (path: any, ...rest: any[]) => {
     if (lockedFile !== null && path === lockedFile) throw Object.assign(new Error("resource busy"), { code: "EBUSY" });
@@ -83,12 +88,16 @@ const writeSource = (name: string, text: string) => fs.writeFile(join(sources, n
 const backupFiles = async () => (await fs.readdir(backups).catch(() => [] as string[])).sort();
 const undoRecord = async () => JSON.parse((await settings.get(UNDO_SETTING)) ?? "null");
 const undoOffer = async () => (await app.inject({ method: "GET", url: "/api/backup/import-profile/undo" })).json();
+const nothingToUndo = { available: false, running: false };
 const undoUrl = (copy: string | undefined) =>
   `/api/backup/import-profile/undo${copy === undefined ? "" : `?copy=${encodeURIComponent(copy)}`}`;
 /** What the buttons send: the name of the copy the page shows. Two calls at once both read it before either runs. */
 const shownCopy = async (): Promise<string | undefined> => (await undoOffer()).copy;
 const undo = async () => app.inject({ method: "POST", url: undoUrl(await shownCopy()) });
-const deleteCopy = async () => app.inject({ method: "DELETE", url: undoUrl(await shownCopy()) });
+const deleteCopy = async () => {
+  const { copy, unfinished } = await undoOffer();
+  return app.inject({ method: "DELETE", url: `${undoUrl(copy)}${unfinished ? "&unfinished=true" : ""}` });
+};
 let lastPreview: any;
 /** `keep` is the "Keep my current versions, only add what's missing" switch. */
 const importProfile = async (profile: string, keep = false) => {
@@ -110,7 +119,7 @@ const importProfile = async (profile: string, keep = false) => {
 };
 
 try {
-  assert.deepEqual(await undoOffer(), { available: false });
+  assert.deepEqual(await undoOffer(), nothingToUndo);
   assert.equal((await undo()).statusCode, 404);
 
   // Last week's profile has Ada's old description and an old notes file. Since then both were
@@ -205,7 +214,7 @@ try {
   await setDescription(ada, "newer");
 
   // Undo works once: a second one would put the same rows back over anything edited since.
-  assert.deepEqual(await undoOffer(), { available: false });
+  assert.deepEqual(await undoOffer(), nothingToUndo);
   assert.equal(await undoRecord(), null, "the undo cleared the record");
   assert.deepEqual(await backupFiles(), [], "the used safety copy is removed");
   assert.equal((await undo()).statusCode, 404);
@@ -239,14 +248,14 @@ try {
   assert.equal((await deleteCopy()).statusCode, 200);
   assert.deepEqual(await backupFiles(), [], "Delete removes every copy and half-written copy");
   assert.equal(await undoRecord(), null, "Delete removes the record");
-  assert.deepEqual(await undoOffer(), { available: false });
+  assert.deepEqual(await undoOffer(), nothingToUndo);
   assert.equal(await descriptionOf(ada), "old", "deleting the copies changed no data");
 
   // A tampered record can't point the next import's clean-up at a file outside backups/.
   const outside = join(root, "keep-me.txt");
   await fs.writeFile(outside, "keep");
   await settings.set(UNDO_SETTING, JSON.stringify({ copy: "../keep-me.txt", rows: {}, files: [] }));
-  assert.deepEqual(await undoOffer(), { available: false }, "a malformed record offers nothing");
+  assert.deepEqual(await undoOffer(), nothingToUndo, "a malformed record offers nothing");
   assert.equal((await importProfile(exported.body)).statusCode, 200);
   assert.equal(
     await fs.readFile(outside, "utf8").catch(() => "deleted"),
@@ -259,7 +268,7 @@ try {
   // A record whose copy is gone offers nothing.
   assert.equal((await importProfile(exported.body)).statusCode, 200);
   await fs.rm(join(backups, (await backupFiles())[0]));
-  assert.deepEqual(await undoOffer(), { available: false });
+  assert.deepEqual(await undoOffer(), nothingToUndo);
   assert.equal((await undo()).statusCode, 404);
   assert.equal((await deleteCopy()).statusCode, 200);
 
@@ -277,6 +286,17 @@ try {
   assert.equal(await descriptionOf(ada), "mine", "the refused import changed no rows");
   assert.equal(await readSource("notes.txt"), "mine", "the file its copy left out is still there");
   assert.deepEqual(await backupFiles(), [], "the refused import's copy is removed");
+
+  // A disk that fails while the copy or its journal is flushed may have neither after a power cut, so nothing is replaced.
+  for (const lost of [".zip.pending", ".zip.journal.tmp-"]) {
+    lostFile = lost;
+    const refused = await importProfile(exported.body);
+    lostFile = null;
+    assert.equal(refused.statusCode, 500, refused.body);
+    assert.match(refused.json().message, /Nothing was imported.*i\/o error/u);
+    assert.equal(await readSource("notes.txt"), "mine", `${lost} was not saved, so nothing was replaced`);
+    assert.deepEqual(await backupFiles(), []);
+  }
 
   // The same file under another spelling is one file on macOS and Windows, and the copy has it: the import runs, and
   // Undo puts the original back. On Linux it is a second file, and the first stays as it was.
@@ -324,6 +344,7 @@ try {
     assert.equal(response.json().error, response.json().message, "an older tab shows the sentence too");
   }
   assert.equal(shownDuring.unfinished, false, "a running import is not one that did not finish");
+  assert.equal(shownDuring.running, true, "a page that lost its connection to the import keeps asking");
   assert.equal(await descriptionOf(ada), "old", "no undo ran behind the import");
   assert.equal((await undoOffer()).available, true, "the import's own copy is still there");
 
@@ -334,7 +355,7 @@ try {
       const stale = await app.inject({ method, url: undoUrl(copy) });
       assert.equal(stale.statusCode, 409, stale.body);
       assert.equal(stale.json().code, "SAFETY_COPY_CHANGED");
-      assert.match(stale.json().error, copy ? /Check when the new one was saved/u : /Reload it/u);
+      assert.match(stale.json().error, copy ? /Check what the page says about it now/u : /Reload it/u);
     }
   }
   assert.equal(await descriptionOf(ada), "old", "nothing was undone");
@@ -358,7 +379,7 @@ try {
   assert.equal((await undo()).statusCode, 200);
   assert.equal(await descriptionOf(ada), "before the running import");
   assert.equal(await readSource("notes.txt"), "before the running import");
-  assert.deepEqual(await undoOffer(), { available: false });
+  assert.deepEqual(await undoOffer(), nothingToUndo);
   assert.deepEqual(await backupFiles(), [], "no copy or journal is left");
 
   // A stopped import's copy that never got its own name, because a power cut lost that rename and the next start could
@@ -382,7 +403,23 @@ try {
   assert.equal(await descriptionOf(ada), "before the stop");
   assert.deepEqual(await backupFiles(), []);
 
-  // One leftover that can't be deleted at start does not keep the others.
+  // Delete Safety Copy keeps an older copy whose import never finished. That one is offered next, and a page that did
+  // not say what would be lost with it can't delete it.
+  assert.equal((await importProfile(exported.body)).statusCode, 200);
+  const neverFinished = (await shownCopy())!;
+  await fs.writeFile(join(backups, `${neverFinished}.journal`), JSON.stringify(await undoRecord()));
+  assert.equal((await importProfile(exported.body)).statusCode, 200);
+  assert.equal((await deleteCopy()).statusCode, 200);
+  assert.deepEqual(await backupFiles(), [neverFinished, `${neverFinished}.journal`]);
+  const notTold = await app.inject({ method: "DELETE", url: undoUrl(neverFinished) });
+  assert.equal(notTold.statusCode, 409, notTold.body);
+  assert.equal(notTold.json().code, "SAFETY_COPY_CHANGED");
+  assert.equal((await undoOffer()).unfinished, true);
+  assert.equal((await deleteCopy()).statusCode, 200);
+  assert.deepEqual(await backupFiles(), []);
+
+  // One leftover that can't be deleted at start does not keep the others. Staged files go, but not the originals beside
+  // them when no safety copy has those: a filesystem without fsync can lose the copy in a power cut.
   const [stuck, next] = ["01", "02"].map((day) =>
     join(backups, `marinara-before-import-2026-01-${day}T00-00-00-000Z-0a1b2c3d.zip.pending`),
   ) as [string, string];
@@ -390,11 +427,15 @@ try {
   await fs.writeFile(stuck, "half");
   await fs.writeFile(next, "half");
   await fs.mkdir(join(stagedFolder, "staged"), { recursive: true });
+  const onlyOriginals = join(root, ".profile-import-staging-d4e5f6");
+  await fs.mkdir(join(onlyOriginals, "rollback"), { recursive: true });
   lockedFile = stuck;
   await clearStoppedImports(app.db);
   lockedFile = null;
   assert.deepEqual(await backupFiles(), [basename(stuck)]);
   await assert.rejects(fs.stat(stagedFolder), "the staged files are gone too");
+  await fs.stat(onlyOriginals);
+  await fs.rm(onlyOriginals, { recursive: true });
   await clearStoppedImports(app.db);
   assert.deepEqual(await backupFiles(), []);
 

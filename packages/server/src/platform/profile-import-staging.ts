@@ -53,11 +53,21 @@ export type StagedProfileImportAssets = {
  * hold the only originals.
  */
 const STAGING_PREFIX = ".profile-import-staging-";
+/** In a staging folder: the originals an import has replaced so far. It is made with the first of them. */
+const ROLLBACK_FOLDER = "rollback";
 
-/** At start, before any import can run: deletes what an import or undo that was stopped had staged. */
-export async function removeLeftoverStagedAssets(dataDir: string): Promise<void> {
+/**
+ * At start, before any import can run: deletes what an import or undo that was stopped had staged. Without a safety copy
+ * to undo from (`canUndo`), a folder that holds originals stays: on a filesystem without fsync, a power cut can lose the
+ * copy and keep what came after it.
+ */
+export async function removeLeftoverStagedAssets(dataDir: string, canUndo: boolean): Promise<void> {
   for (const name of await readdir(dataDir).catch(() => [] as string[])) {
     if (!name.startsWith(STAGING_PREFIX)) continue;
+    if (!canUndo && existsSync(join(dataDir, name, ROLLBACK_FOLDER))) {
+      logger.warn("[backup] Kept %s: it holds files a stopped import replaced, and no safety copy has them", name);
+      continue;
+    }
     await rm(join(dataDir, name), { recursive: true, force: true }).catch((error: unknown) =>
       logger.warn(error, "[backup] Could not remove the staged files of a stopped import in %s", name),
     );
@@ -150,7 +160,7 @@ export async function stageProfileImportAssets(
   await mkdir(dataDir, { recursive: true });
   const rootDir = await mkdtemp(join(dataDir, STAGING_PREFIX));
   const stagedDataDir = join(rootDir, "staged");
-  const rollbackDataDir = join(rootDir, "rollback");
+  const rollbackDataDir = join(rootDir, ROLLBACK_FOLDER);
   const assets: StagedProfileImportAsset[] = [];
   const skipped: StagedProfileImportAssets["skipped"] = [];
   const seenPaths = new Set<string>();

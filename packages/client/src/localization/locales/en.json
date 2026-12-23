@@ -19358,7 +19358,7 @@
   "ui.panels.importsettings.profileImportSkippedAssets_other": "{{count}} asset files could not be imported and were skipped.",
   "ui.panels.importsettings.profileImportSkippedLabel": "Skipped",
   "ui.panels.importsettings.profileImportStillRunning": "An import or undo is still running. Wait until it finishes, then try again.",
-  "ui.panels.importsettings.safetyCopyChanged": "The safety copy changed after this page showed it. Check when the new one was saved, then choose again.",
+  "ui.panels.importsettings.safetyCopyChanged": "The safety copy changed after this page showed it. Check what the page says about it now, then choose again.",
   "ui.panels.importsettings.savingSafetyCopy": "Saving a safety copy...",
   "ui.panels.importsettings.scanningProfile": "Scanning Profile...",
   "ui.panels.importsettings.undoingLastImport": "Undoing last import...",

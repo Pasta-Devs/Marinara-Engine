@@ -50,18 +50,25 @@ export async function preImportBackupSavedAt(copy: string): Promise<Date | null>
 
 /** Deletes the copy `copy`, finished or not, then its journal: a journal without a copy is ignored. */
 export async function removePreImportBackup(copy: string) {
-  for (const path of [preImportBackupPath(copy), pendingPathOf(copy), journalPathOf(copy)]) {
+  for (const path of [preImportBackupPath(copy), pendingPathOf(copy)]) {
     await rm(path, { force: true }).catch((error: unknown) =>
       logger.warn(error, "[backup] Could not remove the safety copy file %s", path),
     );
   }
+  await removeImportJournal(copy);
 }
 
-/** Every safety copy, half-written copy and journal, so nothing is left taking space. Throws the first failure. */
-export async function removePreImportBackupFiles() {
+/**
+ * The copy `confirmed` with its journal, and every other copy and half-written one, so nothing is left taking space.
+ * Another copy with a journal stays: it holds what an older import that never finished replaced, and is offered next.
+ * Throws the first failure.
+ */
+export async function removePreImportBackupFiles(confirmed: string | undefined) {
   const names = await readdir(getBackupsRoot()).catch(() => [] as string[]);
   let firstError: unknown;
-  for (const name of names.filter((name) => SAFETY_COPY_FILE.test(name)).sort()) {
+  for (const name of names.sort()) {
+    const copy = SAFETY_COPY_FILE.exec(name)?.[1];
+    if (!copy || (copy !== confirmed && names.includes(copy) && names.includes(`${copy}.journal`))) continue;
     await rm(join(getBackupsRoot(), name), { force: true }).catch((error: unknown) => {
       firstError ??= error;
     });
@@ -81,14 +88,18 @@ export function hasImportJournal(copy: string): boolean {
 
 /** Saves the journal beside `copy` for good before anything is replaced. */
 export function writeImportJournal(copy: string, journal: string): Promise<void> {
-  return atomicWriteFile(journalPathOf(copy), journal, { refreshBackup: false });
+  return atomicWriteFile(journalPathOf(copy), journal, { refreshBackup: false, requireFlush: true });
 }
 
-/** The import or undo that used `copy` has saved everything. */
+/**
+ * The import or undo that used `copy` has saved everything, or put everything back. A journal that came back would offer
+ * its undo again, so a file another program holds is tried again (`recursive` turns retries on), and the removal flushed.
+ */
 export async function removeImportJournal(copy: string) {
-  await rm(journalPathOf(copy), { force: true }).catch((error: unknown) =>
-    logger.warn(error, "[backup] Could not remove the journal of the safety copy %s", copy),
+  await rm(journalPathOf(copy), { force: true, recursive: true, maxRetries: 4, retryDelay: 50 }).catch(
+    (error: unknown) => logger.warn(error, "[backup] Could not remove the journal of the safety copy %s", copy),
   );
+  await flushDirectory(getBackupsRoot());
 }
 
 /**
@@ -97,7 +108,7 @@ export async function removeImportJournal(copy: string) {
  */
 export async function finishPreImportBackup(copy: string) {
   await renameWithRetry(pendingPathOf(copy), preImportBackupPath(copy));
-  await flushDirectory(getBackupsRoot());
+  await flushDirectory(getBackupsRoot(), true);
 }
 
 /**
@@ -161,7 +172,7 @@ export async function writePreImportBackup(db: DB): Promise<{ copy: string; file
       (archiveBytes) => assertBackupFits(backupsRoot, archiveBytes, "a safety copy"),
     );
     // On disk for good before the import replaces what it holds.
-    await flushFile(pendingPath);
+    await flushFile(pendingPath, true);
     return { copy, files: new Set(profileFiles) };
   } catch (error) {
     await rm(pendingPath, { force: true }).catch(() => {});

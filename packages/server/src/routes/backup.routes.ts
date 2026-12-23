@@ -31,9 +31,9 @@ import {
 } from "../services/backup/profile-export.js";
 import {
   clearStoppedImports,
+  deleteSafetyCopy,
   isProfileImportRunning,
   readUndoRecord,
-  removeAllPreImportBackups,
   startProfileImport,
 } from "../services/backup/safety-copies.js";
 import { listPreImportBackups, preImportBackupSavedAt } from "../platform/backup/safety-copy-files.js";
@@ -92,10 +92,10 @@ function sendProfileImportRunning(reply: FastifyReply) {
   return reply.status(409).send({ error: message, message, code: PROFILE_IMPORT_RUNNING_CODE });
 }
 
-/** The person confirmed a safety copy that is not the newest one, or an older tab didn't say which one it showed. */
+/** The newest safety copy is not the one the person confirmed or not as they saw it, or an older tab didn't name one. */
 function sendSafetyCopyChanged(reply: FastifyReply, named: boolean) {
   const message = named
-    ? "The safety copy changed after this page showed it. Check when the new one was saved, then choose again."
+    ? "The safety copy changed after this page showed it. Check what the page says about it now, then choose again."
     : "This page is from an older version of Marinara Engine. Reload it, then choose again.";
   return reply.status(409).send({ error: message, message, code: SAFETY_COPY_CHANGED_CODE });
 }
@@ -587,20 +587,23 @@ export async function backupRoutes(app: FastifyInstance) {
     if (!requirePrivilegedAccess(req, reply, { feature: "Undo profile import" })) return;
     const newest = (await listPreImportBackups()).at(-1);
     const savedAt = newest ? await preImportBackupSavedAt(newest) : null;
-    if (!savedAt) return { available: false };
+    // While true, what this says can change without the page doing anything; the page asks again until it isn't.
+    const running = isProfileImportRunning();
+    if (!savedAt) return { available: false, running };
     const record = await readUndoRecord(app.db);
     return {
       available: Boolean(record),
       savedAt: savedAt.toISOString(),
       copy: newest,
-      unfinished: record?.unfinished === true && !isProfileImportRunning(),
+      unfinished: record?.unfinished === true && !running,
+      running,
     };
   });
   app.post("/import-profile/undo", { config: { rateLimit: BACKUP_RATE_LIMIT } }, (req, reply) =>
     handleProfileImport(req, reply, true),
   );
   // Frees the space the safety copy takes without undoing anything; Android can't reach the folder.
-  app.delete<{ Querystring: { copy?: string } }>(
+  app.delete<{ Querystring: { copy?: string; unfinished?: string } }>(
     "/import-profile/undo",
     { config: { rateLimit: BACKUP_RATE_LIMIT } },
     async (req, reply) => {
@@ -609,13 +612,11 @@ export async function backupRoutes(app: FastifyInstance) {
       const endDelete = startProfileImport();
       try {
         // An import that starts now waits for this lock before it writes its own copy.
-        const deleted = await withAutomaticBackupLifecycleLock(async () => {
-          const newest = (await listPreImportBackups()).at(-1);
-          if (newest && newest !== req.query.copy) return false;
-          await removeAllPreImportBackups(app.db);
-          return true;
-        });
-        return deleted ? { success: true } : sendSafetyCopyChanged(reply, req.query.copy !== undefined);
+        const { copy, unfinished } = req.query;
+        const deleted = await withAutomaticBackupLifecycleLock(() =>
+          deleteSafetyCopy(app.db, { copy, unfinished: unfinished === "true" }),
+        );
+        return deleted ? { success: true } : sendSafetyCopyChanged(reply, copy !== undefined);
       } finally {
         endDelete();
       }

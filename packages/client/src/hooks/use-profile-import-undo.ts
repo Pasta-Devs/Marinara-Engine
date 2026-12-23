@@ -12,6 +12,8 @@ export type ProfileImportUndoOffer = {
   copy?: string;
   /** An import or undo stopped midway, so some items may be replaced and others not. */
   unfinished?: boolean;
+  /** An import, undo or delete is running on the server, perhaps one this page lost the connection to. */
+  running?: boolean;
 };
 
 export function useProfileImportUndoOffer() {
@@ -19,5 +21,6 @@ export function useProfileImportUndoOffer() {
     queryKey: backupKeys.importProfileUndo(),
     queryFn: () => api.get("/backup/import-profile/undo"),
     retry: false,
+    refetchInterval: (query) => (query.state.data?.running ? 5_000 : false),
   });
 }
