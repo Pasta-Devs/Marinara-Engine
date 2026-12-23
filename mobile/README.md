@@ -474,7 +474,7 @@ To send a build:
 1. On GitHub, open **Actions > iPhone TestFlight**, press **Run workflow**, pick the branch under **Use workflow from** (`staging` for the latest app) and press **Run workflow**. From a terminal: `gh workflow run mobile-testflight.yml --ref staging`. The `app-store` environment gives the key to runs from `main`, `staging` and `v*` tags; another branch has to be added under **Settings > Environments > app-store** first.
 2. The run has four jobs:
    - `app-store-connect`, about 20 seconds, checks the settings, the key and the app's record.
-   - `release-archive`, about 8 minutes, plus any wait for one of GitHub's few `xcode-27` runners, builds the app with signing off and checks it.
+   - `release-archive`, about 9 minutes, plus any wait for one of GitHub's few `xcode-27` runners, builds the app with signing off and checks it.
    - `sign-and-upload`, about 4 minutes, has Apple sign the app, checks the signed app, has Apple validate it and uploads it.
    - `testflight` waits while Apple processes the build (4 and 20 minutes for the first two builds, and the run stops waiting after an hour). Its summary shows the version, the build number, Apple's processing state and whether the build is ready to test, with a link to the app's TestFlight page.
 3. When the build is ready, TestFlight on the iPhone shows **Marinara Engine** with **Install**. A build can be installed for 90 days after its upload.

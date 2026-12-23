@@ -41,6 +41,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { pattern } from "./device-files-cases.mjs";
+import { launchApp } from "./ios-core-app.mjs";
 import { fillParts, TOTAL } from "./ios-files-page.mjs";
 
 const { values } = parseArgs({
@@ -160,8 +161,7 @@ async function launch() {
     });
     macApp.stdout?.on("data", (chunk) => macLines.push(...String(chunk).trim().split("\n")));
   } else {
-    const env = { ...process.env, SIMCTL_CHILD_MARINARA_DRIVER_PORT: String(PORT) };
-    await sh("xcrun", ["simctl", "launch", String(values.device), BUNDLE], env);
+    await launchApp(String(values.device), PORT);
   }
   // Any answer will do: the core's page is not started yet.
   await waitFor("the app's test driver", () => fetch(`${DRIVER}/core/state`).then(() => true));
