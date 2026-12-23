@@ -37,7 +37,9 @@
 // Host, Origin, Referer, Cookie, Sec-Fetch-Site and forwarding headers reach the core as they were received, and the
 // core runs the checks a computer runs on its port, in app.ts's order: the Host check, the address allowlist, the login
 // and the cross-site check. Both kinds of request go through them. Left out are CORS (no other origin is ever let in),
-// the rate limits (one person on their own phone) and the Termux app's sign-in.
+// the rate limits (one person on their own phone) and the Termux app's sign-in. A package's server that calls the
+// Engine's own address on a computer (http://127.0.0.1:<PORT>) is answered here by the same function, with the headers
+// it sent (platform-web/engine-own-api.ts).
 import type { Incoming } from "./host-router/index.js";
 import type { DeviceFileBackend, DeviceFileEntry, DeviceFileStats } from "./platform-web/device-files.js";
 import {
@@ -191,6 +193,7 @@ async function bootCore(): Promise<Core> {
       core,
       { registerHealthRoute },
       { SHUTDOWN_CONNECTION_DEADLINE_MS },
+      { provideEngineApi },
     ] = await Promise.all([
       import("./config/runtime-config.js"),
       import("./platform/host-path.js"),
@@ -204,6 +207,7 @@ async function bootCore(): Promise<Core> {
       import("./core-startup.js"),
       import("./routes/health.routes.js"),
       import("./lib/shutdown-steps.js"),
+      import("./platform-web/engine-own-api.js"),
     ]);
     const dataDir = resolve(getDataDir());
     if (deviceFilesRoot() !== dataDir) {
@@ -332,7 +336,7 @@ async function bootCore(): Promise<Core> {
     };
     // Aborted as close() begins: it ends the wait for a request's body, which would be refused once it came.
     let closeBegan = new AbortController();
-    return {
+    const running: Core = {
       async handle(request) {
         // Before the body is read, which can wait on the page, and again as the answer is counted, so close() either
         // waits for it or it is refused.
@@ -415,6 +419,9 @@ async function bootCore(): Promise<Core> {
         return closing;
       },
     };
+    // From here on a package's own requests to the Engine's address are answered, as on a computer that now listens.
+    provideEngineApi(running.handleRelayed);
+    return running;
   } catch (err) {
     const stage = startup.stageOf(err);
     logger.error(
