@@ -180,10 +180,13 @@ export async function buildPackagePhoneServer({ entry, ...options }) {
   // What is still outside the file and was not named above: what `external` lists, and an import() esbuild leaves
   // because its failure is caught, which on a phone is the browser's own and loads nothing. A require() it leaves the
   // same way, for a dependency that may be missing, is fine: the phone's require throws, as Node's does.
+  // The output says what is left; the inputs say which file asked for it, and also list an unused import esbuild dropped.
   const ours = (path) => path === "<runtime>" || BUILTIN_FILTER.test(path) || NODE_ONLY_FILTER.test(path);
-  for (const [importer, { imports }] of Object.entries(result.metafile?.inputs ?? {})) {
+  const { inputs = {}, outputs = {} } = result.metafile ?? {};
+  const left = new Set(Object.values(outputs).flatMap(({ imports }) => imports.map(({ path }) => path)));
+  for (const [importer, { imports }] of Object.entries(inputs)) {
     for (const { path, kind, external } of imports) {
-      if (!external || ours(path) || reported.has(path)) continue;
+      if (!external || !left.has(path) || ours(path) || reported.has(path)) continue;
       if (kind === "require-call" && !unresolved.has(path)) continue;
       problems.add(`${path} (imported by ${importer}): left out of the file`);
     }

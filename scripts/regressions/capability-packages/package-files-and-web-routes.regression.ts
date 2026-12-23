@@ -17,6 +17,7 @@ import { createRequire, registerHooks, syncBuiltinESMExports } from "node:module
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { mock } from "node:test";
+import type { PluginBuild } from "esbuild";
 import { buildPackagePhoneServer } from "../../build-package-phone-server.mjs";
 import { runNamedCases } from "../fixtures/named-cases.js";
 import {
@@ -1311,6 +1312,25 @@ try {
           "node:util (imported by entry.mjs): its web version or stand-in lacks inspect",
           "sharp (imported by beside.mjs): a phone never loads this package",
         ]);
+
+        // An entry's own build may drop a TypeScript import nothing uses and leave a package outside on purpose; only the second
+        // is missing on a phone.
+        write("kept.ts", [
+          'import { unused } from "./dropped.mjs";',
+          'import { z } from "zod";',
+          "export const activate = () => z;",
+        ]);
+        write("dropped.mjs", ["export const unused = 1;"]);
+        const dropped = {
+          name: "dropped",
+          setup: (build: PluginBuild) =>
+            build.onResolve({ filter: /dropped/ }, () => ({ path: join(folder, "dropped.mjs"), sideEffects: false })),
+        };
+        const kept = { entry: join(folder, "kept.ts"), absWorkingDir: folder, plugins: [dropped] };
+        assert.match((await buildPackagePhoneServer(kept)).text, /ZodError/u);
+        await assert.rejects(buildPackagePhoneServer({ ...kept, external: ["zod"] }), {
+          problems: ["zod (imported by kept.ts): left out of the file"],
+        });
       },
     },
     {
