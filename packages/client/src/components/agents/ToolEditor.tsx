@@ -11,6 +11,7 @@ import {
 } from "../../hooks/use-custom-tools";
 import { AlertCircle, Wrench, Info, Globe, FileText, Code2, Trash2, Plus, Minus, Upload, KeyRound } from "lucide-react";
 import { cn } from "../../lib/utils";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { formatFirstApiValidationIssue } from "../../lib/api-client";
 import { buildCustomToolPatch, exportableWebhookUrl } from "../../lib/custom-tool-transfer";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
@@ -354,6 +355,10 @@ export function ToolEditor() {
     );
   }
 
+  // Scripts cannot run on a phone, so that type shows there only on a tool that already has it (from a backup).
+  const execTypes = EXEC_TYPES.filter(
+    (type) => type.value !== "script" || !RUNS_ON_PHONE || localExecType === "script",
+  );
   const execMeta = EXEC_TYPES.find((e) => e.value === localExecType) ?? EXEC_TYPES[0];
 
   return (
@@ -567,8 +572,8 @@ export function ToolEditor() {
             label={localizeUi("ui.agents.tooleditor.executionType")}
             icon={<Wrench size="0.875rem" className="text-[var(--primary)]" />}
           >
-            <div className="grid grid-cols-3 gap-2">
-              {EXEC_TYPES.map((et) => {
+            <div className={cn("grid gap-2", execTypes.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
+              {execTypes.map((et) => {
                 const isActive = localExecType === et.value;
                 const isDisabledScript = et.value === "script" && !scriptToolsEnabled && !isActive;
                 const Icon = et.icon;
@@ -597,19 +602,21 @@ export function ToolEditor() {
                 );
               })}
             </div>
-            {!scriptToolsEnabled && (
+            {!scriptToolsEnabled && execTypes.length === EXEC_TYPES.length && (
               <div className="mt-3 flex gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-amber-200">
                 <AlertCircle size="0.875rem" className="mt-0.5 shrink-0" />
                 <div>
                   <div className="font-medium">
                     {localizeUi("ui.agents.tooleditor.scriptToolsAreDisabledOnThisServer")}
                   </div>
-                  <div className="mt-1 text-amber-100/80">
-                    {localizeUi("ui.agents.tooleditor.set")}{" "}
-                    <code className="rounded bg-black/20 px-1">{"CUSTOM_TOOL_SCRIPT_ENABLED=true"}</code>{" "}
-                    {localizeUi("ui.agents.tooleditor.in")} <code className="rounded bg-black/20 px-1">{".env"}</code>{" "}
-                    {localizeUi("ui.agents.tooleditor.andRestartMarinaraOnlyForTrustedInProcessScript")}
-                  </div>
+                  {!RUNS_ON_PHONE && (
+                    <div className="mt-1 text-amber-100/80">
+                      {localizeUi("ui.agents.tooleditor.set")}{" "}
+                      <code className="rounded bg-black/20 px-1">{"CUSTOM_TOOL_SCRIPT_ENABLED=true"}</code>{" "}
+                      {localizeUi("ui.agents.tooleditor.in")} <code className="rounded bg-black/20 px-1">{".env"}</code>{" "}
+                      {localizeUi("ui.agents.tooleditor.andRestartMarinaraOnlyForTrustedInProcessScript")}
+                    </div>
+                  )}
                 </div>
               </div>
             )}

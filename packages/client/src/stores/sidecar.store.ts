@@ -23,6 +23,7 @@ import { SIDECAR_DEFAULT_CONFIG } from "@marinara-engine/shared";
 import { api } from "../lib/api-client.js";
 import { consumeSidecarDownloadStream } from "../lib/sidecar-download-stream.js";
 import { readStoredText, writeStoredText } from "../lib/stored-settings";
+import { RUNS_ON_PHONE } from "../lib/build-flags";
 
 export const GEMMA_RESTART_MESSAGE =
   "Gemma downloaded. Completely restart Marinara Engine before using the local model.";
@@ -356,7 +357,9 @@ export const useSidecarStore = create<SidecarState>((set, get) => ({
   speechDownloadProgress: null,
   speechError: null,
 
+  // A phone's core has no sidecar and no route for one (#11270), so nothing asks for it there.
   fetchStatus: async () => {
+    if (RUNS_ON_PHONE) return;
     try {
       const response = await api.get<SidecarStatusResponse & { inferenceReady: boolean }>("/sidecar/status");
       const nextState = {
@@ -390,6 +393,7 @@ export const useSidecarStore = create<SidecarState>((set, get) => ({
   },
 
   fetchSpeechStatus: async () => {
+    if (RUNS_ON_PHONE) return;
     try {
       const response = await api.get<SidecarSpeechStatusResponse>("/sidecar/speech/status");
       set({

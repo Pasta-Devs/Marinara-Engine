@@ -72,6 +72,10 @@ editing would then invalidate every translation.
 - Keep product names such as Marinara Engine unchanged unless the project adopts an official localized name.
 - Match the meaning and tone of `en.json`; avoid adding behavior or promises that the English source does not make.
 - Check that translated labels fit on desktop and mobile.
+- Keys that start with `desktop.` are the text of the desktop app's tray menu, dialogs and progress windows. When such
+  a text names a button or a menu item, use the words you translated it with. The app shows the English text instead of
+  a translation that changes a `{{token}}`, holds a `<`, or is only "OK", "Yes", "No", "Cancel", "Retry" or "Close"
+  where the English text is something else.
 
 Community locales may temporarily omit keys while a feature-area translation is being prepared. Missing keys fall
 back to English. The pack validator reports coverage and stale keys, which Engine ignores. Empty translations

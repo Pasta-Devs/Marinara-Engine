@@ -105,15 +105,18 @@
   const pieces = (reader, length, type) => {
     const id = crypto.randomUUID();
     let over = false;
-    /** The request ended before the app saw it: a piece that waits there for it goes. */
+    /** The request ended first: a piece that waits in the app for it goes, and nothing more is read. */
     const drop = () => {
+      if (over) return;
       over = true;
       void tell(`body/${id}?failed`, "").catch(() => {});
+      void reader.cancel().catch(() => {});
     };
     const send = async () => {
       try {
         while (!over) {
           const { done, value } = await reader.read();
+          if (over) return;
           for (let at = 0; value && at < value.byteLength; at += PIECE) {
             const piece = /** @type {Uint8Array<ArrayBuffer>} */ (value.subarray(at, at + PIECE));
             // Answered once the core has taken it; refused once its request is over, answered or not.

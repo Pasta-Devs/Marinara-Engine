@@ -62,7 +62,7 @@ final class InterfaceFiles {
     private static func part(_ range: String, of size: Int) -> Range<Int>? {
         guard let match = range.wholeMatch(of: #/bytes=(\d*)-(\d*)/#) else { return nil }
         switch (Int(match.1), Int(match.2)) {
-        case let (start?, end): return start < size && start <= end ?? start ? start..<min((end ?? size - 1) + 1, size) : 0..<0
+        case let (start?, end): return start < size && start <= end ?? start ? start..<min(end ?? size - 1, size - 1) + 1 : 0..<0
         case let (nil, last?): return max(0, size - last)..<size
         default: return nil
         }

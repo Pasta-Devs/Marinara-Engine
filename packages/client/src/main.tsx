@@ -16,7 +16,7 @@ import { formatRuntimeBuild, runningBuildIsServed } from "./lib/runtime-build";
 import { recordClientReload, registerClientRuntimeDiagnostics } from "./lib/client-runtime-diagnostics";
 import "./styles/globals.css";
 import { TOUCH_ONLY_QUERY, matchesMediaQuery } from "./hooks/use-match-media";
-import { BUILD_COMMIT } from "./lib/build-flags";
+import { BUILD_COMMIT, RUNS_ON_PHONE } from "./lib/build-flags";
 
 // Installed capability clients can outlive the Engine build that produced
 // them. Older Conversation-game bundles contain classic JSX output that reads
@@ -117,7 +117,8 @@ async function renderApplication() {
     </React.StrictMode>,
   );
 
-  registerServiceWorker();
+  // The app carries its own files: there is no worker to serve, and none to keep a copy of the page.
+  if (!RUNS_ON_PHONE) registerServiceWorker();
 }
 
 void renderApplication();

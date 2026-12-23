@@ -118,8 +118,9 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
         var body: RequestBody?
         if own, let coming = request.value(forHTTPHeaderField: Self.bodyHeader) {
             let words = coming.split(separator: " ").map(String.init)
-            body = take(words[0])
-            bodies[words[0]] = body
+            let pieces = take(words[0])
+            body = pieces
+            bodies[words[0]] = pieces.ended ? nil : pieces
             if words.count > 1 { headers.append(("Content-Length", words[1])) }
         } else if !reads {
             let whole = request.httpBody ?? Data()
@@ -138,8 +139,10 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
             }
         }
         let exchange = relay.request(method, path, headers: headers, body: body, to: answer)
-        answer.onLeave = { exchange.cancel() }
-        reply.onStop = { exchange.cancel() }
+        // Weak, since the exchange holds the answer; while it runs, the relay holds it.
+        let leave = { [weak exchange] in exchange?.cancel() ?? () }
+        answer.onLeave = leave
+        reply.onStop = leave
     }
 
     func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {
@@ -232,7 +235,8 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
             return reply.send(410)
         }
         let last = parts.last == "end"
-        if last { bodies[id] = nil } else { bodies[id] = body }
+        // An empty body may end before its request is here, which takes it then.
+        bodies[id] = last && bodies[id] != nil ? nil : body
         body.add(bytes, last: last) { reply.send(204) }
     }
 

@@ -33,11 +33,46 @@ let envLoaded = false;
 let envFileKeys = new Set<string>();
 
 /**
- * Where the packaged desktop app keeps its data and its .env, which its shell chooses and passes in the environment
- * (desktop/main.mjs). A line for either in that .env is ignored at start and at every reload, so the data stays in its
- * folder (#11270). Anywhere else the .env may still name them, as before.
+ * What a server keeps from its start to its stop (#11270): its folders, and whether it is the packaged desktop app,
+ * which decides where a relative folder starts. The store opens its folder once, so a reload leaves these keys alone in
+ * process.env. getDataDir() and getFileStorageDir(), the copies of them that packages bundle and the programs the
+ * server starts all read them there, so none of them can answer with a folder the open store does not use. A changed
+ * line applies at the next start.
  */
-const DESKTOP_APP_KEYS = ["DATA_DIR", "MARINARA_ENV_FILE"];
+const START_KEYS = ["DATA_DIR", "FILE_STORAGE_DIR", "MARINARA_FILE_STORAGE_DIR", "MARINARA_PACKAGED_APP"];
+type StartKeyLines = Record<string, string | undefined>;
+/** The .env's lines for them at the start and as last read. */
+let linesAtStart: StartKeyLines = {};
+let linesLastRead: StartKeyLines = {};
+
+/** Takes the start keys out of a parsed .env and returns their lines. */
+function takeStartKeys(parsed: Record<string, string>): StartKeyLines {
+  const lines = Object.fromEntries(START_KEYS.map((key) => [key, parsed[key]]));
+  for (const key of START_KEYS) delete parsed[key];
+  return lines;
+}
+
+/**
+ * The same at a reload, where a changed line needs a restart. It is logged once, unless it is the line of the start
+ * again, and without its value: a path can hold a person's name.
+ */
+function keepStartKeys(parsed: Record<string, string>) {
+  const lines = takeStartKeys(parsed);
+  const changed = START_KEYS.filter((key) => lines[key] !== linesLastRead[key] && lines[key] !== linesAtStart[key]);
+  linesLastRead = lines;
+  if (changed.length === 0) return;
+  sharedLogger.warn(
+    "[env-watcher] Changed in the .env, but takes effect only after a server restart: %s. Until then the server uses what it started with, so its folders stay the same.",
+    changed.join(", "),
+  );
+}
+
+/**
+ * What the packaged desktop app's shell chooses and passes in the environment (desktop/main.mjs): where the app keeps
+ * its data and its .env, and that it is the packaged app. A line for any of them in that .env is ignored at start and
+ * at every reload, so the data stays in its folder (#11270). Anywhere else the .env may still name them, as before.
+ */
+const DESKTOP_APP_KEYS = ["DATA_DIR", "MARINARA_ENV_FILE", "MARINARA_PACKAGED_APP"];
 /** The ignored lines last logged, so an unrelated reload does not log them again. */
 let ignoredDesktopLines = "";
 
@@ -54,7 +89,7 @@ function dropDesktopAppKeys(parsed: Record<string, string>, envPath: string) {
   const dataDir = process.env.DATA_DIR;
   setImmediate(() => {
     sharedLogger.warn(
-      "[env] The desktop app keeps its data in %s and chooses its own .env, so the %s %s in %s %s ignored.",
+      "[env] The desktop app sets its data folder (%s), its .env and MARINARA_PACKAGED_APP itself, so the %s %s in %s %s ignored.",
       dataDir,
       ignored.join(" and "),
       ignored.length > 1 ? "lines" : "line",
@@ -152,8 +187,9 @@ export function loadRuntimeEnv() {
     const result = dotenv.config({ path: envPath, quiet: true });
     if (result.parsed) {
       // dotenv never overrides the environment, where the desktop app sets these: they only need to stay out of
-      // the keys a reload treats as the file's.
+      // the keys a reload treats as the file's. So do the start keys, which dotenv has just applied.
       dropDesktopAppKeys(result.parsed, envPath);
+      linesAtStart = linesLastRead = takeStartKeys(result.parsed);
       envFileKeys = new Set(Object.keys(result.parsed));
     }
   } else {
@@ -179,6 +215,7 @@ export interface EnvReloadResult {
  * Re-read the .env file and propagate changes to process.env with override
  * semantics. Keys removed from the file are deleted from process.env so that
  * unsetting a value (e.g. clearing BASIC_AUTH_PASS) takes effect immediately.
+ * The folders (START_KEYS) stay as they were at start, and the diff leaves them out.
  *
  * Returns a diff so callers can log or react to specific changes. Throws when
  * the .env file is missing or unreadable so the caller can decide how to
@@ -187,6 +224,7 @@ export interface EnvReloadResult {
 export function reloadRuntimeEnv(): EnvReloadResult {
   const envPath = getEnvFilePath();
   if (!existsSync(envPath)) {
+    keepStartKeys({});
     // No .env to read — clear any keys we previously set from a now-missing file.
     const removed = [...envFileKeys];
     for (const key of removed) {
@@ -200,6 +238,7 @@ export function reloadRuntimeEnv(): EnvReloadResult {
   const fileContent = readFileSync(envPath);
   const parsed = dotenv.parse(fileContent);
   dropDesktopAppKeys(parsed, envPath);
+  keepStartKeys(parsed);
   const newKeys = new Set(Object.keys(parsed));
 
   const added: string[] = [];
