@@ -259,6 +259,14 @@ const app = await openCoreApp({
   env: { MARINARA_ANCHOR: join(folder, "authority.der") },
 });
 await app.open();
+/** Every process this run had: the app's, and the page's, which a new page changes. @type {Set<number>} */
+const pids = new Set();
+/** The processes now, kept in `pids`: to call once for every new page. */
+const processes = async () => {
+  const now = await app.processes();
+  for (const pid of [now.app, now.page]) if (pid) pids.add(pid);
+  return now;
+};
 /** @param {string} name @param {unknown[]} args @returns {Promise<any>} */
 const ask = (name, ...args) =>
   app.run("const [name, ...args] = given; return httpCheck[name](...args)", [name, ...args]);
@@ -520,6 +528,7 @@ const more = [
         say(`${way}: both closed after ${open.map(({ closedAt }) => Number(closedAt) - since).join(" and ")} ms`);
         const isNew = () => app.run("return !globalThis.isOld && globalThis.httpCheck !== undefined");
         await waitFor("the new page", () => isNew().catch(() => false));
+        await processes();
         assert.equal((await soon("after", { url: `${local}/echo` })).status, 200);
       }
     },
@@ -577,6 +586,7 @@ const more = [
       // Without the page's policy and the app's rule, which both refuse every frame that loads something.
       await app.open((html) => html.replace(/<meta\s+http-equiv="Content-Security-Policy"[^>]*>/, ""));
       await app.driver("/core/frames", {});
+      await processes();
       const before = await refusals();
       const own = await app.run(
         `
@@ -612,10 +622,11 @@ const more = [
       const pad = (/** @type {number} */ value) => String(value).padStart(2, "0");
       const date = [started.getFullYear(), pad(started.getMonth() + 1), pad(started.getDate())].join("-");
       const time = [started.getHours(), started.getMinutes(), started.getSeconds()].map(pad).join(":");
-      const { app: appProcess, page } = await app.processes();
+      const { app: appProcess } = await processes();
+      // By process, since the log of a Mac also has the lines of every other program with a web view.
       const query = [
         ...["show", "--info", "--debug", "--style", "compact", "--start", `${date} ${time}`, "--predicate"],
-        `processIdentifier == ${appProcess} OR processIdentifier == ${page} OR process CONTAINS "WebKit.WebContent"`,
+        [...pids].map((pid) => `processIdentifier == ${pid}`).join(" OR "),
       ];
       const text = values.device
         ? await sh("xcrun", ["simctl", "spawn", values.device, "log", ...query])
@@ -627,7 +638,10 @@ const more = [
         ...[server.port, tls.port, tls.tls12, rawPort].map((port) => `:${port}`),
       ];
       const leaks = text.split("\n").filter((line) => secret.some((part) => line.includes(part)));
-      say(`${own.length} lines of the app and ${text.split("\n").length} in all, ${leaks.length} about a request`);
+      say(
+        `${own.length} lines of the app and ${text.split("\n").length} with those of its ${pids.size - 1} pages, ` +
+          `${leaks.length} about a request`,
+      );
       assert.deepEqual(leaks.slice(0, 5), [], "no name, port or header of a request");
       assert.ok(
         (await app.lines()).every((line) => !secret.some((part) => line.includes(part))),
@@ -637,7 +651,7 @@ const more = [
   ],
 ];
 
-const processes = await app.processes();
+const first = await processes();
 const { passed, failed } = await runHttpCases({
   ask,
   server,
@@ -645,7 +659,7 @@ const { passed, failed } = await runHttpCases({
   second,
   tls,
   decodesGzip: false,
-  memory: async () => ({ app: await footprint(processes.app), page: await footprint(processes.page) }),
+  memory: async () => ({ app: await footprint(first.app), page: await footprint(first.page) }),
   say,
   more,
 });

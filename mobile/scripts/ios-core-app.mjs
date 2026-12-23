@@ -3,7 +3,7 @@
 // test driver (DebugDriver.swift), or on a Mac without Xcode the same Swift package with a small host for the page
 // (ios/App/EngineCore/Mac/main.swift), which this compiles. Both answer the same requests (CoreDriver.swift). No npm
 // dependencies.
-import { execFile, execFileSync, spawn } from "node:child_process";
+import { execFile, execFileSync, spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -84,8 +84,11 @@ export async function openCoreApp({ device, app, embedder, ready, env = {} }) {
   process.once("exit", () => {
     stand?.kill("SIGKILL");
     rmSync(scratch, { recursive: true, force: true });
-    // After a failed check too: the UI tests start with an app that was never opened.
-    if (device) execFileSync("xcrun", ["simctl", "uninstall", device, BUNDLE], { stdio: "ignore" });
+    // After a failed check too: the UI tests start with an app that was never opened. When it fails, simctl's own line
+    // says so and nothing is thrown over the check's result.
+    if (device) {
+      spawnSync("xcrun", ["simctl", "uninstall", device, BUNDLE], { stdio: ["ignore", "ignore", "inherit"] });
+    }
   });
 
   /** @param {string} path @param {object} [body] @returns {Promise<any>} */
@@ -160,7 +163,9 @@ export async function footprint(pid) {
     const text = await sh(String(command), [...args, "-p", String(pid)]).catch(() => "");
     const [, size, unit] = /Footprint:\s*([\d.]+)\s*(KB|MB|GB)/i.exec(text) ?? [];
     if (size && unit)
-      return Math.round(Number(size) * { K: 1 / 1024, M: 1, G: 1024 }[/** @type {"K"} */ (unit[0])] * 10) / 10;
+      return (
+        Math.round(Number(size) * { KB: 1 / 1024, MB: 1, GB: 1024 }[/** @type {"KB"} */ (unit.toUpperCase())] * 10) / 10
+      );
   }
   return null;
 }
