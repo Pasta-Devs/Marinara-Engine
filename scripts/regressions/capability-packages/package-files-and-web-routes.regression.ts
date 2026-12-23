@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import {
   chmodSync,
   existsSync,
@@ -16,13 +15,20 @@ import {
 import fsPromises from "node:fs/promises";
 import { createRequire, registerHooks, syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { mock } from "node:test";
+import { buildPackagePhoneServer } from "../../build-package-phone-server.mjs";
 import { runNamedCases } from "../fixtures/named-cases.js";
+import {
+  installedPackageFiles,
+  PHONE_PACKAGE_ID,
+  PHONE_SERVER_FILE,
+  type TestPackage,
+} from "../fixtures/phone-package.js";
 
 // #10605: a package's server half keeps its files through api.files and answers routes on standard Request and
 // Response, instead of reaching for node:fs on DATA_DIR and Fastify.
-// regression-layout: source-path the phone case swaps one module's URL for its web version's, as the phone build does.
+// regression-layout: source-path the phone case swaps one module's URL for its web version's, as the phone build does, and lists the stand-ins.
 process.env.ADMIN_SECRET = "package-web-route-secret";
 process.env.MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK = "true";
 const scratch = mkdtempSync(join(tmpdir(), "marinara-package-files-"));
@@ -41,6 +47,8 @@ const { acceptAnyBodyOnWebRoutes, registerCapabilityPrivilegedRoutes, registerCa
   await import("../../../packages/server/src/services/capability-packages/capability-route-registration.service.js");
 const { capabilityModuleRuntime } =
   await import("../../../packages/server/src/services/capability-packages/capability-module-runtime.service.js");
+const { capabilityPackageManager } =
+  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 const requireFromServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireFromServer("fastify") as typeof import("fastify").default;
 
@@ -71,50 +79,14 @@ function filesFor(dataDir: string, pkg: Installed, others: Installed[] = []) {
   return createCapabilityPackageFiles(pkg, dataDir, async () => [pkg, ...others]);
 }
 
-/** Installs a package whose server entry is `source` in the Engine's data folder, the only installed package. */
-function installRuntimePackage(id: string, source: string, description: string) {
-  const manifest = {
-    schemaVersion: 1,
-    id,
-    name: id,
-    version: "1.0.0",
-    description,
-    engine: { min: "2.3.0", maxExclusive: "3.0.0" },
-    kind: ["agent"],
-    entrypoints: { server: "server.mjs" },
-    permissions: ["routes"],
-    restartRequired: false,
-    files: [
-      {
-        path: "server.mjs",
-        bytes: Buffer.byteLength(source),
-        sha256: createHash("sha256").update(source).digest("hex"),
-      },
-    ],
-  };
+/** Installs `packages` in the Engine's data folder, which then has no others. */
+function installPackages(packages: TestPackage[]) {
   const engineDir = join(scratch, "engine");
-  const version = join(engineDir, "capability-packages", "versions", id, "1.0.0");
-  mkdirSync(version, { recursive: true });
-  writeFileSync(join(version, "server.mjs"), source);
-  writeFileSync(join(version, "manifest.json"), JSON.stringify(manifest));
-  writeFileSync(
-    join(engineDir, "capability-packages", "installed.json"),
-    JSON.stringify({
-      schemaVersion: 1,
-      packages: [
-        {
-          id,
-          version: "1.0.0",
-          manifest,
-          installedAt: new Date().toISOString(),
-          status: "active",
-          readiness: "ready",
-          error: null,
-          legacy: false,
-        },
-      ],
-    }),
-  );
+  rmSync(join(engineDir, "capability-packages"), { recursive: true, force: true });
+  for (const [path, bytes] of installedPackageFiles(packages)) {
+    mkdirSync(dirname(join(engineDir, path)), { recursive: true });
+    writeFileSync(join(engineDir, path), bytes);
+  }
 }
 
 const text = (bytes: Uint8Array | null) => (bytes ? new TextDecoder().decode(bytes) : null);
@@ -1227,7 +1199,7 @@ try {
   });
 }
 `;
-        installRuntimePackage(id, source, "Retained activation context proof");
+        installPackages([{ id, server: source, phoneServer: null }]);
         const app = Fastify();
         try {
           await capabilityModuleRuntime.activatePackage(app, id);
@@ -1272,40 +1244,156 @@ try {
       },
     },
     {
-      name: "on a phone a package's server code never runs, so no web route is made and no Request reaches it",
+      name: "a manifest names a phone server only beside a server, from capability API 1.877 on",
+      run() {
+        const manifest = (minor: number, entrypoints: Record<string, string>, schemaVersion = 2) => {
+          const files = installedPackageFiles([{ phoneServer: "" }]);
+          const { packages } = JSON.parse(new TextDecoder().decode(files.get("capability-packages/installed.json")));
+          const [{ manifest }] = packages;
+          const { capabilityApi: _api, builtAgainst, ...rest } = manifest;
+          const version = schemaVersion === 2 ? { capabilityApi: { major: 1, minor }, builtAgainst } : {};
+          return capabilityPackageManifestSchema.safeParse({ ...rest, ...version, schemaVersion, entrypoints });
+        };
+        const both = { server: "server.mjs", phoneServer: PHONE_SERVER_FILE };
+        const accepted = manifest(877, both);
+        assert.ok(accepted.success, JSON.stringify(accepted.error?.issues));
+        assert.deepEqual(accepted.data.entrypoints, both);
+        assert.ok(manifest(0, { server: "server.mjs" }).success, "a server alone needs no newer version");
+        const refusals: [ReturnType<typeof manifest>, RegExp][] = [
+          [manifest(876, both), /requires schemaVersion 2 and capabilityApi 1\.877/u],
+          [manifest(877, both, 1), /requires schemaVersion 2 and capabilityApi 1\.877/u],
+          [manifest(877, { phoneServer: PHONE_SERVER_FILE }), /is a build of entrypoints\.server/u],
+        ];
+        for (const [refused, message] of refusals) {
+          assert.deepEqual(
+            refused.error?.issues.map(({ path }) => path.join(".")),
+            ["entrypoints.phoneServer"],
+          );
+          assert.match(refused.error!.issues[0]!.message, message);
+        }
+      },
+    },
+    {
+      name: "the phone server builder names everything a phone cannot run, each with the file that has it",
       async run() {
-        // toWebRequest gives a web route its Request with duplex: "half", which no web view lists (#11270). The phone
-        // build swaps platform/capability-runtime-snapshots.ts for its web version, which refuses (#11319); a second copy
-        // of the package runtime is loaded here with that swap, beside the computer's.
+        const folder = join(scratch, "refused-package");
+        mkdirSync(folder);
+        const write = (name: string, lines: string[]) => writeFileSync(join(folder, name), lines.join("\n"));
+        write("entry.mjs", [
+          'import { connect } from "node:net";',
+          'import { cpus, tmpdir } from "node:os";',
+          'import * as util from "node:util";',
+          'import { open } from "./beside.mjs";',
+          'import "a-package-nobody-has";',
+          "export async function activate(context) {",
+          "  await import(context.name);",
+          "  return [connect, cpus, tmpdir, util.inspect, open];",
+          "}",
+        ]);
+        write("beside.mjs", [
+          'import dns from "dns";',
+          "export const settings = await Promise.resolve({});",
+          'export const open = async () => [dns, (await import("sharp")).default, import.meta.dirname];',
+        ]);
+        const refused = (await buildPackagePhoneServer({
+          entry: join(folder, "entry.mjs"),
+          absWorkingDir: folder,
+        }).catch((error: unknown) => error)) as Error & { problems: string[] };
+        assert.match(refused.message, /^A phone cannot run entry\.mjs:\n/u);
+        assert.deepEqual(refused.problems, [
+          "beside.mjs:2: top-level await, which a file loaded as one script cannot have",
+          "beside.mjs:3: import.meta, of which a phone has only import.meta.url",
+          'entry.mjs:5: Could not resolve "a-package-nobody-has"',
+          "entry.mjs:7: an import() of something the build cannot see, so it is not bundled",
+          "node:dns (imported by beside.mjs): no stand-in in platform-web/node/",
+          "node:net (imported by entry.mjs): no stand-in in platform-web/node/",
+          "node:os (imported by entry.mjs): its web version or stand-in lacks cpus",
+          "node:util (imported by entry.mjs): its web version or stand-in lacks inspect",
+          "sharp (imported by beside.mjs): a phone never loads this package",
+        ]);
+      },
+    },
+    {
+      name: "a computer runs a package's own server and leaves its phone server out of the runtime copy",
+      async run() {
+        // Only a phone reads the phone file, so one that could not even be parsed changes nothing here.
+        installPackages([{ phoneServer: "not a script (" }]);
+        const app = Fastify();
+        try {
+          await capabilityModuleRuntime.activatePackage(app, PHONE_PACKAGE_ID);
+          await app.ready();
+          const facts = await app.inject({
+            url: `/api/${PHONE_PACKAGE_ID}/facts`,
+            headers: { "x-admin-secret": "package-web-route-secret" },
+          });
+          assert.equal(facts.statusCode, 200, facts.body);
+          const { beside, note } = facts.json();
+          assert.deepEqual(
+            beside.filter((name: string) => name !== "node_modules"),
+            ["manifest.json", "note.txt", "server.mjs"],
+          );
+          assert.equal(note.trim(), "Read beside the server.");
+        } finally {
+          await capabilityModuleRuntime.stop();
+          await app.close();
+        }
+      },
+    },
+    {
+      name: "on a phone a package runs its phone server file, and one without it, or whose file fails, stays off",
+      async run() {
+        // The phone build swaps platform/capability-runtime-snapshots.ts for its web version; a second copy of the
+        // package runtime is loaded here with that swap, beside the computer's. The Engine's own awaits are Node's here:
+        // e2e/web-core-bed/package-server.bed.ts runs the same on the whole phone build in a browser.
         const id = "echo-route";
-        const source = `export async function activate(context) {
+        const source = `import { AsyncLocalStorage } from "node:async_hooks";
+const caller = new AsyncLocalStorage();
+export async function activate(context) {
   globalThis.__echoRouteActivations = (globalThis.__echoRouteActivations ?? 0) + 1;
   await context.api.registerRoutes(
-    [{ method: "POST", path: "/echo", handler: async (request) => new Response(await request.arrayBuffer()) }],
+    [
+      {
+        method: "POST",
+        path: "/echo/:name",
+        handler: (request, { params }) =>
+          caller.run(params.name, async () => {
+            const bytes = await request.arrayBuffer();
+            await new Promise((resolve) => setTimeout(resolve, 5));
+            return new Response(new TextDecoder().decode(bytes) + " for " + caller.getStore());
+          }),
+      },
+    ],
     { prefix: "/api/${id}" },
   );
 }
 `;
-        installRuntimePackage(id, source, "A web route that reads its Request's body");
         const activations = () => (globalThis as { __echoRouteActivations?: number }).__echoRouteActivations ?? 0;
-        const echo = (app: ReturnType<typeof Fastify>) =>
-          app.inject({
+        const echo = async (app: ReturnType<typeof Fastify>, name: string) => {
+          const answer = await app.inject({
             method: "POST",
-            url: `/api/${id}/echo`,
+            url: `/api/${id}/echo/${name}`,
             headers: { "x-admin-secret": "package-web-route-secret", "content-type": "application/octet-stream" },
             payload: Buffer.from("bytes from the client"),
           });
-        const computer = Fastify();
-        try {
-          await capabilityModuleRuntime.activatePackage(computer, id);
-          await computer.ready();
-          const answer = await echo(computer);
-          assert.equal(answer.body, "bytes from the client", "on a computer the route reads the streamed body");
-          assert.equal(activations(), 1);
-        } finally {
-          await capabilityModuleRuntime.stop();
-          await computer.close();
-        }
+          return answer.statusCode === 200 ? answer.body : answer.statusCode;
+        };
+        const twoAtOnce = ["bytes from the client for one", "bytes from the client for two"];
+        /** Activates the package on `runtime`, then hands over what its route answers two requests at once. */
+        const answersOn = async (runtime: typeof capabilityModuleRuntime) => {
+          const app = Fastify();
+          try {
+            await runtime.activatePackage(app, id);
+            await app.ready();
+            return await Promise.all([echo(app, "one"), echo(app, "two")]);
+          } finally {
+            await runtime.stop();
+            await app.close();
+          }
+        };
+        installPackages([{ id, server: source, phoneServer: null }]);
+        assert.deepEqual(await answersOn(capabilityModuleRuntime), twoAtOnce, "on a computer");
+        assert.equal(activations(), 1);
+
         const PHONE = "?phone";
         registerHooks({
           resolve(specifier, context, nextResolve) {
@@ -1322,15 +1410,47 @@ try {
           )
         ).capabilityModuleRuntime;
         assert.notEqual(phone, capabilityModuleRuntime, "a second copy of the runtime");
-        const app = Fastify();
-        try {
-          await assert.rejects(phone.activatePackage(app, id), { code: "ERR_NOT_AVAILABLE_ON_DEVICE" });
-          await app.ready();
-          assert.equal((await echo(app)).statusCode, 404, "no route is made");
-          assert.equal(activations(), 1, "the package's activate() never ran on the phone");
-        } finally {
-          await phone.stop();
-          await app.close();
+        const stored = async () => (await capabilityPackageManager.installed())[0]!;
+
+        await assert.rejects(answersOn(phone), {
+          code: "ERR_NOT_AVAILABLE_ON_DEVICE",
+          message: `Test package ${id} has no phone version yet, so its server code is not available on this device.`,
+        });
+        assert.equal(activations(), 1, "the package's activate() never ran on the phone");
+        assert.equal((await stored()).status, "active", "a computer still runs it");
+
+        const entry = join(scratch, "echo-route.mjs");
+        writeFileSync(entry, source);
+        const { text: phoneServer, builtins } = await buildPackagePhoneServer({ entry });
+        assert.deepEqual(builtins, ["node:async_hooks"]);
+        installPackages([{ id, server: source, phoneServer }]);
+        assert.deepEqual(await answersOn(phone), twoAtOnce, "on a phone");
+        assert.equal(activations(), 2);
+        assert.equal((await stored()).readiness, "ready");
+
+        // Every built-in with a stand-in answers a package's require, by both of its names.
+        const nodeFolder = new URL("../../../packages/server/src/platform-web/node/", import.meta.url);
+        const standIns = readdirSync(nodeFolder, { recursive: true, encoding: "utf8" })
+          .filter((name) => name.endsWith(".ts") && name !== "globals.ts")
+          .flatMap((name) => [name.replaceAll("\\", "/").slice(0, -3)])
+          .flatMap((name) => [name, `node:${name}`]);
+        const asking = `for (const name of ${JSON.stringify(standIns)}) require(name);`;
+        installPackages([{ id, server: source, phoneServer: `${asking}\nexports.activate = () => {};` }]);
+        assert.deepEqual(await answersOn(phone), [404, 404]);
+
+        for (const [failing, message] of [
+          ['require("node:net");\nexports.activate = () => {};', /^echo-route@1\.0\.0 needs node:net/u],
+          ['exports.activate = () => { throw new Error("no luck"); };', /^no luck$/u],
+        ] as const) {
+          installPackages([{ id, server: source, phoneServer: failing }]);
+          await assert.rejects(answersOn(phone), (error: Error) => {
+            assert.match(error.message, message);
+            assert.match(error.stack!, /marinara-package\/echo-route@1\.0\.0\/phone-server\.js/u);
+            return true;
+          });
+          const { status, error, readiness } = await stored();
+          assert.deepEqual([status, readiness], ["error", "error"], "a package's own failure, as on a computer");
+          assert.match(error!, message);
         }
       },
     },

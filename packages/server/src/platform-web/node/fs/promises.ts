@@ -267,8 +267,8 @@ export function link(existingPath: PathLike, newPath: PathLike): Promise<void> {
  * times cannot be set (utimensat), as link() above answers for a hard link. A shipped file is read-only (EROFS). Only
  * Date times are taken, the one kind the phone build passes.
  * ponytail: its ceiling is that a package's adoptLegacyFolder fails on a phone at its first file, leaving the old
- * folder, the copy's folder and the adoption record as they were; only a package's server code calls it, and a phone
- * runs none. The upgrade path is a call that sets a file's times in the phone's file backend, and an exclusive copy in
+ * folder, the copy's folder and the adoption record as they were, and so does a package that calls it as it starts. The
+ * upgrade path is a call that sets a file's times in the phone's file backend, and an exclusive copy in
  * place of the hard link that publishes a restored file.
  */
 export function utimes(path: PathLike, atime: TimeLike, mtime: TimeLike): Promise<void> {

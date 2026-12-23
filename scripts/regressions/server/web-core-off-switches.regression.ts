@@ -271,11 +271,12 @@ const CHECKS: Record<string, Record<string, Check>> = {
     // The computer's version removes the copy left in the sentinel folder.
     sweepCapabilityRuntimeSnapshots: asks({ removed: 0, bytes: 0 }, dataPath(store.dir, "capabilityRuntimeSnapshots")),
     linkCapabilityRuntimeDependencies: quiet(),
+    // A package with a phone server file runs there: capability-packages/package-files-and-web-routes.regression.ts.
     createVerifiedRuntimeSnapshot: acts(
-      { id: "pkg", version: "1.0.0", manifest: { entrypoints: {} } },
+      { id: "pkg", version: "1.0.0", manifest: { name: "Pkg", entrypoints: { server: "server.mjs" } } },
       { entrypoint: "server.mjs", files: new Map([["server.mjs", new Uint8Array(1)]]) },
     ),
-    importRuntimeEntrypoint: acts(sentinels.runtimeSnapshot),
+    importRuntimeEntrypoint: (value) => assert.rejects(value(sentinels.runtimeSnapshot), /No phone server file waits/u),
   },
   "claude-code-cli": {
     CLAUDE_CODE_DOWNLOADS: repeated,
