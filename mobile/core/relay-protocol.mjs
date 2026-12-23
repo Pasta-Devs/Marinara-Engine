@@ -72,8 +72,8 @@
 // the router's own limit, MAX_UPLOAD_BYTES in core-startup.ts) is answered 413 before any piece is asked for. One with
 // no length is counted as it arrives and answered 413 when it passes the limit, unless the core answered first; the
 // core sees its client go. The router refuses a JSON or text body larger than the route allows on its own, with the
-// same 413, as soon as its count passes the route's limit; it reads a multipart body whole (host-router/multipart.ts),
-// which this limit bounds.
+// same 413, as soon as its count passes the route's limit; it reads a multipart body as the route takes its files
+// (host-router/multipart.ts), so an upload waits with the relay rather than in the page.
 //
 // Saving
 // ------

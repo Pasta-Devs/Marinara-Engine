@@ -93,24 +93,28 @@ export class BodySource {
     if (!source) return null;
     if (aborted) return new ReadableStream({ start: (controller) => controller.error(aborted) });
     const reader = source.getReader();
-    return new ReadableStream<Uint8Array>({
-      start: (controller) => {
-        this.#failRead = (error) => {
-          controller.error(error);
-          void reader.cancel(error).catch(() => undefined);
-        };
+    return new ReadableStream<Uint8Array>(
+      {
+        start: (controller) => {
+          this.#failRead = (error) => {
+            controller.error(error);
+            void reader.cancel(error).catch(() => undefined);
+          };
+        },
+        async pull(controller) {
+          const next = await reader.read();
+          try {
+            if (next.done) controller.close();
+            else controller.enqueue(next.value);
+          } catch {
+            // The client left while this chunk was read: the stream has already failed.
+          }
+        },
+        cancel: (reason) => reader.cancel(reason),
       },
-      async pull(controller) {
-        const next = await reader.read();
-        try {
-          if (next.done) controller.close();
-          else controller.enqueue(next.value);
-        } catch {
-          // The client left while this chunk was read: the stream has already failed.
-        }
-      },
-      cancel: (reason) => reader.cancel(reason),
-    });
+      // A chunk is read when it is asked for, never ahead: an upload waits outside the router.
+      { highWaterMark: 0 },
+    );
   }
 
   /** The body as a payload stream; the body is taken when it is first read, so an unread payload leaves it. */

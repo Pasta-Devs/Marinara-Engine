@@ -11,15 +11,18 @@
 // - hiding the core's page writes what was pending into the files at once;
 // - a long streamed reply arrives whole; while the interface reads one slowly, the page holds no more than a piece and
 //   one read of it; and a 20 MiB upload and download arrive whole;
+// - a 200 MiB archive goes up as a profile import sends it, with a few MiB of it at most in the core's page;
 // - file calls through the core's worker cost little more than on the page, and their bytes are transferred;
 // - a reply paced at 100 ms reaches the relay piece by piece, each as it comes;
 // - a web view below the floor is refused with a plain line, and the relay's requests get 503 with it.
 // It records the numbers on the way, the core page's longest main-thread block among them, and attaches them, with
 // everything the pages logged, to the report.
+import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { join } from "node:path";
+import { Readable } from "node:stream";
 import { expect, test, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 import {
   CLIENT_DIST,
@@ -637,6 +640,71 @@ test("a 20 MiB upload and download pass through whole", async () => {
   numbers.download20MiB = { ms: Math.round(moved.downloadMs), mibPerSecond: rate(moved.bytes, moved.downloadMs) };
   numbers.deleteChatStatus = moved.removed;
   expect(unknownProblems(["bytes"])).toEqual([]);
+});
+
+test("a 200 MiB archive goes up with a few MiB of it at most in the core's page", async () => {
+  step = "archive";
+  // The profile import writes its upload to the app's storage, then answers 400, since these bytes are no archive. What
+  // the relay sent and the storage has not been given yet is in the page.
+  const PATH = "/api/backup/import-profile?preview=true";
+  const MOST_HELD = 8 * MiB;
+  const block = Buffer.alloc(MiB, "An archive of a phone's whole library. ");
+  const SIZE = 200 * MiB;
+  const boundary = "----bed-archive";
+  const head = `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="profile.zip"\r\n\r\n`;
+  const tail = `\r\n--${boundary}--\r\n`;
+  const [sentHash, writtenHash] = [createHash("sha256"), createHash("sha256")];
+  const { files } = bed;
+  const writePart = files.writePart;
+  let written = 0;
+  let held = 0;
+  files.writePart = (path, position, bytes) => {
+    if (path.endsWith("/profile.zip")) {
+      held = Math.max(held, bed.relay.traced.findLast((exchange) => exchange.path === PATH)!.sent - written);
+      written += bytes.byteLength;
+      writtenHash.update(bytes);
+    }
+    return writePart.call(files, path, position, bytes);
+  };
+  try {
+    const started = performance.now();
+    const answer = await new Promise<{ status: number; text: string }>((done, fail) => {
+      const upload = httpRequest(
+        new URL(PATH, bed.interfaceUrl),
+        {
+          method: "POST",
+          headers: {
+            "content-type": `multipart/form-data; boundary=${boundary}`,
+            "content-length": head.length + SIZE + tail.length,
+          },
+        },
+        async (response) => {
+          let text = "";
+          for await (const chunk of response) text += chunk;
+          done({ status: response.statusCode!, text });
+        },
+      );
+      upload.on("error", fail);
+      const parts = function* () {
+        yield head;
+        for (let at = 0; at < SIZE; at += MiB) {
+          sentHash.update(block);
+          yield block;
+        }
+        yield tail;
+      };
+      Readable.from(parts()).pipe(upload);
+    });
+    const ms = Math.round(performance.now() - started);
+    expect(answer).toMatchObject({ status: 400, text: expect.stringContaining("Invalid profile export") });
+    expect(written).toBe(SIZE);
+    expect(writtenHash.digest("hex")).toBe(sentHash.digest("hex"));
+    numbers.upload200MiBArchive = { ms, heldInPage: held };
+    expect(held).toBeLessThan(MOST_HELD);
+  } finally {
+    files.writePart = writePart;
+  }
+  expect(unknownProblems(["archive"])).toEqual([]);
 });
 
 test("file calls through the worker cost little more than on the page, and their bytes are transferred", async () => {

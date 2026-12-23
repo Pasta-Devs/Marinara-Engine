@@ -698,19 +698,22 @@ async function peekBody(
   }
   if (first.done) return { stream: null, empty: true };
   let held: Uint8Array | null = first.value;
-  const stream = new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      if (held) {
-        controller.enqueue(held);
-        held = null;
-        return;
-      }
-      const next = await reader.read();
-      if (next.done) controller.close();
-      else controller.enqueue(next.value);
+  const stream = new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        if (held) {
+          controller.enqueue(held);
+          held = null;
+          return;
+        }
+        const next = await reader.read();
+        if (next.done) controller.close();
+        else controller.enqueue(next.value);
+      },
+      cancel: (reason) => reader.cancel(reason),
     },
-    cancel: (reason) => reader.cancel(reason),
-  });
+    { highWaterMark: 0 },
+  );
   return { stream, empty: false };
 }
 
