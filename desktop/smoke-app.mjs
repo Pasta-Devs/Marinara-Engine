@@ -60,10 +60,11 @@ export async function launchApp(executable, args, { stub, cwd, env }) {
   });
   /** @param {string} method @param {object} [params] @returns {Promise<any>} */
   const send = (method, params = {}) =>
-    new Promise((done) => {
+    new Promise((done, fail) => {
       const id = ++next;
       pending.set(id, done);
       socket.send(JSON.stringify({ id, method, params }));
+      void closed.then(() => fail(new Error(`the app ended before it answered ${method}`)));
     });
   /**
    * Runs an expression in the app's main process, with require. With awaitPromise it waits for the promise the
@@ -83,7 +84,7 @@ export async function launchApp(executable, args, { stub, cwd, env }) {
   };
   await send("Debugger.enable");
   const atStart = new Promise((done) => (paused = () => done(undefined)));
-  void send("Runtime.runIfWaitingForDebugger");
+  await send("Runtime.runIfWaitingForDebugger");
   await atStart;
   await evaluate(`require(${JSON.stringify(stub)})`);
   await send("Debugger.resume");

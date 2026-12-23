@@ -367,9 +367,7 @@ async function nextDialog() {
   await until(() => act("smoke.shown.length > 0"), "a dialog shows");
   // The inspector can run a line in the middle of the app's own code: the app finishes that first.
   await app?.evaluate("new Promise((done) => setTimeout(done, 20))", true);
-  const [dialog, ...more] = await shown();
-  assert.deepEqual(more, [], "one dialog shows");
-  return dialog;
+  return JSON.parse(await act("JSON.stringify(smoke.shown.shift())"));
 }
 const logged = () => (app?.output().match(/^ {2}\[update\].*$/gmu) ?? []).length;
 /** Moves the app's clock on and lets it look at it, as its hourly timer does. */
@@ -513,11 +511,8 @@ try {
   await act(
     "((window) => { smoke.visible = true; window.emit('show'); window.emit('show'); })(require('electron').BrowserWindow.getAllWindows()[0])",
   );
-  assert.equal(
-    (await nextDialog()).message,
-    "Marinara Engine 99.0.1 is available",
-    "one question once the window shows",
-  );
+  assert.equal((await nextDialog()).message, "Marinara Engine 99.0.1 is available", "a question once the window shows");
+  assert.deepEqual(await shown(), [], "and only one");
   await act('smoke.answers = ["Open the download page"]');
   await click("update");
   assert.equal((await nextDialog()).defaultId, 0, "the tray entry asks again");
@@ -554,6 +549,7 @@ try {
   };
   /** The app is as it was: the same server, the tray entry back, the data folder free to move, no download left. */
   const untouched = async (/** @type {number} */ servers) => {
+    assert.deepEqual(await shown(), [], "nothing else is said");
     assert.equal(await act("smoke.servers"), servers, "the server was not stopped");
     assert.ok(await serverUp());
     assert.equal((await entry("update")).label, `Update to Marinara Engine ${newer}…`);

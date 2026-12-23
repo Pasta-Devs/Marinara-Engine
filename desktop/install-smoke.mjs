@@ -65,7 +65,7 @@ function installer(extension) {
  * @param {import("node:child_process").SpawnSyncOptions} [options]
  */
 function run(command, args, options = {}) {
-  const result = spawnSync(command, args, { encoding: "utf8", ...options });
+  const result = spawnSync(command, args, { encoding: "utf8", timeout: 30 * 60_000, ...options });
   assert.equal(
     result.status,
     0,
@@ -188,6 +188,7 @@ app.relaunch = (options) =>
 `,
   );
   const feed = await serveReleases();
+  console.log(`[install] Starting ${program}, made ${older}, for its update to ${version}`);
   const app = await launchApp(program, args, {
     ...{ stub, cwd: scratch },
     env: { ...process.env, MARINARA_DESKTOP_UPDATE_FEED: feed.address },
@@ -217,6 +218,7 @@ app.relaunch = (options) =>
   try {
     assert.ok(await waitFor(answers, 120_000), "the older version's server answered");
     assert.ok(log().includes(`--- Marinara Engine ${older} started at`), "the older version runs");
+    console.log(`[install] ${older} runs. Its update:`);
     const chat = await api("/chats", { name: "Kept over the update", mode: "conversation", characterIds: [] });
     const content = "Written with the older version.";
     await api(`/chats/${chat.id}/messages`, { role: "user", content });
