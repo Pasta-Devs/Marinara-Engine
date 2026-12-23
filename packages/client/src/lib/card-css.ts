@@ -19,6 +19,8 @@ import {
   pairsBrackets,
   renameFontFamilies,
   replaceInCss,
+  safePosition,
+  sanitizePositionDeclarations,
   sanitizeUntilStable,
   scopeCssRules,
   stripCssComments,
@@ -328,8 +330,8 @@ function sanitizeChatCss(css: string): string {
   // Scope escape prevention
   // Strip :has() — can probe elements outside the scoped container
   out = out.replace(/:has[ \t]*\([^)]*\)/gi, " ");
-  // Convert position:fixed to position:absolute (prevent viewport overlays)
-  out = out.replace(/position[ \t]*:[ \t]*fixed/gi, "position:absolute");
+  // Keep plain positions, except that fixed becomes absolute (prevent viewport overlays)
+  out = sanitizePositionDeclarations(out, "card");
 
   // Content injection prevention
   // Allow content property with sanitized text (for decorative labels in card CSS).
@@ -378,7 +380,7 @@ export const CARD_CSS_POLICY: CssPolicy = {
       ? isAllowedContentExpression(value) &&
         [...value.matchAll(QUOTED_TEXT)].every(([, , text]) => decodeCssEscapes(text!).length <= MAX_CONTENT_TEXT)
       : !THEME_TOKEN_BLOCKLIST.includes(property),
-  safePosition: (value) => (value === "fixed" ? "absolute" : value),
+  safePosition: (value) => safePosition(value, "card"),
   allowsFontFace: hasOnlyEmbeddedFontSources,
   // Cards share layer names, so any name will do.
   names: { keyframes: "mc-", font: "mc-font-", property: null, layer: "" },

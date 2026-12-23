@@ -8,6 +8,7 @@ import {
   generateMessageCss,
   LINE_BREAK_INPUTS,
   MISREAD_INPUTS,
+  POSITION_INPUTS,
   SECOND_CHECK_INPUTS,
   type MessageCssInput,
 } from "../scripts/regressions/fixtures/message-css-inputs.js";
@@ -36,6 +37,7 @@ const LISTED_INPUTS: readonly MessageCssInput[] = [
   ...MISREAD_INPUTS,
   ...BRACKET_AND_SPACE_INPUTS,
   ...SECOND_CHECK_INPUTS,
+  ...POSITION_INPUTS,
   // An author's own @scope stays, inside ours.
   ...["body", ":root", ".leak", "& ~ .leak", ":scope ~ *", ".scope"].map((root) => ({
     name: `@scope (${root})`,
@@ -279,6 +281,50 @@ for (const [mode, claim] of [
     expect(problems.slice(0, 10), `${problems.length} problems`).toEqual([]);
   });
 }
+
+test("a card takes a plain position and none from the app's own elements", async ({ page }) => {
+  // Card CSS reaches the app's elements in the chat. The app fixes `.app` and the element around `.a` from a layer.
+  const read = (css: string, mode: Mode) =>
+    page.evaluate(
+      ([css, mode]) => {
+        const { messageCss: lib } = globalThis as unknown as PageGlobals;
+        document.body.innerHTML = `<style>@layer app { .scope, .app { position: fixed } }</style><style></style>
+          <div class="scope"><i class="a"></i><i class="app"></i></div>`;
+        const text =
+          mode === "raw"
+            ? css
+            : mode === "alone"
+              ? lib.confineCss(css, ".scope", lib.CARD_CSS_POLICY)
+              : lib.scopeChatCss(css, ".scope");
+        document.querySelectorAll("style")[1]!.textContent = text;
+        return [".a", ".app"].map((name) => getComputedStyle(document.querySelector(name)!).position);
+      },
+      [css, mode] as const,
+    );
+  for (const position of ["static", "relative", "absolute", "sticky", "-webkit-sticky", "RELATIVE"]) {
+    const css = `.a { position: ${position} }`;
+    const raw = await read(css, "raw");
+    expect([await read(css, "alone"), await read(css, "whole")], position).toEqual([raw, raw]);
+  }
+  for (const [css, raw] of [
+    [".a { position: inherit }", ["fixed", "fixed"]],
+    [".a { position: INHER\\49T }", ["fixed", "fixed"]],
+    [".a { all: inherit }", ["fixed", "fixed"]],
+    [".a { all: var(--p, inherit) }", ["fixed", "fixed"]],
+    [".app { position: revert-layer }", ["static", "fixed"]],
+    [".app { all: revert-layer }", ["static", "fixed"]],
+  ] as const) {
+    expect(await read(css, "raw"), `${css}, unchecked`).toEqual(raw);
+    for (const mode of ["alone", "whole"] as const) {
+      const [inside, app] = await read(css, mode);
+      expect(css.startsWith(".app") ? app : inside, `${css}, ${mode}`).toBe("static");
+    }
+  }
+  const reset = await page.evaluate(() =>
+    (globalThis as unknown as PageGlobals).messageCss.scopeChatCss(".a { all: unset }", ".scope"),
+  );
+  expect(reset, "a reset is not written out as each of its properties").toContain("{ all: unset; }");
+});
 
 test("an author's rule inside the element still applies without the scoper", async ({ page }) => {
   // Otherwise the two tests above would pass on CSS that does nothing at all.

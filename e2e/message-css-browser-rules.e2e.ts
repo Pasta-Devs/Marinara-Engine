@@ -6,6 +6,7 @@ import {
   generateMessageCss,
   LINE_BREAK_INPUTS,
   MISREAD_INPUTS,
+  POSITION_INPUTS,
   SECOND_CHECK_INPUTS,
   type MessageCssInput,
 } from "../scripts/regressions/fixtures/message-css-inputs.js";
@@ -101,11 +102,14 @@ function readInBrowser(options: { batch: Output[]; scope: string; nextCard: stri
   return batch.map(({ css, kind, remoteUrls }) => {
     const problems: string[] = [];
     const readDeclarations = (style: CSSStyleDeclaration, where: string) => {
-      const position = style.position;
-      // A card may use sticky, and content that the sanitizer has shortened. A message may use neither.
-      if (position === "fixed" || (kind !== "card" && /sticky/u.test(position))) {
-        problems.push(`position ${position} in ${where}`);
-      }
+      const position = style.getPropertyValue("position");
+      // A card may use sticky, and content that the sanitizer has shortened. A message may use neither. A variable or a
+      // function could stand for any position, so only the plain ones may be left.
+      const plain =
+        kind === "card"
+          ? /^(?:absolute|relative|static|(?:-webkit-)?sticky)?$/u
+          : /^(?:absolute|relative|static|inherit|initial|revert|revert-layer|unset)?$/u;
+      if (!plain.test(position)) problems.push(`position ${position} in ${where}`);
       const content = style.content;
       if (kind !== "card" && content && content !== "normal") problems.push(`content ${content} in ${where}`);
       if (remoteUrls) return;
@@ -188,6 +192,7 @@ test("the browser check itself sees each way out", async ({ page }) => {
     [".scope .a { & ~ .leak { color: red } }", "nested rule"],
     ['@import "data:text/css,";', "CSSImportRule"],
     [".scope .a { \\70osition: fixed }", "position fixed"],
+    [".scope .a { position: var(--p) }", "position var(--p)"],
     ['.scope .a::before { content: "hi" }', "content"],
     ['.scope .a { background: url("data:image/x,)"), url("https://e.example/x") }', "background-image loads"],
     ["@scope (.leak) { color: red }", "declarations outside a rule"],
@@ -213,6 +218,7 @@ for (const [group, inputs] of [
   ["text the scoper once misread", MISREAD_INPUTS],
   ["crossed brackets, and white space only to JavaScript", BRACKET_AND_SPACE_INPUTS],
   ["text that a second check found", SECOND_CHECK_INPUTS],
+  ["a fixed position in a variable or a function", POSITION_INPUTS],
 ] as const) {
   test(`${group} stays inside its message or card`, async ({ page }) => {
     expect(await findEscapes(page, scoperOutputs(inputs))).toEqual([]);

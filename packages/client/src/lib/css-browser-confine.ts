@@ -125,9 +125,12 @@ function holdToPolicy(style: CSSStyleDeclaration, policy: CssPolicy): string | n
       }
     }
   }
-  const position = style.getPropertyValue("position");
-  if (position && policy.safePosition(position) !== position) {
-    style.setProperty("position", policy.safePosition(position));
+  // `all` sets the position too. While it waits for a var(), WebKit reports no position of its own.
+  const position = style.getPropertyValue("position") || style.getPropertyValue("all");
+  const safePosition = position && policy.safePosition(position);
+  // A position that is reset is static already, and saying so after `all: unset` would write out every other property.
+  if (safePosition !== position && !(safePosition === "static" && /^(?:initial|unset)$/.test(position))) {
+    style.setProperty("position", safePosition);
     text = "";
   }
   text ||= style.cssText; // It has changed.

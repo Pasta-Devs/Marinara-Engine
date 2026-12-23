@@ -24,15 +24,24 @@ const CSS_TOKEN = new RegExp(
   "gi",
 );
 const MAX_SANITIZE_PASSES = 8;
-const SAFE_POSITION_VALUES = new Set([
-  "absolute",
-  "inherit",
-  "initial",
-  "relative",
-  "revert",
-  "revert-layer",
-  "static",
-  "unset",
+/** Who wrote the CSS: a message, or the creator notes of a card or persona. */
+export type CssSurface = "message" | "card";
+/**
+ * The values that `position` may keep, and whose CSS may use them. Everything else becomes static, because only the
+ * browser knows, and only later, whether a var() or an env() stands for `fixed`.
+ */
+const SAFE_POSITION_VALUES: ReadonlyMap<string, "both" | CssSurface> = new Map([
+  ["absolute", "both"],
+  ["relative", "both"],
+  ["static", "both"],
+  ["sticky", "card"],
+  ["-webkit-sticky", "card"],
+  // A card's CSS also styles elements of the app, where these could bring back a position that the app has fixed.
+  ["inherit", "message"],
+  ["initial", "message"],
+  ["revert", "message"],
+  ["revert-layer", "message"],
+  ["unset", "message"],
 ]);
 const GLOBAL_AT_RULES = new Set([
   "charset",
@@ -690,18 +699,19 @@ function stripForbiddenStatementAtRules(css: string): string {
   return result + css.slice(cursor);
 }
 
-/** A message stays in the flow of the chat: nothing may follow the screen, or hide what it does behind a var(). */
-function safeMessagePosition(position: string): string {
+/** The position to use for the one that was asked for: nothing may leave the chat, and nothing in a message may stick. */
+export function safePosition(position: string, surface: CssSurface): string {
   const value = position.toLowerCase();
-  if (value === "fixed" || value === "sticky") return "absolute";
-  return SAFE_POSITION_VALUES.has(value) ? value : "static";
+  const allowed = SAFE_POSITION_VALUES.get(value);
+  if (allowed === "both" || allowed === surface) return value;
+  return value === "fixed" || value === "sticky" ? "absolute" : "static";
 }
 
-function sanitizePositionDeclarations(css: string): string {
+export function sanitizePositionDeclarations(css: string, surface: CssSurface): string {
   return css.replace(
     /(^|[;{}])([ \t]*)position[ \t]*:[ \t]*([^;}]*)/gi,
-    (_match, boundary: string, spacing: string, rawValue: string) =>
-      `${boundary}${spacing}position:${safeMessagePosition(trimCss(rawValue.replace(/!important/gi, "")))}`,
+    (_match, boundary: string, spacing: string, value: string) =>
+      `${boundary}${spacing}position:${safePosition(trimCss(value.replace(/![ \t]*important/gi, "")), surface)}`,
   );
 }
 
@@ -860,7 +870,7 @@ export function messageCssPolicy(options: ChatMessageCssOptions, salt = ""): Css
     loadsOnlyAllowed: (css) =>
       loadsOnlyAllowedUrls(css, otherSitesAllowed ? isWebUrlStart : isLocalUrlStart, otherSitesAllowed),
     allowsDeclaration: (property) => property !== "content",
-    safePosition: safeMessagePosition,
+    safePosition: (value) => safePosition(value, "message"),
     allowsFontFace: () => true,
     names: messageCssNames(salt),
   };
@@ -879,7 +889,7 @@ function sanitizeChatMessageTextOnce(css: string, options: ChatMessageCssOptions
     .replace(/(?<![-\w\u0080-\uffff])content[ \t]*:[^;}]*/gi, " ")
     .replace(/</g, "\\3c ");
   sanitized = options.remoteUrls === false ? dropRemoteCssUrls(sanitized) : dropCssUrls(sanitized, isAllowedCssUrl);
-  return trimCss(sanitizePositionDeclarations(sanitized));
+  return trimCss(sanitizePositionDeclarations(sanitized, "message"));
 }
 
 function sanitizeChatMessageText(css: string, options: ChatMessageCssOptions): string {

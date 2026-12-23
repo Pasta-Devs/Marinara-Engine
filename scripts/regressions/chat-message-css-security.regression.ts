@@ -12,6 +12,7 @@ import {
   BRACKET_AND_SPACE_INPUTS,
   LINE_BREAK_INPUTS,
   MISREAD_INPUTS,
+  POSITION_INPUTS,
   SECOND_CHECK_INPUTS,
   type MessageCssInput,
 } from "./fixtures/message-css-inputs.js";
@@ -351,6 +352,48 @@ for (const input of SECOND_CHECK_INPUTS) {
     assert.doesNotMatch(css, live, `${input.name} (${path})`);
   }
 }
+// `position` keeps a plain value. A browser would only know later what anything else stands for, so it becomes static.
+for (const input of POSITION_INPUTS) {
+  for (const { path, css } of everyOutput(input)) {
+    const label = `${input.name} (${path}): ${css}`;
+    // The scoper ends a value at a `;` in a string, and the sheet that leaves is malformed.
+    const dropped = input.name.includes("string") && !path.startsWith("style attribute");
+    if (dropped) assert.equal(css, "", label);
+    else assert.match(css, /(?<![-\w])position:static(?![-\w])/u, label);
+    assert.doesNotMatch(css, /(?<![-\w])position[ \t]*:(?!static(?![-\w]))/iu, label);
+  }
+}
+for (const [position, card, message] of [
+  ["static", "static", "static"],
+  ["relative", "relative", "relative"],
+  ["absolute", "absolute", "absolute"],
+  ["sticky", "sticky", "absolute"],
+  ["-webkit-sticky", "-webkit-sticky", "static"],
+  ["fixed", "absolute", "absolute"],
+  ["FIXED", "absolute", "absolute"],
+  ["f\\69 xed", "absolute", "absolute"],
+  ["/**/fixed/**/", "absolute", "absolute"],
+  ["fixed!important", "absolute", "absolute"],
+  ["sticky ! important", "sticky", "absolute"],
+  ["Relative", "relative", "relative"],
+  ["fi/**/xed", "static", "static"],
+  ["f\\ixed", "absolute", "absolute"],
+  ["anything", "static", "static"],
+  // A card's CSS reaches the app's own elements, and there these could bring back a position that the app has fixed.
+  ["inherit", "static", "inherit"],
+  ["initial", "static", "initial"],
+  ["revert", "static", "revert"],
+  ["revert-layer", "static", "revert-layer"],
+  ["unset", "static", "unset"],
+] as const) {
+  assert.equal(scopeChatCss(`.a{position:${position}}`, SCOPE), `${SCOPE} .a{position:${card}}`, `${position}, card`);
+  assert.equal(sanitizeChatMessageCss(`position: ${position}`), `position:${message}`, `${position}, message`);
+}
+assert.equal(
+  scopeChatCss(".a{background-position:var(--p);--position:fixed;position-area:top}", SCOPE),
+  `${SCOPE} .a{background-position:var(--p);--position:fixed;position-area:top}`,
+  "only position itself is checked",
+);
 assert.equal(
   scopeCssRules("@font-face{font-family:x;.leak{b:c}@media all{.leak{b:c}}} .a{b:c}", SCOPE),
   `@font-face{font-family:x} ${SCOPE} .a{b:c}`,

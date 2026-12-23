@@ -173,6 +173,27 @@ export const SECOND_CHECK_INPUTS: readonly MessageCssInput[] = [
   both("escaped quote at the start of a url", `background:url("\\"${REMOTE}")`),
 ];
 
+/** A fixed position that the value does not name on its own: the browser takes it from a variable or a function. */
+export const POSITION_INPUTS: readonly MessageCssInput[] = [
+  both("fixed in a custom property", "--p:fixed; position:var(--p)"),
+  both("fixed in a custom property, upper case", "--p:FIXED; POSITION:VAR(--p)"),
+  both("fixed in a custom property, !important", "--p:fixed; position:var(--p) !important"),
+  both("fixed as the fallback of env()", "position:env(x, fixed)"),
+  both("fixed as the fallback of var()", "position:var(--broken, fixed)"),
+  both("fixed as the fallback of attr()", "position:attr(data-none type(*), fixed)"),
+  both("fixed in if()", "position:if(else: fixed)"),
+  both("fixed in an escaped var()", "--p:fixed; p\\6f sition:v\\61r(--p)"),
+  both("fixed and comments in var()", "position/**/:/**/var(/**/--p,/**/fixed/**/)"),
+  { name: "fixed in a custom property, in @media", sheet: ".a{ --p:fixed; @media all{ position:var(--p) } }" },
+  // From a large run of the generator below. WebKit takes the fallback of a var() whose name is none.
+  both("fixed after a function in var()", `position/* " */:var(foo(none ""),\\66ixed)`),
+  both("fixed after a string in var()", `position:var(';} .leak { color: blue } .z { --y:x1',\\66ixed)`),
+  both(
+    "fixed after a string with an escape in var()",
+    `position:var('\\} .leak { color: blue } .z { --y:x1',\\66ixed)`,
+  ),
+];
+
 /** A small seeded generator, so a run can be repeated. */
 function seededRandom(seed: number) {
   let state = seed >>> 0;
