@@ -108,6 +108,9 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   ['scripts/regressions/advanced-memory/advanced-memory-core.regression.ts', 90_000],
   // Several seeds of every kind of living world stepped a week at a time: 15 s in the pool, 24 s at most.
   ['scripts/regressions/world-living.regression.ts', 90_000],
+  // A store with a wrong message index started, written, closed and started again forty times: about 10 s alone on a
+  // busy Mac, most of it waiting for the disk.
+  ['scripts/regressions/server/message-index-cache.regression.ts', 90_000],
 ]);
 
 export function regressionTimeoutMs(relativePath) {

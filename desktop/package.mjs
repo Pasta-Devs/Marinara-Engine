@@ -6,8 +6,8 @@
 // two scripts main.mjs imports, and the guides the in-app documentation serves. Needs the root build (pnpm build).
 // What the app cannot use on this system stays out (dependenciesLeftOut, electronLanguages and afterPack below): the
 // Claude Code build, which the server downloads when someone first needs it, other systems' ONNX Runtime, source maps,
-// type declarations, test folders, Electron's default app and Chromium's language files for languages the Engine does
-// not show.
+// type declarations, test folders, builds of a package that the server never loads, Electron's default app and
+// Chromium's language files for languages the Engine does not show.
 //
 // Usage: node package.mjs [--installers] [--release-signed] [--out <folder>] [-- <extra pnpm deploy options>]
 //        node package.mjs --sign <certificate> [--trial] [--engine <folder>] [--out <folder>]
@@ -61,6 +61,8 @@ if (certificate !== null && !/^[0-9A-F]{40}$/u.test(certificate)) {
 }
 // The app carries the Engine's version (the root package.json), not the desktop project's placeholder.
 const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+/** What the app is, in one sentence: Windows shows it with the shortcuts, Linux in the menu and with the deb. */
+const { description } = JSON.parse(readFileSync(join(desktop, "package.json"), "utf8"));
 /** Plain, stable installer names; electron-builder fills in the extension. */
 const artifactName = installerName(version, "${ext}");
 /**
@@ -147,6 +149,9 @@ const dependenciesLeftOut = [
   `!onnxruntime-node/bin/napi-v6/${process.platform}/!(${process.arch}){,/**}`,
   "!onnxruntime-node/bin/napi-v6/darwin/*/libonnxruntime.*.*.*.dylib",
   "!onnxruntime-node/bin/napi-v6/win32/*/{DirectML,dxcompiler,dxil}.dll",
+  // The same for the add-ons of Professor Mari's agent runtime.
+  `!@earendil-works/pi-tui/native/!(${process.platform}){,/**}`,
+  `!@earendil-works/pi-tui/native/${process.platform}/prebuilds/!(${process.platform}-${process.arch}){,/**}`,
   // Nothing turns source maps on (no --enable-source-maps). TypeScript files are type declarations for editors and the
   // sources the maps point to: Node does not run TypeScript inside node_modules, a package names one as an entry point
   // only under a condition nothing sets ("source", "@zod/source"), and Professor Mari loads no pi extensions.
@@ -159,11 +164,12 @@ const dependenciesLeftOut = [
   `!**/node_modules/@*/*/${tests}`,
   // The PDF reader's builds the server does not load. Its import() of pdf-parse loads the ES module build, which runs
   // pdfjs-dist's legacy build and its worker. pdf-parse's browser, CommonJS and worker builds stay out, and so do
-  // pdfjs-dist's modern build, viewer and image decoders.
+  // pdfjs-dist's modern build, viewer and image decoders, the minified copies and the sandbox for scripts in a PDF.
   "!pdf-parse/dist/pdf-parse/{web,cjs}{,/**}",
   "!pdf-parse/dist/worker{,/**}",
   "!pdfjs-dist/{build,web,image_decoders}{,/**}",
   "!pdfjs-dist/legacy/{web,image_decoders}{,/**}",
+  "!pdfjs-dist/legacy/build/{pdf.sandbox,*.min}.mjs",
   // transformers.js builds other than the one the server's import() loads, and its sources, which its exports keep
   // out of reach.
   "!@huggingface/transformers/src{,/**}",
@@ -171,11 +177,27 @@ const dependenciesLeftOut = [
   // The bundled pi command and its RPC entry. Professor Mari imports the package's main build, which never loads
   // the bundle.
   "!@earendil-works/pi-coding-agent/dist/bundle{,/**}",
-  // On Linux, sharp's native build: its add-on and its libvips (desktop/README.md, "Pictures on Linux"). Electron
+  // Google's SDK for browsers and for programs that are neither. Its exports give Node dist/node.
+  "!@google/genai/dist/web{,/**}",
+  "!@google/genai/dist/index.{mjs,cjs}",
+  // QuickJS, which runs custom tools' scripts: the build for a page's script tag, and three of its four WebAssembly
+  // builds, each loaded when someone asks for it. The server asks for release-sync (getQuickJS).
+  "!quickjs-emscripten/dist/index.global.js",
+  "!@jitl/quickjs-wasmfile-{debug-sync,debug-asyncify,release-asyncify}/dist/emscripten-module.*",
+  // kuromoji's build for browsers, and the gunzip package only that one uses. In Node it reads its dictionary with zlib.
+  "!kuromoji/{build,demo}{,/**}",
+  "!zlibjs{,/**}",
+  // fetch-blob loads this one only where Node has no streams of its own.
+  "!web-streams-polyfill{,/**}",
+  // One of sharp's two builds, which sharp looks for in this order: its native one, then @img/sharp-wasm32. On macOS and
+  // Windows the native one loads, so the WebAssembly one stays out, with the runtime that nothing else uses.
+  // On Linux the native one stays out, its add-on and its libvips (desktop/README.md, "Pictures on Linux"). Electron
   // loads the system's GLib, and the dynamic linker then sends GLib calls of that add-on and libvips to it instead of to
-  // the GLib inside libvips, which crashed the server (#11346, electron/electron#46323). Without them sharp loads its
-  // WebAssembly build, @img/sharp-wasm32, whose GLib is inside the WebAssembly module.
-  ...(process.platform === "linux" ? ["!**/@img/sharp-{,libvips-}linux*{,/**}"] : []),
+  // the GLib inside libvips, which crashed the server (#11346, electron/electron#46323). The WebAssembly build has its
+  // GLib inside the WebAssembly module.
+  ...(process.platform === "linux"
+    ? ["!**/@img/sharp-{,libvips-}linux*{,/**}"]
+    : ["!**/@img/sharp-wasm32{,/**}", "!@emnapi/runtime{,/**}"]),
 ];
 // Chromium's language files for the languages the Engine shows, each with its regional variants: electron-builder
 // keeps en-US and en-GB for "en", and zh-CN and zh-TW for "zh". On a system in another language Chromium falls back to
@@ -299,10 +321,19 @@ try {
       // An ico, from the 1024 px file that scripts/art/build-app-icons.mjs writes.
       win: { target: "nsis", artifactName, icon: join(desktop, "icons/icon.png") },
       // One click for the current user: no administrator prompt and no questions. The uninstaller removes the program
-      // and keeps the data folder (%APPDATA%\Marinara Engine).
-      nsis: { oneClick: true, perMachine: false, deleteAppDataOnUninstall: false },
+      // and the updater's downloads (uninstall.nsh). It keeps the user-data folder (%APPDATA%\Marinara Engine), which
+      // holds the data folder unless the person moved it.
+      nsis: {
+        oneClick: true,
+        perMachine: false,
+        deleteAppDataOnUninstall: false,
+        include: join(desktop, "uninstall.nsh"),
+      },
       linux: {
         executableName: "marinara-engine",
+        // The deb's summary, which apt and software centers show. electron-builder leaves it empty otherwise and puts
+        // the description only in the longer text below it.
+        synopsis: description,
         // The folder, not icon.png in it: from a folder with an icon.png electron-builder makes the sizes from 16 to 512
         // px. It would install a single file as it is, at 1024 px, a size Linux's hicolor icon theme does not list.
         icon: join(desktop, "icons"),

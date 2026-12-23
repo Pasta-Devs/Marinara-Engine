@@ -1,6 +1,10 @@
 // @ts-check
 // The connect screen: one address field. The app's native half (android/.../HostPlugin.java, ios/App/App/HostPlugin.swift)
 // checks the address, saves it and opens the Engine: in this web view on Android, in a web view of its own on iOS.
+//
+// Every phone the app installs on shows this screen, those too old to run the Engine too, and no build step lowers its
+// scripts. So they keep to iOS 16 and Android WebView 61 ("connectFloor" in scripts/web-core-features.json), which
+// `pnpm web-features:check` holds them to: no ?., ?? or top-level await.
 import { normalizeAddress } from "./address.mjs";
 import { format, helpUrl, strings } from "./strings.mjs";
 
@@ -49,7 +53,7 @@ button.textContent = strings.connect;
 function showError(code, httpStatus) {
   /** @type {Record<string, string>} */
   const errors = strings.errors;
-  errorText.textContent = code ? format(errors[code] ?? errors.load_failed, { status: httpStatus }) : "";
+  errorText.textContent = code ? format(errors[code] || errors.load_failed, { status: httpStatus }) : "";
   button.textContent = code ? strings.retry : strings.connect;
 }
 
@@ -88,17 +92,22 @@ form.addEventListener("submit", (event) => {
 });
 input.addEventListener("input", () => showError());
 
-/** @type {HostState} */
-const state = await callHost("state").catch(() => ({
-  address: "",
-  autoConnect: false,
-  error: capacitor ? undefined : "webview",
-}));
-input.value = state.address;
-if (state.autoConnect) {
-  await connect(state.address);
-} else {
-  form.hidden = false;
-  showError(state.error);
-  if (!state.address) input.focus();
+/** Asks the app what to show, and shows it. */
+async function start() {
+  /** @type {HostState} */
+  const state = await callHost("state").catch(() => ({
+    address: "",
+    autoConnect: false,
+    error: capacitor ? undefined : "webview",
+  }));
+  input.value = state.address;
+  if (state.autoConnect) {
+    await connect(state.address);
+  } else {
+    form.hidden = false;
+    showError(state.error);
+    if (!state.address) input.focus();
+  }
 }
+
+void start();
