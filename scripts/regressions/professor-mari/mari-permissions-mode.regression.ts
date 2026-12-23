@@ -426,6 +426,17 @@ try {
     "mari presets delete-section nobody --apply;echo done",
     "mari presets list ; node scripts/compact-lorebook-scans.mjs nowhere --apply; echo done",
     "MARI presets delete-section nobody --apply",
+    // Each command of a shell line is read on its own, a quoted flag and a script handed to a shell included.
+    'mari presets update nobody "--apply" | cat',
+    "sh -c 'mari presets update nobody --apply'",
+    "rg dusk scripts; node scripts/compact-lorebook-scans.mjs nowhere --apply",
+    "rg dusk scripts # what's here\nnode scripts/compact-lorebook-scans.mjs nowhere --apply # it's a script",
+    'rg "$(node scripts/compact-lorebook-scans.mjs nowhere --apply)" scripts',
+    "cd packages && mari image generate --prompt dusk",
+    "mari chats list ; mari image generate --prompt dusk",
+    "FOO=1 mari media edit --prompt dusk",
+    // Run without a shell, so an unquoted ";" is part of a value and the flag after it counts.
+    "mari themes update nobody --css a{b:c;d:e} '--apply'",
   ];
   const reads = [
     "mari --help",
@@ -460,6 +471,11 @@ try {
     "mari wiki search dusk --wiki some-wiki",
     'mari presets list --query " --apply "',
     "mari chats search 'mari presets update --apply' | head -5",
+    "mari chats search mari image generate",
+    "mari --help | rg -- '--apply'",
+    "mari presets list | grep -e --apply",
+    "rg 'mari presets update --apply' scripts",
+    "rg 'dusk|mari image generate' scripts | head -5",
   ]) {
     assert.equal(isMutatingWorkspaceCommand(bashCall(command)), false, `${command} is a read`);
   }

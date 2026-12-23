@@ -33,7 +33,7 @@ import { renderMariSkillsPrompt } from "./mari-skills-prompt.js";
 import { singleSpeakerTools, singleSpeakerPrompt } from "./mari-single-speaker.js";
 import { hasMariPreset, mariHistoryReply, mariSpeech, quickMariSpeech } from "./mari-voice.js";
 import { mariGuideAnswer, type MariVoiceDecision } from "./mari-work-result.js";
-import { mariCommandWrites, QUOTED_TEXT } from "./mari-argv.js";
+import { mariCommandWrites, QUOTED_TEXT, splitShellCommands } from "./mari-argv.js";
 import { createMariWorkspaceContextStorage } from "../storage/mari-workspace-context.storage.js";
 import { renderMariWorkspaceContextPrompt } from "./mari-workspace-context-prompt.js";
 import { isMemoryRecallVectorizerAvailable } from "../memory-recall-embedding.js";
@@ -2734,12 +2734,20 @@ export function commandEmbedsMariCliMutation(normalizedCommand: string): boolean
   );
 }
 
+/** One command of a shell line: a `mari` command that writes, or any other that carries ` --apply` or makes a picture. */
+function shellCommandApplies(command: string): boolean {
+  if (mariCommandWrites(command)) return true;
+  // Quoted, ` --apply` is text a `mari` command looks for: its own quoted flag is read above.
+  if (/^\s*mari\s/.test(command)) return /\s--apply\b/.test(command.replace(QUOTED_TEXT, "_"));
+  // A search only looks for its text, unless the shell runs part of it first.
+  if (/^\s*(?:rg|grep)\s/.test(command) && !/[$<]\(|`/.test(command)) return false;
+  return /\s--apply\b|\bmari\s+(?:image|media)\s+(?:generate|edit)\b/i.test(command);
+}
+
 function bashLooksMutating(command: string): boolean {
   const normalized = command.toLowerCase();
-  // After a leading `mari`, a quoted ` --apply` is text to look for, and mariCommandWrites reads a quoted flag.
-  const flagText = /^\s*mari\s/.test(normalized) ? normalized.replace(QUOTED_TEXT, "_") : normalized;
   return (
-    /\s--apply\b/.test(flagText) ||
+    splitShellCommands(command).some(shellCommandApplies) ||
     /(?:^|[;&|]\s*|\s)(?:cp|install|mkdir|mv|rm|rmdir|touch|truncate)\b/.test(normalized) ||
     /(?:^|\s)(?:sed|perl)\b[^\n;&|]*\s-i(?:\s|$)/.test(normalized) ||
     /(?:^|\s)tee(?:\s|$)/.test(normalized) ||
@@ -2780,13 +2788,12 @@ export function isMutatingWorkspaceCommand(command: WorkspaceCommandCall): boole
   if (command.name !== "bash") return false;
   const rawCommand = command.arguments.command;
   if (typeof rawCommand !== "string") return false;
-  // A lone `mari` command is read as the CLI reads it. The patterns above name only some commands: not `mari presets`,
-  // `mari images clear` or the short names `theme`, `image` and `media` (#11444).
-  if (mariCommandWrites(rawCommand)) return true;
+  // Every host reads a `mari` command as the CLI does (#11444): commandEmbedsMariCliMutation does not name
+  // `mari presets`, `mari images clear` or the short names `theme`, `image` and `media`.
   if (getHostCapabilities().mariWorkspace) return bashLooksMutating(rawCommand);
   // On a phone the shell runs nothing but a lone `mari` command, and bashLooksMutating takes a quoted " > " for a
   // redirection.
-  return commandEmbedsMariCliMutation(rawCommand.toLowerCase());
+  return commandEmbedsMariCliMutation(rawCommand.toLowerCase()) || mariCommandWrites(rawCommand);
 }
 
 /** #8711: a call that tries a change, whatever comes of it: a change, a preview of one, or any shell command. */

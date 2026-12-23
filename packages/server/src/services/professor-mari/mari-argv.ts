@@ -110,6 +110,16 @@ export function parseDirectMariArgv(command: string, cwd: string): string[] | nu
   return normalizeMariPathFlagArgs(tokens.slice(1), cwd);
 }
 
+/** A run of shell text up to the next operator or line. An operator in a comment or inside quotes does not end it. */
+const SHELL_COMMAND = new RegExp(String.raw`(?:(?<!\S)#[^\n]*|${QUOTED_TEXT.source}|[^;&|\n])+`, "gsu");
+
+/** The commands in a line of shell text. A `mari` command that runs without a shell stays whole, as the CLI gets it. */
+export function splitShellCommands(command: string): string[] {
+  const trimmed = command.trim();
+  if (/^mari\s/.test(trimmed) && !commandHasShellOperators(trimmed)) return [trimmed];
+  return trimmed.match(SHELL_COMMAND) ?? [];
+}
+
 /** Whether a `mari` command changes something: `--apply` saves it, and making a picture asks a provider without it. */
 export function mariCommandWrites(command: string): boolean {
   const [program, group = "", sub = "", ...rest] = shellLikeSplit(command.trim()) ?? [];
