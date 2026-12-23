@@ -9,14 +9,17 @@
 // type declarations, test folders, Electron's default app and Chromium's language files for languages the Engine does
 // not show.
 //
-// Usage: node package.mjs [--installers] [--out <folder>] [-- <extra pnpm deploy options>]
+// Usage: node package.mjs [--installers] [--release-signed] [--out <folder>] [-- <extra pnpm deploy options>]
 //        node package.mjs --sign <certificate> [--trial] [--engine <folder>] [--out <folder>]
 //        node package.mjs --installers --app <finished macOS app> [--out <folder>]
 // --installers also builds this system's installers from the same folder, for this machine's architecture (no
 // cross-builds: the server's native modules are installed for it): an NSIS installer on Windows, a dmg and a zip on
 // macOS, an AppImage and a deb on Linux, named Marinara-Engine-<version>-<system>-<arch>.<ext>. They are unsigned and
-// nothing is published. --sign signs the macOS app with hardened runtime and entitlements.mac.plist, by the SHA-1 hash
-// of a certificate in the keychain CSC_KEYCHAIN names; --trial is for a self-signed one (macos-signing.mjs makes both
+// nothing is published. Beside them it writes what the installed app's updater reads from a release (README,
+// "Updates"): this system's update file (latest.yml, latest-<arch>-mac.yml or latest-linux.yml) and the block maps.
+// --release-signed is for a Windows installer that SignPath signs with the release certificate afterwards: the installed
+// app then refuses an update that this publisher did not sign. --sign signs the macOS app with hardened runtime and
+// entitlements.mac.plist, by the SHA-1 hash of a certificate in the keychain CSC_KEYCHAIN names; --trial is for a self-signed one (macos-signing.mjs makes both
 // keychains). --engine takes the Engine's files from a copy of a packaged app's resources folder instead of the build,
 // so the job that signs runs no code of the Engine or its packages. --app makes the macOS installers from an app that is
 // finished already, signed and notarized, and changes nothing in it. --out puts the packaged folder and the installers somewhere other than desktop/dist. Options
@@ -33,11 +36,13 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "electron-builder";
+import { installerName, RELEASE_PUBLISHER, RELEASES, updateChannel } from "./updates.mjs";
 
 const desktop = import.meta.dirname;
 const root = join(desktop, "..");
@@ -47,6 +52,7 @@ const passThrough = args.includes("--") ? args.splice(args.indexOf("--")).slice(
 const option = (name) => (args.includes(name) ? (args[args.indexOf(name) + 1] ?? "") : null);
 const out = resolve(option("--out") ?? join(desktop, "dist"));
 const installers = args.includes("--installers");
+const releaseSigned = args.includes("--release-signed");
 const engineOption = option("--engine");
 const engine = engineOption === null ? null : resolve(engineOption);
 const certificate = option("--sign");
@@ -55,31 +61,42 @@ if (certificate !== null && !/^[0-9A-F]{40}$/u.test(certificate)) {
 }
 // The app carries the Engine's version (the root package.json), not the desktop project's placeholder.
 const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+/** Plain, stable installer names; electron-builder fills in the extension. */
+const artifactName = installerName(version, "${ext}");
 /**
- * Plain, stable installer names: the website will link them and the updater read them.
- * @param {"windows" | "macos" | "linux"} system
+ * What makes electron-builder write the update files and app-update.yml, which holds this for the installed app. It names
+ * the place the files will be. electron-builder uploads nothing: "generic" has no upload, and every build() here says
+ * publish: "never".
  */
-const artifactName = (system) => `Marinara-Engine-${version}-${system}-${process.arch}.\${ext}`;
+const updates = {
+  provider: /** @type {const} */ ("generic"),
+  url: `${RELEASES}latest/download/`,
+  channel: updateChannel(),
+  ...(releaseSigned ? { publisherName: [RELEASE_PUBLISHER] } : {}),
+};
 
 /** What the packaged folder and the installers share. */
 const product = {
   // The uninstall entry and the data folder follow from these two: they never change once people have installed.
   appId: "net.marinaraengine.desktop",
   productName: "Marinara Engine",
-  extraMetadata: { version },
+  // A signed macOS app can change itself to a new version; the unsigned one offers the download page (updates.mjs).
+  extraMetadata: { version, ...(certificate === null ? {} : { marinaraSigned: true }) },
   directories: { output: out },
-  // No update metadata and no release lookup. Without this, electron-builder takes the GitHub repository from git,
-  // and in CI on a tag it would look for a release to publish to.
-  publish: null,
+  publish: updates,
+  // The channel is the one above, not one named after a pre-release version.
+  detectUpdateChannel: false,
 };
 /** @type {import("electron-builder").MacConfiguration} */
 const mac = {
   identity: null,
   target: ["dmg", "zip"],
-  artifactName: artifactName("macos"),
+  artifactName,
   // An icns, from the 1024 px file that scripts/art/build-app-icons.mjs writes with the margin macOS icons have.
   icon: join(desktop, "icons/mac.png"),
 };
+// The updater takes the zip. The dmg would be out of date in the update file: it is signed after that is written.
+const dmg = { writeUpdateInfo: false };
 /** @param {string[]} artifacts */
 const installersOf = (artifacts) =>
   // Not the update block maps electron-builder writes beside some installers.
@@ -91,7 +108,12 @@ if (finishedApp !== null) {
   if (!installers || !existsSync(join(prepackaged, "Contents/Info.plist"))) {
     throw new Error("--app takes a macOS app and goes with --installers.");
   }
-  const artifacts = await build({ projectDir: desktop, prepackaged, publish: "never", config: { ...product, mac } });
+  const artifacts = await build({
+    projectDir: desktop,
+    prepackaged,
+    publish: "never",
+    config: { ...product, mac, dmg },
+  });
   reportSize(prepackaged, installersOf(artifacts));
   process.exit();
 }
@@ -247,7 +269,10 @@ try {
         "main.mjs",
         "move-data.mjs",
         "take-over.mjs",
+        "updates.mjs",
         process.platform === "darwin" ? "icons/menu-bar.png" : "icons/icon.png",
+        // Of electron-updater and its packages, which electron-builder adds, only what runs.
+        "!**/*.{map,ts}",
       ],
       extraResources,
       // The shell has no dependencies of its own to rebuild, and the server's native packages are N-API builds.
@@ -270,8 +295,9 @@ try {
       // With --sign, a certificate electron-builder cannot use fails the build instead of leaving the app unsigned.
       forceCodeSigning: certificate !== null,
       mac: certificate === null ? mac : { ...mac, ...signing(certificate) },
+      dmg,
       // An ico, from the 1024 px file that scripts/art/build-app-icons.mjs writes.
-      win: { target: "nsis", artifactName: artifactName("windows"), icon: join(desktop, "icons/icon.png") },
+      win: { target: "nsis", artifactName, icon: join(desktop, "icons/icon.png") },
       // One click for the current user: no administrator prompt and no questions. The uninstaller removes the program
       // and keeps the data folder (%APPDATA%\Marinara Engine).
       nsis: { oneClick: true, perMachine: false, deleteAppDataOnUninstall: false },
@@ -283,7 +309,7 @@ try {
         // The deb installs an AppArmor profile that lets Chromium's sandbox start on Ubuntu 24.04. An AppImage cannot
         // install one, so there its launcher turns the sandbox off (desktop/README.md).
         target: ["AppImage", "deb"],
-        artifactName: artifactName("linux"),
+        artifactName,
         maintainer: "Pasta-Devs",
       },
       // The static AppImage runtime, which needs no libfuse2 (Ubuntu 22.04 and later do not install it).
@@ -293,6 +319,15 @@ try {
         // Electron's default app, which runs when Electron starts without one. electron-builder keeps it when it
         // copies an electronDist folder.
         rmSync(join(resourcesOf(appOutDir), "default_app.asar"), { force: true });
+        // electron-builder writes this file only when it also makes the installers, and the signed macOS app gets those
+        // later, from the finished app. JSON is YAML too.
+        if (!installers) {
+          const { updaterCacheDirName } = context.packager.appInfo;
+          writeFileSync(
+            join(resourcesOf(appOutDir), "app-update.yml"),
+            `${JSON.stringify({ ...updates, updaterCacheDirName }, null, 2)}\n`,
+          );
+        }
       },
     },
   });

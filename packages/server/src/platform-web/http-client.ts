@@ -5,7 +5,8 @@
 // What differs from the computer, by design:
 // - agentOptions' headersTimeout and bodyTimeout become the app's two time limits (host-http.ts), with undici's five
 //   minutes when they are not set. undici's other options (connections, TLS, pipelining) have no equivalent and are
-//   ignored, as is keepAliveInitialDelayMs: the phone's HTTP stack keeps its own connections alive;
+//   ignored, as is keepAliveInitialDelayMs: neither phone's app sends TCP keepalive probes, so a server that goes
+//   away without closing the connection is noticed only when one of those two time limits passes;
 // - there is no env proxy, so a remote hop's redirect to a name that does not resolve here is always refused;
 // - `localhost` connects to 127.0.0.1 only, where llama.cpp and KoboldCPP listen by default (#7513). A computer also
 //   tries ::1 when 127.0.0.1 refuses, so a server that listens on ::1 alone answers there and not here;
