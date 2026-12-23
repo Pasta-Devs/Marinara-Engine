@@ -202,6 +202,8 @@ const update = (id: string, name: string) => ({
   restartRequired: false,
 });
 
+const UPDATES_LEFT = [update("spotify", "Music DJ"), update("haptic", "Haptic Feedback"), update("chess", "Chess")];
+
 const SCREENS: Screen[] = [
   {
     name: "Home",
@@ -323,14 +325,7 @@ const SCREENS: Screen[] = [
   },
   {
     name: "the updates of the agents a computer left",
-    saved: {
-      ...AGENTS_LEFT,
-      "/api/capability-packages/updates/pending": [
-        update("spotify", "Music DJ"),
-        update("haptic", "Haptic Feedback"),
-        update("chess", "Chess"),
-      ],
-    },
+    saved: { ...AGENTS_LEFT, "/api/capability-packages/updates/pending": UPDATES_LEFT },
     stays: text("Music DJ"),
     hidden: [text("Haptic Feedback"), text("Chess")],
   },
@@ -554,6 +549,23 @@ for (const { size, viewport } of [
         await expect(tabs.nth(next % count)).toBeFocused();
       }
       await page.close();
+    });
+
+    test("the updates, while the installed agents cannot be read: none a phone cannot run", async () => {
+      const { "/api/capability-packages/installed": installed, ...saved } = AGENTS_LEFT;
+      // The list of installed agents fails until the updates are asked for again.
+      let asked = 0;
+      await context.route("**/api/capability-packages/updates/pending", (route) => {
+        asked++;
+        return route.fulfill({ json: UPDATES_LEFT });
+      });
+      await context.route("**/api/capability-packages/installed", (route) =>
+        asked < 2 ? route.fulfill({ status: 503, json: { error: "Not now" } }) : route.fulfill({ json: installed }),
+      );
+      const { page } = await visit(context, phone, { name: "Home", saved, stays: text("Music DJ") });
+      for (const name of ["Haptic Feedback", "Chess"]) await expect.soft(text(name)(page)).toHaveCount(0);
+      await page.close();
+      await context.unrouteAll();
     });
   });
 }

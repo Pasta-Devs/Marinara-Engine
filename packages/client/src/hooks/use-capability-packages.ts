@@ -261,9 +261,9 @@ const installedPackagesQuery = {
   queryKey: capabilityPackageKeys.installed(),
   queryFn: () => api.get<InstalledCapabilityPackage[]>("/capability-packages/installed"),
 };
-/** The installed packages a phone cannot run, which a computer's backup brought. None if the list cannot be read. */
+/** The ids of the installed packages a phone cannot run, which a computer's backup brought. Fails if the list cannot be read. */
 const packagesOffOnPhone = async (queryClient: QueryClient) => {
-  const installed = await queryClient.fetchQuery(installedPackagesQuery).catch(() => []);
+  const installed = await queryClient.fetchQuery(installedPackagesQuery);
   return new Set(installed.filter((item) => !runsOnPhone(item)).map((item) => item.id));
 };
 
@@ -298,7 +298,8 @@ export function useCapabilityAgentRegistry(enabled = true) {
       let agents = await api.get<BuiltInAgentManifest[]>("/capability-packages/agents");
       if (RUNS_ON_PHONE) {
         // The agents of a package the phone cannot run stay out of every list, as before the package was installed.
-        const off = await packagesOffOnPhone(queryClient);
+        // Without the list of packages, every agent stays.
+        const off = await packagesOffOnPhone(queryClient).catch(() => new Set<string>());
         const isOff = (agent: BuiltInAgentManifest) => off.has(agent.packageId ?? agent.id);
         agentsOffOnPhone.clear();
         for (const { id } of agents.filter(isOff)) agentsOffOnPhone.add(id);
@@ -481,6 +482,7 @@ export function usePendingCapabilityPackageUpdates(enabled = true) {
     queryFn: async () => {
       const updates = await api.get<CapabilityPackageUpdate[]>("/capability-packages/updates/pending");
       if (!RUNS_ON_PHONE || updates.length === 0) return updates;
+      // Without the list of packages this fails and is asked again: an update the phone cannot run is never offered.
       const off = await packagesOffOnPhone(queryClient);
       return updates.filter(({ id }) => !off.has(id));
     },
