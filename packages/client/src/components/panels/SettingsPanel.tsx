@@ -87,7 +87,7 @@ import React, { Activity, useContext, useRef, useState, useCallback, useEffect, 
 import { SettingsLayoutContext } from "./settings/settings-layout";
 import { useCardPacking } from "../ui/card-packing";
 import type { TFunction } from "i18next";
-import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
+import { Trans, useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import {
@@ -221,6 +221,7 @@ import { ExtensionRevisionHistorySettings, PersonalExtensionsSettings } from "./
 import { usePersonalExtensionPolicy, useSetExternalExtensionsEnabled } from "../../hooks/use-personal-extensions";
 import { useAgentImportPolicy, useSetAgentImportsEnabled } from "../../hooks/use-agents";
 import { useCanRestartServer, useRestartServer } from "../../hooks/use-server-restart";
+import { useServerIsDesktopApp, useUpdateChannel } from "../../hooks/use-update-channel";
 import { useProfileImportUndoOffer } from "../../hooks/use-profile-import-undo";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
@@ -1161,7 +1162,10 @@ export function SettingsPanel() {
   const backToResults = !!focusedSection && returnToResults && !!settingsSearch.trim();
   const activeTab = TABS.find((tab) => tab.id === settingsTab)!;
   const activeSections = SETTINGS_SECTIONS.filter((section) => section.tab === settingsTab);
-  const searchResults = searchSettings(settingsSearch, localize, t);
+  const serverIsDesktopApp = useServerIsDesktopApp();
+  const searchResults = searchSettings(settingsSearch, localize, t).filter(
+    (result) => !serverIsDesktopApp || result.type !== "control" || result.control.id !== "release-channel",
+  );
   const searching = searchOpen && !!settingsSearch.trim();
   const browsing = !focusedSection && !showAll;
   useCardPacking(settingsRootRef, settingsLayout === "medium" && showAll && !searching);
@@ -7174,12 +7178,7 @@ function AdvancedSettings() {
 
   type UpdateChannelId = "stable" | "staging";
   const [updateChannel, setUpdateChannel] = useState<UpdateChannelId | null>(null);
-  const installedChannel = useQuery<{ channel: UpdateChannelId }>({
-    queryKey: appUpdateKeys.channel,
-    queryFn: () => api.get("/updates/channel"),
-    enabled: hasSetting("release-channel"),
-    staleTime: 30_000,
-  });
+  const installedChannel = useUpdateChannel();
   const updateCheck = useQuery<{
     currentVersion: string;
     currentCommit: string | null;
@@ -7194,20 +7193,21 @@ function AdvancedSettings() {
       targetRef: string;
       warning?: string | null;
     }>;
-    targetRef: string;
     targetCommit: string | null;
-    latestVersion: string;
     updateAvailable: boolean;
     versionUpdate?: boolean;
     commitsBehind?: number;
-    releaseUrl: string;
-    releaseNotes: string;
-    publishedAt: string;
+    // The installed desktop app's server looks up no release and has no channel to follow, so it leaves these out.
+    targetRef?: string;
+    latestVersion?: string;
+    releaseUrl?: string;
+    releaseNotes?: string;
+    publishedAt?: string;
     releaseTag?: string;
     dockerImage?: string;
     dockerImageTag?: string;
     dockerLiteImageTag?: string | null;
-    installType: "git" | "docker" | "standalone";
+    installType: "git" | "docker" | "standalone" | "desktop-app";
     serverPlatform?: "windows" | "macos" | "linux" | "android-termux" | "unknown";
     clientPlatform?: "ios" | "android" | "desktop" | "unknown";
     applyAvailable?: boolean;
@@ -7275,6 +7275,8 @@ function AdvancedSettings() {
   const currentBuildLabel = currentCommit ? `Build: ${currentCommit.slice(0, 7)}` : "Build: unavailable";
   const commitsBehind = updateCheck.data?.commitsBehind ?? 0;
   const installType = updateCheck.data?.installType ?? "standalone";
+  // The check names the app too, for when the channel could not be read.
+  const serverIsDesktopApp = useServerIsDesktopApp() || installType === "desktop-app";
   const isIosClient = updateCheck.data?.clientPlatform === "ios";
   const applyUnavailableReason = updateCheck.data?.applyUnavailableReason ?? null;
   const manualUpdateCommand = updateCheck.data?.manualUpdateCommand ?? null;
@@ -7415,7 +7417,7 @@ function AdvancedSettings() {
             </div>
           )}
           <div className="flex flex-col gap-2">
-            {hasSetting("release-channel") && (
+            {hasSetting("release-channel") && !serverIsDesktopApp && (
               <>
                 <div
                   id={getSettingsControlAnchorId("release-channel")}
@@ -7455,7 +7457,7 @@ function AdvancedSettings() {
                 {localizeUi("ui.panels.advancedsettings.release")} {currentReleaseLabel}
               </span>
               <span>{currentBuildLabel}</span>
-              {updateCheck.data?.currentBranch && (
+              {!serverIsDesktopApp && updateCheck.data?.currentBranch && (
                 <span>
                   {localizeUi("ui.panels.advancedsettings.branch")} {updateCheck.data.currentBranch}
                 </span>
@@ -7463,14 +7465,34 @@ function AdvancedSettings() {
             </div>
           </div>
 
-          {selectedUpdateChannel?.warning && (
+          {serverIsDesktopApp && (
+            <div className="flex flex-col gap-1.5 rounded-lg bg-[var(--secondary)] px-2.5 py-2 text-[0.6875rem] leading-relaxed ring-1 ring-[var(--border)]">
+              <p>{localizeUi("settings.updates.desktopApp.automatic")}</p>
+              <p>
+                <Trans
+                  i18nKey="settings.updates.desktopApp.checkNow"
+                  values={{ entry: localizeUi("desktop.tray.checkNow") }}
+                  components={{ b: <b /> }}
+                />
+              </p>
+              <p>
+                <Trans
+                  i18nKey="settings.updates.desktopApp.turnOff"
+                  values={{ entry: localizeUi("desktop.tray.checkForUpdates") }}
+                  components={{ b: <b /> }}
+                />
+              </p>
+            </div>
+          )}
+
+          {!serverIsDesktopApp && selectedUpdateChannel?.warning && (
             <div className="flex items-start gap-1.5 rounded-lg bg-[var(--primary)]/10 px-2.5 py-2 text-[0.6875rem] text-[var(--primary)] ring-1 ring-[var(--primary)]/30">
               <AlertTriangle size="0.8125rem" className="mt-0.5 shrink-0" />
               <span>{selectedUpdateChannel.warning}</span>
             </div>
           )}
 
-          {updateCheck.data && !updateCheck.data.updateAvailable && (
+          {!serverIsDesktopApp && updateCheck.data && !updateCheck.data.updateAvailable && (
             <div className="flex items-center gap-1.5 rounded-lg bg-[var(--secondary)] px-2.5 py-2 ring-1 ring-[var(--border)]">
               <Check size="0.8125rem" className="text-green-500 shrink-0" />
               <div className="flex flex-col gap-0.5">
@@ -7603,7 +7625,7 @@ function AdvancedSettings() {
             </div>
           )}
 
-          {updateCheck.isError && (
+          {!serverIsDesktopApp && updateCheck.isError && (
             <div className="flex items-center gap-1.5 rounded-lg bg-[var(--destructive)]/10 px-2.5 py-2 text-xs text-[var(--destructive)]">
               <AlertTriangle size="0.8125rem" className="shrink-0" />
               {localizeUi("ui.panels.advancedsettings.couldNotCheckForUpdatesTryAgainLater")}

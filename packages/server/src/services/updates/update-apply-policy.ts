@@ -25,7 +25,7 @@ export function isChannelCheckoutBranch(branch: string | null | undefined): bool
   return branch === "main" || branch === "master" || branch === "staging";
 }
 
-export type UpdateInstallType = "git" | "docker" | "standalone";
+export type UpdateInstallType = "git" | "docker" | "standalone" | "desktop-app";
 export type UpdateChannelId = "stable" | "staging";
 
 export function isUpdateChannelSwitch(
@@ -33,7 +33,7 @@ export function isUpdateChannelSwitch(
   currentChannel: UpdateChannelId,
   selectedChannel: UpdateChannelId,
 ): boolean {
-  return installType !== "standalone" && currentChannel !== selectedChannel;
+  return (installType === "git" || installType === "docker") && currentChannel !== selectedChannel;
 }
 
 export function resolveDockerChannelImageTags(image: string, latestVersion: string, channel: UpdateChannelId) {
