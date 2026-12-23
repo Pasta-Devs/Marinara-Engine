@@ -984,7 +984,9 @@ if (process.platform !== "win32") {
         .split("\n")
         .filter((line) => Number.parseInt(line, 10) === process.pid && line.includes("--disable-proto=throw")).length;
     const allCharacters = () => db.select().from(characters);
+    const journalFiles = () => readdirSync(join(workspace, "storage", "journal"), { recursive: true }).sort();
     const before = {
+      journal: journalFiles(),
       rows: await allCharacters(),
       reviews: await mari.getPendingApprovals(),
       history: await mari.getHistory(),
@@ -994,6 +996,7 @@ if (process.platform !== "win32") {
       assert.deepEqual(await allCharacters(), before.rows, "every row is as it was");
       assert.deepEqual(await mari.getPendingApprovals(), before.reviews, "there is no change to review");
       assert.deepEqual(await mari.getHistory(), before.history, "and no failed change in her history");
+      assert.deepEqual(journalFiles(), before.journal, "nor a file of it in the journal");
       assert.equal(transformProcesses(), 0, "no transform process is left");
       assert.equal(result.ok, false);
       assert.equal(result.error, "This operation was aborted", "the step reads as cancelled");
@@ -1048,7 +1051,7 @@ if (process.platform !== "win32") {
         run: async () => {
           type Step = (...args: unknown[]) => Promise<unknown>;
           const service = mari as unknown as Record<string, Step | undefined>;
-          for (const name of ["validateTouchedRows", "captureDeletedLorebookEmbeddings"]) {
+          for (const name of ["validateTouchedRows", "captureDeletedLorebookEmbeddings", "writeJournal"]) {
             const stop = new AbortController();
             const step = service[name]!;
             service[name] = (...args) => {

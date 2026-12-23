@@ -9990,9 +9990,7 @@ export class MariDbService {
     try {
       await guardMariDecisionWrites(plan.changes);
       await this.captureDeletedLorebookEmbeddings(plan.changes);
-      // The last moment for Stop: from here on the plan's rows are saved together (#11456).
-      signal?.throwIfAborted();
-      const journalPath = await this.applyPlan(plan);
+      const journalPath = await this.applyPlan(plan, signal);
       const syncOutcomes = await this.syncAffectedCharacterBooks(plan.changes);
       const readBack = await this.buildReadBack(plan, syncOutcomes);
       const history = await this.recordHistory({
@@ -11208,9 +11206,14 @@ export class MariDbService {
     return validationFromIssues(issues);
   }
 
-  private async applyPlan(plan: Plan): Promise<string> {
+  private async applyPlan(plan: Plan, signal?: AbortSignal): Promise<string> {
     const operationId = newId();
     const journalPath = await this.writeJournal(operationId, plan);
+    // The last moment for Stop: from here on the plan's rows are saved together (#11456).
+    if (signal?.aborted) {
+      safeRm(journalPath);
+      throw signal.reason;
+    }
     const homeWidgetChange = singleHomeWidgetCatalogChange(plan);
     if (homeWidgetChange) {
       const before = homeWidgetCatalogFromPlanRow(homeWidgetChange.beforeRaw);
