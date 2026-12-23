@@ -19,6 +19,8 @@
 // - a chat export streams a ZIP from the ZIP writer (platform/zip-stream.ts) on the phone's stand-ins, and Node opens it;
 // - every request is this device's own: a privileged route answers as for a local request on a computer, whatever
 //   forwarding headers or host the Request carries;
+// - a request the app's relay carries from the interface (handleRelayed()) reaches the core with its Host, Origin,
+//   Referer, Cookie, Sec-Fetch-Site and forwarding headers as received, and gets a computer's answer from each check;
 // - a feature that is off on a phone answers 501 with its reason;
 // - flush(), then close() while a reply still streams, which it waits for; a second start on the same files, in a fresh
 //   copy of the bundle, finds all of it, both replies included, seeds nothing again and streams another reply with the
@@ -886,6 +888,68 @@ try {
           assert.equal(disguised.status, 200, `${path} with forwarding headers: ${text.slice(0, 300)}`);
           expect(JSON.parse(text));
         }
+      },
+    },
+    {
+      name: "a relayed request is judged by the headers the app's server received, as on a computer's port",
+      run: async () => {
+        const { core } = first!;
+        const own = "http://127.0.0.1:27860";
+        const relayed = async (method: string, path: string, headers: Record<string, string>, body?: unknown) => {
+          const bytes = body === undefined ? null : new TextEncoder().encode(JSON.stringify(body));
+          const answer = await core.handleRelayed({
+            method,
+            path,
+            headers: [
+              ...(bytes
+                ? [["Content-Type", "application/json"] as const, ["Content-Length", String(bytes.byteLength)] as const]
+                : []),
+              ...Object.entries(headers),
+            ],
+            body: bytes && new Response(bytes).body,
+            signal: new AbortController().signal,
+          });
+          const text = await new Response(answer.body).text();
+          return { ...answer, json: JSON.parse(text), header: (name: string) => new Headers(answer.headers).get(name) };
+        };
+        const page = { Host: "127.0.0.1:27860", Referer: `${own}/`, "Sec-Fetch-Site": "same-origin" };
+        const change = { ...page, Origin: own, "X-Marinara-CSRF": "1" };
+        const folder = (headers: Record<string, string>) =>
+          relayed("POST", "/api/backgrounds/folders", headers, { name: "Relayed" });
+
+        // The interface's own requests, and one with no caller's header at all, as the app's own checks make.
+        const refusals = "/api/access/refusals";
+        for (const headers of [page, {}]) {
+          const read = await relayed("GET", refusals, headers);
+          assert.equal(read.status, 200, JSON.stringify(read.json));
+          assert.equal(read.header("x-frame-options"), "DENY");
+          // A page or worker under /api/ may open no plain connection to another port of the phone either.
+          assert.match(read.header("content-security-policy") ?? "", /; connect-src 'self' https: wss:; /u);
+        }
+        assert.equal((await folder(change)).status, 200);
+
+        // Another origin's page, by each header that names it. A computer's login gate refuses a same-origin request
+        // whose Origin or Referer names a host elsewhere (some proxy forwarded it); the cross-site check the rest.
+        const evil = "https://evil.example";
+        const { Referer: _referer, ...noReferer } = change;
+        const { Origin: _origin, ...noOrigin } = change;
+        for (const [headers, reason] of [
+          [{ ...noReferer, Origin: evil }, /BASIC_AUTH_USER/u],
+          [{ ...noOrigin, Referer: `${evil}/page` }, /BASIC_AUTH_USER/u],
+          [{ ...noReferer, Origin: evil, "Sec-Fetch-Site": "cross-site" }, /"CSRF_CROSS_SITE"/u],
+          [{ ...noReferer, "Sec-Fetch-Site": "same-site", "X-Marinara-CSRF": "" }, /"CSRF_MISSING_HEADER"/u],
+        ] as const) {
+          const refused = await folder(headers);
+          assert.equal(refused.status, 403);
+          assert.match(JSON.stringify(refused.json), reason);
+        }
+        // A name a page could point at this device.
+        const rebound = await relayed("GET", "/api/health", { ...page, Host: "evil.example:27860" });
+        assert.equal(rebound.status, 421, JSON.stringify(rebound.json));
+        assert.equal(rebound.header("x-frame-options"), "DENY");
+        // A caller some proxy forwarded is not this device: the list only this computer may read is refused.
+        const forwarded = await relayed("GET", refusals, { ...page, "X-Forwarded-For": "203.0.113.9" });
+        assert.equal(forwarded.status, 403, JSON.stringify(forwarded.json));
       },
     },
     {
