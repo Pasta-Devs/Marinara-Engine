@@ -109,7 +109,7 @@ for (const file of ["assets/core/web-core/core-entry.js", "assets/client/index.h
 // Last, both builds must carry their third-party notices (mobile/build-notices.mjs), with an entry for Capacitor, for the
 // libraries the app links and for every package that the core or the interface in the APK holds.
 const NOTICES = "assets/public/third-party-notices.txt";
-/** What each bundle is made of: the files of a package by their path in node_modules. */
+/** What each bundle is made of: the files of a package by their path in node_modules, or the package's folder. */
 const MODULES = ["assets/core/web-core/modules.json", "assets/client-modules.json"];
 for (const [name, apk, { files }] of /** @type {const} */ ([
   ["debug", debugApk, debug],
@@ -128,7 +128,7 @@ for (const [name, apk, { files }] of /** @type {const} */ ([
   for (const list of MODULES) {
     /** @type {string[]} */
     const held = JSON.parse(readFile(list).toString());
-    const packages = held.flatMap((file) => /.*node_modules\/((?:@[^/]+\/)?[^/]+)\//u.exec(file)?.[1] ?? []);
+    const packages = held.flatMap((file) => /.*node_modules\/((?:@[^/]+\/)?[^/]+)/u.exec(file)?.[1] ?? []);
     if (!packages.length) problems.push(`the ${name} build's ${list} names no package: this check would prove nothing`);
     for (const one of packages) wanted.add(one);
   }

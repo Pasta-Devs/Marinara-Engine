@@ -35,9 +35,9 @@ notices=$release/public/third-party-notices.txt
 # An entry's first line, under a line of 72 "=", is its name and version.
 entries=$(awk '/^=+$/ && length == 72 { getline; sub(/ [^ ]*$/, ""); print }' "$notices")
 packages=@capacitor/ios
-# Each list names the files of its bundle, those of a package by their path in node_modules.
+# Each list names the files of its bundle, those of a package by their path in node_modules, or the package's folder.
 for list in core/web-core/modules.json interface/modules.json; do
-  held=$(sed -n -E 's#.*node_modules/(@[^/]+/[^/]+|[^@/]+)/.*#\1#p' "$release/$list" | sort -u)
+  held=$(sed -n -E 's#.*node_modules/((@[^/]+/)?[^/"]+).*#\1#p' "$release/$list" | sort -u)
   [ -n "$held" ] || fail "The release build's $list names no package, so this check proves nothing"
   packages+=$'\n'$held
 done

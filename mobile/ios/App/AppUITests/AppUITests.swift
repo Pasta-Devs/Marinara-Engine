@@ -27,8 +27,11 @@ final class IPhoneTests: QCTestCase {
                     in: "connect"
                 ) as? Bool == true
             }
+            let back = app.webViews.buttons["Back"]
+            XCTAssertTrue(back.waitForExistence(timeout: 15), "the notices' Back button")
+            pause(1)
             shot("01b-third-party-notices")
-            app.webViews.buttons["Back"].tap()
+            back.tap()
             try waitFor("the form again", timeout: 15) {
                 try js("return !document.querySelector('main').hidden", in: "connect") as? Bool == true
             }
