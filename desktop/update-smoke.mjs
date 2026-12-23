@@ -775,7 +775,7 @@ try {
     assert.ok(before.size > 5, `the server has its store in ${inProgram}: ${[...before.keys()].join(", ")}`);
     await install();
     const dialog = await refusedFor(/is inside the app's own program folder/u);
-    const store = realpathSync.native(inProgram);
+    const store = realpathSync(inProgram);
     assert.ok(dialog.detail.startsWith(`${store} is inside`), `it names the folder ${store}: ${dialog.detail}`);
     assert.deepEqual(await settled(inProgram), before, "every file of the store is what it was");
     console.log(
