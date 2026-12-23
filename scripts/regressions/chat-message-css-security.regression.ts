@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { scopeChatCss } from "../../packages/client/src/lib/card-css.js";
-import { sanitizeChatMessageCss, scopeChatMessageCss } from "../../packages/client/src/lib/chat-message-css.js";
+import { filterCssByMode, scopeChatCss } from "../../packages/client/src/lib/card-css.js";
+import {
+  neutralizeUnsafeImageSets,
+  sanitizeChatMessageCss,
+  scopeChatMessageCss,
+  scopeCssRules,
+} from "../../packages/client/src/lib/chat-message-css.js";
+import { LINE_BREAK_INPUTS, MISREAD_INPUTS, type MessageCssInput } from "./fixtures/message-css-inputs.js";
 
 const clientRequire = createRequire(new URL("../../packages/client/package.json", import.meta.url));
 const postcss = clientRequire("postcss") as typeof import("postcss").default;
@@ -221,6 +227,138 @@ assert.match(cardAtRules, /@media[^{]*\{\s*\.mari-card-css \.wide/u, "card media
 assert.match(cardAtRules, /@keyframes mc-spin/u, "card animations remain namespaced");
 assert.doesNotMatch(cardAtRules, /@property/u, "card CSS cannot register app-wide custom properties");
 assert.match(cardAtRules, /\.mari-card-css \.unclosed\s*\{\s*color: red\s*\}/u, "a block left open is closed");
+
+// Browsers end a string at a line break and read what follows as live CSS, so no line break may stay in the output.
+// e2e/message-css-browser-rules.e2e.ts loads the same outputs into real browsers.
+const SCOPE = ".message-scope";
+function everyOutput({ sheet, style }: MessageCssInput): Array<{ path: string; css: string; attribute?: true }> {
+  const outputs: Array<{ path: string; css: string; attribute?: true }> = [];
+  for (const remoteUrls of [true, false]) {
+    const images = remoteUrls ? "on" : "off";
+    if (sheet !== undefined)
+      outputs.push({ path: `<style>, remote ${images}`, css: scopeChatMessageCss(sheet, SCOPE, { remoteUrls }) });
+    if (style !== undefined)
+      outputs.push({
+        path: `style attribute, remote ${images}`,
+        css: sanitizeChatMessageCss(style, { remoteUrls }),
+        attribute: true,
+      });
+  }
+  if (sheet !== undefined) outputs.push({ path: "card", css: scopeChatCss(filterCssByMode(sheet, "roleplay"), SCOPE) });
+  return outputs;
+}
+for (const input of LINE_BREAK_INPUTS) {
+  for (const { path, css, attribute } of everyOutput(input)) {
+    const label = `${input.name} (${path})`;
+    assert.doesNotMatch(css, /[\n\r\f]/u, `${label}: no line break is left to end a string`);
+    const read = attribute ? `${SCOPE} { ${css} }` : css;
+    assertEveryRuleScoped(read, SCOPE, label);
+    const root = postcss.parse(read);
+    root.walkAtRules(/^(?:import|namespace)$/iu, () => assert.fail(`${label}: a stylesheet of another site stays`));
+    root.walkDecls((declaration) => {
+      assert.ok(
+        declaration.prop.toLowerCase() !== "position" || !/fixed|sticky/iu.test(declaration.value),
+        `${label}: ${declaration.toString()}`,
+      );
+    });
+  }
+}
+
+// Other constructs that PostCSS and a browser read differently, one input for each. Reading these outputs with PostCSS
+// again would repeat its mistake, so the whole text is compared; the browser spec judges every input of the fixture.
+const block = "<style>, remote off";
+const attribute = "style attribute, remote off";
+for (const [name, path, expected] of [
+  // A string that is open at the end drops the sheet, as other malformed CSS does.
+  ["quote in an upper-case URL()", "<style>, remote on", ""],
+  ["quote in a url() after a comma", "<style>, remote on", ""],
+  ["quote in a spaced data url()", "card", ""],
+  [
+    "parenthesis in a data URL()",
+    block,
+    ".message-scope .a{b:URL(data:image/x(b) } .message-scope .leak{color:blue} .message-scope .z{--y:) }",
+  ],
+  ["escape after a quote in a data url()", attribute, 'background:url(data:image/x"); position:absolute; --y:""'],
+  ["space between url and (", block, ""],
+  ["url some words before (", "card", ""],
+  ["comment after an escaped quote", attribute, '--x:\\" ; position:absolute; --y:""'],
+  ["escaped slash before a star", "card", ""],
+  ["U+2028 after a backslash in a string", attribute, '--x:"\\\u2028"; position:absolute; --y:""'],
+  ["escape made of two escapes", attribute, "position:absolute"],
+  ["url( made of two escapes", attribute, "background:none"],
+  ["content made of two escapes", block, ".message-scope .a::before{ }"],
+  ["content that ends inside a string, in an attribute", attribute, '; position:absolute; --y:"'],
+  ["remote url in a string cut open", attribute, '; background:none; --y:"'],
+  [
+    "double quote in single-quoted content",
+    "card",
+    `.message-scope .a{content: '" ; background:\\75rl(https://e.example/x); --y:"'}`,
+  ],
+  ["url() left open", attribute, "background:none("],
+  ["image-set() left open", attribute, "background:none("],
+  ["escaped parenthesis in image-set()", attribute, "background:none"],
+  ["image-set( in a string before a real one", attribute, '--x:"image-set("; background:none'],
+  ["url( in a string before a real one", attribute, '--x:"url("data:image/x;background:none'],
+  ["custom property block in @media", block, "@media all{}"],
+  ["comment close in @media", "card", "@media all{}"],
+  ["class after a custom property name", block, ".message-scope .a{}"],
+  ["bare -- before a colon", "card", ".message-scope .a{}"],
+  ["position after a nested rule", block, ".message-scope .a{ position:absolute; }"],
+  ["position after a nested at-rule", attribute, "@media all{} position:absolute"],
+  ["declarations in @scope", block, "@scope (.leak) { }"],
+  ["@scope inside a rule", "card", ".message-scope{ }"],
+  ["quoted keyframes name", "card", '@keyframes mc-"spin"{from{color:red}}'],
+] as const) {
+  const input = MISREAD_INPUTS.find((candidate) => candidate.name === name);
+  assert.ok(input, `the fixture has "${name}"`);
+  assert.equal(everyOutput(input).find((output) => output.path === path)?.css, expected, `${name} (${path})`);
+}
+
+// PostCSS writes `<!--` out as an escape, which would turn the url() after it into a function that holds a string.
+assert.equal(
+  scopeChatCss('.a{--x:<!--url(data:image/x" ) } .b{color:blue}', SCOPE),
+  '.message-scope .a{--x:<!--url(data:image/x" ) } .message-scope .b{color:blue}',
+  "a url() after a comment opener stays a url()",
+);
+
+assert.equal(
+  scopeCssRules('.a { --x: "a\nb\r\nc\fd" }\r.b { color: red }', SCOPE),
+  '.message-scope .a { --x: "a b c d" } .message-scope .b { color: red }',
+  "each line break is one space, CRLF too",
+);
+assert.equal(
+  scopeChatMessageCss(".\\32\r\nxl { color: red }", SCOPE),
+  ".message-scope .\\32 xl { color: red }",
+  "the one white space after a hex escape stays part of the escape",
+);
+assert.equal(neutralizeUnsafeImageSets(`a{b:image-set("https://e.example/x" 1x`), "a{b:url(about:invalid");
+
+assert.equal(
+  scopeChatCss(".a { --x: ({) } .b { color: red }", SCOPE),
+  "",
+  "CSS that leaves a bracket open cannot take in the next card's rules",
+);
+
+// What looks like structure inside a string, a url() or an escape stays the author's own. SCOPE marks where it goes.
+for (const css of [
+  'SCOPE .a { grid-template-areas: "a } b" "/* c */"; background: url(https://e.example/a\'b.png) }',
+  'SCOPE .\\32 xl\\:p-1, SCOPE .w-1\\/2 { quotes: "\\"" "\\\\" }',
+  'SCOPE .a { background: url("https://e.example/a;b.png?c=(1)"), URL(data:image/png;base64,AA==) }',
+  'SCOPE .a { --x: "({" [a] (b) {c: (d)}; content-visibility: auto }',
+  'SCOPE .a[title="}"]:is(.b, .c)::after { mask: image-set(url(data:image/png;base64,AA==) 1x) }',
+]) {
+  assert.equal(scopeChatMessageCss(css.replaceAll("SCOPE ", ""), SCOPE), css.replaceAll("SCOPE", SCOPE), "valid CSS");
+}
+const namedFont = scopeChatMessageCss(
+  `@font-face { font-family: Inter; src: url("https://e.example/a.woff2") }
+   .a { font-family: "Inter Tight", inter, 'Inter', serif }`,
+  SCOPE,
+);
+assert.match(
+  namedFont,
+  /font-family: "Inter Tight", ("mari-msg-font-[\w-]+"), \1, serif/u,
+  "a renamed font is renamed only where the whole name stands",
+);
 
 const chatMessageSource = readFileSync(
   new URL("../../packages/client/src/components/chat/ChatMessage.tsx", import.meta.url),

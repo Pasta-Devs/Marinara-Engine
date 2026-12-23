@@ -1,10 +1,28 @@
 // Shared-message HTML may include author-supplied inline styles and <style>
 // blocks. Keep that CSS useful, but prevent it from escaping the message box.
 
-import postcss, { CssSyntaxError, type AtRule, type Node, type Root, type Rule } from "postcss";
+import postcss, { CssSyntaxError, type AtRule, type Node, type Root } from "postcss";
 import { remoteImageHref } from "./remote-images";
 
-const STRING_OR_ESCAPE = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\\(?:[0-9a-fA-F]{1,6}\s?|[\s\S])/g;
+/**
+ * The CSS whose text is not structure, one match per piece, as browsers read it (CSS Syntax, section 4): strings,
+ * comments, unquoted url()s, and names with their escapes. Every scanner here steps over these alike, so none takes
+ * live CSS for quoted text: a quote inside an unquoted url(), or an escaped one, opens no string.
+ */
+const CSS_TOKEN = new RegExp(
+  [
+    // A line break ends a string that no quote has closed.
+    String.raw`"([^"\\\n\r\f]*(?:\\(?:\r\n|[^])[^"\\\n\r\f]*)*)("?)`,
+    String.raw`'([^'\\\n\r\f]*(?:\\(?:\r\n|[^])[^'\\\n\r\f]*)*)('?)`,
+    String.raw`/\*[^]*?(?:\*/|$)`,
+    "<!--",
+    // Only the exact name url takes unquoted text: #url( and @url( do not, nor does a longer name (the last line).
+    String.raw`(?<![#@])(url\()(?![ \t\n\r\f]*["'])([^)\\]*(?:\\[^][^)\\]*)*)(\)?)`,
+    String.raw`(?:[-\w\0\u0080-\uffff]+|\\(?:[0-9a-f]{1,6}(?:\r\n|[ \t\n\r\f])?|[^]))+`,
+  ].join("|"),
+  "gi",
+);
+const MAX_SANITIZE_PASSES = 8;
 const SAFE_POSITION_VALUES = new Set([
   "absolute",
   "inherit",
@@ -29,41 +47,84 @@ const GLOBAL_AT_RULES = new Set([
   "view-transition",
 ]);
 
-/** Remove CSS comments without treating comment-like text inside strings as syntax. */
-function stripCssComments(css: string): string {
-  let result = "";
-  let quote: '"' | "'" | null = null;
-  let escaped = false;
+/**
+ * Turn each line break into a space before anything reads CSS someone else wrote. PostCSS reads a quoted string to its
+ * closing quote, but a browser ends it at a line break and takes what follows for live CSS. Outside a string a line
+ * break is white space already, and inside one it is an error. CRLF is one line break: as two spaces, the second would
+ * split a name after a hex escape.
+ */
+export function flattenCssLineBreaks(css: string): string {
+  return css.replace(/\r\n?|[\n\f]/g, " ");
+}
 
-  for (let index = 0; index < css.length; index += 1) {
-    const char = css[index]!;
-    const next = css[index + 1];
-    if (quote) {
-      result += char;
-      if (escaped) escaped = false;
-      else if (char === "\\") escaped = true;
-      else if (char === quote) quote = null;
-      continue;
-    }
-    if (char === '"' || char === "'") {
-      quote = char;
-      result += char;
-      continue;
-    }
-    if (char !== "/" || next !== "*") {
-      result += char;
-      continue;
-    }
+/**
+ * Put the text of strings, unquoted url()s and escaped symbols aside, so that PostCSS or a plain search sees only CSS
+ * structure, then put it back with `restore`. PostCSS alone opens a string at the quote in `URL(a"b)` or
+ * `red,url(a"b)` and a comment at `\/*`, where a browser does not.
+ */
+function holdInertCss(css: string, reserved = ""): { text: string; restore: (text: string) => string } {
+  const used = new Set([...`${css} ${reserved}`.matchAll(/held(\d+)x/g)].map((match) => match[1]));
+  let free = 0;
+  while (used.has(String(free))) free += 1;
+  const mark = `held${free}x`; // Appears nowhere in the CSS, so restoring cannot touch the author's own text.
+  const kept: string[] = [];
+  const hold = (value: string) => (value ? `${mark}${kept.push(value) - 1}x` : "");
+  const text = css.replace(
+    CSS_TOKEN,
+    (
+      token: string,
+      double?: string,
+      doubleEnd?: string,
+      single?: string,
+      singleEnd?: string,
+      url?: string,
+      urlBody?: string,
+      urlEnd?: string,
+    ) => {
+      if (double !== undefined) return `"${hold(double)}${doubleEnd}`;
+      if (single !== undefined) return `'${hold(single)}${singleEnd}`;
+      if (url !== undefined) return `${url}${hold(urlBody ?? "")}${urlEnd}`;
+      // PostCSS would write this one as `\3c !--`, and `<!--url(` would then be a longer name than url.
+      if (token === "<!--") return hold(token);
+      return token.replace(/\\(["'()[\]{};:,/])/g, (_escape, symbol: string) => `\\${hold(symbol)}`);
+    },
+  );
+  const pattern = new RegExp(`${mark}(\\d+)x`, "g");
+  return { text, restore: (value) => value.replace(pattern, (_match, index: string) => kept[Number(index)] ?? "") };
+}
 
-    // A comment separates CSS tokens, so preserve one space while dropping its
-    // contents. This keeps the browser and sanitizer token boundaries aligned.
-    result += " ";
-    index += 2;
-    while (index < css.length && !(css[index] === "*" && css[index + 1] === "/")) index += 1;
-    if (index < css.length) index += 1;
+/**
+ * Replace a pattern in the structure of the CSS only: it can neither match nor stop inside a string, an unquoted
+ * url() or an escape. The replacer gets the author's own text.
+ */
+export function replaceInCss(css: string, pattern: RegExp, replacer: (...groups: string[]) => string): string {
+  const { text, restore } = holdInertCss(css);
+  // String.replace passes the match, its groups, then the offset and the whole text.
+  return restore(
+    text.replace(pattern, (...args) => replacer(...args.slice(0, -2).map((group) => restore(group ?? "")))),
+  );
+}
+
+/**
+ * Repeat the checks until they leave the CSS alone. Removing text can cut a string open or join two pieces of an
+ * escape, which brings out CSS that an earlier check has already passed. CSS that never settles is dropped.
+ */
+export function sanitizeUntilStable(css: string, sanitize: (css: string) => string): string {
+  let current = flattenCssLineBreaks(css);
+  for (let pass = 0; pass < MAX_SANITIZE_PASSES; pass += 1) {
+    const next = sanitize(current);
+    if (next === current) return current;
+    current = next;
   }
+  return "";
+}
 
-  return result;
+/**
+ * Remove CSS comments without treating comment-like text inside strings as syntax. A comment separates CSS tokens, so
+ * a space takes its place: the browser and the sanitizer then agree where a token ends.
+ */
+export function stripCssComments(css: string): string {
+  return css.replace(CSS_TOKEN, (token) => (token.startsWith("/*") ? " " : token));
 }
 
 /** Decode CSS escape sequences (`\XX` hex, `\c` literal) to browser-parsed characters. */
@@ -80,12 +141,23 @@ function decodeCssEscapes(input: string): string {
   );
 }
 
-function canonicalizeKeywordEscapes(css: string): string {
-  return css.replace(STRING_OR_ESCAPE, (match: string, stringLiteral: string | undefined) => {
-    if (stringLiteral !== undefined) return stringLiteral;
-    const decoded = decodeCssEscapes(match);
-    return /^[-A-Za-z@]$/.test(decoded) ? decoded : match;
-  });
+/**
+ * Write out the escapes that spell a letter, `@` or `-`, so the text checks see the names a browser reads: `po\73ition`
+ * is `position`, `\75rl(` is `url(`, `\40 import` is `@import` and `\2d-background` is `--background`.
+ *
+ * Other escapes stay as they are. They are common in selectors (`.\32 xl`, `.w-1\/2`), where writing them out would
+ * change the meaning, and they can't spell a forbidden token: an escaped `:`, `!` or `/` is part of a name, never the
+ * colon of a declaration, an `!important` or a `</style`. Text inside strings stays as written.
+ */
+export function canonicalizeKeywordEscapes(css: string): string {
+  return css.replace(CSS_TOKEN, (token) =>
+    /^["']/.test(token)
+      ? token
+      : token.replace(/\\(?:[0-9a-fA-F]{1,6}\s?|[\s\S])/g, (escape) => {
+          const decoded = decodeCssEscapes(escape);
+          return /^[-A-Za-z@]$/.test(decoded) ? decoded : escape;
+        }),
+  );
 }
 
 function isCssNameCharacter(char: string | undefined): boolean {
@@ -175,9 +247,34 @@ function hashCssScope(value: string): string {
   return (hash >>> 0).toString(36);
 }
 
-function replaceCssIdentifier(input: string, identifier: string, replacement: string, flags = "g"): string {
+function replaceCssIdentifier(input: string, identifier: string, replacement: string): string {
   const escaped = identifier.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return input.replace(new RegExp(`(^|[^-_A-Za-z0-9])${escaped}(?=$|[^-_A-Za-z0-9])`, flags), `$1${replacement}`);
+  return input.replace(new RegExp(`(^|[^-_A-Za-z0-9])${escaped}(?=$|[^-_A-Za-z0-9])`, "g"), `$1${replacement}`);
+}
+
+/** A font name that CSS also accepts without quotes. Any other name could open or close something where it stands. */
+const UNQUOTED_FAMILY = /^(?:[-\w\s\u0080-\uffff]|\\[^"'\\])+$/;
+
+/**
+ * Put the new names of renamed font families into a value. Only a whole string or, outside strings, a name that needs
+ * no quotes counts as a family: a font can be called `'`, and renaming each `'` would open and close strings.
+ * `unquoted` builds the pattern for a name without quotes from its escaped text, with the text before it as group 1.
+ */
+export function renameFontFamilies(
+  value: string,
+  families: ReadonlyMap<string, string>,
+  unquoted: (escapedName: string) => RegExp,
+): string {
+  let renamed = replaceInCss(value, /"([^"]*)"|'([^']*)'/g, (match, double, single) => {
+    const family = families.get((double || single || "").toLowerCase());
+    return family ? `"${family}"` : match;
+  });
+  for (const [name, family] of [...families].sort(([left], [right]) => right.length - left.length)) {
+    if (!UNQUOTED_FAMILY.test(name)) continue;
+    const pattern = unquoted(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    renamed = replaceInCss(renamed, pattern, (_match, before) => `${before}"${family}"`);
+  }
+  return renamed;
 }
 
 /** Namespace the global names that CSS requires for otherwise message-local animations and fonts. */
@@ -187,7 +284,8 @@ function namespaceMessageCssGlobals(css: string, scopeSelector: string): string 
   const fontNames = new Map<string, string>();
   const propertyNames = new Map<string, string>();
   try {
-    const root = postcss.parse(css, { from: undefined });
+    const { text, restore } = holdInertCss(css);
+    const root = postcss.parse(text, { from: undefined });
     root.walkAtRules((atRule) => {
       const ruleName = atRule.name.toLowerCase();
       if (ruleName === "keyframes" || ruleName === "-webkit-keyframes") {
@@ -236,8 +334,9 @@ function namespaceMessageCssGlobals(css: string, scopeSelector: string): string 
         return;
       }
       for (const declaration of families) {
-        const quoted = /^(?:"([^"]+)"|'([^']+)')$/u.exec(declaration.value.trim());
-        const name = (quoted?.[1] ?? quoted?.[2] ?? declaration.value.trim()).trim();
+        const family = restore(declaration.value).trim();
+        const quoted = /^(?:"([^"]+)"|'([^']+)')$/u.exec(family);
+        const name = (quoted?.[1] ?? quoted?.[2] ?? family).trim();
         if (!name) {
           atRule.remove();
           return;
@@ -248,18 +347,17 @@ function namespaceMessageCssGlobals(css: string, scopeSelector: string): string 
       }
     });
     root.walkDecls((declaration) => {
-      let value = declaration.value;
+      let value = restore(declaration.value);
       const property = declaration.prop.toLowerCase();
       if (property === "animation" || property === "animation-name" || property.startsWith("--")) {
         for (const [name, replacement] of animationNames) value = replaceCssIdentifier(value, name, replacement);
       }
       if (property === "font" || property === "font-family" || property.startsWith("--")) {
-        const orderedFontNames = [...fontNames].sort(([left], [right]) => right.length - left.length);
-        for (const [name, replacement] of orderedFontNames) {
-          const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-          value = value.replace(new RegExp(`(['"])${escaped}\\1`, "gi"), `"${replacement}"`);
-          value = replaceCssIdentifier(value, name, `"${replacement}"`, "gi");
-        }
+        value = renameFontFamilies(
+          value,
+          fontNames,
+          (name) => new RegExp(`(^|[^-_A-Za-z0-9\\\\])${name}(?=$|[^-_A-Za-z0-9])`, "gi"),
+        );
       }
       for (const [name, replacement] of propertyNames) value = replaceCssIdentifier(value, name, replacement);
       declaration.value = value;
@@ -267,7 +365,7 @@ function namespaceMessageCssGlobals(css: string, scopeSelector: string): string 
         declaration.prop = replaceCssIdentifier(declaration.prop, name, replacement);
       }
     });
-    return root.toString();
+    return restore(root.toString());
   } catch {
     return "";
   }
@@ -281,14 +379,17 @@ const PRESERVED_GLOBAL_AT_RULES: ReadonlySet<string> = new Set([
   "-webkit-keyframes",
 ]);
 
-function isInsideGlobalRule(node: Rule, globalAtRules: ReadonlySet<string>): boolean {
+/** A custom property as browsers read one: a name of its own right before the colon. */
+const CUSTOM_PROPERTY_NAME = /^--(?:[-\w\0\u0080-\uffff]|\\[^])+$/;
+
+function isInsideGlobalRule(node: Node, globalAtRules: ReadonlySet<string>): boolean {
   for (let parent: Node | undefined = node.parent; parent; parent = parent.parent) {
     if (parent.type === "atrule" && globalAtRules.has((parent as AtRule).name.toLowerCase())) return true;
   }
   return false;
 }
 
-function isNestedRule(node: Rule): boolean {
+function isInsideStyleRule(node: Node): boolean {
   for (let parent: Node | undefined = node.parent; parent; parent = parent.parent) {
     if (parent.type === "rule") return true;
   }
@@ -338,6 +439,22 @@ function parseCss(css: string, closeUnclosedBlocks: boolean): Root {
   }
 }
 
+/**
+ * True when a browser is still inside a bracket at the end of the CSS, and so reads what comes after it as part of it:
+ * the next card's rules share one <style>. PostCSS takes `({)` for a closed pair.
+ */
+function leavesBracketOpen(heldCss: string): boolean {
+  const structure = heldCss.replace(CSS_TOKEN, (token) => (/^url\([^)]*$/i.test(token) ? "(" : " "));
+  const closers: Record<string, string> = { "(": ")", "[": "]", "{": "}" };
+  const open: string[] = [];
+  for (const [bracket] of structure.matchAll(/[()[\]{}]/g)) {
+    const closer = closers[bracket];
+    if (closer) open.push(closer);
+    else if (bracket === open.at(-1)) open.pop();
+  }
+  return open.length > 0;
+}
+
 export type ScopeCssRulesOptions = {
   /** Rewrites one trimmed selector to sit inside the scope. Defaults to message scoping. */
   mapSelector?: (selector: string, scopeSelector: string) => string;
@@ -354,21 +471,28 @@ export function scopeCssRules(css: string, scopeSelector: string, options: Scope
   const mapSelector = options.mapSelector ?? scopeMessageSelector;
   const globalAtRules = options.globalAtRules ?? PRESERVED_GLOBAL_AT_RULES;
   try {
-    const root = parseCss(css, options.closeUnclosedBlocks === true);
+    const { text, restore } = holdInertCss(flattenCssLineBreaks(css), scopeSelector);
+    const root = parseCss(text, options.closeUnclosedBlocks === true);
     root.walkAtRules((atRule) => {
       const name = atRule.name.toLowerCase();
-      if (!atRule.nodes && CONDITIONAL_AT_RULES.has(name)) {
-        atRule.remove();
-        return;
-      }
-      if (!globalAtRules.has(name) && !CONDITIONAL_AT_RULES.has(name)) atRule.remove();
+      const known = globalAtRules.has(name) || CONDITIONAL_AT_RULES.has(name);
+      // Inside a rule, `@scope (& ~ .x)` picks elements outside its parent, as a nested rule does.
+      if (!known || !atRule.nodes || (name === "scope" && isInsideStyleRule(atRule))) atRule.remove();
     });
     root.walkDecls((declaration) => {
-      if (declaration.parent?.type === "root") declaration.remove();
+      // Outside a style rule, `--x:{} .y{}` is one declaration to PostCSS, but browsers read `.y{}` as a rule. In
+      // @scope, a declaration there styles the elements its prelude names, wherever they are.
+      const placed = isInsideStyleRule(declaration) || isInsideGlobalRule(declaration, globalAtRules);
+      // PostCSS takes any statement that starts with `--` for a custom property, and its blocks for the value. In
+      // `--x.y:hover{} & ~ .z{}` browsers read two nested rules.
+      const named =
+        !declaration.prop.startsWith("--") ||
+        (CUSTOM_PROPERTY_NAME.test(declaration.prop) && /^[ \t]*:/.test(declaration.raws.between ?? ":"));
+      if (!placed || !named) declaration.remove();
     });
     root.walkRules((rule) => {
       if (isInsideGlobalRule(rule, globalAtRules)) return;
-      if (isNestedRule(rule)) {
+      if (isInsideStyleRule(rule)) {
         // Native nesting can select outside its parent through `&`, root
         // selectors, or relative combinators. Authors can express the same
         // styling as an ordinary selector, which this scoper contains safely.
@@ -381,7 +505,8 @@ export function scopeCssRules(css: string, scopeSelector: string, options: Scope
       if (selectors.length === 0) rule.remove();
       else rule.selectors = selectors;
     });
-    return root.toString();
+    const scoped = root.toString();
+    return leavesBracketOpen(scoped) ? "" : restore(scoped);
   } catch {
     return ""; // Malformed author CSS is safer to omit than to let the browser recover globally.
   }
@@ -459,7 +584,7 @@ function stripForbiddenStatementAtRules(css: string): string {
 
 function sanitizePositionDeclarations(css: string): string {
   return css.replace(
-    /(^|[;{])(\s*)position\s*:\s*([^;}]*)/gim,
+    /(^|[;{}])(\s*)position\s*:\s*([^;}]*)/gim,
     (_match, boundary: string, spacing: string, rawValue: string) => {
       const value = rawValue
         .replace(/!important/gi, "")
@@ -474,31 +599,22 @@ function sanitizePositionDeclarations(css: string): string {
 
 /**
  * CSS Images also accepts a bare quoted URL inside image-set(). Keep an image-set only when every
- * source is an embedded data:image; anything else becomes an inert url().
+ * source is an embedded data:image; anything else becomes an inert url(). Line breaks stay, because
+ * theme CSS comes through here too.
  */
 export function neutralizeUnsafeImageSets(css: string): string {
+  const { text, restore } = holdInertCss(css);
   const startPattern = /(?:-webkit-)?image-set\s*\(/giu;
   let result = "";
   let cursor = 0;
-  for (let match = startPattern.exec(css); match; match = startPattern.exec(css)) {
-    let quote: '"' | "'" | null = null;
-    let escaped = false;
+  for (let match = startPattern.exec(text); match; match = startPattern.exec(text)) {
     let depth = 1;
     let index = startPattern.lastIndex;
-    for (; index < css.length && depth > 0; index++) {
-      const ch = css[index]!;
-      if (quote) {
-        if (escaped) escaped = false;
-        else if (ch === "\\") escaped = true;
-        else if (ch === quote) quote = null;
-        continue;
-      }
-      if (ch === '"' || ch === "'") quote = ch;
-      else if (ch === "(") depth++;
-      else if (ch === ")") depth--;
+    for (; index < text.length && depth > 0; index++) {
+      if (text[index] === "(") depth++;
+      else if (text[index] === ")") depth--;
     }
-    if (depth !== 0) break;
-    const expression = css.slice(match.index, index);
+    const expression = restore(text.slice(match.index, index));
     const sources = expression.match(/(?:url\s*\(\s*)?["']?data:image\/[^")'\s]+["']?\s*\)?/giu) ?? [];
     const remainder = expression
       .replace(/^(?:-webkit-)?image-set\s*\(/iu, "")
@@ -507,12 +623,14 @@ export function neutralizeUnsafeImageSets(css: string): string {
       .replace(/\btype\s*\([^)]*\)/giu, "")
       .replace(/(?:\d+(?:\.\d+)?x|\d+dpi|\d+dpcm|\d+dppx)/giu, "")
       .replace(/[\s,]/gu, "");
-    result += css.slice(cursor, match.index);
-    result += sources.length > 0 && remainder.length === 0 ? expression : "url(about:invalid)";
+    result += text.slice(cursor, match.index);
+    if (sources.length > 0 && remainder.length === 0) result += expression;
+    // A style attribute may end inside the parentheses. What was left open stays open, so it is never repaired.
+    else result += depth === 0 ? "url(about:invalid)" : "url(about:invalid";
     cursor = index;
     startPattern.lastIndex = index;
   }
-  return result + css.slice(cursor);
+  return restore(result + text.slice(cursor));
 }
 
 /** Keep a url() only for embedded images and the app's own files (absolute, same origin). */
@@ -525,12 +643,25 @@ function isLocalCssUrl(body: string): boolean {
   return /^https?:\/\//iu.test(value) && !value.includes("\\") && remoteImageHref(value) === null;
 }
 
+/** The url()s a message may use when other sites are allowed. An empty one loads nothing. */
+function isAllowedCssUrl(body: string): boolean {
+  return /^\s*(?:$|["']?(?:data:image\/|https?:\/\/))/iu.test(body);
+}
+
+/** Drop each url() that `isAllowed` refuses, also one the text leaves open, which a browser closes and loads. */
+function dropCssUrls(css: string, isAllowed: (body: string) => boolean): string {
+  return replaceInCss(css, /url\s*\(([^)]*)(\)|$)/giu, (match, body, end) =>
+    isAllowed(body) ? match : end ? "none" : "none(",
+  );
+}
+
 /** Drop every CSS source that would make the browser contact another site. */
 function dropRemoteCssUrls(css: string): string {
-  return neutralizeUnsafeImageSets(css.replace(/(?<![-\w])src\s*\(/giu, "url(")).replace(
+  const local = neutralizeUnsafeImageSets(css.replace(/(?<![-\w])src\s*\(/giu, "url(")).replace(
     /url\s*\(([^)]*)\)/giu,
     (match: string, body: string) => (isLocalCssUrl(body) ? match : "none"),
   );
+  return dropCssUrls(local, isLocalCssUrl);
 }
 
 export type ChatMessageCssOptions = {
@@ -538,24 +669,28 @@ export type ChatMessageCssOptions = {
   remoteUrls?: boolean;
 };
 
-export function sanitizeChatMessageCss(css: string, options: ChatMessageCssOptions = {}): string {
+function sanitizeChatMessageCssOnce(css: string, options: ChatMessageCssOptions): string {
   let sanitized = canonicalizeKeywordEscapes(stripCssComments(css));
   sanitized = stripGlobalAtRules(stripForbiddenStatementAtRules(sanitized))
     .replace(/expression\s*\([^)]*\)/gi, " ")
     .replace(/javascript\s*:/gi, " ")
     .replace(/vbscript\s*:/gi, " ")
-    .replace(/behavior\s*:/gi, "x-behavior:")
-    .replace(/-moz-binding\s*:/gi, "x-moz-binding:")
+    .replace(/(?<!x-)behavior\s*:/gi, "x-behavior:")
+    .replace(/(?<!x)-moz-binding\s*:/gi, "x-moz-binding:")
     .replace(/url\s*\(\s*(?!['"]?(?:data:image\/|https?:\/\/))(['"]?)[^)]+\)/gi, "none")
     .replace(/!\s*important/gi, " ")
     .replace(/(?<![-\w])content\s*:[^;}]*/gi, " ")
     .replace(/</g, "\\3c ");
-  if (options.remoteUrls === false) sanitized = dropRemoteCssUrls(sanitized);
+  sanitized = options.remoteUrls === false ? dropRemoteCssUrls(sanitized) : dropCssUrls(sanitized, isAllowedCssUrl);
   return sanitizePositionDeclarations(sanitized).trim();
 }
 
+export function sanitizeChatMessageCss(css: string, options: ChatMessageCssOptions = {}): string {
+  return sanitizeUntilStable(css, (current) => sanitizeChatMessageCssOnce(current, options));
+}
+
 export function scopeChatMessageCss(css: string, scopeSelector: string, options: ChatMessageCssOptions = {}): string {
-  const sanitized = namespaceMessageCssGlobals(sanitizeChatMessageCss(css, options), scopeSelector);
-  if (!sanitized) return "";
-  return scopeCssRules(sanitized, scopeSelector).trim();
+  const namespaced = namespaceMessageCssGlobals(sanitizeChatMessageCss(css, options), scopeSelector);
+  // The checks read text, so they see the CSS that is really used: the renamed one.
+  return scopeCssRules(sanitizeChatMessageCss(namespaced, options), scopeSelector).trim();
 }
