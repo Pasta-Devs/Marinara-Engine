@@ -13,6 +13,33 @@ export const strings = {
   connect: "Connect",
   retry: "Try again",
   connecting: "Connecting to {address}…",
+  /** The choice of the Engine on this phone, in an app that can run it. */
+  phone: {
+    heading: "Choose your Engine",
+    title: "On this phone",
+    text: "Marinara Engine runs on this phone, without a computer.",
+    start: "Use Marinara Engine on this phone",
+    hint: "This phone starts with a library of its own. To bring in a profile from a computer, use Import Profile in Settings.",
+    otherTitle: "On another device",
+    starting: "Starting Marinara Engine on this phone…",
+    slow: "This is taking longer than usual. Keep waiting, or try again.",
+    /** In place of the text, when the phone's web view is too old: {app} is one of `apps`. */
+    needsUpdate:
+      "Marinara Engine can run on this phone once {app} is version {needed} or newer. Update {app} in Google Play, then open this app again.",
+    installed: "This phone has version {installed}.",
+    /** The app that provides Android's web view, by its package. "" is for every other one. */
+    apps: { "": "Android System WebView", "com.android.chrome": "Chrome" },
+    /** What the Engine said when it did not start, for a bug report. */
+    detail: "Details: {detail}",
+    /** Keyed by the error codes of HostPlugin.java. */
+    errors: {
+      start_failed: "Marinara Engine could not start on this phone. Try again. If it happens again, restart the phone.",
+      storage_full: "This phone's storage is full. Free up some space, then try again.",
+      stopped: "Marinara Engine stopped on this phone. Try again to start it.",
+      crashed:
+        "Marinara Engine stopped three times in a row, which happens when the phone runs short of memory. Close other apps, then try again.",
+    },
+  },
   /** Keyed by the error codes of address.mjs and the app's check (HostPlugin.java, and HostPlugin.swift on iOS). */
   errors: {
     empty: "Type the address of your Engine.",

@@ -1,11 +1,27 @@
 // @ts-check
-// The connect screen: one address field. The app's native half (android/.../HostPlugin.java, ios/App/App/HostPlugin.swift)
-// checks the address, saves it and opens the Engine: in this web view on Android, in a web view of its own on iOS.
+// The connect screen: one address field and, in an app that can run it, the Engine on this phone above it. The app's
+// native half (android/.../HostPlugin.java, ios/App/App/HostPlugin.swift) checks the address, saves it and opens the
+// Engine: in this web view on Android, in a web view of its own on iOS. It also starts the Engine on this phone, on
+// Android alone for now.
 import { normalizeAddress } from "./address.mjs";
 import { format, helpUrl, strings } from "./strings.mjs";
 
-/** @typedef {{ address: string, autoConnect: boolean, error?: string }} HostState */
+/** @typedef {{ address: string, autoConnect: boolean, error?: string, phone?: PhoneState }} HostState */
 /** @typedef {{ error?: string, status?: number }} ConnectResult */
+/**
+ * The Engine on this phone, as state() tells it. An app that cannot run one leaves `phone` out, and the screen is the
+ * address form alone.
+ * @typedef {object} PhoneState
+ * @property {boolean} autoStart whether the screen starts it without a tap: it was the last Engine that opened
+ * @property {{ app: string, installed?: string, needed: string }} [unsupported] why this phone cannot run it: the
+ *   package that provides its web view, the version of that, and the lowest version that will do
+ * @property {string} [error] why it is not running, one of strings.phone.errors
+ * @property {string} [detail] what it said then
+ */
+/** @typedef {{ error?: string, detail?: string }} StartResult */
+
+/** How long a start may take before the screen offers to try again. It takes 3 to 5 seconds on CI's emulator. */
+const SLOW_START_MS = 20_000;
 
 /**
  * The bridge Capacitor gives this page (and no other origin). An old WebView without document-start scripts gets it
@@ -15,7 +31,7 @@ const capacitor = /** @type {any} */ (window).Capacitor;
 
 /**
  * Calls HostPlugin.
- * @param {"state" | "connect"} method
+ * @param {"state" | "connect" | "startOnPhone"} method
  * @param {Record<string, string>} [options]
  * @returns {Promise<any>}
  */
@@ -28,12 +44,13 @@ const input = /** @type {HTMLInputElement} */ (document.getElementById("address"
 const button = /** @type {HTMLButtonElement} */ (form.querySelector("button"));
 const errorText = /** @type {HTMLElement} */ (document.getElementById("error"));
 const status = /** @type {HTMLElement} */ (document.getElementById("status"));
+const heading = /** @type {HTMLElement} */ (document.getElementById("heading"));
 const hint = /** @type {HTMLElement} */ (document.getElementById("hint"));
 const help = /** @type {HTMLAnchorElement} */ (hint.querySelector("a"));
 
 document.title = strings.title;
 /** @type {HTMLElement} */ (document.getElementById("title")).textContent = strings.title;
-/** @type {HTMLElement} */ (document.getElementById("heading")).textContent = strings.heading;
+heading.textContent = strings.heading;
 /** @type {HTMLElement} */ (document.getElementById("address-label")).textContent = strings.addressLabel;
 /** @type {HTMLElement} */ (hint.querySelector("span")).textContent = strings.hint;
 help.textContent = strings.hintLink;
@@ -56,14 +73,119 @@ function showError(code, httpStatus) {
 /** @param {string} message what is happening, or "" when the screen waits for the user */
 function setBusy(message) {
   input.disabled = button.disabled = message !== "";
+  phone?.setConnecting(message !== "");
   status.textContent = message;
+}
+
+/**
+ * Puts the Engine on this phone above the form, as the first of two choices.
+ * @param {PhoneState} state
+ */
+function offerPhone({ unsupported, error, detail }) {
+  const text = strings.phone;
+  form.before(/** @type {HTMLTemplateElement} */ (document.querySelector("template")).content);
+  const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
+  const panel = byId("phone");
+  const start = /** @type {HTMLButtonElement} */ (panel.querySelector("button"));
+  /** Counts the starts, so that one the person has left says nothing more. */
+  let starts = 0;
+
+  byId("phone-title").textContent = text.title;
+  byId("other-title").textContent = text.otherTitle;
+  form.prepend(byId("other-title"));
+  form.setAttribute("aria-labelledby", "other-title");
+  if (unsupported) {
+    /** @type {Record<string, string>} */
+    const apps = text.apps;
+    const { app, installed = "", needed } = unsupported;
+    const version = /^\d+/.exec(installed)?.[0];
+    byId("phone-text").textContent =
+      format(text.needsUpdate, { app: apps[app] ?? apps[""], needed }) +
+      (version ? ` ${format(text.installed, { installed: version })}` : "");
+    start.disabled = true;
+  } else {
+    byId("phone-text").textContent = text.text;
+    byId("phone-hint").textContent = text.hint;
+    form.classList.add("second");
+  }
+
+  /**
+   * Shows why the Engine on this phone is not running, or clears it.
+   * @param {string} [code]
+   * @param {string} [said] what the Engine said
+   */
+  function showPhoneError(code, said) {
+    /** @type {Record<string, string>} */
+    const errors = text.errors;
+    byId("phone-error").textContent = code ? (errors[code] ?? errors.start_failed) : "";
+    byId("phone-detail").textContent = code && said ? format(text.detail, { detail: said }) : "";
+    start.textContent = code ? strings.retry : text.start;
+  }
+
+  /** @param {string} message what is happening, or "" when the button waits for a tap */
+  function setStarting(message) {
+    // Not `disabled`, which would take TalkBack's focus off the button.
+    start.ariaDisabled = message ? "true" : null;
+    // While the app opens the Engine by itself the choices are hidden, and the line under them says it.
+    byId("phone-status").textContent = panel.hidden ? "" : message;
+    if (panel.hidden) status.textContent = message;
+  }
+
+  async function startOnPhone() {
+    const mine = ++starts;
+    showPhoneError();
+    setStarting(text.starting);
+    // The form stays usable meanwhile. A start that takes long, or never ends, can be tried again.
+    const slow = setTimeout(() => {
+      if (mine !== starts) return;
+      setStarting("");
+      showChoices();
+      byId("phone-status").textContent = text.slow;
+      start.textContent = strings.retry;
+    }, SLOW_START_MS);
+    /** @type {StartResult} */
+    const result = await callHost("startOnPhone").catch(() => ({ error: "start_failed" }));
+    clearTimeout(slow);
+    // On success the app replaces this page with the Engine.
+    if (mine !== starts || !result.error) return;
+    setStarting("");
+    showChoices();
+    showPhoneError(result.error, result.detail);
+  }
+
+  start.addEventListener("click", () => {
+    if (start.ariaDisabled !== "true") void startOnPhone();
+  });
+  showPhoneError(error, detail);
+
+  return {
+    panel,
+    start: startOnPhone,
+    /** While an address is being checked the person has picked it: a start under way is left, and none begins. */
+    setConnecting(/** @type {boolean} */ connecting) {
+      starts += 1;
+      setStarting("");
+      start.disabled = connecting || Boolean(unsupported);
+    },
+  };
+}
+
+/** The Engine on this phone, once state() has said that the app can run it. @type {ReturnType<typeof offerPhone> | undefined} */
+let phone;
+
+/** Shows what the person can choose from. */
+function showChoices() {
+  form.hidden = false;
+  if (!phone) return;
+  phone.panel.hidden = heading.hidden = false;
+  heading.textContent = strings.phone.heading;
 }
 
 /** @param {string} typed */
 async function connect(typed) {
   const address = normalizeAddress(typed);
   if (!address.ok) {
-    form.hidden = false;
+    showChoices();
     showError(address.reason);
     input.focus();
     return;
@@ -78,7 +200,7 @@ async function connect(typed) {
   // On success the app replaces this page with the Engine.
   if (!result.error) return;
   setBusy("");
-  form.hidden = false;
+  showChoices();
   showError(result.error, result.status);
 }
 
@@ -95,10 +217,15 @@ const state = await callHost("state").catch(() => ({
   error: capacitor ? undefined : "webview",
 }));
 input.value = state.address;
+if (state.phone) phone = offerPhone(state.phone);
 if (state.autoConnect) {
   await connect(state.address);
+} else if (phone && state.phone?.autoStart) {
+  heading.hidden = true;
+  await phone.start();
 } else {
-  form.hidden = false;
+  showChoices();
   showError(state.error);
-  if (!state.address) input.focus();
+  // With two choices the first is this phone: the keyboard would cover it.
+  if (!state.address && !phone) input.focus();
 }
