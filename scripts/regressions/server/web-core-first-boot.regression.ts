@@ -2,7 +2,8 @@
 // on an empty data folder through its entry (packages/server/src/core-entry.ts). The app's side is played here: its
 // settings, the files the Engine ships with as the phone build writes them (read from the build's folder, as the app
 // reads them from its own files), an in-memory store for its data folder (fixtures/device-files-backend.ts) and its
-// HTTP, which reaches a fake OpenAI-compatible provider on this computer and nothing else, as a phone with no internet.
+// HTTP, which reaches a fake OpenAI-compatible provider on this computer and nothing else, as a phone with no internet
+// (the last package case alone publishes an Agent catalog there).
 // Everything after the hand-over goes through handle(), as the app's page asks:
 // - the phone build ships the files its list names, at their sizes, nothing it leaves out, and stops with what to do
 //   when an entry of the server's assets has no decision;
@@ -34,7 +35,9 @@
 // - a third start whose close() meets a stop step that fails still drains the files and reports both failures;
 // - a fourth start whose stop step saves lorebook counts that the storage refuses as the store closes rejects close();
 // - a package's fetch to the Engine's own address is answered from the start to the end of the core, over a close() that
-//   failed, and refused after it as a port nobody listens on.
+//   failed, and refused after it as a port nobody listens on;
+// - the Agent catalog's version without a phone file is refused, as an install and as an update, with a message a person
+//   can read and before its download, and one with a phone file is installed.
 // No start may have a read refused because a file was not ready, and none changes a shipped file (no route writes
 // there; web-core-device-files.regression.ts refuses each change). It prints both starts' times, the bytes each wrote
 // to the data folder and what the file layer held (deviceFileStats).
@@ -52,6 +55,7 @@ import {
 } from "node:fs";
 import { readFile } from "node:fs/promises";
 import type { ServerResponse } from "node:http";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -70,18 +74,23 @@ import {
 } from "../../build-web-core.mjs";
 import { openZipArchive } from "../../../packages/server/src/lib/zip-reader.ts";
 import { gameAssetsBundleHash } from "../../../packages/server/src/platform/game-assets-bundle-hash.ts";
+import { APP_VERSION } from "../../../packages/shared/src/constants/defaults.ts";
 import { CORE_STARTUP_PHASES } from "../fixtures/core-startup-phases.ts";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { startFakeProvider } from "../fixtures/fake-provider.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
 import { loadPhoneBundle } from "../fixtures/phone-bundle.ts";
-import { installedPackageFiles } from "../fixtures/phone-package.ts";
+import { installedPackageFiles, PHONE_PACKAGE_ID } from "../fixtures/phone-package.ts";
 
 type Any = any;
 type Entry = typeof import("../../../packages/server/src/core-entry.ts");
 type Core = Awaited<ReturnType<Entry["startCore"]>>;
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
+const AdmZip = createRequire(join(root, "packages/server/package.json"))("adm-zip") as new () => {
+  addFile(name: string, data: Buffer): void;
+  toBuffer(): Buffer;
+};
 const scratch = mkdtempSync(join(tmpdir(), "web-core-first-boot-"));
 process.on("exit", () => rmSync(scratch, { recursive: true, force: true }));
 // The data folder where a phone keeps it when the settings name none.
@@ -229,14 +238,27 @@ const provider = await startFakeProvider(async (request, response: ServerRespons
 
 /** The app's HTTP: the fake provider is reachable, nothing else is (no internet), and every request is recorded. */
 const outbound: string[] = [];
+/** The files of Marinara-Agents its host serves, whatever the branch, once a case publishes some there. */
+const published = new Map<string, Uint8Array>();
+const CATALOG_HOST = "raw.githubusercontent.com";
 const appHttp = {
   async resolve(hostname: string) {
     outbound.push(`resolve ${hostname}`);
+    if (published.size && hostname === CATALOG_HOST) return [{ address: "185.199.108.133", family: 4 as const }];
     throw Object.assign(new Error(`getaddrinfo EAI_AGAIN ${hostname}`), { code: "EAI_AGAIN" });
   },
   async request(request: Any) {
     const url = new URL(request.url);
     outbound.push(`${request.method} ${url.origin}${url.pathname}`);
+    if (published.size && url.hostname === CATALOG_HOST) {
+      const body = published.get(url.pathname.split("/").slice(4).join("/"));
+      return {
+        status: body ? 200 : 404,
+        headers: [["content-type", url.pathname.endsWith(".json") ? "text/plain" : "application/octet-stream"]],
+        reachedAddress: request.connectTo,
+        body: new Response(body && new Uint8Array(body)).body,
+      };
+    }
     if (url.origin !== provider.origin) {
       throw Object.assign(new Error(`connect ENETUNREACH ${url.host}`), { code: "ENETUNREACH" });
     }
@@ -1285,6 +1307,75 @@ try {
           assert.deepEqual([error.message, error.cause.code], ["fetch failed", "ECONNREFUSED"]);
           return true;
         });
+      },
+    },
+    {
+      name: "a package version without a phone file is refused before its download, as an install and as an update",
+      run: async () => {
+        // phone-package 1.0.0 is installed, with a phone file, from the case before.
+        const hashes = new Map<string, string>();
+        const entries = [
+          { id: PHONE_PACKAGE_ID, version: "1.1.0", phoneServer: null },
+          { id: "desk-package", version: "1.0.0", phoneServer: null },
+          { id: "pocket-package", version: "1.0.0", phoneServer: "exports.activate = () => {};" },
+        ].map(({ id, version, phoneServer }) => {
+          const zip = new AdmZip();
+          let listed: Any;
+          for (const [path, bytes] of installedPackageFiles([{ id, phoneServer }])) {
+            const name = path.split(`/${id}/1.0.0/`)[1];
+            if (name === "manifest.json") {
+              listed = { ...JSON.parse(Buffer.from(bytes).toString()), version, restartRequired: true };
+            } else if (name) zip.addFile(name, Buffer.from(bytes));
+          }
+          zip.addFile("manifest.json", Buffer.from(JSON.stringify(listed)));
+          const bytes = zip.toBuffer();
+          const file = `artifacts/${id}-${version}.zip`;
+          const sha256 = createHash("sha256").update(bytes).digest("hex");
+          published.set(file, bytes);
+          hashes.set(id, sha256);
+          const url = `https://${CATALOG_HOST}/Pasta-Devs/Marinara-Agents/main/${file}`;
+          return { manifest: listed, artifact: { url, sha256, bytes: bytes.byteLength } };
+        });
+        const { core } = await startPhone();
+        try {
+          const catalog = { schemaVersion: 1, generatedAt: "2026-12-23T00:00:00.000Z", packages: entries };
+          published.set(`catalog/v${APP_VERSION.split(".")[0]}/catalog.json`, Buffer.from(JSON.stringify(catalog)));
+          const install = (id: string, version: string) =>
+            ask(core, "POST", `/api/capability-packages/${id}/install`, {
+              expectedVersion: version,
+              expectedArtifactSha256: hashes.get(id),
+            });
+          const installed = async () =>
+            ((await ask(core, "GET", "/api/capability-packages/installed")).json as Any[])
+              .map(({ id, version, status }) => `${id} ${version} ${status}`)
+              .sort();
+          outbound.length = 0;
+          for (const [id, version] of [
+            [PHONE_PACKAGE_ID, "1.1.0"],
+            ["desk-package", "1.0.0"],
+          ] as const) {
+            const refused = await install(id, version);
+            assert.equal(refused.status, 409, refused.text);
+            assert.deepEqual(refused.json, {
+              error: `Test package ${id} ${version} has no phone version yet, so it can't be installed on this device.`,
+            });
+          }
+          assert.deepEqual(await installed(), [`${PHONE_PACKAGE_ID} 1.0.0 active`], "the installed version stays");
+          assert.deepEqual(
+            outbound.filter((request) => request.endsWith(".zip")),
+            [],
+            "nothing is downloaded for a refused version",
+          );
+          const taken = await install("pocket-package", "1.0.0");
+          assert.equal(taken.status, 200, taken.text);
+          assert.deepEqual(await installed(), [
+            `${PHONE_PACKAGE_ID} 1.0.0 active`,
+            "pocket-package 1.0.0 restart-required",
+          ]);
+        } finally {
+          published.clear();
+          await core.close();
+        }
       },
     },
     {

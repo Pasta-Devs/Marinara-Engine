@@ -275,6 +275,12 @@ const CHECKS: Record<string, Record<string, Check>> = {
       { entrypoint: "server.mjs", files: new Map([["server.mjs", new Uint8Array(1)]]) },
     ),
     importRuntimeEntrypoint: (value) => assert.rejects(value(sentinels.runtimeSnapshot), /No phone server file waits/u),
+    // An install of a version without a phone server file: web-core-first-boot.regression.ts.
+    packageServerIssue: asks("Pkg 1.0.0 has no phone version yet, so it can't be installed on this device.", {
+      name: "Pkg",
+      version: "1.0.0",
+      entrypoints: { server: "server.mjs" },
+    }),
   },
   "claude-code-cli": {
     CLAUDE_CODE_DOWNLOADS: repeated,

@@ -1,12 +1,17 @@
 // What the client leaves out on a phone (#11270), in Chromium and in WebKit: its screens on the on-device core, each
 // opened in a page of its own. SCREENS names on each what a phone's core cannot do.
 // - With the mark the app puts in the page (mobile/phone-client.mjs), at a phone's and at a tablet's size, none of
-//   those entries is drawn, nothing is asked that only they need, and no request fails.
-// - The same build without the mark, as a computer serves it, draws every one of them and asks for it.
+//   those entries is drawn, what the phone says in their place is, nothing is asked that only they need, and no request
+//   fails.
+// - The same build without the mark, as a computer serves it, draws every one of them and asks for it, and says nothing
+//   a phone does.
 // - Some screens open on what a computer's backup can leave in the core (`saved`): a job on the built-in model, a music
 //   folder on the computer's disk, an agent the phone cannot run.
 // - The settings such a backup saved for an agent stay as they are while the installed agents cannot be read, and once an
-//   update lets the phone run it. This runs on the core's own copy of the agents (`restore`).
+//   update lets the phone run it, and Agent Organizer uninstalls such an agent. This runs on the core's own copy of the
+//   agents (`restore`).
+// - Every text about a restart for a package tells a phone to close the app and open it again, and a computer to
+//   restart (RESTART_TEXTS), after each action in Agent Organizer and in the update window.
 import { createHash } from "node:crypto";
 import {
   expect,
@@ -48,6 +53,8 @@ type Screen = {
   both?: Find[];
   /** Drawn on a computer and gone on a phone. */
   hidden?: Find[];
+  /** Drawn on a phone and never on a computer: what it says in the place of what it left out. */
+  says?: Find[];
   /** Drawn on neither. */
   absent?: Find[];
   /** What a computer's client asks the server here, and a phone's never. */
@@ -99,6 +106,13 @@ const omnibar = (query: string) => async (page: Page) => {
 };
 const settingsSearch: Find = (page) => page.getByRole("searchbox", { name: "Search all settings" });
 
+/** One of Agent Organizer's pages: from the chips above its list on a phone, from its sidebar on a tablet. */
+const organizerPage = (name: string) => (page: Page) =>
+  page
+    .getByRole("button", { name: new RegExp(`^${name}\\s*\\d*$`, "u") })
+    .filter({ visible: true })
+    .click();
+
 /** An agent as the catalogue on GitHub lists it, which the bed does not reach. */
 const agent = (id: string, name: string, entrypoints: Record<string, string>, version = "1.0.0") => ({
   manifest: {
@@ -117,12 +131,15 @@ const agent = (id: string, name: string, entrypoints: Record<string, string>, ve
   category: "misc",
   artifact: { url: `https://agents.test/${id}.zip`, sha256: "0".repeat(64), bytes: 1 },
 });
-/** One that is text alone, and one with code for the Engine, which a phone's core does not run. */
+/** One with code for the Engine, which a phone's core does not run, and one that is text alone. */
 const CATALOG = {
   schemaVersion: 1,
   generatedAt: "2026-12-01T00:00:00.000Z",
-  packages: [agent("combat", "Combat", {}), agent("chess", "Chess", { server: "server.mjs" })],
+  packages: [agent("chess", "Chess", { server: "server.mjs" }), agent("combat", "Combat", {})],
 };
+/** What a phone says of a package it cannot run, and of one that an update waiting for it lets it run. */
+const NO_PHONE_VERSION = text("No phone version yet");
+const PHONE_VERSION_IN_UPDATE = text("Runs on a phone after this update");
 
 /** Jobs a computer left on the models it runs itself, none of them downloaded here. */
 const JOBS_ON_BUILT_IN = {
@@ -223,20 +240,20 @@ const AGENTS_LEFT = agentsFromBackup([
   { id: "uno", name: "UNO", entrypoints: SERVER },
 ]);
 /** An update of an installed agent, as the server offers it. */
-const update = (id: string, name: string) => ({
+const update = (id: string, name: string, restartRequired = false) => ({
   id,
   name,
   installedVersion: "1.0.0",
   version: "1.1.0",
   artifactSha256: "0".repeat(64),
-  restartRequired: false,
+  restartRequired,
 });
 
 const UPDATES_LEFT = [
   update("spotify", "Music DJ"),
   update("haptic", "Haptic Feedback"),
   update("chess", "Chess"),
-  update("uno", "UNO"),
+  update("uno", "UNO", true),
 ];
 /** The versions they bring, as the catalogue lists them: UNO's is its first with a phone version of its server code. */
 const UPDATES_CATALOG = {
@@ -253,6 +270,21 @@ const UPDATES_CATALOG = {
 const almanac = (version: string, entrypoints: Record<string, string>) => ({
   ...agent("almanac", "Almanac", { ...SERVER, client: "client.js", ...entrypoints }, version).manifest,
   contributions: { slots: ["home-browser-tab"], homeBrowserTab: { label: "Almanac" } },
+});
+/** The version before as a backup brings it, and the catalogue that still lists it, or its first version for phones. */
+const ALMANAC_LEFT = {
+  id: "almanac",
+  version: "1.0.0",
+  manifest: almanac("1.0.0", {}),
+  installedAt: "2026-12-01T00:00:00.000Z",
+  status: "active",
+  readiness: "ready",
+  error: null,
+  legacy: false,
+};
+const almanacCatalog = (manifest: ReturnType<typeof almanac>) => ({
+  ...CATALOG,
+  packages: [...CATALOG.packages, { ...agent("almanac", "Almanac", {}), manifest }],
 });
 /** Its update, installed and waiting for the next start: until then only a computer still runs the version before. */
 const UPDATE_WAITING = {
@@ -398,7 +430,8 @@ const SCREENS: Screen[] = [
     },
     stays: text("Music DJ"),
     both: [text("UNO")],
-    hidden: [text("Haptic Feedback"), text("Chess")],
+    hidden: [text("Haptic Feedback"), text("Chess"), text(/ 1 needs a restart$/u), text("Restart")],
+    says: [text(/ 1 is ready after you close the app and open it again$/u), text("Close and reopen")],
   },
   {
     name: "Home, with an app updated to its first version for phones",
@@ -406,6 +439,43 @@ const SCREENS: Screen[] = [
     stays: button("Ask Professor Mari"),
     hidden: [tab("Almanac")],
     asks: ["/api/capability-packages/almanac/client"],
+  },
+  {
+    name: "Home, with an app a computer left",
+    saved: { "/api/capability-packages/installed": [ALMANAC_LEFT] },
+    stays: button("Ask Professor Mari"),
+    hidden: [tab("Almanac")],
+    asks: ["/api/capability-packages/almanac/client"],
+  },
+  {
+    name: "the app a computer left, in Agent Organizer",
+    ui: () => ({ agentCatalogOpen: true }),
+    saved: {
+      "/api/capability-packages/installed": [ALMANAC_LEFT],
+      "/api/capability-packages/catalog": almanacCatalog(ALMANAC_LEFT.manifest),
+    },
+    open: organizerPage("Installed"),
+    stays: button("More for Almanac"),
+    hidden: [button("Open Almanac")],
+    says: [NO_PHONE_VERSION],
+    absent: [text(/restart/iu), text(/close the app/iu)],
+  },
+  {
+    name: "the app a computer left, with its first version for phones waiting",
+    ui: () => ({ agentCatalogOpen: true }),
+    saved: {
+      "/api/capability-packages/installed": [ALMANAC_LEFT],
+      "/api/capability-packages/catalog": almanacCatalog(UPDATE_WAITING.manifest),
+    },
+    open: async (page) => {
+      await organizerPage("Installed")(page);
+      await page.getByRole("button", { name: /^Almanac/u }).click();
+    },
+    stays: (page) => page.getByRole("heading", { name: "Almanac", exact: true }),
+    both: [button("Update Almanac"), text("1.1.0 is ready")],
+    hidden: [button("Open")],
+    says: [PHONE_VERSION_IN_UPDATE],
+    absent: [NO_PHONE_VERSION],
   },
   {
     name: "Music DJ on a folder of the computer",
@@ -433,8 +503,35 @@ const SCREENS: Screen[] = [
   {
     name: "the agents to install",
     ui: () => ({ agentCatalogOpen: true }),
-    stays: text("Combat"),
-    hidden: [text("Chess")],
+    stays: button("Get Combat"),
+    both: [text("Chess")],
+    hidden: [button("Get Chess")],
+    says: [NO_PHONE_VERSION],
+  },
+  {
+    name: "an agent to install that has no phone version",
+    ui: () => ({ agentCatalogOpen: true }),
+    open: (page) => page.getByRole("button", { name: /^Chess/u }).click(),
+    stays: (page) => page.getByRole("heading", { name: "Chess", exact: true }),
+    hidden: [button("Get Chess"), text("How to use it")],
+    says: [NO_PHONE_VERSION],
+  },
+  {
+    name: "the page of an agent that waits for its restart",
+    ui: () => ({ agentDetailId: "chess" }),
+    saved: (() => {
+      const [installed, agents] = ["installed", "agents"].map((list) => `/api/capability-packages/${list}`);
+      const left = agentsFromBackup([
+        { id: "chess", name: "Chess", entrypoints: { ...SERVER, phoneServer: "phone.js" } },
+      ]) as Record<string, Array<Record<string, unknown>>>;
+      return {
+        [installed!]: left[installed!]!.map((item) => ({ ...item, status: "restart-required" })),
+        [agents!]: left[agents!]!.map((item) => ({ ...item, execution: "feature" })),
+      };
+    })(),
+    stays: (page) => page.getByRole("heading", { name: "Chess", exact: true }),
+    hidden: [text("Version 1.0.0 · Restart required")],
+    says: [text("Version 1.0.0 · Close the app and open it again")],
   },
   {
     name: "the game assets",
@@ -623,6 +720,130 @@ async function visit(context: BrowserContext, { bed, made }: Started, screen: Sc
   return { page, asked, failed, settle };
 }
 
+const toast = (page: Page) => page.locator("[data-sonner-toast]");
+async function uninstall(page: Page, name: string) {
+  await page.getByRole("button", { name: `More for ${name}`, exact: true }).click();
+  await page.getByRole("menuitem", { name: "Uninstall", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Uninstall", exact: true }).click();
+}
+
+/** What a computer says about a restart for a package, and what a phone says in its place. */
+const RESTART_TEXTS = {
+  computer: {
+    installed: "Agent installed. Restart Marinara Engine to finish setup.",
+    severalInstalled: "1 agents installed. Restart Marinara Engine to finish setup.",
+    row: "1.0.0 → 1.1.0 · Restart required",
+    updated: "Agent updated. Restart Marinara Engine to finish setup.",
+    severalUpdated: "Agent updates applied. Restart Marinara Engine to finish setup.",
+    uninstalled: "Combat uninstalled. Restart Marinara Engine to finish removal.",
+    severalUninstalled: "3 agents uninstalled. Restart Marinara Engine to finish removal.",
+    window: "2 updated · Combat, Weather need a restart",
+  },
+  phone: {
+    installed: "Agent installed. Close the app and open it again to finish setup.",
+    severalInstalled: "1 agents installed. Close the app and open it again to finish setup.",
+    row: "1.0.0 → 1.1.0Then close the app and open it again",
+    updated: "Agent updated. Close the app and open it again to finish setup.",
+    severalUpdated: "Agent updates applied. Close the app and open it again to finish setup.",
+    uninstalled: "Combat uninstalled. Close the app and open it again to finish removal.",
+    severalUninstalled: "3 agents uninstalled. Close the app and open it again to finish removal.",
+    window: "2 updated · Combat, Weather are ready after you close the app and open it again",
+  },
+};
+
+/**
+ * Installs, updates and uninstalls agents one by one and several at once in Agent Organizer, then in the update window,
+ * and reads what each says. The server's answers are played: every install and removal waits for a restart.
+ */
+async function restartTexts(context: BrowserContext, started: Started, device: keyof typeof RESTART_TEXTS) {
+  const says = RESTART_TEXTS[device];
+  const packages = [
+    agent("combat", "Combat", {}, "1.1.0"),
+    agent("weather", "Weather", {}, "1.1.0"),
+    agent("cooking", "Cooking", {}),
+    agent("fishing", "Fishing", {}),
+  ].map((entry) => ({ ...entry, manifest: { ...entry.manifest, restartRequired: true } }));
+  const left = agentsFromBackup([
+    { id: "combat", name: "Combat" },
+    { id: "weather", name: "Weather" },
+  ]);
+  let installed: unknown[];
+  const played = () => {
+    const now = new Map<string, unknown>(
+      left["/api/capability-packages/installed"].map((item) => [item.id, item] as const),
+    );
+    installed = [...now.values()];
+    return {
+      ...left,
+      "/api/capability-packages/catalog": { ...CATALOG, packages },
+      "/api/capability-packages/installed": (route: Route) => route.fulfill({ json: installed }),
+      "/api/capability-packages/*/install": (route: Route) => {
+        const id = new URL(route.request().url()).pathname.split("/").at(-2)!;
+        const { manifest } = packages.find((entry) => entry.manifest.id === id)!;
+        const item = { ...left["/api/capability-packages/installed"][0]!, id, version: manifest.version, manifest };
+        now.set(id, { ...item, status: "restart-required" });
+        installed = [...now.values()];
+        return route.fulfill({ json: now.get(id) });
+      },
+      ...Object.fromEntries(
+        packages.map(({ manifest: { id } }) => [
+          `/api/capability-packages/${id}`,
+          (route: Route) => {
+            now.delete(id);
+            installed = [...now.values()];
+            return route.fulfill({ json: { restartRequired: true } });
+          },
+        ]),
+      ),
+    };
+  };
+
+  const { page } = await visit(context, started, {
+    name: "Agent Organizer",
+    ui: () => ({ agentCatalogOpen: true }),
+    saved: played(),
+    stays: button("Get Cooking"),
+  });
+  const more = async (item: string) => {
+    await page.getByRole("button", { name: "More actions", exact: true }).click();
+    await page.getByRole("menuitem", { name: item, exact: true }).click();
+  };
+  const toasts = async (words: string) => {
+    await expect(toast(page).filter({ hasText: words })).toHaveText(words);
+  };
+  await page.getByRole("button", { name: "Get Cooking", exact: true }).click();
+  await toasts(says.installed);
+  await more("Install 1 agent");
+  await toasts(says.severalInstalled);
+  await organizerPage("Updates")(page);
+  const rows = page.getByRole("listitem").getByRole("button", { name: /for the test/u });
+  await expect(rows).toHaveText([says.row, says.row].map((words) => new RegExp(`for the test\\.${words}$`, "u")));
+  await page.getByRole("button", { name: "Update Combat", exact: true }).click();
+  await toasts(says.updated);
+  await more("Update 1 agent");
+  await toasts(says.severalUpdated);
+  await organizerPage("Installed")(page);
+  await uninstall(page, "Combat");
+  await toasts(says.uninstalled);
+  await more("Uninstall All");
+  await page.getByRole("dialog").getByRole("button", { name: "Uninstall All", exact: true }).click();
+  await toasts(says.severalUninstalled);
+  await page.close();
+
+  const updates = [update("combat", "Combat", true), update("weather", "Weather", true)];
+  const home = await visit(context, started, {
+    name: "Home",
+    saved: { ...played(), "/api/capability-packages/updates/pending": updates },
+    stays: text("Combat"),
+  });
+  const window = home.page.getByRole("dialog");
+  await window.getByRole("button", { name: "Update all", exact: true }).click();
+  await expect(window.getByRole("status").first()).toHaveText(says.window);
+  await window.getByRole("button", { name: "Close", exact: true }).last().click();
+  await expect(toast(home.page)).toHaveText(says.severalUpdated);
+  await home.page.close();
+}
+
 for (const { size, viewport } of [
   { size: "phone", viewport: PHONE },
   { size: "tablet", viewport: TABLET },
@@ -642,7 +863,9 @@ for (const { size, viewport } of [
     for (const screen of SCREENS) {
       test(`${screen.name}: nothing a phone cannot do`, async () => {
         const { page, asked, failed } = await visit(context, phone, screen);
-        for (const find of screen.both ?? []) await expect.soft(find(page).first()).toBeVisible();
+        for (const find of [...(screen.both ?? []), ...(screen.says ?? [])]) {
+          await expect.soft(find(page).first()).toBeVisible();
+        }
         for (const find of [...(screen.hidden ?? []), ...(screen.absent ?? [])]) {
           await expect.soft(find(page)).toHaveCount(0);
         }
@@ -652,6 +875,21 @@ for (const { size, viewport } of [
         await page.close();
       });
     }
+
+    test("Agent Organizer lists what the phone cannot run after what it can", async () => {
+      const { page } = await visit(
+        context,
+        phone,
+        SCREENS.find(({ name }) => name === "the agents to install")!,
+      );
+      const rows = page.getByRole("listitem").getByRole("button", { name: /for the test/u });
+      await expect(rows).toHaveText([/^Combat/u, /^Chess.*No phone version yet$/u]);
+      await page.close();
+    });
+
+    test("what it says about a restart for a package: to close the app and open it again", async () => {
+      await restartTexts(context, phone, "phone");
+    });
 
     test("Professor Mari's tabs: the arrow keys go from each to the next", async () => {
       const { page } = await visit(
@@ -712,10 +950,11 @@ for (const { size, viewport } of [
   });
 }
 
-test.describe("the saved settings of an agent a phone cannot run", () => {
+test.describe("an agent a phone cannot run, in the phone's own storage", () => {
   const LEFT = agentsFromBackup([
     { id: "haptic", name: "Haptic Feedback" },
     { id: "poker", name: "Poker", entrypoints: SERVER },
+    { id: "uno", name: "UNO", entrypoints: SERVER },
     { id: "chess", name: "Chess" },
   ]);
   /** What the computer had set, none of it what an agent starts with. */
@@ -768,7 +1007,7 @@ test.describe("the saved settings of an agent a phone cannot run", () => {
     expect((await saved).ok()).toBe(true);
   };
 
-  test("the installed agents cannot be read again: it stays hidden and keeps them", async () => {
+  test("the installed agents cannot be read again: it stays hidden and keeps its settings", async () => {
     const before = await stored("haptic");
     let refused = 0;
     const { page, settle } = await openAgents((route) => {
@@ -788,7 +1027,7 @@ test.describe("the saved settings of an agent a phone cannot run", () => {
     await page.close();
   });
 
-  test("an update lets the phone run it: it opens with them, and a save keeps them", async () => {
+  test("an update lets the phone run it: it opens with its settings, and a save keeps them", async () => {
     const before = await stored("chess");
     const path = "/api/capability-packages/installed";
     const [old, updated] = [SERVER, { ...SERVER, phoneServer: "phone.js" }].map((entrypoints) => {
@@ -801,6 +1040,34 @@ test.describe("the saved settings of an agent a phone cannot run", () => {
     expect(await stored("chess")).toMatchObject({ ...before, name: "Renamed" });
     await page.close();
   });
+
+  for (const { size, viewport, id, name } of [
+    { size: "phone", viewport: PHONE, id: "poker", name: "Poker" },
+    { size: "tablet", viewport: TABLET, id: "uno", name: "UNO" },
+  ]) {
+    test(`Agent Organizer on a ${size} says why it is off, and uninstalls it`, async ({ browser }) => {
+      const installed = async () => {
+        const answer = await fetch(new URL("/api/capability-packages/installed", phone.bed.interfaceUrl));
+        return ((await answer.json()) as Array<{ id: string }>).map((item) => item.id);
+      };
+      const before = await installed();
+      expect(before).toContain(id);
+      const own = await browser.newContext({ viewport });
+      const { page } = await visit(own, phone, {
+        name: "Agent Organizer",
+        ui: () => ({ agentCatalogOpen: true }),
+        open: organizerPage("Installed"),
+        stays: button(`More for ${name}`),
+      });
+      const row = page.getByRole("listitem").filter({ hasText: `${name}, for the test.` });
+      await expect(NO_PHONE_VERSION(page).and(row.locator("span"))).toBeVisible();
+      await uninstall(page, name);
+      await expect(toast(page)).toHaveText(`${name} uninstalled. Close the app and open it again to finish removal.`);
+      await expect(row).toHaveCount(0);
+      expect(await installed()).toEqual(before.filter((left) => left !== id));
+      await own.close();
+    });
+  }
 });
 
 test.describe("the same build as a computer serves it", () => {
@@ -815,14 +1082,20 @@ test.describe("the same build as a computer serves it", () => {
     await computer?.close();
   });
 
-  for (const screen of SCREENS.filter(({ both, hidden, asks }) => both || hidden || asks)) {
+  for (const screen of SCREENS.filter(({ both, hidden, says, asks }) => both || hidden || says || asks)) {
     test(`${screen.name}: everything the app leaves out`, async () => {
       const { page, asked } = await visit(context, computer, screen);
       for (const find of screen.both ?? []) await expect.soft(find(page).first()).toBeVisible();
       for (const find of screen.hidden ?? []) await expect.soft(find(page).first()).toBeVisible();
-      for (const find of screen.absent ?? []) await expect.soft(find(page)).toHaveCount(0);
+      for (const find of [...(screen.says ?? []), ...(screen.absent ?? [])]) {
+        await expect.soft(find(page)).toHaveCount(0);
+      }
       for (const path of screen.asks ?? []) expect.soft(asked).toContain(path);
       await page.close();
     });
   }
+
+  test("what it says about a restart for a package: to restart Marinara Engine", async () => {
+    await restartTexts(context, computer, "computer");
+  });
 });
