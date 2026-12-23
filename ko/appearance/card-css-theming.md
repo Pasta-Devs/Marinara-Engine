@@ -244,9 +244,10 @@ Conversation 모드에서 아바타를 클릭하면 "about me"가 담긴 프로�
 | 외부 URL을 쓰는 `@font-face` | `data:` 글꼴 소스만 남습니다. 앱 글꼴을 덮어쓰지 못하도록 글꼴 패밀리 이름이 바뀝니다. |
 | `@import` | 외부 스타일시트를 불러올 수 없습니다. |
 | `:has()` 선택자 | 채팅 바깥의 요소를 살펴볼 수 없습니다. |
-| 중첩 규칙과 `~` 또는 `+`로 시작하는 선택자 | 카드 CSS가 범위 밖에 닿지 못하도록 버려집니다. 일반 선택자로 작성하세요. |
+| 중첩 규칙, 규칙 안의 `@scope`, `@scope` 바로 안에 쓴 선언, `~` 또는 `+`로 시작하는 선택자 | 카드 CSS가 범위 밖에 닿지 못하도록 버려집니다. 일반 선택자로 작성하세요. |
+| `@media`, `@supports`, `@container`의 조건에서 따옴표 밖에 있는 대괄호, 중괄호, 세미콜론 | 블록 전체가 버려집니다. `@supports selector([data-grouped])`가 그런 예입니다. 소괄호는 쓸 수 있습니다. |
 | `content:` 안의 HTML | 장식용 텍스트는 쓸 수 있지만 `<`와 `>`는 제거되고 길이는 200자로 제한됩니다. `attr()`과 `counter()`는 허용됩니다. |
-| `position: fixed` | `position: absolute`로 바뀌므로 전체 화면을 덮을 수 없습니다. |
+| `position: fixed` 또는 값을 직접 쓰지 않은 `position` | `fixed`는 `absolute`로 바뀌므로 전체 화면을 덮을 수 없습니다. 변수, 함수, `inherit` 같은 키워드는 `static`으로 바뀝니다. `static`, `relative`, `absolute`, `sticky` 중 하나로 작성하세요. |
 | `!important` | 제거됩니다. 카드 CSS가 앱 스타일을 강제로 덮어쓸 수 없습니다. |
 | 앱 테마 토큰 | `--primary`, `--background` 같은 토큰은 제거됩니다. 카드 CSS로 앱 UI의 색을 바꿀 수 없습니다. |
 
@@ -412,8 +413,9 @@ Technical constraints:
 - Wrap roleplay-only CSS in @chat-mode roleplay { ... }, conversation-only in
   @chat-mode conversation { ... }; CSS outside applies everywhere.
 - Blocked: url(https://...), @import, :has(), !important, app theme tokens
-  (--primary, etc.). position: fixed becomes absolute. Use url(data:...) and
-  rgba() colors.
+  (--primary, etc.). Write position as a plain value: static, relative, absolute
+  or sticky. fixed becomes absolute; a variable, a function or a keyword such as
+  inherit becomes static. Use url(data:...) and rgba() colors.
 - [data-grouped] marks continuation messages, in Conversation mode ONLY
   (roleplay rows never carry it); there, use
   [data-card-css]:not([data-grouped]) for first-in-group.

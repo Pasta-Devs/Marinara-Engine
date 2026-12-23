@@ -244,9 +244,10 @@ El saneador elimina lo siguiente por seguridad.
 | `@font-face` con URLs externas | Solo se conservan las fuentes `data:`. El nombre de la familia se renombra para que no pueda anular las fuentes de la app. |
 | `@import` | Sin cargar hojas de estilo externas. |
 | Selectores `:has()` | No pueden sondear elementos fuera del chat. |
-| Reglas anidadas y selectores que empiezan por `~` o `+` | Se eliminan, para que el Card CSS no pueda salir de su ámbito. Escribe selectores normales. |
+| Reglas anidadas, `@scope` dentro de una regla, declaraciones escritas directamente en `@scope` y selectores que empiezan por `~` o `+` | Se eliminan, para que el Card CSS no pueda salir de su ámbito. Escribe selectores normales. |
+| Corchetes, llaves o un punto y coma en la condición de `@media`, `@supports` o `@container`, fuera de las comillas | Se elimina el bloque entero, como con `@supports selector([data-grouped])`. Los paréntesis sí se permiten. |
 | HTML en `content:` | Se permite texto decorativo, pero `<` y `>` se eliminan y el texto se limita a 200 caracteres. Se permiten `attr()` y `counter()`. |
-| `position: fixed` | Se reescribe a `position: absolute`, así que no hay superposiciones a pantalla completa. |
+| `position: fixed`, o un `position` que no es un valor simple | `fixed` pasa a ser `absolute`, así que no hay superposiciones a pantalla completa. Una variable, una función o una palabra clave como `inherit` pasa a ser `static`. Escribe `static`, `relative`, `absolute` o `sticky`. |
 | `!important` | Se elimina, para que el Card CSS no pueda forzar la anulación de los estilos de la app. |
 | Tokens del tema de la app | Los tokens como `--primary` y `--background` se eliminan, para que el Card CSS no pueda repintar la interfaz de la app. |
 
@@ -412,8 +413,9 @@ Technical constraints:
 - Wrap roleplay-only CSS in @chat-mode roleplay { ... }, conversation-only in
   @chat-mode conversation { ... }; CSS outside applies everywhere.
 - Blocked: url(https://...), @import, :has(), !important, app theme tokens
-  (--primary, etc.). position: fixed becomes absolute. Use url(data:...) and
-  rgba() colors.
+  (--primary, etc.). Write position as a plain value: static, relative, absolute
+  or sticky. fixed becomes absolute; a variable, a function or a keyword such as
+  inherit becomes static. Use url(data:...) and rgba() colors.
 - [data-grouped] marks continuation messages, in Conversation mode ONLY
   (roleplay rows never carry it); there, use
   [data-card-css]:not([data-grouped]) for first-in-group.

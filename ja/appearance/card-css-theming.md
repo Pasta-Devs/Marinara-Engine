@@ -244,9 +244,10 @@ Conversationモードでアバターをクリックすると、「about me」を
 | 外部URLを使う`@font-face` | 残るのは`data:`のフォントソースだけです。ファミリー名は付け替えられ、アプリのフォントを上書きできません。 |
 | `@import` | 外部のスタイルシートは読み込めません。 |
 | `:has()`セレクター | チャットの外側にある要素を調べられません。 |
-| 入れ子のルールと、`~`や`+`で始まるセレクター | 取り除かれるので、カードCSSがスコープの外に届くことはありません。通常のセレクターで書いてください。 |
+| 入れ子のルール、ルールの中の`@scope`、`@scope`の直下に書いた宣言、`~`や`+`で始まるセレクター | 取り除かれるので、カードCSSがスコープの外に届くことはありません。通常のセレクターで書いてください。 |
+| `@media`、`@supports`、`@container`の条件で、引用符の外にある角括弧、波括弧、セミコロン | ブロック全体が取り除かれます。たとえば`@supports selector([data-grouped])`がそうです。丸括弧は使えます。 |
 | `content:`の中のHTML | 装飾的な文字は使えますが、`<`と`>`は取り除かれ、文字数は200文字までに制限されます。`attr()`と`counter()`は使えます。 |
-| `position: fixed` | `position: absolute`に書き換えられるので、全画面のオーバーレイは作れません。 |
+| `position: fixed`と、値を直接書いていない`position` | `fixed`は`absolute`に書き換えられるので、全画面のオーバーレイは作れません。変数、関数、`inherit`のようなキーワードは`static`に書き換えられます。`static`、`relative`、`absolute`、`sticky`のいずれかを書いてください。 |
 | `!important` | 取り除かれるので、カードCSSでアプリのスタイルを強制的に上書きすることはできません。 |
 | アプリのテーマトークン | `--primary`や`--background`などのトークンは取り除かれるので、カードCSSでアプリのUIを塗り替えることはできません。 |
 
@@ -412,8 +413,9 @@ Technical constraints:
 - Wrap roleplay-only CSS in @chat-mode roleplay { ... }, conversation-only in
   @chat-mode conversation { ... }; CSS outside applies everywhere.
 - Blocked: url(https://...), @import, :has(), !important, app theme tokens
-  (--primary, etc.). position: fixed becomes absolute. Use url(data:...) and
-  rgba() colors.
+  (--primary, etc.). Write position as a plain value: static, relative, absolute
+  or sticky. fixed becomes absolute; a variable, a function or a keyword such as
+  inherit becomes static. Use url(data:...) and rgba() colors.
 - [data-grouped] marks continuation messages, in Conversation mode ONLY
   (roleplay rows never carry it); there, use
   [data-card-css]:not([data-grouped]) for first-in-group.

@@ -244,9 +244,10 @@ Conversation मोड में अवतार पर क्लिक कर�
 | बाहरी URL वाला `@font-face` | सिर्फ़ `data:` वाले फ़ॉन्ट सोर्स रखे जाते हैं। फ़ैमिली का नाम बदल दिया जाता है, ताकि वह ऐप के फ़ॉन्ट पर हावी न हो सके। |
 | `@import` | बाहर की स्टाइलशीट लोड नहीं हो सकतीं। |
 | `:has()` सिलेक्टर | ये चैट से बाहर के एलिमेंट नहीं टटोल सकते। |
-| नेस्टेड नियम और `~` या `+` से शुरू होने वाले सिलेक्टर | हटा दिए जाते हैं, ताकि कार्ड CSS अपने स्कोप से बाहर न पहुँच सके। सामान्य सिलेक्टर लिखें। |
+| नेस्टेड नियम, किसी नियम के अंदर `@scope`, सीधे `@scope` में लिखे डिक्लेरेशन, और `~` या `+` से शुरू होने वाले सिलेक्टर | हटा दिए जाते हैं, ताकि कार्ड CSS अपने स्कोप से बाहर न पहुँच सके। सामान्य सिलेक्टर लिखें। |
+| `@media`, `@supports` या `@container` की शर्त में कोट्स के बाहर वर्ग ब्रैकेट, कर्ली ब्रेसेज़ या सेमीकोलन | पूरा ब्लॉक हटा दिया जाता है, जैसे `@supports selector([data-grouped])` में। गोल ब्रैकेट चलते हैं। |
 | `content:` में HTML | सजावटी टेक्स्ट चलता है, पर `<` और `>` हटा दिए जाते हैं और टेक्स्ट 200 अक्षरों तक सीमित रहता है। `attr()` और `counter()` चलते हैं। |
-| `position: fixed` | इसे `position: absolute` में बदल दिया जाता है, ताकि पूरी स्क्रीन ढकने वाला ओवरले न बन सके। |
+| `position: fixed`, या ऐसा `position` जिसकी वैल्यू सीधे न लिखी हो | `fixed` को `absolute` में बदल दिया जाता है, ताकि पूरी स्क्रीन ढकने वाला ओवरले न बन सके। वेरिएबल, फ़ंक्शन या `inherit` जैसे कीवर्ड को `static` में बदल दिया जाता है। `static`, `relative`, `absolute` या `sticky` लिखें। |
 | `!important` | हटा दिया जाता है, ताकि कार्ड CSS ऐप की स्टाइल पर ज़बरदस्ती हावी न हो सके। |
 | ऐप की थीम के टोकन | `--primary` और `--background` जैसे टोकन हटा दिए जाते हैं, ताकि कार्ड CSS ऐप के UI का रंग-रूप न बदल सके। |
 
@@ -412,8 +413,9 @@ Technical constraints:
 - Wrap roleplay-only CSS in @chat-mode roleplay { ... }, conversation-only in
   @chat-mode conversation { ... }; CSS outside applies everywhere.
 - Blocked: url(https://...), @import, :has(), !important, app theme tokens
-  (--primary, etc.). position: fixed becomes absolute. Use url(data:...) and
-  rgba() colors.
+  (--primary, etc.). Write position as a plain value: static, relative, absolute
+  or sticky. fixed becomes absolute; a variable, a function or a keyword such as
+  inherit becomes static. Use url(data:...) and rgba() colors.
 - [data-grouped] marks continuation messages, in Conversation mode ONLY
   (roleplay rows never carry it); there, use
   [data-card-css]:not([data-grouped]) for first-in-group.

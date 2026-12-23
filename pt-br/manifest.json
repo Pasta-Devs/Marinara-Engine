@@ -1,6 +1,6 @@
 {
   "language": "pt-br",
-  "sourceCommit": "25b5c38afd0bb7091b273b9e65469f4a87b95fa4",
+  "sourceCommit": "81c80850a44f1ef6fe8f0083149f9d6a80688703",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -89,8 +89,8 @@
     },
     {
       "path": "appearance/card-css-theming.md",
-      "sha256": "f5873342eecd00441b58b501f7acae2db72676c9108f5e175b762bc11f3116ae",
-      "bytes": 20251
+      "sha256": "129b90c820e8c8428efda3dc686f1857b393ebe06ae8eb87315dcf397b369cea",
+      "bytes": 20858
     },
     {
       "path": "appearance/chat-backgrounds.md",

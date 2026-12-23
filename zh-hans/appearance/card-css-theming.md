@@ -244,9 +244,10 @@ Roleplay 和 Conversation 用的是同一套骨架。请只用下表里的 `mari
 | 带外部 URL 的 `@font-face` | 只保留 `data:` 形式的字体来源。字体族名会被改名，免得盖掉应用自己的字体。 |
 | `@import` | 不允许加载外部样式表。 |
 | `:has()` 选择器 | 不能探测聊天之外的元素。 |
-| 嵌套规则，以及以 `~` 或 `+` 开头的选择器 | 会被丢弃，这样角色卡 CSS 就无法越出自己的作用范围。请改写成普通选择器。 |
+| 嵌套规则、规则内的 `@scope`、直接写在 `@scope` 里的声明，以及以 `~` 或 `+` 开头的选择器 | 会被丢弃，这样角色卡 CSS 就无法越出自己的作用范围。请改写成普通选择器。 |
+| `@media`、`@supports` 或 `@container` 的条件里，引号之外的方括号、花括号或分号 | 整个块都会被丢弃，例如 `@supports selector([data-grouped])`。圆括号可以用。 |
 | `content:` 里的 HTML | 装饰性文字可以用，但 `<` 和 `>` 会被剥掉，文字上限 200 个字符。`attr()` 和 `counter()` 允许使用。 |
-| `position: fixed` | 会被改写成 `position: absolute`，因此做不出全屏遮罩层。 |
+| `position: fixed`，或者没有直接写明值的 `position` | `fixed` 会被改写成 `absolute`，因此做不出全屏遮罩层。变量、函数或 `inherit` 这类关键词会变成 `static`。请写 `static`、`relative`、`absolute` 或 `sticky`。 |
 | `!important` | 会被剥掉，所以角色卡 CSS 无法强行盖过应用样式。 |
 | 应用主题变量 | 像 `--primary`、`--background` 这类变量会被剥掉，所以角色卡 CSS 无法给应用界面换色。 |
 
@@ -412,8 +413,9 @@ Technical constraints:
 - Wrap roleplay-only CSS in @chat-mode roleplay { ... }, conversation-only in
   @chat-mode conversation { ... }; CSS outside applies everywhere.
 - Blocked: url(https://...), @import, :has(), !important, app theme tokens
-  (--primary, etc.). position: fixed becomes absolute. Use url(data:...) and
-  rgba() colors.
+  (--primary, etc.). Write position as a plain value: static, relative, absolute
+  or sticky. fixed becomes absolute; a variable, a function or a keyword such as
+  inherit becomes static. Use url(data:...) and rgba() colors.
 - [data-grouped] marks continuation messages, in Conversation mode ONLY
   (roleplay rows never carry it); there, use
   [data-card-css]:not([data-grouped]) for first-in-group.
