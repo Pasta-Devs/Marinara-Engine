@@ -1,0 +1,236 @@
+/**
+ * Hidden or summarized messages missing between two sent ones leave a line in the prompt, so the replies on both sides
+ * don't read (or get joined) as one, and the present message range names the real pieces. It follows Summary headers &
+ * present range. A reply, a dry run and Peek Prompt agree.
+ */
+import assert from "node:assert/strict";
+import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
+
+const store = makeTempStore("history-gap-markers");
+process.env.NODE_ENV = "test";
+process.env.MARINARA_LITE = "true";
+process.env.LOG_LEVEL = "silent";
+
+const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
+const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
+const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
+const { presentMessageRanges, withHistoryGapMarkers } =
+  await import("../../../packages/server/src/services/generation/history-gaps.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
+const { characterDataSchema, compileChatSummaryEntries, createChatSummaryEntry } =
+  await import("../../../packages/shared/dist/index.js");
+
+const entry = (id: string, timeframe: string, messageIds: string[]) =>
+  createChatSummaryEntry({ id, title: id, content: `${id} happened.`, timeframe, enabled: true, messageIds });
+
+// --- The helper ---
+{
+  const chat = (extras: Record<number, Record<string, unknown>>) =>
+    Array.from({ length: 8 }, (_, index) => ({
+      id: `m${index + 1}`,
+      content: extras[index + 1]?.blank ? "" : `T${index + 1}`,
+      extra: extras[index + 1] ?? {},
+    }));
+  const lines = (extras: Record<number, Record<string, unknown>>, sent: number[], summaryEntries: unknown = []) => {
+    const messages = sent.map((position) => ({
+      id: `m${position}` as string | null,
+      role: "assistant",
+      content: `T${position}`,
+      contextKind: "history",
+    }));
+    return withHistoryGapMarkers(messages, { allMessages: chat(extras), summaryEntries }).map((message) =>
+      message.id ? message.content : `${message.role}/${message.contextKind}: ${message.content}`,
+    );
+  };
+  const hidden = { hiddenFromAI: true };
+  assert.deepEqual(lines({ 3: hidden, 4: hidden }, [1, 2, 5, 6]), [
+    "T1",
+    "T2",
+    "user/injection: [Messages #3–#4 are left out here]",
+    "T5",
+    "T6",
+  ]);
+  assert.deepEqual(lines({ 3: hidden }, [2, 4]), ["T2", "user/injection: [Message #3 is left out here]", "T4"]);
+  // Times come from the summaries over the first and the last missing message.
+  const time = (entries: unknown[]) =>
+    lines({ 2: hidden, 3: hidden, 4: hidden, 5: hidden }, [1, 6], entries)[1]!.replace(/^.*left out here/u, "");
+  assert.equal(time([entry("a", "Day 1", ["m2", "m3"]), entry("b", "Day 3", ["m4", "m5"])]), " · Day 1 → Day 3]");
+  assert.equal(time([entry("a", "Day 1", ["m2", "m3"]), entry("b", "Day 1", ["m4", "m5"])]), " · Day 1]");
+  assert.equal(time([entry("a", "Day 1", ["m2", "m3"])]), " · from Day 1]");
+  assert.equal(time([entry("b", "Day 3", ["m4", "m5"])]), " · until Day 3]");
+  assert.equal(time([entry("b", "Day 2", ["m3", "m4"])]), "]", "a summary over neither end gives no time");
+  assert.equal(time([{ ...entry("a", "Day 1", ["m2", "m5"]), enabled: false }]), "]", "a turned-off summary neither");
+
+  // Nothing the story misses, or nothing the reader may be told about.
+  for (const [label, extra] of Object.entries({
+    "commands only": { hiddenFromAI: true, commandOnly: true },
+    empty: { hiddenFromAI: true, blank: true },
+    "hidden from one character": { hiddenFromAICharacterIds: ["maukie"] },
+  })) {
+    assert.deepEqual(lines({ 2: extra }, [1, 3]), ["T1", "T3"], label);
+    assert.deepEqual(presentMessageRanges(chat({ 2: extra }), new Set([1, 3])), [{ first: 1, last: 3 }], label);
+  }
+  assert.deepEqual(lines({ 1: hidden, 8: hidden }, [2, 3, 7]).slice(0, 2), ["T2", "T3"], "no line at the start");
+  // A pinned message from before the message limit marks itself; the limit's cut is not a hidden stretch.
+  assert.deepEqual(lines({ 1: { pinnedToContext: true }, 3: hidden }, [1, 6]), ["T1", "T6"]);
+  assert.deepEqual(presentMessageRanges(chat({ 3: hidden }), new Set([1, 2, 4, 7, 8])), [
+    { first: 1, last: 2 },
+    { first: 4, last: 4 },
+    { first: 7, last: 8 },
+  ]);
+  const same = [{ id: "m1", role: "user", content: "T1" }];
+  assert.equal(withHistoryGapMarkers(same, null), same, "off: untouched");
+}
+
+// --- A whole reply, dry run and Peek Prompt ---
+type Turn = { role: string; content: string };
+const sent: Turn[][] = [];
+const provider = await startFakeProvider((_request, response, raw) => {
+  sent.push(JSON.parse(raw).messages);
+  writeEventStream(response, [
+    { choices: [{ index: 0, delta: { content: "A reply." } }] },
+    { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+    "[DONE]",
+  ]);
+});
+const db = await getDB();
+const app = Fastify();
+app.decorate("db", db);
+app.decorate("activeGenerations", new Map());
+await app.register(generateRoutes, { prefix: "/api/generate" });
+await app.register(chatsRoutes, { prefix: "/api/chats" });
+
+try {
+  const maukie = await createCharactersStorage(db).create(characterDataSchema.parse({ name: "Maukie" }));
+  const chats = createChatsStorage(db);
+  const connection = await createConnectionsStorage(db).create({
+    name: "Gap fixture",
+    provider: "custom",
+    baseUrl: `${provider.origin}/v1`,
+    model: "fixture",
+    apiKey: "fixture",
+    maxContext: 131072,
+    maxTokensOverride: 256,
+  });
+  assert(maukie && connection);
+  const presets = createPromptsStorage(db);
+  const preset = await presets.create({ name: "Gap", parameters: { maxTokens: 256 }, wrapFormat: "xml" });
+  assert(preset);
+  for (const type of ["chat_summary", "chat_history"])
+    await presets.createSection({
+      presetId: preset.id,
+      identifier: type,
+      name: type,
+      isMarker: true,
+      markerConfig: { type },
+    } as Parameters<typeof presets.createSection>[0]);
+
+  // #2 and #9 are both the character's, and #3–#8 between them are summarized away.
+  const makeChat = async (promptPresetId: string | null, metadata: Record<string, unknown> = {}) => {
+    const chat = await chats.create({
+      name: "Gap",
+      mode: "roleplay",
+      characterIds: [maukie.id],
+      connectionId: connection.id,
+      promptPresetId,
+    } as Parameters<typeof chats.create>[0]);
+    assert(chat);
+    const ids: string[] = [];
+    for (const [index, role] of [..."uauauauuau"].entries()) {
+      const message = await chats.createMessage({
+        chatId: chat.id,
+        role: role === "u" ? "user" : "assistant",
+        characterId: role === "u" ? null : maukie.id,
+        content: `Text ${index + 1}.`,
+      });
+      ids.push(message!.id);
+    }
+    const summaryEntries = [entry("Harbor", "Day 1", ids.slice(2, 5)), entry("Voyage", "Day 3", ids.slice(5, 8))];
+    await chats.patchMetadata(chat.id, {
+      enableAgents: false,
+      enableTools: false,
+      enableMemoryRecall: false,
+      hideSummarisedMessages: true,
+      summaryTailMessages: 2,
+      summaryIncludeHeaders: true,
+      summaryEntries,
+      summary: compileChatSummaryEntries(summaryEntries),
+      ...metadata,
+    });
+    return { id: chat.id, ids };
+  };
+  const paths = {
+    dryRun: async (chatId: string): Promise<Turn[]> => {
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/generate/dryRun",
+        payload: { chatId, returnPrompt: true, injectChatSummary: true, injectTrackers: true },
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      return response.json().prompt.messages;
+    },
+    peek: async (chatId: string): Promise<Turn[]> => {
+      const response = await app.inject({
+        method: "POST",
+        url: `/api/chats/${chatId}/peek-prompt`,
+        payload: { current: true },
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      return response.json().messages;
+    },
+    reply: async (chatId: string): Promise<Turn[]> => {
+      const response = await app.inject({ method: "POST", url: "/api/generate/", payload: { chatId } });
+      assert.equal(response.statusCode, 200, response.body);
+      assert(!response.body.includes('"type":"error"'), response.body);
+      return sent.at(-1)!;
+    },
+  };
+  const LINE = "[Messages #3–#8 are left out here · Day 1 → Day 3]";
+  for (const presetId of [preset.id, null]) {
+    const chat = await makeChat(presetId);
+    for (const [name, read] of Object.entries(paths)) {
+      const turns = await read(chat.id);
+      const label = `${name}, ${presetId ? "preset" : "no preset"}\n${JSON.stringify(turns, null, 2)}`;
+      const before = turns.findIndex((turn) => turn.content.includes("Text 2."));
+      assert.equal(turns[before]?.role, "assistant", label);
+      assert(!turns[before]!.content.includes("Text 9."), label);
+      assert.deepEqual(
+        { role: turns[before + 1]?.role, content: turns[before + 1]?.content },
+        { role: "user", content: LINE },
+        label,
+      );
+      assert.equal(turns[before + 2]?.role, "assistant", label);
+      assert(turns[before + 2]!.content.includes("Text 9."), label);
+      const text = turns.map((turn) => turn.content).join("\n");
+      assert.equal(text.split("left out here").length, 2, label);
+      assert(!/Text [3-8]\./u.test(text), label);
+      assert(
+        text.includes("Present message range in the context is: #1–#2, #9–#10, with the last user message being #10."),
+        label,
+      );
+    }
+  }
+
+  // Hidden by hand, with no summary at all: the line stands without a time.
+  const byHand = await makeChat(preset.id, { summaryEntries: [], summary: null });
+  await chats.updateMessageExtra(byHand.ids[3]!, { hiddenFromAI: true });
+  // The switch off: as before, and no line.
+  const off = await makeChat(preset.id, { summaryIncludeHeaders: false });
+  for (const [name, read] of Object.entries(paths)) {
+    const text = (await read(byHand.id)).map((turn) => turn.content).join("\n");
+    assert.match(text, /Text 3\.[^]*\[Message #4 is left out here\][^]*Text 5\./u, name);
+    const offText = (await read(off.id)).map((turn) => turn.content).join("\n");
+    assert(offText.includes("Text 2.") && !offText.includes("left out here"), `${name}\n${offText}`);
+  }
+} finally {
+  await app.close();
+  await provider.close();
+  await store.remove();
+}
+console.log("History gap markers regression passed");

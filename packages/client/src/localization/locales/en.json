@@ -16263,7 +16263,7 @@
   "ui.chat.summarypopover.hideSummarisedMessages": "Hide summarised messages",
   "ui.chat.summarypopover.inactiveSummariesAreHiddenShowInactiveSummariesToView": "Inactive summaries are hidden. Show inactive summaries to view them.",
   "ui.chat.summarypopover.includeSummaryHeaders": "Summary headers & present range",
-  "ui.chat.summarypopover.includeSummaryHeadersHelp": "Labels each summary in the reply prompt with its messages, timeframe and title, and says which messages the prompt sends in full.",
+  "ui.chat.summarypopover.includeSummaryHeadersHelp": "Labels each summary in the reply prompt with its messages, timeframe and title, says which messages the prompt sends in full, and marks where hidden messages are left out.",
   "ui.chat.summarypopover.includeSummaryHeadersResetOff": "Reset (off)",
   "ui.chat.summarypopover.includeSummaryHeadersResetOn": "Reset (on)",
   "ui.chat.summarypopover.includeSummaryHeadersUsingDefaultOff": "Using global default (off)",

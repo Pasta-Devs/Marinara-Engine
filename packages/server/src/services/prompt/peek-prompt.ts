@@ -129,6 +129,8 @@ import {
   placeOtherPublicFacesBlock,
 } from "../generation/character-prompt-context.js";
 import { sanitizePromptLeaf } from "./prompt-escaping.js";
+import { withHistoryGapMarkers } from "../generation/history-gaps.js";
+import { postProcessMessages } from "../generation/prompt-message-assembly.js";
 import { normalizeBeholderState } from "../agents/beholder-state.js";
 import { configuredPersonaStatBars } from "../agents/persona-stat-bars.js";
 import { readCharacterNameFromRow } from "../generation/roleplay-dm-utils.js";
@@ -1018,6 +1020,13 @@ export async function peekChatPrompt(
             : null;
         // Like a reply: the present message range goes in the context block before the newest message.
         const presentRange = activeChatSummaryLayout?.presentRange ?? null;
+        // The lines where hidden messages are missing, as in a reply.
+        const historyGapSource =
+          chatMode === "roleplay" &&
+          includeSummaryHeaders &&
+          !normalizeAdvancedMemorySettings(chatMeta.advancedMemory).enabled
+            ? { allMessages: chatMessages, summaryEntries: chatMeta.summaryEntries }
+            : null;
         const activeChatSummaryReaders =
           activeChatSummary || activeChatSummaryLayout
             ? mergedChatSummaryReaders({
@@ -1090,6 +1099,7 @@ export async function peekChatPrompt(
             }),
           );
           await withPackageContext(messages, lorebookResult);
+          messages = withHistoryGapMarkers(messages, historyGapSource);
           return {
             messages: toPeekPromptMessages(injectOwnerSpatialPrompt(messages, ownerSpatialProjection)),
             chatMode,
@@ -1117,8 +1127,12 @@ export async function peekChatPrompt(
           normalizeGroupChatMode(chatMeta.groupChatMode) === "individual" &&
           chatMeta.groupPublicFacesEnabled === true;
 
+        // The assembler joins same-role neighbours and drops their ids. With a gap between them, that waits until its
+        // line is in, as it does for a reply.
+        const hasHistoryGap = withHistoryGapMarkers(mappedMessages, historyGapSource).length > mappedMessages.length;
         const assembled = await assemblePrompt({
           db,
+          deferMessagePostProcessing: hasHistoryGap,
           worldState: promptMacroContext.worldState,
           model: connection?.model,
           reasoning: promptReasoning,
@@ -1185,6 +1199,12 @@ export async function peekChatPrompt(
           lastGenerationType: "preview",
           idleDuration: promptIdleDuration,
         });
+        if (hasHistoryGap) {
+          assembled.messages = postProcessMessages(
+            withHistoryGapMarkers(assembled.messages, historyGapSource),
+            assembled.parameters,
+          ) as typeof assembled.messages;
+        }
 
         // Strip <speaker> tags from chat history to save tokens (game already returned above, so this is Roleplay)
         const isGroupChat = assistantCharacterIds.length > 1;
