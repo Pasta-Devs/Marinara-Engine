@@ -66,6 +66,7 @@ la moindre retouche de formulation invaliderait alors toutes les traductions.
 - Laisse les noms de produits comme Marinara Engine inchangés, sauf si le projet adopte un nom localisé officiel.
 - Respecte le sens et le ton du fichier `en.json` ; n'ajoute ni comportement ni promesse absents de la source anglaise.
 - Vérifie que les étiquettes traduites tiennent à l'écran, sur ordinateur comme sur téléphone.
+- Les clés qui commencent par `desktop.` sont le texte du menu de la zone de notification, des boîtes de dialogue et des fenêtres de progression de l'application de bureau. Quand un de ces textes nomme un bouton ou un élément de menu, reprends les mots de ta traduction. L'application affiche le texte anglais à la place d'une traduction qui modifie un `{{token}}`, contient un `<` ou se réduit à « OK », « Yes », « No », « Cancel », « Retry » ou « Close » alors que le texte anglais est différent.
 
 Les packs communautaires peuvent omettre temporairement des clés pendant la préparation d'une traduction par domaine. Les clés absentes utilisent l'anglais. Le validateur de packs indique la couverture et les clés obsolètes, qu'Engine ignore. Les traductions vides (sauf les exceptions existantes pour des suffixes volontairement vides), les métadonnées incorrectes et les modifications des jetons d'interpolation ou de texte enrichi échouent à la validation. Répercute les clés renommées ou supprimées dans les packs, ou suis ces changements dans une issue `[ui-i18n]`.
 
