@@ -132,6 +132,7 @@ export const PLATFORM_NEEDS = [
       "files.ts",
       "folder-file-store.ts",
       "gzip-text-file.ts",
+      "message-index-cache.ts",
       "package-documentation-cache.ts",
       "parameter-refusals-file.ts",
       "shard-file-names.ts",
