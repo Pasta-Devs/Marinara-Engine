@@ -520,6 +520,7 @@ for (const [declaration, expected] of [
   ["font: italic 700 1.2em/1.5 Inter, serif", "font: italic 700 1.2em/1.5 FIRST, serif"],
   ["font: 16px / normal Inter", "font: 16px / normal FIRST"],
   ["font: bold large Inter", "font: bold large FIRST"],
+  ["font: oblique 20deg large Inter", "font: oblique 20deg large FIRST"],
   ["font: x-large/normal Inter Mono", "font: x-large/normal SECOND"],
   ["font: 700 .9em Inter", "font: 700 .9em FIRST"],
   ["font: clamp(12px, 2vw, 16px) Inter", "font: clamp(12px, 2vw, 16px) FIRST"],

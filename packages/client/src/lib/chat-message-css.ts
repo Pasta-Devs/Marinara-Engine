@@ -313,8 +313,8 @@ const FONT_SIZE_WORD = String.raw`(?:(?:xx?-)?small|medium|(?:x{1,3}-)?large|sma
 const FAMILY_START_IN_SHORTHAND = [
   FAMILY_START,
   String.raw`/[ \t]*normal[ \t]`,
-  // Only the first size is one. In `16px Medium Inter` the word belongs to the name.
-  String.raw`^[ \t]*(?:(?![^ \t,]*\d[a-z%]|${FONT_SIZE_WORD}[ \t/])[^ \t,]+[ \t]+)*${FONT_SIZE_WORD}[ \t]`,
+  // Only the first size is one. In `16px Medium Inter` the word belongs to the name. An angle belongs to `oblique`.
+  String.raw`^[ \t]*(?:(?!(?:\w*\()*[+.\d]*\d(?!deg|g?rad|turn)[a-z%]|${FONT_SIZE_WORD}[ \t/])[^ \t,]+[ \t]+)*${FONT_SIZE_WORD}[ \t]`,
 ].join("|");
 
 /**
