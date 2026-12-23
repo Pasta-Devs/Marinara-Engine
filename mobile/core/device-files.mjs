@@ -2,7 +2,8 @@
 // The phone build's file backend on Android (#11270): the DeviceFileBackend that the core's file layer
 // (packages/server/src/platform-web/device-files.ts) asks for its list, reads and changes, over the app's channel to
 // android/.../DeviceFilesPlugin.java. Only a page of the app's own origin has the channel; the core's page imports this
-// module when it starts. File contents travel as ArrayBuffers, or as base64 strings where the web view cannot send an
+// module when it starts. The iPhone's page half is ios-files.mjs, which reads a list and checks numbers with this one's
+// functions. File contents travel as ArrayBuffers, or as base64 strings where the web view cannot send an
 // ArrayBuffer, and never through Capacitor's bridge or JSON. The message format is described in DeviceFilesPlugin.
 
 /** @typedef {{ path: string, folder: boolean, size: number, mtimeMs: number }} DeviceFileEntry */
@@ -11,7 +12,8 @@
  * done and on disk, except writePart and setSize, which are on disk once a later sync of the file resolves. A failed
  * call rejects with an Error whose `code` is Node's (ENOENT, EEXIST, EISDIR, ENOTDIR, ENOTEMPTY, ENOSPC, EACCES,
  * EINVAL, EIO). Positions, lengths and sizes are whole numbers from 0 to Number.MAX_SAFE_INTEGER; anything else, or a
- * part write ending past it, is refused with EINVAL before the path is looked at.
+ * part write ending past it, is refused with EINVAL before the path is looked at. A refused write, copy, remove, rename
+ * or makeFolder changed nothing, or, when only the sync of a folder after it failed, was made whole.
  * @typedef {object} DeviceFileBackend
  * @property {() => Promise<Iterable<DeviceFileEntry>>} list every file and folder, the data folder itself left out
  * @property {(path: string) => Promise<Uint8Array>} read
@@ -27,7 +29,7 @@
  *   name in its folder; the file exists
  * @property {(path: string) => Promise<void>} remove a file, or a folder with everything in it
  * @property {(from: string, to: string) => Promise<void>} rename replaces a file at `to` with a file, an empty folder
- *   with a folder
+ *   with a folder; refused, it leaves both names as they were or the whole move done, never both names or neither
  * @property {(from: string, to: string) => Promise<void>} copy makes or replaces the file `to`, all or nothing, with
  *   the bytes never in the page (if only the sync of `to`'s folder fails, it rejects with `to` holding the copy, as
  *   write does); a folder at either end is refused
@@ -127,20 +129,7 @@ export async function openAppFiles(options = {}) {
 
   return {
     async list() {
-      const { contents } = await send({ op: "list" });
-      // Four fields per entry, each ended by a NUL, which no file name holds: kind, size, time, path.
-      const fields = decoder.decode(contents).split("\0");
-      /** @type {DeviceFileEntry[]} */
-      const entries = [];
-      for (let at = 0; at + 3 < fields.length; at += 4) {
-        entries.push({
-          path: fields[at + 3],
-          folder: fields[at] === "D",
-          size: Number(fields[at + 1]),
-          mtimeMs: Number(fields[at + 2]),
-        });
-      }
-      return entries;
+      return entriesOf((await send({ op: "list" })).contents);
     },
     async read(path) {
       return /** @type {Uint8Array} */ ((await send({ op: "read", path })).contents);
@@ -178,11 +167,31 @@ export async function openAppFiles(options = {}) {
 }
 
 /**
+ * The entries in an app's answer to list: four fields each, ended by a NUL, which no file name holds: kind, size, time
+ * and path. The iPhone's page half (ios-files.mjs) reads the same.
+ * @param {Uint8Array | undefined} contents
+ */
+export function entriesOf(contents) {
+  const fields = decoder.decode(contents).split("\0");
+  /** @type {DeviceFileEntry[]} */
+  const entries = [];
+  for (let at = 0; at + 3 < fields.length; at += 4) {
+    entries.push({
+      path: fields[at + 3],
+      folder: fields[at] === "D",
+      size: Number(fields[at + 1]),
+      mtimeMs: Number(fields[at + 2]),
+    });
+  }
+  return entries;
+}
+
+/**
  * A position, length or size as the contract takes it, refused here with EINVAL as the app refuses it, so a value JSON
  * cannot carry (NaN, a BigInt) answers the same.
  * @param {number} value
  */
-function whole(value) {
+export function whole(value) {
   if (Number.isSafeInteger(value) && value >= 0) return value;
   throw Object.assign(new Error(`EINVAL: ${String(value)} is not a whole number from 0 to 2^53 - 1`), {
     code: "EINVAL",

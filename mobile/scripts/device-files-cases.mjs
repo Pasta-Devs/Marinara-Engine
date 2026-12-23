@@ -18,6 +18,8 @@
  * @property {string} [root] the folder the cases work in, made by them ("contract" by default)
  * @property {() => Promise<() => Promise<void>>} [breakWrites] makes the backend's writes, part writes and copies fail
  *   until the function it returns is called; without it the two failed-write cases are skipped
+ * @property {(folder: string) => Promise<() => Promise<void>>} [breakFolderSync] makes the sync of one folder fail,
+ *   after the change the sync is for, until the function it returns is called; nothing lists the folder meanwhile
  * @property {boolean} [large] whether to run the 5 MiB and 20 MiB round trips and the 20 MiB copy (true by default)
  * @property {(line: string) => void} [log]
  */
@@ -762,6 +764,111 @@ const CASES = [
             throw new Error(`the new file's byte ${at} is ${bytes[at]}`);
         }
         left.set("new.bin", bytes.byteLength);
+      }
+      return left;
+    },
+  ],
+  [
+    "a refused rename, write, copy, remove or makeFolder changed nothing or was made whole",
+    async ({ backend, dir, options }) => {
+      const { breakWrites, breakFolderSync } = options;
+      /** @type {Left} */
+      const left = new Map();
+      /** @type {[string, ((folder: string) => Promise<() => Promise<void>>) | undefined][]} */
+      const ways = [
+        ["writes", breakWrites],
+        ["sync", breakFolderSync],
+      ];
+      for (const [way, breakStorage] of ways) {
+        const [from, to] = [`${dir}/${way}-from`, `${dir}/${way}-to`];
+        const [moved, old] = [pattern(70_000, 21), pattern(60_000, 22)];
+        // Every call changes `to`, whose sync fails, or takes something out of it.
+        for (const folder of [from, `${from}/folder`, to, `${to}/removed`]) await backend.makeFolder(folder);
+        for (const path of [`${from}/file`, `${from}/folder/in`, `${from}/source`, `${to}/out`]) {
+          await backend.write(path, moved);
+        }
+        for (const name of ["replaced", "written", "copied", "gone", "removed/in"]) {
+          await backend.write(`${to}/${name}`, old);
+        }
+        /**
+         * Each call, with what its paths hold before it and once it is made: bytes, "folder", or null for nothing.
+         * @type {[string, () => Promise<void>, Record<string, [Uint8Array | "folder" | null, Uint8Array | "folder" | null]>][]}
+         */
+        const calls = [
+          [
+            "rename of a file over another",
+            () => backend.rename(`${from}/file`, `${to}/replaced`),
+            { [`${from}/file`]: [moved, null], [`${to}/replaced`]: [old, moved] },
+          ],
+          [
+            "rename of a folder",
+            () => backend.rename(`${from}/folder`, `${to}/folder`),
+            {
+              [`${from}/folder`]: ["folder", null],
+              [`${from}/folder/in`]: [moved, null],
+              [`${to}/folder`]: [null, "folder"],
+              [`${to}/folder/in`]: [null, moved],
+            },
+          ],
+          [
+            "rename of a file out of the folder",
+            () => backend.rename(`${to}/out`, `${from}/out`),
+            { [`${to}/out`]: [moved, null], [`${from}/out`]: [null, moved] },
+          ],
+          ["write over a file", () => backend.write(`${to}/written`, moved), { [`${to}/written`]: [old, moved] }],
+          ["write of a new file", () => backend.write(`${to}/new`, moved), { [`${to}/new`]: [null, moved] }],
+          [
+            "copy over a file",
+            () => backend.copy(`${from}/source`, `${to}/copied`),
+            { [`${to}/copied`]: [old, moved], [`${from}/source`]: [moved, moved] },
+          ],
+          ["remove of a file", () => backend.remove(`${to}/gone`), { [`${to}/gone`]: [old, null] }],
+          [
+            "remove of a folder",
+            () => backend.remove(`${to}/removed`),
+            { [`${to}/removed`]: ["folder", null], [`${to}/removed/in`]: [old, null] },
+          ],
+          ["makeFolder", () => backend.makeFolder(`${to}/made`), { [`${to}/made`]: [null, "folder"] }],
+        ];
+        /** @type {boolean[]} */
+        const refused = [];
+        const restore = await breakStorage?.(to);
+        try {
+          for (const [, call] of calls) {
+            refused.push(
+              await call().then(
+                () => false,
+                () => true,
+              ),
+            );
+          }
+        } finally {
+          await restore?.();
+        }
+        const list = await listUnder(backend, dir);
+        /** @type {string[]} */
+        const answers = [];
+        for (const [index, [what, , paths]] of calls.entries()) {
+          /** Whether every path of the call holds what it held before the call (0), or what the call makes of it (1). */
+          const holds = async (/** @type {0 | 1} */ state) => {
+            for (const [path, states] of Object.entries(paths)) {
+              const want = states[state];
+              const there = list.get(path.slice(dir.length + 1));
+              if (want === null || want === "folder") {
+                if (there !== (want ?? undefined)) return false;
+              } else if (there !== want.byteLength) return false;
+              else sameBytes(await backend.read(path), want, `${path} after the ${what} with broken ${way}`);
+            }
+            return true;
+          };
+          const made = await holds(1);
+          check(made || refused[index], `the ${what} with broken ${way} answered, but was not made`);
+          check(made || (await holds(0)), `the refused ${what} with broken ${way} was made in part`);
+          if (way === "sync" && breakStorage) check(refused[index], `the ${what} succeeded while the sync was broken`);
+          if (refused[index]) answers.push(`${what} ${made ? "made" : "not made"}`);
+        }
+        if (breakStorage) options.log?.(`  refused with broken ${way}: ${answers.join(", ")}`);
+        for (const [path, value] of list) if (path.startsWith(way)) left.set(path, value);
       }
       return left;
     },

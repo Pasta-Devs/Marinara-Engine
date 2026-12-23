@@ -80,6 +80,69 @@ fs.readFileSync = function guardedReadFileSync(this: unknown, ...args: Parameter
 } as typeof fs.readFileSync;
 syncBuiltinESMExports();
 
+// ── Waiting: a case waits for events, never for a number of turns or milliseconds ──
+
+/** The waits in progress, the innermost last. */
+const waits: { fail: () => void }[] = [];
+
+// When nothing is left that could settle a top-level await, Node ends the process (exit code 13) and does not say what
+// was awaited. The event loop runs empty first, so the innermost wait fails there and names it. This is not a time
+// limit: while a slow disk still has a write to finish, the loop is not empty.
+process.on("beforeExit", () => {
+  const wait = waits.at(-1);
+  if (wait) setImmediate(wait.fail);
+});
+
+/** Awaits `work`, and fails with `label` (what should happen) when nothing is left that could settle it. */
+async function waitFor<T>(work: T, label: string): Promise<Awaited<T>> {
+  let reject!: (error: Error) => void;
+  const stuck = new Promise<never>((_, onStuck) => (reject = onStuck));
+  const wait = { fail: () => reject(new Error(`Nothing is left that could make this happen: ${label}`)) };
+  waits.push(wait);
+  try {
+    return await Promise.race([work, stuck]);
+  } finally {
+    waits.splice(waits.indexOf(wait), 1);
+  }
+}
+
+const conditionChecks = new Set<() => void>();
+/** Has every waitUntil check its condition again. Whatever changes something a case waits for calls it. */
+const changed = () => conditionChecks.forEach((check) => check());
+
+const nextTick = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+async function waitUntil(condition: () => boolean, label: string) {
+  if (condition()) return;
+  let check!: () => void;
+  const met = new Promise<void>((resolve) => {
+    check = () => {
+      if (condition()) resolve();
+    };
+  });
+  conditionChecks.add(check);
+  try {
+    await waitFor(met, label);
+  } finally {
+    conditionChecks.delete(check);
+  }
+  // The case goes on in a turn of its own, not in the middle of the step that called changed().
+  await nextTick();
+}
+
+const closedGates = new Set<() => void>();
+/** Holds a file or a write back until open() is called. A case that fails opens the gates it left closed. */
+function gate() {
+  let resolve!: () => void;
+  const opened = new Promise<void>((onOpen) => (resolve = onOpen));
+  const open = () => {
+    closedGates.delete(open);
+    resolve();
+  };
+  closedGates.add(open);
+  return { open, opened };
+}
+
 /** The step's test double: records the files, waits a tick, then lets them be read until the next tick. */
 class WaitingStore extends FileTableDiskStore {
   readonly prepared: string[] = [];
@@ -97,11 +160,11 @@ class WaitingStore extends FileTableDiskStore {
 
   /** Keeps a file waiting until the returned function is called. */
   hold(file: string): () => void {
-    let release!: () => void;
-    this.holds.set(file, new Promise<void>((resolve) => (release = resolve)));
+    const { open, opened } = gate();
+    this.holds.set(file, opened);
     return () => {
       this.holds.delete(file);
-      release();
+      open();
     };
   }
 
@@ -109,6 +172,7 @@ class WaitingStore extends FileTableDiskStore {
     const keys = files.map((file) => `${file.table}/${file.name}`);
     this.prepared.push(...keys);
     this.waits += 1;
+    changed();
     await new Promise<void>((resolve) => setImmediate(resolve));
     await Promise.all(keys.map((key) => this.holds.get(key)));
     if (this.rejectNext) {
@@ -307,7 +371,7 @@ async function openWaitingStore(name: string, options: OpenOptions = {}): Promis
   const store = new WaitingStore(dir, options.testHooks);
   // Start-up reads are out of scope (a host has those files ready before initialize, and the message index start-up
   // builds waits for each message shard in turn), so the guard and the counts start after it.
-  await store.initialize();
+  await waitFor(store.initialize(), "the store opens");
   const db = fileNativeDBForStore(store, dir, options.testHooks);
   store.prepared.length = 0;
   store.waits = 0;
@@ -321,7 +385,7 @@ async function openWaitingStore(name: string, options: OpenOptions = {}): Promis
     db,
     async close() {
       try {
-        await db._fileStore.close();
+        await waitFor(db._fileStore.close(), "the store closes");
         assert.deepEqual(guard.violations, [], "closing read nothing it had not waited for");
       } finally {
         guard.tablesDir = "";
@@ -341,23 +405,22 @@ function assertWaitedForExactlyWhatWasRead(store: WaitingStore, label: string) {
 
 const resident = (db: FileNativeDB) => db._fileStore.getResidentChatUnits();
 const ids = (rows: Row[]) => rows.map((row) => row.id as string).sort();
-const nextTick = () => new Promise<void>((resolve) => setImmediate(resolve));
-async function waitUntil(condition: () => boolean, label: string) {
-  for (let turn = 0; turn < 2_000; turn += 1) {
-    if (condition()) return;
-    await nextTick();
-  }
-  throw new Error(`Timed out waiting until ${label}`);
-}
 const count = (values: string[], value: string) => values.filter((entry) => entry === value).length;
 
 async function withWaitingStore(name: string, options: OpenOptions, run: (opened: Opened) => Promise<void>) {
   const opened = await openWaitingStore(name, options);
   try {
-    await run(opened);
-  } finally {
-    await opened.close();
+    await waitFor(run(opened), "the case goes on after an await that names nothing");
+  } catch (error) {
+    // The case may have failed while it held a flush or a read back. Closing waits for those, so they go on first, and
+    // the case's own error is the one to report.
+    for (const open of closedGates) open();
+    await opened
+      .close()
+      .catch((closeError) => console.error("Closing the failed case's store failed too:", closeError));
+    throw error;
   }
+  await opened.close();
 }
 
 await runNamedCases([
@@ -564,12 +627,13 @@ await runNamedCases([
         let flushed = false;
         const flushing = db._fileStore.flush().then(() => {
           flushed = true;
+          changed();
         });
         await waitUntil(() => flushed || count(store.prepared, s2File) >= 2, "the flush settles or waits for s2");
         // Whatever the flush did meanwhile, every row must still be in a file on disk.
         assert.deepEqual(readTableIds(dir, "memory_chunks"), ["c-a1", "c-b1", "c-s1", "c-s2", "c-s2x"]);
         release();
-        await Promise.all([flushing, reading]);
+        await waitFor(Promise.all([flushing, reading]), "the flush and the read finish");
         assert.deepEqual(readTableIds(dir, "memory_chunks"), ["c-a1", "c-b1", "c-s1", "c-s2", "c-s2x"]);
         assert.deepEqual(readShardIds(dir, "memory_chunks", "s2"), ["c-s2", "c-s2x"]);
         assertWaitedForExactlyWhatWasRead(store, "stray-flush");
@@ -584,6 +648,7 @@ await runNamedCases([
         beforeTableWrite: async (label) => {
           if (label !== fileKey("memory_chunks", "a") || !pause) return;
           paused = true;
+          changed();
           await pause;
         },
       };
@@ -598,14 +663,14 @@ await runNamedCases([
         guard.violations.length = 0;
         store.leftOut.clear();
         await db.update(memoryChunks).set({ content: "edited" }).where(eq(memoryChunks.chatId, "a"));
-        let release!: () => void;
-        pause = new Promise<void>((resolve) => (release = resolve));
+        const { open: release, opened } = gate();
+        pause = opened;
         const flushing = db._fileStore.flush();
         await waitUntil(() => paused, "the flush is writing chat a's memory file");
         // While that flush writes, s1 and s2 load. The flush must not take them for chats emptied by deletes.
         assert.deepEqual(ids(await db.select().from(memoryChunks).where(eq(memoryChunks.chatId, "s1"))), ["c-s1"]);
         release();
-        await flushing;
+        await waitFor(flushing, "the flush finishes");
         assert.deepEqual(readTableIds(dir, "memory_chunks"), ["c-a1", "c-b1", "c-s1", "c-s2", "c-s2x"]);
         await db._fileStore.flush();
         assert.deepEqual(readShardIds(dir, "memory_chunks", "s1"), ["c-s1"]);
@@ -620,10 +685,10 @@ await runNamedCases([
       : "a flush that is writing when a stray turns up does not write the stray chat's shard from that row alone",
     run: async () => {
       // The flush stops before the labelled writes until the case lets it go on.
-      const pauses = new Map<string, { reached: boolean; go: () => void; gate: Promise<void> }>();
+      const pauses = new Map<string, { reached: boolean; go: () => void; opened: Promise<void> }>();
       const pauseAt = (label: string) => {
-        let go!: () => void;
-        const entry = { reached: false, go: () => go(), gate: new Promise<void>((resolve) => (go = resolve)) };
+        const { open, opened } = gate();
+        const entry = { reached: false, go: open, opened };
         pauses.set(label, entry);
         return entry;
       };
@@ -633,7 +698,8 @@ await runNamedCases([
           if (!entry) return;
           pauses.delete(label);
           entry.reached = true;
-          await entry.gate;
+          changed();
+          await entry.opened;
         },
       };
       const name = loadsMidTable ? "stray-loads-mid-table" : "stray-mid-flush";
@@ -660,14 +726,14 @@ await runNamedCases([
           // The flush grouped s2's stray alone; s2 then loads whole before the flush reaches that group.
           await waitUntil(() => atChunks.reached, "the flush is writing chat a's memory file");
           releaseS2();
-          assert.deepEqual(ids(await reading), ["c-s1"]);
+          assert.deepEqual(ids(await waitFor(reading, "the read finishes")), ["c-s1"]);
           assert.ok(resident(db).has("s2"));
           atChunks.go();
-          await flushing;
+          await waitFor(flushing, "the flush finishes");
         } else {
-          await flushing;
+          await waitFor(flushing, "the flush finishes while s2's file is held back");
           releaseS2();
-          assert.deepEqual(ids(await reading), ["c-s1"]);
+          assert.deepEqual(ids(await waitFor(reading, "the read finishes")), ["c-s1"]);
         }
         // A store reopened now would load every row: s2's .bak was not hidden behind a primary with the stray alone.
         assert.deepEqual(readTableIdsAsLoaded(dir, "memory_chunks"), ["c-a1", "c-b1", "c-s1", "c-s2", "c-s2x"]);
@@ -700,9 +766,9 @@ await runNamedCases([
         await waitUntil(() => count(store.prepared, s2File) >= 2, "the flush waits for s2's file");
         const closing = db._fileStore.close();
         release();
-        await flushing;
-        await closing;
-        assert.deepEqual(ids(await reading), ["c-s1"]);
+        await waitFor(flushing, "the flush finishes");
+        await waitFor(closing, "the store closes");
+        assert.deepEqual(ids(await waitFor(reading, "the read finishes")), ["c-s1"]);
         assert.deepEqual(readShardIds(dir, "memory_chunks", "s2"), ["c-s2", "c-s2x"]);
         assert.deepEqual(readTableIds(dir, "memory_chunks"), ["c-a1", "c-b1", "c-s1", "c-s2", "c-s2x"]);
         assertWaitedForExactlyWhatWasRead(store, "stray-close");
@@ -928,13 +994,41 @@ await runNamedCases([
       }),
   },
   {
+    name: "a case waits out a slow write, and one that gets stuck while it holds a flush back says what it waited for",
+    run: async () => {
+      const held = gate();
+      let writing = false;
+      const testHooks: FileNativeStoreTestHooks = {
+        beforeTableWrite: async () => {
+          if (writing) return;
+          // A slow disk. waitUntil gave up after 2,000 turns of the event loop, and closing the store then waited for
+          // the flush the failed case still held back, so the process ended before the case's error was shown (#11270).
+          await new Promise((resolve) => setTimeout(resolve, 200));
+          writing = true;
+          changed();
+          await held.opened;
+        },
+      };
+      await assert.rejects(
+        withWaitingStore("held-flush", { testHooks }, async ({ db }) => {
+          await db.update(messages).set({ content: "edited" }).where(eq(messages.chatId, "a"));
+          const flushing = db._fileStore.flush();
+          await waitUntil(() => writing, "the flush is writing");
+          await waitFor(flushing, "the flush that is held back finishes");
+        }),
+        /could make this happen: the flush that is held back finishes$/u,
+      );
+      assert.equal(guard.tablesDir, "", "the failed case's store was closed");
+    },
+  },
+  {
     name: "without the step a first touch reads at once, with no asynchronous turn more than before",
     run: async () => {
       assert.equal(Reflect.get(FileTableDiskStore.prototype, "waitForShardFiles"), undefined);
       const dir = mkdtempSync(join(tmpdir(), "marinara-shard-wait-node-"));
       process.env.FILE_STORAGE_DIR = dir;
       seed(dir);
-      const db = await createFileNativeDB();
+      const db = await waitFor(createFileNativeDB(), "the store opens");
       try {
         /** Microtask turns until the operation settles: the asynchronous steps it takes. */
         const turns = (operation: () => PromiseLike<unknown>) =>
@@ -950,6 +1044,8 @@ await runNamedCases([
             );
             const step = () => {
               if (settled) return resolve(taken);
+              // An operation that waits for more than microtasks would keep this loop going for ever.
+              if (taken === 1_000) return resolve(Infinity);
               taken += 1;
               queueMicrotask(step);
             };
@@ -990,7 +1086,7 @@ await runNamedCases([
         });
         assert.equal(db.count(messages, eq(messages.chatId, "b")), 3, "count() loads synchronously");
       } finally {
-        await db._fileStore.close();
+        await waitFor(db._fileStore.close(), "the store closes");
         rmSync(dir, { recursive: true, force: true });
       }
     },

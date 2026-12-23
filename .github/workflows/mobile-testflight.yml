@@ -143,7 +143,8 @@ jobs:
           BUILD: ${{ steps.number.outputs.build }}
         run: |
           app="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
-          mobile/scripts/check-ios-release.sh "$app" mobile/ios/App/App/DebugDriver.swift
+          mobile/scripts/check-ios-release.sh "$app" mobile/ios/App/App/DebugDriver.swift \
+            mobile/ios/App/EngineCore/Sources/EngineCore/CoreDriver.swift
           version=$(node --input-type=module -e 'import { phoneAppVersion, readCanonicalVersion } from "./scripts/versioning.mjs"; console.log(phoneAppVersion(await readCanonicalVersion()))')
           id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
           shown=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
@@ -234,7 +235,8 @@ jobs:
           mkdir "$RUNNER_TEMP/ipa"
           ditto -x -k "$ipa" "$RUNNER_TEMP/ipa"
           app="$RUNNER_TEMP/ipa/Payload/App.app"
-          mobile/scripts/check-ios-release.sh "$app" mobile/ios/App/App/DebugDriver.swift
+          mobile/scripts/check-ios-release.sh "$app" mobile/ios/App/App/DebugDriver.swift \
+            mobile/ios/App/EngineCore/Sources/EngineCore/CoreDriver.swift
           id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
           shown=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
           shown_build=$(plutil -extract CFBundleVersion raw "$app/Info.plist")

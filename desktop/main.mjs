@@ -8,10 +8,13 @@
 // this file and keeps the data, the .env and a log file in its user-data folder.
 //
 // The installed app's first start, while its data folder is empty, offers to copy the data and settings of a Marinara
-// Engine already on this computer (take-over.mjs) before the server starts.
+// Engine already on this computer (take-over.mjs) before the server starts. Its tray menu can move the data folder to
+// another place later (move-data.mjs), and it says so when the folder it remembers is not there.
 //
 // Flags: --devtools opens the DevTools; --hidden never shows the window or a dialog (the smoke test);
-// --take-over-from=<folder> copies an old install's data on the first start without a dialog.
+// --take-over-from=<folder> copies an old install's data on the first start without a dialog;
+// --move-data-to=<folder> moves the data folder before the server starts without a dialog, and
+// --remove-old-data=<yes or no> answers the question about the old folder.
 import {
   app,
   BaseWindow,
@@ -30,16 +33,18 @@ import {
   closeSync,
   existsSync,
   fstatSync,
+  lstatSync,
   mkdirSync,
   openSync,
   readFileSync,
+  realpathSync,
   renameSync,
   writeFileSync,
   writeSync,
 } from "node:fs";
 import { createRequire } from "node:module";
 import { createServer, isIP } from "node:net";
-import { dirname, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { readLauncherEnvValue } from "../scripts/read-launcher-env.mjs";
 import {
   chooseServerHeapMb,
@@ -51,12 +56,30 @@ import {
   supervisedServerEnv,
 } from "../scripts/server-supervisor.mjs";
 import {
+  copyDataFolder,
+  folderProblem,
+  isCopyFolder,
+  makeCopyFolder,
+  measure,
+  placeIn,
+  planMove,
+  prepareMove,
+  putMoveInPlace,
+  releaseLeases,
+  removeFolder,
+  roomRefusal,
+  takeLeases,
+} from "./move-data.mjs";
+import {
   copyFolderOf,
   copyOldInstall,
   holdsEngineData,
+  overlap,
   prepare,
   putCopyInPlace,
   removeLeftoverCopy,
+  storageFormat,
+  syncRenames,
   TakeOverError,
 } from "./take-over.mjs";
 
@@ -68,42 +91,30 @@ const clientEntry = join(root, "packages/client/dist/index.html");
 const icons = join(import.meta.dirname, "icons");
 const devTools = process.argv.includes("--devtools");
 const hidden = process.argv.includes("--hidden");
-/** --take-over-from=<folder> (or --take-over-from <folder>): the first run's copy without a dialog, or null. */
-const takeOverFrom = (() => {
-  const at = process.argv.findIndex((arg) => arg === "--take-over-from" || arg.startsWith("--take-over-from="));
+/** A flag's value, as --name=<value> or --name <value>, or null without the flag. @param {string} name */
+const flagValue = (name) => {
+  const at = process.argv.findIndex((arg) => arg === name || arg.startsWith(`${name}=`));
   if (at === -1) return null;
   const arg = process.argv[at];
   return arg.includes("=") ? arg.slice(arg.indexOf("=") + 1) : (process.argv[at + 1] ?? "");
-})();
-// The first run offers to bring an old install's data only when the app chooses its own data folder and .env: not
-// when the environment names either, and not from a checkout, which uses the checkout's own.
-const choosesOwnData = app.isPackaged && !process.env.DATA_DIR?.trim() && !process.env.MARINARA_ENV_FILE?.trim();
-
-// A packaged app writes nothing inside its own folder, which each update replaces and which is read-only once signed.
-// Its data and .env go to a data folder in the user-data folder, unless the environment names others, and
-// MARINARA_PACKAGED_APP turns off what only fits a checkout (packages/server/src/platform/host.ts). A relative DATA_DIR
-// from the environment is resolved from the server's package folder, as a checkout's server does
-// (packages/server/src/platform/env.ts), before the .env beside it is chosen.
-const dataDir = app.isPackaged
-  ? resolve(root, "packages/server", process.env.DATA_DIR?.trim() || join(app.getPath("userData"), "data"))
-  : null;
-if (dataDir) {
-  process.env.DATA_DIR = dataDir;
-  process.env.MARINARA_ENV_FILE ||= join(dataDir, ".env");
-  process.env.NODE_ENV ||= "production";
-  process.env.MARINARA_PACKAGED_APP = "true";
-}
-const envFile = resolve(root, process.env.MARINARA_ENV_FILE?.trim() || ".env");
-// Where a relative path in a setting starts, as in the server (settingsBase in packages/server/src/platform/env.ts): the
-// checkout, or in a packaged app, whose folder each update replaces, the folder that holds the .env.
-const settingsFolder = dataDir ? dirname(envFile) : root;
-// A packaged app has no terminal, so its output and its server's also go to this file.
-const logFile = dataDir ? join(dataDir, "logs", "server.log") : null;
-const LOG_LIMIT_BYTES = 10 * 1024 * 1024;
+};
+/** --take-over-from=<folder>: the first run's copy without a dialog, or null. */
+const takeOverFrom = flagValue("--take-over-from");
+/** --move-data-to=<folder>: the data folder's move without a dialog, or null. */
+const moveDataTo = flagValue("--move-data-to");
+/** --remove-old-data=<yes or no>: the answer to the question after --move-data-to, or null, which leaves it open. */
+const removeOldData = flagValue("--remove-old-data");
+/** A start that shows no message: what it would say goes to stdout and the log only. */
+const quiet = hidden || moveDataTo !== null;
+// The app remembers where its data folder is unless the environment names one, and a checkout uses the checkout's own.
+const remembersDataFolder = app.isPackaged && !process.env.DATA_DIR?.trim();
+// The first run offers to bring an old install's data, and the tray menu offers to move the data folder, only when the
+// app chooses its own data folder and .env: not when the environment names either.
+const choosesOwnData = remembersDataFolder && !process.env.MARINARA_ENV_FILE?.trim();
 
 // The words the shell shows: its tray menu, the notice the first time the window closes and the app stays, the
-// restart question, the message when a setting cannot be saved, and the first run's questions, messages and progress,
-// in the order a person meets them.
+// restart question, the message when a setting cannot be saved, the first run's questions, messages and progress, in
+// the order a person meets them, and those of moving the data folder and of a data folder that is not there.
 // ponytail: English only, because the shell has no translations yet. The upgrade path is the client's locale catalogs
 // (packages/client/src/localization/locales), read here for app.getPreferredSystemLanguages().
 const text = {
@@ -111,6 +122,7 @@ const text = {
   openInBrowser: "Open in browser",
   keepRunning: "Keep running when the window is closed",
   hardwareAcceleration: "Hardware acceleration",
+  moveData: "Move data folder…",
   quit: "Quit Marinara Engine",
   stillRunning: "Marinara Engine is still running",
   whereItIs:
@@ -201,15 +213,123 @@ const text = {
   takeOverHasData: (/** @type {string} */ folder) => `The app already has data in ${folder}, so it copies nothing.`,
   takeOverNoFolder: "--take-over-from needs a folder: --take-over-from=<folder>",
   ok: "OK",
+  choosePlace: "Choose where Marinara Engine keeps its data",
+  choosePlaceDetail: "Choose an empty folder, or a drive or folder in which the app can make a new one.",
+  cannotMove: "Marinara Engine cannot move its data there",
+  samePlace: (/** @type {string} */ folder, /** @type {string} */ current) =>
+    `${folder} and the folder that holds the data now, ${current}, are the same folder, or one is inside the other. ` +
+    "Choose another folder.",
+  inProgram: (/** @type {string} */ folder, /** @type {string} */ program) =>
+    `${folder} is inside the app's own program folder, ${program}, which every update replaces. Choose another folder.`,
+  cannotRead: (/** @type {string} */ folder, /** @type {string} */ detail) =>
+    `Marinara Engine cannot read ${folder}: ${detail}. Choose another folder.`,
+  cannotWrite: (/** @type {string} */ folder, /** @type {string} */ detail) =>
+    `Marinara Engine cannot make a folder in ${folder}: ${detail}. Choose another folder.`,
+  setInEnvironment: (/** @type {string} */ key, /** @type {string} */ value) =>
+    `${key} is set to ${value} in the environment, which would name another place after the move. Set it to a full ` +
+    "path outside the data folder where the app starts, then try again.",
+  noRoomThere: (/** @type {string} */ needed, /** @type {string} */ free) =>
+    `The copy needs ${needed} of free space there, and that disk has ${free}. Make room, or choose a folder on ` +
+    "another disk.",
+  roomThereUnknown: (/** @type {string} */ detail) =>
+    `Marinara Engine could not read how much free space that disk has, so it copies nothing: ${detail}`,
+  makeFolder: "Make a new folder for the data?",
+  notEmpty: (/** @type {string} */ folder, /** @type {string} */ offer) =>
+    `${folder} is not empty, and the data needs a folder of its own. The app can make a new one there: ${offer}`,
+  notItself: (/** @type {string} */ folder, /** @type {string} */ offer) =>
+    `The app cannot put the data directly in ${folder}. It can make a new folder there: ${offer}`,
+  makeIt: "Make the folder",
+  moveQuestion: "Move the data folder?",
+  moveFrom: (/** @type {string} */ folder) => `From: ${folder}`,
+  moveTo: (/** @type {string} */ folder) => `To: ${folder}`,
+  storeStays: (/** @type {string} */ folder) =>
+    `FILE_STORAGE_DIR keeps the store (chats, characters, settings) in ${folder}. It stays there.`,
+  linksStay: (/** @type {string} */ names) =>
+    `The data folder has links, and what they point to outside it stays where it is: ${names}`,
+  moveStops:
+    "Marinara Engine stops while it copies, which cuts off a reply it is writing, and starts again on the new folder. " +
+    "The old folder is not changed, and the app then asks what to do with it.",
+  move: "Move",
+  moving: "Moving your data folder",
+  movingNote: "The old folder is not changed.",
+  notMoved: "The data folder was not moved",
+  notMovedDetail: (/** @type {string} */ reason, /** @type {string} */ folder) =>
+    `${reason} Marinara Engine still uses ${folder}, and nothing in it was changed.`,
+  changedDuringMove: (/** @type {string} */ file) =>
+    `${file} changed while it was being copied, so another program may be using the data. Close it, then try again.`,
+  startedDuringMove: "Another Marinara Engine started on the data while it was being copied. Close it, then try again.",
+  copyRemoved: "The unfinished copy was removed.",
+  copyLeft: (/** @type {string} */ folder) =>
+    `The unfinished copy in ${folder} could not be removed. The app tries again the next time it starts.`,
+  moveCutOff: (/** @type {string} */ folder) => `The app closed before the move to ${folder} was finished.`,
+  wholeCopyLeft: (/** @type {string} */ folder) => `The copy is in ${folder}, and you can delete it.`,
+  wentBack: "Marinara Engine went back to the old data folder",
+  wentBackDetail: (/** @type {string} */ reason, /** @type {string} */ from, /** @type {string} */ to) =>
+    `${reason} Marinara Engine uses ${from} again, and nothing in it was changed. The copy is still in ${to}, for you ` +
+    "to look at or delete.",
+  didNotStart: (/** @type {string} */ log) => `Its server did not start on the new folder. The log is in ${log}.`,
+  newPlaceNotSaved: (/** @type {string} */ detail) => `The app could not save where the new folder is: ${detail}.`,
+  removeOld: "Do you want to remove the old folder?",
+  yes: "Yes",
+  no: "No",
+  usesNew: (/** @type {string} */ folder) => `Marinara Engine now keeps its data in ${folder}.`,
+  oldFolder: (/** @type {string} */ folder, /** @type {string} */ bytes, /** @type {string} */ files) =>
+    `The old folder is ${folder} (${bytes} in ${files} files).`,
+  oldIsLink: (/** @type {string} */ folder) =>
+    `It is a link to ${folder}. Yes removes the link, and the files stay there.`,
+  oldKept: "The old folder stays where it is",
+  oldKeptDetail: (/** @type {string} */ folder) =>
+    `It is in ${folder}. Marinara Engine does not use it any more, and you can delete it yourself.`,
+  oldInUse: "The old folder was not removed",
+  oldInUseDetail: (/** @type {string} */ folder) =>
+    `Another Marinara Engine may be running on ${folder}. The app asks again the next time it starts.`,
+  oldHasNewer: "A file in it changed after the copy was made, so it may hold something that the new folder does not.",
+  oldChangedDetail: (/** @type {string} */ folder) =>
+    `A file in ${folder} changed after the copy was made, so it may hold something that the new folder does not. The ` +
+    "app asks again the next time it starts.",
+  oldPartlyLeft: "Part of the old folder could not be removed",
+  oldPartlyLeftDetail: (
+    /** @type {string} */ folder,
+    /** @type {string} */ bytes,
+    /** @type {string} */ files,
+    /** @type {string} */ detail,
+  ) => `${files} files (${bytes}) are still in ${folder}. You can delete them yourself. The first problem: ${detail}`,
+  folderGone: "Marinara Engine cannot find its data folder",
+  folderGoneDetail: (/** @type {string} */ folder, /** @type {string} */ problem) =>
+    `The app keeps its data in ${folder}. ${problem} If the folder is on a drive that is not connected, connect it ` +
+    "and choose Try again.",
+  defaultHolds: (/** @type {string} */ folder) =>
+    `The default folder, ${folder}, holds whatever was left there, possibly nothing.`,
+  tryAgain: "Try again",
+  chooseWhere: "Choose where it is now",
+  useDefault: "Use the default folder",
+  chooseDataFolder: "Choose Marinara Engine's data folder",
+  chooseDataFolderDetail: "Choose the data folder itself, where it is now.",
+  notDataFolder: "This is not the data folder",
+  notDataFolderDetail: (/** @type {string} */ folder) =>
+    `There is no Marinara Engine data in ${folder}. Choose the data folder itself.`,
+  moveNotHere:
+    "--move-data-to works only in the installed app, and only when it chooses its own data folder: no DATA_DIR or " +
+    "MARINARA_ENV_FILE where it starts.",
+  moveNoFolder: "--move-data-to needs a folder: --move-data-to=<folder>",
+  removeOldValues: "--remove-old-data takes yes or no",
 };
 
 // The shell's own settings, in one file in the user-data folder. They are read before the app is ready, because
 // hardware acceleration can only be turned off then; a missing, unreadable or malformed file gives the defaults. Keep
 // running is off on Linux: a desktop there may show no tray at all (stock GNOME), Electron cannot tell, and an app
 // nobody can see or quit is worse than its memory. The switch is in the tray menu, so only someone with a tray turns
-// it on.
+// it on. The file also remembers the data folder once it was moved (see useDataFolder and "Moving the data folder").
 const settingsFile = join(app.getPath("userData"), "desktop-settings.json");
 const defaultSettings = { keepRunning: process.platform !== "linux", hardwareAcceleration: true, noticeShown: false };
+/**
+ * @typedef {object} DataFolderSettings
+ * @property {string} [dataDir] The data folder in force, when it is not the default one.
+ * @property {{ to: string, copy: string }} [move] A move that has not finished: its new place, and the folder beside it
+ *   that the copy goes into. The old folder is still in force.
+ * @property {{ folder: string, newest: number }[]} [oldDataDirs] The folders that moves left, each until the person says
+ *   whether to remove it, with when a file in it was last written to before its copy.
+ */
 
 function readSettings() {
   /** @type {any} */
@@ -219,10 +339,19 @@ function readSettings() {
   } catch {
     // No file yet, or one that cannot be read or parsed: the defaults.
   }
+  /** @type {typeof defaultSettings & DataFolderSettings} */
   const settings = { ...defaultSettings };
-  for (const key of /** @type {(keyof typeof settings)[]} */ (Object.keys(settings))) {
+  for (const key of /** @type {(keyof typeof defaultSettings)[]} */ (Object.keys(defaultSettings))) {
     if (typeof saved?.[key] === "boolean") settings[key] = saved[key];
   }
+  const isFolder = (/** @type {unknown} */ value) => typeof value === "string" && isAbsolute(value);
+  if (isFolder(saved?.dataDir)) settings.dataDir = saved.dataDir;
+  if (Array.isArray(saved?.oldDataDirs)) {
+    settings.oldDataDirs = saved.oldDataDirs.filter(
+      (/** @type {any} */ old) => isFolder(old?.folder) && typeof old.newest === "number",
+    );
+  }
+  if (isFolder(saved?.move?.to) && isFolder(saved.move.copy)) settings.move = saved.move;
   return settings;
 }
 const settings = readSettings();
@@ -237,12 +366,61 @@ function saveSettings() {
     mkdirSync(dirname(settingsFile), { recursive: true });
     writeFileSync(temporary, `${JSON.stringify(settings, null, 2)}\n`, { flush: true });
     renameSync(temporary, settingsFile);
+    // Before an old data folder is removed, the file that names the new one has to be on the disk.
+    syncRenames(dirname(settingsFile));
     return null;
   } catch (error) {
     process.stderr.write(`\n  [WARN] Could not save the desktop app's settings in ${settingsFile}: ${error}\n\n`);
     return error;
   }
 }
+
+// A packaged app writes nothing inside its own folder, which each update replaces and which is read-only once signed.
+// Its data and .env go to a data folder: the one DATA_DIR in the environment names, else the one the settings remember,
+// else data in the user-data folder. A relative DATA_DIR from the environment is resolved from the server's package
+// folder, as a checkout's server does (packages/server/src/platform/env.ts), before the .env beside it is chosen.
+const defaultDataDir = join(app.getPath("userData"), "data");
+/** @type {string | null} The data folder in use; null in a checkout, whose server finds its own. */
+let dataDir = null;
+let envFile = resolve(root, process.env.MARINARA_ENV_FILE?.trim() || ".env");
+// Where a relative path in a setting starts, as in the server (settingsBase in packages/server/src/platform/env.ts): the
+// checkout, or in a packaged app, whose folder each update replaces, the folder that holds the .env.
+let settingsFolder = root;
+/**
+ * @type {string | null} A packaged app has no terminal, so its output and its server's also go to this file. Null keeps
+ * the lines in memory until there is a file again: while the data folder moves, and while it is not there.
+ */
+let logFile = null;
+const LOG_LIMIT_BYTES = 10 * 1024 * 1024;
+
+/** Uses this data folder from here on, with the .env and the log in it. @param {string} folder */
+function useDataFolder(folder) {
+  dataDir = folder;
+  envFile = resolve(root, process.env.MARINARA_ENV_FILE?.trim() || join(folder, ".env"));
+  settingsFolder = dirname(envFile);
+  logFile = join(folder, "logs", "server.log");
+}
+if (app.isPackaged) {
+  const named = process.env.DATA_DIR?.trim();
+  useDataFolder(named ? resolve(root, "packages/server", named) : (settings.dataDir ?? defaultDataDir));
+  // Not even the log may make a folder where the remembered one is missing (settleDataFolder).
+  if (!named && settings.dataDir && folderProblem(settings.dataDir)) logFile = null;
+}
+
+/**
+ * What a packaged app's server gets on top of the app's own environment. The app does not set these for itself: a
+ * restart hands its environment to the new copy, which would take the folder for one the person's environment names.
+ * MARINARA_PACKAGED_APP turns off what only fits a checkout (packages/server/src/platform/host.ts).
+ */
+const packagedServerEnv = () =>
+  dataDir
+    ? {
+        DATA_DIR: dataDir,
+        MARINARA_ENV_FILE: envFile,
+        NODE_ENV: process.env.NODE_ENV || "production",
+        MARINARA_PACKAGED_APP: "true",
+      }
+    : {};
 
 // Off, Chromium draws in software and the app stays off the GPU, which leaves its memory to local models.
 const hardwareAcceleration = settings.hardwareAcceleration;
@@ -324,27 +502,44 @@ let notice = null;
 /** @type {BaseWindow | null} Windows only: a hidden window that hears the session end (stopServerBeforeSessionEnds). */
 let sessionWindow = null;
 
-/** @type {AbortController | null} The first run's copy while it runs, which a quit cancels first. */
+/** @type {AbortController | null} The first run's or the move's copy while it runs, which a quit cancels first. */
 let copying = null;
-/** A quit came while the first run copied: the app quits once the copy has stopped and is removed. */
+/** A quit came while the app copied: it quits once the copy has stopped and is removed. */
 let quitAfterCopy = false;
 /** @type {{ from: string, stillInOld: string[] } | null} What the first run copied, told once when the window shows. */
 let takenOver = null;
 /** Closes the log file until the next line opens it again: the first run's copy replaces the folder that holds it. */
 let closeLogFile = () => {};
+/**
+ * @type {{ from: string, to: string, placed: boolean, newest?: number, problem?: string } | null} The move of the data
+ * folder, from the person's yes until the server is ready on the new folder: placed once the copy is there, when a file
+ * in the old folder was last written to before it, and the problem that sends the app back to the old folder.
+ */
+let move = null;
+/** The move's dialogs or the question about the old folder are open, or it is being removed: no other move starts. */
+let settlingMove = false;
+/** The question about the old folder was asked in this run of the app. */
+let askedAboutOldFolder = false;
+/** @type {string | null} The folder this run of the app moved the data from. */
+let movedFrom = null;
 
 /**
  * Copies everything this process writes to stdout and stderr, its server's output included, into the log file. Once
  * the file reaches LOG_LIMIT_BYTES it becomes server.log.1, replacing the one before, so the log stays under twice that.
+ * While logFile is null the lines wait, and the first line after that writes them.
  * Returns a function that closes the file until the next line opens it again.
- * @param {string} file
  */
-function keepLog(file) {
+function keepLog() {
   /** @type {number | undefined} The open log file; none until a line opens it, and none again after a rotation. */
   let fd;
   let size = 0;
-  /** @param {string | Uint8Array} chunk */
-  const append = (chunk) => {
+  /** @type {Buffer[]} */
+  let waiting = [];
+  /** @param {string | Uint8Array} line */
+  const append = (line) => {
+    const file = logFile;
+    if (!file) return void waiting.push(Buffer.from(line));
+    const chunk = waiting.length > 0 ? Buffer.concat([...waiting, Buffer.from(line)]) : line;
     try {
       if (fd === undefined) {
         // Private to its owner, like the server's own secrets: the log can hold a one-time login setup code. The folder
@@ -356,6 +551,7 @@ function keepLog(file) {
         size = fstatSync(fd).size;
       }
       size += writeSync(fd, typeof chunk === "string" ? Buffer.from(chunk) : chunk);
+      waiting = [];
       if (size >= LOG_LIMIT_BYTES) {
         const full = fd;
         fd = undefined;
@@ -471,7 +667,8 @@ function createWindow() {
   if (devTools) window.webContents.openDevTools({ mode: "detach" });
   window.on("closed", () => {
     window = null;
-    if (quitting) return;
+    // The move closes the window and opens it again when the server is back.
+    if (quitting || move) return;
     // Keep running: the window and its page are gone, so their renderer process exits; the server and the tray stay.
     // Without a tray (it could not be made) nobody could reach the app, so it quits.
     if (settings.keepRunning && tray) tellStillRunningOnce();
@@ -539,16 +736,30 @@ function updateTrayMenu() {
       checked: settings.hardwareAcceleration,
       click: (item) => void changeHardwareAcceleration(item.checked),
     },
+    ...(choosesOwnData
+      ? [
+          {
+            id: "move-data-folder",
+            label: text.moveData,
+            click: () => whenServerReady(() => void chooseNewPlace()),
+          },
+        ]
+      : []),
     { type: "separator" },
     { id: "quit", label: text.quit, click: () => app.quit() },
   ]);
   tray?.setContextMenu(trayMenu);
 }
 
-/** A message box in front: on macOS a menu bar menu does not bring the app forward, so it would open behind others. */
-function showMessage(/** @type {Electron.MessageBoxOptions} */ options) {
+/**
+ * A message box in front: on macOS a menu bar menu does not bring the app forward, so it would open behind others.
+ * With a parent window it belongs to that window.
+ * @param {Electron.MessageBoxOptions} options
+ * @param {BrowserWindow | null} [parent]
+ */
+function showMessage(options, parent = null) {
   if (process.platform === "darwin" && !hidden) app.focus({ steal: true });
-  return dialog.showMessageBox(options);
+  return parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options);
 }
 
 /**
@@ -662,18 +873,25 @@ async function superviseServer() {
       cwd: dataDir ?? root,
       execPath: process.execPath,
       execArgv: heapMb ? [`--max-old-space-size=${heapMb}`] : [],
-      env: { ...supervisedServerEnv(), ELECTRON_RUN_AS_NODE: "1", MARINARA_STOP_WITH_PARENT: "true" },
-      stdio: logFile ? ["ignore", "pipe", "pipe", "ipc"] : ["ignore", "inherit", "inherit", "ipc"],
+      env: {
+        ...supervisedServerEnv(),
+        ...packagedServerEnv(),
+        ELECTRON_RUN_AS_NODE: "1",
+        MARINARA_STOP_WITH_PARENT: "true",
+      },
+      stdio: dataDir ? ["ignore", "pipe", "pipe", "ipc"] : ["ignore", "inherit", "inherit", "ipc"],
       detached: process.platform === "win32",
     });
     child.stdout?.on("data", (chunk) => process.stdout.write(chunk));
     child.stderr?.on("data", (chunk) => process.stderr.write(chunk));
     server = child;
     serverReady = false;
-    child.on("message", (/** @type {{ type?: unknown } | null} */ message) => {
+    child.on("message", (/** @type {{ type?: unknown, blocked?: unknown } | null} */ message) => {
       if (message?.type !== "marinara:ready") return;
       // A quit during startup can reach the server before it listens for the stop message: ask again.
       if (quitting) return void child.send(STOP_MESSAGE);
+      // The first start on a moved data folder: from here on the new folder is in force, or the app goes back.
+      if (move?.placed && !newFolderWorks(move, message.blocked === true)) return askServerToStop();
       serverReady = true;
       if (!ready) {
         showWindow();
@@ -690,6 +908,8 @@ async function superviseServer() {
         else if (lastCode !== RESTART_EXIT_CODE) window.reload();
       }
       ready = true;
+      // Before what waits for the server: a question left open comes before another move.
+      void askAboutOldFolders();
       const waiting = [...waitingForServer];
       waitingForServer.clear();
       for (const action of waiting) action();
@@ -698,6 +918,12 @@ async function superviseServer() {
     server = null;
     serverReady = false;
     if (quitting) return app.exit(lastCode);
+    if (move) {
+      if (move.placed) goBack(move);
+      else await moveDataFolder(move);
+      if (quitting) return;
+      continue;
+    }
     if (lastCode === RESTART_EXIT_CODE || restartAfterOutOfMemory(lastCode, startedAt)) continue;
     return fail(
       ready
@@ -709,9 +935,11 @@ async function superviseServer() {
 
 /** Asks the server to stop the way SIGTERM does on every system, and kills it only if it overruns the bound. */
 function askServerToStop() {
-  if (server?.connected) server.send(STOP_MESSAGE);
-  else server?.kill("SIGTERM");
-  setTimeout(() => server?.kill("SIGKILL"), STOP_TIMEOUT_MS).unref();
+  const child = server;
+  if (child?.connected) child.send(STOP_MESSAGE);
+  else child?.kill("SIGTERM");
+  // This server only: after a move another one runs by then.
+  setTimeout(() => child?.kill("SIGKILL"), STOP_TIMEOUT_MS).unref();
 }
 
 /** Quit: closes the window and stops the server. The app exits once the server has (superviseServer). */
@@ -795,8 +1023,8 @@ async function settleFirstRun() {
   }
   if (storeElsewhere()) return takeOverFrom === null || refuse(text.takeOverNotHere);
   if (takeOverFrom !== null) return takeOverWithoutDialogs(takeOverFrom, dataDir);
-  // The hidden window of the smoke test never asks: it starts with an empty data folder.
-  if (hidden) return true;
+  // The smoke test's hidden window and a move without dialogs never ask: they start with an empty data folder.
+  if (quiet) return true;
   for (;;) {
     const { response } = await showMessage({
       type: "question",
@@ -817,21 +1045,39 @@ async function settleFirstRun() {
 }
 
 /**
- * Whether FILE_STORAGE_DIR, in the environment or the app's .env, gives the server a store outside the data folder
- * (getFileStorageDir in packages/server/src/config/runtime-config.ts): a copy into the data folder would go unused.
- * The .env is read with the server's own reader (dotenv, which also takes "KEY: value"), so a line counts here exactly
- * when it counts there.
+ * The settings in a .env, read with the server's own reader (dotenv, which also takes "KEY: value"), so a line counts
+ * here exactly when it counts there.
+ * @param {string} text
+ * @returns {Record<string, string>}
  */
-function storeElsewhere() {
+const parseEnvFile = (text) => createRequire(join(root, "packages/server/package.json"))("dotenv").parse(text);
+
+/**
+ * FILE_STORAGE_DIR and its alias, from the environment or this .env, as the server takes them.
+ * @param {string} file
+ * @param {NodeJS.ProcessEnv} [env]
+ */
+function storageSettings(file, env = process.env) {
   /** @type {Record<string, string>} */
   let own = {};
   try {
-    const text = readFileSync(envFile, "utf8");
-    own = createRequire(join(root, "packages/server/package.json"))("dotenv").parse(text);
+    own = parseEnvFile(readFileSync(file, "utf8"));
   } catch {
     // No .env yet.
   }
-  return ["FILE_STORAGE_DIR", "MARINARA_FILE_STORAGE_DIR"].some((key) => (process.env[key] ?? own[key])?.trim());
+  return ["FILE_STORAGE_DIR", "MARINARA_FILE_STORAGE_DIR"].map((key) => env[key] ?? own[key]);
+}
+
+/**
+ * Whether FILE_STORAGE_DIR, in the environment or the app's .env, gives the server a store outside the data folder
+ * (getFileStorageDir in packages/server/src/config/runtime-config.ts): a copy into the data folder would go unused.
+ */
+const storeElsewhere = () => storageSettings(envFile).some((value) => value?.trim());
+
+/** The store of a data folder, as getFileStorageDir finds it. @param {string} folder @param {NodeJS.ProcessEnv} [env] */
+function storeOf(folder, env) {
+  const [named, alias] = storageSettings(join(folder, ".env"), env);
+  return resolve(folder, (named ?? alias)?.trim() || "storage");
 }
 
 /** Says why the app cannot go on without a dialog (--take-over-from), then quits with this code. */
@@ -847,7 +1093,7 @@ async function takeOverWithoutDialogs(/** @type {string} */ folder, /** @type {s
   const prepared = await prepare(resolve(folder), { appDataDir, appRoot: root });
   if ("refusal" in prepared) return refuse(`${text.cannotCopy}. ${refusalText(prepared.refusal)}`);
   process.stdout.write(`  [first run] ${foundText(prepared).join("\n  [first run] ")}\n`);
-  const outcome = await copyAndPutInPlace(prepared, appDataDir, tenthsToStdout(prepared));
+  const outcome = await copyAndPutInPlace(prepared, appDataDir, tenthsToStdout(prepared.plan, "first run"));
   if (outcome === "cancelled") return refuse(text.copyCancelled, 1);
   if (outcome !== "done") return refuse(`${text.copyFailed}. ${text.copyFailedDetail(outcome)}`, 1);
   process.stdout.write(`  [first run] ${text.copied}. ${copiedText()}\n`);
@@ -855,16 +1101,17 @@ async function takeOverWithoutDialogs(/** @type {string} */ folder, /** @type {s
 }
 
 /**
- * Writes the copy's progress to stdout at every tenth, for --take-over-from and for the log of a copy in the window.
- * @param {import("./take-over.mjs").Prepared} prepared
+ * Writes the copy's progress to stdout at every tenth, for a copy without dialogs and for the log of one in the window.
+ * @param {import("./take-over.mjs").CopyPlan} plan
+ * @param {string} tag
  */
-function tenthsToStdout(prepared) {
+function tenthsToStdout(plan, tag) {
   let tenths = 0;
   return (/** @type {{ bytes: number, files: number }} */ { bytes, files }) => {
-    const reached = Math.floor((bytes / Math.max(prepared.plan.bytes, 1)) * 10);
+    const reached = Math.floor((bytes / Math.max(plan.bytes, 1)) * 10);
     if (reached <= tenths) return;
     tenths = reached;
-    process.stdout.write(`  [first run] ${progressText(prepared, bytes, files)}\n`);
+    process.stdout.write(`  [${tag}] ${progressText(plan, bytes, files)}\n`);
   };
 }
 
@@ -912,7 +1159,10 @@ async function chooseAndCopy(appDataDir) {
     });
     if (response === 1) continue;
     if (response !== 0) return false;
-    const outcome = await copyWithProgress(prepared, appDataDir);
+    const outcome = await copyWithProgress(
+      { title: text.copying, note: text.copyingNote, plan: prepared.plan, tag: "first run" },
+      (onProgress) => copyAndPutInPlace(prepared, appDataDir, onProgress),
+    );
     if (outcome === "done") return true;
     if (outcome !== "cancelled") {
       await showMessage({
@@ -949,21 +1199,23 @@ function refusalText(refusal) {
   }
 }
 
+/** The first names of a list, for a message. @param {string[]} names */
+const firstOf = (names) => names.slice(0, 3).join(", ") + (names.length > 3 ? ` and ${names.length - 3} more` : "");
+
 /** What the app found, one line each. @param {import("./take-over.mjs").Prepared} prepared */
 function foundText({ old, plan, keyFound }) {
-  const links = plan.links.slice(0, 3).join(", ") + (plan.links.length > 3 ? ` and ${plan.links.length - 3} more` : "");
   return [
     text.foundData(old.dataDir),
     text.foundSize(size(plan.bytes), count(plan.files.length)),
     old.envFile ? text.foundSettings(old.envFile) : text.foundNoSettings,
-    ...(plan.links.length > 0 ? [text.foundLinks(links)] : []),
+    ...(plan.links.length > 0 ? [text.foundLinks(firstOf(plan.links))] : []),
     ...(keyFound ? [] : [text.foundNoKey]),
     text.foundKept,
   ];
 }
 
-/** @param {import("./take-over.mjs").Prepared} prepared @param {number} bytes @param {number} files */
-const progressText = ({ plan }, bytes, files) =>
+/** @param {import("./take-over.mjs").CopyPlan} plan @param {number} bytes @param {number} files */
+const progressText = (plan, bytes, files) =>
   text.copyingProgress(size(bytes), size(plan.bytes), count(files), count(plan.files.length));
 
 /** The notice after the copy, with the settings that still use files in the old install. */
@@ -985,10 +1237,10 @@ function tellTakenOverOnce() {
 
 /**
  * Copies with a small window that shows the progress and has Cancel; closing the window cancels too.
- * @param {import("./take-over.mjs").Prepared} prepared
- * @param {string} appDataDir
+ * @param {{ title: string, note: string, plan: import("./take-over.mjs").CopyPlan, tag: string }} what
+ * @param {(onProgress: (copied: { bytes: number, files: number }) => void) => Promise<string>} copy
  */
-async function copyWithProgress(prepared, appDataDir) {
+async function copyWithProgress({ title, note, plan, tag }, copy) {
   const progress = new BrowserWindow({
     width: 480,
     height: 190,
@@ -996,7 +1248,7 @@ async function copyWithProgress(prepared, appDataDir) {
     resizable: false,
     maximizable: false,
     fullscreenable: false,
-    title: text.copying,
+    title,
     backgroundColor: "#121114",
     show: false,
     ...windowIcon(),
@@ -1004,20 +1256,20 @@ async function copyWithProgress(prepared, appDataDir) {
   });
   progress.removeMenu();
   // The page's Cancel sets its title, which needs no bridge into the page.
-  progress.on("page-title-updated", (event, title) => {
+  progress.on("page-title-updated", (event, now) => {
     event.preventDefault();
-    if (title === "cancel") copying?.abort();
+    if (now === "cancel") copying?.abort();
   });
   progress.on("close", () => copying?.abort());
   if (!hidden) progress.once("ready-to-show", () => progress.show());
   const html = (/** @type {string} */ words) => words.replace(/[&<>"]/gu, (mark) => `&#${mark.charCodeAt(0)};`);
   const page = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>${html(text.copying)}</title><style>
+<title>${html(title)}</title><style>
 body{margin:0;padding:20px 24px;display:flex;flex-direction:column;gap:12px;font:14px system-ui,sans-serif;background:#121114;color:#eee}
 p{margin:0}progress{width:100%;height:10px}.note{color:#aaa;font-size:13px}button{align-self:flex-end;padding:6px 16px;font:inherit}
-</style></head><body><p id="what">${html(progressText(prepared, 0, 0))}</p><progress id="bar" max="1" value="0"></progress>
-<p class="note">${html(text.copyingNote)}</p><button id="cancel">${html(text.cancel)}</button><script>
+</style></head><body><p id="what">${html(progressText(plan, 0, 0))}</p><progress id="bar" max="1" value="0"></progress>
+<p class="note">${html(note)}</p><button id="cancel">${html(text.cancel)}</button><script>
 const what = document.getElementById("what"), bar = document.getElementById("bar"), cancel = document.getElementById("cancel");
 window.show = (line, done) => { what.textContent = line; bar.value = done; };
 cancel.addEventListener("click", () => { cancel.disabled = true; document.title = "cancel"; });
@@ -1026,14 +1278,14 @@ cancel.addEventListener("click", () => { cancel.disabled = true; document.title 
   await progress.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(page)}`).catch(() => undefined);
   if (progress.isDestroyed()) return "cancelled";
   let shownAt = 0;
-  const toStdout = tenthsToStdout(prepared);
-  const outcome = await copyAndPutInPlace(prepared, appDataDir, ({ bytes, files }) => {
+  const toStdout = tenthsToStdout(plan, tag);
+  const outcome = await copy(({ bytes, files }) => {
     toStdout({ bytes, files });
     if (Date.now() - shownAt < 100 || progress.isDestroyed()) return;
     shownAt = Date.now();
-    const done = prepared.plan.bytes > 0 ? bytes / prepared.plan.bytes : 1;
+    const done = plan.bytes > 0 ? bytes / plan.bytes : 1;
     progress.setProgressBar(done);
-    const line = JSON.stringify(progressText(prepared, bytes, files));
+    const line = JSON.stringify(progressText(plan, bytes, files));
     void progress.webContents.executeJavaScript(`window.show?.(${line}, ${done})`).catch(() => undefined);
   });
   if (!progress.isDestroyed()) progress.destroy();
@@ -1092,6 +1344,467 @@ async function copyAndPutInPlace(prepared, appDataDir, onProgress) {
   }
 }
 
+// ── Moving the data folder (README, "Moving the data folder") ──
+// The settings file says which folder is in force, and each step writes it whole. While the copy runs, and until the
+// server is ready on it, that is the old folder: `move` only says where the copy is, so the next start can remove what
+// a crash left. One write then puts the new folder in force and remembers the old one, until the person says whether
+// to remove it.
+
+const programFolder = process.platform === "darwin" ? resolve(root, "../..") : dirname(root);
+
+/** @param {import("./move-data.mjs").PlaceRefusal} refusal */
+function placeRefusalText(refusal) {
+  switch (refusal.reason) {
+    case "same-place":
+      return text.samePlace(refusal.folder, refusal.current);
+    case "in-program":
+      return text.inProgram(refusal.folder, refusal.program);
+    case "unreadable":
+      return text.cannotRead(refusal.folder, refusal.detail);
+    case "unwritable":
+      return text.cannotWrite(refusal.folder, refusal.detail);
+    case "environment":
+      return text.setInEnvironment(refusal.key, refusal.value);
+    case "no-room":
+      return text.noRoomThere(size(refusal.needed), size(refusal.free));
+    case "room-unknown":
+      return text.roomThereUnknown(refusal.detail);
+  }
+}
+
+/** @param {import("./move-data.mjs").PlaceOffer} place */
+const offerText = ({ folder, offer, empty }) => (empty ? text.notItself : text.notEmpty)(folder, offer);
+
+/** What a move does, one line each, for the question before it. @param {string} from @param {string} to @param {import("./move-data.mjs").Measured} measured */
+function moveLines(from, to, { bytes, files, links }) {
+  const store = storeOf(from);
+  return [
+    text.moveFrom(from),
+    text.moveTo(to),
+    text.foundSize(size(bytes), count(files)),
+    ...(placeIn(from, store) === null ? [text.storeStays(store)] : []),
+    ...(links.length > 0 ? [text.linksStay(firstOf(links))] : []),
+    text.moveStops,
+  ];
+}
+
+/** Checks a chosen folder against the data folder in use. @param {string} picked @param {string} from */
+const checkPlace = (picked, from) =>
+  prepareMove(picked, { dataDir: from, storageDir: storeOf(from), programFolder, env: process.env });
+
+/** The window, when it is on the screen: a message box belongs to it then. */
+const visibleWindow = () => (window?.isVisible() && !window.isMinimized() ? window : null);
+
+/** The picker for a data folder. Returns the folder, or null. @param {string} title @param {string} message */
+async function pickFolder(title, message) {
+  if (process.platform === "darwin") app.focus({ steal: true });
+  const picked = await dialog.showOpenDialog({
+    title,
+    message,
+    buttonLabel: text.choose,
+    properties: ["openDirectory", "createDirectory", "showHiddenFiles", "dontAddToRecent"],
+  });
+  return picked.canceled ? null : (picked.filePaths[0] ?? null);
+}
+
+/** The tray's Move data folder: the picker, what the app would do or why it cannot, then the server's stop. */
+async function chooseNewPlace() {
+  if (settlingMove || move || quitting || !dataDir) return;
+  settlingMove = true;
+  try {
+    const from = dataDir;
+    /** @type {string | null} */
+    let picked = null;
+    for (;;) {
+      picked ??= await pickFolder(text.choosePlace, text.choosePlaceDetail);
+      if (!picked) return;
+      const place = await checkPlace(picked, from);
+      picked = null;
+      /** @param {string} message @param {string} detail @param {string} [yes] */
+      const ask = async (message, detail, yes) => {
+        const buttons = [...(yes ? [yes] : []), text.chooseAnother, text.cancel];
+        const { response } = await showMessage(
+          {
+            type: yes ? "question" : "warning",
+            message,
+            detail,
+            buttons,
+            defaultId: 0,
+            cancelId: buttons.length - 1,
+            noLink: true,
+          },
+          visibleWindow(),
+        );
+        return buttons[response] ?? text.cancel;
+      };
+      const answer =
+        "refusal" in place
+          ? await ask(text.cannotMove, placeRefusalText(place.refusal))
+          : "offer" in place
+            ? await ask(text.makeFolder, offerText(place), text.makeIt)
+            : await ask(text.moveQuestion, moveLines(from, place.to, place.size).join("\n"), text.move);
+      if (answer === text.cancel) return;
+      if (answer === text.makeIt && "offer" in place) picked = place.offer;
+      if (answer !== text.move || !("to" in place)) continue;
+      const { to } = place;
+      // The server may have restarted meanwhile: one that is starting does not hear the stop message yet.
+      return whenServerReady(() => {
+        if (quitting) return;
+        move = { from, to, placed: false };
+        if (window) waitingForServer.add(showWindow);
+        window?.destroy();
+        // The rest happens once the server has stopped (superviseServer).
+        askServerToStop();
+      });
+    }
+  } finally {
+    settlingMove = false;
+  }
+}
+
+/** The move itself, between the server's stop and its next start: on the new folder, or on the old one again. */
+async function moveDataFolder(/** @type {NonNullable<typeof move>} */ current) {
+  const { from, to } = current;
+  let outcome;
+  try {
+    const plan = await planMove(from, storeOf(from));
+    const noRoom = await roomRefusal(plan.bytes, to);
+    outcome = noRoom
+      ? placeRefusalText(noRoom)
+      : await copyWithProgress({ title: text.moving, note: text.movingNote, plan, tag: "data folder" }, (onProgress) =>
+          copyToNewPlace(current, plan, onProgress),
+        );
+  } catch (error) {
+    outcome = text.copyError(String(/** @type {Error} */ (error)?.message ?? error));
+  }
+  if (outcome === "done") return;
+  move = null;
+  if (outcome !== "cancelled") tell("error", text.notMoved, text.notMovedDetail(outcome, from));
+}
+
+/**
+ * Copies the data folder beside its new place, checks it and puts it there. Returns "done", "cancelled", or why it
+ * failed; after both of those the copy is removed and the app uses the old folder again. While it runs, the log's lines
+ * wait in memory: the log file is in the folder that is copied.
+ * @param {NonNullable<typeof move>} current
+ * @param {import("./take-over.mjs").CopyPlan & { newest: number }} plan
+ * @param {(copied: { bytes: number, files: number }) => void} onProgress
+ * @returns {Promise<string>}
+ */
+async function copyToNewPlace(current, plan, onProgress) {
+  const { from, to } = current;
+  current.newest = plan.newest;
+  const controller = new AbortController();
+  copying = controller;
+  const startedAt = Date.now();
+  logFile = null;
+  closeLogFile();
+  let copy = "";
+  try {
+    copy = makeCopyFolder(to);
+    settings.move = { to, copy };
+    const notSaved = saveSettings();
+    if (notSaved) throw notSaved;
+    const storageDir = storeOf(from);
+    const changed = await copyDataFolder({
+      ...{ plan, from, to, copy, storageDir, onProgress },
+      parse: parseEnvFile,
+      signal: controller.signal,
+    });
+    putMoveInPlace(copy, to);
+    current.placed = true;
+    useDataFolder(to);
+    process.stdout.write(
+      `  [data folder] Copied ${count(plan.files.length)} files (${size(plan.bytes)}) from ${from} to ${to} in ` +
+        `${((Date.now() - startedAt) / 1000).toFixed(1)} s. Paths changed in the .env: ${changed.join(", ") || "none"}. ` +
+        `Links made again: ${plan.links.join(", ") || "none"}. Other files left out: ${plan.others.join(", ") || "none"}.\n`,
+    );
+    return "done";
+  } catch (error) {
+    const left = copy ? await removeFolder(copy).catch(() => copy) : null;
+    // A copy that could not be removed stays in the settings, and the next start removes it.
+    if (!left) {
+      delete settings.move;
+      saveSettings();
+    }
+    useDataFolder(from);
+    const removed = left ? text.copyLeft(copy) : copy ? text.copyRemoved : "";
+    if (controller.signal.aborted) {
+      process.stdout.write(`  [data folder] The move was cancelled. ${removed}\n`);
+      return "cancelled";
+    }
+    process.stderr.write(`  [data folder] The move failed: ${/** @type {Error} */ (error)?.stack ?? error}\n`);
+    const { reason = "", path = "" } = error instanceof TakeOverError ? error : {};
+    const why =
+      reason === "changed"
+        ? text.changedDuringMove(path)
+        : reason === "different"
+          ? text.fileDiffers(path)
+          : reason === "started"
+            ? text.startedDuringMove
+            : text.copyError(String(/** @type {Error} */ (error)?.message ?? error));
+    return `${why} ${removed}`.trim();
+  } finally {
+    copying = null;
+    if (quitAfterCopy) {
+      quitting = true;
+      app.exit(moveDataTo === null ? 0 : 1);
+    }
+  }
+}
+
+/**
+ * The server is ready on the new folder: one write of the settings puts it in force. Returns false when the server only
+ * explains why it cannot open the store (storage-blocked-server.ts), or when the settings cannot be saved.
+ * @param {NonNullable<typeof move>} current
+ * @param {boolean} blocked
+ */
+function newFolderWorks(current, blocked) {
+  if (blocked) return false;
+  const { dataDir: folder, oldDataDirs, move: unfinished } = settings;
+  settings.dataDir = placeIn(defaultDataDir, current.to) === "" ? undefined : current.to;
+  const left = { folder: current.from, newest: current.newest ?? 0 };
+  settings.oldDataDirs = [...(oldDataDirs ?? []).filter((old) => old.folder !== left.folder), left];
+  delete settings.move;
+  const error = saveSettings();
+  if (error) {
+    Object.assign(settings, { dataDir: folder, oldDataDirs, move: unfinished });
+    current.problem = text.newPlaceNotSaved(String(error));
+    return false;
+  }
+  move = null;
+  movedFrom = current.from;
+  askedAboutOldFolder = false;
+  process.stdout.write(`  [data folder] The server is ready on ${current.to}, which is the data folder now.\n`);
+  return true;
+}
+
+/** The server did not work on the new folder: the old one, still in force, is used again. */
+function goBack(/** @type {NonNullable<typeof move>} */ { from, to, problem }) {
+  move = null;
+  const reason = problem ?? text.didNotStart(join(to, "logs", "server.log"));
+  useDataFolder(from);
+  closeLogFile();
+  delete settings.move;
+  saveSettings();
+  tell("error", text.wentBack, text.wentBackDetail(reason, from, to));
+}
+
+/** Waits until the window's page has loaded, so a message box does not cover an empty window. */
+function windowLoaded() {
+  return new Promise((done) => {
+    if (!window?.webContents.isLoading()) return done(undefined);
+    window.webContents.once("did-stop-loading", () => done(undefined));
+    window.once("closed", () => done(undefined));
+  });
+}
+
+/**
+ * Says something that needs no answer: in the log now, and in a message once the server is ready.
+ * @param {"info" | "warning" | "error"} type
+ * @param {string} message
+ * @param {string} detail
+ */
+function tell(type, message, detail) {
+  process.stdout.write(`  [data folder] ${message}. ${detail}\n`);
+  if (quiet) return;
+  whenServerReady(async () => {
+    await windowLoaded();
+    void showMessage({ type, message, detail, buttons: [text.ok], noLink: true }, visibleWindow());
+  });
+}
+
+/**
+ * Once the server is ready on the new folder, asks whether to remove the old one. A question that was not answered, or
+ * a removal that was cut off (the app was quit or ended), comes back at the next start. With a .env that the environment
+ * names, it waits for a start without one: the store in use is then not where the data folders say.
+ */
+async function askAboutOldFolders() {
+  const { oldDataDirs = [] } = settings;
+  if (oldDataDirs.length === 0 || !dataDir || !choosesOwnData || askedAboutOldFolder || settlingMove || move) return;
+  askedAboutOldFolder = true;
+  settlingMove = true;
+  try {
+    for (const old of oldDataDirs) await settleOldFolder(old, dataDir);
+  } finally {
+    settlingMove = false;
+  }
+}
+
+/** @param {{ folder: string, newest: number }} left @param {string} inUse */
+async function settleOldFolder({ folder: old, newest }, inUse) {
+  const forget = () => {
+    settings.oldDataDirs = settings.oldDataDirs?.filter(({ folder }) => folder !== old);
+    saveSettings();
+  };
+  // Gone already, or the folder or the store in use is in it: there is nothing the app may remove. Looked at again
+  // after each wait: measuring a large folder takes a while, and so can the answer.
+  const nothingToRemove = () => !existsSync(old) || overlap(old, inUse) || placeIn(old, storeOf(inUse)) !== null;
+  if (nothingToRemove()) return forget();
+  // The command line answers for the folder that this run moved the data from, not for one an earlier run left.
+  let answer = old === movedFrom ? removeOldData : null;
+  // Whether the person was told that something wrote to the folder after the copy: another Engine that used it.
+  let toldNewer = false;
+  if (!quiet) {
+    const found = await measure(old);
+    toldNewer = found.newest > newest;
+    await windowLoaded();
+    if (nothingToRemove()) return forget();
+    const { response } = await showMessage(
+      {
+        type: "question",
+        message: text.removeOld,
+        detail: [
+          text.usesNew(inUse),
+          text.oldFolder(old, size(found.bytes), count(found.files)),
+          ...(toldNewer ? [text.oldHasNewer] : []),
+          ...(lstatSync(old).isSymbolicLink() ? [text.oldIsLink(realpathSync(old))] : []),
+        ].join("\n"),
+        buttons: [text.yes, text.no],
+        defaultId: 1,
+        cancelId: 1,
+        noLink: true,
+      },
+      visibleWindow(),
+    );
+    answer = response === 0 ? "yes" : "no";
+  }
+  if (quitting || answer === null) return;
+  if (answer === "no") {
+    forget();
+    return tell("info", text.oldKept, text.oldKeptDetail(old));
+  }
+  if (nothingToRemove()) return forget();
+  let failure;
+  /** @type {import("./move-data.mjs").Lease[] | null} */
+  let leases = null;
+  try {
+    // Every place another Engine could have it: FILE_STORAGE_DIR in this app's environment is not that Engine's.
+    leases = takeLeases(old, [storeOf(old), storeOf(old, {}), join(old, "storage")], storeOf(inUse));
+    if (!leases) return tell("warning", text.oldInUse, text.oldInUseDetail(old));
+    if (!toldNewer && (await measure(old)).newest > newest) {
+      return tell("warning", text.oldInUse, text.oldChangedDetail(old));
+    }
+    failure = await removeFolder(old, leases);
+  } catch (error) {
+    failure = String(/** @type {Error} */ (error)?.message ?? error);
+  } finally {
+    releaseLeases(leases ?? []);
+  }
+  forget();
+  if (!failure) return void process.stdout.write(`  [data folder] Removed the old folder ${old}.\n`);
+  const left = await measure(old);
+  tell("warning", text.oldPartlyLeft, text.oldPartlyLeftDetail(old, size(left.bytes), count(left.files), failure));
+}
+
+/**
+ * At start: a move the last run did not finish (a crash, a power loss, the app ended while it copied). The old folder is
+ * in force. The unfinished copy is removed; one that was whole and in place already stays, and the app says where.
+ */
+async function settleUnfinishedMove() {
+  const { move: unfinished } = settings;
+  if (!remembersDataFolder || !unfinished || !dataDir) return;
+  const { to, copy } = unfinished;
+  // On a drive that is not connected now: a later start removes it.
+  if (!existsSync(dirname(copy))) return;
+  /** @type {string} */
+  let result;
+  if (existsSync(copy) && isCopyFolder(copy) && !overlap(copy, dataDir)) {
+    const left = await removeFolder(copy).catch(() => copy);
+    if (left) return tell("warning", text.notMoved, `${text.moveCutOff(to)} ${text.copyLeft(copy)}`);
+    result = text.copyRemoved;
+  } else result = folderProblem(to) ? "" : text.wholeCopyLeft(to);
+  delete settings.move;
+  saveSettings();
+  tell("warning", text.notMoved, `${text.notMovedDetail(text.moveCutOff(to), dataDir)} ${result}`.trim());
+}
+
+/**
+ * Whether a folder the person picks can be the data folder: its own settings lead to a store, or the environment names
+ * the store and a server has run on the folder (each start makes game-assets there). The environment's store alone says
+ * nothing about the folder.
+ * @param {string} folder
+ */
+const isDataFolder = (folder) =>
+  !folderProblem(folder) &&
+  (storageFormat(storeOf(folder, {})) !== null ||
+    (storageFormat(storeOf(folder)) !== null && existsSync(join(folder, "game-assets"))));
+
+/**
+ * At start: the remembered data folder has to be there, with data in it. When it is not, nothing is made at its path,
+ * and the person chooses what to do. Returns false when the app quits instead.
+ */
+async function settleDataFolder() {
+  while (remembersDataFolder && settings.dataDir) {
+    const folder = settings.dataDir;
+    const problem = folderProblem(folder);
+    if (!problem) {
+      useDataFolder(folder);
+      return true;
+    }
+    const detail = text.folderGoneDetail(folder, problem);
+    if (quiet) return refuse(`${text.folderGone}. ${detail}`);
+    const { response } = await showMessage({
+      type: "warning",
+      message: text.folderGone,
+      detail: `${detail}\n\n${text.defaultHolds(defaultDataDir)}`,
+      buttons: [text.tryAgain, text.chooseWhere, text.useDefault, text.quitNow],
+      defaultId: 0,
+      cancelId: 3,
+      noLink: true,
+    });
+    if (response === 3) {
+      exitSoon(0);
+      return false;
+    }
+    if (response === 1) {
+      const picked = await pickFolder(text.chooseDataFolder, text.chooseDataFolderDetail);
+      if (!picked) continue;
+      if (!isDataFolder(picked)) {
+        await showMessage({
+          type: "warning",
+          message: text.notDataFolder,
+          detail: text.notDataFolderDetail(picked),
+          buttons: [text.back],
+          noLink: true,
+        });
+        continue;
+      }
+      settings.dataDir = placeIn(defaultDataDir, picked) === "" ? undefined : picked;
+    } else if (response === 2) settings.dataDir = undefined;
+    else continue;
+    const error = saveSettings();
+    if (error) {
+      settings.dataDir = folder;
+      await showMessage({ type: "error", message: text.notSaved, detail: String(error) });
+    } else useDataFolder(settings.dataDir ?? defaultDataDir);
+  }
+  return true;
+}
+
+/** --move-data-to: the same checks and copy as the dialogs, before the server's first start, with the words on stdout. */
+async function moveWithoutDialogs(/** @type {string} */ folder) {
+  if (!choosesOwnData || !dataDir) return refuse(text.moveNotHere);
+  if (!folder.trim()) return refuse(text.moveNoFolder);
+  if (removeOldData !== null && !["yes", "no"].includes(removeOldData)) return refuse(text.removeOldValues);
+  const from = dataDir;
+  const place = await checkPlace(folder, from);
+  if ("refusal" in place) return refuse(`${text.cannotMove}. ${placeRefusalText(place.refusal)}`);
+  if ("offer" in place) return refuse(`${text.cannotMove}. ${offerText(place)}`);
+  process.stdout.write(`  [data folder] ${moveLines(from, place.to, place.size).join("\n  [data folder] ")}\n`);
+  let plan;
+  try {
+    plan = await planMove(from, storeOf(from));
+  } catch (error) {
+    return refuse(`${text.notMoved}. ${text.copyError(String(/** @type {Error} */ (error)?.message ?? error))}`, 1);
+  }
+  move = { from, to: place.to, placed: false };
+  const outcome = await copyToNewPlace(move, plan, tenthsToStdout(plan, "data folder"));
+  if (outcome === "done") return true;
+  move = null;
+  return refuse(`${text.notMoved}. ${outcome === "cancelled" ? "" : text.notMovedDetail(outcome, from)}`, 1);
+}
+
 async function start() {
   if (!existsSync(serverEntry) || !existsSync(clientEntry)) {
     return fail(
@@ -1100,8 +1813,11 @@ async function start() {
         : `Marinara Engine is not built yet. Run "pnpm build" in ${root}, then start the desktop app again.`,
     );
   }
+  await settleUnfinishedMove();
+  if (!(await settleDataFolder())) return;
   // Before the address is read: a copied .env can bring HOST, PORT and TLS.
   if (!(await settleFirstRun())) return;
+  if (moveDataTo !== null && !(await moveWithoutDialogs(moveDataTo))) return;
   // After the first run, which may quit the app: the spell-checker starts only for an app that goes on to its window.
   useSystemSpellCheckLanguage();
   if (!loadConnection()) return;
@@ -1137,7 +1853,7 @@ if (!app.requestSingleInstanceLock()) {
   // Electron would quit on its own.
   app.on("window-all-closed", () => {});
   // Quitting (the tray, the app menu, Cmd+Q, and on macOS a shutdown or sign-out) stops the server first. During the
-  // first run's copy it stops the copy, which removes what it copied, and the app quits after that.
+  // first run's or the move's copy it stops the copy, which removes what it copied, and the app quits after that.
   app.on("before-quit", (event) => {
     if (copying) {
       event.preventDefault();
@@ -1159,7 +1875,7 @@ if (!app.requestSingleInstanceLock()) {
     if (trusted) event.preventDefault();
     callback(trusted);
   });
-  if (logFile) closeLogFile = keepLog(logFile);
+  if (dataDir) closeLogFile = keepLog();
   if (hidden) app.dock?.hide();
   // The id the installer gives its shortcuts (appId in package.mjs), so Windows groups the window with them.
   if (process.platform === "win32" && app.isPackaged) app.setAppUserModelId("net.marinaraengine.desktop");

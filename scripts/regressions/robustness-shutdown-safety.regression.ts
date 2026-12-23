@@ -23,6 +23,7 @@ process.env.AUTO_CREATE_DEFAULT_CONNECTION = "false";
 const signals = await import("../../packages/server/src/platform/shutdown-signals.js");
 const steps = await import("../../packages/server/src/lib/shutdown-steps.js");
 const deadline = await import("../../packages/server/src/platform/shutdown-deadline.js");
+const { LOG_EXIT_FLUSH_MS } = await import("../../packages/server/src/lib/logger.js");
 
 for (const name of [
   "SHUTDOWN_WINDOWS_CONSOLE_SIGNALS",
@@ -76,8 +77,8 @@ assert.deepEqual(signals.shutdownDeadlinesFor("SIGHUP", "win32"), signals.WINDOW
 assert.deepEqual(signals.shutdownDeadlinesFor("SIGHUP", "linux"), {});
 assert.deepEqual(signals.shutdownDeadlinesFor("SIGINT", "win32"), {});
 assert.ok(
-  signals.WINDOWS_CONSOLE_CLOSE_DEADLINES.forceExitDeadlineMs < 5_000,
-  "console close must finish inside the Windows termination window",
+  signals.WINDOWS_CONSOLE_CLOSE_DEADLINES.forceExitDeadlineMs + LOG_EXIT_FLUSH_MS < 5_000,
+  "console close, and the log's last lines after it, must finish inside the Windows termination window",
 );
 // With a budget configured (the maximum the setting allows), every stop path
 // leaves the store close its reserve after the connection cut and the runtime

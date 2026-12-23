@@ -210,9 +210,10 @@ export async function serveStorageBlocked(
     server.on("request", armIdleExit);
     armIdleExit();
   }
-  // The launcher opens its browser on ready; here that shows the explanation.
+  // The launcher opens its browser on ready; here that shows the explanation. The desktop app reads `blocked` after it
+  // moved the data folder, to go back to the old one.
   if (process.connected) {
-    process.send?.({ type: "marinara:ready" }, (error: Error | null) => {
+    process.send?.({ type: "marinara:ready", blocked: true }, (error: Error | null) => {
       if (error) logger.warn(error, "[startup] Could not notify the launcher of readiness");
     });
   }

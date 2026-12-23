@@ -18,23 +18,39 @@ import pino from "pino";
 import { readableJson } from "@marinara-engine/shared";
 import { getLogFormat, getLogLevel, getNodeEnv } from "../config/runtime-config.js";
 import { hostName } from "../platform/host-machine.js";
-import { isStdoutTerminal, probeStdoutWrite } from "../platform/terminal.js";
+import { awaitThreadPool, isStdoutTerminal, probeStdoutWrite, writeStdoutUntil } from "../platform/terminal.js";
 import { logContextMixin } from "./log-context.js";
 import { recordServerLogLine } from "./log-buffer.js";
 import { inlineMediaLogReplacer, LOG_REDACT_PATHS, scrubSecretText, shortenInlineMediaText } from "./log-redaction.js";
 
-type TerminalLogStream = {
-  once: (event: "close", listener: () => void) => unknown;
+/**
+ * How long, in ms, the last log lines may hold a process that is exiting. An output that takes them needs a few
+ * milliseconds and costs no more than that, one that has failed is given up as soon as it says so, and only one that
+ * takes nothing (a log driver that stopped reading its pipe) costs the whole time.
+ *
+ * The tightest stop there is sets the value. Windows ends the process of a closed console about 5 s after the close, and
+ * the exit is forced after 4 (WINDOWS_CONSOLE_CLOSE_DEADLINES in platform/shutdown-signals.ts). This is half of the
+ * second left, so the session's exit stamp, which is written after it, and the end of the process keep the other half.
+ */
+export const LOG_EXIT_FLUSH_MS = 500;
+
+/** What this file uses of Pino's stream: SonicBoom for JSON lines, thread-stream (a worker) for readable ones. */
+type LogStream = {
   on: (event: "error", listener: (error: NodeJS.ErrnoException) => void) => unknown;
   fd?: number;
   write: (chunk: string) => unknown;
   end: () => unknown;
   flushSync: () => unknown;
   destroy: () => unknown;
+  // SonicBoom's own state, which no method of it returns: whether a write is under way, its text, and the text after it.
+  _writing?: boolean;
+  _writingBuf?: string | Uint8Array;
+  _bufs?: string[];
+  retryEAGAIN?: () => boolean;
 };
 
 const stdoutWasTerminal = process.platform !== "win32" && isStdoutTerminal();
-const terminalStreams = new Set<TerminalLogStream>();
+const terminalStreams = new WeakSet<LogStream>();
 const noop = () => undefined;
 function isBrokenTerminalError(error: unknown) {
   const code = (error as NodeJS.ErrnoException)?.code;
@@ -48,7 +64,7 @@ function isTerminalUnavailable() {
     return isBrokenTerminalError(error);
   }
 }
-function silenceTerminalStream(stream: TerminalLogStream) {
+function silenceTerminalStream(stream: LogStream) {
   // Match Pino's broken-pipe policy: the terminal is gone, so stop writing to it.
   stream.write = noop;
   stream.end = noop;
@@ -56,22 +72,14 @@ function silenceTerminalStream(stream: TerminalLogStream) {
   stream.destroy = noop;
 }
 
-// Register BEFORE the Pino instance below: shutdown can reach exit before an async
-// EIO arrives, and SonicBoom's exit-time flush otherwise retries the dead fd forever.
-if (stdoutWasTerminal) {
-  process.once("exit", () => {
-    if (isTerminalUnavailable()) for (const stream of terminalStreams) silenceTerminalStream(stream);
-  });
-}
-
+// While the server runs, a terminal that closed must not end it. What is left at exit is finishLogAtExit's.
 // prettyStdout is only for our pino-pretty transport with its default stdout destination.
 export function protectTerminalLogger(log: object, prettyStdout = false): void {
   if (!stdoutWasTerminal) return;
-  const stream = Reflect.get(log, pino.symbols.streamSym) as TerminalLogStream | undefined;
+  const stream = Reflect.get(log, pino.symbols.streamSym) as LogStream | undefined;
   // File and custom transports are not ours; their errors must remain visible.
   if (!stream || (stream.fd !== 1 && !prettyStdout) || terminalStreams.has(stream)) return;
   terminalStreams.add(stream);
-  stream.once("close", () => terminalStreams.delete(stream));
   stream.on("error", (error: NodeJS.ErrnoException) => {
     // ThreadStream can lose the errno or report only "the worker has exited".
     // For our pretty transport, verify the actual stdout failure before silencing it.
@@ -81,6 +89,69 @@ export function protectTerminalLogger(log: object, prettyStdout = false): void {
     }
     throw error;
   });
+}
+
+/**
+ * Gets the log's last lines out when the process exits, whatever ends it, and never holds the process longer than
+ * LOG_EXIT_FLUSH_MS. It takes the place of Pino's own flush at exit, which tries a write that fails for good again
+ * without end, waits 10 s for a worker whose output is gone, and drops the lines of a write that was waiting for a full
+ * pipe. The event loop has stopped by then, so everything here blocks.
+ *
+ * A caller logs and exits; it does not flush. An exit listener added after this one can still log in the JSON format. In
+ * the readable format the worker has ended by then, and such a line reaches only the in-app console.
+ */
+function finishLogAtExit(stream: LogStream, pretty: boolean): void {
+  const finish = pretty ? takeOverWorker(stream) : takeOverSonicBoom(stream);
+  let deadline = 0;
+  // Counted from before Pino's own exit listener, which sleeps 100 ms when its worker has not started yet.
+  process.prependOnceListener("exit", () => (deadline = performance.now() + LOG_EXIT_FLUSH_MS));
+  process.once("exit", () => finish(deadline));
+}
+
+function takeOverSonicBoom(stream: LogStream): (deadline: number) => void {
+  // Pino's own exit listener calls it.
+  stream.flushSync = noop;
+  // SonicBoom hands its text to Node's thread pool, and tries again every 100 ms when the pipe was full. This is the text
+  // a full pipe refused last.
+  let refused: LogStream["_writingBuf"];
+  stream.retryEAGAIN = () => {
+    refused = stream._writingBuf;
+    return true;
+  };
+  return (deadline) => {
+    // Not all of the time: a pool stuck on other work (a name lookup nobody answers) must not cost the text after it.
+    if (stream._writing) awaitThreadPool(deadline - LOG_EXIT_FLUSH_MS / 5);
+    // ponytail: Node cannot say what became of a write that was under way (awaitThreadPool). A first try counts as
+    // written, and is lost if the pipe became full in that same moment. A text that was refused before counts as refused
+    // again, and arrives twice if its reader came back in that same moment.
+    const written = !stream._writingBuf || (stream._writing && stream._writingBuf !== refused);
+    const left = [...(written ? [] : [stream._writingBuf!]), ...(stream._bufs ?? [])];
+    const open = left.every((chunk) => writeStdoutUntil(chunk, deadline));
+    // For the exit listeners that run after this one.
+    stream.write = open ? (line) => writeStdoutUntil(line, deadline) : noop;
+  };
+}
+
+function takeOverWorker(stream: LogStream): (deadline: number) => void {
+  const flushSync = stream.flushSync.bind(stream);
+  const end = stream.end.bind(stream);
+  // Pino's own exit listener calls these two.
+  stream.flushSync = noop;
+  stream.end = noop;
+  return (deadline) => {
+    // thread-stream waits for its worker to take the lines, then to write them, each in up to ten steps of a second.
+    const wait = Atomics.wait;
+    Atomics.wait = ((array: Int32Array, index: number, value: number, ms = Infinity) =>
+      wait(array, index, value, Math.min(ms, Math.max(0, deadline - performance.now())))) as typeof Atomics.wait;
+    try {
+      flushSync();
+      end();
+    } catch {
+      // The worker did not take the lines in time, or it is gone. There is nowhere left to say so.
+    } finally {
+      Atomics.wait = wait;
+    }
+  };
 }
 
 /** Short random id of this process start; tells two runs apart in one log file (and the in-app console, a restart). */
@@ -170,21 +241,9 @@ export const logger = pino({
 });
 protectTerminalLogger(logger, prettyLogs);
 
-/**
- * Stops the log's writes to standard output once that output has gone, as it has when the process reading it exited:
- * the packaged desktop app copies its server's output into its log file, and the app may have been killed. SonicBoom's
- * exit-time flush retries a write that fails for good forever, so a line still waiting at exit would keep the process
- * from exiting. Probes standard output with one NUL byte, as the terminal check above does, and returns whether the
- * output had gone.
- */
-export function stopLoggingIfStdoutGone(): boolean {
-  if (!isTerminalUnavailable()) return false;
-  const stream = Reflect.get(logger, pino.symbols.streamSym) as TerminalLogStream | undefined;
-  // File and custom transports are not standard output.
-  if (stream && (stream.fd === 1 || prettyLogs)) silenceTerminalStream(stream);
-  for (const terminal of terminalStreams) silenceTerminalStream(terminal);
-  return true;
-}
+// The phone build's Pino writes to the web view's console and has no stream.
+const logStream = pino.symbols && (Reflect.get(logger, pino.symbols.streamSym) as LogStream | undefined);
+if (logStream && (prettyLogs || (logStream.fd === 1 && logStream._bufs))) finishLogAtExit(logStream, prettyLogs);
 
 /**
  * Keeps a child logger (Fastify's app.log) on the shared logger's level after

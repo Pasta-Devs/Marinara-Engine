@@ -10,12 +10,12 @@ name: Mobile App
 # streams, the app's life and the numbers. Then the Engine's own interface on that core: Home, a chat, files in and out,
 # and the guards around its server. Then the client: connect to an Engine started on the runner, relaunch straight into
 # it, sign in through the app's own dialog, save files from a stand-in site into Downloads, then change server and see
-# the Engine's Home. The iPhone and iPad app gets the same client checks on iOS simulators (ios-simulator, see
-# mobile/README.md). Runs when the app, the core bundle's build or this workflow changes. The check job runs the
-# type-check and Prettier for every such change and works out which app the pull request's files reach, from the lists in
-# its step "Find the apps the change reaches": the Android jobs run only for a change that reaches the Android app and
-# the iPhone job only for one that reaches the iPhone app. A job left out shows as skipped. The manual run runs every
-# job, on the branch picked under "Use workflow from".
+# the Engine's Home. The iPhone and iPad app gets the check of the Engine's files and the same client checks on iOS
+# simulators (ios-simulator, see mobile/README.md). Runs when the app, the core bundle's build or this workflow changes.
+# The check job runs the type-check and Prettier for every such change and works out which app the pull request's files
+# reach, from the lists in its step "Find the apps the change reaches": the Android jobs run only for a change that
+# reaches the Android app and the iPhone job only for one that reaches the iPhone app. A job left out shows as skipped.
+# The manual run runs every job, on the branch picked under "Use workflow from".
 on:
   workflow_dispatch:
   pull_request:
@@ -76,16 +76,19 @@ jobs:
               case "$file" in
                 # Neither: read only by the type-check and Prettier, which run for every change.
                 mobile/*.md | mobile/tsconfig.json) ;;
-                # The iPhone app. mobile/core/* joins it when the iPhone app starts loading the on-device core's page.
+                # The iPhone app: its build, its own files of the core's page, and the simulator's checks.
                 mobile/ios/* | \
-                  mobile/scripts/ios-sites.mjs)
+                  mobile/build-ios-* | \
+                  mobile/core/ios-* | \
+                  mobile/scripts/ios-*)
                   ios=true ;;
-                # The Android app: its build, and the emulator's checks with what they load.
+                # The Android app: its build, its own files of the core's page, and the emulator's checks with what they
+                # load.
                 mobile/android/* | \
-                  mobile/core/* | \
                   mobile/build-apk.mjs | \
                   mobile/build-core.mjs | \
                   mobile/build-client.mjs | \
+                  mobile/core/android-* | \
                   scripts/build-web-core.mjs | \
                   scripts/web-core-switch.mjs | \
                   packages/server/src/core-entry.ts | \
@@ -94,12 +97,14 @@ jobs:
                   mobile/scripts/check-android-release.mjs | \
                   mobile/scripts/check-backup-rules.mjs | \
                   mobile/scripts/http-check-server.mjs | \
-                  mobile/scripts/device-files-cases.mjs | \
                   scripts/perf/setup-android.sh)
                   android=true ;;
-                # Both: the connect screen both apps copy in, Capacitor's config, the app's packages, the version checks
-                # and this workflow. Then any other file under mobile/.
+                # Both: the connect screen both apps copy in, the core's page, the cases both files' checks run,
+                # Capacitor's config, the app's packages, the version checks and this workflow. Then any other file
+                # under mobile/.
                 mobile/connect/* | \
+                  mobile/core/* | \
+                  mobile/scripts/device-files-cases.mjs | \
                   mobile/capacitor.config.json | \
                   mobile/package.json | \
                   mobile/pnpm-lock.yaml | \
@@ -387,9 +392,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The iPhone and iPad app (mobile/ios/): built for the simulator with signing off, then its UI tests
-  # (mobile/ios/App/AppUITests/) on an iPhone and an iPad simulator against an Engine on this runner and the stand-in
-  # sites of mobile/scripts/ios-sites.mjs. Capacitor 9.2.0 needs Xcode 27, which the xcode-27 image has.
+  # The iPhone and iPad app (mobile/ios/): built for the simulator with signing off, then the check of the Engine's
+  # files (mobile/scripts/ios-device-files.mjs) on an iPhone simulator, then its UI tests (mobile/ios/App/AppUITests/)
+  # on an iPhone and an iPad simulator against an Engine on this runner and the stand-in sites of
+  # mobile/scripts/ios-sites.mjs. Capacitor 9.2.0 needs Xcode 27, which the xcode-27 image has.
   ios:
     name: ios-simulator
     needs: check
@@ -425,7 +431,7 @@ jobs:
       - name: Install the app's packages
         run: pnpm --dir mobile install --frozen-lockfile
 
-      - name: Copy the connect screen into the iOS project
+      - name: Copy the connect screen and the core's page into the iOS project
         run: pnpm --dir mobile build:ios
 
       - name: Find the simulators
@@ -452,9 +458,9 @@ jobs:
           xcodebuild build-for-testing -quiet -project "$PROJECT" -scheme App -configuration Debug \
             -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/debug"
 
-      # The release build, with signing off, is the one uploaded. The test driver (App/DebugDriver.swift) must be in
-      # the debug build and nowhere in the release build, and the release build must carry the Engine's version up to
-      # any - or + and the build number that `pnpm version:sync` keeps.
+      # The release build, with signing off, is the one uploaded. The test driver (App/DebugDriver.swift, and
+      # CoreDriver.swift in EngineCore) must be in the debug build and nowhere in the release build, and the release
+      # build must carry the Engine's version up to any - or + and the build number that `pnpm version:sync` keeps.
       - name: Build for release and check it leaves the test driver out
         run: |
           xcodebuild build -quiet -project "$PROJECT" -scheme App -configuration Release \
@@ -516,13 +522,24 @@ jobs:
           tail -50 "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/sites.log"; exit 1
 
       - name: Boot the iPhone simulator
+        id: iphone
         run: |
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           xcrun simctl boot "$IPHONE"
           xcrun simctl bootstatus "$IPHONE" -b
           xcrun simctl keychain "$IPHONE" add-root-cert "$RUNNER_TEMP/sites/ca.pem"
 
+      # Before the UI tests, which start with an app that was never opened: the check deletes the app at its end.
+      - name: Keep the Engine's files in the app's folder on the iPhone
+        timeout-minutes: 20
+        run: |
+          node mobile/scripts/ios-device-files.mjs --device "$IPHONE" \
+            --app "$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app" --out "$QC_OUT" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Runs after a failed check of the files too, so that one run shows both.
       - name: Connect, sign in, save files and check the boundary on the iPhone
+        if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
         timeout-minutes: 35
         env:
           TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:7860

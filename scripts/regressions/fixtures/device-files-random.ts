@@ -2,9 +2,11 @@
 // calls on a handful of names, synchronous and asynchronous, with files made readable and let go, made up as it runs
 // on Node's own fs in a folder, each asynchronous call awaited before the next. It then runs on the phone's stand-ins
 // over the in-memory backend twice, its asynchronous calls overlapping: once as made, where every call must answer
-// as on Node and the files must be Node's after every call; and once with the backend refusing calls at random, where
-// after every flush the names, sizes and readable bytes the layer shows must be what the backend holds. A failure
-// names its seed; DEVICE_FILES_SEEDS=from-to (or one number) runs other seeds.
+// as on Node and the files must be Node's after every call; and once with the backend refusing calls at random, some of
+// them after it made their change, as when only the last sync of a folder fails. It refuses its list too, which says
+// what a refused change left when a read does not. There, after every flush, the names, sizes and readable bytes the
+// layer shows must be what the backend holds. A failure names its seed; DEVICE_FILES_SEEDS=from-to (or one number) runs
+// other seeds.
 //
 // Only calls whose answer is the same on Linux and macOS are made (no copy onto or from a folder, no rename of a file
 // onto a folder or the other way round): the fs step table in device-files-operations.ts pins the error codes.
@@ -280,13 +282,23 @@ async function onPhone(options: PhoneRunOptions) {
   await deviceFiles.flushDeviceFiles();
   const refusals = options.refuseSeed === undefined ? null : mulberry32(options.refuseSeed);
   let readsRefused = false;
+  let listsAnswer = false;
   let refusedCalls = 0;
   backend.refuse = refusals
     ? (what) => {
+        if (what === "list") return !listsAnswer && refusals() < 0.5;
         if (!what.includes(` ${prefix}/`) && !what.endsWith(` ${prefix}`)) return false;
         const refused = refusals() < (what.startsWith("read ") ? 0.1 : 0.2);
         if (refused) refusedCalls += 1;
         if (refused && what.startsWith("read ")) readsRefused = true;
+        return refused;
+      }
+    : null;
+  backend.refuseAfter = refusals
+    ? (what) => {
+        if (!what.includes(` ${prefix}/`) || what.startsWith("read")) return false;
+        const refused = refusals() < 0.1;
+        if (refused) refusedCalls += 1;
         return refused;
       }
     : null;
@@ -297,8 +309,14 @@ async function onPhone(options: PhoneRunOptions) {
   const pending: Array<Promise<unknown>> = [];
   const at = (path: string) => (path ? `${root}/${path}` : root);
 
-  /** After a flush: the layer shows the backend's names and sizes, and every readable file reads the backend's bytes. */
-  const matchesStorage = (when: string) => {
+  /**
+   * After a flush: the layer shows the backend's names and sizes, and every readable file reads the backend's bytes. A
+   * backend that refused to say what a refused change left says so now: the next request's lease asks its list again.
+   */
+  const matchesStorage = async (when: string) => {
+    listsAnswer = true;
+    (await deviceFiles.makeReadable([])).release();
+    listsAnswer = false;
     assert.deepEqual(sorted(treeOf(fs, root)), sorted(storedTree(backend, prefix)), `names and sizes ${when}`);
     for (const lease of leases) {
       for (const path of lease.paths) {
@@ -334,7 +352,7 @@ async function onPhone(options: PhoneRunOptions) {
         (error: unknown) => error,
       );
       if (expected) assert.equal(flushed, null, "a flush with nothing refused resolves");
-      matchesStorage(`after the flush at step ${index}`);
+      await matchesStorage(`after the flush at step ${index}`);
       if (expected)
         assert.deepEqual(
           sorted(storedTree(backend, prefix)),
@@ -376,7 +394,7 @@ async function onPhone(options: PhoneRunOptions) {
     () => null,
     (error: unknown) => error,
   );
-  matchesStorage("at the end");
+  await matchesStorage("at the end");
   if (expected) {
     assert.equal(flushed, null, "the last flush resolves");
     for (const [index, step] of steps.entries()) {
@@ -384,6 +402,7 @@ async function onPhone(options: PhoneRunOptions) {
     }
   }
   backend.refuse = null;
+  backend.refuseAfter = null;
   // Every file reads what the backend holds, through a lease and asynchronously, and a read error does not outlast a
   // read that worked.
   const files = Object.entries(storedTree(backend, prefix)).flatMap(([path, size]) =>
@@ -461,6 +480,7 @@ export async function runRandomSequences(options: {
       backend.calls.length = 0;
     } catch (error) {
       backend.refuse = null;
+      backend.refuseAfter = null;
       const calls = steps.map((step, index) => `  ${index}: ${JSON.stringify(step)}`).join("\n");
       throw new Error(`random sequence ${seed} failed ${run} (DEVICE_FILES_SEEDS=${seed} runs it alone):\n${calls}`, {
         cause: error,
