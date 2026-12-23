@@ -2,11 +2,13 @@
 // can't be saved, and "Undo Last Import" puts back only what the last import wrote. The Undo record
 // lives in the database and commits with the import, so it always describes the last finished import. Files a package
 // has since copied into package-data restore where the package reads them, and "Keep my current versions" checks there.
+// Undo and Delete Safety Copy act only on the copy the page showed, and never beside or behind a running import.
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
+import { setTimeout } from "node:timers/promises";
 
 const root = await fs.mkdtemp(join(tmpdir(), "marinara-profile-import-undo-"));
 process.env.DATA_DIR = root;
@@ -20,7 +22,27 @@ let freeBytes = 0;
 // Windows refuses to delete a file another program holds open; one case makes removing a copy fail.
 const originalRm = fs.rm;
 let copyBusy = false;
+// Set by the cases below: a file another program keeps locked, a pause before files are moved into place, and a disk
+// that is full once the store has written one characters file.
+const originalOpen = fs.open;
+const originalRename = fs.rename;
+let lockedFile: string | null = null;
+let beforeMove: (() => Promise<void>) | null = null;
+let diskFills = false;
+let diskFull = false;
 Object.assign(fs, {
+  open: async (path: string, ...rest: any[]) => {
+    if (lockedFile !== null && path === lockedFile) throw Object.assign(new Error("resource busy"), { code: "EBUSY" });
+    return (originalOpen as any)(path, ...rest);
+  },
+  rename: async (from: string, to: string) => {
+    if (beforeMove && from.includes(`${sep}staged${sep}`)) await beforeMove();
+    if (to.includes(`${sep}tables${sep}`)) {
+      if (diskFull) throw Object.assign(new Error("no space left on device"), { code: "ENOSPC" });
+      diskFull = diskFills && to.includes(`${sep}characters${sep}`);
+    }
+    return originalRename(from, to);
+  },
   statfs: async (path: string) => ({ ...(await originalStatfs(path)), bsize: 1, bavail: freeBytes }),
   rm: async (path: string, options?: Parameters<typeof originalRm>[1]) => {
     if (copyBusy && /marinara-before-import-.*\.zip$/u.test(String(path))) {
@@ -55,8 +77,12 @@ const writeSource = (name: string, text: string) => fs.writeFile(join(sources, n
 const backupFiles = async () => (await fs.readdir(backups).catch(() => [] as string[])).sort();
 const undoRecord = async () => JSON.parse((await settings.get(UNDO_SETTING)) ?? "null");
 const undoOffer = async () => (await app.inject({ method: "GET", url: "/api/backup/import-profile/undo" })).json();
-const undo = () => app.inject({ method: "POST", url: "/api/backup/import-profile/undo" });
-const deleteCopy = () => app.inject({ method: "DELETE", url: "/api/backup/import-profile/undo" });
+const undoUrl = (copy: string | undefined) =>
+  `/api/backup/import-profile/undo${copy === undefined ? "" : `?copy=${encodeURIComponent(copy)}`}`;
+/** What the buttons send: the name of the copy the page shows. Two calls at once both read it before either runs. */
+const shownCopy = async (): Promise<string | undefined> => (await undoOffer()).copy;
+const undo = async () => app.inject({ method: "POST", url: undoUrl(await shownCopy()) });
+const deleteCopy = async () => app.inject({ method: "DELETE", url: undoUrl(await shownCopy()) });
 let lastPreview: any;
 /** `keep` is the "Keep my current versions, only add what's missing" switch. */
 const importProfile = async (profile: string, keep = false) => {
@@ -230,6 +256,104 @@ try {
   assert.deepEqual(await undoOffer(), { available: false });
   assert.equal((await undo()).statusCode, 404);
   assert.equal((await deleteCopy()).statusCode, 200);
+
+  // An original the safety copy can't read would be lost, so the import stops before it replaces anything and names it.
+  // "Keep my current versions" needs no copy and leaves the file alone.
+  await setDescription(ada, "mine");
+  await writeSource("notes.txt", "mine");
+  lockedFile = join(sources, "notes.txt");
+  const incomplete = await importProfile(exported.body);
+  const keptLocked = await importProfile(exported.body, true);
+  lockedFile = null;
+  assert.equal(incomplete.statusCode, 500, incomplete.body);
+  assert.match(incomplete.json().message, /Nothing was imported.*knowledge-sources\/notes\.txt/u);
+  assert.equal(keptLocked.statusCode, 200, keptLocked.body);
+  assert.equal(await descriptionOf(ada), "mine", "the refused import changed no rows");
+  assert.equal(await readSource("notes.txt"), "mine", "the file its copy left out is still there");
+  assert.deepEqual(await backupFiles(), [], "the refused import's copy is removed");
+
+  // The same file under another spelling is one file on macOS and Windows, and the copy has it: the import runs, and
+  // Undo puts the original back. On Linux it is a second file, and the first stays as it was.
+  const respelled = JSON.parse(exported.body);
+  for (const file of respelled.data.fileStorage.files) file.path = file.path.replace("notes.txt", "NOTES.TXT");
+  assert.equal((await importProfile(JSON.stringify(respelled))).statusCode, 200);
+  assert.equal(await readSource("NOTES.TXT"), "old");
+  assert.equal((await undo()).statusCode, 200);
+  assert.equal(await readSource("notes.txt"), "mine", "undo puts back a file the profile spells differently");
+  await fs.rm(join(sources, "NOTES.TXT"));
+  await writeSource("notes.txt", "mine");
+
+  // Undo and Delete Safety Copy pressed while an import runs are refused at once: neither takes the copy the import is
+  // about to record, and neither waits to act on that import afterwards.
+  assert.equal((await importProfile(exported.body)).statusCode, 200);
+  await setDescription(ada, "before the running import");
+  await writeSource("notes.txt", "before the running import");
+  const shownBefore = await shownCopy();
+  let letImportGoOn = () => {};
+  const importWaits = new Promise<void>((resolve) => {
+    beforeMove = () => {
+      beforeMove = null;
+      resolve();
+      return new Promise<void>((goOn) => (letImportGoOn = goOn));
+    };
+  });
+  const running = importProfile(exported.body);
+  await importWaits;
+  const shownDuring = await undoOffer();
+  const racing = [shownBefore, shownDuring.copy].flatMap((copy) => [
+    app.inject({ method: "DELETE", url: undoUrl(copy) }),
+    app.inject({ method: "POST", url: undoUrl(copy) }),
+  ]);
+  const answeredFirst = await Promise.race([
+    Promise.all(racing),
+    running.then(() => null),
+    setTimeout(5_000, null, { ref: false }),
+  ]);
+  letImportGoOn();
+  assert.equal((await running).statusCode, 200);
+  assert.ok(answeredFirst, "the refusals do not wait for the import");
+  for (const response of answeredFirst) {
+    assert.equal(response.statusCode, 409, response.body);
+    assert.equal(response.json().code, "PROFILE_IMPORT_RUNNING");
+    assert.equal(response.json().error, response.json().message, "an older tab shows the sentence too");
+  }
+  assert.equal(shownDuring.unfinished, false, "a running import is not one that did not finish");
+  assert.equal(await descriptionOf(ada), "old", "no undo ran behind the import");
+  assert.equal((await undoOffer()).available, true, "the import's own copy is still there");
+
+  // A page still showing the copy from before that import can't undo it or delete its copy, and nor can a tab from
+  // before Undo and Delete named one.
+  for (const copy of [shownBefore, undefined]) {
+    for (const method of ["POST", "DELETE"] as const) {
+      const stale = await app.inject({ method, url: undoUrl(copy) });
+      assert.equal(stale.statusCode, 409, stale.body);
+      assert.equal(stale.json().code, "SAFETY_COPY_CHANGED");
+      assert.match(stale.json().error, copy ? /Check when the new one was saved/u : /Reload it/u);
+    }
+  }
+  assert.equal(await descriptionOf(ada), "old", "nothing was undone");
+  assert.equal((await backupFiles()).length, 1, "nothing was deleted");
+  assert.equal((await undo()).statusCode, 200, "the copy the page shows now still works");
+  assert.equal(await descriptionOf(ada), "before the running import");
+  assert.equal(await readSource("notes.txt"), "before the running import");
+
+  // The disk fills up while the store saves an import: some tables are written, and putting them back fails too. The
+  // copy stays and its Undo is offered, as it is after a stop.
+  diskFills = true;
+  const halfSaved = await importProfile(exported.body);
+  diskFills = false;
+  assert.equal(diskFull, true, "the disk filled up during the import");
+  diskFull = false;
+  assert.equal(halfSaved.statusCode, 500, halfSaved.body);
+  const offeredAfterFailure = await undoOffer();
+  assert.equal(offeredAfterFailure.available, true, "an import that failed halfway can be undone");
+  assert.equal(offeredAfterFailure.unfinished, true, "and says it did not finish");
+  await setDescription(ada, "half saved");
+  assert.equal((await undo()).statusCode, 200);
+  assert.equal(await descriptionOf(ada), "before the running import");
+  assert.equal(await readSource("notes.txt"), "before the running import");
+  assert.deepEqual(await undoOffer(), { available: false });
+  assert.deepEqual(await backupFiles(), [], "no copy or journal is left");
 
   // "Keep my current versions, only add what's missing": the full profile has Ada, notes.txt, Cy,
   // gone.txt and a chat with two messages. Since then Ada, notes.txt and the first message were
@@ -588,7 +712,7 @@ try {
   assert.equal(dataFolderHasFiles(root, "package-data/records-only"), false, "a store's records folder is not content");
   releaseVault();
 } finally {
-  Object.assign(fs, { statfs: originalStatfs, rm: originalRm });
+  Object.assign(fs, { statfs: originalStatfs, rm: originalRm, open: originalOpen, rename: originalRename });
   syncBuiltinESMExports();
   await app.close();
   await closeDB();

@@ -1,13 +1,16 @@
 // Safety copies on disk: the full backup Import Profile writes into the backups folder before it overwrites anything,
-// and the functions that list and delete those copies and check what the data folder already holds.
-// services/backup/safety-copies.ts keeps the Undo record and decides what Undo restores.
+// the journal kept beside a copy while an import or undo replaces data, and the functions that list and delete those
+// files and check what the data folder already holds. services/backup/safety-copies.ts keeps the Undo record and
+// decides what Undo restores.
 import { existsSync, readdirSync } from "node:fs";
-import { mkdir, mkdtemp, readdir, rename, rm, stat } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
+import { renameWithRetry } from "../atomic-write.js";
+import { atomicWriteFile, flushDirectory, flushFile } from "../durable-file.js";
 import { ENGINE_FOLDER } from "../package-file-store.js";
 import { writeFullBackupArchive } from "./profile-archive.js";
 import { assertBackupFits, getBackupsRoot, hardenPrivateBackupTree, PRIVATE_DIRECTORY_MODE } from "./backups-folder.js";
@@ -17,6 +20,14 @@ import { assertBackupFits, getBackupsRoot, hardenPrivateBackupTree, PRIVATE_DIRE
  * one the Undo record names. The time sorts by name, newest last.
  */
 export const PRE_IMPORT_BACKUP_PATTERN = /^marinara-before-import-[0-9TZ-]+-[0-9a-f]{8}\.zip$/u;
+
+/** A safety copy, or a file that belongs to one: `.pending`, `.journal` or a journal still being written. */
+const SAFETY_COPY_FILE = /^(marinara-before-import-[0-9TZ-]+-[0-9a-f]{8}\.zip)(?:\.pending|\.journal(?:\.tmp-.+)?)?$/u;
+
+/** The copy until its import starts replacing data. No list shows it, and the next start deletes it. */
+const pendingPathOf = (copy: string) => `${preImportBackupPath(copy)}.pending`;
+/** Beside a copy from just before data is replaced until all of it is saved: which rows and files are replaced. */
+const journalPathOf = (copy: string) => `${preImportBackupPath(copy)}.journal`;
 
 /** Root folder inside the safety copy; it must match the `marinara-backup-*` shape the backup reader accepts. */
 const PRE_IMPORT_BACKUP_ROOT = "marinara-backup-before-import";
@@ -37,22 +48,71 @@ export async function preImportBackupSavedAt(copy: string): Promise<Date | null>
   return safetyCopy ? safetyCopy.mtime : null;
 }
 
+/** Deletes the copy `copy`, finished or not, then its journal: a journal without a copy is ignored. */
 export async function removePreImportBackup(copy: string) {
-  await rm(join(getBackupsRoot(), copy), { force: true }).catch((error: unknown) =>
-    logger.warn(error, "[backup] Could not remove the safety copy %s", copy),
-  );
+  for (const path of [preImportBackupPath(copy), pendingPathOf(copy), journalPathOf(copy)]) {
+    await rm(path, { force: true }).catch((error: unknown) =>
+      logger.warn(error, "[backup] Could not remove the safety copy file %s", path),
+    );
+  }
 }
 
-/** Every safety copy and half-written copy, so nothing is left taking space. Throws the first failure. */
+/** Every safety copy, half-written copy and journal, so nothing is left taking space. Throws the first failure. */
 export async function removePreImportBackupFiles() {
   const names = await readdir(getBackupsRoot()).catch(() => [] as string[]);
   let firstError: unknown;
-  for (const name of names.filter((name) => PRE_IMPORT_BACKUP_PATTERN.test(name.replace(/\.pending$/u, "")))) {
+  for (const name of names.filter((name) => SAFETY_COPY_FILE.test(name)).sort()) {
     await rm(join(getBackupsRoot(), name), { force: true }).catch((error: unknown) => {
       firstError ??= error;
     });
   }
   if (firstError) throw firstError;
+}
+
+/** The journal beside `copy`; null when there is none, so the import or undo that used the copy finished. */
+export function readImportJournal(copy: string): Promise<string | null> {
+  return readFile(journalPathOf(copy), "utf8").catch(() => null);
+}
+
+/** Saves the journal beside `copy` for good before anything is replaced. */
+export function writeImportJournal(copy: string, journal: string): Promise<void> {
+  return atomicWriteFile(journalPathOf(copy), journal, { refreshBackup: false });
+}
+
+/** The import or undo that used `copy` has saved everything. */
+export async function removeImportJournal(copy: string) {
+  await rm(journalPathOf(copy), { force: true }).catch((error: unknown) =>
+    logger.warn(error, "[backup] Could not remove the journal of the safety copy %s", copy),
+  );
+}
+
+/**
+ * Gives a pending copy its name, just before its import replaces the first file. The journal is on disk by then, so a
+ * copy under its own name without one belongs to an import that finished, or to an older version's.
+ */
+export async function finishPreImportBackup(copy: string) {
+  await renameWithRetry(pendingPathOf(copy), preImportBackupPath(copy));
+  await flushDirectory(getBackupsRoot());
+}
+
+/**
+ * At start, before any import can run: deletes the copies whose import had replaced nothing when the Engine stopped, and
+ * journals without a copy. A pending copy with a journal is kept under its own name, since a power cut can lose the
+ * rename and keep what came after it.
+ */
+export async function clearStoppedPreImportBackups() {
+  const backupsRoot = getBackupsRoot();
+  const names = new Set(await readdir(backupsRoot).catch(() => [] as string[]));
+  for (const name of [...names].sort()) {
+    const copy = SAFETY_COPY_FILE.exec(name)?.[1];
+    if (!copy || name === copy) continue;
+    const pending = names.has(`${copy}.pending`);
+    if (name === `${copy}.pending` && names.has(`${copy}.journal`) && !names.has(copy)) {
+      await finishPreImportBackup(copy);
+    } else if (name !== `${copy}.journal` || !(names.has(copy) || pending)) {
+      await rm(join(backupsRoot, name), { force: true });
+    }
+  }
 }
 
 /**
@@ -70,31 +130,36 @@ export function profileAssetExists(dataDir: string, path: string): boolean {
 }
 
 /**
- * Full backup written just before Import Profile overwrites rows, so the import can be undone from
- * Settings. Returns its file name. The previous copy stays until this import's record replaces its own.
+ * Full backup written just before Import Profile overwrites rows, so the import can be undone from Settings. Returns its
+ * file name and the profile paths of the files it holds. It stays pending until finishPreImportBackup, so a stop before
+ * anything is replaced leaves the previous copy the newest one, with its Undo.
  */
-export async function writePreImportBackup(db: DB): Promise<string> {
+export async function writePreImportBackup(db: DB): Promise<{ copy: string; files: ReadonlySet<string> }> {
   const backupsRoot = getBackupsRoot();
   const copy = `marinara-before-import-${new Date().toISOString().replace(/[:.]/gu, "-")}-${randomBytes(4).toString("hex")}.zip`;
-  const finalPath = join(backupsRoot, copy);
-  const pendingPath = `${finalPath}.pending`;
+  const pendingPath = pendingPathOf(copy);
   const workingDir = await mkdtemp(join(tmpdir(), "marinara-pre-import-backup-"));
   try {
     await mkdir(backupsRoot, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
     await hardenPrivateBackupTree(backupsRoot);
     // Callers hold the backup lock, so a half-written copy found now was left by a stop mid-write.
     for (const name of await readdir(backupsRoot)) {
-      if (name.endsWith(".pending") && PRE_IMPORT_BACKUP_PATTERN.test(name.replace(/\.pending$/u, ""))) {
-        await rm(join(backupsRoot, name), { force: true });
-      }
+      if (name.endsWith(".pending") && SAFETY_COPY_FILE.test(name)) await rm(join(backupsRoot, name), { force: true });
     }
-    await writeFullBackupArchive(db, pendingPath, PRE_IMPORT_BACKUP_ROOT, workingDir, (archiveBytes) =>
-      assertBackupFits(backupsRoot, archiveBytes, "a safety copy"),
+    const { profileFiles } = await writeFullBackupArchive(
+      db,
+      pendingPath,
+      PRE_IMPORT_BACKUP_ROOT,
+      workingDir,
+      (archiveBytes) => assertBackupFits(backupsRoot, archiveBytes, "a safety copy"),
     );
-    await rename(pendingPath, finalPath);
-    return copy;
-  } finally {
+    // On disk for good before the import replaces what it holds.
+    await flushFile(pendingPath);
+    return { copy, files: new Set(profileFiles) };
+  } catch (error) {
     await rm(pendingPath, { force: true }).catch(() => {});
+    throw error;
+  } finally {
     await rm(workingDir, { recursive: true, force: true }).catch(() => {});
   }
 }

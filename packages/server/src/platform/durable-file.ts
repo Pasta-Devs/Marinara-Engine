@@ -487,6 +487,8 @@ function parseJsonFile<T>(path: string, fallback: T, validateRoot?: (value: unkn
 export {
   atomicWriteFile,
   corruptionTimestamp,
+  flushDirectory,
+  flushFile,
   hardenPrivateStorageTree,
   parseJsonFile,
   preserveMalformedRowSource,

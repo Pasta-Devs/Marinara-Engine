@@ -19,6 +19,7 @@ import { logger } from "../../lib/logger.js";
 import { ProfileImportAssetValidationError } from "../import/profile-import-assets.js";
 import {
   cleanupStagedProfileAssets,
+  compareOriginalsWithCopy,
   promoteStagedProfileAssets,
   rollbackPromotedProfileAssets,
   stageProfileImportAssets,
@@ -39,8 +40,12 @@ import {
   type ProfileImportWrites,
 } from "./safety-copies.js";
 import {
+  finishPreImportBackup,
   preImportBackupPath,
+  readImportJournal,
+  removeImportJournal,
   removePreImportBackup,
+  writeImportJournal,
   writePreImportBackup,
 } from "../../platform/backup/safety-copy-files.js";
 import {
@@ -310,8 +315,14 @@ async function importProfileStorageSnapshot(
   readAsset?: ProfileAssetReader,
   /** Filled with the key of every row written over by key and every file restored, for Undo Last Import. */
   writes?: ProfileImportWrites,
-  /** Runs inside the import's transaction once everything is written, so what it saves commits with the import. */
-  beforeCommit?: (tx: DB) => Promise<void>,
+  steps: {
+    /** Runs once the rows are written in memory and the files staged, before the first file is replaced. */
+    beforeReplacing?: (staged: StagedProfileImportAssets) => Promise<void>;
+    /** Runs inside the import's transaction once everything is written, so what it saves commits with the import. */
+    beforeCommit?: (tx: DB) => Promise<void>;
+    /** Runs as soon as all of it is saved. */
+    afterCommit?: () => Promise<void>;
+  } = {},
   /** "Keep my current versions": a row that already exists is skipped instead of written over. */
   keepExisting = false,
   /** Profile paths written elsewhere: into the folder a package copied their old folder to (movedProfileAssetPaths). */
@@ -510,17 +521,19 @@ async function importProfileStorageSnapshot(
         // Imported rows arrive without a trusted account; group them by credential identity.
         await linkConnectionAccounts(tx);
 
+        if (writes) writes.files = stagedAssets.assets.map((asset) => asset.path);
+        await steps.beforeReplacing?.(stagedAssets);
         await promoteStagedProfileAssets(stagedAssets, undo);
         for (const asset of stagedAssets.assets) {
           files++;
           completedItems++;
-          writes?.files.push(asset.path);
           emit("files", `Restoring ${asset.path}`, files);
         }
-        await beforeCommit?.(tx);
+        await steps.beforeCommit?.(tx);
         await flushDB();
       });
       committed = true;
+      await steps.afterCommit?.();
       if ((tableCounts.installed_extensions ?? 0) > 0) {
         await personalServerExtensionRuntime.reloadAll();
       }
@@ -617,6 +630,40 @@ export async function readUndoImportInput(undoRecord: ProfileImportUndoRecord): 
   return importInput;
 }
 
+const FILES_NAMED = 5;
+
+/**
+ * Just before an import replaces its first file: the safety copy must hold every original, and the journal naming what
+ * is replaced must be on disk. A stop from here on leaves an Undo that puts back everything the import replaced.
+ */
+async function keepWayBack(
+  safetyCopy: { copy: string; files: ReadonlySet<string> },
+  writes: ProfileImportWrites,
+  staged: StagedProfileImportAssets,
+) {
+  const { missing, otherNames } = await compareOriginalsWithCopy(staged, safetyCopy.files);
+  if (missing.length > 0) {
+    const named = missing.slice(0, FILES_NAMED).join(", ");
+    const more = missing.length > FILES_NAMED ? ` and ${missing.length - FILES_NAMED} more` : "";
+    throw new Error(
+      `Nothing was imported, because the safety copy could not include files this import would replace: ${named}${more}. ` +
+        "Close any app that has them open, then try again. Keep my current versions leaves them as they are.",
+    );
+  }
+  writes.files.push(...otherNames);
+  try {
+    await writeImportJournal(safetyCopy.copy, JSON.stringify({ copy: safetyCopy.copy, ...writes }));
+    await finishPreImportBackup(safetyCopy.copy);
+  } catch (error) {
+    throw safetyCopyFailure(error);
+  }
+}
+
+function safetyCopyFailure(error: unknown) {
+  const reason = getBackupErrorMessage(error, "The safety copy could not be written.");
+  return new Error(`Nothing was imported, because a safety copy could not be saved first. ${reason}`, { cause: error });
+}
+
 /** A read profile, ready to preview or import. */
 export type PlannedProfileImport = {
   data: Record<string, any>;
@@ -705,7 +752,7 @@ export async function importProfile(
   const { data, warnings, totalItems } = plan;
   const { undo, undoRecord, keepExisting, readAsset, onProgress } = options;
   if (isProfileStorageSnapshot(data.fileStorage)) {
-    let safetyCopy: string | null = null;
+    let safetyCopy: Awaited<ReturnType<typeof writePreImportBackup>> | null = null;
     if (!undo && !keepExisting) {
       // Import overwrites rows that already exist, so keep a way back before the first write.
       onProgress?.({
@@ -718,10 +765,7 @@ export async function importProfile(
       try {
         safetyCopy = await withAutomaticBackupLifecycleLock(() => writePreImportBackup(db));
       } catch (err) {
-        const reason = getBackupErrorMessage(err, "The safety copy could not be written.");
-        throw new Error(`Nothing was imported, because a safety copy could not be saved first. ${reason}`, {
-          cause: err,
-        });
+        throw safetyCopyFailure(err);
       }
     }
     const writes: ProfileImportWrites = { rows: {}, files: [] };
@@ -735,22 +779,49 @@ export async function importProfile(
         onProgress,
         readAsset,
         writes,
-        // The Undo record commits with the rows it lists: an undo clears it, an import replaces it.
-        // An import that keeps current versions replaces nothing, so the previous Undo stays.
+        // An import that keeps current versions replaces nothing, so it needs no way back and the previous Undo stays.
         keepExisting
-          ? undefined
-          : async (tx) => {
-              const undoSettings = createAppSettingsStorage(tx);
-              const currentCopy = parseUndoRecord(await undoSettings.get(PROFILE_IMPORT_UNDO_SETTING))?.copy;
-              if (undo) {
-                // A second undo, or an import that finished since this undo read the record, rolls this one back.
-                if (currentCopy !== undoRecord?.copy) {
+          ? {}
+          : {
+              beforeReplacing: async (staged) => {
+                if (safetyCopy) await keepWayBack(safetyCopy, writes, staged);
+                // An undo stopped midway is offered again: until it ends, its copy has a journal like an import's.
+                else if (undoRecord && !undoRecord.unfinished) {
+                  await writeImportJournal(undoRecord.copy, JSON.stringify(undoRecord)).catch((err: unknown) => {
+                    const reason = getBackupErrorMessage(err, "It could not be written.");
+                    throw new Error(`Nothing was undone, because a record of it could not be saved first. ${reason}`, {
+                      cause: err,
+                    });
+                  });
+                }
+              },
+              // The Undo record commits with the rows it lists: an undo clears it, an import replaces it.
+              beforeCommit: async (tx) => {
+                const undoSettings = createAppSettingsStorage(tx);
+                const currentCopy = parseUndoRecord(await undoSettings.get(PROFILE_IMPORT_UNDO_SETTING))?.copy;
+                if (undo) {
+                  if (currentCopy === undoRecord?.copy) return undoSettings.remove(PROFILE_IMPORT_UNDO_SETTING);
+                  // The import this undoes stopped before its own record: the one there is an earlier import's.
+                  if (undoRecord?.unfinished) return;
+                  // A second undo, or an import that finished since this undo read the record, rolls this one back.
                   throw new Error("Nothing was undone, because another import or undo finished first.");
                 }
-                return undoSettings.remove(PROFILE_IMPORT_UNDO_SETTING);
-              }
-              replacedCopy = currentCopy;
-              await undoSettings.set(PROFILE_IMPORT_UNDO_SETTING, JSON.stringify({ copy: safetyCopy, ...writes }));
+                replacedCopy = currentCopy;
+                await undoSettings.set(
+                  PROFILE_IMPORT_UNDO_SETTING,
+                  JSON.stringify({ copy: safetyCopy?.copy, ...writes }),
+                );
+              },
+              afterCommit: async () => {
+                // The copy an undo used is no longer needed.
+                if (undoRecord) await removePreImportBackup(undoRecord.copy);
+                if (safetyCopy) await removeImportJournal(safetyCopy.copy);
+                // Nor is the one this import's record replaced, unless its import never finished: that copy holds what
+                // was here before both, and is offered again once this import is undone.
+                if (replacedCopy && (await readImportJournal(replacedCopy)) === null) {
+                  await removePreImportBackup(replacedCopy);
+                }
+              },
             },
         keepExisting,
         // Undo puts each file back at the path the import wrote it to.
@@ -758,14 +829,14 @@ export async function importProfile(
         undo,
       );
     } catch (error) {
-      // The rollback kept the previous record, so its Undo still works. This import's copy goes,
-      // unless the rollback failed too and the copy is the only way back.
-      if (safetyCopy && !(error instanceof AggregateError)) await removePreImportBackup(safetyCopy);
+      // The rollback kept the previous record, so its Undo still works, and what this run saved goes. If the rollback
+      // failed too, the copy is the only way back: it stays with its journal, so Undo Last Import is offered for it.
+      if (!(error instanceof AggregateError)) {
+        if (safetyCopy) await removePreImportBackup(safetyCopy.copy);
+        else if (undoRecord && !undoRecord.unfinished) await removeImportJournal(undoRecord.copy);
+      }
       throw error;
     }
-    // The copy an undo used, or the one this import's record replaced, is no longer needed.
-    const unusedCopy = undo ? undoRecord?.copy : replacedCopy;
-    if (unusedCopy) await removePreImportBackup(unusedCopy);
     return { success: true, imported, warnings };
   }
   return {

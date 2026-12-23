@@ -2,13 +2,17 @@
 // delete it. platform/backup/safety-copy-files.ts writes, lists and deletes the copies themselves.
 import type { DB } from "../../db/connection.js";
 import { isLazyUnitTable } from "../../db/file-backed-store.js";
+import { logger } from "../../lib/logger.js";
+import { removeLeftoverStagedAssets } from "../../platform/profile-import-staging.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import {
+  clearStoppedPreImportBackups,
   dataFolderHasFiles,
   listPreImportBackups,
   PRE_IMPORT_BACKUP_PATTERN,
   profileAssetExists,
+  readImportJournal,
   removePreImportBackupFiles,
 } from "../../platform/backup/safety-copy-files.js";
 import { normalizeProfileAssetPath } from "./profile-archive-rules.js";
@@ -24,7 +28,26 @@ import {
 /** What one import wrote: row keys by table, and file paths. Undo restores only these from the safety copy. */
 export type ProfileImportWrites = { rows: Record<string, string[]>; files: string[] };
 
-export type ProfileImportUndoRecord = ProfileImportWrites & { copy: string };
+export type ProfileImportUndoRecord = ProfileImportWrites & {
+  copy: string;
+  /** Read from the journal of an import or undo that stopped midway, so some of `rows` and `files` may be as they were. */
+  unfinished?: boolean;
+};
+
+let importsRunning = 0;
+
+/** Marks a profile import as running, from before it takes the import lock; the returned function ends it. */
+export function startProfileImport(): () => void {
+  importsRunning++;
+  let ended = false;
+  return () => {
+    if (!ended) importsRunning--;
+    ended = true;
+  };
+}
+
+/** Whether a profile import, an undo or Delete Safety Copy is running. */
+export const isProfileImportRunning = () => importsRunning > 0;
 
 /** The record is data anyone with database access could change, so only a well-formed one counts. */
 export function parseUndoRecord(value: string | null | undefined): ProfileImportUndoRecord | null {
@@ -35,7 +58,7 @@ export function parseUndoRecord(value: string | null | undefined): ProfileImport
       typeof parsed.rows === "object" &&
       parsed.rows !== null &&
       Array.isArray(parsed.files)
-      ? (parsed as ProfileImportUndoRecord)
+      ? { copy: parsed.copy, rows: parsed.rows, files: parsed.files }
       : null;
   } catch {
     return null;
@@ -43,15 +66,38 @@ export function parseUndoRecord(value: string | null | undefined): ProfileImport
 }
 
 /**
- * The record Undo Last Import can run from: its copy must be the newest. A newer copy means an import
- * stopped before it finished saving, so this record no longer describes the last import.
+ * What Undo Last Import can run from. The newest copy's journal comes first: it is there only while an import or undo
+ * replaces data, so one found with none running was left by a stop. Without a journal it is the record, when that names
+ * the newest copy. A newer copy means an older version's import stopped, and the record no longer describes the last one.
  */
 export async function readUndoRecord(db: DB): Promise<ProfileImportUndoRecord | null> {
+  const newest = (await listPreImportBackups()).at(-1);
+  if (!newest) return null;
+  const journal = parseUndoRecord(await readImportJournal(newest));
+  if (journal?.copy === newest) return { ...journal, unfinished: true };
   const record = parseUndoRecord(await createAppSettingsStorage(db).get(PROFILE_IMPORT_UNDO_SETTING));
-  return record && (await listPreImportBackups()).at(-1) === record.copy ? record : null;
+  return record?.copy === newest ? record : null;
 }
 
-/** Delete Safety Copy: the record, then every copy and half-written copy, so nothing is left taking space. */
+/**
+ * At start, before any import can run: deletes the files a stopped import or undo left that nothing needs. It puts
+ * nothing back by itself; Undo Last Import does, when the person chooses it.
+ */
+export async function clearStoppedImports(db: DB): Promise<void> {
+  try {
+    await clearStoppedPreImportBackups();
+    await removeLeftoverStagedAssets(getDataDir());
+    if ((await readUndoRecord(db))?.unfinished) {
+      logger.warn(
+        "[backup] The last profile import or undo did not finish; Undo Last Import can put back what it replaced",
+      );
+    }
+  } catch (error) {
+    logger.warn(error, "[backup] Could not clear the files of a profile import that did not finish");
+  }
+}
+
+/** Delete Safety Copy: the record, then every copy with its journal, so nothing is left taking space. */
 export async function removeAllPreImportBackups(db: DB) {
   await createAppSettingsStorage(db).remove(PROFILE_IMPORT_UNDO_SETTING);
   await removePreImportBackupFiles();

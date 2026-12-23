@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, rename, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DB } from "../../db/connection.js";
+import { flushFile } from "../durable-file.js";
 import { writeFullBackupArchive } from "./profile-archive.js";
 import { assertBackupFits, getBackupsRoot, hardenPrivateBackupTree, PRIVATE_DIRECTORY_MODE } from "./backups-folder.js";
 import {
@@ -37,6 +38,8 @@ export async function writeAutomaticBackup(db: DB, retentionCount: number) {
       // A run that cannot fit would fail with ENOSPC and be retried in full every hour; refuse it up front (#6087).
       (archiveBytes) => assertBackupFits(backupsRoot, archiveBytes, "the automatic backup"),
     );
+    // On disk for good before it takes the place of a backup that is.
+    await flushFile(pendingPath);
     const hadPreviousBackup = existsSync(finalPath);
     try {
       if (hadPreviousBackup) {

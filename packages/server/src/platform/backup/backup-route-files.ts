@@ -3,16 +3,20 @@
 // files the legacy importer restores. services/backup decides what to write, and routes/backup.routes.ts answers the
 // requests.
 import { Transform } from "node:stream";
+import { randomBytes } from "node:crypto";
 import { join, resolve, sep } from "node:path";
 import { createReadStream, createWriteStream, existsSync, readdirSync, statSync } from "node:fs";
-import { cp, mkdir, writeFile, stat, mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdir, writeFile, stat, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { pipeline } from "node:stream/promises";
 import type { DB } from "../../db/connection.js";
+import { logger } from "../../lib/logger.js";
 import { STORAGE_WRITER_LEASE_FILENAME } from "../../db/file-backed-store.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { buildBackupRestoreNotes } from "../../services/backup/profile-archive-rules.js";
-import { DATA_FOLDERS, dataPath } from "../data-layout.js";
+import { renameWithRetry } from "../atomic-write.js";
+import { DATA_FOLDERS } from "../data-layout.js";
+import { flushDirectory, flushFile } from "../durable-file.js";
 import { getBackupsRoot, hardenPrivateBackupTree, PRIVATE_DIRECTORY_MODE } from "./backups-folder.js";
 import { BACKUP_DIRS, copyPersistedEncryptionKey, resolveBackupDir, writeNativeProfileZip } from "./profile-archive.js";
 import { PRIVATE_FILE_MODE } from "./stored-zip.js";
@@ -77,33 +81,72 @@ export function limitUploadBody(payload: NodeJS.ReadableStream, limitBytes: numb
   return limiter;
 }
 
-/** Create Backup: a `backupName` folder in the backups folder with the profile ZIP, the restore notes and the data. */
-export async function createBackupFolder(db: DB, backupName: string): Promise<void> {
-  const dataDir = getDataDir();
-  const backupsRoot = dataPath(dataDir, "backups");
-  const backupDir = join(backupsRoot, backupName);
+/** A backup folder Create Backup is still writing, or was when the Engine stopped. listBackupFolders leaves it out. */
+const UNFINISHED_BACKUP_PREFIX = ".unfinished-marinara-backup-";
+/** The unfinished folders being written now, which no clean-up may take. */
+const backupFoldersBeingWritten = new Set<string>();
 
-  await mkdir(backupDir, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
-  await writeNativeProfileZip(db, join(backupDir, "marinara-profile.zip"), true);
-  await writeFile(join(backupDir, "RESTORE.txt"), buildBackupRestoreNotes(), {
-    encoding: "utf8",
-    mode: PRIVATE_FILE_MODE,
-  });
-
-  await copyPersistedEncryptionKey(dataDir, backupDir);
-
-  // Copy data directories.
-  for (const dirName of BACKUP_DIRS) {
-    const src = resolveBackupDir(dataDir, dirName);
-    if (existsSync(src)) {
-      // The writer lease is per-process runtime state (owner.json, plus a live socket on Docker and
-      // Termux that cp cannot copy); a restored copy blocks startup on another host (#6083).
-      const leasePath = dirName === DATA_FOLDERS.storage ? join(src, STORAGE_WRITER_LEASE_FILENAME) : null;
-      await cp(src, join(backupDir, dirName), { recursive: true, filter: (source) => source !== leasePath });
-    }
+/** Deletes the folders a stopped Create Backup left. */
+export async function removeUnfinishedBackupFolders(): Promise<void> {
+  const backupsRoot = getBackupsRoot();
+  for (const name of await readdir(backupsRoot).catch(() => [] as string[])) {
+    if (!name.startsWith(UNFINISHED_BACKUP_PREFIX) || backupFoldersBeingWritten.has(name)) continue;
+    await rm(join(backupsRoot, name), { recursive: true, force: true }).catch((error: unknown) =>
+      logger.warn(error, "[backup] Could not remove the unfinished backup folder %s", name),
+    );
   }
+}
 
-  await hardenPrivateBackupTree(backupDir);
+/**
+ * Create Backup: a folder in the backups folder with the profile ZIP, the restore notes and the data. It is written
+ * under a hidden name and gets `backupName` once it is complete, or that name with a number when a backup made in the
+ * same second has it. Returns the name it got.
+ */
+export async function createBackupFolder(db: DB, backupName: string): Promise<string> {
+  const dataDir = getDataDir();
+  const backupsRoot = getBackupsRoot();
+  const unfinishedName = `${UNFINISHED_BACKUP_PREFIX}${randomBytes(4).toString("hex")}`;
+  const backupDir = join(backupsRoot, unfinishedName);
+
+  backupFoldersBeingWritten.add(unfinishedName);
+  try {
+    await removeUnfinishedBackupFolders();
+    await mkdir(backupDir, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
+    await writeNativeProfileZip(db, join(backupDir, "marinara-profile.zip"), true);
+    await writeFile(join(backupDir, "RESTORE.txt"), buildBackupRestoreNotes(), {
+      encoding: "utf8",
+      mode: PRIVATE_FILE_MODE,
+    });
+
+    await copyPersistedEncryptionKey(dataDir, backupDir);
+
+    // Copy data directories.
+    for (const dirName of BACKUP_DIRS) {
+      const src = resolveBackupDir(dataDir, dirName);
+      if (existsSync(src)) {
+        // The writer lease is per-process runtime state (owner.json, plus a live socket on Docker and
+        // Termux that cp cannot copy); a restored copy blocks startup on another host (#6083).
+        const leasePath = dirName === DATA_FOLDERS.storage ? join(src, STORAGE_WRITER_LEASE_FILENAME) : null;
+        await cp(src, join(backupDir, dirName), { recursive: true, filter: (source) => source !== leasePath });
+      }
+    }
+
+    await hardenPrivateBackupTree(backupDir);
+    await flushFile(join(backupDir, "marinara-profile.zip"));
+
+    let name = backupName;
+    for (let number = 2; existsSync(join(backupsRoot, name)); number++) name = `${backupName}-${number}`;
+    await renameWithRetry(backupDir, join(backupsRoot, name));
+    await flushDirectory(backupsRoot);
+    return name;
+  } catch (error) {
+    await rm(backupDir, { recursive: true, force: true }).catch((removeError: unknown) =>
+      logger.warn(removeError, "[backup] Could not remove the unfinished backup folder %s", unfinishedName),
+    );
+    throw error;
+  } finally {
+    backupFoldersBeingWritten.delete(unfinishedName);
+  }
 }
 
 /** The `marinara-backup-*` folders in the backups folder, newest first. */

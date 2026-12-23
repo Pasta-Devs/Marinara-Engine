@@ -1,7 +1,7 @@
 // Stages a profile import's asset files, then promotes, rolls back or cleans them up, so a failed import leaves the
 // data folder as it was. Which paths may restore lives in services/import/profile-import-assets.ts.
 import { createWriteStream, existsSync } from "node:fs";
-import { copyFile, mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { spriteCatalogSchema } from "@marinara-engine/shared";
 import { dirname, join } from "node:path";
 import { Transform, type Readable } from "node:stream";
@@ -45,6 +45,20 @@ export type StagedProfileImportAssets = {
   skipped: Array<{ path: string; message: string }>;
   totalBytes: number;
 };
+
+/**
+ * The staging folders of this version. An import whose stop leaves one has every original it replaced in its safety
+ * copy, so the next start deletes it. Older versions' folders (`.profile-import-` and six characters) stay: they may
+ * hold the only originals.
+ */
+const STAGING_PREFIX = ".profile-import-staging-";
+
+/** At start, before any import can run: deletes what an import or undo that was stopped had staged. */
+export async function removeLeftoverStagedAssets(dataDir: string): Promise<void> {
+  for (const name of await readdir(dataDir).catch(() => [] as string[])) {
+    if (name.startsWith(STAGING_PREFIX)) await rm(join(dataDir, name), { recursive: true, force: true });
+  }
+}
 
 async function validateProfileImportAsset(path: string, stagedPath: string, stagedRoot: string): Promise<void> {
   const check = profileImportAssetCheck(path);
@@ -130,7 +144,7 @@ export async function stageProfileImportAssets(
   totalByteLimit = Number.MAX_SAFE_INTEGER,
 ): Promise<StagedProfileImportAssets> {
   await mkdir(dataDir, { recursive: true });
-  const rootDir = await mkdtemp(join(dataDir, ".profile-import-"));
+  const rootDir = await mkdtemp(join(dataDir, STAGING_PREFIX));
   const stagedDataDir = join(rootDir, "staged");
   const rollbackDataDir = join(rootDir, "rollback");
   const assets: StagedProfileImportAsset[] = [];
@@ -206,6 +220,39 @@ export async function stageProfileImportAssets(
     await rm(rootDir, { recursive: true, force: true }).catch(() => undefined);
     throw error;
   }
+}
+
+/**
+ * Checks a safety copy against what the staged files would replace. `missing` are the originals it doesn't hold.
+ * `otherNames` are the names it holds an original under when the profile spells that name in another case or Unicode
+ * form, which macOS and Windows take for the same file.
+ */
+export async function compareOriginalsWithCopy(
+  stage: StagedProfileImportAssets,
+  copied: ReadonlySet<string>,
+): Promise<{ missing: string[]; otherNames: string[] }> {
+  const dataDir = dirname(stage.rootDir);
+  const fold = (path: string) => path.normalize("NFC").toLowerCase();
+  let copiedByFoldedName: Map<string, string[]> | undefined;
+  const missing: string[] = [];
+  const otherNames: string[] = [];
+  for (const asset of stage.assets) {
+    if (copied.has(asset.path) || !existsSync(asset.outputPath)) continue;
+    if (!copiedByFoldedName) {
+      copiedByFoldedName = new Map();
+      for (const path of copied)
+        copiedByFoldedName.set(fold(path), [...(copiedByFoldedName.get(fold(path)) ?? []), path]);
+    }
+    const original = await stat(asset.outputPath);
+    let copiedAs: string | undefined;
+    for (const name of copiedByFoldedName.get(fold(asset.path)) ?? []) {
+      const named = await stat(join(dataDir, name)).catch(() => null);
+      if (named && original.ino && named.ino === original.ino && named.dev === original.dev) copiedAs = name;
+    }
+    if (copiedAs) otherNames.push(copiedAs);
+    else missing.push(asset.path);
+  }
+  return { missing, otherNames };
 }
 
 export async function promoteStagedProfileAssets(stage: StagedProfileImportAssets, undo = false): Promise<void> {
