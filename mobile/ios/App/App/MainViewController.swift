@@ -27,7 +27,8 @@ enum Trace {
 
 /// The app's one screen. The connect screen runs in Capacitor's web view, the only page with Capacitor's bridge. Once
 /// an Engine answers, the Engine's page opens in a second web view above it (EngineViewController), which has no
-/// Capacitor in it. The page the Engine's own core runs in (EngineCore) goes below both. Only the checks open it so far.
+/// Capacitor in it. The Engine on this phone (LocalEngine in EngineCore) shows the same way, with the page its core runs
+/// in below both. Only the checks open it so far.
 final class MainViewController: UIViewController {
     /// Whether the connect screen opens the saved Engine without waiting for a tap: once, at launch.
     var autoConnect = true
@@ -46,6 +47,10 @@ final class MainViewController: UIViewController {
     private(set) var engine: EngineViewController?
     /// The core's web view, while the core's page is open.
     private var core: WKWebView?
+    #if DEBUG
+    /// The Engine on this phone (a LocalEngine, which needs iOS 17.4), while it runs.
+    private var phone: Any?
+    #endif
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -58,12 +63,47 @@ final class MainViewController: UIViewController {
     func openEngine(_ origin: String) {
         saved = origin
         closeEngine()
-        let engine = EngineViewController(origin: origin, main: self)
+        show(EngineViewController(origin: origin, main: self))
+    }
+
+    #if DEBUG
+    /// Starts the Engine on this phone and shows its interface. The saved address stays as it is.
+    @available(iOS 17.4, *)
+    func openThisPhone(_ phone: LocalEngine) {
+        closeEngine()
+        // The connect screen's address field may have the keyboard, which would stay over the interface.
+        view.endEditing(true)
+        self.phone = phone
+        phone.onStopped = { [weak self] reason in self?.showConnectScreen(reason: reason) }
+        holdCore(phone.coreView)
+        phone.start()
+        show(EngineViewController(phone: phone, main: self))
+    }
+    #endif
+
+    private func show(_ engine: EngineViewController) {
         self.engine = engine
         add(engine)
         // Out of sight and out of VoiceOver's reach while the Engine shows.
         connect.view.isHidden = true
         setNeedsStatusBarAppearanceUpdate()
+    }
+
+    /// The app is in the background, where iOS stops it seconds later: the core on this phone writes its last changes.
+    func enteredBackground() {
+        #if DEBUG
+        guard #available(iOS 17.4, *), let phone = phone as? LocalEngine else { return }
+        var task = UIBackgroundTaskIdentifier.invalid
+        let end = {
+            UIApplication.shared.endBackgroundTask(task)
+            task = .invalid
+        }
+        task = UIApplication.shared.beginBackgroundTask(expirationHandler: end)
+        phone.flush { error in
+            if let error { Trace.note("The core could not write its last changes: \(error)") }
+            end()
+        }
+        #endif
     }
 
     /// Shows the connect screen with the reason it shows, or nil when the user asked for it (Change server).
@@ -81,10 +121,8 @@ final class MainViewController: UIViewController {
 
     /// Puts the core's page in the window, below the interface, in the place of one before it. WebKit freezes the timers
     /// of a page that is in no window. Nobody sees it, touches it or hears it from VoiceOver.
-    @available(iOS 17.4, *)
-    func holdCore(_ page: CorePage) {
-        core?.removeFromSuperview()
-        let core = page.webView
+    func holdCore(_ core: WKWebView) {
+        self.core?.removeFromSuperview()
         core.frame = view.bounds
         core.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         core.isUserInteractionEnabled = false
@@ -104,6 +142,14 @@ final class MainViewController: UIViewController {
     }
 
     private func closeEngine() {
+        #if DEBUG
+        if #available(iOS 17.4, *), let phone = phone as? LocalEngine {
+            self.phone = nil
+            // In the window until its last changes are written, also when this phone's Engine opens again meanwhile.
+            core = nil
+            phone.close { phone.coreView.removeFromSuperview() }
+        }
+        #endif
         guard let engine else { return }
         engine.close()
         engine.willMove(toParent: nil)

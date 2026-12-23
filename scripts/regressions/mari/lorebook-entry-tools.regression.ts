@@ -472,7 +472,7 @@ try {
       return (data.character_book?.entries ?? []).map((entry) => entry.content ?? "");
     };
 
-    const beforeEmbeddedSync = new Set(mariDb.getPendingApprovals().map((approval) => approval.id));
+    const beforeEmbeddedSync = new Set((await mariDb.getPendingApprovals()).map((approval) => approval.id));
     const embeddedSyncUpdate = await mariDb.executeAction({
       action: "lorebook.updateEntry",
       entryId: embeddedSyncEntry.id,
@@ -485,7 +485,9 @@ try {
       "applying a Mari entry edit resyncs the embedded character_book",
     );
 
-    const embeddedSyncApproval = mariDb.getPendingApprovals().find((approval) => !beforeEmbeddedSync.has(approval.id));
+    const embeddedSyncApproval = (await mariDb.getPendingApprovals()).find(
+      (approval) => !beforeEmbeddedSync.has(approval.id),
+    );
     assert.ok(embeddedSyncApproval, "the entry edit produced a reviewable approval");
     const embeddedSyncRestore = await mariDb.restoreAppliedReview(embeddedSyncApproval.id);
     assert.ok(
@@ -534,7 +536,7 @@ try {
     await lorebookStorage.update(embeddedSyncLorebook.id, {
       characterIds: [embeddedLinkDecoy.id, embeddedSyncCharacter.id],
     });
-    const pendingBeforeDelete = new Set(mariDb.getPendingApprovals().map((approval) => approval.id));
+    const pendingBeforeDelete = new Set((await mariDb.getPendingApprovals()).map((approval) => approval.id));
     const embeddedWholeDelete = await mariDb.executeCli({
       argv: ["db", "delete", "lorebooks", embeddedSyncLorebook.id, "--cascade", "--apply"],
     });
@@ -554,7 +556,9 @@ try {
       undefined,
       "whole-lorebook delete clears the embedded lorebook pointer",
     );
-    const wholeDeleteApproval = mariDb.getPendingApprovals().find((approval) => !pendingBeforeDelete.has(approval.id));
+    const wholeDeleteApproval = (await mariDb.getPendingApprovals()).find(
+      (approval) => !pendingBeforeDelete.has(approval.id),
+    );
     assert.ok(wholeDeleteApproval, "whole-lorebook delete produced a reviewable approval");
     const restoredWholeDelete = await mariDb.restoreAppliedReview(wholeDeleteApproval.id);
     assert.ok(restoredWholeDelete && "history" in restoredWholeDelete, "whole-lorebook Restore must succeed");

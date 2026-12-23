@@ -19,8 +19,10 @@
 // app (package.mjs) the same way, with its user-data folder in a temporary folder, and also checks that its native
 // modules and local model runtimes load (native-modules.mjs), that the server offers to download Claude Code, which
 // the app does not carry, and starts no download by itself, that on Windows and Linux the spell-checker keeps the
-// system's language (on Linux the app runs in Italian, which has no Chromium language file in the app), that its
-// data, .env and log are in that user-data folder, that the app starts
+// system's language (on Linux the app runs in Italian, which has no Chromium language file in the app), that signing in
+// to Claude is offered to the app's own window and refused to any other program, also after an in-app restart, with a
+// secret that no other address and no log gets, that its data, .env and log are in that user-data folder, that the app
+// starts
 // while its log file cannot be opened, that a full log keeps taking lines until it can rotate, that the update check
 // reports an install that is not a git checkout, that TLS files named by relative paths in its .env are read from the
 // .env's folder by the server and by the window (when openssl can make a certificate), and that nothing inside the
@@ -30,6 +32,7 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
+import { createServer } from "node:http";
 import {
   appendFileSync,
   existsSync,
@@ -49,6 +52,7 @@ import { _electron as electron } from "playwright-core";
 import { STOP_TIMEOUT_MS } from "../scripts/server-supervisor.mjs";
 import { freePort, NO_UPDATES } from "./smoke-app.mjs";
 import { photo } from "./test-pictures.mjs";
+import { makeWindowSecret, WINDOW_SECRET_HEADER } from "./window-secret.mjs";
 
 const desktop = import.meta.dirname;
 const packagedAt = process.argv.indexOf("--packaged");
@@ -425,6 +429,93 @@ async function api(path, method = "GET", body = undefined) {
   return response.json();
 }
 
+/**
+ * Signing in to Claude belongs to the app's own window. The packaged app adds its secret to the window's requests to
+ * its server, over HTTP and as a WebSocket, and to none that go to another address, and the server offers the sign-in
+ * to those alone: the same requests from this test, another program on the computer, are refused without the secret
+ * and with another one (`wrong`). The checkout's build adds nothing and offers no sign-in. Nothing here starts a
+ * sign-in, which would open a browser. Returns the secret.
+ * @param {import("playwright-core").Page} page
+ * @param {string} [wrong]
+ */
+async function onlyTheWindowSignsIn(page, wrong = makeWindowSecret()) {
+  /** @type {import("node:http").IncomingHttpHeaders[]} */
+  const elsewhereGot = [];
+  const elsewhere = createServer((request, response) => {
+    elsewhereGot.push(request.headers);
+    response.end();
+  });
+  elsewhere.listen(0, "127.0.0.1");
+  await once(elsewhere, "listening");
+  const { port } = /** @type {import("node:net").AddressInfo} */ (elsewhere.address());
+  // What leaves the window, as Chromium sends it.
+  await app?.evaluate(({ session }) => {
+    /** @type {{ url: string, headers: Record<string, string> }[]} */
+    const sent = [];
+    /** @type {any} */ (globalThis).sentByWindow = sent;
+    session.defaultSession.webRequest.onSendHeaders(({ url, requestHeaders }) => {
+      sent.push({ url, headers: requestHeaders });
+    });
+  });
+  const socket = `${origin.replace(/^http/u, "ws")}/smoke-socket`;
+  const window = await page.evaluate(
+    async ([requestHeaders, socketUrl, otherUrl]) => {
+      const status = await (await fetch("/api/connections/claude-code")).json();
+      const cancel = await fetch("/api/connections/claude-code/sign-in/cancel", {
+        method: "POST",
+        headers: requestHeaders,
+        body: "{}",
+      });
+      await new Promise((done) => {
+        const opened = new WebSocket(socketUrl);
+        opened.onclose = opened.onopen = done;
+      });
+      await fetch(otherUrl, { mode: "no-cors" });
+      return { signIn: "signIn" in status, cancel: cancel.status };
+    },
+    /** @type {[Record<string, string>, string, string]} */ ([headers, socket, `http://127.0.0.1:${port}/`]),
+  );
+  elsewhere.close();
+  const sent = /** @type {{ url: string, headers: Record<string, string> }[]} */ (
+    await app?.evaluate(({ session }) => {
+      session.defaultSession.webRequest.onSendHeaders(null);
+      return /** @type {any} */ (globalThis).sentByWindow;
+    })
+  );
+  const secretTo = (/** @type {string} */ url) => {
+    const request = sent.find((one) => one.url === url);
+    assert.ok(request, `the window asked for ${url}: ${sent.map((one) => one.url)}`);
+    return request.headers[WINDOW_SECRET_HEADER];
+  };
+  const status = "/connections/claude-code";
+  const secret = secretTo(`${origin}/api${status}`);
+  assert.equal(elsewhereGot.length, 1, "the window's request to another address arrived");
+  assert.ok(!(WINDOW_SECRET_HEADER in (elsewhereGot[0] ?? {})), "another address gets no secret");
+  assert.equal(secretTo(socket), secret, "a WebSocket to the server carries what other requests to it do");
+  if (packaged) {
+    assert.match(secret ?? "", /^[\w-]{43}$/u, "the window sends the server a secret of 32 bytes");
+    assert.deepEqual(window, { signIn: true, cancel: 200 }, "the window may start and cancel a sign-in");
+  } else {
+    assert.equal(secret, undefined, "the checkout's build sends no secret");
+    assert.deepEqual(window, { signIn: false, cancel: 403 }, "the checkout's build offers no sign-in");
+  }
+  /** @type {Record<string, string>[]} */
+  const fromOutside = [headers, { ...headers, [WINDOW_SECRET_HEADER]: wrong }];
+  for (const asked of fromOutside) {
+    const answer = await (await fetch(`${origin}/api${status}`, { headers: asked })).json();
+    assert.ok(!("signIn" in answer), "another program is offered no sign-in");
+    for (const path of ["/sign-in", "/sign-in/cancel"]) {
+      const refused = await fetch(`${origin}/api${status}${path}`, { method: "POST", headers: asked, body: "{}" });
+      assert.equal(refused.status, 403, `another program's POST ${path} is refused`);
+    }
+  }
+  console.log(
+    `[smoke] ${packaged ? "The window's requests to its server carry its secret and may sign in to Claude" : "The checkout's window sends no secret and is offered no Claude sign-in"}; ` +
+      "another program's are refused.",
+  );
+  return secret;
+}
+
 const EXTENSION_NAME = "Desktop smoke extension";
 // It asks the server for a value through its storage, then logs it with what it found about the process it runs in.
 const EXTENSION_SOURCE = `
@@ -609,8 +700,8 @@ async function useTlsFromRelativePaths(page) {
     polling: 250,
     timeout: 60_000,
   });
-  const health = await page.evaluate(async () => (await fetch("/api/health")).status);
-  assert.equal(health, 200, "the server answers on TLS");
+  const claudeCode = await page.evaluate(async () => (await fetch("/api/connections/claude-code")).json());
+  assert.ok(claudeCode.signIn, "the server answers on TLS and knows the app's own window there");
   console.log(
     "[smoke] TLS files named relative to the .env's folder: the server serves them and the window trusts them.",
   );
@@ -695,6 +786,7 @@ try {
   );
   await runServerExtension();
 
+  const windowSecret = await onlyTheWindowSignsIn(page);
   if (packaged) {
     // The server offers to download Claude Code, with its size and checked against the hash its build wrote, and
     // starts no download by itself: only a person's test or message does (checked again at the end).
@@ -728,11 +820,11 @@ try {
   if (packaged) {
     // From here the app's lines reach the log file again (checked at the end).
     rmSync(logFile, { recursive: true, maxRetries: 10 });
-    // A failed GitHub lookup answers 502 with the same install fields.
+    // The server names the installed app. It asks GitHub nothing, because the shell looks for updates itself.
     const updates = /** @type {{ installType?: string, applyUnavailableReason?: string }} */ (
       await (await fetch(`${origin}/api/updates/check`)).json()
     );
-    assert.equal(updates.installType, "standalone", "the packaged app is not a git install");
+    assert.equal(updates.installType, "desktop-app", "the packaged app is not a git install");
     assert.equal(updates.applyUnavailableReason, "unsupported-install", "it cannot update itself yet");
     console.log("[smoke] The update check reports an install that is not a git checkout.");
   }
@@ -809,6 +901,12 @@ try {
   assert.equal((await fetch(`${origin}/api/health`)).status, 200, "the restarted server answers on the new port");
   await assert.rejects(fetch(`${before}/api/health`), "nothing is left on the old port");
   console.log("[smoke] After PORT changed and an in-app restart, the window followed the server to the new port.");
+  // The first server's secret is the wrong one now.
+  const secrets = [windowSecret, await onlyTheWindowSignsIn(page, windowSecret)].filter(
+    (secret) => secret !== undefined,
+  );
+  assert.equal(new Set(secrets).size, packaged ? 2 : 0, "each start of the server gets a secret of its own");
+  assert.ok(!secrets.some((secret) => output.includes(secret)), "neither the app nor its server prints a secret");
 
   // Keep running on: closing the window frees it (no page process) while the server keeps answering, and the app says
   // once where it went.
@@ -1006,6 +1104,7 @@ try {
     }
     const log = logFiles.map((file) => readFileSync(file, "utf8")).join("");
     assert.match(log, /"bootId"/u, "the server's own lines reach the log file");
+    assert.ok(!secrets.some((secret) => log.includes(secret)), "the window's secrets are not in the log");
     assert.match(log, /PORT 65536 do not make a valid address/u, "the app's own messages reach the log file");
     const after = snapshot(appFolder);
     const changed = [...new Set([...appFolderBefore.keys(), ...after.keys()])].filter(

@@ -18,11 +18,19 @@ import {
 } from "../generation/connection-resolution.js";
 import { createAsyncContext } from "../../platform/async-context.js";
 import {
+  mariCodeCwd,
+  mariCommandCwd,
+  readMariCommandFile,
+  readPackageVersion,
+  resolveMariCommandPath,
+  runGit,
+  runProcess,
+  type ProcessRunResult,
+} from "../../platform/mari-db-files.js";
+import {
   appendMariDbHistory,
   clearMariDbHistory,
   listPendingSidecarFiles,
-  mariCodeCwd,
-  mariCommandCwd,
   mariDbHistoryExists,
   mariDbJournalDir,
   mariDbStorageFolderName,
@@ -30,19 +38,14 @@ import {
   pendingSidecarFilePath,
   pendingSidecarPath,
   reactivatePendingSidecarFile,
-  readMariCommandFile,
   readMariDbHistory,
-  readPackageVersion,
   readPendingSidecarFile,
-  resolveMariCommandPath,
   retirePendingSidecar,
-  runGit,
-  runProcess,
   safeRm,
   writeMariDbJournal,
   writePendingSidecarFile,
-  type ProcessRunResult,
-} from "../../platform/mari-db-files.js";
+} from "../../platform/mari-journal-files.js";
+import { getHostCapabilities } from "../../platform/host.js";
 import { sha256Hex } from "../../utils/sha256.js";
 import { eq, inArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
@@ -3792,7 +3795,7 @@ function buildMinimalCharacterData(
 
 export class MariDbService {
   private pending = new Map<string, PendingRecord>();
-  private pendingHydrated = false;
+  private pendingHydration: Promise<void> | null = null;
   private history: MariDbHistoryEntry[] = [];
   private writeQueue: Promise<unknown> = Promise.resolve();
   private characterFolderMutationQueue: Promise<void> = Promise.resolve();
@@ -6140,6 +6143,11 @@ export class MariDbService {
           `Personal Extensions cannot request "${PERSONAL_EXTENSION_FULL_PAGE_CAPABILITY}"; only External Extensions can. Nothing was changed. Send "capabilities" without it and retry.`,
         );
     };
+    // A phone's own Engine starts no program, so a Server Extension saved there could never be approved or run.
+    const refuseServerRuntime = (runtime: "client" | "server") => {
+      if (runtime === "server" && !getHostCapabilities().childProcesses)
+        throw new NotAvailableOnDeviceError("Running an extension's server code");
+    };
 
     switch (sub) {
       case "list": {
@@ -6171,6 +6179,7 @@ export class MariDbService {
         );
         const parsed = createPersonalExtensionSchema.parse(data);
         const runtime = parsed.runtime === "server" ? "server" : "client";
+        refuseServerRuntime(runtime);
         const executable = {
           runtime,
           capabilities: runtime === "client" ? normalizePersonalExtensionCapabilities(parsed.capabilities) : [],
@@ -6238,6 +6247,7 @@ export class MariDbService {
           data.runtime === "server" || (data.runtime === undefined && existing.runtime === "server")
             ? "server"
             : "client";
+        refuseServerRuntime(runtime);
         const textOrFallback = (key: string, fallback: unknown) =>
           data[key] === null ? null : typeof data[key] === "string" ? data[key] : fallback;
         const parsed = createPersonalExtensionSchema.parse({
@@ -7183,8 +7193,8 @@ export class MariDbService {
     }
   }
 
-  getPendingApprovals(): MariDbPendingApproval[] {
-    this.ensurePendingHydrated();
+  async getPendingApprovals(): Promise<MariDbPendingApproval[]> {
+    await this.ensurePendingHydrated();
     return Array.from(this.pending.values()).map((record) => redactStoredSecretsDeep(this.pendingView(record)));
   }
 
@@ -7192,17 +7202,17 @@ export class MariDbService {
   // diffPreview only carries the parsed before/after; the render needs the raw rows (JSON columns as
   // strings) to feed the assembler. The client validates its diffPreview index against the tuple, so
   // this maps 1:1 to plan.changes[index] for the first PREVIEW_LIMIT changes.
-  getPendingChangeRaw(
+  async getPendingChangeRaw(
     id: string,
     index: number,
-  ): {
+  ): Promise<{
     table: string;
     id: string;
     action: MariDbRowChange["action"];
     beforeRaw: Row | null;
     afterRaw: Row | null;
-  } | null {
-    this.ensurePendingHydrated();
+  } | null> {
+    await this.ensurePendingHydrated();
     if (!Number.isInteger(index) || index < 0 || index >= PREVIEW_LIMIT) return null;
     const change = this.pending.get(id)?.plan.changes[index];
     if (!change) return null;
@@ -7243,7 +7253,7 @@ export class MariDbService {
     id: string,
     opts?: { enable?: boolean },
   ): Promise<{ approval: MariDbPendingApproval; history: MariDbHistoryEntry | null; completed: boolean } | null> {
-    this.ensurePendingHydrated();
+    await this.ensurePendingHydrated();
     const record = this.pending.get(id);
     if (!record) return null;
     const approval = this.pendingView(record);
@@ -7252,7 +7262,7 @@ export class MariDbService {
   }
 
   async keepAppliedReview(id: string, opts?: { enable?: boolean }): Promise<MariDbHistoryEntry | null> {
-    this.ensurePendingHydrated();
+    await this.ensurePendingHydrated();
     return this.withReviewLock(id, () => this.keepAppliedReviewLocked(id, opts));
   }
 
@@ -7299,7 +7309,7 @@ export class MariDbService {
    * stays pending, as Keep always leaves it.
    */
   async keepReviewsForChat(chatId: string): Promise<number> {
-    this.ensurePendingHydrated();
+    await this.ensurePendingHydrated();
     const owned = Array.from(this.pending.values()).filter(
       (record) => chatIdForMariSession(record.sessionId) === chatId,
     );
@@ -7321,7 +7331,7 @@ export class MariDbService {
     | { approval: MariDbPendingApproval; outcome: "state_changed"; error: string }
     | null
   > {
-    this.ensurePendingHydrated();
+    await this.ensurePendingHydrated();
     return this.withReviewLock(id, () => this.restoreAppliedReviewLocked(id));
   }
 
@@ -7335,7 +7345,7 @@ export class MariDbService {
     const record = this.pending.get(id);
     if (!record) return null;
     const approval = this.pendingView(record);
-    const retiredSidecar = retirePendingSidecar(id);
+    const retiredSidecar = await retirePendingSidecar(id);
     try {
       await this.restorePlan(record.plan);
     } catch (err) {
@@ -7401,7 +7411,7 @@ export class MariDbService {
     | { outcome: "invalid_selection"; error: string }
     | null
   > {
-    this.ensurePendingHydrated();
+    await this.ensurePendingHydrated();
     return this.withReviewLock(id, () => this.rejectRowsLocked(id, selections));
   }
 
@@ -7499,7 +7509,7 @@ export class MariDbService {
       summary: summaryForChanges(rejectedChanges),
     };
 
-    const retiredSidecar = retirePendingSidecar(id);
+    const retiredSidecar = await retirePendingSidecar(id);
     try {
       await this.restoreChanges(rejectedChanges);
     } catch (err) {
@@ -9991,8 +10001,6 @@ export class MariDbService {
         journalPath,
       };
     } catch (err) {
-      // A device that keeps no change journal (a phone, #11270) refuses every apply before it writes anything.
-      if (err instanceof NotAvailableOnDeviceError) throw err;
       logger.error(err, "[mari-db] apply failed");
       await this.recordHistory({ plan, command: storedCommand, sessionId, status: "failed", journalPath: null });
       return {
@@ -11388,7 +11396,7 @@ export class MariDbService {
     journalPath: string | null,
     historyId: string | null,
   ): Promise<MariDbPendingApproval> {
-    this.ensurePendingHydrated();
+    await this.ensurePendingHydrated();
     const id = newId();
     const requestedAt = now();
     // #4813: the undo card is persisted (writePendingSidecar) and no longer self-evicts on a
@@ -11444,7 +11452,7 @@ export class MariDbService {
   private async reactivatePendingSidecar(record: PendingRecord, retiredPath: string | null): Promise<void> {
     if (!retiredPath) return;
     try {
-      reactivatePendingSidecarFile(retiredPath, record.id);
+      await reactivatePendingSidecarFile(retiredPath, record.id);
     } catch (renameErr) {
       logger.warn(renameErr, "[mari-db] failed to reactivate pending review %s by rename", record.id);
       try {
@@ -11463,17 +11471,20 @@ export class MariDbService {
   }
 
   private async deletePendingSidecar(id: string): Promise<void> {
-    const retiredPath = retirePendingSidecar(id);
+    const retiredPath = await retirePendingSidecar(id);
     this.discardRetiredPendingSidecar(retiredPath);
   }
 
   // Load persisted pending reviews on first access so a Keep/Restore card survives a restart.
   // Prune anything past its retention deadline and keep only the newest PENDING_REVIEW_LIMIT.
-  // This runs synchronously on the getPendingApprovals hot path, so it must NEVER throw: one
-  // unreadable or undeletable file must not 500 the approvals endpoint or wipe the loaded set.
-  private ensurePendingHydrated(): void {
-    if (this.pendingHydrated) return;
-    this.pendingHydrated = true;
+  // Every caller waits for the one load, so no review is made or resolved while the files are read (asynchronously:
+  // a phone has no file's bytes at hand, #11270). It runs on the getPendingApprovals hot path, so it must NEVER
+  // reject: one unreadable or undeletable file must not 500 the approvals endpoint or wipe the loaded set.
+  private ensurePendingHydrated(): Promise<void> {
+    return (this.pendingHydration ??= this.hydratePending());
+  }
+
+  private async hydratePending(): Promise<void> {
     try {
       const entries = listPendingSidecarFiles();
       if (!entries) return;
@@ -11488,8 +11499,16 @@ export class MariDbService {
       for (const file of entries) {
         if (!file.endsWith(".json")) continue;
         const path = pendingSidecarFilePath(file);
+        let text: string;
         try {
-          const record = JSON.parse(readPendingSidecarFile(path)) as PendingRecord;
+          text = await readPendingSidecarFile(path);
+        } catch (err) {
+          // Storage that did not give the file says nothing about the undo in it: the next start tries again.
+          logger.warn(err, "[mari-db] could not read pending review %s; keeping its file", file);
+          continue;
+        }
+        try {
+          const record = JSON.parse(text) as PendingRecord;
           const expiresMs = Date.parse(record?.expiresAt ?? "");
           const requestedMs = Date.parse(record?.requestedAt ?? "");
           // Reject anything that isn't a well-formed, filename-bound, unexpired review with a usable
@@ -11526,7 +11545,7 @@ export class MariDbService {
       for (const record of loaded) {
         if (!onlyEditsBuiltInMariCard(record)) continue;
         try {
-          const retiredPath = retirePendingSidecar(record.id);
+          const retiredPath = await retirePendingSidecar(record.id);
           this.pending.delete(record.id);
           this.discardRetiredPendingSidecar(retiredPath);
           retiredBuiltIn += 1;
@@ -11542,7 +11561,7 @@ export class MariDbService {
       let dropped = 0;
       for (const record of remaining.slice(0, dropCount)) {
         try {
-          const retiredPath = retirePendingSidecar(record.id);
+          const retiredPath = await retirePendingSidecar(record.id);
           this.pending.delete(record.id);
           this.discardRetiredPendingSidecar(retiredPath);
           dropped += 1;
@@ -11624,9 +11643,7 @@ export class MariDbService {
         await appendMariDbHistory(JSON.stringify(entry) + "\n");
       });
     await this.writeQueue.catch((err) => {
-      // A device that keeps no history (a phone, #11270) refuses the write: the entry goes, as it never was saved.
-      if (err instanceof NotAvailableOnDeviceError) this.history = this.history.filter((kept) => kept !== entry);
-      else logger.warn(err, "[mari-db] failed to write history");
+      logger.warn(err, "[mari-db] failed to write history");
     });
     return entry;
   }
@@ -12063,18 +12080,8 @@ export class MariDbService {
       "Use -- before positional arguments that match option names, with options first: mari db get --parsed -- characters --apply",
       "Transform scripts use an OS sandbox where supported; on other systems, reviewed local scripts remain available only with MARI_DB_ALLOW_UNSAFE_TRANSFORMS=true.",
       `Known tables: ${FILE_BACKED_TABLES.slice(0, 8).join(", ")} ... (${FILE_BACKED_TABLES.length})`,
-      ...this.journalHelpLine(),
+      `Journal directory: ${mariDbJournalDir()} (${mariDbStorageFolderName()})`,
     ].join("\n");
-  }
-
-  /** None on a device that keeps no change journal (a phone, #11270): help names only what is there. */
-  private journalHelpLine(): string[] {
-    try {
-      return [`Journal directory: ${mariDbJournalDir()} (${mariDbStorageFolderName()})`];
-    } catch (err) {
-      if (err instanceof NotAvailableOnDeviceError) return [];
-      throw err;
-    }
   }
 }
 

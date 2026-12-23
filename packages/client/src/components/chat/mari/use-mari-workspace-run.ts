@@ -349,6 +349,7 @@ export function useMariWorkspaceRun({
               status: isError ? "error" : "done",
               detail: null,
               output: outputValue(data?.output),
+              notOnDevice: data?.notOnDevice === true,
               startedAt: Date.now(),
               durationMs: typeof data?.durationMs === "number" ? data.durationMs : undefined,
               updatedAt: Date.now(),

@@ -1,3 +1,5 @@
+// First: the server takes the desktop app's window secret from the environment when it loads.
+import { windowSecret } from "../fixtures/app-window-secret.js";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -6,7 +8,9 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { WINDOW_SECRET_ENV, WINDOW_SECRET_HEADER } from "../../../desktop/window-secret.mjs";
 import { logger } from "../../../packages/server/src/lib/logger.js";
+import { appWindowHook } from "../../../packages/server/src/middleware/app-window.js";
 import { showsClaudeSignIn } from "../../../packages/shared/src/types/connection.js";
 import {
   bundledClaudeCodeExecutable,
@@ -135,6 +139,98 @@ try {
     probed,
     [join(home, ".local", "bin", exe), join("/usr/bin", exe), join("/bin", exe)],
     "Windows looks only in the native installer's folder and on PATH",
+  );
+  versions.clear();
+
+  // The packaged app looks under Node version managers and in pnpm's folder too, last, the newest Node version first.
+  // It takes no version there without a Claude Code in it, and each manager's own variable moves its folder.
+  const layout = async (...folders: string[][]) => {
+    const placed = folders.map((parts) => join(...parts));
+    for (const path of placed) {
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, "", "utf8");
+    }
+    return placed;
+  };
+  const pnpmProgram = ["node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe"];
+  const newPnpm = ["global", "v11", "d485-18f3f5483715ae10-0", ...pnpmProgram];
+  const oldPnpm = ["global", "5", ...pnpmProgram];
+  const managersHome = join(home, "managers");
+  const defaults = await layout(
+    [managersHome, ".nvm", "versions", "node", "v24.9.0", "bin", exe],
+    [managersHome, ".nvm", "versions", "node", "v22.11.0", "bin", exe],
+    [managersHome, ".nvm", "versions", "node", "v9.11.2", "bin", exe],
+    [managersHome, ".local", "share", "fnm", "node-versions", "v24.1.0", "installation", "bin", exe],
+    [managersHome, ".fnm", "node-versions", "v20.0.0", "installation", "bin", exe],
+    [managersHome, ".asdf", "installs", "nodejs", "24.2.0", "bin", exe],
+    [managersHome, ".asdf", "installs", "nodejs", "22.0.0", "bin", exe],
+  );
+  const [macFnm, macPnpm, macOldPnpm, linuxPnpm, linuxOldPnpm] = await layout(
+    [managersHome, "Library", "Application Support", "fnm", "node-versions", "v18.0.0", "installation", "bin", exe],
+    [managersHome, "Library", "pnpm", ...newPnpm],
+    [managersHome, "Library", "pnpm", ...oldPnpm],
+    [managersHome, ".local", "share", "pnpm", ...newPnpm],
+    [managersHome, ".local", "share", "pnpm", ...oldPnpm],
+  );
+  const moved = join(home, "moved");
+  const movedPaths = await layout(
+    [moved, "nvm", "versions", "node", "v24.0.0", "bin", exe],
+    [moved, "fnm", "node-versions", "v24.0.0", "installation", "bin", exe],
+    [moved, "asdf", "installs", "nodejs", "24.0.0", "bin", exe],
+    [moved, "pnpm", ...newPnpm],
+  );
+  // Not a Claude Code to run: a newer Node version without one, an alias, asdf's shims and pnpm's scripts, which may
+  // start the program without passing a stop on to it.
+  await mkdir(join(managersHome, ".nvm", "versions", "node", "v26.0.0", "bin"), { recursive: true });
+  await mkdir(join(managersHome, ".nvm", "versions", "node", "lts"), { recursive: true });
+  await layout(
+    [managersHome, ".asdf", "shims", exe],
+    [managersHome, "Library", "pnpm", exe],
+    [managersHome, "Library", "pnpm", "bin", exe],
+    [managersHome, ".local", "share", "pnpm", "bin", exe],
+  );
+  /** Every path a search that finds nothing asks for its version. */
+  const searched = async (platform: "darwin" | "linux" | "win32" | "android", packagedApp: boolean, extra = {}) => {
+    probed.length = 0;
+    const environment = { ...shortPath, ...extra };
+    const search = { env: environment, home: managersHome, probe: recordingProbe, platform, packagedApp };
+    assert.equal(await findClaudeCodeInstall("2.1.282", search), null);
+    return [...probed];
+  };
+  for (const [platform, own] of [
+    ["darwin", [...defaults.slice(0, 5), macFnm!, ...defaults.slice(5), macPnpm!, macOldPnpm!]],
+    ["linux", [...defaults, linuxPnpm!, linuxOldPnpm!]],
+  ] as const) {
+    const before = await searched(platform, false);
+    assert.ok(before.includes(join(managersHome, ".bun", "bin", exe)), "a checkout looks where it did before");
+    assert.ok(![...own].some((path) => before.includes(path)), "and nowhere under a version manager");
+    assert.deepEqual(await searched(platform, true), [...before, ...own], `${platform}: today's folders, then these`);
+    const variables = {
+      NVM_DIR: join(moved, "nvm"),
+      FNM_DIR: join(moved, "fnm"),
+      ASDF_DATA_DIR: join(moved, "asdf"),
+      PNPM_HOME: join(moved, "pnpm"),
+    };
+    assert.deepEqual(await searched(platform, true, variables), [...before, ...movedPaths], `${platform}: variables`);
+    const onPath = { PATH: [shortPath.PATH, dirname(defaults[0]!)].join(delimiter) };
+    const once = await searched(platform, true, onPath);
+    assert.equal(once.filter((path) => path === defaults[0]).length, 1, "a folder that is on PATH is asked once");
+  }
+  for (const platform of ["win32", "android"] as const) {
+    assert.deepEqual(await searched(platform, true), await searched(platform, false), `${platform}: nothing more`);
+  }
+  versions.set(defaults[1]!, "2.1.300");
+  versions.set(defaults[3]!, "2.1.301");
+  assert.deepEqual(
+    await findClaudeCodeInstall("2.1.282", {
+      env: shortPath,
+      home: managersHome,
+      probe: recordingProbe,
+      platform: "darwin",
+      packagedApp: true,
+    }),
+    { path: defaults[1], version: "2.1.300" },
+    "the first one that is new enough is taken",
   );
   versions.clear();
 
@@ -663,6 +759,15 @@ const packagedBefore = process.env.MARINARA_PACKAGED_APP;
 const serverRequire = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = serverRequire("fastify") as typeof import("fastify").default;
 const { claudeCodeRoutes } = await import("../../../packages/server/src/routes/connections.routes.js");
+/** What the shell adds to its window's requests. */
+const fromWindow = { [WINDOW_SECRET_HEADER]: windowSecret };
+/** The sign-in routes behind the hook that app.ts puts first. */
+function signInApp(signIn: ReturnType<typeof createClaudeSignIn>) {
+  const app = Fastify();
+  app.addHook("onRequest", appWindowHook);
+  claudeCodeRoutes(app, { status: async () => signedOutReady, retry: async () => {}, signIn });
+  return app;
+}
 try {
   await runNamedCases([
     {
@@ -812,9 +917,8 @@ try {
       run: () =>
         withFakeClaude("hang", async ({ signIn, loginPid }) => {
           process.env.MARINARA_PACKAGED_APP = "true";
-          const app = Fastify();
-          claudeCodeRoutes(app, { status: async () => signedOutReady, retry: async () => {}, signIn });
-          const pressed = await app.inject({ method: "POST", url: "/claude-code/sign-in" });
+          const app = signInApp(signIn);
+          const pressed = await app.inject({ method: "POST", url: "/claude-code/sign-in", headers: fromWindow });
           assert.equal(pressed.statusCode, 200);
           await until(waiting(signIn), "the browser waits");
           const pid = await loginPid();
@@ -870,11 +974,23 @@ try {
         }),
     },
     {
-      name: "outside the desktop app, from another computer, or through a proxy on this one, each sign-in route refuses",
+      name: "the window's secret leaves the environment as the server loads, so no program it starts inherits it",
+      run: async () => {
+        assert.ok(!(WINDOW_SECRET_ENV in process.env));
+        const { stdout } = await runClaudeCodeCommand(
+          process.execPath,
+          ["-e", "console.log(JSON.stringify(process.env))"],
+          { readStdout: true },
+        ).ended;
+        assert.ok(stdout.includes("PATH") || stdout.includes("Path"), "the program got an environment");
+        assert.ok(!stdout.includes(windowSecret));
+      },
+    },
+    {
+      name: "outside the desktop app, from another computer, through a proxy on this one, or without the window's secret, each sign-in route refuses",
       run: () =>
         withFakeClaude("hang", async ({ signIn, calls }) => {
-          const app = Fastify();
-          claudeCodeRoutes(app, { status: async () => signedOutReady, retry: async () => {}, signIn });
+          const app = signInApp(signIn);
           // A proxy on this computer gives itself away by a forwarding header, or by a Host or a browser page that
           // names another computer. It is refused even where its visitors may skip the login.
           const proxied = [
@@ -882,17 +998,30 @@ try {
             { host: "marinara.example.com" },
             { host: "localhost", origin: "https://marinara.example.com" },
           ];
-          const refusals = [
-            { packaged: undefined, remoteAddress: "127.0.0.1", headers: {}, proxyLogin: "true" },
-            { packaged: "true", remoteAddress: "192.168.1.20", headers: {}, proxyLogin: "true" },
+          const refusals: {
+            packaged?: string;
+            remoteAddress: string;
+            headers: Record<string, string>;
+            proxyLogin: string;
+          }[] = [
+            { remoteAddress: "127.0.0.1", headers: fromWindow, proxyLogin: "true" },
+            { packaged: "true", remoteAddress: "192.168.1.20", headers: fromWindow, proxyLogin: "true" },
             ...proxied.flatMap((headers) =>
               ["true", "false"].map((proxyLogin) => ({
                 packaged: "true",
                 remoteAddress: "127.0.0.1",
-                headers,
+                headers: { ...headers, ...fromWindow },
                 proxyLogin,
               })),
             ),
+            // Another program on this computer, or a proxy here that gives itself away by nothing.
+            ...[
+              {},
+              { [WINDOW_SECRET_HEADER]: "" },
+              { [WINDOW_SECRET_HEADER]: "wrong" },
+              { [WINDOW_SECRET_HEADER]: windowSecret.replace(/^./u, (first) => (first === "A" ? "B" : "A")) },
+              { [WINDOW_SECRET_HEADER]: `${windowSecret}, ${windowSecret}` },
+            ].map((headers) => ({ packaged: "true", remoteAddress: "127.0.0.1", headers, proxyLogin: "true" })),
           ];
           const proxyLoginBefore = process.env.REQUIRE_AUTH_FOR_LOOPBACK_PROXY;
           try {
@@ -911,14 +1040,42 @@ try {
             }
             assert.equal(await calls("auth"), 0, "a refused request runs no Claude Code");
             process.env.MARINARA_PACKAGED_APP = "true";
-            const offered = await app.inject({ method: "GET", url: "/claude-code" });
+            const offered = await app.inject({ method: "GET", url: "/claude-code", headers: fromWindow });
             assert.deepEqual(offered.json().signIn, { account: "signed_out", state: "idle", error: null });
+            const cancel = { method: "POST", url: "/claude-code/sign-in/cancel", headers: fromWindow } as const;
+            const cancelled = await app.inject(cancel);
+            assert.equal(cancelled.statusCode, 200);
+            assert.ok(cancelled.json().signIn, "the window may cancel, too");
           } finally {
             if (proxyLoginBefore === undefined) delete process.env.REQUIRE_AUTH_FOR_LOOPBACK_PROXY;
             else process.env.REQUIRE_AUTH_FOR_LOOPBACK_PROXY = proxyLoginBefore;
             await app.close();
           }
         }),
+    },
+    {
+      name: "no route or package reads the window's secret off a request, right or wrong",
+      run: async () => {
+        const app = Fastify();
+        app.addHook("onRequest", appWindowHook);
+        app.get("/headers", async ({ headers, raw }) => ({
+          headers,
+          distinct: raw.headersDistinct,
+          list: raw.rawHeaders,
+        }));
+        // Over a real connection: only there are all three Node's own.
+        const url = `${await app.listen({ port: 0, host: "127.0.0.1" })}/headers`;
+        for (const sent of [windowSecret, "a-wrong-one"]) {
+          const headers = { [WINDOW_SECRET_HEADER]: sent };
+          const seen = await (await fetch(url, { headers: { ...headers, "x-kept": "1" } })).json();
+          assert.equal(seen.headers["x-kept"], "1");
+          assert.deepEqual(seen.distinct["x-kept"], ["1"]);
+          assert.equal(seen.list[seen.list.indexOf("x-kept") + 1], "1");
+          assert.ok(!(WINDOW_SECRET_HEADER in seen.headers));
+          assert.ok(!JSON.stringify(seen).includes(sent), "Node's own lists do not hold it either");
+        }
+        await app.close();
+      },
     },
     {
       name: "a connection with its own key, or a signed-in Claude Code, is not offered the sign-in",

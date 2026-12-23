@@ -6,11 +6,26 @@ import { Readable } from "node:stream";
 import AdmZip from "adm-zip";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
 import multipart from "../../../packages/server/node_modules/@fastify/multipart/index.js";
+import { isPrivateConnection } from "../../../packages/client/src/lib/host-device.js";
 import {
   formatProfileImportWarningDetails,
   formatProfileImportWarningSummary,
   type ProfileImportWarningCopy,
 } from "../../../packages/client/src/lib/profile-import-warnings.js";
+
+// A profile holds API keys, so the client sends one only where nobody can read it on the way. The iPhone app shows the
+// interface at marinara-ui://app, which is neither HTTPS nor a loopback host and reaches no network (#11270).
+for (const [address, isSecureContext] of [
+  ["https://marinara.example", true],
+  ["http://127.0.0.1:7860", true],
+  ["marinara-ui://app", true],
+  ["http://192.168.1.50:7860", false],
+] as const) {
+  const { protocol, hostname } = new URL(address);
+  Object.assign(globalThis, { window: { isSecureContext, location: { protocol, hostname } } });
+  assert.equal(isPrivateConnection(), isSecureContext, address);
+}
+Reflect.deleteProperty(globalThis, "window");
 
 const warningCopy: ProfileImportWarningCopy = {
   missingAssetSummary: (count) => `${count} asset file${count === 1 ? "" : "s"} missing from the ZIP.`,

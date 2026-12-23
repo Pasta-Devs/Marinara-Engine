@@ -14,6 +14,9 @@
 // - a 200 MiB archive goes up as a profile import sends it, with a few MiB of it at most in the core's page;
 // - file calls through the core's worker cost little more than on the page, and their bytes are transferred;
 // - a reply paced at 100 ms reaches the relay piece by piece, each as it comes;
+// - Professor Mari answers a question on a phone where nobody chose her runtime;
+// - she saves a persona, which is on her Changes page, outlasts a restart of the core and is undone there; in Manual
+//   mode a change waits for Apply or Don't apply; a step that a phone lacks is not offered again;
 // - a web view below the floor is refused with a plain line, and the relay's requests get 503 with it.
 // It records the numbers on the way, the core page's longest main-thread block among them, and attaches them, with
 // everything the pages logged, to the report.
@@ -139,7 +142,7 @@ function unknownProblems(steps: string[]) {
     .filter((entry) => {
       if (entry.kind === "pageerror") return true;
       // Reloading the core's page closes its links on purpose.
-      if (entry.kind === "socket") return entry.step !== "reload";
+      if (entry.kind === "socket") return !["reload", "mari restart"].includes(entry.step);
       if (entry.page === "interface" && entry.kind === "answer") return !known(KNOWN.answers, entry.text);
       if (entry.page === "interface" && entry.kind === "console error")
         return !known(KNOWN.interfaceConsole, entry.text);
@@ -865,6 +868,129 @@ test("a reply paced at 100 ms reaches the relay piece by piece, each as the prov
   // A piece kept for the next would wait the whole pause; a busy machine delays one by tens of milliseconds.
   expect(Math.max(...delays)).toBeLessThan(PACED_PAUSE_MS);
   expect(unknownProblems(["paced"])).toEqual([]);
+});
+
+test("Professor Mari answers a question with no runtime chosen, on Classic, and the stored choice stays", async () => {
+  step = "mari";
+  const api = (path: string) => new URL(`/api/${path}`, bed.interfaceUrl);
+  const [connection] = (await (await fetch(api("connections"))).json()) as Array<{ id: string }>;
+  // She asks for a connection of her own first, on a computer as here.
+  const chosen = await fetch(api("app-settings/feature-model-connections"), {
+    method: "PUT",
+    headers: { "content-type": "application/json", "x-marinara-csrf": "1" },
+    body: JSON.stringify({ mariConnectionId: connection!.id }),
+  });
+  expect(chosen.status).toBe(200);
+  await ui.goto(bed.interfaceUrl);
+  await ui.getByRole("button", { name: "Home", exact: true }).first().click();
+  await ui.getByRole("button", { name: "Ask Professor Mari", exact: true }).click();
+  const mari = ui.locator('[data-component="GlobalOmnibar.Mari"]');
+  const composer = mari.getByPlaceholder("Ask Professor Mari… @ to link, / for commands");
+  await composer.fill("What is a lorebook?");
+  await composer.press("Control+Enter");
+  await expect(mari.getByText(REPLY_PIECES.join(""), { exact: true })).toBeVisible({ timeout: 30_000 });
+  const status = await fetch(api(`professor-mari/workspace/status?connectionId=${connection!.id}`));
+  // The first start stores Pi, which this build does not have, and a computer that gets the data still finds it.
+  expect(await status.json()).toMatchObject({
+    runtimeSelected: "pi",
+    runtimeActive: "classic",
+    piConsecutiveFailures: 0,
+    error: null,
+  });
+  expect(unknownProblems(["mari"])).toEqual([]);
+});
+
+/** An answer of the core through the relay, for what the interface does not show. */
+async function answerOf(path: string, method = "GET", body?: unknown) {
+  const response = await fetch(new URL(`/api/${path}`, bed.interfaceUrl), {
+    method,
+    headers: { "content-type": "application/json", "x-marinara-csrf": "1" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  expect(response.ok, `${method} ${path}: ${response.status}`).toBe(true);
+  return (await response.json()) as unknown;
+}
+const personas = async () =>
+  ((await answerOf("characters/personas/list")) as Array<{ name: string }>).map(({ name }) => name).sort();
+/** What Professor Mari does when she is asked for `name`: she reads the handbook on personas and saves one. */
+const makesPersona = (name: string) => [
+  { name: "app_data", arguments: { action: "skill.get", id: "builtin-characters" } },
+  {
+    name: "app_data",
+    arguments: { action: "persona.create", data: { name, description: "Repairs clocks." }, reason: name, apply: true },
+  },
+];
+/** Asks her in the interface and gives her pane. */
+async function askMari(question: string) {
+  const mari = ui.locator('[data-component="GlobalOmnibar.Mari"]');
+  if (!(await mari.isVisible())) {
+    await ui.getByRole("button", { name: "Home", exact: true }).first().click();
+    await ui.getByRole("button", { name: "Ask Professor Mari", exact: true }).click();
+  }
+  const composer = mari.getByPlaceholder("Ask Professor Mari… @ to link, / for commands");
+  await composer.fill(question);
+  await composer.press("Control+Enter");
+  return mari;
+}
+
+test("Professor Mari saves a persona: it is on her Changes page, outlasts a restart of the core, and Undo removes it", async () => {
+  step = "mari saves";
+  expect(await personas()).toEqual([]);
+  bed.provider.mariCommands.set("Make me a persona who repairs clocks.", makesPersona("Iris"));
+  const mari = await askMari("Make me a persona who repairs clocks.");
+  await expect.poll(personas, { timeout: 30_000 }).toEqual(["Iris"]);
+  await expect(mari.getByText("You can try again.")).toHaveCount(0);
+  await ui.getByRole("tab", { name: /^Changes/u }).click();
+  const undo = mari.getByRole("button", { name: "Undo the change to Iris" });
+  await expect(undo).toBeVisible();
+
+  step = "mari restart";
+  const left = now();
+  const history = async () =>
+    ((await answerOf("professor-mari/workspace/history")) as Array<{ reason: string }>).map(({ reason }) => reason);
+  expect(await history()).toEqual(["Iris"]);
+  await core.reload();
+  await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready/u);
+  expect(await history()).toEqual(["Iris"]);
+  expect(await personas()).toEqual(["Iris"]);
+  await undo.click();
+  await expect.poll(personas).toEqual([]);
+  await expect(undo).toHaveCount(0);
+  expect(unknownProblems(["mari saves"])).toEqual([]);
+  expect(problemsButReadsCutOff("mari restart", left)).toEqual([]);
+});
+
+test("in Manual mode Professor Mari's change waits: Apply saves it, Don't apply drops it", async () => {
+  step = "mari manual";
+  await answerOf("professor-mari/workspace/permissions-mode", "PUT", { mode: "manual" });
+  bed.provider.mariCommands.set("Make me a persona who sails.", makesPersona("Mona"));
+  bed.provider.mariCommands.set("Make me a persona who bakes.", makesPersona("Otto"));
+  const mari = await askMari("Make me a persona who sails.");
+  const apply = mari.getByRole("button", { name: "Apply", exact: true });
+  await expect(apply).toBeVisible({ timeout: 30_000 });
+  expect(await personas()).toEqual([]);
+  await apply.click();
+  await expect.poll(personas, { timeout: 30_000 }).toEqual(["Mona"]);
+  await expect(apply).toHaveCount(0);
+
+  await askMari("Make me a persona who bakes.");
+  await expect(apply).toBeVisible({ timeout: 30_000 });
+  await mari.getByRole("button", { name: "Don't apply", exact: true }).click();
+  await expect(apply).toHaveCount(0);
+  await expect(mari.getByText(REPLY_PIECES.join(""), { exact: true }).last()).toBeVisible({ timeout: 30_000 });
+  expect(await personas()).toEqual(["Mona"]);
+  expect(unknownProblems(["mari manual"])).toEqual([]);
+});
+
+test("a step of Professor Mari's that a phone lacks says so, with no offer to try again", async () => {
+  step = "mari lacks";
+  await answerOf("professor-mari/workspace/permissions-mode", "PUT", { mode: "auto" });
+  const write = { name: "write", arguments: { path: "fonts/clock.css", content: "body {}" } };
+  bed.provider.mariCommands.set("Add a stylesheet file.", [write]);
+  const mari = await askMari("Add a stylesheet file.");
+  await expect(mari.getByText("That isn't available on this device.")).toBeVisible({ timeout: 30_000 });
+  await expect(mari.getByText("You can try again.")).toHaveCount(0);
+  expect(unknownProblems(["mari lacks"])).toEqual([]);
 });
 
 test("numbers: a request through the relay against a direct call of the core", async () => {

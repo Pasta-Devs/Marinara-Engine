@@ -30,10 +30,9 @@ export function MariRuntimeRecovery({
     },
     onError: () => toast.error(t("omnibar.settings.mariRuntime.couldNotChange")),
   });
-  if (!status) return null;
+  // Pi is not in the phone's core: she answers on Classic there, with nothing to switch to.
+  if (!status || RUNS_ON_PHONE) return null;
   const classic = status.runtimeSelected === "classic";
-  // Pi is not in the phone's core, so there is no going back to it there.
-  if (classic && RUNS_ON_PHONE) return null;
   if (!classic && (status.runtimeActive !== "pi" || (status.piConsecutiveFailures ?? 0) < 3)) return null;
   return (
     <div className="mb-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted-foreground)]">

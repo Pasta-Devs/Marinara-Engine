@@ -9,6 +9,8 @@
 //   archive; none holds the layer's temporary folder, where the download is built, and that folder is empty again once
 //   the download is sent;
 // - an Experience file is imported (capability-package-folders.ts's exclusive creation) and its file served;
+// - what Professor Mari saves writes its journal, history and undo copies (mari-journal-files.ts), and all of it is
+//   there and can be undone once the core was closed and started again;
 // - with a 200 MiB file in the data folder, a backup download is built and read back with the most bytes the page held
 //   asserted.
 import assert from "node:assert/strict";
@@ -50,12 +52,28 @@ const appFiles = {
 };
 const loadBundle = () => loadPhoneBundle<Entry>(text);
 
-/** The app's HTTP: no internet. */
-const noInternet = {
+/** What the model at http://model.test/v1 answers next, one JSON frame per request; "All done." once they are used. */
+const frames: object[] = [];
+const MODEL = { host: "model.test", address: "192.0.2.1" };
+/** The app's HTTP: no internet but that model. */
+const http = {
   async resolve(hostname: string) {
+    if (hostname === MODEL.host) return [{ address: MODEL.address, family: 4 as const }];
     throw Object.assign(new Error(`getaddrinfo EAI_AGAIN ${hostname}`), { code: "EAI_AGAIN" });
   },
   async request(request: Any) {
+    if (new URL(request.url).host === MODEL.host) {
+      const content = JSON.stringify(frames.shift() ?? { say: "All done.", commands: [], stop: true });
+      const piece = (delta: object, finish_reason: string | null) =>
+        `data: ${JSON.stringify({ choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
+      const answer = `${piece({ content }, null)}${piece({}, "stop")}data: [DONE]\n\n`;
+      return {
+        status: 200,
+        headers: [["content-type", "text/event-stream"]] as Array<[string, string]>,
+        reachedAddress: MODEL.address,
+        body: new Blob([answer]).stream(),
+      };
+    }
     throw Object.assign(new Error(`connect ENETUNREACH ${new URL(request.url).host}`), { code: "ENETUNREACH" });
   },
 };
@@ -64,7 +82,7 @@ const noInternet = {
 async function startPhone(backend: MemoryBackend) {
   const entry = await loadBundle();
   entry.provideHostSettings(SETTINGS);
-  entry.provideHostHttp(noInternet);
+  entry.provideHostHttp(http);
   entry.provideShippedFiles(appFiles);
   await entry.openDeviceFiles(backend, PHONE_DATA);
   const core = await entry.startCore();
@@ -160,6 +178,7 @@ try {
           "backup/profile-archive.ts",
           "backup/stored-zip.ts",
           "card-media-files.ts",
+          "mari-journal-files.ts",
         ]) {
           assert.ok(unchanged.has(module), `${module} runs unchanged`);
         }
@@ -356,6 +375,143 @@ try {
           [],
           "the staging folder is gone",
         );
+      },
+    },
+    {
+      name: "what Professor Mari saves has its history and undo copies, also after the core was closed and started again",
+      run: async () => {
+        const { core } = started!;
+        const connection = await ask(core, "POST", "/api/connections/", {
+          name: "Model",
+          provider: "custom",
+          baseUrl: `http://${MODEL.host}/v1`,
+          model: "phone-model",
+        });
+        assert.equal(connection.status, 200, connection.text);
+        const chat = await ask(core, "GET", "/api/chats/internal/professor-mari");
+        assert.equal(chat.status, 200, chat.text);
+        const lorebook = await ask(core, "POST", "/api/lorebooks/", { name: "The city" });
+        assert.equal(lorebook.status, 200, lorebook.text);
+        // Asks her for one change, which the model answers with its handbook (when there is one) and the change.
+        const change = async (message: string, action: string, args: object, handbook?: string) => {
+          const command = (sent: object) => ({ name: "app_data", arguments: sent });
+          frames.push({
+            say: "On it.",
+            understoodRequest: message,
+            commands: [
+              ...(handbook ? [command({ action: "skill.get", id: handbook })] : []),
+              command({ action, apply: true, reason: message, ...args }),
+            ],
+            stop: false,
+          });
+          const run = await ask(core, "POST", "/api/professor-mari/workspace/prompt", {
+            chatId: chat.json.id,
+            message,
+            connectionId: connection.json.id,
+          });
+          assert.deepEqual(frames.splice(0), [], run.bytes.toString("utf8"));
+          assert.doesNotMatch(run.bytes.toString("utf8"), /"isError":true|"type":"error"/u);
+        };
+        const characterId = made.characterId!;
+        await change(
+          "Make a persona called Bea.",
+          "persona.create",
+          { data: { name: "Bea", description: "A clockmaker." } },
+          "builtin-characters",
+        );
+        await change("Describe Ada.", "character.update", { characterId, patch: { description: "Tall." } });
+        await change(
+          "Add the tower.",
+          "lorebook.addEntry",
+          { lorebookId: lorebook.json.id, data: { name: "Tower", keys: ["tower"], content: "It leans." } },
+          "builtin-lorebook",
+        );
+        await change("Remember that I like short answers.", "instruction.remember", {
+          data: { name: "Short", description: "Short answers", content: "Keep answers short." },
+        });
+        const saved = async () => {
+          const { core } = started!;
+          const personas = await ask(core, "GET", "/api/characters/personas/list");
+          const character = await ask(core, "GET", `/api/characters/${characterId}`);
+          const entries = await ask(core, "GET", `/api/lorebooks/${lorebook.json.id}/entries`);
+          const memories = await ask(core, "GET", "/api/professor-mari/workspace/instructions");
+          return {
+            personas: personas.json.map((persona: Any) => persona.name),
+            description: JSON.parse(character.json.data).description ?? "",
+            entries: entries.json.map((entry: Any) => entry.name),
+            memories: memories.json.instructions.map((memory: Any) => memory.name),
+          };
+        };
+        const changed = { personas: ["Bea"], description: "Tall.", entries: ["Tower"], memories: ["Short"] };
+        assert.deepEqual(await saved(), changed);
+        const reasons = [
+          "Remember that I like short answers.",
+          "Add the tower.",
+          "Describe Ada.",
+          "Make a persona called Bea.",
+        ];
+        const history = async () =>
+          (await ask(started!.core, "GET", "/api/professor-mari/workspace/history")).json.map(
+            (entry: Any) => entry.reason,
+          );
+        assert.deepEqual(await history(), reasons);
+
+        // Closing the core writes what it still holds, the journal's files among them, which no table's file has.
+        await started!.core.close();
+        const journal = [...backend.files.keys()].filter((path) => path.startsWith("storage/journal/"));
+        assert.equal(
+          journal.filter((path) => path.startsWith("storage/journal/pending/")).length,
+          4,
+          journal.join(", "),
+        );
+        assert.equal(journal.length, 4 + 4 + 1, "a journal file and an undo copy for each change, and the history");
+        started = await startPhone(backend);
+        assert.deepEqual(await history(), reasons, "the history is read from its file");
+        assert.deepEqual(await saved(), changed);
+        const reviews = async () => (await ask(started!.core, "GET", "/api/professor-mari/workspace/approvals")).json;
+        assert.equal((await reviews()).length, 4);
+
+        // Storage that refuses her files for once costs no undo copy: neither one it did not read at the start, nor one
+        // it did not move when the change was kept.
+        const kept = journal.find((path) => path.startsWith("storage/journal/pending/"))!;
+        const refuse = (moves: boolean, ...calls: Array<"read" | "readPart" | "rename">) => {
+          for (const call of calls) {
+            const real = backend[call].bind(backend) as (path: string, ...rest: Any[]) => Promise<Any>;
+            const refusing = async (path: string, ...rest: Any[]) => {
+              const answer = path !== kept || moves ? await real(path, ...rest) : null;
+              if (path === kept) throw Object.assign(new Error("EIO: i/o error"), { code: "EIO" });
+              return answer;
+            };
+            Object.assign(backend, { [call]: refusing });
+          }
+          // Back to the class's own.
+          return () => calls.forEach((call) => Reflect.deleteProperty(backend, call));
+        };
+        await started.core.close();
+        const readAgain = refuse(false, "read", "readPart");
+        started = await startPhone(backend);
+        assert.equal((await reviews()).length, 3);
+        await started.core.close();
+        readAgain();
+        started = await startPhone(backend);
+        const open = await reviews();
+        assert.equal(open.length, 4, "the undo copy storage did not read is there at the next start");
+        const id = kept.slice(kept.lastIndexOf("/") + 1, -".json".length);
+        // Storage may also refuse a move it made, when it cannot write the folder down.
+        for (const moves of [false, true]) {
+          const moveAgain = refuse(moves, "rename");
+          const refused = await ask(started.core, "POST", `/api/professor-mari/workspace/approvals/${id}/approve`, {});
+          moveAgain();
+          assert.equal(refused.status, 500, refused.text);
+          assert.equal((await reviews()).length, 4, "a change whose undo copy stayed is not reported as kept");
+          assert.ok(backend.files.has(kept), `the undo copy has its name${moves ? " again" : ""}`);
+        }
+
+        for (const { id } of open) {
+          const undone = await ask(started.core, "POST", `/api/professor-mari/workspace/approvals/${id}/reject`, {});
+          assert.equal(undone.json.ok, true, undone.text);
+        }
+        assert.deepEqual(await saved(), { personas: [], description: "", entries: [], memories: [] });
       },
     },
     {

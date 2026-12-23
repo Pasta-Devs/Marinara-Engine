@@ -89,6 +89,7 @@ packages/server/src/platform/lorebook-image-files.ts
 packages/server/src/platform/mari-db-files.ts
 packages/server/src/platform/mari-documentation-files.ts
 packages/server/src/platform/mari-image-files.ts
+packages/server/src/platform/mari-journal-files.ts
 packages/server/src/platform/mari-pending-files.ts
 packages/server/src/platform/mari-skill-files.ts
 packages/server/src/platform/mari-transform-sandbox.ts

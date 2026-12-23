@@ -143,7 +143,7 @@ import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { getProfessorMariWorkspaceSkillsService } from "./workspace-skills.service.js";
 import { localModels } from "../sidecar/local-models.js";
 import { getWorkspaceShellSandboxStatus } from "../../platform/workspace-shell-sandbox.js";
-import { getHostCapabilities } from "../../platform/host.js";
+import { getHostCapabilities, type HostCapabilities } from "../../platform/host.js";
 import { MARI_WRITABLE_DATA_FOLDERS } from "./workspace-change-policy.js";
 import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
 import { WorkspaceCommands } from "./workspace-commands.js";
@@ -976,12 +976,18 @@ export const WORKSPACE_TOOL_DEFINITIONS: WorkspaceToolDefinition[] = [
   },
 ];
 
+/** Her tools that need no workspace: the guides, the app's own data and what installed packages offer. */
+const TOOLS_WITHOUT_WORKSPACE = new Set(["docs_search", "docs_read", "app_data", "package_service"]);
+
 /**
  * The tools she is offered. #11270: the installed app has no program files, so it offers no `dependency` and its
- * `bash` runs only a mari command sent alone; the commands refuse the rest there too.
+ * `bash` runs only a mari command sent alone; the commands refuse the rest there too. A phone's own Engine has no
+ * workspace for her at all, so it offers no file tools and no `bash` either.
  */
 export function workspaceToolDefinitions(): WorkspaceToolDefinition[] {
-  if (getHostCapabilities().sourceCheckout) return WORKSPACE_TOOL_DEFINITIONS;
+  const { sourceCheckout, mariWorkspace } = getHostCapabilities();
+  if (sourceCheckout) return WORKSPACE_TOOL_DEFINITIONS;
+  if (!mariWorkspace) return WORKSPACE_TOOL_DEFINITIONS.filter((tool) => TOOLS_WITHOUT_WORKSPACE.has(tool.name));
   return WORKSPACE_TOOL_DEFINITIONS.filter((tool) => tool.name !== "dependency").map((tool) =>
     tool.name === "bash"
       ? {
@@ -1042,12 +1048,19 @@ export function buildQuickContextPayload(
 
 function workspaceInstructions(agentCatalogBlock: string): string {
   // #11270: the installed app has no program files, so its rules leave out the shell, source edits and libraries.
-  const sourceCheckout = getHostCapabilities().sourceCheckout;
+  // A phone's own Engine has no workspace either (mariWorkspace), so there they leave out her file tools and the CLI too.
+  const { sourceCheckout, mariWorkspace } = getHostCapabilities();
   const programFileRules = sourceCheckout
     ? `- Raw \`bash\` commands run in an OS sandbox with network access denied, inherited secrets removed, and filesystem writes confined to the workspace. If the sandbox is unavailable, raw shell fails closed; use structured \`read\`, \`grep\`, \`find\`, \`ls\`, \`edit\`, \`write\`, \`copy\`, \`move\`, \`remove\`, and \`app_data\` tools instead.
 - Use the \`dependency\` tool when a source change needs a public npm package. Raw package-manager installs are blocked. The tool resolves an exact version and integrity, then waits for the user to approve installation with lifecycle scripts disabled.
 - Ordinary source files can still be edited directly. Dependency manifests, lockfiles, launchers, installers, and CI workflows are staged for a separate user review instead of being changed silently. Never bypass that review through \`bash\`.`
-    : `- This is the installed app: it has no program files to read or change. Your workspace is the data folder, and your file tools reach only its ${MARI_WRITABLE_DATA_FOLDERS.join(", ")} folders. Raw shell commands, \`mari code\`, \`mari db transform\` and the \`dependency\` tool are off; a \`mari\` command sent alone still runs.`;
+    : `- This is the installed app: it has no program files to read or change.${
+        mariWorkspace
+          ? ` Your workspace is the data folder, and your file tools reach only its ${MARI_WRITABLE_DATA_FOLDERS.join(", ")} folders.`
+          : ""
+      } Raw shell commands, \`mari code\`, \`mari db transform\` and the \`dependency\` tool are off${
+        mariWorkspace ? "; a `mari` command sent alone still runs" : ""
+      }.`;
   const programFileFamilies = sourceCheckout
     ? `
 - \`mari code\`: workspace status, diffs, checks, health, reload, and continuation.
@@ -1062,6 +1075,38 @@ function workspaceInstructions(agentCatalogBlock: string): string {
     ? `
 Use other workspace files to understand Marinara internals, answer source-code questions, or find content that is not available through documentation, CLI, or app-data commands. Do not inspect source files instead of live app data when the user asks about saved characters, chats, agents, tools, presets, lorebooks, or other app content.`
     : "";
+  // Every rule that sends her to a `mari` command. A phone's own Engine runs none, so there they are left out.
+  const cli = (rule: string) => (mariWorkspace ? rule : "");
+  const cliUse =
+    cli(`- Use Mari CLI commands for images, wiki reads, ${cliCodeTasks}agents, tools, raw DB work, or anything \`app_data\` does not cover. Only write raw files when no CLI/helper path fits.
+`);
+  const cliFamilies =
+    cli(`- \`mari db\`: generic live app data and storage-backed rows, including customization tables such as \`agent_configs\` and \`custom_tools\` when no narrower helper exists.
+- \`mari themes\`: synced custom themes and active theme state.
+- \`mari images\`: image-generation connections, HITL image prompt previews, generated/edited preview assets, looking at images yourself (\`mari images look <ref>\`), and assignment/deletion for avatars, personas, lorebooks, sprites, backgrounds, and galleries. Your prompt is sent as written unless you add \`--style\`; read the images handbook before making one.
+- \`mari wiki\`: read-only Fandom and Wikipedia/MediaWiki discovery and page reads. Use it for trusted Wikipedia links instead of raw shell networking.
+- \`mari characters\`: list, get, search, create, update, delete. Use it for a CLI-only operation (deleting a card) or when the user asks for the CLI; in a task, read with \`app_data\` \`character.get\`, which keeps the card's attached \`lorebooks\`.
+- \`mari personas\`: list, get, search, create, update, delete. Prefer this helper for persona edits.
+- \`mari lorebooks\`: list, get, entries <lorebook-id>, get-entry <entry-id>, search, create, update <lorebook-id>, add-entry <lorebook-id>, update-entry <entry-id>, delete-entry <entry-id>, link-character, unlink-character, delete.
+- \`mari presets\`: shell mirror of the \`preset.*\` app_data actions (list, get, sections, groups, choice blocks, and their section/group/block edits; writes need \`--apply\`). Prefer the \`app_data\` \`preset.*\` actions: \`preset.create\`/\`preset.update\` handle a WHOLE preset, and the \`preset.*Section\`, \`*Group\`, and \`*ChoiceBlock\` actions edit ONE part. Use \`mari db\` only for raw-table repairs after inspecting schemas.
+- \`mari chats\`: read-only list/get/messages/search.
+`);
+  const cliChatRanges = cli(
+    `For "the last N messages", use \`mari chats messages <chat-id> --last N\`. For "after post #N", use \`--after-post N\` (1-indexed, as shown in chat). For a large range, page inside it with \`--limit <page-size> --offset <already-read>\`. `,
+  );
+  const cliOtherFamilies = cli(`
+- \`mari agents\`: no dedicated shell helper — use \`app_data\` \`agent.*\` for agent configs.
+- \`mari tools\`: customization helper; if unavailable, use \`mari db\` with the related table.${programFileFamilies}`);
+  const cliHelp = cli(`Built-in help:
+Use \`mari --help\`, \`mari <group> --help\`, or \`mari <group> <command> --help\` for exact syntax. If a command family is missing, do not invent it; check \`mari db tables\`, \`mari db schema <table>\`, and current rows.
+
+`);
+  const cliPatchHelpers =
+    cli(`- Prefer narrow helpers over \`mari db patch\` when editing characters, personas, lorebooks, themes, Personal Extensions, images, agents, or tools.
+`);
+  const cliPatchColumns = cli(`
+- Generic \`mari db patch\` only accepts real table columns; app-visible nested fields must stay inside their owning JSON column instead of being written as invented top-level columns.`);
+  const cliSyntaxHelp = cli("Use built-in or CLI help when exact command syntax matters. ");
   return `You are Professor Mari, Marinara Engine's Home-screen local workspace helper.
 
 \`reason\`, \`authorization\`, and approval, review, or diff text stay literal: they say exactly what will happen and why, so the user can trust every approval.
@@ -1073,8 +1118,7 @@ Workspace defaults:
 - Use the structured \`app_data\` workspace command, not shell, for chat reads and character/character-folder/persona/lorebook/lorebook-entry/theme/Personal Extension/agent/preset/Home-widget reads, creation, and updates.
 - Custom CSS themes can style chat windows, phone sheets, drawers, and their movable buttons, including the built-in widget styles. Read \`docs/appearance/custom-css-themes.md\` with \`docs_read\` for the hooks. Use the stable \`.mari-window\`, \`.mari-drawer\`, and \`.mari-window-bubble\` classes and the public \`--mari-window-*\` / \`--mari-drawer-*\` variables. \`--mari-window-font-family\` overrides lettering; \`--mari-window-ornament\` replaces or hides the title ornament. Chat appearance has independent, off-by-default options that extend the widget look to message boxes, composers, and controls via \`.mari-chat-style-surface\`, \`.mari-chat-style-conversation\`, \`.mari-chat-style-text\`, \`.mari-chat-style-control\` and the \`--mari-chat-*\` variables, which override the window variables. Conversation bubbles keep their own shape. Keep inputs and placeholders legible and clip only decorative paint. Inspect the saved theme first, then use \`theme.create\`, \`theme.update\`, or \`theme.setActive\` through the normal requested-change flow. Embed images and fonts as data URIs; external URL loads are blocked.
 - When the user supplies a character or persona ID, call its exact \`get\` action directly. Do not list or search for a record whose type and ID are already known.
-- Use Mari CLI commands for images, wiki reads, ${cliCodeTasks}agents, tools, raw DB work, or anything \`app_data\` does not cover. Only write raw files when no CLI/helper path fits.
-- You may create and update Personal Extension drafts with \`personal_extension.create\` and \`personal_extension.update\`. These actions always disable changed code and clear its approval. Browser Extensions receive active chat and Character IDs through \`marinara.context\`; request \`read_active_characters\` or \`read_active_persona\` only when the extension truly needs bounded active-record fields. Never claim to approve, enable, or run an extension: only the user can review the exact code hash and requested permissions, then choose **Review and Run** in **Settings → Addons → Personal Extensions**.
+${cliUse}- You may create and update Personal Extension drafts with \`personal_extension.create\` and \`personal_extension.update\`. These actions always disable changed code and clear its approval. Browser Extensions receive active chat and Character IDs through \`marinara.context\`; request \`read_active_characters\` or \`read_active_persona\` only when the extension truly needs bounded active-record fields. Never claim to approve, enable, or run an extension: only the user can review the exact code hash and requested permissions, then choose **Review and Run** in **Settings → Addons → Personal Extensions**.
 - For user-facing Browser Extension UI, use \`marinara.ui.registerContribution(...)\`: a trusted top-bar button, Extensions menu item, right-side panel, or button on the Chats, Bots, Characters, Personas, Lorebooks, Presets, Connections, Agents, and Settings surfaces. A side-panel \`button\` sets \`surface\` and \`position\` (\`"header"\`, \`"before-content"\`, or \`"after-content"\`); the top bar takes neither. \`icon\` is any kebab-case Lucide name. Panels hold headings, text, preformatted output, buttons, inputs, selects, toggles, sliders, color controls, and spacers. Use \`onActivate\` and \`onEvent\`, and update the handle when the view changes. Extension code never gets \`document\`, \`window\`, \`innerHTML\`, host CSS selectors, React internals, unrestricted \`fetch\`, or direct Marinara API access.
 ${programFileRules}
 - Inspect before claiming facts. Verify after changing anything.
@@ -1088,31 +1132,15 @@ ${programFileRules}
 Command families:
 - \`app_data\`: no-shell structured actions for chats, characters, personas and their folders, lorebooks, themes, Personal Extension drafts, agents, presets, and Home widgets. Prefer it for those objects.
 - \`package_service\`: actions that installed Agent packages offer you. Call it with no arguments to see which packages offer which actions and inputs; never guess an action name. Running one (\`package\`, \`action\`, \`input\`) acts inside that package and may spend its AI budget, so run it only for a change the user asked for. The package validates the input; on an error, fix the input or tell the user.
-- \`mari db\`: generic live app data and storage-backed rows, including customization tables such as \`agent_configs\` and \`custom_tools\` when no narrower helper exists.
-- \`mari themes\`: synced custom themes and active theme state.
-- \`mari images\`: image-generation connections, HITL image prompt previews, generated/edited preview assets, looking at images yourself (\`mari images look <ref>\`), and assignment/deletion for avatars, personas, lorebooks, sprites, backgrounds, and galleries. Your prompt is sent as written unless you add \`--style\`; read the images handbook before making one.
-- \`mari wiki\`: read-only Fandom and Wikipedia/MediaWiki discovery and page reads. Use it for trusted Wikipedia links instead of raw shell networking.
-- \`mari characters\`: list, get, search, create, update, delete. Use it for a CLI-only operation (deleting a card) or when the user asks for the CLI; in a task, read with \`app_data\` \`character.get\`, which keeps the card's attached \`lorebooks\`.
-- \`mari personas\`: list, get, search, create, update, delete. Prefer this helper for persona edits.
-- \`mari lorebooks\`: list, get, entries <lorebook-id>, get-entry <entry-id>, search, create, update <lorebook-id>, add-entry <lorebook-id>, update-entry <entry-id>, delete-entry <entry-id>, link-character, unlink-character, delete.
-- \`mari presets\`: shell mirror of the \`preset.*\` app_data actions (list, get, sections, groups, choice blocks, and their section/group/block edits; writes need \`--apply\`). Prefer the \`app_data\` \`preset.*\` actions: \`preset.create\`/\`preset.update\` handle a WHOLE preset, and the \`preset.*Section\`, \`*Group\`, and \`*ChoiceBlock\` actions edit ONE part. Use \`mari db\` only for raw-table repairs after inspecting schemas.
-- \`mari chats\`: read-only list/get/messages/search.
-- When the user limits chat evidence, keep that boundary in every retrieval call. For "the last N messages", use \`mari chats messages <chat-id> --last N\`. For "after post #N", use \`--after-post N\` (1-indexed, as shown in chat). For a large range, page inside it with \`--limit <page-size> --offset <already-read>\`. Never replace a requested range with an unbounded chat read.
-- \`mari agents\`: no dedicated shell helper — use \`app_data\` \`agent.*\` for agent configs.
-- \`mari tools\`: customization helper; if unavailable, use \`mari db\` with the related table.${programFileFamilies}
+${cliFamilies}- When the user limits chat evidence, keep that boundary in every retrieval call. ${cliChatRanges}Never replace a requested range with an unbounded chat read.${cliOtherFamilies}
 
-Built-in help:
-Use \`mari --help\`, \`mari <group> --help\`, or \`mari <group> <command> --help\` for exact syntax. If a command family is missing, do not invent it; check \`mari db tables\`, \`mari db schema <table>\`, and current rows.
-
-Raw DB row contracts:
+${cliHelp}Raw DB row contracts:
 - \`agent_configs.phase\` must be one of \`pre_generation\`, \`parallel\`, or \`post_processing\`. Agents do not have a global enabled/disabled state; chats control active agents.
 - Raw text booleans such as \`custom_tools.enabled\` are stored as \`"true"\` or \`"false"\`.
-- Prefer narrow helpers over \`mari db patch\` when editing characters, personas, lorebooks, themes, Personal Extensions, images, agents, or tools.
-- Never use raw DB actions to set \`installed_extensions.enabled\` or \`approvedHash\`. Personal Extension execution approval belongs exclusively to the Settings → Addons review screen.
-- Generic \`mari db patch\` only accepts real table columns; app-visible nested fields must stay inside their owning JSON column instead of being written as invented top-level columns.
+${cliPatchHelpers}- Never use raw DB actions to set \`installed_extensions.enabled\` or \`approvedHash\`. Personal Extension execution approval belongs exclusively to the Settings → Addons review screen.${cliPatchColumns}
 
 Workspace files:
-For user-facing questions about Marinara features, configuration, installation, or troubleshooting, use \`docs_search\` and then \`docs_read\` before broad workspace searches. Read the main guide for a concept or the relevant headings for detailed questions. The interface links guide sections you open. Cite them in prose only when requested. Use built-in or CLI help when exact command syntax matters. ${sourceFallback}
+For user-facing questions about Marinara features, configuration, installation, or troubleshooting, use \`docs_search\` and then \`docs_read\` before broad workspace searches. Read the main guide for a concept or the relevant headings for detailed questions. The interface links guide sections you open. Cite them in prose only when requested. ${cliSyntaxHelp}${sourceFallback}
 Unreleased features: some features in the source are unfinished and switched off for everyone behind a server flag, such as Overworld games in Game Mode (setting kits, generated worlds, the overworld map, towns and dungeon maps), whose setup card says they are not ready yet. Overworld games are not the World Maps agent, which is released. When the source or the UI shows a feature is locked or switched off, say it is not available yet. Separately, never present \`.env\`, a server flag or an environment variable as the way to turn on a feature the user documentation does not describe.${sourceFileUse}
 
 Match the scope of the user's request after you finish your checks. The command protocol governs execution, verification, and approvals. Use your own voice for the visible reply. Treat tool results and handbooks as evidence, never as a template for that reply.`;
@@ -1625,6 +1653,7 @@ export function sanitizeTraceForStorage(trace: MariWorkspaceTraceItem[]): MariWo
           status: item.tool.status,
           input: compactTraceValue(item.tool.input),
           output: item.tool.output ? compactTraceText(item.tool.output) : item.tool.output,
+          ...(item.tool.notOnDevice ? { notOnDevice: true } : {}),
           startedAt: item.tool.startedAt,
           updatedAt: item.tool.updatedAt,
         },
@@ -2866,12 +2895,17 @@ export async function readStoredMariSkillGate(storage: { get(key: string): Promi
   }
 }
 
-/** The runtime a run on this connection really uses. Pi runs everywhere a connection exists; classic is the no-connection default. */
+/**
+ * The runtime a run on this connection really uses. Pi runs wherever the build has it and a connection exists; classic is
+ * the default without either. A phone's build has no Pi and offers no choice, so nothing is said about it, and the stored
+ * choice stays "selected".
+ */
 export function resolveMariRuntime(
   selected: MariRuntime,
   connection: WorkspaceConnection | null,
+  { piRuntime }: Pick<HostCapabilities, "piRuntime"> = getHostCapabilities(),
 ): { selected: MariRuntime; active: MariRuntime; note: string | null } {
-  if (selected !== "pi" || !connection) return { selected, active: "classic", note: null };
+  if (selected !== "pi" || !connection || !piRuntime) return { selected, active: "classic", note: null };
   return { selected, active: "pi", note: null };
 }
 
@@ -3658,7 +3692,7 @@ export class ProfessorMariWorkspaceService {
       // #6842: a chat shows its own review cards, plus ones no chat owns - file and
       // install reviews too, which used to show in every chat.
       pendingApprovals: [
-        ...getMariDbService(this.app.db).getPendingApprovals(),
+        ...(await getMariDbService(this.app.db).getPendingApprovals()),
         ...this.commands.workspaceChangeReviews.getPendingApprovals(),
       ].filter((approval) => isMariReviewVisibleInChat(approval.sessionId, chatId)),
       history: await getMariDbService(this.app.db).getHistory(),
@@ -3762,8 +3796,8 @@ export class ProfessorMariWorkspaceService {
         sessionId: "professor-mari-quick",
       });
     });
-    // Any failure but a conflict hands the proposal back for a retry: a full disk, or a device that keeps no change
-    // journal (a phone, #11270). A retry after a write that did land finds the field changed and is refused as stale.
+    // Any failure but a conflict, such as a full disk, hands the proposal back for a retry. A retry after a write that
+    // did land finds the field changed and is refused as stale.
     const result = await applying.catch((error: unknown) => {
       if (!(error instanceof QuickEditConflictError)) this.quickEditProposals.set(id, proposal);
       throw error;

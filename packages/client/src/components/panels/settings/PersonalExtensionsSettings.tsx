@@ -29,7 +29,6 @@ import {
   type PersonalExtensionListItem,
 } from "@marinara-engine/shared";
 import { ApiError, getPrivilegedActionErrorMessage } from "../../../lib/api-client";
-import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { pickFiles } from "../../../lib/pick-files";
 import { cn } from "../../../lib/utils";
@@ -1037,7 +1036,7 @@ function ExtensionSettings({
                   ? t("settings.externalExtensions.empty.title")
                   : localizeUi("ui.panels.extensionsettings.noPersonalExtensionsYet")}
               </div>
-              {!isExternal && !RUNS_ON_PHONE && (
+              {!isExternal && (
                 <p className="max-w-md text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
                   {t("settings.personalExtensions.empty.description")}
                 </p>

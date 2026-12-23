@@ -21,6 +21,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         #endif
     }
 
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        (window?.rootViewController as? MainViewController)?.enteredBackground()
+    }
+
     func windowScene(
         _ windowScene: UIWindowScene,
         performActionFor shortcutItem: UIApplicationShortcutItem,

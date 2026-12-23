@@ -115,6 +115,7 @@ import {
   windowsShellCompatibilityIssue,
   workspaceMutationTargetForPath,
 } from "../../platform/workspace-paths.js";
+import { NotAvailableOnDeviceError } from "../../lib/app-error.js";
 import { isRecord } from "../../utils/large-json.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 
@@ -442,6 +443,8 @@ export class WorkspaceCommands {
       };
     } catch (err) {
       const output = err instanceof Error ? err.message : String(err);
+      // Trying it again fails the same way, so the client does not offer that.
+      const notOnDevice = err instanceof NotAvailableOnDeviceError ? { notOnDevice: true } : {};
       const endedAt = Date.now();
       // An apply that did not save leaves its "Not saved" card on the message.
       const failed =
@@ -455,12 +458,20 @@ export class WorkspaceCommands {
         name: command.name,
         status: "error",
         output,
+        ...notOnDevice,
         startedAt,
         updatedAt: endedAt,
       });
       onEvent({
         type: "tool_end",
-        data: { id: command.id, name: command.name, isError: true, output, durationMs: endedAt - startedAt },
+        data: {
+          id: command.id,
+          name: command.name,
+          isError: true,
+          ...notOnDevice,
+          output,
+          durationMs: endedAt - startedAt,
+        },
       });
       return { id: command.id, name: command.name, input, output, success: false };
     }
