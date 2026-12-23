@@ -8,6 +8,7 @@
 // scripts/regressions/server/host-router-multipart.regression.ts:
 // - a part it cannot read (a header line without a colon or with a lone line break in it, no Content-Disposition, no
 //   name, something else after a boundary) fails the upload; busboy drops the part, or never ends the request;
+// - a body that is cut short, or whose client leaves, fails a file with that reason, not with "Premature close";
 // - a file the route leaves unread is passed over when it asks for the next part; Fastify waits for it for good;
 // - a field is UTF-8 text whatever its Content-Type says: no JSON is parsed, no other charset decoded, and a part
 //   without a file name is a field even when it is application/octet-stream;
@@ -149,16 +150,14 @@ class ArrivingBody {
 const HEADERS_END = new Run("\r\n\r\n");
 const PARAMETER = /;[\t ]*([^\t =;]+)[\t ]*=[\t ]*(?:"((?:[^"\\]|\\[^])*)"?|([^;]*))/gu;
 
-function parameters(header: string): Map<string, string> {
-  const found = new Map<string, string>();
-  for (const [, name, quoted, plain] of header.matchAll(PARAMETER)) {
-    const key = name!.toLowerCase();
-    if (!found.has(key)) found.set(key, quoted?.replace(/\\(["\\])/gu, "$1") ?? plain!.trim());
-  }
-  return found;
+function parameters(header: string): Array<[string, string]> {
+  return Array.from(header.matchAll(PARAMETER), ([, name, quoted, plain]) => [
+    name!.toLowerCase(),
+    quoted?.replace(/\\(["\\])/gu, "$1") ?? plain!.trim(),
+  ]);
 }
 
-/** What a part's headers say of it. Of a header or a parameter given twice, the first counts. */
+/** What a part's headers say of it. Of a header given twice the first counts, and of a name or file name the last. */
 function describePart(head: { bytes: Uint8Array; cut: boolean }, headerPairs: number | undefined) {
   let text = decoder.decode(head.bytes);
   // Of headers that are too long, the line the limit fell in is dropped.
@@ -172,7 +171,7 @@ function describePart(head: { bytes: Uint8Array; cut: boolean }, headerPairs: nu
     if (!headers.has(name.toLowerCase())) headers.set(name.toLowerCase(), value!);
   }
   const disposition = headers.get("content-disposition") ?? "";
-  const given = parameters(disposition);
+  const given = new Map(parameters(disposition));
   const name = given.get("name");
   if (!/^form-data[\t ]*(?:;|$)/iu.test(disposition) || name === undefined) {
     throw new Error("A multipart part has no form-data name");
@@ -310,7 +309,7 @@ export async function* multipartParts(
   const body = new ArrivingBody(reader);
   // busboy treats an empty body as an empty form.
   if (!(await body.more())) return;
-  const boundary = parameters(contentType).get("boundary");
+  const boundary = parameters(contentType).find(([name]) => name === "boundary")?.[1];
   if (!boundary || boundary.length > BOUNDARY_SIZE) throw new Error("Multipart: Boundary not found");
   const delimiter = new Run(`\r\n--${boundary}`);
   // What stands before the first boundary is left out.
