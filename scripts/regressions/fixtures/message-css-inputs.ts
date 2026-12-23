@@ -185,6 +185,10 @@ export const POSITION_INPUTS: readonly MessageCssInput[] = [
   both("fixed in an escaped var()", "--p:fixed; p\\6f sition:v\\61r(--p)"),
   both("fixed and comments in var()", "position/**/:/**/var(/**/--p,/**/fixed/**/)"),
   { name: "fixed in a custom property, in @media", sheet: ".a{ --p:fixed; @media all{ position:var(--p) } }" },
+  {
+    name: "fixed in a custom property, in @keyframes",
+    sheet: "@keyframes k{ from,to{ position:var(--p) } } .a{ --p:fixed; animation:k 9s infinite }",
+  },
   // From a large run of the generator below. WebKit takes the fallback of a var() whose name is none.
   both("fixed after a function in var()", `position/* " */:var(foo(none ""),\\66ixed)`),
   both("fixed after a string in var()", `position:var(';} .leak { color: blue } .z { --y:x1',\\66ixed)`),

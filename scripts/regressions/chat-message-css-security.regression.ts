@@ -424,6 +424,24 @@ assert.equal(
   `${SCOPE} .a\\ {c:d} ${SCOPE} .e\\\\{g:h} ${SCOPE} .i\\ ,${SCOPE} .j\\ {k:l}`,
   "a trimmed selector keeps an escaped space",
 );
+// ChatMessage cleans its HTML twice: first with every address left in, then as the reader has set it. Results are kept, so
+// the one from the first time must not answer for the second.
+for (const [style, loads] of [
+  [`color:red; background:url(https://e.example/x)`, true],
+  [`background:URL("https://e.example/x")`, true],
+  [`background:\\75rl(https://e.example/x)`, true],
+  [`background:image-set("https://e.example/x" 1x)`, true],
+  [`border-image:src("https://e.example/x")`, true],
+  [`background-image:linear-gradient(red, blue); position:relative`, false],
+] as const) {
+  const first = sanitizeChatMessageCss(style);
+  assert.equal(first.includes("e.example"), loads, style);
+  for (const text of [first, style]) {
+    const second = sanitizeChatMessageCss(text, { remoteUrls: false });
+    if (loads) assert.doesNotMatch(second, /e\.example/u, text);
+    else assert.equal(second, first, text);
+  }
+}
 // CSS white space is the space, the tab and the line breaks. JavaScript's `trim()` and `\s` take more.
 for (const space of ["\u00a0", "\ufeff", "\u2028", "\u3000", "\v"]) {
   const label = `U+${space.charCodeAt(0).toString(16)}`;

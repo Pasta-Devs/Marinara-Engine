@@ -2,27 +2,48 @@
 // blocks. Keep that CSS useful, but prevent it from escaping the message box.
 
 import postcss, { CssSyntaxError, type AtRule, type ChildNode, type Node, type Root, type Rule } from "postcss";
-import { confineCss, confineDeclarations, losesValues, scopeAnchor, type CssPolicy } from "./css-browser-confine";
+import {
+  canConfine,
+  confineCss,
+  confineDeclarations,
+  losesValues,
+  scopeAnchor,
+  type CssPolicy,
+} from "./css-browser-confine";
 import { remoteImageHref } from "./remote-images";
+
+function cssTokenPattern(urlStart: string, ...names: string[]): RegExp {
+  const pieces = [
+    // A line break ends a string that no quote has closed.
+    String.raw`"([^"\\\n\r\f]*(?:\\(?:\r\n|[^])[^"\\\n\r\f]*)*)("?)`,
+    String.raw`'([^'\\\n\r\f]*(?:\\(?:\r\n|[^])[^'\\\n\r\f]*)*)('?)`,
+    String.raw`/\*[^]*?(?:\*/|$)`,
+    "<!--",
+    // Only the exact name url takes unquoted text: #url( and @url( do not, nor does a longer name.
+    String.raw`${urlStart}(url\()(?![ \t\n\r\f]*["'])([^)\\]*(?:\\[^][^)\\]*)*)(\)?)`,
+  ];
+  return new RegExp([...pieces, ...names].join("|"), "gi");
+}
 
 /**
  * The CSS whose text is not structure, one match per piece, as browsers read it (CSS Syntax, section 4): strings,
  * comments, unquoted url()s, and names with their escapes. Every scanner here steps over these alike, so none takes
  * live CSS for quoted text: a quote inside an unquoted url(), or an escaped one, opens no string.
  */
-const CSS_TOKEN = new RegExp(
-  [
-    // A line break ends a string that no quote has closed.
-    String.raw`"([^"\\\n\r\f]*(?:\\(?:\r\n|[^])[^"\\\n\r\f]*)*)("?)`,
-    String.raw`'([^'\\\n\r\f]*(?:\\(?:\r\n|[^])[^'\\\n\r\f]*)*)('?)`,
-    String.raw`/\*[^]*?(?:\*/|$)`,
-    "<!--",
-    // Only the exact name url takes unquoted text: #url( and @url( do not, nor does a longer name (the last line).
-    String.raw`(?<![#@])(url\()(?![ \t\n\r\f]*["'])([^)\\]*(?:\\[^][^)\\]*)*)(\)?)`,
-    String.raw`(?:[-\w\0\u0080-\uffff]+|\\(?:[0-9a-f]{1,6}(?:\r\n|[ \t\n\r\f])?|[^]))+`,
-  ].join("|"),
-  "gi",
+const CSS_TOKEN = cssTokenPattern(
+  "(?<![#@])",
+  String.raw`(?:[-\w\0\u0080-\uffff]+|\\(?:[0-9a-f]{1,6}(?:\r\n|[ \t\n\r\f])?|[^]))+`,
 );
+/**
+ * The same without the names, for CSS that has no escapes. Most CSS has none, and more than half of its pieces are
+ * names. Here a url( has to stand where a name can start: not after a character of a name, except the end of a `<!--`.
+ */
+const CSS_TOKEN_WITHOUT_ESCAPES = cssTokenPattern(String.raw`(?:(?<=<!--)|(?<![-\w\0\u0080-\uffff#@]))`);
+
+function cssTokenIn(css: string): RegExp {
+  return css.includes("\\") ? CSS_TOKEN : CSS_TOKEN_WITHOUT_ESCAPES;
+}
+
 const MAX_SANITIZE_PASSES = 8;
 /** Who wrote the CSS: a message, or the creator notes of a card or persona. */
 export type CssSurface = "message" | "card";
@@ -56,6 +77,7 @@ const GLOBAL_AT_RULES = new Set([
   "position-try",
   "view-transition",
 ]);
+const GLOBAL_AT_RULE = new RegExp(`@(?:${[...GLOBAL_AT_RULES].join("|")})(?![-a-z])`, "i");
 
 /**
  * Turn each line break into a space before anything reads CSS someone else wrote. PostCSS reads a quoted string to its
@@ -96,7 +118,7 @@ function holdInertCss(css: string, reserved = ""): { text: string; restore: (tex
   const kept: string[] = [];
   const hold = (value: string) => (value ? `${mark}${kept.push(value) - 1}x` : "");
   const text = css.replace(
-    CSS_TOKEN,
+    cssTokenIn(css),
     (
       token: string,
       double?: string,
@@ -151,7 +173,7 @@ export function sanitizeUntilStable(css: string, sanitize: (css: string) => stri
  * a space takes its place: the browser and the sanitizer then agree where a token ends.
  */
 export function stripCssComments(css: string): string {
-  return css.includes("/*") ? css.replace(CSS_TOKEN, (token) => (token.startsWith("/*") ? " " : token)) : css;
+  return css.includes("/*") ? css.replace(cssTokenIn(css), (token) => (token.startsWith("/*") ? " " : token)) : css;
 }
 
 /** Decode CSS escape sequences (`\XX` hex, `\c` literal) to browser-parsed characters. */
@@ -226,6 +248,7 @@ function findAtRuleEnd(css: string, startIndex: number): number {
 
 /** Remove document-global at-rules while retaining conditional and namespaced message-local rules. */
 function stripGlobalAtRules(css: string): string {
+  if (!GLOBAL_AT_RULE.test(css)) return css;
   let result = "";
   let cursor = 0;
   let index = 0;
@@ -486,7 +509,7 @@ function parseCss(css: string, closeUnclosedBlocks = false): Root {
  * `open` ones take in whatever comes after the CSS, and `stray` ones close nothing.
  */
 function unpairedBrackets(css: string): { open: number; stray: number } {
-  const structure = css.replace(CSS_TOKEN, (token) => (/^url\([^)]*$/i.test(token) ? "(" : " "));
+  const structure = css.replace(cssTokenIn(css), (token) => (/^url\([^)]*$/i.test(token) ? "(" : " "));
   const closers: Record<string, string> = { "(": ")", "[": "]", "{": "}" };
   const open: string[] = [];
   let stray = 0;
@@ -631,6 +654,7 @@ export function scopeCssRules(css: string, scopeSelector: string, options: Scope
 
 /** Strip statement at-rules through their terminating semicolon, respecting strings and functions. */
 function stripForbiddenStatementAtRules(css: string): string {
+  if (!/@(?:import|namespace)/i.test(css)) return css;
   let result = "";
   let cursor = 0;
   let index = 0;
@@ -707,11 +731,14 @@ export function safePosition(position: string, surface: CssSurface): string {
   return value === "fixed" || value === "sticky" ? "absolute" : "static";
 }
 
-export function sanitizePositionDeclarations(css: string, surface: CssSurface): string {
+/** `keepSpacing` leaves a declaration alone when its value is safe already. Otherwise the space after its colon goes. */
+export function sanitizePositionDeclarations(css: string, surface: CssSurface, keepSpacing = false): string {
   return css.replace(
     /(^|[;{}])([ \t]*)position[ \t]*:[ \t]*([^;}]*)/gi,
-    (_match, boundary: string, spacing: string, value: string) =>
-      `${boundary}${spacing}position:${safePosition(trimCss(value.replace(/![ \t]*important/gi, "")), surface)}`,
+    (match, boundary: string, spacing: string, value: string) => {
+      const position = safePosition(trimCss(value.replace(/![ \t]*important/gi, "")), surface);
+      return keepSpacing && position === value ? match : `${boundary}${spacing}position:${position}`;
+    },
   );
 }
 
@@ -723,6 +750,7 @@ const EMBEDDED_IMAGE = /^(?:url[ \t\n\r\f]*\([ \t\n\r\f]*)?["']?data:image\/[^")
  * theme CSS comes through here too.
  */
 export function neutralizeUnsafeImageSets(css: string): string {
+  if (!/image-set/i.test(css)) return css;
   const { text, restore } = holdInertCss(css);
   const startPattern = /(?:-webkit-)?image-set[ \t\n\r\f]*\(/giu;
   let result = "";
@@ -776,6 +804,7 @@ function isAllowedCssUrl(body: string): boolean {
 
 /** Drop each url() that `isAllowed` refuses, also one the text leaves open, which a browser closes and loads. */
 function dropCssUrls(css: string, isAllowed: (body: string) => boolean): string {
+  if (!/url/i.test(css)) return css;
   return replaceInCss(css, /url[ \t]*\(([^)]*)(\)|$)/giu, (match, body, end) =>
     isAllowed(body) ? match : end ? "none" : "none(",
   );
@@ -810,6 +839,7 @@ export function loadsOnlyAllowedUrls(
   isAllowedUrl: (urlStart: string) => boolean,
   otherSitesAllowed: boolean,
 ): boolean {
+  if (!/\\|url\(|src\(|image\(|image-set\(/i.test(css)) return true;
   // An empty url() loads nothing. Escapes come after, or the escaped quote in `url("\"x")` would look like the last one.
   const decoded = decodeCssEscapes(css.replace(/url\([ \t\n\r\f]*(?:""|'')?[ \t\n\r\f]*\)/gi, "none"));
   for (const match of decoded.matchAll(/url\([ \t\n\r\f]*["']?[ \t\n\r\f]*/gi)) {
@@ -849,8 +879,10 @@ export function cachedCss(css: string, key: string, compute: () => string): stri
   const sizeOf = (name: string, value: string) => name.length + value.length + 100;
   if (!cachedResults.delete(id)) cacheSize += sizeOf(id, result);
   cachedResults.set(id, result); // The oldest entry comes first, so one that is used again moves to the end.
+  if (cacheSize <= MAX_CACHE_SIZE) return result;
+  // Make room for many at once. A Map steps over every entry it has deleted to find the oldest one that is left.
   for (const [oldest, value] of cachedResults) {
-    if (cacheSize <= MAX_CACHE_SIZE) break;
+    if (cacheSize <= MAX_CACHE_SIZE * 0.75) break;
     cachedResults.delete(oldest);
     cacheSize -= sizeOf(oldest, value);
   }
@@ -870,15 +902,21 @@ export function messageCssPolicy(options: ChatMessageCssOptions, salt = ""): Css
     loadsOnlyAllowed: (css) =>
       loadsOnlyAllowedUrls(css, otherSitesAllowed ? isWebUrlStart : isLocalUrlStart, otherSitesAllowed),
     allowsDeclaration: (property) => property !== "content",
+    refusesCustomProperties: false,
     safePosition: (value) => safePosition(value, "message"),
     allowsFontFace: () => true,
     names: messageCssNames(salt),
   };
 }
 
-function sanitizeChatMessageTextOnce(css: string, options: ChatMessageCssOptions): string {
-  let sanitized = canonicalizeKeywordEscapes(stripCssComments(css));
-  sanitized = stripGlobalAtRules(stripForbiddenStatementAtRules(sanitized))
+/** All that `removeUnsafeText` looks for. Most style attributes hold none of it. */
+const MAYBE_UNSAFE_TEXT = /[\\@<!]|\/\*|expression|script|behavior|-moz-binding|content|url|src|image-set/i;
+
+function removeUnsafeText(css: string, options: ChatMessageCssOptions): string {
+  if (!MAYBE_UNSAFE_TEXT.test(css)) return css;
+  const sanitized = stripGlobalAtRules(
+    stripForbiddenStatementAtRules(canonicalizeKeywordEscapes(stripCssComments(css))),
+  )
     .replace(/expression[ \t]*\([^)]*\)/gi, " ")
     .replace(/javascript[ \t]*:/gi, " ")
     .replace(/vbscript[ \t]*:/gi, " ")
@@ -888,19 +926,32 @@ function sanitizeChatMessageTextOnce(css: string, options: ChatMessageCssOptions
     .replace(/![ \t]*important/gi, " ")
     .replace(/(?<![-\w\u0080-\uffff])content[ \t]*:[^;}]*/gi, " ")
     .replace(/</g, "\\3c ");
-  sanitized = options.remoteUrls === false ? dropRemoteCssUrls(sanitized) : dropCssUrls(sanitized, isAllowedCssUrl);
-  return trimCss(sanitizePositionDeclarations(sanitized, "message"));
+  return options.remoteUrls === false ? dropRemoteCssUrls(sanitized) : dropCssUrls(sanitized, isAllowedCssUrl);
 }
 
-function sanitizeChatMessageText(css: string, options: ChatMessageCssOptions): string {
-  return sanitizeUntilStable(css, (current) => sanitizeChatMessageTextOnce(current, options));
+function sanitizeChatMessageText(css: string, options: ChatMessageCssOptions, keepSpacing = false): string {
+  return sanitizeUntilStable(css, (current) =>
+    trimCss(sanitizePositionDeclarations(removeUnsafeText(current, options), "message", keepSpacing)),
+  );
 }
+
+/** Text that a url(), src(), image() or image-set() could come from. The checks add none of it to a text without it. */
+const MAYBE_ADDRESS = /\\|url|src|image(?!:)/i;
 
 /** Clean the text of a style attribute. */
 export function sanitizeChatMessageCss(css: string, options: ChatMessageCssOptions = {}): string {
-  return cachedCss(css, `attribute\0${options.remoteUrls !== false}`, () =>
-    confineDeclarations(sanitizeChatMessageText(css, options), messageCssPolicy(options)),
-  );
+  // Whether other sites are allowed only matters to CSS with an address in it.
+  const keyOf = (text: string) =>
+    MAYBE_ADDRESS.test(text) ? `attribute\0${options.remoteUrls !== false}` : "attribute";
+  return cachedCss(css, keyOf(css), () => {
+    // Where the browser writes the result, the spacing of the text it reads does not show.
+    const clean = (text: string) => sanitizeChatMessageText(text, options, canConfine());
+    const result = confineDeclarations(clean(css), messageCssPolicy(options));
+    // ChatMessage cleans its HTML twice, so these results come here again. The browser has read this one already, and if
+    // the checks leave it alone as well, it is its own result.
+    if (clean(result) === result) cachedCss(result, keyOf(result), () => result);
+    return result;
+  });
 }
 
 /** Clean the text of a message's `<style>` blocks and keep it inside the element that `scopeSelector` names. */

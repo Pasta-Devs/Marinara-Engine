@@ -331,7 +331,7 @@ function sanitizeChatCss(css: string): string {
   // Strip :has() — can probe elements outside the scoped container
   out = out.replace(/:has[ \t]*\([^)]*\)/gi, " ");
   // Keep plain positions, except that fixed becomes absolute (prevent viewport overlays)
-  out = sanitizePositionDeclarations(out, "card");
+  out = sanitizePositionDeclarations(out, "card", true);
 
   // Content injection prevention
   // Allow content property with sanitized text (for decorative labels in card CSS).
@@ -380,6 +380,7 @@ export const CARD_CSS_POLICY: CssPolicy = {
       ? isAllowedContentExpression(value) &&
         [...value.matchAll(QUOTED_TEXT)].every(([, , text]) => decodeCssEscapes(text!).length <= MAX_CONTENT_TEXT)
       : !THEME_TOKEN_BLOCKLIST.includes(property),
+  refusesCustomProperties: true,
   safePosition: (value) => safePosition(value, "card"),
   allowsFontFace: hasOnlyEmbeddedFontSources,
   // Cards share layer names, so any name will do.
