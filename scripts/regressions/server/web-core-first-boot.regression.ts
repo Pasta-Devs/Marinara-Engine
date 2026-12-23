@@ -32,7 +32,9 @@
 // - close() ends a reply still open at its deadline and saves the store, and a file change the storage refused rejects
 //   it and every later close(), since that change is lost;
 // - a third start whose close() meets a stop step that fails still drains the files and reports both failures;
-// - a fourth start whose stop step saves lorebook counts that the storage refuses as the store closes rejects close().
+// - a fourth start whose stop step saves lorebook counts that the storage refuses as the store closes rejects close();
+// - a package's fetch to the Engine's own address is answered from the start to the end of the core, over a close() that
+//   failed, and refused after it as a port nobody listens on.
 // No start may have a read refused because a file was not ready, and none changes a shipped file (no route writes
 // there; web-core-device-files.regression.ts refuses each change). It prints both starts' times, the bytes each wrote
 // to the data folder and what the file layer held (deviceFileStats).
@@ -73,6 +75,7 @@ import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { startFakeProvider } from "../fixtures/fake-provider.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
 import { loadPhoneBundle } from "../fixtures/phone-bundle.ts";
+import { installedPackageFiles } from "../fixtures/phone-package.ts";
 
 type Any = any;
 type Entry = typeof import("../../../packages/server/src/core-entry.ts");
@@ -1253,6 +1256,35 @@ try {
         } finally {
           backend.refuseWrite = null;
         }
+      },
+    },
+    {
+      name: "a package's fetch is answered by the Engine while its core is open, and refused as by no port once it closed",
+      run: async () => {
+        const phoneServer = "exports.activate = () => { globalThis.__packageFetch = fetch; };";
+        for (const [path, bytes] of installedPackageFiles([{ phoneServer }])) {
+          const folders = path.split("/").slice(0, -1);
+          folders.forEach((_, index) => backend.folders.add(folders.slice(0, index + 1).join("/")));
+          backend.files.set(path, new Uint8Array(bytes));
+        }
+        const { core } = await startPhone();
+        const { __packageFetch: packageFetch } = globalThis as unknown as { __packageFetch: typeof fetch };
+        const health = async () => {
+          const answer = await packageFetch("http://127.0.0.1:7860/api/health");
+          return [answer.status, ((await answer.json()) as Any).status];
+        };
+        assert.deepEqual(await health(), [200, "ok"]);
+        const character = await ask(core, "POST", "/api/characters/", { data: { name: "Kept in memory" } });
+        assert.equal(character.status, 200, character.text);
+        backend.refuseWrite = () => true;
+        await assert.rejects(core.close());
+        backend.refuseWrite = null;
+        assert.deepEqual(await health(), [200, "ok"], "the core is still open");
+        await core.close();
+        await assert.rejects(health(), (error: Error & { cause: { code: string } }) => {
+          assert.deepEqual([error.message, error.cause.code], ["fetch failed", "ECONNREFUSED"]);
+          return true;
+        });
       },
     },
     {

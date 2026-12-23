@@ -20,7 +20,7 @@ import { ContextBudgetGauge, ContextBudgetIndicator } from "./ContextBudgetIndic
 import { ConnectionSwitcherBody, useChatModelPick } from "../connections/ConnectionSwitcherBody";
 import { CharacterPickerList } from "../characters/CharacterPickerList";
 import { chatPlayerCardId } from "@marinara-engine/shared";
-import { IS_LITE_BUILD } from "../../lib/build-flags";
+import { HAS_LOCAL_MODELS } from "../../lib/build-flags";
 
 export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: ProfessorMariContextBudget | null }) {
   const { t: localizeUi } = useUiTranslation();
@@ -161,7 +161,7 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
                   current={chatPick.current}
                   onApply={chatPick.apply}
                   onDone={closeMenu}
-                  showLocalModel={chatMode !== "game" && !IS_LITE_BUILD}
+                  showLocalModel={chatMode !== "game" && HAS_LOCAL_MODELS}
                   shuffle={{ active: isRandom, onToggle: handleToggleRandom }}
                   followDefault={{ active: chatPick.followsMain, onSelect: chatPick.useDefault }}
                 />

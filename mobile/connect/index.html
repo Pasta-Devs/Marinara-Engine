@@ -18,6 +18,23 @@
         <span class="badge" id="heading"></span>
         <h1 id="title"></h1>
       </header>
+      <!--
+        What the screen adds when the app says that it can run the Engine on this phone: the choice of this phone, and a
+        title for the form below, which is then the other choice. An app that says nothing about it (the iPhone's, for
+        now) shows the form alone.
+      -->
+      <template>
+        <section class="panel" id="phone" aria-labelledby="phone-title" hidden>
+          <h2 id="phone-title"></h2>
+          <p class="text" id="phone-text"></p>
+          <p class="error" id="phone-error" role="alert"></p>
+          <p class="hint" id="phone-detail"></p>
+          <button type="button" aria-describedby="phone-text"></button>
+          <p class="status" id="phone-status" role="status"></p>
+          <p class="hint" id="phone-hint"></p>
+        </section>
+        <h2 id="other-title"></h2>
+      </template>
       <!-- Hidden until the app says what to show, so opening the saved Engine shows only "Connecting". -->
       <form class="panel" novalidate hidden>
         <label for="address" id="address-label"></label>

@@ -14,7 +14,7 @@ import { APP_VERSION } from "@marinara-engine/shared";
 import { formatRuntimeBuild } from "./lib/runtime-build";
 import { registerClientRuntimeDiagnostics } from "./lib/client-runtime-diagnostics";
 import "./styles/globals.css";
-import { BUILD_COMMIT, IS_DEV_BUILD } from "./lib/build-flags";
+import { BUILD_COMMIT, IS_DEV_BUILD, RUNS_ON_PHONE } from "./lib/build-flags";
 
 // Installed capability clients can outlive the Engine build that produced
 // them. Older Conversation-game bundles contain classic JSX output that reads
@@ -86,7 +86,8 @@ async function renderApplication() {
     </React.StrictMode>,
   );
 
-  registerServiceWorker();
+  // The phone app leaves the worker out: a web view shows no notifications.
+  if (!RUNS_ON_PHONE) registerServiceWorker();
 }
 
 void renderApplication();

@@ -5,9 +5,14 @@
 // - a chat's lock and the package's own AsyncLocalStorage last across its awaits, one request's never in another's;
 // - a package with no phone file stays installed and off, and one whose phone file asks for a built-in a phone lacks
 //   fails by that name;
-// - a request's body reaches a route whole, sent as text or in pieces.
+// - a request's body reaches a route whole, sent as text or in pieces;
+// - its fetch to the Engine's own address, http://127.0.0.1:7860, is answered inside the core with a local caller's
+//   trust, and to any other address by the app's HTTP;
+// - a queued job runs with the values of the caller that queued it, zlib data goes both ways between it and Node, and
+//   the home folder holds no file.
 // scripts/regressions/capability-packages/package-files-and-web-routes.regression.ts has the cases that need no browser.
 import { createHash } from "node:crypto";
+import { deflateSync, inflateSync } from "node:zlib";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import {
   builtPhoneServer,
@@ -150,4 +155,64 @@ test("a body sent in pieces reaches its route whole", async () => {
   const form = new FormData();
   form.set("file", new File([bytes.slice(0, 200_000)], "picture.bin"));
   expect(await askPackage("POST", "/upload", form)).toEqual({ name: "picture.bin", bytes: 200_000 });
+});
+
+test("its fetch reaches the Engine at the Engine's own address, and the app's HTTP at any other", async () => {
+  type Answer = { status: number; body: Record<string, unknown>; after: string };
+  const askFrom = (asked: { url?: string; init?: RequestInit; inject?: object }) =>
+    askPackage<Answer>("POST", "/ask", asked);
+  const engine = "http://127.0.0.1:7860";
+  const after = "the asker";
+  // The whole answer, which a caller the Engine does not trust gets without its version.
+  const health = await askFrom({ url: `${engine}/api/health` });
+  expect(health).toMatchObject({ status: 200, body: { status: "ok", version: expect.any(String) }, after });
+  // Only this device may ask for it: a request a proxy forwards for somebody else is refused, as on a computer.
+  const refusals = "/api/access/refusals";
+  expect(await askFrom({ url: engine + refusals })).toEqual({ status: 200, body: { refusals: [] }, after });
+  expect(await askFrom({ inject: { url: refusals } })).toEqual({ status: 200, body: { refusals: [] }, after });
+  const forwarded = await askFrom({ url: engine + refusals, init: { headers: { "x-forwarded-for": "203.0.113.9" } } });
+  expect(forwarded).toMatchObject({ status: 403, after });
+  // A page on another site gets no write through, whatever the address it names.
+  const write = { method: "POST", body: JSON.stringify({ name: "From a package" }) };
+  const headers = { "content-type": "application/json", "x-marinara-csrf": "1" };
+  const lorebooks = `${engine}/api/lorebooks`;
+  const crossSite = { ...write, headers: { ...headers, origin: "https://evil.example" } };
+  expect(await askFrom({ url: lorebooks, init: crossSite })).toMatchObject({ status: 403 });
+  expect(await askFrom({ url: lorebooks, init: { ...write, headers } })).toMatchObject({
+    status: 200,
+    body: { name: "From a package" },
+  });
+  expect((await ask<Array<{ name: string }>>("GET", "/api/lorebooks")).map(({ name }) => name)).toEqual([
+    "From a package",
+  ]);
+  // The route it calls runs outside the package's own context, as one called over a socket does.
+  expect(await askFrom({ url: `${engine}/api/${PHONE_PACKAGE_ID}/facts` })).toMatchObject({
+    status: 200,
+    body: { outside: "nobody" },
+    after,
+  });
+  // Any other address, another port of this device among them, goes out through the app.
+  const asked = bed.provider.calls.length;
+  expect(await askFrom({ url: `${bed.provider.origin}/v1/models` })).toMatchObject({
+    status: 200,
+    body: { data: [{ id: "bed-model" }] },
+    after,
+  });
+  expect(bed.provider.calls.slice(asked).map(({ path }) => path)).toEqual(["/v1/models"]);
+});
+
+test("a queued job keeps its caller's values, zlib data opens on both sides, and the home folder is empty", async () => {
+  expect(await askPackage("GET", "/queue")).toEqual({
+    bound: "the one who queued it",
+    job: "the one who queued it",
+    atActivation: "nobody",
+    after: "the one who runs it",
+  });
+  const text = "Kept on both sides, ключ 🔑. ".repeat(500);
+  const { deflated, ...facts } = await askPackage<{ deflated: string }>("POST", "/node", {
+    text,
+    deflated: deflateSync(text).toString("base64"),
+  });
+  expect(facts).toEqual({ inflated: text, home: "/", secret: "ENOENT" });
+  expect(inflateSync(Buffer.from(deflated, "base64")).toString("utf8")).toBe(text);
 });

@@ -1,6 +1,7 @@
 // @ts-check
 // Packages the desktop app for this system as a folder (electron-builder's dir target), and with --installers also
-// as this system's installers. The shell's own code goes into app.asar. Beside it, in the resources folder, the Engine
+// as this system's installers. The shell's own code goes into app.asar, with its English text alone from the client's
+// catalog (language.mjs). Beside it, in the resources folder, the Engine
 // keeps the checkout's layout as plain files, because the server reads its files by path and starts helper processes:
 // the built server and client, the server's production dependencies (with the built shared package among them), the
 // two scripts main.mjs imports, and the guides the in-app documentation serves. Needs the root build (pnpm build).
@@ -42,6 +43,7 @@ import { tmpdir } from "node:os";
 import { basename, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "electron-builder";
+import { ENGLISH } from "./language.mjs";
 import { installerName, RELEASE_PUBLISHER, RELEASES, updateChannel } from "./updates.mjs";
 
 const desktop = import.meta.dirname;
@@ -251,6 +253,7 @@ try {
       throw new Error(`${integrityFile} has no hash for ${pinned}, so the app could not download Claude Code.`);
     }
   }
+  writeFileSync(join(stage, "text.json"), JSON.stringify(ENGLISH.text));
   // The Engine's files, and where the app's resources folder has them.
   const engineFiles = [
     { from: join(root, "packages/server/package.json"), to: "packages/server/package.json" },
@@ -288,6 +291,7 @@ try {
       electronLanguages,
       // main.mjs shows one of the two icons: the menu bar's on macOS, the app's in the tray and on Linux's window.
       files: [
+        "language.mjs",
         "main.mjs",
         "move-data.mjs",
         "preload.cjs",
@@ -296,6 +300,8 @@ try {
         process.platform === "darwin" ? "icons/menu-bar.png" : "icons/icon.png",
         // Of electron-updater and its packages, which electron-builder adds, only what runs.
         "!**/*.{map,ts}",
+        // The shell's English text. Last: electron-builder adds package.json to the first folder it is given.
+        { from: stage, to: ".", filter: ["text.json"] },
       ],
       extraResources,
       // The shell has no dependencies of its own to rebuild, and the server's native packages are N-API builds.

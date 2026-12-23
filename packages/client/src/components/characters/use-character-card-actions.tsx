@@ -74,7 +74,7 @@ import {
 } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
 import { EntityAvatarLightbox } from "../ui/EntityAvatarLightbox";
-import { usePrepareAvatarEdit, type EntityEditableImage } from "../../hooks/use-entity-image-edit";
+import { canEditAvatar, usePrepareAvatarEdit, type EntityEditableImage } from "../../hooks/use-entity-image-edit";
 import type { GalleryImageUploadMetadata } from "../../hooks/use-characters";
 import { useCharacterCardUpdate } from "./useCharacterCardUpdate";
 import type { CardActions, CardActionsInput } from "../cards/card-editor-actions";
@@ -1313,7 +1313,7 @@ export function useCharacterCardActions({
               avatar={{
                 preview: avatarPreview,
                 onUpload: openAvatarPicker,
-                onEdit: avatarPreview ? () => void openAvatarEditor() : undefined,
+                onEdit: canEditAvatar(avatarPreview) ? () => void openAvatarEditor() : undefined,
                 editing: prepareAvatarEdit.isPending,
                 onOpenGallery: () => scrollToSection("gallery"),
                 onGenerate: () => setAvatarGeneratorOpen(true),

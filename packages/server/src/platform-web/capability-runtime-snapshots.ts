@@ -10,6 +10,7 @@ import type * as Platform from "../platform/capability-runtime-snapshots.js";
 import { capabilityPackagesPath, packagePathInside } from "../platform/capability-package-folders.js";
 import { normalizeArchivePath } from "../services/capability-packages/package-install-gate.js";
 import { FramePromise, promiseOf } from "./async-frame.js";
+import { packageFetch } from "./engine-own-api.js";
 import * as asyncHooks from "./node/async_hooks.js";
 import * as crypto from "./node/crypto.js";
 import * as fs from "./node/fs.js";
@@ -60,6 +61,7 @@ const requireFor = (name: string) => (specifier: string) => {
  * The names a phone file leaves free, in the order new Function takes them. A file made by an older builder still runs
  * on a later Engine, so a name can join this list and none can leave it. `packageUrl` is what the file's import.meta.url
  * reads: the server's own place among the installed files, so a file beside it is found by the path a computer uses.
+ * `fetch` alone differs from what the Engine's own code gets: it also reaches the Engine's own API.
  */
 const parametersFor = (name: string, packageUrl: string, module: { exports: unknown }) => ({
   module,
@@ -69,6 +71,7 @@ const parametersFor = (name: string, packageUrl: string, module: { exports: unkn
   __webCorePromiseOf: promiseOf,
   __webCorePackageUrl: packageUrl,
   ...globals,
+  fetch: packageFetch,
 });
 
 type PhoneFile = { name: string; packageUrl: string; bytes: Uint8Array };

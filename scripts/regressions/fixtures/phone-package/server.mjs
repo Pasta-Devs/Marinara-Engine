@@ -1,12 +1,14 @@
 // The server of a package made for the phone tests (#11270). A computer loads this file as it is, and
 // scripts/build-package-phone-server.mjs makes the phone's from it (../phone-package.ts installs both). Between them its
 // routes use what a real package's server uses: Node's built-ins, a file beside the server, zod and nanoid, values kept
-// across awaits, and the Engine's chat lock.
-import { AsyncLocalStorage } from "node:async_hooks";
+// across awaits, the Engine's chat lock and the Engine's own API.
+import { AsyncLocalStorage, AsyncResource } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { deflateSync, inflateSync } from "node:zlib";
 import { nanoid } from "nanoid";
 import { z } from "zod";
 
@@ -22,10 +24,11 @@ async function* threeTimes() {
   }
 }
 
-export async function activate({ api, package: installed }) {
+export async function activate({ api, app, package: installed }) {
   /** What the handlers did, in order, over every request. */
   const events = [];
   const { persistence } = api.runtime;
+  const madeAtActivation = new AsyncResource("PHONE_PACKAGE");
 
   /** Holds the chat's lock across a timer, a request, a file's read and a loop, then writes to the chat it holds. */
   const holdLock = (chatId, url) => async () => {
@@ -78,6 +81,59 @@ export async function activate({ api, package: installed }) {
         },
       },
       { method: "GET", path: "/events", handler: () => events },
+      {
+        // Asks an address with fetch, or the Engine through the app it was activated with, as real packages do.
+        method: "POST",
+        path: "/ask",
+        handler: async (request) => {
+          const { url, init, inject } = await request.json();
+          return caller.run("the asker", async () => {
+            try {
+              const answer = inject ? await app.inject(inject) : await fetch(url, init);
+              const body = inject ? answer.json() : await answer.json();
+              return { status: inject ? answer.statusCode : answer.status, body, after: caller.getStore() };
+            } catch (error) {
+              return { error: `${error.message}: ${error.cause?.message}` };
+            }
+          });
+        },
+      },
+      {
+        // Two jobs one caller queues and another runs later, and one made at activation.
+        method: "GET",
+        path: "/queue",
+        handler: async () => {
+          const stored = () => caller.getStore() ?? "nobody";
+          const queued = await caller.run("the one who queued it", async () => {
+            await pause(1);
+            return { bound: AsyncResource.bind(stored), job: new AsyncResource("PHONE_PACKAGE") };
+          });
+          const later = async () => (await pause(1), stored());
+          return caller.run("the one who runs it", async () => {
+            await pause(5);
+            return {
+              bound: queued.bound(),
+              job: await queued.job.runInAsyncScope(later),
+              atActivation: await madeAtActivation.runInAsyncScope(later),
+              after: stored(),
+            };
+          });
+        },
+      },
+      {
+        method: "POST",
+        path: "/node",
+        handler: async (request) => {
+          const { deflated, text } = await request.json();
+          const secret = join(homedir(), ".marinara-engine", "android-secret");
+          return {
+            inflated: inflateSync(Buffer.from(deflated, "base64")).toString("utf8"),
+            deflated: deflateSync(text).toString("base64"),
+            home: homedir(),
+            secret: await readFile(secret, "utf8").catch((error) => error.code),
+          };
+        },
+      },
       {
         method: "POST",
         path: "/upload",

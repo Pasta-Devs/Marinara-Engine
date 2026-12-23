@@ -8,6 +8,7 @@ import {
   Sparkles,
   TriangleAlert,
 } from "lucide-react";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { cn } from "../../lib/utils";
 import { useDocsIndex } from "../../hooks/use-docs";
 import { useUIStore } from "../../stores/ui.store";
@@ -53,7 +54,22 @@ const QUICK_FIXES = [
   "If Game Mode setup keeps failing, switch to a stronger model before changing prompts or presets.",
 ];
 
-export const HOME_FAQ_ITEMS: HomeFaqItem[] = [
+/** Answers about what a phone's own core does not have: installers, the updater, local models, sprites and Calls. */
+const NOT_ON_PHONE: ReadonlySet<string> = new Set([
+  "sidecar-cpu-fallback",
+  "antivirus-installer",
+  "blank-page-localhost",
+  "update-without-installer",
+  "android-apk-termux",
+  "pnpm-install-bat",
+  "bigger-agent-model",
+  "where-data-lives",
+  "character-sprites",
+  "mobile-app",
+  "conversation-audio-calls",
+]);
+
+const ALL_FAQ_ITEMS: HomeFaqItem[] = [
   {
     id: "connect-model",
     category: "Top Issue",
@@ -110,7 +126,9 @@ export const HOME_FAQ_ITEMS: HomeFaqItem[] = [
       "Marinara ships full guides with every install: installation, configuration, troubleshooting, macros, Game Mode, and more. You can read them without leaving the app.",
     bullets: [
       "Use the Open Documentation button below, or the Documentation button at the bottom of the home page, to browse every guide in-app.",
-      "The same guides live on disk as regular markdown files, at the folder path shown below.",
+      ...(RUNS_ON_PHONE
+        ? []
+        : ["The same guides live on disk as regular markdown files, at the folder path shown below."]),
     ],
     docsAccess: true,
   },
@@ -545,6 +563,10 @@ export const HOME_FAQ_ITEMS: HomeFaqItem[] = [
   },
 ];
 
+export const HOME_FAQ_ITEMS = RUNS_ON_PHONE
+  ? ALL_FAQ_ITEMS.filter((item) => !NOT_ON_PHONE.has(item.id))
+  : ALL_FAQ_ITEMS;
+
 const CATEGORY_STYLES: Record<string, string> = {
   "Top Issue": "border-[var(--destructive)]/30 bg-[var(--destructive)]/12 text-[var(--destructive)]",
   Setup: "border-amber-400/30 bg-amber-500/12 text-amber-700 dark:text-amber-200",
@@ -570,17 +592,19 @@ function FaqDocsAccess({ compact }: { compact?: boolean }) {
 
   return (
     <div className="mt-2 space-y-2">
-      <div
-        className={cn(
-          "rounded-lg border border-[var(--border)]/55 bg-[var(--background)]/60 px-2.5 py-1.5",
-          compact ? "text-[0.625rem] max-sm:text-[13px]" : "text-[0.65625rem] max-sm:text-[13px]",
-        )}
-      >
-        <p className="text-[var(--muted-foreground)]/70">{localize("On disk at:")}</p>
-        <code className="block break-all text-[var(--foreground)]/85">
-          {index ? index.root : localize("the docs folder inside your Marinara install folder")}
-        </code>
-      </div>
+      {!RUNS_ON_PHONE && (
+        <div
+          className={cn(
+            "rounded-lg border border-[var(--border)]/55 bg-[var(--background)]/60 px-2.5 py-1.5",
+            compact ? "text-[0.625rem] max-sm:text-[13px]" : "text-[0.65625rem] max-sm:text-[13px]",
+          )}
+        >
+          <p className="text-[var(--muted-foreground)]/70">{localize("On disk at:")}</p>
+          <code className="block break-all text-[var(--foreground)]/85">
+            {index ? index.root : localize("the docs folder inside your Marinara install folder")}
+          </code>
+        </div>
+      )}
       <button
         type="button"
         onClick={() => useUIStore.getState().openModal("docs-viewer")}
