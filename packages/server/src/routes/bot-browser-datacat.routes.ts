@@ -5,6 +5,7 @@ import type { FastifyInstance } from "fastify";
 import { logger } from "../lib/logger.js";
 import { resolveValidatedImage, safeFetch, type OutboundUrlPolicy } from "../utils/security.js";
 import { notFound } from "../utils/not-found.js";
+import { refuseRepeatedParameters } from "../utils/repeated-parameters.js";
 
 const DATACAT_API_BASE = "https://datacat.run";
 // API calls stay on DataCat itself, like the other Card Browser JSON catalogs.
@@ -140,7 +141,7 @@ export async function botBrowserDatacatRoutes(app: FastifyInstance) {
       tagIds?: string;
       q?: string;
     };
-  }>("/datacat/recent", async (req) => {
+  }>("/datacat/recent", { preValidation: refuseRepeatedParameters }, async (req) => {
     const { limit = "80", offset = "0", min_tokens = String(DEFAULT_MIN_TOTAL_TOKENS), tagIds, q } = req.query;
     const params = new URLSearchParams();
     params.set("limit", limit);
@@ -178,7 +179,7 @@ export async function botBrowserDatacatRoutes(app: FastifyInstance) {
       min_tokens?: string;
       activeTagIds?: string;
     };
-  }>("/datacat/tags", async (req) => {
+  }>("/datacat/tags", { preValidation: refuseRepeatedParameters }, async (req) => {
     const { min_tokens = String(DEFAULT_MIN_TOTAL_TOKENS), activeTagIds } = req.query;
     const params = new URLSearchParams();
     params.set("mode", "recent");

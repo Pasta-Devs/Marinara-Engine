@@ -472,6 +472,14 @@ jobs:
         with:
           node-version: 24
 
+      # The smoke tests make their test pictures with the checkout's sharp (desktop/smoke.mjs), as in the job that
+      # builds the installer. Nothing is built here: the app under test is the signed installer's.
+      - name: Install the checkout's packages
+        env:
+          # No CUDA add-on for onnxruntime-node, as in the installers job.
+          ONNXRUNTIME_NODE_INSTALL: skip
+        run: pnpm install --frozen-lockfile
+
       # The smoke tests drive the installed app with the desktop project's Playwright.
       - name: Install the desktop app
         run: pnpm --dir desktop install --frozen-lockfile

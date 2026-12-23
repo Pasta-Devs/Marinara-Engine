@@ -73,11 +73,11 @@ export function rejectsClaudeAssistantPrefill(model: string): boolean {
   );
 }
 
-/** https://code.claude.com/docs/en/model-config */
+/** Also behind Bedrock's wrapper (`us.anthropic.claude-haiku-4-5`). https://code.claude.com/docs/en/model-config */
 export function isClaudeManualThinkingModel(model: string): boolean {
   const id = bareCapabilityModelId(model);
   return (
-    id.startsWith("claude-") &&
+    /^(?:(?:[a-z-]+\.)?anthropic\.)?claude-/u.test(id) &&
     !isClaudeAdaptiveOnlyNoSamplingModel(id) &&
     !/claude-(?:opus|sonnet)-4[.-]6(?:$|-)|claude-haiku-5[.-]5(?:$|-)/u.test(id)
   );
@@ -1032,6 +1032,12 @@ export const XAI_MODELS: KnownModel[] = [
   { id: "grok-code-fast-1-0831", name: "Grok Code Fast 1 0831", context: 256000, maxOutput: 0 },
 ];
 
+/**
+ * xAI's text-to-speech models, as https://docs.x.ai/developers/models names them. None of its model endpoints lists
+ * one, and its speech endpoint takes no model, so model discovery adds these to an xAI account's list.
+ */
+export const XAI_SPEECH_MODELS: KnownModel[] = [{ id: "grok-tts", name: "Grok TTS", context: 0, maxOutput: 0 }];
+
 // Grok CLI (Subscription via local Grok Build auth)
 // Account-tier availability is discovered from the installed CLI with
 // `grok models`. Keep this empty so Marinara does not hand the CLI stale API
@@ -1555,7 +1561,7 @@ const AUDIO_GEN_MODELS: KnownModel[] = [
   // PocketTTS (local)
   { id: "pocket-tts", name: "PocketTTS", context: 0, maxOutput: 0 },
   // xAI
-  { id: "grok-tts", name: "Grok TTS", context: 0, maxOutput: 0 },
+  ...XAI_SPEECH_MODELS,
 ];
 
 function isProviderHost(hostname: string, domain: string): boolean {
@@ -1782,8 +1788,9 @@ const PROXY_MODEL_SUFFIX_RE =
 /**
  * The catalog form of a proxy or gateway id: no tags or modifiers, no namespace path (OpenRouter, Bifrost and
  * LiteLLM `vendor/…`, Chutes `deepseek-ai/…`, CLIProxyAPI `provider://…`), no `:variant` (OpenRouter `:free`, NanoGPT
- * `:thinking`), no Bedrock wrapper (`us.anthropic.…-v1:0`), Vertex date pins as Anthropic's (`@20250805` is
- * `-20250805`), and hyphenated Claude versions (Poe and OpenRouter `claude-opus-4.6`).
+ * `:thinking`), no Bedrock wrapper (`us.anthropic.…-v1:0`; AWS lists newer Claude models without the version, as in
+ * `global.anthropic.…`), Vertex date pins as Anthropic's (`@20250805` is `-20250805`), and hyphenated Claude versions
+ * (Poe and OpenRouter `claude-opus-4.6`).
  */
 export function catalogModelId(modelId: string): string {
   return (
@@ -1792,7 +1799,7 @@ export function catalogModelId(modelId: string): string {
       .pop() ?? ""
   )
     .split(":", 1)[0]!
-    .replace(/^(?:[a-z]+\.)?anthropic\.(claude-.+)-v\d+$/u, "$1")
+    .replace(/^(?:[a-z-]+\.)?anthropic\.(claude-.+?)(?:-v\d+)?$/u, "$1")
     .replace(/^(claude-(?:opus|sonnet|haiku|fable|mythos)-\d+)\.(\d+)/u, "$1-$2");
 }
 

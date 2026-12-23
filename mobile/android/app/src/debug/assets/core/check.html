@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      Debug builds only (src/debug/assets/core/): the page the emulator checks open in the core's web view in place of
+      the core's page (adb shell am start ... --es core check). It runs nothing and has no embedder, so the three
+      objects of the core's web view stay on window for the checks, which load the page's modules through DevTools.
+      The same policy as index.html.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'unsafe-eval'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Marinara Engine core check</title>
+  </head>
+  <body>
+    <p>The core's web view, for the emulator checks.</p>
+  </body>
+</html>

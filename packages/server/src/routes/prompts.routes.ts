@@ -41,10 +41,21 @@ import { parseImageUpload } from "../utils/image-sniffing.js";
 import { logger } from "../lib/logger.js";
 import { forwardPromptPreview } from "./generate/prompt-preview.js";
 import { notFound } from "../utils/not-found.js";
+import { parseJsonArray } from "../utils/large-json.js";
 import { isStockPresetCustomized, restoreStockPresetDefaults } from "../db/seed.js";
 
 const promptImages = openMediaStore("promptImages");
 const PROMPT_IMAGE_URL_PREFIX = "/api/prompts/images/file/";
+
+/**
+ * The order a reorder saves. It replaces the preset's whole order, and what the order does not hold is in neither the
+ * prompt nor the editor. So what the list leaves out goes after what it names, as in a lorebook's reorders. A section
+ * or group that was not in the order stays out of it, unless the list names it.
+ */
+function wholeOrder(ids: string[], savedOrder: unknown, ownedIds: Set<string>): string[] {
+  const saved = parseJsonArray(savedOrder).filter((id): id is string => typeof id === "string" && ownedIds.has(id));
+  return [...new Set([...ids, ...saved])];
+}
 
 async function removePromptImageIfUnreferenced(
   storage: ReturnType<typeof createPromptsStorage>,
@@ -308,7 +319,11 @@ export async function promptsRoutes(app: FastifyInstance) {
     if (groupIds.some((groupId) => !ownedGroupIds.has(groupId))) {
       return reply.status(400).send({ error: "Prompt group does not belong to this preset" });
     }
-    await storage.reorderGroups(req.params.id, groupIds);
+    if (groupIds.length === 0 && ownedGroupIds.size > 0) {
+      return reply.status(400).send({ error: "groupIds is empty, but this preset has groups" });
+    }
+    const preset = await storage.getById(req.params.id);
+    await storage.reorderGroups(req.params.id, wholeOrder(groupIds, preset?.groupOrder, ownedGroupIds));
     return { success: true };
   });
 
@@ -357,7 +372,11 @@ export async function promptsRoutes(app: FastifyInstance) {
     if (sectionIds.some((sectionId) => !ownedSectionIds.has(sectionId))) {
       return reply.status(400).send({ error: "Prompt section does not belong to this preset" });
     }
-    await storage.reorderSections(req.params.id, sectionIds);
+    if (sectionIds.length === 0 && ownedSectionIds.size > 0) {
+      return reply.status(400).send({ error: "sectionIds is empty, but this preset has sections" });
+    }
+    const preset = await storage.getById(req.params.id);
+    await storage.reorderSections(req.params.id, wholeOrder(sectionIds, preset?.sectionOrder, ownedSectionIds));
     return { success: true };
   });
 

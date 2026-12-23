@@ -4,7 +4,10 @@ import {
   IMAGE_GENERATION_SOURCES,
   inferImageSource,
   inferVideoSource,
+  isNanoGptBaseUrl,
+  ttsSourceProfileOf,
   VIDEO_GENERATION_SOURCES,
+  type TTSConfigResponse,
   type TTSVoicesResponse,
 } from "@marinara-engine/shared";
 import type { CreateConnectionPayload } from "../hooks/use-connections";
@@ -77,6 +80,17 @@ type Row = MediaSourceRow & {
 };
 
 /**
+ * The voice a voice row's service lists for its model, or for another `model` the row does not hold yet: `current` when
+ * it is one of them, else the first. When the service lists none, `unlisted` or null.
+ */
+async function listedVoice(id: string, options: { model?: string; current?: string | null; unlisted?: string }) {
+  const { model, current, unlisted } = options;
+  const query = `connectionId=${encodeURIComponent(id)}${model ? `&model=${encodeURIComponent(model)}` : ""}`;
+  const { voices } = await api.get<TTSVoicesResponse>(`/tts/voices?${query}`);
+  return (current && voices.includes(current) ? current : voices[0]) ?? unlisted ?? null;
+}
+
+/**
  * Saves the first voice a voice row's service lists for its model and returns it. When it lists none, the row gets
  * `unlisted`, or stays without a voice (null).
  */
@@ -85,11 +99,40 @@ export async function saveFirstVoice(
   updateRow: (data: { id: string; audioVoice: string }) => Promise<unknown>,
   unlisted?: string,
 ) {
-  const { voices } = await api.get<TTSVoicesResponse>(`/tts/voices?connectionId=${encodeURIComponent(id)}`);
-  const voice = voices[0] ?? unlisted;
+  const voice = await listedVoice(id, { unlisted });
   if (!voice) return null;
   await updateRow({ id, audioVoice: voice });
   return voice;
+}
+
+type VoiceFields = Pick<Row, "model" | "baseUrl" | "audioSource" | "audioVoice">;
+
+/**
+ * The voice to save with an edited voice Model. NanoGPT's voices belong to one model, so a Model moved to another one
+ * keeps its voice only when that model has it, and otherwise gets that model's first (#11364). A voice the person
+ * picked in the same edit stays, as does the voice of every other service. Throws when NanoGPT's list does not load.
+ */
+export async function voiceForEditedModel({
+  saved,
+  edited,
+}: {
+  saved: VoiceFields & { id: string };
+  edited: VoiceFields;
+}): Promise<string | null> {
+  const voice = edited.audioVoice || null;
+  const model = edited.model?.trim();
+  if (!model || model === saved.model?.trim() || (voice?.trim() && voice !== saved.audioVoice)) return voice;
+  if (saved.audioSource !== "openai" || edited.audioSource !== "openai") return voice;
+  // As on the server (`resolveAudioConfig`), a Model with no address speaks at the voice settings' OpenAI address,
+  // unless the settings keep a profile for the Model itself.
+  let settingsAddress = "";
+  if (!saved.baseUrl || !edited.baseUrl) {
+    const settings = await api.get<TTSConfigResponse>("/tts/config");
+    if (!settings.connectionProfiles[saved.id]) settingsAddress = ttsSourceProfileOf(settings, "openai")?.baseUrl ?? "";
+  }
+  if (![saved, edited].every((row) => isNanoGptBaseUrl(row.baseUrl || settingsAddress))) return voice;
+  // As in Add connection, a typed model NanoGPT does not list speaks with "alloy".
+  return listedVoice(saved.id, { model, current: voice, unlisted: "alloy" });
 }
 
 /**

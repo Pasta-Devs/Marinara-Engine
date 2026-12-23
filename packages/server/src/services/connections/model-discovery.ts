@@ -9,7 +9,9 @@ import {
   CODEX_IMAGE_MODEL,
   FAL_IMAGE_MODELS,
   MODEL_LISTS,
+  XAI_SPEECH_MODELS,
   ZAI_IMAGE_MODELS,
+  isNanoGptBaseUrl,
   speaksOpenAIChat,
 } from "@marinara-engine/shared";
 import { isProviderLocalUrlsEnabled } from "../../config/runtime-config.js";
@@ -32,7 +34,6 @@ import { fetchGrokCliModels } from "../llm/providers/grok-subscription.provider.
 import { fetchAtlasCloudModels } from "../media/atlas-cloud.js";
 import type { createConnectionsStorage } from "../storage/connections.storage.js";
 import { fetchNanoGptVideoModels } from "../video/video-generation.js";
-import { isNanoGptBaseUrl } from "../../utils/nano-gpt-host.js";
 import { normalizeModelsResponse } from "./model-catalog.js";
 import {
   DEFAULT_ATLAS_CLOUD_VIDEO_BASE_URL,
@@ -715,6 +716,13 @@ export async function discoverConnectionModels(
         models.push(...(await nanoGptSpeechCatalog(baseUrl, conn.apiKey)));
       } catch (error) {
         logger.warn(error, "[nanogpt] could not read the speech model list");
+      }
+    }
+    // None of xAI's lists names its speech model, so Voice found nothing in the account's list (#11370).
+    if (conn.provider === "xai") {
+      const listed = new Set(models.map((model) => model.id));
+      for (const { id, name } of XAI_SPEECH_MODELS) {
+        if (!listed.has(id)) models.push({ id, name, outputModalities: ["audio"] });
       }
     }
     return { models };
