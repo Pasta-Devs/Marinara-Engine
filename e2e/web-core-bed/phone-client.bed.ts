@@ -688,6 +688,27 @@ for (const { size, viewport } of [
       for (const name of ["Haptic Feedback", "Chess"]) await expect.soft(text(name)(page)).toHaveCount(0);
       await page.close();
     });
+
+    test("the updates that came out after Home read the catalogue: those a phone can run", async () => {
+      let read = () => {};
+      const before = new Promise<void>((resolve) => (read = resolve));
+      let reads = 0;
+      const saved = {
+        ...AGENTS_LEFT,
+        "/api/capability-packages/updates/pending": async (route: Route) => {
+          await before;
+          await route.fulfill({ json: UPDATES_LEFT });
+        },
+        "/api/capability-packages/catalog": async (route: Route) => {
+          await route.fulfill({ json: reads++ ? UPDATES_CATALOG : CATALOG });
+          // Long enough for the client to have taken it.
+          setTimeout(read, 500);
+        },
+      };
+      const { page } = await visit(context, phone, { name: "Home", saved, stays: text("UNO") });
+      for (const name of ["Haptic Feedback", "Chess"]) await expect.soft(text(name)(page)).toHaveCount(0);
+      await page.close();
+    });
   });
 }
 

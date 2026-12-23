@@ -485,8 +485,9 @@ export function usePendingCapabilityPackageUpdates(enabled = true) {
       const updates = await api.get<CapabilityPackageUpdate[]>("/capability-packages/updates/pending");
       if (!RUNS_ON_PHONE || updates.length === 0) return updates;
       // Judged by the version it brings, which can be the first one a phone runs. Without the catalog this fails and is
-      // asked again: an update the phone cannot run is never offered.
-      const { packages } = await queryClient.fetchQuery(catalogQuery);
+      // asked again: an update the phone cannot run is never offered. A catalog read before the update came out would
+      // not list it, so it is read again.
+      const { packages } = await queryClient.fetchQuery({ ...catalogQuery, staleTime: 0 });
       const runs = new Set(packages.filter(runsOnPhone).map(({ manifest }) => `${manifest.id}@${manifest.version}`));
       return updates.filter(({ id, version }) => runs.has(`${id}@${version}`));
     },
