@@ -357,8 +357,12 @@ const packagedServerEnv = () =>
       }
     : {};
 
-/** One for as long as the app runs, so a server that starts again gets the one the open window sends. */
-const windowSecret = makeWindowSecret();
+/**
+ * A new one for each start of the server (superviseServer): while a server stops, another program could take its port and
+ * receive the window's requests, and what it got must be of no use with the next server. The open window needs nothing
+ * for it, because the secret goes onto each request as it leaves.
+ */
+let windowSecret = "";
 
 // Off, Chromium draws in software and the app stays off the GPU, which leaves its memory to local models.
 const hardwareAcceleration = settings.hardwareAcceleration;
@@ -894,6 +898,7 @@ async function superviseServer() {
     const startedAt = Date.now();
     if (!loadConnection()) return;
     lostAtStart = lostInUpdate(readFolders());
+    windowSecret = makeWindowSecret();
     // ponytail: fork with ELECTRON_RUN_AS_NODE, not utilityProcess, because the server speaks Node's IPC (its ready
     // message, the stop message) and starts process.execPath for its own Node helpers. A packaged app must keep
     // Electron's RunAsNode fuse on, or move this to utilityProcess with a parentPort bridge.

@@ -69,7 +69,7 @@ function keepStartKeys(parsed: Record<string, string>) {
 }
 
 /**
- * The secret the packaged desktop app's shell makes at its start and adds to its own window's requests
+ * The secret the packaged desktop app's shell makes for this server and adds to its own window's requests
  * (desktop/window-secret.mjs, middleware/app-window.ts). It leaves process.env as soon as it is read, so no program or
  * worker the server starts gets it.
  */

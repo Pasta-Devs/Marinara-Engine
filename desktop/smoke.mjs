@@ -433,11 +433,12 @@ async function api(path, method = "GET", body = undefined) {
  * Signing in to Claude belongs to the app's own window. The packaged app adds its secret to the window's requests to
  * its server, over HTTP and as a WebSocket, and to none that go to another address, and the server offers the sign-in
  * to those alone: the same requests from this test, another program on the computer, are refused without the secret
- * and with a wrong one. The checkout's build adds nothing and offers no sign-in. Nothing here starts a sign-in, which
- * would open a browser. Returns the secret.
+ * and with another one (`wrong`). The checkout's build adds nothing and offers no sign-in. Nothing here starts a
+ * sign-in, which would open a browser. Returns the secret.
  * @param {import("playwright-core").Page} page
+ * @param {string} [wrong]
  */
-async function onlyTheWindowSignsIn(page) {
+async function onlyTheWindowSignsIn(page, wrong = makeWindowSecret()) {
   /** @type {import("node:http").IncomingHttpHeaders[]} */
   const elsewhereGot = [];
   const elsewhere = createServer((request, response) => {
@@ -499,7 +500,7 @@ async function onlyTheWindowSignsIn(page) {
     assert.deepEqual(window, { signIn: false, cancel: 403 }, "the checkout's build offers no sign-in");
   }
   /** @type {Record<string, string>[]} */
-  const fromOutside = [headers, { ...headers, [WINDOW_SECRET_HEADER]: makeWindowSecret() }];
+  const fromOutside = [headers, { ...headers, [WINDOW_SECRET_HEADER]: wrong }];
   for (const asked of fromOutside) {
     const answer = await (await fetch(`${origin}/api${status}`, { headers: asked })).json();
     assert.ok(!("signIn" in answer), "another program is offered no sign-in");
@@ -900,8 +901,12 @@ try {
   assert.equal((await fetch(`${origin}/api/health`)).status, 200, "the restarted server answers on the new port");
   await assert.rejects(fetch(`${before}/api/health`), "nothing is left on the old port");
   console.log("[smoke] After PORT changed and an in-app restart, the window followed the server to the new port.");
-  assert.equal(await onlyTheWindowSignsIn(page), windowSecret, "a server that starts again gets the same secret");
-  if (windowSecret) assert.ok(!output.includes(windowSecret), "neither the app nor its server prints the secret");
+  // The first server's secret is the wrong one now.
+  const secrets = [windowSecret, await onlyTheWindowSignsIn(page, windowSecret)].filter(
+    (secret) => secret !== undefined,
+  );
+  assert.equal(new Set(secrets).size, packaged ? 2 : 0, "each start of the server gets a secret of its own");
+  assert.ok(!secrets.some((secret) => output.includes(secret)), "neither the app nor its server prints a secret");
 
   // Keep running on: closing the window frees it (no page process) while the server keeps answering, and the app says
   // once where it went.
@@ -1099,7 +1104,7 @@ try {
     }
     const log = logFiles.map((file) => readFileSync(file, "utf8")).join("");
     assert.match(log, /"bootId"/u, "the server's own lines reach the log file");
-    assert.ok(windowSecret && !log.includes(windowSecret), "the window's secret is not in the log");
+    assert.ok(!secrets.some((secret) => log.includes(secret)), "the window's secrets are not in the log");
     assert.match(log, /PORT 65536 do not make a valid address/u, "the app's own messages reach the log file");
     const after = snapshot(appFolder);
     const changed = [...new Set([...appFolderBefore.keys(), ...after.keys()])].filter(

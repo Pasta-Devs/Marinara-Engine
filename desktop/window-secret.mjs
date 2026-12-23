@@ -1,8 +1,8 @@
 // @ts-check
 // How the server knows a request comes from the app's own window (README, "The window's secret"). The loopback address
-// does not say so: other programs on this computer have it too, and so do a proxy's visitors. main.mjs makes a secret at
-// its start, hands it to its server in the environment and adds it to its window's requests as a header. The server
-// reads both under the same names (packages/server/src/platform/env.ts and middleware/app-window.ts).
+// does not say so: other programs on this computer have it too, and so do a proxy's visitors. main.mjs makes a secret
+// for each start of its server, hands it over in the environment and adds it to its window's requests as a header. The
+// server reads both under the same names (packages/server/src/platform/env.ts and middleware/app-window.ts).
 import { randomBytes } from "node:crypto";
 
 export const WINDOW_SECRET_ENV = "MARINARA_APP_WINDOW_SECRET";

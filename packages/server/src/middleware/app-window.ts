@@ -1,6 +1,6 @@
 // Which requests come from the desktop app's own window (#11270). A request from the loopback address may also be another
-// program's, or a visitor's behind a proxy on this computer that adds no header. The app's shell makes a secret at its
-// start, hands it to the server (platform/env.ts) and adds it to its window's requests (desktop/window-secret.mjs).
+// program's, or a visitor's behind a proxy on this computer that adds no header. The app's shell makes a secret for each
+// start of the server, hands it over (platform/env.ts) and adds it to its window's requests (desktop/window-secret.mjs).
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { isAppWindowSecret } from "../config/runtime-config.js";
 
