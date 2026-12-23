@@ -1851,6 +1851,8 @@ export function writeFilePart(ref: FileRef, position: number | Cursor | "end", b
   const current = opened();
   return enqueue(current, async (backend) => {
     const at = storedFile(current, ref, "write");
+    // An end that may be wrong could go over bytes (change).
+    if (position === "end" && inDoubt(current, at)) throw fsError("EIO", "write");
     const before = confirmedState(current).get(at)!;
     const from = position === "end" ? before.size : positionOf(position);
     current.unsynced.add(ref.ino);

@@ -87,8 +87,9 @@ let nextHandle = 1000;
 
 /**
  * Opens a file or folder, as fs/promises open() does. "w" and "wx" make the file empty, or make it, before they
- * resolve, so it is there and empty for every caller; an append makes a missing file the same way. A handle follows its file through renames, and answers ESTALE
- * once the file is removed. Its close() syncs a file it wrote, and rejects if the sync fails.
+ * resolve, so it is there and empty for every caller; an append makes a missing file the same way. A handle follows its
+ * file through renames, and answers ESTALE once the file is removed. Its close() syncs a file it wrote, and rejects if
+ * the sync fails.
  */
 export async function openFileHandle(
   path: NodeFs.PathLike,
