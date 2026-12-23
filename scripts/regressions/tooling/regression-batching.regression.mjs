@@ -1,7 +1,10 @@
 // scripts/run-regressions.mjs runs batchable files together in one process, and a batch can only save time: a file
 // passes there only if it would pass alone, and anything else runs alone. Fixtures: fixtures/regression-batch/.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   batchable,
   BATCHED_REGRESSION_PREFIXES,
@@ -73,6 +76,40 @@ test("a file that hangs, or leaves the process running, sends the whole batch to
     batchPath: fixture("stalled-host"),
   });
   assert.deepEqual(stalled, { passed: [], alone: [fixture("passes"), fixture("checks-env")] });
+});
+
+test("a case that can never settle is named, alone and in a batch, and only for its own file", () => {
+  const tsx = createRequire(new URL("../../../packages/server/package.json", import.meta.url)).resolve("tsx/cli");
+  const cwd = fileURLToPath(new URL("../../../", import.meta.url));
+  const start = (...args) => {
+    const { status, stdout, stderr } = spawnSync(process.execPath, [tsx, ...args], {
+      cwd,
+      encoding: "utf8",
+      timeout: 20_000,
+      windowsHide: true,
+    });
+    const named = stderr.split(/\r?\n/u).filter((line) => /^not ok - |^Error: Nothing is left/u.test(line));
+    return { status, stdout, stderr, named };
+  };
+  const named = [
+    "not ok - a planted case that never settles",
+    "Error: Nothing is left that could make this happen: the case ends",
+    "not ok - a planted case with a wait",
+    "Error: Nothing is left that could make this happen: the planted wait",
+  ];
+
+  const alone = start(fixture("stuck-case"));
+  assert.deepEqual(alone.named, named, alone.stderr);
+  assert.match(alone.stdout, /^ok - the planted case after them$/mu);
+  assert.equal(alone.status, 1, alone.stderr);
+
+  // The file after it gets stuck without a named case, so Node ends the process: the first file's guard is gone.
+  const batch = start("scripts/run-regression-batch.mjs", ...["stuck-case", "never-loads"].map(fixture));
+  assert.deepEqual(batch.named, named, batch.stderr);
+  assert.ok(batch.stdout.includes(` fail ${fixture("stuck-case")}`), batch.stdout);
+  assert.ok(batch.stdout.includes(` start ${fixture("never-loads")}`), batch.stdout);
+  assert.match(batch.stdout, /^beforeExit listeners: 0$/mu);
+  assert.equal(batch.status, 13, batch.stderr);
 });
 
 test("only listed files without node:test, process.exit, process.exitCode, process.argv or a mark are batched", () => {

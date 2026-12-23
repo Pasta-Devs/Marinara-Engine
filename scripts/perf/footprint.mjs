@@ -230,14 +230,18 @@ async function freePort() {
   return port;
 }
 
-async function startServer(dataDir, envFile, own) {
+/**
+ * Starts the built server on `dataDir` and resolves once it says it is ready. `own` takes the function that stops it;
+ * `nodeArgs` go to Node before the server's file (startup-history.mjs loads its timings that way).
+ */
+export async function startServer(dataDir, envFile, own, nodeArgs = []) {
   if (!existsSync(SERVER_ENTRY)) throw new Error(`No server build at ${SERVER_ENTRY}. Run pnpm build first.`);
   const port = await freePort();
   const started = performance.now();
   // Production settings as the launchers use them. LOG_LEVEL=info (request lines off) and JSON lines only so this
   // script can read the server's own start-up timeline; the default level, warn, does not print it. A storage folder or
   // certificate from the shell would send the run to someone's real data or to https, so those are dropped.
-  const child = spawn(process.execPath, [SERVER_ENTRY], {
+  const child = spawn(process.execPath, [...nodeArgs, SERVER_ENTRY], {
     cwd: SERVER_ROOT,
     stdio: ["ignore", "pipe", "inherit", "ipc"],
     env: {
@@ -286,7 +290,8 @@ async function startServer(dataDir, envFile, own) {
       fail(new Error(`The server exited (code ${code}) before it was ready`));
     });
   });
-  return { pid: child.pid, port, readyMs: Math.round(performance.now() - started), timeline: () => timeline };
+  const readyMs = Math.round(performance.now() - started);
+  return { child, pid: child.pid, port, started, readyMs, timeline: () => timeline };
 }
 
 async function openBrowser(url, own) {
@@ -316,7 +321,7 @@ async function openBrowser(url, own) {
   return { pid: server.process().pid, loadMs: Math.round(performance.now() - started) };
 }
 
-function machine() {
+export function machine() {
   let system = `${os.type()} ${os.release()}`;
   try {
     if (process.platform === "darwin") {
@@ -340,7 +345,7 @@ function machine() {
   };
 }
 
-function commit() {
+export function commit() {
   try {
     return execFileSync("git", ["rev-parse", "--short=10", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
   } catch {
@@ -351,7 +356,7 @@ function commit() {
 const mib = (bytes) => (bytes === undefined ? "n/a" : `${(bytes / MIB).toFixed(1)} MiB`);
 const ms = (value) => `${value.toLocaleString("en-US")} ms`;
 
-function table(rows, leftColumns) {
+export function table(rows, leftColumns) {
   const widths = rows[0].map((_, column) => Math.max(...rows.map((row) => row[column].length)));
   return rows
     .map((row) =>
