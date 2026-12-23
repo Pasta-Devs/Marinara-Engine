@@ -46,6 +46,8 @@ import { useFeatureModels, useSetFeatureModels } from "../../../hooks/use-connec
 import { ConnectionSelect } from "../../connections/ConnectionSelect";
 import { MARI_QUICK_CONNECTION, OMNIBAR_ASIDE_DELAY_CHOICES_MS } from "../../../lib/omnibar-aside-text";
 import { useLocalizedUiText } from "../../../localization/use-localized-ui-text";
+import { RUNS_ON_PHONE } from "../../../lib/build-flags";
+import { hasSetting } from "../../../lib/settings-registry";
 import { cn } from "../../../lib/utils";
 import { Switch } from "../../ui/Switch";
 import { Select } from "../../ui/Select";
@@ -735,7 +737,9 @@ export function OmnibarSettingsSheet({
             <ConnectionSelect
               job={t("connections.picker.job.search")}
               id={connectionSelectId}
-              value={asideConnectionId}
+              // A phone has no local model to fall back to, so nothing is chosen until the user picks one.
+              value={RUNS_ON_PHONE && usesLocalModel ? null : asideConnectionId}
+              defaultLabel={RUNS_ON_PHONE ? t("connections.defaults.chooseModel") : undefined}
               disabled={!asideEnabled}
               onChange={(id) => setAsideConnectionId(id ?? LOCAL_SIDECAR_CONNECTION_ID)}
               includeLocalSidecar
@@ -754,10 +758,12 @@ export function OmnibarSettingsSheet({
             />
             {asideEnabled && usesLocalModel && !localModelDownloaded ? (
               <p className="omnibar-settings-sheet__note">
-                {t(
-                  "omnibar.settings.aside.localMissingNote",
-                  "Download a local model or choose a connection to enable quick answers.",
-                )}
+                {RUNS_ON_PHONE
+                  ? t("omnibar.aside.needsModel")
+                  : t(
+                      "omnibar.settings.aside.localMissingNote",
+                      "Download a local model or choose a connection to enable quick answers.",
+                    )}
                 {onSetUpLocalModel ? (
                   <button
                     type="button"
@@ -832,7 +838,7 @@ export function OmnibarSettingsSheet({
 
         <Section title={t("omnibar.settings.mari.heading", "Professor Mari")}>
           <PermissionsModeRow />
-          <RuntimeRow />
+          {hasSetting("mari-runtime") && <RuntimeRow />}
           <ContextDepthRow />
           <SkillGateRow />
           <SettingRow

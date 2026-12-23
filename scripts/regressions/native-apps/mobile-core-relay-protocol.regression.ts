@@ -28,7 +28,9 @@
 // - a web view below the floor (scripts/web-core-features.json) is refused with one plain line that says what to do,
 //   and a core bundle that does not load says the same, then what the engine said;
 // - the Android app's embedder (mobile/core/android-embedder.mjs) takes the web view's three objects off the page,
-//   gives the relay's to the page as its port, the files' to the files and the HTTP's to host-http.mjs before it goes.
+//   gives the relay's to the page as its port, the files' to the files and the HTTP's to host-http.mjs before it goes;
+// - the iPhone app's port (mobile/core/ios-relay.mjs) keeps the messages' order and their kind, one call at a time, and
+//   closes when the app refuses it.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
@@ -37,6 +39,7 @@ import { countTransfers } from "../../../e2e/web-core-bed/transfers.mjs";
 import { hostCoreWorker } from "../../../mobile/core/core-hop.mjs";
 import { belowFloor, startCorePage } from "../../../mobile/core/core-page.mjs";
 import { checkPolicy, dataFolderOf, startCore } from "../../../mobile/core/core-worker.mjs";
+import { openRelay as openIosRelay } from "../../../mobile/core/ios-relay.mjs";
 import { FLOOR } from "../../../mobile/core/strings.mjs";
 import { PROTOCOL_VERSION, serveCore } from "../../../mobile/core/relay-protocol.mjs";
 import { runNamedCases } from "../fixtures/named-cases.ts";
@@ -885,6 +888,63 @@ await runNamedCases([
       } finally {
         Object.assign(scope, before);
       }
+    },
+  },
+  {
+    name: "the iPhone's port sends one lot at a time in order, takes a lot apart, and closes when the app refuses it",
+    run: async () => {
+      // CoreRelay.swift's two calls: relay/send with the page's messages, relay/next that waits for the app's.
+      const lots: Uint8Array[] = [];
+      let taken = deferred<void>();
+      let next = deferred<Response>();
+      const callApp = async (address: string, { body }: { body?: Uint8Array } = {}) => {
+        if (address === "relay/next") return next.promise;
+        assert.equal(address, "relay/send");
+        lots.push(body!);
+        await taken.promise;
+        return new Response();
+      };
+      const framed = (message: string | Uint8Array) => {
+        const bytes = typeof message === "string" ? new TextEncoder().encode(message) : message;
+        const length = Buffer.alloc(4);
+        length.writeUInt32LE((bytes.length | (typeof message === "string" ? 0 : 0x80000000)) >>> 0);
+        return Buffer.concat([length, bytes]);
+      };
+      const port = openIosRelay(callApp);
+      const heard: unknown[] = [];
+      const closed = deferred<void>();
+      port.addEventListener("message", ({ data }) => heard.push(data));
+      port.addEventListener("close", () => closed.resolve());
+
+      port.postMessage("héllo");
+      port.postMessage(new Uint8Array([1, 2, 3]).buffer);
+      port.postMessage("last");
+      await pause(20);
+      assert.equal(lots.length, 1, "nothing goes while the app has not answered the lot before");
+      taken.resolve();
+      taken = deferred<void>();
+      taken.resolve();
+      await pause(20);
+      assert.deepEqual(
+        Buffer.concat(lots),
+        Buffer.concat([framed("héllo"), framed(new Uint8Array([1, 2, 3])), framed("last")]),
+      );
+
+      const lot = next;
+      next = deferred<Response>();
+      lot.resolve(new Response(Buffer.concat([framed("{}"), framed(new Uint8Array([9, 8])), framed("après")])));
+      await pause(20);
+      assert.deepEqual(
+        heard.map((data) => (typeof data === "string" ? data : [...new Uint8Array(data as ArrayBuffer)])),
+        ["{}", [9, 8], "après"],
+      );
+
+      next.resolve(new Response(null, { status: 403 }));
+      await closed.promise;
+      const before = lots.length;
+      port.postMessage("too late");
+      await pause(20);
+      assert.equal(lots.length, before, "a closed port sends nothing");
     },
   },
   {

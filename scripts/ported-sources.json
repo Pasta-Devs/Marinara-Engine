@@ -231,11 +231,5 @@
     "licence": "MIT",
     "copyright": ["Copyright (c) 2019-present, VoidZero Inc. and Vite contributors"],
     "covers": ["vite/*"]
-  },
-  {
-    "package": "vite-plugin-pwa",
-    "from": "packages/client",
-    "about": "The code that registers the web app's service worker.",
-    "covers": ["/@vite-plugin-pwa/*"]
   }
 ]

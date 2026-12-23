@@ -6,6 +6,7 @@ import cors from "@fastify/cors";
 import multipart from "@fastify/multipart";
 import fastifyStatic from "@fastify/static";
 import { beginCoreStart, MAX_UPLOAD_BYTES, openCore, registerCoreRoutes, startCoreServices } from "./core-startup.js";
+import { appWindowHook } from "./middleware/app-window.js";
 import { ipAllowlistHook } from "./middleware/ip-allowlist.js";
 import { basicAuthHook } from "./middleware/basic-auth.js";
 import { csrfProtectionHook } from "./middleware/csrf-protection.js";
@@ -47,6 +48,9 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   app.addHook("onClose", async () => stopFollowingLogLevel());
   // requestId on every line of a request, echoed as x-request-id.
   registerRequestLogging(app, logController);
+
+  // Before anything else reads a request's headers: the desktop app's window sends its secret in one.
+  app.addHook("onRequest", appWindowHook);
 
   // Runs before host validation so its 421 refusals also carry the security headers.
   app.addHook("onRequest", securityHeadersHook);

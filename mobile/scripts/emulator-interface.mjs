@@ -29,11 +29,10 @@
 // It prints a line per check and writes interface.json, the pages' console and screenshots to --out.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { connect } from "node:net";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { parseArgs } from "node:util";
 import {
   adb,
@@ -59,11 +58,25 @@ import {
   startApp,
   startProvider,
   state,
-  TICKER,
   turn,
   waitFor,
   whileDrawing,
 } from "./emulator-kit.mjs";
+import {
+  api,
+  arrived,
+  avatar,
+  click,
+  clickThrough,
+  delays,
+  gaps,
+  js,
+  MESSAGE_BOX,
+  replyOnScreen,
+  STREAM,
+  twentyMiB,
+  twoStreams,
+} from "./interface-cases.mjs";
 
 const APP_ORIGIN = "https://localhost";
 const DEVTOOLS_PORT = 9344;
@@ -74,7 +87,6 @@ const RAW_PORT = 9345;
  * range Android gives to outgoing connections (32768 up; emulator-channels.mjs prints it), where one may hold it.
  */
 const OTHER_PORT = 26300;
-const MIB = 1 << 20;
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -113,39 +125,6 @@ const screenshot = (name) =>
     join(out, `interface-${name}.png`),
     execFileSync(ADB, ["exec-out", "screencap", "-p"], { maxBuffer: 64e6, timeout: 60_000 }),
   );
-/** @param {unknown} value */
-const js = (value) => JSON.stringify(value);
-
-const WATCH = homeWatch(INTERFACE);
-
-/** In the interface's page: a reply asked for as the client asks, with when each of its pieces reached the page. */
-const STREAM = `window.qcStream = async (chatId, userMessage) => {
-  const started = Date.now();
-  const answer = await fetch("/api/generate", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-marinara-csrf": "1" },
-    body: JSON.stringify({ chatId, userMessage }),
-  });
-  const reader = answer.body.getReader();
-  const decoder = new TextDecoder();
-  let left = "", text = "";
-  const pieces = [];
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    const at = Date.now();
-    left += decoder.decode(value, { stream: true });
-    for (let end; (end = left.indexOf("\\n\\n")) >= 0; left = left.slice(end + 2)) {
-      const data = /^data: (.*)$/m.exec(left.slice(0, end))?.[1];
-      try {
-        const event = JSON.parse(data);
-        if (event.type === "token") text += event.data;
-      } catch {}
-    }
-    for (const [, index, sent] of text.matchAll(/p(\\d+)@(\\d+);/g)) pieces[index] ??= { sent: Number(sent), at };
-  }
-  return { status: answer.status, started, ended: Date.now(), pieces };
-}, true`;
 
 /** @typedef {Awaited<ReturnType<typeof openPage>>} Page */
 
@@ -166,34 +145,9 @@ async function attach(origin) {
   });
   await page.send("Network.enable");
   await page.send("Page.enable");
-  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: WATCH });
-  await page.run(`${WATCH}, true`);
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: homeWatch(INTERFACE) });
+  await page.run(`${homeWatch(INTERFACE)}, true`);
   return page;
-}
-
-/** A request of the page's own to the Engine, as JSON. @param {Page} page @param {string} method @param {string} path @param {unknown} [body] */
-const api = (page, method, path, body) =>
-  page.run(`fetch(${js(path)}, {
-    method: ${js(method)},
-    headers: { "x-marinara-csrf": "1"${body === undefined ? "" : ', "content-type": "application/json"'} },
-    body: ${body === undefined ? "undefined" : js(js(body))},
-  }).then(async (answer) => {
-    const text = await answer.text();
-    try { return { status: answer.status, json: JSON.parse(text) }; } catch { return { status: answer.status, json: text }; }
-  })`);
-
-/** Clicks the first control in sight whose name begins with `name`. @param {Page} page @param {string} name */
-const click = (page, name) =>
-  page.run(`(() => {
-    const controls = [...document.querySelectorAll("button, [role=button], [role=menuitem], [role=tab], a")];
-    const found = controls.find((control) => control.offsetParent &&
-      (control.getAttribute("aria-label") || control.innerText).trim().startsWith(${js(name)}));
-    found?.click();
-    return Boolean(found);
-  })()`);
-/** @param {Page} page @param {string[]} names */
-async function clickThrough(page, ...names) {
-  for (const name of names) await waitFor(`the button ${name}`, () => click(page, name), 30_000);
 }
 
 /** Closes what the client shows a person once: the tutorial, then a note about the version or the season. @param {Page} page */
@@ -576,35 +530,19 @@ await part("turning", "the same Home still, then with something turning on it: a
 await part("chat", "in the client: a chat whose reply streams in from the provider", async () => {
   await page.run(`localStorage.setItem("marinara-active-chat-id", ${js(chatId)}), true`);
   await page.send("Page.reload");
-  const box = "document.querySelector('textarea.mari-chat-input-textarea')";
-  await waitFor("the chat's message box", () => page.run(`Boolean(${box}?.offsetParent)`));
+  await waitFor("the chat's message box", () => page.run(`Boolean(${MESSAGE_BOX}?.offsetParent)`));
   await closeWelcomes(page);
-  await page.run(`${box}.focus(), true`);
+  await page.run(`${MESSAGE_BOX}.focus(), true`);
   await page.send("Input.insertText", { text: "Hi Ada [pieces]" });
-  await page.run(`(() => {
-    window.qcReply = [];
-    setInterval(() => {
-      const text = [...document.querySelectorAll(".mari-message-content")].map((one) => one.textContent).join("|");
-      if (qcReply.at(-1)?.text !== text) qcReply.push({ text, at: Date.now() });
-    }, 30);
-    return true;
-  })()`);
-  await clickThrough(page, "Send");
-  await waitFor("the whole reply", () => page.run(`/p19@\\d+;/.test(window.qcReply.at(-1)?.text ?? "")`), 60_000);
-  const seen = await page.run("qcReply");
-  const grew = seen.filter((/** @type {{ text: string }} */ one) => /p\d/.test(one.text));
-  report.clientReply = { statesOnScreen: grew.length, overMs: grew.at(-1).at - grew[0].at };
+  report.clientReply = await replyOnScreen(page);
   screenshot("4-chat-reply");
-  note(`the reply grew on screen in ${grew.length} steps over ${report.clientReply.overMs} ms`);
-  soft(grew.length >= 15 && report.clientReply.overMs >= 3_000, "the reply streamed in on screen");
+  note(`the reply grew on screen in ${report.clientReply.statesOnScreen} steps over ${report.clientReply.overMs} ms`);
+  soft(
+    report.clientReply.statesOnScreen >= 15 && report.clientReply.overMs >= 3_000,
+    "the reply streamed in on screen",
+  );
 });
 
-const delays = (/** @type {{ pieces: Array<{ sent: number, at: number }> }} */ stream) =>
-  stream.pieces.map(({ sent, at }) => at - (sent + offset));
-/** A piece that never came leaves a hole in the list. */
-const arrived = (/** @type {{ pieces: unknown[] }} */ stream) => stream.pieces.filter(Boolean).length;
-const gaps = (/** @type {{ pieces: Array<{ at: number }> }} */ stream) =>
-  stream.pieces.slice(1).map(({ at }, index) => at - (stream.pieces[index]?.at ?? NaN));
 await part("streams", "a reply's pieces as they reach the page: 20, sent 200 ms apart", async () => {
   await page.run(STREAM);
   const one = await makeChat("QC stream");
@@ -612,8 +550,8 @@ await part("streams", "a reply's pieces as they reach the page: 20, sent 200 ms 
   const stream = await page.run(`qcStream(${js(one)}, "[pieces]")`);
   assert.equal(arrived(stream), 20, js(stream));
   report.stream = {
-    firstPieceAfterSendingItMs: round(delays(stream)[0] ?? NaN),
-    delayMs: spread(delays(stream)),
+    firstPieceAfterSendingItMs: round(delays(stream, offset)[0] ?? NaN),
+    delayMs: spread(delays(stream, offset)),
     gapMs: spread(gaps(stream)),
     gapsMs: gaps(stream),
     askedToFirstPieceMs: stream.pieces[0].at - stream.started,
@@ -624,110 +562,24 @@ await part("streams", "a reply's pieces as they reach the page: 20, sent 200 ms 
 });
 
 await part("two streams", "two replies at once, and other requests between", async () => {
-  const [a, b] = [await makeChat("QC stream A"), await makeChat("QC stream B")];
-  const both = await page.run(`(async () => {
-    let open = true;
-    const streams = Promise.all([qcStream(${js(a)}, "[pieces] A"), qcStream(${js(b)}, "[pieces] B")]).finally(() => (open = false));
-    const times = [], refused = [];
-    while (open) {
-      for (const path of ["/api/health", "/api/chats?limit=20"]) {
-        const started = performance.now();
-        const answer = await fetch(path);
-        await answer.arrayBuffer();
-        if (answer.ok) times.push(performance.now() - started);
-        else refused.push(answer.status + " " + path);
-      }
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    }
-    return { streams: await streams, times, refused };
-  })()`);
-  report.twoStreams = {
-    gapMs: both.streams.map((/** @type {any} */ stream) => spread(gaps(stream))),
-    pieces: both.streams.map(arrived),
-    otherRequests: { count: both.times.length, ...spread(both.times) },
-  };
+  report.twoStreams = await twoStreams(page, await makeChat("QC stream A"), await makeChat("QC stream B"));
   note(JSON.stringify(report.twoStreams));
   assert.deepEqual(report.twoStreams.pieces, [20, 20]);
-  assert.deepEqual(both.refused, []);
   soft(report.twoStreams.otherRequests.count >= 20, "other requests were answered while two replies streamed");
 });
 
 await part("20 MiB", "20 MiB up and down", async () => {
   const big = await makeChat("Twenty MiB");
-  await page.run(TICKER);
-  const moved = await page.run(`(async () => {
-    const digest = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].join();
-    const line = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_";
-    const content = Array.from({ length: ${20 * MIB} / 64 }, (_, index) => (index.toString(36) + "|" + line).slice(0, 64)).join("");
-    const body = JSON.stringify({ role: "user", content });
-    qcTicker.reset();
-    let started = performance.now();
-    const posted = await fetch(${js(`/api/chats/${big}/messages`)}, {
-      method: "POST", headers: { "content-type": "application/json", "x-marinara-csrf": "1" }, body });
-    await posted.arrayBuffer();
-    const upMs = performance.now() - started;
-    const upPause = qcTicker.read().worst;
-    started = performance.now();
-    const answer = await fetch(${js(`/api/chats/${big}/messages`)});
-    const bytes = await answer.arrayBuffer();
-    const downMs = performance.now() - started;
-    const back = JSON.parse(new TextDecoder().decode(bytes)).find((row) => row.content.length === content.length)?.content ?? "";
-    return { posted: posted.status, got: answer.status, upMs, downMs, upPause, bytes: bytes.byteLength, same: (await digest(back)) === (await digest(content)) };
-  })()`);
-  assert.deepEqual([moved.posted, moved.got, moved.same], [200, 200, true], js(moved));
-  report.twentyMiB = {
-    upMs: Math.round(moved.upMs),
-    downMs: Math.round(moved.downMs),
-    interfacePausedMs: moved.upPause,
-    relay: await driver({ cmd: "stats" }),
-  };
+  report.twentyMiB = { ...(await twentyMiB(page, big)), relay: await driver({ cmd: "stats" }) };
   note(JSON.stringify(report.twentyMiB));
   assert.equal((await api(page, "DELETE", `/api/chats/${big}?force=true`)).status, 204);
 });
 
 await part("avatar", "in the client: a picture goes up as Ada's avatar, and comes back", async () => {
-  const picture = readFileSync(
-    join(dirname(fileURLToPath(import.meta.url)), "../../packages/client/public/favicon.png"),
-  );
-  await clickThrough(page, "More", "Characters");
-  await waitFor("Ada in the list", () =>
-    page.run(`(() => {
-      const card = [...document.querySelectorAll('[data-drag-kind="character"]')].find((one) => one.textContent.includes("Ada"));
-      card?.click();
-      return Boolean(card);
-    })()`),
-  );
-  await waitFor("the avatar's upload button", () =>
-    page.run(
-      `[...document.querySelectorAll("button")].some((one) => one.offsetParent && /Upload avatar/.test(one.innerText))`,
-    ),
-  );
-  // The client opens a file picker; the picture goes into its input here in the picker's place.
-  await page.run(`(async () => {
-    const open = HTMLInputElement.prototype.click;
-    let input;
-    HTMLInputElement.prototype.click = function () { if (this.type === "file") input = this; else open.call(this); };
-    [...document.querySelectorAll("button")].find((one) => one.offsetParent && /Upload avatar/.test(one.innerText)).click();
-    for (let tries = 0; !input && tries < 50; tries += 1) await new Promise((resolve) => setTimeout(resolve, 100));
-    HTMLInputElement.prototype.click = open;
-    const files = new DataTransfer();
-    files.items.add(new File([Uint8Array.from(atob(${js(picture.toString("base64"))}), (one) => one.charCodeAt(0))], "ada.png", { type: "image/png" }));
-    input.files = files.files;
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-    return true;
-  })()`);
-  const back = await waitFor("the avatar's address", async () => {
-    const { json } = await api(page, "GET", `/api/characters/${adaId}`);
-    return /\/api\/avatars\/file\/[^"?]+/.exec(js(json))?.[0];
-  });
-  const sum = await page.run(
-    `fetch(${js(back)}).then(async (answer) => [answer.status, btoa(String.fromCharCode(...new Uint8Array(await answer.arrayBuffer())))])`,
-  );
-  assert.equal(sum[0], 200);
-  assert.ok(Buffer.from(sum[1], "base64").equals(picture), "the picture comes back as it went up");
+  const bytes = await avatar(page, adaId);
   await sleep(1_500);
   screenshot("5-avatar");
-  note(`${picture.length} bytes up and back`);
+  note(`${bytes} bytes up and back`);
 });
 
 await part(

@@ -118,6 +118,7 @@ import {
   readConversationCommandToggles,
 } from "../lib/conversation-command-toggles";
 import { spotifyKeys } from "../../../lib/query-keys";
+import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 
 const PROSE_GUARDIAN_TEXT_FIELDS = new Set<string>([
   "proseGuardianBannedWords",
@@ -489,12 +490,18 @@ export function useChatAgents({
     chatId: string;
     target: MusicDjFolderSource;
   } | null>(null);
+  const openingMusicFolderTarget = initialMusicFolderTarget(musicFolderInUse, customMusicSource, chatCustomMusicFolder);
   const requestedMusicFolderTarget =
-    musicFolderTargetChoice?.chatId === chat.id
-      ? musicFolderTargetChoice.target
-      : initialMusicFolderTarget(musicFolderInUse, customMusicSource, chatCustomMusicFolder);
+    musicFolderTargetChoice?.chatId === chat.id ? musicFolderTargetChoice.target : openingMusicFolderTarget;
   const musicFolderTarget: MusicDjFolderSource =
-    requestedMusicFolderTarget === "character" && !musicFolderInUse.characterId ? "chat" : requestedMusicFolderTarget;
+    requestedMusicFolderTarget !== "character"
+      ? requestedMusicFolderTarget
+      : RUNS_ON_PHONE && !characterMusicFolder
+        ? // A phone offers a character only while a folder is linked to it.
+          openingMusicFolderTarget
+        : musicFolderInUse.characterId
+          ? "character"
+          : "chat";
   const targetMusicFolder =
     musicFolderTarget === "chat"
       ? chatMusicFolder

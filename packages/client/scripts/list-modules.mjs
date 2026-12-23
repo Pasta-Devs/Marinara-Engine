@@ -2,8 +2,8 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 const REPOSITORY = resolve(import.meta.dirname, "../../..");
-/** Vite's empty module, and vite.config.ts's own stub for a build without the service worker. */
-const NOTHING_FOREIGN = /^(?:__vite-browser-external|virtual:pwa-register$)/u;
+/** Vite's empty module. */
+const NOTHING_FOREIGN = /^__vite-browser-external/u;
 const CSS_IMPORT = /@import\s+(?:url\(\s*)?["']([^"')]+)["']/gu;
 
 /** The folder of the npm package a stylesheet in `folder` imports from, or null. */

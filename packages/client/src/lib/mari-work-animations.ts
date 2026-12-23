@@ -62,8 +62,8 @@ export interface MariAppearancePack {
 }
 
 /**
- * Sprites keep their file names when art is replaced, and the service worker serves them CacheFirst
- * (`mari-sprites` in vite.config.ts). Bump this when replacing art at an existing path.
+ * Sprites keep their file names when art is replaced, and browsers keep each address with a version for a year
+ * (packages/server/src/platform/client-static-config.ts). Bump this when replacing art at an existing path.
  */
 export const MARI_SPRITE_VERSION = "115c5490";
 

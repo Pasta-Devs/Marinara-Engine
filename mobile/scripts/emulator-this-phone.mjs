@@ -401,10 +401,21 @@ await part("a tap starts the Engine on this phone, and the next launch goes stra
   await attach();
   /** When the connect screen began to load, by the device's clock. */
   const screenAt = await shown().run("performance.timeOrigin");
-  const seen = await shown().run(`location.origin === ${js(APP_ORIGIN)} ? {
-    choices: !document.querySelector("form").hidden || !document.getElementById("phone").hidden,
-    status: document.getElementById("status").textContent,
-  } : location.origin`);
+  // The screen may still be loading when the driver attaches, and it says what it does only once the app has answered
+  // it. Read it when it shows the choices or says something, whichever comes first.
+  const seen = await waitFor(
+    "the connect screen to show the choices or say what it does",
+    () =>
+      shown().run(`(() => {
+        if (location.origin !== ${js(APP_ORIGIN)}) return location.origin;
+        const [form, panel, status] = ["form", "#phone", "#status"].map((name) => document.querySelector(name));
+        if (!form || !panel || !status) return null;
+        const choices = !form.hidden || !panel.hidden;
+        return choices || status.textContent ? { choices, status: status.textContent } : null;
+      })()`),
+    30_000,
+    50,
+  );
   screenshot("3-relaunch-starting");
   const drawn = await home(INTERFACE);
   const [{ processStartedAt }, { wall, now }] = [await state(), await driver({ cmd: "clock" })];

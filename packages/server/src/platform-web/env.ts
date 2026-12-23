@@ -35,6 +35,9 @@ loadRuntimeEnv();
 /** Where a computer's .env would be. Nothing reads or writes it on a phone. */
 export const getEnvFilePath: typeof Platform.getEnvFilePath = () => resolve(MONOREPO_ROOT, ".env");
 
+/** No desktop app's window opens a phone's core. */
+export const isAppWindowSecret: typeof Platform.isAppWindowSecret = () => false;
+
 /** The settings came from the host once, so a reload finds nothing to change, as on a computer with no .env. */
 export const reloadRuntimeEnv: typeof Platform.reloadRuntimeEnv = () => ({
   added: [],

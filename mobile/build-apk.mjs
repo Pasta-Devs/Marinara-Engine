@@ -22,7 +22,7 @@ run(process.execPath, [join(here, "node_modules/@capacitor/cli/bin/capacitor"), 
 // The Engine's core and its page, into the core web view's own assets folder.
 run(process.execPath, [join(here, "build-core.mjs")], here);
 // The Engine's interface, which the app answers from its own files.
-run(process.execPath, [join(here, "build-client.mjs")], here);
+run(process.execPath, [join(here, "build-client.mjs"), "android"], here);
 // The licence notices of everything above and of the libraries the app links.
 run(process.execPath, [join(here, "build-notices.mjs"), "android"], here);
 

@@ -15,4 +15,8 @@ export const getHostCapabilities: typeof Platform.getHostCapabilities = () => ({
   localModels: false,
   sourceCheckout: false,
   browserSignIn: false,
+  // The build leaves Pi's packages out (scripts/web-core-switch.mjs), so Professor Mari answers on Classic.
+  piRuntime: false,
+  // Her file commands, shell and `mari` commands refuse (workspace-change-files.ts, workspace-paths.ts).
+  mariWorkspace: false,
 });

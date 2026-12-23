@@ -15,15 +15,56 @@
  * id this file does not define.
  */
 import {
-  SETTINGS_SECTION_BY_ID,
-  SETTINGS_SECTIONS,
+  SETTINGS_SECTION_BY_ID as ALL_SECTION_BY_ID,
+  SETTINGS_SECTIONS as ALL_SETTINGS_SECTIONS,
   SETTINGS_TABS,
   type SettingsSectionId,
   type SettingsSectionMeta,
 } from "@marinara-engine/shared";
+import { RUNS_ON_PHONE } from "./build-flags";
 
 export type { SettingsTabId, SettingsSectionId } from "@marinara-engine/shared";
-export { SETTINGS_TABS, SETTINGS_SECTIONS, SETTINGS_SECTION_BY_ID } from "@marinara-engine/shared";
+export { SETTINGS_TABS } from "@marinara-engine/shared";
+
+/**
+ * What a phone's own core cannot do has no setting there (#11270): these sections and controls are not listed, not
+ * found by a search, and the Settings panel draws only what is listed.
+ */
+const NOT_ON_PHONE: ReadonlySet<string> = new Set([
+  // Sections. Access: only the app reaches its core, so there is no other device to let in.
+  "access-status",
+  "multiplayer",
+  "request-timeouts",
+  // Controls. The app is updated by its store or its APK, and a phone has nothing that writes WebP.
+  "release-channel",
+  "restart-server",
+  "generated-image-webp",
+  "generated-image-webp-quality",
+  // Calls is an agent with code of its own for the Engine, and nothing there turns a video into a moving portrait.
+  "video-call-clips",
+  "video-animated-expression-duration",
+  // The phone's core has no Pi, so Professor Mari always answers on Classic.
+  "mari-runtime",
+]);
+
+/** Server & Updates on a phone: the version and the refresh are what is left of it. */
+const PHONE_UPDATES_SECTION: SettingsSectionMeta = {
+  id: "updates",
+  tab: "advanced",
+  label: "App Version",
+  description: "Which version this app runs, and a refresh of the app.",
+  descriptionKey: "settings.sections.updates.phoneDescription",
+  aliases: ["version", "release", "updates", "refresh app"],
+};
+const onPhone = (section: SettingsSectionMeta): SettingsSectionMeta[] =>
+  NOT_ON_PHONE.has(section.id) ? [] : [section.id === "updates" ? PHONE_UPDATES_SECTION : section];
+
+export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = RUNS_ON_PHONE
+  ? ALL_SETTINGS_SECTIONS.flatMap(onPhone)
+  : ALL_SETTINGS_SECTIONS;
+export const SETTINGS_SECTION_BY_ID: ReadonlyMap<string, SettingsSectionMeta> = RUNS_ON_PHONE
+  ? new Map([...ALL_SECTION_BY_ID].flatMap(([id, section]) => onPhone(section).map((kept) => [id, kept] as const)))
+  : ALL_SECTION_BY_ID;
 
 /**
  * Owned here rather than in `ui.store` so this module stays free of store
@@ -115,7 +156,7 @@ export type SettingsSearchResult =
   | { type: "section"; section: SettingsSectionMeta }
   | { type: "control"; control: SettingsSearchableControlMeta; section: SettingsSectionMeta };
 
-export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMeta[] = [
+const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
   {
     id: "google-fonts",
     sectionId: "text-scale",
@@ -2041,6 +2082,13 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Button group",
   },
 ] as const;
+
+export const SETTINGS_SEARCHABLE_CONTROLS = RUNS_ON_PHONE
+  ? ALL_SETTINGS_CONTROLS.filter((control) => !NOT_ON_PHONE.has(control.id))
+  : ALL_SETTINGS_CONTROLS;
+
+/** Whether this device has the setting at all; the panel leaves out a control or a section that it does not. */
+export const hasSetting = (id: string) => !(RUNS_ON_PHONE && NOT_ON_PHONE.has(id));
 
 export function searchSettings(
   query: string,

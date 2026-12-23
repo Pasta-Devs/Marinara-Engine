@@ -6,7 +6,7 @@
 // - through the client: a connection to the fake provider, a character, a chat and a message, whose reply streams in
 //   piece by piece and is there when the chat is opened again;
 // - Stop during a streamed reply reaches the core, and the provider sees its request end;
-// - a character's avatar goes up, and comes back or fails for the reason KNOWN names;
+// - a character's avatar goes up, and comes back unchanged;
 // - the core's page reloaded on the same files finds the chat, and the interface carries on without a reload;
 // - hiding the core's page writes what was pending into the files at once;
 // - a long streamed reply arrives whole; while the interface reads one slowly, the page holds no more than a piece and
@@ -14,6 +14,9 @@
 // - a 200 MiB archive goes up as a profile import sends it, with a few MiB of it at most in the core's page;
 // - file calls through the core's worker cost little more than on the page, and their bytes are transferred;
 // - a reply paced at 100 ms reaches the relay piece by piece, each as it comes;
+// - Professor Mari answers a question on a phone where nobody chose her runtime;
+// - she saves a persona, which is on her Changes page, outlasts a restart of the core and is undone there; in Manual
+//   mode a change waits for Apply or Don't apply; a step that a phone lacks is not offered again;
 // - a web view below the floor is refused with a plain line, and the relay's requests get 503 with it.
 // It records the numbers on the way, the core page's longest main-thread block among them, and attaches them, with
 // everything the pages logged, to the report.
@@ -35,6 +38,7 @@ import {
   PACED_PIECES,
   PIECE_PAUSE_MS,
   REPLY_PIECES,
+  now,
   startBed,
   type Bed,
 } from "./bed.ts";
@@ -48,25 +52,8 @@ test.describe.configure({ mode: "serial" });
 const KNOWN = {
   answers: [
     {
-      // WebKit reports the service worker's script among the page's answers; Chromium does not.
-      match: /^404 GET \/sw\.js$/u,
-      why: "The relay leaves the client's service worker out (bed.ts), so its script is not there.",
-    },
-    {
-      match: /^404 GET \/api\/sidecar\/status$/u,
-      why: "Local models are off on a phone, so the core registers no sidecar routes; the client asks for their status anyway.",
-    },
-    {
       match: /^503 GET \/api\/capability-packages\/catalog$/u,
       why: "The phone cannot reach raw.githubusercontent.com when the test simulates a DNS failure.",
-    },
-    {
-      match: /^500 GET \/api\/(?:avatars|backgrounds)\/file\//u,
-      why: "folder-file-store.ts serves a file with FileHandle.createReadStream(), which the phone's fs stand-in lacks, so no picture comes back from the data folder.",
-    },
-    {
-      match: /^500 GET \/api\/characters\/[^/]+\/gallery$/u,
-      why: "A character's gallery is read through platform/card-media-files.ts, which the phone build leaves out.",
     },
   ],
   interfaceConsole: [
@@ -76,21 +63,12 @@ const KNOWN = {
       why: "The client's viewport asks Android Chrome to resize for the keyboard; WebKitGTK does not know the key.",
     },
     {
-      match: /^A bad HTTP response code \(404\) was received when fetching the script\.$/u,
-      why: "The relay leaves the client's service worker out (bed.ts), so its registration fails.",
-    },
-    {
       // The browser's own line for each answer above, which the answer list judges.
-      match: /^Failed to load resource: the server responded with a status of (404|500|503)/u,
+      match: /^Failed to load resource: the server responded with a status of 503/u,
       why: "The browser's line for an answer already judged above.",
     },
   ],
   coreConsole: [
-    { match: /createReadStream is not a function/u, why: "The picture answers above." },
-    {
-      match: /from packages\/server\/src\/platform\/card-media-files\.ts is not in the phone build yet/u,
-      why: "The gallery answers above.",
-    },
     {
       // WebKit only, in the policy and floor checks, which inspect the page's workers and open a page of their own.
       match: /^Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' appears in neither/u,
@@ -164,13 +142,34 @@ function unknownProblems(steps: string[]) {
     .filter((entry) => {
       if (entry.kind === "pageerror") return true;
       // Reloading the core's page closes its links on purpose.
-      if (entry.kind === "socket") return entry.step !== "reload";
+      if (entry.kind === "socket") return !["reload", "mari restart"].includes(entry.step);
       if (entry.page === "interface" && entry.kind === "answer") return !known(KNOWN.answers, entry.text);
       if (entry.page === "interface" && entry.kind === "console error")
         return !known(KNOWN.interfaceConsole, entry.text);
       if (entry.page === "core" && entry.kind === "console error") return !known(KNOWN.coreConsole, entry.text);
       return false;
     });
+}
+
+/**
+ * The same for one step in which the core's page went away after `since` (bed.ts's now()). The interface polls the
+ * core every 30 s, and the relay answers 502 to a poll the page had not answered by then (pageGone in relay.ts). Each
+ * read cut off accounts for one such answer and the browser's line for it; a write cut off, or any other 502, on the
+ * same path too, is a problem.
+ */
+function problemsButReadsCutOff(name: string, since: number) {
+  const accounted = bed.relay.traced
+    .filter((trace) => trace.ended === "gone" && trace.method === "GET" && trace.headAt === null)
+    .filter((trace) => trace.endedAt! >= since)
+    .flatMap(({ path }) => [
+      `502 GET ${path}`,
+      "Failed to load resource: the server responded with a status of 502 (Bad Gateway)",
+    ]);
+  return unknownProblems([name]).filter((entry) => {
+    const at = accounted.indexOf(entry.text);
+    if (at >= 0) accounted.splice(at, 1);
+    return at < 0;
+  });
 }
 
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]!;
@@ -473,7 +472,7 @@ test("Stop during a streamed reply reaches the core: the provider sees its reque
   expect(unknownProblems(["stop"])).toEqual([]);
 });
 
-test("a character's avatar goes up, and comes back or fails for the reason named here", async ({}, testInfo) => {
+test("a character's avatar goes up, and comes back unchanged", async () => {
   step = "avatar";
   await closeChatHelp(ui);
   await openCharacters(ui);
@@ -490,24 +489,15 @@ test("a character's avatar goes up, and comes back or fails for the reason named
   const up = await stored;
   expect(up.ok(), `${up.status()} ${await up.text()}`).toBe(true);
   const back = await served;
-  if (back.ok()) {
-    expect(Buffer.from(await back.body()).equals(PICTURE)).toBe(true);
-    numbers.avatar = "comes back unchanged";
-  } else {
-    // ponytail: folder-file-store.ts serves files with FileHandle.createReadStream(), which the phone's fs stand-in does
-    // not have yet, so every picture the core serves from the data folder answers 500. When it comes back, this branch
-    // goes and the check asks for the bytes.
-    expect(back.status()).toBe(500);
-    expect(seen.some((entry) => /createReadStream is not a function/u.test(entry.text))).toBe(true);
-    numbers.avatar = "stored, then 500: the phone's file handle has no createReadStream()";
-    testInfo.annotations.push({ type: "known gap", description: String(numbers.avatar) });
-  }
+  expect(back.status()).toBe(200);
+  expect(Buffer.from(await back.body()).equals(PICTURE)).toBe(true);
   expect(unknownProblems(["avatar"])).toEqual([]);
 });
 
 test("the core's page reloaded on the same files finds the chat, and the interface carries on without a reload", async () => {
   step = "reload";
   await ui.evaluate(() => Object.assign(window, { __bedStillHere: true }));
+  const left = now();
   const opened = Date.now();
   await core.reload();
   await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready/u);
@@ -520,21 +510,7 @@ test("the core's page reloaded on the same files finds the chat, and the interfa
   await send(ui, "Still there?");
   await expect(ui.locator(".mari-message-content").filter({ hasText: whole })).toHaveCount(2, { timeout: 30_000 });
   expect(await ui.evaluate(() => (window as unknown as { __bedStillHere?: boolean }).__bedStillHere)).toBe(true);
-  // The interface polls the core every 30 s, and the relay answers 502 to a poll the page had not answered when it was
-  // reloaded (pageGone in relay.ts). Each read cut off accounts for one such answer and the browser's line for it; a
-  // write cut off, or any other 502, on the same path too, is a problem.
-  const accounted = bed.relay.traced
-    .filter((trace) => trace.ended === "gone" && trace.method === "GET" && trace.headAt === null)
-    .flatMap(({ path }) => [
-      `502 GET ${path}`,
-      "Failed to load resource: the server responded with a status of 502 (Bad Gateway)",
-    ]);
-  const problems = unknownProblems(["reload"]).filter((entry) => {
-    const at = accounted.indexOf(entry.text);
-    if (at >= 0) accounted.splice(at, 1);
-    return at < 0;
-  });
-  expect(problems).toEqual([]);
+  expect(problemsButReadsCutOff("reload", left)).toEqual([]);
 });
 
 test("hiding the core's page writes what was pending into the files at once", async () => {
@@ -894,6 +870,129 @@ test("a reply paced at 100 ms reaches the relay piece by piece, each as the prov
   expect(unknownProblems(["paced"])).toEqual([]);
 });
 
+test("Professor Mari answers a question with no runtime chosen, on Classic, and the stored choice stays", async () => {
+  step = "mari";
+  const api = (path: string) => new URL(`/api/${path}`, bed.interfaceUrl);
+  const [connection] = (await (await fetch(api("connections"))).json()) as Array<{ id: string }>;
+  // She asks for a connection of her own first, on a computer as here.
+  const chosen = await fetch(api("app-settings/feature-model-connections"), {
+    method: "PUT",
+    headers: { "content-type": "application/json", "x-marinara-csrf": "1" },
+    body: JSON.stringify({ mariConnectionId: connection!.id }),
+  });
+  expect(chosen.status).toBe(200);
+  await ui.goto(bed.interfaceUrl);
+  await ui.getByRole("button", { name: "Home", exact: true }).first().click();
+  await ui.getByRole("button", { name: "Ask Professor Mari", exact: true }).click();
+  const mari = ui.locator('[data-component="GlobalOmnibar.Mari"]');
+  const composer = mari.getByPlaceholder("Ask Professor Mari… @ to link, / for commands");
+  await composer.fill("What is a lorebook?");
+  await composer.press("Control+Enter");
+  await expect(mari.getByText(REPLY_PIECES.join(""), { exact: true })).toBeVisible({ timeout: 30_000 });
+  const status = await fetch(api(`professor-mari/workspace/status?connectionId=${connection!.id}`));
+  // The first start stores Pi, which this build does not have, and a computer that gets the data still finds it.
+  expect(await status.json()).toMatchObject({
+    runtimeSelected: "pi",
+    runtimeActive: "classic",
+    piConsecutiveFailures: 0,
+    error: null,
+  });
+  expect(unknownProblems(["mari"])).toEqual([]);
+});
+
+/** An answer of the core through the relay, for what the interface does not show. */
+async function answerOf(path: string, method = "GET", body?: unknown) {
+  const response = await fetch(new URL(`/api/${path}`, bed.interfaceUrl), {
+    method,
+    headers: { "content-type": "application/json", "x-marinara-csrf": "1" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  expect(response.ok, `${method} ${path}: ${response.status}`).toBe(true);
+  return (await response.json()) as unknown;
+}
+const personas = async () =>
+  ((await answerOf("characters/personas/list")) as Array<{ name: string }>).map(({ name }) => name).sort();
+/** What Professor Mari does when she is asked for `name`: she reads the handbook on personas and saves one. */
+const makesPersona = (name: string) => [
+  { name: "app_data", arguments: { action: "skill.get", id: "builtin-characters" } },
+  {
+    name: "app_data",
+    arguments: { action: "persona.create", data: { name, description: "Repairs clocks." }, reason: name, apply: true },
+  },
+];
+/** Asks her in the interface and gives her pane. */
+async function askMari(question: string) {
+  const mari = ui.locator('[data-component="GlobalOmnibar.Mari"]');
+  if (!(await mari.isVisible())) {
+    await ui.getByRole("button", { name: "Home", exact: true }).first().click();
+    await ui.getByRole("button", { name: "Ask Professor Mari", exact: true }).click();
+  }
+  const composer = mari.getByPlaceholder("Ask Professor Mari… @ to link, / for commands");
+  await composer.fill(question);
+  await composer.press("Control+Enter");
+  return mari;
+}
+
+test("Professor Mari saves a persona: it is on her Changes page, outlasts a restart of the core, and Undo removes it", async () => {
+  step = "mari saves";
+  expect(await personas()).toEqual([]);
+  bed.provider.mariCommands.set("Make me a persona who repairs clocks.", makesPersona("Iris"));
+  const mari = await askMari("Make me a persona who repairs clocks.");
+  await expect.poll(personas, { timeout: 30_000 }).toEqual(["Iris"]);
+  await expect(mari.getByText("You can try again.")).toHaveCount(0);
+  await ui.getByRole("tab", { name: /^Changes/u }).click();
+  const undo = mari.getByRole("button", { name: "Undo the change to Iris" });
+  await expect(undo).toBeVisible();
+
+  step = "mari restart";
+  const left = now();
+  const history = async () =>
+    ((await answerOf("professor-mari/workspace/history")) as Array<{ reason: string }>).map(({ reason }) => reason);
+  expect(await history()).toEqual(["Iris"]);
+  await core.reload();
+  await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready/u);
+  expect(await history()).toEqual(["Iris"]);
+  expect(await personas()).toEqual(["Iris"]);
+  await undo.click();
+  await expect.poll(personas).toEqual([]);
+  await expect(undo).toHaveCount(0);
+  expect(unknownProblems(["mari saves"])).toEqual([]);
+  expect(problemsButReadsCutOff("mari restart", left)).toEqual([]);
+});
+
+test("in Manual mode Professor Mari's change waits: Apply saves it, Don't apply drops it", async () => {
+  step = "mari manual";
+  await answerOf("professor-mari/workspace/permissions-mode", "PUT", { mode: "manual" });
+  bed.provider.mariCommands.set("Make me a persona who sails.", makesPersona("Mona"));
+  bed.provider.mariCommands.set("Make me a persona who bakes.", makesPersona("Otto"));
+  const mari = await askMari("Make me a persona who sails.");
+  const apply = mari.getByRole("button", { name: "Apply", exact: true });
+  await expect(apply).toBeVisible({ timeout: 30_000 });
+  expect(await personas()).toEqual([]);
+  await apply.click();
+  await expect.poll(personas, { timeout: 30_000 }).toEqual(["Mona"]);
+  await expect(apply).toHaveCount(0);
+
+  await askMari("Make me a persona who bakes.");
+  await expect(apply).toBeVisible({ timeout: 30_000 });
+  await mari.getByRole("button", { name: "Don't apply", exact: true }).click();
+  await expect(apply).toHaveCount(0);
+  await expect(mari.getByText(REPLY_PIECES.join(""), { exact: true }).last()).toBeVisible({ timeout: 30_000 });
+  expect(await personas()).toEqual(["Mona"]);
+  expect(unknownProblems(["mari manual"])).toEqual([]);
+});
+
+test("a step of Professor Mari's that a phone lacks says so, with no offer to try again", async () => {
+  step = "mari lacks";
+  await answerOf("professor-mari/workspace/permissions-mode", "PUT", { mode: "auto" });
+  const write = { name: "write", arguments: { path: "fonts/clock.css", content: "body {}" } };
+  bed.provider.mariCommands.set("Add a stylesheet file.", [write]);
+  const mari = await askMari("Add a stylesheet file.");
+  await expect(mari.getByText("That isn't available on this device.")).toBeVisible({ timeout: 30_000 });
+  await expect(mari.getByText("You can try again.")).toHaveCount(0);
+  expect(unknownProblems(["mari lacks"])).toEqual([]);
+});
+
 test("numbers: a request through the relay against a direct call of the core", async () => {
   step = "numbers";
   const direct = await bed.measureDirect(200, "/api/health");
@@ -922,6 +1021,7 @@ test("a web view below the floor is refused plainly, and the relay's requests ge
 }, testInfo) => {
   step = "floor";
   // The core's page of a web view without AbortSignal.any, as Android System WebView before 116 and iOS before 17.4.
+  const left = now();
   await core.close();
   const oldContext = await browser.newContext();
   await oldContext.addInitScript(() => {
@@ -952,7 +1052,7 @@ test("a web view below the floor is refused plainly, and the relay's requests ge
     // The interface's own lines for that 503, and any of its requests made while the page was away.
     const expected = (entry: { kind: string; text: string }) =>
       /^503 /u.test(entry.text) || /status of 503/u.test(entry.text);
-    expect(unknownProblems(["floor"]).filter((entry) => !expected(entry))).toEqual([]);
+    expect(problemsButReadsCutOff("floor", left).filter((entry) => !expected(entry))).toEqual([]);
   } finally {
     await oldContext.close();
   }

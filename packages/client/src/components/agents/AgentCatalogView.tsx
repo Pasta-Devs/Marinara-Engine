@@ -88,7 +88,7 @@ export function AgentCatalogView() {
   const initialPackageId = useUIStore((state) => state.agentCatalogInitialPackageId);
   const setAgentCatalogPage = useUIStore((state) => state.setAgentCatalogPage);
   const catalog = useCapabilityCatalog();
-  const installed = useInstalledCapabilityPackages();
+  const installed = useInstalledCapabilityPackages(true, true);
   const install = useInstallCapabilityPackage();
   const uninstall = useUninstallCapabilityPackage();
   const installAll = useInstallAllCapabilityPackages();

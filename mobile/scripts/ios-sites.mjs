@@ -17,11 +17,14 @@
 // microphone request. Its buttons offer a download, load a file of the page's origin into the page (target=_top) and
 // open it in a new window, which the app must all refuse. The frames report their clicks to the page (window.qcClicks).
 // GET /qc/basic asks for a login (HTTP Basic), and GET /qc/state says how often /api/once was requested.
+// GET /qc/app says whether the core on this phone has made its folder in the app's data on the simulator that runs
+// ({"engineFolder": true}), which it does when it starts.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createServer as createSecureServer } from "node:https";
 import { join } from "node:path";
+import { sh } from "./ios-core-app.mjs";
 
 const folder = process.argv[2];
 if (!folder) throw new Error("Usage: ios-sites.mjs <folder for the certificates>");
@@ -235,7 +238,7 @@ function send(response, status, headers, body = "") {
 }
 
 /** @param {import("node:http").IncomingMessage} request @param {import("node:http").ServerResponse} response */
-function standIn(request, response) {
+async function standIn(request, response) {
   const path = new URL(request.url ?? "/", "http://site").pathname;
   if (path === "/") return send(response, 200, { "Content-Type": "text/html" }, page);
   if (path === "/frame") return send(response, 200, { "Content-Type": "text/html" }, frame);
@@ -262,8 +265,15 @@ function standIn(request, response) {
     };
     return send(response, 200, headers, "mobile-qc: a file this address gives once");
   }
-  if (path === "/qc/state") {
-    return send(response, 200, { "Content-Type": "application/json" }, JSON.stringify({ onceRequests }));
+  /** @param {object} value */
+  const json = (value) => send(response, 200, { "Content-Type": "application/json" }, JSON.stringify(value));
+  if (path === "/qc/state") return json({ onceRequests });
+  if (path === "/qc/app") {
+    const data = await sh("xcrun", ["simctl", "get_app_container", "booted", "net.marinaraengine.app", "data"]).catch(
+      () => "",
+    );
+    if (!data) return send(response, 500, {});
+    return json({ engineFolder: existsSync(join(data, "Library/Application Support/engine")) });
   }
   send(response, 404, {});
 }

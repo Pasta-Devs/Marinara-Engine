@@ -854,6 +854,8 @@ export interface MariWorkspaceToolTrace {
   status: "running" | "done" | "error";
   input?: unknown;
   output?: string | null;
+  /** It failed because this device lacks what it needs (a phone's own Engine has no files or shell for her). */
+  notOnDevice?: boolean;
   /** Server clock at the first sighting of the call, so a replayed trace still has a duration. */
   startedAt?: number;
   updatedAt?: number;
@@ -1268,7 +1270,14 @@ export type MariWorkspacePromptEvent =
   // comparison. Optional, so an older server just falls back to the client measurement.
   | {
       type: "tool_end";
-      data: { id?: string; name?: string; isError?: boolean; output?: string; durationMs?: number };
+      data: {
+        id?: string;
+        name?: string;
+        isError?: boolean;
+        notOnDevice?: boolean;
+        output?: string;
+        durationMs?: number;
+      };
     }
   | { type: "approval_pending"; data: MariWorkspacePendingApproval }
   | {

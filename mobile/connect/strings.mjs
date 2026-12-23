@@ -26,12 +26,15 @@ export const strings = {
     /** In place of the text, when the phone's web view is too old: {app} is one of `apps`. */
     needsUpdate:
       "Marinara Engine can run on this phone once {app} is version {needed} or newer. Update {app} in Google Play, then open this app again.",
+    /** The same on an iPhone or iPad, whose web view comes with the system: {app} is iOS or iPadOS. */
+    needsSystem:
+      "Marinara Engine can run on this phone once {app} is version {needed} or newer. Update {app} in Settings > General > Software Update, then open this app again.",
     installed: "This phone has version {installed}.",
     /** The app that provides Android's web view, by its package. "" is for every other one. */
     apps: { "": "Android System WebView", "com.android.chrome": "Chrome" },
     /** What the Engine said when it did not start, for a bug report. */
     detail: "Details: {detail}",
-    /** Keyed by the error codes of HostPlugin.java. */
+    /** Keyed by the error codes of HostPlugin.java, and HostPlugin.swift on iOS. */
     errors: {
       start_failed: "Marinara Engine could not start on this phone. Try again. If it happens again, restart the phone.",
       storage_full: "This phone's storage is full. Free up some space, then try again.",

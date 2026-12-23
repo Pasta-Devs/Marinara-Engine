@@ -39,14 +39,14 @@ final class IPhoneTests: QCTestCase {
             field.tap()
             field.typeText("127.0.0.1:9\n")
             try waitFor("the error", timeout: 30) { try !connectError().isEmpty }
-            let button = try js("return document.querySelector('button').textContent", in: "connect") as? String
+            let button = try js("return document.querySelector('form button').textContent", in: "connect") as? String
             XCTAssertEqual(button, "Try again")
             shot("02-unreachable")
             try checkConnectScreenFits("after the first try")
         }
 
-        // At the first launch the page gives the field the focus from its script. The simulator does not zoom the page
-        // for that, nor for a tap on a field that already has the focus, so this tap is on a field without it.
+        // The simulator does not zoom the page for a tap on a field that already has the focus, so this tap is on a field
+        // without it.
         try step("a tap on the address field, and typing, leave the page as wide as the screen") {
             let field = app.webViews.textFields.firstMatch
             try js("document.getElementById('address').blur(); return true", in: "connect")
@@ -196,7 +196,7 @@ final class IPhoneTests: QCTestCase {
             }
         }
 
-        try step("Change server, the Home Screen quick action, shows the connect screen with the saved address") {
+        try step("Change server, the Home Screen quick action, shows both choices with the saved address") {
             XCUIDevice.shared.press(.home)
             let icon = springboard.icons["Marinara Engine"]
             XCTAssertTrue(icon.waitForExistence(timeout: 15), "the app's icon")
@@ -213,6 +213,7 @@ final class IPhoneTests: QCTestCase {
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
             try waitFor("the connect screen") { try connectScreenReady() }
             XCTAssertEqual(try connectField(), remote)
+            XCTAssertTrue(app.webViews.buttons["Use Marinara Engine on this phone"].isEnabled, "the choice of this phone")
             shot("10-change-server")
         }
     }
@@ -623,7 +624,18 @@ extension QCTestCase {
     func homeAndRotation(_ engine: String, prefix: String) throws {
         try step("connecting to \(engine), which needs no login, and seeing the Engine's Home") {
             try typeAddress(engine)
-            try waitFor("the Engine's Home", timeout: 180) { try engineHomeLoaded(engine) }
+            // The app gives an Engine 8 seconds to answer. The first request of a simulator that has just started for the
+            // first time can take longer on a busy runner, and then the screen says so and offers "Try again".
+            var tries = 1
+            try waitFor("the Engine's Home", timeout: 180) {
+                if try engineHomeLoaded(engine) { return true }
+                if tries < 4, try connectError().contains("did not answer in time") {
+                    print("[mobile-qc] the Engine did not answer in time (try \(tries)), so the test tries again")
+                    tries += 1
+                    try typeAddress(engine)
+                }
+                return false
+            }
             pause(3)
             shot("\(prefix)-engine-home")
             let insets = try pageInsets()

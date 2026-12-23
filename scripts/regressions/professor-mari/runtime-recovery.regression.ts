@@ -1,4 +1,5 @@
-// Exercise the rollout and failure threshold through real settings, chats and prompt() persistence.
+// Exercise the rollout, the runtime a run gets on each host and the failure threshold through real settings, chats and
+// prompt() persistence.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -17,8 +18,10 @@ try {
   const { createAppSettingsStorage } =
     await import("../../../packages/server/src/services/storage/app-settings.storage.js");
   const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-  const { ProfessorMariWorkspaceService, readStoredMariRuntime } =
+  const { ProfessorMariWorkspaceService, readStoredMariRuntime, resolveMariRuntime } =
     await import("../../../packages/server/src/services/professor-mari/workspace-agent.service.js");
+  const { getHostCapabilities: onComputer } = await import("../../../packages/server/src/platform/host.js");
+  const { getHostCapabilities: onPhone } = await import("../../../packages/server/src/platform-web/host.js");
   const settings = createAppSettingsStorage(db);
   assert.equal(DEFAULT_MARI_RUNTIME, "pi");
   assert.equal(await readStoredMariRuntime(settings), "pi", "fresh installs default to Pi");
@@ -28,6 +31,25 @@ try {
   await settings.set(MARI_RUNTIME_SETTINGS_KEY, "classic");
   await seedProfessorMari(db);
   assert.equal(await readStoredMariRuntime(settings), "classic", "subsequent startups preserve Classic");
+  // A phone's build has no Pi: she answers on Classic there, and the stored choice stays as it is for a computer.
+  const connection = { id: "any" } as unknown as Parameters<typeof resolveMariRuntime>[1];
+  for (const [stored, selected] of [
+    ["pi", "pi"],
+    ["classic", "classic"],
+    ["junk", DEFAULT_MARI_RUNTIME],
+  ] as const) {
+    await settings.set(MARI_RUNTIME_SETTINGS_KEY, stored);
+    const read = await readStoredMariRuntime(settings);
+    for (const connected of [connection, null]) {
+      const where = `${stored}, ${connected ? "a" : "no"} connection`;
+      const computer = { selected, active: selected === "pi" && connected ? "pi" : "classic", note: null };
+      assert.deepEqual(resolveMariRuntime(read, connected), computer, `${where}, here`);
+      assert.deepEqual(resolveMariRuntime(read, connected, onComputer()), computer, `${where}, on a computer`);
+      const phone = { selected, active: "classic", note: null };
+      assert.deepEqual(resolveMariRuntime(read, connected, onPhone()), phone, `${where}, on a phone`);
+    }
+    assert.equal(await settings.get(MARI_RUNTIME_SETTINGS_KEY), stored, "nothing rewrites the stored choice");
+  }
   await settings.set(MARI_RUNTIME_SETTINGS_KEY, "pi");
 
   const chats = createChatsStorage(db);

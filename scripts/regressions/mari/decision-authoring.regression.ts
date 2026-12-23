@@ -325,9 +325,9 @@ try {
     quote: memory.content,
   };
   await assert.rejects(record(memoryRecord), /enabled Memory/);
-  const approval = mari
-    .getPendingApprovals()
-    .find((item) => item.diffPreview.some((change) => change.table === "mari_instructions"));
+  const approval = (await mari.getPendingApprovals()).find((item) =>
+    item.diffPreview.some((change) => change.table === "mari_instructions"),
+  );
   assert.ok(approval);
   await mari.keepAppliedReview(approval.id, { enable: true });
   assert.equal((await memories.get(memory.id))?.enabled, true);
