@@ -105,8 +105,8 @@ function finishLogAtExit(stream: LogStream, pretty: boolean): void {
 function takeOverSonicBoom(stream: LogStream): (deadline: number) => void {
   // Pino's own exit listener calls it.
   stream.flushSync = noop;
-  // SonicBoom answers a full pipe with another try 100 ms later. Between the two the text is still here; while a write is
-  // under way, Node's thread pool has it. This timer starts right before SonicBoom's own, so it ends right before it.
+  // SonicBoom answers a full pipe with another try 100 ms later. Between the two tries the text is only here; during one,
+  // Node's thread pool has it. This timer starts right before SonicBoom's own, so it ends right before it too.
   let waitsForRetry = false;
   stream.retryEAGAIN = () => {
     waitsForRetry = true;
@@ -114,6 +114,8 @@ function takeOverSonicBoom(stream: LogStream): (deadline: number) => void {
     return true;
   };
   return (deadline) => {
+    // ponytail: Node cannot say what became of a write that is under way (awaitThreadPool), so its text counts as
+    // written, and it is lost if the pipe was full in that same moment.
     const underWay = stream._writing && !waitsForRetry;
     // Half of the time: a pool that is stuck on other work (a name lookup nobody answers) must not cost the text after.
     if (underWay) awaitThreadPool(deadline - LOG_EXIT_FLUSH_MS / 2);
