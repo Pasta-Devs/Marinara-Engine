@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, rename, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DB } from "../../db/connection.js";
+import { flushDirectory, flushFile } from "../durable-file.js";
 import { writeFullBackupArchive } from "./profile-archive.js";
 import { assertBackupFits, getBackupsRoot, hardenPrivateBackupTree, PRIVATE_DIRECTORY_MODE } from "./backups-folder.js";
 import {
@@ -37,6 +38,8 @@ export async function writeAutomaticBackup(db: DB, retentionCount: number) {
       // A run that cannot fit would fail with ENOSPC and be retried in full every hour; refuse it up front (#6087).
       (archiveBytes) => assertBackupFits(backupsRoot, archiveBytes, "the automatic backup"),
     );
+    // On disk for good before it takes the place of a backup that is.
+    await flushFile(pendingPath, true);
     const hadPreviousBackup = existsSync(finalPath);
     try {
       if (hadPreviousBackup) {
@@ -48,8 +51,11 @@ export async function writeAutomaticBackup(db: DB, retentionCount: number) {
         await rename(finalPath, archivedPreviousPath);
       }
       await rename(pendingPath, finalPath);
+      // Its name too, before older backups are deleted.
+      await flushDirectory(backupsRoot, true);
     } catch (error) {
-      if (hadPreviousBackup && archivedPreviousPath && !existsSync(finalPath) && existsSync(archivedPreviousPath)) {
+      // Also over the new backup when only that flush failed: every retry would leave one more otherwise.
+      if (archivedPreviousPath && existsSync(archivedPreviousPath)) {
         await rename(archivedPreviousPath, finalPath).catch(() => {});
       }
       throw error;

@@ -402,18 +402,19 @@ async function buildProfileArchiveSources(
     );
   }
 
-  return [
+  const sources: StoredZipEntrySource[] = [
     { entryName: profileArchiveEntryPath(basePath, "marinara-profile.json"), data: manifest },
     ...tableSources,
     ...assetSources,
-  ] satisfies StoredZipEntrySource[];
+  ];
+  return { sources, files };
 }
 
 export async function writeNativeProfileZip(db: DB, outputPath: string, skipFailedAssets = false) {
   const workingDir = await mkdtemp(join(tmpdir(), "marinara-profile-tables-"));
   try {
     // Same row/asset consistency requirement as the JSON snapshot above.
-    const sources = await withOptionalNoodleAutoPostPaused(() =>
+    const { sources } = await withOptionalNoodleAutoPostPaused(() =>
       buildProfileArchiveSources(db, "", workingDir, true, skipFailedAssets),
     );
     await writeStoredZipArchive(outputPath, sources, {
@@ -972,7 +973,7 @@ export async function writeFullBackupArchive(
 
   // Capture the manifest after filesystem source sizes so a later change makes
   // the writer omit that source instead of creating a manifest-size mismatch.
-  const sources = await withOptionalNoodleAutoPostPaused(() =>
+  const { sources, files } = await withOptionalNoodleAutoPostPaused(() =>
     buildProfileArchiveSources(db, backupName, workingDir, false, true, (path) =>
       omittedEntries.add(profileArchiveEntryPath(backupName, path)),
     ),
@@ -1026,5 +1027,11 @@ export async function writeFullBackupArchive(
     fullBackup: true,
     onOmittedEntry: (entryName) => omittedEntries.add(entryName),
   });
-  return { omittedEntries: [...omittedEntries] };
+  // A profile file can be restored from this archive when its manifest names it and its raw file was written.
+  const rawFiles = new Set(filesystemSources.map((source) => source.entryName));
+  const profileFiles = files.flatMap(({ path }) => {
+    const entryName = profileArchiveEntryPath(backupName, path);
+    return rawFiles.has(entryName) && !omittedEntries.has(entryName) ? [path] : [];
+  });
+  return { omittedEntries: [...omittedEntries], profileFiles };
 }
