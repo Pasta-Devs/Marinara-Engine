@@ -131,14 +131,14 @@ export function galleryBackgroundAt(value: string | null | undefined): GalleryBa
   return { url, file, path: join(DATA_DIR, file), stem, ext };
 }
 
-/** The picture an entry is about, as its path in the data folder; null when its key names none. */
+/** The picture an entry is about, as its path in the data folder; null when it names none. */
 function pictureOfEntry(index: ChatBackgroundIndexPath, key: string, value: unknown): string | null {
-  if (index === "backgrounds/gallery-links.json") {
-    const picture = typeof value === "string" ? galleryBackgroundAt(value) : null;
-    return picture?.stem === key && picture.url === value ? picture.file : null;
-  }
-  if (PLAIN_NAME.test(key)) return `${DATA_FOLDERS.backgrounds}/${key}`;
-  return index === "backgrounds/weather-masks/masks.json" ? (galleryBackgroundAt(key)?.file ?? null) : null;
+  const links = index === "backgrounds/gallery-links.json";
+  if (!links && PLAIN_NAME.test(key)) return `${DATA_FOLDERS.backgrounds}/${key}`;
+  // A scene is only recorded for a library picture; a link and a stencil can be about a gallery picture.
+  const address = links ? value : index === "backgrounds/weather-masks/masks.json" ? key : null;
+  const picture = typeof address === "string" ? galleryBackgroundAt(address) : null;
+  return picture?.url === address && picture && (!links || picture.stem === key) ? picture.file : null;
 }
 
 /** What an entry of a profile may leave here: the values the Engine writes itself, and a stencil that is in place. */
@@ -152,10 +152,10 @@ function checkedEntry(index: ChatBackgroundIndexPath, value: unknown): unknown {
     );
     return named.version === weather && named.time === time ? chatBackgroundScene(prompt, weather, named.time) : null;
   }
-  if (typeof value !== "string" || index === "backgrounds/gallery-links.json" || value === "none") return value;
-  return PLAIN_NAME.test(value) && value.endsWith(".png") && pathExists(join(CHAT_BACKGROUND_MASK_DIR, value))
-    ? value
-    : null;
+  // pictureOfEntry has checked a link's address.
+  if (index === "backgrounds/gallery-links.json" || value === "none") return value;
+  const isStencil = typeof value === "string" && PLAIN_NAME.test(value) && value.endsWith(".png");
+  return isStencil && pathExists(join(CHAT_BACKGROUND_MASK_DIR, value)) ? value : null;
 }
 
 /**

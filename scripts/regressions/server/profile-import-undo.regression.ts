@@ -1113,6 +1113,7 @@ try {
     "backgrounds/a.png": paint("a"),
     "backgrounds/b.png": paint("b"),
     "backgrounds/c.png": paint("c"),
+    "backgrounds/d.png": paint("d"),
     [stencil("a.png")]: paint("a's windows"),
     [SCENES]: {
       "a.png": { prompt: longPrompt, weather: "rain", time: "dawn", extra: "Planted." },
@@ -1137,6 +1138,7 @@ try {
       "a.png": "a.png",
       "b.png": "../b.png",
       "c.png": "gone.png",
+      "d.png": 7,
       "tower.png": "a.png",
       "../backgrounds/b.png": "a.png",
       "/api/characters/card-1/gallery/file/..%2Fporch.png": "a.png",
