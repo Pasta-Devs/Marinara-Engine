@@ -42,8 +42,10 @@ if (role === "reader") {
     let flushed = false;
     logger.flush(() => (flushed = true));
     await sleep(300);
-    // The readable format's worker answers once it has the lines, not once they are out.
-    if (flushed && process.env.LOG_FORMAT === "json") throw new Error("flush() called back before the lines were out");
+    // Only the logger's own stream waits until the lines are out. Pino's answer sooner: the one for JSON on Windows at
+    // once, the readable format's when its worker has them.
+    const waits = process.env.LOG_FORMAT === "json" && process.platform !== "win32";
+    if (flushed && waits) throw new Error("flush() called back before the lines were out");
   }
   note("ready");
   while (!existsSync(`${record}.go`)) await sleep(10);
