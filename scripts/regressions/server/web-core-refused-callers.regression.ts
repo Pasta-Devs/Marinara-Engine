@@ -14,6 +14,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
+import { loadPhoneBundle } from "../fixtures/phone-bundle.ts";
 
 // The phone's paths are POSIX paths (platform-web/node/path.ts), which cannot name a Windows data folder.
 if (sep !== "/") {
@@ -86,9 +87,7 @@ async function buildForPhone(
   const text = result.outputFiles[0]!.text.replace(/"platform:([^"]+)"/gu, (_whole, module: string) =>
     JSON.stringify(pathToFileURL(posix.join(root, module)).href),
   );
-  const file = join(dir, "phone-core.mjs");
-  writeFileSync(file, text, "utf8");
-  return import(pathToFileURL(file).href);
+  return loadPhoneBundle<any>(text);
 }
 
 // A package with server code, installed at 2.0.0 over 1.0.0: on a computer whose package code fails, it would roll

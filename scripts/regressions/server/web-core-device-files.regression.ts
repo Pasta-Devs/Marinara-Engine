@@ -44,6 +44,7 @@ import { filesInFolder, MemoryBackend } from "../fixtures/device-files-backend.t
 import { PHONE_DIFFERS, runSteps, STEPS, type FileModules, type Outcome } from "../fixtures/device-files-operations.ts";
 import { runRandomSequences, seedsToRun } from "../fixtures/device-files-random.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
+import { loadPhoneBundle } from "../fixtures/phone-bundle.ts";
 import { makeTempStore } from "../fixtures/temp-store.ts";
 
 if (process.env.MARINARA_EAGER_STORAGE === "1" || process.env.MARINARA_EAGER_STORAGE === "true") {
@@ -95,19 +96,22 @@ async function main() {
       }));
     },
   };
-  // As the app starts: settings first, then the files, then the core, which the scenario's import loads. The logger
-  // loads first, as in the server's index.ts: entered through config/runtime-config.ts, their import cycle would
-  // read LOG_LEVEL before platform-web/env.ts puts the settings in place.
+  // As the app starts: settings first, then the files, then the core, which loadScenario() loads. The logger loads
+  // before the rest of the core, as in core-entry.ts: entered through config/runtime-config.ts, their import cycle
+  // would read LOG_LEVEL before platform-web/env.ts puts the settings in place. It loads the shared package's schemas
+  // with it, most of a phone's start here, so a case that starts no store does without.
   // regression-layout: source-path the phone bundle's entry names the core modules it bundles; no source is read as text.
   const entry = [
     'import "host-hand-over";',
-    'import "./packages/server/src/lib/logger.ts";',
     'export * as deviceFiles from "./packages/server/src/platform-web/device-files.ts";',
     'export * as shipped from "./packages/server/src/platform-web/shipped-files.ts";',
     'export * as fs from "node:fs";',
     'export * as fsp from "node:fs/promises";',
     'export * as atomicWrite from "./packages/server/src/platform/atomic-write.ts";',
-    'export const loadScenario = () => import("./scripts/regressions/fixtures/device-files-store-scenario.ts");',
+    "export const loadScenario = async () => {",
+    '  await import("./packages/server/src/lib/logger.ts");',
+    '  return import("./scripts/regressions/fixtures/device-files-store-scenario.ts");',
+    "};",
   ];
   const { result, found } = await bundleWithSwitch(
     {
@@ -122,13 +126,8 @@ async function main() {
     { root, mode: "build" },
   );
   const bundleText = result.outputFiles[0]!.text;
-  let instances = 0;
   /** A fresh phone: its own layer and store, as after the app starts again. */
-  const startPhone = async (): Promise<Phone> => {
-    instances += 1;
-    const text = `${bundleText}\n// phone ${instances}\n`;
-    return import(`data:text/javascript;base64,${Buffer.from(text).toString("base64")}`);
-  };
+  const startPhone = () => loadPhoneBundle<Phone>(bundleText);
   /** A phone whose files are open on `backend`. */
   const openPhone = async (backend: MemoryBackend) => {
     const phone = await startPhone();

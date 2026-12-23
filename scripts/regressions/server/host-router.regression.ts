@@ -3,11 +3,13 @@
 // up, and on the router; status, headers and body bytes must match. Then the Engine's whole route table registers on
 // the router, and real requests get the same answers from both hosts.
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import nodeFs, { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
+import { syncBuiltinESMExports } from "node:module";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { Readable } from "node:stream";
+import { fileURLToPath } from "node:url";
 import { makeTempStore } from "../fixtures/temp-store.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
@@ -1080,7 +1082,24 @@ async function routeTable(app: Any) {
   return routes.sort();
 }
 
-const engineFastify = (await buildApp()) as Any;
+/**
+ * app.ts's own app, without the client: it serves packages/client/dist when the checkout has a build there, and then
+ * answers a path no route has with the client's own 404. The router serves no client, so none is found here either.
+ */
+async function buildApiOnlyApp() {
+  const clientIndex = fileURLToPath(new URL("../../../packages/client/dist/index.html", import.meta.url));
+  const findsFile = existsSync;
+  nodeFs.existsSync = (path) => path !== clientIndex && findsFile(path);
+  syncBuiltinESMExports();
+  try {
+    return await buildApp();
+  } finally {
+    nodeFs.existsSync = findsFile;
+    syncBuiltinESMExports();
+  }
+}
+
+const engineFastify = (await buildApiOnlyApp()) as Any;
 await engineFastify.ready();
 const engineRouter = await buildHostApp();
 // x-request-id is a new UUID on every request; both hosts count against one rate limit; @fastify/cors's headers are
