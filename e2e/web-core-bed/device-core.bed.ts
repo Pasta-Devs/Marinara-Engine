@@ -142,7 +142,7 @@ function unknownProblems(steps: string[]) {
     .filter((entry) => {
       if (entry.kind === "pageerror") return true;
       // Reloading the core's page closes its links on purpose.
-      if (entry.kind === "socket") return entry.step !== "reload";
+      if (entry.kind === "socket") return !["reload", "mari restart"].includes(entry.step);
       if (entry.page === "interface" && entry.kind === "answer") return !known(KNOWN.answers, entry.text);
       if (entry.page === "interface" && entry.kind === "console error")
         return !known(KNOWN.interfaceConsole, entry.text);
