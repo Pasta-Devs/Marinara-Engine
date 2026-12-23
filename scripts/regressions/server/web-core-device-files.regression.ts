@@ -1827,13 +1827,35 @@ async function main() {
             "start;added;",
             "the source",
           ]);
-          // Storage that does not even say whether it made a rename: the old bytes are not shown at the new name.
-          await fsp.writeFile(at("newer.json"), "newer rows");
-          backend.refuse = (what) => /^(readPart|list)/u.test(what);
-          backend.refuseAfter = (what) => what.startsWith("rename ");
-          await assert.rejects(fsp.rename(at("newer.json"), at("replaced.json")), { code: "EIO", syscall: "rename" });
+          // Storage that does not even say whether it made the change: what the file held before is not shown, whether it
+          // had bytes or none, and once a read works, its bytes and size are.
+          for (const [index, old] of ["old", ""].entries()) {
+            for (const how of ["rename", "write"]) {
+              const [from, to] = [at(`from-${how}-${index}.json`), `${how}-${index}.json`];
+              await fsp.writeFile(from, "newer rows");
+              await fsp.writeFile(at(to), old);
+              const holding = await phone.deviceFiles.makeReadable([at(to)]);
+              assert.equal(fs.readFileSync(at(to), "utf8"), old);
+              backend.refuse = (what) => /^(read|list)/u.test(what);
+              backend.refuseAfter = (what) => /^(rename|write) /u.test(what);
+              const refused = how === "rename" ? fsp.rename(from, at(to)) : fsp.writeFile(at(to), "newer rows");
+              await assert.rejects(refused, { code: "EIO", syscall: how });
+              assert.throws(() => fs.readFileSync(at(to)), { code: "EIO" }, `${how} over "${old}"`);
+              backend.refuse = backend.refuseAfter = null;
+              const again = await phone.deviceFiles.makeReadable([at(to)]);
+              assert.equal(fs.readFileSync(at(to), "utf8"), "newer rows", `${how} over "${old}"`);
+              assert.equal(fs.statSync(at(to)).size, "newer rows".length);
+              holding.release();
+              again.release();
+            }
+          }
+          // An empty file nobody keeps readable is read from the storage too, not taken for empty.
+          await fsp.writeFile(at("empty.json"), "");
+          backend.refuse = (what) => /^(read|list)/u.test(what);
+          backend.refuseAfter = (what) => what === "write empty.json";
+          await assert.rejects(fsp.writeFile(at("empty.json"), "newer rows"), { code: "EIO", syscall: "write" });
           backend.refuse = backend.refuseAfter = null;
-          assert.equal(fs.readFileSync(at("replaced.json"), "utf8"), "newer rows");
+          assert.equal(await fsp.readFile(at("empty.json"), "utf8"), "newer rows");
           // The next append goes after what the refused one left.
           await fsp.appendFile(at("log.txt"), "more;");
           assert.equal(stored("log.txt"), "start;added;more;");

@@ -900,6 +900,7 @@ function learn(current: State, contents: Contents, bytes: Uint8Array) {
 /** Storage holds `bytes` in the file `entry`, as a read of it that worked or a write it took shows: no read error is left. */
 function learnFile(current: State, entry: Entry, bytes: Uint8Array) {
   delete entry.error;
+  entry.size = bytes.byteLength;
   learn(current, contentsOf(entry), bytes);
 }
 
@@ -1369,10 +1370,8 @@ async function takeWhatIsLeft(current: State, backend: DeviceFileBackend, change
     const there = await storageHas(current, backend, from);
     if (there === "nothing") apply(current, tree, change);
     if (there !== null) return;
-    // The bytes the layer knew may not be at these names any more: they are read again before anyone is shown them.
     for (const path of [...subtree(tree, from), ...(change.kind === "rename" ? [change.to] : [])]) {
-      const entry = tree.get(path);
-      if (entry && !entry.folder) tree.set(path, { ...entry, contents: { heldBy: 0, sending: 0 } });
+      await doubt(current, backend, path);
     }
     return;
   }
@@ -1409,6 +1408,21 @@ async function takeWhatIsLeft(current: State, backend: DeviceFileBackend, change
     // time is the refused change's: the store skips a write to a file whose size and time are the ones it last saw.
     tree.set(path, { ...made, ino: before?.ino ?? made.ino, size, contents: { heldBy: 0, sending: 0 } });
   }
+}
+
+/**
+ * Storage does not say what a refused change left at `relative`. A file the layer knew there keeps its name, but no
+ * read is answered with the size and bytes it had: until a read of it works, which is tried now for a file kept
+ * readable, it has a read error. Its time is now, so the store writes to it again (takeWhatIsLeft).
+ */
+async function doubt(current: State, backend: DeviceFileBackend, relative: string) {
+  const tree = confirmedState(current);
+  const known = tree.get(relative);
+  if (!known || known.folder) return;
+  const error = fsError("EIO", "open", absoluteOf(current, relative));
+  const entry: Entry = { ...known, mtimeMs: Date.now(), contents: { heldBy: 0, sending: 0 }, error };
+  tree.set(relative, entry);
+  if (current.held.has(relative)) await fetchContents(current, backend, entry, relative);
 }
 
 /** A change storage answered: the bytes it sent are no longer held for it. */
@@ -1928,7 +1942,7 @@ async function listedAt(backend: DeviceFileBackend, relative: string): Promise<D
 /**
  * After storage refused a part write or a size change at `relative`, which may have left any part of it, or did not say
  * what a refused whole-file change left there: the confirmed state takes the file from storage's list, its bytes
- * unknown. When the list fails too, the file keeps the size the layer knew, its bytes unknown.
+ * unknown. When the list fails too, nothing is known of the file but its name (doubt).
  * ponytail: storage's whole list is read for one file, since the contract has no call that answers for one; a refusal
  * is rare. A call that lists one path would make this as cheap as the refused call.
  */
@@ -1941,7 +1955,7 @@ async function relist(current: State, backend: DeviceFileBackend, relative: stri
     listed = await listedAt(backend, relative);
   } catch {
     current.unsure = true;
-    listed = before ?? null;
+    return doubt(current, backend, relative);
   }
   if (!listed || listed.folder) {
     tree.set(relative, null);
