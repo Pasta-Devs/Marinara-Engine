@@ -31,6 +31,10 @@ on:
       - packages/server/src/index.ts
       - packages/server/src/platform/storage-blocked-server.ts
       - packages/server/src/platform/session-postmortem.ts
+      # How the shell learns the page's language, and where and in what shape it finds that language's pack.
+      - packages/client/src/localization/i18n.ts
+      - packages/server/src/services/docs/ui-pack.service.ts
+      - packages/shared/src/utils/ui-locales.ts
       - storage-format.json
       - packages/server/package.json
       - pnpm-lock.yaml

@@ -81,14 +81,14 @@ const messageOf = (/** @type {unknown} */ error) => String(/** @type {Error} */ 
  * Why the app cannot use a data folder it remembers, or null when it can: it is not there, it cannot be read, or it
  * holds no data (an empty mount point stays behind when a drive is not connected).
  * @param {string} folder
- * @returns {string | null}
+ * @returns {{ reason: "empty" | "missing" | "unreadable", detail?: string } | null}
  */
 export function folderProblem(folder) {
   try {
-    return readdirSync(folder).some((name) => !APP_OWN.has(name)) ? null : "It holds no data.";
+    return readdirSync(folder).some((name) => !APP_OWN.has(name)) ? null : { reason: "empty" };
   } catch (error) {
     const { code } = /** @type {NodeJS.ErrnoException} */ (error);
-    return code === "ENOENT" ? "It is not there." : `It cannot be read: ${messageOf(error)}.`;
+    return code === "ENOENT" ? { reason: "missing" } : { reason: "unreadable", detail: messageOf(error) };
   }
 }
 
@@ -457,9 +457,7 @@ function movedSettingsFile(from, to, parse) {
   if (changed.length === 0) return null;
   const inside = placeIn(from, file);
   if (inside === null) {
-    throw new Error(
-      `the .env is a link to ${file}, and ${changed.join(", ")} in it would name another place afterwards`,
-    );
+    throw new TakeOverError("env-is-link", file, changed.join(", "));
   }
   return { file: inside, text, changed };
 }
@@ -481,8 +479,7 @@ function movedSettings(text, from, to, parse) {
     const lines = new RegExp(`^[ \\t]*(?:export[ \\t]+)?${key.replaceAll(".", "\\.")}[ \\t]*[=:].*$`, "gmu");
     if (line) text = text.replace(lines, () => line);
     // A line the server would read as something else could make it start on an empty store.
-    if (!line || parse(text)[key] !== moved)
-      throw new Error(`the path in the ${key} line of .env could not be changed`);
+    if (!line || parse(text)[key] !== moved) throw new TakeOverError("env-line-kept", "", key);
     changed.push(key);
   }
   return { text, changed };
@@ -527,13 +524,13 @@ export function putMoveInPlace(copy, to) {
  * Removes a folder and everything in it, and nothing outside it: a link is removed without looking at what it points
  * to (the folder itself too, when it is one), and another drive mounted inside is left. It goes on after a failure.
  * The leases go after everything else, so no Engine opens a store that is half gone. Returns null when the folder is
- * gone, or the first thing that could not be removed.
+ * gone, or the error for the first thing that could not be removed.
  * @param {string} folder
  * @param {Lease[]} [leases]
- * @returns {Promise<string | null>}
+ * @returns {Promise<unknown>}
  */
 export async function removeFolder(folder, leases = []) {
-  /** @type {string | null} */
+  /** @type {unknown} */
   let failure = null;
   const { dev } = await lstat(folder);
   const last = leases.map(({ path }) => real(path));
@@ -542,7 +539,7 @@ export async function removeFolder(folder, leases = []) {
     try {
       const stats = await lstat(path);
       if (!stats.isDirectory()) return await trying(() => unlink(path));
-      if (stats.dev !== dev) throw new Error(`${path} is on another drive`);
+      if (stats.dev !== dev) throw new TakeOverError("other-drive", path);
       const holdsOne = (/** @type {string} */ name) =>
         last.some((lease) => isInside(lease, join(at, withoutCase(name))));
       const names = await readdir(path);
@@ -551,7 +548,7 @@ export async function removeFolder(folder, leases = []) {
       }
       await trying(() => rmdir(path));
     } catch (error) {
-      failure ??= messageOf(error);
+      failure ??= error;
     }
   };
   await remove(folder, real(folder));
