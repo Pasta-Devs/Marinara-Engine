@@ -173,6 +173,16 @@ final class InterfaceServer {
         return COOKIE + "=" + new String(secret, StandardCharsets.US_ASCII) + "; Path=/; HttpOnly; SameSite=Strict";
     }
 
+    /** A Cookie header's value without the secret, or null when nothing else is in it. */
+    static String withoutSecret(String cookies) {
+        StringBuilder rest = new StringBuilder();
+        for (String cookie : cookies.split(";")) {
+            String pair = cookie.trim();
+            if (!pair.isEmpty() && !pair.startsWith(COOKIE + "=")) rest.append(rest.length() == 0 ? "" : "; ").append(pair);
+        }
+        return rest.length() == 0 ? null : rest.toString();
+    }
+
     private void accept() {
         for (;;) {
             try {
@@ -333,17 +343,14 @@ final class InterfaceServer {
                     here = header[1].equals(host);
                 }
                 if (name.equals("cookie")) {
-                    StringBuilder rest = new StringBuilder();
                     for (String cookie : header[1].split(";")) {
                         String pair = cookie.trim();
-                        if (pair.startsWith(COOKIE + "=")) {
-                            byte[] shown = pair.substring(COOKIE.length() + 1).getBytes(StandardCharsets.ISO_8859_1);
-                            if (MessageDigest.isEqual(shown, secret)) secretShown = true;
-                        } else if (!pair.isEmpty()) {
-                            rest.append(rest.length() == 0 ? "" : "; ").append(pair);
-                        }
+                        if (!pair.startsWith(COOKIE + "=")) continue;
+                        byte[] shown = pair.substring(COOKIE.length() + 1).getBytes(StandardCharsets.ISO_8859_1);
+                        if (MessageDigest.isEqual(shown, secret)) secretShown = true;
                     }
-                    if (rest.length() > 0) request.headers.add(new String[] { header[0], rest.toString() });
+                    String rest = withoutSecret(header[1]);
+                    if (rest != null) request.headers.add(new String[] { header[0], rest });
                 } else if (!HOP_BY_HOP.contains(name)) {
                     request.headers.add(header);
                 }

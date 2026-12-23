@@ -412,6 +412,15 @@ adb("shell", "pm", "clear", PACKAGE);
 // Asked for by the app's own dialog on a phone; the smoke check goes through that dialog.
 adb("shell", "pm", "grant", PACKAGE, "android.permission.RECORD_AUDIO");
 adb("logcat", "-c");
+process.on("exit", () => {
+  try {
+    const settings = `wm size reset; wm density reset; rm -f ${WEBVIEW_FLAGS}`;
+    execFileSync(ADB, ["shell", settings], { timeout: 15_000, stdio: "ignore" });
+  } catch {
+    // The emulator has gone, and its settings with it.
+  }
+});
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(1));
 {
   const [width, height] = (/(\d+)x(\d+)/.exec(adb("shell", "wm", "size")) ?? []).slice(1).map(Number);
   const density = Number(/(\d+)/.exec(adb("shell", "wm", "density"))?.[1]);
@@ -422,14 +431,6 @@ adb("logcat", "-c");
   adb("shell", `echo 'webview --disable-gpu-rasterization' > ${WEBVIEW_FLAGS}; chmod 644 ${WEBVIEW_FLAGS}`);
   report.screen = `${width / 2}x${height / 2}, density ${density / 2}, no GPU rasterization`;
 }
-process.on("exit", () => {
-  try {
-    const settings = `wm size reset; wm density reset; rm -f ${WEBVIEW_FLAGS}`;
-    execFileSync(ADB, ["shell", settings], { timeout: 15_000, stdio: "ignore" });
-  } catch {
-    // The emulator has gone, and its settings with it.
-  }
-});
 
 startApp();
 forwardDriver();
@@ -636,17 +637,18 @@ await part("two streams", "two replies at once, and other requests between", asy
   const both = await page.run(`(async () => {
     let open = true;
     const streams = Promise.all([qcStream(${js(a)}, "[pieces] A"), qcStream(${js(b)}, "[pieces] B")]).finally(() => (open = false));
-    const times = [];
+    const times = [], refused = [];
     while (open) {
       for (const path of ["/api/health", "/api/chats?limit=20"]) {
         const started = performance.now();
         const answer = await fetch(path);
         await answer.arrayBuffer();
-        times.push(answer.ok ? performance.now() - started : Infinity);
+        if (answer.ok) times.push(performance.now() - started);
+        else refused.push(answer.status + " " + path);
       }
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
-    return { streams: await streams, times };
+    return { streams: await streams, times, refused };
   })()`);
   report.twoStreams = {
     gapMs: both.streams.map((/** @type {any} */ stream) => spread(gaps(stream))),
@@ -655,6 +657,7 @@ await part("two streams", "two replies at once, and other requests between", asy
   };
   note(JSON.stringify(report.twoStreams));
   assert.deepEqual(report.twoStreams.pieces, [20, 20]);
+  assert.deepEqual(both.refused, []);
   soft(report.twoStreams.otherRequests.count >= 20, "other requests were answered while two replies streamed");
 });
 

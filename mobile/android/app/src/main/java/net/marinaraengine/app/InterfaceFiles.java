@@ -103,7 +103,15 @@ final class InterfaceFiles {
         String extension = name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
         String type = TYPES.containsKey(extension) ? TYPES.get(extension) : "application/octet-stream";
         boolean textual = type.startsWith("text/") || type.equals("application/json");
-        return new WebResourceResponse(type, textual ? "utf-8" : null, 200, "OK", headers, method.equals("HEAD") ? text("") : in);
+        if (method.equals("HEAD")) {
+            try {
+                in.close();
+            } catch (IOException ignored) {
+                // Nothing was read from it.
+            }
+            in = text("");
+        }
+        return new WebResourceResponse(type, textual ? "utf-8" : null, 200, "OK", headers, in);
     }
 
     private InputStream open(String name) {

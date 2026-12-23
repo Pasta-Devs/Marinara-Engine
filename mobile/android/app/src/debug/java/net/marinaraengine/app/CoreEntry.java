@@ -123,7 +123,8 @@ final class CoreEntry {
         event("start", why + ": " + page + (text ? ", text" : "") + ", floor " + floor);
         refused = on.startCore(page, text, floor, (state, reason) -> {
             event("state " + state, reason);
-            if (start != starts || !"ready".equals(state) || readyAt != 0) return;
+            // The core of an activity that has ended may still say ready while it writes its saves.
+            if (on != activity || start != starts || !"ready".equals(state) || readyAt != 0) return;
             readyAt = SystemClock.elapsedRealtime();
             open(on);
         });
