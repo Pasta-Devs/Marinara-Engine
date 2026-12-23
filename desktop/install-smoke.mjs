@@ -46,7 +46,7 @@ import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { freePort, launchApp, NO_UPDATES } from "./smoke-app.mjs";
+import { freePort, launchApp, NO_UPDATES, ownFolders } from "./smoke-app.mjs";
 import { downloadsFolder, installerName, publisherProblem } from "./updates.mjs";
 
 const desktop = import.meta.dirname;
@@ -160,11 +160,13 @@ async function serveReleases() {
  * @param {string} what.program What starts the older version.
  * @param {string[]} [what.args]
  * @param {string} what.profile Its user-data folder, which must not hold anyone's data.
+ * @param {ReturnType<typeof ownFolders>} [what.own] Folders of the run's own. Not on Windows and macOS: their updaters
+ *   install for this account and start the new version in its folders, which is why this runs on a test machine.
  * @param {(update: () => Promise<{ message: string, detail: string }>, appId: string) => Promise<void>} [what.refused]
  *   Runs updates that must fail first. It also gets the id the app gave itself (app.setAppUserModelId).
  * @param {() => void} what.quit Asks the new version to quit.
  */
-async function roundTrip({ program, args = [], profile, refused, quit }) {
+async function roundTrip({ program, args = [], profile, own, refused, quit }) {
   const data = join(profile, "data");
   assert.ok(!existsSync(join(data, "storage")), `${data} holds data already: run this on a test machine`);
   mkdirSync(data, { recursive: true });
@@ -198,7 +200,7 @@ require("node:module").syncBuiltinESMExports();
   console.log(`[install] Starting ${program}, made ${older}, for its update to ${version}`);
   const app = await launchApp(program, args, {
     ...{ stub, cwd: scratch },
-    env: { ...process.env, MARINARA_DESKTOP_UPDATE_FEED: feed.address },
+    env: { ...process.env, ...own?.env, MARINARA_DESKTOP_UPDATE_FEED: feed.address },
   });
   const answers = () =>
     fetch(`${origin}/api/health`).then(
@@ -248,7 +250,8 @@ require("node:module").syncBuiltinESMExports();
     assert.ok(await waitFor(answers, 120_000), "the new version's server answered");
     const [message] = await api(`/chats/${chat.id}/messages`);
     assert.equal(message?.content, content, "the chat is there after the update");
-    assert.ok(await waitFor(() => !existsSync(join(downloadsFolder(), "pending")), 60_000), "the download was removed");
+    const pending = join(own?.downloads ?? downloadsFolder(), "pending");
+    assert.ok(await waitFor(() => !existsSync(pending), 60_000), "the download was removed");
     const size = (/** @type {number} */ bytes) => `${(bytes / 2 ** 20).toFixed(1)} MiB`;
     const plan = /Full: .*/u.exec(app.output())?.[0] ?? "no block map was used";
     const finding =
@@ -299,7 +302,7 @@ async function updateAppImage() {
   rmSync(unpacked, { recursive: true });
   const profile = join(scratch, "round-trip");
   await roundTrip({
-    ...{ program, profile, args: [`--user-data-dir=${profile}`] },
+    ...{ program, profile, own: ownFolders(scratch), args: [`--user-data-dir=${profile}`] },
     quit: () => endApp((command) => command.includes("/marinara-engine ") && command.includes(profile)),
   });
   assert.deepEqual(readFileSync(program), readFileSync(current), "the AppImage is the new one, under its old name");
@@ -521,7 +524,12 @@ async function macos() {
 async function startAppImage(appImage) {
   const port = await freePort();
   const app = spawn(appImage, ["--hidden", `--user-data-dir=${join(scratch, "appimage-profile")}`], {
-    env: { ...process.env, HOST: "127.0.0.1", PORT: String(port), MARINARA_NOTICES_ENABLED: "false", ...NO_UPDATES },
+    env: {
+      ...process.env,
+      ...ownFolders(scratch).env,
+      ...{ HOST: "127.0.0.1", PORT: String(port), MARINARA_NOTICES_ENABLED: "false" },
+      ...NO_UPDATES,
+    },
     stdio: "inherit",
   });
   const exited = once(app, "exit");

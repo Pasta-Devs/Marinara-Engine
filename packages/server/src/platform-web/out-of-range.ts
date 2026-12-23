@@ -1,6 +1,7 @@
 // Node's ERR_OUT_OF_RANGE and ERR_INVALID_ARG_TYPE in Node's words (lib/internal/errors.js), for the web versions and
 // stand-ins that check an argument as the Node module they replace does (#11270), so a caller that reads the error sees
 // the same one. Node's licence notice for the code ported from it is in ./node/LICENSE.
+// Ported code: Node.js (see scripts/ported-sources.json)
 
 /** Node's addNumericalSeparator: an underscore before every third character from the end. */
 function grouped(text: string): string {

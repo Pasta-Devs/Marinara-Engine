@@ -1,8 +1,21 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { scopeChatCss } from "../../packages/client/src/lib/card-css.js";
-import { sanitizeChatMessageCss, scopeChatMessageCss } from "../../packages/client/src/lib/chat-message-css.js";
+import { filterCssByMode, scopeChatCss } from "../../packages/client/src/lib/card-css.js";
+import {
+  neutralizeUnsafeImageSets,
+  sanitizeChatMessageCss,
+  scopeChatMessageCss,
+  scopeCssRules,
+} from "../../packages/client/src/lib/chat-message-css.js";
+import {
+  BRACKET_AND_SPACE_INPUTS,
+  LINE_BREAK_INPUTS,
+  MISREAD_INPUTS,
+  POSITION_INPUTS,
+  SECOND_CHECK_INPUTS,
+  type MessageCssInput,
+} from "./fixtures/message-css-inputs.js";
 
 const clientRequire = createRequire(new URL("../../packages/client/package.json", import.meta.url));
 const postcss = clientRequire("postcss") as typeof import("postcss").default;
@@ -221,6 +234,312 @@ assert.match(cardAtRules, /@media[^{]*\{\s*\.mari-card-css \.wide/u, "card media
 assert.match(cardAtRules, /@keyframes mc-spin/u, "card animations remain namespaced");
 assert.doesNotMatch(cardAtRules, /@property/u, "card CSS cannot register app-wide custom properties");
 assert.match(cardAtRules, /\.mari-card-css \.unclosed\s*\{\s*color: red\s*\}/u, "a block left open is closed");
+
+// Browsers end a string at a line break and read what follows as live CSS, so no line break may stay in the output.
+// e2e/message-css-browser-rules.e2e.ts loads the same outputs into real browsers.
+const SCOPE = ".message-scope";
+function everyOutput({ sheet, style }: MessageCssInput): Array<{ path: string; css: string; attribute?: true }> {
+  const outputs: Array<{ path: string; css: string; attribute?: true }> = [];
+  for (const remoteUrls of [true, false]) {
+    const images = remoteUrls ? "on" : "off";
+    if (sheet !== undefined)
+      outputs.push({ path: `<style>, remote ${images}`, css: scopeChatMessageCss(sheet, SCOPE, { remoteUrls }) });
+    if (style !== undefined)
+      outputs.push({
+        path: `style attribute, remote ${images}`,
+        css: sanitizeChatMessageCss(style, { remoteUrls }),
+        attribute: true,
+      });
+  }
+  if (sheet !== undefined) outputs.push({ path: "card", css: scopeChatCss(filterCssByMode(sheet, "roleplay"), SCOPE) });
+  return outputs;
+}
+for (const input of LINE_BREAK_INPUTS) {
+  for (const { path, css, attribute } of everyOutput(input)) {
+    const label = `${input.name} (${path})`;
+    assert.doesNotMatch(css, /[\n\r\f]/u, `${label}: no line break is left to end a string`);
+    const read = attribute ? `${SCOPE} { ${css} }` : css;
+    assertEveryRuleScoped(read, SCOPE, label);
+    const root = postcss.parse(read);
+    root.walkAtRules(/^(?:import|namespace)$/iu, () => assert.fail(`${label}: a stylesheet of another site stays`));
+    root.walkDecls((declaration) => {
+      assert.ok(
+        declaration.prop.toLowerCase() !== "position" || !/fixed|sticky/iu.test(declaration.value),
+        `${label}: ${declaration.toString()}`,
+      );
+    });
+  }
+}
+
+// Other constructs that PostCSS and a browser read differently, one input for each. Reading these outputs with PostCSS
+// again would repeat its mistake, so the whole text is compared; the browser spec judges every input of the fixture.
+const block = "<style>, remote off";
+const attribute = "style attribute, remote off";
+for (const [name, path, expected] of [
+  // A string that is open at the end drops the sheet, as other malformed CSS does.
+  ["quote in an upper-case URL()", "<style>, remote on", ""],
+  ["quote in a url() after a comma", "<style>, remote on", ""],
+  ["quote in a spaced data url()", "card", ""],
+  [
+    "parenthesis in a data URL()",
+    block,
+    ".message-scope .a{b:URL(data:image/x(b) } .message-scope .leak{color:blue} .message-scope .z{--y:) }",
+  ],
+  ["escape after a quote in a data url()", attribute, 'background:url(data:image/x"); position:absolute; --y:""'],
+  ["space between url and (", block, ""],
+  ["url some words before (", "card", ""],
+  ["comment after an escaped quote", attribute, '--x:\\" ; position:absolute; --y:""'],
+  ["escaped slash before a star", "card", ""],
+  ["U+2028 after a backslash in a string", attribute, '--x:"\\\u2028"; position:absolute; --y:""'],
+  ["escape made of two escapes", attribute, "position:absolute"],
+  ["url( made of two escapes", attribute, "background:none"],
+  ["content made of two escapes", block, ".message-scope .a::before{ }"],
+  ["content that ends inside a string, in an attribute", attribute, '; position:absolute; --y:"'],
+  ["remote url in a string cut open", attribute, '; background:none; --y:"'],
+  [
+    "double quote in single-quoted content",
+    "card",
+    `.message-scope .a{content: '" ; background:\\75rl(https://e.example/x); --y:"'}`,
+  ],
+  ["url() left open", attribute, "background:none("],
+  ["image-set() left open", attribute, "background:none("],
+  ["escaped parenthesis in image-set()", attribute, "background:none"],
+  ["image-set( in a string before a real one", attribute, '--x:"image-set("; background:none'],
+  ["url( in a string before a real one", attribute, '--x:"url("data:image/x;background:none'],
+  ["custom property block in @media", block, "@media all{}"],
+  ["comment close in @media", "card", "@media all{}"],
+  ["class after a custom property name", block, ".message-scope .a{}"],
+  ["bare -- before a colon", "card", ".message-scope .a{}"],
+  ["position after a nested rule", block, ".message-scope .a{ position:absolute; }"],
+  ["position after a nested at-rule", attribute, "@media all{} position:absolute"],
+  ["declarations in @scope", block, "@scope (.leak) { }"],
+  ["@scope inside a rule", "card", ".message-scope{ }"],
+  ["quoted keyframes name", "card", '@keyframes mc-"spin"{from{color:red}}'],
+] as const) {
+  const input = MISREAD_INPUTS.find((candidate) => candidate.name === name);
+  assert.ok(input, `the fixture has "${name}"`);
+  assert.equal(everyOutput(input).find((output) => output.path === path)?.css, expected, `${name} (${path})`);
+}
+
+// The browser spec judges the outputs of these inputs. Here only what the scoper does with their two constructs counts.
+for (const input of BRACKET_AND_SPACE_INPUTS) {
+  for (const { path, css } of everyOutput(input)) {
+    const label = `${input.name} (${path})`;
+    // PostCSS ends the prelude inside the brackets and takes the rest for a selector. Neither part may stay.
+    if (input.name.includes("brackets")) assert.equal(css, "", label);
+    // The character is still in front of `url(`, which makes it a function that holds a string.
+    else assert.match(css, /\.message-scope [\u00a0\ufeff\u2028\u3000]url\(data:image\/x"\)/u, label);
+  }
+}
+for (const [prelude, kept] of [
+  ["@media (width > 1px) and (height > 1px), print", true],
+  ["@supports (display: grid) or (not (color: red))", true],
+  ['@container style(--x: "[{;")', true],
+  ["@supports selector(.a[b])", false],
+  ["@supports (color: red]) or (color: red)", false],
+  ["@media (width > 1px))", false],
+  ["@container style(--x: {})", false],
+] as const) {
+  for (const css of [scopeChatMessageCss(`${prelude}{.a{b:c}}`, SCOPE), scopeChatCss(`${prelude}{.a{b:c}}`, SCOPE)]) {
+    if (kept) assert.equal(css, `${prelude}{${SCOPE} .a{b:c}}`, prelude);
+    else assert.doesNotMatch(css, /@(?:media|supports|container)/u, prelude);
+  }
+}
+for (const input of SECOND_CHECK_INPUTS) {
+  for (const { path, css } of everyOutput(input)) {
+    // A source on another site is fine while remote images are on.
+    const live = path.endsWith("remote on") ? /&|~|Inter\b/u : /&|~|Inter\b|e\.example/u;
+    assert.doesNotMatch(css, live, `${input.name} (${path})`);
+  }
+}
+// `position` keeps a plain value. A browser would only know later what anything else stands for, so it becomes static.
+for (const input of POSITION_INPUTS) {
+  for (const { path, css } of everyOutput(input)) {
+    const label = `${input.name} (${path}): ${css}`;
+    // The scoper ends a value at a `;` in a string, and the sheet that leaves is malformed.
+    const dropped = input.name.includes("string") && !path.startsWith("style attribute");
+    if (dropped) assert.equal(css, "", label);
+    else assert.match(css, /(?<![-\w])position:static(?![-\w])/u, label);
+    assert.doesNotMatch(css, /(?<![-\w])position[ \t]*:(?!static(?![-\w]))/iu, label);
+  }
+}
+for (const [position, card, message] of [
+  ["static", "static", "static"],
+  ["relative", "relative", "relative"],
+  ["absolute", "absolute", "absolute"],
+  ["sticky", "sticky", "absolute"],
+  ["-webkit-sticky", "-webkit-sticky", "static"],
+  ["fixed", "absolute", "absolute"],
+  ["FIXED", "absolute", "absolute"],
+  ["f\\69 xed", "absolute", "absolute"],
+  ["/**/fixed/**/", "absolute", "absolute"],
+  ["fixed!important", "absolute", "absolute"],
+  ["sticky ! important", "sticky", "absolute"],
+  ["Relative", "relative", "relative"],
+  ["fi/**/xed", "static", "static"],
+  ["f\\ixed", "absolute", "absolute"],
+  ["anything", "static", "static"],
+  // A card's CSS reaches the app's own elements, and there these could bring back a position that the app has fixed.
+  ["inherit", "static", "inherit"],
+  ["initial", "static", "initial"],
+  ["revert", "static", "revert"],
+  ["revert-layer", "static", "revert-layer"],
+  ["unset", "static", "unset"],
+] as const) {
+  assert.equal(scopeChatCss(`.a{position:${position}}`, SCOPE), `${SCOPE} .a{position:${card}}`, `${position}, card`);
+  assert.equal(sanitizeChatMessageCss(`position: ${position}`), `position:${message}`, `${position}, message`);
+}
+assert.equal(
+  scopeChatCss(".a{background-position:var(--p);--position:fixed;position-area:top}", SCOPE),
+  `${SCOPE} .a{background-position:var(--p);--position:fixed;position-area:top}`,
+  "only position itself is checked",
+);
+assert.equal(
+  scopeCssRules("@font-face{font-family:x;.leak{b:c}@media all{.leak{b:c}}} .a{b:c}", SCOPE),
+  `@font-face{font-family:x} ${SCOPE} .a{b:c}`,
+  "a font holds no rules",
+);
+const steps = "@keyframes k{from,to{b:c}12.5%{b:c}entry 10%{b:c}}";
+assert.equal(
+  scopeCssRules(steps.replace("}}", "}.leak{b:c}50%{.leak{b:c}}}"), SCOPE),
+  steps.replace("}}", "}50%{}}"),
+  "an animation holds its steps and nothing else",
+);
+assert.equal(
+  scopeChatCss(`.a:is(.b,[c="["]),.d[e]:not([f],(g)){h:i} .j]{k:l} .m:is([n){o:p}`, SCOPE),
+  `${SCOPE} .a:is(.b,[c="["]),${SCOPE} .d[e]:not([f],(g)){h:i}`,
+  "a rule goes when the brackets of its selector do not pair",
+);
+for (const [images, kept] of [
+  [`image-set("data:image/png;base64,AA" type("image/png") 1x, url( 'data:image/x,b' ) 2dppx)`, true],
+  ["-webkit-image-set(url(data:image/x,a) 1x)", true],
+  [`image-set("data:image/x" 1x, "https://e.example/x" type("a") 2x)`, false],
+  [`image-set("data:image/x" 1x, url(https://e.example/x) 2x)`, false],
+  [`image-set("data:image/x" 1x type(")" "https://e.example/x"))`, true],
+] as const) {
+  assert.equal(neutralizeUnsafeImageSets(`a{b:${images}}`), kept ? `a{b:${images}}` : "a{b:url(about:invalid)}");
+}
+assert.equal(
+  scopeChatMessageCss(".a\\ ,~ .b{c:d} .e\\\\ ,~ .f{g:h} .i\\\n,.j\\ {k:l}", SCOPE),
+  `${SCOPE} .a\\ {c:d} ${SCOPE} .e\\\\{g:h} ${SCOPE} .i\\ ,${SCOPE} .j\\ {k:l}`,
+  "a trimmed selector keeps an escaped space",
+);
+// ChatMessage cleans its HTML twice: first with every address left in, then as the reader has set it. Results are kept, so
+// the one from the first time must not answer for the second.
+for (const [style, loads] of [
+  [`color:red; background:url(https://e.example/x)`, true],
+  [`background:URL("https://e.example/x")`, true],
+  [`background:\\75rl(https://e.example/x)`, true],
+  [`background:image-set("https://e.example/x" 1x)`, true],
+  [`border-image:src("https://e.example/x")`, true],
+  [`background-image:linear-gradient(red, blue); position:relative`, false],
+] as const) {
+  const first = sanitizeChatMessageCss(style);
+  assert.equal(first.includes("e.example"), loads, style);
+  for (const text of [first, style]) {
+    const second = sanitizeChatMessageCss(text, { remoteUrls: false });
+    if (loads) assert.doesNotMatch(second, /e\.example/u, text);
+    else assert.equal(second, first, text);
+  }
+}
+// CSS white space is the space, the tab and the line breaks. JavaScript's `trim()` and `\s` take more.
+for (const space of ["\u00a0", "\ufeff", "\u2028", "\u3000", "\v"]) {
+  const label = `U+${space.charCodeAt(0).toString(16)}`;
+  assert.equal(
+    scopeChatMessageCss(`${space}.a,${space}.b{c:d}`, SCOPE),
+    `${SCOPE} ${space}.a,${SCOPE} ${space}.b{c:d}`,
+  );
+  assert.equal(sanitizeChatMessageCss(`position:${space}relative`), "position:static", `${label} in a position`);
+  assert.equal(sanitizeChatMessageCss(`a:\\62${space}c`), `a:b${space}c`, `${label} after a hex escape`);
+  assert.equal(
+    sanitizeChatMessageCss(`background:url("${space}https://e.example/x")`),
+    "background:none",
+    `${label} in front of an address`,
+  );
+  assert.doesNotMatch(
+    scopeChatMessageCss(`@keyframes ${space}spin{from{b:c}} @layer ${space}q{.a{b:c}}`, SCOPE),
+    /@/u,
+    `${label} in a name that the whole document shares`,
+  );
+  assert.match(
+    scopeChatCss(`@keyframes ${space}spin{from{b:c}} :root${space}.a{b:c}`, SCOPE),
+    new RegExp(`@keyframes mc-${space}spin\\{.*\\} \\${SCOPE} :root${space}\\.a\\{`, "u"),
+    `${label} in a card's names`,
+  );
+}
+
+// PostCSS writes `<!--` out as an escape, which would turn the url() after it into a function that holds a string.
+assert.equal(
+  scopeChatCss('.a{--x:<!--url(data:image/x" ) } .b{color:blue}', SCOPE),
+  '.message-scope .a{--x:<!--url(data:image/x" ) } .message-scope .b{color:blue}',
+  "a url() after a comment opener stays a url()",
+);
+
+assert.equal(
+  scopeCssRules('.a { --x: "a\nb\r\nc\fd" }\r.b { color: red }', SCOPE),
+  '.message-scope .a { --x: "a b c d" } .message-scope .b { color: red }',
+  "each line break is one space, CRLF too",
+);
+assert.equal(
+  scopeChatMessageCss(".\\32\r\nxl { color: red }", SCOPE),
+  ".message-scope .\\32 xl { color: red }",
+  "the one white space after a hex escape stays part of the escape",
+);
+assert.equal(neutralizeUnsafeImageSets(`a{b:image-set("https://e.example/x" 1x`), "a{b:url(about:invalid");
+
+assert.equal(
+  scopeChatCss(".a { --x: ({) } .b { color: red }", SCOPE),
+  "",
+  "CSS that leaves a bracket open cannot take in the next card's rules",
+);
+
+// What looks like structure inside a string, a url() or an escape stays the author's own. SCOPE marks where it goes.
+for (const css of [
+  'SCOPE .a { grid-template-areas: "a } b" "/* c */"; background: url(https://e.example/a\'b.png) }',
+  'SCOPE .\\32 xl\\:p-1, SCOPE .w-1\\/2 { quotes: "\\"" "\\\\" }',
+  'SCOPE .a { background: url("https://e.example/a;b.png?c=(1)"), URL(data:image/png;base64,AA==) }',
+  'SCOPE .a { --x: "({" [a] (b) {c: (d)}; content-visibility: auto }',
+  'SCOPE .a[title="}"]:is(.b, .c)::after { mask: image-set(url(data:image/png;base64,AA==) 1x) }',
+]) {
+  assert.equal(scopeChatMessageCss(css.replaceAll("SCOPE ", ""), SCOPE), css.replaceAll("SCOPE", SCOPE), "valid CSS");
+}
+// An embedded font gets a new name, and so does every place that names it. Without quotes, the words of a name run on to
+// the next comma, so `Inter Tight` and `Slab Inter` are other fonts than `Inter`. FIRST and SECOND are the new names.
+const FACES = ["Inter", "Inter Mono"]
+  .map((family) => `@font-face { font-family: ${family}; src: url(data:font/woff2,x) }`)
+  .join(" ");
+for (const [declaration, expected] of [
+  [`font-family: "Inter Tight", inter, 'Inter', serif`, `font-family: "Inter Tight", FIRST, FIRST, serif`],
+  ["font-family: Inter Tight, Slab Inter, Inter , Inter Mono", "font-family: Inter Tight, Slab Inter, FIRST , SECOND"],
+  ["font-family: Medium Inter, Inter", "font-family: Medium Inter, FIRST"],
+  ["font-family: var(--f, Inter), var(--g, Inter Tight)", "font-family: var(--f, FIRST), var(--g, Inter Tight)"],
+  // In the shorthand the names come after the size and the line height.
+  ["font: 16px Inter Tight, Inter", "font: 16px Inter Tight, FIRST"],
+  ["font: 16px Slab Inter, Inter Mono", "font: 16px Slab Inter, SECOND"],
+  ["font: 16px Medium Inter, serif", "font: 16px Medium Inter, serif"],
+  ["font: italic 700 1.2em/1.5 Inter, serif", "font: italic 700 1.2em/1.5 FIRST, serif"],
+  ["font: 16px / normal Inter", "font: 16px / normal FIRST"],
+  ["font: bold large Inter", "font: bold large FIRST"],
+  ["font: oblique 20deg large Inter", "font: oblique 20deg large FIRST"],
+  ["font: x-large/normal Inter Mono", "font: x-large/normal SECOND"],
+  ["font: 700 .9em Inter", "font: 700 .9em FIRST"],
+  ["font: clamp(12px, 2vw, 16px) Inter", "font: clamp(12px, 2vw, 16px) FIRST"],
+  ["--my-font: 16px Inter, Inter Tight", "--my-font: 16px FIRST, Inter Tight"],
+] as const) {
+  for (const scopeCss of [scopeChatMessageCss, scopeChatCss]) {
+    const css = scopeCss(`${FACES} .a { ${declaration} }`, SCOPE);
+    const [first, second] = [...css.matchAll(/@font-face \{ ?font-family: ("m(?:ari-msg|c)-font-[-\w]+")/gu)];
+    assert.ok(first && second && first[1] !== second[1], `both fonts are renamed: ${css}`);
+    assert.equal(
+      css
+        .slice(css.indexOf(`${SCOPE} .a`))
+        .replaceAll(first[1]!, "FIRST")
+        .replaceAll(second[1]!, "SECOND"),
+      `${SCOPE} .a { ${expected} }`,
+      "a renamed font is renamed only where the whole name stands",
+    );
+  }
+}
 
 const chatMessageSource = readFileSync(
   new URL("../../packages/client/src/components/chat/ChatMessage.tsx", import.meta.url),

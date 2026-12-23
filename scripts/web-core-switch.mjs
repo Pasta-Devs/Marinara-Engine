@@ -84,6 +84,8 @@ export const BUILTIN_FILTER = new RegExp(`^(?:node:(?:${BUILTIN_NAMES.join("|")}
 export const NODE_ONLY_FILTER = new RegExp(`^(?:${NODE_ONLY_PACKAGES.map(escape).join("|")})(?:/.*)?$`);
 const STUB = "node-only-package";
 const LEFT_OUT = "left-out-of-build";
+/** What the switch writes itself in place of a module: esbuild names each "<namespace>:<what it stands for>". */
+export const SWITCH_NAMESPACES = [STUB, LEFT_OUT];
 const SKIP = "webCoreSwitchSkip";
 const toPosix = (path) => path.split(sep).join("/");
 

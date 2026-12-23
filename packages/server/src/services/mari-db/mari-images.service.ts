@@ -1,5 +1,5 @@
 import { personaWriteFromEncoded } from "../personas/persona-card-storage.js";
-import { listFolder, makeFolder, pathExists, readTextFile, removeFile } from "../../platform/files.js";
+import { listFolder, makeFolder, pathExists, removeFile } from "../../platform/files.js";
 import { basename, dirname, extname, join, resolve } from "../../platform/host-path.js";
 import { appFileEntry, readMariImageFile, unlinkedAppFile, writeAppFile } from "../../platform/mari-image-files.js";
 import {
@@ -78,6 +78,15 @@ import {
   resolveOwnedGalleryPath,
   unlinkGalleryFileIfUnreferenced,
 } from "../image/gallery-file-lifecycle.js";
+import {
+  PREVIEW_DIR,
+  PREVIEW_LIST_LIMIT,
+  changeManifest,
+  previewLocation,
+  readManifest,
+  writeManifest,
+  type MariImageAsset,
+} from "./mari-preview-list.js";
 
 type Json = Record<string, unknown>;
 
@@ -92,6 +101,8 @@ type ImageCommandContext = {
   cwd?: string;
   // Resolves and checks a file path before it is read (Professor Mari's direct runtime passes her read tool's rule).
   resolveReadPath?: (path: string) => string;
+  // Professor Mari's run: Stop cancels the picture being made, unless it is already being saved (#11446).
+  signal?: AbortSignal;
 };
 
 type ImageConnection = {
@@ -118,41 +129,6 @@ type ImageCapability = {
   notes: string[];
 };
 
-export type MariImageAsset = {
-  id: string;
-  filename: string;
-  filePath: string;
-  url: string;
-  mimeType: string;
-  ext: string;
-  operation: "generate" | "edit";
-  kind: ImagePromptKind;
-  /** What the image model got. */
-  prompt: string;
-  negativePrompt: string;
-  /** What Mari asked for, before any style profile (#9329). Absent on assets saved before it. */
-  requestedPrompt?: string;
-  requestedNegativePrompt?: string;
-  styleMode?: "none" | "profile";
-  styleProfileId?: string | null;
-  styleProfileName?: string | null;
-  width: number | null;
-  height: number | null;
-  requestSize?: ImageGenerationSize;
-  connectionId: string;
-  connectionName: string;
-  provider: string;
-  source: string;
-  serviceHint: string;
-  model: string;
-  sourceImage?: string | null;
-  nativeEditMode?: "img2img" | "infill";
-  seed?: number;
-  /** Per-character prompts she sent with --character-prompts. Absent when there were none. */
-  characterPrompts?: SceneIllustrationCharacterPrompt[];
-  createdAt: string;
-};
-
 export class MariImageValidationError extends Error {}
 
 type ResolvedImage = {
@@ -176,13 +152,10 @@ type ImageTarget =
   | { type: "character-gallery"; characterId: string; imageId?: string | null };
 
 const BOOLEAN_FLAGS = new Set(["apply", "help", "edit", "generate", "json", "delete-file", "force", "no-style"]);
-const PREVIEW_CHAT_ID = "mari-images";
 // #9342: `look` sends at most this many pictures per call, each scaled to fit this long side.
 const LOOK_MAX_IMAGES = 4;
 const LOOK_LONG_SIDE = { high: 1024, low: 512 } as const;
 const GALLERY_DIR = dataPath(DATA_DIR, "gallery");
-const PREVIEW_DIR = join(GALLERY_DIR, PREVIEW_CHAT_ID);
-const PREVIEW_MANIFEST_PATH = join(PREVIEW_DIR, "manifest.json");
 const AVATAR_DIR = dataPath(DATA_DIR, "avatars");
 const LOREBOOK_IMAGE_DIR = dataPath(DATA_DIR, "lorebookImages");
 const SPRITES_DIR = dataPath(DATA_DIR, "sprites");
@@ -738,18 +711,6 @@ function characterPromptReport(args: {
   };
 }
 
-function parseManifest(value: string): MariImageAsset[] {
-  try {
-    const parsed = JSON.parse(value) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is MariImageAsset => !!item && typeof item === "object" && typeof (item as Json).id === "string",
-    );
-  } catch {
-    return [];
-  }
-}
-
 // The sprite catalog helpers refuse a linked owner folder; this also refuses a sprites folder linked out of the data
 // dir before they read or write the catalog in it.
 function spriteFolder(ownerId: string): string {
@@ -764,15 +725,6 @@ function galleryFolder(...names: string[]): string {
     throw new Error(`Invalid gallery folder ID: ${names.at(-1)}`);
   return join(GALLERY_DIR, ...names);
 }
-
-// Refused here, by the same rule as its write, before any image is saved or deleted beside it.
-async function readManifest() {
-  const path = unlinkedAppFile(PREVIEW_DIR, PREVIEW_MANIFEST_PATH);
-  if (!pathExists(path)) return [] as MariImageAsset[];
-  return parseManifest(await readTextFile(path));
-}
-
-export const MARI_PREVIEW_CHAT_ID = PREVIEW_CHAT_ID;
 
 /**
  * The file a preview asset URL (`/api/gallery/file/mari-images/<file>`) names, while the manifest still lists it.
@@ -908,10 +860,6 @@ export async function swapMariPreviewAssetInMessage(
   return { content, extra: partial };
 }
 
-async function writeManifest(assets: MariImageAsset[]) {
-  await writeAppFile(PREVIEW_DIR, PREVIEW_MANIFEST_PATH, JSON.stringify(assets, null, 2));
-}
-
 async function savePreviewAsset(args: {
   result: ImageGenResult;
   operation: "generate" | "edit";
@@ -932,7 +880,7 @@ async function savePreviewAsset(args: {
   characterPrompts?: SceneIllustrationCharacterPrompt[];
 }) {
   // Read first, so a refused manifest leaves no unlisted image behind.
-  const assets = await readManifest();
+  await readManifest();
   const id = newId();
   const imageBuffer = Buffer.from(args.result.base64, "base64");
   const imageInfo = isAllowedImageBuffer(imageBuffer, `.${args.result.ext}`);
@@ -944,8 +892,7 @@ async function savePreviewAsset(args: {
   const asset: MariImageAsset = {
     id,
     filename,
-    filePath: `${PREVIEW_CHAT_ID}/${filename}`,
-    url: `/api/gallery/file/${encodeURIComponent(PREVIEW_CHAT_ID)}/${encodeURIComponent(filename)}`,
+    ...previewLocation(filename),
     mimeType: imageInfo.mimeType,
     ext,
     operation: args.operation,
@@ -972,7 +919,7 @@ async function savePreviewAsset(args: {
     ...(args.characterPrompts?.length ? { characterPrompts: args.characterPrompts } : {}),
     createdAt: now(),
   };
-  await writeManifest([asset, ...assets].slice(0, 200));
+  await changeManifest((assets) => writeManifest([asset, ...assets].slice(0, PREVIEW_LIST_LIMIT)));
   return asset;
 }
 
@@ -1405,7 +1352,10 @@ export class MariImagesService {
       imageDefaults,
       quality: resolveConnectionImageQuality(connection),
       fallback,
+      signal: context.signal,
     });
+    // Stop can also arrive after the provider answered, while the picture is prepared for saving.
+    context.signal?.throwIfAborted();
 
     const asset = await savePreviewAsset({
       result,
@@ -2152,13 +2102,14 @@ export class MariImagesService {
 
   private async deleteAsset(assetId: string | null | undefined) {
     if (!assetId) throw new Error("asset delete requires --asset <id>");
-    const assets = await readManifest();
-    const asset = assets.find((candidate) => candidate.id === assetId || candidate.filename === assetId);
-    if (!asset) throw new Error(`Preview asset not found: ${assetId}`);
-    const path = appFileEntry(PREVIEW_DIR, join(PREVIEW_DIR, asset.filename));
-    if (pathExists(path)) await removeFile(path);
-    await writeManifest(assets.filter((candidate) => candidate.id !== asset.id));
-    return { deleted: asset };
+    return changeManifest(async (assets) => {
+      const asset = assets.find((candidate) => candidate.id === assetId || candidate.filename === assetId);
+      if (!asset) throw new Error(`Preview asset not found: ${assetId}`);
+      const path = appFileEntry(PREVIEW_DIR, join(PREVIEW_DIR, asset.filename));
+      if (pathExists(path)) await removeFile(path);
+      await writeManifest(assets.filter((candidate) => candidate.id !== asset.id));
+      return { deleted: asset };
+    });
   }
 
   private async deleteSprite(ownerId: string, expression: string) {

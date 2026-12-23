@@ -247,10 +247,13 @@ export function useRemoveRuleset() {
 
 /**
  * What a phone cannot run is not offered there (#11270): a package with server code and no phone version of it, and
- * Haptic Feedback, whose connection to Intiface is a WebSocket the phone's core cannot open.
+ * Haptic Feedback, whose connection to Intiface is a WebSocket the phone's core cannot open. The Agent Organizer alone
+ * lists it, and says why it is off.
  */
 const runsOnPhone = ({ manifest }: { manifest: CapabilityPackageManifest }) =>
   (!manifest.entrypoints.server || !!manifest.entrypoints.phoneServer) && manifest.id !== "haptic";
+/** Whether this version of a package runs on this device: every version does, but on a phone. */
+export const packageRunsHere = (item: { manifest: CapabilityPackageManifest }) => !RUNS_ON_PHONE || runsOnPhone(item);
 const phoneCatalog = (catalog: StampedCapabilityCatalog): StampedCapabilityCatalog => ({
   ...catalog,
   packages: catalog.packages.filter(runsOnPhone),
@@ -273,10 +276,11 @@ const catalogQuery = {
   staleTime: 5 * 60_000,
 };
 
-export function useCapabilityCatalog(enabled = true) {
+/** `every` also lists, on a phone, the packages it cannot run. */
+export function useCapabilityCatalog(enabled = true, every = false) {
   return useQuery({
     ...catalogQuery,
-    select: RUNS_ON_PHONE ? phoneCatalog : undefined,
+    select: RUNS_ON_PHONE && !every ? phoneCatalog : undefined,
     enabled,
     retry: 1,
   });
@@ -415,7 +419,7 @@ export function resolveCapabilityPackageAvailableUntilRestart(
   installed: InstalledCapabilityPackage,
 ): InstalledCapabilityPackage | null {
   if (installed.status !== "restart-required" || !installed.previousVersion || !installed.previousManifest) return null;
-  if (RUNS_ON_PHONE && !runsOnPhone({ manifest: installed.previousManifest })) return null;
+  if (!packageRunsHere({ manifest: installed.previousManifest })) return null;
   return { ...installed, version: installed.previousVersion, manifest: installed.previousManifest };
 }
 

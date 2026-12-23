@@ -17,7 +17,6 @@ import { readGalleryTagPayload } from "../services/image/gallery-tag-payload.js"
 import { assignChatPictureToGallery } from "../services/image/assign-chat-gallery-image.js";
 import { findGalleryRowByFilename, resolveStoredGalleryFile } from "../services/image/gallery-file-lifecycle.js";
 import {
-  MARI_PREVIEW_CHAT_ID,
   MariImageValidationError,
   findMariPreviewFile,
   getMariImagesService,
@@ -26,6 +25,7 @@ import {
   readMariPreviewAssetSeed,
   swapMariPreviewAssetInMessage,
 } from "../services/mari-db/mari-images.service.js";
+import { MARI_PREVIEW_CHAT_ID } from "../services/mari-db/mari-preview-list.js";
 import { SceneVideoPromptReviewError } from "../services/video/scene-video-prompt-review.js";
 import { serializeSceneVideo } from "../services/video/chat-video-messages.js";
 import { parseChatMetadata } from "../services/chats/chat-records.js";

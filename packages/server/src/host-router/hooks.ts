@@ -1,6 +1,7 @@
 // Hook runners ported from Fastify (lib/hooks.js), callback for callback, so hooks and handlers run in the same order
 // and the same async context as they do on Fastify. A hook either calls `done` or returns a promise; a reply sent from
 // a hook ends the chain.
+// Ported code: fastify (see scripts/ported-sources.json)
 import { errors } from "./errors.js";
 import type { ParserTable } from "./body.js";
 
