@@ -86,9 +86,26 @@ try {
   assert.deepEqual(readdirSync(backups), ["marinara-backup-2026-01-02_03-04-05"], "a failed backup leaves nothing");
 
   // What a stopped backup left is removed by the next one, but not a folder another request is still writing: two
-  // backups asked for at once both finish, each under its own name.
+  // backups asked for at once both finish, each under its own name, also when both get to naming at the same moment.
   await mkdir(join(backups, ".unfinished-marinara-backup-0a1b2c3d", "storage"), { recursive: true });
+  const originalRename = fs.rename;
+  let naming = 0;
+  let bothNaming = () => {};
+  const bothAreNaming = new Promise<void>((resolve) => (bothNaming = resolve));
+  Object.assign(fs, {
+    rename: async (from: string, to: string) => {
+      if (from.includes(".unfinished-marinara-backup-")) {
+        if (++naming === 2) bothNaming();
+        await bothAreNaming;
+      }
+      return originalRename(from, to);
+    },
+  });
+  syncBuiltinESMExports();
   const made = await Promise.all([1, 2].map(() => app.inject({ method: "POST", url: "/api/backup" })));
+  Object.assign(fs, { rename: originalRename });
+  syncBuiltinESMExports();
+  for (const reply of made) assert.equal(reply.statusCode, 200, reply.body);
   const names = made.map((reply) => reply.json().backupName as string);
   assert.equal(new Set(names).size, 2, `two backups, two names: ${names.join(", ")}`);
   assert.deepEqual(readdirSync(backups).sort(), ["marinara-backup-2026-01-02_03-04-05", ...names].sort());

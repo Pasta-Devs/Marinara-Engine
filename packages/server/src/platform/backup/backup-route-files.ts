@@ -82,14 +82,14 @@ export function limitUploadBody(payload: NodeJS.ReadableStream, limitBytes: numb
 
 /** A backup folder Create Backup is still writing, or was when the Engine stopped. listBackupFolders leaves it out. */
 const UNFINISHED_BACKUP_PREFIX = ".unfinished-marinara-backup-";
-/** The unfinished folders being written now, which no clean-up may take. */
-const backupFoldersBeingWritten = new Set<string>();
+/** The names in use by a Create Backup that is running: its hidden folder, which no clean-up may take, then its name. */
+const backupNamesInUse = new Set<string>();
 
 /** Deletes the folders a stopped Create Backup left. */
 export async function removeUnfinishedBackupFolders(): Promise<void> {
   const backupsRoot = getBackupsRoot();
   for (const name of await readdir(backupsRoot).catch(() => [] as string[])) {
-    if (!name.startsWith(UNFINISHED_BACKUP_PREFIX) || backupFoldersBeingWritten.has(name)) continue;
+    if (!name.startsWith(UNFINISHED_BACKUP_PREFIX) || backupNamesInUse.has(name)) continue;
     await rm(join(backupsRoot, name), { recursive: true, force: true }).catch((error: unknown) =>
       logger.warn(error, "[backup] Could not remove the unfinished backup folder %s", name),
     );
@@ -107,7 +107,8 @@ export async function createBackupFolder(db: DB, backupName: string): Promise<st
   const unfinishedName = `${UNFINISHED_BACKUP_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
   const backupDir = join(backupsRoot, unfinishedName);
 
-  backupFoldersBeingWritten.add(unfinishedName);
+  let name = "";
+  backupNamesInUse.add(unfinishedName);
   try {
     await removeUnfinishedBackupFolders();
     await mkdir(backupDir, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
@@ -133,8 +134,11 @@ export async function createBackupFolder(db: DB, backupName: string): Promise<st
     await hardenPrivateBackupTree(backupDir);
     await flushFile(join(backupDir, "marinara-profile.zip"));
 
-    let name = backupName;
-    for (let number = 2; existsSync(join(backupsRoot, name)); number++) name = `${backupName}-${number}`;
+    // Checked and reserved in one step, so two backups that end together can't both see the name as free.
+    const taken = (candidate: string) => backupNamesInUse.has(candidate) || existsSync(join(backupsRoot, candidate));
+    name = backupName;
+    for (let number = 2; taken(name); number++) name = `${backupName}-${number}`;
+    backupNamesInUse.add(name);
     await renameWithRetry(backupDir, join(backupsRoot, name));
     await flushDirectory(backupsRoot);
     return name;
@@ -144,7 +148,8 @@ export async function createBackupFolder(db: DB, backupName: string): Promise<st
     );
     throw error;
   } finally {
-    backupFoldersBeingWritten.delete(unfinishedName);
+    backupNamesInUse.delete(unfinishedName);
+    backupNamesInUse.delete(name);
   }
 }
 
