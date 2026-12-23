@@ -574,7 +574,7 @@ await part("turning", "the same Home still, then with something turning on it: a
       health: await driver({ cmd: "bench", path: "/api/health", count: 20, headers: [["accept", "application/json"]] }),
       posts: await driver({ cmd: "posts", ms: 3_000 }),
     }));
-    return { frameMs, requestMs: spread(result.health.times), messageToUiThreadMs: spread(result.posts.ordinary) };
+    return { frameMs, requestMs: spread(result.health.times), messageToUiThreadMs: spread(result.posts.waits) };
   };
   const still = await sample();
   await turn(page, true);

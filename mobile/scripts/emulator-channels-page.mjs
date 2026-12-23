@@ -77,22 +77,6 @@ async function timeFiles(files, until) {
   return calls;
 }
 
-/**
- * Fetches one of the page's own files again and again, which the app answers through shouldInterceptRequest, on a thread
- * that is not its UI thread: [asked, answered].
- * @param {number} until
- */
-async function timeOwnFiles(until) {
-  const calls = [];
-  while (Date.now() < until) {
-    const asked = Date.now();
-    await (await fetch(`${globalThis.origin}/strings.mjs`)).arrayBuffer();
-    calls.push([asked, Date.now()]);
-    await sleep(EVERY_MS);
-  }
-  return calls;
-}
-
 /** Reads the server's stream of times: [sent on the server's clock, arrived]. @param {HandOver["http"]} http @param {string} server @param {number} until */
 async function timeHttp(http, server, until) {
   const stop = new AbortController();
@@ -145,17 +129,11 @@ if (typeof scope.WorkerGlobalScope === "function" && scope instanceof scope.Work
           async start(controller) {
             const until = Date.now() + Number(path.slice(1));
             const ticks = setInterval(() => controller.enqueue(encoder.encode(`${Date.now()};`)), EVERY_MS);
-            const timed = Promise.all([
-              timeFiles(files, until),
-              timeHttp(http, String(settings.SERVER), until),
-              timeOwnFiles(until),
-            ]);
+            const timed = Promise.all([timeFiles(files, until), timeHttp(http, String(settings.SERVER), until)]);
             await sleep(until - Date.now());
             clearInterval(ticks);
-            const [fileCalls, httpPieces, ownFiles] = await timed;
-            controller.enqueue(
-              encoder.encode(`\n${JSON.stringify({ fileCalls, httpPieces, ownFiles, port: await port })}`),
-            );
+            const [fileCalls, httpPieces] = await timed;
+            controller.enqueue(encoder.encode(`\n${JSON.stringify({ fileCalls, httpPieces, port: await port })}`));
             port = null;
             controller.close();
           },

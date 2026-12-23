@@ -7,7 +7,6 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.webkit.WebView;
 import androidx.annotation.NonNull;
-import androidx.core.os.HandlerCompat;
 import androidx.webkit.WebMessageCompat;
 import androidx.webkit.WebMessagePortCompat;
 import androidx.webkit.WebViewCompat;
@@ -100,29 +99,20 @@ final class ChannelProbe {
         return features;
     }
 
-    /**
-     * How long a message to the UI thread waits, in ms, one of each kind every 20 ms for `ms`: "ordinary", what a plain
-     * Handler sends, which Android keeps back behind the barrier of a frame it has scheduled, and "asynchronous", which
-     * passes that barrier. A thread that may block.
-     */
+    /** How long a Handler's message to the UI thread waits, in ms, one every 20 ms for `ms`. A thread that may block. */
     static JSONObject posts(long ms) throws JSONException, InterruptedException {
-        JSONObject waits = new JSONObject();
-        String[] kinds = { "ordinary", "asynchronous" };
-        Handler[] handlers = { new Handler(Looper.getMainLooper()), HandlerCompat.createAsync(Looper.getMainLooper()) };
-        for (String kind : kinds) waits.put(kind, new JSONArray());
+        JSONArray waits = new JSONArray();
+        Handler main = new Handler(Looper.getMainLooper());
         long until = SystemClock.elapsedRealtime() + ms;
         while (SystemClock.elapsedRealtime() < until) {
-            for (int kind = 0; kind < kinds.length; kind++) {
-                JSONArray list = waits.getJSONArray(kinds[kind]);
-                long asked = System.nanoTime();
-                handlers[kind].post(() -> list.put((System.nanoTime() - asked) / 1_000_000));
-            }
+            long asked = System.nanoTime();
+            main.post(() -> waits.put((System.nanoTime() - asked) / 1_000_000));
             Thread.sleep(EVERY_MS);
         }
-        // The last to be sent: once it has run, the lists change no more.
+        // The last to be sent: once it has run, the list changes no more.
         CountDownLatch ran = new CountDownLatch(1);
-        handlers[0].post(ran::countDown);
+        main.post(ran::countDown);
         ran.await();
-        return waits;
+        return new JSONObject().put("waits", waits);
     }
 }

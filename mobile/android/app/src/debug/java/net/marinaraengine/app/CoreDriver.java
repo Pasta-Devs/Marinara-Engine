@@ -46,7 +46,7 @@ import org.json.JSONObject;
  *     with a line of JSON after), then a line of JSON with the hashes, times, reads and what the relay held.
  * {"cmd":"bench", "method", "path", "count", "parallel"}   requests timed here, with no adb between
  * {"cmd":"flush"}  {"cmd":"stats"}  {"cmd":"killRenderer"}  {"cmd":"clock"}
- * {"cmd":"hold", "ms"}  {"cmd":"ports", "ms"}  {"cmd":"posts", "ms"}   ChannelProbe's, for emulator-channels.mjs
+ * {"cmd":"hold", "ms"}  {"cmd":"ports", "ms"}  {"cmd":"posts", "ms"}   ChannelProbe's, to measure waits with
  * </pre>
  *
  * Every request goes through CoreRelay, as the interface's will.

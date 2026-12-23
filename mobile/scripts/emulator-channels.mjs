@@ -14,8 +14,7 @@
 // - while a script on the connect screen runs for 2 seconds, three times: the app's web views share one renderer
 //   process, and pages in it share its main thread;
 // - while something turns on the connect screen, which makes Android draw frame after frame.
-// One more way is timed beside them: the worker fetches a small file of the page's own, which the app answers through
-// shouldInterceptRequest. emulator-interface.mjs times a request to the real core with something turning on Home.
+// emulator-interface.mjs times a request to the real core with something turning on Home.
 // It reports. It fails only when it could not measure: how long is too long is for the change that shortens a wait.
 // The numbers come from an emulator on a PC processor, drawn as in emulator-interface.mjs: they compare the ways with
 // each other. It prints a table and writes channels.json to --out.
@@ -89,7 +88,6 @@ const WAYS = {
   portAppToPage: "Port on the page's main thread: app to page",
   portWorkerToApp: "Port in the core's worker: worker to app",
   portAppToWorker: "Port in the core's worker: app to worker",
-  ownFile: "A file of the core's page, fetched by its worker",
 };
 /** @typedef {Record<string, Array<[number, number]>>} Waits when each message was sent, on the device's clock, and how long it took */
 
@@ -110,7 +108,7 @@ async function measure(work) {
   assert.equal(trailer.error, null, trailer.error);
   const text = body.toString("latin1");
   const line = text.indexOf("\n");
-  const { fileCalls, httpPieces, ownFiles, port: inWorker } = JSON.parse(text.slice(line + 1));
+  const { fileCalls, httpPieces, port: inWorker } = JSON.parse(text.slice(line + 1));
   const onPage = await core.run("globalThis.qcPort");
   // Each time in the answer reached the app with the read that held its last byte.
   /** @type {Array<[number, number]>} */
@@ -133,7 +131,6 @@ async function measure(work) {
     portAppToPage: between(onPage.pushes),
     portWorkerToApp: between(inWorker.echoes),
     portAppToWorker: between(inWorker.pushes),
-    ownFile: between(ownFiles),
   };
   for (const [way, list] of Object.entries(waits)) assert.ok(list.length > 20, `${way} was timed (${list.length})`);
   return { waits, result };
@@ -224,11 +221,9 @@ say(`a script on the connect screen running for ${HOLD_MS} ms, ${HOLDS} times`);
 say("something turning on the connect screen");
 {
   await turn(app, true);
-  const { waits, result } = await measure(() => whileDrawing(() => driver({ cmd: "posts", ms: 6_000 })));
+  const { waits, result } = await measure(() => whileDrawing(() => sleep(6_000)));
   await turn(app, false);
   report.turning = { frameMs: result.frameMs, ...spreads(waits) };
-  report.turning.ordinaryPost = spread(result.result.ordinary);
-  report.turning.asynchronousPost = spread(result.result.asynchronous);
   note(JSON.stringify(report.turning));
 }
 core.close();
@@ -254,9 +249,5 @@ for (const [way, name] of Object.entries(WAYS)) {
   );
   console.log(`| ${name} | ${pair(report.still[way])} | ${held} | ${script} | ${pair(report.turning[way])} |`);
 }
-console.log(
-  `| An ordinary / an asynchronous message to the UI thread | | | | ` +
-    `${pair(report.turning.ordinaryPost)}, ${pair(report.turning.asynchronousPost)} |`,
-);
 say("measured");
 process.exit(0);
