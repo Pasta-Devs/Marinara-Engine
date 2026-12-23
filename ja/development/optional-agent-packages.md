@@ -454,7 +454,7 @@ Engineは、`GET /api/capability-packages/:id/documentation?guide=overview`で�
 
 パッケージのサーバーは、`DATA_DIR/capability-packages/versions/<id>/<version>`から直接は実行されません。有効化のたびに、インストール済みのファイルを検証し、`DATA_DIR/capability-runtime-snapshots`の下の新しいフォルダーにコピーして、そのコピーをインポートします。コピーは、そのランタイムが停止すると削除されます。
 
-- **ランタイムのコピー。** コピーには、クライアントのエントリーポイントを除く、検証済みのマニフェストのファイルがすべて含まれます。クライアントのエントリーポイントはサーバーが読み込むことはなく、ブラウザーは`versions/`から取得します。アセットは残るので、Quartermasterが`icons/`を読むように、サーバーは自分の`server.mjs`の隣にあるファイルを読めます。コピーしたファイルは読み取り専用です。
+- **ランタイムのコピー。** コピーには、クライアントのエントリーポイントとスマートフォン用のサーバーファイル（Capability API 1.877）を除く、検証済みのマニフェストのファイルがすべて含まれます。サーバーはどちらも読み込まず、ブラウザーはクライアントのエントリーポイントを`versions/`から取得します。アセットは残るので、Quartermasterが`icons/`を読むように、サーバーは自分の`server.mjs`の隣にあるファイルを読めます。コピーしたファイルは読み取り専用です。
 - **起動時の整理。** クラッシュや強制終了では、コピーの後片付けが行われません。Engineは起動するたびに、どのパッケージも有効化する前に、共有の`node_modules`リンクを除いて`capability-runtime-snapshots`内のエントリーをすべて削除します。新しいプロセスがそれらを使っていることはありえないからです。削除の前に読み取り専用のファイルを書き込み可能にし(Windowsではこれが必要です)、リンクをたどることはありません。この手順に進むのは、ストレージの書き込みリースを持つプロセスだけです。そのため、同じデータフォルダーで2つ目のEngineを起動しても、ストレージを開いた時点で停止し、動作中のEngineのコピーを削除することはありません。
 - **残すバージョン。** `versions/<id>`には、現在のバージョンと`previousVersion`が残ります。後者は、新しいサーバーランタイムが起動に失敗したときにロールバックで戻すバージョンです。それより古いバージョンと、失敗してロールバックされたアップデートのバージョンは、有効化かアップデートが成功した後と起動時に削除されます。アップデートが再起動待ちのパッケージ(`restart-required`)や、ランタイムがまだ起動していないパッケージ(`readiness: "pending"`)は、起動するまですべてのバージョンを残します。
 - **削除されないもの:** パッケージのデータ(`DATA_DIR/package-data/<id>`や`DATA_DIR/long-term-memory`などのフォルダーや、`storage`内のパッケージのテーブル)、チャット、設定、`installed.json`、アップデートの判断、`.install-*`フォルダー、レジストリーにないIDの`versions/`フォルダー。アンインストールでは、これまでどおりパッケージのコードが削除され、データは残ります。
@@ -694,6 +694,54 @@ await api.registerRoutes(
 - ほかのメソッドのルートに`media: true`を付けると、`registerRoutes`がエラーを投げます。
 - 同じEngineの実行中にパッケージが最初に`registerPrivilegedRoutes`で登録したパスは、Fastifyがルートの最初の登録のフックを保持するため、Engineが再起動するまで管理者の確認が続きます。
 - パッケージはどのEngineでも設定できます。1.869より前のEngineは`media`を無視して管理者の確認を続けるので、ファイルはパッケージのほかのルートが動く場所でだけ読み込まれます。
+
+### Capability API 1.877: スマートフォン用のサーバーファイル
+
+スマートフォンアプリ（#11270）は、NodeなしでEngineを自分のWebビューの中で動かします。そこではパッケージの`server.mjs`を読み込めません。Webビューには`node_modules`がなく、Webビュー自身の`await`を使うコードは、Engineが追跡しているチャットのロックやストレージのトランザクションを失うからです。そこでパッケージは、同じサーバーのスマートフォン用のビルドをもう1つ用意し、`entrypoints.phoneServer`にその名前を書きます:
+
+```json
+{
+  "schemaVersion": 2,
+  "capabilityApi": { "major": 1, "minor": 877 },
+  "entrypoints": { "server": "server.mjs", "phoneServer": "phone-server.js" }
+}
+```
+
+- スマートフォン用のファイルは、ほかのファイルと同じくサイズとSHA-256とともに`files`に載せます。`entrypoints.server`も必要です。
+- コンピューターやTermuxのNodeで動くEngineは、このファイルを検証しますが、読み込むことはありません。スマートフォンアプリもすべてのファイルを検証し、`server`の代わりにスマートフォン用のファイルを実行します。
+- スマートフォンアプリでは、`server`があり`phoneServer`がないパッケージは、インストールされたままオフになります。データとバージョンは残ります。
+- このキーはどのEngineでも設定できるわけではありません。1.877より前のEngineはこのキーのあるマニフェストを拒否するので、キーを持つパッケージは1.877を宣言します。
+
+#### スマートフォン用のファイルをビルドする
+
+Engine自身のツールを使い、パッケージをインストール済み（`pnpm install`）のEngineのチェックアウトからビルドします。コマンドとして使う場合:
+
+```bash
+node scripts/build-package-phone-server.mjs path/to/server.mjs --out path/to/phone-server.js
+```
+
+パッケージのビルドスクリプトから使う場合は、`entry`以外のオプションはすべてesbuildに渡されます:
+
+```js
+const { buildPackagePhoneServer } = await import(`${engineRoot}/scripts/build-package-phone-server.mjs`);
+const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
+```
+
+ツールは、`zod`など、サーバーがインポートするものをファイルにバンドルします。スマートフォンで実行できないものがあると失敗し、それぞれを含むファイルとともにすべて一覧で示します:
+
+- `node:net`のように、スマートフォンに対応するものがないNodeのモジュール、または`node:os`の`homedir`のように、スマートフォン側にない関数
+- `sharp`のように、Nodeそのものを必要とするパッケージ
+- ビルドから見えないものの`import()`や`require()`
+- 関数の外にある`await`
+
+#### スマートフォンでサーバーが使えるもの
+
+- `activate(context)`には、コンピューターと同じ`api`が渡されます。`context.app`はEngine自身のルーターで、Engineが使うFastifyの呼び出しを受け付けますが、Fastifyそのものではありません。`context.dataDir`はアプリのストレージ内のパスです。
+- `async_hooks`、`crypto`、`fs`、`fs/promises`、`os`、`path`、`stream`、`stream/promises`、`string_decoder`、`url`、`util`、`zlib`には、Engine自身が使う関数があります。`AsyncLocalStorage`には`run`、`exit`、`getStore`があります。
+- `import.meta.url`は、インストールされたファイルの中の`server`のアドレスになります。そこから組み立てたパスで、サーバーの隣にあるファイルが見つかります。
+- ファイルは`node:fs/promises`か`api.files`で読み取ってください。スマートフォンはストレージを非同期でしか読めないので、`readFileSync`はエラーを投げます。
+- `fetch`はアプリを通してほかのサーバーに届きます。スマートフォンでは待ち受けているサーバーがないので、`127.0.0.1`へのリクエストはEngineに届きません。
+- コピーする古いフォルダーがある場合、`api.files.adoptLegacyFolder`はそこでは失敗します。
 
 <a id="compatibility-migration"></a>
 

@@ -427,7 +427,7 @@ Engine 通过 `GET /api/capability-packages/:id/documentation?guide=overview` �
 
 包的服务器端并不直接从 `DATA_DIR/capability-packages/versions/<id>/<version>` 运行。每次激活都会校验已安装的文件，把它们复制到 `DATA_DIR/capability-runtime-snapshots` 下的一个新文件夹，然后导入这份副本。该运行时停止时，副本就会被删除。
 
-- **运行时副本。** 副本包含除客户端入口点之外的所有已校验清单文件。服务器从不加载客户端入口点，浏览器则从 `versions/` 获取它。资源文件会保留，所以服务器可以读取 `server.mjs` 旁边的文件，就像 Quartermaster 读取 `icons/` 那样。复制出的文件是只读的。
+- **运行时副本。** 副本包含除客户端入口点和手机服务器文件（Capability API 1.877）之外的所有已校验清单文件。服务器不加载这两个文件，浏览器则从 `versions/` 获取客户端入口点。资源文件会保留，所以服务器可以读取 `server.mjs` 旁边的文件，就像 Quartermaster 读取 `icons/` 那样。复制出的文件是只读的。
 - **启动清扫。** 崩溃或强制停止会跳过副本的清理。每次启动时，在任何包激活之前，Engine 都会删除 `capability-runtime-snapshots` 里除共享 `node_modules` 链接之外的全部内容，因为新进程不可能正在使用它们。删除前它会先把只读文件改为可写（Windows 需要这一步），并且从不跟随链接。只有持有存储写入租约的进程才会走到这一步，所以在同一个数据文件夹上启动的第二个 Engine 会在打开存储时停下，绝不会删除正在运行的 Engine 的副本。
 - **保留的版本。** `versions/<id>` 保留当前版本和 `previousVersion`；新的服务器运行时启动失败时，回滚会恢复后者。更旧的版本，以及更新失败后被回滚掉的那个版本，会在激活或更新成功后以及启动时删除。如果某个包的更新正在等待重启（`restart-required`），或者它的运行时还没启动（`readiness: "pending"`），它会保留所有版本，直到启动为止。
 - **永不删除：** 包数据（例如 `DATA_DIR/package-data/<id>` 和 `DATA_DIR/long-term-memory` 这类文件夹，以及包在 `storage` 中的数据表）、聊天、设置、`installed.json`、更新决定、`.install-*` 文件夹，以及注册表中不存在的 ID 对应的 `versions/` 文件夹。卸载仍会移除包的代码，并保留它的数据。
@@ -667,6 +667,54 @@ await api.registerRoutes(
 - 在其他方法的路由上设置 `media: true` 会让 `registerRoutes` 抛出错误。
 - 包在同一次 Engine 运行中最先用 `registerPrivilegedRoutes` 注册的路径，会一直保留管理员检查，直到 Engine 重启，因为 Fastify 会保留路由第一次注册时的钩子。
 - 包可以在任何 Engine 上设置它。1.869 之前的 Engine 会忽略 `media` 并保留管理员检查，所以文件只在包的其他路由能用的地方加载。
+
+### Capability API 1.877：手机用的服务器文件
+
+手机应用（#11270）在自己的网页视图里运行 Engine，没有 Node。它在那里无法加载包的 `server.mjs`：网页视图没有 `node_modules`，而使用网页视图自带 `await` 的代码会丢失 Engine 跟踪的聊天锁和存储事务。因此，包会带上同一个服务器的第二个构建，供手机使用，并在 `entrypoints.phoneServer` 中写明它：
+
+```json
+{
+  "schemaVersion": 2,
+  "capabilityApi": { "major": 1, "minor": 877 },
+  "entrypoints": { "server": "server.mjs", "phoneServer": "phone-server.js" }
+}
+```
+
+- 手机文件和其他文件一样，连同大小和 SHA-256 列在 `files` 中，并且必须同时有 `entrypoints.server`。
+- 在 Node 上运行的 Engine（电脑上或 Termux 中）会校验这个文件，但从不加载它。手机应用也会校验每个文件，并运行手机文件来代替 `server`。
+- 在手机应用中，有 `server` 而没有 `phoneServer` 的包会保持已安装但关闭的状态。它的数据和版本都会保留。
+- 包不能在任何 Engine 上都设置这个键。1.877 之前的 Engine 会拒绝带有这个键的清单，所以带有它的包要声明 1.877。
+
+#### 构建手机文件
+
+用 Engine 自带的工具构建，在已安装依赖包（`pnpm install`）的 Engine 检出目录中运行。作为命令：
+
+```bash
+node scripts/build-package-phone-server.mjs path/to/server.mjs --out path/to/phone-server.js
+```
+
+也可以在包的构建脚本中使用，除 `entry` 之外的选项都会传给 esbuild：
+
+```js
+const { buildPackagePhoneServer } = await import(`${engineRoot}/scripts/build-package-phone-server.mjs`);
+const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
+```
+
+工具会把服务器导入的内容（例如 `zod`）打包进去。遇到手机无法运行的内容时它会失败，并列出全部这类内容以及各自所在的文件：
+
+- 手机上没有对应版本的 Node 模块，例如 `node:net`，或手机版本中缺少的函数，例如 `node:os` 的 `homedir`；
+- 需要 Node 本身的包，例如 `sharp`；
+- 对构建时看不到的内容使用 `import()` 或 `require()`；
+- 函数之外的 `await`。
+
+#### 服务器在手机上可以使用什么
+
+- `activate(context)` 得到的 `api` 与电脑上相同。`context.app` 是 Engine 自己的路由器，它接受 Engine 自身使用的 Fastify 调用，但不是 Fastify 本身。`context.dataDir` 是应用存储中的路径。
+- `async_hooks`、`crypto`、`fs`、`fs/promises`、`os`、`path`、`stream`、`stream/promises`、`string_decoder`、`url`、`util` 和 `zlib` 提供 Engine 自身使用的函数。`AsyncLocalStorage` 有 `run`、`exit` 和 `getStore`。
+- `import.meta.url` 读出的是 `server` 在已安装文件中的地址，所以用它拼出的路径能找到服务器旁边的文件。
+- 用 `node:fs/promises` 或 `api.files` 读取文件。`readFileSync` 会抛出错误，因为手机只能异步读取存储。
+- `fetch` 通过应用访问其他服务器。手机上没有服务器在监听，所以发往 `127.0.0.1` 的请求到不了 Engine。
+- 如果有旧文件夹需要复制，`api.files.adoptLegacyFolder` 在那里会失败。
 
 <a id="compatibility-migration"></a>
 
