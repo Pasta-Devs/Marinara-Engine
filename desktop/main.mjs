@@ -30,7 +30,7 @@ import {
   shell,
   Tray,
 } from "electron";
-import { fork } from "node:child_process";
+import { fork, spawn } from "node:child_process";
 import {
   chmodSync,
   closeSync,
@@ -903,15 +903,39 @@ async function changeHardwareAcceleration(/** @type {boolean} */ on) {
 }
 
 /**
- * Starts the app again through the same graceful stop as Quit. Electron starts the new copy once this process has
- * exited, and this process exits only after its server has (superviseServer), so the new copy finds the server's port
- * and data folder free.
+ * Starts the app again through the same graceful stop as Quit. The new copy starts once this process has exited, and this
+ * process exits only after its server has (superviseServer), so the new copy finds the server's port and data folder
+ * free.
  */
 function restart() {
-  // An AppImage runs from a mount that goes away with it, so the new copy starts from the AppImage file.
   const appImage = appImageFile();
-  app.relaunch(appImage ? { execPath: appImage, args: process.argv.slice(1) } : undefined);
+  if (appImage) startAppImageLater(appImage);
+  else app.relaunch();
   app.quit();
+}
+
+/**
+ * An AppImage runs from a mount that goes away with it, so the new copy starts from the file. app.relaunch cannot start
+ * it: it takes the right to use setuid programs (no_new_privs) from the new copy, which mounts itself with one,
+ * fusermount. A shell waits instead, bash as in the AppImage's own launcher: its input ends when this process does. It
+ * first closes the files it got from this process, which would keep the old mount, and the new copy does not get the
+ * variables that point into that mount.
+ * @param {string} appImage
+ */
+function startAppImageLater(appImage) {
+  const mount = String(process.env.APPDIR);
+  const env = Object.entries(process.env).map(([name, value = ""]) => {
+    const parts = value.split(":").filter((part) => !part.startsWith(mount));
+    return [name, parts.join(":")];
+  });
+  const script =
+    'for fd in /proc/self/fd/*; do fd=${fd##*/}; [ "$fd" -le 2 ] || eval "exec $fd>&-"; done; ' +
+    'read -r _; exec "$0" "$@" </dev/null';
+  spawn("bash", ["-c", script, appImage, ...process.argv.slice(1)], {
+    detached: true,
+    stdio: ["pipe", "ignore", "ignore"],
+    env: Object.fromEntries(env),
+  }).unref();
 }
 
 /**

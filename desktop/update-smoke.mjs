@@ -250,10 +250,10 @@ dialog.showMessageBox = async (...args) => {
 dialog.showOpenDialog = () => new Promise((done) => { smoke.pick = () => done({ canceled: true, filePaths: [] }); });
 dialog.showErrorBox = (message, detail) => smoke.shown.push({ message, detail });
 shell.openExternal = async (url) => void smoke.opened.push(url);
-// The new copy must not wait for a debugger too.
-const { relaunch } = app;
-app.relaunch = (options) =>
-  relaunch.call(app, { ...options, args: (options?.args ?? process.argv.slice(1)).filter((arg) => !arg.startsWith("--inspect")) });
+// The new AppImage must not wait for a debugger too.
+const { spawn } = childProcess;
+childProcess.spawn = (file, args, options) =>
+  spawn(file, args.filter((arg) => !arg.startsWith("--inspect")), options);
 app.on("browser-window-created", (_event, window) => {
   const contents = window.webContents;
   const send = contents.executeJavaScript.bind(contents);

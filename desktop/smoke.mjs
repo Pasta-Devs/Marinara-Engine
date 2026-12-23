@@ -864,7 +864,14 @@ try {
   // Electron to start the app again (recorded here, so the test starts the next copy itself).
   await catchNotices();
   await app?.evaluate(({ app: shell }) => {
-    shell.relaunch = (options) => void process.stdout.write(`[smoke] relaunch requested ${JSON.stringify(options)}\n`);
+    const recorded = (/** @type {unknown[]} */ ...args) => {
+      process.stdout.write(`[smoke] relaunch requested ${JSON.stringify(args)}\n`);
+    };
+    shell.relaunch = recorded;
+    // An AppImage starts its next copy through a shell.
+    const childProcess = process.getBuiltinModule("node:child_process");
+    childProcess.spawn = /** @type {any} */ ((/** @type {unknown[]} */ ...args) => (recorded(...args), { unref() {} }));
+    process.getBuiltinModule("node:module").syncBuiltinESMExports();
   });
   // A switch that cannot be saved (a folder in the way of the new file) is set back and says so, with no restart.
   mkdirSync(`${settingsFile}.tmp`);

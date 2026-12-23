@@ -90,8 +90,9 @@ export async function launchApp(executable, args, { stub, cwd, env }) {
   await send("Runtime.runIfWaitingForDebugger");
   await atStart;
   await evaluate(`require(${JSON.stringify(stub)})`);
+  // The debugger stays on: turning it off while the app reads its modules can end the app (SIGTRAP), and did each time
+  // from an AppImage's slower mount.
   await send("Debugger.resume");
-  await send("Debugger.disable");
   return { child, output: () => output, closed, evaluate, socket };
 }
 

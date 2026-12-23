@@ -174,6 +174,7 @@ async function roundTrip({ program, args = [], profile, refused, quit }) {
   writeFileSync(
     stub,
     `const { app, dialog } = require("electron");
+const childProcess = require("node:child_process");
 globalThis.shown = [];
 dialog.showMessageBox = async (...args) => {
   const { message, detail, buttons } = args.at(-1);
@@ -181,10 +182,11 @@ dialog.showMessageBox = async (...args) => {
   if (!answer) shown.push({ message, detail });
   return { response: answer ? buttons.indexOf(answer) : 0, checkboxChecked: false };
 };
-// The new version must not wait for a debugger too.
-const { relaunch } = app;
-app.relaunch = (options) =>
-  relaunch.call(app, { ...options, args: options.args.filter((arg) => !arg.startsWith("--inspect")) });
+// The new version must not wait for a debugger too. Only an AppImage starts it from here.
+const { spawn } = childProcess;
+childProcess.spawn = (file, args, options) =>
+  spawn(file, args.filter((arg) => !arg.startsWith("--inspect")), options);
+require("node:module").syncBuiltinESMExports();
 `,
   );
   const feed = await serveReleases();
@@ -437,7 +439,8 @@ async function macos() {
   await roundTrip({
     program,
     profile: join(homedir(), "Library", "Application Support", "Marinara Engine"),
-    quit: () => endApp((command) => command.startsWith(program)),
+    // macOS's updater starts it from the folder's real path (/private/var/...).
+    quit: () => endApp((command) => command.includes(program)),
   });
   assert.deepEqual(contents(app), whole, "the app is the new one, with its signature whole");
 }
