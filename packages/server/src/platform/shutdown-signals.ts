@@ -1,4 +1,4 @@
-import { logger, stopLoggingIfStdoutGone } from "../lib/logger.js";
+import { logger } from "../lib/logger.js";
 import { noteSessionExitKind } from "./session-postmortem.js";
 import type { ShutdownDeadlineOptions } from "./shutdown-deadline.js";
 import { UNBOUNDED_RUNTIME_STOP_BUDGET_MS } from "../lib/shutdown-steps.js";
@@ -181,20 +181,15 @@ export function onStopMessage(stop: () => void, parentGone: () => void = stop): 
   const listener = (message: unknown) => {
     if ((message as { type?: unknown } | null)?.type === "marinara:stop") stop();
   };
-  const disconnected = () => {
-    // The packaged app reads this server's output: with the app gone, a line still waiting would keep it from exiting.
-    stopLoggingIfStdoutGone();
-    parentGone();
-  };
   process.on("message", listener);
   // process.send exists only in a process started with a channel, and stays after the channel closes.
   if (isStopWithParentEnabled() && process.send) {
-    if (process.connected) process.once("disconnect", disconnected);
-    else disconnected();
+    if (process.connected) process.once("disconnect", parentGone);
+    else parentGone();
   }
   return () => {
     process.off("message", listener);
-    process.off("disconnect", disconnected);
+    process.off("disconnect", parentGone);
   };
 }
 

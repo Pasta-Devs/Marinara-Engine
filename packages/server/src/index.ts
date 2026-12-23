@@ -62,13 +62,17 @@ function logFatalProcessError(reason: unknown, message: string): void {
 function stopDevelopmentWatcherAfterLeaseConflict(error: unknown): void {
   if (!(error instanceof StorageWriterLeaseError) || !process.argv.includes("--marinara-dev-watch")) return;
   if (process.ppid <= 1) return;
-  try {
-    process.kill(process.ppid, "SIGTERM");
-  } catch (signalError) {
-    if ((signalError as NodeJS.ErrnoException).code !== "ESRCH") {
-      logger.warn(signalError, "[startup] Could not stop the development watcher after a writer lease conflict");
+  // The watcher answers by ending this process at once, so it is asked last: when the process exits, after the logger's
+  // own exit listener (lib/logger.ts) has got the line that names the conflict out.
+  process.once("exit", () => {
+    try {
+      process.kill(process.ppid, "SIGTERM");
+    } catch (signalError) {
+      if ((signalError as NodeJS.ErrnoException).code !== "ESRCH") {
+        logger.warn(signalError, "[startup] Could not stop the development watcher after a writer lease conflict");
+      }
     }
-  }
+  });
 }
 
 async function main() {
