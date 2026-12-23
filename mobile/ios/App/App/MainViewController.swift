@@ -124,7 +124,6 @@ final class MainViewController: UIViewController {
         starting = (done, interface, phone.restarts)
         add(interface, below: connect.view)
         interface.view.accessibilityElementsHidden = true
-        if phone.state.name == "ready" { openOnPhone() }
     }
 
     /// Loads the core's page below everything else, and hears how that goes.
@@ -135,6 +134,7 @@ final class MainViewController: UIViewController {
             guard let self, let phone, phone === self.phone else { return }
             if state == "ready" { openOnPhone() } else { phoneStopped(PhoneFailure(code: "stopped", detail: reason)) }
         }
+        phone.onGuarded = { [weak self] in self?.openOnPhone() }
         phone.onStopped = { [weak self, weak phone] reason in
             guard let self, let phone, phone === self.phone else { return }
             phoneStopped(PhoneFailure(code: reason == "crashed" ? reason : "stopped"))
@@ -143,10 +143,11 @@ final class MainViewController: UIViewController {
         phone.start()
     }
 
-    /// The core is ready: shows its interface when the connect screen still waits for it.
+    /// The core is ready, or the interface's frames are kept from it: shows the interface once both are so, when the connect
+    /// screen still waits for it. The choice is saved only then: a rule that WebKit refuses stops the Engine (onStopped).
     @available(iOS 17.4, *)
     private func openOnPhone() {
-        guard let phone, let (done, interface, restarts) = starting else { return }
+        guard let phone, phone.state.name == "ready", phone.isGuarded, let (done, interface, restarts) = starting else { return }
         starting = nil
         // What the interface had asked of a page of the core that ended meanwhile has failed.
         if restarts != phone.restarts { interface.load() }

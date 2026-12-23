@@ -65,6 +65,11 @@ public final class LocalEngine: InterfaceHost {
     /// The rule that keeps frames from the core, once it is ready, and the load that waits for it.
     private var rule: WKContentRuleList?
     private var waiting: (() -> Void)?
+    /// How many web views have gone: a rule that was still being compiled for one of them is not the next one's.
+    private var detached = 0
+    /// Whether the rule is in place for the web view that shows the interface, and who hears when it is.
+    public var isGuarded: Bool { rule != nil }
+    public var onGuarded: (() -> Void)?
 
     /// Nil when the folders do not hold the Engine. `plugins` are the core page's own: the files and the HTTP.
     public init?(files: EngineFiles, plugins: [CorePlugin], note: @escaping (String) -> Void) {
@@ -120,8 +125,8 @@ public final class LocalEngine: InterfaceHost {
         relay.flush(done)
     }
 
-    /// The person leaves this phone's Engine: its saves are written, and then its page goes and `done` is called. A page
-    /// that does not answer goes after five seconds.
+    /// The person leaves this phone's Engine: its saves are written, the core closes, and then its page goes and `done` is
+    /// called. A page that does not answer goes after five seconds.
     public func close(_ done: @escaping () -> Void = {}) {
         scheme.close()
         guard !stopped else { return done() }
@@ -138,7 +143,7 @@ public final class LocalEngine: InterfaceHost {
             Self.next = nil
             next()
         }
-        relay.flush { [self] in leave?($0) }
+        relay.flush(closing: true) { [self] in leave?($0) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.leave?("its page did not answer") }
     }
 
@@ -175,7 +180,7 @@ public final class LocalEngine: InterfaceHost {
     public var origin: String { InterfaceScheme.origin }
 
     public func attach(to configuration: WKWebViewConfiguration) {
-        let scheme = scheme
+        let detached = detached
         configuration.setURLSchemeHandler(scheme, forURLScheme: InterfaceScheme.name)
         let scripts = configuration.userContentController
         for source in ["window.\(InterfaceScheme.keyName) = '\(scheme.key)'", script] {
@@ -185,11 +190,8 @@ public final class LocalEngine: InterfaceHost {
         if check.leavesPolicyOut { scheme.files.common["Content-Security-Policy"] = nil }
         scripts.addUserScript(WKUserScript(source: check.script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         #endif
-        // Made anew each time: a rule kept from another version of the app would be another rule.
-        WKContentRuleListStore.default().compileContentRuleList(
-            forIdentifier: "interface", encodedContentRuleList: InterfaceScheme.rule
-        ) { [weak self] rule, error in
-            guard let self, self.scheme === scheme else { return }
+        let compiled = { [weak self] (rule: WKContentRuleList?, error: Error?) in
+            guard let self, self.detached == detached else { return }
             guard let rule else {
                 note("The rule for the interface's frames was refused: \(error?.localizedDescription ?? "")")
                 return stop("load_failed")
@@ -202,6 +204,12 @@ public final class LocalEngine: InterfaceHost {
             #endif
             ready()
         }
+        #if DEBUG
+        if Self.refusesRule { return refuse { compiled(nil, nil) } }
+        #endif
+        // Made anew each time: a rule kept from another version of the app would be another rule.
+        WKContentRuleListStore.default().compileContentRuleList(
+            forIdentifier: "interface", encodedContentRuleList: InterfaceScheme.rule, completionHandler: compiled)
     }
 
     public func whenGuarded(_ load: @escaping () -> Void) {
@@ -212,11 +220,13 @@ public final class LocalEngine: InterfaceHost {
     private func ready() {
         waiting?()
         waiting = nil
+        onGuarded?()
     }
 
     public func detach() {
         scheme.close()
         (rule, waiting) = (nil, nil)
+        detached += 1
         // The next view's key is its own.
         if let key = Self.newKey() { scheme = scheme.renewed(key: key) }
     }
@@ -251,5 +261,15 @@ public final class LocalEngine: InterfaceHost {
         var script = ""
     }
     var check = Check()
+
+    /// For a check of the connect screen's own start: WebKit refuses the rule, and later than the core is ready.
+    static var refusesRule = false
+
+    private func refuse(_ compiled: @escaping () -> Void) {
+        let ready = state.name == "ready"
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            if ready { compiled() } else { self?.refuse(compiled) }
+        }
+    }
     #endif
 }
