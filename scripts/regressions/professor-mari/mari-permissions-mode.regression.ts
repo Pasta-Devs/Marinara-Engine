@@ -422,6 +422,10 @@ try {
     // Other shell text that carries --apply.
     "cd packages && mari presets delete-section nobody --apply",
     "node scripts/compact-lorebook-scans.mjs nowhere --apply",
+    // Spellings the CLI does not read as its own flag: a shell separator on it, or the program's name in capitals.
+    "mari presets delete-section nobody --apply;echo done",
+    "mari presets list ; node scripts/compact-lorebook-scans.mjs nowhere --apply; echo done",
+    "MARI presets delete-section nobody --apply",
   ];
   const reads = [
     "mari --help",
@@ -454,6 +458,8 @@ try {
     "mari media preview --prompt dusk",
     "mari chats messages some-id --last 5",
     "mari wiki search dusk --wiki some-wiki",
+    'mari presets list --query " --apply "',
+    "mari chats search 'mari presets update --apply' | head -5",
   ]) {
     assert.equal(isMutatingWorkspaceCommand(bashCall(command)), false, `${command} is a read`);
   }

@@ -33,7 +33,7 @@ import { renderMariSkillsPrompt } from "./mari-skills-prompt.js";
 import { singleSpeakerTools, singleSpeakerPrompt } from "./mari-single-speaker.js";
 import { hasMariPreset, mariHistoryReply, mariSpeech, quickMariSpeech } from "./mari-voice.js";
 import { mariGuideAnswer, type MariVoiceDecision } from "./mari-work-result.js";
-import { mariCommandWrites } from "./mari-argv.js";
+import { mariCommandWrites, QUOTED_TEXT } from "./mari-argv.js";
 import { createMariWorkspaceContextStorage } from "../storage/mari-workspace-context.storage.js";
 import { renderMariWorkspaceContextPrompt } from "./mari-workspace-context-prompt.js";
 import { isMemoryRecallVectorizerAvailable } from "../memory-recall-embedding.js";
@@ -2736,9 +2736,10 @@ export function commandEmbedsMariCliMutation(normalizedCommand: string): boolean
 
 function bashLooksMutating(command: string): boolean {
   const normalized = command.toLowerCase();
+  // After a leading `mari`, a quoted ` --apply` is text to look for, and mariCommandWrites reads a quoted flag.
+  const flagText = /^\s*mari\s/.test(normalized) ? normalized.replace(QUOTED_TEXT, "_") : normalized;
   return (
-    // Not a command that starts with `mari`: mariCommandWrites reads those, and there ` --apply` can be quoted text.
-    /^(?!\s*mari\s)[^]*\s--apply\b/.test(normalized) ||
+    /\s--apply\b/.test(flagText) ||
     /(?:^|[;&|]\s*|\s)(?:cp|install|mkdir|mv|rm|rmdir|touch|truncate)\b/.test(normalized) ||
     /(?:^|\s)(?:sed|perl)\b[^\n;&|]*\s-i(?:\s|$)/.test(normalized) ||
     /(?:^|\s)tee(?:\s|$)/.test(normalized) ||
