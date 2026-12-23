@@ -166,8 +166,8 @@ function sendFile(request: IncomingMessage, response: ServerResponse, file: stri
   response.end(request.method === "HEAD" ? undefined : bytes);
 }
 
-/** The client's build, as the Node server serves it beside its routes, with `index` as its index.html. */
-function serveClient(request: IncomingMessage, response: ServerResponse, dist: string, index: string) {
+/** The client's build, as the Node server serves it beside its routes, with what `clientPage` gives as its index.html. */
+function serveClient(request: IncomingMessage, response: ServerResponse, dist: string, clientPage: () => string) {
   const pathname = decodeURIComponent(new URL(request.url ?? "/", "http://relay").pathname);
   // A folder's address serves its index.html, as @fastify/static's "/" does.
   const file = resolve(dist, `.${pathname}${pathname.endsWith("/") ? "index.html" : ""}`);
@@ -181,13 +181,11 @@ function serveClient(request: IncomingMessage, response: ServerResponse, dist: s
   if (isFile && file !== join(dist, "index.html")) {
     const name = file.slice(file.lastIndexOf(sep) + 1);
     const cache: Record<string, string> =
-      name === "index.html"
-        ? { "cache-control": "no-cache, must-revalidate", pragma: "no-cache", expires: "0" }
-        : name === "manifest.json"
-          ? { "cache-control": "no-store, no-cache, must-revalidate", pragma: "no-cache", expires: "0" }
-          : file.startsWith(`${dist}${sep}assets${sep}`)
-            ? { "cache-control": "public, max-age=31536000, immutable" }
-            : {};
+      name === "manifest.json"
+        ? { "cache-control": "no-store, no-cache, must-revalidate", pragma: "no-cache", expires: "0" }
+        : file.startsWith(`${dist}${sep}assets${sep}`)
+          ? { "cache-control": "public, max-age=31536000, immutable" }
+          : {};
     return sendFile(request, response, file, cache);
   }
   if (!isFile && (pathname.startsWith("/assets/") || !isNavigation(request))) {
@@ -200,7 +198,7 @@ function serveClient(request: IncomingMessage, response: ServerResponse, dist: s
     pragma: "no-cache",
     expires: "0",
   });
-  response.end(request.method === "HEAD" ? undefined : index);
+  response.end(request.method === "HEAD" ? undefined : clientPage());
 }
 
 /** Now, in ms since 1970 with a fraction, the clock the provider and the relay (relay.ts) both keep. */
@@ -356,8 +354,10 @@ export async function startBed({
   if (!existsSync(coreBundle)) {
     throw new Error(`No core bundle at ${coreBundle}: run node scripts/build-web-core.mjs --out ${coreBundle}/..`);
   }
-  const clientPage = readFileSync(join(clientDist, "index.html"), "utf8");
-  const index = marked ? markPhoneClient(clientPage) : clientPage;
+  const clientPage = () => {
+    const page = readFileSync(join(clientDist, "index.html"), "utf8");
+    return marked ? markPhoneClient(page) : page;
+  };
   const bundle = readFileSync(coreBundle);
   // The build's folder: the bundle, the files the Engine ships with (shipped/) and their list (shipped.json).
   const built = dirname(coreBundle);
@@ -447,7 +447,7 @@ export async function startBed({
   const interfaceServer = createServer((request, response) => {
     const path = new URL(request.url ?? "/", "http://relay").pathname;
     if (path === "/api" || path.startsWith("/api/")) void relay.forward(request, response);
-    else serveClient(request, response, clientDist, index);
+    else serveClient(request, response, clientDist, clientPage);
   });
 
   const listen = (server: Server) =>

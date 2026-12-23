@@ -1,0 +1,390 @@
+// What the client leaves out on a phone (#11270), in Chromium and in WebKit: its screens on the on-device core, each
+// opened in a page of its own. SCREENS names on each what a phone's core cannot do.
+// - With the mark the app puts in the page (mobile/phone-client.mjs), at a phone's and at a tablet's size, none of
+//   those entries is drawn, nothing is asked that only they need, and no request fails.
+// - The same build without the mark, as a computer serves it, draws every one of them and asks for it.
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { prepareApp, type UIStateSeed } from "../ui-state-fixture.ts";
+import { startBed, type Bed } from "./bed.ts";
+
+const PHONE = { width: 390, height: 844 };
+const TABLET = { width: 820, height: 1180 };
+
+type Made = { characterId: string; connectionId: string; chats: Record<"conversation" | "roleplay" | "game", string> };
+type Find = (page: Page) => Locator;
+type Screen = {
+  name: string;
+  /** The saved state the page starts with, and the chat it opens. */
+  ui?: (made: Made) => UIStateSeed;
+  chat?: keyof Made["chats"];
+  open?: (page: Page) => Promise<unknown>;
+  /** Drawn on both, which shows that the screen is open. */
+  stays: Find;
+  /** Drawn on a computer and gone on a phone. */
+  hidden?: Find[];
+  /** What a computer's client asks the server here, and a phone's never. */
+  asks?: string[];
+};
+
+const button = (name: string | RegExp): Find => {
+  return (page) => page.getByRole("button", { name, exact: typeof name === "string" });
+};
+const tab = (name: string): Find => {
+  return (page) => page.getByRole("tab", { name, exact: true });
+};
+const text = (words: string | RegExp): Find => {
+  return (page) => page.getByText(words, { exact: typeof words === "string" });
+};
+
+/** Opens one of the panels: from More on a phone, from its own button in the top bar on a tablet. */
+async function openPanel(page: Page, name: string) {
+  const more = page.getByRole("button", { name: "More", exact: true });
+  await expect(page.getByRole("button", { name: "Start a new conversation" })).toBeVisible();
+  if (!(await more.isVisible())) {
+    const own = page.getByRole("button", { name: new RegExp(`^${name}`, "u") }).first();
+    return void (await own.click());
+  }
+  await more.click();
+  await page.getByRole("menuitem", { name, exact: true }).click();
+}
+
+/** A tab of Settings with every section of it open. */
+const settings = (name: string) => async (page: Page) => {
+  await openPanel(page, "Settings");
+  await page.getByRole("tab", { name, exact: true }).click();
+  await page.getByRole("button", { name: "All settings", exact: true }).click();
+};
+
+const connections = (section: "Accounts" | "Jobs") => async (page: Page) => {
+  await openPanel(page, "Connections");
+  await page.getByRole("tab", { name: section, exact: true }).click();
+};
+
+const chatSettingsWindow: Find = (page) => page.locator('[data-window="chat-settings"]');
+const chatSettings = (page: Page) => page.getByRole("button", { name: "Chat Settings", exact: true }).last().click();
+
+/** The omnibar with `query` typed in it, from Professor Mari's window, since its shortcut differs between systems. */
+const omnibar = (query: string) => async (page: Page) => {
+  await page.getByRole("button", { name: "Ask Professor Mari", exact: true }).click();
+  await page.getByRole("button", { name: "Back to Search", exact: true }).click();
+  await page.locator('input[aria-label="Search Marinara"]').fill(query);
+};
+const settingsSearch: Find = (page) => page.getByRole("searchbox", { name: "Search all settings" });
+
+const SCREENS: Screen[] = [
+  {
+    name: "Home",
+    stays: button("Ask Professor Mari"),
+    hidden: [text(/I can also create characters/u)],
+    asks: ["/api/sidecar/status", "/api/updates/channel", "/api/access/status", "/api/access/refusals"],
+  },
+  {
+    name: "the FAQ on Home",
+    open: (page) => page.getByRole("button", { name: /^Read FAQ/u }).click(),
+    stays: text("How do I connect Marinara to a model?"),
+    hidden: [
+      text(/Startup with max GPU offload failed/u),
+      text(/antivirus/u),
+      text("How do I generate character sprites?"),
+    ],
+  },
+  {
+    name: "the Documentation",
+    open: (page) =>
+      page
+        .getByRole("button", { name: /^Documentation/u })
+        .first()
+        .click(),
+    stays: text("Upgrading Marinara Engine"),
+    hidden: [text("Also on disk at:")],
+  },
+  {
+    name: "Connections",
+    open: connections("Accounts"),
+    stays: button("Add account"),
+    hidden: [tab("Built-in")],
+    asks: ["/api/builtin-tts/status", "/api/builtin-embedding/status", "/api/avatar-classify/model"],
+  },
+  {
+    name: "the services to add",
+    open: async (page) => {
+      await connections("Accounts")(page);
+      await page.getByRole("button", { name: "Add account", exact: true }).click();
+    },
+    stays: text("OpenRouter"),
+    hidden: [text("OpenAI (ChatGPT)"), text("Claude (Subscription)"), text("Grok CLI (Subscription)")],
+  },
+  {
+    name: "the jobs",
+    open: connections("Jobs"),
+    stays: text("Quick answers"),
+    hidden: [button(/^Quick answers: Built-in model/u), button("Set up")],
+  },
+  {
+    name: "a connection",
+    ui: (made) => ({ connectionDetailId: made.connectionId }),
+    stays: text("Max context window"),
+  },
+  {
+    name: "a conversation's settings",
+    chat: "conversation",
+    open: chatSettings,
+    stays: chatSettingsWindow,
+  },
+  {
+    name: "a roleplay's settings",
+    chat: "roleplay",
+    open: chatSettings,
+    stays: chatSettingsWindow,
+  },
+  {
+    name: "a game's settings",
+    chat: "game",
+    open: async (page) => {
+      await chatSettings(page);
+      await chatSettingsWindow(page).getByRole("button", { name: "Agents", exact: true }).click();
+    },
+    stays: text("Enable Agents"),
+    hidden: [text("Built-in model (Gemma)")],
+  },
+  {
+    name: "a character's pictures",
+    ui: (made) => ({ characterDetailId: made.characterId }),
+    open: async (page) => {
+      await page.getByRole("button", { name: "Sprites", exact: true }).click();
+      await page.getByRole("button", { name: "Add sprites", exact: true }).click();
+    },
+    stays: text("Character Sprites"),
+    hidden: [button(/^Generate Sprite/u)],
+    asks: ["/api/sprites/capabilities"],
+  },
+  {
+    name: "a new custom tool",
+    ui: () => ({ toolDetailId: "__new__" }),
+    stays: button(/^Webhook/u),
+    hidden: [button(/^Script/u)],
+  },
+  {
+    name: "a new agent",
+    ui: () => ({ agentDetailId: "__new__" }),
+    stays: text("Pipeline Phase"),
+  },
+  {
+    name: "the agents to install",
+    ui: () => ({ agentCatalogOpen: true }),
+    stays: text("Combat"),
+    hidden: [text("Chess")],
+  },
+  {
+    name: "the game assets",
+    ui: () => ({ gameAssetsBrowserOpen: true }),
+    stays: button("Rescan"),
+    hidden: [button("Open in system folder")],
+  },
+  {
+    name: "Professor Mari",
+    open: (page) => page.getByRole("button", { name: "Ask Professor Mari", exact: true }).click(),
+    stays: button("What can you do?"),
+    hidden: [tab("Changes"), button("Create a character"), button("Create a lorebook"), button("Create a persona")],
+  },
+  { name: "Settings, General", open: settings("General"), stays: text("Language") },
+  {
+    name: "Settings, Appearance",
+    open: settings("Appearance"),
+    stays: text("Visual Style"),
+    hidden: [button("Open Fonts Folder")],
+  },
+  {
+    name: "Settings, Images & Video",
+    open: settings("Images & Video"),
+    stays: text("Video Generation"),
+    hidden: [
+      text("Save generated images as WebP"),
+      text("Conversation call clips"),
+      text("Animated expression length"),
+    ],
+  },
+  { name: "Settings, Addons", open: settings("Addons"), stays: text("Personal Extensions") },
+  {
+    name: "Settings, Data",
+    open: settings("Data"),
+    stays: button(/^Download Backup/u),
+    hidden: [text("Import from SillyTavern Folder")],
+  },
+  {
+    name: "Settings, Advanced",
+    open: settings("Advanced"),
+    stays: text("Danger Zone"),
+    hidden: [
+      text("Multiplayer"),
+      text("Access"),
+      text("Admin Access"),
+      (page) => page.getByRole("combobox", { name: "Release Channel" }),
+      button("Check for Updates"),
+      button("Restart Server"),
+      text("Request timeouts"),
+      text("Allow third-party extension imports"),
+    ],
+    asks: ["/api/admin/request-timeouts", "/api/multiplayer/status"],
+  },
+  {
+    name: "the settings a search finds",
+    open: async (page) => {
+      await openPanel(page, "Settings");
+      await settingsSearch(page).fill("timeout");
+    },
+    stays: settingsSearch,
+    hidden: [text("Request timeouts")],
+  },
+  {
+    name: "what the omnibar finds",
+    open: omnibar("multiplayer"),
+    stays: (page) => page.locator("#global-omnibar-results"),
+    // The setting's own row, by its id: a guide that names the word is found on both.
+    hidden: [(page) => page.locator('[id="omnibar-settings-section-detail:multiplayer"]')],
+  },
+];
+
+/** An agent as the catalogue on GitHub lists it, which the bed does not reach. */
+const agent = (id: string, name: string, entrypoints: Record<string, string>) => ({
+  manifest: {
+    schemaVersion: 1,
+    id,
+    name,
+    version: "1.0.0",
+    description: `${name}, for the test.`,
+    engine: { min: "2.3.0", maxExclusive: "4.0.0" },
+    kind: ["agent"],
+    entrypoints: { agents: "agents.json", ...entrypoints },
+    files: [],
+    permissions: ["agent-runtime"],
+    restartRequired: false,
+  },
+  category: "misc",
+  artifact: { url: `https://agents.test/${id}.zip`, sha256: "0".repeat(64), bytes: 1 },
+});
+/** One that is text alone, and one with code for the Engine, which a phone's core does not run. */
+const CATALOG = {
+  schemaVersion: 1,
+  generatedAt: "2026-12-01T00:00:00.000Z",
+  packages: [agent("combat", "Combat", {}), agent("chess", "Chess", { server: "server.mjs" })],
+};
+
+async function send(bed: Bed, method: string, path: string, body: unknown) {
+  const response = await fetch(new URL(`/api${path}`, bed.interfaceUrl), {
+    method,
+    headers: { "content-type": "application/json", "x-marinara-csrf": "1" },
+    body: JSON.stringify(body),
+  });
+  const answer = await response.text();
+  expect(response.ok, `${method} ${path}: ${response.status} ${answer.slice(0, 200)}`).toBe(true);
+  return JSON.parse(answer) as { id: string };
+}
+
+/** A bed with a connection, a character and a chat of each mode in it. */
+async function start(browser: Browser, marked: boolean) {
+  const bed = await startBed({ marked });
+  const context = await browser.newContext();
+  const core = await context.newPage();
+  await core.goto(bed.coreUrl);
+  await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready /u);
+  const connection = await send(bed, "POST", "/connections", {
+    name: "Stand-in",
+    provider: "custom",
+    baseUrl: `${bed.provider.origin}/v1`,
+    apiKey: "none",
+    model: "stand-in",
+    isDefault: true,
+  });
+  const character = await send(bed, "POST", "/characters", {
+    data: { name: "Ada", description: "Keeps the lighthouse." },
+  });
+  const chats = { conversation: "", roleplay: "", game: "" };
+  for (const mode of Object.keys(chats) as Array<keyof typeof chats>) {
+    const chat = { name: `Ada - ${mode}`, mode, characterIds: [character.id], connectionId: connection.id };
+    chats[mode] = (await send(bed, "POST", "/chats", chat)).id;
+    const message = { role: "assistant", content: "Hello from the phone.", characterId: character.id };
+    await send(bed, "POST", `/chats/${chats[mode]}/messages`, message);
+  }
+  // A game that is under way, past its introduction.
+  const game = { gameId: "game", gameSessionStatus: "active", gameSessionNumber: 1, gameIntroPresented: true };
+  await send(bed, "PATCH", `/chats/${chats.game}/metadata`, game);
+  const made: Made = { characterId: character.id, connectionId: connection.id, chats };
+  return { bed, made, close: () => context.close().finally(() => bed.close()) };
+}
+type Started = Awaited<ReturnType<typeof start>>;
+
+/** Opens `screen` in a page of its own, waits until it has asked for all it wants, and gives what it asked. */
+async function visit(context: BrowserContext, { bed, made }: Started, screen: Screen) {
+  const page = await context.newPage();
+  const asked: string[] = [];
+  const failed: string[] = [];
+  page.on("request", (request) => asked.push(new URL(request.url()).pathname));
+  page.on("response", (response) => {
+    if (response.status() < 400) return;
+    failed.push(`${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}`);
+  });
+  page.on("pageerror", (error) => failed.push(error.message));
+  await prepareApp(page, { chatId: screen.chat ? made.chats[screen.chat] : null, ui: screen.ui?.(made) });
+  await page.route("**/api/capability-packages/catalog", (route) => route.fulfill({ json: CATALOG }));
+  await page.goto(bed.interfaceUrl);
+  await screen.open?.(page);
+  await expect(screen.stays(page).first(), "the screen is open").toBeVisible();
+  let count: number;
+  do {
+    count = asked.length;
+    await page.waitForTimeout(700);
+  } while (asked.length > count);
+  return { page, asked, failed };
+}
+
+for (const { size, viewport } of [
+  { size: "phone", viewport: PHONE },
+  { size: "tablet", viewport: TABLET },
+]) {
+  test.describe(`the app's client on a ${size}`, () => {
+    let phone: Started;
+    let context: BrowserContext;
+    test.beforeAll(async ({ browser }) => {
+      phone = await start(browser, true);
+      context = await browser.newContext({ viewport });
+    });
+    test.afterAll(async () => {
+      await context?.close();
+      await phone?.close();
+    });
+
+    for (const screen of SCREENS) {
+      test(`${screen.name}: nothing a phone cannot do`, async () => {
+        const { page, asked, failed } = await visit(context, phone, screen);
+        for (const find of screen.hidden ?? []) await expect.soft(find(page)).toHaveCount(0);
+        const useless = SCREENS.flatMap(({ asks = [] }) => asks);
+        expect.soft(asked.filter((path) => useless.includes(path))).toEqual([]);
+        expect.soft(failed).toEqual([]);
+        await page.close();
+      });
+    }
+  });
+}
+
+test.describe("the same build as a computer serves it", () => {
+  let computer: Started;
+  let context: BrowserContext;
+  test.beforeAll(async ({ browser }) => {
+    computer = await start(browser, false);
+    context = await browser.newContext({ viewport: PHONE });
+  });
+  test.afterAll(async () => {
+    await context?.close();
+    await computer?.close();
+  });
+
+  for (const screen of SCREENS.filter(({ hidden, asks }) => hidden || asks)) {
+    test(`${screen.name}: everything the app leaves out`, async () => {
+      const { page, asked } = await visit(context, computer, screen);
+      for (const find of screen.hidden ?? []) await expect.soft(find(page).first()).toBeVisible();
+      for (const path of screen.asks ?? []) expect.soft(asked).toContain(path);
+      await page.close();
+    });
+  }
+});

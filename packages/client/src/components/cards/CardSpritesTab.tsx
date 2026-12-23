@@ -853,7 +853,13 @@ export function CardSpritesTab({
                 {localizeUi(library.search ? "sprites.library.noMatches" : "sprites.library.emptyType")}
               </p>
               <p className="mt-0.5 text-xs text-[var(--muted-foreground)]/60">
-                {localizeUi(library.search ? "sprites.library.tryAnotherSearch" : "sprites.library.emptyHint")}
+                {localizeUi(
+                  library.search
+                    ? "sprites.library.tryAnotherSearch"
+                    : RUNS_ON_PHONE
+                      ? "sprites.library.phoneEmptyHint"
+                      : "sprites.library.emptyHint",
+                )}
               </p>
             </div>
           </div>

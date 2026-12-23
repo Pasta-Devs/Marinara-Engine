@@ -6,7 +6,7 @@
 // - through the client: a connection to the fake provider, a character, a chat and a message, whose reply streams in
 //   piece by piece and is there when the chat is opened again;
 // - Stop during a streamed reply reaches the core, and the provider sees its request end;
-// - a character's avatar goes up, and comes back or fails for the reason KNOWN names;
+// - a character's avatar goes up, and comes back unchanged;
 // - the core's page reloaded on the same files finds the chat, and the interface carries on without a reload;
 // - hiding the core's page writes what was pending into the files at once;
 // - a long streamed reply arrives whole; while the interface reads one slowly, the page holds no more than a piece and
@@ -48,25 +48,8 @@ test.describe.configure({ mode: "serial" });
 const KNOWN = {
   answers: [
     {
-      // WebKit reports the service worker's script among the page's answers; Chromium does not.
-      match: /^404 GET \/sw\.js$/u,
-      why: "The relay leaves the client's service worker out (bed.ts), so its script is not there.",
-    },
-    {
-      match: /^404 GET \/api\/sidecar\/status$/u,
-      why: "Local models are off on a phone, so the core registers no sidecar routes; the client asks for their status anyway.",
-    },
-    {
       match: /^503 GET \/api\/capability-packages\/catalog$/u,
       why: "The phone cannot reach raw.githubusercontent.com when the test simulates a DNS failure.",
-    },
-    {
-      match: /^500 GET \/api\/(?:avatars|backgrounds)\/file\//u,
-      why: "folder-file-store.ts serves a file with FileHandle.createReadStream(), which the phone's fs stand-in lacks, so no picture comes back from the data folder.",
-    },
-    {
-      match: /^500 GET \/api\/characters\/[^/]+\/gallery$/u,
-      why: "A character's gallery is read through platform/card-media-files.ts, which the phone build leaves out.",
     },
   ],
   interfaceConsole: [
@@ -76,21 +59,12 @@ const KNOWN = {
       why: "The client's viewport asks Android Chrome to resize for the keyboard; WebKitGTK does not know the key.",
     },
     {
-      match: /^A bad HTTP response code \(404\) was received when fetching the script\.$/u,
-      why: "The relay leaves the client's service worker out (bed.ts), so its registration fails.",
-    },
-    {
       // The browser's own line for each answer above, which the answer list judges.
-      match: /^Failed to load resource: the server responded with a status of (404|500|503)/u,
+      match: /^Failed to load resource: the server responded with a status of 503/u,
       why: "The browser's line for an answer already judged above.",
     },
   ],
   coreConsole: [
-    { match: /createReadStream is not a function/u, why: "The picture answers above." },
-    {
-      match: /from packages\/server\/src\/platform\/card-media-files\.ts is not in the phone build yet/u,
-      why: "The gallery answers above.",
-    },
     {
       // WebKit only, in the policy and floor checks, which inspect the page's workers and open a page of their own.
       match: /^Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' appears in neither/u,
@@ -473,7 +447,7 @@ test("Stop during a streamed reply reaches the core: the provider sees its reque
   expect(unknownProblems(["stop"])).toEqual([]);
 });
 
-test("a character's avatar goes up, and comes back or fails for the reason named here", async ({}, testInfo) => {
+test("a character's avatar goes up, and comes back unchanged", async () => {
   step = "avatar";
   await closeChatHelp(ui);
   await openCharacters(ui);
@@ -490,18 +464,8 @@ test("a character's avatar goes up, and comes back or fails for the reason named
   const up = await stored;
   expect(up.ok(), `${up.status()} ${await up.text()}`).toBe(true);
   const back = await served;
-  if (back.ok()) {
-    expect(Buffer.from(await back.body()).equals(PICTURE)).toBe(true);
-    numbers.avatar = "comes back unchanged";
-  } else {
-    // ponytail: folder-file-store.ts serves files with FileHandle.createReadStream(), which the phone's fs stand-in does
-    // not have yet, so every picture the core serves from the data folder answers 500. When it comes back, this branch
-    // goes and the check asks for the bytes.
-    expect(back.status()).toBe(500);
-    expect(seen.some((entry) => /createReadStream is not a function/u.test(entry.text))).toBe(true);
-    numbers.avatar = "stored, then 500: the phone's file handle has no createReadStream()";
-    testInfo.annotations.push({ type: "known gap", description: String(numbers.avatar) });
-  }
+  expect(back.status()).toBe(200);
+  expect(Buffer.from(await back.body()).equals(PICTURE)).toBe(true);
   expect(unknownProblems(["avatar"])).toEqual([]);
 });
 

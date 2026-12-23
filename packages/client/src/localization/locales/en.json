@@ -9577,6 +9577,7 @@
   "sprites.library.noMatches": "No sprites match this search.",
   "sprites.library.openWardrobeForm": "Open the {{name}} transformation in the Wardrobe",
   "sprites.library.openWardrobeOutfit": "Open the {{name}} outfit in the Wardrobe",
+  "sprites.library.phoneEmptyHint": "Upload images to add sprites.",
   "sprites.library.preview": "Sprite preview",
   "sprites.library.previewSprite": "Preview {{name}}",
   "sprites.library.readFailed": "Could not read this image. Try selecting it again.",
