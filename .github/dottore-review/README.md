@@ -98,12 +98,21 @@ status fails, and the next review is incremental and judges them, with or withou
 candidates by severity. An unjudged removed line, or unjudged candidates too long for the walkthrough comment even
 without their repair contracts, are not carried, so the head stays unrecorded and the next review is full; a carried
 candidate whose file is gone is dropped. A head with no new diff
-since the last examination (a base merge, a repeated `/dottore`) keeps that examination's walkthrough and verdict,
-recorded for the new head; `/dottore full` examines it afresh.
+since the last examination (a base merge that left nothing new, a repeated `/dottore`) keeps that examination's
+walkthrough and verdict, recorded for the new head; `/dottore full` examines it afresh.
 
 ## How a review runs
 
-Code first builds a bundle for each packet of the pull request: the PR description, the changed code at the head with
+A full review reads the pull request's whole diff. An incremental one reads the diff from the last reviewed head. When the
+pull request has merged its base branch since then, code merges the same base into that head and diffs from the result, so
+the review does not read what the base branch brought. If that merge conflicts, code takes the base branch's side of each
+conflict (`git merge-tree -X ours`, with the base branch as the first commit). Inside a conflict, the review then reads the
+head's lines that the base branch does not have, and the base branch's lines that the resolution dropped. Outside the
+conflicts it reads what the pull request changed since the last reviewed head. The review is full when git fails, or when a
+conflict is not between lines of text: a file changed on one side and deleted on the other, a file renamed to two names, a
+binary file, a submodule, or a file against a folder.
+
+Code then builds a bundle for each packet of the pull request: the PR description, the changed code at the head with
 its changes marked and the code around it, the definitions it reads, the same-file functions it calls two hops deep,
 where changed names are used elsewhere, the path rules and a guidance index. It lists by name, without contents, the
 tracked tests named after a changed file, and, when the pull request changes a file under `.github/`, the repository's
@@ -224,7 +233,7 @@ last review (`.coderabbit.yaml`). The **Dottore Review** status is the required 
 | CodeRabbit on the head | What the gate does |
 | --- | --- |
 | Finished its review | Sets **Dottore Review** to success, linked to that review. |
-| Rate limited, or skipped | Asks Dottore to review the head, from the last head either reviewer passed, and his review sets the status. A head that only merged staging in has nothing new, so he passes it without a model call. |
+| Rate limited, or skipped | Asks Dottore to review the head, from the last head either reviewer passed, and his review sets the status. A head that only merged staging in has nothing new, so he passes it without a model call, unless the merge conflicted and its resolution differs from staging there: then he reviews that. |
 | Failed | Nothing. |
 
 Dottore is not asked for a draft, a head that already passed, or a pull request he is already reviewing (unless that
@@ -439,7 +448,8 @@ silence allowance. Only the side of a finder's packet that is no longer needed i
 ## Reading the run log
 
 Each review logs a `Dottore roles:` line with the model, API and effort each role resolved to; a `Dottore review base:`
-line when an incremental review merged the base branch into its diff base; a `Dottore call:` line per model call with
+line when an incremental review merged the base branch into its diff base, with how many conflicted paths took the base
+branch's side, or when it could not and the review is full; a `Dottore call:` line per model call with
 its tokens, the reply's stop reason, cache use, time and the dollars spent so far; a `Dottore carried:` line when an
 incremental review finds candidates the last one left unjudged, with how many it took up and dropped; a `Dottore scout:` line per scout and per packet with the
 places they added; and a `Dottore telemetry:` line with totals by role. The repair job logs an `Autofix:` line with

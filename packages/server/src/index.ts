@@ -19,7 +19,7 @@ import {
 import { setRuntimeStopBudgetMs } from "./lib/shutdown-steps.js";
 import { setRestartHandler } from "./platform/server-restart.js";
 import { isSharpLoaderRejection } from "./services/image/sharp-runtime.js";
-import { flushDB } from "./db/connection.js";
+import { flushDB, getFileStoreStats } from "./db/connection.js";
 import {
   getHost,
   getPort,
@@ -164,6 +164,9 @@ async function main() {
       stopFreezeDetector();
       stopModelCatalogRefresh();
       await app.close();
+      // closeDB() only logs a last save the disk refused, and the store is left open then. That stop is not "clean": the
+      // desktop app reads the record before it installs an update (desktop/updates.mjs).
+      if (getFileStoreStats()) noteSessionExitKind("forced");
       logger.info("Shutdown complete");
       process.exit(exitCode);
     } catch (err) {
