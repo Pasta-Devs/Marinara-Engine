@@ -33,6 +33,7 @@ export const chatKeys = {
   personaAttributions: (chatId: string) => [...chatKeys.all, "personaAttributions", chatId] as const,
   memories: (chatId: string) => [...chatKeys.all, "memories", chatId] as const,
   notes: (chatId: string) => [...chatKeys.all, "notes", chatId] as const,
+  promptCache: (chatId: string) => [...chatKeys.all, "prompt-cache", chatId] as const,
   influences: (chatId: string) => [...chatKeys.all, "influences", chatId] as const,
   /** Every chat group's `group`. */
   groups: () => [...chatKeys.all, "group"] as const,

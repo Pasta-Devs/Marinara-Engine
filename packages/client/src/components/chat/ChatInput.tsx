@@ -87,6 +87,7 @@ import { createUserMessageWithRollback, toPersistedAttachments } from "./compose
 import { ComposerAttachmentChips } from "./composer/ComposerAttachmentChips";
 import { QuickPersonaSwitcher } from "./QuickPersonaSwitcher";
 import { QuickSwitcherMobile } from "./QuickSwitcherMobile";
+import { PromptCacheTimer } from "./PromptCacheTimer";
 import { SlashCommandFeedback } from "./SlashCommandFeedback";
 import { createSubmittedDraftHold, runHeldSlashCommand } from "./slash-draft-hold";
 import { MessageReplyPreview } from "./MessageReplyPreview";
@@ -2082,6 +2083,8 @@ export const ChatInput = memo(function ChatInput({
         <div className="sm:hidden">
           <QuickSwitcherMobile contextBudget={showContextUsage ? contextBudget : null} />
         </div>
+
+        <PromptCacheTimer />
 
         {/* Text input */}
         <textarea

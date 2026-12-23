@@ -71,6 +71,8 @@ export const apiConnections = fileTable("api_connections", {
   anthropicExtendedCacheTtl: text("anthropic_extended_cache_ttl").notNull().default("false"),
   /** Anthropic prompt caching breakpoint depth from the newest message */
   cachingAtDepth: integer("caching_at_depth").notNull().default(5),
+  /** How often an open chat's prompt cache is kept warm. 0 = off, -1 = no limit. */
+  cacheKeepWarm: integer("cache_keep_warm").notNull().default(0),
   /** Whether this connection is the default for all agents (only one allowed) */
   defaultForAgents: text("default_for_agents").notNull().default("false"),
   /** Category-aware fallback for language agents, image generation, or video generation. */

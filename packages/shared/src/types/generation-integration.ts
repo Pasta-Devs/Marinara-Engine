@@ -132,6 +132,10 @@ export interface ChatOptions {
   promptCacheTtl?: "5m" | "1h";
   /** Anthropic (and Claude or Qwen on OpenRouter) cache breakpoint depth from the newest message. 0 = newest message. */
   cachingAtDepth?: number;
+  /** Told when the service read or wrote its prompt cache for this request, with a way to restart the cache's time. */
+  onPromptCached?: (report: PromptCacheReport) => void;
+  /** Only restart the cache's time: the provider sends the cached part again and asks for no reply. */
+  keepCacheWarm?: boolean;
   /** Callback for streaming thinking/reasoning content */
   onThinking?: (chunk: string) => void;
   /** Prefer provider APIs that expose reasoning summaries when available */
@@ -192,6 +196,27 @@ export interface ChatOptions {
    * garbled or ignored output. The tools array is still used for parsing the response.
    */
   forceTextualToolCalls?: boolean;
+}
+
+/** What a service cached for one request. */
+export interface PromptCacheReport {
+  /** When the request went out. The cache's time runs from here, not from the end of the reply. */
+  startedAt: number;
+  lifetimeMs: number;
+  /** Set when a fallback connection answered instead of the chat's own. */
+  connectionId?: string;
+  /** Sends the cached part again without asking for a reply, which restarts its time. */
+  refresh: (signal?: AbortSignal) => Promise<LLMUsage | undefined>;
+}
+
+/** Where a chat's prompt cache stands, for the cache timer. Relative times, so a phone's clock does not matter. */
+export interface PromptCacheStatus {
+  remainingMs: number;
+  lifetimeMs: number;
+  /** How often it was kept warm since the last reply. */
+  refreshes: number;
+  /** How often it may be: 0 = not at all (or it stopped), -1 = no limit. */
+  refreshLimit: number;
 }
 
 /** Token usage statistics returned by the model */

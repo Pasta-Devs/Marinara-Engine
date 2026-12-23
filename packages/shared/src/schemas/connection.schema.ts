@@ -155,6 +155,7 @@ export const createConnectionSchema = z.object({
   enableCaching: z.boolean().optional(),
   anthropicExtendedCacheTtl: z.boolean().default(false),
   cachingAtDepth: z.number().int().min(0).default(5),
+  cacheKeepWarm: z.number().int().min(-1).default(0),
   embeddingModel: z.string().default(""),
   embeddingBaseUrl: z.string().url().or(z.literal("")).default(""),
   /** This Model's own address on its Connection's server; "" = the Connection's address. */

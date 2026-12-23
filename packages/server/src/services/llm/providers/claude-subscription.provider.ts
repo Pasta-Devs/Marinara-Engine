@@ -48,6 +48,7 @@ import {
   type CacheControl,
 } from "./claude-subscription/jsonl-entries.js";
 import { historyCacheAnchorIndex } from "../history-cache-breakpoint.js";
+import { PROMPT_CACHE_5_MINUTES_MS, PROMPT_CACHE_HOUR_MS, sendCacheRefresh } from "../prompt-cache-refresh.js";
 import { ResumeSessionStore, resumeScratchCwd } from "./claude-subscription/session-store.js";
 import {
   claudeCodeExecutableOption,
@@ -195,6 +196,27 @@ interface PromptSelection {
   ownCacheMarker?: boolean;
 }
 
+const CACHE_REFRESH_PROMPT = "Reply with a single dot and nothing else.";
+
+/**
+ * The turns that only restart the cache's time. Claude Code cannot ask for no reply, so a short throwaway turn goes
+ * after the cached part and what follows that part, which would be paid in full, stays out. Two filler turns keep the
+ * marked message where it was: not the last of the history, with a change of sides after it.
+ */
+function cutToCachedTurns(messages: ChatMessage[]): ChatMessage[] {
+  const ask: ChatMessage = { role: "user", content: CACHE_REFRESH_PROMPT };
+  const anchor = historyCacheAnchorIndex(messages);
+  if (anchor < 0 || messages.slice(anchor).some((message) => message.role === "system")) {
+    // Claude Code's own marker sits on the turn before the last one.
+    return messages.at(-1)?.role === "user" ? [...messages.slice(0, -1), ask] : [...messages, ask];
+  }
+  const filler: ChatMessage[] = [
+    ...(messages[anchor]!.role === "user" ? [] : [{ role: "user", content: "." } satisfies ChatMessage]),
+    { role: "assistant", content: "." },
+  ];
+  return [...messages.slice(0, anchor + 1), ...filler, ask];
+}
+
 /**
  * Pick the resume path or the fold path for this request, and produce
  * everything the SDK call needs. Resolved per-call so env-var changes take
@@ -331,14 +353,17 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
 
     // The connection's 1-hour cache wins over a time a package call asked for; with neither, the account's default.
     const promptCacheTtl = options.anthropicExtendedCacheTtl ? "1h" : options.promptCacheTtl;
+    // Claude Code's defaults: an hour on a plan, 5 minutes on a key.
+    const defaultTtl = this.apiKey || process.env.ANTHROPIC_API_KEY ? "5m" : "1h";
     const { promptArg, systemPrompt, resumeSessionId, resumeCwd, sessionStore, ownCacheMarker } = selectPromptPath(
-      contextFit.messages,
+      options.keepCacheWarm ? cutToCachedTurns(contextFit.messages) : contextFit.messages,
       options.model,
-      // Marinara's own marker has to name a time. These are Claude Code's defaults: an hour on a plan, 5 minutes on a key.
-      promptCacheTtl ?? (this.apiKey || process.env.ANTHROPIC_API_KEY ? "5m" : "1h"),
+      // Marinara's own marker has to name a time.
+      promptCacheTtl ?? defaultTtl,
     );
 
     const { query } = await loadSdk();
+    const startedAt = Date.now();
 
     const abortController = new AbortController();
     const onUpstreamAbort = () => abortController.abort();
@@ -666,6 +691,18 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
             const cacheWrite1hTokens = usage?.cache_creation?.ephemeral_1h_input_tokens ?? 0;
             const hasCacheWriteBreakdown = cacheWrite5mTokens + cacheWrite1hTokens === cacheWriteTokens;
             const totalInputTokens = inputTokens + cachedTokens + cacheWriteTokens;
+            if (cachedTokens || cacheWriteTokens) {
+              // A full hit writes nothing: then the time asked for counts, else Claude Code's default.
+              const oneHour =
+                cacheWrite5mTokens || cacheWrite1hTokens
+                  ? cacheWrite1hTokens > 0
+                  : (promptCacheTtl ?? defaultTtl) === "1h";
+              options.onPromptCached?.({
+                startedAt,
+                lifetimeMs: oneHour ? PROMPT_CACHE_HOUR_MS : PROMPT_CACHE_5_MINUTES_MS,
+                refresh: (signal) => sendCacheRefresh(this, messages, options, signal),
+              });
+            }
             if (totalInputTokens > 0) {
               const effectiveInputCost = hasCacheWriteBreakdown
                 ? inputTokens +

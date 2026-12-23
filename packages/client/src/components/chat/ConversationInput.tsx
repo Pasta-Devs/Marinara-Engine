@@ -59,6 +59,7 @@ import {
 import { ComposerAttachmentChips } from "./composer/ComposerAttachmentChips";
 import { QuickPersonaSwitcher } from "./QuickPersonaSwitcher";
 import { QuickSwitcherMobile } from "./QuickSwitcherMobile";
+import { PromptCacheTimer } from "./PromptCacheTimer";
 import { showChoiceDialog } from "../../lib/app-dialogs";
 import { useConversationCustomEmojis, type ConversationCustomEmoji } from "../../hooks/use-conversation-custom-emojis";
 import { SpeechToTextButton } from "../ui/SpeechToTextButton";
@@ -2021,6 +2022,8 @@ export function ConversationInput({
         <div className="flex shrink-0 sm:hidden">
           <QuickSwitcherMobile contextBudget={showContextUsage ? contextBudget : null} />
         </div>
+
+        <PromptCacheTimer />
 
         {/* Textarea */}
 

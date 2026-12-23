@@ -914,6 +914,7 @@ import {
   secretPlotArcIsCompleted,
   shouldRunDirectorSecretPlotMaintenance,
 } from "./director-secret-plot-runtime.js";
+import { recordPromptCache } from "./prompt-cache-warmth.js";
 import { applyPromptPatchOperations } from "./prompt-patch-runtime.js";
 import {
   applyAgentResultEffect,
@@ -10505,6 +10506,13 @@ export function createGenerationRunner(
             });
           };
 
+          const onPromptCached: ChatOptions["onPromptCached"] = (report) => {
+            const answeredBy = report.connectionId ?? connId;
+            recordPromptCache(input.chatId, report, {
+              readLimit: async () => (answeredBy && (await connections.getById(answeredBy))?.cacheKeepWarm) || 0,
+              isBusy: () => activeGenerations.has(input.chatId),
+            });
+          };
           const textChatOptions: ChatOptions = {
             // The provider fits the formatted prompt again (Single user message adds role labels): it must not cut the
             // newest turn either.
@@ -10547,6 +10555,7 @@ export function createGenerationRunner(
                   encryptedReasoningItems = items;
                 },
             onChatCompletionsReasoning: rememberChatCompletionsReasoning,
+            onPromptCached,
           };
 
           let narratorMessages = initialProviderMessages;
@@ -10622,6 +10631,7 @@ export function createGenerationRunner(
                           encryptedReasoningItems = items;
                         },
                     onChatCompletionsReasoning: rememberChatCompletionsReasoning,
+                    onPromptCached,
                   };
                 },
                 streaming: input.streaming,

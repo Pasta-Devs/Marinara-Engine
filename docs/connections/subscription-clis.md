@@ -57,11 +57,21 @@ If the download fails, the model editor shows what went wrong. Click **Try again
 
 ### Extended token caching
 
-Prompt caching lets Claude reuse the start of your prompt, so repeated requests cost less of your limit. **Prompt caching → Extended token caching (1 hour)** asks for a one-hour cache, which helps when you pause between messages. It needs Claude Code 2.1.242 or later. Marinara sends the setting with the request and does not change your saved Claude settings.
+Prompt caching lets Claude reuse the start of your prompt, so repeated requests cost less of your limit. **Prompt caching → Extended token caching (1 hour)** asks for a one-hour cache. Within your plan's limits you don't need it, because Claude Code already keeps the cache for one hour. It matters with an API key or paid extra usage, where the default is 5 minutes and writing to the longer cache costs more. It needs Claude Code 2.1.242 or later. Marinara sends the setting with the request and does not change your saved Claude settings.
 
-When it is off, Claude uses its own default for your account. See [Claude Code prompt caching](https://code.claude.com/docs/en/prompt-caching).
+When it is off, Claude uses that default for your account. See [Claude Code prompt caching](https://code.claude.com/docs/en/prompt-caching).
 
 With a preset that [splits the history with Recent History](../prompts/presets.md#split-the-history-with-recent-history), Marinara sets the cache point at the end of the older messages. When this setting is off, that cache lasts one hour on a Claude plan and 5 minutes with an API key.
+
+### Keep cache warm
+
+**Prompt caching → Keep cache warm** restarts the cache's time shortly before it runs out, so a long pause doesn't make the next message pay for the whole prompt again. It is off by default and works while the chat is open.
+
+Claude Code can't send a request without a reply, so Marinara sends the cached part of the prompt and asks for a single dot. The dot never appears in the chat. Each time uses a little of your limit.
+
+**Times in a row** sets how often this happens after one reply. It starts at 3, and an empty field means no limit. Every new reply starts the count over. Marinara stops early when the cache turns out to be gone, and restarting Marinara stops it too.
+
+To see how long the cache still lasts, turn on **Show cache timer** in **Settings → Advanced → Message Tools**.
 
 ### Fast mode
 

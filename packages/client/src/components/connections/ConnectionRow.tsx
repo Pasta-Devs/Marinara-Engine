@@ -60,6 +60,7 @@ export type ConnectionRowData = {
   enableCaching?: boolean | string;
   anthropicExtendedCacheTtl?: boolean | string;
   cachingAtDepth?: number;
+  cacheKeepWarm?: number;
   embeddingModel?: string | null;
   embeddingBaseUrl?: string | null;
   embeddingConnectionId?: string | null;

@@ -64,6 +64,8 @@ An aggregator is a service where one key reaches models from many companies. Ope
 
 **Anthropic** runs the Claude models. Prompt caching lets the service reuse the start of your prompt, which can lower the cost of long chats. Turn it on with **Enable prompt caching** in the model editor. **Anthropic** does not offer embeddings (see [Embeddings](#embeddings)).
 
+With prompt caching on, **Keep cache warm** restarts the cache's time shortly before it runs out, while the chat is open. Each time costs as much as reading the cache once, and no reply is written. **Times in a row** sets how often this happens after one reply: 3 by default, and an empty field means no limit. Models with a fixed thinking budget, such as Claude Opus 4.5 with thinking on, can't be kept warm.
+
 ### Google Gemini and Google Vertex AI
 
 **Google Gemini** runs the Gemini models through Google AI Studio. It is the simpler Google option. On both Google options, Marinara turns off Google's adjustable safety filters, except for any category you set yourself in **Custom Parameters**. Google's core protections, such as child safety, still apply.

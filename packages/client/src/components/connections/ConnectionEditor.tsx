@@ -76,6 +76,7 @@ import {
 } from "../../lib/connection-transfer";
 import { mergeConnectionModelOptions, normalizeGrokCliEditorModel } from "../../lib/connection-model-selection";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
+import { KeepCacheWarmField } from "./KeepCacheWarmField";
 import { decisionConnectionTestMessage } from "../../lib/decision-test-message";
 import { AtlasCloudModelOptions } from "./AtlasCloudModelOptions";
 import { ServiceRow } from "./ServiceRow";
@@ -563,6 +564,7 @@ export function ConnectionEditor({
   const [localEnableCaching, setLocalEnableCaching] = useState(false);
   const [localAnthropicExtendedCacheTtl, setLocalAnthropicExtendedCacheTtl] = useState(false);
   const [localCachingAtDepth, setLocalCachingAtDepth] = useState(DEFAULT_CACHING_AT_DEPTH);
+  const [localCacheKeepWarm, setLocalCacheKeepWarm] = useState(0);
   const [localDefaultForAgents, setLocalDefaultForAgents] = useState(false);
   const [localEmbeddingModel, setLocalEmbeddingModel] = useState("");
   const [localEmbeddingBaseUrl, setLocalEmbeddingBaseUrl] = useState("");
@@ -734,6 +736,7 @@ export function ConnectionEditor({
     setLocalEnableCaching(c.enableCaching === "true" || c.enableCaching === true);
     setLocalAnthropicExtendedCacheTtl(c.anthropicExtendedCacheTtl === "true" || c.anthropicExtendedCacheTtl === true);
     setLocalCachingAtDepth(normalizeCachingAtDepth(c.cachingAtDepth));
+    setLocalCacheKeepWarm(typeof c.cacheKeepWarm === "number" ? c.cacheKeepWarm : 0);
     setLocalDefaultForAgents(c.defaultForAgents === "true" || c.defaultForAgents === true);
     setLocalEmbeddingModel((c.embeddingModel as string) ?? "");
     setLocalEmbeddingBaseUrl((c.embeddingBaseUrl as string) ?? "");
@@ -1180,6 +1183,10 @@ export function ConnectionEditor({
           ? localAnthropicExtendedCacheTtl
           : false,
       cachingAtDepth: localCachingAtDepth,
+      cacheKeepWarm:
+        localProvider === "claude_subscription" || (localProvider === "anthropic" && localEnableCaching)
+          ? localCacheKeepWarm
+          : 0,
       defaultForAgents: localDefaultForAgents,
       embeddingModel: supportsDirectEmbeddings ? localEmbeddingModel : existingEmbeddingModel,
       embeddingBaseUrl: supportsDirectEmbeddings ? embeddingBaseUrlValidation.value : existingEmbeddingBaseUrl,
@@ -1403,6 +1410,7 @@ export function ConnectionEditor({
     localEnableCaching,
     localAnthropicExtendedCacheTtl,
     localCachingAtDepth,
+    localCacheKeepWarm,
     localDefaultForAgents,
     localEmbeddingModel,
     localEmbeddingBaseUrl,
@@ -1549,6 +1557,10 @@ export function ConnectionEditor({
           ? localAnthropicExtendedCacheTtl
           : false,
       cachingAtDepth: localCachingAtDepth,
+      cacheKeepWarm:
+        localProvider === "claude_subscription" || (localProvider === "anthropic" && localEnableCaching)
+          ? localCacheKeepWarm
+          : 0,
       defaultForAgents: localDefaultForAgents,
       // The Decision fields as edited, so exporting before saving writes what is on screen.
       decisionSource: localProvider === "decision" ? localDecisionSource : null,
@@ -1645,6 +1657,7 @@ export function ConnectionEditor({
     localEnableCaching,
     localAnthropicExtendedCacheTtl,
     localCachingAtDepth,
+    localCacheKeepWarm,
     localDefaultForAgents,
     localEmbeddingModel,
     embeddingBaseUrlValidation.value,
@@ -4296,6 +4309,16 @@ export function ConnectionEditor({
                       selectOnFocus
                     />
                   </label>
+                  {localProvider === "anthropic" && (
+                    <KeepCacheWarmField
+                      value={localCacheKeepWarm}
+                      onChange={(value) => {
+                        setLocalCacheKeepWarm(value);
+                        markDirty();
+                      }}
+                      subscription={false}
+                    />
+                  )}
                 </div>
               )}
             </FieldGroup>
@@ -4369,6 +4392,14 @@ export function ConnectionEditor({
                   setLocalAnthropicExtendedCacheTtl(checked);
                   markDirty();
                 }}
+              />
+              <KeepCacheWarmField
+                value={localCacheKeepWarm}
+                onChange={(value) => {
+                  setLocalCacheKeepWarm(value);
+                  markDirty();
+                }}
+                subscription={true}
               />
             </FieldGroup>
           )}

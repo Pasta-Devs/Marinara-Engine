@@ -1,0 +1,221 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { mock } from "node:test";
+import type { ChatMessage, ChatOptions, LLMUsage, PromptCacheReport } from "../../../packages/shared/src/index.js";
+import {
+  readPromptCacheStatus,
+  recordPromptCache,
+} from "../../../packages/server/src/services/generation/prompt-cache-warmth.js";
+import { AnthropicProvider } from "../../../packages/server/src/services/llm/providers/anthropic.provider.js";
+import {
+  __setSdkForTesting,
+  ClaudeSubscriptionProvider,
+} from "../../../packages/server/src/services/llm/providers/claude-subscription.provider.js";
+
+const MINUTE = 60_000;
+const HIT: LLMUsage = { promptTokens: 4, completionTokens: 0, totalTokens: 4, cachedPromptTokens: 9_000 };
+const drain = async (reply: AsyncGenerator<string, LLMUsage | void, unknown>) => {
+  while (!(await reply.next()).done);
+};
+
+// ── The clock: when it sends, and when it stops ──
+{
+  mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
+  const settle = async () => {
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+  };
+  /** Moves on in small steps. An open chat asks every minute. */
+  const pass = async (minutes: number, chatId: string | null) => {
+    for (let second = 0; second < minutes * 60; second += 15) {
+      if (chatId && second % 60 === 0) await readPromptCacheStatus(chatId);
+      mock.timers.tick(15_000);
+      await settle();
+    }
+  };
+  const start = (
+    chatId: string,
+    {
+      limit = 3,
+      usage = HIT,
+      busy = () => false,
+    }: { limit?: number; usage?: LLMUsage | Error; busy?: () => boolean } = {},
+  ) => {
+    const sent: number[] = [];
+    const from = Date.now();
+    const report: PromptCacheReport = {
+      startedAt: from,
+      lifetimeMs: 5 * MINUTE,
+      refresh: async () => {
+        sent.push((Date.now() - from) / 1_000);
+        if (usage instanceof Error) throw usage;
+        return usage;
+      },
+    };
+    recordPromptCache(chatId, report, { readLimit: async () => limit, isBusy: busy });
+    return { sent, report };
+  };
+
+  const capped = start("capped");
+  await pass(30, "capped");
+  assert.deepEqual(capped.sent, [255, 510, 765], "45 seconds before each end, three times, then it runs out");
+  const over = await readPromptCacheStatus("capped");
+  assert.equal(over?.remainingMs, 0);
+  assert.equal(over?.refreshes, 3);
+  recordPromptCache(
+    "capped",
+    { ...capped.report, startedAt: Date.now() },
+    { readLimit: async () => 3, isBusy: () => false },
+  );
+  assert.equal((await readPromptCacheStatus("capped"))?.refreshes, 0, "a new reply starts the count over");
+
+  const unlimited = start("unlimited", { limit: -1 });
+  await pass(30, "unlimited");
+  assert.equal(unlimited.sent.length, 7);
+
+  const off = start("off", { limit: 0 });
+  await pass(6, "off");
+  assert.deepEqual(off.sent, []);
+
+  const closed = start("closed");
+  await pass(6, null);
+  assert.deepEqual(closed.sent, [], "a chat nobody has open is left to run out");
+
+  const gone = start("gone", { usage: { ...HIT, cachedPromptTokens: 0, cacheWritePromptTokens: 9_000 } });
+  await pass(20, "gone");
+  assert.equal(gone.sent.length, 1, "paying to write the cache again must not repeat");
+
+  const failing = start("failing", { usage: new Error("refused") });
+  await pass(20, "failing");
+  assert.equal(failing.sent.length, 1);
+
+  let busy = true;
+  const writing = start("writing", { busy: () => busy });
+  await pass(4.5, "writing");
+  assert.deepEqual(writing.sent, [], "a reply being written restarts the time itself");
+  busy = false;
+  await pass(0.5, "writing");
+  assert.equal(writing.sent.length, 1, "it failed, so there was still time to save the cache");
+  mock.timers.reset();
+}
+
+const turns = (count: number): ChatMessage[] =>
+  Array.from({ length: count }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: `Message ${i}` }));
+/** `count` old turns with the split's cache point after them, then the part that changes every turn. */
+const split = (count: number): ChatMessage[] => {
+  const old = turns(count);
+  old[count - 1]!.historyCacheBreakpoint = true;
+  const next: ChatMessage[] =
+    count % 2
+      ? [{ role: "assistant", content: "Changing reply" }]
+      : [
+          { role: "user", content: "Changing words" },
+          { role: "assistant", content: "Changing reply" },
+        ];
+  return [{ role: "system", content: "Rules" }, ...old, ...next, { role: "user", content: "Newest words" }];
+};
+
+// ── Anthropic: the cached part again, and no output ──
+{
+  const bodies: Array<Record<string, any>> = [];
+  let usage: Record<string, unknown> = {};
+  const server = createServer((req, res) => {
+    let raw = "";
+    req.on("data", (chunk) => (raw += chunk));
+    req.on("end", () => {
+      bodies.push(JSON.parse(raw));
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ content: [{ type: "text", text: "Hi" }], stop_reason: "end_turn", usage }));
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  process.env.PROVIDER_LOCAL_URLS_ENABLED = "true";
+  try {
+    const provider = new AnthropicProvider(`http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`, "test");
+    for (const [count, cacheCreation, minutes] of [
+      [6, { ephemeral_5m_input_tokens: 90 }, 5],
+      [7, { ephemeral_1h_input_tokens: 90 }, 60],
+    ] as const) {
+      bodies.length = 0;
+      usage = { input_tokens: 10, output_tokens: 1, cache_creation_input_tokens: 90, cache_creation: cacheCreation };
+      let report: PromptCacheReport | undefined;
+      const before = Date.now();
+      const options: ChatOptions = {
+        model: "claude-opus-5-6",
+        maxTokens: 500,
+        enableCaching: true,
+        stream: false,
+        reasoningEffort: "medium",
+        enableThinking: true,
+        onPromptCached: (value) => (report = value),
+      };
+      await drain(provider.chat(split(count), options));
+      assert.ok(report);
+      assert.equal(report.lifetimeMs, minutes * MINUTE, "the lifetime is the one the service reports");
+      assert.ok(report.startedAt >= before);
+      usage = { input_tokens: 4, output_tokens: 0, cache_read_input_tokens: 90 };
+      assert.equal((await report.refresh())?.cachedPromptTokens, 90);
+      const [sent, refreshed] = bodies;
+      assert.equal(refreshed!.max_tokens, 0);
+      assert.equal(refreshed!.stream, false);
+      assert.equal(JSON.stringify(refreshed).includes("Changing"), false, "what follows the cached part stays out");
+      assert.deepEqual(refreshed!.messages.slice(0, count), sent!.messages.slice(0, count));
+      assert.equal(refreshed!.messages.at(-1).role, "user");
+      for (const key of ["model", "system", "thinking", "output_config"])
+        assert.deepEqual(refreshed![key], sent![key], `${key} must match, or the cache misses`);
+    }
+  } finally {
+    server.close();
+  }
+}
+
+// ── Claude Subscription: the cached part plus one throwaway turn ──
+{
+  const requests: Array<{ prompt: string; history: string; settings: unknown; effort: unknown }> = [];
+  __setSdkForTesting({
+    query: ((args: { prompt: AsyncIterable<unknown>; options: Record<string, any> }) =>
+      (async function* () {
+        const prompts: unknown[] = [];
+        if (typeof args.prompt === "string") prompts.push(args.prompt);
+        else for await (const message of args.prompt) prompts.push(message);
+        const { sessionStore, resume, settings, effort } = args.options;
+        const entries = resume && sessionStore ? await sessionStore.load({ sessionId: resume }) : [];
+        requests.push({ prompt: JSON.stringify(prompts), history: JSON.stringify(entries), settings, effort });
+        yield {
+          type: "result",
+          subtype: "success",
+          result: ".",
+          usage: { input_tokens: 4, output_tokens: 3, cache_read_input_tokens: 90, cache_creation_input_tokens: 0 },
+        };
+      })()) as never,
+  });
+  const provider = new ClaudeSubscriptionProvider("", "");
+  for (const [messages, extended] of [
+    [split(6), false],
+    [split(7), true],
+    [
+      [{ role: "system", content: "Rules" }, ...turns(6), { role: "user", content: "Changing words" }] as ChatMessage[],
+      false,
+    ],
+  ] as const) {
+    requests.length = 0;
+    let report: PromptCacheReport | undefined;
+    await drain(
+      provider.chat([...messages], {
+        model: "claude-opus-5-6",
+        reasoningEffort: "medium",
+        anthropicExtendedCacheTtl: extended,
+        onPromptCached: (value) => (report = value),
+      }),
+    );
+    assert.equal(report?.lifetimeMs, 60 * MINUTE, "a plan keeps the cache for an hour, with or without the switch");
+    await report.refresh();
+    const [sent, refreshed] = requests;
+    assert.match(refreshed!.prompt, /single dot/u);
+    assert.equal(/Changing|Newest/u.test(refreshed!.prompt + refreshed!.history), false);
+    assert.equal(refreshed!.effort, sent!.effort);
+    assert.deepEqual(refreshed!.settings, sent!.settings);
+  }
+}
+
+console.info("Prompt cache warmth regression passed.");

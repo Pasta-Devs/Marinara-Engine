@@ -148,6 +148,7 @@ export type CreateConnectionPayload = {
   enableCaching?: boolean;
   anthropicExtendedCacheTtl?: boolean;
   cachingAtDepth?: number;
+  cacheKeepWarm?: number;
   embeddingModel?: string;
   embeddingBaseUrl?: string;
   embeddingConnectionId?: string | null;

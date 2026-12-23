@@ -66,6 +66,10 @@ export const OMNIBAR_SETTINGS_TOGGLE_BINDINGS: Readonly<Record<string, OmnibarSe
     get: (state) => state.showTokenUsage,
     set: (value) => useUIStore.getState().setShowTokenUsage(value),
   },
+  "show-cache-timer": {
+    get: (state) => state.showCacheTimer,
+    set: (value) => useUIStore.getState().setShowCacheTimer(value),
+  },
   "omnibar-suggestions": {
     get: (state) => state.omnibarSuggestionsEnabled,
     set: (value) => useUIStore.getState().setOmnibarSuggestionsEnabled(value),

@@ -366,6 +366,7 @@ async function moveAcrossServices(
       ...(CACHING_SWITCH_PROVIDERS.has(provider) ? {} : { anthropicExtendedCacheTtl: "false" }),
       // On NanoGPT the switch moves requests out of the subscription, so a Model never arrives with it on.
       ...(provider === "nanogpt" ? { enableCaching: "false", anthropicExtendedCacheTtl: "false" } : {}),
+      ...(provider === "anthropic" || provider === "claude_subscription" ? {} : { cacheKeepWarm: 0 }),
       embeddingModel: null,
       embeddingBaseUrl: null,
       comfyuiWorkflow: null,
@@ -509,6 +510,7 @@ export function hasOwnModelSettings(
   const cachingApplies = on(row.enableCaching) && CACHING_SWITCH_PROVIDERS.has(String(row.provider));
   if ((cachingApplies || row.provider === "claude_subscription") && on(row.anthropicExtendedCacheTtl)) return true;
   if (cachingApplies && typeof row.cachingAtDepth === "number" && row.cachingAtDepth !== 5) return true;
+  if (row.cacheKeepWarm) return true;
   if (on(row.claudeFastMode)) return true;
   if (typeof row.maxParallelJobs === "number" && row.maxParallelJobs !== 1) return true;
   // Limits count only where the catalog tells what the model's own limit is.
@@ -901,6 +903,7 @@ export function createConnectionsStorage(db: DB) {
         enableCaching: String(input.enableCaching ?? cachesByDefault(input.provider)),
         anthropicExtendedCacheTtl: String(input.anthropicExtendedCacheTtl ?? false),
         cachingAtDepth: input.cachingAtDepth ?? 5,
+        cacheKeepWarm: input.cacheKeepWarm ?? 0,
         maxParallelJobs: input.maxParallelJobs ?? 1,
         maxRequestsPerMinute: input.maxRequestsPerMinute ?? null,
         embeddingModel: input.embeddingModel ?? "",
@@ -1211,6 +1214,9 @@ export function createConnectionsStorage(db: DB) {
       if (data.cachingAtDepth !== undefined) {
         updateFields.cachingAtDepth = data.cachingAtDepth;
       }
+      if (data.cacheKeepWarm !== undefined) {
+        updateFields.cacheKeepWarm = data.cacheKeepWarm;
+      }
       if (data.embeddingModel !== undefined) {
         updateFields.embeddingModel = data.embeddingModel;
       }
@@ -1419,6 +1425,7 @@ export function createConnectionsStorage(db: DB) {
         enableCaching: source.enableCaching,
         anthropicExtendedCacheTtl: source.anthropicExtendedCacheTtl,
         cachingAtDepth: source.cachingAtDepth,
+        cacheKeepWarm: source.cacheKeepWarm,
         embeddingModel: source.embeddingModel,
         embeddingConnectionId: source.embeddingConnectionId,
         defaultParameters: source.defaultParameters,

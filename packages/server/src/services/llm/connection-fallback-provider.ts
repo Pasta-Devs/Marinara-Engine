@@ -309,6 +309,8 @@ function fallbackOptions(options: ChatOptions, connection: FallbackConnection): 
       typeof connection.cachingAtDepth === "number" && connection.cachingAtDepth >= 0 ? connection.cachingAtDepth : 5,
     openrouterProvider: connection.openrouterProvider ?? undefined,
     encryptedReasoningItems: undefined,
+    onPromptCached:
+      options.onPromptCached && ((report) => options.onPromptCached!({ ...report, connectionId: connection.id })),
   };
 }
 

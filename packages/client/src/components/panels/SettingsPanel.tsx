@@ -6898,7 +6898,9 @@ function AdvancedSettings() {
   const showTokenUsage = useUIStore((s) => s.showTokenUsage);
   const setShowTokenUsage = useUIStore((s) => s.setShowTokenUsage);
   const showContextUsage = useUIStore((s) => s.showContextUsage);
+  const showCacheTimer = useUIStore((s) => s.showCacheTimer);
   const setShowContextUsage = useUIStore((s) => s.setShowContextUsage);
+  const setShowCacheTimer = useUIStore((s) => s.setShowCacheTimer);
   const showMessageNumbers = useUIStore((s) => s.showMessageNumbers);
   const setShowMessageNumbers = useUIStore((s) => s.setShowMessageNumbers);
   const showHistoryTrimNotice = useUIStore((s) => s.showHistoryTrimNotice);
@@ -7719,6 +7721,13 @@ function AdvancedSettings() {
             checked={showContextUsage}
             onChange={setShowContextUsage}
             help={localizeUi("settings.controls.showContextUsage.help")}
+          />
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("show-cache-timer")}
+            label={localizeUi("settings.controls.showCacheTimer.label")}
+            checked={showCacheTimer}
+            onChange={setShowCacheTimer}
+            help={localizeUi("settings.controls.showCacheTimer.help")}
           />
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("show-message-numbers")}

@@ -16,6 +16,7 @@ import {
   readSseData,
 } from "../base-provider.js";
 import { withHistoryCacheBreakpoint } from "../history-cache-breakpoint.js";
+import { PROMPT_CACHE_5_MINUTES_MS, PROMPT_CACHE_HOUR_MS, sendCacheRefresh } from "../prompt-cache-refresh.js";
 import {
   capabilityModelId,
   catalogModelId,
@@ -76,6 +77,24 @@ function anthropicSystemField(systemMessages: ChatMessage[], options: ChatOption
 function keepLastFourCacheBreakpoints(system: unknown, messages: AnthropicMessagePayload[]): void {
   const blocks = [...(Array.isArray(system) ? system : []), ...messages.flatMap((message) => message.content)];
   for (const block of blocks.filter((block) => block.cache_control).slice(0, -4)) delete block.cache_control;
+}
+
+/**
+ * Turns a finished request into one that only restarts the cache's time: everything up to the last cache marker, since
+ * what follows would be paid in full, and no output. Anthropic refuses that for models with a fixed thinking budget.
+ */
+function cutToCachedPart(body: Record<string, unknown>): void {
+  if ((body.thinking as { type?: string } | undefined)?.type === "enabled")
+    throw new Error("This Claude model cannot keep its prompt cache warm without writing a reply");
+  const messages = body.messages as Array<{ role: AnthropicRole; content: unknown }>;
+  let end = messages.length;
+  const marked = (content: unknown) => Array.isArray(content) && content.some((block) => !!block?.cache_control);
+  while (end > 0 && !marked(messages[end - 1]!.content)) end--;
+  const cached = messages.slice(0, end);
+  if (cached.at(-1)?.role !== "user") cached.push({ role: "user", content: "." });
+  body.messages = cached;
+  body.max_tokens = 0;
+  body.stream = false;
 }
 
 function resolveCacheControlMessageIndex(messages: ArrayLike<unknown>, cachingAtDepth: number): number {
@@ -239,6 +258,7 @@ type AnthropicUsage = {
   output_tokens?: number;
   cache_read_input_tokens?: number;
   cache_creation_input_tokens?: number;
+  cache_creation?: { ephemeral_5m_input_tokens?: number; ephemeral_1h_input_tokens?: number };
 };
 interface AnthropicMessageResponse {
   content?: AnthropicContentBlock[];
@@ -542,7 +562,27 @@ export class AnthropicProvider extends BaseLLMProvider {
     return options.suppressModelParameters === true || shouldSuppressUnknownModelParameters("anthropic", options.model);
   }
 
+  private reportPromptCache(
+    messages: ChatMessage[],
+    options: ChatOptions,
+    startedAt: number,
+    usage: AnthropicUsage | undefined,
+  ): void {
+    if (!options.onPromptCached || !(usage?.cache_read_input_tokens || usage?.cache_creation_input_tokens)) return;
+    const written = usage.cache_creation;
+    // A full hit writes nothing, so its time is the one the request asked for.
+    const oneHour =
+      !!written?.ephemeral_1h_input_tokens ||
+      (!written?.ephemeral_5m_input_tokens && options.anthropicExtendedCacheTtl === true);
+    options.onPromptCached({
+      startedAt,
+      lifetimeMs: oneHour ? PROMPT_CACHE_HOUR_MS : PROMPT_CACHE_5_MINUTES_MS,
+      refresh: (signal) => sendCacheRefresh(this, messages, options, signal),
+    });
+  }
+
   async chatComplete(messages: ChatMessage[], options: ChatOptions): Promise<ChatCompletionResult> {
+    const requestMessages = messages;
     if (this.shouldSuppressModelParameters(options) || !options.tools?.length)
       return super.chatComplete(messages, options);
 
@@ -659,6 +699,8 @@ export class AnthropicProvider extends BaseLLMProvider {
       "[debug/anthropic] final tool request:\n%s",
       debugJson(body),
     );
+    if (options.keepCacheWarm) cutToCachedPart(body);
+    const startedAt = Date.now();
     const response = await llmFetch(url, {
       method: "POST",
       headers: {
@@ -682,6 +724,7 @@ export class AnthropicProvider extends BaseLLMProvider {
 
     if (!useStream) {
       const json = (await response.json()) as AnthropicMessageResponse;
+      this.reportPromptCache(requestMessages, options, startedAt, json.usage);
       const blocks = Array.isArray(json.content) ? json.content : [];
       const text = blocks
         .filter((block) => block.type === "text" && typeof block.text === "string")
@@ -773,6 +816,7 @@ export class AnthropicProvider extends BaseLLMProvider {
         outputTokens = event.message.usage.output_tokens ?? 0;
         cachedTokens = event.message.usage.cache_read_input_tokens ?? 0;
         cacheWriteTokens = event.message.usage.cache_creation_input_tokens ?? 0;
+        this.reportPromptCache(requestMessages, options, startedAt, event.message.usage);
       }
       if (event.type === "message_delta" && event.usage?.output_tokens != null) {
         outputTokens = event.usage.output_tokens;
@@ -866,6 +910,7 @@ export class AnthropicProvider extends BaseLLMProvider {
   }
 
   async *chat(messages: ChatMessage[], options: ChatOptions): AsyncGenerator<string, LLMUsage | void, unknown> {
+    const requestMessages = messages;
     const suppressModelParameters = this.shouldSuppressModelParameters(options);
     const configuredMaxTokens = this.applyMaxTokensCap(options.maxTokens ?? 4096);
     const contextFit = this.fitMessagesToContext(messages, { ...options, maxTokens: configuredMaxTokens });
@@ -1016,6 +1061,8 @@ export class AnthropicProvider extends BaseLLMProvider {
       "[debug/anthropic] final request:\n%s",
       debugJson(body),
     );
+    if (options.keepCacheWarm) cutToCachedPart(body);
+    const startedAt = Date.now();
     const response = await llmFetch(url, {
       method: "POST",
       headers: {
@@ -1043,6 +1090,7 @@ export class AnthropicProvider extends BaseLLMProvider {
         stop_reason?: string | null;
         usage?: AnthropicUsage;
       };
+      this.reportPromptCache(requestMessages, options, startedAt, json.usage);
       // Extract thinking content if present
       for (const block of json.content) {
         if (block.type === "thinking" && block.thinking && options.onThinking) {
@@ -1108,6 +1156,7 @@ export class AnthropicProvider extends BaseLLMProvider {
         outputTokens = event.message.usage.output_tokens ?? 0;
         cachedTokens = event.message.usage.cache_read_input_tokens ?? 0;
         cacheWriteTokens = event.message.usage.cache_creation_input_tokens ?? 0;
+        this.reportPromptCache(requestMessages, options, startedAt, event.message.usage);
       }
       // Capture final output token count from message_delta
       if (event.type === "message_delta" && event.usage?.output_tokens != null) {
