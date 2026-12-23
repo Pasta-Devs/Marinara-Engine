@@ -23,6 +23,9 @@ public final class CorePage: NSObject, WKNavigationDelegate {
     private let note: (String) -> Void
     /// The load the app asked for, until it commits or fails.
     private var ownLoad: WKNavigation?
+    /// iOS ended the page's process, as it does when memory runs short. A write it had sent is still done. Without this,
+    /// the page loads again.
+    var onEnded: (() -> Void)?
 
     /// `folder` holds index.html and what it loads. `note` writes a line to the app's log, on the main thread.
     public init(folder: URL, plugins: [CorePlugin], note: @escaping (String) -> Void) {
@@ -78,10 +81,16 @@ public final class CorePage: NSObject, WKNavigationDelegate {
         note("The core's page did not load: \((error as NSError).domain) \((error as NSError).code)")
     }
 
-    /// iOS ends a page's process when memory runs short. A write it had sent is still done; the page starts again.
-    /// ponytail: again and again if it keeps ending. The relay knows what the person should see then, and sets a limit.
     public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         note("The core page's process ended")
-        load()
+        if let onEnded { onEnded() } else { load() }
+    }
+
+    /// Ends the page for good: nothing it still asks for is answered.
+    func unload() {
+        scheme.key = nil
+        onEnded = nil
+        webView.stopLoading()
+        webView.removeFromSuperview()
     }
 }

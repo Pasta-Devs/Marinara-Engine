@@ -1,9 +1,13 @@
 // @ts-check
-// The Engine's interface for the Android app (#11270): copies the client build (packages/client/dist, the very files a
-// computer serves) into android/app/src/main/assets/client/, from where the app answers the interface's own files
-// (InterfaceFiles.java), and writes the headers they go out with into assets/client-headers.json.
-// `pnpm --dir mobile build` and `pnpm --dir mobile apk` run it after build-core.mjs. It needs the root's client build:
-// `pnpm install`, `pnpm build:shared`, then `pnpm --filter @marinara-engine/client build`.
+// The Engine's interface for the phone apps (#11270): copies the client build (packages/client/dist, the very files a
+// computer serves) into the app, from where it answers the interface's own files, and writes the headers they go out
+// with into a file beside them. It needs the root's client build: `pnpm install`, `pnpm build:shared`, then
+// `pnpm --filter @marinara-engine/client build`.
+//
+//   node build-client.mjs android   android/app/src/main/assets/: client/ and client-headers.json (InterfaceFiles.java)
+//   node build-client.mjs ios       ios/App/App/interface/: files/ and headers.json (InterfaceFiles.swift)
+//
+// `pnpm --dir mobile build`, `apk` and `build:ios` run it after the core's build.
 import { cpSync, existsSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -11,8 +15,15 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 const dist = join(root, "packages/client/dist");
-const assets = join(here, "android/app/src/main/assets");
-const out = join(assets, "client");
+const app = process.argv[2];
+if (app !== "android" && app !== "ios") {
+  console.error("Usage: node build-client.mjs android|ios");
+  process.exit(1);
+}
+const [out, headersFile] = {
+  android: ["android/app/src/main/assets/client", "android/app/src/main/assets/client-headers.json"],
+  ios: ["ios/App/App/interface/files", "ios/App/App/interface/headers.json"],
+}[app].map((path) => join(here, path));
 
 if (!existsSync(join(dist, "index.html"))) {
   console.error(
@@ -40,7 +51,8 @@ cpSync(dist, out, {
     !LEFT_OUT.test(relative(dist, from).split(sep)[0] ?? "") && !from.endsWith(".br") && !from.endsWith(".gz"),
 });
 
-// Android's packager drops these names without a word (aapt's default ignore pattern), and the app would answer 404.
+// Android's packager drops these names without a word (aapt's default ignore pattern), and the app would answer 404. The
+// iPhone's build refuses them too: the client is one.
 let files = 0;
 let bytes = 0;
 for (const entry of readdirSync(out, { recursive: true, withFileTypes: true })) {
@@ -62,5 +74,5 @@ const { phoneSecurityHeadersHook } = await import(
   pathToFileURL(join(root, "packages/server/src/middleware/security-headers.ts")).href
 );
 phoneSecurityHeadersHook({}, { header, raw: { setHeader: header } }, () => {});
-writeFileSync(join(assets, "client-headers.json"), `${JSON.stringify(headers, null, 2)}\n`);
+writeFileSync(headersFile, `${JSON.stringify(headers, null, 2)}\n`);
 console.log(`The interface is in ${out}: ${files} files, ${(bytes / 1e6).toFixed(1)} MB`);
