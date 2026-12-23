@@ -130,7 +130,7 @@ These direct dependencies have no current import, registration, configuration, o
 
 `@rollup/wasm-node` in the client is also unreferenced, but it may be an environment-specific Rollup fallback. Treat it as **medium confidence**: inspect packaging/CI history and prove builds on supported platforms before removing it.
 
-Do not classify dependencies such as `workbox-window`, `pino-pretty`, root `esbuild`, type packages, or CLI-only tools as unused based on import text alone. They are consumed by generated modules, string-based transport configuration, build scripts, or package scripts.
+Do not classify dependencies such as `pino-pretty`, root `esbuild`, type packages, or CLI-only tools as unused based on import text alone. They are consumed by string-based transport configuration, build scripts, or package scripts.
 
 For the dependency PR, update `pnpm-lock.yaml`, install from a clean dependency state, and run the full build/check lane. Removing a package from an already-populated `node_modules` tree is not sufficient proof.
 

@@ -30,11 +30,9 @@ const chain = (from, ...names) => names.reduce((parent, name) => createRequire(p
 const staticRequire = chain(fromRepo("../../../packages/server/package.json"), "@fastify/static");
 // ESM-only, so start from its package directory instead of resolving an entry point.
 const piRequire = fromRepo("../../../packages/server/node_modules/@earendil-works/pi-coding-agent/package.json");
-const workboxRequire = chain(fromRepo("../../../packages/client/package.json"), "vite-plugin-pwa", "workbox-build");
-const filelistRequire = chain(workboxRequire, "@trickfilm400/rollup-plugin-off-main-thread", "ejs", "jake", "filelist");
 
-// glob returns native separators (assets\index-AbCd.js on Windows). Both consumers convert results
-// to "/" themselves, so the assertions do the same and the glob calls stay exactly as they make them.
+// glob returns native separators (assets\index-AbCd.js on Windows). @fastify/static converts results
+// to "/" itself, so the assertion does the same and the glob call stays exactly as it makes it.
 const posixSorted = (files) => files.map((file) => file.replaceAll("\\", "/")).sort();
 
 const root = mkdtempSync(join(tmpdir(), "marinara-glob-overrides-"));
@@ -46,19 +44,13 @@ try {
   const { glob } = staticRequire("glob");
   const served = await glob("**/**", { cwd: `${root}/`, absolute: false, follow: true, nodir: true });
   assert.deepEqual(posixSorted(served), ["assets/index-AbCd.js", "index.html"]);
-
-  // workbox-build lists the PWA precache files.
-  const precached = workboxRequire("glob").globSync("**/*.{js,html}", { cwd: root, follow: true, ignore: [] });
-  assert.deepEqual(posixSorted(precached), ["assets/index-AbCd.js", "index.html"]);
 } finally {
   rmSync(root, { recursive: true, force: true });
 }
 
-// pi-coding-agent matches model scopes. filelist was on minimatch 5, whose CJS export was the function
-// itself; it only calls the `match` helper, which minimatch 11 still exports.
+// pi-coding-agent matches model scopes. The other consumers, ESLint and typescript-eslint, run in every lint.
 assert.equal(piRequire("minimatch").minimatch("openai/GPT-5", "openai/gpt-*", { nocase: true }), true);
 assert.equal(piRequire("minimatch").minimatch("skills/x.md", "skills/*.ts"), false);
-assert.deepEqual(filelistRequire("minimatch").match(["a.js", "b.ts"], "*.js", {}), ["a.js"]);
 
 // picomatch's ReDoS (single-branch repeated extglobs) needs a pattern someone else wrote. Only build and lint tools
 // load picomatch here, on the repository's own patterns, so the advisory is ignored until a fixed release exists.

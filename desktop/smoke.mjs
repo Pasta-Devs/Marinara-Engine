@@ -737,6 +737,26 @@ try {
     console.log("[smoke] The update check reports an install that is not a git checkout.");
   }
 
+  // The window has no service workers, so the client shows its message notifications itself, and a click on one brings
+  // the window forward (preload.cjs). Playwright's evaluate counts as a click.
+  await app?.evaluate(({ BrowserWindow }) => {
+    const asked = new Promise((done) =>
+      BrowserWindow.getAllWindows()[0]?.webContents.ipc.once("bring-forward", () => done(true)),
+    );
+    /** @type {any} */ (globalThis).broughtForward = asked;
+  });
+  const notifies = await page.evaluate(() => {
+    window.focus();
+    return { workers: "serviceWorker" in navigator, permission: Notification.permission };
+  });
+  assert.deepEqual(notifies, { workers: false, permission: "granted" });
+  const broughtForward = await Promise.race([
+    app?.evaluate(() => /** @type {any} */ (globalThis).broughtForward),
+    sleep(10_000, "no word"),
+  ]);
+  assert.equal(broughtForward, true, "the shell heard the page ask for the focus");
+  console.log("[smoke] The window has no service worker, and a page asking for the focus brings the window forward.");
+
   // The listener is in place before the second copy starts.
   await app?.evaluate(({ app: shell }) => {
     /** @type {any} */ (globalThis).handedOver = new Promise((done) => shell.once("second-instance", () => done(true)));
@@ -802,8 +822,7 @@ try {
   );
   await closeWindowToTray();
   assert.equal((await fetch(`${origin}/api/health`)).status, 200, "the server still answers with the window closed");
-  // The window's page process exits with it. A service worker keeps a process of its own until Chromium stops it
-  // after 30 idle seconds, which it never does while DevTools (Playwright here) is attached to the worker.
+  // The window's page process exits with it, and no service worker keeps another.
   /** @type {{ renderers: number[], pages: number, workers: number } | undefined} */
   let left;
   for (let waited = 0; waited < 15_000; waited += 250) {
@@ -816,14 +835,10 @@ try {
       pages: webContents.getAllWebContents().length,
       workers: Object.keys(session.defaultSession.serviceWorkers.getAllRunning()).length,
     }));
-    if (!left?.renderers.includes(/** @type {number} */ (pageProcess))) break;
+    if (!left?.renderers.length) break;
   }
-  assert.ok(pageProcess && !left?.renderers.includes(pageProcess), "the window's page process exited");
-  assert.equal(left?.pages, 0, "no page is left");
-  assert.ok(
-    (left?.renderers.length ?? 0) <= (left?.workers ?? 0),
-    `no renderer is left but the service workers': ${JSON.stringify(left)}`,
-  );
+  assert.ok(pageProcess, "the window had a page process");
+  assert.deepEqual(left, { renderers: [], pages: 0, workers: 0 }, "no page, renderer or service worker is left");
   assert.deepEqual(await shown(), ["Marinara Engine is still running"], "the app said once that it is still running");
   assert.equal(readSettings().noticeShown, true, "the notice is recorded as shown");
   console.log("[smoke] With Keep running on, closing the window left the server answering and no page process.");

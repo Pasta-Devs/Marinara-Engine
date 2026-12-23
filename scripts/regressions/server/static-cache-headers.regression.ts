@@ -26,8 +26,17 @@ writeFileSync(
 );
 writeFileSync(join(clientDist, "manifest.json"), "{}");
 writeFileSync(join(clientDist, "sw.js"), `// service worker ${filler}`);
-writeFileSync(join(clientDist, "registerSW.js"), "// registration helper");
 writeFileSync(join(clientDist, "favicon.png"), `not fingerprinted ${filler}`);
+mkdirSync(join(clientDist, "home"));
+writeFileSync(
+  join(clientDist, "home", "widgets.svg"),
+  `<svg xmlns="http://www.w3.org/2000/svg"><!-- ${filler} --></svg>`,
+);
+writeFileSync(join(clientDist, "home", "tour.mp4"), "video");
+for (const folder of ["sprites/mari/basic", "sprites/dottore"]) {
+  mkdirSync(join(clientDist, folder), { recursive: true });
+  writeFileSync(join(clientDist, folder, "idle.webp"), "picture");
+}
 writeFileSync(join(clientDist, "assets", "index-AbCdEf12.js"), `export {}; // ${filler}`);
 writeFileSync(join(clientDist, ".vite", "manifest.json"), JSON.stringify({ filler }));
 
@@ -35,8 +44,8 @@ const app = Fastify({ logger: false });
 
 try {
   await precompressDirectory(clientDist);
-  const copied = ["index.html", "sw.js", "assets/index-AbCdEf12.js"];
-  for (const file of [...copied, "manifest.json", "registerSW.js", "favicon.png", ".vite/manifest.json"]) {
+  const copied = ["index.html", "sw.js", "assets/index-AbCdEf12.js", "home/widgets.svg"];
+  for (const file of [...copied, "manifest.json", "favicon.png", ".vite/manifest.json"]) {
     for (const extension of [".br", ".gz"]) {
       assert.equal(existsSync(join(clientDist, file + extension)), copied.includes(file), file + extension);
     }
@@ -60,7 +69,7 @@ try {
     assert.ok(!policy.some((directive) => directive.split(/\s+/u).includes("'unsafe-eval'")), route);
   }
 
-  for (const route of ["/manifest.json", "/sw.js", "/registerSW.js"]) {
+  for (const route of ["/manifest.json", "/sw.js"]) {
     const response = await app.inject({ method: "GET", url: route });
     assert.equal(response.statusCode, 200);
     assert.equal(response.headers["cache-control"], "no-store, no-cache, must-revalidate");
@@ -71,9 +80,25 @@ try {
   assert.match(fingerprintedAsset.headers["content-type"], /javascript/);
   assert.equal(fingerprintedAsset.headers["cache-control"], "public, max-age=31536000, immutable");
 
-  const unfingerprintedAsset = await app.inject({ method: "GET", url: "/favicon.png" });
-  assert.equal(unfingerprintedAsset.statusCode, 200);
-  assert.equal(unfingerprintedAsset.headers["cache-control"], undefined);
+  // No service worker keeps files, so these headers alone decide what a second visit asks for again.
+  for (const [route, cacheControl] of [
+    // Mari's sprite packs carry their version in the address, so replaced art has a new one.
+    ["/sprites/mari/basic/idle.webp?v=115c5490", "public, max-age=31536000, immutable"],
+    // Pictures that keep their address when they are replaced: a day, her own without a version included.
+    ["/sprites/mari/basic/idle.webp", "public, max-age=86400"],
+    ["/sprites/dottore/idle.webp?v=115c5490", "public, max-age=86400"],
+    ["/home/widgets.svg", "public, max-age=86400"],
+    ["/favicon.png", "public, max-age=86400"],
+    // The version in the address of the refreshed page is the server's, not the file's.
+    ["/index.html?v=2.5.4", "no-cache, must-revalidate"],
+    // Neither fingerprinted nor a picture: the browser decides.
+    ["/home/tour.mp4", undefined],
+  ] as const) {
+    const response = await app.inject({ method: "GET", url: route });
+    assert.equal(response.statusCode, 200, route);
+    assert.equal(response.headers["cache-control"], cacheControl, route);
+    if (cacheControl) assert.ok(response.headers.etag, `${route} can be rechecked without sending it again`);
+  }
 
   for (const route of [
     "/assets/vendor-icons-stale.js",
@@ -142,6 +167,7 @@ try {
     ["/", "index.html", /html/, "no-cache, must-revalidate"],
     ["/index.html", "index.html", /html/, "no-cache, must-revalidate"],
     ["/sw.js", "sw.js", /javascript/, "no-store, no-cache, must-revalidate"],
+    ["/home/widgets.svg", "home/widgets.svg", /svg/, "public, max-age=86400"],
     ["/assets/index-AbCdEf12.js", "assets/index-AbCdEf12.js", /javascript/, "public, max-age=31536000, immutable"],
   ] as const) {
     const plain = readFileSync(join(clientDist, file));
@@ -176,18 +202,16 @@ try {
   }
 
   // A file without a copy falls back to the plain file.
-  for (const route of ["/favicon.png", "/registerSW.js"]) {
+  for (const [route, cacheControl] of [
+    ["/favicon.png", "public, max-age=86400"],
+    ["/manifest.json", "no-store, no-cache, must-revalidate"],
+  ] as const) {
     const response = await app.inject({ method: "GET", url: route, headers: { "accept-encoding": "br, gzip" } });
     assert.equal(response.statusCode, 200, route);
     assert.equal(response.headers["content-encoding"], undefined, route);
     assert.equal(response.headers.vary, "accept-encoding", route);
+    assert.equal(response.headers["cache-control"], cacheControl, route);
   }
-  assert.equal(
-    (await app.inject({ method: "GET", url: "/registerSW.js", headers: { "accept-encoding": "br" } })).headers[
-      "cache-control"
-    ],
-    "no-store, no-cache, must-revalidate",
-  );
 
   // Media-style ranges (Chrome sends identity only) still get plain bytes.
   const assetBytes = readFileSync(join(clientDist, "assets", "index-AbCdEf12.js"));

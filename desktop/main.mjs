@@ -597,8 +597,16 @@ function createWindow() {
     autoHideMenuBar: true,
     ...windowIcon(),
     show: false,
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, devTools },
+    webPreferences: {
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      devTools,
+      preload: join(import.meta.dirname, "preload.cjs"),
+    },
   });
+  // The client asks for the focus when its notification is clicked (preload.cjs).
+  window.webContents.ipc.on("bring-forward", showWindow);
   // The app has one window: links that would open another go to the system browser.
   window.webContents.setWindowOpenHandler(({ url }) => {
     openOutside(url);
@@ -2251,6 +2259,18 @@ function updateStopped(/** @type {string} */ problem) {
   );
 }
 
+/**
+ * Removes the client's service worker, and the copy of the client's files it kept, that an earlier version of the app
+ * left in the profile. The window registers none (preload.cjs), but a worker that is there would still answer for it.
+ */
+async function removeServiceWorker() {
+  try {
+    await session.defaultSession.clearStorageData({ storages: ["serviceworkers", "cachestorage"] });
+  } catch (error) {
+    process.stderr.write(`\n  [WARN] Could not remove an earlier version's service worker: ${error}\n\n`);
+  }
+}
+
 async function start() {
   if (!existsSync(serverEntry) || !existsSync(clientEntry)) {
     return fail(t(app.isPackaged ? "desktop.start.filesMissing" : "desktop.start.notBuilt", { folder: root }));
@@ -2277,6 +2297,7 @@ async function start() {
     sessionWindow = new BaseWindow({ show: false, skipTaskbar: true, focusable: false, width: 1, height: 1 });
     sessionWindow.on("session-end", stopServerBeforeSessionEnds);
   }
+  await removeServiceWorker();
   void superviseServer();
 }
 
