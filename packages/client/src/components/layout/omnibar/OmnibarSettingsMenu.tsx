@@ -840,8 +840,7 @@ export function OmnibarSettingsSheet({
           <PermissionsModeRow />
           {hasSetting("mari-runtime") && <RuntimeRow />}
           <ContextDepthRow />
-          {/* It guards her changes to the library, which a phone's own core cannot make. */}
-          {!RUNS_ON_PHONE && <SkillGateRow />}
+          <SkillGateRow />
           <SettingRow
             controlId="professor-mari-suggestions"
             label={t("settings.controls.professorMariSuggestions.label")}

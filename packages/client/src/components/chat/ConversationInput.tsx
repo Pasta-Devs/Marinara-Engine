@@ -68,7 +68,6 @@ import { TriggerResponseButton, TriggerResponseMenu } from "./TriggerResponsePic
 import { QuickReplyMenu, type QuickReplyAction } from "./QuickReplyMenu";
 import { getChatInputShellClass } from "./chat-input-styles";
 import { MariSuggestionChips } from "./MariSuggestionChips";
-import { MARI_STARTER_CHIPS } from "../../lib/mari-arrival";
 import { resolveChatContextBudget } from "../../lib/professor-mari-context-budget";
 import {
   ConversationMediaPickerPanel,
@@ -85,6 +84,7 @@ import {
   type MariSuggestionChip,
   type Message,
   type Persona,
+  MARI_STARTER_CHIPS,
   isInstalledCapabilityReady,
 } from "@marinara-engine/shared";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";

@@ -359,6 +359,23 @@ try {
         }),
     },
     {
+      name: "Professor Mari is offered only the tools a phone has, and her rules send her to no others",
+      run: () => {
+        const names = phone.workspace.workspaceToolDefinitions().map((tool: Any) => tool.name);
+        assert.deepEqual(names, ["docs_search", "docs_read", "app_data", "package_service"]);
+        assert.ok(phone.workspace.workspaceCommandProtocolPrompt().includes(`"name": "${names.join("|")}"`));
+        const rules: string = phone.workspace.buildMariSystemPrompt("catalog");
+        const off = "Raw shell commands, `mari code`, `mari db transform` and the `dependency` tool are off.";
+        assert.ok(rules.includes(`it has no program files to read or change. ${off}`));
+        const others = rules.replace(off, "");
+        for (const absent of ["`mari ", "`bash`", "`read`", "`dependency`", "file tools", "CLI", "undefined"]) {
+          assert.ok(!others.includes(absent), `her rules on a phone name: ${absent}`);
+        }
+        assert.match(rules, /\n- `app_data`: no-shell structured actions/u);
+        assert.match(rules, /\n\nRaw DB row contracts:\n- /u);
+      },
+    },
+    {
       name: "a Quick Prof. Mari apply saves on a phone and leaves a review to undo",
       run: () =>
         quietly(async () => {

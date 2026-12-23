@@ -208,6 +208,10 @@ try {
   writeFileSync(join(dataDir, ".env"), `SECRET=${ENV_SECRET}\n`);
   writeFileSync(join(dataDir, ".encryption-key"), `${KEY}\n`);
   const shimDir = join(dataDir, ".mari-workspace", "bin");
+  const EVERY_TOOL =
+    "docs_search docs_read read grep find ls edit write copy move remove bash dependency app_data package_service".split(
+      " ",
+    );
   const refusedWith = (result: { output: string; success: boolean }, message: string, what: string) => {
     assert.equal(result.success, false, `${what} is refused:\n${result.output}`);
     assert.ok(result.output.includes(message), `${what} gets the installed app's refusal:\n${result.output}`);
@@ -401,7 +405,12 @@ try {
       name: "the installed app: she is told up front, and no mari shim is written",
       run: async () => {
         const tools = workspaceToolDefinitions();
-        assert.ok(!tools.some((tool) => tool.name === "dependency"), "no dependency tool is offered");
+        // What she is offered on a phone's own Engine: web-core-refused-callers.regression.ts.
+        assert.deepEqual(
+          tools.map((tool) => tool.name),
+          EVERY_TOOL.filter((name) => name !== "dependency"),
+          "every tool but dependency",
+        );
         const bashTool = tools.find((tool) => tool.name === "bash");
         assert.match(bashTool?.description ?? "", /raw shell commands and `mari code` are off/u);
         const protocol = workspaceCommandProtocolPrompt();
@@ -438,6 +447,10 @@ try {
       run: async () => {
         assert.equal((await service.status()).sourceCheckout, true);
         assert.equal(workspaceToolDefinitions(), WORKSPACE_TOOL_DEFINITIONS, "every tool, as written");
+        assert.deepEqual(
+          WORKSPACE_TOOL_DEFINITIONS.map((tool) => tool.name),
+          EVERY_TOOL,
+        );
         const rules = buildMariSystemPrompt("catalog");
         for (const line of [
           "Use the `dependency` tool",

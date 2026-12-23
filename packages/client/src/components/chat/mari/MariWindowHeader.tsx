@@ -7,7 +7,6 @@ import { MariWorkspaceContextItem } from "../../../hooks/use-mari-workspace-cont
 import { CharacterPreviewModel } from "../../../lib/character-preview";
 import { LorebookPreviewModel } from "../../../lib/lorebook-preview";
 import { mariImgLoading, MARI_ASSET_TIER } from "../../../lib/mari-work-animations";
-import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 import { cn } from "../../../lib/utils";
 import { countBlockingReviews } from "../../../lib/professor-mari-presentation";
 import { ProfessorMariContextControl } from "../ProfessorMariContextControl";
@@ -180,26 +179,24 @@ export function MariWindowHeader({
           onRemoveFocus={() => setHandoffContext(null)}
           onViewAttachedContext={() => void handleOpenContextViewer()}
         />
-        {!RUNS_ON_PHONE && (
-          <button
-            type="button"
-            onClick={toggleChangesPage}
-            className={cn(
-              "mari-chrome-control mari-chrome-control--compact",
-              "mari-chrome-accent-text-muted mari-accent-animated hover:text-[var(--marinara-chat-chrome-button-text-hover)]",
-            )}
-            title={localizeUi("ui.chat.marichangespanel.open")}
-            aria-expanded={changesOpen}
-          >
-            <History size="0.75rem" />
-            <span>{localizeUi("ui.chat.marichangespanel.title")}</span>
-            {visiblePendingChangeReviews.length > 0 && (
-              <span className="mari-chrome-muted-badge px-1.5 py-0.5 text-[0.56rem]">
-                {visiblePendingChangeReviews.length}
-              </span>
-            )}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={toggleChangesPage}
+          className={cn(
+            "mari-chrome-control mari-chrome-control--compact",
+            "mari-chrome-accent-text-muted mari-accent-animated hover:text-[var(--marinara-chat-chrome-button-text-hover)]",
+          )}
+          title={localizeUi("ui.chat.marichangespanel.open")}
+          aria-expanded={changesOpen}
+        >
+          <History size="0.75rem" />
+          <span>{localizeUi("ui.chat.marichangespanel.title")}</span>
+          {visiblePendingChangeReviews.length > 0 && (
+            <span className="mari-chrome-muted-badge px-1.5 py-0.5 text-[0.56rem]">
+              {visiblePendingChangeReviews.length}
+            </span>
+          )}
+        </button>
         {waitingCount > 0 ? (
           <button
             type="button"

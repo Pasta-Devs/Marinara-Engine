@@ -13,7 +13,6 @@ import { MariArrival, MariThreadContext } from "../../../lib/mari-arrival";
 import { MariReferencedResource } from "../../../lib/mari-referenced-resources";
 import { MariStoryState } from "../../../lib/mari-work-animations";
 import { ProfessorMariPresentationState } from "../../../lib/professor-mari-presentation";
-import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 import { cn } from "../../../lib/utils";
 import { MariNote } from "../mari-primitives";
 import { MariStorySprite } from "../MariStorySprite";
@@ -227,13 +226,7 @@ export const MariTranscript = memo(function MariTranscript({
                 </span>
                 <div className="mari-omnibar-empty-welcome__copy">
                   <h3>{localizeUi("ui.chat.homeprofessormarichat.emptyWelcomeTitle")}</h3>
-                  <p>
-                    {localizeUi(
-                      RUNS_ON_PHONE
-                        ? "ui.chat.homeprofessormarichat.emptyWelcomePhoneDescription"
-                        : "ui.chat.homeprofessormarichat.emptyWelcomeDescription",
-                    )}
-                  </p>
+                  <p>{localizeUi("ui.chat.homeprofessormarichat.emptyWelcomeDescription")}</p>
                   <MariSuggestionChips
                     chips={chipRowChips}
                     onSelect={(chip) => handleSuggestionSelect(chip, true)}

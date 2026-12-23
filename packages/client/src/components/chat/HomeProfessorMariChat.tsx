@@ -42,6 +42,7 @@ import {
   type MariComposerReference,
   type MariPendingMessage,
   type MariPendingMessageSummary,
+  MARI_STARTER_CHIPS,
   type MariWorkspaceStatus,
   type Message,
   type ProfessorMariAskContext,
@@ -166,9 +167,7 @@ import {
   type MariArrival,
   type MariArrivalAction,
   type MariThreadContext,
-  MARI_STARTER_CHIPS,
 } from "../../lib/mari-arrival";
-import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { mariReferenceTarget, type MariReferencedResource } from "../../lib/mari-referenced-resources";
 import { getOmnibarSettingsDestinations } from "../../lib/omnibar-settings";
 import { MariNextStepCards } from "./MariSuggestionChips";
@@ -2258,11 +2257,7 @@ export function HomeProfessorMariChat({
   const suggestionQuestion =
     chipRowChips.length > 0
       ? messages.length === 0
-        ? localizeUi(
-            RUNS_ON_PHONE
-              ? "ui.chat.homeprofessormarichat.suggestions.startPhone"
-              : "ui.chat.homeprofessormarichat.suggestions.start",
-          )
+        ? localizeUi("ui.chat.homeprofessormarichat.suggestions.start")
         : latestActionResults.length > 0
           ? localizeUi("ui.chat.homeprofessormarichat.suggestions.afterChange")
           : localizeUi("ui.chat.homeprofessormarichat.suggestions.next")
@@ -3203,7 +3198,7 @@ export function HomeProfessorMariChat({
       "attach",
       "model",
       "permissions",
-      ...(visiblePendingChangeReviews.length > 0 && !RUNS_ON_PHONE ? (["approvals"] as const) : []),
+      ...(visiblePendingChangeReviews.length > 0 ? (["approvals"] as const) : []),
     ],
     [visiblePendingChangeReviews.length],
   );
