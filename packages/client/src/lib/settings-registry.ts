@@ -43,6 +43,8 @@ const NOT_ON_PHONE: ReadonlySet<string> = new Set([
   // Calls is an agent with code of its own for the Engine, and nothing there turns a video into a moving portrait.
   "video-call-clips",
   "video-animated-expression-duration",
+  // The phone's core has no Pi, so Professor Mari always answers on Classic.
+  "mari-runtime",
 ]);
 
 /** Server & Updates on a phone: the version and the refresh are what is left of it. */

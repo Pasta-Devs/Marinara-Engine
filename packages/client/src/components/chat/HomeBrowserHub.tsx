@@ -77,6 +77,7 @@ import {
   useInstalledCapabilityPackages,
 } from "../../hooks/use-capability-packages";
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
+import { useUpdateChannel } from "../../hooks/use-update-channel";
 import { achievementKeys, trackAchievementEvent } from "../../hooks/use-achievements";
 import { api, ApiError } from "../../lib/api-client";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -109,7 +110,7 @@ import { RecentChats } from "./RecentChats";
 import { HomeCharacterLibrary } from "./HomeCharacterLibrary";
 import { capabilityPackageAssetUrl } from "../../lib/capability-package-assets";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
-import { appUpdateKeys, homeBrowserKeys } from "../../lib/query-keys";
+import { homeBrowserKeys } from "../../lib/query-keys";
 
 const HOME_BROWSER_PANEL_ID = "marinara-home-browser-panel";
 // Outside homeBrowserTabId's `marinara-home-tab-` namespace, so no package id can produce them.
@@ -915,12 +916,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     !(connectionsQuery.data as Array<{ provider: string; model?: string | null }>).some(
       (c) => isChatProvider(c.provider) && !!c.model,
     );
-  const installedChannel = useQuery<{ channel: "stable" | "staging" }>({
-    queryKey: appUpdateKeys.channel,
-    queryFn: () => api.get("/updates/channel"),
-    enabled: !RUNS_ON_PHONE, // The app has no release channel; its store or its APK updates it.
-    staleTime: 30_000,
-  });
+  const installedChannel = useUpdateChannel();
   const versionLabel = t(
     installedChannel.data?.channel === "staging" ? "home.browser.stagingVersion" : "home.browser.version",
     { version: APP_VERSION },

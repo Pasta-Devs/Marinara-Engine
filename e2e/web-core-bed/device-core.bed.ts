@@ -14,6 +14,7 @@
 // - a 200 MiB archive goes up as a profile import sends it, with a few MiB of it at most in the core's page;
 // - file calls through the core's worker cost little more than on the page, and their bytes are transferred;
 // - a reply paced at 100 ms reaches the relay piece by piece, each as it comes;
+// - Professor Mari answers a question on a phone where nobody chose her runtime;
 // - a web view below the floor is refused with a plain line, and the relay's requests get 503 with it.
 // It records the numbers on the way, the core page's longest main-thread block among them, and attaches them, with
 // everything the pages logged, to the report.
@@ -865,6 +866,36 @@ test("a reply paced at 100 ms reaches the relay piece by piece, each as the prov
   // A piece kept for the next would wait the whole pause; a busy machine delays one by tens of milliseconds.
   expect(Math.max(...delays)).toBeLessThan(PACED_PAUSE_MS);
   expect(unknownProblems(["paced"])).toEqual([]);
+});
+
+test("Professor Mari answers a question with no runtime chosen, on Classic, and the stored choice stays", async () => {
+  step = "mari";
+  const api = (path: string) => new URL(`/api/${path}`, bed.interfaceUrl);
+  const [connection] = (await (await fetch(api("connections"))).json()) as Array<{ id: string }>;
+  // She asks for a connection of her own first, on a computer as here.
+  const chosen = await fetch(api("app-settings/feature-model-connections"), {
+    method: "PUT",
+    headers: { "content-type": "application/json", "x-marinara-csrf": "1" },
+    body: JSON.stringify({ mariConnectionId: connection!.id }),
+  });
+  expect(chosen.status).toBe(200);
+  await ui.goto(bed.interfaceUrl);
+  await ui.getByRole("button", { name: "Home", exact: true }).first().click();
+  await ui.getByRole("button", { name: "Ask Professor Mari", exact: true }).click();
+  const mari = ui.locator('[data-component="GlobalOmnibar.Mari"]');
+  const composer = mari.getByPlaceholder("Ask Professor Mari… @ to link, / for commands");
+  await composer.fill("What is a lorebook?");
+  await composer.press("Control+Enter");
+  await expect(mari.getByText(REPLY_PIECES.join(""), { exact: true })).toBeVisible({ timeout: 30_000 });
+  const status = await fetch(api(`professor-mari/workspace/status?connectionId=${connection!.id}`));
+  // The first start stores Pi, which this build does not have, and a computer that gets the data still finds it.
+  expect(await status.json()).toMatchObject({
+    runtimeSelected: "pi",
+    runtimeActive: "classic",
+    piConsecutiveFailures: 0,
+    error: null,
+  });
+  expect(unknownProblems(["mari"])).toEqual([]);
 });
 
 test("numbers: a request through the relay against a direct call of the core", async () => {

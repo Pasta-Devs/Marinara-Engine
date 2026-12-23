@@ -397,6 +397,28 @@ const SCREENS: Screen[] = [
     stays: button("What can you do?"),
     hidden: [tab("Changes"), button("Create a character"), button("Create a lorebook"), button("Create a persona")],
   },
+  {
+    name: "Professor Mari's own settings",
+    open: async (page) => {
+      await openPanel(page, "Settings");
+      await page.getByRole("button", { name: "All settings", exact: true }).click();
+      await page.getByRole("button", { name: "Open Search and Professor Mari settings", exact: true }).click();
+    },
+    stays: (page) => page.locator("#omnibar-setting-mari-permissions-mode"),
+    hidden: [
+      (page) => page.locator("#omnibar-setting-mari-runtime"),
+      (page) => page.locator("#omnibar-setting-mari-skill-gate"),
+    ],
+  },
+  {
+    name: "a search of the settings for her runtime",
+    open: async (page) => {
+      await openPanel(page, "Settings");
+      await settingsSearch(page).fill("runtime");
+    },
+    stays: settingsSearch,
+    hidden: [text("Professor Mari runtime")],
+  },
   { name: "Settings, General", open: settings("General"), stays: text("Language") },
   {
     name: "Settings, Appearance",

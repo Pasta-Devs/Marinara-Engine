@@ -47,6 +47,7 @@ import { ConnectionSelect } from "../../connections/ConnectionSelect";
 import { MARI_QUICK_CONNECTION, OMNIBAR_ASIDE_DELAY_CHOICES_MS } from "../../../lib/omnibar-aside-text";
 import { useLocalizedUiText } from "../../../localization/use-localized-ui-text";
 import { RUNS_ON_PHONE } from "../../../lib/build-flags";
+import { hasSetting } from "../../../lib/settings-registry";
 import { cn } from "../../../lib/utils";
 import { Switch } from "../../ui/Switch";
 import { Select } from "../../ui/Select";
@@ -837,7 +838,7 @@ export function OmnibarSettingsSheet({
 
         <Section title={t("omnibar.settings.mari.heading", "Professor Mari")}>
           <PermissionsModeRow />
-          <RuntimeRow />
+          {hasSetting("mari-runtime") && <RuntimeRow />}
           <ContextDepthRow />
           {/* It guards her changes to the library, which a phone's own core cannot make. */}
           {!RUNS_ON_PHONE && <SkillGateRow />}
