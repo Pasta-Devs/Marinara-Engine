@@ -792,24 +792,31 @@ if (!values.mac) {
   // address is sent again every 20 s until Safari has asked for the page. The counts say whether it ever did.
   let sends = 0;
   let sentAt = 0;
+  let refused = "";
   const send = () => {
     sends += 1;
     sentAt = Date.now();
     return simctl("openurl", String(values.device), `${siteOrigin}/?who=safari`);
   };
   const counts = () =>
-    `the address sent ${sends} times, the page asked for ${asked.filter((address) => address === "/?who=safari").length} times`;
+    `the address sent ${sends} times${refused}, the page asked for ${asked.filter((address) => address === "/?who=safari").length} times`;
   await send();
+  /** @type {Promise<unknown>} */
+  let sending = Promise.resolve();
   const safari = await waitFor(
     "a page in Safari",
-    async () => {
-      if (!asked.includes("/?who=safari") && Date.now() - sentAt >= 20_000) await send();
+    () => {
+      // Not waited for: a send that hangs or fails must not hold up the results of an earlier one.
+      if (!asked.includes("/?who=safari") && Date.now() - sentAt >= 20_000)
+        sending = send().catch((error) => (refused = ` (the last error: ${error.message})`));
       const results = told.get("safari");
       if (!results) throw new Error(counts());
       return results;
     },
     120_000,
   );
+  // A send that is still under way would open Safari again, over the app of the next check.
+  await sending;
   say(`  a page in Safari (${counts()}): ${JSON.stringify(safari)}`);
   noAnswer(safari, "Safari");
   reached.safari = safari;

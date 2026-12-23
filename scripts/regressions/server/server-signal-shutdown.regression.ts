@@ -214,9 +214,10 @@ for (const format of logFormats) {
   const lastLines = ["saves written", "server closed", "stopped"];
   const linesArrive = async (exit: LogExit, output: string, reader: LogReader, fillers: number) => {
     const { name, text } = await exitWithLog(format, exit, output, reader);
-    const line = /filler (\d+) (?:x{1000}|x{300000}) end|\[shutdown\] ([a-z ]+)/gu;
-    const arrived = [...text.matchAll(line)].map((match) => match[1] ?? match[2]);
-    const logged = [...Array.from({ length: fillers }, (_, filler) => String(filler)), ...lastLines];
+    const line = /filler (\d+) (x+) end|\[shutdown\] ([a-z ]+)/gu;
+    const arrived = [...text.matchAll(line)].map((match) => match[3] ?? `${match[1]}, ${match[2]!.length} long`);
+    const size = output === "long" ? 300_000 : 1_000;
+    const logged = [...Array.from({ length: fillers }, (_, filler) => `${filler}, ${size} long`), ...lastLines];
     assert.deepEqual(arrived, logged, `${name}: every line arrives, whole, once and in order`);
   };
   if (format === "json") {

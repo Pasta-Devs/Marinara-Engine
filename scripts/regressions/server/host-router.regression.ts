@@ -1587,16 +1587,14 @@ async function slowReaderCases() {
           assert.equal(events.at(-1).type, "done", label);
         } else if (ending === "stops") {
           assert.equal((await ask("POST", "/api/generate/abort", { chatId: chat.id })).aborted, true, label);
-          await within(`${label}: the provider is let go`, () => flood.ended !== "");
-          await runEnds();
+          await Promise.all([within(`${label}: the provider is let go`, () => flood.ended !== ""), runEnds()]);
           assert.equal(flood.ended, "cut off", label);
           while (await take());
         } else {
           // A client that goes away is not a Stop: the reply is finished and saved for it.
           leaving.abort();
-          await within(`${label}: the provider has sent it all`, () => flood.ended !== "");
+          await Promise.all([within(`${label}: the provider has sent it all`, () => flood.ended !== ""), runEnds()]);
           assert.equal(flood.ended, "finished", label);
-          await runEnds();
           const reply = (await ask("GET", `/api/chats/${chat.id}/messages`)).at(-1);
           assert.ok(reply.content === floodText().trimEnd(), `${label}: the whole reply is saved`);
         }
