@@ -318,7 +318,10 @@ async function startProvider() {
       await write(event("", "stop"));
       return response.end("data: [DONE]\n\n");
     }
-    for (const piece of REPLY_PIECES) {
+    // Professor Mari's Classic prompt asks for one JSON object with her words in `say`, as a real model sends it.
+    const framed = raw.includes("<workspace_command_protocol>");
+    const pieces = framed ? ['{"say":"', ...REPLY_PIECES, '","commands":[],"stop":true}'] : REPLY_PIECES;
+    for (const piece of pieces) {
       await pause(PIECE_PAUSE_MS);
       await write(event(piece));
     }

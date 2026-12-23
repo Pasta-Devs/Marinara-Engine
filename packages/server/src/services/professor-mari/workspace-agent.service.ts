@@ -143,7 +143,7 @@ import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { getProfessorMariWorkspaceSkillsService } from "./workspace-skills.service.js";
 import { localModels } from "../sidecar/local-models.js";
 import { getWorkspaceShellSandboxStatus } from "../../platform/workspace-shell-sandbox.js";
-import { getHostCapabilities } from "../../platform/host.js";
+import { getHostCapabilities, type HostCapabilities } from "../../platform/host.js";
 import { MARI_WRITABLE_DATA_FOLDERS } from "./workspace-change-policy.js";
 import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
 import { WorkspaceCommands } from "./workspace-commands.js";
@@ -2866,12 +2866,17 @@ export async function readStoredMariSkillGate(storage: { get(key: string): Promi
   }
 }
 
-/** The runtime a run on this connection really uses. Pi runs everywhere a connection exists; classic is the no-connection default. */
+/**
+ * The runtime a run on this connection really uses. Pi runs wherever the build has it and a connection exists; classic is
+ * the default without either. A phone's build has no Pi and offers no choice, so nothing is said about it, and the stored
+ * choice stays "selected".
+ */
 export function resolveMariRuntime(
   selected: MariRuntime,
   connection: WorkspaceConnection | null,
+  { piRuntime }: Pick<HostCapabilities, "piRuntime"> = getHostCapabilities(),
 ): { selected: MariRuntime; active: MariRuntime; note: string | null } {
-  if (selected !== "pi" || !connection) return { selected, active: "classic", note: null };
+  if (selected !== "pi" || !connection || !piRuntime) return { selected, active: "classic", note: null };
   return { selected, active: "pi", note: null };
 }
 

@@ -728,11 +728,11 @@ try {
   if (packaged) {
     // From here the app's lines reach the log file again (checked at the end).
     rmSync(logFile, { recursive: true, maxRetries: 10 });
-    // A failed GitHub lookup answers 502 with the same install fields.
+    // The server names the installed app. It asks GitHub nothing, because the shell looks for updates itself.
     const updates = /** @type {{ installType?: string, applyUnavailableReason?: string }} */ (
       await (await fetch(`${origin}/api/updates/check`)).json()
     );
-    assert.equal(updates.installType, "standalone", "the packaged app is not a git install");
+    assert.equal(updates.installType, "desktop-app", "the packaged app is not a git install");
     assert.equal(updates.applyUnavailableReason, "unsupported-install", "it cannot update itself yet");
     console.log("[smoke] The update check reports an install that is not a git checkout.");
   }
