@@ -16,7 +16,12 @@ import {
   profileImportAssetCheck,
   safeRelativeAssetParts,
 } from "../services/import/profile-import-assets.js";
-import { parseChatBackgroundIndex, restoreChatBackgroundIndex } from "../services/game/chat-background-indexes.js";
+import {
+  BACKGROUND_PICTURE_PATH,
+  CHAT_BACKGROUND_INDEX_PATHS,
+  parseChatBackgroundIndex,
+  restoreChatBackgroundIndex,
+} from "../services/game/chat-background-indexes.js";
 import { parseManifest, restoreManifest } from "../services/mari-db/mari-preview-list.js";
 
 export type ProfileImportAssetStream = {
@@ -180,6 +185,14 @@ export async function stageProfileImportAssets(
   const assets: StagedProfileImportAsset[] = [];
   const skipped: StagedProfileImportAssets["skipped"] = [];
   const seenPaths = new Set<string>();
+  const assetAt = (path: string, parts: string[]): StagedProfileImportAsset => ({
+    path,
+    stagedPath: resolveInside(stagedDataDir, ...parts),
+    outputPath: resolveInside(dataDir, ...parts),
+    backupPath: resolveInside(rollbackDataDir, ...parts),
+    hadExistingOutput: false,
+    promotionAttempted: false,
+  });
   let totalBytes = 0;
   let declaredBytes = 0;
 
@@ -203,9 +216,8 @@ export async function stageProfileImportAssets(
       }
       declaredBytes += input.expectedSize;
 
-      const stagedPath = resolveInside(stagedDataDir, ...parts);
-      const outputPath = resolveInside(dataDir, ...parts);
-      const backupPath = resolveInside(rollbackDataDir, ...parts);
+      const asset = assetAt(input.path, parts);
+      const { stagedPath } = asset;
       try {
         const contents = await input.read();
         if (!contents) continue;
@@ -232,21 +244,23 @@ export async function stageProfileImportAssets(
         if (!(error instanceof ProfileImportAssetValidationError)) throw error;
         await rm(stagedPath, { force: true }).catch(() => undefined);
         skipped.push({ path: profilePath, message: error.message });
-        // An index of the backgrounds is then joined as an empty one, which takes out what the index here records about
-        // the pictures the import replaces (restoreChatBackgroundIndex).
-        if (profileImportAssetCheck(profilePath).kind !== "background-index" || !existsSync(outputPath)) continue;
-        await mkdir(dirname(stagedPath), { recursive: true });
-        await writeFile(stagedPath, "{}", { mode: 0o600 });
+        continue;
       }
       totalBytes += input.expectedSize;
-      assets.push({
-        path: input.path,
-        stagedPath,
-        outputPath,
-        backupPath,
-        hadExistingOutput: false,
-        promotionAttempted: false,
-      });
+      assets.push(asset);
+    }
+
+    // What is recorded here about a background goes when the import replaces it with another picture, also when the
+    // profile has no index that can be read: an empty one is then joined with the one here (restoreChatBackgroundIndex).
+    const replacesBackground = assets.some(
+      ({ path, outputPath }) => BACKGROUND_PICTURE_PATH.test(path) && existsSync(outputPath),
+    );
+    for (const path of replacesBackground ? CHAT_BACKGROUND_INDEX_PATHS : []) {
+      const asset = assetAt(path, safeRelativeAssetParts(path));
+      if (assets.some((staged) => staged.path === path) || !existsSync(asset.outputPath)) continue;
+      await mkdir(dirname(asset.stagedPath), { recursive: true });
+      await writeFile(asset.stagedPath, "{}", { mode: 0o600 });
+      assets.push(asset);
     }
 
     return { rootDir, assets, skipped, totalBytes };

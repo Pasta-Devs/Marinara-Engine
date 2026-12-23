@@ -35,7 +35,6 @@ import { getBackupErrorMessage } from "../../platform/backup/backups-folder.js";
 import {
   onlyRowsAndFilesWritten,
   parseUndoRecord,
-  withMissingBackgroundIndexes,
   withoutWhatAlreadyExists,
   type ProfileImportUndoRecord,
   type ProfileImportWrites,
@@ -702,9 +701,7 @@ export async function planProfileImport(
     // Decided from every file the profile has, before "Keep my current versions" leaves out the ones already here.
     const moved = await readMovedPackageFolders(getDataDir());
     restoreAt = movedProfileAssetPaths(data.fileStorage, moved);
-    data.fileStorage = keepExisting
-      ? await withoutWhatAlreadyExists(db, data.fileStorage, moved)
-      : withMissingBackgroundIndexes(data.fileStorage);
+    if (keepExisting) data.fileStorage = await withoutWhatAlreadyExists(db, data.fileStorage, moved);
   }
   const profileStoragePreviewStats = isProfileStorageSnapshot(data.fileStorage)
     ? previewProfileStorageSnapshotStats(data.fileStorage, importInput.readAsset, warnings)

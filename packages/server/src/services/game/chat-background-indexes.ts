@@ -44,6 +44,10 @@ export const CHAT_BACKGROUND_INDEX_PATHS: readonly ChatBackgroundIndexPath[] = [
   "backgrounds/weather-masks/masks.json",
 ];
 
+/** The path, in the data folder or a profile, of a picture the indexes can name: of the library or a card's gallery. */
+export const BACKGROUND_PICTURE_PATH =
+  /^(?:backgrounds|gallery\/(?:characters|personas))\/.+\.(?:avif|gif|jpe?g|png|webp)$/iu;
+
 const GAME_BACKGROUND_EXT_SET = new Set<string>(GENERATED_GAME_BACKGROUND_EXTS);
 const SCENE_PROMPT_LIMIT = 4_000;
 /** A file's own name: no folder. */

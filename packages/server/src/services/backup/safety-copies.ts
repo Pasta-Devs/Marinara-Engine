@@ -17,7 +17,7 @@ import {
   removePreImportBackupFiles,
 } from "../../platform/backup/safety-copy-files.js";
 import { profileImportAssetCheck } from "../import/profile-import-assets.js";
-import { CHAT_BACKGROUND_INDEX_PATHS } from "../game/chat-background-indexes.js";
+import { BACKGROUND_PICTURE_PATH, CHAT_BACKGROUND_INDEX_PATHS } from "../game/chat-background-indexes.js";
 import { MARI_PREVIEW_CHAT_ID, readManifest } from "../mari-db/mari-preview-list.js";
 import { normalizeProfileAssetPath } from "./profile-archive-rules.js";
 import type { ProfileStorageSnapshot } from "./profile-archive-rules.js";
@@ -29,10 +29,6 @@ import {
   movedProfileAssetPaths,
   type MovedPackageFolder,
 } from "./moved-package-folders.js";
-
-/** A picture the background library's indexes can name (chat-background-indexes.ts). */
-const BACKGROUND_PICTURE_PATH = /^(?:backgrounds|gallery\/(?:characters|personas))\/.+\.(?:avif|gif|jpe?g|png|webp)$/iu;
-
 /** What one import wrote: row keys by table, and file paths. Undo restores only these from the safety copy. */
 export type ProfileImportWrites = { rows: Record<string, string[]>; files: string[] };
 
@@ -150,25 +146,6 @@ export function onlyRowsAndFilesWritten(
     tables,
     files: snapshot.files.filter((file) => files.has(normalizeProfileAssetPath(file?.path) ?? "")),
   };
-}
-
-/**
- * For an import that replaces backgrounds, and for its undo: an index of the background library that is here and not in
- * `snapshot` is added as an empty one. Joined with the one here, it takes out what is recorded about the pictures that
- * are replaced (restoreChatBackgroundIndex).
- */
-export function withMissingBackgroundIndexes(snapshot: ProfileStorageSnapshot): ProfileStorageSnapshot {
-  if (!Array.isArray(snapshot.files)) return snapshot;
-  const dataDir = getDataDir();
-  const paths = new Set(snapshot.files.map((file) => normalizeProfileAssetPath(file?.path)));
-  const replacesBackground = [...paths].some(
-    (path) => path && BACKGROUND_PICTURE_PATH.test(path) && profileAssetExists(dataDir, path),
-  );
-  if (!replacesBackground) return snapshot;
-  const missing = CHAT_BACKGROUND_INDEX_PATHS.filter((path) => !paths.has(path) && profileAssetExists(dataDir, path));
-  const empty = Buffer.from("{}");
-  const added = missing.map((path) => ({ path, size: empty.length, data: empty.toString("base64") }));
-  return { ...snapshot, files: [...snapshot.files, ...added] };
 }
 
 /**

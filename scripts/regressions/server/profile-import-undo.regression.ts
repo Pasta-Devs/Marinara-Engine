@@ -1200,6 +1200,12 @@ try {
   assert.deepEqual(Object.keys(await indexHere(SCENES)).sort(), ["cellar.png", "tower.png"]);
   assert.deepEqual(await indexHere(MASKS), { "tower.png": "tower-1.png" });
   await assert.rejects(fs.stat(join(root, LINKS)), "no index is made where there was none");
+  // The same for one that is dropped before it is read.
+  await setLibrary(ours);
+  const withoutSize = JSON.parse(profileOfTheirs());
+  for (const file of withoutSize.data.fileStorage.files) if (file.path.endsWith(".json")) file.size = -1;
+  assert.equal((await importProfile(JSON.stringify(withoutSize))).statusCode, 200);
+  assert.deepEqual(Object.keys(await indexHere(SCENES)).sort(), ["cellar.png", "tower.png"]);
 } finally {
   Object.assign(fs, {
     statfs: originalStatfs,
