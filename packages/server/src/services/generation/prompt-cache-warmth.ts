@@ -40,8 +40,9 @@ async function tick(chatId: string, cache: ChatCache): Promise<void> {
     return;
   }
   const waitForEnd = () => schedule(chatId, cache, endsAt(cache));
-  // The turn being written restarts the time itself. If it fails, there may still be time left.
-  if (cache.isBusy()) return schedule(chatId, cache, Math.min(Date.now() + RETRY_WHILE_BUSY_MS, endsAt(cache)));
+  // The turn being written restarts the time itself, unless its agents take so long that the cache ends first.
+  if (cache.isBusy() && endsAt(cache) - Date.now() > RETRY_WHILE_BUSY_MS + 5_000)
+    return schedule(chatId, cache, Date.now() + RETRY_WHILE_BUSY_MS);
   try {
     const limit = await cache.readLimit();
     const open = Date.now() - (seenAt.get(chatId) ?? 0) < CHAT_OPEN_WINDOW_MS;

@@ -16,7 +16,7 @@ import {
   readSseData,
 } from "../base-provider.js";
 import { withHistoryCacheBreakpoint } from "../history-cache-breakpoint.js";
-import { PROMPT_CACHE_5_MINUTES_MS, PROMPT_CACHE_HOUR_MS, sendCacheRefresh } from "../prompt-cache-refresh.js";
+import { PROMPT_CACHE_5_MINUTES_MS, PROMPT_CACHE_HOUR_MS, cacheRefresher } from "../prompt-cache-refresh.js";
 import {
   capabilityModelId,
   catalogModelId,
@@ -590,7 +590,7 @@ export class AnthropicProvider extends BaseLLMProvider {
     options.onPromptCached({
       startedAt,
       lifetimeMs: oneHour ? PROMPT_CACHE_HOUR_MS : PROMPT_CACHE_5_MINUTES_MS,
-      refresh: (signal) => sendCacheRefresh(this, messages, options, signal),
+      refresh: cacheRefresher(this, messages, options),
     });
   }
 

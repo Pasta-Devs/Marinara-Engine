@@ -48,7 +48,7 @@ import {
   type CacheControl,
 } from "./claude-subscription/jsonl-entries.js";
 import { historyCacheAnchorIndex } from "../history-cache-breakpoint.js";
-import { PROMPT_CACHE_5_MINUTES_MS, PROMPT_CACHE_HOUR_MS, sendCacheRefresh } from "../prompt-cache-refresh.js";
+import { PROMPT_CACHE_5_MINUTES_MS, PROMPT_CACHE_HOUR_MS, cacheRefresher } from "../prompt-cache-refresh.js";
 import { ResumeSessionStore, resumeScratchCwd } from "./claude-subscription/session-store.js";
 import {
   claudeCodeExecutableOption,
@@ -706,7 +706,7 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
                 startedAt,
                 lifetimeAssumed: !cacheWrite5mTokens && !cacheWrite1hTokens && !promptCacheTtl,
                 lifetimeMs: oneHour ? PROMPT_CACHE_HOUR_MS : PROMPT_CACHE_5_MINUTES_MS,
-                refresh: (signal) => sendCacheRefresh(this, messages, options, signal),
+                refresh: cacheRefresher(this, messages, options),
               });
             }
             if (totalInputTokens > 0) {

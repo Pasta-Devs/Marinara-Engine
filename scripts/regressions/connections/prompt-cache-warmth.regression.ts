@@ -97,6 +97,27 @@ const drain = async (reply: AsyncGenerator<string, LLMUsage | void, unknown>) =>
   await pass(0.5, "writing");
   assert.equal(writing.sent.length, 1, "it failed, so there was still time to save the cache");
 
+  const slow = start("slow", { busy: () => true, limit: 1 });
+  await pass(4.75, "slow");
+  assert.equal(slow.sent.length, 1, "a reply whose agents are still working must not let the cache end");
+  assert.ok(slow.sent[0]! <= 285, "with time left for the request to arrive");
+
+  // A swipe lands while a refresh is under way: the refresh finishes late and must not touch the new timer.
+  const swiped = start("swiped");
+  let finish = (_: LLMUsage) => {};
+  const swipeOptions = { connectionId: "c1", readLimit: async () => 3, isBusy: () => false };
+  recordPromptCache(
+    "swiped",
+    { ...swiped.report, startedAt: Date.now(), refresh: () => new Promise((resolve) => (finish = resolve)) },
+    swipeOptions,
+  );
+  await pass(4.5, "swiped");
+  recordPromptCache("swiped", { ...swiped.report, startedAt: Date.now() }, swipeOptions);
+  finish({ ...HIT, cachedPromptTokens: 0, cacheWritePromptTokens: 9_000 });
+  await settle();
+  const afterSwipe = await readPromptCacheStatus("swiped");
+  assert.deepEqual([afterSwipe?.remainingMs, afterSwipe?.refreshes, afterSwipe?.refreshLimit], [5 * MINUTE, 0, 3]);
+
   // A full hit names no lifetime, so the one from when the cache was written still counts.
   const { report } = start("assumed");
   const options = { connectionId: "c1", readLimit: async () => 0, isBusy: () => false };
@@ -158,8 +179,10 @@ const split = (count: number): ChatMessage[] => {
         enableThinking: true,
         onPromptCached: (value) => (report = value),
       };
-      await drain(provider.chat(split(count), options));
+      const messages = split(count);
+      await drain(provider.chat(messages, options));
       assert.ok(report);
+      for (const message of messages) message.content = "Rewritten by an agent";
       assert.equal(report.lifetimeMs, minutes * MINUTE, "the lifetime is the one the service reports");
       assert.ok(report.startedAt >= before);
       usage = { input_tokens: 4, output_tokens: 0, cache_read_input_tokens: 90 };
