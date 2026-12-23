@@ -2304,6 +2304,5 @@ if (!app.requestSingleInstanceLock()) {
   if (dataDir) closeLogFile = keepLog();
   if (hidden) app.dock?.hide();
   // The id the installer gives its shortcuts (appId in package.mjs), so Windows groups the window with them.
-  if (process.platform === "win32" && app.isPackaged) app.setAppUserModelId("net.marinaraengine.desktop");
   void app.whenReady().then(start);
 }

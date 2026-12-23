@@ -6,10 +6,12 @@
 // Windows, with the AppImage, and on macOS when the app is signed.
 //
 // Usage: node install-smoke.mjs <folder with the installers> [--appimage]
-// - Windows: runs the NSIS installer silently and finds the program through its Start menu entry. After the smoke
-//   tests and the round trip it runs the quiet uninstall command that Installed apps lists, and checks that the program, the Start menu
-//   entry and the uninstall entry are gone while a file put in the data folder (%APPDATA%\Marinara Engine\data)
-//   beforehand is still there.
+// - Windows: runs the NSIS installer silently and finds the program through its Start menu entry, which must have the
+//   app's own id and description. After the smoke tests and the round trip it puts files into the updater's folder as a
+//   download would, runs the quiet uninstall command that Installed apps lists, and checks that the program, the Start
+//   menu entry, the uninstall entry and the updater's folder are gone and the data folder (%APPDATA%\Marinara
+//   Engine\data) and the app's settings are as they were. Then the uninstaller runs once more with a data folder inside
+//   the updater's folder, which must stay.
 // - macOS: mounts the dmg, copies the app out to a temporary folder, unmounts it and smoke-tests the copy. The zip
 //   must unpack to the same app. The round trip needs a signed app, which uses this account's own data folder.
 // - Linux: installs the deb with apt (through sudo), smoke-tests /opt/Marinara Engine/marinara-engine and removes the
@@ -25,6 +27,7 @@ import {
   appendFileSync,
   chmodSync,
   closeSync,
+  copyFileSync,
   createReadStream,
   existsSync,
   lstatSync,
@@ -49,6 +52,7 @@ import { downloadsFolder, installerName, publisherProblem } from "./updates.mjs"
 const desktop = import.meta.dirname;
 const folder = resolve(process.argv[2] ?? "");
 const { version } = JSON.parse(readFileSync(join(desktop, "../package.json"), "utf8"));
+const { name: packageName, description } = JSON.parse(readFileSync(join(desktop, "package.json"), "utf8"));
 const scratch = mkdtempSync(join(tmpdir(), "marinara-install-smoke-"));
 
 /** This system's installer, under the name package.mjs gives it. @param {string} extension */
@@ -108,9 +112,8 @@ const older = version.replace(/^\d/u, "0");
 function makeOlder(resources) {
   const file = join(resources, "app.asar");
   const packed = readFileSync(file);
-  const { name } = JSON.parse(readFileSync(join(desktop, "package.json"), "utf8"));
   const line = `"version": "${version}"`;
-  const at = packed.indexOf(line, packed.indexOf(`"name": "${name}"`));
+  const at = packed.indexOf(line, packed.indexOf(`"name": "${packageName}"`));
   assert.ok(at > 0, `${file} names its version`);
   packed.write(line.replace(version, older), at);
   writeFileSync(file, packed);
@@ -157,8 +160,8 @@ async function serveReleases() {
  * @param {string} what.program What starts the older version.
  * @param {string[]} [what.args]
  * @param {string} what.profile Its user-data folder, which must not hold anyone's data.
- * @param {(update: () => Promise<{ message: string, detail: string }>) => Promise<void>} [what.refused] Runs updates
- *   that must fail first.
+ * @param {(update: () => Promise<{ message: string, detail: string }>, appId: string) => Promise<void>} [what.refused]
+ *   Runs updates that must fail first. It also gets the id the app gave itself (app.setAppUserModelId).
  * @param {() => void} what.quit Asks the new version to quit.
  */
 async function roundTrip({ program, args = [], profile, refused, quit }) {
@@ -176,6 +179,8 @@ async function roundTrip({ program, args = [], profile, refused, quit }) {
     `const { app, dialog } = require("electron");
 const childProcess = require("node:child_process");
 globalThis.shown = [];
+const { setAppUserModelId } = app;
+app.setAppUserModelId = (id) => setAppUserModelId.call(app, (globalThis.appId = id));
 dialog.showMessageBox = async (...args) => {
   const { message, detail, buttons } = args.at(-1);
   const answer = ["Install and restart", "Start fresh"].find((button) => buttons.includes(button));
@@ -224,11 +229,14 @@ require("node:module").syncBuiltinESMExports();
     const chat = await api("/chats", { name: "Kept over the update", mode: "conversation", characterIds: [] });
     const content = "Written with the older version.";
     await api(`/chats/${chat.id}/messages`, { role: "user", content });
-    await refused?.(async () => {
-      await checkNow();
-      assert.ok(await waitFor(() => app.evaluate("shown.length > 0"), 300_000), "the update that must fail ends");
-      return JSON.parse(await app.evaluate("JSON.stringify(shown.shift())"));
-    });
+    await refused?.(
+      async () => {
+        await checkNow();
+        assert.ok(await waitFor(() => app.evaluate("shown.length > 0"), 300_000), "the update that must fail ends");
+        return JSON.parse(await app.evaluate("JSON.stringify(shown.shift())"));
+      },
+      await app.evaluate("String(globalThis.appId)"),
+    );
     assert.ok(await answers(), "the older version still runs");
     feed.hasOlder = true;
     feed.bytes = 0;
@@ -298,8 +306,21 @@ async function updateAppImage() {
   assert.deepEqual(readdirSync(dirname(program)), ["Marinara Engine.AppImage"], "and nothing is left beside it");
 }
 
+/** Shows a check that fails and goes on to the next one. @param {() => void} check */
+const soft = (check) => {
+  try {
+    check();
+  } catch (error) {
+    process.exitCode = 1;
+    console.error(`[install] CHECK FAILED: ${error instanceof Error ? error.message : error}`);
+  }
+};
+
 /** @param {string} script */
 const powershell = (script) => run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script]);
+
+/** Text inside single quotes in a PowerShell script: a quote is written twice there, for a user name such as O'Brien. */
+const quoted = (/** @type {string} */ value) => `'${value.replaceAll("'", "''")}'`;
 
 /** The app's entry in Installed apps for the current user, or null. */
 function uninstallEntry() {
@@ -324,7 +345,7 @@ async function windows() {
   // (signpath-artifact-configuration.xml).
   const details = JSON.parse(
     powershell(
-      `(Get-Item -LiteralPath '${setup.replaceAll("'", "''")}').VersionInfo | ` +
+      `(Get-Item -LiteralPath ${quoted(setup)}).VersionInfo | ` +
         "Select-Object ProductName, ProductVersion, FileVersion, CompanyName, FileDescription, LegalCopyright | ConvertTo-Json",
     ),
   );
@@ -335,10 +356,20 @@ async function windows() {
 
   const startMenuEntry = join(appData, "Microsoft", "Windows", "Start Menu", "Programs", "Marinara Engine.lnk");
   assert.ok(existsSync(startMenuEntry), `the Start menu entry is at ${startMenuEntry}`);
-  // A quote in a PowerShell string is written twice, for a user name such as O'Brien.
-  const quoted = startMenuEntry.replaceAll("'", "''");
-  const program = powershell(`(New-Object -ComObject WScript.Shell).CreateShortcut('${quoted}').TargetPath`);
+  const {
+    program,
+    tooltip,
+    appId: shortcutId,
+  } = JSON.parse(
+    powershell(
+      `$link = (New-Object -ComObject WScript.Shell).CreateShortcut(${quoted(startMenuEntry)}); ` +
+        `$folder = (New-Object -ComObject Shell.Application).NameSpace(${quoted(dirname(startMenuEntry))}); ` +
+        `$appId = $folder.ParseName(${quoted(basename(startMenuEntry))}).ExtendedProperty('System.AppUserModel.ID'); ` +
+        "@{ program = $link.TargetPath; tooltip = $link.Description; appId = $appId } | ConvertTo-Json",
+    ),
+  );
   assert.ok(existsSync(program), `the Start menu entry opens ${program}`);
+  assert.equal(tooltip, description, "the Start menu entry's tooltip");
   const entry = uninstallEntry();
   assert.ok(entry?.QuietUninstallString, "Installed apps lists Marinara Engine with a quiet uninstall command");
   const desktopShortcut = join(powershell("[Environment]::GetFolderPath('Desktop')"), "Marinara Engine.lnk");
@@ -360,7 +391,10 @@ async function windows() {
   await roundTrip({
     program,
     profile: join(appData, "Marinara Engine"),
-    async refused(update) {
+    async refused(update, appId) {
+      // Windows groups the window with its shortcuts, and names its notifications, by this id.
+      soft(() => assert.equal(appId, shortcutId, "the app and its Start menu entry have the same app id"));
+      console.log(`[install] The app and its Start menu entry have the app id ${appId}.`);
       const other = { provider: "generic", url: "http://127.0.0.1/", publisherName: ["Someone Else"] };
       const updaterCacheDirName = basename(downloadsFolder());
       writeFileSync(updateSettings, JSON.stringify({ ...other, updaterCacheDirName }));
@@ -374,19 +408,69 @@ async function windows() {
     quit: () => spawnSync("taskkill", ["/IM", basename(program)]),
   });
 
+  // The app writes to its log and its settings until it has ended.
+  const appRuns = () =>
+    run("tasklist", ["/NH", "/FI", `IMAGENAME eq ${basename(program)}`]).includes(basename(program));
+  assert.ok(await waitFor(() => !appRuns(), 60_000), "the app ended");
+  const downloads = downloadsFolder();
+  const lastInstaller = join(downloads, "installer.exe");
+  assert.equal(lstatSync(lastInstaller).size, lstatSync(setup).size, `${lastInstaller} is the last installer`);
+  // As an update leaves them that was downloaded and never installed, and one that was cut off.
+  const nextInstaller = installerName("99.0.0", "exe");
+  /** @param {string[]} names */
+  const download = (...names) => {
+    mkdirSync(join(downloads, "pending"), { recursive: true });
+    for (const name of names) writeFileSync(join(downloads, "pending", name), "A download.\n");
+  };
+  download(nextInstaller, `temp-${nextInstaller}`, `0-temp-${nextInstaller}`, "current.blockmap", "update-info.json");
+  console.log(`[install] The updater's folder before the uninstall: ${readdirSync(downloads).join(", ")}`);
+  const settingsFile = join(appData, "Marinara Engine", "desktop-settings.json");
+  const settings = readFileSync(settingsFile, "utf8");
+  const data = contents(dirname(kept));
+
   // For example: "C:\Users\me\AppData\Local\Programs\...\Uninstall Marinara Engine.exe" /currentuser /S
   const [, uninstaller = "", options = ""] = /^"([^"]+)"\s*(.*)$/u.exec(entry.QuietUninstallString) ?? [];
-  run(uninstaller, options.split(/\s+/u).filter(Boolean));
+  const quiet = options.split(/\s+/u).filter(Boolean);
+  const uninstallerCopy = join(scratch, "uninstall.exe");
+  copyFileSync(uninstaller, uninstallerCopy);
+  run(uninstaller, quiet);
   // An NSIS uninstaller goes on from a temporary copy of itself after this returns.
   const removed = await waitFor(() => !existsSync(dirname(program)) && uninstallEntry() === null, 120_000);
   assert.ok(removed, `the uninstaller removed ${dirname(program)} and its entry in Installed apps`);
   assert.ok(!existsSync(startMenuEntry), "the uninstaller removed the Start menu entry");
-  assert.ok(existsSync(kept), `the uninstaller left the data folder alone (${kept} is still there)`);
-  rmSync(kept);
+  soft(() =>
+    assert.deepEqual(contents(dirname(kept)), data, `the uninstaller left the data folder alone (${dirname(kept)})`),
+  );
+  soft(() => assert.deepEqual(contents(dirname(kept)), data));
+  soft(() =>
+    assert.equal(readFileSync(settingsFile, "utf8"), settings, "the uninstaller left the app's settings alone"),
+  );
+  soft(() => assert.ok(!existsSync(downloads), `the uninstaller removed the updater's folder (${downloads})`));
+
+  // A data folder that a move put into the updater's folder. The copy runs as an installer runs the old version's
+  // uninstaller: with the program's folder as the last argument, which is an empty one here, and it returns when it is done.
+  download(nextInstaller);
+  const movedData = join(downloads, "Marinara Engine Data");
+  mkdirSync(join(movedData, "storage"), { recursive: true });
+  for (const name of [".env", "storage/manifest.json"]) writeFileSync(join(movedData, name), "The person's data.\n");
+  const moved = contents(movedData);
+  const noProgram = join(scratch, "no-program");
+  mkdirSync(noProgram);
+  run(uninstallerCopy, [...quiet, `_?=${noProgram}`]);
+  soft(() =>
+    assert.deepEqual(contents(movedData), moved, "the uninstaller left a data folder in the updater's folder alone"),
+  );
+  soft(() => assert.deepEqual(readdirSync(downloads), [basename(movedData)], "and removed the rest of that folder"));
+  rmSync(downloads, { recursive: true });
+  rmSync(kept, { force: true });
+  console.log(
+    `[install] The uninstaller removed the updater's folder, and not a data folder in it. The ${Object.keys(data).length} ` +
+      "entries of the data folder and the app's settings are as they were.",
+  );
   const localAppData = process.env.LOCALAPPDATA ?? "";
   const left = readdirSync(localAppData).filter((name) => /marinara/iu.test(name));
   console.log(
-    `[install] Uninstalled; the data folder stayed. Left in ${localAppData}: ${left.join(", ") || "nothing"}; ` +
+    `[install] Uninstalled. Left in ${localAppData}: ${left.join(", ") || "nothing"}; ` +
       `desktop shortcut: ${existsSync(desktopShortcut)}`,
   );
 }
@@ -495,6 +579,8 @@ async function linux() {
   run("sudo", ["DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", deb], { stdio: "inherit" });
   const program = "/opt/Marinara Engine/marinara-engine";
   assert.ok(existsSync("/usr/share/applications/marinara-engine.desktop"), "the deb adds the menu entry");
+  const summary = run("dpkg-query", ["--show", "--showformat=${binary:Synopsis}", name]);
+  soft(() => assert.equal(summary, description, "the package's summary"));
   const sandboxHelper = (lstatSync(join(dirname(program), "chrome-sandbox")).mode & 0o7777).toString(8);
   const profile = existsSync("/etc/apparmor.d/marinara-engine") ? "installed" : "not installed";
   console.log(`[install] Installed ${name}: AppArmor profile ${profile}, chrome-sandbox mode ${sandboxHelper}`);
