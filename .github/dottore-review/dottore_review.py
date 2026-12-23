@@ -256,6 +256,7 @@ MODEL_PRICES_USD = {
     "anthropic/claude-haiku-5.5": (0.10, 0.01, 0.50),
     "claude-haiku-5-5": (0.03286, 0.003286, 0.1643, 0.04107),
     "claude-sonnet-5-5": (0.6571, 0.03286, 3.286, 0.8214),
+    "claude-sonnet-5-6": (0.6571, 0.03286, 3.286, 0.8214),
     "claude-opus-5-5": (1.314, 0.06571, 6.571, 1.643),
 }
 # A checker judging several candidates gets this much more per extra candidate.
