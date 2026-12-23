@@ -1311,20 +1311,28 @@ try {
         const before = readFileSync(registry, "utf8");
         const app = Fastify();
         const running = () => capabilityModuleRuntime.runtimeState().live.includes(id);
-        try {
+        /** Starts the package while the first write of installed.json fails, after `meanwhile` has run. */
+        const startUnsaved = async (meanwhile: () => Promise<unknown>) => {
+          let refused = false;
           await withFsReplaced(
             "rename",
-            (rename, from, to) => {
-              if (to === registry) throw Object.assign(new Error("no space left"), { code: "ENOSPC" });
-              return rename(from as string, to as string);
+            async (rename, from, to) => {
+              if (to !== registry || refused) return rename(from as string, to as string);
+              refused = true;
+              await meanwhile();
+              throw Object.assign(new Error("no space left"), { code: "ENOSPC" });
             },
             () => assert.rejects(capabilityModuleRuntime.activatePackage(app, id), { code: "ENOSPC" }),
           );
+        };
+        try {
+          await startUnsaved(async () => {});
           assert.equal(running(), false);
           assert.equal(readFileSync(registry, "utf8"), before);
           assert.equal((await capabilityPackageManager.installed())[0]!.readiness, "pending", "as the file says");
-          assert.equal((await capabilityModuleRuntime.activatePackage(app, id)).readiness, "ready", "with space again");
-          assert.equal(running(), true);
+          await startUnsaved(() => capabilityModuleRuntime.activatePackage(app, id));
+          assert.equal(running(), true, "a later start of it, which was written, keeps running");
+          assert.equal((await capabilityPackageManager.installed())[0]!.readiness, "ready");
         } finally {
           await capabilityModuleRuntime.stop();
           await app.close();

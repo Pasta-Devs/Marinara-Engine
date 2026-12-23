@@ -578,9 +578,10 @@ class CapabilityModuleRuntime {
     try {
       await this.activateOne(app, runtimePackage, true, true);
     } finally {
+      const started = this.cleanups.get(packageId);
       await capabilityPackageManager.saveRuntimeStates().catch(async (error) => {
-        // installed.json still says the package is not ready, so it does not keep running either.
-        await this.deactivatePackage(packageId);
+        // installed.json still says the package is not ready, so what started here does not keep running either.
+        if (this.cleanups.get(packageId) === started) await this.deactivatePackage(packageId);
         throw error;
       });
     }
