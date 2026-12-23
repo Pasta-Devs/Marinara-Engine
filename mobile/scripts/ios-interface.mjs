@@ -375,6 +375,8 @@ await part("chat", "in the client: a chat whose reply streams in from the provid
   await closeWelcomes();
   await page.run(`(${MESSAGE_BOX}.focus(), document.execCommand("insertText", false, "Hi Ada [pieces]"))`);
   report.clientReply = await replyOnScreen(page);
+  // The note about a chat's look comes when the reply has.
+  await closeWelcomes();
   await screenshot("3-chat-reply");
   note(`the reply grew on screen in ${report.clientReply.statesOnScreen} steps over ${report.clientReply.overMs} ms`);
   soft(
@@ -949,10 +951,15 @@ await part("core ended", "the core's process ended in the middle of a reply", as
     "the interface did not load again",
   );
   assert.notEqual(after.core, before.core, "the core's page has a new process");
+  const { value: said } = await driver("/interface/js", {
+    page: "core",
+    script: `return document.getElementById("state").textContent`,
+  });
   report.coreEnded = {
     replyBrokeAfterMs: ended.at - killedAt,
     how: ended.how,
     answeredAgainAfterMs: health[2] - killedAt,
+    coreSays: said,
   };
   note(js(report.coreEnded));
   const stream = await page.run(`qcStream(${js(await makeChat("QC after"))}, "[pieces]")`);
