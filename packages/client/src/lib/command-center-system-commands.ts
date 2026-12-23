@@ -1,3 +1,4 @@
+import { RUNS_ON_PHONE } from "./build-flags";
 import {
   defineCommand,
   resolveCommandCenterTitles,
@@ -6,6 +7,9 @@ import {
 } from "./command-center-definitions";
 
 const AVAILABLE = { status: "available" } as const;
+
+/** A phone's own core reads no SillyTavern folder and has no update to check for. */
+const NOT_ON_PHONE: ReadonlySet<string> = new Set(["import-sillytavern", "updates"]);
 
 export function createResourceCommandDefinitions(source: CommandCenterTitleSource): DeclarativeCommandDefinition[] {
   const title = resolveCommandCenterTitles(source);
@@ -362,5 +366,6 @@ export function createSettingsCommandDefinitions(source: CommandCenterTitleSourc
 }
 
 export function createSystemCommandDefinitions(source: CommandCenterTitleSource): DeclarativeCommandDefinition[] {
-  return [...createResourceCommandDefinitions(source), ...createSettingsCommandDefinitions(source)];
+  const commands = [...createResourceCommandDefinitions(source), ...createSettingsCommandDefinitions(source)];
+  return RUNS_ON_PHONE ? commands.filter((command) => !NOT_ON_PHONE.has(command.id)) : commands;
 }

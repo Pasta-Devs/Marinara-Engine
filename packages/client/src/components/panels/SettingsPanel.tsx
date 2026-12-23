@@ -39,6 +39,7 @@ import {
   SETTINGS_SEARCHABLE_CONTROLS,
   SETTINGS_SECTION_BY_ID,
   SETTINGS_SECTIONS,
+  hasSetting,
   searchSettings,
   settingsControlDescription,
   settingsSectionDescription,
@@ -48,6 +49,7 @@ import {
   type SettingsSectionId,
   type SettingsTabId,
 } from "../../lib/settings-registry";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { pickFiles } from "../../lib/pick-files";
 import { cn, copyToClipboard } from "../../lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -310,7 +312,7 @@ const TABS = [
     labelKey: "settings.tabs.advanced.label",
     icon: Terminal,
     description: "Admin access, updates, tools, backups, and danger zone.",
-    descriptionKey: "settings.tabs.advanced.description",
+    descriptionKey: RUNS_ON_PHONE ? "settings.tabs.advanced.phoneDescription" : "settings.tabs.advanced.description",
   },
 ] as const satisfies readonly { id: SettingsTabId; [key: string]: unknown }[];
 // `satisfies` above rejects an unknown tab id; this rejects a missing one.
@@ -2335,14 +2337,16 @@ function OverallGenerationSettings() {
           checked={autoSaveToGalleries}
           onChange={setAutoSaveToGalleries}
         />
-        <ToggleSetting
-          anchorId={getSettingsControlAnchorId("generated-image-webp")}
-          label={localizeUi("settings.controls.generatedImageWebp.label")}
-          checked={saveGeneratedImagesAsWebp}
-          onChange={setSaveGeneratedImagesAsWebp}
-          help={localizeUi("settings.controls.generatedImageWebp.help")}
-        />
-        {saveGeneratedImagesAsWebp && (
+        {hasSetting("generated-image-webp") && (
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("generated-image-webp")}
+            label={localizeUi("settings.controls.generatedImageWebp.label")}
+            checked={saveGeneratedImagesAsWebp}
+            onChange={setSaveGeneratedImagesAsWebp}
+            help={localizeUi("settings.controls.generatedImageWebp.help")}
+          />
+        )}
+        {hasSetting("generated-image-webp-quality") && saveGeneratedImagesAsWebp && (
           <label
             id={getSettingsControlAnchorId("generated-image-webp-quality")}
             className="flex scroll-mt-3 flex-col gap-1.5 rounded-lg p-1"
@@ -2595,109 +2599,113 @@ function VideoGenerationSettings() {
             </div>
           </div>
 
-          <div
-            id={getSettingsControlAnchorId("video-call-clips")}
-            className="rounded-lg bg-[var(--background)]/55 p-3 ring-1 ring-[var(--border)]"
-          >
-            <div className="mb-2 flex items-center gap-1 text-xs font-medium text-[var(--foreground)]">
-              {localizeUi("ui.panels.videogenerationsettings.conversationCallClips")}
-              <HelpTooltip
-                text={localizeUi(
-                  "ui.panels.videogenerationsettings.lengthsForGeneratedCharacterVideoCallPresenceClipsIdle",
-                )}
-              />
-            </div>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
-              {CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS.map((kind) => (
-                <label
-                  key={kind}
-                  className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-[var(--secondary)]/60 px-2.5 py-2 ring-1 ring-[var(--border)]/80"
-                >
-                  <span className="truncate text-xs text-[var(--foreground)]">
-                    {CONVERSATION_CALL_VIDEO_CLIP_LABELS[kind]}
-                  </span>
-                  <span className="grid w-[3.75rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-1">
-                    <DraftNumberInput
-                      value={draft.callClipDurations[kind]}
-                      min={VIDEO_CALL_CLIP_DURATION_MIN}
-                      max={VIDEO_CALL_CLIP_DURATION_MAX}
-                      onCommit={(duration) => handleCallClipDurationChange(kind, duration)}
-                      className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-1 text-xs"
-                      ariaLabel={`${CONVERSATION_CALL_VIDEO_CLIP_LABELS[kind]} length in seconds`}
-                    />
-                    <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                      {localizeUi("ui.noodle.stageprofileview.s")}
+          {hasSetting("video-call-clips") && (
+            <div
+              id={getSettingsControlAnchorId("video-call-clips")}
+              className="rounded-lg bg-[var(--background)]/55 p-3 ring-1 ring-[var(--border)]"
+            >
+              <div className="mb-2 flex items-center gap-1 text-xs font-medium text-[var(--foreground)]">
+                {localizeUi("ui.panels.videogenerationsettings.conversationCallClips")}
+                <HelpTooltip
+                  text={localizeUi(
+                    "ui.panels.videogenerationsettings.lengthsForGeneratedCharacterVideoCallPresenceClipsIdle",
+                  )}
+                />
+              </div>
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
+                {CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS.map((kind) => (
+                  <label
+                    key={kind}
+                    className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-[var(--secondary)]/60 px-2.5 py-2 ring-1 ring-[var(--border)]/80"
+                  >
+                    <span className="truncate text-xs text-[var(--foreground)]">
+                      {CONVERSATION_CALL_VIDEO_CLIP_LABELS[kind]}
                     </span>
+                    <span className="grid w-[3.75rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-1">
+                      <DraftNumberInput
+                        value={draft.callClipDurations[kind]}
+                        min={VIDEO_CALL_CLIP_DURATION_MIN}
+                        max={VIDEO_CALL_CLIP_DURATION_MAX}
+                        onCommit={(duration) => handleCallClipDurationChange(kind, duration)}
+                        className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-1 text-xs"
+                        ariaLabel={`${CONVERSATION_CALL_VIDEO_CLIP_LABELS[kind]} length in seconds`}
+                      />
+                      <span className="text-[0.625rem] text-[var(--muted-foreground)]">
+                        {localizeUi("ui.noodle.stageprofileview.s")}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <label className="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-[var(--secondary)]/60 px-2.5 py-2 ring-1 ring-[var(--border)]/80">
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="truncate text-xs text-[var(--foreground)]">
+                    {localizeUi("ui.panels.videogenerationsettings.customRequest")}
                   </span>
-                </label>
-              ))}
+                  <span className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">
+                    {localizeUi("ui.panels.videogenerationsettings.usedForOneOffClipsCharactersGenerateFromExplicit")}
+                  </span>
+                </span>
+                <span className="grid w-[3.75rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-1">
+                  <DraftNumberInput
+                    value={draft.callCustomClipDurationSeconds}
+                    min={VIDEO_CALL_CLIP_DURATION_MIN}
+                    max={VIDEO_CALL_CLIP_DURATION_MAX}
+                    onCommit={handleCustomClipDurationChange}
+                    className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-1 text-xs"
+                    ariaLabel="Custom call clip length in seconds"
+                  />
+                  <span className="text-[0.625rem] text-[var(--muted-foreground)]">
+                    {localizeUi("ui.noodle.stageprofileview.s")}
+                  </span>
+                </span>
+              </label>
+              <div className="mt-2 text-[0.625rem] text-[var(--muted-foreground)]">
+                {localizeUi("ui.panels.videogenerationsettings.durationRange", {
+                  min: VIDEO_CALL_CLIP_DURATION_MIN,
+                  max: VIDEO_CALL_CLIP_DURATION_MAX,
+                })}
+                {saveVideoSettings.isPending && <> · {localizeUi("chat.settings.inlineEditor.saving")}</>}
+              </div>
             </div>
-            <label className="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-[var(--secondary)]/60 px-2.5 py-2 ring-1 ring-[var(--border)]/80">
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="truncate text-xs text-[var(--foreground)]">
-                  {localizeUi("ui.panels.videogenerationsettings.customRequest")}
-                </span>
-                <span className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">
-                  {localizeUi("ui.panels.videogenerationsettings.usedForOneOffClipsCharactersGenerateFromExplicit")}
-                </span>
-              </span>
-              <span className="grid w-[3.75rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-1">
+          )}
+
+          {hasSetting("video-animated-expression-duration") && (
+            <div
+              id={getSettingsControlAnchorId("video-animated-expression-duration")}
+              className="grid scroll-mt-3 gap-2 rounded-lg bg-[var(--background)]/55 p-3 ring-1 ring-[var(--border)] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+            >
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-1 text-xs font-medium text-[var(--foreground)]">
+                  {localizeUi("ui.panels.videogenerationsettings.animatedExpressionLength")}
+                  <HelpTooltip
+                    text={localizeUi(
+                      "ui.panels.videogenerationsettings.usedByExpressionEngineAnimatedPortraitGenerationBeforeThe",
+                    )}
+                  />
+                </div>
+                <div className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
+                  {localizeUi("ui.panels.videogenerationsettings.durationRange", {
+                    min: VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MIN,
+                    max: VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX,
+                  })}
+                </div>
+              </div>
+              <div className="grid grid-cols-[minmax(0,4rem)_auto] items-center gap-1.5 sm:w-28">
                 <DraftNumberInput
-                  value={draft.callCustomClipDurationSeconds}
-                  min={VIDEO_CALL_CLIP_DURATION_MIN}
-                  max={VIDEO_CALL_CLIP_DURATION_MAX}
-                  onCommit={handleCustomClipDurationChange}
-                  className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-1 text-xs"
-                  ariaLabel="Custom call clip length in seconds"
+                  value={draft.animatedExpressionClipDurationSeconds}
+                  min={VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MIN}
+                  max={VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX}
+                  onCommit={handleAnimatedExpressionDurationChange}
+                  className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
+                  ariaLabel="Animated expression clip length in seconds"
                 />
                 <span className="text-[0.625rem] text-[var(--muted-foreground)]">
                   {localizeUi("ui.noodle.stageprofileview.s")}
                 </span>
-              </span>
-            </label>
-            <div className="mt-2 text-[0.625rem] text-[var(--muted-foreground)]">
-              {localizeUi("ui.panels.videogenerationsettings.durationRange", {
-                min: VIDEO_CALL_CLIP_DURATION_MIN,
-                max: VIDEO_CALL_CLIP_DURATION_MAX,
-              })}
-              {saveVideoSettings.isPending && <> · {localizeUi("chat.settings.inlineEditor.saving")}</>}
-            </div>
-          </div>
-
-          <div
-            id={getSettingsControlAnchorId("video-animated-expression-duration")}
-            className="grid scroll-mt-3 gap-2 rounded-lg bg-[var(--background)]/55 p-3 ring-1 ring-[var(--border)] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
-          >
-            <div className="min-w-0">
-              <div className="inline-flex items-center gap-1 text-xs font-medium text-[var(--foreground)]">
-                {localizeUi("ui.panels.videogenerationsettings.animatedExpressionLength")}
-                <HelpTooltip
-                  text={localizeUi(
-                    "ui.panels.videogenerationsettings.usedByExpressionEngineAnimatedPortraitGenerationBeforeThe",
-                  )}
-                />
-              </div>
-              <div className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
-                {localizeUi("ui.panels.videogenerationsettings.durationRange", {
-                  min: VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MIN,
-                  max: VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX,
-                })}
               </div>
             </div>
-            <div className="grid grid-cols-[minmax(0,4rem)_auto] items-center gap-1.5 sm:w-28">
-              <DraftNumberInput
-                value={draft.animatedExpressionClipDurationSeconds}
-                min={VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MIN}
-                max={VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX}
-                onCommit={handleAnimatedExpressionDurationChange}
-                className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
-                ariaLabel="Animated expression clip length in seconds"
-              />
-              <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                {localizeUi("ui.noodle.stageprofileview.s")}
-              </span>
-            </div>
-          </div>
+          )}
 
           <div
             id={getSettingsControlAnchorId("video-per-reply")}
@@ -3856,10 +3864,12 @@ function AppearanceSettings() {
               label={localizeUi("ui.panels.appearancesettings.font")}
               className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
             />
-            <SettingsButton onClick={handleOpenFontsFolder} className="mt-1 self-start">
-              <FolderOpen size="0.75rem" />
-              {localizeUi("ui.panels.appearancesettings.openFontsFolder")}
-            </SettingsButton>
+            {!RUNS_ON_PHONE && (
+              <SettingsButton onClick={handleOpenFontsFolder} className="mt-1 self-start">
+                <FolderOpen size="0.75rem" />
+                {localizeUi("ui.panels.appearancesettings.openFontsFolder")}
+              </SettingsButton>
+            )}
           </div>
 
           <div id={getSettingsControlAnchorId("google-fonts")} className="flex scroll-mt-3 flex-col gap-1.5">
@@ -6379,10 +6389,12 @@ function ImportSettings() {
         {...getSettingsSectionAnchorProps("sillytavern-import")}
       >
         <div className="flex flex-col gap-2.5">
-          <SettingsPrimaryButton onClick={() => openModal("st-bulk-import")} className="w-full">
-            <Download size="0.8125rem" />
-            {localizeUi("ui.panels.importsettings.importFromSillytavernFolder")}
-          </SettingsPrimaryButton>
+          {!RUNS_ON_PHONE && (
+            <SettingsPrimaryButton onClick={() => openModal("st-bulk-import")} className="w-full">
+              <Download size="0.8125rem" />
+              {localizeUi("ui.panels.importsettings.importFromSillytavernFolder")}
+            </SettingsPrimaryButton>
+          )}
 
           <div className="flex flex-col gap-2">
             {/* Character, preset and lorebook open the same windows as their own Import buttons, with the same
@@ -6759,7 +6771,13 @@ function BackupRestoreSettings() {
               )}
               <div className="mt-2 flex items-start gap-1.5 rounded-md bg-[var(--background)]/45 px-2 py-1.5 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]/60">
                 <FolderOpen size="0.75rem" className="mt-0.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
-                <p>{localizeUi("settings.transfer.automaticBackup.location")}</p>
+                <p>
+                  {localizeUi(
+                    RUNS_ON_PHONE
+                      ? "settings.transfer.automaticBackup.phoneLocation"
+                      : "settings.transfer.automaticBackup.location",
+                  )}
+                </p>
               </div>
             </div>
           )}
@@ -7159,6 +7177,7 @@ function AdvancedSettings() {
   const installedChannel = useQuery<{ channel: UpdateChannelId }>({
     queryKey: appUpdateKeys.channel,
     queryFn: () => api.get("/updates/channel"),
+    enabled: hasSetting("release-channel"),
     staleTime: 30_000,
   });
   const updateCheck = useQuery<{
@@ -7336,9 +7355,9 @@ function AdvancedSettings() {
 
   return (
     <div className="flex flex-col gap-3">
-      <MultiplayerSettings />
+      {hasSetting("multiplayer") && <MultiplayerSettings />}
 
-      <AccessStatusSettings {...getSettingsSectionAnchorProps("access-status")} />
+      {hasSetting("access-status") && <AccessStatusSettings {...getSettingsSectionAnchorProps("access-status")} />}
 
       <SettingsSection
         title={localizeUi("settings.sections.features.title")}
@@ -7349,81 +7368,88 @@ function AdvancedSettings() {
       </SettingsSection>
 
       <SettingsSection
-        title={localizeUi("settings.sections.updates.title")}
+        title={localizeUi(RUNS_ON_PHONE ? "settings.sections.updates.phoneTitle" : "settings.sections.updates.title")}
 
         icon={<RefreshCw size="0.875rem" />}
         {...getSettingsSectionAnchorProps("updates")}
       >
         <div className="flex flex-col gap-2">
-          <div className="flex min-w-0 flex-col gap-2">
-            <AdminAccessHeading />
-            <input
-              type="password"
-              aria-label={localizeUi("settings.sections.adminAccess.title")}
-              autoComplete="off"
-              value={adminSecret}
-              disabled={saveAdminSecret.isPending}
-              onChange={(e) => {
-                if (saveAdminSecret.isError) saveAdminSecret.reset();
-                setAdminSecret(e.target.value);
-              }}
-              placeholder={localizeUi("ui.panels.advancedsettings.adminSecret")}
-              className="w-full min-w-0 rounded-lg bg-[var(--background)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)] autofill:inset-shadow-[0_0_0_1000px_var(--background)] autofill:caret-[var(--foreground)] autofill:[-webkit-text-fill-color:var(--foreground)]"
-            />
-            <SettingsPrimaryButton
-              onClick={() => saveAdminSecret.mutate(adminSecret)}
-              disabled={saveAdminSecret.isPending}
-              className="w-full whitespace-nowrap"
-            >
-              <Save size="0.8125rem" />
-              {localizeUi("ui.noodle.noodlehome.save")}
-            </SettingsPrimaryButton>
-            {saveAdminSecret.isError && (
-              <p role="alert" className="text-[0.625rem] leading-relaxed text-[var(--marinara-chat-chrome-accent)]">
-                {saveAdminSecret.error instanceof ApiError
-                  ? saveAdminSecret.error.message
-                  : localizeUi("settings.sections.adminAccess.saveFailed")}
-              </p>
-            )}
-            <AdminSecretMaker
-              onSaved={() => {
-                if (saveAdminSecret.isError) saveAdminSecret.reset();
-                setAdminSecret("");
-              }}
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <div
-              id={getSettingsControlAnchorId("release-channel")}
-              className="flex scroll-mt-3 min-w-0 flex-col gap-1 text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]"
-            >
-              {localizeUi("ui.panels.advancedsettings.releaseChannel")}
-              <Select
-                value={selectedUpdateChannelId ?? null}
-                options={updateChannelOptions.map((channel) => ({ value: channel.id, label: channel.label }))}
-                onChange={setUpdateChannel}
-                label={localizeUi("ui.panels.advancedsettings.releaseChannel")}
-                placeholder={localizeUi("settings.updates.channelPending")}
-                className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs font-medium normal-case tracking-normal text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
+          {/* The admin secret lets another browser in; only the app itself reaches a phone's core. */}
+          {!RUNS_ON_PHONE && (
+            <div className="flex min-w-0 flex-col gap-2">
+              <AdminAccessHeading />
+              <input
+                type="password"
+                aria-label={localizeUi("settings.sections.adminAccess.title")}
+                autoComplete="off"
+                value={adminSecret}
+                disabled={saveAdminSecret.isPending}
+                onChange={(e) => {
+                  if (saveAdminSecret.isError) saveAdminSecret.reset();
+                  setAdminSecret(e.target.value);
+                }}
+                placeholder={localizeUi("ui.panels.advancedsettings.adminSecret")}
+                className="w-full min-w-0 rounded-lg bg-[var(--background)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)] autofill:inset-shadow-[0_0_0_1000px_var(--background)] autofill:caret-[var(--foreground)] autofill:[-webkit-text-fill-color:var(--foreground)]"
+              />
+              <SettingsPrimaryButton
+                onClick={() => saveAdminSecret.mutate(adminSecret)}
+                disabled={saveAdminSecret.isPending}
+                className="w-full whitespace-nowrap"
+              >
+                <Save size="0.8125rem" />
+                {localizeUi("ui.noodle.noodlehome.save")}
+              </SettingsPrimaryButton>
+              {saveAdminSecret.isError && (
+                <p role="alert" className="text-[0.625rem] leading-relaxed text-[var(--marinara-chat-chrome-accent)]">
+                  {saveAdminSecret.error instanceof ApiError
+                    ? saveAdminSecret.error.message
+                    : localizeUi("settings.sections.adminAccess.saveFailed")}
+                </p>
+              )}
+              <AdminSecretMaker
+                onSaved={() => {
+                  if (saveAdminSecret.isError) saveAdminSecret.reset();
+                  setAdminSecret("");
+                }}
               />
             </div>
-            <SettingsPrimaryButton
-              onClick={() => updateCheck.refetch()}
-              disabled={updateCheck.isFetching}
-              className="w-full"
-            >
-              {updateCheck.isFetching ? (
-                <>
-                  <Spinner size="sm" />
-                  {localizeUi("settings.notifications.customSound.status.loading")}
-                </>
-              ) : (
-                <>
-                  <RefreshCw size="0.8125rem" />
-                  {localizeUi("ui.panels.advancedsettings.checkForUpdates")}
-                </>
-              )}
-            </SettingsPrimaryButton>
+          )}
+          <div className="flex flex-col gap-2">
+            {hasSetting("release-channel") && (
+              <>
+                <div
+                  id={getSettingsControlAnchorId("release-channel")}
+                  className="flex scroll-mt-3 min-w-0 flex-col gap-1 text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]"
+                >
+                  {localizeUi("ui.panels.advancedsettings.releaseChannel")}
+                  <Select
+                    value={selectedUpdateChannelId ?? null}
+                    options={updateChannelOptions.map((channel) => ({ value: channel.id, label: channel.label }))}
+                    onChange={setUpdateChannel}
+                    label={localizeUi("ui.panels.advancedsettings.releaseChannel")}
+                    placeholder={localizeUi("settings.updates.channelPending")}
+                    className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs font-medium normal-case tracking-normal text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
+                  />
+                </div>
+                <SettingsPrimaryButton
+                  onClick={() => updateCheck.refetch()}
+                  disabled={updateCheck.isFetching}
+                  className="w-full"
+                >
+                  {updateCheck.isFetching ? (
+                    <>
+                      <Spinner size="sm" />
+                      {localizeUi("settings.notifications.customSound.status.loading")}
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw size="0.8125rem" />
+                      {localizeUi("ui.panels.advancedsettings.checkForUpdates")}
+                    </>
+                  )}
+                </SettingsPrimaryButton>
+              </>
+            )}
             <div className="flex flex-col px-1 text-[0.6875rem] text-[var(--muted-foreground)]">
               <span>
                 {localizeUi("ui.panels.advancedsettings.release")} {currentReleaseLabel}
@@ -7607,26 +7633,28 @@ function AdvancedSettings() {
               text={localizeUi("ui.panels.advancedsettings.manualRefreshUnregistersTheActiveServiceWorkerAndClears")}
             />
           </div>
-          <SearchableSettingTarget controlId="restart-server" className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-2">
-              <SettingsPrimaryButton
-                onClick={() => void handleRestartServer()}
-                disabled={restartServer.isPending || !canRestartServer}
-                className="min-w-0 flex-1"
-              >
-                {restartServer.isPending ? <Spinner size="sm" /> : <Power size="0.8125rem" />}
-                {restartServer.isPending
-                  ? localizeUi("settings.serverRestart.restarting")
-                  : localizeUi("settings.serverRestart.action")}
-              </SettingsPrimaryButton>
-              {canRestartServer && <HelpTooltip text={localizeUi("settings.serverRestart.description")} />}
-            </div>
-            {!canRestartServer && (
-              <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-                {localizeUi("settings.serverRestart.unavailable")}
-              </p>
-            )}
-          </SearchableSettingTarget>
+          {hasSetting("restart-server") && (
+            <SearchableSettingTarget controlId="restart-server" className="flex flex-col gap-1.5">
+              <div className="flex items-center gap-2">
+                <SettingsPrimaryButton
+                  onClick={() => void handleRestartServer()}
+                  disabled={restartServer.isPending || !canRestartServer}
+                  className="min-w-0 flex-1"
+                >
+                  {restartServer.isPending ? <Spinner size="sm" /> : <Power size="0.8125rem" />}
+                  {restartServer.isPending
+                    ? localizeUi("settings.serverRestart.restarting")
+                    : localizeUi("settings.serverRestart.action")}
+                </SettingsPrimaryButton>
+                {canRestartServer && <HelpTooltip text={localizeUi("settings.serverRestart.description")} />}
+              </div>
+              {!canRestartServer && (
+                <p className="text-[0.625rem] text-[var(--muted-foreground)]">
+                  {localizeUi("settings.serverRestart.unavailable")}
+                </p>
+              )}
+            </SearchableSettingTarget>
+          )}
         </div>
       </SettingsSection>
 
@@ -7679,13 +7707,15 @@ function AdvancedSettings() {
         </div>
       </SettingsSection>
 
-      <SettingsSection
-        title={localizeUi("settings.timeouts.title")}
-        icon={<Gauge size="0.875rem" />}
-        {...getSettingsSectionAnchorProps("request-timeouts")}
-      >
-        <RequestTimeoutSettings />
-      </SettingsSection>
+      {hasSetting("request-timeouts") && (
+        <SettingsSection
+          title={localizeUi("settings.timeouts.title")}
+          icon={<Gauge size="0.875rem" />}
+          {...getSettingsSectionAnchorProps("request-timeouts")}
+        >
+          <RequestTimeoutSettings />
+        </SettingsSection>
+      )}
 
       <SettingsSection
         title={localizeUi("settings.customGenerationParameters.title")}
@@ -7961,26 +7991,31 @@ function AdvancedSettings() {
               <ShieldAlert size="0.875rem" className="mt-0.5 shrink-0" />
               <p>{t("settings.agentImports.warning")}</p>
             </div>
-            <div className="my-1 border-t border-[var(--border)]" />
-            <ToggleSetting
-              label={t("settings.externalExtensions.toggle.label")}
-              checked={extensionPolicy?.externalExtensionsEnabled ?? false}
-              onChange={(enabled) => void handleExternalExtensionsToggle(enabled)}
-              disabled={
-                extensionPolicyLoading ||
-                setExternalExtensionsEnabled.isPending ||
-                !extensionPolicy?.externalExtensionsEnvEnabled
-              }
-              help={
-                extensionPolicy?.externalExtensionsEnvEnabled
-                  ? t("settings.externalExtensions.toggle.help")
-                  : t("settings.externalExtensions.toggle.locked")
-              }
-            />
-            <div className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[var(--primary)]">
-              <ShieldAlert size="0.875rem" className="mt-0.5 shrink-0" />
-              <p>{t("settings.externalExtensions.warning")}</p>
-            </div>
+            {/* Needs a line in the .env file, which a phone does not have. */}
+            {!RUNS_ON_PHONE && (
+              <>
+                <div className="my-1 border-t border-[var(--border)]" />
+                <ToggleSetting
+                  label={t("settings.externalExtensions.toggle.label")}
+                  checked={extensionPolicy?.externalExtensionsEnabled ?? false}
+                  onChange={(enabled) => void handleExternalExtensionsToggle(enabled)}
+                  disabled={
+                    extensionPolicyLoading ||
+                    setExternalExtensionsEnabled.isPending ||
+                    !extensionPolicy?.externalExtensionsEnvEnabled
+                  }
+                  help={
+                    extensionPolicy?.externalExtensionsEnvEnabled
+                      ? t("settings.externalExtensions.toggle.help")
+                      : t("settings.externalExtensions.toggle.locked")
+                  }
+                />
+                <div className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[var(--primary)]">
+                  <ShieldAlert size="0.875rem" className="mt-0.5 shrink-0" />
+                  <p>{t("settings.externalExtensions.warning")}</p>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </SettingsSection>

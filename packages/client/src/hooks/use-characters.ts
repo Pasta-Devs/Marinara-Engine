@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { api, ApiError } from "../lib/api-client";
+import { RUNS_ON_PHONE } from "../lib/build-flags";
 import { isSpriteImageFile } from "../lib/sprite-folder-import";
 import { invalidateChatRecords } from "../lib/chat-keys";
 import { applyGroupEdits, type CachedGroup, type GroupEdit } from "../lib/character-group-cache";
@@ -631,6 +632,7 @@ export function useSpriteCapabilities() {
   return useQuery({
     queryKey: spriteKeys.capabilities(),
     queryFn: () => api.get<SpriteCapabilities>("/sprites/capabilities"),
+    enabled: !RUNS_ON_PHONE, // Nothing there draws a sprite or cuts out a background, so nothing asks.
     staleTime: 5 * 60_000,
   });
 }

@@ -106,6 +106,7 @@ import { ListFrame, ListHeading, ListStatus } from "./ListFrame";
 import { SearchInput } from "../ui/SearchInput";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { ModelRow, ModelTile } from "./ModelRow";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { openAddConnection } from "../../lib/add-connection";
 import { SubscriptionUsageWidget } from "./SubscriptionUsageWidget";
 import { ModelFamilyChips } from "./ModelFamilyChips";
@@ -829,7 +830,11 @@ export function ConnectionSwitcherBody({
           ...(!entry.choice.model && entry.choice.connectionId ? { rowId: entry.choice.connectionId } : {}),
         });
       }
-      if (entry.choice.connectionId === LOCAL_SIDECAR_CONNECTION_ID && !useSidecarStore.getState().modelDownloaded) {
+      if (
+        !RUNS_ON_PHONE &&
+        entry.choice.connectionId === LOCAL_SIDECAR_CONNECTION_ID &&
+        !useSidecarStore.getState().modelDownloaded
+      ) {
         openAddConnection({ category: "device", item: "local-model" });
       }
       onDone();
@@ -1019,7 +1024,12 @@ export function ConnectionSwitcherBody({
   const localEntry: Entry = {
     key: LOCAL_SIDECAR_CONNECTION_ID,
     title: t("connections.switcher.localModel"),
-    subtitle: localModelHint ?? (builtInReady ? undefined : t("connections.builtin.notDownloadedSetUp")),
+    subtitle:
+      localModelHint ??
+      (builtInReady
+        ? undefined
+        : // A chat or a job from a computer's backup can still name it on a phone, where there is nothing to set up.
+          t(RUNS_ON_PHONE ? "connections.defaults.notDownloadedShort" : "connections.builtin.notDownloadedSetUp")),
     choice: { connectionId: LOCAL_SIDECAR_CONNECTION_ID },
   };
   // An empty field that follows the Local Model (the agents' or Schedules default) shows it as Now.

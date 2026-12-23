@@ -13,6 +13,7 @@ import { useChatStore } from "../../stores/chat.store";
 import { useTrackAchievement } from "../../hooks/use-achievements";
 import { docsLanguageKeys, useDocsLanguage, type DocsLanguageStatus } from "../../hooks/use-docs-language";
 import { api } from "../../lib/api-client";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { motion, AnimatePresence } from "framer-motion";
 import { BookOpen, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
@@ -160,6 +161,8 @@ const STEPS: TourStep[] = [
   {
     target: "panel-agents",
     title: "Agents",
+    // Calls, maps and most chat games are agents with code of their own for the Engine, which a phone cannot run.
+    bodyKey: RUNS_ON_PHONE ? "onboarding.agents.phoneBody" : undefined,
     body: "Agents add optional features without making the base app heavy. Open the Agent Organizer here to browse and install image and video generation, trackers, writers, maps, audio and video calls, and various chat games, then enable the ones you want for each chat. You can update or uninstall them from the same catalog.",
     side: "bottom",
     openPanel: "agents",

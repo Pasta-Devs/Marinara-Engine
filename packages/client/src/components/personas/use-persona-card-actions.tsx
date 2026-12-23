@@ -70,7 +70,7 @@ import { dataImageUrlToFile } from "../../lib/data-image-file";
 import type { ContextMenuItem } from "../ui/ContextMenu";
 import { api, formatFirstApiValidationIssue } from "../../lib/api-client";
 import { EntityAvatarLightbox } from "../ui/EntityAvatarLightbox";
-import { usePrepareAvatarEdit, type EntityEditableImage } from "../../hooks/use-entity-image-edit";
+import { canEditAvatar, usePrepareAvatarEdit, type EntityEditableImage } from "../../hooks/use-entity-image-edit";
 import type { GalleryImageUploadMetadata } from "../../hooks/use-characters";
 import { useCharacterSprites } from "../../hooks/use-characters";
 import { AvatarGenerationModal, type GalleryCreateResult } from "../ui/AvatarGenerationModal";
@@ -973,7 +973,7 @@ export function usePersonaCardActions({
                   if (!writeLock.busy) openAvatarPicker();
                 },
                 onRemove: () => void handleAvatarRemove(),
-                onEdit: avatarPreview ? () => void openAvatarEditor() : undefined,
+                onEdit: canEditAvatar(avatarPreview) ? () => void openAvatarEditor() : undefined,
                 editing: prepareAvatarEdit.isPending,
                 onOpenGallery: () => scrollToSection("gallery"),
                 onGenerate: () => {

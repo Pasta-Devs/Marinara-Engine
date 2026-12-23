@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
   EXPERIENCE_FILE_CONTENT_TYPE,
   isInstalledCapabilityReady,
@@ -17,7 +17,8 @@ import {
   type PackageDocumentationRead,
 } from "@marinara-engine/shared";
 import { api, ApiError } from "../lib/api-client";
-import { agentKeys } from "./use-agents";
+import { RUNS_ON_PHONE } from "../lib/build-flags";
+import { agentKeys, useAgentsOffOnPhone } from "./use-agents";
 import { invalidateChatRecords } from "../lib/chat-keys";
 import { i18n } from "../localization/i18n";
 import {
@@ -244,10 +245,33 @@ export function useRemoveRuleset() {
   });
 }
 
+/**
+ * What a phone cannot run is not offered there (#11270): a package with server code and no phone version of it, and
+ * Haptic Feedback, whose connection to Intiface is a WebSocket the phone's core cannot open.
+ */
+const runsOnPhone = ({ manifest }: { manifest: CapabilityPackageManifest }) =>
+  (!manifest.entrypoints.server || !!manifest.entrypoints.phoneServer) && manifest.id !== "haptic";
+const phoneCatalog = (catalog: StampedCapabilityCatalog): StampedCapabilityCatalog => ({
+  ...catalog,
+  packages: catalog.packages.filter(runsOnPhone),
+});
+const phoneInstalled = (installed: InstalledCapabilityPackage[]) => installed.filter(runsOnPhone);
+
+const installedPackagesQuery = {
+  queryKey: capabilityPackageKeys.installed(),
+  queryFn: () => api.get<InstalledCapabilityPackage[]>("/capability-packages/installed"),
+};
+/** The ids of the installed packages a phone cannot run, which a computer's backup brought. Fails if the list cannot be read. */
+const packagesOffOnPhone = async (queryClient: QueryClient) => {
+  const installed = await queryClient.fetchQuery(installedPackagesQuery);
+  return new Set(installed.filter((item) => !runsOnPhone(item)).map((item) => item.id));
+};
+
 export function useCapabilityCatalog(enabled = true) {
   return useQuery({
     queryKey: capabilityPackageKeys.catalog(),
     queryFn: () => api.get<StampedCapabilityCatalog>("/capability-packages/catalog"),
+    select: RUNS_ON_PHONE ? phoneCatalog : undefined,
     enabled,
     staleTime: 5 * 60_000,
     retry: 1,
@@ -267,10 +291,23 @@ export function useCapabilityPackageReleaseNotes(packageId: string | null, enabl
 }
 
 export function useCapabilityAgentRegistry(enabled = true) {
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: capabilityPackageKeys.agents(),
     queryFn: async () => {
-      const agents = await api.get<BuiltInAgentManifest[]>("/capability-packages/agents");
+      let agents = await api.get<BuiltInAgentManifest[]>("/capability-packages/agents");
+      if (RUNS_ON_PHONE) {
+        // The agents of a package the phone cannot run stay out of every list, as before the package was installed.
+        // When the list of packages cannot be read, the ones known to be off stay off.
+        const off = await packagesOffOnPhone(queryClient).catch(() => null);
+        if (off) {
+          // The package's own id stays in: the core lists no agent of a package whose server code it could not start.
+          for (const { id, packageId } of agents) if (packageId && off.has(packageId)) off.add(id);
+          useAgentsOffOnPhone.setState({ types: off });
+        }
+        const { types } = useAgentsOffOnPhone.getState();
+        agents = agents.filter(({ id }) => !types.has(id));
+      }
       // Keep the shared registry current before React Query publishes the new
       // result. Updating it in an effect leaves mounted consumers one render
       // behind because the registry itself is mutable, non-React state.
@@ -425,18 +462,26 @@ export function selectHomeWidgetPackages(
     );
 }
 
-export function useInstalledCapabilityPackages(enabled = true) {
+/** `every` also lists, on a phone, a package it cannot run (from a computer's backup), so it can be uninstalled. */
+export function useInstalledCapabilityPackages(enabled = true, every = false) {
   return useQuery({
-    queryKey: capabilityPackageKeys.installed(),
-    queryFn: () => api.get<InstalledCapabilityPackage[]>("/capability-packages/installed"),
+    ...installedPackagesQuery,
+    select: RUNS_ON_PHONE && !every ? phoneInstalled : undefined,
     enabled,
   });
 }
 
 export function usePendingCapabilityPackageUpdates(enabled = true) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: capabilityPackageKeys.pendingUpdates(),
-    queryFn: () => api.get<CapabilityPackageUpdate[]>("/capability-packages/updates/pending"),
+    queryFn: async () => {
+      const updates = await api.get<CapabilityPackageUpdate[]>("/capability-packages/updates/pending");
+      if (!RUNS_ON_PHONE || updates.length === 0) return updates;
+      // Without the list of packages this fails and is asked again: an update the phone cannot run is never offered.
+      const off = await packagesOffOnPhone(queryClient);
+      return updates.filter(({ id }) => !off.has(id));
+    },
     enabled,
     staleTime: 5 * 60_000,
     retry: 1,
