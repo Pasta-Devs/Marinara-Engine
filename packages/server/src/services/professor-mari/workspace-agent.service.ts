@@ -4756,7 +4756,10 @@ export class ProfessorMariWorkspaceService {
         });
         commandResultsForContinuity.push(...acceptedResults);
         if (controller.signal.aborted) throw new Error("aborted");
-        const failed = acceptedResults.filter((result) => !result.success || appliedMutationReadBackMismatched(result));
+        // A `mari` command that only previews exits 0 too: no --apply, or a word the CLI does not know such as "--apply;".
+        const failed = acceptedResults.filter(
+          (result) => !result.success || isDryRunResult(result) || appliedMutationReadBackMismatched(result),
+        );
         const staged = acceptedResults.some(isStagedSensitiveMutation);
         const plural = acceptedCalls.length > 1 ? "changes" : "change";
         assistantText =

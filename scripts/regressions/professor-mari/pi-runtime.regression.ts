@@ -1744,6 +1744,16 @@ try {
       assert.equal(answered.extra.mariDeferredMutations, undefined, `${runtime}: nothing waits, so no card`);
     }
 
+    // A held command that only previews saves nothing, so Accept does not say it was applied.
+    for (const command of [
+      "mari characters create --name Nobody",
+      "mari characters create --name Nobody --apply; echo done",
+    ]) {
+      const held = await holdCall("classic", { name: "bash", args: { command } });
+      const preview = await accept(held.chatId, { acceptedMessageId: held.id });
+      assert.match(preview.content, /^I could not apply .*\n- .*no changes were saved/u, command);
+    }
+
     // An Accept that a crash cut off is never run twice: the mark is on her message, so a new process reads it.
     const crashed = await holdFile("classic", "card-crashed.txt");
     await accept(crashed.chatId, { acceptedMessageId: crashed.id });
