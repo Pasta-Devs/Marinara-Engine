@@ -12,7 +12,8 @@
 // reads the chat back. The same holds when the app's main process is killed outright: its server stops by itself within
 // Quit's bound. Turning hardware acceleration off asks to restart, restarts through the same graceful stop, and
 // the next start runs without it (on Windows, a session that ends with the window closed keeps a save first). Last, a
-// restart onto an unusable PORT must quit the app with its error. Exits non-zero on any failure.
+// restart onto an unusable PORT must quit the app with its error. On Windows it then hangs the app and checks that the
+// way this test ends an app that does not quit leaves nothing running. Exits non-zero on any failure.
 //
 // node smoke.mjs runs the checkout's build (pnpm build first). node smoke.mjs --packaged <executable> runs a packaged
 // app (package.mjs) the same way, with its user-data folder in a temporary folder, and also checks that its native
@@ -308,20 +309,61 @@ function running(/** @type {number} */ pid) {
   }
 }
 
+/** The server's process id, from the lease it holds on its store (packages/server/src/platform/writer-lease.ts). */
+const serverProcess = () =>
+  /** @type {number} */ (JSON.parse(readFileSync(join(dataDir, "storage", ".writer-lease", "owner.json"), "utf8")).pid);
+
+/** Quits the app, and kills it when it is still running 20 seconds later. */
+async function endApp() {
+  if (!app) return;
+  const child = app.process();
+  const closing = app.close().catch(() => undefined);
+  if ((await Promise.race([closing, sleep(20_000, "still running")])) !== "still running") return;
+  // On Windows the process Playwright started is the shell around the app. Killing that one alone leaves the app, its
+  // helpers and its server running, and keeps Playwright from ending them at its exit.
+  if (process.platform === "win32")
+    spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "inherit" });
+  else child.kill("SIGKILL");
+}
+
+/**
+ * Windows only. An app whose main process hangs can only be killed (endApp). Playwright starts the app through a shell
+ * there, and the shell, the app, its helpers and its server must all be gone after that: with the app only hung, its
+ * server has no reason to stop by itself.
+ */
+async function killHungApp() {
+  origin = `http://127.0.0.1:${await freePort()}`;
+  writeFileSync(envFile, `PORT=${new URL(origin).port}\n`);
+  await launch();
+  const hung = /** @type {import("playwright-core").ElectronApplication} */ (app);
+  const helpers = await hung.evaluate(({ app: shell }) => shell.getAppMetrics().map(({ pid }) => pid));
+  const tree = [/** @type {number} */ (hung.process().pid), ...helpers, serverProcess()];
+  hung
+    .evaluate(() => {
+      for (;;);
+    })
+    .catch(() => undefined);
+  await endApp();
+  for (let waited = 0; tree.some(running) && waited < 5_000; waited += 100) await sleep(100);
+  const left = tree.filter(running);
+  if (left.length > 0) spawnSync("taskkill", ["/F", ...left.flatMap((pid) => ["/PID", String(pid)])]);
+  assert.deepEqual(left, [], `none of the hung app's processes (${tree}) outlives the kill`);
+  app = undefined;
+  console.log(`[smoke] An app that hung was killed with everything it had started (${tree.length} processes).`);
+}
+
 /**
  * Kills the app's main process outright, as a crash, a force quit or the task manager does, right after a chat is made
  * while its save is still pending. Only that process ends: on Windows too, process.kill() ends the process and not its
  * tree. Its process id comes from the app itself: on Windows Playwright starts the app through a shell, so
  * app.process() is that shell there, and an AppImage's is its launcher. The server must notice that its app is gone and
- * stop the way Quit stops it, within Quit's bound: its process gone, its writer lease released and the port free. Its
- * process id comes from that lease, which the server holds on the data folder
- * (packages/server/src/platform/writer-lease.ts).
+ * stop the way Quit stops it, within Quit's bound: its process gone, its writer lease released and the port free.
  * @param {string} name
  * @returns {Promise<string>} the chat's id
  */
 async function killApp(name) {
   const lease = join(dataDir, "storage", ".writer-lease");
-  const serverPid = /** @type {number} */ (JSON.parse(readFileSync(join(lease, "owner.json"), "utf8")).pid);
+  const serverPid = serverProcess();
   const mainPid = await /** @type {import("playwright-core").ElectronApplication} */ (app).evaluate(() => process.pid);
   const chat = await createChat(name);
   const killedAt = Date.now();
@@ -957,17 +999,14 @@ try {
     assert.deepEqual(changed, [], "nothing inside the app's folder was created, changed or removed");
     console.log(`[smoke] The data, .env and log are in ${profile}, and the app's folder is unchanged.`);
   }
+  if (process.platform === "win32") await killHungApp();
   console.log("[smoke] Desktop smoke passed.");
 } catch (error) {
   process.exitCode = 1;
   console.error(error);
   console.error(`[smoke] The app's output:\n${output}`);
 } finally {
-  if (app) {
-    const closing = app.close().catch(() => undefined);
-    if ((await Promise.race([closing, sleep(20_000, "still running")])) === "still running")
-      app.process().kill("SIGKILL");
-  }
+  await endApp();
   // SIGTERM first, which the server handles as it handles Quit, so its own children (the extension sandbox) stop too.
   if (leftoverServer && running(leftoverServer)) {
     process.kill(leftoverServer, "SIGTERM");
