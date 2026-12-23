@@ -51,7 +51,7 @@ try {
     syncBuiltinESMExports();
   }
 
-  // No git, no /.dockerenv and no Docker variables below, so the cases also hold when the regressions run in a container.
+  // No git on PATH, no /.dockerenv and no Docker variables below, so the cases also hold when the regressions run in a container.
   const dockerVariables = ["MARINARA_DOCKER", "MARINARA_DOCKER_USER", "MARINARA_DOCKER_GROUP"].map(
     (name) => [name, process.env[name]] as const,
   );
@@ -64,18 +64,15 @@ try {
       String(path) !== "/.dockerenv" && existsSync(path)) as typeof existsSync;
     syncBuiltinESMExports();
     process.env.MARINARA_PACKAGED_APP = "true";
+    process.env.MARINARA_DOCKER = "true"; // The app is named before Docker is tested for.
     fetches = 0;
-    // From another address, because the limit above is used up. The build is from staging, and the query asks for it.
-    const elsewhere = "192.0.2.7";
-    const channel = await app.inject({ method: "GET", url: "/api/updates/channel", remoteAddress: elsewhere });
-    assert.equal(channel.json().installType, "desktop-app", channel.body);
-    assert.deepEqual(channel.json().channels, []);
     for (const url of [
       "/api/updates/check",
       "/api/updates/check?channel=stable",
       "/api/updates/check?channel=staging",
     ]) {
       const response = await app.inject({ method: "GET", url });
+      assert.equal(fetches, 0, "the desktop app's server makes no update request of its own");
       assert.equal(response.statusCode, 200, response.body);
       const check = response.json();
       assert.equal(check.installType, "desktop-app", response.body);
@@ -87,15 +84,21 @@ try {
       assert.equal(check.manualUpdateCommand, null);
       assert.equal(check.manualUpdateHint, null, "nothing tells a person to download the app by hand");
     }
+    // From another address, because the limit above is used up.
+    const elsewhere = "192.0.2.7";
+    const channel = await app.inject({ method: "GET", url: "/api/updates/channel", remoteAddress: elsewhere });
+    assert.equal(channel.json().installType, "desktop-app", channel.body);
+    assert.deepEqual(channel.json().channels, []);
     const apply = await app.inject({ method: "POST", url: "/api/updates/apply", payload: { confirm: true } });
     assert.equal(apply.statusCode, 400, apply.body);
     assert.equal(apply.json().installType, "desktop-app");
     assert.equal(apply.json().manualUpdateHint, null);
     assert.doesNotMatch(apply.json().message, /download/iu);
-    assert.equal(fetches, 0, "the desktop app's server makes no update request of its own");
+    assert.equal(fetches, 0, "nor do the other two routes");
 
     // A standalone install that is not the app still asks GitHub for the newest tag and its release.
     delete process.env.MARINARA_PACKAGED_APP;
+    delete process.env.MARINARA_DOCKER;
     fs.existsSync = ((path: Parameters<typeof existsSync>[0]) =>
       String(path) !== "/.dockerenv" && !String(path).endsWith(".git") && existsSync(path)) as typeof existsSync;
     syncBuiltinESMExports();

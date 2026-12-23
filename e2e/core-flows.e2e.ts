@@ -24753,7 +24753,8 @@ test("Updates explains the desktop app's own update check instead of offering a 
   const omnibar = page.locator('[data-component="GlobalOmnibar"]');
   const omnibarSearch = omnibar.getByRole("searchbox", { name: "Search Marinara", exact: true });
   await expect(omnibarSearch).toBeFocused();
-  await omnibarSearch.fill("Release Channel");
+  // "release" finds the section by its alias, and the channel by its name where there is one.
+  await omnibarSearch.fill("release");
   await expect(omnibar.locator('[data-result-id="settings-section-detail:updates"]')).toBeVisible();
   await expect(omnibar.locator('[data-result-id="settings-control:release-channel"]')).toHaveCount(0);
   expect([...new Set(asked)]).toEqual(["/api/updates/channel"]);
