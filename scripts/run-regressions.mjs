@@ -26,8 +26,9 @@ function repositoryRelative(file) {
 // Files that need longer than FILE_TIMEOUT_MS, by path from the repository root. When a file moves, move its entry too:
 // regression-timeout-policy fails on a path that names no regression, which would otherwise drop to the default.
 export const REGRESSION_TIMEOUTS_MS = new Map([
-  // 20s main-server phase + six sequential 40s PTY bounds + 10s setup/cleanup margin.
-  ['scripts/regressions/server/server-signal-shutdown.regression.ts', 270_000],
+  // The checks before the terminal ones, then six terminal servers in turn, each allowed 60 s to start and 12 s to exit
+  // by its fixture, so a slow one fails there with its output: 60 s in all on CI, 88 s at most.
+  ['scripts/regressions/server/server-signal-shutdown.regression.ts', 480_000],
   ['scripts/regressions/launcher/restart-supervisor.regression.ts', 90_000],
   // Four tsx children, each with a 9 s bound so a slow start on a busy runner is not read as a wrong exit code.
   ['scripts/regressions/server/shutdown-deadline.regression.ts', 45_000],
@@ -37,8 +38,8 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   ['scripts/regressions/advanced-memory/advanced-memory-recall-shortlist.regression.ts', 60_000],
   // Hundreds of complete d20 and dice-pool fights: 75-130 s on CI runners and up to about 180 s locally.
   ['scripts/regressions/game-ruleset/ruleset-combat-director.regression.ts', 300_000],
-  // An out-of-memory control and a small-heap 64 MB gallery round trip: 20 s alone, 26 s to over 60 s in the CI pool.
-  ['scripts/regressions/native-export-memory.regression.ts', 90_000],
+  // An out-of-memory control and a small-heap 64 MB gallery round trip: 20 s alone, 68 s in the CI pool, 84 s at most.
+  ['scripts/regressions/native-export-memory.regression.ts', 180_000],
   // Real large-text, multipart and 10,001-entry transfers exceed 30 s on the CI file-backed store, and over 90 s on slow
   // CI runners (about 1.6x slower), where it was being retried.
   ['scripts/regressions/chat-request-validation.regression.ts', 150_000],
@@ -56,9 +57,59 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   ['scripts/regressions/game-ruleset/combat/game-ruleset-combat-condition-values.regression.ts', 120_000],
   // A 12 s model silence, then a 15 s wait for the long Game routes' stream keepalive (#10917): about 30 s alone.
   ['scripts/regressions/game-generation-timeout.regression.ts', 90_000],
-  // The phone bundle, the store's work on Node and on the phone, and 1,500 random call sequences run twice each: about
-  // 15 s alone, 22 to 27 s on CI before the random sequences, which add about 5 s there.
-  ['scripts/regressions/server/web-core-device-files.regression.ts', 90_000],
+  // The phone's file layer opened 50 times beside Node's store, and 1,500 random call sequences run twice each: 38 to
+  // 57 s in the CI pool, 7 to 15 s of it the random calls.
+  ['scripts/regressions/server/web-core-device-files.regression.ts', 180_000],
+  // 200 MiB through deflate and through inflate behind a slow destination, on Node and on the phone build's stand-ins,
+  // and a 256 MiB archive bomb: about 9 s alone on a Mac, 33 s in the CI pool.
+  ['scripts/regressions/server/web-core-stream-stand-ins.regression.ts', 150_000],
+  // The phone bundle built and started four times, streamed replies, and two answers held past close()'s 4 s deadline:
+  // 30 to 36 s in the CI pool.
+  ['scripts/regressions/server/web-core-first-boot.regression.ts', 120_000],
+  // The phone bundle built and started twice, and a backup download of 200 MiB built and read back: about 9 s alone.
+  ['scripts/regressions/server/web-core-file-features.regression.ts', 90_000],
+  // The phone bundle built twice and a type-checker pass over its 1,500 first-party files: about 16 s alone on a Mac
+  // and 45 s on CI.
+  ['scripts/regressions/tooling/web-features.regression.mjs', 120_000],
+  // A data folder seeded on Node, the phone bundle built once and every route the core registers called on it: about
+  // 10 s alone on a Mac, so about 30 s on CI by first-boot's ratio.
+  ['scripts/regressions/server/web-core-route-sweep.regression.ts', 90_000],
+  // The phone bundle built, Node and the phone each started about a dozen times, a profile imported five ways on each,
+  // and a 200 MiB profile exported and imported on the phone: about 45 s alone on a Mac and 82 s on CI.
+  ['scripts/regressions/server/web-core-profile-import.regression.ts', 240_000],
+  // The files below are honest work or waits that came within a fifth of the 30 s default on CI (45 staging runs,
+  // 2026-12-21 and 22). "In the pool" is beside three other files on a runner's four processors, "alone" is the retry.
+  // The Engine's whole route table on two hosts, and replies read slowly from each: 17 to 25 s in the pool.
+  ['scripts/regressions/server/host-router.regression.ts', 90_000],
+  // Playwright loads every spec to list the desktop project's tests: 51 s in the pool, up to 25 s alone.
+  ['scripts/regressions/tooling/e2e-shard-deal.regression.mjs', 120_000],
+  // Five backup archives of 8,193 files written to disk and read back: 25 to 50 s in the pool, 16 s alone.
+  ['scripts/regressions/server/automatic-backup-retention.regression.ts', 120_000],
+  // Twenty pictures through the image queue, which leaves 1 s between two: over 30 s in the pool, 23 s alone.
+  ['scripts/regressions/image/novelai-settings.regression.ts', 90_000],
+  // Eighteen pictures through the same queue: 27 s in the pool, 30 s at most.
+  ['scripts/regressions/image/image-appearance-generation.regression.ts', 90_000],
+  // Nineteen ComfyUI jobs asked after once a second: 24 s in the pool, 28 s at most.
+  ['scripts/regressions/agents/agent-generated-videos.regression.ts', 90_000],
+  // One boss decision waits out its real 20 s limit: over 30 s in the pool, 23 s alone.
+  ['scripts/regressions/combat-director-route.regression.ts', 90_000],
+  // Every source file of the three packages parsed to find the tags and keys in use: over 30 s in the pool, 15 s alone.
+  ['scripts/regressions/capability-gm-verbs.regression.ts', 90_000],
+  // Professor Mari's pi runtime on a scripted model, one case with a large noisy picture: 19 s in the pool, once over
+  // 30 s.
+  ['scripts/regressions/professor-mari/pi-runtime.regression.ts', 90_000],
+  // The phone's async context bundled four ways, two of which must hang: 20 s in the pool, 30 s at most.
+  ['scripts/regressions/server/web-core-async-context.regression.ts', 90_000],
+  // The 5e ruleset checked by the install gate at one Capability API after another: 17 s in the pool, 29 s at most.
+  ['scripts/regressions/game-ruleset/game-ruleset-sheet-builder.regression.ts', 90_000],
+  // The combat director weighing whole turns for many creatures: 16 s in the pool, 28 s at most.
+  ['scripts/regressions/game-ruleset/combat/game-ruleset-combat-minds.regression.ts', 90_000],
+  // Attacks and actions priced and played through the combat engine: 17 s in the pool, 25 s at most.
+  ['scripts/regressions/game-ruleset/combat/game-ruleset-combat-action-costs.regression.ts', 90_000],
+  // Scenes summarized, indexed and recalled through a real store: 13 s in the pool, 26 s at most.
+  ['scripts/regressions/advanced-memory/advanced-memory-core.regression.ts', 90_000],
+  // Several seeds of every kind of living world stepped a week at a time: 15 s in the pool, 24 s at most.
+  ['scripts/regressions/world-living.regression.ts', 90_000],
 ]);
 
 export function regressionTimeoutMs(relativePath) {

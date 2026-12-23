@@ -11,7 +11,7 @@ import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { writeFileAtomic } from "../../platform/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
-import { fileInfoSync, linkInfoSync, readTextFileSync } from "../../platform/files.js";
+import { fileInfoSync, linkInfoSync, readTextFile, readTextFileSync } from "../../platform/files.js";
 import { embeddingPictureFromFile, PictureRetryDelays } from "../embedding-pictures.js";
 import { cosineSimilarity } from "../lorebook/embeddings.js";
 import { embedMemoryRecallTexts, type MemoryRecallEmbeddingSource } from "../memory-recall.js";
@@ -85,19 +85,38 @@ async function writeKept(store: Kept): Promise<void> {
   written = Math.max(written, upTo);
 }
 
-function load(space: string): Kept {
-  if (kept?.space === space) return kept;
+// Read asynchronously: on a phone a synchronous read is refused for a file nothing made readable
+// (platform-web/device-files.ts), and this would take that refusal for no vectors, embed every picture again and
+// write over the file.
+async function readKept(space: string): Promise<Kept> {
   try {
     if (linkInfoSync(VECTORS_FILE)?.isFile) {
-      const parsed = JSON.parse(readTextFileSync(VECTORS_FILE)) as Partial<Kept>;
+      const parsed = JSON.parse(await readTextFile(VECTORS_FILE)) as Partial<Kept>;
       if (parsed.space === space && parsed.vectors && typeof parsed.vectors === "object") {
-        return (kept = { space, vectors: parsed.vectors });
+        return { space, vectors: parsed.vectors };
       }
     }
   } catch {
     // Missing or unreadable: made again.
   }
-  return (kept = { space, vectors: {} });
+  return { space, vectors: {} };
+}
+
+/**
+ * The vectors of `space`, read from the file once. `prepare` changes them before an edit asked for after this call
+ * does: right away when they are in memory, or as they are read. The read waits for the file's turn, so an edit asked
+ * for meanwhile is applied to what it read (editKeptVectors).
+ */
+async function load(space: string, prepare?: (store: Kept) => void): Promise<Kept> {
+  if (kept?.space === space) {
+    prepare?.(kept);
+    return kept;
+  }
+  return inFileTurn(async () => {
+    const store = kept?.space === space ? kept : (kept = await readKept(space));
+    prepare?.(store);
+    return store;
+  });
 }
 
 /**
@@ -107,12 +126,15 @@ function load(space: string): Kept {
 function editKeptVectors(edit: (vectors: Kept["vectors"]) => boolean): Promise<void> {
   // In memory right away, so a reading pass that starts meanwhile sees it; pending until written, so a failed write
   // is tried again with the next warm.
+  const edited = kept;
   if (kept && edit(kept.vectors)) changes += 1;
   return inFileTurn(async () => {
+    // Vectors loaded since this edit was asked for were read before its turn: they get it now.
+    if (kept && kept !== edited && edit(kept.vectors)) changes += 1;
     let onDisk: Partial<Kept> | null = null;
     try {
       if (linkInfoSync(VECTORS_FILE)?.isFile) {
-        onDisk = JSON.parse(readTextFileSync(VECTORS_FILE)) as Partial<Kept>;
+        onDisk = JSON.parse(await readTextFile(VECTORS_FILE)) as Partial<Kept>;
       }
     } catch {
       onDisk = null;
@@ -174,15 +196,18 @@ function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: str
   let wantedAtStart = new Set<string>();
   const asked = (filename: string) => requested.get(filename) === space;
   warming = (async () => {
-    const store = load(space);
-    for (const filename of Object.keys(store.vectors)) {
-      if (!filenames.includes(filename)) {
-        delete store.vectors[filename];
-        changes += 1;
+    // Vectors of pictures gone from the library are dropped as the vectors are loaded, before a rename asked for
+    // after this call moves one to a name this list doesn't have.
+    const store = await load(space, (loaded) => {
+      for (const filename of Object.keys(loaded.vectors)) {
+        if (!filenames.includes(filename)) {
+          delete loaded.vectors[filename];
+          changes += 1;
+        }
       }
-    }
+    });
     // Against the whole library: a caller ranking only some pictures must not drop requests for the others.
-    const library = new Set(readBackgroundLibrary().map((item) => item.filename));
+    const library = new Set((await readBackgroundLibrary()).map((item) => item.filename));
     for (const filename of requested.keys()) if (!library.has(filename)) requested.delete(filename);
     // Asked-for pictures first; in "ask" mode they are the only ones read.
     const wanted = [
@@ -285,11 +310,17 @@ function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: str
       job?.end();
       warming = null;
       // Pictures asked for while this run was going: one more run for them, in their own space.
-      const library = () => readBackgroundLibrary().map((item) => item.filename);
+      const filenamesOf = (items: Awaited<ReturnType<typeof readBackgroundLibrary>>) =>
+        items.map((item) => item.filename);
       if ([...requested].some(([filename, wantedSpace]) => wantedSpace === space && !wantedAtStart.has(filename))) {
-        warm(source, space, library());
+        void readBackgroundLibrary()
+          .then((items) => warm(source, space, filenamesOf(items)))
+          .catch((error: unknown) => logger.warn(error, "[background-pictures] Could not list library backgrounds"));
       } else if (lastAsked && lastAsked.space !== space && [...requested.values()].includes(lastAsked.space)) {
-        warm(lastAsked.source, lastAsked.space, library());
+        const last = lastAsked;
+        void readBackgroundLibrary()
+          .then((items) => warm(last.source, last.space, filenamesOf(items)))
+          .catch((error: unknown) => logger.warn(error, "[background-pictures] Could not list library backgrounds"));
       }
     });
 }
@@ -306,7 +337,7 @@ export async function readBackgroundPictures(
   const source =
     sourceOverride === undefined ? await resolveDefaultEmbeddingSource(db).catch(() => null) : sourceOverride;
   if (!source?.embedPictures) return false;
-  const library = readBackgroundLibrary().map((item) => item.filename);
+  const library = (await readBackgroundLibrary()).map((item) => item.filename);
   const space = source.spaceId ?? `label:${source.label}`;
   for (const filename of filenames ?? library) if (library.includes(filename)) requested.set(filename, space);
   lastAsked = { source, space };
@@ -348,7 +379,7 @@ export async function scoreLibraryBackgroundsByPicture(
   // readBackgroundLibrary already leaves weather and time of day versions out.
   const filenames = library.map((item) => item.filename);
   warm(source, space, filenames);
-  const embedded = currentVectors(space, filenames);
+  const embedded = await currentVectors(space, filenames);
   if (embedded.length === 0) return [];
   const [query] = await embedMemoryRecallTexts([`A picture of ${place.trim()}`], {
     embeddingSource: source,
@@ -368,8 +399,8 @@ export async function scoreLibraryBackgroundsByPicture(
  * Only vectors of the pictures as they are now, copied with their stamps: a replaced picture waits for its new
  * vector, and one removed meanwhile cannot break a ranking.
  */
-function currentVectors(space: string, filenames: readonly string[]) {
-  const store = load(space);
+async function currentVectors(space: string, filenames: readonly string[]) {
+  const store = await load(space);
   const embedded: Array<{ filename: string; stamp: string; vector: number[] }> = [];
   for (const filename of filenames) {
     const kept = store.vectors[filename];
@@ -394,7 +425,7 @@ export async function searchLibraryBackgroundsByPicture(
   query: string,
   sourceOverride?: MemoryRecallEmbeddingSource | null,
 ): Promise<Array<{ filename: string; score: number }>> {
-  const library = readBackgroundLibrary();
+  const library = await readBackgroundLibrary();
   const scored = await scoreLibraryBackgroundsByPicture(db, query, library, library.length, undefined, sourceOverride);
   if (scored.length === 0) return [];
   // A median of fewer pictures than this is too close to the pictures themselves to stand out from.
@@ -432,9 +463,9 @@ export async function similarLibraryBackgrounds(
     sourceOverride === undefined ? await resolveDefaultEmbeddingSource(db).catch(() => null) : sourceOverride;
   if (!source?.embedPictures) return null;
   const space = source.spaceId ?? `label:${source.label}`;
-  const filenames = readBackgroundLibrary().map((item) => item.filename);
+  const filenames = (await readBackgroundLibrary()).map((item) => item.filename);
   warm(source, space, filenames);
-  const embedded = currentVectors(space, filenames);
+  const embedded = await currentVectors(space, filenames);
   const target = embedded.find((entry) => entry.filename === filename);
   if (!target) return null;
   return embedded
@@ -460,7 +491,7 @@ export async function libraryPictureSearchStatus(
   paused: boolean;
   reading: boolean;
 }> {
-  const filenames = readBackgroundLibrary().map((item) => item.filename);
+  const filenames = (await readBackgroundLibrary()).map((item) => item.filename);
   const source =
     sourceOverride === undefined ? await resolveDefaultEmbeddingSource(db).catch(() => null) : sourceOverride;
   const settings = { mode: pictureReadingMode(), paused };
@@ -469,7 +500,7 @@ export async function libraryPictureSearchStatus(
   }
   const space = source.spaceId ?? `label:${source.label}`;
   warm(source, space, filenames);
-  const read = new Set(currentVectors(space, filenames).map((entry) => entry.filename));
+  const read = new Set((await currentVectors(space, filenames)).map((entry) => entry.filename));
   return {
     readsPictures: true,
     read: read.size,
@@ -580,9 +611,9 @@ export async function describeLibraryBackgroundsByPicture(
   warm(
     source,
     space,
-    readBackgroundLibrary().map((item) => item.filename),
+    (await readBackgroundLibrary()).map((item) => item.filename),
   );
-  const embedded = currentVectors(space, filenames);
+  const embedded = await currentVectors(space, filenames);
   if (embedded.length === 0) return described;
   if (placeKinds?.space !== space) {
     const vectors = await embedMemoryRecallTexts(

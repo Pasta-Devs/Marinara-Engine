@@ -3,8 +3,11 @@
 // up, and on the router; status, headers and body bytes must match. Then the Engine's whole route table registers on
 // the router, and real requests get the same answers from both hosts.
 import assert from "node:assert/strict";
+import nodeFs, { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
+import { syncBuiltinESMExports } from "node:module";
 import type { AddressInfo } from "node:net";
+import { join } from "node:path";
 import { Readable } from "node:stream";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -21,7 +24,8 @@ const store = makeTempStore("host-router");
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { default: multipart } = await import("../../../packages/server/node_modules/@fastify/multipart/index.js");
 const { z } = await import("../../../packages/server/node_modules/zod/index.js");
-const { HostRouter, HostRouterUnsupportedError } = await import("../../../packages/server/src/host-router/index.js");
+const { HostRouter, HostRouterUnsupportedError, headerPairsOf, headersFromPairs } =
+  await import("../../../packages/server/src/host-router/index.js");
 const { errorHandler } = await import("../../../packages/server/src/middleware/error-handler.js");
 const { AppError, NotAvailableOnDeviceError } = await import("../../../packages/server/src/lib/app-error.js");
 const sse = await import("../../../packages/server/src/routes/generate/sse.js");
@@ -108,7 +112,7 @@ async function same(fastify: Any, router: Any, probe: Probe, ignore: string[] = 
   // The text above reads well in a failure; the bytes decide, since bytes that are not UTF-8 all decode to U+FFFD.
   assert.equal(handled.body, fastifyAnswer.body, `handle() body bytes: ${label}`);
   assert.equal(injected.body, fastifyAnswer.body, `inject() body bytes: ${label}`);
-  return readable(fastifyAnswer);
+  return { ...readable(fastifyAnswer), bytes: Buffer.from(fastifyAnswer.body, "base64") };
 }
 
 async function formBody(form: FormData) {
@@ -1087,7 +1091,24 @@ async function routeTable(app: Any) {
   return routes.sort();
 }
 
-const engineFastify = (await buildApp()) as Any;
+/**
+ * app.ts's own app, without the client: it serves packages/client/dist when the checkout has a build there, and then
+ * answers a path no route has with the client's own 404. The router serves no client, so none is found here either.
+ */
+async function buildApiOnlyApp() {
+  const clientIndex = fileURLToPath(new URL("../../../packages/client/dist/index.html", import.meta.url));
+  const findsFile = existsSync;
+  nodeFs.existsSync = (path) => path !== clientIndex && findsFile(path);
+  syncBuiltinESMExports();
+  try {
+    return await buildApp();
+  } finally {
+    nodeFs.existsSync = findsFile;
+    syncBuiltinESMExports();
+  }
+}
+
+const engineFastify = (await buildApiOnlyApp()) as Any;
 await engineFastify.ready();
 const engineRouter = await buildHostApp();
 // x-request-id is a new UUID on every request; both hosts count against one rate limit; @fastify/cors's headers are
@@ -1279,8 +1300,466 @@ async function engineCases() {
   assert.equal(stream.fastifyAnswer.headers["content-type"], "text/event-stream");
 }
 
-const provider = await startFakeProvider((_request, response) => {
+/**
+ * A game music file (routes/game-assets.routes.ts), as Game Mode's music, ambience and sound effects ask for it: whole,
+ * by byte range as audio and video elements ask, and conditionally as a browser's cache asks. Each request gets the
+ * same answer from both hosts, and the answer is exact: a range gets its bytes with their Content-Range and
+ * Content-Length, or 416 with the file's size.
+ */
+async function musicCases() {
+  const { GAME_ASSETS_DIR } = await import(`${server}/services/game/asset-manifest.service.js`);
+  // A default track, which the Fastify app's start-up copied into the data folder.
+  // regression-layout: source-path it starts the real server from its source; the one file it reads is this track.
+  const track = "music/travel_rest/fantasy/calm/old-tower-inn.mp3";
+  const bytes = readFileSync(join(GAME_ASSETS_DIR, track));
+  const size = bytes.byteLength;
+  mkdirSync(join(GAME_ASSETS_DIR, "music/custom/folder.mp3"), { recursive: true });
+  writeFileSync(join(GAME_ASSETS_DIR, "music/custom/empty.ogg"), "");
+  const url = (path: string) => `/api/game-assets/file/${path}`;
+  const onBoth = (probe: Probe) => same(engineFastify, engineRouter, probe, ENGINE_IGNORE);
+  const whole = await onBoth({ url: url(track) });
+  assert.equal(whole.status, 200, whole.body.slice(0, 200));
+  assert.deepEqual(whole.bytes, bytes);
+  assert.equal(whole.headers["content-type"], "audio/mpeg");
+  assert.equal(whole.headers["content-length"], String(size));
+  assert.equal(whole.headers["accept-ranges"], "bytes");
+  const etag = String(whole.headers.etag);
+  const lastModified = String(whole.headers["last-modified"]);
+  assert.ok(etag && lastModified, "the answer has validators");
+
+  const ranged = async (range: string, start: number, end: number, extra: Record<string, string> = {}) => {
+    const answer = await onBoth({ url: url(track), headers: { range, ...extra } });
+    assert.equal(answer.status, 206, `${range}: ${answer.body.slice(0, 200)}`);
+    assert.equal(answer.headers["content-range"], `bytes ${start}-${end}/${size}`, range);
+    assert.equal(answer.headers["content-length"], String(end - start + 1), range);
+    assert.deepEqual(answer.bytes, bytes.subarray(start, end + 1), range);
+  };
+  await ranged("bytes=0-99", 0, 99);
+  await ranged("bytes=1000-1999", 1000, 1999);
+  await ranged("bytes=1000-", 1000, size - 1);
+  await ranged("bytes=-500", size - 500, size - 1);
+  await ranged(`bytes=${size - 10}-${size + 100}`, size - 10, size - 1);
+  await ranged("bytes=0-9", 0, 9, { "if-range": etag });
+  await ranged("bytes=0-9", 0, 9, { "if-range": lastModified });
+  const refused = async (path: string, range: string, fileSize: number) => {
+    const answer = await onBoth({ url: url(path), headers: { range } });
+    assert.equal(answer.status, 416, `${range}: ${answer.body.slice(0, 200)}`);
+    assert.equal(answer.headers["content-range"], `bytes */${fileSize}`, range);
+    assert.equal(answer.bytes.byteLength, 0, range);
+  };
+  await refused(track, `bytes=${size}-`, size);
+  await refused(track, "bytes=a-b", size);
+  await refused(track, "bytes=-0", size);
+  await refused("music/custom/empty.ogg", "bytes=0-", 0);
+  // The whole file: two ranges, a range with no "-", a range of another unit, a stale If-Range.
+  for (const headers of [
+    { range: "bytes=0-9,20-29" },
+    { range: "bytes=abc" },
+    { range: "items=0-5" },
+    { range: "bytes=0-9", "if-range": '"x"' },
+  ]) {
+    const answer = await onBoth({ url: url(track), headers });
+    assert.equal(answer.status, 200, JSON.stringify(headers));
+    assert.deepEqual(answer.bytes, bytes, JSON.stringify(headers));
+  }
+  // HEAD: the GET answer's head with its length, and no body.
+  for (const headers of [{}, { range: "bytes=0-99" }]) {
+    const head = await onBoth({ method: "HEAD", url: url(track), headers });
+    assert.equal(head.bytes.byteLength, 0);
+    assert.equal(head.headers["content-length"], headers.range ? "100" : String(size));
+  }
+  // A browser's cache asking again.
+  for (const headers of [{ "if-none-match": etag }, { "if-modified-since": lastModified }]) {
+    const answer = await onBoth({ url: url(track), headers });
+    assert.equal(answer.status, 304, JSON.stringify(headers));
+    assert.equal(answer.bytes.byteLength, 0);
+    assert.equal(answer.headers.etag, etag);
+  }
+  for (const headers of [{ "if-none-match": '"x"' }, { "if-modified-since": new Date(0).toUTCString() }])
+    assert.equal((await onBoth({ url: url(track), headers })).status, 200, JSON.stringify(headers));
+  const empty = await onBoth({ url: url("music/custom/empty.ogg") });
+  assert.equal(empty.status, 200);
+  assert.equal(empty.headers["content-length"], "0");
+  // No such file, and a folder with a music file's name.
+  for (const path of ["music/custom/missing.mp3", "music/custom/folder.mp3"]) {
+    const answer = await onBoth({ url: url(path) });
+    assert.equal(answer.status, 404, `${path}: ${answer.body}`);
+    assert.deepEqual(JSON.parse(answer.body), { error: "Asset not found" });
+  }
+}
+
+/**
+ * A track from the person's own music folder (GET /game-assets/local-music-file) answers byte ranges through the same
+ * code as a game music file. WebKit asks an audio source for bytes=0-1 first and refuses one that answers 200.
+ */
+async function localMusicCases() {
+  const folder = join(store.dir, "own-music");
+  const track = join(folder, "track.wav");
+  const outside = join(store.dir, "outside.wav");
+  const bytes = Buffer.from(Array.from({ length: 1000 }, (_, index) => index % 251));
+  mkdirSync(folder);
+  writeFileSync(track, bytes);
+  writeFileSync(outside, bytes);
+  const chat = await engineFastify.inject({
+    method: "POST",
+    url: "/api/chats",
+    payload: { name: "Own music", mode: "roleplay", characterIds: [] },
+  });
+  assert.equal(chat.statusCode, 200, chat.body);
+  const saved = await engineFastify.inject({
+    method: "PATCH",
+    url: `/api/chats/${chat.json().id}/metadata`,
+    payload: { customMusicExternalFolder: folder },
+  });
+  assert.equal(saved.statusCode, 200, saved.body);
+
+  const play = (path: string, range?: string) =>
+    same(
+      engineFastify,
+      engineRouter,
+      {
+        url: `/api/game-assets/local-music-file?path=${Buffer.from(path).toString("base64url")}`,
+        headers: range === undefined ? {} : { range },
+      },
+      ENGINE_IGNORE,
+    );
+  for (const [range, status, contentRange, body] of [
+    [undefined, 200, undefined, bytes],
+    ["bytes=0-1", 206, "bytes 0-1/1000", bytes.subarray(0, 2)],
+    ["bytes=100-", 206, "bytes 100-999/1000", bytes.subarray(100)],
+    ["bytes=1000-", 416, "bytes */1000", Buffer.alloc(0)],
+    ["bytes=abc", 200, undefined, bytes],
+  ] as const) {
+    const answer = await play(track, range);
+    assert.equal(answer.status, status, `${range}: ${answer.body.slice(0, 200)}`);
+    assert.equal(answer.headers["content-range"], contentRange, range);
+    assert.equal(answer.headers["accept-ranges"], "bytes", range);
+    assert.equal(answer.headers["content-type"], "audio/wav", range);
+    assert.equal(answer.headers["cache-control"], "private, max-age=60", range);
+    assert.deepEqual(answer.bytes, body, range);
+  }
+  // A range request learns no more about a file outside the folders than a plain one does.
+  const refused = await play(outside, "bytes=0-1");
+  assert.equal(refused.status, 404, refused.body);
+  assert.deepEqual(JSON.parse(refused.body), { error: "Music file not found" });
+}
+
+// A reply that goes on for as long as the Engine takes it, until the case has seen enough. So the provider comes to rest
+// only because the Engine stopped reading, whatever the sockets on both sides hold: less than 1 MB of events on macOS,
+// but Linux grows them by megabytes, and a reply of a fixed length then fitted in them. Each piece of the provider's
+// stream carries a field no parser reads, so the sockets hold little of the reply's text.
+const FLOOD = "[flood]";
+const FLOOD_LIMIT = 16 * 1024; // An Engine that does not wait gets no more than 16 MiB of text.
+let flood = { pieces: 0, enough: false, ended: "" };
+const floodPiece = (piece: number) =>
+  Array.from({ length: 128 }, (_, word) => `${String(piece * 128 + word).padStart(7, "0")} `).join("");
+
+/** Sends the flood as fast as the Engine takes it, as a model server does. */
+async function sendFlood(response: http.ServerResponse) {
+  const padding = "x".repeat(12 * 1024);
+  const sent = (flood = { pieces: 0, enough: false, ended: "" });
+  response.on("close", () => (sent.ended ||= "cut off"));
+  const send = async (choice: object) => {
+    if (response.write(`data: ${JSON.stringify({ choices: [{ index: 0, ...choice }], padding })}\n\n`)) return;
+    await new Promise<void>((resolve) => {
+      const go = () => {
+        response.off("drain", go);
+        response.off("close", go);
+        resolve();
+      };
+      response.on("drain", go);
+      response.on("close", go);
+    });
+  };
+  for (; !sent.enough && sent.pieces < FLOOD_LIMIT && !response.destroyed; sent.pieces += 1) {
+    await send({ delta: { content: floodPiece(sent.pieces) } });
+  }
+  if (response.destroyed) return;
+  sent.ended = "finished";
+  await send({ delta: {}, finish_reason: "stop" });
+  response.end("data: [DONE]\n\n");
+}
+
+/**
+ * A reply its reader takes more slowly than the model writes it (#11270): the Engine holds one full buffer and leaves
+ * the rest at the provider. The reader here takes one piece and stops. Then it reads on and gets the whole reply, or
+ * the user presses Stop, or the reader leaves; none of them waits for the limit on a reader that takes nothing.
+ */
+async function slowReaderCases() {
+  const { RawResponse } = await import("../../../packages/server/src/host-router/raw.js");
+  await engineFastify.listen({ host: "127.0.0.1", port: 0 });
+  const origin = `http://127.0.0.1:${(engineFastify.server.address() as AddressInfo).port}`;
+  const connection = await createConnectionsStorage(await getDB()).create({
+    name: "Flood fixture",
+    provider: "custom",
+    baseUrl: `${provider.origin}/v1`,
+    model: "fixture",
+    apiKey: "fixture",
+  });
+  // What the Engine holds of the answer: Node counts it, and on the router it is what was written and not yet read.
+  let onNode: http.ServerResponse | undefined;
+  let written = 0;
+  let read = 0;
+  const seeResponse = (_request: unknown, response: http.ServerResponse) => (onNode = response);
+  const write = RawResponse.prototype.write;
+  engineFastify.server.on("request", seeResponse);
+  RawResponse.prototype.write = function (chunk: unknown, ...rest: unknown[]) {
+    written += Buffer.byteLength(chunk as string);
+    return write.call(this, chunk, ...rest);
+  };
+  const within = async (what: string, condition: () => boolean | Promise<boolean>) => {
+    const deadline = Date.now() + 15_000;
+    while (!(await condition())) {
+      assert.ok(Date.now() < deadline, `${what} within 15 s`);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+  };
+  try {
+    for (const host of ["fastify", "router"] as const) {
+      // Each host keeps its own list of the generations it runs.
+      const engine = host === "fastify" ? engineFastify : engineRouter;
+      const ask = async (method: string, url: string, payload?: object) => {
+        const answer = await engine.inject({ method, url, payload });
+        assert.equal(answer.statusCode, 200, answer.body);
+        return answer.json();
+      };
+      for (const [route, ending] of [
+        ["/api/generate", "reads on"],
+        ["/api/generate", "stops"],
+        ["/api/generate", "leaves"],
+        ["/api/generate/dryRun", "reads on"],
+        ["/api/generate/raw", "reads on"],
+      ] as const) {
+        const label = `${host} ${route}, the reader ${ending}`;
+        const chat = await ask("POST", "/api/chats", { name: label, mode: "roleplay", connectionId: connection.id });
+        await ask("PATCH", `/api/chats/${chat.id}/metadata`, { enableAgents: false });
+        written = read = 0;
+        const leaving = new AbortController();
+        const request = {
+          method: "POST",
+          headers: JSON_BODY,
+          body: JSON.stringify(
+            route === "/api/generate/raw"
+              ? { connectionId: connection.id, messages: [{ role: "user", content: FLOOD }], streaming: true }
+              : { chatId: chat.id, userMessage: FLOOD, streaming: true },
+          ),
+          signal: leaving.signal,
+        };
+        const response: Response =
+          host === "fastify"
+            ? await fetch(`${origin}${route}`, request)
+            : await engineRouter.handle(new Request(`http://localhost${route}`, request));
+        assert.equal(response.status, 200, label);
+        const reader = response.body!.getReader();
+        const decoder = new TextDecoder();
+        let text = "";
+        const take = async () => {
+          const { done, value } = await reader.read();
+          if (!done) read += value.byteLength;
+          text += decoder.decode(value, { stream: !done });
+          return !done;
+        };
+        while (!text.includes('"token"')) assert.ok(await take(), `${label}: the reply starts`);
+
+        // The reader has stopped. Once the provider sends no more, everything that will pile up has.
+        let still = 0;
+        let last = -1;
+        await within(`${label}: the provider comes to rest`, () => {
+          const held = host === "fastify" ? onNode!.writableLength : written - read;
+          assert.ok(held <= 128 * 1024, `${label}: the Engine holds ${held} bytes`);
+          still = flood.pieces === last ? still + 1 : 0;
+          last = flood.pieces;
+          return still === 15;
+        });
+        assert.equal(flood.ended, "", `${label}: the provider has more to send (${flood.pieces} pieces sent)`);
+        // A Stop has to end a reply that would go on; the other two get its end.
+        flood.enough = ending !== "stops";
+        const floodText = () => Array.from({ length: flood.pieces }, (_, piece) => floodPiece(piece)).join("");
+
+        const idle = async () => (await ask("GET", `/api/generate/status/${chat.id}`)).active === false;
+        if (ending === "reads on") {
+          while (await take());
+          const events = text
+            .split("\n\n")
+            .filter((event) => event.startsWith("data: "))
+            .map((event) => JSON.parse(event.slice(6)));
+          const reply = events.flatMap((event) => (event.type === "token" ? [event.data] : [])).join("");
+          assert.ok(reply === floodText(), `${label}: the whole reply arrives in order (${reply.length} characters)`);
+          assert.equal(events.at(-1).type, "done", label);
+        } else if (ending === "stops") {
+          assert.equal((await ask("POST", "/api/generate/abort", { chatId: chat.id })).aborted, true, label);
+          await within(`${label}: the run ends`, idle);
+          await within(`${label}: the provider is let go`, () => flood.ended !== "");
+          assert.equal(flood.ended, "cut off", label);
+          while (await take());
+        } else {
+          // A client that goes away is not a Stop: the reply is finished and saved for it.
+          leaving.abort();
+          await within(`${label}: the run ends`, idle);
+          assert.equal(flood.ended, "finished", label);
+          const reply = (await ask("GET", `/api/chats/${chat.id}/messages`)).at(-1);
+          assert.ok(reply.content === floodText().trimEnd(), `${label}: the whole reply is saved`);
+        }
+      }
+    }
+  } finally {
+    flood.enough = true;
+    RawResponse.prototype.write = write;
+    engineFastify.server.off("request", seeResponse);
+  }
+}
+
+/** A reader that takes nothing holds a reply for a limited time; once it takes more, the next full buffer waits again. */
+async function stalledReaderCases() {
+  for (const app of [Fastify(), new HostRouter()] as Any[]) {
+    const readOn = Promise.withResolvers<void>();
+    readOn.promise.catch(() => undefined); // It may fail before the answer's head is here to wait on.
+    let checked: Promise<void> | undefined;
+    const check = async (reply: Any) => {
+      // Longer than the sockets hold, so the buffer stays full until the reader takes it.
+      const fill = () => sse.sendSseEvent(reply, { type: "token", data: "x".repeat(24 * 1024 * 1024) });
+      const wait = async (limit: number) => {
+        const started = performance.now();
+        await sse.waitForOutputRoom(reply, undefined, limit);
+        return { ms: performance.now() - started, full: reply.raw.writableNeedDrain };
+      };
+      assert.equal(fill(), false, "the buffer is full");
+      const first = await wait(100);
+      assert.ok(first.full && first.ms > 90, `it waited for the reader, then went on: ${JSON.stringify(first)}`);
+      const second = await wait(60_000);
+      assert.ok(second.full && second.ms < 1000, `it does not wait for that reader again: ${JSON.stringify(second)}`);
+      const drained = new Promise((resolve) => reply.raw.once("drain", resolve));
+      readOn.resolve();
+      await drained;
+      assert.equal(fill(), false, "the buffer is full again");
+      const third = await wait(60_000);
+      assert.equal(third.full, false, "a reader that reads again is waited for");
+    };
+    app.get("/stalled", async (_request: unknown, reply: Any) => {
+      sse.startSseReply(reply);
+      await new Promise((resolve) => setTimeout(resolve)); // The router builds its Response once the head is written.
+      checked = check(reply);
+      await checked.catch(readOn.reject);
+      sse.endGenerationOutput(reply);
+    });
+    try {
+      const response: Response =
+        app instanceof HostRouter
+          ? await app.handle(new Request("http://localhost/stalled"))
+          : await fetch(`${await app.listen({ host: "127.0.0.1", port: 0 })}/stalled`);
+      await readOn.promise;
+      const reader = response.body!.getReader();
+      while (!(await reader.read()).done);
+      await checked;
+    } finally {
+      app.server?.closeAllConnections?.();
+      await app.close();
+    }
+  }
+}
+
+// A reply that never ends by itself: the stand-in counts the requests it got and the ones the Engine let go of.
+const ENDLESS = "[endless]";
+const endless = { asked: 0, letGo: 0 };
+
+/**
+ * A dry run whose client leaves (#11270): the provider is told to stop, streamed or not. A client that left while the
+ * run was still being prepared counts too.
+ */
+async function leavingDryRunCases() {
+  const { RawResponse } = await import("../../../packages/server/src/host-router/raw.js");
+  if (!engineFastify.server.listening) await engineFastify.listen({ host: "127.0.0.1", port: 0 });
+  const origin = `http://127.0.0.1:${(engineFastify.server.address() as AddressInfo).port}`;
+  const db = (await getDB()) as Any;
+  const select = db.select;
+  const connection = await createConnectionsStorage(db).create({
+    name: "Endless fixture",
+    provider: "custom",
+    baseUrl: `${provider.origin}/v1`,
+    model: "fixture",
+    apiKey: "fixture",
+  });
+  // The Engine ends a response once its run is over, also when nobody is there to read it.
+  let ended = 0;
+  const countEnds = (response: Any) => {
+    const end = response.end;
+    response.end = function (...args: unknown[]) {
+      ended += 1;
+      return end.apply(this, args);
+    };
+    return () => (response.end = end);
+  };
+  const seeResponse = (_request: unknown, response: http.ServerResponse) => void countEnds(response);
+  engineFastify.server.on("request", seeResponse);
+  const restoreEnd = countEnds(RawResponse.prototype);
+  const within = async (what: string, condition: () => boolean) => {
+    const deadline = Date.now() + 15_000;
+    while (!condition()) {
+      assert.ok(Date.now() < deadline, `${what} within 15 s: ${JSON.stringify({ ...endless, ended })}`);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+  };
+  try {
+    for (const host of ["fastify", "router"] as const) {
+      const engine = host === "fastify" ? engineFastify : engineRouter;
+      for (const streaming of [true, false]) {
+        for (const leaves of ["while the model writes", "while the run is prepared"] as const) {
+          const label = `${host}, ${streaming ? "streamed" : "not streamed"}, the client leaves ${leaves}`;
+          const made = await engine.inject({
+            method: "POST",
+            url: "/api/chats",
+            payload: { name: label, mode: "roleplay", connectionId: connection.id },
+          });
+          assert.equal(made.statusCode, 200, made.body);
+          Object.assign(endless, { asked: 0, letGo: 0 });
+          const leaving = new AbortController();
+          const request = {
+            method: "POST",
+            headers: JSON_BODY,
+            body: JSON.stringify({ chatId: made.json().id, userMessage: ENDLESS, streaming }),
+            signal: leaving.signal,
+          };
+          if (leaves === "while the run is prepared") {
+            // The route's first look at the store, once it has the request.
+            db.select = (...args: unknown[]) => {
+              db.select = select;
+              leaving.abort();
+              return select.apply(db, args);
+            };
+          }
+          ended = 0;
+          const answer: Promise<Response> =
+            host === "fastify"
+              ? fetch(`${origin}/api/generate/dryRun`, request)
+              : engineRouter.handle(new Request("http://localhost/api/generate/dryRun", request));
+          const left = answer.then((response) => response.text()).catch(() => "left");
+          if (leaves === "while the model writes") {
+            await within(`${label}: the provider is asked`, () => endless.asked === 1);
+            assert.equal(endless.letGo, 0, `${label}: a client that stays keeps its reply coming`);
+            leaving.abort();
+            await within(`${label}: the provider is let go`, () => endless.letGo === 1);
+          }
+          await within(`${label}: the run ends`, () => ended > 0);
+          await within(`${label}: no request is left at the provider`, () => endless.letGo === endless.asked);
+          assert.equal(await left, "left", label);
+        }
+      }
+    }
+  } finally {
+    db.select = select;
+    restoreEnd();
+    engineFastify.server.off("request", seeResponse);
+  }
+}
+
+const provider = await startFakeProvider((_request, response, body) => {
   response.writeHead(200, { "content-type": "text/event-stream" });
+  if (body.includes(FLOOD)) return sendFlood(response);
+  if (body.includes(ENDLESS)) {
+    endless.asked += 1;
+    response.on("close", () => (endless.letGo += 1));
+    return response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: "On and on." } }] })}\n\n`);
+  }
   response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: "Streamed reply." } }] })}\n\n`);
   response.end(
     `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
@@ -1314,6 +1793,109 @@ const cases = [
     name: "probe routes answer alike with Fastify's default error handler and a not-found handler",
     run: async () => {
       for (const probe of probeCases) await same(bare.fastify, bare.router, probe);
+    },
+  },
+  {
+    name: "an answer keeps the headers it was written with as pairs, Set-Cookie apart, for the phone's relay",
+    run: async () => {
+      // A Response built in a page joins a repeated name and drops Set-Cookie; the core's page reads these instead.
+      const response = await withAppHandler.router.handle(new Request("http://localhost/p/headers"));
+      const pairs = headerPairsOf(response) as Array<[string, string]>;
+      assert.deepEqual(
+        pairs.filter(([name]) => name.toLowerCase() === "set-cookie").map(([, value]) => value),
+        ["a=1", "b=2", "c=3"],
+      );
+      assert.ok(pairs.some(([name, value]) => name.toLowerCase() === "x-mixed-case" && value === "Value"));
+      await response.arrayBuffer();
+    },
+  },
+  {
+    name: "a request's headers given as pairs, as the phone's relay gives them, read as Node's HTTP server reads them",
+    run: async () => {
+      // Names a plain object already has, a repeated name of each kind, and one Set-Cookie. Node's parser refuses a
+      // repeated Content-Length, so the names Node keeps the first of are sent twice without it.
+      const lists: Array<Array<[string, string]>> = [
+        [
+          ["Host", "localhost"],
+          ["Constructor", "a"],
+          ["constructor", "b"],
+          ["toString", "c"],
+          ["__proto__", "d"],
+          ["hasOwnProperty", "e"],
+          ["Cookie", "k=1"],
+          ["cookie", "j=2"],
+          ["X-Two", "1"],
+          ["x-two", "2"],
+          ["Set-Cookie", "s=1"],
+          ["set-cookie", "t=2"],
+        ],
+        [["Set-Cookie", "only=1"]],
+        [
+          "age",
+          "authorization",
+          "content-type",
+          "etag",
+          "expires",
+          "from",
+          "host",
+          "if-modified-since",
+          "if-unmodified-since",
+          "last-modified",
+          "location",
+          "max-forwards",
+          "proxy-authorization",
+          "referer",
+          "retry-after",
+          "server",
+          "user-agent",
+        ].flatMap((name): Array<[string, string]> => [
+          [name, "first"],
+          [name, "second"],
+        ]),
+        // Spaces and tabs at either end of a value, as a raw field line carries them; Node's parser drops them.
+        [
+          ["X-Ends", "  spaced  "],
+          ["X-Tabs", "\t\ttabbed\t"],
+          ["X-Inside", " \t a \t b \t "],
+          ["X-Blank", " \t "],
+          ["Cookie", " k=1 "],
+          ["Cookie", "\tj=2\t"],
+          ["Set-Cookie", "  s=1\t"],
+          ["User-Agent", "\t first "],
+          ["User-Agent", " second"],
+        ],
+      ];
+      const server = http.createServer((_request, response) => response.end());
+      await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+      try {
+        const { port } = server.address() as AddressInfo;
+        for (const given of lists) {
+          const pairs: Array<[string, string]> = [...given, ["Connection", "close"]];
+          if (!pairs.some(([name]) => name.toLowerCase() === "host")) pairs.unshift(["Host", "localhost"]);
+          const seen = await new Promise<http.IncomingHttpHeaders>((resolve, reject) => {
+            server.once("request", (request: http.IncomingMessage) => resolve(request.headers));
+            http
+              .request({ host: "127.0.0.1", port, headers: pairs.flat() }, (response) => response.resume())
+              .on("error", reject)
+              .end();
+          });
+          const record = headersFromPairs(pairs);
+          assert.deepEqual({ ...record }, { ...seen }, JSON.stringify(given));
+          assert.equal(Object.getPrototypeOf(record), Object.getPrototypeOf(seen));
+        }
+      } finally {
+        await new Promise((resolve) => server.close(resolve));
+      }
+      // What Node refuses in a header, a CR, LF or NUL at either end of a value included, behind spaces and tabs too.
+      for (const bad of [
+        ["bad name", "x"],
+        ["x-test", "\r\nvalue\r\n"],
+        ["x-test", " \t\r\nvalue\r\n\t "],
+        ["x-test", "a\u0000b"],
+        ["x-test", " a\u0000\t"],
+      ]) {
+        assert.throws(() => headersFromPairs([bad as [string, string]]), TypeError, JSON.stringify(bad));
+      }
     },
   },
   {
@@ -1391,6 +1973,26 @@ const cases = [
   {
     name: "the Engine's routes answer real requests alike",
     run: engineCases,
+  },
+  {
+    name: "a reply read slowly waits at the provider and not in the Engine, until it is read, stopped or left",
+    run: slowReaderCases,
+  },
+  {
+    name: "a dry run whose client leaves lets go of the provider",
+    run: leavingDryRunCases,
+  },
+  {
+    name: "a reader that takes nothing holds a reply for a limited time",
+    run: stalledReaderCases,
+  },
+  {
+    name: "a game music file answers alike, whole, by byte range, conditionally and missing, with the exact bytes",
+    run: musicCases,
+  },
+  {
+    name: "a track from the person's own music folder answers byte ranges alike, and one outside it as missing",
+    run: localMusicCases,
   },
   {
     name: "unsupported calls throw an error that names them",

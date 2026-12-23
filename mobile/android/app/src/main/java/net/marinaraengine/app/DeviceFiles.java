@@ -1,6 +1,8 @@
 package net.marinaraengine.app;
 
+import android.os.Build;
 import android.system.ErrnoException;
+import android.system.Int64Ref;
 import android.system.Os;
 import android.system.OsConstants;
 import android.system.StructStat;
@@ -28,10 +30,15 @@ import java.util.Set;
  * the other is one step. A start clears files/engine/writing, which only a crash leaves anything in.
  *
  * <p>Each call is done and on disk when it returns: a write syncs its file, renames it over the old one and syncs the
- * folder, so a crash leaves the old file or the new one, never a part. remove, rename and makeFolder sync the folders
- * they change. A path is relative to the data folder, with "/" between names, and is refused (EACCES, nothing touched)
- * when a name is empty, "." or "..", when it holds a NUL or half of a UTF-16 pair, or when any part of it that exists
- * is a link. Links are never followed and never listed. Not thread-safe: the plugin calls it from one thread.
+ * folder, so a crash leaves the old file or the new one, never a part. A copy does the same with bytes the system copies.
+ * remove, rename and makeFolder sync the folders they change. A part write and setSize are the exception: they change
+ * the file in place and are on disk only once sync has synced it and its folder. Until then their changes survive the
+ * app being stopped (the system holds them) but not the phone losing power. No call keeps a file open after it
+ * returns.
+ *
+ * <p>A path is relative to the data folder, with "/" between names, and is refused (EACCES, nothing touched) when a
+ * name is empty, "." or "..", when it holds a NUL or half of a UTF-16 pair, or when any part of it that exists is a
+ * link. Links are never followed and never listed. Not thread-safe: the plugin calls it from one thread.
  */
 final class DeviceFiles {
 
@@ -50,6 +57,9 @@ final class DeviceFiles {
     private static final Set<String> CODES = new HashSet<>(
         Arrays.asList("EACCES", "EEXIST", "EINVAL", "EIO", "EISDIR", "ENOENT", "ENOSPC", "ENOTDIR", "ENOTEMPTY", "EPERM", "EROFS")
     );
+
+    /** The largest position, length or size a call takes: what a JavaScript number holds exactly, 2^53 - 1. */
+    static final long MOST = (1L << 53) - 1;
 
     final File root;
     private final File writing;
@@ -77,7 +87,7 @@ final class DeviceFiles {
         }
     }
 
-    // The six calls
+    // The eleven calls
 
     /**
      * Every file and folder under the data folder, the data folder itself left out, as UTF-8 text: four fields per
@@ -124,18 +134,9 @@ final class DeviceFiles {
         try {
             FileDescriptor fd = Os.open(file.getPath(), OsConstants.O_RDONLY | OsConstants.O_NOFOLLOW, 0);
             try {
-                StructStat stat = Os.fstat(fd);
-                if (OsConstants.S_ISDIR(stat.st_mode)) throw new Failure("EISDIR", path + " is a folder");
-                if (!OsConstants.S_ISREG(stat.st_mode)) throw new Failure("EIO", path + " is not a file");
+                StructStat stat = fileOf(fd, path);
                 if (stat.st_size > Integer.MAX_VALUE - 8) throw new Failure("EIO", path + " is too large to read at once");
-                byte[] bytes = new byte[(int) stat.st_size];
-                int at = 0;
-                while (at < bytes.length) {
-                    int read = Os.read(fd, bytes, at, bytes.length - at);
-                    if (read <= 0) break;
-                    at += read;
-                }
-                return at == bytes.length ? bytes : Arrays.copyOf(bytes, at);
+                return readAt(fd, 0, (int) stat.st_size);
             } finally {
                 Os.close(fd);
             }
@@ -145,6 +146,27 @@ final class DeviceFiles {
             throw new Failure("EIO", "Reading " + path + " was interrupted");
         } catch (OutOfMemoryError e) {
             throw new Failure("EIO", path + " does not fit in the app's memory");
+        }
+    }
+
+    /** Up to `length` bytes from `position`: fewer at the end of the file, none at or past it. Only they are held. */
+    byte[] readPart(String path, long position, long length) throws Failure {
+        File file = resolve(path);
+        try {
+            FileDescriptor fd = Os.open(file.getPath(), OsConstants.O_RDONLY | OsConstants.O_NOFOLLOW, 0);
+            try {
+                long count = Math.max(0, Math.min(length, fileOf(fd, path).st_size - position));
+                if (count > Integer.MAX_VALUE - 8) throw new Failure("EIO", "The part of " + path + " is too large to read at once");
+                return readAt(fd, position, (int) count);
+            } finally {
+                Os.close(fd);
+            }
+        } catch (ErrnoException e) {
+            throw failure(e, path);
+        } catch (InterruptedIOException e) {
+            throw new Failure("EIO", "Reading " + path + " was interrupted");
+        } catch (OutOfMemoryError e) {
+            throw new Failure("EIO", "The part of " + path + " does not fit in the app's memory");
         }
     }
 
@@ -188,6 +210,78 @@ final class DeviceFiles {
     }
 
     /**
+     * Writes `length` bytes of `data` from `offset` at `position`, in place (pwrite), in the file or in a new one whose
+     * folder exists. A position past the end leaves zeros before the part; an empty part makes a missing file and
+     * changes no size. Not all or nothing: a failure or a crash may leave some of the part written, the file made or
+     * longer, and changes no byte outside the part. Not synced: on disk once sync has run. Each call opens and closes
+     * the file.
+     */
+    void writePart(String path, long position, byte[] data, int offset, int length) throws Failure {
+        if (position > MOST - length) throw new Failure("EINVAL", "A part write of " + path + " ending past 2^53 - 1");
+        File file = resolve(path);
+        try {
+            FileDescriptor fd;
+            try {
+                fd = Os.open(file.getPath(), OsConstants.O_WRONLY | OsConstants.O_NOFOLLOW, 0);
+            } catch (ErrnoException e) {
+                if (e.errno != OsConstants.ENOENT) throw e;
+                // Not there: made new, where a missing folder fails with ENOENT again.
+                int flags = OsConstants.O_WRONLY | OsConstants.O_CREAT | OsConstants.O_EXCL | OsConstants.O_NOFOLLOW;
+                fd = Os.open(file.getPath(), flags, 0600);
+            }
+            try {
+                fileOf(fd, path);
+                for (int at = 0; at < length; ) at += Os.pwrite(fd, data, offset + at, length - at, position + at);
+            } finally {
+                Os.close(fd);
+            }
+        } catch (ErrnoException e) {
+            throw failure(e, path);
+        } catch (InterruptedIOException e) {
+            throw new Failure("EIO", "Writing " + path + " was interrupted");
+        }
+    }
+
+    /**
+     * Makes a file `size` bytes long (ftruncate): shorter drops its end, longer adds zeros. The file exists. Not synced:
+     * on disk once sync has run.
+     */
+    void setSize(String path, long size) throws Failure {
+        File file = resolve(path);
+        try {
+            FileDescriptor fd = Os.open(file.getPath(), OsConstants.O_WRONLY | OsConstants.O_NOFOLLOW, 0);
+            try {
+                fileOf(fd, path);
+                Os.ftruncate(fd, size);
+            } finally {
+                Os.close(fd);
+            }
+        } catch (ErrnoException e) {
+            throw failure(e, path);
+        }
+    }
+
+    /**
+     * Puts what part writes and setSize did to a file on disk: syncs the file (every change to it, through any
+     * descriptor), then its folder, which holds the name of a file a part write made. The file exists.
+     */
+    void sync(String path) throws Failure {
+        File file = resolve(path);
+        try {
+            FileDescriptor fd = Os.open(file.getPath(), OsConstants.O_RDONLY | OsConstants.O_NOFOLLOW, 0);
+            try {
+                fileOf(fd, path);
+                Os.fsync(fd);
+            } finally {
+                Os.close(fd);
+            }
+            syncFolder(file.getParentFile());
+        } catch (ErrnoException e) {
+            throw failure(e, path);
+        }
+    }
+
+    /**
      * Removes a file, or a folder with everything in it. A folder is first renamed into files/engine/writing in one
      * step, so it is gone whole even when a crash stops the removal of what it held, which the next start clears.
      */
@@ -226,6 +320,56 @@ final class DeviceFiles {
     }
 
     /**
+     * Copies a file to `to`, making or replacing a file there, all or nothing as write is: the system copies the bytes
+     * (sendfile, never through the app's memory or the page's) to a new file in files/engine/writing, which is synced
+     * and renamed over `to`, and `to`'s folder is synced. A folder at `to`, or no folder for it, is refused before any
+     * byte is copied.
+     */
+    void copy(String from, String to) throws Failure {
+        File source = resolve(from);
+        File target = resolve(to);
+        File temporary = new File(writing, "c" + next++);
+        boolean renamed = false;
+        try {
+            FileDescriptor in = Os.open(source.getPath(), OsConstants.O_RDONLY | OsConstants.O_NOFOLLOW, 0);
+            try {
+                long size = fileOf(in, from).st_size;
+                try {
+                    if (OsConstants.S_ISDIR(Os.lstat(target.getPath()).st_mode)) throw new Failure("EISDIR", to + " is a folder");
+                } catch (ErrnoException e) {
+                    if (e.errno != OsConstants.ENOENT) throw e;
+                    // Nothing there yet: its folder must be (ENOENT or ENOTDIR when it is not).
+                    Os.lstat(target.getParent());
+                }
+                FileDescriptor out = Os.open(
+                    temporary.getPath(),
+                    OsConstants.O_WRONLY | OsConstants.O_CREAT | OsConstants.O_EXCL | OsConstants.O_NOFOLLOW,
+                    0600
+                );
+                try {
+                    copyBytes(in, out, size);
+                    Os.fsync(out);
+                } finally {
+                    Os.close(out);
+                }
+            } finally {
+                Os.close(in);
+            }
+            Os.rename(temporary.getPath(), target.getPath());
+            renamed = true;
+            syncFolder(target.getParentFile());
+        } catch (ErrnoException e) {
+            Failure failure = failure(e, from + " -> " + to);
+            if (!renamed) throw failure;
+            throw new Failure(failure.code, to + " holds the copy, but its folder could not be synced: " + e.getMessage());
+        } catch (InterruptedIOException e) {
+            throw new Failure("EIO", "Copying " + from + " was interrupted");
+        } finally {
+            if (!renamed) temporary.delete();
+        }
+    }
+
+    /**
      * Makes one folder. A folder already there is kept, and its parent is synced again, in case the call that made it
      * failed to; a file there answers EEXIST.
      */
@@ -240,6 +384,46 @@ final class DeviceFiles {
             syncFolder(folder.getParentFile());
         } catch (ErrnoException e) {
             throw failure(e, path);
+        }
+    }
+
+    // Bytes
+
+    /** An open file's stat; a folder is refused with EISDIR and anything that is not a file with EIO. */
+    private static StructStat fileOf(FileDescriptor fd, String path) throws ErrnoException, Failure {
+        StructStat stat = Os.fstat(fd);
+        if (OsConstants.S_ISDIR(stat.st_mode)) throw new Failure("EISDIR", path + " is a folder");
+        if (!OsConstants.S_ISREG(stat.st_mode)) throw new Failure("EIO", path + " is not a file");
+        return stat;
+    }
+
+    /** Up to `count` bytes from `position`, fewer if the file ends first. */
+    private static byte[] readAt(FileDescriptor fd, long position, int count) throws ErrnoException, InterruptedIOException {
+        byte[] bytes = new byte[count];
+        int at = 0;
+        while (at < count) {
+            int read = Os.pread(fd, bytes, at, count - at, position + at);
+            if (read <= 0) break;
+            at += read;
+        }
+        return at == count ? bytes : Arrays.copyOf(bytes, at);
+    }
+
+    /**
+     * Copies `size` bytes from the start of `in` to `out` in the kernel (sendfile). Android 8, whose android.system.Os
+     * has no sendfile, copies 1 MiB at a time through the app's memory instead.
+     */
+    private static void copyBytes(FileDescriptor in, FileDescriptor out, long size) throws ErrnoException, InterruptedIOException {
+        if (Build.VERSION.SDK_INT >= 28) {
+            Int64Ref at = new Int64Ref(0);
+            while (at.value < size && Os.sendfile(out, in, at, size - at.value) > 0) {
+                // sendfile moves `at` on by what it copied.
+            }
+            return;
+        }
+        byte[] buffer = new byte[1 << 20];
+        for (int read; (read = Os.read(in, buffer, 0, buffer.length)) > 0; ) {
+            for (int done = 0; done < read; ) done += Os.write(out, buffer, done, read - done);
         }
     }
 

@@ -9,6 +9,7 @@ import {
 import { isAdminSecretRequiredOnLoopback } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
 import { deriveServerKey } from "../utils/crypto.js";
+import { parseUrl } from "../utils/parse-url.js";
 import { cookieValue } from "./android-local-auth.js";
 import {
   hasBrowserSession,
@@ -66,8 +67,8 @@ export function hasAdminBrowserGrant(request: FastifyRequest): boolean {
       const localHttpsProxy = isForwardedLoopbackRequest(request) && shouldUseSecureCookies(request);
       const protocol = localHttpsProxy ? "https" : request.protocol;
       const host = firstHeader(request.headers.host);
-      const expected = host && URL.parse(`${protocol}://${host}`);
-      if (!expected || URL.parse(source)?.origin !== expected.origin) return false;
+      const expected = host && parseUrl(`${protocol}://${host}`);
+      if (!expected || parseUrl(source)?.origin !== expected.origin) return false;
     }
   }
   const match = ADMIN_BROWSER_TOKEN.exec(cookieValue(request, ADMIN_BROWSER_COOKIE) ?? "");

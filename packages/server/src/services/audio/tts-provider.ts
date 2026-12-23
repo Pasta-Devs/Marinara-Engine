@@ -8,16 +8,16 @@ import {
   type TTSVoicesResponse,
   TTS_SOURCE_DEFAULTS,
   recordOrNull,
+  isNanoGptBaseUrl,
 } from "@marinara-engine/shared";
 import { localModels } from "../sidecar/local-models.js";
-import { isTtsLocalUrlsEnabled } from "../../config/runtime-config.js";
+import { isProviderLocalUrlsEnabled, isTtsLocalUrlsEnabled } from "../../config/runtime-config.js";
 import { safeFetch } from "../../utils/security.js";
 import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
-import { elevenLabsHeaders, openAiHeaders, optionalBearerHeaders } from "./tts-catalog-headers.js";
+import { elevenLabsHeaders, nanoGptHeaders, openAiHeaders, optionalBearerHeaders } from "./tts-catalog-headers.js";
 import { openAiVoiceUrl } from "../../utils/openai-voice-url.js";
 import { isRefusedFetch } from "../decision/system-one.client.js";
 import { pcm16ToWav } from "../../utils/wav.js";
-import { isNanoGptBaseUrl } from "../../utils/nano-gpt-host.js";
 
 // OpenAI built-in voices used as fallback when the provider has no /audio/voices endpoint
 const OPENAI_FALLBACK_VOICES = ["alloy", "ash", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer"];
@@ -640,6 +640,47 @@ async function fetchElevenLabsModelOptions(baseUrl: string, apiKey: string): Pro
   return parseElevenLabsModelOptions(await res.json());
 }
 
+/** NanoGPT answered the speech model list with an error status. */
+export class NanoGptSpeechListError extends Error {
+  constructor(public readonly status: number) {
+    super(`NanoGPT speech models request failed (${status})`);
+  }
+}
+
+/**
+ * NanoGPT's speech models with each one's own voices. Its `/models` list leaves them out; they are in a separate
+ * audio list (https://docs.nano-gpt.com/api-reference/endpoint/audio-models), whose `tts` filter also returns music
+ * and sound tools. A speech model without voices needs a recording or a voice description, so it is left out.
+ */
+export async function fetchNanoGptSpeechModels(
+  baseUrl: string,
+  apiKey: string,
+): Promise<Array<ModelOption & { voices: string[] }>> {
+  const res = await safeFetch(`${nanoGptV1BaseUrl(baseUrl)}/audio-models?type=tts`, {
+    headers: nanoGptHeaders(apiKey),
+    signal: AbortSignal.timeout(10_000),
+    policy: {
+      allowLocal: isProviderLocalUrlsEnabled(),
+      allowedProtocols: ["https:", "http:"],
+      flagName: "PROVIDER_LOCAL_URLS_ENABLED",
+    },
+    maxResponseBytes: 5 * 1024 * 1024,
+    decodeCompressedResponse: true,
+  });
+  if (!res.ok) throw new NanoGptSpeechListError(res.status);
+  const data = recordOrNull(await res.json())?.data;
+  const models = (Array.isArray(data) ? data : []).flatMap((value) => {
+    const model = recordOrNull(value);
+    const id = readString(model?.id);
+    if (!id || recordOrNull(model?.capabilities)?.text_to_speech !== true) return [];
+    const voices = parseVoiceOptions(recordOrNull(model?.supported_parameters)).map((voice) => voice.id);
+    return voices.length > 0 ? [{ id, name: readString(model?.name) ?? id, voices }] : [];
+  });
+  // The model Marinara speaks with by default comes first, so it is the one offered for Voice.
+  const rank = (model: ModelOption) => (model.id === TTS_SOURCE_DEFAULTS.openai.model ? 0 : 1);
+  return models.sort((a, b) => rank(a) - rank(b));
+}
+
 export async function fetchProviderModels(cfg: TTSConfig): Promise<TTSModelsResponse> {
   if (cfg.source !== "elevenlabs" || !cfg.apiKey || isNanoGptBaseUrl(configuredBaseUrl(cfg))) {
     return {
@@ -708,6 +749,14 @@ export async function fetchProviderVoices(cfg: TTSConfig): Promise<TTSVoicesResp
     if (!res.ok) return fallbackVoices(cfg.source);
     const voices = parseVoiceOptions(await res.json());
     return voices.length > 0 ? responseFromVoiceOptions(cfg.source, voices, true) : fallbackVoices(cfg.source);
+  }
+
+  // NanoGPT has no `/audio/voices`: each speech model lists its own voices. A model it does not list gets none, not OpenAI's.
+  if (isNanoGptBaseUrl(base)) {
+    const id = normalizeNanoGptTtsModelId(cfg.model);
+    const model = (await fetchNanoGptSpeechModels(base, cfg.apiKey)).find((candidate) => candidate.id === id);
+    const voices = (model?.voices ?? []).map((voice) => ({ id: voice, name: voice }));
+    return responseFromVoiceOptions(cfg.source, voices, !!model);
   }
 
   const res = await safeFetch(openAiVoiceUrl(base, "/audio/voices"), {

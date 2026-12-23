@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      Scripts and the core's worker from this page's own origin and nothing else: no inline script, no other origin,
+      no frame, image, style or form, and no worker from blob: or data:. 'unsafe-eval' because the core compiles its
+      tools' JSON schemas with Ajv, which builds each validator with new Function, at start-up
+      (services/tools/tool-arguments-validator.ts). connect-src 'self' for the core's requests to its own origin, which
+      go to the web view's own fetch (platform-web/host-http.ts), and for the files the worker reads beside it. The
+      core's worker (core-worker.mjs) does not take this policy from the page: a worker takes the one its script is
+      served with. So the app serves core-worker.mjs with this same policy as its Content-Security-Policy header, and
+      the worker starts no core without it. The test bed checks in Chromium and WebKit that the worker then refuses
+      what the page refuses (e2e/web-core-bed/device-core.bed.ts).
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'unsafe-eval'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Marinara Engine core</title>
+  </head>
+  <body>
+    <p id="state">The Engine's core is starting.</p>
+    <script type="module" src="./embedder.mjs"></script>
+  </body>
+</html>

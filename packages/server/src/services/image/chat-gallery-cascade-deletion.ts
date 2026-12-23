@@ -5,6 +5,7 @@ import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
 import { openMediaStore, type MediaStore } from "../../platform/media-store.js";
+import { readFileBytes } from "../../platform/files.js";
 import { createCharacterGalleryStorage } from "../storage/character-gallery.storage.js";
 import { createGalleryStorage } from "../storage/gallery.storage.js";
 import { createPersonaGalleryStorage } from "../storage/persona-gallery.storage.js";
@@ -88,15 +89,22 @@ function matchingLegacyMetadata(source: ChatGalleryImage, candidate: EntityGalle
   );
 }
 
-function fileDigest(gallery: MediaStore, filePath: string): string {
-  return sha256Hex(gallery.readSync(filePath));
+// Read asynchronously: on a phone a synchronous read is refused for a file nothing made readable
+// (platform-web/device-files.ts), and the callers would take that refusal for a file that is no copy.
+async function fileDigest(gallery: MediaStore, filePath: string): Promise<string> {
+  return sha256Hex(await readFileBytes(gallery.pathOf(filePath)));
 }
 
-function exactFileCopy(gallery: MediaStore, sourcePath: string, candidatePath: string, sourceDigest: string): boolean {
+async function exactFileCopy(
+  gallery: MediaStore,
+  sourcePath: string,
+  candidatePath: string,
+  sourceDigest: string,
+): Promise<boolean> {
   try {
     const candidate = gallery.statSync(candidatePath);
     if (!candidate || candidate.size !== gallery.statSync(sourcePath)?.size) return false;
-    return fileDigest(gallery, candidatePath) === sourceDigest;
+    return (await fileDigest(gallery, candidatePath)) === sourceDigest;
   } catch {
     return false;
   }
@@ -119,26 +127,30 @@ function existingChatGalleryFiles(
   });
 }
 
-function legacyExactCopies(
+async function legacyExactCopies(
   galleryRoot: string,
   source: ChatGalleryImage,
   sourcePath: string | undefined,
   candidates: readonly EntityGalleryImage[],
-): EntityGalleryImage[] {
+): Promise<EntityGalleryImage[]> {
   if (sourcePath === undefined) return [];
   const gallery = openMediaStore("gallery", galleryRoot);
   let sourceDigest: string;
   try {
-    sourceDigest = fileDigest(gallery, sourcePath);
+    sourceDigest = await fileDigest(gallery, sourcePath);
   } catch (error) {
     logger.warn(error, "[gallery/delete] Could not fingerprint legacy source image %s", source.id);
     return [];
   }
-  return candidates.filter((candidate) => {
-    if (!matchingLegacyMetadata(source, candidate)) return false;
+  const copies: EntityGalleryImage[] = [];
+  for (const candidate of candidates) {
+    if (!matchingLegacyMetadata(source, candidate)) continue;
     const candidatePath = resolveSafeGalleryPath(galleryRoot, candidate.filePath);
-    return candidatePath !== null ? exactFileCopy(gallery, sourcePath, candidatePath, sourceDigest) : false;
-  });
+    if (candidatePath !== null && (await exactFileCopy(gallery, sourcePath, candidatePath, sourceDigest))) {
+      copies.push(candidate);
+    }
+  }
+  return copies;
 }
 
 /**
@@ -172,11 +184,11 @@ export async function prepareChatGalleryImageDeletion(input: {
   const sourcePath = chatFiles[0]?.storePath;
   const characterCopies = uniqueRows([
     ...linkedCharacterCopies,
-    ...legacyExactCopies(galleryRoot, input.image, sourcePath, legacyCharacterImages),
+    ...(await legacyExactCopies(galleryRoot, input.image, sourcePath, legacyCharacterImages)),
   ]);
   const personaCopies = uniqueRows([
     ...linkedPersonaCopies,
-    ...legacyExactCopies(galleryRoot, input.image, sourcePath, legacyPersonaImages),
+    ...(await legacyExactCopies(galleryRoot, input.image, sourcePath, legacyPersonaImages)),
   ]);
 
   const filePaths = new Set(chatFiles.map((file) => file.relativePath));

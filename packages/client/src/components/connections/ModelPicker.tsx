@@ -293,6 +293,8 @@ function ModelPickerSlot({
       choice.name,
       (rows ?? []) as Parameters<typeof mediaRowFor>[4],
       (data) => createRow.mutateAsync(data),
+      (data) => updateRow.mutateAsync(data),
+      (id) => deleteRow.mutateAsync(id),
     );
     if (!id) throw new Error(t("connections.add.mediaCreateFailed"));
     if (id === value) return keep(id);

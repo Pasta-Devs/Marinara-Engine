@@ -18,6 +18,7 @@ import {
 import { summaryCacheSegmentIndex, withHistoryCacheBreakpoint } from "../history-cache-breakpoint.js";
 import {
   capabilityModelId,
+  catalogModelId,
   rejectsClaudeAssistantPrefill,
   resolveProviderReasoningEffort,
   findKnownModel,
@@ -168,6 +169,15 @@ function markAnthropicThinkingEvent(event: { content_block?: { type: string }; d
     markLlmThinking();
 }
 
+/**
+ * The plain ID behind a gateway's form of it, for rules that name exact models: read as the catalog reads it, so
+ * without Bedrock's wrapper (`us.anthropic.…-v1:0`). `capabilityModelId` goes first because it takes a Vertex date pin
+ * (`@20250805`) off, where the catalog keeps the date.
+ */
+function plainClaudeModelId(model: string): string {
+  return catalogModelId(capabilityModelId(model));
+}
+
 export function supportsAnthropicThinkingDisable(model: string): boolean {
   return (
     !isClaudeAlwaysThinkingMediumDefaultModel(model) &&
@@ -302,7 +312,7 @@ function splitAnthropicSystemMessages(messages: ChatMessage[], model: string, th
       "claude-fable-5-1",
       "claude-mythos-5",
       "claude-mythos-5-1",
-    ].includes(capabilityModelId(model));
+    ].includes(plainClaudeModelId(model));
   const chatMessages = history.map((message, index): ChatMessage => {
     if (message.role !== "system") return message;
     let start = index;
@@ -342,7 +352,7 @@ export function applyAnthropicToolChoice(
   const model = capabilityModelId(options.model);
   if (
     model.includes("mythos") ||
-    model === "claude-fable-5-1" ||
+    plainClaudeModelId(options.model) === "claude-fable-5-1" ||
     isClaudeStrictRequestModel(model) ||
     impliesProxyThinking(options.model)
   ) {

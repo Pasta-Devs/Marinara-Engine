@@ -9,7 +9,7 @@ import { expect, test, type APIRequestContext, type Locator, type Page, type Tes
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
-import { closeChatSettings, openChatSettings } from "./chat-settings-tools.js";
+import { chatSettingsModelChooser, closeChatSettings, openChatSettings } from "./chat-settings-tools.js";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
 import { hideExistingItems, openJobSettings } from "./connections-panel.js";
 
@@ -689,16 +689,38 @@ test("the Connections menu lists, stars, picks, refreshes and types models witho
     await field.locator("button[aria-expanded]").click();
     // Settings uses one field and the same chooser as the composer, with no competing native select.
     await expect(settings.locator('[data-chat-settings-section="connection"] select')).toHaveCount(0);
-    await expect(field.locator('[data-switcher-section="now"]')).toHaveCount(1);
-    const settingsPicker = await showModels(field, testInfo, otherAccount);
+    const chooser = chatSettingsModelChooser(page);
+    await expect(chooser.locator('[data-switcher-section="now"]')).toHaveCount(1);
+    const settingsPicker = await showModels(chooser, testInfo, otherAccount);
     await expect(settingsPicker).not.toContainText("Model changes are saved to this connection.");
-    // The opened list is scrolled into view inside Chat Settings (it can start near a phone's bottom edge).
-    await expect
-      .poll(async () => {
-        const [sheet, list] = [await settings.boundingBox(), await settingsPicker.boundingBox()];
-        return !!sheet && !!list && list.y >= sheet.y - 1 && list.y + list.height <= sheet.y + sheet.height + 1;
-      })
-      .toBe(true);
+    if (isPhone(testInfo)) {
+      // On a phone the chooser has the screen, so several models show at once (#11357): rows whose middle is in sight.
+      await expect
+        .poll(() =>
+          settingsPicker.locator("[data-switcher-row]").evaluateAll(
+            (rows) =>
+              rows.filter((row) => {
+                const box = row.getBoundingClientRect();
+                return row.contains(document.elementFromPoint(box.x + box.width / 3, box.y + box.height / 2));
+              }).length,
+          ),
+        )
+        .toBeGreaterThanOrEqual(5);
+      // The widest phones keep a small margin around the window, and it still takes the height inside that margin.
+      const phoneSize = page.viewportSize()!;
+      await page.setViewportSize({ width: 700, height: 800 });
+      const chooserWindow = page.getByRole("dialog", { name: "Model for this chat" }).locator(".mari-modal-panel");
+      await expect.poll(async () => (await chooserWindow.boundingBox())?.height).toBeGreaterThan(750);
+      await page.setViewportSize(phoneSize);
+    } else {
+      // The opened list is scrolled into view inside Chat Settings (it can start near the window's bottom edge).
+      await expect
+        .poll(async () => {
+          const [sheet, list] = [await settings.boundingBox(), await settingsPicker.boundingBox()];
+          return !!sheet && !!list && list.y >= sheet.y - 1 && list.y + list.height <= sheet.y + sheet.height + 1;
+        })
+        .toBe(true);
+    }
     // Stars belong to a Connection: Beta was starred on the first one, not on this one.
     await expect(modelRow(settingsPicker, "starred", "vendor/beta")).toHaveCount(0);
     await modelRow(settingsPicker, "all", "vendor/alpha").click();

@@ -244,15 +244,16 @@ test("game chat inherits connection send switches after editing another value an
     const field = drawer.locator("[data-chat-settings-model-field]");
     // The field's own button: the open picker's footer has a More button with aria-expanded too (#10475).
     const trigger = field.locator(":scope > button[aria-expanded]");
+    const chooser = chatSettingsModelChooser(page);
     const choose = async (connection: { name: string; accountId: string }) => {
       await trigger.click();
       // A narrow drawer opens on one pane (the current account's); its back button returns to the account list.
-      const account = field.locator(`[data-switcher-pane="${connection.accountId}"]`);
-      const back = field.locator("[data-switcher-back]");
+      const account = chooser.locator(`[data-switcher-pane="${connection.accountId}"]`);
+      const back = chooser.locator("[data-switcher-back]");
       await expect(account.or(back).filter({ visible: true }).first()).toBeVisible();
       if (await back.isVisible()) await back.click();
       await account.click();
-      await field
+      await chooser
         .locator("[data-switcher-pane-models] [data-switcher-row]")
         .filter({ hasText: connection.name })
         .first()

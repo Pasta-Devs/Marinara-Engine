@@ -526,8 +526,8 @@ export async function readPreferredCharacterReferenceImage(args: {
   characterGallery?: CharacterGalleryReferenceStore;
   loaders?: {
     characterSheet?: () => Promise<string | undefined>;
-    avatar?: () => string | undefined;
-    sprite?: () => string | undefined;
+    avatar?: () => string | undefined | Promise<string | undefined>;
+    sprite?: () => string | undefined | Promise<string | undefined>;
   };
 }): Promise<{ base64: string; source: "character-sheet" | "avatar" | "sprite" } | null> {
   const characterSheet =
@@ -544,11 +544,11 @@ export async function readPreferredCharacterReferenceImage(args: {
             ))
       : undefined;
   if (characterSheet) return { base64: characterSheet, source: "character-sheet" };
-  const avatar = args.loaders?.avatar ? args.loaders.avatar() : readAvatarBase64(args.avatarPath);
+  const avatar = await (args.loaders?.avatar ? args.loaders.avatar() : readAvatarBase64(args.avatarPath));
   if (avatar) return { base64: avatar, source: "avatar" };
   const sprite = args.loaders?.sprite
-    ? args.loaders.sprite()
-    : readPreferredFullBodySpriteBase64(args.characterId)?.base64;
+    ? await args.loaders.sprite()
+    : (await readPreferredFullBodySpriteBase64(args.characterId))?.base64;
   return sprite ? { base64: sprite, source: "sprite" } : null;
 }
 
@@ -560,8 +560,8 @@ export async function readPreferredPersonaReferenceImage(args: {
   personaGallery?: PersonaGalleryReferenceStore;
   loaders?: {
     characterSheet?: () => Promise<string | undefined>;
-    avatar?: () => string | undefined;
-    sprite?: () => string | undefined;
+    avatar?: () => string | undefined | Promise<string | undefined>;
+    sprite?: () => string | undefined | Promise<string | undefined>;
   };
 }): Promise<{ base64: string; source: "character-sheet" | "avatar" | "sprite" } | null> {
   const characterSheet =
@@ -578,11 +578,11 @@ export async function readPreferredPersonaReferenceImage(args: {
             ))
       : undefined;
   if (characterSheet) return { base64: characterSheet, source: "character-sheet" };
-  const avatar = args.loaders?.avatar ? args.loaders.avatar() : readAvatarBase64(args.avatarPath);
+  const avatar = await (args.loaders?.avatar ? args.loaders.avatar() : readAvatarBase64(args.avatarPath));
   if (avatar) return { base64: avatar, source: "avatar" };
   const sprite = args.loaders?.sprite
-    ? args.loaders.sprite()
-    : readPreferredFullBodySpriteBase64(args.personaId)?.base64;
+    ? await args.loaders.sprite()
+    : (await readPreferredFullBodySpriteBase64(args.personaId))?.base64;
   return sprite ? { base64: sprite, source: "sprite" } : null;
 }
 
@@ -685,9 +685,9 @@ export async function readRecordedReferencePictures(
     // never falls back to the avatar, matching Game mode's lookup.
     const recorded =
       persona && args.personaSource === "sprite"
-        ? readPreferredFullBodySpriteBase64(persona.id)?.base64
+        ? (await readPreferredFullBodySpriteBase64(persona.id))?.base64
         : persona && args.personaSource === "avatar"
-          ? readAvatarBase64(persona.avatarPath)
+          ? await readAvatarBase64(persona.avatarPath)
           : undefined;
     const image = recorded
       ? { base64: recorded }
@@ -1019,7 +1019,7 @@ export async function resolveIllustratorCharacterReferences(args: {
             personaGallery: args.personaGallery,
           })
         : null;
-    const fallbackAvatar = form || preferred ? null : readAvatarBase64(args.persona.avatarPath ?? null);
+    const fallbackAvatar = form || preferred ? null : await readAvatarBase64(args.persona.avatarPath ?? null);
     const personaImage = form?.base64 ?? preferred?.base64 ?? fallbackAvatar;
     if (personaImage) {
       referenceImages.push(personaImage);

@@ -464,7 +464,7 @@ export function createGameRulesetsStorage(db: DB) {
     async removeAll(rulesetId: string): Promise<number> {
       // Counted and deleted in one transaction, so the number is the number that went.
       return db.transaction(async (tx) => {
-        const removed = tx.count(gameRulesets, eq(gameRulesets.rulesetId, rulesetId));
+        const removed = await tx.count(gameRulesets, eq(gameRulesets.rulesetId, rulesetId));
         await tx.delete(gameRulesets).where(eq(gameRulesets.rulesetId, rulesetId));
         await pruneCatalogs(tx);
         return removed;

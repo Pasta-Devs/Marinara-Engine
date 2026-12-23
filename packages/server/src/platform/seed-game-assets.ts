@@ -3,17 +3,8 @@
 // into the data/game-assets directory on first boot.
 // All assets are CC0 — see CREDITS.md in the bundle.
 import { logger } from "../lib/logger.js";
-import { createHash } from "node:crypto";
-import {
-  constants,
-  copyFileSync,
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-} from "node:fs";
+import { constants, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { copyFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   GAME_ASSETS_DIR,
@@ -22,6 +13,7 @@ import {
   writeGameAssetFile,
 } from "../services/game/asset-manifest.service.js";
 import { BUNDLED_GAME_ASSETS_DIR } from "../services/game/native-game-assets.js";
+import { gameAssetsBundleHash } from "./game-assets-bundle-hash.js";
 
 const SEED_MARKER = join(GAME_ASSETS_DIR, ".default-assets-seeded.sha256");
 
@@ -55,34 +47,14 @@ function readSeedMarker(): string {
   }
 }
 
-function hashDirRecursive(src: string, relativeRoot = ""): string {
-  const hash = createHash("sha256");
-  if (!existsSync(src)) return "";
-
-  const entries = readdirSync(src).sort((a, b) => a.localeCompare(b));
-  for (const entry of entries) {
-    if (entry.startsWith(".")) continue;
-    const srcPath = join(src, entry);
-    const relativePath = relativeRoot ? `${relativeRoot}/${entry}` : entry;
-    const stat = statSync(srcPath);
-    if (stat.isDirectory()) {
-      hash.update(relativePath);
-      hash.update(hashDirRecursive(srcPath, relativePath));
-      continue;
-    }
-    hash.update(relativePath);
-    hash.update(readFileSync(srcPath));
-  }
-
-  return hash.digest("hex");
-}
-
 /**
  * Recursively copy a source directory into a destination,
  * skipping files that already exist at the destination.
  * Returns the number of files copied; a folder seedFolder refuses is added to `skipped`.
+ * Each copy is awaited, so one that fails (a full disk) stops the seed before it records the hash: the phone build's
+ * synchronous copy only queues it (#11270), and the hash written after it could be taken where the copy was refused.
  */
-function copyDirRecursive(src: string, dest: string, skipped: string[]): number {
+async function copyDirRecursive(src: string, dest: string, skipped: string[]): Promise<number> {
   if (!existsSync(src)) return 0;
   const realDest = seedFolder(dest);
   if (!realDest) {
@@ -99,12 +71,12 @@ function copyDirRecursive(src: string, dest: string, skipped: string[]): number 
     const stat = statSync(srcPath);
 
     if (stat.isDirectory()) {
-      copied += copyDirRecursive(srcPath, join(dest, entry), skipped);
+      copied += await copyDirRecursive(srcPath, join(dest, entry), skipped);
     } else {
       // Anything already at the name, a link included, is kept; COPYFILE_EXCL also keeps one that appears meanwhile.
       const destPath = join(realDest, entry);
       if (!lstatSync(destPath, { throwIfNoEntry: false })) {
-        copyFileSync(srcPath, destPath, constants.COPYFILE_EXCL);
+        await copyFile(srcPath, destPath, constants.COPYFILE_EXCL);
         copied++;
       }
     }
@@ -151,13 +123,13 @@ export async function seedDefaultGameAssets(): Promise<void> {
     return;
   }
 
-  const bundleHash = hashDirRecursive(BUNDLED_GAME_ASSETS_DIR);
+  const bundleHash = await gameAssetsBundleHash(BUNDLED_GAME_ASSETS_DIR);
   const existingHash = readSeedMarker();
   const needsCopy = !bundleHash || existingHash !== bundleHash;
 
   if (needsCopy) {
     const skipped: string[] = [];
-    const copied = copyDirRecursive(BUNDLED_GAME_ASSETS_DIR, GAME_ASSETS_DIR, skipped);
+    const copied = await copyDirRecursive(BUNDLED_GAME_ASSETS_DIR, GAME_ASSETS_DIR, skipped);
     // A skipped folder (a link that leads out, or one to an unplugged disk) has not received the bundle yet, so the hash
     // is recorded only once every folder was seeded: until then the seed runs again each boot.
     if (skipped.length) {

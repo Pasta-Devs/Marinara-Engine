@@ -1,17 +1,145 @@
 package net.marinaraengine.app;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.ViewGroup;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
+import java.util.ArrayDeque;
 
-/** The app's only screen: Capacitor's web view, with the connect screen and the chosen Engine (see HostPlugin). */
-public class MainActivity extends BridgeActivity {
+/**
+ * The app's only screen: Capacitor's web view, with the connect screen and the chosen Engine (see HostPlugin), and,
+ * once started, the Engine's core in a web view of its own under it (CoreView).
+ */
+public class MainActivity extends BridgeActivity implements CoreView.Owner {
+
+    /** How many renderer deaths in RENDERER_WINDOW_MS the app recovers from; the next one ends the app, as before. */
+    private static final int RENDERER_RESTARTS = 2;
+    private static final long RENDERER_WINDOW_MS = 120_000;
+    /** When the web views' renderer process ended, in this process. UI thread. */
+    private static final ArrayDeque<Long> rendererDeaths = new ArrayDeque<>();
+
+    /** Cores still writing their saves before they go, in this process, and the start that waits for them. UI thread. */
+    private static int stopping;
+    private static Runnable afterStopping;
+
+    private CoreView core;
+    private boolean created;
+    /** This activity's answer to its renderer's death, which every web view of it hears. UI thread. */
+    private Boolean rendererAnswer;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(HostPlugin.class);
-        registerPlugin(DeviceFilesPlugin.class);
+        // Capacitor's web view asks its listeners when the renderer ends. On the builder, before the bridge is made: the
+        // builder replaces the bridge's list after the plugins load, so a plugin's listener would never be asked.
+        bridgeBuilder.addWebViewListener(
+            new WebViewListener() {
+                @Override
+                public boolean onRenderProcessGone(WebView webView, RenderProcessGoneDetail detail) {
+                    return rendererGone(webView);
+                }
+            }
+        );
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        created = true;
+        CoreEntry.onCreate(this, getIntent(), savedInstanceState);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        // Capacitor calls this from onCreate too, with the launch intent, which onCreate hands over itself.
+        if (created) CoreEntry.onIntent(this, intent);
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        // Android may end the app from here on: the core writes what it has not saved yet, and keeps running.
+        if (core != null) core.pause();
+    }
+
+    @Override
+    public void onDestroy() {
+        stopCore();
+        CoreEntry.onDestroy(this);
+        super.onDestroy();
+    }
+
+    /**
+     * Starts the Engine's core in its own web view under Capacitor's, replacing one already running. Nothing in a
+     * release build calls it yet: a debug build's CoreEntry (src/debug/) is its only caller. Returns why the core cannot
+     * run in the installed WebView, without starting it, or null once it is starting. A core that is stopping first
+     * writes its pending saves, and the new one starts after it has gone, so two never share the files. UI thread.
+     *
+     * @param page  the page in assets/core/: CoreView.PAGE, or a debug build's check page; null only stops the core
+     * @param text  base64 text in place of ArrayBuffers on every channel, as a WebView without WEB_MESSAGE_ARRAY_BUFFER
+     * @param floor the lowest WebView major version: CoreView.WEBVIEW_FLOOR, or another for a debug build's check
+     */
+    CoreView.Unsupported startCore(String page, boolean text, int floor, CoreRelay.StateListener listener) {
+        stopCore();
+        if (page == null) return null;
+        CoreView.Unsupported unsupported = CoreView.unsupported(this, floor);
+        if (unsupported != null) return unsupported;
+        Runnable make = () -> {
+            if (!isDestroyed() && core == null) core = new CoreView(this, getBridge().getWebView(), page, text, listener, this);
+        };
+        if (stopping == 0) make.run();
+        else afterStopping = make;
+        return null;
+    }
+
+    /** Asks the running core to write its saves and stop, and counts it until its web view has gone. UI thread. */
+    private void stopCore() {
+        afterStopping = null;
+        if (core == null) return;
+        CoreView stopped = core;
+        core = null;
+        stopping += 1;
+        stopped.destroy(() -> {
+            stopping -= 1;
+            Runnable next = afterStopping;
+            if (stopping == 0 && next != null) {
+                afterStopping = null;
+                next.run();
+            }
+        });
+    }
+
+    /** The core's web view and its relay, or null before a start. UI thread. */
+    CoreView core() {
+        return core;
+    }
+
+    /**
+     * Every web view of the app shares one renderer process, so when it ends, the connect screen or the Engine's page
+     * ends with the core's page. Without the core nothing changes: the answer is false and Android ends the app, as it
+     * always did. With the core, both web views are dead and Capacitor's cannot be replaced in place, so both leave the
+     * window at once and the activity is made again: the connect screen opens the saved Engine again, and the core
+     * starts again as it did (a debug build's CoreEntry). The third death in two minutes is left to Android, which ends
+     * the app: a page that ends its renderer at every load does not loop. UI thread; each web view calls it, and the
+     * first call decides for all.
+     */
+    @Override
+    public boolean rendererGone(WebView view) {
+        if (rendererAnswer != null) return rendererAnswer;
+        if (core == null) return rendererAnswer = false;
+        long now = SystemClock.elapsedRealtime();
+        while (!rendererDeaths.isEmpty() && now - rendererDeaths.peekFirst() > RENDERER_WINDOW_MS) rendererDeaths.pollFirst();
+        rendererDeaths.addLast(now);
+        rendererAnswer = rendererDeaths.size() <= RENDERER_RESTARTS;
+        core.rendererGone();
+        if (!rendererAnswer) return false;
+        // A dead web view must not be drawn or used again. Capacitor destroys its own once it is out of the window.
+        WebView capacitor = getBridge().getWebView();
+        if (capacitor.getParent() instanceof ViewGroup) ((ViewGroup) capacitor.getParent()).removeView(capacitor);
+        getWindow().getDecorView().post(this::recreate);
+        return true;
     }
 }

@@ -347,11 +347,15 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     });
     // Versions of one picture share their plain picture; look it up once per list.
     const plainPictures = new Map<string, string | null>();
-    const plainPictureOf = (filename: string): string | null => {
+    for (const filename of files) {
+      if (!isChatBackgroundWeatherVersion(filename)) continue;
       const { baseStem, ext } = parseBackgroundWeatherVersionName(filename);
       const key = `${baseStem}.${ext}`;
-      if (!plainPictures.has(key)) plainPictures.set(key, chatBackgroundPlainPicture(filename));
-      return plainPictures.get(key) ?? null;
+      if (!plainPictures.has(key)) plainPictures.set(key, await chatBackgroundPlainPicture(filename));
+    }
+    const plainPictureOf = (filename: string): string | null => {
+      const { baseStem, ext } = parseBackgroundWeatherVersionName(filename);
+      return plainPictures.get(`${baseStem}.${ext}`) ?? null;
     };
     const userBackgrounds = files.map((filename) => {
       const id = `user:${filename}`;
@@ -798,10 +802,10 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     if (!chat) return reply.status(404).send({ error: "Chat not found" });
     const metadata = parseJsonRecord(chat.metadata);
     const background = normalizeChatBackgroundName(metadata.background);
-    const plain = background ? chatBackgroundPlainPicture(background) : null;
+    const plain = background ? await chatBackgroundPlainPicture(background) : null;
     if (!plain) return { ready: false, reason: "not-library" };
     // What the plain picture was painted as, so the picker can name it and not offer it as a new version.
-    const painted = chatBackgroundPainted(plain);
+    const painted = await chatBackgroundPainted(plain);
     const resolved = await resolveWeatherArtConnection(app.db, chat.mode, metadata);
     return resolved.connection ? { ready: true, painted } : { ready: false, reason: resolved.error, painted };
   });
@@ -819,11 +823,11 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     const chat = await chats.getById(query.data.chatId);
     if (!chat) return reply.status(404).send({ error: "Chat not found" });
     const background = normalizeChatBackgroundName(parseJsonRecord(chat.metadata).background);
-    const plain = background ? chatBackgroundPlainPicture(background) : null;
+    const plain = background ? await chatBackgroundPlainPicture(background) : null;
     if (!background || !plain) {
       return reply.status(400).send({ error: "This chat's background isn't a picture from your library." });
     }
-    const wanted = chatBackgroundVersionParts(plain, query.data.weather, query.data.time);
+    const wanted = await chatBackgroundVersionParts(plain, query.data.weather, query.data.time);
     if (!wanted.weather && !wanted.time) {
       return reply.status(400).send({ error: "The plain picture already shows this weather and time of day." });
     }
@@ -843,7 +847,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     if (!isAllowedImageBuffer(buffer, ext)) {
       return reply.status(400).send({ error: "Unsupported or invalid image file" });
     }
-    const filename = saveUploadedChatBackgroundVersion(plain, wanted.weather, wanted.time, buffer, ext);
+    const filename = await saveUploadedChatBackgroundVersion(plain, wanted.weather, wanted.time, buffer, ext);
     if (!filename) return reply.status(400).send({ error: "This picture's name is too long for versions." });
     let shown = false;
     await chats.patchMetadata(query.data.chatId, (current) => {
@@ -861,12 +865,12 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     if (!chat) return reply.status(404).send({ error: "Chat not found" });
     const metadata = parseJsonRecord(chat.metadata);
     const background = normalizeChatBackgroundName(metadata.background);
-    const plain = background ? chatBackgroundPlainPicture(background) : null;
+    const plain = background ? await chatBackgroundPlainPicture(background) : null;
     if (!background || !plain) {
       return reply.status(400).send({ error: "This chat's background isn't a picture from your library." });
     }
     if (input.part === "no-stencil") {
-      if (!turnOffChatBackgroundWindowMask(plain)) {
+      if (!(await turnOffChatBackgroundWindowMask(plain))) {
         return reply.status(500).send({ error: "The window stencil couldn't be turned off." });
       }
       return { success: true, filename: background };
@@ -883,9 +887,9 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     };
     // A version the user asked for: shown at once when it was made before, otherwise made below.
     // A part the plain picture already shows is left out, as in the story's own versions.
-    const wanted = input.part === "version" ? chatBackgroundVersionParts(plain, input.weather, input.time) : null;
+    const wanted = input.part === "version" ? await chatBackgroundVersionParts(plain, input.weather, input.time) : null;
     if (wanted) {
-      const existing = existingChatBackgroundVersion(plain, wanted.weather, wanted.time);
+      const existing = await existingChatBackgroundVersion(plain, wanted.weather, wanted.time);
       if (existing) {
         // Nothing to change: the picture shown already has this weather and time (a night picture asked for night).
         if (existing === background) return { success: true, filename: existing, shown: true, alreadyShown: true };
@@ -916,7 +920,8 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       chatId: input.chatId,
       locationSlug: plain,
       // The picture's own place: the story's location may be somewhere else entirely.
-      sceneDescription: chatBackgroundScenePrompt(plain) || chatBackgroundPlaceWords(plain) || "the same place",
+      sceneDescription:
+        (await chatBackgroundScenePrompt(plain)) || (await chatBackgroundPlaceWords(plain)) || "the same place",
       currentLocation: gameState?.location ?? null,
       imgModel: imgConn.model || "",
       imgBaseUrl: imgConn.baseUrl || "https://image.pollinations.ai",
@@ -950,7 +955,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       version,
       time,
       shelter: sceneShelter(gameState?.location ?? null),
-      scenePrompt: chatBackgroundScenePrompt(plain),
+      scenePrompt: await chatBackgroundScenePrompt(plain),
       outcome,
     });
     if (!filename && outcome.unchanged) {
@@ -1053,7 +1058,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     // Its weather and time of day versions, scene note and window stencil follow it.
     const renamed: Array<[string, string]> = [
       [filename, newFilename],
-      ...renameChatBackgroundVersionsOf(filename, newFilename),
+      ...(await renameChatBackgroundVersionsOf(filename, newFilename)),
     ];
     let organization = readOrganization();
     for (const [from, to] of renamed) {
@@ -1091,7 +1096,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     let path = filename;
     if (!backgrounds.existsSync(path)) {
       // A background regenerated in another format replaced this file, so older references show the new image.
-      const replacement = replacedGeneratedChatBackgroundPath(filename);
+      const replacement = await replacedGeneratedChatBackgroundPath(filename);
       if (!replacement) return notFound(reply, "Not found");
       path = relative(BG_DIR, assertInsideDir(BG_DIR, replacement));
     }
@@ -1119,7 +1124,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     if (filename.includes("..") || filename.includes("/") || filename.includes("\\")) {
       return reply.status(400).send({ error: "Invalid filename" });
     }
-    const maskPath = chatBackgroundWindowMaskPath(filename);
+    const maskPath = await chatBackgroundWindowMaskPath(filename);
     if (!maskPath) return reply.status(404).send({ error: "Not found" });
     const image = await validateImageAssetFile(assertInsideDir(BG_DIR, maskPath), basename(maskPath));
     if (!image) return reply.status(404).send({ error: "Not found" });
@@ -1147,7 +1152,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     // Read before deleting, so a meta.json that cannot be read stops the delete instead of failing after it.
     const meta = readMetaForUpdate();
     backgrounds.removeSync(filename);
-    const removedVersions = isVersion ? [] : removeChatBackgroundVersionsOf(parsePath(filename).name, filename);
+    const removedVersions = isVersion ? [] : await removeChatBackgroundVersionsOf(parsePath(filename).name, filename);
 
     delete meta[filename];
     writeMeta(meta);

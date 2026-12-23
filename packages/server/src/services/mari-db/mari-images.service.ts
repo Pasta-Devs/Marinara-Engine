@@ -2077,9 +2077,9 @@ export class MariImagesService {
     return null;
   }
 
-  private findSprite(ownerId: string, expression: string) {
+  private async findSprite(ownerId: string, expression: string) {
     spriteFolder(ownerId);
-    const sprites = listSpriteCatalog(ownerId).sprites;
+    const sprites = (await listSpriteCatalog(ownerId)).sprites;
     const exact = sprites.find((sprite) => sprite.expression === expression);
     const matches = sprites.filter((sprite) => sprite.label === expression);
     if (!exact && matches.length > 1) throw new Error("More than one sprite has that label; use its file handle.");
@@ -2105,7 +2105,7 @@ export class MariImagesService {
         return typeof row.imagePath === "string" ? row.imagePath : null;
       }
       case "sprite": {
-        return this.findSprite(target.ownerId, target.expression)?.url ?? null;
+        return (await this.findSprite(target.ownerId, target.expression))?.url ?? null;
       }
       case "background":
         return target.filename ? `/api/backgrounds/file/${encodeURIComponent(target.filename)}` : null;
@@ -2351,8 +2351,8 @@ export class MariImagesService {
     if (!owner) throw new Error(`Character/persona not found for sprite owner: ${ownerId}`);
     return withSpriteCatalogLock(ownerId, async () => {
       const dir = spriteFolder(ownerId);
-      const catalog = readSpriteCatalog(ownerId);
-      const match = this.findSprite(ownerId, expression);
+      const catalog = await readSpriteCatalog(ownerId);
+      const match = await this.findSprite(ownerId, expression);
       const handle = match?.expression ?? expression;
       const filename =
         match && extname(match.filename).toLowerCase() === `.${source.ext.toLowerCase()}`
@@ -2362,7 +2362,7 @@ export class MariImagesService {
       if (match && match.filename !== filename) await removeFile(appFileEntry(dir, join(dir, match.filename)));
       catalog.sprites[handle] = { label: match?.label ?? expression, folderId: match?.folderId ?? null };
       await writeSpriteCatalog(ownerId, catalog);
-      return listSpriteCatalog(ownerId).sprites.find((sprite) => sprite.expression === handle)!;
+      return (await listSpriteCatalog(ownerId)).sprites.find((sprite) => sprite.expression === handle)!;
     });
   }
 
@@ -2553,12 +2553,12 @@ export class MariImagesService {
 
   private async deleteSprite(ownerId: string, expression: string) {
     return withSpriteCatalogLock(ownerId, async () => {
-      const sprite = this.findSprite(ownerId, expression);
+      const sprite = await this.findSprite(ownerId, expression);
       if (!sprite) return { deleted: 0, files: [] };
-      const catalog = readSpriteCatalog(ownerId);
+      const catalog = await readSpriteCatalog(ownerId);
       const dir = spriteFolder(ownerId);
-      const files = listSpriteCatalog(ownerId)
-        .sprites.filter((entry) => entry.expression === sprite.expression)
+      const files = (await listSpriteCatalog(ownerId)).sprites
+        .filter((entry) => entry.expression === sprite.expression)
         .map((entry) => entry.filename);
       if (!files.length) return { deleted: 0, files };
       for (const file of files) await removeFile(appFileEntry(dir, join(dir, file)));
@@ -2640,7 +2640,7 @@ export class MariImagesService {
         );
         if (!ownerId) throw new Error("sprite list requires --character <id>, --persona <id>, or --owner <id>");
         spriteFolder(ownerId);
-        const catalog = listSpriteCatalog(ownerId);
+        const catalog = await listSpriteCatalog(ownerId);
         return {
           ok: true,
           mode: "read",
@@ -2654,7 +2654,7 @@ export class MariImagesService {
         );
         if (!ownerId) throw new Error("sprite-folders requires an owner ID");
         spriteFolder(ownerId);
-        const catalog = listSpriteCatalog(ownerId);
+        const catalog = await listSpriteCatalog(ownerId);
         return {
           ok: true,
           mode: "read",

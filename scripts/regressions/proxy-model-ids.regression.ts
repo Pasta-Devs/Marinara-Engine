@@ -2,13 +2,18 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   capabilityModelId,
+  catalogModelId,
   findKnownModel,
   impliesProxyThinking,
   isClaudeAlwaysThinkingMediumDefaultModel,
+  isClaudeManualThinkingModel,
   isClaudePreservedThinkingModel,
+  isClaudeSonnet55Model,
+  isClaudeStrictRequestModel,
   isGeminiArgonOrCarbonModel,
   isXaiConfigurableReasoningModel,
   isZaiMaxReasoningEffortModel,
+  rankModelMoveCandidates,
   resolveProviderReasoningEffort,
   shouldSuppressUnknownModelParameters,
   supportsXhighReasoningEffort,
@@ -16,8 +21,16 @@ import {
 import { relevantGenerationParameters } from "../../packages/shared/src/constants/generation-parameter-relevance.js";
 import {
   AnthropicProvider,
+  applyAnthropicToolChoice,
   supportsAnthropicThinkingDisable,
 } from "../../packages/server/src/services/llm/providers/anthropic.provider.js";
+import { OpenAIProvider } from "../../packages/server/src/services/llm/providers/openai.provider.js";
+import {
+  ClaudeSubscriptionProvider,
+  __setSdkForTesting,
+} from "../../packages/server/src/services/llm/providers/claude-subscription.provider.js";
+import { rejectsFinalAssistantMessage } from "../../packages/server/src/services/generation/generation-parameters.js";
+import { resolveReasoningMacroValue } from "../../packages/server/src/services/generation/provider-generation-runtime.js";
 import type { APIProvider } from "../../packages/shared/src/types/connection.js";
 import { startFakeProvider } from "./fixtures/fake-provider.js";
 
@@ -26,15 +39,22 @@ import { startFakeProvider } from "./fixtures/fake-provider.js";
 // AiHubMix, Chutes, Poe, CLIProxyAPI, OpenRouter/NanoGPT, Bifrost/LiteLLM and Bedrock/Vertex naming.
 // Wire-level fixture; no provider calls or credentials.
 const requests: Array<Record<string, any>> = [];
-const server = await startFakeProvider((_request, response, raw) => {
+const server = await startFakeProvider((request, response, raw) => {
   requests.push(JSON.parse(raw));
   response.writeHead(200, { "content-type": "application/json" });
   response.end(
-    JSON.stringify({
-      content: [{ type: "text", text: "Hello" }],
-      stop_reason: "end_turn",
-      usage: { input_tokens: 1, output_tokens: 1 },
-    }),
+    JSON.stringify(
+      request.url?.endsWith("/chat/completions")
+        ? {
+            choices: [{ message: { content: "Hello" }, finish_reason: "stop" }],
+            usage: { prompt_tokens: 1, completion_tokens: 1 },
+          }
+        : {
+            content: [{ type: "text", text: "Hello" }],
+            stop_reason: "end_turn",
+            usage: { input_tokens: 1, output_tokens: 1 },
+          },
+    ),
   );
 });
 const anthropic = new AnthropicProvider(server.origin, "fixture");
@@ -98,6 +118,56 @@ try {
       assert.equal(findKnownModel(provider, id)?.id, expected, `${provider} ${id}`);
       assert.equal(shouldSuppressUnknownModelParameters(provider, id), false, `${provider} ${id}`);
     }
+  });
+
+  await test("Bedrock ids resolve with or without their version suffix", () => {
+    // AWS lists Claude ids with `anthropic.`, after a region or `global` for an inference profile. Older models end in
+    // `-v1:0` or `-v1`, Sonnet 4.6 and everything from Opus 4.7 on in nothing.
+    // https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards.html
+    for (const provider of ["anthropic", "claude_subscription", "custom"] as const) {
+      for (const [wrapped, expected] of [
+        ["us.anthropic.claude-sonnet-5-5", "claude-sonnet-5-5"],
+        ["global.anthropic.claude-fable-5-2", "claude-fable-5-2"],
+        ["anthropic.claude-opus-5-6", "claude-opus-5-6"],
+        ["eu.anthropic.claude-sonnet-4-6", "claude-sonnet-4-6"],
+        ["jp.anthropic.claude-haiku-5-5", "claude-haiku-5-5"],
+        ["us-gov.anthropic.claude-opus-5-5", "claude-opus-5-5"],
+        ["bedrock/au.anthropic.claude-opus-4-7", "claude-opus-4-7"],
+      ] as const) {
+        for (const id of [wrapped, `${wrapped}-v1`, `${wrapped}-v1:0`]) {
+          assert.equal(findKnownModel(provider, id)?.id, expected, `${provider} ${id}`);
+          assert.equal(shouldSuppressUnknownModelParameters(provider, id), false, `${provider} ${id}`);
+        }
+      }
+      // Claude 2's Bedrock ids, a later version and near misses do not borrow another model.
+      for (const id of [
+        "anthropic.claude-v2:1",
+        "us.anthropic.claude-sonnet-5-50",
+        "us.anthropic.xclaude-sonnet-5-5",
+        "us.notanthropic.claude-sonnet-5-5",
+        "claude-sonnet-5-5-v1",
+      ]) {
+        assert.equal(findKnownModel(provider, id), undefined, `${provider} ${id}`);
+      }
+    }
+    // Only Claude's wrapper comes off: other vendors' Bedrock ids and names that end like a version stay.
+    for (const id of [
+      "amazon.nova-pro-v1",
+      "deepseek.v3-v1",
+      "mistral.mistral-large-3",
+      "mimo-v2",
+      "claude-opus-5-v2",
+    ]) {
+      assert.equal(catalogModelId(id), id, id);
+    }
+    // A Model that moves off a Bedrock gateway finds the same model by its plain id.
+    assert.deepEqual(
+      rankModelMoveCandidates("global.anthropic.claude-fable-5-2", [
+        { id: "claude-fable-5-1" },
+        { id: "claude-fable-5-2" },
+      ]),
+      [{ model: { id: "claude-fable-5-2" }, match: "catalog", variant: false }],
+    );
   });
 
   await test("real ids are not over-normalized", () => {
@@ -299,6 +369,235 @@ try {
     body = requests.at(-1)!;
     assert.equal(body.model, "[SP]claude-opus-4-6");
     assert.equal(body.temperature, 0.7);
+  });
+
+  await test("Bedrock IDs for Sonnet 5.5, Fable 5.2 and Mythos 5.2 get their strict request rules", async () => {
+    // Bedrock puts a region and `anthropic.` before the ID and may add a version. These models refuse thinking off
+    // (Sonnet 5.5 skips it only with between_tools), forced tool choice and sampling there as everywhere.
+    const sonnet = [
+      "us.anthropic.claude-sonnet-5-5-v1:0",
+      "bedrock/global.anthropic.claude-sonnet-5-5-v1",
+      "anthropic.claude-sonnet-5-5",
+    ];
+    const ids = [
+      ...sonnet,
+      "global.anthropic.claude-fable-5-2-v1:0",
+      "us.anthropic.claude-mythos-5-2-v1:0",
+      "global.anthropic.claude-fable-5-2",
+    ];
+    for (const id of ids) {
+      assert.equal(isClaudeStrictRequestModel(id), true, id);
+      assert.equal(isClaudeSonnet55Model(id), sonnet.includes(id), id);
+      // The Assistant Prefill goes into the history on a gateway too.
+      assert.equal(rejectsFinalAssistantMessage("custom", id), true, id);
+    }
+    // Neighbouring IDs and later versions, whose rules are not published, stay out.
+    for (const id of [
+      "claude-sonnet-5-50",
+      "us.anthropic.claude-sonnet-5-50",
+      "us.anthropic.claude-sonnet-5-7",
+      "anthropic.claude-sonnet-5",
+      "global.anthropic.claude-fable-5-20",
+      "us.anthropic.claude-mythos-5-3",
+      "us.anthropic.xclaude-sonnet-5-5",
+    ]) {
+      assert.equal(isClaudeStrictRequestModel(id), false, id);
+      assert.equal(isClaudeSonnet55Model(id), false, id);
+    }
+    const tools = [
+      {
+        type: "function" as const,
+        function: { name: "lookup", description: "Look up", parameters: { type: "object" } },
+      },
+    ];
+
+    // Anthropic-format gateway: Off goes out as between_tools on Sonnet 5.5 and as low effort on the others.
+    for (const model of ids) {
+      await anthropic.chatComplete([{ role: "user", content: "Hi" }], {
+        model,
+        stream: false,
+        reasoningEffort: "none",
+        captureReasoning: true,
+        tools,
+        toolChoice: "required",
+        temperature: 0.7,
+        topK: 32,
+      });
+      const body = requests.at(-1)!;
+      assert.equal(body.model, model);
+      if (sonnet.includes(model)) {
+        assert.deepEqual(body.thinking, { type: "between_tools" }, model);
+        assert.equal(body.output_config?.effort, undefined, model);
+      } else {
+        assert.deepEqual(body.thinking, { type: "adaptive", display: "summarized" }, model);
+        assert.equal(body.output_config.effort, "low", model);
+      }
+      assert.deepEqual(body.tool_choice, { type: "auto" }, model);
+      for (const sampler of ["temperature", "top_k", "top_p"])
+        assert.equal(sampler in body, false, `${model} ${sampler}`);
+    }
+
+    // OpenAI-compatible gateway: Off goes out as low, and custom samplers and forced tools are dropped.
+    const gateway = new OpenAIProvider(`${server.origin}/v1`, "fixture", undefined, undefined, undefined, "custom");
+    for (const model of ids) {
+      await gateway.chatComplete(
+        [
+          { role: "user", content: "Hi" },
+          { role: "assistant", content: "The door" },
+        ],
+        {
+          model,
+          stream: false,
+          reasoningEffort: "none",
+          temperature: 0.5,
+          customParameters: { temperature: 0.6, top_p: 0.9, top_k: 20 },
+          tools,
+          toolChoice: "required",
+        },
+      );
+      const body = requests.at(-1)!;
+      assert.equal(body.reasoning_effort, "low", model);
+      assert.equal(body.tool_choice, "auto", model);
+      for (const sampler of ["temperature", "top_p", "top_k"])
+        assert.equal(sampler in body, false, `${model} ${sampler}`);
+      assert.equal(body.messages.at(-1).role, "user", `${model} continues instead of prefilling`);
+      assert.equal(
+        resolveReasoningMacroValue({
+          connection: { provider: "custom", model, defaultParameters: null },
+          chatMode: "roleplay",
+          chatParameters: null,
+          baseReasoningEffort: null,
+        }),
+        "low",
+        `${model} {{reasoning}}`,
+      );
+    }
+
+    // Claude (Subscription) with Claude Code on Bedrock: the Agent SDK cannot send between_tools, so Off thinks at low.
+    let sdkOptions: Record<string, any> = {};
+    __setSdkForTesting({
+      query: ((args: { options: Record<string, any> }) => {
+        sdkOptions = args.options;
+        return (async function* () {
+          yield {
+            type: "stream_event",
+            event: { type: "content_block_delta", delta: { type: "text_delta", text: "Hello" } },
+          };
+          yield {
+            type: "result",
+            subtype: "success",
+            result: "",
+            usage: { input_tokens: 1, output_tokens: 1 },
+            modelUsage: { [args.options.model]: {} },
+            fast_mode_state: "off",
+          };
+        })();
+      }) as never,
+    });
+    try {
+      const subscription = new ClaudeSubscriptionProvider("", "");
+      for (const model of ids) {
+        await subscription.chatComplete([{ role: "user", content: "Hi" }], {
+          model,
+          stream: true,
+          reasoningEffort: "none",
+          captureReasoning: true,
+        });
+        assert.deepEqual(sdkOptions.thinking, { type: "adaptive", display: "summarized" }, model);
+        assert.equal(sdkOptions.effort, "low", model);
+      }
+      // Claude 4.5 thinks with a fixed budget and takes no effort, behind Bedrock's IDs as by its plain ID.
+      for (const model of [
+        "claude-haiku-4-5",
+        "us.anthropic.claude-haiku-4-5",
+        "anthropic.claude-sonnet-4-5",
+        "us-gov.anthropic.claude-sonnet-4-5-20250929-v1:0",
+        "bedrock/global.anthropic.claude-opus-4-5-20251101-v1:0",
+      ]) {
+        await subscription.chatComplete([{ role: "user", content: "Hi" }], {
+          model,
+          stream: true,
+          maxTokens: 4000,
+          enableThinking: true,
+          reasoningEffort: "high",
+        });
+        assert.deepEqual(sdkOptions.thinking, { type: "enabled", budgetTokens: 4000 }, model);
+        assert.equal(sdkOptions.effort, undefined, model);
+        const shown = relevantGenerationParameters({ provider: "claude_subscription", model });
+        assert.equal(shown.has("reasoningEffort"), false, model);
+      }
+      // Wrapped models with adaptive thinking keep it, and a look-alike wrapper is not Claude 4.5.
+      for (const id of [
+        "us.anthropic.claude-sonnet-4-6",
+        "anthropic.claude-haiku-5-5",
+        "global.anthropic.claude-opus-4-7",
+        "us.notanthropic.claude-haiku-4-5",
+      ]) {
+        assert.equal(isClaudeManualThinkingModel(id), false, id);
+      }
+    } finally {
+      __setSdkForTesting(null);
+    }
+  });
+
+  await test("rules that name exact Claude models read Bedrock IDs as their plain ID", async () => {
+    const tools = [
+      {
+        type: "function" as const,
+        function: { name: "lookup", description: "Look up", parameters: { type: "object" } },
+      },
+    ];
+    const send = async (model: string) => {
+      await anthropic.chatComplete(
+        [
+          { role: "system", content: "Top" },
+          { role: "user", content: "Hi" },
+          { role: "system", content: "The door opens" },
+        ],
+        { model, stream: false, tools, toolChoice: "required" },
+      );
+      const body = requests.at(-1)!;
+      assert.equal(body.model, model);
+      return { toolChoice: body.tool_choice?.type, historyRole: body.messages[1]?.role ?? "user" };
+    };
+    const bedrockForms = (id: string) =>
+      ["anthropic.", "us.anthropic.", "global.anthropic.", "us-gov.anthropic.", "bedrock/eu.anthropic."].flatMap(
+        (wrapper) => ["", "-v1", "-v1:0"].map((version) => `${wrapper}${id}${version}`),
+      );
+
+    // These six take a system message inside the history. Fable 5.1 and the Mythos models refuse a forced tool choice.
+    for (const [id, toolChoice] of [
+      ["claude-opus-4-8", "any"],
+      ["claude-opus-5", "any"],
+      ["claude-fable-5", "any"],
+      ["claude-fable-5-1", "auto"],
+      ["claude-mythos-5", "auto"],
+      ["claude-mythos-5-1", "auto"],
+    ] as const) {
+      // A Vertex date pin comes off too, as it did before the Bedrock forms were read.
+      for (const model of [id, `${id}@20261001`, ...bedrockForms(id)]) {
+        assert.deepEqual(await send(model), { toolChoice, historyRole: "system" }, model);
+      }
+    }
+    // Another Claude model keeps the forced tool choice and gets the text as the user's.
+    for (const model of bedrockForms("claude-opus-4-7")) {
+      assert.deepEqual(await send(model), { toolChoice: "any", historyRole: "user" }, model);
+    }
+    // So do later versions and look-alike wrappers. The catalog does not know them, so their requests carry no tools
+    // and the tool rule is read on its own.
+    for (const model of [
+      "claude-fable-5-10",
+      "us.anthropic.claude-fable-5-10",
+      "global.anthropic.claude-fable-5-3-v1:0",
+      "us.anthropic.claude-opus-4-80",
+      "us.anthropic.claude-opus-5-7",
+      "us.notanthropic.claude-fable-5-1",
+      "us.anthropic.xclaude-fable-5-1",
+      "us.amazon.claude-fable-5-1-v1:0",
+    ]) {
+      assert.deepEqual(await send(model), { toolChoice: undefined, historyRole: "user" }, model);
+      assert.equal(applyAnthropicToolChoice({}, { model, tools, toolChoice: "required" }), "applied", model);
+    }
   });
 } finally {
   await server.close();

@@ -41,8 +41,21 @@ export function renameWithRetrySync(
       return renameOnce(from, to);
     } catch (error) {
       if (!shouldRetryRename(error, attempt)) throw error;
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, RENAME_RETRY_DELAYS_MS[attempt]);
+      pauseSync(RENAME_RETRY_DELAYS_MS[attempt]!);
     }
+  }
+}
+
+/**
+ * Blocks the thread for `ms`, where it may. A web view's page has no SharedArrayBuffer (Android), or has one only when
+ * cross-origin isolated and may not wait on its main thread (iOS), so the phone build tries again at once (#11270).
+ */
+function pauseSync(ms: number): void {
+  if (typeof SharedArrayBuffer !== "function") return;
+  try {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  } catch {
+    // A page's main thread may not wait.
   }
 }
 

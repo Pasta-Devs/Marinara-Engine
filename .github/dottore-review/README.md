@@ -11,17 +11,17 @@ on request (see [CodeRabbit and Dottore](#coderabbit-and-dottore)).
 
 ## Files
 
-| File | What it is |
-| --- | --- |
-| `dottore_review.py` | The reviewer: bundle building, the three roles, rendering, posting, thread resolution, the repair request, approval and the commit status. One file, no package. |
-| `reviewer-prompt.md` | The prompts: one `## ` section per role, plus the voice, output and verdict shapes they share. It names no model. |
-| `rules.json` | This repository's review policy, read from the pull request's **base** branch, never its head (see Rules). |
-| `requirements.txt` | The two SDKs the reviewer imports, `openai` and `anthropic`. |
-| `chibi/` | Dottore's chibis, a few poses per verdict and three for the command status window, served raw from the tooling checkout the workflow pinned. |
-| `../workflows/dottore-review.yml` | The trusted review workflow: `workflow_dispatch` here, `workflow_call` for another repository. Jobs: examination, repair check (resolves repaired threads), discharge (approval), repair and repair push. |
-| `../workflows/dottore-review-command.yml` | Dispatcher for `/dottore` comments and the autofix tick box (`issue_comment`). |
-| `../workflows/dottore-review-auto.yml` | Dispatcher for pull request events (`pull_request_target`): Dottore's own repair pushes, and every event when `DOTTORE_AUTO_REVIEW` is `true`. |
-| `../workflows/dottore-review-approve.yml` | Dispatcher that re-tries the approval when a listed check workflow finishes on a discharged head. |
+| File                                      | What it is                                                                                                                                                                                                                                |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dottore_review.py`                       | The reviewer: bundle building, the three roles, rendering, posting, thread resolution, the repair request, approval and the commit status. One file, no package.                                                                          |
+| `reviewer-prompt.md`                      | The prompts: one `## ` section per role, plus the voice, output and verdict shapes they share. It names no model.                                                                                                                         |
+| `rules.json`                              | This repository's review policy, read from the pull request's **base** branch, never its head (see Rules).                                                                                                                                |
+| `requirements.txt`                        | The two SDKs the reviewer imports, `openai` and `anthropic`.                                                                                                                                                                              |
+| `chibi/`                                  | Dottore's chibis, a few poses per verdict and three for the command status window, served raw from the tooling checkout the workflow pinned.                                                                                              |
+| `../workflows/dottore-review.yml`         | The trusted review workflow: `workflow_dispatch` here, `workflow_call` for another repository. Jobs: examination, repair check (resolves repaired threads), discharge (approval), repair and repair push.                                 |
+| `../workflows/dottore-review-command.yml` | Dispatcher for `/dottore` comments and the autofix tick box (`issue_comment`).                                                                                                                                                            |
+| `../workflows/dottore-review-auto.yml`    | Dispatcher for pull request events (`pull_request_target`): Dottore's own repair pushes, and every event when `DOTTORE_AUTO_REVIEW` is `true`.                                                                                            |
+| `../workflows/dottore-review-approve.yml` | Dispatcher that re-tries the approval when a listed check workflow finishes on a discharged head.                                                                                                                                         |
 | `../workflows/coderabbit-review-gate.yml` | Sets the Dottore Review status from CodeRabbit's review, asks Dottore to review while CodeRabbit is rate limited, and keeps CodeRabbit off pull requests into the default branch (see [CodeRabbit and Dottore](#coderabbit-and-dottore)). |
 
 The dispatchers read the event and call `gh workflow run` on the trusted workflow at the pull request's base ref; they
@@ -54,12 +54,12 @@ from `main`, so staging changes do not activate those copies before a normal rel
 
 Reviews start on request. A repository owner, organisation member or collaborator comments on the pull request:
 
-| Comment | What happens |
-| --- | --- |
-| `/dottore` | Reviews what changed since Dottore's last review of the pull request, or everything when there was none. |
-| `/dottore full` | Reviews the whole pull request again. |
-| `/dottore autofix` | Repairs the open findings once (see Autofix). |
-| `/dottore approve` | Checks whether the head can be approved and replies with what is still missing (see Approval). |
+| Comment            | What happens                                                                                             |
+| ------------------ | -------------------------------------------------------------------------------------------------------- |
+| `/dottore`         | Reviews what changed since Dottore's last review of the pull request, or everything when there was none. |
+| `/dottore full`    | Reviews the whole pull request again.                                                                    |
+| `/dottore autofix` | Repairs the open findings once (see Autofix).                                                            |
+| `/dottore approve` | Checks whether the head can be approved and replies with what is still missing (see Approval).           |
 
 The command gets a progress window on the pull request, which the review turns into "Concluded" when it posts. A
 review can also be started from **Actions → Dottore Review → Run workflow** with the pull request number and a mode.
@@ -123,7 +123,7 @@ variants), up to 1,000 characters. An issue with none of those sections shows th
   into the bundle. A scout names no defect. A scout whose call fails after it has kept places ends with them; one
   that fails before is noted and its share keeps the code-built bundle.
 - **`finder`** makes one call with no tools on the bundle and claims defects at changed lines; a packet whose reply
-  keeps thinking to its output cap is reviewed in two parts (see Role limits).
+  thinks to its output cap is sent again whole and in two parts at once (see Role limits).
 - **`verify`** (the checker) judges the finder's claims, one call per file, with the bundle and the code around each
   candidate in view and a few reads for what is still out of reach. Only confirmed findings are published; a confirmed
   claim whose defect differs from its wording carries the finding text the checker wrote. A confirmation whose quoted
@@ -221,11 +221,11 @@ CodeRabbit reviews every ready pull request into staging, then each push to it, 
 last review (`.coderabbit.yaml`). The **Dottore Review** status is the required review for either reviewer.
 `coderabbit-review-gate.yml` sets it from CodeRabbit's `CodeRabbit` check run on the pull request's current head:
 
-| CodeRabbit on the head | What the gate does |
-| --- | --- |
-| Finished its review | Sets **Dottore Review** to success, linked to that review. |
+| CodeRabbit on the head   | What the gate does                                                                                                                                                                                    |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finished its review      | Sets **Dottore Review** to success, linked to that review.                                                                                                                                            |
 | Rate limited, or skipped | Asks Dottore to review the head, from the last head either reviewer passed, and his review sets the status. A head that only merged staging in has nothing new, so he passes it without a model call. |
-| Failed | Nothing. |
+| Failed                   | Nothing.                                                                                                                                                                                              |
 
 Dottore is not asked for a draft, a head that already passed, or a pull request he is already reviewing (unless that
 review failed). CodeRabbit skips a pull request whose description says `@coderabbitai ignore` anywhere, even in prose
@@ -261,23 +261,23 @@ the scouts read turn after turn, which suits a small, fast model at a high effor
 
 Each model has the same five settings. The key is a secret; the rest are variables, and the run log shows them.
 
-| Setting | Kind | What it sets | Default |
-| --- | --- | --- | --- |
-| `DOTTORE_SMALL_MODEL`, `DOTTORE_LARGE_MODEL` | Variable | The model's name at its provider | Required |
-| `DOTTORE_SMALL_API_KEY`, `DOTTORE_LARGE_API_KEY` | Secret | The provider's API key | Required |
-| `DOTTORE_SMALL_BASE_URL`, `DOTTORE_LARGE_BASE_URL` | Variable | The provider's endpoint | OpenAI's or Anthropic's own |
-| `DOTTORE_SMALL_API`, `DOTTORE_LARGE_API` | Variable | `openai` for an OpenAI-compatible Chat Completions endpoint, `anthropic` for Claude's Messages format, `responses` for OpenAI's Responses format | `openai` |
-| `DOTTORE_SMALL_EFFORT`, `DOTTORE_LARGE_EFFORT` | Variable | Reasoning effort, such as `medium`, `high` or `xhigh` | The model's default |
+| Setting                                            | Kind     | What it sets                                                                                                                                     | Default                     |
+| -------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
+| `DOTTORE_SMALL_MODEL`, `DOTTORE_LARGE_MODEL`       | Variable | The model's name at its provider                                                                                                                 | Required                    |
+| `DOTTORE_SMALL_API_KEY`, `DOTTORE_LARGE_API_KEY`   | Secret   | The provider's API key                                                                                                                           | Required                    |
+| `DOTTORE_SMALL_BASE_URL`, `DOTTORE_LARGE_BASE_URL` | Variable | The provider's endpoint                                                                                                                          | OpenAI's or Anthropic's own |
+| `DOTTORE_SMALL_API`, `DOTTORE_LARGE_API`           | Variable | `openai` for an OpenAI-compatible Chat Completions endpoint, `anthropic` for Claude's Messages format, `responses` for OpenAI's Responses format | `openai`                    |
+| `DOTTORE_SMALL_EFFORT`, `DOTTORE_LARGE_EFFORT`     | Variable | Reasoning effort, such as `medium`, `high` or `xhigh`                                                                                            | The model's default         |
 
 The values the fork trial ran, Claude Haiku 5.5 reading and GPT Astra judging, both through LinkAPI:
 
-| Setting | `DOTTORE_SMALL_*` | `DOTTORE_LARGE_*` |
-| --- | --- | --- |
-| `MODEL` | `claude-haiku-5-5` | `gpt-6-astra` |
-| `API` | `anthropic` | `openai` |
-| `BASE_URL` | `https://linkapi.ai` | `https://linkapi.ai/v1` |
-| `API_KEY` | a LinkAPI key whose group serves Claude | a LinkAPI key whose group serves GPT |
-| `EFFORT` | `high` | `xhigh` |
+| Setting    | `DOTTORE_SMALL_*`                       | `DOTTORE_LARGE_*`                    |
+| ---------- | --------------------------------------- | ------------------------------------ |
+| `MODEL`    | `claude-haiku-5-5`                      | `gpt-6-astra`                        |
+| `API`      | `anthropic`                             | `openai`                             |
+| `BASE_URL` | `https://linkapi.ai`                    | `https://linkapi.ai/v1`              |
+| `API_KEY`  | a LinkAPI key whose group serves Claude | a LinkAPI key whose group serves GPT |
+| `EFFORT`   | `high`                                  | `xhigh`                              |
 
 Two models from one provider in the same API format share a key and a base URL; through a gateway, as above, the
 Claude model takes the bare host and each key serves its own model group. A review missing a model's name or key is
@@ -290,13 +290,13 @@ Most providers and gateways offer an OpenAI-compatible endpoint, so switching a 
 one the provider's docs give for the OpenAI SDK) and its key, with `API` left at `openai`. For example, DeepSeek as the
 small model and GLM as the large one, both through LinkAPI:
 
-| Setting | `DOTTORE_SMALL_*` | `DOTTORE_LARGE_*` |
-| --- | --- | --- |
-| `MODEL` | `deepseek-v4-flash` | `glm-5.3` |
-| `API` | `openai` | `openai` |
-| `BASE_URL` | `https://linkapi.ai/v1` | `https://linkapi.ai/v1` |
-| `API_KEY` | a key whose group serves DeepSeek | a key whose group serves GLM |
-| `EFFORT` | empty | empty |
+| Setting    | `DOTTORE_SMALL_*`                 | `DOTTORE_LARGE_*`            |
+| ---------- | --------------------------------- | ---------------------------- |
+| `MODEL`    | `deepseek-v4-flash`               | `glm-5.3`                    |
+| `API`      | `openai`                          | `openai`                     |
+| `BASE_URL` | `https://linkapi.ai/v1`           | `https://linkapi.ai/v1`      |
+| `API_KEY`  | a key whose group serves DeepSeek | a key whose group serves GLM |
+| `EFFORT`   | empty                             | empty                        |
 
 Use `anthropic` for Claude models, even through a gateway that also offers Chat Completions: Claude's tool calls only
 work reliably in its own format, and prompt caching and effort work only there. For `anthropic`, give a gateway's base
@@ -310,11 +310,11 @@ Effort passes through unchanged, as `reasoning_effort` in the OpenAI format, `re
 and Claude's `effort`, so use a value the model accepts, or leave it empty for a model that takes none. Starting
 values, to be measured on a few known pull requests before relying on them:
 
-| Model | As the large model | As the small model |
-| --- | --- | --- |
-| GPT (Astra, Sol) | `xhigh` | `medium` |
-| Claude Opus or Sonnet | `high` | `medium` |
-| Claude Haiku or GPT Luna | not recommended: small models browse without forming claims | `high` |
+| Model                    | As the large model                                          | As the small model |
+| ------------------------ | ----------------------------------------------------------- | ------------------ |
+| GPT (Astra, Sol)         | `xhigh`                                                     | `medium`           |
+| Claude Opus or Sonnet    | `high`                                                      | `medium`           |
+| Claude Haiku or GPT Luna | not recommended: small models browse without forming claims | `high`             |
 
 Effort weighs most on a large pull request. It is split into packets (`MAX_CHUNK_PATCH_CHARS`, `MAX_REVIEW_CHUNKS`),
 and every packet's scouts run first, sharing `DOTTORE_CONCURRENCY`; then all the finders start together, each with its
@@ -335,13 +335,13 @@ gets a reply saying so.
 
 These are all of Dottore's repository variables, beside the model settings above. Unset, each takes its default.
 
-| Variable | What it sets | Default | Read by |
-| --- | --- | --- | --- |
-| `DOTTORE_AUTO_REVIEW` | `true` reviews a pull request when it opens, is marked ready for review or gets a push (drafts wait until ready). Otherwise a review starts only on request; a repair Dottore pushes is still reviewed | off | the auto dispatcher |
-| `DOTTORE_BASE_REFS` | Comma-separated base branches whose pull requests get reviewed | `refactor,main,staging`; `staging` for the CodeRabbit gate | every dispatcher, the review job and the CodeRabbit gate |
-| `DOTTORE_COST_LIMIT_USD` | Stop a review's model calls once it has spent this many dollars at the price table in `dottore_review.py`; `0` removes the limit | `1.00` | the review job |
-| `DOTTORE_CONCURRENCY` | Scout and checker calls run at once, up to 16; the finders always run all at once, up to 16 | `4` | the review job |
-| `DOTTORE_FINDERS` | Finder copies per packet, `1` or `2`; a second one starts a few seconds later and reuses the cache | `1` | the review job |
+| Variable                 | What it sets                                                                                                                                                                                           | Default                                                    | Read by                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- | -------------------------------------------------------- |
+| `DOTTORE_AUTO_REVIEW`    | `true` reviews a pull request when it opens, is marked ready for review or gets a push (drafts wait until ready). Otherwise a review starts only on request; a repair Dottore pushes is still reviewed | off                                                        | the auto dispatcher                                      |
+| `DOTTORE_BASE_REFS`      | Comma-separated base branches whose pull requests get reviewed                                                                                                                                         | `refactor,main,staging`; `staging` for the CodeRabbit gate | every dispatcher, the review job and the CodeRabbit gate |
+| `DOTTORE_COST_LIMIT_USD` | Stop a review's model calls once it has spent this many dollars at the price table in `dottore_review.py`; `0` removes the limit                                                                       | `1.00`                                                     | the review job                                           |
+| `DOTTORE_CONCURRENCY`    | Scout and checker calls run at once, up to 16; the finders always run all at once, up to 16                                                                                                            | `4`                                                        | the review job                                           |
+| `DOTTORE_FINDERS`        | Finder copies per packet, `1` or `2`; a second one starts a few seconds later and reuses the cache                                                                                                     | `1`                                                        | the review job                                           |
 
 The review job also passes every repository and organization variable to the reviewer. It shows only the `DOTTORE_*`
 ones in the bundle, and only for a pull request that changes a file under `.github/`; other variables never reach the
@@ -353,50 +353,59 @@ and commit, from which the chibis are served.
 
 ## Secrets
 
-| Secret | Used for |
-| --- | --- |
-| `DOTTORE_SMALL_API_KEY`, `DOTTORE_LARGE_API_KEY` | The two models' keys (see Models) |
-| `DOTTORE_APP_ID`, `DOTTORE_APP_PRIVATE_KEY` | The Dottore GitHub App that pushes repairs (see Autofix) |
+| Secret                                           | Used for                                                 |
+| ------------------------------------------------ | -------------------------------------------------------- |
+| `DOTTORE_SMALL_API_KEY`, `DOTTORE_LARGE_API_KEY` | The two models' keys (see Models)                        |
+| `DOTTORE_APP_ID`, `DOTTORE_APP_PRIVATE_KEY`      | The Dottore GitHub App that pushes repairs (see Autofix) |
 
 ## Rules
 
 `rules.json` is the repository's own review policy. The review job reads it from the pull request's base branch, so a
 pull request cannot change the rules that examine it, and a repository that calls the shared workflow keeps its own.
 
-| Key | What it does |
-| --- | --- |
-| `exclude_paths` | Glob patterns (`fnmatch`) of changed paths the review leaves out: they are listed as excluded in the bundle, and the tools neither read nor search them. |
-| `review_focus` | The areas the finder and checker are told to weigh, sent with the path rules. |
-| `severity_policy` | What each grade means, `blocking` to `nitpick`, sent to the models with the path rules. The prompt sets the same scale; keep the two in step. A missing test is a Proof Gap under pre-merge checks, not a graded finding. |
-| `repo_concerns` | Repository-wide rules that count as defects wherever a change touches them. |
+| Key                 | What it does                                                                                                                                                                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `exclude_paths`     | Glob patterns (`fnmatch`) of changed paths the review leaves out: they are listed as excluded in the bundle, and the tools neither read nor search them.                                                                                                                       |
+| `review_focus`      | The areas the finder and checker are told to weigh, sent with the path rules.                                                                                                                                                                                                  |
+| `severity_policy`   | What each grade means, `blocking` to `nitpick`, sent to the models with the path rules. The prompt sets the same scale; keep the two in step. A missing test is a Proof Gap under pre-merge checks, not a graded finding.                                                      |
+| `repo_concerns`     | Repository-wide rules that count as defects wherever a change touches them.                                                                                                                                                                                                    |
 | `path_instructions` | A list of rules, each with a `name`, the path `prefixes` it applies to, the `guidance` documents whose headings go into the bundle's guidance index when a changed file matches, and the `checks` the models judge matching files against. `AGENTS.md` is always in the index. |
 
 ## Role limits
 
 Each role's limits are kept in code, in `ROLE_DEFAULTS` in `dottore_review.py`:
 
-| Limit | Meaning | `scout` | `finder` | `verify` |
-| --- | --- | --- | --- | --- |
-| `reads` | Read-tool calls; `0` offers none | `10` per scout | `0` | `5`, plus 1 per extra candidate |
-| `chars` | Characters of tool output | `40000` per scout | `0` | `40000`, plus 4000 per extra candidate |
-| `minutes` | Time box, from the role's first call | `5` | `10` | the review's last 8 minutes |
-| `max_tokens` | Output cap per call, Claude models only | `16000` | `64000` | `64000` |
-| `places` | Places each scout keeps; `0` turns the scouts off | `6` | – | – |
-| `scouts` | Scouts per packet, each with a share of its changes; a PR split into packets runs more scouts than `DOTTORE_CONCURRENCY` in turn | `4` | – | – |
+| Limit        | Meaning                                                                                                                          | `scout`           | `finder` | `verify`                               |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------- | ----------------- | -------- | -------------------------------------- |
+| `reads`      | Read-tool calls; `0` offers none                                                                                                 | `10` per scout    | `0`      | `5`, plus 1 per extra candidate        |
+| `chars`      | Characters of tool output                                                                                                        | `40000` per scout | `0`      | `40000`, plus 4000 per extra candidate |
+| `minutes`    | Time box, from the role's first call                                                                                             | `5`               | `10`     | the review's last 8 minutes            |
+| `max_tokens` | Output cap per call, Claude models only                                                                                          | `16000`           | `64000`  | `64000`                                |
+| `places`     | Places each scout keeps; `0` turns the scouts off                                                                                | `6`               | –        | –                                      |
+| `scouts`     | Scouts per packet, each with a share of its changes; a PR split into packets runs more scouts than `DOTTORE_CONCURRENCY` in turn | `4`               | –        | –                                      |
 
 A role's `minutes` controls when it must submit and how long each call offered only its submit tool may wait without
 progress, however late in the review it starts. A reply that keeps producing thinking, text or tool-input characters can finish past that time box;
 pings, empty deltas and block boundaries do not refresh the watchdog. Claude requests summarized thinking so that
 its progress is visible even on models that omit thinking text by default. A role offered no
 read tools whose reply runs into `max_tokens` is sent again at the next lower effort (`max` → `xhigh` → `high` →
-`medium` → `low`), and if that reply runs into it too, once more at `low`. A finder is not sent its whole packet at
-`low`, because its thinking grew with the changed code one call had to cover more than it fell with effort (#10876):
-in place of that resend, or after a cap at `low` or with no effort set, the packet's files are cut in two by changed
-lines, in path order, and two finders review one part each at `low` (or with no effort), at once, with the same
-bundle in view; the log names the parts. A packet with one changed file is sent whole at `low` as before. Each resend
-or part gets a box of its own and starts only before the role's deadline; a part due to start after it sends nothing
-and fails the review with the part named. A reply capped at `low`, with no effort set, or once the deadline has passed
-fails the review, and the error names the effort of the last reply and, for a finder part, the part. A reply that stops
+`medium` → `low`), and if that reply runs into it too, once more at `low`. A finder's deadline comes too soon for that: a
+reply takes about as long to think to the cap at any effort, 7 to 11 minutes for Sonnet 5.5, and a finder has about 19
+before the checker's reserve. So when a finder's reply on a packet of more than one changed file runs into the cap, two sides are
+sent at once. One is the whole packet at the next lower effort. The other is the packet in two parts: its files are cut
+in two by changed lines, in path order, and a finder reviews each part at `low` (or with no effort), with the same
+bundle in view. If the resend answers, its findings are used. The parts' findings are used when it caps or fails, or
+when they are in and it is still thinking at the finder's deadline. If neither side has findings by the deadline, the
+first to have them is taken. The other side is then dropped, and the review goes on without waiting for it: its replies
+are closed at their next stream event, nothing more is sent for it, and its failures do not count toward
+`MAX_ROLE_FAILURES`. A closed reply returns no token count, so the review's cost counts it with the capped reply's prompt
+and at that reply's pace. The log says what was sent and which side's findings were used. The whole packet is not sent
+again at `low`, because a finder's thinking grew with the changed code one call had to cover more than it fell with
+effort (#10876), nor when three calls for each finder could pass 16 at once; then only the parts go. A packet with one
+changed file has no parts and keeps the resends in turn, `low` included. Each resend or part gets a box of its own and
+starts only before the role's deadline, even when the capped reply ran past its own box. A reply capped at `low`, with
+no effort set, or once the deadline has passed fails the review unless the other side has findings, and the error names
+the effort of that reply and, for a finder part, the part. A reply that stops
 at the cap with no output tokens did not spend it: the gateway cut it off, so it is resent at the same effort after
 the transient-error waits (15 and 45 s), like an overloaded or dropped call, and then, because these come in bursts,
 after 90 and 120 s while the resent reply still has the role's whole `minutes` box before the role's deadline and the
@@ -423,7 +432,8 @@ at most 2 notes and 2 open questions per review
 (`MAX_NITPICKS`, `MAX_OPEN_QUESTIONS`), and the packet split for large PRs (`MAX_CHUNK_PATCH_CHARS`,
 `MAX_REVIEW_CHUNKS`).
 
-The review deadline stops new work and asks agents to submit; it does not interrupt an active reply or shorten its silence allowance. The workflow's
+The review deadline stops new work and asks agents to submit; it does not interrupt an active reply or shorten its
+silence allowance. Only the side of a finder's packet that is no longer needed is closed early (see above). The workflow's
 40-minute review-step limit and 45-minute job limit still bound the entire run, including a reply that keeps progressing.
 
 ## Reading the run log

@@ -49,22 +49,36 @@ try {
   assert.equal(matchLibraryBackgroundForPlace(null, library), null);
 
   const dir = join(dataDir, "backgrounds");
-  assert.deepEqual(readBackgroundLibrary(dir), [], "no library folder yet");
+  assert.deepEqual(await readBackgroundLibrary(dir), [], "no library folder yet");
   const { mkdirSync } = await import("node:fs");
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "john-bedroom.png"), "x");
   writeFileSync(join(dir, "notes.txt"), "x");
   writeFileSync(join(dir, "meta.json"), JSON.stringify({ "john-bedroom.png": { tags: ["johns room", 4] } }));
-  assert.deepEqual(readBackgroundLibrary(dir), [{ filename: "john-bedroom.png", tags: ["johns room"] }]);
-  assert.equal(matchLibraryBackgroundForPlace("John's bedroom", readBackgroundLibrary()), "john-bedroom.png");
+  assert.deepEqual(await readBackgroundLibrary(dir), [{ filename: "john-bedroom.png", tags: ["johns room"] }]);
+  assert.equal(matchLibraryBackgroundForPlace("John's bedroom", await readBackgroundLibrary()), "john-bedroom.png");
   for (const broken of ["null", "[]", '"text"', "{not json"]) {
     writeFileSync(join(dir, "meta.json"), broken);
     assert.deepEqual(
-      readBackgroundLibrary(dir),
+      await readBackgroundLibrary(dir),
       [{ filename: "john-bedroom.png", tags: [] }],
       `a meta.json of ${broken} only drops the tags`,
     );
   }
+
+  // Versions follow their plain picture; an upload merely named like a version still serves its place.
+  writeFileSync(join(dir, "john-bedroom--wx-rain.png"), "x");
+  writeFileSync(join(dir, "cabin--tod-night.png"), "x");
+  writeFileSync(join(dir, "gallery-abc123--tod-night.png"), "x");
+  writeFileSync(
+    join(dir, "meta.json"),
+    JSON.stringify({ "gallery-abc123--tod-night.png": { tags: ["time version", "night"] } }),
+  );
+  assert.deepEqual(
+    (await readBackgroundLibrary(dir)).map((item) => item.filename).sort(),
+    ["cabin--tod-night.png", "john-bedroom.png"],
+    "versions with a plain picture or a version record are left out; a standalone upload stays",
+  );
 
   console.log("illustrator background reuse regression passed");
 } finally {

@@ -129,7 +129,7 @@ assert.equal(locationBackgroundPinsApply("roleplay", meta), true);
 assert.equal(locationBackgroundPinsApply("game", meta), false, "Game Mode keeps its own scene backgrounds");
 assert.equal(locationBackgroundPinsApply("roleplay", {}), false);
 
-const dry = pinnedSceneBackground({
+const dry = await pinnedSceneBackground({
   chatMode: "roleplay",
   chatMetadata: meta,
   location: "John's bedroom",
@@ -138,7 +138,7 @@ const dry = pinnedSceneBackground({
   weatherVersions: false,
 });
 assert.equal(dry?.filename, "john.png", "weather versions off: the pinned picture itself");
-const wet = pinnedSceneBackground({
+const wet = await pinnedSceneBackground({
   chatMode: "roleplay",
   chatMetadata: meta,
   location: "John's bedroom",
@@ -147,7 +147,7 @@ const wet = pinnedSceneBackground({
   weatherVersions: true,
 });
 assert.equal(wet?.filename, "john--wx-rain.png", "its rain version when the library has one");
-const snowy = pinnedSceneBackground({
+const snowy = await pinnedSceneBackground({
   chatMode: "roleplay",
   chatMetadata: meta,
   location: "John's bedroom",
@@ -166,7 +166,7 @@ assert.deepEqual(
 );
 assert.equal((wetPatch[shared.BACKGROUND_CHOICE_NOTE_KEY] as { background?: string }).background, "john--wx-rain.png");
 assert.equal(
-  pinnedSceneBackground({
+  await pinnedSceneBackground({
     chatMode: "roleplay",
     chatMetadata: meta,
     location: "Smith House hallway",
@@ -204,7 +204,7 @@ assert.equal(matchLibraryBackgroundForLocation("spare room", library), null);
 
 writeFileSync(join(bgDir, "generated-guest-bedroom.png"), png);
 writeFileSync(join(bgDir, "generated-guest-bedroom--wx-rain.png"), png);
-const pinFirst = findExistingSceneBackground({
+const pinFirst = await findExistingSceneBackground({
   chatMode: "roleplay",
   chatMetadata: meta,
   location: "John's bedroom",
@@ -212,7 +212,7 @@ const pinFirst = findExistingSceneBackground({
 });
 assert.equal(pinFirst?.source, "pin");
 assert.equal(pinFirst?.filename, "john.png");
-const fromLibrary = findExistingSceneBackground({
+const fromLibrary = await findExistingSceneBackground({
   chatMode: "roleplay",
   chatMetadata: {},
   location: "Smith House, guest bedroom",
@@ -220,7 +220,7 @@ const fromLibrary = findExistingSceneBackground({
   weatherVersions: true,
 });
 assert.deepEqual(fromLibrary, { filename: "generated-guest-bedroom--wx-rain.png", source: "library" });
-assert.equal(findExistingSceneBackground({ chatMode: "roleplay", chatMetadata: {}, location: "the moon" }), null);
+assert.equal(await findExistingSceneBackground({ chatMode: "roleplay", chatMetadata: {}, location: "the moon" }), null);
 // An upload merely named like a version (no plain picture, no version tag) still serves its place.
 writeFileSync(join(bgDir, "lighthouse-cabin--tod-night.png"), png);
 assert.equal(
@@ -257,7 +257,7 @@ assert.equal(
   shared.galleryBackgroundUrl("persona", "p 1", "personas/p 1/my room.png"),
   "/api/characters/personas/p 1/gallery/file/my%20room.png",
 );
-const withGallery = pinnedSceneBackground({
+const withGallery = await pinnedSceneBackground({
   chatMode: "roleplay",
   chatMetadata: {},
   location: "John's den",
@@ -268,7 +268,7 @@ const withGallery = pinnedSceneBackground({
 });
 assert.equal(withGallery?.match.pin.id, "gallery:g1", "a gallery background works without any chat pins");
 assert.equal(withGallery?.filename, "/api/characters/j1/gallery/file/den.png", "gallery pictures keep their URL");
-const tie = pinnedSceneBackground({
+const tie = await pinnedSceneBackground({
   chatMode: "roleplay",
   chatMetadata: {
     [shared.LOCATION_BACKGROUND_PINS_KEY]: [{ id: "own", names: ["John's den"], background: "mine.png" }],
@@ -279,7 +279,7 @@ const tie = pinnedSceneBackground({
 });
 assert.equal(tie?.match.pin.id, "own", "the chat's own pin wins a tie with a gallery picture");
 assert.equal(
-  pinnedSceneBackground({ chatMode: "game", chatMetadata: {}, location: "John's den", galleryPins: johnGallery }),
+  await pinnedSceneBackground({ chatMode: "game", chatMetadata: {}, location: "John's den", galleryPins: johnGallery }),
   null,
   "Game Mode keeps its own scene backgrounds",
 );

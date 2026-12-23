@@ -1,7 +1,8 @@
 apply plugin: 'com.android.application'
 
-// The app carries the Engine's version: versionName is read from the repository's root package.json at build time.
-def engineVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../../package.json')).version
+// The app carries the Engine's version: versionName is read from the repository's root package.json at build time, up
+// to its first - or + (2.6.0-beta.1 is 2.6.0), as the iPhone app's version is (phoneAppVersion in scripts/versioning.mjs).
+def engineVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../../package.json')).version.replaceFirst(/[-+].*/, '')
 
 android {
     namespace = "net.marinaraengine.app"
@@ -10,7 +11,7 @@ android {
         applicationId "net.marinaraengine.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
+        versionCode 53
         versionName engineVersion
     }
 }
@@ -18,6 +19,9 @@ android {
 dependencies {
     implementation "androidx.appcompat:appcompat:$rootProject.ext.androidxAppCompatVersion"
     implementation "androidx.webkit:webkit:$rootProject.ext.androidxWebkitVersion"
+    // The core's outbound HTTP (HostHttpPlugin): a request pinned to one address, with redirects, retries, cookies
+    // and the proxy off. HttpURLConnection cannot choose the address a name connects to.
+    implementation "com.squareup.okhttp3:okhttp:5.5.1"
     implementation project(':capacitor-android')
 }
 

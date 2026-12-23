@@ -21,7 +21,7 @@ import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
-import { fileInfoSync, linkInfoSync, readTextFileSync } from "../../platform/files.js";
+import { fileInfoSync, linkInfoSync, readTextFile } from "../../platform/files.js";
 import { embeddingPictureFromFile, PictureRetryDelays } from "../embedding-pictures.js";
 import { localEmbed } from "../../platform/local-models/local-embedder.js";
 import {
@@ -143,13 +143,16 @@ async function embed(
 type VectorStore = { space: string; vectors: Record<string, number[]> };
 let store: VectorStore | null = null;
 
-function loadVectors(space: string): VectorStore {
+// Read asynchronously: on a phone a synchronous read is refused for a file nothing made readable
+// (platform-web/device-files.ts), and this would take that refusal for no vectors, embed every asset again and write
+// over the file. Its callers take their turn in oneAtATime, so no two loads overlap.
+async function loadVectors(space: string): Promise<VectorStore> {
   if (store?.space === space) return store;
   try {
     // Read only a plain file at the name, as the manifest is read.
     const path = gameAssetEntry(VECTORS_PATH);
     if (linkInfoSync(path)?.isFile) {
-      const parsed = JSON.parse(readTextFileSync(path)) as Partial<VectorStore>;
+      const parsed = JSON.parse(await readTextFile(path)) as Partial<VectorStore>;
       if (parsed.space === space && parsed.vectors && typeof parsed.vectors === "object") {
         return (store = { space, vectors: parsed.vectors });
       }
@@ -193,7 +196,7 @@ function assetVectors(
   return oneAtATime(async () => {
     signal?.throwIfAborted();
     const meta = readGameAssetMeta();
-    const kept = loadVectors(embedder.space);
+    const kept = await loadVectors(embedder.space);
     const readsPictures = !!embedder.source?.embedPictures;
     const keyed = entries.map((entry) => {
       const text = assetMeaningText(entry, meta);
@@ -266,7 +269,7 @@ async function embedMissingPictures(entries: readonly AssetEntry[], embedder: Em
   // Pictures that failed before go after the rest, once their wait is over.
   const backgrounds = entries.filter((entry) => entry.category === "backgrounds");
   const startMeta = readGameAssetMeta();
-  const startKept = loadVectors(embedder.space);
+  const startKept = await loadVectors(embedder.space);
   const total = backgrounds.filter((entry) => {
     const picture = backgroundFile(entry);
     return picture && !startKept.vectors[pictureKey(assetMeaningText(entry, startMeta), entry, picture)];
@@ -308,7 +311,7 @@ async function embedPictureTurns(
       const goOn = await oneAtATime(async () => {
         const picture = backgroundFile(entry);
         if (!picture) return true;
-        const kept = loadVectors(embedder.space);
+        const kept = await loadVectors(embedder.space);
         const text = assetMeaningText(entry, readGameAssetMeta());
         const key = pictureKey(text, entry, picture);
         if (kept.vectors[key]) return true;

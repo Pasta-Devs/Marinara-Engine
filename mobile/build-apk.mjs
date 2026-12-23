@@ -1,5 +1,6 @@
 // @ts-check
-// The Android app as a debug APK: copy the connect screen into the Android project (cap sync), then build with Gradle.
+// The Android app as a debug APK: copy the connect screen into the Android project (cap sync) and the Engine's core
+// beside it (build-core.mjs, which needs the root's `pnpm install` and `pnpm build:shared`), then build with Gradle.
 // `pnpm --dir mobile apk`. Needs JDK 21 or newer (Capacitor 9 builds with Java 21; JAVA_HOME or `java` on the PATH)
 // and the Android SDK (ANDROID_HOME, or Android Studio's default folder). The first run writes the Gradle wrapper with
 // `gradle` from the PATH, at the version and checksum that android/gradle/wrapper/gradle-wrapper.properties pins.
@@ -36,6 +37,8 @@ if (!sdk) {
 }
 
 run(process.execPath, [join(here, "node_modules/@capacitor/cli/bin/capacitor"), "sync", "android"], here);
+// The Engine's core and its page, into the core web view's own assets folder.
+run(process.execPath, [join(here, "build-core.mjs")], here);
 
 // --no-daemon everywhere: no Gradle process stays behind after the build.
 const env = { ...process.env, ANDROID_HOME: sdk };

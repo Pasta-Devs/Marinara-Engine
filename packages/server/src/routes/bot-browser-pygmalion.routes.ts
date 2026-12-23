@@ -3,6 +3,8 @@ import { logger } from "../lib/logger.js";
 import { BotBrowserUpstreamError, fetchBotBrowserJson } from "../services/bot-browser/fetch-json.js";
 import { resolveValidatedImage, safeFetch } from "../utils/security.js";
 import { notFound } from "../utils/not-found.js";
+import { parseUrl } from "../utils/parse-url.js";
+import { refuseRepeatedParameters } from "../utils/repeated-parameters.js";
 
 const PYGMALION_API_HOSTS = ["server.pygmalion.chat"];
 const PYGMALION_API_BASE = "https://server.pygmalion.chat/galatea.v1.PublicCharacterService";
@@ -164,7 +166,7 @@ export async function botBrowserPygmalionRoutes(app: FastifyInstance) {
       tagsExclude?: string;
       includeSensitive?: string;
     };
-  }>("/pygmalion/search", async (req, reply) => {
+  }>("/pygmalion/search", { preValidation: refuseRepeatedParameters }, async (req, reply) => {
     const {
       q = "",
       page = "0",
@@ -220,9 +222,9 @@ export async function botBrowserPygmalionRoutes(app: FastifyInstance) {
       id: string;
       versionId?: string;
     };
-  }>("/pygmalion/character", async (req, reply) => {
+  }>("/pygmalion/character", { preValidation: refuseRepeatedParameters }, async (req, reply) => {
     const { id, versionId } = req.query;
-    if (!id) throw new Error("Missing character id");
+    if (!id) return reply.status(400).send({ error: "Missing character id" });
 
     const message: Record<string, unknown> = { characterMetaId: id };
     if (versionId) message.characterVersionId = versionId;
@@ -245,9 +247,9 @@ export async function botBrowserPygmalionRoutes(app: FastifyInstance) {
   // Relative paths live on assets.pygmalion.chat; absolute URLs must stay on Pygmalion's own domain.
   app.get<{ Params: { "*": string } }>("/pygmalion/avatar/*", async (req, reply) => {
     const assetPath = (req.params as Record<string, string>)["*"];
-    if (!assetPath) throw new Error("Missing asset path");
+    if (!assetPath) return reply.status(400).send({ error: "Missing asset path" });
 
-    const url = URL.parse(assetPath.startsWith("http") ? assetPath : `${PYGMALION_ASSETS_BASE}/${assetPath}`);
+    const url = parseUrl(assetPath.startsWith("http") ? assetPath : `${PYGMALION_ASSETS_BASE}/${assetPath}`);
     if (!url || url.protocol !== "https:" || !isPygmalionHost(url.hostname)) {
       return reply.status(400).send({ error: "Avatar must come from Pygmalion" });
     }

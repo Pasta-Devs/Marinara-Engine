@@ -546,7 +546,7 @@ try {
     });
     const spriteDirectory = join(storageRoot, "sprites", ownerId);
     await writeFile(join(spriteDirectory, "happy.png"), validPng);
-    const beforeTransfer = listSpriteCatalog(ownerId);
+    const beforeTransfer = await listSpriteCatalog(ownerId);
     const exportedProfile = await app.inject({ method: "GET", url: "/api/backup/export-profile?format=zip" });
     assert.equal(exportedProfile.statusCode, 200, exportedProfile.body);
     assert(
@@ -561,7 +561,7 @@ try {
       ...multipartUpload("sprites.zip", exportedProfile.rawPayload),
     });
     assert.equal(transferred.statusCode, 200, transferred.body);
-    const restoredCatalog = listSpriteCatalog(ownerId);
+    const restoredCatalog = await listSpriteCatalog(ownerId);
     assert.deepEqual(restoredCatalog.folders, beforeTransfer.folders);
     assert.equal(restoredCatalog.sprites[0]?.expression, "happy");
     assert.equal(restoredCatalog.sprites[0]?.label, "joy");

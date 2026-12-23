@@ -394,6 +394,7 @@ export * from "./utils/game-narration-text.js";
 export * from "./utils/message-marks.js";
 export * from "./utils/chat-branch-numbers.js";
 export * from "./utils/character-card-updates.js";
+export * from "./utils/nano-gpt-host.js";
 
 export * from "./utils/game-tag-parser.js";
 export * from "./utils/asset-tag-resolver.js";

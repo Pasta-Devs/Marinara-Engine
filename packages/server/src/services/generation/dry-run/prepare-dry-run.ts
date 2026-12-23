@@ -2211,6 +2211,8 @@ export async function prepareDryRun(
     complete: async (signal, onToken) => {
       if (advancedContext)
         await advancedMemoryService!.validatePrepared(chatId, advancedMemorySourceMessages, advancedContext.receipt);
+      // The client may have left while the run was prepared; then the provider is not asked at all.
+      signal.throwIfAborted();
       return provider.chatComplete(
         providerMessages as any,
         dryRunChatOptions({

@@ -181,9 +181,9 @@ export function UseForStep({
   const selectDecision = useSelectDecisionModel();
   const pickModel = usePickModel();
   const createRow = useCreateConnection();
+  const updateRow = useUpdateConnection();
   const deleteRow = useDeleteConnection();
   const testRow = useTestConnection();
-  const updateRow = useUpdateConnection();
   const listId = useId();
   const [ticked, setTicked] = useState<Set<JobKey> | null>(null);
   const [busy, setBusy] = useState(false);
@@ -297,6 +297,8 @@ export function UseForStep({
       use.name,
       rows,
       (data) => createRow.mutateAsync(data),
+      (data) => updateRow.mutateAsync(data),
+      (id) => deleteRow.mutateAsync(id),
       backend && (use.kind === "image" || use.kind === "video") && backend[use.kind] ? backend.source : undefined,
     );
     if (id && use.kind === "audio" && voiceName.trim())

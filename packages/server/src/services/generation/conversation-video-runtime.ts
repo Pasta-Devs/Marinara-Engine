@@ -11,7 +11,7 @@ import {
 import type { DB } from "../../db/connection.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
-import { readFileBytesSync } from "../../platform/files.js";
+import { readFileBytes } from "../../platform/files.js";
 import { removeCopiedPromptGuidance } from "../image/image-prompt-compiler.js";
 import { resolveGalleryImagePath } from "../image/gallery-image-path.js";
 import {
@@ -412,7 +412,7 @@ async function planFirstFrame(
     if (!image || !path) throw new ChatVideoError(404, "Gallery image not found");
     return {
       kind: "gallery",
-      image: await toVideoReferenceImage(bytesToBase64(readFileBytesSync(path))),
+      image: await toVideoReferenceImage(bytesToBase64(await readFileBytes(path))),
       tag: `gallery:${image.id}`,
       path: `gallery/${image.filePath.replace(/\\/g, "/")}`,
       picturePrompt: excerptIllustrationPromptForVideo(image.prompt, PICTURE_PROMPT_MAX_CHARS),
@@ -587,7 +587,7 @@ async function takeSelfieFrame(
     if (!image || !path) throw new ChatVideoError(502, "The selfie for this video could not be saved.");
     return {
       kind: "selfie",
-      image: await toVideoReferenceImage(bytesToBase64(readFileBytesSync(path))),
+      image: await toVideoReferenceImage(bytesToBase64(await readFileBytes(path))),
       tag: `gallery:${image.id}`,
       path: `gallery/${image.filePath.replace(/\\/g, "/")}`,
     };

@@ -413,14 +413,15 @@ try {
   sprite(ana.id, "smile", "frown");
   sprite(cal.id, "full_idle");
   sprite(dee.id, "smile", "full_idle");
-  const quartetSprites = quartet.map((id) => listSpriteCatalog(id).sprites);
-  const unnameable = (spriteCharacterIds: string[], modes: unknown) => {
+  const quartetSprites = await Promise.all(quartet.map(async (id) => (await listSpriteCatalog(id)).sprites));
+  const unnameable = async (spriteCharacterIds: string[], modes: unknown) => {
     const spriteDisplayModes = normalizeSpriteDisplayModes(modes);
+    const lists = new Map(await Promise.all(quartet.map(async (id) => [id, await listCharacterSprites(id)] as const)));
     const serverNames = quartet.filter(
       (id) =>
         (spriteCharacterIds.length === 0 || spriteCharacterIds.includes(id)) &&
-        !!listCharacterSprites(id) &&
-        !!buildAvailableSpriteCharacter(id, id, listCharacterSprites(id)!, spriteDisplayModes),
+        !!lists.get(id) &&
+        !!buildAvailableSpriteCharacter(id, id, lists.get(id)!, spriteDisplayModes),
     );
     const result = membersWithoutExpressions({
       chatCharacterIds: quartet,
@@ -435,10 +436,14 @@ try {
     );
     return result;
   };
-  assert.deepEqual(unnameable([], undefined), [ben.id], "only Ben has no sprites");
-  assert.deepEqual(unnameable([], ["expressions"]), [ben.id, cal.id], "Cal has only full-body sprites");
-  assert.deepEqual(unnameable([ana.id], undefined), [ben.id, cal.id, dee.id], "the stage shows only Ana's sprites");
-  assert.deepEqual(unnameable([ana.id, dee.id], ["full-body"]), [ana.id, ben.id, cal.id]);
+  assert.deepEqual(await unnameable([], undefined), [ben.id], "only Ben has no sprites");
+  assert.deepEqual(await unnameable([], ["expressions"]), [ben.id, cal.id], "Cal has only full-body sprites");
+  assert.deepEqual(
+    await unnameable([ana.id], undefined),
+    [ben.id, cal.id, dee.id],
+    "the stage shows only Ana's sprites",
+  );
+  assert.deepEqual(await unnameable([ana.id, dee.id], ["full-body"]), [ana.id, ben.id, cal.id]);
   assert.deepEqual(
     membersWithoutExpressions({
       chatCharacterIds: quartet,
@@ -462,13 +467,13 @@ try {
     "Ben, who has no sprites, keeps his avatar on an older reply in a chat whose roster never changed",
   );
   assert.deepEqual(
-    olderRoster(quartet, unnameable([ana.id], undefined)),
+    olderRoster(quartet, await unnameable([ana.id], undefined)),
     quartet,
     "with the stage limited to Ana's sprites, no member is cut",
   );
-  assert.deepEqual(olderRoster(quartet, unnameable([], undefined)), [ana.id, ben.id], "Cal and Dee have sprites");
+  assert.deepEqual(olderRoster(quartet, await unnameable([], undefined)), [ana.id, ben.id], "Cal and Dee have sprites");
   assert.deepEqual(
-    olderRoster(quartet, unnameable([], undefined), anaOnly, [ana.id, cal.id]),
+    olderRoster(quartet, await unnameable([], undefined), anaOnly, [ana.id, cal.id]),
     [ana.id],
     "an inactive member without sprites is not revived",
   );

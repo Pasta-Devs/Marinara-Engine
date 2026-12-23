@@ -88,7 +88,7 @@ function placesFromProjection(projection: ResolvedOwnerSpatialProjection | null 
   }));
 }
 
-export function pinnedSceneBackground(args: {
+export async function pinnedSceneBackground(args: {
   chatMode: unknown;
   chatMetadata: Record<string, unknown>;
   location: string | null | undefined;
@@ -104,7 +104,7 @@ export function pinnedSceneBackground(args: {
   timeVersions?: boolean;
   /** Background pictures from the chat's characters' and persona's galleries (loadGalleryBackgroundPins). */
   galleryPins?: readonly LocationBackgroundPin[];
-}): PinnedSceneBackground | null {
+}): Promise<PinnedSceneBackground | null> {
   const galleryPins = args.galleryPins ?? [];
   if (!locationBackgroundPinsApply(args.chatMode, args.chatMetadata, galleryPins)) return null;
   // The chat's own pins go first, so they win a tie with a gallery picture.
@@ -118,7 +118,7 @@ export function pinnedSceneBackground(args: {
     speakerName: args.speakerName,
   });
   if (!match) return null;
-  return { match, filename: existingVersionFor(match.pin.background, args) };
+  return { match, filename: await existingVersionFor(match.pin.background, args) };
 }
 
 /** Metadata patch that shows a pin and remembers it was shown (a manual pick then lasts until the place changes). */
@@ -270,26 +270,26 @@ export type ExistingSceneBackground = {
  * 3. otherwise null (paint a new one).
  * The weather / time of day version is swapped in when its setting is on and that version exists.
  */
-export function findExistingSceneBackground(
+export async function findExistingSceneBackground(
   args: Parameters<typeof pinnedSceneBackground>[0],
-): ExistingSceneBackground | null {
-  const pinned = pinnedSceneBackground(args);
+): Promise<ExistingSceneBackground | null> {
+  const pinned = await pinnedSceneBackground(args);
   if (pinned) return { filename: pinned.filename, source: "pin", pinned };
   if (String(args.chatMode ?? "") !== "roleplay") return null;
   const location = args.location || args.projection?.breadcrumb.at(-1)?.name || "";
   const found = matchLibraryBackgroundForLocation(location, readChatBackgroundLibrary());
   if (!found) return null;
-  return { filename: existingVersionFor(found, args), source: "library" };
+  return { filename: await existingVersionFor(found, args), source: "library" };
 }
 
 /** The picture's weather and/or time of day version when the library already has it, else the picture. */
-function existingVersionFor(
+export async function existingVersionFor(
   filename: string,
   args: { weather?: string | null; weatherVersions?: boolean; time?: string | null; timeVersions?: boolean },
-): string {
+): Promise<string> {
   const weather = args.weatherVersions && args.weather?.trim() ? args.weather : null;
   const time = args.timeVersions && args.time?.trim() ? args.time : null;
   if (!weather && !time) return filename;
-  const plan = planChatBackgroundVersion(filename, { weather, time });
+  const plan = await planChatBackgroundVersion(filename, { weather, time });
   return plan.kind === "switch" ? plan.filename : filename;
 }

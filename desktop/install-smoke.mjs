@@ -1,7 +1,7 @@
 // @ts-check
 // Installs the installers that package.mjs --installers built for this system the way a person does, without prompts,
-// and runs smoke.mjs --packaged on the installed program, so the installed app passes the same checks as the packaged
-// folder. On Windows and Linux it installs and removes the app on this machine: run it on a test machine or in CI.
+// and runs smoke.mjs --packaged and the first run's takeover-smoke.mjs on the installed program, so the installed app
+// passes the same checks as the packaged folder. On Windows and Linux it installs and removes the app on this machine: run it on a test machine or in CI.
 //
 // Usage: node install-smoke.mjs <folder with the installers> [--appimage]
 // - Windows: runs the NSIS installer silently and finds the program through its Start menu entry. After the smoke
@@ -68,10 +68,17 @@ function run(command, args, options = {}) {
   return String(result.stdout ?? "").trim();
 }
 
-/** Runs smoke.mjs --packaged on an installed program. @param {string} executable */
+/**
+ * Runs smoke.mjs --packaged on an installed program, then the first run's smoke test (takeover-smoke.mjs), which reads
+ * the app's files beside it and so leaves out an AppImage.
+ * @param {string} executable
+ */
 function smoke(executable) {
   console.log(`[install] Smoke test of ${executable}`);
   run(process.execPath, [join(desktop, "smoke.mjs"), "--packaged", executable], { stdio: "inherit" });
+  if (executable.endsWith(".AppImage")) return;
+  console.log(`[install] First-run smoke test of ${executable}`);
+  run(process.execPath, [join(desktop, "takeover-smoke.mjs"), executable], { stdio: "inherit" });
 }
 
 /**
@@ -108,7 +115,19 @@ async function windows() {
   const kept = join(appData, "Marinara Engine", "data", "install-smoke.txt");
   mkdirSync(dirname(kept), { recursive: true });
   writeFileSync(kept, "The uninstaller leaves the data folder alone.\n");
-  run(installer("windows", "exe"), ["/S"]);
+  const setup = installer("windows", "exe");
+  // SignPath signs the installer only when its version resource names the product and the Engine's version
+  // (signpath-artifact-configuration.xml).
+  const details = JSON.parse(
+    powershell(
+      `(Get-Item -LiteralPath '${setup.replaceAll("'", "''")}').VersionInfo | ` +
+        "Select-Object ProductName, ProductVersion, FileVersion, CompanyName, FileDescription, LegalCopyright | ConvertTo-Json",
+    ),
+  );
+  console.log(`[install] The installer's version resource: ${JSON.stringify(details)}`);
+  assert.equal(details.ProductName, "Marinara Engine", "the installer's product name");
+  assert.equal(details.ProductVersion, version, "the installer's product version is the Engine's");
+  run(setup, ["/S"]);
 
   const startMenuEntry = join(appData, "Microsoft", "Windows", "Start Menu", "Programs", "Marinara Engine.lnk");
   assert.ok(existsSync(startMenuEntry), `the Start menu entry is at ${startMenuEntry}`);

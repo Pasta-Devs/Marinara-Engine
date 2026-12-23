@@ -163,7 +163,7 @@ export class FirstOutputDeadline {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private fire: () => void = () => undefined;
   private endsAt = 0;
-  /** Time left while the clock is stopped (the primary waits for its account's turn); null while it runs. */
+  /** Time left while the clock is stopped (see pause()); null while it runs. */
   private remaining: number | null = null;
 
   constructor(
@@ -197,7 +197,10 @@ export class FirstOutputDeadline {
     this.timer.unref?.();
   }
 
-  /** The primary waits for its account's turn: its request is not sent yet, so the clock stops. */
+  /**
+   * The clock stops while nothing is asked of the primary: its request waits for its account's turn, or the caller has
+   * not taken the last piece yet.
+   */
   pause(): void {
     if (!this.timer) return;
     clearTimeout(this.timer);
@@ -205,12 +208,26 @@ export class FirstOutputDeadline {
     this.remaining = Math.max(0, this.endsAt - Date.now());
   }
 
-  /** The primary's request goes out: the clock runs on from where it stopped. */
+  /** The primary's request goes out, or it is read again: the clock runs on from where it stopped. */
   resume(): void {
     if (this.remaining === null) return;
     const left = this.remaining;
     this.remaining = null;
     this.start(left);
+  }
+
+  /**
+   * Hands the caller a piece of the primary's answer with the clock stopped. The caller may wait for a slow reader
+   * before it has sent the piece on (#11270), and the primary is not read meanwhile: that is not the primary being
+   * silent, and the fallback's words must not start while the caller still has some of the piece to send.
+   */
+  async handOver(deliver: () => unknown): Promise<void> {
+    this.pause();
+    try {
+      await deliver();
+    } finally {
+      this.resume();
+    }
   }
 
   /**
@@ -437,7 +454,7 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
                   deadline.met();
                   reportPrimary();
                 }
-                await options.onToken?.(chunk);
+                await deadline.handOver(() => options.onToken?.(chunk));
               },
             }
           : {}),
@@ -466,7 +483,10 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
             deadline.met();
             reportPrimary();
           }
+          // The caller's time with the piece is not the primary's, as in handOver().
+          deadline.pause();
           yield result.value;
+          deadline.resume();
           result = await next();
         }
         if (emittedUsableOutput || options.signal?.aborted) {
@@ -576,7 +596,7 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
                   deadline.met();
                   if (!options.onTokenKeepaliveOnly) emittedUsableOutput = true;
                 }
-                await options.onToken?.(chunk);
+                await deadline.handOver(() => options.onToken?.(chunk));
               },
             }
           : {}),

@@ -18,6 +18,7 @@ import {
   resolveModelAddress,
 } from "@marinara-engine/shared";
 import { isConnectionFlagFalse, isLanguageGenerationConnection } from "../../lib/connection-filters";
+import { voiceForEditedModel } from "../../lib/media-source";
 import { useConnectionAccounts } from "../../hooks/use-connection-accounts";
 import { ConnectionSelect } from "./ConnectionSelect";
 import { useEffectiveGenerationParameters } from "../../hooks/use-effective-generation-parameters";
@@ -34,6 +35,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { suggestModelAddressPath } from "../../lib/model-address-suggest";
 import { useUIStore } from "../../stores/ui.store";
 import { useOverhaulLook } from "../../stores/overhaul.store";
@@ -499,6 +501,7 @@ export function ConnectionEditor({
   const testEmbedding = useTestEmbedding();
   const diagnoseClaudeSubscription = useDiagnoseClaudeSubscription();
   const saveConnectionDefaults = useSaveConnectionDefaults();
+  const voiceForModel = useMutation({ mutationFn: voiceForEditedModel });
   const { data: allConnections } = useConnections();
   const { data: allPresets } = usePresets();
 
@@ -520,6 +523,7 @@ export function ConnectionEditor({
 
   const editorBusy =
     isLoading ||
+    voiceForModel.isPending ||
     updateConnection.isPending ||
     saveConnectionDefaults.isPending ||
     testConnection.isPending ||
@@ -531,7 +535,7 @@ export function ConnectionEditor({
     onBusyChange?.(editorBusy);
   }, [editorBusy, onBusyChange]);
   const setConnectionSaving = useUIStore((s) => s.setConnectionSaving);
-  const saving = updateConnection.isPending || saveConnectionDefaults.isPending;
+  const saving = voiceForModel.isPending || updateConnection.isPending || saveConnectionDefaults.isPending;
   useEffect(
     () => markEditor(savingEditors, editorKey, saving, setConnectionSaving),
     [saving, editorKey, setConnectionSaving],
@@ -1334,6 +1338,18 @@ export function ConnectionEditor({
       if (!isMediaProvider) delete payload.baseUrl;
     }
     try {
+      // Looked up before anything is saved, so a voice list that does not load leaves the saved Model as it was.
+      if (isAudioProvider && conn) {
+        payload.audioVoice = await voiceForModel.mutateAsync({
+          saved: conn as ConnectionRowData,
+          edited: {
+            model: normalizedModel,
+            baseUrl: baseUrlValidation.value,
+            audioSource: localAudioSource,
+            audioVoice: localAudioVoice,
+          },
+        });
+      }
       // Persist media/default parameters first. The main connection save runs
       // last so its query refresh cannot race in an older defaults snapshot.
       if (!isMediaProvider) {
@@ -1477,6 +1493,7 @@ export function ConnectionEditor({
     selectedVideoProvider,
     selectedVideoDefaultsService,
     localVideoDefaults,
+    voiceForModel,
     updateConnection,
     saveConnectionDefaults,
     conn,

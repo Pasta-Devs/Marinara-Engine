@@ -286,7 +286,7 @@ const NON_REASONING_VARIANT =
 export function isCustomGatewayReasoningModel(model: string): boolean {
   const id = capabilityModelId(model)
     .replace(/^.*\//u, "")
-    .replace(/^(?:[a-z]{2,4}\.)?anthropic\./u, "");
+    .replace(/^(?:[a-z-]+\.)?anthropic\./u, "");
   if (NON_REASONING_VARIANT.test(id)) return false;
   return (
     /^o[1-9](?:$|[-.])/u.test(id) ||

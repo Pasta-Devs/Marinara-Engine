@@ -82,9 +82,9 @@ try {
   });
   assert.deepEqual(linked, [white, possessed], "each linked folder once, items without a link skipped");
 
-  const available = (options: Parameters<typeof listCharacterSprites>[1], modes = ["expressions", "full-body"]) =>
-    buildAvailableSpriteCharacter(owner, "Raven", listCharacterSprites(owner, options)!, modes as never)!;
-  const pickAll = (character: ReturnType<typeof available>, expression: string) =>
+  const available = async (options: Parameters<typeof listCharacterSprites>[1], modes = ["expressions", "full-body"]) =>
+    buildAvailableSpriteCharacter(owner, "Raven", (await listCharacterSprites(owner, options))!, modes as never)!;
+  const pickAll = (character: Awaited<ReturnType<typeof available>>, expression: string) =>
     rolls.map((roll) => {
       Math.random = () => roll;
       return validateSpriteExpressionEntries([{ characterId: owner, expression }], [character]).expressions[0]
@@ -107,7 +107,7 @@ try {
   assert.deepEqual([...heldBackSpriteFolderIds(folders, [...linked, "gone"], null)].length, 3, "a dangling link");
 
   // Nothing worn.
-  const unworn = available({ link: null, linkedFolderIds: linked });
+  const unworn = await available({ link: null, linkedFolderIds: linked });
   for (const handle of [neutralWhite, plainLabelWhite, smileWhite, neutralPossessed])
     assert.ok(unworn.expressions.includes(handle), `${handle} stays listed`);
   assert.deepEqual(
@@ -177,12 +177,12 @@ try {
   );
 
   // Without wardrobe links the roll is unchanged: the outfit variant joins the plain roll.
-  const legacy = available({ link: null });
+  const legacy = await available({ link: null });
   assert.equal(legacy.heldBack, undefined);
   assert.ok(pickAll(legacy, "neutral").includes(neutralWhite), "folders no item links keep rolling (#8580)");
 
   // The White Raven outfit worn: its folder's sprites are the pool, the Form's stays out.
-  const worn = available({ link: { folderId: white, locked: false }, linkedFolderIds: linked });
+  const worn = await available({ link: { folderId: white, locked: false }, linkedFolderIds: linked });
   for (const pick of pickAll(worn, "neutral"))
     assert.ok([neutralWhite, plainLabelWhite].includes(pick!), `worn outfit: ${pick} comes from its folder`);
   assert.deepEqual([...new Set(pickAll(worn, "idle"))], [idleWhite], "worn outfit: its body folder");

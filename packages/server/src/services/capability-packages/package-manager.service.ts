@@ -79,6 +79,8 @@ import {
 import { safeFetch } from "../../utils/security.js";
 import { sanitizeExperienceAsset } from "./experience-asset-sanitizer.js";
 import { readRulesetPackageFile } from "../game/ruleset-package-file.js";
+import { OutboundResponseError, OutboundUrlPolicyError } from "../../utils/outbound-http.js";
+import { CatalogUnreachableError } from "../../lib/app-error.js";
 import { logger } from "../../lib/logger.js";
 import { openZipArchive, type ZipArchive, type ZipEntry, type ZipEntryBudget } from "../../lib/zip-reader.js";
 import { getBuildBranch } from "../../config/build-info.js";
@@ -1650,6 +1652,10 @@ async function readStoreListings(storeUrl: string | null, fetchStore: typeof saf
   return { listings, kits };
 }
 
+function checkCatalogHostStatus(status: number) {
+  if (status === 429 || (status >= 500 && status < 600)) throw new CatalogUnreachableError(`HTTP ${status}`);
+}
+
 export const capabilityPackageManager = {
   async catalog(
     fetchCatalog: typeof safeFetch = safeFetch,
@@ -1666,7 +1672,28 @@ export const capabilityPackageManager = {
           { listings: new Map(), kits: [] },
           { listings: new Map(), kits: [] },
         ]);
-    const response = await fetchCatalogDocument(CATALOG_URL, fetchCatalog);
+    let response: Response;
+    try {
+      response = await fetchCatalogDocument(CATALOG_URL, fetchCatalog);
+    } catch (error) {
+      if (error instanceof OutboundUrlPolicyError) throw error;
+      // A proxy can return an HTML 429 or 5xx that safeFetch refuses before returning a Response.
+      if (error instanceof OutboundResponseError) {
+        checkCatalogHostStatus(error.responseStatus);
+        throw error;
+      }
+      // fetch wraps connection failures in a TypeError. DNS lookup can also reject directly.
+      const cause = error instanceof Error ? (error.cause ?? error) : error;
+      const code = cause && typeof cause === "object" && "code" in cause ? cause.code : undefined;
+      const reason =
+        typeof code === "string" && /^[A-Z0-9_]{1,64}$/u.test(code)
+          ? code
+          : cause instanceof Error && cause.name === "TimeoutError"
+            ? "timeout"
+            : "network";
+      throw new CatalogUnreachableError(reason);
+    }
+    checkCatalogHostStatus(response.status);
     if (!response.ok) throw new Error(`Catalog request failed with HTTP ${response.status}`);
     // Per-entry tolerant: a catalog entry built for a NEWER Engine (unknown
     // manifest keys under this Engine's strict schemas) is dropped with a log

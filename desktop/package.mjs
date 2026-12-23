@@ -10,10 +10,16 @@
 // not show.
 //
 // Usage: node package.mjs [--installers] [--out <folder>] [-- <extra pnpm deploy options>]
+//        node package.mjs --sign <certificate> [--trial] [--engine <folder>] [--out <folder>]
+//        node package.mjs --installers --app <finished macOS app> [--out <folder>]
 // --installers also builds this system's installers from the same folder, for this machine's architecture (no
 // cross-builds: the server's native modules are installed for it): an NSIS installer on Windows, a dmg and a zip on
 // macOS, an AppImage and a deb on Linux, named Marinara-Engine-<version>-<system>-<arch>.<ext>. They are unsigned and
-// nothing is published. --out puts the packaged folder and the installers somewhere other than desktop/dist. Options
+// nothing is published. --sign signs the macOS app with hardened runtime and entitlements.mac.plist, by the SHA-1 hash
+// of a certificate in the keychain CSC_KEYCHAIN names; --trial is for a self-signed one (macos-signing.mjs makes both
+// keychains). --engine takes the Engine's files from a copy of a packaged app's resources folder instead of the build,
+// so the job that signs runs no code of the Engine or its packages. --app makes the macOS installers from an app that is
+// finished already, signed and notarized, and changes nothing in it. --out puts the packaged folder and the installers somewhere other than desktop/dist. Options
 // after -- go to the pnpm deploy that installs the server's dependencies, for example --offline or --store-dir. It
 // prints the folder's size and its ten largest parts, and the installers' sizes.
 import { spawnSync } from "node:child_process";
@@ -37,9 +43,16 @@ const desktop = import.meta.dirname;
 const root = join(desktop, "..");
 const args = process.argv.slice(2);
 const passThrough = args.includes("--") ? args.splice(args.indexOf("--")).slice(1) : [];
-const outIndex = args.indexOf("--out");
-const out = resolve(outIndex === -1 ? join(desktop, "dist") : (args[outIndex + 1] ?? ""));
+/** @param {string} name */
+const option = (name) => (args.includes(name) ? (args[args.indexOf(name) + 1] ?? "") : null);
+const out = resolve(option("--out") ?? join(desktop, "dist"));
 const installers = args.includes("--installers");
+const engineOption = option("--engine");
+const engine = engineOption === null ? null : resolve(engineOption);
+const certificate = option("--sign");
+if (certificate !== null && !/^[0-9A-F]{40}$/u.test(certificate)) {
+  throw new Error("--sign takes the SHA-1 hash of a certificate, as security find-identity prints it.");
+}
 // The app carries the Engine's version (the root package.json), not the desktop project's placeholder.
 const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 /**
@@ -48,12 +61,48 @@ const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
  */
 const artifactName = (system) => `Marinara-Engine-${version}-${system}-${process.arch}.\${ext}`;
 
+/** What the packaged folder and the installers share. */
+const product = {
+  // The uninstall entry and the data folder follow from these two: they never change once people have installed.
+  appId: "net.marinaraengine.desktop",
+  productName: "Marinara Engine",
+  extraMetadata: { version },
+  directories: { output: out },
+  // No update metadata and no release lookup. Without this, electron-builder takes the GitHub repository from git,
+  // and in CI on a tag it would look for a release to publish to.
+  publish: null,
+};
+/** @type {import("electron-builder").MacConfiguration} */
+const mac = {
+  identity: null,
+  target: ["dmg", "zip"],
+  artifactName: artifactName("macos"),
+  // An icns, from the 1024 px file that scripts/art/build-app-icons.mjs writes with the margin macOS icons have.
+  icon: join(desktop, "icons/mac.png"),
+};
+/** @param {string[]} artifacts */
+const installersOf = (artifacts) =>
+  // Not the update block maps electron-builder writes beside some installers.
+  artifacts.filter((file) => /^Marinara-Engine-.+\.(exe|dmg|zip|AppImage|deb)$/u.test(basename(file)));
+
+const finishedApp = option("--app");
+if (finishedApp !== null) {
+  const prepackaged = resolve(finishedApp);
+  if (!installers || !existsSync(join(prepackaged, "Contents/Info.plist"))) {
+    throw new Error("--app takes a macOS app and goes with --installers.");
+  }
+  const artifacts = await build({ projectDir: desktop, prepackaged, publish: "never", config: { ...product, mac } });
+  reportSize(prepackaged, installersOf(artifacts));
+  process.exit();
+}
+
+// Not with --app or --engine: the job that signs has no build in its checkout.
 for (const file of [
   "packages/server/dist/index.js",
   "packages/client/dist/index.html",
   "packages/shared/dist/index.js",
 ]) {
-  if (!existsSync(join(root, file))) {
+  if (engine === null && !existsSync(join(root, file))) {
     process.stderr.write(`Missing ${file}. Build Marinara Engine first: pnpm build (in ${root})\n`);
     process.exit(1);
   }
@@ -100,57 +149,86 @@ const dependenciesLeftOut = [
   // The bundled pi command and its RPC entry. Professor Mari imports the package's main build, which never loads
   // the bundle.
   "!@earendil-works/pi-coding-agent/dist/bundle{,/**}",
+  // On Linux, sharp's native build: its add-on and its libvips (desktop/README.md, "Pictures on Linux"). Electron
+  // loads the system's GLib, and the dynamic linker then sends GLib calls of that add-on and libvips to it instead of to
+  // the GLib inside libvips, which crashed the server (#11346, electron/electron#46323). Without them sharp loads its
+  // WebAssembly build, @img/sharp-wasm32, whose GLib is inside the WebAssembly module.
+  ...(process.platform === "linux" ? ["!**/@img/sharp-{,libvips-}linux*{,/**}"] : []),
 ];
 // Chromium's language files for the languages the Engine shows, each with its regional variants: electron-builder
 // keeps en-US and en-GB for "en", and zh-CN and zh-TW for "zh". On a system in another language Chromium falls back to
 // English, and main.mjs keeps the spell-checker on the system's language.
-const { UI_LANGUAGE_CODES } = await import(pathToFileURL(join(root, "packages/shared/dist/utils/ui-locales.js")).href);
+const { UI_LANGUAGE_CODES } = await import(pathToFileURL(join(root, "packages/shared/src/utils/ui-locales.ts")).href);
 const electronLanguages = [...new Set(UI_LANGUAGE_CODES.map((/** @type {string} */ code) => code.split("-")[0]))];
 
 const stage = mkdtempSync(join(tmpdir(), "marinara-desktop-stage-"));
 try {
-  // The server's production dependencies as plain folders (no links, which an installer cannot carry), from the
-  // workspace lockfile with its patches, the way the Docker image installs them for production. Install scripts stay
-  // off: the native packages ship their binaries prebuilt.
-  const deploy = spawnSync(
-    process.execPath,
-    [
-      join(root, "scripts/pnpm-runner.mjs"),
-      "--filter",
-      "@marinara-engine/server",
-      "deploy",
-      "--prod",
-      "--node-linker",
-      "hoisted",
-      "--ignore-scripts",
-      ...passThrough,
-      join(stage, "server"),
-    ],
-    { cwd: root, stdio: "inherit" },
-  );
-  if (deploy.status !== 0) throw new Error(`pnpm deploy of the server failed (exit code ${deploy.status}).`);
   const modules = join(stage, "server", "node_modules");
-  // pnpm's own state, and the browser build of ONNX Runtime, which the Docker image drops too: the server runs the
-  // native one.
-  for (const name of [".bin", ".modules.yaml", ".pnpm-workspace-state-v1.json", "onnxruntime-web"]) {
-    rmSync(join(modules, name), { recursive: true, force: true });
-  }
-  // The deploy copies the whole shared package; the server needs its manifest and build.
-  const shared = join(modules, "@marinara-engine", "shared");
-  rmSync(shared, { recursive: true, force: true });
-  mkdirSync(shared, { recursive: true });
-  cpSync(join(root, "packages/shared/package.json"), join(shared, "package.json"));
-  cpSync(join(root, "packages/shared/dist"), join(shared, "dist"), { recursive: true });
+  if (engine === null) {
+    // The server's production dependencies as plain folders (no links, which an installer cannot carry), from the
+    // workspace lockfile with its patches, the way the Docker image installs them for production. Install scripts stay
+    // off: the native packages ship their binaries prebuilt.
+    const deploy = spawnSync(
+      process.execPath,
+      [
+        join(root, "scripts/pnpm-runner.mjs"),
+        "--filter",
+        "@marinara-engine/server",
+        "deploy",
+        "--prod",
+        "--node-linker",
+        "hoisted",
+        "--ignore-scripts",
+        ...passThrough,
+        join(stage, "server"),
+      ],
+      { cwd: root, stdio: "inherit" },
+    );
+    if (deploy.status !== 0) throw new Error(`pnpm deploy of the server failed (exit code ${deploy.status}).`);
+    // pnpm's own state, and the browser build of ONNX Runtime, which the Docker image drops too: the server runs the
+    // native one.
+    for (const name of [".bin", ".modules.yaml", ".pnpm-workspace-state-v1.json", "onnxruntime-web"]) {
+      rmSync(join(modules, name), { recursive: true, force: true });
+    }
+    // The deploy copies the whole shared package; the server needs its manifest and build.
+    const shared = join(modules, "@marinara-engine", "shared");
+    rmSync(shared, { recursive: true, force: true });
+    mkdirSync(shared, { recursive: true });
+    cpSync(join(root, "packages/shared/package.json"), join(shared, "package.json"));
+    cpSync(join(root, "packages/shared/dist"), join(shared, "dist"), { recursive: true });
 
-  // Without the Claude Code build, the server checks a download against the hash its build wrote for this system
-  // (packages/server/scripts/build.mjs). With no hash there, the app could never get Claude Code.
-  const claudeCode = `@anthropic-ai/claude-agent-sdk-${process.platform}-${process.arch}`;
-  const sdk = JSON.parse(readFileSync(join(modules, "@anthropic-ai/claude-agent-sdk/package.json"), "utf8"));
-  const pinned = `${claudeCode}@${sdk.optionalDependencies?.[claudeCode]}`;
-  const integrityFile = join(root, "packages/server/dist/config/claude-code-integrity.json");
-  if (!existsSync(integrityFile) || !JSON.parse(readFileSync(integrityFile, "utf8"))[pinned]) {
-    throw new Error(`${integrityFile} has no hash for ${pinned}, so the app could not download Claude Code.`);
+    // Without the Claude Code build, the server checks a download against the hash its build wrote for this system
+    // (packages/server/scripts/build.mjs). With no hash there, the app could never get Claude Code.
+    const claudeCode = `@anthropic-ai/claude-agent-sdk-${process.platform}-${process.arch}`;
+    const sdk = JSON.parse(readFileSync(join(modules, "@anthropic-ai/claude-agent-sdk/package.json"), "utf8"));
+    const pinned = `${claudeCode}@${sdk.optionalDependencies?.[claudeCode]}`;
+    const integrityFile = join(root, "packages/server/dist/config/claude-code-integrity.json");
+    if (!existsSync(integrityFile) || !JSON.parse(readFileSync(integrityFile, "utf8"))[pinned]) {
+      throw new Error(`${integrityFile} has no hash for ${pinned}, so the app could not download Claude Code.`);
+    }
   }
+  // The Engine's files, and where the app's resources folder has them.
+  const engineFiles = [
+    { from: join(root, "packages/server/package.json"), to: "packages/server/package.json" },
+    {
+      from: join(root, "packages/server/dist"),
+      to: "packages/server/dist",
+      filter: ["**/*", "!**/*.map", "!**/*.d.ts"],
+    },
+    { from: modules, to: "packages/server/node_modules", filter: ["**/*", ...dependenciesLeftOut] },
+    { from: join(root, "packages/client/dist"), to: "packages/client/dist" },
+    { from: join(root, "scripts/server-supervisor.mjs"), to: "scripts/server-supervisor.mjs" },
+    { from: join(root, "scripts/read-launcher-env.mjs"), to: "scripts/read-launcher-env.mjs" },
+    // The storage format this build reads: the first run refuses to copy data in a newer one (take-over.mjs).
+    { from: join(root, "storage-format.json"), to: "storage-format.json" },
+    // The guides the in-app documentation and Professor Mari read; the README's screenshots stay out, as in Docker.
+    { from: join(root, "README.md"), to: "README.md" },
+    { from: join(root, "docs"), to: "docs", filter: ["**/*", "!screenshots/**"] },
+  ];
+  // With --engine they lie there already, without what stays out.
+  const extraResources = engine === null ? engineFiles : engineFiles.map(({ to }) => ({ from: join(engine, to), to }));
+  const missing = extraResources.find(({ from }) => !existsSync(from));
+  if (missing) throw new Error(`${missing.from} is missing.`);
 
   /** @type {string | null} */
   let appOutDir = null;
@@ -160,35 +238,18 @@ try {
     dir: !installers,
     publish: "never",
     config: {
-      // The uninstall entry and the data folder follow from these two: they never change once people have installed.
-      appId: "net.marinaraengine.desktop",
-      productName: "Marinara Engine",
-      extraMetadata: { version },
-      directories: { output: out },
-      // electron-builder makes each system's icon from it: an icns needs at least 512 px, an ico 256 px.
-      icon: join(root, "packages/client/public/icon-512.png"),
-      // No update metadata and no release lookup. Without this, electron-builder takes the GitHub repository from git,
-      // and in CI on a tag it would look for a release to publish to.
-      publish: null,
+      ...product,
       // The Electron binary that `pnpm --dir desktop install` downloaded and checked, not a second download.
       electronDist: join(desktop, "node_modules/electron/dist"),
       electronLanguages,
-      files: ["main.mjs"],
-      extraResources: [
-        { from: join(root, "packages/server/package.json"), to: "packages/server/package.json" },
-        {
-          from: join(root, "packages/server/dist"),
-          to: "packages/server/dist",
-          filter: ["**/*", "!**/*.map", "!**/*.d.ts"],
-        },
-        { from: modules, to: "packages/server/node_modules", filter: ["**/*", ...dependenciesLeftOut] },
-        { from: join(root, "packages/client/dist"), to: "packages/client/dist" },
-        { from: join(root, "scripts/server-supervisor.mjs"), to: "scripts/server-supervisor.mjs" },
-        { from: join(root, "scripts/read-launcher-env.mjs"), to: "scripts/read-launcher-env.mjs" },
-        // The guides the in-app documentation and Professor Mari read; the README's screenshots stay out, as in Docker.
-        { from: join(root, "README.md"), to: "README.md" },
-        { from: join(root, "docs"), to: "docs", filter: ["**/*", "!screenshots/**"] },
+      // main.mjs shows one of the two icons: the menu bar's on macOS, the app's in the tray and on Linux's window.
+      files: [
+        "main.mjs",
+        "move-data.mjs",
+        "take-over.mjs",
+        process.platform === "darwin" ? "icons/menu-bar.png" : "icons/icon.png",
       ],
+      extraResources,
       // The shell has no dependencies of its own to rebuild, and the server's native packages are N-API builds.
       npmRebuild: false,
       nodeGypRebuild: false,
@@ -198,22 +259,27 @@ try {
         // NODE_OPTIONS can carry the server's heap size (scripts/server-supervisor.mjs) and NODE_EXTRA_CA_CERTS a
         // company's certificate, so both stay.
         enableNodeOptionsEnvironmentVariable: true,
-        // Playwright drives the packaged smoke test through --inspect; turn this off with signing (#11270).
+        // Playwright drives the packaged smoke tests through --inspect, on the signed app too (#11270).
         enableNodeCliInspectArguments: true,
         onlyLoadAppFromAsar: true,
         // The window only loads the server's http(s) address.
         grantFileProtocolExtraPrivileges: false,
-        // Unsigned until the signing slice: flipping the fuses breaks Electron's ad-hoc signature, which Apple
-        // Silicon needs to run the binary at all.
-        resetAdHocDarwinSignature: process.platform === "darwin",
+        // Flipping the fuses breaks Electron's ad-hoc signature, which Apple Silicon needs to run the binary at all.
+        resetAdHocDarwinSignature: process.platform === "darwin" && certificate === null,
       },
-      mac: { identity: null, target: ["dmg", "zip"], artifactName: artifactName("macos") },
-      win: { target: "nsis", artifactName: artifactName("windows") },
+      // With --sign, a certificate electron-builder cannot use fails the build instead of leaving the app unsigned.
+      forceCodeSigning: certificate !== null,
+      mac: certificate === null ? mac : { ...mac, ...signing(certificate) },
+      // An ico, from the 1024 px file that scripts/art/build-app-icons.mjs writes.
+      win: { target: "nsis", artifactName: artifactName("windows"), icon: join(desktop, "icons/icon.png") },
       // One click for the current user: no administrator prompt and no questions. The uninstaller removes the program
       // and keeps the data folder (%APPDATA%\Marinara Engine).
       nsis: { oneClick: true, perMachine: false, deleteAppDataOnUninstall: false },
       linux: {
         executableName: "marinara-engine",
+        // The folder, not icon.png in it: from a folder with an icon.png electron-builder makes the sizes from 16 to 512
+        // px. It would install a single file as it is, at 1024 px, a size Linux's hicolor icon theme does not list.
+        icon: join(desktop, "icons"),
         // The deb installs an AppArmor profile that lets Chromium's sandbox start on Ubuntu 24.04. An AppImage cannot
         // install one, so there its launcher turns the sandbox off (desktop/README.md).
         target: ["AppImage", "deb"],
@@ -230,20 +296,43 @@ try {
       },
     },
   });
-  // Not the update block maps electron-builder writes beside some installers.
-  const installerFiles = artifacts.filter((file) =>
-    /^Marinara-Engine-.+\.(exe|dmg|zip|AppImage|deb)$/u.test(basename(file)),
-  );
-  if (appOutDir) reportSize(appOutDir, installerFiles);
+  if (appOutDir) reportSize(appOutDir, installersOf(artifacts));
 } finally {
   rmSync(stage, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }
 
 /**
- * The resources folder of a packaged folder, which holds the Engine: inside the app bundle on macOS.
+ * How electron-builder signs the macOS app with --sign. macos-signing.mjs checks the result, every Mach-O file included.
+ * @param {string} hash
+ * @returns {import("electron-builder").MacConfiguration}
+ */
+function signing(hash) {
+  // On a user's Mac the hardened runtime refuses an app what it has no entitlement for. GitHub's macOS runners do not
+  // (System Integrity Protection is off there), so smoke tests on them would pass whatever the entitlements are. A
+  // trial also asks for the rule by name, which the runners do follow: no executable memory without its entitlement,
+  // and the end of a program that runs unsigned code. Apple does not document "enforcement", so only a trial has it.
+  const trialFlags = ["--options", "runtime,enforcement,kill,hard"];
+  return {
+    identity: hash,
+    hardenedRuntime: true,
+    entitlements: join(desktop, "entitlements.mac.plist"),
+    entitlementsInherit: join(desktop, "entitlements.mac.plist"),
+    additionalArguments: args.includes("--trial") ? trialFlags : [],
+    // Only programs, libraries and bundles. electron-builder would also sign every other binary file, thousands of
+    // pictures among them, each with a request to Apple's timestamp server; the app's seal covers those.
+    signIgnore: ["\\.(?!(?:node|dylib|framework|app)$)[^./]+$"],
+    // macos-signing.mjs sends the app to Apple, in a step of its own that holds the API key.
+    notarize: false,
+  };
+}
+
+/**
+ * The resources folder of a packaged folder, which holds the Engine: inside the app bundle on macOS. It takes the bundle
+ * itself too.
  * @param {string} folder
  */
 function resourcesOf(folder) {
+  if (folder.endsWith(".app")) return join(folder, "Contents", "Resources");
   const bundle = readdirSync(folder).find((name) => name.endsWith(".app"));
   return bundle ? join(folder, bundle, "Contents", "Resources") : join(folder, "resources");
 }

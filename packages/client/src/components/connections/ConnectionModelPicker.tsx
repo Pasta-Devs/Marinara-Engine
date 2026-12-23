@@ -92,6 +92,7 @@ type PickerRow = {
   deprecated?: boolean;
   retiresAt?: string;
   decision?: true;
+  speech?: true;
 };
 
 type CostFilter = "free" | "included" | "paid";
@@ -152,6 +153,7 @@ export function ConnectionModelPicker({
   onPickDefault,
   listAddress,
   fallbackAddress,
+  busy = false,
 }: {
   /** An Own address being typed ("/proxy/openai"): list the models there instead of the Connection's list. */
   listAddress?: string;
@@ -205,6 +207,8 @@ export function ConnectionModelPicker({
   offerDefault?: boolean;
   /** Picking "Default" in place (the Model editor). Without it a pick finds or saves the Connection's Default Model. */
   onPickDefault?: () => void | Promise<void>;
+  /** The host is testing the chosen model: the list takes no other pick until it is done. */
+  busy?: boolean;
 }) {
   const { t } = useTranslation();
   const [search, setSearch] = useState("");
@@ -259,7 +263,7 @@ export function ConnectionModelPicker({
   // Add mode on a wide screen: the row under the pointer or focus shows its facts in a side column.
   const [detailId, setDetailId] = useState<string | null>(null);
   const modelStar = useModelStar();
-  const saving = updateConnection.isPending || pickModel.isPending;
+  const saving = busy || updateConnection.isPending || pickModel.isPending;
 
   useEffect(() => {
     // A new connection starts with an empty search.
@@ -291,13 +295,14 @@ export function ConnectionModelPicker({
       ),
     [builtInModels, modelList.isLoading, provider, remoteModels],
   );
-  // A decision model can't chat, so it is listed only where the caller asks for it (the Decision tab). The
-  // vendor and cost chips come from the rows this list can show, so none of them leads to an empty list.
-  const listable = (row: PickerRow) => (only ? only(row) : !row.decision);
+  // A decision or speech model can't chat, so it is listed only where the caller asks for it (the Decision and Voice
+  // tabs) or on a voice Model itself. The vendor and cost chips come from the rows this list can show, so none of
+  // them leads to an empty list.
+  const listable = (row: PickerRow) => (only ? only(row) : !row.decision && !(row.speech && isChatProvider(provider)));
   const listed = useMemo(
     () => options.filter(listable),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- listable reads only `only`
-    [options, only],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- listable reads only `only` and provider
+    [options, only, provider],
   );
   // "Paid" only says something where the catalog also has models in the plan (NanoGPT).
   const showCostBadges = useUIStore((s) => s.showCostBadges);

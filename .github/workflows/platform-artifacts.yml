@@ -41,6 +41,7 @@ on:
       - "start*"
       - "android/**"
       - "win/**"
+      - "desktop/signpath-artifact-configuration.xml"
 
 permissions:
   contents: read
@@ -157,11 +158,43 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install NSIS
-        run: sudo apt-get update && sudo apt-get install -y nsis
+      - name: Install NSIS and ExifTool
+        run: sudo apt-get update && sudo apt-get install -y nsis libimage-exiftool-perl
       - name: Compile installer pinned to this checkout
         working-directory: win/installer
         run: makensis -DRELEASE_COMMIT="$(git rev-parse HEAD)" installer.nsi
+      # SignPath signs the installer only when these two match (signpath-artifact-configuration.xml).
+      - name: Check the installer's product name and version
+        working-directory: win/installer
+        run: |
+          version="$(node -p "require('../../package.json').version")"
+          installer="Marinara-Engine-Installer-${version}.exe"
+          exiftool -ProductName -ProductVersion -FileVersion -ProductVersionNumber -CompanyName -FileDescription \
+            -LegalCopyright "$installer"
+          name="$(exiftool -s3 -ProductName "$installer")"
+          product_version="$(exiftool -s3 -ProductVersion "$installer")"
+          if [ "$name" != "Marinara Engine" ] || [ "$product_version" != "$version" ]; then
+            echo "::error::The installer's product name is '${name}' and its product version '${product_version}', not Marinara Engine and ${version}."
+            exit 1
+          fi
+      # SignPath's schema states no licence, so it is downloaded here rather than kept in the repository.
+      - name: Check the SignPath artifact configurations against SignPath's schema
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://app.signpath.io/Web/artifact-configuration/v1.xsd -OutFile "$env:RUNNER_TEMP/signpath.xsd"
+          $settings = [System.Xml.XmlReaderSettings]::new()
+          $settings.ValidationType = 'Schema'
+          $settings.ValidationFlags = $settings.ValidationFlags -bor 'ReportValidationWarnings'
+          $null = $settings.Schemas.Add('http://signpath.io/artifact-configuration/v1', "$env:RUNNER_TEMP/signpath.xsd")
+          $problems = [System.Collections.Generic.List[string]]::new()
+          $settings.add_ValidationEventHandler({ param($source, $details) $problems.Add("line $($details.Exception.LineNumber): $($details.Message)") })
+          foreach ($file in 'win/installer/signpath-artifact-configuration.xml', 'desktop/signpath-artifact-configuration.xml') {
+            $problems.Clear()
+            $reader = [System.Xml.XmlReader]::Create($file, $settings)
+            try { while ($reader.Read()) {} } finally { $reader.Dispose() }
+            if ($problems.Count) { $problems | ForEach-Object { Write-Host "::error file=$file::$_" }; exit 1 }
+            Write-Host "$file follows SignPath's schema."
+          }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-installer-compile-only

@@ -4204,6 +4204,7 @@
   "editor.tabs.sprites": "Sprites",
   "editor.tabs.stats": "Stats",
   "editor.tabs.voice": "Voice",
+  "errors.catalogUnreachable": "The agent catalog can’t be reached. Installed agents keep working.",
   "errors.duration.minutes_one": "{{count}} minute",
   "errors.duration.minutes_other": "{{count}} minutes",
   "errors.duration.seconds_one": "{{count}} second",

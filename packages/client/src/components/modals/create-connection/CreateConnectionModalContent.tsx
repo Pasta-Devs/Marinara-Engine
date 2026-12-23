@@ -78,12 +78,14 @@ import {
   kindsOf,
   NATIVE_DECISION_SOURCE,
   mediaBackendOf,
+  passedJobUpdate,
   ServiceTile,
   type AddableKind,
   type ChipKind,
   type ConnectionRowLite,
   type LocalPreset,
   type ModelPick,
+  type PassedJob,
   type ServiceId,
   type Target,
   type TestResult,
@@ -248,7 +250,7 @@ export function CreateConnectionModalContent({
   // model without log-probabilities is never saved.
   const [jobTest, setJobTest] = useState<{ ok: boolean; message: string } | null>(null);
   const [jobTesting, setJobTesting] = useState(false);
-  const passedJob = useRef<Record<string, { model: string; name: string }>>({});
+  const passedJob = useRef<Record<string, PassedJob>>({});
   const runJobTestAction = useRef<() => Promise<void>>(async () => {});
   const [query, setQuery] = useState("");
   // The job of the menu tab a service was picked on (Video, Voice, Decision): "use it for" offers that job's row.
@@ -487,7 +489,8 @@ export function CreateConnectionModalContent({
           if (picked.has(id)) {
             // A model tapped after a passed test gives way to the one that passed.
             const passed = passedJob.current[id];
-            if (passed && row && row.model !== passed.model) await updateRow.mutateAsync({ id, ...passed });
+            const restored = passed && row && passedJobUpdate(row, passed);
+            if (restored) await updateRow.mutateAsync({ id, ...restored });
             continue;
           }
           // A decision or voice Model stays only after its test passed (runJobTest records the pick).
@@ -1228,7 +1231,8 @@ export function CreateConnectionModalContent({
           type="button"
           data-add-connection-job-test-run
           onClick={() => void runJobTestAction.current()}
-          disabled={jobTesting || !mediaRow || (jobPicker && !mediaRow.model?.trim())}
+          // A pick still being saved is not on the row the test reads.
+          disabled={jobTesting || pickSaving || !mediaRow || (jobPicker && !mediaRow.model?.trim())}
           className={PRIMARY_CLASS}
         >
           {jobTesting && <Spinner size="sm" aria-hidden="true" />}
@@ -1450,6 +1454,7 @@ export function CreateConnectionModalContent({
               setTarget={setTarget}
               setPicks={setPicks}
               setJobTest={setJobTest}
+              jobTesting={jobTesting}
               setJobTesting={setJobTesting}
               passedJob={passedJob}
               setMediaCreating={setMediaCreating}

@@ -145,7 +145,7 @@ async function buildNativeCharacterExport(
         spec: "chara_card_v2",
         spec_version: "2.0",
         data: portableData,
-        spriteCatalog: readOptionalSpriteCatalog(char.id),
+        spriteCatalog: await readOptionalSpriteCatalog(char.id),
         // avatar, sprites and gallery are streamed here, in that order.
         [slot]: 0,
         metadata: {
@@ -290,7 +290,7 @@ async function buildNativePersonaExport(
       exportedAt: new Date().toISOString(),
       data: {
         ...personaData,
-        spriteCatalog: personaId ? readOptionalSpriteCatalog(personaId) : undefined,
+        spriteCatalog: personaId ? await readOptionalSpriteCatalog(personaId) : undefined,
         // avatar, sprites and gallery are streamed here, in that order.
         [slot]: 0,
         metadata: {
@@ -420,7 +420,7 @@ export async function buildCardPngBuffer(
   const charData = await embedCardReferenceImages(JSON.parse(char.data), budget);
   const v2Envelope = buildCompatibleCharacterExport(charData, sprites, {
     keepOnboarding: true,
-    ...(includeSprites ? { spriteCatalog: readOptionalSpriteCatalog(char.id) } : {}),
+    ...(includeSprites ? { spriteCatalog: await readOptionalSpriteCatalog(char.id) } : {}),
   });
   let pngBuffer = await readAvatarAsPng(char.avatarPath);
   // The card picture is the avatar as Marinara shows it: a crop chosen in the editor (a square of the source)

@@ -191,6 +191,12 @@ class StreamProgress(unittest.TestCase):
             seen = run((524, spent), (485, spent), done, effort="high")
             self.assertEqual(seen.efforts, ["high", "medium"])
             self.assertEqual(str(seen.error), "the finder reply reached its 64000-token output cap at effort medium")
+        # Sonnet 5.5 takes about the finder's 600 s box to think to its cap, and the finder of run 51021179909 (#11332)
+        # reached it 1.7 s past the box. The resend gets a box of its own, so only the deadline makes a cap late.
+        with self.subTest("a reply capped just past its box, with the deadline far off, goes down a level"):
+            seen = run((602, spent), (300, done), effort="high", deadline=1500)
+            self.assertEqual((seen.error, seen.result, seen.efforts), (None, {"findings": []}, ["high", "medium"]))
+            self.assertIn("output cap at effort high; retrying at medium", seen.out.getvalue())
         # Run 41931881745's packet 0 finder: empty after 8 s and 50 s, then thinking to its cap for 480 s, about 2 s
         # inside its 600 s box; after this request's longer waits the cap comes 12 s past it. The time chat lost to the
         # gateway does not count against the box, so the reply still goes down a level, as does one capped after a
@@ -455,84 +461,278 @@ class StreamProgress(unittest.TestCase):
         # A file without touched lines, such as a pure rename, weighs nothing but still goes in a part.
         self.assertEqual(reviewer.finder_parts(NS(chunks=[["a.js", "b.js", "c.js"]], allowed={"a.js": {"RIGHT": {1, 2}}, "c.js": {"LEFT": {1, 2}}}), 0), [["a.js"], ["b.js", "c.js"]])
 
-    def test_a_packet_the_finder_cannot_finish_is_reviewed_in_two_parts(self):
+    def finder_notes(self, files, cut):
+        return [
+            f"This is part {number} of 2 of the packet. Review only these focus files: {', '.join(part)}."
+            for number, part in ((1, files[:cut]), (2, files[cut:]))
+        ]
+
+    # One finder on one packet, through the real chat and Claude stream code, in virtual time. A reply is (seconds, how it
+    # ends): "capped", "done", "text" for one without a tool call, or an error that breaks the stream; "silent" streams
+    # nothing until the process ends. whole gives the whole packet's replies by effort, and parts the two parts', the same
+    # one each time a part asks. The clock moves when every side find_packet sent is waiting on its reply: to the next
+    # reply's end or, sooner, to the end of what find_packet waits for. Each side starts the start seconds after it is
+    # sent, and its run goes on the hold seconds after chat has its reply.
+    def find(self, whole, parts=((50, "done"), (50, "done")), effort="high", chunk=None, deadline=3600, start=0, hold=0,
+             cost_limit=0, concurrency=16, prompt_tokens=45441):
         files, allowed = self.packet_2906()
         submit = reviewer.SUBMIT_FINDINGS["function"]["name"]
-        notes = [
-            f"This is part {number} of 2 of the packet. Review only these focus files: {', '.join(part)}."
-            for number, part in ((1, files[:13]), (2, files[13:]))
-        ]
-        # A reply is capped when capped(note) holds for its part's note, "" for the whole packet; each reply takes the
-        # given seconds, and each worker starts the start seconds after its job is submitted. The parts run at once, so
-        # the fixture keeps its record under a lock.
-        def run(effort="high", capped=lambda note: not note, chunk=files, seconds=0, deadline=3600, start=0):
-            lock = threading.Lock()
-            clock = [0]
-            seen = NS(calls=[], out=io.StringIO(), reports=None, error=None)
-            class LatePool(ThreadPoolExecutor):
-                def submit(self, function, *args, **kwargs):
-                    def late(*args, **kwargs):
-                        with lock:
-                            clock[0] += start
-                        return function(*args, **kwargs)
-                    return super().submit(late, *args, **kwargs)
-            def chat(ctx, role, messages, tools, choice, cache_key="", until=None, settings=None):
-                note = messages[-1]["content"] if messages[-1]["content"].startswith("This is part") else ""
-                with lock:
-                    seen.calls.append((settings["effort"], note, messages, cache_key))
+        turn = threading.Condition()
+        clock, over = [0], []
+        aside, ends, sides = set(), {}, []
+        seen = NS(calls=[], closed=[], failed=[], out=io.StringIO(), reports=None, error=None)
+        def usage(output):
+            return NS(input_tokens=prompt_tokens, output_tokens=output, cache_read_input_tokens=0, cache_creation_input_tokens=0)
+        def pause(seconds):
+            with turn:
+                if threading.get_ident() not in aside:
                     clock[0] += seconds
-                if capped(note):
-                    return NS(tool_calls=None, capped=True, content=None, lost=0)
-                arguments = reviewer.json.dumps({"findings": [], "change_summary": [note or "whole"]})
-                return NS(tool_calls=[NS(id="t", function=NS(name=submit, arguments=arguments))], capped=False, content=None, lost=0)
-            settings = {"slot": "large", "model": "claude-sonnet-5-5", "api": "anthropic", "effort": effort,
-                        "max_tokens": 64000, "reads": 0, "chars": 0, "minutes": 10}
-            ctx = NS(packets=["packet"], chunks=[chunk], allowed=allowed, system="system", cache_key="key",
-                     deadline=deadline + reviewer.CHECKER_RESERVE_SECONDS, models={"finder": settings}, lock=lock,
-                     stats={"roles": {"finder": defaultdict(int)}})
+                    return
+                ends[threading.get_ident()] = clock[0] + seconds
+                turn.notify_all()
+                turn.wait_for(lambda: over or clock[0] >= ends[threading.get_ident()])
+                del ends[threading.get_ident()]
+        def wait(futures, timeout=None, return_when="ALL_COMPLETED"):
+            until = None if timeout is None else clock[0] + timeout
+            def ready():
+                done = [future for future in futures if future.done()]
+                return len(done) == len(futures) or bool(done and return_when == "FIRST_COMPLETED") or (
+                    return_when == "FIRST_EXCEPTION" and any(future.exception() for future in done))
+            while True:
+                with turn:
+                    self.assertTrue(turn.wait_for(lambda: len(ends) == sum(not side.done() for side in sides), 3), "a side never settled")
+                    if ready() or (until is not None and clock[0] >= until):
+                        return
+                    clock[0] = min([*ends.values(), *([] if until is None else [until])])
+                    turn.notify_all()
+        def detached(function, *args):
+            def side(*args):
+                aside.add(threading.get_ident())
+                with turn:
+                    clock[0] += start
+                return function(*args)
+            future = detach(side, *args)
+            sides.append(future)
+            def settled(future):
+                with turn:
+                    turn.notify_all()
+            future.add_done_callback(settled)
+            return future
+        class Reply:
+            def __init__(self, name, seconds, end):
+                self.name, self.seconds, self.end, self.ended = name, seconds, end, False
+            def __enter__(self): return self
+            def __exit__(self, *args):
+                if not self.ended:
+                    seen.closed.append(self.name)
+            def __iter__(self):
+                yield NS(type="message_start")
+                for half in (1, 2):
+                    pause(self.seconds / 2)
+                    if over and self.end == "silent":
+                        threading.Event().wait()
+                    if isinstance(self.end, Exception) and (over or half == 2):
+                        raise self.end
+                    yield delta(thinking="x")
+                self.ended = True
+            def get_final_message(self):
+                if self.end == "capped":
+                    return NS(stop_reason="max_tokens", content=[NS(type="thinking", model_dump=lambda **kwargs: {})], usage=usage(64000))
+                if self.end == "text":
+                    return NS(stop_reason="end_turn", content=[NS(type="text", text="no defects")], usage=usage(20000))
+                report = {"findings": [], "change_summary": [self.name]}
+                return NS(stop_reason="tool_use", content=[NS(type="tool_use", id="t", name=submit, input=report)], usage=usage(20000))
+        def stream(**request):
+            sent = request["output_config"]["effort"]
+            for text in (block.get("text", "") for message in request["messages"] for block in message["content"]):
+                if text.startswith("This is part"):
+                    return Reply(text, *parts[int(text.split()[3]) - 1])
+            return Reply("whole", *whole.get(sent, (0, "capped")))
+        def chat(ctx, role, messages, tools, choice, cache_key="", until=None, settings=None):
+            note = messages[-1]["content"] if messages[-1]["content"].startswith("This is part") else ""
+            with turn:
+                seen.calls.append((settings["effort"], note, messages, cache_key))
+            message = ask(ctx, role, messages, tools, choice, cache_key, until=until, settings=settings)
+            if hold and threading.get_ident() in aside:
+                pause(hold)
+            return message
+        ask, detach = reviewer.chat, getattr(reviewer, "detached", None)
+        settings = {"slot": "large", "model": "claude-sonnet-5-5", "api": "anthropic", "effort": effort,
+                    "max_tokens": 64000, "reads": 0, "chars": 0, "minutes": 10}
+        seen.ctx = ctx = NS(packets=["packet"], chunks=[chunk or files], allowed=allowed, system="system", cache_key="key",
+                            clients={"large": NS(messages=NS(stream=stream))}, models={"finder": settings}, lock=threading.Lock(),
+                            deadline=deadline + reviewer.CHECKER_RESERVE_SECONDS, cost_limit=cost_limit, spent_usd=0.0,
+                            failures={}, stats={"roles": {"finder": defaultdict(int)}})
+        modules = {"anthropic": NS(Timeout=lambda *args, **kwargs: None), "httpx2": NS(TimeoutException=TimeoutError, TransportError=OSError)}
+        with patch.dict(sys.modules, modules), patch.object(reviewer, "chat", chat), patch.object(reviewer.time, "monotonic", lambda: clock[0]), \
+                patch.object(reviewer.time, "sleep", pause), patch.object(reviewer, "detached", detached, create=True), \
+                patch.object(reviewer, "wait", wait, create=True), patch.object(reviewer, "MAX_CONCURRENCY", concurrency), \
+                patch.object(reviewer, "finder_count", lambda: 1), patch.object(reviewer, "finder_instructions", lambda ctx: "find"), \
+                contextlib.redirect_stdout(seen.out):
             try:
-                with patch.object(reviewer, "chat", chat), patch.object(reviewer.time, "monotonic", lambda: clock[0]), \
-                        patch.object(reviewer, "ThreadPoolExecutor", LatePool), patch.object(reviewer, "finder_count", lambda: 1), \
-                        patch.object(reviewer, "finder_instructions", lambda ctx: "find"), contextlib.redirect_stdout(seen.out):
-                    seen.reports = reviewer.run_finders(ctx)
+                seen.reports = reviewer.run_finders(ctx)
             except Exception as error:
                 seen.error = error
-            seen.efforts = [effort for effort, note, _, _ in seen.calls if not note]
-            seen.parts = sorted((note, effort) for effort, note, _, _ in seen.calls if note)
-            return seen
+            seen.seconds, seen.sent = clock[0], len(seen.calls)
+            seen.spent, seen.failures = ctx.spent_usd, dict(ctx.failures)
+            # Each reply still running streams its next event, or breaks if it was going to.
+            with turn:
+                over.append(True)
+                turn.notify_all()
+            settled = [side for side in sides if not any(end == "silent" for _, end in parts)]
+            for side in settled:
+                seen.failed.append(type(side.exception(timeout=3)).__name__)
+        seen.efforts = [effort for effort, note, _, _ in seen.calls if not note]
+        seen.parts = sorted((note, effort) for effort, note, _, _ in seen.calls if note)
+        return seen
+
+    def test_a_packet_the_finder_cannot_finish_is_reviewed_in_two_parts(self):
+        files, _ = self.packet_2906()
+        notes = self.finder_notes(files, 13)
+        low = [(notes[0], "low"), (notes[1], "low")]
+        reports = [("finder", 0, {"findings": [], "change_summary": [note]}) for note in notes]
+        capped = {level: (500, "capped") for level in reviewer.EFFORT_LEVELS}
         # Run 49737360637: Sonnet 5.5 thought to its 64,000-token cap on the whole packet at high, medium and low.
         with self.subTest("a finder capped at high and medium on the whole packet reviews it in two parts at low"):
-            seen = run()
+            seen = self.find(capped)
             self.assertIsNone(seen.error)
-            self.assertEqual((seen.efforts, seen.parts), (["high", "medium"], [(notes[0], "low"), (notes[1], "low")]))
-            self.assertEqual(seen.reports, [("finder", 0, {"findings": [], "change_summary": [note]}) for note in notes])
+            self.assertEqual((seen.efforts, seen.parts, seen.reports), (["high", "medium"], low, reports))
             whole = seen.calls[0][2]
             for _, note, messages, cache_key in seen.calls:
                 # The parts keep the whole packet's messages and cache key, so they read its cached prompt.
                 self.assertEqual((messages[: len(whole)], cache_key), (whole, "key-p0"))
-            self.assertIn("output cap at effort medium; reviewing packet 1 in 2 parts of 13 and 7 files at low", seen.out.getvalue())
+            self.assertIn("output cap at effort high; retrying at medium and, at the same time, reviewing packet 1 in 2 parts of 13 and 7 files at low", seen.out.getvalue())
             self.assertNotIn("retrying at low", seen.out.getvalue())
         for effort, whole in (("xhigh", ["xhigh", "high"]), ("medium", ["medium"]), ("low", ["low"])):
-            with self.subTest(f"from {effort}, the cap whose resend would run at low goes to the parts"):
-                seen = run(effort)
-                self.assertEqual((seen.error, seen.efforts, [effort for _, effort in seen.parts]), (None, whole, ["low", "low"]))
+            with self.subTest(f"from {effort}, no resend runs at low beside the parts"):
+                seen = self.find(capped, effort=effort)
+                self.assertEqual((seen.error, seen.efforts, seen.parts, seen.reports), (None, whole, low, reports))
         with self.subTest("a part that caps at low fails the review and names the part"):
-            seen = run(capped=lambda note: note != notes[0])
+            seen = self.find(capped, ((50, "done"), (50, "capped")))
             self.assertEqual(seen.efforts, ["high", "medium"])
             self.assertEqual(str(seen.error), "the finder reply reached its 64000-token output cap at effort low on part 2 of 2 of packet 1")
         with self.subTest("a packet with one changed file keeps the whole-packet ladder"):
-            seen = run(chunk=["packages/quartermaster/src/10-dock.js"])
+            seen = self.find(capped, chunk=["packages/quartermaster/src/10-dock.js"])
             self.assertEqual((seen.efforts, seen.parts), (["high", "medium", "low"], []))
             self.assertEqual(str(seen.error), "the finder reply reached its 64000-token output cap at effort low")
-        with self.subTest("no parts are sent once the finder's deadline has passed"):
-            seen = run(seconds=524, deadline=1000)
-            self.assertEqual((seen.efforts, seen.parts), (["high", "medium"], []))
-            self.assertEqual(str(seen.error), "the finder reply reached its 64000-token output cap at effort medium")
-        with self.subTest("a part whose worker starts after the finder's deadline sends nothing and names the part"):
-            # The cap at medium lands at 995, before the deadline at 1000; the part workers start at 1010 and 1025.
-            seen = run(seconds=490, deadline=1000, start=15)
-            self.assertEqual((seen.efforts, seen.parts), (["high", "medium"], []))
+        # Run 50997765875 (#11327): packet 2's finder capped at high after 460.4 s, then at medium after 622.7 s, a moment
+        # past the finder's deadline, and the review failed. Run 51021179909 (#11332): packet 2's capped at high after
+        # 601.7 s, 1.7 s past its box and 8 minutes before its deadline, where a resend as slow ends past it.
+        for run, seconds, resend, deadline in ((50997765875, 460.4, 622.7, 1083), (51021179909, 601.7, 640, 1082)):
+            with self.subTest(f"run {run} ends at the finder's deadline with the parts' findings"):
+                seen = self.find({"high": (seconds, "capped"), "medium": (resend, "capped")}, ((200, "done"), (300, "done")), deadline=deadline)
+                self.assertEqual((seen.error, seen.efforts, seen.parts, seen.reports), (None, ["high", "medium"], low, reports))
+                self.assertAlmostEqual(seen.seconds, deadline)
+        with self.subTest("nothing more is sent after a first cap past the finder's deadline"):
+            seen = self.find({"high": (605, "capped")}, deadline=600)
+            self.assertEqual((seen.efforts, seen.parts), (["high"], []))
+            self.assertEqual(str(seen.error), "the finder reply reached its 64000-token output cap at effort high")
+        with self.subTest("a side that starts after the finder's deadline sends nothing, and the error names the part"):
+            seen = self.find({"high": (595, "capped")}, deadline=600, start=15)
+            self.assertEqual((seen.efforts, seen.parts), (["high"], []))
             self.assertEqual(str(seen.error), "the finder's deadline passed before it started on part 1 of 2 of packet 1")
+
+    def test_a_finders_resend_and_its_parts_run_at_once(self):
+        files, _ = self.packet_2906()
+        notes = self.finder_notes(files, 13)
+        reports = [("finder", 0, {"findings": [], "change_summary": [note]}) for note in notes]
+        answered = [("finder", 0, {"findings": [], "change_summary": ["whole"]})]
+        def usd(*outputs, prompt=45441):
+            return sum(reviewer.call_cost_usd("claude-sonnet-5-5", {"prompt_tokens": prompt, "completion_tokens": output}) for output in outputs)
+        # Run 51211853450 (#11375, #11391): both packets' finders started at 00:52:00, 1,147.6 s before the finders'
+        # deadline. Packet 1's capped at high after 566.4 s and at medium after 640.7 s, 60 s past the deadline, which
+        # failed the review. The parts' times are ones other reviews' parts took.
+        first = {"high": (566.4, "capped"), "medium": (640.7, "capped")}
+        with self.subTest("#11375's first packet ends with the parts' findings at the deadline"):
+            seen = self.find(first, ((180, "done"), (270, "done")), deadline=1147.6)
+            self.assertEqual((seen.error, seen.reports), (None, reports))
+            self.assertAlmostEqual(seen.seconds, 1147.6)
+            self.assertIn("the resend at medium gave packet 1 no findings (still thinking at the finder's deadline); using its parts", seen.out.getvalue())
+            # The resend is closed at its next event. It had thought for longer than the first reply took to its cap.
+            self.assertEqual((seen.closed, seen.failed), (["whole"], ["CallDropped", "NoneType", "NoneType"]))
+            self.assertAlmostEqual(seen.spent, usd(64000, 20000, 20000, 64000))
+            self.assertEqual((seen.failures, seen.ctx.failures, seen.ctx.spent_usd), ({"finder": 0}, {"finder": 0}, seen.spent))
+            self.assertEqual(seen.ctx.stats["roles"]["finder"]["model_calls"], 4)
+        # Packet 2's capped at high after 601.4 s and answered at medium after 227.5 s. It held one file; the same times
+        # on a packet of more files show the resend's findings winning.
+        second = {"high": (601.4, "capped"), "medium": (227.5, "done")}
+        with self.subTest("#11375's second packet, one file, ends with the resend's findings and has no parts"):
+            seen = self.find(second, chunk=["desktop/package.mjs"], deadline=1147.6)
+            self.assertEqual((seen.error, seen.reports, seen.efforts, seen.parts), (None, answered, ["high", "medium"], []))
+            self.assertAlmostEqual(seen.seconds, 828.9)
+        with self.subTest("a resend that answers wins, and the review waits for neither part"):
+            seen = self.find(second, ((300, "done"), (400, "done")), deadline=1147.6, prompt_tokens=29842)
+            self.assertEqual((seen.error, seen.reports, len(seen.parts)), (None, answered, 2))
+            self.assertAlmostEqual(seen.seconds, 828.9)
+            self.assertIn("the resend at medium answered for packet 1; its parts are dropped", seen.out.getvalue())
+            self.assertEqual((sorted(seen.closed), seen.failed), (notes, ["NoneType", "CallDropped", "CallDropped"]))
+            # 227.5 s at the pace of a reply that wrote 64,000 tokens in 601.4 s.
+            self.assertAlmostEqual(seen.spent, usd(64000, 20000, 24210, 24210, prompt=29842))
+            self.assertEqual((seen.failures, seen.ctx.spent_usd), ({"finder": 0}, seen.spent))
+        with self.subTest("a resend that answers after its parts, before the deadline, still wins"):
+            seen = self.find({"high": (500, "capped"), "medium": (400, "done")}, deadline=1147.6)
+            self.assertEqual((seen.reports, seen.seconds, seen.closed), (answered, 900, []))
+        with self.subTest("a resend that caps before the deadline hands over to the parts at once"):
+            seen = self.find({"high": (450, "capped"), "medium": (500, "capped")}, deadline=1147.6)
+            self.assertEqual((seen.reports, seen.seconds, seen.closed), (reports, 950, []))
+            self.assertAlmostEqual(seen.spent, usd(64000, 64000, 20000, 20000))
+        with self.subTest("a resend that fails hands over to the parts"):
+            refused = reviewer.ResponseFailed("invalid prompt", "invalid_prompt")
+            seen = self.find({"high": (450, "capped"), "medium": (5, refused)}, ((200, "done"), (300, "done")), deadline=1147.6)
+            self.assertEqual((seen.reports, seen.seconds), (reports, 750))
+            self.assertIn("gave packet 1 no findings (ResponseFailed: the response failed: invalid prompt)", seen.out.getvalue())
+        with self.subTest("a resend that answers makes up for a part that caps"):
+            seen = self.find({"high": (450, "capped"), "medium": (400, "done")}, ((50, "done"), (300, "capped")), deadline=1147.6)
+            self.assertEqual((seen.error, seen.reports), (None, answered))
+        with self.subTest("with neither side in at the deadline, the first to give findings is taken"):
+            seen = self.find({"high": (600, "capped"), "medium": (600, "done")}, ((100, "done"), (550, "done")), deadline=1100)
+            self.assertEqual((seen.reports, seen.seconds), (reports, 1150))
+            seen = self.find({"high": (600, "capped"), "medium": (550, "done")}, ((100, "done"), (600, "done")), deadline=1100)
+            self.assertEqual((seen.reports, seen.seconds), (answered, 1150))
+        with self.subTest("nothing is sent once the capped reply has reached the cost limit"):
+            seen = self.find(first, deadline=1147.6, cost_limit=0.2)
+            self.assertIsInstance(seen.error, reviewer.CostLimitReached)
+            self.assertEqual(seen.ctx.stats["roles"]["finder"]["model_calls"], 1)
+            self.assertAlmostEqual(seen.ctx.spent_usd, usd(64000))
+        with self.subTest("a dropped reply that breaks is not resent and does not count toward the failure breaker"):
+            dropped = reviewer.StreamStalled("disconnected")
+            seen = self.find(second, ((300, dropped), (400, dropped)), deadline=1147.6)
+            self.assertEqual((seen.reports, seen.failed), (answered, ["NoneType", "StreamStalled", "StreamStalled"]))
+            self.assertEqual((len(seen.calls), seen.ctx.failures, seen.ctx.spent_usd), (4, {"finder": 0}, seen.spent))
+            self.assertNotIn("Dottore call retry", seen.out.getvalue())
+        with self.subTest("a reply that ends as it is dropped is counted once"):
+            spent = seen.ctx.spent_usd
+            stop = threading.Event()
+            stop.set()
+            reviewer.charge(seen.ctx, "finder", {"model": "claude-sonnet-5-5", "stop": stop}, {"completion_tokens": 1000})
+            self.assertEqual(seen.ctx.spent_usd, spent)
+        with self.subTest("a side dropped just after its reply was charged is counted once"):
+            # The resend's reply ends at 100 and wins at 130. Part 1's ends at 110 and its run is not over by then.
+            seen = self.find({"high": (500, "capped"), "medium": (100, "done")}, ((110, "done"), (400, "done")), deadline=1147.6, hold=30)
+            self.assertEqual((seen.reports, seen.seconds, seen.failed), (answered, 630, ["NoneType", "NoneType", "CallDropped"]))
+            self.assertAlmostEqual(seen.spent, usd(64000, 20000, 20000, 16640))
+            self.assertEqual((seen.ctx.stats["roles"]["finder"]["model_calls"], seen.ctx.spent_usd), (4, seen.spent))
+        with self.subTest("a side dropped in its second call is counted for both, the second from when it was sent"):
+            seen = self.find({"high": (500, "capped"), "medium": (75, "done")}, ((50, "text"), (400, "done")), deadline=1147.6)
+            self.assertEqual((seen.reports, seen.failed), (answered, ["NoneType", "CallDropped", "CallDropped"]))
+            self.assertAlmostEqual(seen.spent, usd(64000, 20000, 20000, 3200, 9600))
+            self.assertEqual(seen.ctx.stats["roles"]["finder"]["model_calls"], 5)
+        with self.subTest("a dropped side waiting to resend a failed call sends nothing more"):
+            overloaded = reviewer.ResponseFailed("overloaded", "server_error")
+            seen = self.find({"high": (500, "capped"), "medium": (55, "done")}, ((50, overloaded), (400, "done")), deadline=1147.6)
+            self.assertEqual((seen.reports, seen.failed), (answered, ["NoneType", "CallDropped", "CallDropped"]))
+            self.assertEqual(seen.ctx.failures, {"finder": 0})
+            # Its failed call was not running any more, so only part 2's is counted: 55 s of the capped reply's 500.
+            self.assertAlmostEqual(seen.spent, usd(64000, 20000, 7040))
+        with self.subTest("only the parts are sent when three calls per finder could pass the concurrency limit"):
+            seen = self.find(second, deadline=1147.6, concurrency=2)
+            self.assertEqual((seen.efforts, len(seen.parts), seen.reports), (["high"], 2, reports))
+            self.assertIn("output cap at effort high; skipped the resend at medium to stay within 2 calls at once; reviewing packet 1", seen.out.getvalue())
+        with self.subTest("a dropped reply that streams nothing holds neither the review nor this process"):
+            # Its thread is still blocked when unittest.main exits; a thread Python joins would run into the time limit below.
+            seen = self.find(second, ((300, "silent"), (400, "silent")), deadline=1147.6)
+            self.assertEqual(seen.reports, answered)
+            self.assertAlmostEqual(seen.seconds, 828.9)
 
     def test_unjudged_candidates_are_recorded_and_carried_to_the_next_head(self):
         with tempfile.TemporaryDirectory() as tree:

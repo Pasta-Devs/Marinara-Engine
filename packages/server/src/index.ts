@@ -2,6 +2,7 @@ import "./platform/compromised-certificate-authorities.js";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildApp } from "./app.js";
+import { logCoreReady, logCoreStorage, startCoreBackgroundWork } from "./core-startup.js";
 import { StorageWriterLeaseError } from "./db/file-backed-store.js";
 import { logger } from "./lib/logger.js";
 import { serveStorageBlocked, storageBlockedReason } from "./platform/storage-blocked-server.js";
@@ -25,7 +26,6 @@ import {
   getServerProtocol,
   isShutdownEarlyFlushEnabled,
   loadTlsOptions,
-  logStorageDiagnostics,
 } from "./config/runtime-config.js";
 import { logCsrfTrustSummary } from "./middleware/csrf-protection.js";
 import { dockerTrustWarning, getPasswordlessPeers, isLoopbackBind } from "./middleware/ip-allowlist.js";
@@ -35,7 +35,6 @@ import { migrateTaskbarShortcuts } from "./platform/taskbar-shortcut-migration.j
 import { getHostCapabilities } from "./platform/host.js";
 import { localModels } from "./services/sidecar/local-models.js";
 import { startRuntimeMemoryMonitor } from "./platform/runtime-memory.js";
-import { startModelCatalogRefresh } from "./services/connections/model-catalog.js";
 
 function isAddressInUseError(err: unknown): err is NodeJS.ErrnoException {
   return err instanceof Error && "code" in err && err.code === "EADDRINUSE";
@@ -62,19 +61,26 @@ function logFatalProcessError(reason: unknown, message: string): void {
 
 function stopDevelopmentWatcherAfterLeaseConflict(error: unknown): void {
   if (!(error instanceof StorageWriterLeaseError) || !process.argv.includes("--marinara-dev-watch")) return;
-  if (process.ppid <= 1) return;
-  try {
-    process.kill(process.ppid, "SIGTERM");
-  } catch (signalError) {
-    if ((signalError as NodeJS.ErrnoException).code !== "ESRCH") {
-      logger.warn(signalError, "[startup] Could not stop the development watcher after a writer lease conflict");
+  const watcher = process.ppid;
+  if (watcher <= 1) return;
+  // The watcher answers by ending this process at once, so it is asked last: when the process exits, after the logger's
+  // own exit listener (lib/logger.ts) has got the line that names the conflict out.
+  process.once("exit", () => {
+    // It may have ended by itself in the meantime, and this process then has another parent.
+    if (process.ppid !== watcher) return;
+    try {
+      process.kill(watcher, "SIGTERM");
+    } catch (signalError) {
+      if ((signalError as NodeJS.ErrnoException).code !== "ESRCH") {
+        logger.warn(signalError, "[startup] Could not stop the development watcher after a writer lease conflict");
+      }
     }
-  }
+  });
 }
 
 async function main() {
   const tls = await startup.phase("config.tls", () => loadTlsOptions());
-  await startup.phase("storage.diagnostics", () => logStorageDiagnostics());
+  await logCoreStorage();
   let app: Awaited<ReturnType<typeof buildApp>>;
   try {
     app = await startup.phase("app.build", () => buildApp(tls ?? undefined));
@@ -182,8 +188,7 @@ async function main() {
   try {
     await startup.phase("http.listen", () => app.listen({ port, host }));
     logger.info(`Marinara Engine server listening on ${protocol}://${host}:${port}`);
-    const ready = startup.summary();
-    logger.info(ready, "[startup] Ready in %d ms", ready.elapsedMs);
+    logCoreReady();
     startFreezeDetector();
     startSessionPostmortem();
     stopRuntimeMemoryMonitor = startRuntimeMemoryMonitor();
@@ -203,7 +208,7 @@ async function main() {
     if (!isLoopbackBind(boundHost)) enableLoginSetupCode();
     // It points the Windows shortcuts at a checkout's launcher, which the packaged app does not have.
     if (getHostCapabilities().sourceCheckout) scheduleTaskbarShortcutMigration();
-    stopModelCatalogRefresh = startModelCatalogRefresh(app.db);
+    stopModelCatalogRefresh = startCoreBackgroundWork(app);
     // The platform launcher opens its browser only after this child has finished
     // loading configuration, registering routes and binding the listener.
     if (process.connected) {

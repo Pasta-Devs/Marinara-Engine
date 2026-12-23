@@ -82,8 +82,8 @@ export function matchLibraryBackgroundForPlace(
   return best?.filename ?? null;
 }
 
-/** The chat background library (data/backgrounds) with each picture's tags. */
-export function readBackgroundLibrary(dir = dataPath(DATA_DIR, "backgrounds")): BackgroundLibraryItem[] {
+/** The chat background library (data/backgrounds) with each picture's tags; versions left out. */
+export async function readBackgroundLibrary(dir = dataPath(DATA_DIR, "backgrounds")): Promise<BackgroundLibraryItem[]> {
   if (!pathExists(dir)) return [];
   // A missing or malformed meta.json only drops the tags, never the pictures.
   const meta: Record<string, { tags?: unknown } | undefined> = readBackgroundMeta(dir);
@@ -102,8 +102,13 @@ export function readBackgroundLibrary(dir = dataPath(DATA_DIR, "backgrounds")): 
       return stems.has(parseBackgroundWeatherVersionName(file).baseStem);
     };
     // A remake that failed to save must not outrank the earlier picture of its place (see generatedBackgroundTake).
-    const isBrokenRemake = (file: string): boolean =>
-      generatedBackgroundTake(file) > 1 && !isUsableGeneratedImagePath(resolveInside(dir, file));
+    const brokenRemakes = new Set<string>();
+    for (const file of pictures) {
+      if (generatedBackgroundTake(file) > 1 && !(await isUsableGeneratedImagePath(resolveInside(dir, file)))) {
+        brokenRemakes.add(file);
+      }
+    }
+    const isBrokenRemake = (file: string): boolean => brokenRemakes.has(file);
     return pictures
       .filter((file) => !isVersion(file) && !isBrokenRemake(file))
       .map((filename) => ({

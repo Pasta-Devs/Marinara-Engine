@@ -1,0 +1,314 @@
+name: iPhone TestFlight
+
+# Builds the iPhone and iPad app (mobile/ios/) for the App Store and uploads it to TestFlight for the team's own
+# testing. Nothing is submitted for review and the build is for internal testing only. A person starts it by hand:
+# Actions > iPhone TestFlight > Run workflow, from the branch to build. mobile/README.md ("Put it on your iPhone") says
+# what App Store Connect needs first and what each failure means.
+#
+# The App Store Connect API key reaches only the jobs that run in the app-store environment, and they run nothing but
+# Apple's tools and this checkout's scripts. The archive is built in a job of its own without the key, because that
+# job runs Capacitor's code. Apple signs the app when it is exported, with a distribution certificate it keeps (cloud
+# signing), so no certificate, profile or private key is stored in the repository or in a secret.
+#
+# On pull requests that change this workflow or the Xcode project, only the archive is built, with signing off. That
+# run is also what lets GitHub start this workflow by hand from a branch before it reaches the default branch.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [staging, main]
+    paths:
+      - .github/workflows/mobile-testflight.yml
+      - mobile/ios/App/App.xcodeproj/project.pbxproj
+      - mobile/scripts/check-ios-release.sh
+      - scripts/versioning.mjs
+
+permissions:
+  contents: read
+
+# One upload at a time, so build numbers reach Apple in order. A newer push to a pull request cancels its older run.
+concurrency:
+  group: mobile-testflight-${{ github.event_name == 'workflow_dispatch' && 'upload' || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BUNDLE_ID: net.marinaraengine.app
+
+jobs:
+  # Before anything is built: the four settings are there, the key works and the app's record exists.
+  configuration:
+    name: app-store-connect
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: app-store
+    outputs:
+      app: ${{ steps.app.outputs.app }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Write the API key
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/private_keys"
+          printf '%s\n' "$PRIVATE_KEY" > "$RUNNER_TEMP/private_keys/AuthKey_$KEY_ID.p8"
+
+      - name: Find the app in App Store Connect
+        id: app
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          API_PRIVATE_KEYS_DIR: ${{ runner.temp }}/private_keys
+        run: node mobile/scripts/app-store-connect.mjs app "$BUNDLE_ID"
+
+      - name: Remove the API key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/private_keys"
+
+  # The Release archive with signing off, on the same runner image and Xcode as the Mobile App workflow's ios-simulator
+  # job. No secret reaches this job.
+  archive:
+    name: release-archive
+    needs: configuration
+    if: ${{ !cancelled() && (needs.configuration.result == 'success' || needs.configuration.result == 'skipped') }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      CAP_TELEMETRY_DISABLED: "1"
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      build: ${{ steps.number.outputs.build }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: mobile/pnpm-lock.yaml
+
+      - name: Install the app's packages
+        run: pnpm --dir mobile install --frozen-lockfile
+
+      - name: Copy the connect screen into the iOS project
+        run: pnpm --dir mobile build:ios
+
+      # The repository's build number (pnpm version:sync), then this workflow's run number and attempt: every upload
+      # gets a new, higher number, a re-run included, and no tracked file changes. Apple takes up to three numbers.
+      - name: Choose the build number
+        id: number
+        run: |
+          base=$(node --input-type=module -e 'import { readAndroidVersionCode } from "./scripts/versioning.mjs"; console.log(await readAndroidVersionCode())')
+          echo "build=$base.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+
+      - name: Archive the app for release with signing off
+        env:
+          BUILD: ${{ steps.number.outputs.build }}
+        run: |
+          xcodebuild -version
+          xcodebuild archive -quiet -project mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$BUILD"
+
+      # The archive must hold none of the test driver's text, and carry the app's bundle ID, the phone apps' version
+      # (the Engine's up to any - or +, as `pnpm version:sync` writes it) and the build number chosen above.
+      - name: Check the archive
+        id: check
+        env:
+          BUILD: ${{ steps.number.outputs.build }}
+        run: |
+          app="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+          mobile/scripts/check-ios-release.sh "$app" mobile/ios/App/App/DebugDriver.swift \
+            mobile/ios/App/EngineCore/Sources/EngineCore/CoreDriver.swift
+          version=$(node --input-type=module -e 'import { phoneAppVersion, readCanonicalVersion } from "./scripts/versioning.mjs"; console.log(phoneAppVersion(await readCanonicalVersion()))')
+          id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
+          shown=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
+          shown_build=$(plutil -extract CFBundleVersion raw "$app/Info.plist")
+          echo "The archive is $id, version $shown ($shown_build)"
+          [ "$id" = "$BUNDLE_ID" ] && [ "$shown" = "$version" ] && [ "$shown_build" = "$BUILD" ] ||
+            { echo "::error::The archive is $id $shown ($shown_build), not $BUNDLE_ID $version ($BUILD)"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # Zipped with ditto, which keeps the executables' permissions that the artifact would lose.
+      - name: Zip the archive
+        if: github.event_name == 'workflow_dispatch'
+        run: ditto -c -k --keepParent "$RUNNER_TEMP/App.xcarchive" "$RUNNER_TEMP/App.xcarchive.zip"
+
+      - name: Keep the archive for the signing job
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-release-archive
+          path: ${{ runner.temp }}/App.xcarchive.zip
+          if-no-files-found: error
+          retention-days: 1
+
+  # Signs the archive for the App Store with Apple's cloud signing, checks the signed app, has Apple validate it, and
+  # uploads it.
+  upload:
+    name: sign-and-upload
+    needs: archive
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    environment: app-store
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      VERSION: ${{ needs.archive.outputs.version }}
+      BUILD: ${{ needs.archive.outputs.build }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the archive
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-release-archive
+          path: ${{ runner.temp }}/archive
+
+      - name: Unzip the archive
+        run: ditto -x -k "$RUNNER_TEMP/archive/App.xcarchive.zip" "$RUNNER_TEMP"
+
+      - name: Write the API key
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/private_keys"
+          printf '%s\n' "$PRIVATE_KEY" > "$RUNNER_TEMP/private_keys/AuthKey_$KEY_ID.p8"
+
+      # Automatic signing with the API key: Xcode makes or reuses the App Store profile and Apple signs with its own
+      # distribution certificate. The build number stays the one the archive has, and the build is for internal
+      # testing only, so it can reach neither external testers nor App Review.
+      - name: Sign for the App Store
+        env:
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          options="$RUNNER_TEMP/ExportOptions.plist"
+          plutil -create xml1 "$options"
+          plutil -insert method -string app-store-connect "$options"
+          plutil -insert destination -string export "$options"
+          plutil -insert signingStyle -string automatic "$options"
+          plutil -insert teamID -string "$TEAM_ID" "$options"
+          plutil -insert manageAppVersionAndBuildNumber -bool NO "$options"
+          plutil -insert uploadSymbols -bool YES "$options"
+          plutil -insert testFlightInternalTestingOnly -bool YES "$options"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$options" \
+            -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/private_keys/AuthKey_$KEY_ID.p8" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+          ls -la "$RUNNER_TEMP/export"
+
+      - name: Check the signed app
+        run: |
+          ipa=$(ls "$RUNNER_TEMP"/export/*.ipa)
+          mkdir "$RUNNER_TEMP/ipa"
+          ditto -x -k "$ipa" "$RUNNER_TEMP/ipa"
+          app="$RUNNER_TEMP/ipa/Payload/App.app"
+          mobile/scripts/check-ios-release.sh "$app" mobile/ios/App/App/DebugDriver.swift \
+            mobile/ios/App/EngineCore/Sources/EngineCore/CoreDriver.swift
+          id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
+          shown=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
+          shown_build=$(plutil -extract CFBundleVersion raw "$app/Info.plist")
+          echo "The signed app is $id, version $shown ($shown_build)"
+          [ "$id" = "$BUNDLE_ID" ] && [ "$shown" = "$VERSION" ] && [ "$shown_build" = "$BUILD" ] ||
+            { echo "::error::The signed app is $id $shown ($shown_build), not $BUNDLE_ID $VERSION ($BUILD)"; exit 1; }
+          # The certificate's name is the account holder's own, so the log shows only its kind and the team.
+          codesign --verify --deep --strict "$app"
+          signature=$(codesign -d --verbose=2 "$app" 2>&1)
+          grep -q '^Authority=Apple Distribution: ' <<<"$signature" ||
+            { echo "::error::The app is not signed with an Apple Distribution certificate"; exit 1; }
+          echo "Signed with an Apple Distribution certificate of team $(grep '^TeamIdentifier=' <<<"$signature" | cut -d= -f2)"
+          echo "IPA=$ipa" >> "$GITHUB_ENV"
+
+      - name: Have Apple validate the app
+        env:
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+        run: |
+          xcrun altool --validate-app "$IPA" --api-key "$KEY_ID" --api-issuer "$ISSUER_ID" \
+            --p8-file-path "$RUNNER_TEMP/private_keys/AuthKey_$KEY_ID.p8"
+
+      - name: Upload to App Store Connect
+        env:
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+        run: |
+          xcrun altool --upload-package "$IPA" --api-key "$KEY_ID" --api-issuer "$ISSUER_ID" \
+            --p8-file-path "$RUNNER_TEMP/private_keys/AuthKey_$KEY_ID.p8"
+
+      - name: Remove the API key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/private_keys"
+
+  # Waits on a Linux runner while Apple processes the build, so the few macOS runners are free for other work.
+  testflight:
+    name: testflight
+    needs: [configuration, archive, upload]
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment: app-store
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Write the API key
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/private_keys"
+          printf '%s\n' "$PRIVATE_KEY" > "$RUNNER_TEMP/private_keys/AuthKey_$KEY_ID.p8"
+
+      - name: Wait for Apple to process the build
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          API_PRIVATE_KEYS_DIR: ${{ runner.temp }}/private_keys
+          APP: ${{ needs.configuration.outputs.app }}
+          VERSION: ${{ needs.archive.outputs.version }}
+          BUILD: ${{ needs.archive.outputs.build }}
+        run: node mobile/scripts/app-store-connect.mjs wait "$APP" "$VERSION" "$BUILD"
+
+      - name: Remove the API key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/private_keys"

@@ -5,15 +5,19 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { runNamedCases } from "./fixtures/named-cases.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-capability-install-refusal-"));
 process.env.DATA_DIR = dataDir;
 process.env.NODE_ENV = "production";
+const source = "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main";
+process.env.MARINARA_AGENT_CATALOG_URL = `${source}/catalog/v2/catalog.json`;
 process.env.LOG_LEVEL = "silent";
 
 const serverRequire = createRequire(new URL("../../packages/server/package.json", import.meta.url));
 const fastify = serverRequire("fastify") as typeof import("fastify").default;
 const { capabilityPackagesRoutes } = await import("../../packages/server/src/routes/capability-packages.routes.js");
+const { AppError } = await import("../../packages/server/src/lib/app-error.js");
 const { errorHandler } = await import("../../packages/server/src/middleware/error-handler.js");
 const { capabilityPackageManager, findCompatibleCapabilityPackageUpdates, needsAppUpdate } =
   await import("../../packages/server/src/services/capability-packages/package-manager.service.js");
@@ -55,7 +59,17 @@ globalThis.fetch = (async () => {
   throw new Error("a refused package must not be downloaded");
 }) as typeof fetch;
 
-const app = fastify({ logger: false });
+const logs: { level: number }[] = [];
+const app = fastify({
+  logger: {
+    level: "warn",
+    stream: {
+      write(line: string) {
+        logs.push(JSON.parse(line));
+      },
+    },
+  },
+});
 app.setErrorHandler(errorHandler);
 await app.register(capabilityPackagesRoutes, { prefix: "/api/capability-packages" });
 try {
@@ -105,6 +119,135 @@ try {
   const broken = await install("newer-api");
   assert.equal(broken.statusCode, 500);
   assert.deepEqual(broken.json(), { error: "Internal Server Error" });
+
+  const url = "/api/capability-packages/catalog";
+  const offline = async () => {
+    throw Object.assign(new Error("DNS lookup failed"), { code: "EAI_AGAIN" });
+  };
+  const fetchStatus = (status: number) => async () => new Response(null, { status });
+  const unreachable = { statusCode: 503, code: "catalog_unreachable" };
+  const { guardedFetch } = await import("../../packages/server/src/utils/outbound-http.js");
+  const read = (response: Response, target?: string) =>
+    originalCatalog(
+      (url, options) =>
+        guardedFetch(
+          {
+            resolve: async () => [{ address: "8.8.8.8", family: 4 }],
+            sendsUnresolvedNames: () => false,
+            open: () => ({ send: async () => response, reachedAddress: () => undefined, close: async () => {} }),
+            decoders: {},
+          },
+          target ?? url,
+          options,
+        ),
+      null,
+      false,
+    );
+  await runNamedCases([
+    {
+      name: "the published catalog distinguishes network and temporary host failures",
+      run: async () => {
+        for (const fetchCatalog of [offline, fetchStatus(429), fetchStatus(500), fetchStatus(503), fetchStatus(599)]) {
+          await assert.rejects(originalCatalog(fetchCatalog, null, false), (error) => {
+            assert.ok(error instanceof AppError);
+            assert.equal(error.statusCode, unreachable.statusCode);
+            assert.equal(error.code, unreachable.code);
+            return true;
+          });
+        }
+      },
+    },
+    {
+      name: "a catalog retry and an install share one stack-free warning per cause",
+      run: async () => {
+        logs.length = 0;
+        capabilityPackageManager.catalog = () => originalCatalog(offline, null, false);
+        for (const request of [() => app.inject({ url }), () => app.inject({ url }), () => install("newer-api")]) {
+          const result = await request();
+          assert.equal(result.statusCode, 503, result.body);
+          assert.equal(result.json().code, unreachable.code);
+        }
+        assert.equal(logs.length, 1);
+        assert.equal(logs[0].level, 40);
+        assert.doesNotMatch(JSON.stringify(logs), /"stack"/u);
+        capabilityPackageManager.catalog = () => originalCatalog(fetchStatus(429), null, false);
+        assert.equal((await app.inject({ url })).statusCode, 503);
+        assert.equal(logs.length, 2);
+      },
+    },
+    {
+      name: "response checks keep bad catalog bodies distinct from an unavailable host",
+      run: async () => {
+        const html = (status: number) => new Response("html", { status, headers: { "content-type": "text/html" } });
+        for (const status of [200, 404]) await assert.rejects(read(html(status)), /content type is not allowed/u);
+        await assert.rejects(read(new Response("x".repeat(2 * 1024 * 1024 + 1))), /response exceeded/u);
+        for (const status of [429, 502]) await assert.rejects(read(html(status)), unreachable);
+      },
+    },
+    {
+      name: "a catalog URL refused before the request keeps its diagnostic",
+      run: async () => {
+        await assert.rejects(
+          read(new Response(), "http://example.com/catalog.json"),
+          /protocol 'http' is not allowed/u,
+        );
+        await assert.rejects(read(new Response(), "https://localhost/catalog.json"), /local or reserved/u);
+        await assert.rejects(read(new Response(), "invalid URL"), /Invalid URL/u);
+      },
+    },
+    {
+      name: "a dropped response body keeps the catalog host's error status",
+      run: async () => {
+        const cause = new DOMException("read interrupted", "TimeoutError");
+        const interrupted = (status: number) =>
+          new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.error(cause);
+              },
+            }),
+            {
+              status,
+              headers: { "content-type": "application/json" },
+            },
+          );
+        await assert.rejects(read(interrupted(404)), { responseStatus: 404, name: "TimeoutError", cause });
+        for (const status of [200, 429, 502]) await assert.rejects(read(interrupted(status)), unreachable);
+      },
+    },
+    {
+      name: "missing, malformed and off-source catalogs keep their own failures",
+      run: async () => {
+        await assert.rejects(originalCatalog(fetchStatus(404), null, false), /Catalog request failed with HTTP 404/u);
+        await assert.rejects(
+          originalCatalog(async () => new Response("{"), null, false),
+          SyntaxError,
+        );
+        await assert.rejects(
+          originalCatalog(async () => Response.json({}), null, false),
+          { name: "ZodError" },
+        );
+        await assert.rejects(
+          originalCatalog(async () => Response.json(catalog), null, false),
+          /canonical Marinara-Agents artifact URL/u,
+        );
+      },
+    },
+    {
+      name: "a successful read after an outage still serves the current catalog",
+      run: async () => {
+        const current = entry("current", {});
+        current.artifact.url = `${source}/artifacts/current-1.0.1.zip`;
+        const published = { ...catalog, packages: [{ ...current, category: "misc" }] };
+        capabilityPackageManager.catalog = () => originalCatalog(async () => Response.json(published), null, false);
+        const result = await app.inject({ url });
+        assert.equal(result.statusCode, 200, result.body);
+        const { provenance, ...body } = result.json();
+        assert.equal(provenance.kind, "official");
+        assert.deepEqual(body, published);
+      },
+    },
+  ]);
 } finally {
   capabilityPackageManager.catalog = originalCatalog;
   globalThis.fetch = originalFetch;

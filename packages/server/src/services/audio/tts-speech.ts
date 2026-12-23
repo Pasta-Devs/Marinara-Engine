@@ -6,6 +6,7 @@ import {
   normalizeElevenLabsTtsModelId,
   TTS_SOURCE_DEFAULTS,
   BUILTIN_TTS_DEFAULT_VOICE,
+  isNanoGptBaseUrl,
 } from "@marinara-engine/shared";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { localModels } from "../sidecar/local-models.js";
@@ -16,7 +17,6 @@ import { elevenLabsHeaders, nanoGptHeaders, openAiHeaders, optionalBearerHeaders
 import { openAiVoiceUrl } from "../../utils/openai-voice-url.js";
 import { logger } from "../../lib/logger.js";
 import { isRefusedFetch } from "../decision/system-one.client.js";
-import { isNanoGptBaseUrl } from "../../utils/nano-gpt-host.js";
 import {
   allowLocalTtsUrl,
   allowLoopbackTtsUrl,

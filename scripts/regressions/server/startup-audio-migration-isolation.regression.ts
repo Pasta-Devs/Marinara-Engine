@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-// Exercise the actual startup guards with failing migration callbacks, without booting providers or a database.
-const source = readFileSync(new URL("../../../packages/server/src/app.ts", import.meta.url), "utf8");
+// Exercise the actual startup guards with failing migration callbacks, without booting providers or a database. The
+// guards live in openCore(), the start-up both hosts share.
+const source = readFileSync(new URL("../../../packages/server/src/core-startup.ts", import.meta.url), "utf8");
 const speechAt = source.indexOf('startup.phase("migrate.tts-audio"');
 const nextAt = source.indexOf('startup.phase("migrate.tripo-key"', speechAt);
 const start = source.lastIndexOf("\n  try {", speechAt);

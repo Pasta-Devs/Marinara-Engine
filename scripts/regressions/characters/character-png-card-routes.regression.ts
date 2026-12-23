@@ -74,7 +74,7 @@ try {
   assert.equal(plain.statusCode, 200, plain.body);
   const plainImport = await upload("Sprite Card.png", plain.rawPayload);
   assert.equal(plainImport.statusCode, 200, plainImport.body);
-  assert.deepEqual(listSpriteCatalog(plainImport.json().characterId as string).sprites, []);
+  assert.deepEqual((await listSpriteCatalog(plainImport.json().characterId as string)).sprites, []);
   const estimate = await app.inject({ method: "GET", url: `/api/characters/${owner.id}/export-png/sprites` });
   assert.equal(estimate.statusCode, 200, estimate.body);
   assert.equal(estimate.json().count, 2);
@@ -86,9 +86,7 @@ try {
   const importedId = imported.json().characterId as string;
   assert.ok(importedId && importedId !== owner.id, imported.body);
   assert.deepEqual(
-    listSpriteCatalog(importedId)
-      .sprites.map((sprite) => sprite.expression)
-      .sort(),
+    (await listSpriteCatalog(importedId)).sprites.map((sprite) => sprite.expression).sort(),
     ["happy", "sad"],
     "the imported character has the card's sprites",
   );

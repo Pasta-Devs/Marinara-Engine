@@ -28,6 +28,17 @@ export interface ExchangeSink {
 
 const encoder = new TextEncoder();
 
+/**
+ * The headers each Response was written with, in order, a repeated name as separate pairs. A Response built in a page
+ * drops Set-Cookie and joins a repeated name into one value, so the phone's relay reads them here (core-entry.ts).
+ */
+const writtenHeaders = new WeakMap<Response, Array<[string, string]>>();
+
+/** The headers a Response of the router was written with, Set-Cookie included; any other Response's own. */
+export function headerPairsOf(response: Response): Array<[string, string]> {
+  return writtenHeaders.get(response) ?? [...response.headers];
+}
+
 // Node's checks (checkIsHttpToken, checkInvalidHeaderChar). The web Headers the Response is built from accept what
 // they let through, so a bad header fails where it is set, as on Node, and never while the Response is built.
 const HTTP_TOKEN = /^[\^_`a-zA-Z\-0-9!#$%&'*+.|~]+$/u;
@@ -37,7 +48,7 @@ function nodeError(code: string, message: string) {
   return Object.assign(new TypeError(message), { code });
 }
 
-function validateHeader(name: string, value: HeaderValue) {
+export function validateHeader(name: string, value: HeaderValue) {
   if (!HTTP_TOKEN.test(name))
     throw nodeError("ERR_INVALID_HTTP_TOKEN", `Header name must be a valid HTTP token ["${name}"]`);
   for (const item of Array.isArray(value) ? value : [value]) {
@@ -218,6 +229,11 @@ export class RawResponse extends Emitter {
     return !this.writableEnded && !this.destroyed;
   }
 
+  /** A write reported a full buffer, and "drain" has not come yet. */
+  get writableNeedDrain() {
+    return this.#needsDrain && this.writable;
+  }
+
   setHeader(name: string, value: HeaderValue): this {
     if (this.headersSent) throw errors.headersSent();
     validateHeader(name, value);
@@ -374,7 +390,7 @@ export class RawResponse extends Emitter {
 
   /** Resolves when a write may continue: the reader took more, or the response closed. */
   drained(): Promise<void> {
-    if (!this.#needsDrain || this.destroyed) return Promise.resolve();
+    if (!this.writableNeedDrain) return Promise.resolve();
     return new Promise((resolve) => {
       const done = () => {
         this.off("drain", done);
@@ -409,23 +425,28 @@ export class RawResponse extends Emitter {
   #respond() {
     if (this.#responded) return;
     this.#responded = true;
-    const headers = new Headers();
+    const pairs: Array<[string, string]> = [];
     for (const [name, value] of this.#headers) {
-      for (const item of Array.isArray(value) ? value : [value]) headers.append(name, String(item));
+      for (const item of Array.isArray(value) ? value : [value]) pairs.push([name, String(item)]);
     }
     const status = this.statusCode;
-    const init = { status, statusText: this.statusMessage, headers };
+    const init = { status, statusText: this.statusMessage, headers: pairs };
+    const respond = (body: ReadableStream<Uint8Array> | Uint8Array | null) => {
+      const response = new Response(body as ConstructorParameters<typeof Response>[0], init);
+      writtenHeaders.set(response, pairs);
+      this.sink.respond(response);
+    };
     // Node sends no body for HEAD, 204 and 304; a web Response may not have one.
     if (this.headOnly || status === 204 || status === 205 || status === 304) {
       this.#pending = [];
       this.#discard = true;
-      this.sink.respond(new Response(null, init));
+      respond(null);
       return;
     }
     if (this.writableEnded) {
       const body = this.#pending.length > 0 ? concat(this.#pending) : null;
       this.#pending = [];
-      this.sink.respond(new Response(body as ConstructorParameters<typeof Response>[0], init));
+      respond(body);
       return;
     }
     const stream = new ReadableStream<Uint8Array>(
@@ -445,6 +466,6 @@ export class RawResponse extends Emitter {
       },
       { highWaterMark: 64 * 1024, size: (chunk) => chunk.byteLength },
     );
-    this.sink.respond(new Response(stream, init));
+    respond(stream);
   }
 }

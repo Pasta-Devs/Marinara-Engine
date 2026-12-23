@@ -48,10 +48,10 @@ Copy `.env.example` to `.env` when you need to change ports, HTTPS settings, or 
 
 Marinara Engine uses two long-lived branches:
 
-| Branch    | Role                                                                                                      |
-| --------- | --------------------------------------------------------------------------------------------------------- |
-| `staging` | Active development and testing. This is the only target for feature, bug-fix, and documentation PRs.      |
-| `main`    | Stable release branch. Only `SpicyMarinara` may promote tested work from `staging` or publish a hotfix.    |
+| Branch    | Role                                                                                                    |
+| --------- | ------------------------------------------------------------------------------------------------------- |
+| `staging` | Active development and testing. This is the only target for feature, bug-fix, and documentation PRs.    |
+| `main`    | Stable release branch. Only `SpicyMarinara` may promote tested work from `staging` or publish a hotfix. |
 
 Guidelines:
 
@@ -81,15 +81,15 @@ The Engine update channel also selects the official Agent channel. Stable Engine
 
 ## Prompt Leaf Content Is Verbatim (Decision + Threat Model)
 
-**Invariant:** what the model receives inside a prompt section equals what the user typed. Prompt *leaf* content — character card fields, persona, lorebook entries, memories, scene text, example dialogue — is passed to the model **verbatim**. Do not HTML-escape `<`, `>`, or `&` in this content. Users legitimately organize cards and lorebooks with angle-bracket / HTML-style tags (`<thinking>`, `<scenario>`, `<div>`), and those must reach the model as written.
+**Invariant:** what the model receives inside a prompt section equals what the user typed. Prompt _leaf_ content — character card fields, persona, lorebook entries, memories, scene text, example dialogue — is passed to the model **verbatim**. Do not HTML-escape `<`, `>`, or `&` in this content. Users legitimately organize cards and lorebooks with angle-bracket / HTML-style tags (`<thinking>`, `<scenario>`, `<div>`), and those must reach the model as written.
 
 **Why this is safe.** Marinara is a local, single-user tool. The person who authors or imports a card is the same person any "injection" in that card would target — so the worst realistic outcome of an unescaped tag is the model role-playing something odd, which the user sees in their own chat and fixes by editing their own card. That is a rare, self-inflicted, self-correcting annoyance, not a security boundary. An LLM also does not parse the prompt as an XML document, so a stray `<` cannot "break out" of a section the way it would in a real parser — escaping it only corrupts text. Escaping traded that non-threat for a constant, real harm (mangled cards, broken roleplay HTML, wasted tokens).
 
 **Optional multiplayer changes the boundary.** The local-only rationale above applies to ordinary single-player use. Multiplayer peers and model output remain untrusted even after password authentication. Keep prompt leaves verbatim, review the shared persona/card text at admission, and enforce the room policy at rendering, storage, command and tool dispatch. Peer traffic uses a separate restricted listener; never proxy it into ordinary Engine routes or load the host's web client. See [multiplayer architecture and proof](docs/development/multiplayer.md).
 
-**Structure is separate from content.** The framework's own section wrappers (`<description>…</description>`, `<last_message>…`, etc.) are emitted by `wrapContent` *around* leaf content, from fixed section names. Verbatim content therefore cannot alter structural tags; it only changes what sits inside them.
+**Structure is separate from content.** The framework's own section wrappers (`<description>…</description>`, `<last_message>…`, etc.) are emitted by `wrapContent` _around_ leaf content, from fixed section names. Verbatim content therefore cannot alter structural tags; it only changes what sits inside them.
 
-**What stays escaped (do not "harmonize" these back into the leaf path).** The agent value/attribute escapers — `escapeXml` / `escapeXmlAttribute` in `agent-executor.ts` and the local escaper in `knowledge-router.ts` — escape dynamic values into XML *attributes* and into strict, machine-parsed agent output (world-state documents, entry catalogs). Those are genuinely parsed downstream, where a stray `"` or `<` breaks an attribute or element, so they must stay escaped. Note that `agent-executor.ts` also escapes some of the same card fields into element *content* of that parsed document — a different consumer with different rules. It is **not** a reason to re-escape the main prompt path.
+**What stays escaped (do not "harmonize" these back into the leaf path).** The agent value/attribute escapers — `escapeXml` / `escapeXmlAttribute` in `agent-executor.ts` and the local escaper in `knowledge-router.ts` — escape dynamic values into XML _attributes_ and into strict, machine-parsed agent output (world-state documents, entry catalogs). Those are genuinely parsed downstream, where a stray `"` or `<` breaks an attribute or element, so they must stay escaped. Note that `agent-executor.ts` also escapes some of the same card fields into element _content_ of that parsed document — a different consumer with different rules. It is **not** a reason to re-escape the main prompt path.
 
 **If you are about to re-add escaping here: don't.** It has been tried repeatedly (see the flip-flop history in `CHANGELOG.md` and the header comment in `packages/server/src/services/prompt/prompt-escaping.ts`), it corrupts legitimate cards, and it protects against nothing in this deployment model. If a future multi-tenant or shared-marketplace deployment ever changes the threat model, the correct response is a validation/consent step at the import boundary — not silent per-token escaping of everyone's content at prompt-assembly time. Check with a maintainer before changing this.
 
@@ -108,6 +108,14 @@ This runs the Impeccable project-context guard and localization checks, builds t
 `pnpm check` also runs `pnpm node-imports:check`. The client and shared packages may not import Node's built-in modules, and they compile without Node's types, so `process`, `Buffer` and other Node globals fail their type check. Shared code also compiles without the browser's types, so it may use only the globals declared in `packages/shared/src/web-globals.d.ts`: web standards that browsers and Node both have, and that the planned phone app will have to provide. A server file may only when `scripts/server-node-imports.txt` lists it, and it writes the `node:` prefix (`node:fs`, not `fs`). The list is meant to shrink, so call a helper in a listed file before you add a path to it, and give the reason in the pull request when you do add one (#10605).
 
 `pnpm check` also runs `pnpm helper-copies:check`. It fails when a file under `packages/*/src` declares its own copy of a helper that the shared package, the server or the client already exports: `isRecord` (`isJsonRecord` in shared), `recordOrEmpty` and `recordOrNull`, `parseJsonRecord`, `trimmedStringOrNull` and `trimmedStringOrEmpty`, `stringOrEmpty`, `finiteNumberOrNull`, `isTrueFlag`, `errorMessage`, `clamp`, `escapeRegExp`, `escapeXmlAttribute`, `sleep`, or the CRC-32 function. A wrapper around `Object.prototype.hasOwnProperty.call` fails too: call `Object.hasOwn` instead. It compares what a short top-level function does, not its name, so a copy under another name fails too, and the message names the helper to import. `scripts/helper-copies.txt` lists the copies that were already there, each with the reason it stays. That list is also meant to shrink: add a line only when your function has to behave differently from the helper, and give the reason in the pull request.
+
+After building the shared package, `pnpm check` also runs `pnpm web-features:check` (#11270). On a phone, the server's core runs in the app's web view, which throws on the one line that calls a JavaScript built-in or web API its version lacks. The check reads every file the phone bundle loads with the TypeScript type checker and finds each use of JavaScript newer than ES2022, Intl, shared memory (`SharedArrayBuffer` and `Atomics`), a web API or one of its options, iterating a web object, or a regular expression with a lookbehind, the `v` flag or modifiers. `scripts/web-core-features.json` lists each of these features with the first iOS and Android WebView that have it, and its `floor` names the oldest the phone build runs on: iOS 17.4 and Android System WebView 124. Each failure names the feature and the places that use it:
+
+- **A feature the table does not list yet.** Add its entry: its key in MDN's browser compatibility data and the first iOS and Android WebView that have it. If the floor lacks it, the check then fails as in the next case.
+- **A feature the floor lacks.** The message gives the first versions that have it. Rewrite each place with what the floor has, as `utils/parse-url.ts` stands in for `URL.parse`. If only the phone build needs the feature, cover it in `packages/server/src/platform-web/node/globals.ts`, which only the phone build loads. A place that tests for the feature and works without it is covered too. Either way, add a `covered` to the entry that says how, with the test that proves it.
+- **An entry that no file uses any more.** Remove it.
+
+The check takes about 16 s on a Mac. `node scripts/check-web-features.mjs --list` prints every use, with how the phone build covers it, and `--ios 16.4 --webview 116` lists what other versions lack.
 
 **Windows note:** the repo checks out with LF line endings on every platform (`.gitattributes` sets `* text=auto eol=lf`, which overrides Git for Windows' `core.autocrlf=true` default), so `pnpm check` behaves identically to CI. A clone made before this rule existed still has CRLF in its working tree and will fail Prettier on every file until you refresh it once — commit or stash any work first, then run:
 
@@ -307,12 +315,14 @@ Workflows add most labels. Only people with triage access can set labels by hand
   - `[Tracking]:` gets `tracking`. Use it for an umbrella issue that a series of pull requests works through, each linking back with "Part of #N".
 
   The type label follows the prefix: of `bug`, `enhancement`, `docs` and `tracking`, the issue keeps only the one its prefix names, so change the prefix to change the type. A title without one of these prefixes keeps its labels. `fix:` and `feat:` are pull request prefixes, and an issue titled that way gets no label, so a bug report starts with `[Issue]:` even when it already proposes the fix.
+
 - **Pull requests:** start the title with a conventional prefix, with or without a scope: `fix`, `feat`, `docs`, `test`, `chore`, `perf`, `refactor` or `ci`, as in `fix(client):`. `.github/workflows/pull-request-triage.yml` sets the type label from it when the pull request is opened, edited or pushed to:
   - `fix:` gets `bugfix`.
   - `feat:` gets `feature`.
   - The other prefixes already name their type, so they get neither.
 
   The type label follows the prefix, like an issue's. A title without a known prefix falls back to the branch name (`fix/` or `bugfix/` gets `bugfix`, `feat/` or `feature/` gets `feature`), and keeps its labels when the branch doesn't name a type either.
+
 - **Areas:** labels such as `client`, `server`, `android`, `ci` and `docs` follow a pull request's changed files, as listed in `.github/labeler.yml`. `docs` covers `docs/`, the Markdown files at the top of the repository and `android/README.md`. Other Markdown, such as Professor Mari's skill files and `.github/plans/`, doesn't count. Dependabot pull requests get `dependencies`.
 - **Linked issues:** `.github/workflows/issue-status-from-prs.yml` adds `in-pr` to an issue named on a pull request's `Closes #N` line while the pull request is open, and `fixed-in-staging` once it merges into `staging`. It also gives the issue the pull request's area labels, except `docs`, by the time the pull request merges. It only adds them, so area labels set on the issue by hand stay.
 - Maintainers add the rest by hand, such as `regression`, `qol`, the scope labels (`normal-scope`, `scope-risk`, `feature-creep`) and `needs-codeowner-decision`.
@@ -376,21 +386,23 @@ Current policy:
 
 Current version touchpoints:
 
-| File                                        | Role                                                   |
-| ------------------------------------------- | ------------------------------------------------------ |
-| `package.json`                              | Canonical application version                          |
-| `packages/client/package.json`              | Derived workspace version                              |
-| `packages/server/package.json`              | Derived workspace version                              |
-| `packages/shared/package.json`              | Derived workspace version                              |
-| `packages/shared/src/constants/defaults.ts` | Shared `APP_VERSION` used by the app and update checks |
-| `win/installer/installer.nsi`               | Windows installer output version                       |
-| `win/installer/install.bat`                 | Windows installer banner text                          |
-| `android/app/build.gradle`                  | Android `versionName` and `versionCode`                |
+| File                                           | Role                                                                         |
+| ---------------------------------------------- | ---------------------------------------------------------------------------- |
+| `package.json`                                 | Canonical application version                                                |
+| `packages/client/package.json`                 | Derived workspace version                                                    |
+| `packages/server/package.json`                 | Derived workspace version                                                    |
+| `packages/shared/package.json`                 | Derived workspace version                                                    |
+| `packages/shared/src/constants/defaults.ts`    | Shared `APP_VERSION` used by the app and update checks                       |
+| `win/installer/installer.nsi`                  | Windows installer output version and version resource                        |
+| `win/installer/install.bat`                    | Windows installer banner text                                                |
+| `android/app/build.gradle`                     | Termux APK's `versionName` and `versionCode`                                 |
+| `mobile/android/app/build.gradle`              | Android app's `versionCode` (Gradle reads `versionName` from `package.json`) |
+| `mobile/ios/App/App.xcodeproj/project.pbxproj` | iPhone app's `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`               |
 
-Android policy:
+Android and iPhone policy:
 
-- `versionName` must match the app version.
-- `versionCode` must increase monotonically for every shipped APK.
+- The Termux APK's `versionName` must match the app version. The Android app's `versionName` and the iPhone app's `MARKETING_VERSION` carry it up to its first `-` or `+` (2.6.0-beta.1 becomes 2.6.0), because Apple accepts only one to three whole numbers separated by periods; `pnpm version:sync` and `pnpm version:check` fail when what is left is anything else.
+- The Termux APK, the Android app and the iPhone app share one build number: `versionCode` in both `build.gradle` files and `CURRENT_PROJECT_VERSION` in the iPhone app. It must increase monotonically for every shipped APK or iPhone build. `--android-version-code` sets it; without the flag, `pnpm version:sync` keeps the Termux APK's `versionCode`. Two builds of one version, such as 2.6.0-beta.1 and 2.6.0-beta.2, are told apart in the stores only by this number, which each store requires to rise.
 - Stable and tagged release APKs require the repository maintainers' configured `ANDROID_SIGNING_*` keystore credentials. These are CI build inputs, never information requested from APK downloaders.
 
 Release-related behavior already in the repo:
@@ -412,7 +424,7 @@ alongside this Engine release. Copying the preview catalog to `main` alone keeps
 from stable Engine users. Leave other staging-only packages at their existing release tier.
 
 1. Bump the canonical version in root `package.json`.
-2. Run `pnpm version:sync -- --android-version-code <next-code>` to sync all derived version fields.
+2. Run `pnpm version:sync -- --android-version-code <next-code>` to sync all derived version fields and give the Termux APK and both phone apps the next build number.
 3. Run `pnpm credits:check`; if it reports stale contributor credits, run `pnpm credits:sync` and include the Credits modal update in the release PR.
 4. Compile `CHANGELOG.md` from the PRs merged to `staging` since the last release. List them with `git fetch origin --tags && git log --first-parent --format='%h %s%n%b' "$(git describe --tags --abbrev=0 --match 'v*' origin/main)"..origin/staging`: merged PRs appear as `Merge pull request #N …` with the PR title on the next line, squashed ones as `… (#N)`. Read each with `gh pr view N`, then write one concise, user-focused entry per user-visible change under the new version heading, from the PR's "What changed". Group related PRs, skip purely internal ones, and put anything that stops working first. Move any entries still under `[Unreleased]` into the same heading. When publishing a stable release, update README's current-stable-release link to the matching tag.
 5. Open the promotion PR from `staging` to `main` and wait for its full browser matrix and required checks to pass before merging. If the candidate changes, validate the updated candidate. For a release without a promotion PR, manually run the full matrix against its exact candidate commit before tagging.
@@ -421,11 +433,43 @@ from stable Engine users. Leave other staging-only packages at their existing re
 
 Release helpers now in the repo:
 
-- `pnpm version:sync -- --android-version-code <next-code>` updates the derived version files from the root `package.json` version. README's current-stable-release link changes only when that release is published.
+- `pnpm version:sync -- --android-version-code <next-code>` updates the derived version files from the root `package.json` version and writes `<next-code>` as the build number of the Termux APK and both phone apps. README's current-stable-release link changes only when that release is published.
 - `pnpm version:check` fails when those derived files drift out of sync.
 - `pnpm credits:check` compares the in-app Credits modal with the GitHub contributors list, and `pnpm credits:sync` refreshes it.
 - `pnpm guard:installer-artifacts` fails when tracked installer binaries appear under `win/installer/*.exe`.
 - `pnpm release:notes -- <version>` renders the matching `CHANGELOG.md` entry for release publication and prepends the temporary Android APK / Termux notice.
+
+### Signing the Windows installers
+
+The Windows installers are signed through [SignPath](https://about.signpath.io/), which signs open source projects for free with a certificate issued to SignPath Foundation. Windows shows SignPath Foundation as the publisher. The project's code signing policy is at <https://marinaraengine.net/code-signing-policy/>.
+
+Two files are signed: the release installer `Marinara-Engine-Installer-<version>.exe` (from `win/installer/installer.nsi`) and the desktop app's installer `Marinara-Engine-<version>-windows-x64.exe` (from `desktop/package.mjs`). Nothing inside them is signed: not the desktop app's program, its DLLs and native modules, and neither uninstaller. SignPath Foundation's terms allow signing only files built from this repository's source. The artifact configuration also makes SignPath sign an installer only when its product name is Marinara Engine and its product version is the Engine's version.
+
+`.github/workflows/sign-windows-installer.yml` does the signing for both. It sends the installer the run built to SignPath and waits for the signed file. On Windows, `scripts/check-signed-installer.ps1` then checks the SHA-256 signature and its timestamp, the signer, the version resource, and that apart from the signature the file is the one that was built. Only then does the run use the file. A run that asked for a signed installer and gets none fails, and never attaches the unsigned one in its place. Such a run first checks that the `code-signing` environment has the secret `SIGNPATH_API_TOKEN` and the repository has the variables `SIGNPATH_ORGANIZATION_ID` and `SIGNPATH_PROJECT_SLUG`, and stops before it builds anything if one is missing. Pull requests and forks never sign.
+
+- **Releases.** When the repository variable `SIGNPATH_RELEASE_SIGNING` is `true`, the tag push signs the release installer with the `release-signing` policy before it attaches it to the release, and a manual run with **signing** set to `none` fails rather than replace a signed installer. While it is not, the tag push attaches the unsigned installer.
+- **Approval.** SignPath signs a release only after a team member approves the request in SignPath, and the run waits 2 hours for that. If the time runs out, the run fails and links the request. Use **Re-run failed jobs** on the run: it sends a new request, which needs its own approval. The re-run fails at SignPath when the project's pipeline policy sets `disallow_reruns`, and from the fourth re-run of one run on. In that case run **Build Windows Installer** again from the Actions tab, with **Use workflow from** set to the release tag and **signing** set to `release`.
+- **A test-signed build.** On a branch the `code-signing` environment allows, run **Build Windows Installer** or **Desktop Installers** from the Actions tab with **signing** set to `test`. SignPath signs with its test certificate, which Windows does not trust, without an approval. The run waits 10 minutes and uploads the installer to the run only, as `…-signed-test`, never to a release.
+- **Artifact configurations.** SignPath's instructions for each installer are `win/installer/signpath-artifact-configuration.xml` (slug `windows-installer`) and `desktop/signpath-artifact-configuration.xml` (slug `desktop-windows-installer`). The copies in SignPath's web app are the ones in force, so paste a file there whenever you change it. Platform Artifact Checks checks both against SignPath's schema.
+
+### Signing the macOS app
+
+**Desktop Installers** can sign the desktop app for Macs with a Developer ID Application certificate and have Apple notarize it. macOS then opens the downloaded app after one confirmation. Every program and library in the app is signed with the hardened runtime and Apple's timestamp, and so is the dmg. Apple's ticket is stapled to the app and to the dmg, so both also open on a Mac that is offline. The zip holds the same app, and Apple has no way to sign a zip or staple a ticket to it.
+
+The certificate belongs to an individual Apple Developer Program account, so its name is the account holder's legal name. The workflow keeps that name out of its logs. It is part of every signature, though: anyone who has the signed app can read it with `codesign -dvv`.
+
+- **A signed build.** Run **Desktop Installers** from the Actions tab on `staging`, `main` or a release tag, with **macos-signing** set to `developer-id`. The choice is separate from **signing**, which is for the Windows installer; a run can use either or both. The run signs the app, sends it to Apple, makes the dmg and the zip from the app Apple accepted, and sends the dmg too. It waits up to 45 minutes for each answer. Then it checks the signatures, the tickets and Gatekeeper's verdict, uploads the installers to the run as `marinara-engine-desktop-macos-<arch>-signed` and runs the smoke tests on the signed app. When Apple refuses, the log shows Apple's reasons and the run fails. A run that asked for a signed app never uploads an unsigned one.
+- **The secrets.** They are in the `app-store` environment, which gives them to runs from `staging`, `main` and `v*` tags only. `MACOS_CERTIFICATE_P12` is the certificate with its private key, exported as a `.p12` file and encoded in base64, and `MACOS_CERTIFICATE_PASSWORD` is that file's password. Notarization uses the three `APP_STORE_CONNECT_*` secrets the iPhone app's upload uses. The repository variable `APPLE_TEAM_ID` names the team the certificate must belong to. A run that asks for signing stops before it builds anything when one of these is missing, and says which. Pull requests and forks never sign. The Engine is built in a job without secrets. The job that signs gets the finished files from it and runs only this repository's scripts, Apple's tools and electron-builder. A third job, also without secrets, runs the smoke tests.
+- **A trial.** With **macos-signing** set to `trial`, a run from any branch signs with a certificate it makes itself. It needs no secret and sends nothing to Apple. Its app does not start on a user's Mac, and the run keeps the installers for a day, only for its smoke tests. It takes the same steps as a signed build, without notarization and Gatekeeper, and its smoke tests show whether the app runs with the hardened runtime and its entitlements. Run it after a change to `desktop/package.mjs`, `desktop/macos-signing.mjs`, the entitlements, Electron or a native module. `desktop/README.md` says what it cannot show.
+- **Releases.** When the repository variable `MACOS_RELEASE_SIGNING` is `true`, the push of a `v*` tag builds, signs and notarizes the macOS app as `developer-id` does. The installers stay with the run and are not attached to the release. While it is not, a tag push builds no desktop app.
+- **Renewing the certificate.** The run's log gives the day the certificate expires, and warns from 60 days before. Apps signed until then keep opening, because their signatures have a timestamp. To replace it, the account holder makes a certificate signing request in Keychain Access (**Certificate Assistant > Request a Certificate from a Certificate Authority**, **Saved to disk**), creates a **Developer ID** certificate for applications from it under **Certificates, Identifiers & Profiles** on Apple's developer site, and opens the downloaded file to add it to the keychain. In Keychain Access, under **My Certificates**, **File > Export Items** saves it as a `.p12` file with a password. Then replace the two secrets; `gh` asks for the password without showing it:
+
+  ```bash
+  base64 -i certificate.p12 | gh secret set MACOS_CERTIFICATE_P12 --env app-store --repo Pasta-Devs/Marinara-Engine
+  gh secret set MACOS_CERTIFICATE_PASSWORD --env app-store --repo Pasta-Devs/Marinara-Engine
+  ```
+
+  Do not revoke the old certificate unless its key has leaked: macOS stops opening every app signed with a revoked one.
 
 ## Marinara Notices
 
@@ -456,16 +500,16 @@ approval, and the PR description must say why owners must act now. The file is a
 ]
 ```
 
-| Field      | Rule                                                                                                      |
-| ---------- | --------------------------------------------------------------------------------------------------------- |
-| `id`       | Required. Letters, digits and `-`, at most 64. Dismissals are stored per `id`.                            |
-| `level`    | Required. `warning` (dismissed for good) or `critical` (comes back each browser session). No `info`.      |
+| Field      | Rule                                                                                                                                                         |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`       | Required. Letters, digits and `-`, at most 64. Dismissals are stored per `id`.                                                                               |
+| `level`    | Required. `warning` (dismissed for good) or `critical` (comes back each browser session). No `info`.                                                         |
 | `versions` | Required. Matching app versions: `<`, `<=`, `>`, `>=`, `=` or a bare version; space = and, `\|\|` = or. Any other syntax drops the notice without a warning. |
-| `title`    | Required. Plain text, at most 120 characters.                                                             |
-| `text`     | Required. One sentence, plain text, at most 500 characters.                                               |
-| `action`   | Required. What the owner must do, one sentence, at most 200 characters.                                   |
-| `expires`  | Required. `YYYY-MM-DD` (UTC). The notice shows through that day, then the app ignores it.                 |
-| `link`     | Optional. Must start with `https://github.com/Pasta-Devs/`; any other link is dropped.                    |
+| `title`    | Required. Plain text, at most 120 characters.                                                                                                                |
+| `text`     | Required. One sentence, plain text, at most 500 characters.                                                                                                  |
+| `action`   | Required. What the owner must do, one sentence, at most 200 characters.                                                                                      |
+| `expires`  | Required. `YYYY-MM-DD` (UTC). The notice shows through that day, then the app ignores it.                                                                    |
+| `link`     | Optional. Must start with `https://github.com/Pasta-Devs/`; any other link is dropped.                                                                       |
 
 The app drops a notice that breaks any rule, and ignores the whole file if it is not a JSON array or has more than
 20 entries. If the file is not valid JSON, the app keeps the last good notices; a valid file with the wrong shape

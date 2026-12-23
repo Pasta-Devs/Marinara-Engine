@@ -15,7 +15,7 @@ import { logger } from "../../lib/logger.js";
 import { beginBackgroundWork } from "../background-work.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
-import { findFileInfoSync, makeFolderSync } from "../../platform/files.js";
+import { findFileInfoSync, makeFolderSync, readFileBytes } from "../../platform/files.js";
 import { openMediaStore } from "../../platform/media-store.js";
 import { getSharp } from "../../utils/sharp.js";
 import { embeddingPictureFromFile } from "../embedding-pictures.js";
@@ -152,7 +152,9 @@ export async function removeFilePages(fileId: string): Promise<void> {
 /** Parsed indexes by file id, reused while the file on disk is unchanged (each search and status reads them). */
 const parsedIndexes = new Map<string, { stamp: string; index: PageIndex | null }>();
 
-function readIndex(fileId: string): PageIndex | null {
+// Read asynchronously: on a phone a synchronous read is refused for a file nothing made readable
+// (platform-web/device-files.ts), and this would take that refusal for no index and make the file searchable again.
+async function readIndex(fileId: string): Promise<PageIndex | null> {
   try {
     const path = indexPath(fileId);
     // Followed through a link and refused unless a plain file: a FIFO there would block the server.
@@ -162,7 +164,7 @@ function readIndex(fileId: string): PageIndex | null {
     const cached = parsedIndexes.get(fileId);
     if (cached?.stamp === stamp) return cached.index;
     const parsed = JSON.parse(
-      new TextDecoder("utf-8", { ignoreBOM: true }).decode(pageFiles.readSync(path)),
+      new TextDecoder("utf-8", { ignoreBOM: true }).decode(await readFileBytes(pageFiles.pathOf(path))),
     ) as PageIndex;
     const index = parsed.version === INDEX_VERSION && Array.isArray(parsed.pages) ? parsed : null;
     parsedIndexes.set(fileId, { stamp, index });
@@ -173,8 +175,8 @@ function readIndex(fileId: string): PageIndex | null {
 }
 
 /** The kept index, when it still fits this file version and embedding space (and pictures, when offered now). */
-function currentIndex(file: FilePageSource, embedder: FilePageEmbedder): PageIndex | null {
-  const index = readIndex(file.id);
+async function currentIndex(file: FilePageSource, embedder: FilePageEmbedder): Promise<PageIndex | null> {
+  const index = await readIndex(file.id);
   if (!index) return null;
   if (index.space !== embedder.space || index.size !== file.size || index.uploadedAt !== file.uploadedAt) return null;
   // A model that reads pictures arrived after the file was indexed: index its pages again with their pictures.
@@ -312,11 +314,11 @@ async function buildIndex(
   embedder: FilePageEmbedder,
   onProgress?: (done: number, total: number) => void,
 ): Promise<PageIndex | null> {
-  const kept = currentIndex(file, embedder);
+  const kept = await currentIndex(file, embedder);
   if (kept && !pictureRetryDue(kept, embedder)) return kept;
   // Page pictures depend only on the file version: kept for the same version, so a search still using the old
   // index keeps them and a failed rebuild leaves that index working.
-  const previous = readIndex(file.id);
+  const previous = await readIndex(file.id);
   if (!previous || previous.size !== file.size || previous.uploadedAt !== file.uploadedAt) {
     await pageFiles.remove(file.id);
   }
@@ -453,11 +455,11 @@ export function indexFilePages(file: FilePageSource, embedder: FilePageEmbedder)
   return run;
 }
 
-export function filePageStatus(file: FilePageSource, embedder: FilePageEmbedder): FilePageStatus {
+export async function filePageStatus(file: FilePageSource, embedder: FilePageEmbedder): Promise<FilePageStatus> {
   const current = progress.get(`${file.id}:${embedder.space}`);
   if (current && running.has(`${file.id}:${embedder.space}`)) return { state: "indexing", ...current };
   if (running.has(`${file.id}:${embedder.space}`)) return { state: "indexing", done: 0, total: 0 };
-  const index = currentIndex(file, embedder);
+  const index = await currentIndex(file, embedder);
   // A file with no searchable page (a scanned PDF and a model that reads only text) is sent whole.
   return index && searchable(index, embedder)
     ? { state: "ready", pages: index.pages.length, pictures: index.pages.some((page) => page.picture) }
@@ -480,7 +482,7 @@ export async function searchFilePages(args: {
   const ready: Array<{ file: FilePageSource; index: PageIndex }> = [];
   const notReady: FilePageSource[] = [];
   for (const file of args.files) {
-    const index = currentIndex(file, args.embedder);
+    const index = await currentIndex(file, args.embedder);
     if (index && searchable(index, args.embedder)) ready.push({ file, index });
     else notReady.push(file);
     if (!index || pictureRetryDue(index, args.embedder)) prepareInBackground(file, args.embedder);

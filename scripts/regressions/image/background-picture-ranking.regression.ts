@@ -678,6 +678,30 @@ try {
         );
         await settleBackgroundPictureRanking();
         assert.equal(kept().includes("cleanup-brief.png"), false, "the deleted picture's vector is not kept");
+
+        // A rename while the vectors are being read from the file keeps its vector: the read waits for the file's
+        // turn, and the rename is applied to what it read. Another space in memory first, so the vectors are read.
+        await rankLibraryBackgroundsByPicture(null as never, "a place", [], 1, undefined, {
+          ...fixture,
+          spaceId: "fixture:elsewhere",
+        });
+        await settleBackgroundPictureRanking();
+        assert.deepEqual(kept(), ["cleanup-x.png", "cleanup-z.png"], "the file still holds the first space");
+        const readsBeforeLoading = reads;
+        const loading = rankLibraryBackgroundsByPicture(null as never, "a place", xz, 2, undefined, fixture);
+        renameSync(join(backgrounds, "cleanup-x.png"), join(backgrounds, "cleanup-w.png"));
+        const movedWhileLoading = moveBackgroundPictures([["cleanup-x.png", "cleanup-w.png"]]);
+        await Promise.all([loading, movedWhileLoading, settleBackgroundPictureRanking()]);
+        assert.deepEqual(kept(), ["cleanup-w.png", "cleanup-z.png"], "the file has the rename");
+        const wz = [{ filename: "cleanup-w.png" }, { filename: "cleanup-z.png" }];
+        assert.equal(
+          (await rankLibraryBackgroundsByPicture(null as never, "a place", wz, 2, undefined, fixture)).length,
+          2,
+          "both are ranked right away",
+        );
+        await settleBackgroundPictureRanking();
+        assert.equal(reads, readsBeforeLoading, "the renamed picture is not read again");
+        assert.deepEqual(kept(), ["cleanup-w.png", "cleanup-z.png"]);
       },
     },
     {

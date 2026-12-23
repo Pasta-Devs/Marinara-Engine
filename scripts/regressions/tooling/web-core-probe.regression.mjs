@@ -1,14 +1,17 @@
 // scripts/probe-web-core.mjs and the phone build's switch, scripts/web-core-switch.mjs (#11270): on a tiny server
 // tree made in a temp folder, each kind of finding is reported with the file it comes from, an import is swapped for
 // its web version, stand-in or stub when there is one and recorded when there is none, and a real build stops with
-// the full list of what is missing.
+// the full list of what is missing. Then the probe runs on the repository itself, and what it counts that a phone
+// cannot run yet must match scripts/web-core-probe-counts.json, whose numbers may only fall.
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { LEFT_OUT_OF_PHONE_BUILD } from "../../build-web-core.mjs";
 import { findEntryPoints, probeWebCore } from "../../probe-web-core.mjs";
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
 import { runNamedCases } from "../fixtures/named-cases.ts";
+import recordedCounts from "../../web-core-probe-counts.json" with { type: "json" };
 
 const SERVER = "packages/server/src/";
 const FILES = {
@@ -87,6 +90,15 @@ const PHONE_ENTRY = [
   "export const platformName = () => process.platform;",
   "export { hashA, resizeE };",
 ];
+// Files that find their place from import.meta.url, and a package that reads its own.
+const PLACE_ENTRY = [
+  'import { ownPlace } from "place-package";',
+  "// import.meta.url in a comment stays as it is.",
+  'export const assets = () => new URL("../assets/board-packs/", import.meta.url).href;',
+  'export const here = () => import.meta["url"];',
+  'export const spelled = () => "import.meta.url";',
+  "export { ownPlace };",
+];
 const BROKEN_ENTRY = [
   'import { readB } from "./uses-platform.js";',
   'import { runLocalModel } from "./sidecar/local-model.js";',
@@ -94,17 +106,44 @@ const BROKEN_ENTRY = [
   "export const all = () => [readB(), runLocalModel(), idD()];",
 ];
 
+const COUNTS_FILE = "scripts/web-core-probe-counts.json";
+
+/** What a phone cannot run yet, from the probe's report on the repository: each may only fall. */
+function countsOf(report) {
+  return {
+    platformModulesWithoutWebVersion: report.totals.platformModulesWithoutWebVersion,
+    leftOutOfPhoneBuild: Object.keys(LEFT_OUT_OF_PHONE_BUILD).length,
+    unclassifiedPlatformModules: report.totals.platformModulesByNeed.unclassified,
+    codeLoadingFirstParty: report.codeLoading.firstParty.length,
+    codeLoadingPackages: report.codeLoading.packages.length,
+    nodeBuiltinsWithoutStandIn: report.totals.nodeBuiltinsWithoutStandIn,
+    nodeImportsWithoutStandIn: report.totals.nodeImportsWithoutStandIn,
+    nodeGlobalsNotSupplied: report.totals.nodeGlobalsNotSupplied,
+    timerHandleCallsNotSupplied: report.totals.timerHandleCallsNotSupplied,
+    nodeOnlyPackages: report.totals.nodeOnlyPackages,
+    unresolvedImports: report.unresolved.length,
+  };
+}
+
 const root = mkdtempSync(join(tmpdir(), "web-core-probe-"));
 try {
   for (const [file, lines] of Object.entries({
     ...FILES,
     "services/phone-entry.ts": PHONE_ENTRY,
     "services/broken-entry.ts": BROKEN_ENTRY,
+    "routes/place-entry.ts": PLACE_ENTRY,
   })) {
     const path = join(root, SERVER, file);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, `${lines.join("\n")}\n`, "utf8");
   }
+  const placePackage = join(root, "node_modules", "place-package");
+  mkdirSync(placePackage, { recursive: true });
+  writeFileSync(
+    join(placePackage, "package.json"),
+    '{ "name": "place-package", "type": "module", "main": "index.js" }',
+  );
+  writeFileSync(join(placePackage, "index.js"), "export const ownPlace = () => import.meta.url;\n");
   const report = await probeWebCore({ root });
   const at = (file) => `${SERVER}${file}`;
   const bundle = (entry, mode) =>
@@ -281,6 +320,22 @@ try {
       },
     },
     {
+      name: "a repository file's import.meta.url reads as its place under the phone tree's root; a package's is its own",
+      run: async () => {
+        const { result } = await bundle("routes/place-entry.ts", "build");
+        const url = `data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`;
+        const phone = await import(url);
+        assert.equal(phone.assets(), "file:///packages/server/src/assets/board-packs/");
+        assert.equal(phone.here(), "file:///packages/server/src/routes/place-entry.ts");
+        assert.equal(phone.spelled(), "import.meta.url");
+        assert.match(
+          phone.ownPlace(),
+          /^data:text\/javascript;/u,
+          "a package in node_modules keeps the bundle's address",
+        );
+      },
+    },
+    {
       name: "a build stops with the full list of what is missing, which a probe records and bundles past",
       run: async () => {
         await assert.rejects(bundle("services/broken-entry.ts", "build"), (error) => {
@@ -296,6 +351,36 @@ try {
           "node:crypto randomUUID",
           `${at("platform/files.ts")} -`,
         ]);
+      },
+    },
+    {
+      name: "what the repository's core counts that a phone cannot run yet only falls (scripts/web-core-probe-counts.json)",
+      run: async () => {
+        const recorded = recordedCounts.counts;
+        const counts = countsOf(await probeWebCore());
+        const problems = [];
+        for (const [name, count] of Object.entries(counts)) {
+          const was = recorded[name];
+          if (was === undefined) {
+            problems.push(`${name} is not in ${COUNTS_FILE}: add it with ${count}.`);
+          } else if (count > was) {
+            problems.push(
+              `${name} rose from ${was} to ${count}: the change adds something the phone build cannot run. ` +
+                "Run node scripts/probe-web-core.mjs to see what, and give it a web version or a stand-in. If the " +
+                `phone must go without it for now, raise ${name} to ${count} in ${COUNTS_FILE} and say why in ` +
+                "the pull request.",
+            );
+          } else if (count < was) {
+            problems.push(
+              `${name} fell from ${was} to ${count}. Lower it to ${count} in ${COUNTS_FILE}, so that it cannot ` +
+                "rise again unnoticed.",
+            );
+          }
+        }
+        for (const name of Object.keys(recorded)) {
+          if (!(name in counts)) problems.push(`${name} in ${COUNTS_FILE} is no longer counted: remove it.`);
+        }
+        assert.deepEqual(problems, [], `\n${problems.join("\n")}\nThe counts now: ${JSON.stringify(counts)}`);
       },
     },
   ]);

@@ -5,6 +5,7 @@ import type { FastifyInstance } from "fastify";
 import { logger } from "../lib/logger.js";
 import { resolveValidatedImage, safeFetch, type OutboundUrlPolicy } from "../utils/security.js";
 import { notFound } from "../utils/not-found.js";
+import { refuseRepeatedParameters } from "../utils/repeated-parameters.js";
 
 const DATACAT_API_BASE = "https://datacat.run";
 // API calls stay on DataCat itself, like the other Card Browser JSON catalogs.
@@ -140,7 +141,7 @@ export async function botBrowserDatacatRoutes(app: FastifyInstance) {
       tagIds?: string;
       q?: string;
     };
-  }>("/datacat/recent", async (req) => {
+  }>("/datacat/recent", { preValidation: refuseRepeatedParameters }, async (req) => {
     const { limit = "80", offset = "0", min_tokens = String(DEFAULT_MIN_TOTAL_TOKENS), tagIds, q } = req.query;
     const params = new URLSearchParams();
     params.set("limit", limit);
@@ -178,7 +179,7 @@ export async function botBrowserDatacatRoutes(app: FastifyInstance) {
       min_tokens?: string;
       activeTagIds?: string;
     };
-  }>("/datacat/tags", async (req) => {
+  }>("/datacat/tags", { preValidation: refuseRepeatedParameters }, async (req) => {
     const { min_tokens = String(DEFAULT_MIN_TOTAL_TOKENS), activeTagIds } = req.query;
     const params = new URLSearchParams();
     params.set("mode", "recent");
@@ -193,23 +194,23 @@ export async function botBrowserDatacatRoutes(app: FastifyInstance) {
     return dcFetch(`/api/tags/faceted?${params}`);
   });
 
-  app.get<{ Params: { id: string } }>("/datacat/character/:id", async (req) => {
+  app.get<{ Params: { id: string } }>("/datacat/character/:id", async (req, reply) => {
     const { id } = req.params;
-    if (!id) throw new Error("Missing character id");
+    if (!id) return reply.status(400).send({ error: "Missing character id" });
     return dcFetch(`/api/characters/${encodeURIComponent(id)}`);
   });
 
   // Character download (V2 card payload)
-  app.get<{ Params: { id: string } }>("/datacat/download/:id", async (req) => {
+  app.get<{ Params: { id: string } }>("/datacat/download/:id", async (req, reply) => {
     const { id } = req.params;
-    if (!id) throw new Error("Missing character id");
+    if (!id) return reply.status(400).send({ error: "Missing character id" });
     return dcFetch(`/api/characters/${encodeURIComponent(id)}/download?t=${Date.now()}`);
   });
 
   // Creator profile
-  app.get<{ Params: { id: string } }>("/datacat/creator/:id", async (req) => {
+  app.get<{ Params: { id: string } }>("/datacat/creator/:id", async (req, reply) => {
     const { id } = req.params;
-    if (!id) throw new Error("Missing creator id");
+    if (!id) return reply.status(400).send({ error: "Missing creator id" });
     return dcFetch(`/api/creators/${encodeURIComponent(id)}`);
   });
 
@@ -217,9 +218,9 @@ export async function botBrowserDatacatRoutes(app: FastifyInstance) {
   app.get<{
     Params: { id: string };
     Querystring: { limit?: string; offset?: string; sortBy?: string };
-  }>("/datacat/creator/:id/characters", async (req) => {
+  }>("/datacat/creator/:id/characters", async (req, reply) => {
     const { id } = req.params;
-    if (!id) throw new Error("Missing creator id");
+    if (!id) return reply.status(400).send({ error: "Missing creator id" });
     const { limit = "24", offset = "0", sortBy = "chat_count" } = req.query;
     const params = new URLSearchParams({ limit, offset, sortBy });
     return dcFetch(`/api/creators/${encodeURIComponent(id)}/characters?${params}`);
@@ -228,7 +229,7 @@ export async function botBrowserDatacatRoutes(app: FastifyInstance) {
   // Proxy DataCat avatar images (served from JanitorAI CDN)
   app.get<{ Params: { "*": string } }>("/datacat/avatar/*", async (req, reply) => {
     const path = (req.params as Record<string, string>)["*"];
-    if (!path) throw new Error("Missing avatar path");
+    if (!path) return reply.status(400).send({ error: "Missing avatar path" });
 
     // Whitelist the upstream avatar host. Without this, an absolute URL in `path`
     // would let `/datacat/avatar/*` proxy to any address (SSRF — internal services,

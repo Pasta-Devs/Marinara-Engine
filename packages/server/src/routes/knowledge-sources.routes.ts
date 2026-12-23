@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { RESOURCE_LIST_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { basename, extname, relative, resolve, sep } from "../platform/host-path.js";
 import { nanoid } from "nanoid";
-import { makeFolder, makeFolderSync } from "../platform/files.js";
+import { makeFolder, makeFolderSync, readFileBytes } from "../platform/files.js";
 import { openMediaStore } from "../platform/media-store.js";
 import { notFound } from "../utils/not-found.js";
 import {
@@ -68,10 +68,14 @@ function setCachedText(fileId: string, entry: CacheEntry) {
   }
 }
 
-function readMeta(): MetaStore {
+// Read asynchronously: on a phone a synchronous read is refused for a file nothing made readable
+// (platform-web/device-files.ts), and this would take that refusal for no sources, which writeMeta then saves.
+async function readMeta(): Promise<MetaStore> {
   try {
     // A missing meta.json throws too. ignoreBOM keeps a leading byte-order mark, as Node's UTF-8 reading did.
-    return JSON.parse(new TextDecoder("utf-8", { ignoreBOM: true }).decode(sources.readSync(META_FILE)));
+    return JSON.parse(
+      new TextDecoder("utf-8", { ignoreBOM: true }).decode(await readFileBytes(sources.pathOf(META_FILE))),
+    );
   } catch {
     return {};
   }
@@ -101,7 +105,7 @@ async function writeMeta(mutator: MetaStoreUpdater) {
   // prior committed state — a pre-captured snapshot would let two overlapping
   // upload/delete calls each persist their own stale view (lost update / TOCTOU).
   const apply = async () => {
-    const next = await mutator(readMeta());
+    const next = await mutator(await readMeta());
     // Atomic write: a crash mid-write must not leave a truncated meta.json.
     await sources.write(META_FILE, JSON.stringify(next, null, 2));
   };
@@ -117,10 +121,10 @@ async function writeMeta(mutator: MetaStoreUpdater) {
  * name, and the size/uploadedAt used as the extracted-text cache key, or null if
  * not found.
  */
-export function getSourceFilePath(
+export async function getSourceFilePath(
   id: string,
-): { filePath: string; originalName: string; size: number; uploadedAt: string } | null {
-  const meta = readMeta();
+): Promise<{ filePath: string; originalName: string; size: number; uploadedAt: string } | null> {
+  const meta = await readMeta();
   const entry = meta[id];
   if (!entry) return null;
   const filename = sourceFileName(entry.filename);
@@ -134,8 +138,8 @@ export function getSourceFilePath(
 }
 
 /** A source as the page search reads it, or null when it is not here. */
-export function getFilePageSource(id: string): FilePageSource | null {
-  const entry = readMeta()[id];
+export async function getFilePageSource(id: string): Promise<FilePageSource | null> {
+  const entry = (await readMeta())[id];
   const filename = entry ? sourceFileName(entry.filename) : null;
   if (!entry || !filename || !sources.existsSync(filename)) return null;
   return {
@@ -225,7 +229,7 @@ export async function extractFileText(
 export async function knowledgeSourcesRoutes(app: FastifyInstance) {
   app.get("/", { config: { rateLimit: RESOURCE_LIST_RATE_LIMIT } }, async () => {
     makeFolderSync(sources.root);
-    const meta = readMeta();
+    const meta = await readMeta();
     return Object.values(meta).sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());
   });
 
@@ -272,7 +276,7 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
   // Delete a source file
   app.delete<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const { id } = req.params;
-    const meta = readMeta();
+    const meta = await readMeta();
     const entry = meta[id];
     if (!entry) {
       return notFound(reply, "Source not found");
@@ -316,10 +320,14 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
       // The embedding space, so the page's retry count starts again after a change of Embeddings model.
       space: embedder.space,
       files: Object.fromEntries(
-        ids.flatMap((id) => {
-          const file = getFilePageSource(id);
-          return file ? [[id, filePageStatus(file, embedder)]] : [];
-        }),
+        (
+          await Promise.all(
+            ids.map(async (id) => {
+              const file = await getFilePageSource(id);
+              return file ? [[id, await filePageStatus(file, embedder)] as const] : [];
+            }),
+          )
+        ).flat(),
       ),
     };
   });
@@ -330,7 +338,7 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
       : [];
     const embedder = await resolveFilePageEmbedder(app.db);
     for (const id of ids) {
-      const file = getFilePageSource(id);
+      const file = await getFilePageSource(id);
       if (file) void indexFilePages(file, embedder);
     }
     return { started: ids.length };
@@ -339,7 +347,7 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
   // ── Get text content of a source (for preview / debugging) ──
   app.get<{ Params: { id: string } }>("/:id/text", async (req, reply) => {
     const { id } = req.params;
-    const meta = readMeta();
+    const meta = await readMeta();
     const entry = meta[id];
     if (!entry) {
       return notFound(reply, "Source not found");

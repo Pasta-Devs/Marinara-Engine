@@ -1043,7 +1043,7 @@ export async function buildRetryAgentContext(args: {
       }> = [];
       for (const char of agentContext.characters) {
         if (restrictToSelectedSprites && !selectedSpriteIds.has(char.id)) continue;
-        const sprites = listCharacterSprites(char.id, {
+        const sprites = await listCharacterSprites(char.id, {
           link: char.wardrobeSpriteLink,
           linkedFolderIds: char.wardrobeSpriteFolderIds,
         });
@@ -1063,7 +1063,7 @@ export async function buildRetryAgentContext(args: {
         includePersonaSprite &&
         !perChar.some((entry) => entry.characterId === personaContext.identityId)
       ) {
-        const sprites = listCharacterSprites(personaContext.identityId, {
+        const sprites = await listCharacterSprites(personaContext.identityId, {
           link: personaContext.wardrobeSpriteLink,
           linkedFolderIds: personaContext.wardrobeSpriteFolderIds,
         });

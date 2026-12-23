@@ -2949,7 +2949,7 @@ export function createChatsStorage(db: DB) {
     },
 
     async countMessages(chatId: string): Promise<number> {
-      const count = db.count(messages, eq(messages.chatId, chatId));
+      const count = await db.count(messages, eq(messages.chatId, chatId));
       // The open chat counts itself: a list count that drifted (a write path that missed it) is put right here.
       const rows = await db
         .select({ messageCount: chats.messageCount })
@@ -3041,15 +3041,15 @@ export function createChatsStorage(db: DB) {
           : undefined;
         if (
           cursor &&
-          db.count(
+          (await db.count(
             messages,
             and(chatCondition, eq(messages.createdAt, cursor.createdAt), eq(messages.id, cursor.id)),
-          ) !== 1
+          )) !== 1
         ) {
           throw new InvalidMessageCursorError();
         }
         const pageCondition = cursorBoundary ? and(chatCondition, cursorBoundary) : chatCondition;
-        const upperRowid = cursorBoundary ? db.count(messages, pageCondition) : db.count(messages, chatCondition);
+        const upperRowid = await db.count(messages, pageCondition);
         const rowsDescending = await db
           .select()
           .from(messages)

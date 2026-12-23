@@ -1,7 +1,9 @@
 // The server inside the desktop app (#11270). It runs on Electron's Node, so a Node child it starts must carry
 // ELECTRON_RUN_AS_NODE, an OS sandbox must let that child read Electron's own program files and nothing of the Engine,
 // and a Windows server must see a live writer on the app's Electron. In the packaged app, whose folder each update
-// replaces, relative path settings start at the folder that holds its .env; a checkout keeps the checkout root.
+// replaces, relative path settings start at the folder that holds its .env; a checkout keeps the checkout root. The
+// packaged app chooses its data folder and .env itself, so a DATA_DIR or MARINARA_ENV_FILE line in that .env does not
+// move them when the settings reload; in a checkout the line still applies.
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,6 +14,7 @@ import {
   getImportAllowedRoots,
   getMonorepoRoot,
   loadTlsOptions,
+  reloadRuntimeEnv,
 } from "../../../packages/server/src/config/runtime-config.js";
 import { nodeProgram, nodeProgramFiles } from "../../../packages/server/src/platform/process.js";
 import { isWindowsWriterProgram } from "../../../packages/server/src/platform/writer-lease.js";
@@ -162,6 +165,35 @@ try {
           assert.equal(getDataDir(), join(getMonorepoRoot(), "packages", "server", "data"));
           assert.equal(getFileStorageDir(), join(getMonorepoRoot(), "packages", "server", "chats"));
           assert.throws(() => loadTlsOptions(), /Failed to load TLS certificate/u, "a checkout reads from its root");
+        });
+      },
+    },
+    {
+      name: "a DATA_DIR line in the packaged app's .env does not move its data at a reload; in a checkout it does",
+      run: () => {
+        const appData = join(scratch, "app-data");
+        const envFile = join(appData, ".env");
+        const elsewhere = join(scratch, "data-elsewhere");
+        mkdirSync(appData, { recursive: true });
+        writeFileSync(
+          envFile,
+          `DATA_DIR=${elsewhere}\nMARINARA_ENV_FILE=${join(scratch, "other.env")}\nDESKTOP_RELOAD_PROBE=1\n`,
+          "utf8",
+        );
+        const environment = { DATA_DIR: appData, MARINARA_ENV_FILE: envFile, DESKTOP_RELOAD_PROBE: undefined };
+        withEnv({ ...environment, MARINARA_PACKAGED_APP: "true" }, () => {
+          const diff = reloadRuntimeEnv();
+          assert.equal(process.env.DESKTOP_RELOAD_PROBE, "1", "the rest of the .env still applies");
+          assert.equal(process.env.DATA_DIR, appData);
+          assert.equal(getDataDir(), appData, "the data stays in the app's data folder");
+          assert.equal(process.env.MARINARA_ENV_FILE, envFile, "the app's .env stays the one it chose");
+          assert.ok(![...diff.added, ...diff.updated].includes("DATA_DIR"), JSON.stringify(diff));
+          reloadRuntimeEnv();
+          assert.equal(getDataDir(), appData, "and at the next reload");
+        });
+        withEnv({ ...environment, MARINARA_PACKAGED_APP: undefined }, () => {
+          reloadRuntimeEnv();
+          assert.equal(getDataDir(), elsewhere, "a checkout's .env still moves its data folder at a reload");
         });
       },
     },

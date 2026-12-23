@@ -1,0 +1,157 @@
+name: Sign Windows Installer
+
+# Signs one Windows installer through SignPath and checks the signed file (CONTRIBUTING.md § Signing the Windows
+# installers). Build Windows Installer and Desktop Installers call it once sign-windows-installer-setup.yml has passed
+# and their build job has uploaded the unsigned installer as an artifact of the run: a zip that holds only the installer.
+# - submit, on Linux in the code-signing environment: sends the artifact's id to SignPath with the Engine's version as
+#   the "version" parameter, waits for the signed installer (test signing 10 minutes; release signing 2 hours, since
+#   someone has to approve it in SignPath) and downloads it. It checks out no code: the API token goes to SignPath's
+#   action and nowhere else.
+# - check, on Windows: checks the signed installer (scripts/check-signed-installer.ps1) and only then uploads it as
+#   inputs.signed-artifact-name, the artifact the caller's later jobs use.
+# This is a reusable workflow rather than a composite action, so its jobs run inside the caller's run: SignPath's
+# origin verification reads that run from GitHub (repository, branch, commit, workflow file and the runner of every
+# job) and finds the build, the unsigned artifact and the signing request in one run of files at the run's commit,
+# and the job that holds the token needs no checkout to use it.
+on:
+  workflow_call:
+    inputs:
+      policy:
+        description: "test (SignPath's test certificate) or release (SignPath Foundation's certificate, after an approval)"
+        required: true
+        type: string
+      artifact-id:
+        description: "The id of the run's artifact that holds the unsigned installer (actions/upload-artifact's artifact-id)"
+        required: true
+        type: string
+      artifact-configuration:
+        description: "The slug of SignPath's artifact configuration: windows-installer or desktop-windows-installer"
+        required: true
+        type: string
+      version:
+        description: "The Engine's version (root package.json), which the installer's file name and product version carry"
+        required: true
+        type: string
+      signed-artifact-name:
+        description: "The name of the artifact that gets the checked, signed installer"
+        required: true
+        type: string
+      retention-days:
+        description: "How long the signed installer's artifact is kept (0: the repository's default)"
+        required: false
+        type: number
+        default: 0
+    secrets:
+      # The code-signing environment's secret: the caller passes it by name, and the submit job, which names the
+      # environment, receives the environment's value.
+      SIGNPATH_API_TOKEN:
+        required: true
+
+permissions: {}
+
+jobs:
+  submit:
+    name: Sign through SignPath (${{ inputs.policy }})
+    runs-on: ubuntu-latest
+    # The wait below, and the downloads around it.
+    timeout-minutes: ${{ inputs.policy == 'release' && 135 || 20 }}
+    environment: code-signing
+    permissions:
+      # SignPath's action sends this job's token to SignPath, which reads the run and its jobs and downloads the
+      # unsigned artifact with it.
+      actions: read
+      contents: read
+    steps:
+      - name: Submit the signing request and wait for the signed installer
+        id: signpath
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ inputs.policy }}-signing
+          artifact-configuration-slug: ${{ inputs.artifact-configuration }}
+          github-artifact-id: ${{ inputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: ${{ inputs.policy == 'release' && 7200 || 600 }}
+          output-artifact-directory: ${{ runner.temp }}/signed
+          parameters: |
+            version: ${{ toJSON(inputs.version) }}
+
+      - name: Link the signing request
+        if: ${{ always() && steps.signpath.outputs.signing-request-web-url != '' }}
+        env:
+          REQUEST_URL: ${{ steps.signpath.outputs.signing-request-web-url }}
+          POLICY: ${{ inputs.policy }}
+        run: |
+          echo "SignPath signing request (${POLICY} signing): ${REQUEST_URL}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # The action stops waiting once the time is up; the request stays in SignPath, and this run cannot fetch it.
+      - name: Say how to start again
+        if: ${{ failure() }}
+        env:
+          REQUEST_URL: ${{ steps.signpath.outputs.signing-request-web-url }}
+          POLICY: ${{ inputs.policy }}
+          WAITED: ${{ inputs.policy == 'release' && '2 hours' || '10 minutes' }}
+          WORKFLOW: ${{ github.workflow }}
+          REF: ${{ github.ref_type }} ${{ github.ref_name }}
+        run: |
+          if [ -z "$REQUEST_URL" ]; then
+            echo "::error::SignPath did not take the signing request (its reason is in the step above). Nothing was signed or published."
+            exit 0
+          fi
+          echo "::error::SignPath gave back no signed installer for ${REQUEST_URL}, so nothing was published; the step above says why. If the request ran out of time (${WAITED}) before someone approved it, use \"Re-run failed jobs\" on this run: that sends a new signing request, which needs its own approval, so approve the new one. SignPath refuses a re-run if the project's pipeline policy forbids re-runs (disallow_reruns), and once a run has been re-run too often (3 times, by its documentation). In that case start ${WORKFLOW} again from ${REF} with signing ${POLICY} (Actions, ${WORKFLOW}, Run workflow)."
+
+      - name: Upload the signed installer for the check
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.signed-artifact-name }}-unchecked
+          path: ${{ runner.temp }}/signed
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  check:
+    name: Check the signed installer (${{ inputs.policy }})
+    needs: submit
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the check
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/check-signed-installer.ps1
+          sparse-checkout-cone-mode: false
+
+      - name: Download the installer that was built
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ inputs.artifact-id }}
+          path: ${{ runner.temp }}/unsigned
+
+      - name: Download the signed installer
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.signed-artifact-name }}-unchecked
+          path: ${{ runner.temp }}/signed
+
+      - name: Check the signed installer
+        shell: pwsh
+        env:
+          POLICY: ${{ inputs.policy }}
+          VERSION: ${{ inputs.version }}
+        run: >-
+          ./scripts/check-signed-installer.ps1 -Signed "$env:RUNNER_TEMP/signed" -Unsigned "$env:RUNNER_TEMP/unsigned"
+          -Policy $env:POLICY -Version $env:VERSION
+
+      - name: Upload the checked, signed installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.signed-artifact-name }}
+          path: ${{ runner.temp }}/signed
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention-days }}
+          compression-level: 0

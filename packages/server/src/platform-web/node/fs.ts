@@ -1,11 +1,12 @@
-// node:fs for the phone build (#11270): the synchronous calls the server's code makes, over the phone's file layer
-// (../device-files.ts). Names and sizes are answered from the file list at once. A file's bytes are there only while
+// node:fs for the phone build (#11270): the synchronous calls the server's code makes, and file streams
+// (../file-handles.ts), over the phone's file layer (../device-files.ts). Names and sizes are answered from the file list at once. A file's bytes are there only while
 // the file was made readable; otherwise readFileSync throws FileNotReadyError, never old bytes. A change applies to the
 // list at once and reaches the app's storage through the layer's queue. Every entry is a file or a folder: no links,
 // modes read as private to the app (0600, 0700) and chmod changes nothing, free space cannot be read (ENOSYS), as on
 // a file system without them. What nothing in the phone build calls yet throws by name.
 import type * as NodeFs from "node:fs";
 import {
+  changeMode,
   copyPath,
   findInfo,
   fsError,
@@ -28,13 +29,16 @@ import {
   folderEntries,
   opensForReading,
   pathOf,
+  bigIntStatsOf,
   statsOf,
   type FileOptions,
   type PhoneDirent,
+  type PhoneBigIntStats,
   type PhoneStats,
   type ReaddirOptions,
 } from "../fs-shapes.js";
 import type { StandsInFor } from "../shape.js";
+import { createFileReadStream, createFileWriteStream } from "../file-handles.js";
 import type * as Web from "./fs.js";
 
 export type Shape = StandsInFor<typeof Web, typeof NodeFs>;
@@ -100,27 +104,29 @@ export function statSync(
 ): PhoneStats | undefined;
 export function statSync(
   path: NodeFs.PathLike,
-  options?: NodeFs.StatSyncOptions & { bigint?: false },
-): PhoneStats | undefined {
-  if (options?.bigint) throw notInPhoneBuild("statSync with bigint");
-  const absolute = pathOf(path);
-  if (options?.throwIfNoEntry === false) {
-    const info = findInfo(absolute);
-    return info ? statsOf(info) : undefined;
-  }
-  return statsOf(infoOf(absolute, "stat"));
+  options: NodeFs.StatSyncOptions & { bigint: true; throwIfNoEntry: false },
+): PhoneBigIntStats | undefined;
+export function statSync(path: NodeFs.PathLike, options: NodeFs.StatSyncOptions & { bigint: true }): PhoneBigIntStats;
+export function statSync(
+  path: NodeFs.PathLike,
+  options?: NodeFs.StatSyncOptions,
+): PhoneStats | PhoneBigIntStats | undefined {
+  return statOf(path, options, "stat");
 }
 
 /** No entry is a link, so lstat gives what stat gives. */
-export const lstatSync: typeof statSync = ((path: NodeFs.PathLike, options?: NodeFs.StatSyncOptions) => {
-  if (options?.bigint) throw notInPhoneBuild("lstatSync with bigint");
+export const lstatSync: typeof statSync = ((path: NodeFs.PathLike, options?: NodeFs.StatSyncOptions) =>
+  statOf(path, options, "lstat")) as typeof statSync;
+
+function statOf(path: NodeFs.PathLike, options: NodeFs.StatSyncOptions | undefined, syscall: string) {
   const absolute = pathOf(path);
+  const shape = options?.bigint ? bigIntStatsOf : statsOf;
   if (options?.throwIfNoEntry === false) {
     const info = findInfo(absolute);
-    return info ? statsOf(info) : undefined;
+    return info ? shape(info) : undefined;
   }
-  return statsOf(infoOf(absolute, "lstat"));
-}) as typeof statSync;
+  return shape(infoOf(absolute, syscall));
+}
 
 export function readdirSync(
   path: NodeFs.PathLike,
@@ -185,6 +191,11 @@ export function rmSync(path: NodeFs.PathLike, options?: NodeFs.RmOptions): void 
   );
 }
 
+export function rmdirSync(path: NodeFs.PathLike, options?: NodeFs.RmDirOptions): void {
+  if ((options as { recursive?: boolean } | undefined)?.recursive) throw notInPhoneBuild("rmdirSync with recursive");
+  void removePath(pathOf(path), { kind: "folder", syscall: "rmdir" }, true);
+}
+
 export function unlinkSync(path: NodeFs.PathLike): void {
   void removePath(pathOf(path), { kind: "file", syscall: "unlink" }, true);
 }
@@ -197,9 +208,9 @@ export function copyFileSync(src: NodeFs.PathLike, dest: NodeFs.PathLike, mode?:
   void copyPath(pathOf(src), pathOf(dest), ((mode ?? 0) & constants.COPYFILE_EXCL) !== 0, true);
 }
 
-/** Modes are fixed on the phone: the entry must exist, and nothing changes. */
+/** Modes are fixed on the phone: the entry must exist, and nothing changes. A shipped file is read-only (EROFS). */
 export function chmodSync(path: NodeFs.PathLike, _mode: NodeFs.Mode): void {
-  infoOf(pathOf(path), "chmod");
+  changeMode(pathOf(path));
 }
 
 /** There are no links, so the real path is the path, once it exists. Node's own walk reports lstat, native realpath. */
@@ -264,11 +275,19 @@ export function closeSync(fd: number): void {
   openFiles.delete(fd);
 }
 
+/** A stream of a file's bytes from `start` to `end`, inclusive, read from storage a part at a time. */
+export const createReadStream = createFileReadStream;
+
+/** A stream that writes a new or emptied file, in parts, and syncs it before 'finish'. */
+export const createWriteStream = createFileWriteStream;
+
 const offered = {
   chmodSync,
   closeSync,
   constants,
   copyFileSync,
+  createReadStream,
+  createWriteStream,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -278,6 +297,7 @@ const offered = {
   readSync,
   realpathSync,
   renameSync,
+  rmdirSync,
   rmSync,
   statfsSync,
   statSync,

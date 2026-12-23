@@ -3,54 +3,140 @@ name: Desktop Installers
 # The Electron desktop app's installers (desktop/package.mjs --installers), unsigned, for testing: an NSIS installer
 # on Windows x64, a dmg and a zip on macOS arm64 and x64, an AppImage and a deb on Linux x64. Each job builds the
 # Engine, packages the app with its installers, reports their sizes in the job summary, uploads them as one artifact
-# and installs them the way a person does (desktop/install-smoke.mjs), then runs the packaged smoke test on the
-# installed app. Nothing is published.
+# and installs them the way a person does (desktop/install-smoke.mjs), then runs the packaged smoke test and the
+# first-run smoke test on the installed app. Nothing is published.
 # Runs on a manual run (the branch under "Use workflow from") and on pull requests that change the packaging, the
 # install smoke test or this workflow; the jobs are slow, so other desktop changes run only the Desktop Shell workflow.
+# A manual run can sign the Windows installer through SignPath (CONTRIBUTING.md § Signing the Windows installers):
+# test signs it with SignPath's test certificate, release (from a tag only) with SignPath Foundation's once someone
+# approves it in SignPath. The Windows job then hands its installer to sign-windows-installer.yml instead of uploading it, and the
+# install smoke test runs on the signed installer, which is uploaded as
+# marinara-engine-desktop-windows-x64-signed-<test or release>. The Linux installers stay unsigned.
+# A manual run can also sign the macOS app, with or without the Windows installer (CONTRIBUTING.md § Signing the macOS
+# app). developer-id signs it with the project's Developer ID certificate, has Apple notarize it, checks it, uploads it
+# as marinara-engine-desktop-macos-<arch>-signed and runs the smoke tests on it. trial signs it with a certificate made
+# in the run, needs no secret, and its app starts only on GitHub's runners. A tag push does what developer-id does, for macOS alone, while the
+# repository variable MACOS_RELEASE_SIGNING is true, and builds nothing otherwise.
 on:
+  push:
+    tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      signing:
+        description: "Sign the Windows installer through SignPath. test: SignPath's test certificate. release: SignPath Foundation's certificate, after an approval in SignPath (start the run from a tag)."
+        type: choice
+        options: [none, test, release]
+        default: none
+      macos-signing:
+        description: "Sign the macOS app. developer-id: the project's certificate, notarized by Apple (start the run from staging, main or a tag). trial: a certificate made in the run, to test the signing steps; the app does not start on a user's Mac."
+        type: choice
+        options: [none, trial, developer-id]
+        default: none
   pull_request:
     branches: [staging, main]
     paths:
       - desktop/package.mjs
       - desktop/install-smoke.mjs
+      - desktop/macos-signing.mjs
+      - desktop/entitlements.mac.plist
+      - desktop/signpath-artifact-configuration.xml
+      - scripts/check-signed-installer.ps1
       - .github/workflows/desktop-installers.yml
+      - .github/workflows/sign-windows-installer*.yml
 
 permissions:
   contents: read
 
 concurrency:
-  group: desktop-installers-${{ github.ref }}
+  # A manual run from a release tag leaves the run the tag's push started alone.
+  group: desktop-installers-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  signing-setup:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.signing != 'none' }}
+    uses: ./.github/workflows/sign-windows-installer-setup.yml
+    with:
+      policy: ${{ inputs.signing }}
+    secrets:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+
+  # Before anything is built: the five secrets and the team are there. It only reads whether they are. The app-store
+  # environment gives its secrets to staging, main and v* tags; from another branch the job runs without it and fails
+  # here with the reason, where naming the environment would end the job before its first step.
+  macos-signing-setup:
+    name: Apple setup (macOS signing)
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.macos-signing == 'developer-id') || (github.event_name == 'push' && vars.MACOS_RELEASE_SIGNING == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: ${{ (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && 'app-store' || '' }}
+    permissions: {}
+    steps:
+      - name: Check that macOS signing is set up
+        env:
+          ALLOWED: ${{ github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}
+          REF: ${{ github.ref_type }} ${{ github.ref_name }}
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 != '' }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD != '' }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID != '' }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID != '' }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY != '' }}
+          TEAM: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          failed=false
+          if [ "$ALLOWED" != true ]; then
+            echo "::error::macOS signing starts only from staging, main or a release tag, because the app-store environment gives its secrets to nothing else. This run started from the ${REF}. Nothing was built."
+            failed=true
+          fi
+          for name in MACOS_CERTIFICATE_P12 MACOS_CERTIFICATE_PASSWORD APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_PRIVATE_KEY; do
+            if [ "${!name}" != true ]; then
+              echo "::error::macOS signing needs the secret ${name} of the app-store environment, which this run does not have. Nothing was built."
+              failed=true
+            fi
+          done
+          if [ -z "$TEAM" ]; then
+            echo "::error::macOS signing needs the repository variable APPLE_TEAM_ID, which is missing. Nothing was built."
+            failed=true
+          fi
+          [ "$failed" = false ] || exit 1
+          echo "macOS signing is set up for team ${TEAM}."
+
   installers:
     name: desktop-installers (${{ matrix.system }}-${{ matrix.arch }})
+    needs: [signing-setup, macos-signing-setup]
+    # Runs when the setup checks passed or were skipped (no signing). A tag push builds nothing unless it signs the macOS app.
+    if: ${{ !cancelled() && needs.signing-setup.result != 'failure' && needs.macos-signing-setup.result != 'failure' && (github.event_name != 'push' || needs.macos-signing-setup.result == 'success') }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            system: linux
-            arch: x64
-          - os: windows-latest
-            system: windows
-            arch: x64
-          - os: macos-15
-            system: macos
-            arch: arm64
-          # GitHub's hosted Intel macOS runner.
-          - os: macos-15-intel
-            system: macos
-            arch: x64
+        # A tag push builds only the macOS app. macos-15-intel is GitHub's hosted Intel macOS runner.
+        include: >-
+          ${{ fromJSON(github.event_name == 'push' && '[
+          {"os":"macos-15","system":"macos","arch":"arm64"},
+          {"os":"macos-15-intel","system":"macos","arch":"x64"}
+          ]' || '[
+          {"os":"ubuntu-latest","system":"linux","arch":"x64"},
+          {"os":"windows-latest","system":"windows","arch":"x64"},
+          {"os":"macos-15","system":"macos","arch":"arm64"},
+          {"os":"macos-15-intel","system":"macos","arch":"x64"}
+          ]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults:
       run:
         shell: bash
-    # The smoke test needs no CUDA add-on for onnxruntime-node (see playwright.yml).
     env:
+      # The smoke test needs no CUDA add-on for onnxruntime-node (see playwright.yml).
       ONNXRUNTIME_NODE_INSTALL: skip
+      # The Windows installer goes to SignPath, and its smoke test waits for the signed one.
+      SIGN_WINDOWS: ${{ matrix.system == 'windows' && needs.signing-setup.result == 'success' }}
+      # The Engine's files go to sign-macos, which makes the signed app from them. This job never gets a secret, because
+      # it runs the code of the Engine's packages.
+      SIGN_MACOS: ${{ matrix.system == 'macos' && (needs.macos-signing-setup.result == 'success' || inputs.macos-signing == 'trial') }}
+    # Only the Windows job sets the id, so the matrix's combined outputs carry it.
+    outputs:
+      windows-unsigned-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -83,9 +169,31 @@ jobs:
 
       # Outside the checkout, so an installed app that reaches into it fails the smoke test.
       - name: Package the desktop app with its installers
+        if: ${{ env.SIGN_MACOS != 'true' }}
         run: node desktop/package.mjs --installers --out "$RUNNER_TEMP/marinara-desktop"
 
+      # What package.mjs --engine reads: the app's resources folder without what Electron and electron-builder put there.
+      # An archive, because an artifact does not keep which files are programs.
+      - name: Package the Engine's files for signing
+        if: ${{ env.SIGN_MACOS == 'true' }}
+        run: |
+          node desktop/package.mjs --out "$RUNNER_TEMP/marinara-desktop"
+          COPYFILE_DISABLE=1 tar -czf "$RUNNER_TEMP/engine.tar.gz" \
+            -C "$(ls -d "$RUNNER_TEMP"/marinara-desktop/mac*/"Marinara Engine.app")/Contents/Resources" \
+            packages scripts storage-format.json README.md docs
+
+      - name: Upload the Engine's files for signing
+        if: ${{ env.SIGN_MACOS == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: marinara-engine-desktop-macos-${{ matrix.arch }}-to-sign
+          path: ${{ runner.temp }}/engine.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
       - name: Upload the installers
+        if: ${{ env.SIGN_WINDOWS != 'true' && env.SIGN_MACOS != 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: marinara-engine-desktop-${{ matrix.system }}-${{ matrix.arch }}
@@ -100,6 +208,23 @@ jobs:
           # The installers are compressed already.
           compression-level: 0
 
+      - name: Read the Engine's version
+        id: version
+        if: ${{ env.SIGN_WINDOWS == 'true' }}
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      # SignPath's input: the installer alone, kept for a day under a name that says it is unsigned.
+      - name: Upload the Windows installer for signing
+        id: unsigned
+        if: ${{ env.SIGN_WINDOWS == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: marinara-engine-desktop-windows-x64-unsigned
+          path: ${{ runner.temp }}/marinara-desktop/Marinara-Engine-${{ steps.version.outputs.version }}-windows-x64.exe
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
       # The smoke test's server-side Personal Extension runs inside Bubblewrap on Linux.
       - name: Install Bubblewrap
         if: runner.os == 'Linux'
@@ -107,8 +232,9 @@ jobs:
 
       # On Linux without the sysctl step below, as on a stock Ubuntu 24.04: the deb is installed and smoke-tested, and
       # the AppImage is started to see whether its window keeps Chromium's sandbox.
-      - name: Install the app and run the smoke test on it
-        timeout-minutes: 20
+      - name: Install the app and run the smoke tests on it
+        if: ${{ env.SIGN_WINDOWS != 'true' && env.SIGN_MACOS != 'true' }}
+        timeout-minutes: 30
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
             xvfb-run --auto-servernum node desktop/install-smoke.mjs "$RUNNER_TEMP/marinara-desktop"
@@ -126,3 +252,244 @@ jobs:
         if: runner.os == 'Linux'
         timeout-minutes: 10
         run: xvfb-run --auto-servernum node desktop/install-smoke.mjs "$RUNNER_TEMP/marinara-desktop" --appimage
+
+  # Signs the macOS app: with the Developer ID certificate, or with one made here in a trial. This job has the secrets, so
+  # no code of the Engine or its packages runs in it, only this checkout's scripts, Apple's tools and the desktop
+  # project's locked packages (electron-builder). signed-macos-smoke tests the app.
+  sign-macos:
+    name: sign-macos (${{ matrix.arch }})
+    needs: [macos-signing-setup, installers]
+    # Also when another system's job failed. Without the Engine's files the download fails, so the run does too.
+    if: ${{ !cancelled() && needs.installers.result != 'skipped' && (needs.macos-signing-setup.result == 'success' || inputs.macos-signing == 'trial') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.os }}
+    # Apple gets up to 45 minutes for the app and again for the dmg.
+    timeout-minutes: 150
+    # A trial gets no environment, and with it no secret.
+    environment: ${{ needs.macos-signing-setup.result == 'success' && 'app-store' || '' }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TRIAL: ${{ inputs.macos-signing == 'trial' && '--trial' || '' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install the desktop app
+        run: pnpm --dir desktop install --frozen-lockfile
+
+      - name: Download the Engine's files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: marinara-engine-desktop-macos-${{ matrix.arch }}-to-sign
+          path: ${{ runner.temp }}
+
+      - name: Unpack them
+        run: mkdir "$RUNNER_TEMP/engine" && tar -xzf "$RUNNER_TEMP/engine.tar.gz" -C "$RUNNER_TEMP/engine"
+
+      # A secret reaches only the step that uses it.
+      - name: Make a temporary keychain with the certificate
+        id: keychain
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: node desktop/macos-signing.mjs keychain $TRIAL
+
+      - name: Package and sign the app
+        env:
+          SIGNING_IDENTITY: ${{ steps.keychain.outputs.identity }}
+          CSC_KEYCHAIN: ${{ steps.keychain.outputs.keychain }}
+        run: |
+          node desktop/package.mjs --sign "$SIGNING_IDENTITY" $TRIAL --engine "$RUNNER_TEMP/engine" --out "$RUNNER_TEMP/marinara-desktop"
+          echo "APP=$(ls -d "$RUNNER_TEMP"/marinara-desktop/mac*/"Marinara Engine.app")" >> "$GITHUB_ENV"
+
+      # Before the installers are made, so the app inside them carries the ticket.
+      - name: Notarize the app
+        if: ${{ env.TRIAL == '' }}
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: node desktop/macos-signing.mjs notarize "$APP"
+
+      - name: Make the installers from the signed app
+        env:
+          SIGNING_IDENTITY: ${{ steps.keychain.outputs.identity }}
+          CSC_KEYCHAIN: ${{ steps.keychain.outputs.keychain }}
+        run: |
+          node desktop/package.mjs --installers --app "$APP" --out "$RUNNER_TEMP/marinara-desktop"
+          node desktop/macos-signing.mjs sign-dmg "$RUNNER_TEMP"/marinara-desktop/Marinara-Engine-*.dmg
+
+      # Nothing after this needs the certificate. It also runs when a step above failed or the run was cancelled.
+      - name: Delete the temporary keychain
+        if: always()
+        run: node desktop/macos-signing.mjs remove-keychain
+
+      - name: Notarize the dmg
+        if: ${{ env.TRIAL == '' }}
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: node desktop/macos-signing.mjs notarize "$RUNNER_TEMP"/marinara-desktop/Marinara-Engine-*.dmg
+
+      - name: Check the signed app
+        env:
+          SIGNING_IDENTITY: ${{ steps.keychain.outputs.identity }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: node desktop/macos-signing.mjs check "$APP" "$RUNNER_TEMP/marinara-desktop" $TRIAL
+
+      # A trial's app does not start on a user's Mac. Its installers are only for the smoke tests.
+      - name: Upload the installers
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: marinara-engine-desktop-macos-${{ matrix.arch }}-${{ env.TRIAL == '' && 'signed' || 'signing-trial' }}
+          path: |
+            ${{ runner.temp }}/marinara-desktop/Marinara-Engine-*.dmg
+            ${{ runner.temp }}/marinara-desktop/Marinara-Engine-*.zip
+          if-no-files-found: error
+          retention-days: ${{ env.TRIAL == '' && 5 || 1 }}
+          compression-level: 0
+
+  # The smoke tests the macOS jobs run without signing, on the signed app. No secret reaches this job.
+  signed-macos-smoke:
+    name: desktop-installers (macos-${{ matrix.arch }}, ${{ inputs.macos-signing == 'trial' && 'signing trial' || 'signed' }})
+    needs: sign-macos
+    # Said outright, because GitHub skips a job without a condition when a job far up its chain was skipped.
+    if: ${{ !cancelled() && needs.sign-macos.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      ONNXRUNTIME_NODE_INSTALL: skip
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      # The smoke tests drive the installed app with the desktop project's Playwright and make pictures with the server's
+      # sharp.
+      - name: Install the packages
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --dir desktop install --frozen-lockfile
+
+      - name: Download the signed installers
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: marinara-engine-desktop-macos-${{ matrix.arch }}-${{ inputs.macos-signing == 'trial' && 'signing-trial' || 'signed' }}
+          path: ${{ runner.temp }}/marinara-desktop
+
+      - name: Install the app and run the smoke tests on it
+        timeout-minutes: 30
+        run: node desktop/install-smoke.mjs "$RUNNER_TEMP/marinara-desktop"
+
+  sign-windows:
+    needs: [signing-setup, installers]
+    # Also when another system's job failed. Without the Windows job's artifact id, submitting fails, so the run does too.
+    # Not when nothing was built, because the macOS signing the run also asked for is not set up.
+    if: ${{ !cancelled() && needs.signing-setup.result == 'success' && needs.installers.result != 'skipped' }}
+    uses: ./.github/workflows/sign-windows-installer.yml
+    permissions:
+      actions: read
+      contents: read
+    with:
+      policy: ${{ needs.signing-setup.outputs.policy }}
+      artifact-id: ${{ needs.installers.outputs.windows-unsigned-artifact-id }}
+      artifact-configuration: desktop-windows-installer
+      version: ${{ needs.installers.outputs.version }}
+      signed-artifact-name: marinara-engine-desktop-windows-x64-signed-${{ needs.signing-setup.outputs.policy }}
+      retention-days: 5
+    secrets:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+
+  # The smoke tests the Windows job runs without signing, on the signed installer.
+  signed-windows-smoke:
+    name: desktop-installers (windows-x64, signed ${{ needs.signing-setup.outputs.policy }})
+    needs: [signing-setup, sign-windows]
+    # Said outright: without it GitHub skips this job whenever macos-signing-setup, far up its chain, was skipped.
+    if: ${{ !cancelled() && needs.sign-windows.result == 'success' }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      # The smoke tests make their test pictures with the checkout's sharp (desktop/smoke.mjs), as in the job that
+      # builds the installer. Nothing is built here: the app under test is the signed installer's.
+      - name: Install the checkout's packages
+        env:
+          # No CUDA add-on for onnxruntime-node, as in the installers job.
+          ONNXRUNTIME_NODE_INSTALL: skip
+        run: pnpm install --frozen-lockfile
+
+      # The smoke tests drive the installed app with the desktop project's Playwright.
+      - name: Install the desktop app
+        run: pnpm --dir desktop install --frozen-lockfile
+
+      - name: Download the signed installer
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: marinara-engine-desktop-windows-x64-signed-${{ needs.signing-setup.outputs.policy }}
+          path: ${{ runner.temp }}/marinara-desktop
+
+      - name: Install the app and run the smoke tests on it
+        timeout-minutes: 30
+        run: node desktop/install-smoke.mjs "$RUNNER_TEMP/marinara-desktop"

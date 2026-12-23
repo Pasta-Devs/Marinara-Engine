@@ -38,7 +38,24 @@ assert.equal(summary.slowest[0]?.stage, "nested.inner", "the summary ranks steps
 const index = readFileSync(new URL("../../../packages/server/src/index.ts", import.meta.url), "utf8");
 assert.match(index, /startup\.phase\("app\.build"/u);
 assert.match(index, /Marinara Engine server listening on/u);
-assert.match(index, /logger\.info\(ready, "\[startup\] Ready in %d ms"/u);
+assert.match(index, /logCoreReady\(\);/u, "index.ts logs the ready line once the server listens");
 assert.match(index, /startup\.stageOf\(err\)/u, "a bootstrap failure names its step");
+
+// The ready line itself comes from the start-up both hosts share.
+const { logCoreReady } = await import("../../../packages/server/src/core-startup.js");
+const lines: unknown[][] = [];
+const info = logger.info;
+logger.info = ((...args: unknown[]) => void lines.push(args)) as typeof logger.info;
+try {
+  logCoreReady();
+} finally {
+  logger.info = info;
+}
+assert.equal(lines.length, 1);
+const [fields, message, elapsedMs] = lines[0] as [ReturnType<typeof startup.summary>, string, number];
+assert.equal(message, "[startup] Ready in %d ms");
+assert.equal(fields.event, "startup.ready");
+assert.equal(fields.phaseCount, startup.phases().length);
+assert.equal(elapsedMs, fields.elapsedMs);
 
 console.info("Logging startup timeline regression passed");

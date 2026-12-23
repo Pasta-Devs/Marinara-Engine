@@ -199,6 +199,31 @@ try {
     "the collision is surfaced in the panel instead of hiding a shipped skill silently",
   );
 
+  // ── A change says "not found" only when the index was read, and saves nothing when it was not ──
+  const indexPath = join(skillsRoot, "skills.json");
+  const skillPath = join(skillsRoot, "ask-before-building", "SKILL.md");
+  const mutations = [
+    () => service.update("ask-before-building", { enabled: true }),
+    () => service.delete("ask-before-building"),
+    // The name of a skill that is there: taking the damaged index for an empty one would reuse its folder.
+    () => service.create({ name: "ask-before-building", content: "# Mine\n\nDo a thing." }),
+  ];
+  const goodIndex = readFileSync(indexPath, "utf8");
+  const skillText = readFileSync(skillPath, "utf8");
+  for (const damaged of ["{ half a fi", '{"skills":[]}']) {
+    writeFileSync(indexPath, damaged);
+    for (const mutate of mutations) {
+      await assert.rejects(mutate, (err: Error & { statusCode?: number }) => {
+        assert.equal(err.statusCode, undefined, `a damaged index is a server failure, not "${err.message}"`);
+        return true;
+      });
+    }
+    assert.equal(readFileSync(indexPath, "utf8"), damaged, "a refused change leaves the index as it was");
+    assert.equal(readFileSync(skillPath, "utf8"), skillText, "a refused change leaves the skill's own file as it was");
+  }
+  writeFileSync(indexPath, goodIndex);
+  await assert.rejects(() => service.delete("no-such-skill"), { message: "Skill not found", statusCode: 404 });
+
   // ── The permanent prompt routes to the skill, and cannot creep back ────────
   const knowledge = workspaceCommandKnowledgePrompt();
   console.log(`permanent prompt: ${knowledge.length} chars`);

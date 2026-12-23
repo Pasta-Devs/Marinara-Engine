@@ -4,10 +4,14 @@
 // build's switch, against the same files run by Node, so a key or login saved on a computer still opens on a phone and
 // the other way round.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import * as nodeCrypto from "node:crypto";
+import { writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { posix, resolve } from "node:path";
 import * as nodeUrl from "node:url";
 import * as nodeUtil from "node:util";
+import { build } from "esbuild";
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
 import { runNamedCases } from "../fixtures/named-cases.ts";
 import { makeTempStore } from "../fixtures/temp-store.ts";
@@ -24,7 +28,12 @@ const path = await import(`${SERVER_SRC}platform-web/node/path.js`);
 const url = await import(`${SERVER_SRC}platform-web/node/url.js`);
 const util = await import(`${SERVER_SRC}platform-web/node/util.js`);
 const globals = await import(`${SERVER_SRC}platform-web/node/globals.js`);
-const { Buffer: WebBuffer, process: webProcess, setImmediate: webSetImmediate } = globals;
+const {
+  Buffer: WebBuffer,
+  process: webProcess,
+  setImmediate: webSetImmediate,
+  clearImmediate: webClearImmediate,
+} = globals;
 const computer = {
   crypto: await import(`${SERVER_SRC}utils/crypto.js`),
   sha256: await import(`${SERVER_SRC}utils/sha256.js`),
@@ -802,6 +811,194 @@ try {
         });
         assert.deepEqual(order, ["caller", "callback"]);
         assert.deepEqual(args, [1, "two"]);
+      },
+    },
+    {
+      name: "setImmediate runs as Node's: in order, one a task after the task's microtasks, cleared, and starving no timer",
+      run: async () => {
+        type Set = (callback: () => void) => unknown;
+        type Clear = (immediate: unknown) => void;
+        /** The same script on Node's immediates and on the stand-in's. */
+        const immediateFacts = async (set: Set, clear: Clear) => {
+          const order: string[] = [];
+          await new Promise<void>((resolve) => {
+            set(() => {
+              order.push("a");
+              queueMicrotask(() => order.push("a's microtask"));
+              set(() => {
+                order.push("e, set by a");
+                resolve();
+              });
+              clear(cleared);
+            });
+            set(() => order.push("b"));
+            const cleared = set(() => order.push("c, cleared by a"));
+            clear(set(() => order.push("d, cleared at once")));
+            for (const nothing of [undefined, null, {}, 1]) clear(nothing);
+            queueMicrotask(() => order.push("the setting task's microtask"));
+          });
+          // A timer due 20 ms into a chain of 10,000 immediates, each of which sets the next and works 50 µs. Node hands
+          // a port up to 1,000 messages a turn, 50 ms of them, as a WebKit worker hands every message waiting before
+          // a timer: the timer runs on time only if the immediates wait for it. On time is counted in immediates that
+          // ran after it was due, which a busy machine does not raise: 50 µs each, so 80 in 4 ms.
+          let ran = 0;
+          let dueAt = -1;
+          let timerAt = -1;
+          let late = Infinity;
+          const began = performance.now();
+          const due = began + 20;
+          const timer = setTimeout(() => {
+            timerAt = ran;
+            late = performance.now() - due;
+          }, 20);
+          await new Promise<void>((resolve) => {
+            const step = () => {
+              if (dueAt < 0 && performance.now() >= due) dueAt = ran;
+              ran += 1;
+              const until = performance.now() + 0.05;
+              while (performance.now() < until);
+              if (ran < 10_000) set(step);
+              else resolve();
+            };
+            set(step);
+          });
+          const chainMs = performance.now() - began;
+          clearTimeout(timer);
+          const pastDue = timerAt - dueAt;
+          return { order, timerFired: timerAt > 0 && timerAt < 10_000, timerAt, pastDue, late, chainMs };
+        };
+        const onNode = await immediateFacts(setImmediate, clearImmediate as Clear);
+        const onPhone = await immediateFacts(webSetImmediate as Set, webClearImmediate as Clear);
+        for (const [side, facts] of [
+          ["Node", onNode],
+          ["the phone's", onPhone],
+        ] as const) {
+          console.log(
+            `${side} immediates: a timer due 20 ms into the chain ran ${facts.late.toFixed(1)} ms late, after ` +
+              `${facts.timerAt} of 10,000 and ${facts.pastDue} past its time; the chain took ` +
+              `${Math.round(facts.chainMs)} ms`,
+          );
+        }
+        assert.deepEqual(onPhone.order, onNode.order);
+        assert.deepEqual(onPhone.order, ["the setting task's microtask", "a", "a's microtask", "b", "e, set by a"]);
+        assert.equal(onPhone.timerFired, true, "the timer ran during the chain, not after it");
+        // Without the wait for the timers, Node's port runs the first 1,000 before the timer: some 600 past its time.
+        assert.ok(
+          onPhone.pastDue < 250,
+          `and on time: ${onPhone.pastDue} immediates ran past its time, ${onPhone.late.toFixed(1)} ms ` +
+            `(Node's ${onNode.pastDue}, ${onNode.late.toFixed(1)} ms)`,
+        );
+        // A timeout of 0 waits 1 ms on Node and 4 ms in a browser once nested: 10 s or 40 s for the chain.
+        assert.ok(onPhone.chainMs < 8000, `the chain took ${Math.round(onPhone.chainMs)} ms, with no pause per step`);
+      },
+    },
+    {
+      name: "an unreferenced immediate lets Node end as Node's own does, and referenced ones still run to the end",
+      run: async () => {
+        // In plain Node processes: tsx's own process keeps the event loop alive a while.
+        const root = nodeUrl.fileURLToPath(new URL("../../../", import.meta.url));
+        const standIn = resolve(store.dir, "globals.mjs");
+        await build({
+          entryPoints: [resolve(root, "packages/server/src/platform-web/node/globals.ts")],
+          bundle: true,
+          format: "esm",
+          platform: "node",
+          outfile: standIn,
+          logLevel: "silent",
+        });
+        let scripts = 0;
+        /** What a process that runs `body` prints, on Node's immediates or the stand-in's, and whether it ended. */
+        const run = (body: string, onPhone: boolean) => {
+          const script = resolve(store.dir, `immediates-${(scripts += 1)}.mjs`);
+          const imported = onPhone
+            ? `import { setImmediate } from ${JSON.stringify(nodeUrl.pathToFileURL(standIn).href)};\n`
+            : "";
+          writeFileSync(script, `${imported}${body}\n`);
+          const ran = spawnSync(process.execPath, [script], { encoding: "utf8", timeout: 10_000, windowsHide: true });
+          return { printed: ran.stdout.trim(), ended: ran.status === 0 && ran.signal === null, error: ran.stderr };
+        };
+        const bodies = {
+          "an unreferenced immediate": `setImmediate(() => console.log("it ran")).unref();`,
+          "an unreferenced immediate that sets another": `
+            let ran = 0;
+            const again = () => { ran += 1; setImmediate(again).unref(); };
+            again();
+            process.on("exit", () => console.log(ran));`,
+          // 2,000 referenced immediates of 50 µs each wait for the timers' turn more than once on the way.
+          "a chain of referenced immediates, an unreferenced one beside it": `
+            let ran = 0;
+            const step = () => {
+              ran += 1;
+              const until = performance.now() + 0.05;
+              while (performance.now() < until);
+              if (ran < 2000) setImmediate(step);
+            };
+            setImmediate(step);
+            setImmediate(() => console.log("the unreferenced one ran")).unref();
+            process.on("exit", () => console.log(ran));`,
+        };
+        for (const [what, body] of Object.entries(bodies)) {
+          const onNode = run(body, false);
+          const onPhone = run(body, true);
+          assert.ok(onNode.ended, `${what} on Node: ${onNode.error}`);
+          assert.ok(onPhone.ended, `${what}: the stand-in's process did not end: ${onPhone.error}`);
+          assert.equal(onPhone.printed, onNode.printed, what);
+        }
+      },
+    },
+    {
+      name: "the globals define Symbol.dispose where the web view has none, and an abort listener is removed by it",
+      run: async () => {
+        // Node's own Symbol.dispose cannot be deleted, so the phone build's abort listener is built through the switch
+        // and run against a Symbol without one, as in iOS before 27.3 and Android WebView before 125.
+        const realSymbol = Symbol;
+        const withoutDispose = function Symbol(description?: string | number) {
+          return realSymbol(description);
+        } as unknown as { dispose?: symbol };
+        for (const key of Reflect.ownKeys(realSymbol)) {
+          if (["dispose", "asyncDispose", "length", "name", "prototype"].includes(key as string)) continue;
+          Object.defineProperty(withoutDispose, key, Object.getOwnPropertyDescriptor(realSymbol, key)!);
+        }
+        const root = nodeUrl.fileURLToPath(new URL("../../../", import.meta.url));
+        const { result } = await bundleWithSwitch(
+          {
+            stdin: {
+              contents: 'export { addAbortListener } from "./packages/server/src/platform/abort-listener.ts";',
+              resolveDir: root,
+              sourcefile: "phone.ts",
+              loader: "ts",
+            },
+            bundle: true,
+            write: false,
+            format: "esm",
+            platform: "browser",
+            logLevel: "silent",
+          },
+          { root, mode: "build" },
+        );
+        (globalThis as { __symbolWithoutDispose?: unknown }).__symbolWithoutDispose = withoutDispose;
+        const text = `const Symbol = globalThis.__symbolWithoutDispose;\n${result.outputFiles[0]!.text}`;
+        try {
+          assert.equal(withoutDispose.dispose, undefined);
+          const { addAbortListener } = (await import(
+            `data:text/javascript;base64,${Buffer.from(text).toString("base64")}`
+          )) as typeof import("../../../packages/server/src/platform/abort-listener.ts");
+          const dispose = withoutDispose.dispose;
+          assert.equal(typeof dispose, "symbol", "loading the bundle defined it");
+          assert.notEqual(dispose, realSymbol.dispose);
+          const controller = new AbortController();
+          const calls = { removed: 0, kept: 0 };
+          const removed = addAbortListener(controller.signal, () => (calls.removed += 1));
+          addAbortListener(controller.signal, () => (calls.kept += 1));
+          assert.deepEqual(Object.getOwnPropertySymbols(removed), [dispose]);
+          // As generative-audio.service.ts and capability-mari-actions.service.ts call it.
+          (removed as unknown as Record<symbol, () => void>)[dispose!]!();
+          controller.abort();
+          await new Promise((resolve) => setImmediate(resolve));
+          assert.deepEqual(calls, { removed: 0, kept: 1 });
+        } finally {
+          delete (globalThis as { __symbolWithoutDispose?: unknown }).__symbolWithoutDispose;
+        }
       },
     },
   ]);

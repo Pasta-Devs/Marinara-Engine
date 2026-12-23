@@ -1,0 +1,447 @@
+// The features of the platform modules that file handles and streams brought into the phone build (#11270), through
+// the whole core as the phone app gets it (scripts/build-web-core.mjs), started as web-core-first-boot.regression.ts
+// starts it, over an in-memory store for the phone's files (fixtures/device-files-backend.ts):
+// - every platform module the core reaches has a web version, runs unchanged (platform-web/runs-unchanged.txt) or is
+//   left out with a reason (LEFT_OUT_OF_PHONE_BUILD), and none is on both lists;
+// - an avatar upload and a gallery upload (platform/card-media-files.ts) read back;
+// - a backup is made, listed and downloaded (backup/backup-route-files.ts, profile-archive.ts, stored-zip.ts), an
+//   automatic backup written (backup/automatic-backup-write.ts) and a profile ZIP exported, and Node opens each
+//   archive; none holds the layer's temporary folder, where the download is built, and that folder is empty again once
+//   the download is sent;
+// - an Experience file is imported (capability-package-folders.ts's exclusive creation) and its file served;
+// - with a 200 MiB file in the data folder, a backup download is built and read back with the most bytes the page held
+//   asserted.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { crc32, deflateSync } from "node:zlib";
+import { buildWebCore, LEFT_OUT_OF_PHONE_BUILD, SHIPPED_FOLDER, writeShippedFiles } from "../../build-web-core.mjs";
+import { modulesRunningUnchanged, PLATFORM } from "../../web-core-switch.mjs";
+import { openZipArchive } from "../../../packages/server/src/lib/zip-reader.ts";
+import { experienceFileParts } from "../../../packages/shared/src/features/world/experience-file.ts";
+import { MemoryBackend } from "../fixtures/device-files-backend.ts";
+import { runNamedCases } from "../fixtures/named-cases.ts";
+import { loadPhoneBundle } from "../fixtures/phone-bundle.ts";
+
+type Any = any;
+type Entry = typeof import("../../../packages/server/src/core-entry.ts");
+type Core = Awaited<ReturnType<Entry["startCore"]>>;
+
+const root = fileURLToPath(new URL("../../../", import.meta.url));
+const scratch = mkdtempSync(join(tmpdir(), "web-core-file-features-"));
+process.on("exit", () => rmSync(scratch, { recursive: true, force: true }));
+// As in web-core-first-boot.regression.ts: the data folder where a phone keeps it when the settings name none.
+const PHONE_DATA = "/packages/server/data";
+const SETTINGS = { LOG_LEVEL: "silent" };
+const TEMPORARY = ".phone-temporary";
+const MiB = 1024 * 1024;
+/** The most bytes one storage call carries (device-files.ts's PART_BYTES). */
+const PART_BYTES = MiB;
+
+const { text, found } = await buildWebCore({ root, minify: false });
+// The files the Engine ships with, as the phone build writes them beside the bundle, read as the app reads them.
+const appFiles = {
+  manifest: await writeShippedFiles({ root, out: scratch }),
+  read: async (path: string) => new Uint8Array(await readFile(join(scratch, SHIPPED_FOLDER, ...path.split("/")))),
+};
+const loadBundle = () => loadPhoneBundle<Entry>(text);
+
+/** The app's HTTP: no internet. */
+const noInternet = {
+  async resolve(hostname: string) {
+    throw Object.assign(new Error(`getaddrinfo EAI_AGAIN ${hostname}`), { code: "EAI_AGAIN" });
+  },
+  async request(request: Any) {
+    throw Object.assign(new Error(`connect ENETUNREACH ${new URL(request.url).host}`), { code: "ENETUNREACH" });
+  },
+};
+
+/** The app starting the core on `backend`; the core's console lines are kept out of the output. */
+async function startPhone(backend: MemoryBackend) {
+  const entry = await loadBundle();
+  entry.provideHostSettings(SETTINGS);
+  entry.provideHostHttp(noInternet);
+  entry.provideShippedFiles(appFiles);
+  await entry.openDeviceFiles(backend, PHONE_DATA);
+  const core = await entry.startCore();
+  return { entry, core };
+}
+
+async function ask(core: Core, method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
+  const json = body !== undefined && !(body instanceof FormData) && typeof body !== "string";
+  const response = await core.handle(
+    new Request(`http://localhost${path}`, {
+      method,
+      headers: json ? { "content-type": "application/json", ...headers } : headers,
+      body: body === undefined ? undefined : json ? JSON.stringify(body) : (body as BodyInit),
+    }),
+  );
+  const bytes = Buffer.from(await response.arrayBuffer());
+  let parsed: Any;
+  try {
+    parsed = JSON.parse(bytes.toString("utf8"));
+  } catch {
+    parsed = undefined;
+  }
+  return {
+    status: response.status,
+    headers: response.headers,
+    bytes,
+    text: bytes.toString("utf8", 0, 2000),
+    json: parsed,
+  };
+}
+
+const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+/** A small grey PNG, which the core's image checks read as one. */
+const PNG = (() => {
+  const chunk = (type: string, body: Buffer) => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(body.length, 0);
+    head.write(type, 4, "latin1");
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), body])), 0);
+    return Buffer.concat([head, body, crc]);
+  };
+  const [width, height] = [4, 3];
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8;
+  header[9] = 2;
+  const rows = Buffer.alloc((width * 3 + 1) * height, 0x80);
+  for (let row = 0; row < height; row += 1) rows[row * (width * 3 + 1)] = 0;
+  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  return Buffer.concat([
+    signature,
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(rows)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+})();
+const entryNames = (archive: Buffer) =>
+  openZipArchive(archive)
+    .getEntries()
+    .map((entry: Any) => entry.entryName as string);
+const inTemporary = (name: string) => name.split("/").includes(TEMPORARY);
+const storedUnder = (backend: MemoryBackend, prefix: string) =>
+  [...backend.files.keys(), ...backend.folders].filter((path) => path === prefix || path.startsWith(`${prefix}/`));
+
+const backend = new MemoryBackend();
+let started: Awaited<ReturnType<typeof startPhone>> | undefined;
+const made: { characterId?: string; avatar?: string; galleryUrl?: string; backupName?: string } = {};
+
+try {
+  await runNamedCases([
+    {
+      name: "every platform module the core reaches has a web version, runs unchanged or is left out, on one list only",
+      run: () => {
+        assert.deepEqual(found.missing, []);
+        const unchanged = new Set(modulesRunningUnchanged(root));
+        const leftOut = Object.keys(LEFT_OUT_OF_PHONE_BUILD);
+        assert.deepEqual(
+          leftOut.filter((module) => unchanged.has(module)),
+          [],
+          "a module listed as running unchanged is bundled as it is, so its place on the left-out list would be untrue",
+        );
+        const reached = new Set(found.leftOut.map((use: { module: string }) => use.module.slice(PLATFORM.length)));
+        assert.deepEqual(
+          leftOut.filter((module) => !reached.has(module)),
+          [],
+          "every module left out is one the core reaches",
+        );
+        for (const module of [
+          "backup/automatic-backup-write.ts",
+          "backup/backup-route-files.ts",
+          "backup/profile-archive.ts",
+          "backup/stored-zip.ts",
+          "card-media-files.ts",
+        ]) {
+          assert.ok(unchanged.has(module), `${module} runs unchanged`);
+        }
+      },
+    },
+    {
+      name: "the core starts, and an avatar upload reads back",
+      run: async () => {
+        started = await startPhone(backend);
+        const { core } = started;
+        const character = await ask(core, "POST", "/api/characters/", { data: { name: "Ada" } });
+        assert.equal(character.status, 200, character.text);
+        made.characterId = character.json.id;
+        const uploaded = await ask(core, "POST", `/api/characters/${made.characterId}/avatar`, {
+          avatar: `data:image/png;base64,${PNG.toString("base64")}`,
+        });
+        assert.equal(uploaded.status, 200, uploaded.text);
+        made.avatar = uploaded.json.avatarPath as string;
+        assert.match(made.avatar, /^\/api\/avatars\/file\//u);
+        const read = await ask(core, "GET", made.avatar);
+        assert.equal(read.status, 200, read.text);
+        assert.equal(sha(read.bytes), sha(PNG));
+      },
+    },
+    {
+      name: "a gallery upload streams to a file and reads back",
+      run: async () => {
+        const { core } = started!;
+        const form = new FormData();
+        form.append("file", new Blob([PNG], { type: "image/png" }), "picture.png");
+        const uploaded = await ask(core, "POST", `/api/characters/${made.characterId}/gallery/upload`, form);
+        assert.equal(uploaded.status, 200, uploaded.text);
+        made.galleryUrl = uploaded.json.url as string;
+        const read = await ask(core, "GET", made.galleryUrl);
+        assert.equal(read.status, 200, read.text);
+        assert.equal(sha(read.bytes), sha(PNG));
+        await started!.entry.flushDeviceFiles();
+        const stored = [...backend.files].filter(([path]) => path.startsWith("gallery/"));
+        assert.equal(stored.length, 1, stored.map(([path]) => path).join(", "));
+        assert.equal(sha(stored[0]![1]), sha(PNG));
+      },
+    },
+    {
+      name: "a backup is made and listed, and Node opens its profile ZIP; a file left in the temporary folder is in none",
+      run: async () => {
+        const { core, entry } = started!;
+        // What a backup built in the temporary folder leaves there while it runs.
+        backend.calls.length = 0;
+        const made_ = await ask(core, "POST", "/api/backup/");
+        assert.equal(made_.status, 200, made_.text);
+        made.backupName = made_.json.backupName as string;
+        const listed = await ask(core, "GET", "/api/backup/");
+        assert.equal(listed.status, 200, listed.text);
+        assert.deepEqual(
+          (listed.json as Any[]).map((backup) => backup.name),
+          [made.backupName],
+        );
+        assert.ok(!Number.isNaN(Date.parse(listed.json[0].createdAt)));
+        await entry.flushDeviceFiles();
+        const folder = `backups/${made.backupName}`;
+        const profile = Buffer.from(backend.files.get(`${folder}/marinara-profile.zip`)!);
+        const names = entryNames(profile);
+        assert.ok(
+          names.some((name) => name.endsWith(made.avatar!.split("/").pop()!)),
+          names.join(", "),
+        );
+        assert.ok(backend.files.has(`${folder}/RESTORE.txt`));
+        assert.ok(
+          [...backend.files.keys()].some((path) => path.startsWith(`${folder}/avatars/`)),
+          "the avatars folder is copied into the backup",
+        );
+        assert.ok(!names.some(inTemporary));
+        assert.ok(![...backend.files.keys()].some((path) => path.startsWith(folder) && inTemporary(path)));
+      },
+    },
+    {
+      name: "a backup download is built in the temporary folder, Node opens it, and the folder is empty after",
+      run: async () => {
+        const { core, entry } = started!;
+        // A half-built archive another run left, which no backup may take for data.
+        await entry.flushDeviceFiles();
+        backend.folders.add(`${TEMPORARY}/left-behind`);
+        const download = await ask(core, "POST", "/api/backup/download");
+        assert.equal(download.status, 200, download.text);
+        assert.equal(download.headers.get("content-type"), "application/zip");
+        assert.equal(Number(download.headers.get("content-length")), download.bytes.byteLength);
+        const names = entryNames(download.bytes);
+        assert.ok(
+          names.every((name) => name.startsWith("marinara-backup-")),
+          names.join(", "),
+        );
+        assert.ok(
+          names.some((name) => name.includes("/avatars/")),
+          names.join(", "),
+        );
+        assert.ok(
+          names.some((name) => name.includes("/gallery/")),
+          names.join(", "),
+        );
+        assert.ok(!names.some(inTemporary), names.join(", "));
+        assert.ok(backend.calls.some((call) => call.startsWith(`makeFolder ${TEMPORARY}/marinara-backup-download-`)));
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        await entry.flushDeviceFiles();
+        assert.deepEqual(
+          storedUnder(backend, TEMPORARY).filter((path) => path !== `${TEMPORARY}/left-behind`),
+          [TEMPORARY],
+          "the download's temporary folder is removed once it was sent",
+        );
+        backend.folders.delete(`${TEMPORARY}/left-behind`);
+      },
+    },
+    {
+      name: "a profile ZIP export streams from the phone, and Node opens it",
+      run: async () => {
+        const exported = await ask(started!.core, "GET", "/api/backup/export-profile?format=zip");
+        assert.equal(exported.status, 200, exported.text);
+        const names = entryNames(exported.bytes);
+        assert.ok(names.length > 1, names.join(", "));
+        assert.ok(
+          names.some((name) => name.endsWith(made.avatar!.split("/").pop()!)),
+          names.join(", "),
+        );
+        assert.ok(!names.some(inTemporary));
+      },
+    },
+    {
+      name: "an automatic backup is written once switched on, built in the temporary folder, and Node opens it",
+      run: async () => {
+        const { core, entry } = started!;
+        const switched = await ask(core, "PUT", "/api/backup/automatic", { enabled: true, frequency: "daily" });
+        assert.equal(switched.status, 200, switched.text);
+        // Switching it on starts one; its status says when it is done.
+        let status: Any;
+        for (let tries = 0; tries < 400; tries += 1) {
+          status = (await ask(core, "GET", "/api/backup/automatic")).json;
+          if (status?.lastBackupAt || status?.lastError) break;
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        assert.equal(status.lastError ?? null, null, status.lastError);
+        assert.ok(status.lastBackupAt, "the automatic backup ran");
+        await entry.flushDeviceFiles();
+        const archive = backend.files.get("backups/marinara-automatic-backup.zip");
+        assert.ok(archive, "the archive is in the backups folder");
+        const names = entryNames(Buffer.from(archive));
+        assert.ok(
+          names.some((name) => name.endsWith(made.avatar!.split("/").pop()!)),
+          names.join(", "),
+        );
+        assert.ok(!names.some(inTemporary), names.join(", "));
+        assert.deepEqual(storedUnder(backend, TEMPORARY), [TEMPORARY], "its working folder is gone");
+        const off = await ask(core, "PUT", "/api/backup/automatic", { enabled: false, frequency: "daily" });
+        assert.equal(off.status, 200, off.text);
+      },
+    },
+    {
+      name: "an Experience file is imported as it streams in, and its file is served",
+      run: async () => {
+        const data = Buffer.from(JSON.stringify({ hello: "phone" }));
+        const manifest = {
+          schemaVersion: 2,
+          id: "phone-experience-test",
+          name: "Phone Experience (test)",
+          version: "1.0.0",
+          description: "An Experience file imported on the phone build.",
+          capabilityApi: { major: 1, minor: 373 },
+          builtAgainst: { engineVersion: "2.4.6", engineCommit: "0".repeat(40) },
+          engine: { min: "2.3.0", maxExclusive: "4.0.0" },
+          kind: ["experience"],
+          entrypoints: {},
+          contributions: {
+            slots: ["game-surface"],
+            gameSurface: { setup: {} },
+            assets: { paths: ["data/notes.json"] },
+          },
+          files: [{ path: "data/notes.json", sha256: sha(data), bytes: data.byteLength }],
+          permissions: [],
+        };
+        const body = experienceFileParts(manifest, [{ path: "data/notes.json", data }]).join("");
+        const imported = await ask(started!.core, "POST", "/api/capability-packages/experience-file", body, {
+          "content-type": "application/vnd.marinara.experience+json",
+        });
+        assert.equal(imported.status, 200, imported.text);
+        const installed = await ask(started!.core, "GET", "/api/capability-packages/installed");
+        assert.ok(
+          (installed.json as Any[]).some((item) => (item.manifest?.id ?? item.id) === manifest.id),
+          installed.text,
+        );
+        const asset = await ask(started!.core, "GET", `/api/capability-packages/${manifest.id}/assets/data/notes.json`);
+        assert.equal(asset.status, 200, asset.text);
+        assert.deepEqual(JSON.parse(asset.bytes.toString("utf8")), { hello: "phone" });
+        await started!.entry.flushDeviceFiles();
+        assert.deepEqual(
+          [...backend.files.keys()].filter((path) => path.startsWith("capability-packages/.import-")),
+          [],
+          "the staging folder is gone",
+        );
+      },
+    },
+    {
+      name: "with 200 MiB in the data folder, a backup download is built and read back holding a few parts at most",
+      run: async () => {
+        await started!.core.close();
+        started = undefined;
+        const SIZE = 200 * MiB;
+        const big = new Uint8Array(SIZE);
+        for (let at = 0; at < SIZE; at += 4096) big[at] = (at >> 12) & 255;
+        backend.files.set("gallery/large.bin", big);
+        // Kept where the cases' end closes it, should an assertion fail.
+        started = await startPhone(backend);
+        const phone = started;
+        // What the page held, counted as bytes in less bytes out: while the archive is built, the data files' parts
+        // storage handed over less the archive's parts storage took; while it is read back, the archive's parts storage
+        // handed over less what the reader took.
+        const count = { dataOut: 0, taken: 0, archiveOut: 0, readerTook: 0 };
+        const held = { building: 0, readingBack: 0 };
+        // The download, built in the temporary folder beside the files it builds the profile from.
+        const inArchive = (path: string) => path.startsWith(`${TEMPORARY}/`) && path.endsWith(".zip");
+        const readPart = backend.readPart.bind(backend);
+        const writePart = backend.writePart.bind(backend);
+        const read = backend.read.bind(backend);
+        backend.readPart = async (path, position, length) => {
+          const bytes = await readPart(path, position, length);
+          if (inArchive(path)) {
+            count.archiveOut += bytes.byteLength;
+            held.readingBack = Math.max(held.readingBack, count.archiveOut - count.readerTook);
+          } else {
+            count.dataOut += bytes.byteLength;
+            held.building = Math.max(held.building, count.dataOut - count.taken);
+          }
+          return bytes;
+        };
+        backend.read = async (path) => {
+          const bytes = await read(path);
+          if (bytes.byteLength > PART_BYTES) throw new Error(`${path} was read whole`);
+          return bytes;
+        };
+        backend.writePart = async (path, position, bytes) => {
+          await writePart(path, position, bytes);
+          if (inArchive(path)) count.taken += bytes.byteLength;
+        };
+        let started_ = performance.now();
+        const response = await phone.core.handle(
+          new Request("http://localhost/api/backup/download", { method: "POST" }),
+        );
+        assert.equal(response.status, 200);
+        const builtMs = Math.round(performance.now() - started_);
+        assert.ok(count.dataOut >= SIZE, "the large file was read in parts");
+        // Read back: the reader takes each piece as it comes.
+        started_ = performance.now();
+        const pieces: Uint8Array[] = [];
+        const reader = response.body!.getReader();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          held.readingBack = Math.max(held.readingBack, count.archiveOut - count.readerTook);
+          count.readerTook += value.byteLength;
+          pieces.push(value);
+        }
+        const readBackMs = Math.round(performance.now() - started_);
+        backend.readPart = readPart;
+        backend.writePart = writePart;
+        backend.read = read;
+        assert.equal(count.archiveOut, count.readerTook, "the archive was read once, as the reader took it");
+        console.log(
+          `# 200 MiB backup download: built in ${builtMs} ms holding at most ${held.building} bytes, ` +
+            `read back in ${readBackMs} ms holding at most ${held.readingBack} bytes`,
+        );
+        assert.ok(held.building <= 4 * PART_BYTES, `building held ${held.building} bytes`);
+        assert.ok(held.readingBack <= 4 * PART_BYTES, `reading back held ${held.readingBack} bytes`);
+        const archive = Buffer.concat(pieces);
+        pieces.length = 0;
+        const entry = openZipArchive(archive)
+          .getEntries()
+          .find((item: Any) => item.entryName.endsWith("/gallery/large.bin"));
+        assert.ok(entry, "the archive holds the large file");
+        assert.equal(sha(entry.read(SIZE + 1)), sha(big));
+        await phone.core.close();
+        started = undefined;
+        backend.files.delete("gallery/large.bin");
+      },
+    },
+  ]);
+} finally {
+  await started?.core.close().catch(() => undefined);
+}

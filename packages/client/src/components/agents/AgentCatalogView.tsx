@@ -14,7 +14,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { toast } from "sonner";
-import type { CapabilityCatalogPackage } from "@marinara-engine/shared";
+import { readAppError, type CapabilityCatalogPackage } from "@marinara-engine/shared";
 import {
   useCapabilityAgentRegistry,
   entryNeedsAppUpdate,
@@ -581,13 +581,19 @@ export function AgentCatalogView() {
       </div>
     );
   } else if (catalog.isError) {
+    const unreachable =
+      catalog.error instanceof ApiError && readAppError(catalog.error.payload)?.code === "catalog_unreachable";
     content = (
       <div className="flex min-h-56 flex-col items-center justify-center gap-3 px-4 text-center">
         <TriangleAlert size="2rem" className="text-[var(--muted-foreground)]" />
-        <div>
-          <p className="font-semibold">{localizeUi("ui.agents.agentcatalogview.theAgentCatalogIsUnavailable")}</p>
-          <p className="mt-1 text-sm text-[var(--muted-foreground)]">{catalogErrorDescription(catalog.error)}</p>
-        </div>
+        {unreachable ? (
+          <p>{localizeUi("errors.catalogUnreachable")}</p>
+        ) : (
+          <div>
+            <p className="font-semibold">{localizeUi("ui.agents.agentcatalogview.theAgentCatalogIsUnavailable")}</p>
+            <p className="mt-1 text-sm text-[var(--muted-foreground)]">{catalogErrorDescription(catalog.error)}</p>
+          </div>
+        )}
         <button
           type="button"
           className="mari-chrome-control mari-chrome-control--primary px-4 py-2"

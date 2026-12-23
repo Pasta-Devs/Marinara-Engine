@@ -23,6 +23,7 @@ process.env.AUTO_CREATE_DEFAULT_CONNECTION = "false";
 const signals = await import("../../packages/server/src/platform/shutdown-signals.js");
 const steps = await import("../../packages/server/src/lib/shutdown-steps.js");
 const deadline = await import("../../packages/server/src/platform/shutdown-deadline.js");
+const { LOG_EXIT_FLUSH_MS } = await import("../../packages/server/src/lib/logger.js");
 
 for (const name of [
   "SHUTDOWN_WINDOWS_CONSOLE_SIGNALS",
@@ -76,8 +77,8 @@ assert.deepEqual(signals.shutdownDeadlinesFor("SIGHUP", "win32"), signals.WINDOW
 assert.deepEqual(signals.shutdownDeadlinesFor("SIGHUP", "linux"), {});
 assert.deepEqual(signals.shutdownDeadlinesFor("SIGINT", "win32"), {});
 assert.ok(
-  signals.WINDOWS_CONSOLE_CLOSE_DEADLINES.forceExitDeadlineMs < 5_000,
-  "console close must finish inside the Windows termination window",
+  signals.WINDOWS_CONSOLE_CLOSE_DEADLINES.forceExitDeadlineMs + LOG_EXIT_FLUSH_MS < 5_000,
+  "console close, and the log's last lines after it, must finish inside the Windows termination window",
 );
 // With a budget configured (the maximum the setting allows), every stop path
 // leaves the store close its reserve after the connection cut and the runtime
@@ -291,9 +292,8 @@ assert.match(
 
 // 4c. Every managed child process is a named, budgeted shutdown step, not only the main
 // sidecar: the decision and utility sidecars are separate processes with their own stops.
+// Section 5 checks that closing the app runs these steps.
 {
-  const appSource = readFileSync(new URL("../../packages/server/src/app.ts", import.meta.url), "utf8");
-  assert.ok(appSource.includes("...localModels.shutdownSteps(),"), "app.ts runs the local models' shutdown steps");
   const { localModels } = await import("../../packages/server/src/services/sidecar/local-models.js");
   const names = localModels.shutdownSteps().map((step) => step.name);
   for (const name of ["sidecar", "decisionSidecar", "utilitySidecar"]) {
@@ -309,6 +309,7 @@ try {
   const { appSettings } = await import("../../packages/server/src/db/schema/index.js");
   const { capabilityModuleRuntime } =
     await import("../../packages/server/src/services/capability-packages/capability-module-runtime.service.js");
+  const { localModels } = await import("../../packages/server/src/services/sidecar/local-models.js");
 
   const app = await buildApp();
   await app.ready();
@@ -321,6 +322,11 @@ try {
   assert.notEqual(getFileStoreStats(), null);
   // Simulate a capability package runtime whose cleanup never returns.
   capabilityModuleRuntime.stop = () => new Promise<void>(() => undefined);
+  // Closing the app runs the local models' shutdown steps beside it (core-startup.ts's stop steps).
+  const stoppedLocalModels: string[] = [];
+  const localModelSteps = localModels.shutdownSteps.bind(localModels);
+  localModels.shutdownSteps = () =>
+    localModelSteps().map((step) => ({ ...step, run: () => (stoppedLocalModels.push(step.name), step.run()) }));
 
   // The per-signal budget (index.ts sets it before close) is what onClose honours.
   const budgetMs = 600;
@@ -339,6 +345,9 @@ try {
   assert.equal(existsSync(lease), false, "the writer lease was released by the store close");
   const rows = await readStoredSetting(join(dataDir, "storage"));
   assert.equal(rows, "saved", "the pending save is on disk");
+  for (const name of ["sidecar", "decisionSidecar", "utilitySidecar"]) {
+    assert.ok(stoppedLocalModels.includes(name), `closing the app stopped ${name}`);
+  }
 } finally {
   rmSync(dataDir, { recursive: true, force: true });
 }

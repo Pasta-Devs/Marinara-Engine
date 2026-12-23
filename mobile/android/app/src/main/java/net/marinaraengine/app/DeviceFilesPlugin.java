@@ -10,9 +10,6 @@ import android.webkit.WebView;
 import androidx.webkit.JavaScriptReplyProxy;
 import androidx.webkit.WebMessageCompat;
 import androidx.webkit.WebViewCompat;
-import androidx.webkit.WebViewFeature;
-import com.getcapacitor.Plugin;
-import com.getcapacitor.annotation.CapacitorPlugin;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
@@ -22,24 +19,25 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * The channel that carries the phone build's file calls (DeviceFiles) from the app's own page: a web message listener,
- * marinaraDeviceFiles, with no method on Capacitor's bridge. mobile/core/device-files.mjs is its page half.
+ * The channel that carries the phone build's file calls (DeviceFiles) from the core's page: a web message listener,
+ * marinaraDeviceFiles, that CoreView adds to the core's own web view. mobile/core/device-files.mjs is its page half.
  *
- * <p>Who reaches it: the web view gives the listener's object to pages of the app's own origin (https://localhost, the
- * one origin Capacitor's bridge serves, see HostPlugin) and to no other origin, so the Engine's page, which shares the
- * web view, never has it. The app reads messages from that origin's main frame only. Without the WebView feature
- * WEB_MESSAGE_LISTENER there is no channel at all (never addJavascriptInterface, which every page would reach).
+ * <p>Who reaches it: the web view gives the listener's object to the core's origin alone (CoreView.ORIGIN), in the
+ * core's web view alone, and this class answers that origin's main frame and nothing else. No page in Capacitor's web
+ * view (the connect screen, the Engine's page) has it. Without the WebView feature WEB_MESSAGE_LISTENER the core does
+ * not start (CoreView.unsupported), so there is never an addJavascriptInterface, which every page would reach.
  *
- * <p>Messages. A call is a JSON header, {"id", "op", "path", "to", "base64"}, as a string. A write's bytes come in the
- * same message: an ArrayBuffer of the header's length (4 bytes, big-endian), the header in UTF-8 and the bytes, or,
- * with "base64", a string of the header, a newline and the bytes in base64. An answer is a JSON header as a string:
- * {"id"}, or {"id", "error", "message"} with Node's code for the failure. When it has contents (read, list) the next
- * message holds them, as an ArrayBuffer, or as base64 in a string when the call asked for it or the web view cannot
- * send an ArrayBuffer (WEB_MESSAGE_ARRAY_BUFFER). File contents never pass through JSON. "hello" answers {"id",
- * "buffers"}: whether ArrayBuffers can travel.
+ * <p>Messages. A call is a JSON header, {"id", "op", "path", "to", "position", "length", "size", "base64"}, as a
+ * string. The bytes of a write or a part write come in the same message: an ArrayBuffer of the header's length (4
+ * bytes, big-endian), the header in UTF-8 and the bytes, or, with "base64", a string of the header, a newline and the
+ * bytes in base64. An answer is a JSON header as a string: {"id"}, or {"id", "error", "message"} with Node's code for
+ * the failure. When it has contents (read, readPart, list) the next message holds them, as an ArrayBuffer, or as base64
+ * in a string when the call asked for it or the web view cannot send an ArrayBuffer (WEB_MESSAGE_ARRAY_BUFFER). File
+ * contents never pass through JSON. "hello" answers {"id", "buffers"}: whether ArrayBuffers can travel. A position,
+ * length or size must be a JSON whole number from 0 to 2^53 - 1, else the call answers EINVAL before its path is
+ * checked.
  */
-@CapacitorPlugin(name = "DeviceFiles")
-public class DeviceFilesPlugin extends Plugin {
+final class DeviceFilesPlugin {
 
     private static final String TAG = "MarinaraFiles";
     static final String CHANNEL = "marinaraDeviceFiles";
@@ -51,7 +49,7 @@ public class DeviceFilesPlugin extends Plugin {
      * wait for the reads queued before it.
      */
     private static final ExecutorService QUEUE = Executors.newSingleThreadExecutor();
-    /** Made on QUEUE when the first plugin loads, and touched only there. */
+    /** Made on QUEUE when the first instance is made, and touched only there. */
     private static DeviceFiles files;
     private static String openFailure;
 
@@ -59,17 +57,12 @@ public class DeviceFilesPlugin extends Plugin {
     private String origin;
     private boolean buffers;
 
-    @Override
-    public void load() {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-            Log.w(TAG, "No channel for the app's files: this WebView has no web message listener");
-            return;
-        }
-        buffers = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER);
-        Context context = getContext().getApplicationContext();
+    /** Opens the data folder, once per process, on the queue. */
+    DeviceFilesPlugin(Context context) {
+        Context app = context.getApplicationContext();
         QUEUE.execute(() -> {
             if (files != null || openFailure != null) return;
-            DeviceFiles opened = new DeviceFiles(context.getFilesDir());
+            DeviceFiles opened = new DeviceFiles(app.getFilesDir());
             try {
                 opened.open();
                 files = opened;
@@ -78,8 +71,15 @@ public class DeviceFilesPlugin extends Plugin {
                 Log.e(TAG, openFailure);
             }
         });
-        origin = getBridge().getLocalUrl();
-        WebView webView = getBridge().getWebView();
+    }
+
+    /**
+     * Adds the channel to a web view for one origin. `buffers`: whether contents may travel as ArrayBuffers (the web
+     * view has WEB_MESSAGE_ARRAY_BUFFER and the checks do not force base64).
+     */
+    void attach(WebView webView, String origin, boolean buffers) {
+        this.origin = origin;
+        this.buffers = buffers;
         WebViewCompat.addWebMessageListener(webView, CHANNEL, Collections.singleton(origin), this::onMessage);
     }
 
@@ -131,21 +131,37 @@ public class DeviceFilesPlugin extends Plugin {
                 case "read":
                     out = files.read(path);
                     break;
+                case "readPart":
+                    out = files.readPart(path, whole(header, "position"), whole(header, "length"));
+                    break;
                 case "write":
-                    if (bytes != null) {
-                        files.write(path, bytes, start, bytes.length - start);
-                    } else if (newline >= 0) {
-                        byte[] decoded = fromBase64(text.substring(newline + 1));
-                        files.write(path, decoded, 0, decoded.length);
-                    } else {
-                        throw new DeviceFiles.Failure("EINVAL", "A write without its bytes");
+                case "writePart": {
+                    long position = op.equals("write") ? 0 : whole(header, "position");
+                    byte[] data = bytes;
+                    int offset = start;
+                    if (data == null) {
+                        if (newline < 0) throw new DeviceFiles.Failure("EINVAL", "A " + op + " without its bytes");
+                        data = fromBase64(text.substring(newline + 1));
+                        offset = 0;
                     }
+                    if (op.equals("write")) files.write(path, data, offset, data.length - offset);
+                    else files.writePart(path, position, data, offset, data.length - offset);
+                    break;
+                }
+                case "setSize":
+                    files.setSize(path, whole(header, "size"));
+                    break;
+                case "sync":
+                    files.sync(path);
                     break;
                 case "remove":
                     files.remove(path);
                     break;
                 case "rename":
                     files.rename(path, stringOf(header, "to"));
+                    break;
+                case "copy":
+                    files.copy(path, stringOf(header, "to"));
                     break;
                 case "makeFolder":
                     files.makeFolder(path);
@@ -177,6 +193,14 @@ public class DeviceFilesPlugin extends Plugin {
     private static String stringOf(JSONObject header, String key) {
         Object value = header.opt(key);
         return value instanceof String ? (String) value : null;
+    }
+
+    /** A position, length or size: a JSON whole number from 0 to 2^53 - 1, else EINVAL (a fraction parses as a Double). */
+    private static long whole(JSONObject header, String key) throws DeviceFiles.Failure {
+        Object value = header.opt(key);
+        long number = value instanceof Integer || value instanceof Long ? ((Number) value).longValue() : -1;
+        if (number < 0 || number > DeviceFiles.MOST) throw new DeviceFiles.Failure("EINVAL", key + " is not a whole number from 0 to 2^53 - 1");
+        return number;
     }
 
     private static byte[] fromBase64(String text) throws DeviceFiles.Failure {

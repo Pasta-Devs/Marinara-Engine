@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!--
+      ACCESS_NETWORK_STATE (no dialog): the core's name lookups (HostHttpPlugin) tell "no network" from "no such name",
+      which Android's resolver answers alike.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!--
       RECORD_AUDIO: asked for only when the Engine's page (over https) asks for the microphone, never at install or at
@@ -19,10 +24,17 @@
       usesCleartextTraffic: an Engine on a home network is reached over plain http (for example
       http://192.168.1.50:7860), because a local address cannot get a certificate the phone trusts. Android refuses
       http unless the app allows it. https hosts still need a certificate the system trusts.
-      allowBackup: the web view's sign-in cookies and any remembered password stay out of backups.
+      allowBackup, dataExtractionRules, fullBackupContent: the Engine's data folder (files/engine/data) moves to a new
+      phone with a phone-to-phone transfer, from Android 9. Nothing goes to Google's cloud backup, and the rest of the
+      app never leaves the phone: the web view's sign-in cookies, any remembered password and the saved address. Android
+      12 and later read dataExtractionRules, Android 8 to 11 fullBackupContent. allowBackup has to be true: "false" stops
+      the transfer on Android 9 to 11. On 12 and later it stops only the cloud backup on phones from some makers, and a
+      transfer without rules then takes the whole app, cookies included.
     -->
     <application
-        android:allowBackup="false"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"

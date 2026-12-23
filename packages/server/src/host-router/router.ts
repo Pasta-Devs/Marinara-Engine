@@ -18,7 +18,7 @@ import {
 import { inject, type InjectOptions, type InjectResponse } from "./inject.js";
 import type { MultipartLimits } from "./multipart.js";
 import { compilePath, decodePath, matchRoute, pathShape, type RouteEntry } from "./paths.js";
-import { BodySource, RawRequest, RawResponse, type ExchangeSink, type Socket } from "./raw.js";
+import { BodySource, RawRequest, RawResponse, validateHeader, type ExchangeSink, type Socket } from "./raw.js";
 import { HostReply, ROOT_ERROR_HANDLER, wrapThenable, type Logger } from "./reply.js";
 import { HostRequest } from "./request.js";
 
@@ -170,6 +170,85 @@ function basic404(request: HostRequest, reply: HostReply) {
   reply.code(404).send({ message: `Route ${method}:${url} not found`, error: "Not Found", statusCode: 404 });
 }
 
+/** The names whose repeats Node's HTTP server drops, keeping the first (IncomingMessage's headers). */
+const FIRST_ONLY = new Set([
+  "age",
+  "authorization",
+  "content-length",
+  "content-type",
+  "etag",
+  "expires",
+  "from",
+  "host",
+  "if-modified-since",
+  "if-unmodified-since",
+  "last-modified",
+  "location",
+  "max-forwards",
+  "proxy-authorization",
+  "referer",
+  "retry-after",
+  "server",
+  "user-agent",
+]);
+
+/**
+ * Headers given as [name, value] pairs, as the phone's relay carries them (core-entry.ts handleRelayed()), in the shape
+ * Incoming holds them, as Node's HTTP server reads the same lines: spaces and tabs at either end of a value dropped,
+ * Set-Cookie always a list, a repeated Cookie joined with "; ", the first kept of the names in FIRST_ONLY, and others
+ * joined with ", ". Throws a TypeError for a name or value Node does not allow.
+ */
+export function headersFromPairs(pairs: ReadonlyArray<readonly [string, string]>): Record<string, string | string[]> {
+  const headers: Record<string, string | string[]> = {};
+  for (const [given, line] of pairs) {
+    // Only spaces and tabs, so a CR, LF or NUL at an end is still refused. A loop rather than /[ \t]+$/, which takes
+    // a second on 50,000 spaces inside a value.
+    const raw = String(line);
+    let start = 0;
+    let end = raw.length;
+    while (start < end && (raw[start] === " " || raw[start] === "\t")) start += 1;
+    while (end > start && (raw[end - 1] === " " || raw[end - 1] === "\t")) end -= 1;
+    const value = raw.slice(start, end);
+    validateHeader(given, value);
+    const name = given.toLowerCase();
+    // A name a plain object already has (constructor) is read as its own only; __proto__ is dropped, as on Node.
+    if (name === "__proto__") continue;
+    const had = Object.hasOwn(headers, name) ? headers[name] : undefined;
+    if (name === "set-cookie") headers[name] = [...((had as string[] | undefined) ?? []), value];
+    else if (had === undefined) headers[name] = value;
+    else if (!FIRST_ONLY.has(name)) headers[name] = `${had as string}${name === "cookie" ? "; " : ", "}${value}`;
+  }
+  return headers;
+}
+
+/**
+ * A web Request as handle() gives it to dispatch(): a direct local request, from 127.0.0.1 to 127.0.0.1. `stopWait`
+ * ends the wait for the body's first chunk: the request's own signal, or one that also covers it.
+ */
+export async function incomingFrom(request: Request, stopWait: AbortSignal = request.signal): Promise<Incoming> {
+  const url = new URL(request.url);
+  const { stream, empty } = await peekBody(request.body, stopWait);
+  const headers: Record<string, string | string[]> = {};
+  request.headers.forEach((value, name) => {
+    headers[name] = value;
+  });
+  headers.host ??= url.host;
+  // A body of unknown length arrives chunked over HTTP, and an empty one with Content-Length 0.
+  if (request.body && headers["content-length"] === undefined) {
+    if (empty) headers["content-length"] = "0";
+    else headers["transfer-encoding"] ??= "chunked";
+  }
+  return {
+    method: request.method.toUpperCase(),
+    url,
+    headers,
+    body: stream,
+    signal: request.signal,
+    remoteAddress: "127.0.0.1",
+    localAddress: "127.0.0.1",
+  };
+}
+
 let requestCounter = 0;
 const fastifyRequestId = () => `req-${(requestCounter = (requestCounter + 1) & 0x7fffffff).toString(36)}`;
 
@@ -220,27 +299,7 @@ export class HostRouter {
    * connection, and the returned promise rejects if no answer had started.
    */
   async handle(request: Request): Promise<Response> {
-    const url = new URL(request.url);
-    const { stream, empty } = await peekBody(request.body, request.signal);
-    const headers: Record<string, string | string[]> = {};
-    request.headers.forEach((value, name) => {
-      headers[name] = value;
-    });
-    headers.host ??= url.host;
-    // A body of unknown length arrives chunked over HTTP, and an empty one with Content-Length 0.
-    if (request.body && headers["content-length"] === undefined) {
-      if (empty) headers["content-length"] = "0";
-      else headers["transfer-encoding"] ??= "chunked";
-    }
-    return this.dispatch({
-      method: request.method.toUpperCase(),
-      url,
-      headers,
-      body: stream,
-      signal: request.signal,
-      remoteAddress: "127.0.0.1",
-      localAddress: "127.0.0.1",
-    });
+    return this.dispatch(await incomingFrom(request));
   }
 
   /** Fastify's inject(), with the fields the Engine's callers send and read. */

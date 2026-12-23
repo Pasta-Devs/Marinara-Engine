@@ -409,7 +409,7 @@ export function createGameStoryboards(db: DB) {
         allowedCharacterNames: storyboardCharacterContext.allowedCharacterNames,
         activePersonaName: storyboardCharacterContext.personaName,
       });
-      const storyboardAppearanceAssets = collectIllustrationCharacterAssets({
+      const storyboardAppearanceAssets = await collectIllustrationCharacterAssets({
         illustration: {
           prompt: sourceNarration,
           characters: storyboardAppearanceCharacterNames,
@@ -623,7 +623,7 @@ export function createGameStoryboards(db: DB) {
         ]),
       );
 
-      const buildStoryboardFrameIllustration = (frameIndex: number, slugPrefix: string) => {
+      const buildStoryboardFrameIllustration = async (frameIndex: number, slugPrefix: string) => {
         const plannedFrame = reconcileStoryboardFrameForRendering({
           frame: plan.keyframes[frameIndex] ?? plan.keyframes[0]!,
           allowedCharacterNames: storyboardCharacterContext.allowedCharacterNames,
@@ -647,7 +647,7 @@ export function createGameStoryboards(db: DB) {
           characterPrompts,
           slug: storyboardSlug(`${slugPrefix}-${frameIndex + 1}-${plannedFrame.title}`, `storyboard-${frameIndex + 1}`),
         };
-        const characterIllustrationAssets = collectIllustrationCharacterAssets({
+        const characterIllustrationAssets = await collectIllustrationCharacterAssets({
           illustration,
           characterNames: plannedFrame.characters,
           trackedNpcs: storyboardCharacterContext.trackedNpcs,
@@ -677,7 +677,7 @@ export function createGameStoryboards(db: DB) {
         const items = await Promise.all(
           plan.keyframes.map(async (_frame, frameIndex) => {
             const { plannedFrame, illustration, illustrationAssets, ensureCharacterAppearance } =
-              buildStoryboardFrameIllustration(frameIndex, "storyboard-preview");
+              await buildStoryboardFrameIllustration(frameIndex, "storyboard-preview");
             const compiled = await buildSceneIllustrationProviderPrompt({
               chatId: input.chatId,
               title: illustration.title,
@@ -829,7 +829,7 @@ export function createGameStoryboards(db: DB) {
         }
         await storyboards.updateKeyframe(frame.id, { status: "rendering_image", error: null });
         const { plannedFrame, characterPrompts, illustration, illustrationAssets, ensureCharacterAppearance } =
-          buildStoryboardFrameIllustration(frame.index, storyboardRow.id.slice(0, 8));
+          await buildStoryboardFrameIllustration(frame.index, storyboardRow.id.slice(0, 8));
         await storyboards.updateKeyframe(frame.id, {
           imagePrompt: plannedFrame.imagePrompt,
           mangaPanelPrompt: plannedFrame.mangaPanelPrompt,

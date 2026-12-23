@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
+import { mock } from "node:test";
 import ts from "typescript";
 
 // The Add flow's lists and row helpers do not render icons. Vite supplies this asset glob in the browser.
@@ -12,9 +13,19 @@ const hooks = registerHooks({
     return nextLoad(url, context);
   },
 });
-const { isSelfHosted, kindsOf, mediaBackendOf, OWN_SPEECH_SERVER, SEARCH_ALIASES, SERVICE_GROUPS } =
-  await import("../../packages/client/src/components/modals/create-connection/shared.js");
-const { mediaRowFor } = await import("../../packages/client/src/lib/media-source.js");
+const {
+  isSelfHosted,
+  isSpeechModel,
+  kindsOf,
+  mediaBackendOf,
+  OWN_SPEECH_SERVER,
+  passedJobUpdate,
+  SEARCH_ALIASES,
+  SERVICE_GROUPS,
+} = await import("../../packages/client/src/components/modals/create-connection/shared.js");
+const { mediaRowFor, saveFirstVoice, voiceForEditedModel } =
+  await import("../../packages/client/src/lib/media-source.js");
+const { mergeConnectionModelOptions } = await import("../../packages/client/src/lib/connection-model-selection.js");
 hooks.deregister();
 
 // The Add flow stores a local voice source (PocketTTS) at the address the user typed, not the source default.
@@ -73,22 +84,27 @@ for (const term of ["speech", "tts", "openai compatible", "kokoro", "alltalk"])
 // full "/chat/completions" chat address loses that ending, and the Own speech server does not make an OpenAI key's
 // voice copy a chat proxy's address.
 const created: Array<Record<string, unknown>> = [];
+const updated: Array<Record<string, unknown>> = [];
+const deleted: string[] = [];
 const rowFor = (
   kind: "image" | "audio",
   account: { provider: string; baseUrl: string },
   model: string,
   knownSource?: string,
+  rows: Parameters<typeof mediaRowFor>[4] = [],
 ) =>
   mediaRowFor(
     kind,
     { id: `account-${created.length}`, ...account },
     model,
     undefined,
-    [],
+    rows,
     async (data) => {
       created.push(data as Record<string, unknown>);
       return { id: `row-${created.length}` };
     },
+    async (data) => void updated.push(data),
+    async (id) => void deleted.push(id),
     knownSource,
   ).then(() => created.at(-1)?.baseUrl);
 assert.equal(
@@ -105,5 +121,143 @@ assert.equal(
   await rowFor("image", { provider: "image_generation", baseUrl: "http://gpu.lan:8188" }, "sdxl", "comfyui"),
   "http://gpu.lan:8188",
   "A server you run keeps its typed address",
+);
+
+// #11356: NanoGPT's voice Model speaks at NanoGPT's address, not OpenAI's, and starts on its own model's first voice.
+const askedVoicesOf: string[] = [];
+let voiceList = () => Response.json({ voices: ["Rachel", "Adam"], voiceOptions: [], fromProvider: true });
+let voiceSettings = {};
+const voicesFetch = mock.method(globalThis, "fetch", async (url: string | URL | Request) => {
+  if (String(url) === "/api/tts/config") return Response.json(voiceSettings);
+  askedVoicesOf.push(String(url));
+  return voiceList();
+});
+try {
+  const nanoGpt = { provider: "nanogpt", baseUrl: "https://nano-gpt.com/api/v1" };
+  assert.equal(await rowFor("audio", nanoGpt, "Elevenlabs-V3"), "https://nano-gpt.com/api/v1");
+  assert.equal(created.at(-1)?.audioVoice, undefined, "OpenAI's default voice is not one of this model's");
+  assert.deepEqual(askedVoicesOf, [`/api/tts/voices?connectionId=row-${created.length}`]);
+  assert.deepEqual(updated, [{ id: `row-${created.length}`, audioVoice: "Rachel" }]);
+
+  // A saved Model with no voice gets one when it is picked again; one with a voice keeps the user's choice.
+  const saved = (audioVoice: string | null) => ({
+    id: `saved-${audioVoice}`,
+    provider: "audio",
+    accountId: `account-${created.length}`,
+    audioSource: "openai",
+    model: "Elevenlabs-V3",
+    audioVoice,
+  });
+  const createdBefore = created.length;
+  await rowFor("audio", nanoGpt, "Elevenlabs-V3", undefined, [saved(null)]);
+  await rowFor("audio", nanoGpt, "Elevenlabs-V3", undefined, [saved("Adam")]);
+  assert.equal(created.length, createdBefore, "a saved Model is used again");
+  assert.deepEqual(updated.slice(1), [{ id: "saved-null", audioVoice: "Rachel" }]);
+
+  // A Model that gets no voice, because the list failed or has none for it, is not used; a new one is not kept.
+  assert.deepEqual(deleted, []);
+  for (const failing of [
+    () => Response.json({ error: "Could not load NanoGPT voices." }, { status: 502 }),
+    () => Response.json({ voices: [], voiceOptions: [], fromProvider: false }),
+  ]) {
+    voiceList = failing;
+    await assert.rejects(rowFor("audio", nanoGpt, "Kokoro-82m"));
+    assert.equal(deleted.at(-1), `row-${created.length}`, "a Model without a voice is taken back");
+    await assert.rejects(rowFor("audio", nanoGpt, "Elevenlabs-V3", undefined, [saved(null)]));
+  }
+  assert.equal(deleted.length, 2);
+
+  // The Voice step tests a typed ID the list lacks with a voice of its own and saves it; a listed model keeps its first.
+  const kept = updated.length;
+  const save = async (data: { id: string; audioVoice: string }) => void updated.push(data);
+  assert.equal(await saveFirstVoice("typed", save, "alloy"), "alloy");
+  assert.equal(await saveFirstVoice("typed", save), null);
+  voiceList = () => Response.json({ voices: ["af_bella"], voiceOptions: [], fromProvider: true });
+  assert.equal(await saveFirstVoice("listed", save, "alloy"), "af_bella");
+  assert.deepEqual(updated.slice(kept), [
+    { id: "typed", audioVoice: "alloy" },
+    { id: "listed", audioVoice: "af_bella" },
+  ]);
+
+  // The editor of a saved NanoGPT voice Model saves a voice its new model has (#11364).
+  const nanoVoice = {
+    id: "nano",
+    audioSource: "openai",
+    baseUrl: "https://nano-gpt.com/api/v1",
+    model: "Elevenlabs-V3",
+    audioVoice: "Rachel" as string | null,
+  };
+  type Edit = Partial<Omit<typeof nanoVoice, "id">>;
+  const asksBefore = askedVoicesOf.length;
+  const editedVoice = (edit: Edit, saved: Edit = {}) =>
+    voiceForEditedModel({ saved: { ...nanoVoice, ...saved }, edited: { ...nanoVoice, ...saved, ...edit } });
+  const toKokoro = { model: "Kokoro-82m" };
+  voiceList = () => Response.json({ voices: ["af_alloy", "af_bella"], voiceOptions: [], fromProvider: true });
+  assert.equal(await editedVoice(toKokoro), "af_alloy", "the new model's first voice");
+  assert.equal(
+    askedVoicesOf.at(-1),
+    "/api/tts/voices?connectionId=nano&model=Kokoro-82m",
+    "asked for the model not saved yet",
+  );
+  assert.equal(await editedVoice(toKokoro, { audioVoice: "af_bella" }), "af_bella", "a voice both models have is kept");
+  assert.equal(await editedVoice(toKokoro, { audioVoice: null }), "af_alloy", "a Model without a voice gets one");
+  voiceList = () => Response.json({ voices: [], voiceOptions: [], fromProvider: false });
+  assert.equal(await editedVoice({ model: "typed-model" }), "alloy", "a typed model NanoGPT does not list");
+  voiceList = () => Response.json({ error: "Could not load NanoGPT voices." }, { status: 502 });
+  await assert.rejects(editedVoice(toKokoro), /Could not load NanoGPT voices/, "the save stops with the reason");
+  assert.equal(askedVoicesOf.length, asksBefore + 5);
+  // Nothing is looked up for the same model, a voice picked in the same edit, or a service whose voices fit every model.
+  assert.equal(await editedVoice({}), "Rachel");
+  assert.equal(await editedVoice({ ...toKokoro, audioVoice: "af_sky" }), "af_sky");
+  assert.equal(await editedVoice({ audioVoice: "" }), null);
+  for (const [audioSource, baseUrl] of [
+    ["openai", "https://api.openai.com/v1"],
+    ["openai", "https://nano-gpt.com.example/api/v1"],
+    ["elevenlabs", "https://nano-gpt.com/api/v1"],
+    ["xai", "https://api.x.ai/v1"],
+  ]) {
+    assert.equal(await editedVoice({ model: "other" }, { audioSource, baseUrl, audioVoice: "ash" }), "ash");
+  }
+  assert.equal(askedVoicesOf.length, asksBefore + 5);
+  // A Model with no address of its own speaks at the voice settings' one, unless it has saved voices of its own there.
+  voiceList = () => Response.json({ voices: ["af_alloy"], voiceOptions: [], fromProvider: true });
+  const noAddress = { baseUrl: "" };
+  const settingsAt = (baseUrl: string) => ({ source: "openai", connectionId: "", baseUrl, connectionProfiles: {} });
+  voiceSettings = settingsAt(nanoVoice.baseUrl);
+  assert.equal(await editedVoice(toKokoro, noAddress), "af_alloy", "NanoGPT from the settings' active source");
+  voiceSettings = {
+    ...settingsAt(""),
+    connectionId: "another",
+    sourceProfiles: { openai: { baseUrl: nanoVoice.baseUrl } },
+  };
+  assert.equal(await editedVoice(toKokoro, noAddress), "af_alloy", "NanoGPT from the settings' OpenAI profile");
+  assert.equal(askedVoicesOf.length, asksBefore + 7);
+  voiceSettings = { ...settingsAt(nanoVoice.baseUrl), connectionProfiles: { nano: { voice: "" } } };
+  assert.equal(await editedVoice(toKokoro, noAddress), "Rachel", "its own profile means OpenAI's address");
+  voiceSettings = settingsAt("http://127.0.0.1:8880/v1");
+  assert.equal(await editedVoice(toKokoro, noAddress), "Rachel", "another server's voices fit every model");
+  assert.equal(askedVoicesOf.length, asksBefore + 7);
+} finally {
+  voicesFetch.mock.restore();
+}
+// Another model tapped after a passed test clears the voice, so closing puts back the tested model with its voice.
+const passed = { model: "Elevenlabs-V3", name: "Elevenlabs V3", audioVoice: "Rachel" };
+const voiceRow = (model: string, audioVoice: string | null) => ({ id: "row", model, audioVoice });
+assert.equal(passedJobUpdate(voiceRow("Elevenlabs-V3", "Rachel"), passed), null);
+assert.deepEqual(passedJobUpdate(voiceRow("Kokoro-82m", ""), passed), passed);
+assert.deepEqual(passedJobUpdate(voiceRow("Elevenlabs-V3", ""), passed), passed, "the tested model tapped again");
+assert.equal(passedJobUpdate(voiceRow("jev", null), { model: "jev", name: "Jev", audioVoice: null }), null);
+// The Voice step lists a model its provider says only makes audio, whatever its id.
+const listedForVoice = mergeConnectionModelOptions(
+  [
+    { id: "Elevenlabs-V3", name: "Elevenlabs V3", outputModalities: ["audio"] },
+    { id: "gpt-audio", name: "GPT Audio", outputModalities: ["text", "audio"] },
+    { id: "deepseek-chat", name: "DeepSeek Chat" },
+  ],
+  [],
+).filter(isSpeechModel);
+assert.deepEqual(
+  listedForVoice.map((row) => row.id),
+  ["Elevenlabs-V3"],
 );
 console.log("Typed addresses are kept, and Models copy an account's address without its chat ending.");

@@ -1,0 +1,21 @@
+<!--
+  SignPath artifact configuration, slug windows-installer: what SignPath signs for Build Windows Installer
+  (.github/workflows/build-windows-installer.yml). The copy in SignPath's web app is the one in force. When this file
+  changes, paste it whole into the project's artifact configuration with the slug windows-installer.
+
+  The artifact is the zip that actions/upload-artifact makes of Marinara-Engine-Installer-<version>.exe, the installer
+  installer.nsi compiles. SignPath signs that one file and nothing inside it, and refuses it unless its product name
+  is Marinara Engine and its product version is the "version" parameter, which the workflow sets to the Engine's version.
+  The sign directive sets no description and no description URL. On SignPath Foundation's subscription SignPath
+  writes both itself, and its web app refuses a configuration that sets either.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="Marinara-Engine-Installer-${version}.exe" product-name="Marinara Engine" product-version="${version}">
+      <authenticode-sign hash-algorithm="sha256" />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

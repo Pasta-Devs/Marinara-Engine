@@ -1,0 +1,429 @@
+{
+  "about": "The web features the phone build's own code uses, with the first iOS and the first Android WebView that have each (null: none yet), and the packages the phone bundle holds with what a search of their bundled code found them to need. scripts/check-web-features.mjs keeps it equal to what the code uses, and fails for what the floor lacks unless a 'covered' says how the phone build copes without it. Versions are MDN's first full support in safari_ios and webview_android, unless a 'note' says why the code needs another.",
+  "read": "2026-12-22, from @mdn/browser-compat-data 8.1.14 (its data of 2026-12-17)",
+  "floor": {
+    "ios": "17.4",
+    "webview": "124",
+    "chosen": "by the maintainer on 2026-12-22 (#11270): the oldest iOS and Android System WebView the on-device core runs on; below it the app keeps to client mode"
+  },
+  "features": {
+    "AbortController": { "mdn": "api.AbortController", "ios": "12.2", "webview": "66" },
+    "AbortController.prototype.abort": { "mdn": "api.AbortController.abort", "ios": "12.2", "webview": "66" },
+    "AbortController.prototype.signal": { "mdn": "api.AbortController.signal", "ios": "12.2", "webview": "66" },
+    "AbortSignal": { "mdn": "api.AbortSignal", "ios": "11.3", "webview": "66" },
+    "AbortSignal.any": { "mdn": "api.AbortSignal.any_static", "ios": "17.4", "webview": "116" },
+    "AbortSignal.prototype.aborted": { "mdn": "api.AbortSignal.aborted", "ios": "11.3", "webview": "66" },
+    "AbortSignal.prototype.addEventListener": { "mdn": "api.EventTarget.addEventListener", "ios": "1", "webview": "1" },
+    "AbortSignal.prototype.reason": { "mdn": "api.AbortSignal.reason", "ios": "15.4", "webview": "98" },
+    "AbortSignal.prototype.removeEventListener": {
+      "mdn": "api.EventTarget.removeEventListener",
+      "ios": "1",
+      "webview": "4.4"
+    },
+    "AbortSignal.prototype.throwIfAborted": {
+      "mdn": "api.AbortSignal.throwIfAborted",
+      "ios": "15.4",
+      "webview": "100"
+    },
+    "AbortSignal.timeout": {
+      "mdn": "api.AbortSignal.timeout_static",
+      "ios": "16",
+      "webview": "124",
+      "note": "WebView 103 to 123 have it but abort with an AbortError, not a TimeoutError, which the code reads to tell a timeout from a cancel"
+    },
+    "AddEventListenerOptions.once": {
+      "mdn": "api.EventTarget.addEventListener.options_parameter.options_once_parameter",
+      "ios": "10",
+      "webview": "55"
+    },
+    "Atomics": {
+      "mdn": "javascript.builtins.Atomics",
+      "ios": "16.4",
+      "webview": "89",
+      "note": "MDN gives iOS 15.2, but before 16.4 only in a cross-origin isolated page (COOP and COEP headers), which mobile/ does not make the app's pages"
+    },
+    "Atomics.wait": {
+      "mdn": "javascript.builtins.Atomics.wait",
+      "ios": null,
+      "webview": null,
+      "note": "MDN gives iOS 15.2 and WebView 89, but a page's main thread, where the core runs, may not wait (the call throws), and it waits only on a SharedArrayBuffer; platform/atomic-write.ts calls it only between the retries of a failed synchronous rename",
+      "covered": "platform/atomic-write.ts retries at once where SharedArrayBuffer is missing or Atomics.wait throws; scripts/regressions/server/shared-route-helpers.regression.ts runs both"
+    },
+    "Blob": { "mdn": "api.Blob", "ios": "6", "webview": "4.4" },
+    "Blob.prototype.size": { "mdn": "api.Blob.size", "ios": "6", "webview": "4.4" },
+    "Blob.prototype.stream": { "mdn": "api.Blob.stream", "ios": "14.5", "webview": "76" },
+    "Blob.prototype.type": { "mdn": "api.Blob.type", "ios": "6", "webview": "4.4" },
+    "BlobPropertyBag.type": { "mdn": "api.Blob.Blob", "ios": "6", "webview": "4.4" },
+    "Crypto.prototype.getRandomValues": { "mdn": "api.Crypto.getRandomValues", "ios": "5", "webview": "4.4" },
+    "Crypto.prototype.randomUUID": { "mdn": "api.Crypto.randomUUID", "ios": "15.4", "webview": "92" },
+    "DOMException": { "mdn": "api.DOMException", "ios": "1", "webview": "4.4" },
+    "DOMException.prototype.name": { "mdn": "api.DOMException.name", "ios": "1", "webview": "4.4" },
+    "Event": { "mdn": "api.Event", "ios": "1", "webview": "1" },
+    "File.prototype.name": { "mdn": "api.File.name", "ios": "8", "webview": "4.4" },
+    "File.prototype.type": { "mdn": "api.Blob.type", "ios": "6", "webview": "4.4" },
+    "FormData": { "mdn": "api.FormData", "ios": "5", "webview": "3" },
+    "FormData.prototype.append": { "mdn": "api.FormData.append", "ios": "5", "webview": "3" },
+    "FormData.prototype.entries": { "mdn": "api.FormData.entries", "ios": "11.3", "webview": "50" },
+    "FormData.prototype.set": { "mdn": "api.FormData.set", "ios": "11.3", "webview": "50" },
+    "Headers": { "mdn": "api.Headers", "ios": "10.3", "webview": "42" },
+    "Headers.prototype.append": { "mdn": "api.Headers.append", "ios": "10.3", "webview": "42" },
+    "Headers.prototype.delete": { "mdn": "api.Headers.delete", "ios": "10.3", "webview": "42" },
+    "Headers.prototype.forEach": { "mdn": "api.Headers.forEach", "ios": "10.3", "webview": "42" },
+    "Headers.prototype.get": { "mdn": "api.Headers.get", "ios": "10.3", "webview": "42" },
+    "Headers.prototype.getSetCookie": { "mdn": "api.Headers.getSetCookie", "ios": "17", "webview": "113" },
+    "Headers.prototype.has": { "mdn": "api.Headers.has", "ios": "10.3", "webview": "42" },
+    "Headers.prototype.set": { "mdn": "api.Headers.set", "ios": "10.3", "webview": "42" },
+    "Headers.prototype[Symbol.iterator]": { "mdn": "api.Headers.@@iterator", "ios": "10.3", "webview": "42" },
+    "Intl.Collator": { "mdn": "javascript.builtins.Intl.Collator", "ios": "10", "webview": "4.4" },
+    "Intl.Collator.prototype.compare": {
+      "mdn": "javascript.builtins.Intl.Collator.compare",
+      "ios": "10",
+      "webview": "4.4"
+    },
+    "Intl.CollatorOptions.sensitivity": {
+      "mdn": "javascript.builtins.Intl.Collator.Collator.options_sensitivity_parameter",
+      "ios": "10",
+      "webview": "4.4"
+    },
+    "Intl.DateTimeFormat": { "mdn": "javascript.builtins.Intl.DateTimeFormat", "ios": "10", "webview": "4.4" },
+    "Intl.DateTimeFormat.prototype.format": {
+      "mdn": "javascript.builtins.Intl.DateTimeFormat.format",
+      "ios": "10",
+      "webview": "4.4"
+    },
+    "Intl.DateTimeFormat.prototype.formatToParts": {
+      "mdn": "javascript.builtins.Intl.DateTimeFormat.formatToParts",
+      "ios": "11",
+      "webview": "57"
+    },
+    "Intl.DateTimeFormat.prototype.resolvedOptions": {
+      "mdn": "javascript.builtins.Intl.DateTimeFormat.resolvedOptions",
+      "ios": "10",
+      "webview": "4.4"
+    },
+    "Intl.DateTimeFormatOptions.day": {
+      "mdn": "javascript.builtins.Intl.DateTimeFormat.DateTimeFormat",
+      "ios": "10",
+      "webview": "4.4"
+    },
+    "Intl.DateTimeFormatOptions.hour": {
+      "mdn": "javascript.builtins.Intl.DateTimeFormat.DateTimeFormat",
+      "ios": "10",
+      "webview": "4.4"
+    },
+    "Intl.DateTimeFormatOptions.hourCycle": {
+      "mdn": "javascript.builtins.Intl.DateTimeFormat.DateTimeFormat.options_parameter.options_hourCycle_parameter",
+      "ios": "13",
+      "webview": "73"
+    },
+    "Intl.DateTimeFormatOptions.minute": {
+      "mdn": "javascript.builtins.Intl.DateTimeFormat.DateTimeFormat",
+      "ios": "10",
+      "webview": "4.4"
+    },
+    "Intl.DateTimeFormatOptions.month": {
+      "mdn": "javascript.builtins.Intl.DateTimeFormat.DateTimeFormat",
+      "ios": "10",
+      "webview": "4.4"
+    },
+    "Intl.DateTimeFormatOptions.second": {
+      "mdn": "javascript.builtins.Intl.DateTimeFormat.DateTimeFormat",
+      "ios": "10",
+      "webview": "4.4"
+    },
+    "Intl.DateTimeFormatOptions.timeZone": {
+      "mdn": "javascript.builtins.Intl.DateTimeFormat.DateTimeFormat.options_parameter.options_timeZone_parameter",
+      "ios": "10",
+      "webview": "4.4"
+    },
+    "Intl.DateTimeFormatOptions.timeZoneName": {
+      "mdn": "javascript.builtins.Intl.DateTimeFormat.DateTimeFormat.options_parameter.options_timeZoneName_parameter",
+      "ios": "10",
+      "webview": "4.4"
+    },
+    "Intl.DateTimeFormatOptions.weekday": {
+      "mdn": "javascript.builtins.Intl.DateTimeFormat.DateTimeFormat",
+      "ios": "10",
+      "webview": "4.4"
+    },
+    "Intl.DateTimeFormatOptions.year": {
+      "mdn": "javascript.builtins.Intl.DateTimeFormat.DateTimeFormat",
+      "ios": "10",
+      "webview": "4.4"
+    },
+    "Intl.DisplayNames": { "mdn": "javascript.builtins.Intl.DisplayNames", "ios": "14.5", "webview": "81" },
+    "Intl.DisplayNames.prototype.of": {
+      "mdn": "javascript.builtins.Intl.DisplayNames.of",
+      "ios": "14.5",
+      "webview": "81"
+    },
+    "Intl.DisplayNamesOptions.type": {
+      "mdn": "javascript.builtins.Intl.DisplayNames.DisplayNames",
+      "ios": "14.5",
+      "webview": "81"
+    },
+    "Intl.Segmenter": { "mdn": "javascript.builtins.Intl.Segmenter", "ios": "14.5", "webview": "87" },
+    "Intl.Segmenter.prototype.segment": {
+      "mdn": "javascript.builtins.Intl.Segmenter.segment",
+      "ios": "14.5",
+      "webview": "87"
+    },
+    "Intl.SegmenterOptions.granularity": {
+      "mdn": "javascript.builtins.Intl.Segmenter.Segmenter",
+      "ios": "14.5",
+      "webview": "87"
+    },
+    "Intl.getCanonicalLocales": {
+      "mdn": "javascript.builtins.Intl.getCanonicalLocales",
+      "ios": "10.3",
+      "webview": "54"
+    },
+    "MessageChannel": { "mdn": "api.MessageChannel", "ios": "4.2", "webview": "4.4" },
+    "MessageChannel.prototype.port1": { "mdn": "api.MessageChannel.port1", "ios": "4.2", "webview": "4.4" },
+    "MessageChannel.prototype.port2": { "mdn": "api.MessageChannel.port2", "ios": "4.2", "webview": "4.4" },
+    "MessagePort.prototype.addEventListener": { "mdn": "api.EventTarget.addEventListener", "ios": "1", "webview": "1" },
+    "MessagePort.prototype.postMessage": { "mdn": "api.MessagePort.postMessage", "ios": "4.2", "webview": "4.4" },
+    "MessagePort.prototype.start": { "mdn": "api.MessagePort.start", "ios": "4.2", "webview": "4.4" },
+    "Performance.prototype.now": { "mdn": "api.Performance.now", "ios": "9", "webview": "4.4" },
+    "ReadableStream": { "mdn": "api.ReadableStream", "ios": "10.3", "webview": "43" },
+    "ReadableStream.prototype.cancel": { "mdn": "api.ReadableStream.cancel", "ios": "10.3", "webview": "43" },
+    "ReadableStream.prototype.getReader": { "mdn": "api.ReadableStream.getReader", "ios": "10.3", "webview": "43" },
+    "ReadableStream.prototype.locked": { "mdn": "api.ReadableStream.locked", "ios": "10.3", "webview": "52" },
+    "ReadableStream.prototype.pipeThrough": { "mdn": "api.ReadableStream.pipeThrough", "ios": "10.3", "webview": "59" },
+    "ReadableStreamDefaultController.prototype.close": {
+      "mdn": "api.ReadableStreamDefaultController.close",
+      "ios": "10",
+      "webview": "52"
+    },
+    "ReadableStreamDefaultController.prototype.desiredSize": {
+      "mdn": "api.ReadableStreamDefaultController.desiredSize",
+      "ios": "10",
+      "webview": "52"
+    },
+    "ReadableStreamDefaultController.prototype.enqueue": {
+      "mdn": "api.ReadableStreamDefaultController.enqueue",
+      "ios": "10",
+      "webview": "52"
+    },
+    "ReadableStreamDefaultController.prototype.error": {
+      "mdn": "api.ReadableStreamDefaultController.error",
+      "ios": "10",
+      "webview": "52"
+    },
+    "ReadableStreamDefaultReader.prototype.cancel": {
+      "mdn": "api.ReadableStreamDefaultReader.cancel",
+      "ios": "10",
+      "webview": "43"
+    },
+    "ReadableStreamDefaultReader.prototype.read": {
+      "mdn": "api.ReadableStreamDefaultReader.read",
+      "ios": "10",
+      "webview": "43"
+    },
+    "ReadableStreamDefaultReader.prototype.releaseLock": {
+      "mdn": "api.ReadableStreamDefaultReader.releaseLock",
+      "ios": "10",
+      "webview": "43"
+    },
+    "RegExp lookbehind assertion": {
+      "mdn": "javascript.regular_expressions.lookbehind_assertion",
+      "ios": "16.4",
+      "webview": "62"
+    },
+    "RegExp lookbehind assertion (literal)": {
+      "mdn": "javascript.regular_expressions.lookbehind_assertion",
+      "ios": "16.4",
+      "webview": "62",
+      "note": "an engine without lookbehind refuses the regular expression literal when it parses the bundle, so the core does not load at all"
+    },
+    "Request": { "mdn": "api.Request", "ios": "10.3", "webview": "42" },
+    "Request.prototype.arrayBuffer": { "mdn": "api.Request.arrayBuffer", "ios": "10.3", "webview": "42" },
+    "Request.prototype.body": { "mdn": "api.Request.body", "ios": "11.3", "webview": "105" },
+    "Request.prototype.headers": { "mdn": "api.Request.headers", "ios": "10.3", "webview": "40" },
+    "Request.prototype.method": { "mdn": "api.Request.method", "ios": "10.3", "webview": "40" },
+    "Request.prototype.redirect": { "mdn": "api.Request.redirect", "ios": "10.3", "webview": "46" },
+    "Request.prototype.signal": { "mdn": "api.Request.signal", "ios": "12.2", "webview": "66" },
+    "Request.prototype.url": { "mdn": "api.Request.url", "ios": "10.3", "webview": "40" },
+    "RequestInit.body": { "mdn": "api.Request.Request.options_parameter.body", "ios": "10.3", "webview": "42" },
+    "RequestInit.duplex": {
+      "mdn": "api.Request.Request.options_parameter.duplex",
+      "ios": null,
+      "webview": null,
+      "note": "MDN lists no Android WebView or Safari with duplex, which a ReadableStream request body needs; neither place has built its Request in the core's page yet, which waits for the on-device test bed (#11332)",
+      "covered": "services/capability-packages/capability-route-registration.service.ts builds its Request only for a package's server code, which never runs on a phone (#11319; the phone case in scripts/regressions/capability-packages/package-files-and-web-routes.regression.ts), and platform-web/host-http.ts passes on only a caller's duplex, which no code in the phone bundle gives fetch"
+    },
+    "RequestInit.headers": { "mdn": "api.Request.Request.options_parameter", "ios": "10.3", "webview": "40" },
+    "RequestInit.method": { "mdn": "api.Request.Request.options_parameter", "ios": "10.3", "webview": "40" },
+    "RequestInit.redirect": { "mdn": "api.Request.Request.options_parameter", "ios": "10.3", "webview": "40" },
+    "RequestInit.signal": { "mdn": "api.fetch.options_parameter.signal", "ios": "11.3", "webview": "66" },
+    "Response": { "mdn": "api.Response", "ios": "10.3", "webview": "42" },
+    "Response.json": { "mdn": "api.Response.json_static", "ios": "17", "webview": "105" },
+    "Response.prototype.arrayBuffer": { "mdn": "api.Response.arrayBuffer", "ios": "10.3", "webview": "42" },
+    "Response.prototype.body": { "mdn": "api.Response.body", "ios": "10.3", "webview": "43" },
+    "Response.prototype.bodyUsed": { "mdn": "api.Response.bodyUsed", "ios": "10.3", "webview": "42" },
+    "Response.prototype.clone": { "mdn": "api.Response.clone", "ios": "10.3", "webview": "40" },
+    "Response.prototype.formData": {
+      "mdn": "api.Response.formData",
+      "ios": "14.5",
+      "webview": "60",
+      "note": "MDN marks WebView's as partial: an empty form throws, which host-router/multipart.ts never sends it"
+    },
+    "Response.prototype.headers": { "mdn": "api.Response.headers", "ios": "10.3", "webview": "40" },
+    "Response.prototype.json": { "mdn": "api.Response.json", "ios": "10.3", "webview": "42" },
+    "Response.prototype.ok": { "mdn": "api.Response.ok", "ios": "10.3", "webview": "42" },
+    "Response.prototype.status": { "mdn": "api.Response.status", "ios": "10.3", "webview": "40" },
+    "Response.prototype.statusText": { "mdn": "api.Response.statusText", "ios": "10.3", "webview": "40" },
+    "Response.prototype.text": { "mdn": "api.Response.text", "ios": "10.3", "webview": "42" },
+    "ResponseInit.headers": { "mdn": "api.Response.Response", "ios": "10.3", "webview": "40" },
+    "ResponseInit.status": { "mdn": "api.Response.Response", "ios": "10.3", "webview": "40" },
+    "ResponseInit.statusText": { "mdn": "api.Response.Response", "ios": "10.3", "webview": "40" },
+    "SharedArrayBuffer": {
+      "mdn": "javascript.builtins.SharedArrayBuffer",
+      "ios": null,
+      "webview": null,
+      "note": "MDN gives iOS 15.2 in a cross-origin isolated page only (COOP and COEP headers, which mobile/ does not make the app's pages) and no Android WebView",
+      "covered": "platform/atomic-write.ts tests for it and retries at once without it; scripts/regressions/server/shared-route-helpers.regression.ts runs that with it taken away"
+    },
+    "Symbol.dispose": {
+      "mdn": "javascript.builtins.Symbol.dispose",
+      "ios": "27.3",
+      "webview": "125",
+      "covered": "platform-web/node/globals.ts defines it where the web view has none; scripts/regressions/server/web-core-stand-ins.regression.ts removes an abort listener by it with the web view's taken away"
+    },
+    "TextDecodeOptions.stream": { "mdn": "api.TextDecoder.decode", "ios": "10.3", "webview": "38" },
+    "TextDecoder": { "mdn": "api.TextDecoder", "ios": "10.3", "webview": "38" },
+    "TextDecoder.prototype.decode": { "mdn": "api.TextDecoder.decode", "ios": "10.3", "webview": "38" },
+    "TextDecoderOptions.fatal": { "mdn": "api.TextDecoder.fatal", "ios": "10.3", "webview": "38" },
+    "TextDecoderOptions.ignoreBOM": { "mdn": "api.TextDecoder.ignoreBOM", "ios": "10.3", "webview": "38" },
+    "TextEncoder": { "mdn": "api.TextEncoder", "ios": "10.3", "webview": "38" },
+    "TextEncoder.prototype.encode": { "mdn": "api.TextEncoder.encode", "ios": "10.3", "webview": "38" },
+    "TransformStream": { "mdn": "api.TransformStream", "ios": "14.5", "webview": "67" },
+    "TransformStreamDefaultController.prototype.enqueue": {
+      "mdn": "api.TransformStreamDefaultController.enqueue",
+      "ios": "14.5",
+      "webview": "67"
+    },
+    "TransformStreamDefaultController.prototype.error": {
+      "mdn": "api.TransformStreamDefaultController.error",
+      "ios": "14.5",
+      "webview": "67"
+    },
+    "Transformer.transform": { "mdn": "api.TransformStream.TransformStream", "ios": "14.5", "webview": "67" },
+    "URL": { "mdn": "api.URL", "ios": "7", "webview": "4.4" },
+    "URL.canParse": { "mdn": "api.URL.canParse_static", "ios": "17", "webview": "120" },
+    "URL.prototype.hash": { "mdn": "api.URL.hash", "ios": "7", "webview": "4.4.3" },
+    "URL.prototype.host": { "mdn": "api.URL.host", "ios": "7", "webview": "4.4.3" },
+    "URL.prototype.hostname": { "mdn": "api.URL.hostname", "ios": "10", "webview": "4.4.3" },
+    "URL.prototype.href": { "mdn": "api.URL.href", "ios": "10", "webview": "4.4.3" },
+    "URL.prototype.origin": { "mdn": "api.URL.origin", "ios": "10", "webview": "4.4.3" },
+    "URL.prototype.password": { "mdn": "api.URL.password", "ios": "10", "webview": "4.4.3" },
+    "URL.prototype.pathname": { "mdn": "api.URL.pathname", "ios": "10", "webview": "4.4.3" },
+    "URL.prototype.port": { "mdn": "api.URL.port", "ios": "10", "webview": "4.4.3" },
+    "URL.prototype.protocol": { "mdn": "api.URL.protocol", "ios": "10", "webview": "4.4.3" },
+    "URL.prototype.search": { "mdn": "api.URL.search", "ios": "10", "webview": "4.4.3" },
+    "URL.prototype.searchParams": { "mdn": "api.URL.searchParams", "ios": "10.3", "webview": "51" },
+    "URL.prototype.toString": { "mdn": "api.URL.toString", "ios": "7", "webview": "4.4" },
+    "URL.prototype.username": { "mdn": "api.URL.username", "ios": "10", "webview": "4.4.3" },
+    "URLSearchParams": { "mdn": "api.URLSearchParams", "ios": "10.3", "webview": "49" },
+    "URLSearchParams.prototype.append": { "mdn": "api.URLSearchParams.append", "ios": "10.3", "webview": "49" },
+    "URLSearchParams.prototype.get": { "mdn": "api.URLSearchParams.get", "ios": "10.3", "webview": "49" },
+    "URLSearchParams.prototype.set": { "mdn": "api.URLSearchParams.set", "ios": "10.3", "webview": "49" },
+    "URLSearchParams.prototype.toString": { "mdn": "api.URLSearchParams.toString", "ios": "10.3", "webview": "49" },
+    "URLSearchParams.prototype[Symbol.iterator]": {
+      "mdn": "api.URLSearchParams.@@iterator",
+      "ios": "10.3",
+      "webview": "49"
+    },
+    "UnderlyingDefaultSource.cancel": { "mdn": "api.ReadableStream.ReadableStream", "ios": "10.3", "webview": "52" },
+    "UnderlyingDefaultSource.pull": { "mdn": "api.ReadableStream.ReadableStream", "ios": "10.3", "webview": "52" },
+    "UnderlyingDefaultSource.start": { "mdn": "api.ReadableStream.ReadableStream", "ios": "10.3", "webview": "52" },
+    "atob": { "mdn": "api.atob", "ios": "1", "webview": "4.4" },
+    "clearTimeout": { "mdn": "api.clearTimeout", "ios": "1", "webview": "4.4" },
+    "crypto": { "mdn": "api.crypto", "ios": "5", "webview": "37" },
+    "performance": { "mdn": "api.performance", "ios": "9", "webview": "4.4" },
+    "queueMicrotask": { "mdn": "api.queueMicrotask", "ios": "12.2", "webview": "71" },
+    "setInterval": { "mdn": "api.setInterval", "ios": "1", "webview": "4.4" },
+    "setTimeout": { "mdn": "api.setTimeout", "ios": "1", "webview": "4.4" },
+    "structuredClone": { "mdn": "api.structuredClone", "ios": "15.4", "webview": "98" }
+  },
+  "packages": {
+    "@eslint-community/regexpp": { "version": "4.12.2", "sure": "medium: a search found nothing" },
+    "@noble/ciphers": { "version": "2.5.0", "sure": "medium: a search found nothing" },
+    "@noble/hashes": {
+      "version": "2.5.1",
+      "sure": "medium: a search found scheduler.yield behind a test for it, and nothing else"
+    },
+    "@pinojs/redact": { "version": "0.4.0", "sure": "medium: a search found nothing" },
+    "ajv": {
+      "version": "8.20.0",
+      "sure": "medium: a search found nothing; it compiles schemas with new Function, which a page's Content-Security-Policy can refuse"
+    },
+    "ajv-formats": { "version": "3.0.1", "sure": "medium: a search found nothing" },
+    "base64-js": {
+      "version": "1.5.1",
+      "sure": "high: small and older than the features in question; a search found nothing"
+    },
+    "buffer": {
+      "version": "6.0.3",
+      "sure": "high: small and older than the features in question; a search found nothing"
+    },
+    "buttplug": { "version": "5.0.2", "sure": "medium: a search found nothing" },
+    "dom-serializer": { "version": "3.2.0", "sure": "medium: a search found nothing" },
+    "domelementtype": {
+      "version": "3.0.0",
+      "sure": "high: small and older than the features in question; a search found nothing"
+    },
+    "domhandler": { "version": "6.0.1", "sure": "medium: a search found nothing" },
+    "domutils": { "version": "4.1.2", "sure": "medium: a search found nothing" },
+    "entities": {
+      "version": "8.1.0 for htmlparser2 and 9.0.0 for dom-serializer",
+      "sure": "medium: a search of both found nothing"
+    },
+    "eventemitter3": {
+      "version": "5.0.4",
+      "sure": "high: small and older than the features in question; a search found nothing"
+    },
+    "fast-deep-equal": {
+      "version": "3.1.3",
+      "sure": "high: small and older than the features in question; a search found nothing"
+    },
+    "fast-uri": { "version": "3.1.9", "sure": "medium: a search found nothing" },
+    "fflate": {
+      "version": "0.8.3",
+      "sure": "medium: a search found Error.captureStackTrace behind a test for it, and nothing else"
+    },
+    "htmlparser2": { "version": "12.0.0", "sure": "medium: a search found nothing" },
+    "ieee754": {
+      "version": "1.2.1",
+      "sure": "high: small and older than the features in question; a search found nothing"
+    },
+    "json-schema-traverse": {
+      "version": "1.0.0",
+      "sure": "high: small and older than the features in question; a search found nothing"
+    },
+    "jsonrepair": { "version": "3.15.0", "sure": "medium: a search found nothing" },
+    "mmd-parser": {
+      "version": "1.1.4",
+      "sure": "high: small and older than the features in question; a search found nothing"
+    },
+    "nanoid": {
+      "version": "6.0.2",
+      "sure": "high: small and older than the features in question; a search found nothing"
+    },
+    "pdf-parse": {
+      "version": "2.4.5",
+      "sure": "high: pdf.js's legacy build, which states Chrome 110 and Safari 16.4 (ENV_TARGETS in pdf.js's gulpfile.mjs at v5.4.296) and loads core-js for what those lack (Promise.withResolvers and Promise.try, URL.parse, Uint8Array's base64, Set and Iterator methods); its own polyfills cover AbortSignal.any and Math.sumPrecise",
+      "needs": { "pdf.js legacy build": { "ios": "16.4", "webview": "110" } }
+    },
+    "pino": { "version": "10.4.0", "sure": "medium: a search found nothing" },
+    "quick-format-unescaped": {
+      "version": "4.0.4",
+      "sure": "high: small and older than the features in question; a search found nothing"
+    },
+    "ws": { "version": "8.23.0", "sure": "high: the browser entry, which throws when it is used" },
+    "zod": {
+      "version": "4.6.7",
+      "sure": "medium: a search found URL.canParse and Error.captureStackTrace, each behind a test for it, and nothing else"
+    }
+  }
+}

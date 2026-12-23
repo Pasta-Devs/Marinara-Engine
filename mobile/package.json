@@ -2,18 +2,20 @@
   "name": "marinara-engine-mobile",
   "version": "0.0.0",
   "private": true,
-  "description": "Marinara Engine's phone app (Capacitor): for now an Android client that opens an Engine running on another machine.",
+  "description": "Marinara Engine's phone app (Capacitor): for now an Android and iPhone client that opens an Engine running on another machine.",
   "license": "AGPL-3.0",
   "type": "module",
   "packageManager": "pnpm@12.15.0+sha512.b3951d6d6ff4a9f13dc7cf56cd28d2b8eb37dbcc9c68e52e1e1191873ea9f82a017287ab50baadc5ccc494f036c67c0e47eb13608c2fa36f47711b61ea128e61",
   "scripts": {
-    "check": "tsc -p tsconfig.json && prettier --check --ignore-path ../.prettierignore --ignore-path android/.gitignore .",
-    "build": "cap sync android",
+    "check": "tsc -p tsconfig.json && prettier --check --ignore-path ../.prettierignore --ignore-path android/.gitignore --ignore-path ios/.gitignore .",
+    "build": "cap sync android && node build-core.mjs",
+    "build:ios": "cap sync ios && node build-ios-core.mjs",
     "apk": "node build-apk.mjs"
   },
   "dependencies": {
     "@capacitor/android": "9.2.0",
-    "@capacitor/core": "9.2.0"
+    "@capacitor/core": "9.2.0",
+    "@capacitor/ios": "9.2.0"
   },
   "devDependencies": {
     "@capacitor/cli": "9.2.0",

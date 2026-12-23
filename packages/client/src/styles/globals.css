@@ -2190,6 +2190,46 @@
   }
 }
 
+/*
+ * The Model chooser Chat Settings opens on a phone (#11357). A large text size or the on-screen keyboard leaves it
+ * short, and its fixed parts would push the models out, so they make way for the list. Other hosts are no
+ * `model-chooser` container and keep every part.
+ */
+.mari-model-chooser-sheet {
+  container: model-chooser / size;
+}
+/* The current model: the field that opened the chooser shows it, and the list marks it. */
+@container model-chooser (max-height: 36rem) {
+  [data-switcher-section="now"] {
+    display: none;
+  }
+}
+/* Shorter still: the connection's heading goes too (the search field names it), unless it holds the button that fixes
+ * the connection, and the controls and the gaps around them stop growing with the text. */
+@container model-chooser (max-height: 22rem) {
+  [data-switcher-pane-models] > :has([data-model-refresh]) {
+    display: none;
+  }
+  [data-connection-switcher] > .mari-chrome-field {
+    margin-block: 4px;
+    min-height: 44px;
+  }
+  [data-switcher-actions] {
+    padding-block: 4px;
+  }
+  [data-switcher-back],
+  [data-switcher-actions] > button {
+    min-height: 44px;
+    padding-block: 0;
+  }
+}
+/* The keyboard over a large text size: the search and its results alone, until the keyboard closes. */
+@container model-chooser (max-height: 12rem) {
+  [data-switcher-actions] {
+    display: none;
+  }
+}
+
 /* Badges (role, kind, cost, status): one shape, no outline. */
 .mari-connection-pill {
   display: inline-flex;

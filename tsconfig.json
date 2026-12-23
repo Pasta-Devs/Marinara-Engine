@@ -9,6 +9,8 @@
     "declarationMap": false,
     "noUnusedLocals": false,
     "noUnusedParameters": false,
+    // The web-core test bed (e2e/web-core-bed/) also runs under Node on its own, which needs the .ts in its imports.
+    "allowImportingTsExtensions": true,
     // The page-context aliases in e2e/page-context-modules.d.ts type-query
     // real client/shared sources so the specs type-check against the actual
     // app APIs; these mappings let those sources resolve their own imports

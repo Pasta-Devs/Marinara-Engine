@@ -6,6 +6,7 @@ import {
   ttsVoiceModeInputSchema,
   setCharacterVoiceAssignment,
   normalizeMusicEnemyTier,
+  isNanoGptBaseUrl,
 } from "@marinara-engine/shared";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
@@ -13,6 +14,7 @@ import { logger } from "../lib/logger.js";
 import { AudioGenerationConfigurationError, generateAudioAsset } from "../services/audio/generative-audio.service.js";
 import {
   checkVoiceServerReachable,
+  configuredBaseUrl,
   fallbackVoices,
   fetchProviderModels,
   fetchProviderVoices,
@@ -103,23 +105,32 @@ export async function ttsRoutes(app: FastifyInstance) {
 
   /**
    * GET /api/tts/voices
-   * Fetches available voices from the configured provider.
+   * Fetches available voices from the configured provider. `model` asks for the voices of a model the connection does
+   * not hold yet, so an editor can tell them before it saves; only the connection it names answers then.
    */
   app.get("/voices", async (req, reply) => {
-    const { connectionId } = (req.query ?? {}) as { connectionId?: string };
+    const { connectionId, model } = (req.query ?? {}) as { connectionId?: string; model?: unknown };
+    const askedModel = typeof model === "string" ? model.trim() : "";
     // Without an explicit connection this endpoint serves the TTS settings
     // card — resolving the default audio connection here would show the card
     // voices for a source it is not configuring.
-    const cfg = await resolveAudioConfig(storage, connections, connectionId || LEGACY_TTS_CONFIG_SENTINEL);
+    const cfg = await resolveAudioConfig(
+      storage,
+      connections,
+      connectionId || LEGACY_TTS_CONFIG_SENTINEL,
+      !!askedModel,
+    );
     if (cfg.connectionUnavailable) return reply.status(409).send({ error: TTS_CONNECTION_UNAVAILABLE });
 
     try {
-      return await fetchProviderVoices(cfg);
+      return await fetchProviderVoices(askedModel ? { ...cfg, model: askedModel } : cfg);
     } catch (error) {
       logger.warn(error, "TTS voice discovery failed for source %s", cfg.source);
-      if (cfg.source === "elevenlabs" && cfg.apiKey) {
+      // NanoGPT speaks through the "openai" source, but OpenAI's voices are not its models' voices (#11356).
+      const nanoGpt = isNanoGptBaseUrl(configuredBaseUrl(cfg));
+      if (nanoGpt || (cfg.source === "elevenlabs" && cfg.apiKey)) {
         return reply.status(502).send({
-          error: "Could not load ElevenLabs voices. Check the connection and try again.",
+          error: `Could not load ${nanoGpt ? "NanoGPT" : "ElevenLabs"} voices. Check the connection and try again.`,
           detail: error instanceof Error ? error.message : "Unknown provider error",
         });
       }

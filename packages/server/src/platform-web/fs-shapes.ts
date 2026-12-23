@@ -110,6 +110,42 @@ class Stats implements PhoneStats {
 
 export const statsOf = (info: Info): PhoneStats => new Stats(info);
 
+/** What a stat with bigint gives: the same, in bigints, with each time in nanoseconds too. */
+export type PhoneBigIntStats = {
+  [Name in Exclude<keyof PhoneStats, "atime" | "mtime" | "ctime" | "birthtime">]: NodeFs.BigIntStats[Name];
+} & Pick<
+  NodeFs.BigIntStats,
+  "atime" | "mtime" | "ctime" | "birthtime" | "atimeNs" | "mtimeNs" | "ctimeNs" | "birthtimeNs"
+>;
+
+const NUMBERS = ["dev", "ino", "mode", "nlink", "uid", "gid", "rdev", "size", "blksize", "blocks"] as const;
+const TIMES = ["atime", "mtime", "ctime", "birthtime"] as const;
+const TESTS = [
+  "isFile",
+  "isDirectory",
+  "isSymbolicLink",
+  "isSocket",
+  "isFIFO",
+  "isBlockDevice",
+  "isCharacterDevice",
+] as const;
+
+export function bigIntStatsOf(info: Info): PhoneBigIntStats {
+  const stats = new Stats(info);
+  const big: Record<string, unknown> = {};
+  for (const name of NUMBERS) big[name] = BigInt(stats[name]);
+  for (const time of TIMES) {
+    const ms = stats[`${time}Ms`];
+    const whole = Math.trunc(ms);
+    big[time] = stats[time];
+    big[`${time}Ms`] = BigInt(whole);
+    // The fraction of a millisecond too, as Node's nanosecond fields keep it.
+    big[`${time}Ns`] = BigInt(whole) * 1_000_000n + BigInt(Math.round((ms - whole) * 1_000_000));
+  }
+  for (const test of TESTS) big[test] = () => stats[test]();
+  return big as PhoneBigIntStats;
+}
+
 /** A folder entry as readdir gives it with file types. */
 export type PhoneDirent = Pick<
   NodeFs.Dirent,
@@ -191,8 +227,8 @@ export function exclusiveFlag(flag: string, call: string): boolean {
 const O_NOFOLLOW = 0o400000;
 
 /**
- * Whether `flags` is an open() this layer serves: for reading, as "r" or O_RDONLY (with O_NOFOLLOW or without), or
- * "r+", which durable-file.ts opens only to fsync a file it wrote. Writing through a file handle is not served.
+ * Whether `flags` opens for reading: "r" or O_RDONLY (with O_NOFOLLOW or without), or "r+". openSync takes the first
+ * two only; file handles (file-handles.ts) take more.
  */
 export function opensForReading(flags: NodeFs.OpenMode | undefined): boolean {
   if (flags === undefined || flags === "r" || flags === "r+") return true;

@@ -2,11 +2,9 @@
 // data folder, and the UI language packs beside them. routes/docs.routes.ts, services/docs/docs-pack.service.ts and
 // services/docs/ui-pack.service.ts decide what to serve, download and keep; this module reads, writes and walks the
 // folders for them.
-import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
-import { promisify } from "node:util";
 import { DEFAULT_DOCS_LANGUAGE, normalizeDocsLanguage } from "@marinara-engine/shared";
 import { getDataDir, getMonorepoRoot } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
@@ -15,9 +13,8 @@ import { writeFileAtomic } from "./atomic-write.js";
 import { assertInsideDir, resolveInside } from "../utils/security.js";
 import { sleep } from "../utils/sleep.js";
 import { dataPath } from "./data-layout.js";
-import { getHostCapabilities } from "./host.js";
 
-const execFileAsync = promisify(execFile);
+export { monorepoGitHead } from "./checkout-git-head.js";
 
 export const DOCS_DIR = resolve(getMonorepoRoot(), "docs");
 
@@ -308,16 +305,6 @@ async function renameWithRetry(from: string, to: string): Promise<void> {
     }
   }
   throw lastError instanceof Error ? lastError : new Error("Could not finalize the documentation pack install");
-}
-
-/** The checkout's commit as `git rev-parse HEAD` prints it. Throws when git or the checkout is missing. */
-export async function monorepoGitHead(): Promise<string> {
-  if (!getHostCapabilities().sourceCheckout) throw new Error("This install is not a source checkout");
-  const { stdout } = await execFileAsync("git", ["rev-parse", "HEAD"], {
-    cwd: getMonorepoRoot(),
-    timeout: 5_000,
-  });
-  return stdout;
 }
 
 /** The UI language packs' folder in the data folder. */

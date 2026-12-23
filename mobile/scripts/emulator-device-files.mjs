@@ -4,28 +4,39 @@
 //
 //   node mobile/scripts/emulator-device-files.mjs <apk> [--remote http://<an Engine>:7860] [--out <dir>]
 //
-// It installs the app, clears its data and stays on the app's own page (https://localhost, the connect screen), where
-// it loads mobile/core/device-files.mjs and the contract's cases (device-files-cases.mjs) through Chrome DevTools, which
-// debug builds open to adb. Then:
+// It installs the app, clears its data and starts the core's web view on the debug build's check page
+// (https://marinara-core.invalid/check.html, adb shell am start ... --es core check, src/debug/), where it loads
+// mobile/core/device-files.mjs and the contract's cases (device-files-cases.mjs) through Chrome DevTools, which debug
+// builds open to adb. Then:
 // 1. the cases against DeviceFilesPlugin, once with contents as ArrayBuffers and once with base64 strings forced;
 // 2. timings: writes and reads of 100 KiB to 20 MiB, and a list of 10,000 files (printed, never pass or fail);
-// 3. who reaches the files: paths that try to leave the data folder, links planted with run-as, a frame on the app's
-//    own page, and the page of a site the app connects to (and of --remote, a real Engine, when given);
-// 4. crash safety: the app is stopped (am force-stop) while it writes, and the file must be the old one or a new one,
-//    whole, with no temporary file listed or left after the next start.
-// It prints a line per check and writes device-files.json to --out. Page.setBypassCSP lets the connect screen load
-// the two modules from blob: addresses; the app's own Content-Security-Policy allows only its own files.
+// 3. parts and copies: 200 MiB written and read in parts of 64 KiB, 1 MiB and 4 MiB, a sync after every part write
+//    against one at the end, a copy by the app against one through the page, setting a size, what opening the file on
+//    every call costs, and the app's memory by process meanwhile (dumpsys meminfo; printed, never pass or fail, but the
+//    bytes are checked by SHA-256 on the device and part by part in the page, never 200 MiB at once in the page);
+// 4. who reaches the files: paths that try to leave the data folder, links planted with run-as, a frame of the core's
+//    origin, the connect screen, and the page of a site the app connects to (and of --remote, a real Engine, when
+//    given), in Capacitor's web view;
+// 5. crash safety: the app is stopped (am force-stop) while it writes, and the file must be the old one or a new one,
+//    whole, and while it copies, and the target must be the old one, none, or the whole copy, with no temporary file
+//    listed or left after the next start.
+// It prints a line per check and writes device-files.json to --out. Page.setBypassCSP lets the check page load the
+// two modules from blob: addresses; the page's own Content-Security-Policy allows only the app's own files.
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { pattern } from "./device-files-cases.mjs";
 
 const PACKAGE = "net.marinaraengine.app";
 const ACTIVITY = `${PACKAGE}/.MainActivity`;
-const DEVTOOLS_PORT = 9334;
+/** The core's own web view (CoreView.java), where the channel is, and Capacitor's, where the connect screen is. */
+const CORE_ORIGIN = "https://marinara-core.invalid";
+const APP_ORIGIN = "https://localhost";
 const ADB = process.env.ADB ?? "adb";
 const DATA = "files/engine/data";
 const WRITING = "files/engine/writing";
@@ -50,6 +61,13 @@ mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /** @param {string[]} args */
 const adb = (...args) => execFileSync(ADB, args, { encoding: "utf8", timeout: 120_000, maxBuffer: 64e6 }).trim();
+/** adb without blocking this script, for sampling memory while the page works. @param {string[]} args */
+const adbLater = (...args) =>
+  new Promise((resolve, reject) =>
+    execFile(ADB, args, { encoding: "utf8", timeout: 60_000, maxBuffer: 64e6 }, (error, stdout) =>
+      error ? reject(error) : resolve(String(stdout)),
+    ),
+  );
 /** A shell command as the app (run-as), in its data folder (/data/data/<app>). @param {string} command */
 const asApp = (command) => adb("shell", `run-as ${PACKAGE} sh -c ${JSON.stringify(command)}`).replace(/\r\n/g, "\n");
 const say = (/** @type {string} */ text) => console.log(`[device-files] ${text}`);
@@ -78,17 +96,20 @@ async function waitFor(what, test, timeoutMs = 90_000) {
 }
 
 /**
- * The app's web view through Chrome DevTools. `hosts` are the calls the page may make to this script
- * (window.qcHost(name)), such as breaking the app's writes for a case.
- * @param {Record<string, () => void>} hosts
+ * The page at `origin` in the app's web views through Chrome DevTools, on a local port of its own. `hosts` are the
+ * calls the page may make to this script (window.qcHost(name)), such as breaking the app's writes for a case.
+ * @param {Record<string, (folder: string) => void>} hosts @param {string} origin @param {number} port
  */
-async function openWebView(hosts) {
+async function openWebView(hosts, origin = CORE_ORIGIN, port = 9334) {
   const pid = await waitFor("the app's process", () => adb("shell", "pidof", PACKAGE));
-  adb("forward", `tcp:${DEVTOOLS_PORT}`, `localabstract:webview_devtools_remote_${pid}`);
+  adb("forward", `tcp:${port}`, `localabstract:webview_devtools_remote_${pid}`);
   /** @type {{ type: string, webSocketDebuggerUrl: string }} */
-  const target = await waitFor("the web view's page", async () => {
-    const pages = await (await fetch(`http://127.0.0.1:${DEVTOOLS_PORT}/json`)).json();
-    return pages.find((/** @type {{ type: string }} */ page) => page.type === "page");
+  const target = await waitFor(`the page at ${origin}`, async () => {
+    const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+    return pages.find(
+      (/** @type {{ type: string, url: string }} */ page) =>
+        page.type === "page" && URL.canParse(page.url) && new URL(page.url).origin === origin,
+    );
   });
   const socket = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {
@@ -131,10 +152,10 @@ async function openWebView(hosts) {
       host.heard += 1;
       if (!host.open) return;
       host.ran += 1;
-      const { id, name } = JSON.parse(message.params.payload);
+      const { id, name, folder } = JSON.parse(message.params.payload);
       let failure = null;
       try {
-        hosts[name]();
+        hosts[name](folder);
       } catch (error) {
         failure = error instanceof Error ? error.message : String(error);
       }
@@ -164,7 +185,7 @@ async function openWebView(hosts) {
     close() {
       socket.close();
       try {
-        adb("forward", "--remove", `tcp:${DEVTOOLS_PORT}`);
+        adb("forward", "--remove", `tcp:${port}`);
       } catch {
         // The app was stopped and adb dropped the forward with it.
       }
@@ -174,23 +195,35 @@ async function openWebView(hosts) {
 
 /** @typedef {Awaited<ReturnType<typeof openWebView>>} Page */
 
-/** Calls to this script that the cases make from the page: writes fail while files/engine/writing is read-only. */
+/**
+ * Calls to this script that the cases make from the page: writes and copies fail while files/engine/writing is
+ * read-only, and part writes while the data folder and everything in it is. The sync of a folder of the data folder fails
+ * while the app may change it and not open it: the change is made, and then the call is refused.
+ */
 const hosts = {
-  breakWrites: () => asApp(`chmod 500 ${WRITING}`),
-  restoreWrites: () => asApp(`chmod 700 ${WRITING}`),
+  breakWrites: () => asApp(`chmod 500 ${WRITING} && chmod -R u-w ${DATA}`),
+  restoreWrites: () => asApp(`chmod -R u+w ${DATA} && chmod 700 ${WRITING}`),
+  breakFolderSync: (/** @type {string} */ folder) => asApp(`chmod 300 ${inData(folder)}`),
+  // What a folder's refused remove took out of the data folder waits in files/engine/writing for the next start.
+  restoreFolderSync: (/** @type {string} */ folder) => asApp(`chmod 700 ${inData(folder)} && rm -rf ${WRITING}/*`),
 };
+/** A folder the cases made, as a shell command names it. @param {string} folder */
+function inData(folder) {
+  assert.match(folder, /^[a-z0-9-]+(?:\/[a-z0-9-]+)+$/);
+  return `${DATA}/${folder}`;
+}
 
-/** Starts the app on its own page and loads the two modules into it, as window.qcFiles and window.qcCases. */
+/** Starts the core's check page and loads the two modules into it, as window.qcFiles and window.qcCases. */
 async function launch() {
-  adb("shell", "am", "start", "-W", "-n", ACTIVITY);
+  adb("shell", "am", "start", "-W", "-n", ACTIVITY, "--es", "core", "check");
   const page = await openWebView(hosts);
   const ready = () =>
-    page.run("location.origin === 'https://localhost' && document.readyState === 'complete' && !window.qcOld");
-  await waitFor("the app's own page", ready);
+    page.run("location.pathname === '/check.html' && document.readyState === 'complete' && !window.qcOld");
+  await waitFor("the core's check page", ready);
   await page.send("Page.setBypassCSP", { enabled: true });
   await page.run("window.qcOld = true");
   await page.send("Page.reload", { ignoreCache: true });
-  await waitFor("the app's own page after a reload", ready);
+  await waitFor("the core's check page after a reload", ready);
   await page.send("Runtime.enable");
   await page.send("Runtime.addBinding", { name: "qcHostCall" });
   const loaded = await page.run(`(async () => {
@@ -199,9 +232,9 @@ async function launch() {
     window.qcCases = await load(${JSON.stringify(CASES_SOURCE)});
     const waiting = new Map();
     let next = 0;
-    window.qcHost = (name) => new Promise((resolve, reject) => {
+    window.qcHost = (name, folder) => new Promise((resolve, reject) => {
       waiting.set(++next, { resolve, reject });
-      window.qcHostCall(JSON.stringify({ id: next, name }));
+      window.qcHostCall(JSON.stringify({ id: next, name, folder }));
     });
     window.qcHostAnswer = (id, failure) => {
       const call = waiting.get(id);
@@ -302,6 +335,109 @@ function spread(times) {
   };
 }
 
+// Parts, copies and memory
+
+const TOTAL = 200 * MiB;
+const BLOCK = pattern(65536, 21);
+/** @param {number} size */
+const sizeName = (size) => (size >= MiB ? `${size / MiB} MiB` : `${size / 1024} KiB`);
+
+/**
+ * Fills `bytes` with what the measurement's file holds from `position`: the same 64 KiB `block` again and again, each
+ * copy starting with its number, so a part in the wrong place shows. `position` and the length are multiples of 64 KiB.
+ * The page runs this function too.
+ * @param {Uint8Array} bytes @param {number} position @param {Uint8Array} block
+ */
+function fillParts(bytes, position, block) {
+  for (let at = 0; at < bytes.length; at += 65536) {
+    bytes.set(block, at);
+    const number = (position + at) / 65536;
+    bytes[at] = number & 255;
+    bytes[at + 1] = (number >> 8) & 255;
+    bytes[at + 2] = (number >> 16) & 255;
+    bytes[at + 3] = 0xa5;
+  }
+  return bytes;
+}
+
+/**
+ * The SHA-256 of `total` bytes of the measurement's file, with zeros from `zerosFrom` on (a multiple of 4 MiB).
+ * @param {number} total
+ */
+function expectedHash(total, zerosFrom = total) {
+  const hash = createHash("sha256");
+  const piece = new Uint8Array(4 * MiB);
+  for (let at = 0; at < total; at += piece.length) {
+    hash.update(at < zerosFrom ? fillParts(piece, at, BLOCK) : new Uint8Array(piece.length));
+  }
+  return hash.digest("hex");
+}
+
+/** A file's SHA-256 as the device computes it, or "missing". @param {string} path in the data folder */
+const deviceHash = (path) =>
+  asApp(`if [ -e ${DATA}/${path} ]; then sha256sum ${DATA}/${path}; else echo missing; fi`).split(/\s+/)[0];
+
+/** The app's own process and its web view's renderer, by pid. */
+function appProcesses() {
+  /** @type {{ pid: string, name: string }[]} */
+  const found = [];
+  for (const line of adb("shell", "ps", "-A", "-o", "PID,NAME").split("\n").slice(1)) {
+    const [pid, name = ""] = line.trim().split(/\s+/);
+    if (name === PACKAGE) found.push({ pid, name: "app" });
+    else if (/webview.*sandboxed_process/.test(name)) found.push({ pid, name: `renderer ${pid}` });
+  }
+  return found;
+}
+
+/**
+ * What dumpsys meminfo gives a process, in MiB: its PSS and RSS, and the Java heap's PSS.
+ * @param {string} pid
+ */
+async function memoryOf(pid) {
+  const text = await adbLater("shell", "dumpsys", "meminfo", pid);
+  const field = (/** @type {RegExp} */ regex) => Math.round(Number(regex.exec(text)?.[1] ?? NaN) / 102.4) / 10;
+  return { pss: field(/TOTAL PSS:\s+(\d+)/), rss: field(/TOTAL RSS:\s+(\d+)/), javaHeap: field(/Java Heap:\s+(\d+)/) };
+}
+
+/** @typedef {Awaited<ReturnType<typeof memoryOf>>} Memory */
+
+/**
+ * Runs `work` while dumpsys samples each process over and over: their memory before, the most during, and a second
+ * after it ended.
+ * @template T
+ * @param {{ pid: string, name: string }[]} processes @param {() => Promise<T>} work
+ */
+async function whileSampling(processes, work) {
+  const sample = async () => {
+    /** @type {Record<string, Memory>} */
+    const all = {};
+    for (const { pid, name } of processes) all[name] = await memoryOf(pid);
+    return all;
+  };
+  const before = await sample();
+  let running = true;
+  /** @type {Record<string, Memory>[]} */
+  const during = [];
+  const sampler = (async () => {
+    while (running) during.push(await sample());
+  })();
+  const result = await work().finally(() => (running = false));
+  await sampler;
+  await sleep(1000);
+  const after = await sample();
+  /** @type {Record<string, { before: Memory, most: Memory, after: Memory }>} */
+  const memory = {};
+  for (const { name } of processes) {
+    const most = (/** @type {keyof Memory} */ key) => Math.max(...during.map((all) => all[name][key]));
+    memory[name] = {
+      before: before[name],
+      most: { pss: most("pss"), rss: most("rss"), javaHeap: most("javaHeap") },
+      after: after[name],
+    };
+  }
+  return { result, memory, samples: during.length };
+}
+
 // The run
 
 say(`installing ${apk}`);
@@ -313,7 +449,7 @@ report.webView = /Chrome\/[\d.]+/.exec(webView)?.[0] ?? webView;
 report.android = adb("shell", "getprop", "ro.build.version.release");
 say(`Android ${report.android}, ${report.webView}`);
 
-say("the app's own page has the channel's object");
+say("the core's web view has the channel's object");
 assert.equal(await page.run("typeof window.marinaraDeviceFiles"), "object");
 // Whether this web view sends ArrayBuffers in messages (WEB_MESSAGE_ARRAY_BUFFER), as the plugin's hello says.
 report.arrayBuffers = await page.run(`new Promise((resolve) => {
@@ -338,6 +474,10 @@ async function cases(name, root) {
     const result = await window.qcCases.runCases(window.${name}, {
       root: ${JSON.stringify(root)},
       breakWrites: async () => { await window.qcHost("breakWrites"); return () => window.qcHost("restoreWrites"); },
+      breakFolderSync: async (folder) => {
+        await window.qcHost("breakFolderSync", folder);
+        return () => window.qcHost("restoreFolderSync", folder);
+      },
       log: (line) => lines.push(line),
     });
     return { ...result, lines };
@@ -444,6 +584,255 @@ say(`  remove of the folder that holds them: ${Math.round(listing.remove)} ms`);
 report.timings = timings;
 saveReport();
 
+say("parts and copies of 200 MiB (numbers only, no pass or fail; an emulator on a PC processor)");
+// Times count only the waits for the app, not the page making or checking the bytes.
+await page.run(`(() => {
+  const fillParts = ${fillParts.toString()};
+  const block = window.qcCases.pattern(65536, 21);
+  const time = async (call) => {
+    const start = performance.now();
+    await call();
+    return performance.now() - start;
+  };
+  window.qcParts = {
+    // A new file written part by part, synced after every part or once at the end.
+    async write(backend, path, size, syncEach) {
+      await window.files.remove(path).catch(() => {});
+      const part = new Uint8Array(size);
+      let ms = 0;
+      for (let at = 0; at < ${TOTAL}; at += size) {
+        fillParts(part, at, block);
+        ms += await time(() => backend.writePart(path, at, part));
+        if (syncEach) ms += await time(() => backend.sync(path));
+      }
+      if (!syncEach) ms += await time(() => backend.sync(path));
+      return ms;
+    },
+    // Read part by part, each part checked against what it should hold.
+    async read(backend, path, size) {
+      const want = new Uint8Array(size);
+      let ms = 0;
+      let wrong = null;
+      for (let at = 0; at < ${TOTAL}; at += size) {
+        let bytes = new Uint8Array(0);
+        ms += await time(async () => {
+          bytes = await backend.readPart(path, at, size);
+        });
+        if (wrong !== null) continue;
+        fillParts(want, at, block);
+        if (bytes.length !== size) wrong = at + " (" + bytes.length + " bytes)";
+        else for (let index = 0; index < size; index++) {
+          if (bytes[index] !== want[index]) {
+            wrong = String(at + index);
+            break;
+          }
+        }
+      }
+      return { ms, wrong };
+    },
+    async copy(path, to) {
+      await window.files.remove(to).catch(() => {});
+      return time(() => window.files.copy(path, to));
+    },
+    // The same copy through the page: a part read and a part write of each piece, and one sync.
+    async copyThrough(path, to, size) {
+      await window.files.remove(to).catch(() => {});
+      return time(async () => {
+        for (let at = 0; at < ${TOTAL}; at += size) {
+          await window.files.writePart(to, at, await window.files.readPart(path, at, size));
+        }
+        await window.files.sync(to);
+      });
+    },
+    setSize: async (path, size) => [
+      await time(() => window.files.setSize(path, size)),
+      await time(() => window.files.sync(path)),
+    ],
+    // A call again and again until the seconds are up, so the memory samples fall while it runs.
+    async repeat(seconds, call) {
+      const end = performance.now() + seconds * 1000;
+      let rounds = 0;
+      do {
+        await call();
+        rounds += 1;
+      } while (performance.now() < end);
+      return rounds;
+    },
+  };
+  return window.files.makeFolder("perf").then(() => true);
+})()`);
+/** @type {Record<string, unknown>} */
+const parts = {};
+const RATE = (/** @type {number} */ ms) => Math.round((TOTAL / MiB / (ms / 1000)) * 10) / 10;
+/** Prints and keeps a measurement's spread and its rate. @param {string} what @param {number[]} times */
+function partsTiming(what, times) {
+  const { median, min, max } = spread(times);
+  parts[what] = { median, min, max, runs: times.length, mibPerSecond: RATE(median) };
+  say(`  ${what}: ${median} ms, ${RATE(median)} MiB/s (min ${min}, max ${max}, ${times.length} runs)`);
+  return median;
+}
+const partsHash = expectedHash(TOTAL);
+const PART_SIZES = [64 * 1024, MiB, 4 * MiB];
+/** @type {[string, boolean][]} */
+const SYNCS = [
+  ["synced after every part", true],
+  ["synced once at the end", false],
+];
+/** @type {Map<string, number[]>} */
+const writeTimes = new Map();
+const writeName = (/** @type {number} */ size, /** @type {string} */ sync) =>
+  `write 200 MiB in ${sizeName(size)} parts, ${sync}`;
+// Three rounds of all six, so a slow minute of the emulator falls on each alike.
+for (let round = 0; round < 3; round++) {
+  for (const size of PART_SIZES) {
+    for (const [sync, each] of SYNCS) {
+      const ms = await page.run(`window.qcParts.write(window.files, "perf/big.bin", ${size}, ${each})`);
+      writeTimes.set(writeName(size, sync), [...(writeTimes.get(writeName(size, sync)) ?? []), ms]);
+      if (round === 0) assert.equal(deviceHash("perf/big.bin"), partsHash, `${writeName(size, sync)}: SHA-256`);
+    }
+  }
+}
+for (const [what, times] of writeTimes) partsTiming(what, times);
+for (const size of PART_SIZES) {
+  const every = spread(writeTimes.get(writeName(size, SYNCS[0][0])) ?? []).median;
+  const once = spread(writeTimes.get(writeName(size, SYNCS[1][0])) ?? []).median;
+  const more = Math.round((every / once - 1) * 100);
+  parts[`sync of every ${sizeName(size)} part over one sync`] = `${more}%`;
+  say(`  syncing every ${sizeName(size)} part takes ${more}% longer than syncing once at the end`);
+}
+for (const size of PART_SIZES) {
+  const times = [];
+  for (let round = 0; round < 3; round++) {
+    const { ms, wrong } = await page.run(`window.qcParts.read(window.files, "perf/big.bin", ${size})`);
+    assert.equal(wrong, null, `reading 200 MiB in ${sizeName(size)} parts: the first wrong byte`);
+    times.push(ms);
+  }
+  partsTiming(`read 200 MiB in ${sizeName(size)} parts`, times);
+}
+const base64Write = await page.run(`window.qcParts.write(window.base64Files, "perf/base64.bin", ${MiB}, false)`);
+assert.equal(deviceHash("perf/base64.bin"), partsHash, "the part writes in base64: SHA-256");
+const base64Read = await page.run(`window.qcParts.read(window.base64Files, "perf/base64.bin", ${MiB})`);
+assert.equal(base64Read.wrong, null, "the part reads in base64: the first wrong byte");
+partsTiming("base64: write 200 MiB in 1 MiB parts, synced once at the end", [base64Write]);
+partsTiming("base64: read 200 MiB in 1 MiB parts", [base64Read.ms]);
+await page.run(`window.files.remove("perf/base64.bin").then(() => true)`);
+const appCopies = [];
+const pageCopies = [];
+for (let round = 0; round < 3; round++) {
+  appCopies.push(await page.run(`window.qcParts.copy("perf/big.bin", "perf/copy.bin")`));
+  pageCopies.push(await page.run(`window.qcParts.copyThrough("perf/big.bin", "perf/page-copy.bin", ${20 * MiB})`));
+}
+assert.equal(deviceHash("perf/copy.bin"), partsHash, "the app's copy: SHA-256");
+assert.equal(deviceHash("perf/page-copy.bin"), partsHash, "the copy through the page: SHA-256");
+partsTiming("copy 200 MiB in the app (copy)", appCopies);
+partsTiming("copy 200 MiB through the page (20 MiB part reads and part writes, one sync)", pageCopies);
+/** @type {[number, string, number | null][]} */
+const SIZES = [
+  [100 * MiB, "200 MiB to 100 MiB", null],
+  [TOTAL, "100 MiB to 200 MiB", 100 * MiB],
+  [TOTAL, "200 MiB to the same", null],
+  [0, "200 MiB to 0", null],
+  [TOTAL, "0 to 200 MiB", 0],
+];
+for (const [size, what, zerosFrom] of SIZES) {
+  const [set, sync] = (await page.run(`window.qcParts.setSize("perf/copy.bin", ${size})`)).map(
+    (/** @type {number} */ ms) => Math.round(ms * 10) / 10,
+  );
+  parts[`set the size from ${what}`] = { set, sync };
+  say(`  set the size from ${what}: ${set} ms, then the sync ${sync} ms`);
+  if (zerosFrom !== null) assert.equal(deviceHash("perf/copy.bin"), expectedHash(TOTAL, zerosFrom), `${what}: zeros`);
+}
+if (report.arrayBuffers) {
+  // Opening, checking and closing the file on every part write, against a call that touches no file: the same
+  // message sent straight on the channel, 1,000 times each, taking turns.
+  const perCall = await page.run(`(async () => {
+    const channel = window.marinaraDeviceFiles;
+    const encoder = new TextEncoder();
+    const waiting = new Map();
+    let id = 2e9;
+    const listener = ({ data }) => {
+      if (typeof data !== "string" || !data.startsWith("{")) return;
+      const header = JSON.parse(data);
+      const answered = waiting.get(header.id);
+      waiting.delete(header.id);
+      answered?.(header);
+    };
+    channel.addEventListener("message", listener);
+    const call = async (header, bytes) => {
+      const head = encoder.encode(JSON.stringify({ ...header, id: ++id }));
+      const message = new Uint8Array(4 + head.length + bytes.length);
+      new DataView(message.buffer).setUint32(0, head.length);
+      message.set(head, 4);
+      message.set(bytes, 4 + head.length);
+      const start = performance.now();
+      const answer = await new Promise((resolve) => {
+        waiting.set(id, resolve);
+        channel.postMessage(message.buffer);
+      });
+      if (answer.error) throw new Error(answer.error + ": " + answer.message);
+      return performance.now() - start;
+    };
+    const part = { op: "writePart", path: "perf/tiny.bin", position: 0 };
+    const kinds = {
+      "hello, which touches no file": [{ op: "hello" }, new Uint8Array(1)],
+      "a 1-byte part write": [part, new Uint8Array(1)],
+      "a 64 KiB part write": [part, new Uint8Array(65536)],
+      "a sync after it": [{ op: "sync", path: "perf/tiny.bin" }, new Uint8Array(1)],
+    };
+    const times = Object.fromEntries(Object.keys(kinds).map((kind) => [kind, []]));
+    for (let round = 0; round < 1100; round++) {
+      for (const [kind, [header, bytes]] of Object.entries(kinds)) {
+        const ms = await call(header, bytes);
+        if (round >= 100) times[kind].push(ms);
+      }
+    }
+    channel.removeEventListener?.("message", listener);
+    return times;
+  })()`);
+  /** @type {Record<string, number>} */
+  const means = {};
+  for (const [kind, times] of Object.entries(perCall)) {
+    const list = /** @type {number[]} */ (times);
+    means[kind] = Math.round((list.reduce((sum, ms) => sum + ms, 0) / list.length) * 1000) / 1000;
+    const { median } = spread(list);
+    say(`  ${kind}: ${means[kind]} ms on average, ${median} ms median (1,000 calls)`);
+  }
+  const opening = Math.round((means["a 1-byte part write"] - means["hello, which touches no file"]) * 1000);
+  parts["per call"] = { means, partWriteOverHello: `${opening} µs` };
+  say(`  a 1-byte part write takes ${opening} µs longer than hello on average: opening, checking and closing the file`);
+}
+const processes = appProcesses();
+say(`  memory by process, PSS in MiB (dumpsys meminfo): ${processes.map((item) => item.name).join(", ")}`);
+/** @type {[string, string][]} */
+const MEMORY_WORK = [
+  ["write 200 MiB in 1 MiB parts and sync", `window.qcParts.write(window.files, "perf/memory.bin", ${MiB}, false)`],
+  ["read 200 MiB in 1 MiB parts", `window.qcParts.read(window.files, "perf/big.bin", ${MiB})`],
+  ["copy 200 MiB in the app", `window.qcParts.copy("perf/big.bin", "perf/memory.bin")`],
+  ["copy 200 MiB through the page", `window.qcParts.copyThrough("perf/big.bin", "perf/memory.bin", ${20 * MiB})`],
+  [
+    "set the size of 200 MiB to 0 and back",
+    `window.files.setSize("perf/memory.bin", 0).then(() => window.files.setSize("perf/memory.bin", ${TOTAL}))`,
+  ],
+];
+/** @type {Record<string, unknown>} */
+const memory = {};
+for (const [what, expression] of MEMORY_WORK) {
+  const sampled = await whileSampling(processes, () => page.run(`window.qcParts.repeat(3, () => ${expression})`));
+  memory[what] = { rounds: sampled.result, samples: sampled.samples, byProcess: sampled.memory };
+  const line = Object.entries(sampled.memory)
+    .map(([name, { before, most, after }]) => {
+      const heap = name === "app" ? ` (Java heap ${before.javaHeap}, ${most.javaHeap}, ${after.javaHeap})` : "";
+      return `${name} ${before.pss} before, ${most.pss} at most, ${after.pss} after${heap}`;
+    })
+    .join("; ");
+  say(`  ${what}, ${sampled.result} times in 3 s, ${sampled.samples} samples while it ran: ${line}`);
+}
+parts.memory = memory;
+await page.run(`Promise.all(["memory", "copy", "page-copy", "tiny"].map((name) =>
+  window.files.remove("perf/" + name + ".bin").catch(() => {}))).then(() => true)`);
+report.parts = parts;
+saveReport();
+
 say("paths that try to leave the data folder are refused, and change nothing");
 asApp(
   "mkdir -p files/qc-outside && echo canary > files/qc-canary.txt && echo keep > files/qc-outside/keep.txt && " +
@@ -495,13 +884,20 @@ const access = await page.run(`(async () => {
   const codeOf = async (call) => { try { await call; return "done"; } catch (error) { return error.code ?? "no code"; } };
   const before = JSON.stringify([...(await backend.list())].map((entry) => [entry.path, entry.folder, entry.size]).sort());
   for (const path of paths) {
+    const escaped = new TextEncoder().encode("escaped");
     const calls = {
       read: () => backend.read(path),
-      write: () => backend.write(path, new TextEncoder().encode("escaped")),
+      readPart: () => backend.readPart(path, 0, 10),
+      write: () => backend.write(path, escaped),
+      writePart: () => backend.writePart(path, 0, escaped),
+      setSize: () => backend.setSize(path, 0),
+      sync: () => backend.sync(path),
       remove: () => backend.remove(path),
       makeFolder: () => backend.makeFolder(path),
       renameFrom: () => backend.rename(path, "qc-moved"),
       renameTo: () => backend.rename("qc-inside.txt", path),
+      copyFrom: () => backend.copy(path, "qc-copied"),
+      copyTo: () => backend.copy("qc-inside.txt", path),
     };
     for (const [call, run] of Object.entries(calls)) answers.push({ path, call, code: await codeOf(run()) });
   }
@@ -522,16 +918,36 @@ assert.deepEqual(access.listed.sort(), ["qc-inside.txt", "qc-links"], "links are
 assert.equal(access.inside, "inside\n");
 assert.equal(outside(), outsideBefore, "nothing outside the data folder changed");
 
-// Calls straight on the channel whose path is not a string: refused, not taken as the name "null" or "7".
+// Calls straight on the channel whose path is not a string: refused, not taken as the name "null" or "7". And numbers
+// the page's half would not send: refused with EINVAL before the path is looked at.
+/** @type {[object, string][]} */
+const RAW_CALLS = [
+  [{ op: "write", path: null }, "EACCES"],
+  [{ op: "write", path: 7 }, "EACCES"],
+  [{ op: "write" }, "EACCES"],
+  [{ op: "makeFolder", path: { name: "x" } }, "EACCES"],
+  [{ op: "rename", path: "qc-inside.txt", to: null }, "EACCES"],
+  [{ op: "readPart", path: null, position: 0, length: 1 }, "EACCES"],
+  [{ op: "writePart", path: 7, position: 0 }, "EACCES"],
+  [{ op: "setSize", size: 0 }, "EACCES"],
+  [{ op: "sync", path: null }, "EACCES"],
+  [{ op: "sync", path: "../../writing" }, "EACCES"],
+  [{ op: "copy", path: "qc-inside.txt", to: null }, "EACCES"],
+  [{ op: "copy", path: null, to: "qc-copied" }, "EACCES"],
+  [{ op: "readPart", path: "qc-inside.txt", position: -1, length: 1 }, "EINVAL"],
+  [{ op: "readPart", path: "qc-inside.txt", position: 1.5, length: 1 }, "EINVAL"],
+  [{ op: "readPart", path: "qc-inside.txt", position: "0", length: 1 }, "EINVAL"],
+  [{ op: "readPart", path: "qc-inside.txt", position: 2 ** 53, length: 1 }, "EINVAL"],
+  [{ op: "readPart", path: "qc-inside.txt", position: 0 }, "EINVAL"],
+  [{ op: "readPart", path: null, position: -1, length: 1 }, "EINVAL"],
+  [{ op: "writePart", path: "qc-inside.txt", position: Number.MAX_SAFE_INTEGER }, "EINVAL"],
+  [{ op: "writePart", path: "qc-inside.txt", position: null }, "EINVAL"],
+  [{ op: "setSize", path: "qc-inside.txt", size: -5 }, "EINVAL"],
+  [{ op: "setSize", path: "qc-inside.txt", size: 1e300 }, "EINVAL"],
+];
 const raw = await page.run(`(async () => {
   const channel = window.marinaraDeviceFiles;
-  const calls = [
-    { op: "write", path: null },
-    { op: "write", path: 7 },
-    { op: "write" },
-    { op: "makeFolder", path: { name: "x" } },
-    { op: "rename", path: "qc-inside.txt", to: null },
-  ];
+  const calls = ${JSON.stringify(RAW_CALLS.map(([call]) => call))};
   const listed = async () => JSON.stringify([...(await window.files.list())].map((entry) => entry.path).sort());
   const before = await listed();
   const answers = new Map();
@@ -543,7 +959,7 @@ const raw = await page.run(`(async () => {
   };
   channel.addEventListener("message", listener);
   calls.forEach((call, index) =>
-    channel.postMessage(JSON.stringify({ ...call, id: 1e9 + index }) + (call.op === "write" ? "\\neA==" : "")),
+    channel.postMessage(JSON.stringify({ ...call, id: 1e9 + index }) + (call.op.startsWith("write") ? "\\neA==" : "")),
   );
   const end = Date.now() + 15000;
   while (answers.size < calls.length && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 50));
@@ -554,10 +970,11 @@ const raw = await page.run(`(async () => {
   };
 })()`);
 say(
-  `  calls whose path is not a string: ${raw.answers.map((/** @type {string[]} */ pair) => pair.join(" ")).join(", ")}`,
+  `  calls whose path is not a string or whose numbers are not whole: ${raw.answers.map((/** @type {string[]} */ pair) => pair.join(" ")).join(", ")}`,
 );
 report.rawCalls = raw;
-for (const [call, code] of raw.answers) assert.equal(code, "EACCES", `${call} is refused`);
+for (const [index, [call, code]] of raw.answers.entries())
+  assert.equal(code, RAW_CALLS[index][1], `${call} is refused`);
 assert.ok(raw.unchanged, "the refused calls left the list as it was");
 
 say("removing a folder that holds links removes the links, never what they point to");
@@ -565,16 +982,19 @@ await page.run("window.files.remove('qc-links').then(() => true)");
 assert.match(asApp(`ls -a ${DATA}/qc-links 2>&1 || true`), /No such file/, "the folder is gone");
 assert.equal(asApp(`cat files/qc-canary.txt files/qc-outside/keep.txt; ls -d ${WRITING}`), `canary\nkeep\n${WRITING}`);
 
-say("a frame of the app's own origin gets no answer, and changes nothing");
+say("a frame of the core's origin gets no answer, and changes nothing");
 const refusedFrames = () =>
   adb("logcat", "-d", "-s", "MarinaraFiles:W").split("Refused a call from a frame").length - 1;
 const framesBefore = refusedFrames();
 const frame = await page.run(`(async () => {
   const frame = document.createElement("iframe");
-  frame.src = "/";
+  frame.src = "/check.html";
   document.body.append(frame);
-  await new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
-  const channel = frame.contentWindow.marinaraDeviceFiles;
+  await new Promise((resolve) => {
+    frame.addEventListener("load", resolve, { once: true });
+    setTimeout(resolve, 5000);
+  });
+  const channel = frame.contentWindow?.marinaraDeviceFiles;
   if (!channel) return { object: false };
   let answers = 0;
   channel.addEventListener("message", () => answers++);
@@ -601,6 +1021,33 @@ const temporaryFiles = () =>
   asApp(`ls -a ${WRITING}`)
     .split(/\s+/)
     .filter((name) => name && name !== "." && name !== "..");
+/**
+ * Runs `expression` in the page without waiting for it, and stops the app as soon as a temporary file appears in
+ * files/engine/writing: a shell on the device, as the app, waits for one with builtins only, then runs am force-stop.
+ * Returns `ls -l` of the folder at that moment.
+ * @param {string} expression
+ */
+async function stopWhile(expression) {
+  const stopper = spawn(ADB, [
+    "shell",
+    `run-as ${PACKAGE} sh -c 'set -- ${WRITING}/*; until [ -e "$1" ]; do set -- ${WRITING}/*; done; ls -l ${WRITING}'; ` +
+      `am force-stop ${PACKAGE}`,
+  ]);
+  let seen = "";
+  stopper.stdout.on("data", (chunk) => (seen += chunk));
+  const stopped = new Promise((resolve) => stopper.on("exit", resolve));
+  await sleep(1000);
+  page.run(expression).catch(() => {});
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let timer;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("the app was not stopped while it wrote")), 60_000);
+  });
+  await Promise.race([stopped, late]).finally(() => clearTimeout(timer));
+  page.close();
+  await waitFor("the app's process to end", () => !adb("shell", `pidof ${PACKAGE} || true`), 30_000);
+  return seen.trim();
+}
 /** @type {{ round: number, matched: number | null, size: number, stoppedMidWrite: boolean }[]} */
 const crashes = [];
 for (const round of [1, 2, 3]) {
@@ -612,28 +1059,10 @@ for (const round of [1, 2, 3]) {
     return true;
   })()`);
   assert.deepEqual(temporaryFiles(), [], "no temporary file before the writes");
-  // As the app on the emulator: wait (with shell builtins only) for a write's temporary file, then stop the app.
-  const stopper = spawn(ADB, [
-    "shell",
-    `run-as ${PACKAGE} sh -c 'set -- ${WRITING}/*; until [ -e "$1" ]; do set -- ${WRITING}/*; done; ls -l ${WRITING}'; ` +
-      `am force-stop ${PACKAGE}`,
-  ]);
-  let seen = "";
-  stopper.stdout.on("data", (chunk) => (seen += chunk));
-  const stopped = new Promise((resolve) => stopper.on("exit", resolve));
-  await sleep(1000);
   // Four 20 MiB versions sent back to back, none awaited, so the plugin writes one after another until the stop.
-  page
-    .run("window.qcVersions.forEach((bytes) => window.files.write('crash/big.bin', bytes).catch(() => {})), true")
-    .catch(() => {});
-  /** @type {ReturnType<typeof setTimeout> | undefined} */
-  let timer;
-  const late = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error("the app was not stopped during a write")), 60_000);
-  });
-  await Promise.race([stopped, late]).finally(() => clearTimeout(timer));
-  page.close();
-  await waitFor("the app's process to end", () => !adb("shell", `pidof ${PACKAGE} || true`), 30_000);
+  const seen = await stopWhile(
+    "window.qcVersions.forEach((bytes) => window.files.write('crash/big.bin', bytes).catch(() => {})), true",
+  );
   const left = temporaryFiles();
   page = await launch();
   await openBackend(page, "files");
@@ -676,7 +1105,79 @@ assert.ok(
 report.crashes = crashes;
 saveReport();
 
-say("a site the app connects to has no channel and cannot reach the app's frames");
+say("crash safety: the app is stopped while it copies 200 MiB");
+const oldTarget = pattern(MiB, 9);
+const oldTargetHash = createHash("sha256").update(oldTarget).digest("hex");
+/** @type {Record<string, unknown>[]} */
+const copyCrashes = [];
+for (const round of [1, 2, 3]) {
+  // Rounds 1 and 3 copy over an old file, round 2 to a name with nothing there.
+  const over = round !== 2;
+  await page.run(`(async () => {
+    await window.files.remove("perf/target.bin").catch(() => {});
+    if (${over}) await window.files.write("perf/target.bin", window.qcCases.pattern(${MiB}, 9));
+    return true;
+  })()`);
+  assert.deepEqual(temporaryFiles(), [], "no temporary file before the copies");
+  // Three copies sent back to back, none awaited.
+  const seen = await stopWhile(
+    "[1, 2, 3].forEach(() => window.files.copy('perf/big.bin', 'perf/target.bin').catch(() => {})), true",
+  );
+  const left = temporaryFiles();
+  const target = deviceHash("perf/target.bin");
+  const source = deviceHash("perf/big.bin");
+  page = await launch();
+  await openBackend(page, "files");
+  const listed = await page.run(`(async () => [...(await window.files.list())]
+    .filter((entry) => entry.path.startsWith("perf"))
+    .map((entry) => [entry.path, entry.size])
+    .sort(([a], [b]) => (a < b ? -1 : 1)))()`);
+  const leftAfterStart = temporaryFiles();
+  const was =
+    target === partsHash
+      ? "the whole copy"
+      : target === oldTargetHash
+        ? "the old file"
+        : target === "missing"
+          ? "none"
+          : "NEITHER";
+  say(
+    `  round ${round}: stopped while ${seen.split("\n").slice(1).join("; ")} was being written; ` +
+      `${left.length ? `the stop left ${left.join(", ")} in the temporary folder` : "the stop came between copies"}. ` +
+      `After the restart the target is ${was}, and the temporary folder holds ${leftAfterStart.length} files`,
+  );
+  copyCrashes.push({
+    round,
+    over,
+    writing: seen,
+    leftByStop: left,
+    was,
+    listed,
+    leftAfterStart,
+    stoppedMidCopy: left.length > 0,
+  });
+  assert.ok(
+    was === "the whole copy" || was === (over ? "the old file" : "none"),
+    "the target is the old one, none or the copy",
+  );
+  assert.equal(source, partsHash, "the copy's source is as it was");
+  const size = was === "the whole copy" ? TOTAL : was === "the old file" ? MiB : null;
+  assert.deepEqual(listed, [
+    ["perf", 0],
+    ["perf/big.bin", TOTAL],
+    ...(size === null ? [] : [["perf/target.bin", size]]),
+  ]);
+  assert.deepEqual(leftAfterStart, [], "the start cleared the temporary folder");
+}
+assert.ok(
+  copyCrashes.some((crash) => crash.stoppedMidCopy),
+  "at least one stop came in the middle of a copy (it left a temporary file)",
+);
+report.copyCrashes = copyCrashes;
+await page.run("window.files.remove('perf').then(() => true)");
+saveReport();
+
+say("the connect screen and a site the app connects to have no channel, nor do the app's frames in the site");
 const site = createServer((request, response) => {
   const path = new URL(request.url ?? "/", "http://site").pathname;
   if (path === "/api/health") return response.writeHead(200, { "Content-Type": "application/json" }).end("{}");
@@ -697,15 +1198,28 @@ process.once("exit", () => {
   }
 });
 const siteOrigin = `http://127.0.0.1:${sitePort}`;
+// Capacitor's web view: the connect screen, then the sites. It never had the debug binding of the core's page.
+const ui = await openWebView({}, APP_ORIGIN, 9335);
+await waitFor("the connect screen", () =>
+  ui.run("document.readyState === 'complete' && !!document.querySelector('form')"),
+);
+const onConnectScreen = await ui.run(
+  "['marinaraDeviceFiles', 'marinaraHostHttp', 'marinaraCoreRelay'].filter((name) => name in window)",
+);
+say(
+  `  the connect screen has ${onConnectScreen.length ? onConnectScreen.join(", ") : "none of the channels' objects"}`,
+);
+assert.deepEqual(onConnectScreen, [], "the connect screen has no channel's object");
+report.connectScreen = onConnectScreen;
 /** Types an address into the connect screen and connects. @param {string} address */
 async function connect(address) {
-  await page.run(
+  await ui.run(
     `(() => { const field = document.getElementById('address'); field.value = ${JSON.stringify(address)}; ` +
       "document.querySelector('form').requestSubmit(); return true; })()",
   );
 }
-await waitFor("the connect screen's form", () => page.run("!document.querySelector('form').hidden"));
-// The pages from here on are not the app's: this script's own call (breakWrites) closes before they load.
+await waitFor("the connect screen's form", () => ui.run("!document.querySelector('form').hidden"));
+// The core's page keeps its call to this script (breakWrites) no longer.
 const { heard: heardBefore, ran: ranBefore } = page.host;
 const modeOfWriting = () => asApp(`ls -ld ${WRITING}`).split(/\s+/)[0];
 const writingModeBefore = modeOfWriting();
@@ -713,11 +1227,11 @@ await page.closeHost();
 await connect(siteOrigin);
 await waitFor(
   "the site's page and its frame",
-  () => page.run(`location.origin === ${JSON.stringify(siteOrigin)} && document.readyState === 'complete'`),
+  () => ui.run(`location.origin === ${JSON.stringify(siteOrigin)} && document.readyState === 'complete'`),
   60_000,
 );
 await sleep(2000);
-const engineSide = await page.run(`({
+const engineSide = await ui.run(`({
   object: typeof window.marinaraDeviceFiles,
   bridge: typeof window.androidBridge + " " + typeof window.Capacitor,
   runner: (() => {
@@ -740,35 +1254,40 @@ await sleep(1500);
 const writingMode = modeOfWriting();
 say(
   `  on ${siteOrigin}: the object is ${engineSide.object}, the bridge ${engineSide.bridge}, the app's frame gives ` +
-    `${engineSide.frame}; its call to this script (${engineSide.runner}) reached this script ${page.host.heard - heardBefore} times and ran ${page.host.ran - ranBefore} host calls, ` +
+    `${engineSide.frame}; its call to this script (${engineSide.runner}) reached this script ${page.host.heard - heardBefore + ui.host.heard} times and ran ${page.host.ran - ranBefore + ui.host.ran} host calls, ` +
     `and the temporary folder is ${writingMode}`,
 );
 assert.equal(engineSide.object, "undefined");
 assert.equal(engineSide.bridge, "undefined undefined");
-assert.equal(page.host.ran, ranBefore, "a call from the site's page ran nothing in this script");
+assert.equal(page.host.ran + ui.host.ran, ranBefore, "a call from the site's page ran nothing in this script");
 assert.equal(writingMode, writingModeBefore, "the temporary folder's permissions are as they were");
 assert.equal(engineSide.frame, "SecurityError");
 report.siteSide = engineSide;
 if (values.remote) {
   adb("shell", "am", "start", "-W", "-a", `${PACKAGE}.CHANGE_SERVER`, "-n", ACTIVITY);
   await waitFor("the connect screen", () =>
-    page.run("location.origin === 'https://localhost' && !document.querySelector('form').hidden"),
+    ui.run("location.origin === 'https://localhost' && !document.querySelector('form').hidden"),
   );
   await connect(values.remote);
   const remoteOrigin = new URL(values.remote).origin;
   await waitFor(
     "the Engine's page",
-    () => page.run(`location.origin === ${JSON.stringify(remoteOrigin)} && document.readyState === 'complete'`),
+    () => ui.run(`location.origin === ${JSON.stringify(remoteOrigin)} && document.readyState === 'complete'`),
     120_000,
   );
-  const engine = await page.run("typeof window.marinaraDeviceFiles + ' ' + location.pathname");
-  say(`  on the Engine at ${values.remote}: the object is ${engine}`);
-  assert.match(engine, /^undefined /);
+  const engine = await ui.run(
+    "['marinaraDeviceFiles', 'marinaraHostHttp', 'marinaraCoreRelay'].filter((name) => name in window).join(',') + ' ' + location.pathname",
+  );
+  say(
+    `  on the Engine at ${values.remote}: the channels' objects: "${engine.split(" ")[0]}" (none), at ${engine.split(" ")[1]}`,
+  );
+  assert.match(engine, /^ \//);
   report.engineSide = engine;
 }
 site.close();
 report.finished = new Date().toISOString();
 saveReport();
 writeFileSync(join(out, "device-files-logcat.txt"), adb("logcat", "-d", "-s", "MarinaraFiles:*", "AndroidRuntime:E"));
+ui.close();
 page.close();
 say("passed");

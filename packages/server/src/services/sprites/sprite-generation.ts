@@ -330,28 +330,28 @@ export async function drawTalkingHeadSet(
   return { face: cell("face"), "eyes-closed": cell("eyes-closed"), "mouth-open": cell("mouth-open") };
 }
 
-function resolveFullBodyExpressionReferences(
+async function resolveFullBodyExpressionReferences(
   body: SpriteGenerateSheetBody,
   expression: string,
-): { images: string[]; roles: FullBodyReferenceRole[] } {
+): Promise<{ images: string[]; roles: FullBodyReferenceRole[] }> {
   const images: string[] = [];
   const roles: FullBodyReferenceRole[] = [];
   const seen = new Set<string>();
-  const addReference = (input: string | undefined, role: FullBodyReferenceRole) => {
-    const resolved = resolveReferenceImageBase64(input);
+  const addReference = async (input: string | undefined, role: FullBodyReferenceRole) => {
+    const resolved = await resolveReferenceImageBase64(input);
     if (!resolved || seen.has(resolved)) return;
     seen.add(resolved);
     images.push(resolved);
     roles.push(role);
   };
 
-  addReference(body.neutralFullBodyReference, { kind: "neutral-full-body" });
+  await addReference(body.neutralFullBodyReference, { kind: "neutral-full-body" });
 
   const normalizedExpression = normalizeSpriteExpression(expression);
   const matchingExpressionReference = (body.expressionReferences ?? []).find(
     (entry) => normalizeSpriteExpression(entry.expression ?? "") === normalizedExpression,
   );
-  addReference(matchingExpressionReference?.image, {
+  await addReference(matchingExpressionReference?.image, {
     kind: "expression",
     expression: normalizedExpression || expression,
   });
@@ -362,10 +362,10 @@ function resolveFullBodyExpressionReferences(
       ? [body.referenceImage]
       : [];
   const jobs = body.referenceRoles ?? [];
-  identityReferences.forEach((reference, index) => {
+  for (const [index, reference] of identityReferences.entries()) {
     const job = jobs[index];
-    addReference(reference, isImageReferenceRole(job) ? { kind: "identity", job } : { kind: "identity" });
-  });
+    await addReference(reference, isImageReferenceRole(job) ? { kind: "identity", job } : { kind: "identity" });
+  }
 
   return { images: images.slice(0, 16), roles: roles.slice(0, 16) };
 }
@@ -430,7 +430,7 @@ async function buildIndividualFullBodyExpressionRequest({
     plan.promptOverrides.get(spritePromptReviewId("expression", plan.spriteType, expression)),
     compiledPrompt,
   );
-  const references = resolveFullBodyExpressionReferences(body, expression);
+  const references = await resolveFullBodyExpressionReferences(body, expression);
   // A reviewed prompt is the preview's text as the user left it, its framing and reference lines included, so it is
   // sent as it is, like the sheet's: adding them again would double them and put back words the user took out.
   if (reviewedPrompt.overridden) return { prompt: reviewedPrompt.value, references: references.images };
@@ -658,7 +658,9 @@ export async function prepareSpriteSheetGeneration(
     : body.referenceImage
       ? [body.referenceImage]
       : [];
-  const resolvedRefs = rawRefs.map(resolveReferenceImageBase64).filter((r): r is string => !!r);
+  const resolvedRefs = (await Promise.all(rawRefs.map((ref) => resolveReferenceImageBase64(ref)))).filter(
+    (r): r is string => !!r,
+  );
   const imageFallback = await resolveImageConnectionFallback(connections, conn.id);
 
   return async () => {

@@ -177,8 +177,8 @@ export const SERVICE_KINDS: Partial<Record<ServiceId, Kind[]>> = {
   decision: ["decision"],
   decision_builtin: ["decision"],
 };
-/** A speech model id, for the voice step's list (any id can still be typed). */
-export const isSpeechModel = (row: { id: string }) => /tts|speech|voice/i.test(row.id);
+/** A model the provider lists as speech or whose id says so, for the voice step's list (any id can still be typed). */
+export const isSpeechModel = (row: { id: string; speech?: true }) => !!row.speech || /tts|speech|voice/i.test(row.id);
 /** A picker row the provider lists as a decision model. */
 export const isDecisionModel = (row: { decision?: true }) => !!row.decision;
 /**
@@ -332,6 +332,11 @@ export type ConnectionRowLite = {
   comfyuiWorkflow?: string | null;
   defaultParameters?: string | null;
 };
+/** What a decision or voice row passed its test with. */
+export type PassedJob = { model: string; name: string; audioVoice: string | null };
+/** Puts a row back to what passed its test after another model was tapped; null when it still holds that. */
+export const passedJobUpdate = (row: ConnectionRowLite, passed: PassedJob) =>
+  row.model === passed.model && (row.audioVoice || null) === passed.audioVoice ? null : passed;
 /** The source of an audio or decision row; an older row without one uses its container's default. */
 export const jobSourceOf = (row: ConnectionRowLite) =>
   row.provider === "audio"
