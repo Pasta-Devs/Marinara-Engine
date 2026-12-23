@@ -16,15 +16,20 @@
 
 import type { ChatMessage } from "../../base-provider.js";
 import { logger } from "../../../../lib/logger.js";
+import { historyCacheAnchorIndex } from "../../history-cache-breakpoint.js";
 import { buildAssistantPrefillContinuationPrompt } from "./assistant-prefill.js";
 
 // Content block shapes the Anthropic API accepts. Re-declared locally rather
 // than imported from the SDK so this module stays SDK-free (callers can
 // unit-test it without triggering the lazy SDK import cascade).
 
+/** Where a prefix Anthropic caches ends, and for how long. */
+export type CacheControl = { type: "ephemeral"; ttl: "5m" | "1h" };
+
 export interface TextBlock {
   type: "text";
   text: string;
+  cache_control?: CacheControl;
 }
 export interface ThinkingBlock {
   type: "thinking";
@@ -308,6 +313,32 @@ export function assembleEntries(
     }
   }
   return entries;
+}
+
+/**
+ * The history entry a preset's Recent History marks as the end of the older messages, when Claude Code's own cache
+ * markers miss it; -1 otherwise. Claude Code marks the last two messages of a request. With changing sections between
+ * the older and the newest messages, both sit after those sections, so only the system prompt was read from the cache
+ * and the whole history was written again every turn.
+ */
+export function splitHistoryCacheIndex(history: readonly ChatMessage[]): number {
+  let index = historyCacheAnchorIndex(history);
+  // Claude Code joins two user turns in a row and ends the first on a line break. Next turn that message is followed by
+  // a reply and has no break, so its text differs: mark the newest message before it that is never joined that way.
+  while (index >= 0 && history[index]!.role !== "assistant" && history[index + 1]?.role !== "assistant") index--;
+  // On the last entry, Claude Code's own marker already covers it. Anthropic refuses a marker on empty text.
+  return index < history.length - 1 && history[index]?.content?.trim() ? index : -1;
+}
+
+/**
+ * Put the cache marker on that entry's text. Claude Code sends it on as it is, but it also fills all four markers
+ * Anthropic allows, so the provider turns Claude Code's own off for the request.
+ */
+export function markHistoryCacheEntry(entry: SyntheticEntry, cacheControl: CacheControl): void {
+  const { message } = entry;
+  if (typeof message.content === "string") message.content = [{ type: "text", text: message.content }];
+  const text = [...message.content].reverse().find((block): block is TextBlock => block.type === "text");
+  if (text) text.cache_control = cacheControl;
 }
 
 // History split for SDK resume + current-turn shaping

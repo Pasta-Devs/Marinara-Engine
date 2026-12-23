@@ -42,7 +42,10 @@ import { isClaudeSubscriptionResumeEnabled } from "../../../config/runtime-confi
 import {
   assembleEntries,
   currentToSdkUserMessage,
+  markHistoryCacheEntry,
+  splitHistoryCacheIndex,
   splitHistoryForResume,
+  type CacheControl,
 } from "./claude-subscription/jsonl-entries.js";
 import { ResumeSessionStore, resumeScratchCwd } from "./claude-subscription/session-store.js";
 import { claudeCodeExecutableOption, claudeSignInAdvice, SDK_VERSION } from "./claude-subscription/installed-cli.js";
@@ -182,6 +185,8 @@ interface PromptSelection {
   resumeSessionId: string | null;
   resumeCwd: string | null;
   sessionStore: ResumeSessionStore | null;
+  /** The history carries Marinara's own cache marker, so Claude Code's must be off for this request. */
+  ownCacheMarker?: boolean;
 }
 
 /**
@@ -189,10 +194,10 @@ interface PromptSelection {
  * everything the SDK call needs. Resolved per-call so env-var changes take
  * effect on the next request without a restart.
  */
-function selectPromptPath(messages: ChatMessage[], model: string): PromptSelection {
+function selectPromptPath(messages: ChatMessage[], model: string, cacheTtl: CacheControl["ttl"]): PromptSelection {
   if (isClaudeSubscriptionResumeEnabled()) {
     try {
-      return buildResumeSelection(messages, model);
+      return buildResumeSelection(messages, model, cacheTtl);
     } catch (err) {
       // The only realistic failure is creating the scratch working directory
       // on a read-only / permission-locked data dir. Degrade to the fold path
@@ -203,7 +208,7 @@ function selectPromptPath(messages: ChatMessage[], model: string): PromptSelecti
   return buildFoldSelection(messages);
 }
 
-function buildResumeSelection(messages: ChatMessage[], model: string): PromptSelection {
+function buildResumeSelection(messages: ChatMessage[], model: string, cacheTtl: CacheControl["ttl"]): PromptSelection {
   const split = splitHistoryForResume(messages);
   const systemPrompt = extractSystemPrompt(messages);
   if (split.shape === "trailing-assistant-continue") {
@@ -241,11 +246,16 @@ function buildResumeSelection(messages: ChatMessage[], model: string): PromptSel
     { sessionId, cwd, version: SDK_VERSION, gitBranch: "main", permissionMode: "bypassPermissions" },
     model,
   );
+  // The history has no system messages, so its entries line up with it. A host that turned Claude Code's caching off
+  // gets no marker from Marinara either.
+  const cacheIndex = process.env.DISABLE_PROMPT_CACHING ? -1 : splitHistoryCacheIndex(split.history);
+  if (cacheIndex >= 0) markHistoryCacheEntry(entries[cacheIndex]!, { type: "ephemeral", ttl: cacheTtl });
   logger.debug(
-    "[claude-subscription] resume path: shape=%s sessionId=%s historyLen=%d",
+    "[claude-subscription] resume path: shape=%s sessionId=%s historyLen=%d cacheIndex=%d",
     split.shape,
     sessionId,
     split.history.length,
+    cacheIndex,
   );
   return {
     promptArg: singleMessageIterable(currentToSdkUserMessage(split.current)),
@@ -253,6 +263,7 @@ function buildResumeSelection(messages: ChatMessage[], model: string): PromptSel
     resumeSessionId: sessionId,
     resumeCwd: cwd,
     sessionStore: new ResumeSessionStore(sessionId, entries),
+    ownCacheMarker: cacheIndex >= 0,
   };
 }
 
@@ -307,9 +318,13 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
     const contextFit = this.fitMessagesToContext(messages, { ...options, maxTokens: configuredMaxTokens });
     this.logContextTrim(contextFit, options.model);
 
-    const { promptArg, systemPrompt, resumeSessionId, resumeCwd, sessionStore } = selectPromptPath(
+    // The connection's 1-hour cache wins over a time a package call asked for; with neither, the account's default.
+    const promptCacheTtl = options.anthropicExtendedCacheTtl ? "1h" : options.promptCacheTtl;
+    const { promptArg, systemPrompt, resumeSessionId, resumeCwd, sessionStore, ownCacheMarker } = selectPromptPath(
       contextFit.messages,
       options.model,
+      // Marinara's own marker has to name a time. These are Claude Code's defaults: an hour on a plan, 5 minutes on a key.
+      promptCacheTtl ?? (this.apiKey ? "5m" : "1h"),
     );
 
     const { query } = await loadSdk();
@@ -328,8 +343,6 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
     // accept temperature etc. but the Agent SDK doesn't expose those knobs
     // directly, so we skip them and rely on the SDK defaults.
     const isAdaptiveOnly = isClaudeAdaptiveOnlyNoSamplingModel(options.model);
-    // The connection's 1-hour cache wins over a time a package call asked for; with neither, the account's default.
-    const promptCacheTtl = options.anthropicExtendedCacheTtl ? "1h" : options.promptCacheTtl;
 
     // Outbound-context strip strategy: this provider is a text-chat surface
     // (roleplay / character DM), not an agent runner. The SDK's default
@@ -448,6 +461,7 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
       ...process.env,
       ENABLE_CLAUDEAI_MCP_SERVERS: "false",
       ...(this.apiKey ? { ANTHROPIC_API_KEY: this.apiKey } : {}),
+      ...(ownCacheMarker ? { DISABLE_PROMPT_CACHING: "1" } : {}),
     };
     // Run the host's self-updating Claude Code when it is at least as new as the
     // SDK's bundled build, so new models work without an SDK bump. Without a
