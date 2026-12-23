@@ -55,14 +55,14 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   ['scripts/regressions/game-ruleset/combat/game-ruleset-combat-condition-values.regression.ts', 120_000],
   // A 12 s model silence, then a 15 s wait for the long Game routes' stream keepalive (#10917): about 30 s alone.
   ['scripts/regressions/game-generation-timeout.regression.ts', 90_000],
-  // The phone's file layer opened 50 times beside Node's store, and 1,500 random call sequences run twice each: 57 s in
-  // the CI pool, 15 s of it the random calls.
+  // The phone's file layer opened 50 times beside Node's store, and 1,500 random call sequences run twice each: 38 to
+  // 57 s in the CI pool, 7 to 15 s of it the random calls.
   ['scripts/regressions/server/web-core-device-files.regression.ts', 180_000],
   // 200 MiB through deflate and through inflate behind a slow destination, on Node and on the phone build's stand-ins,
   // and a 256 MiB archive bomb: about 9 s alone on a Mac, 33 s in the CI pool.
   ['scripts/regressions/server/web-core-stream-stand-ins.regression.ts', 150_000],
   // The phone bundle built and started four times, streamed replies, and two answers held past close()'s 4 s deadline:
-  // 30 s in the CI pool.
+  // 30 to 36 s in the CI pool.
   ['scripts/regressions/server/web-core-first-boot.regression.ts', 120_000],
   // The phone bundle built and started twice, and a backup download of 200 MiB built and read back: about 9 s alone.
   ['scripts/regressions/server/web-core-file-features.regression.ts', 90_000],
@@ -77,9 +77,9 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   ['scripts/regressions/server/web-core-profile-import.regression.ts', 240_000],
   // The files below are honest work or waits that came within a fifth of the 30 s default on CI (45 staging runs,
   // 2026-12-21 and 22). "In the pool" is beside three other files on a runner's four processors, "alone" is the retry.
-  // Playwright loads every spec to list the desktop project's tests: over 30 s in the pool every time, 25 s alone.
+  // Playwright loads every spec to list the desktop project's tests: 51 s in the pool, up to 25 s alone.
   ['scripts/regressions/tooling/e2e-shard-deal.regression.mjs', 120_000],
-  // Five backup archives of 8,193 files written to disk and read back: over 30 s in the pool, 16 s alone.
+  // Five backup archives of 8,193 files written to disk and read back: 25 to over 30 s in the pool, 16 s alone.
   ['scripts/regressions/server/automatic-backup-retention.regression.ts', 120_000],
   // Twenty pictures through the image queue, which leaves 1 s between two: over 30 s in the pool, 23 s alone.
   ['scripts/regressions/image/novelai-settings.regression.ts', 90_000],
