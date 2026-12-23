@@ -7,8 +7,9 @@
 // The app's three channels to the core's page are called on the UI thread and may answer only from it. This measures
 // what that costs, and what web message ports with their callback on a thread of their own would cost in their place
 // (ChannelProbe.java opens two beside the channels, one kept on the page's main thread and one handed to its worker).
-// A stand-in core in the page's worker (emulator-channels-page.mjs) calls the app's files, reads a stream over the app's
-// HTTP and streams an answer through the relay, all at once, a message every 20 ms, over the core page's real modules:
+// A stand-in core in the page's worker (emulator-channels-page.mjs) reads a stream over the app's HTTP and streams an
+// answer through the relay, a message every 20 ms on each, and calls the app's files, each call 20 ms after the last
+// one's answer. All go at once, over the core page's real modules:
 // - with nothing else going on;
 // - while the UI thread is held for 2 seconds, three times;
 // - while a script on the connect screen runs for 2 seconds, three times: the app's web views share one renderer
