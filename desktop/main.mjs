@@ -1720,6 +1720,17 @@ async function settleUnfinishedMove() {
 }
 
 /**
+ * Whether a folder the person picks can be the data folder: its own settings lead to a store, or the environment names
+ * the store and a server has run on the folder (each start makes game-assets there). The environment's store alone says
+ * nothing about the folder.
+ * @param {string} folder
+ */
+const isDataFolder = (folder) =>
+  !folderProblem(folder) &&
+  (storageFormat(storeOf(folder, {})) !== null ||
+    (storageFormat(storeOf(folder)) !== null && existsSync(join(folder, "game-assets"))));
+
+/**
  * At start: the remembered data folder has to be there, with data in it. When it is not, nothing is made at its path,
  * and the person chooses what to do. Returns false when the app quits instead.
  */
@@ -1749,7 +1760,7 @@ async function settleDataFolder() {
     if (response === 1) {
       const picked = await pickFolder(text.chooseDataFolder, text.chooseDataFolderDetail);
       if (!picked) continue;
-      if (storageFormat(storeOf(picked)) === null) {
+      if (!isDataFolder(picked)) {
         await showMessage({
           type: "warning",
           message: text.notDataFolder,

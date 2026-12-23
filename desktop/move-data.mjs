@@ -297,8 +297,8 @@ export function takeLeases(folder, stores, storeInUse) {
       } catch (error) {
         if (/** @type {NodeJS.ErrnoException} */ (error).code !== "EEXIST") throw error;
         const token = leaseOwner(store)?.token;
-        // One that a crash left is removed.
-        if (mayBeOpen(store, storeInUse) || !removeLease({ path: lease, token })) {
+        // One that a crash left is removed. Without a token it may be a new one, whose record is still to come.
+        if (!token || mayBeOpen(store, storeInUse) || !removeLease({ path: lease, token })) {
           releaseLeases(taken);
           return null;
         }

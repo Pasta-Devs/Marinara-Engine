@@ -1456,30 +1456,34 @@ try {
       chmodSync(locked, 0o755);
     } else assert.equal(existsSync(data), false);
     await allThere(origin, seededA.made);
+    const { hostId } = JSON.parse(readFileSync(join(last, "storage", ".writer-lease", "owner.json"), "utf8"));
     await quit(asks);
 
-    // The lease folder without its file: an Engine that has just begun to take the store, which the old folder's .env
-    // names. The app's own store is named in its environment, which says nothing about that Engine.
+    // The lease folder without its file, then with one that has no token: an Engine that has just begun to take the
+    // store, which the old folder's .env names. The app's own store is named in its environment, which says nothing
+    // about that Engine.
     rmSync(lease, { recursive: true });
     appendFileSync(join(open, ".env"), "FILE_STORAGE_DIR=own-store\n");
     const ownLease = join(open, "own-store", ".writer-lease");
     mkdirSync(ownLease, { recursive: true });
-    const unread = (running = await launchWithDialogs(profile, ["Yes", "OK"], {
-      FILE_STORAGE_DIR: join(last, "storage"),
-    }));
-    await serverAnswers(unread, origin);
-    for (let waited = 0; unread.shown().length < 2 && waited < 60_000; waited += 100) await sleep(100);
-    assert.equal(unread.shown()[1].message, "The old folder was not removed");
-    assert.deepEqual(oldFolders(), [open], "a lease nobody can read keeps the folder too");
-    assert.ok(existsSync(join(open, "storage", "manifest.json")));
-    const { hostId } = JSON.parse(readFileSync(join(last, "storage", ".writer-lease", "owner.json"), "utf8"));
-    await quit(unread);
+    for (const record of [null, { ...elsewhere, hostId }]) {
+      if (record) writeFileSync(join(ownLease, "owner.json"), JSON.stringify(record));
+      const unread = (running = await launchWithDialogs(profile, ["Yes", "OK"], {
+        FILE_STORAGE_DIR: join(last, "storage"),
+      }));
+      await serverAnswers(unread, origin);
+      for (let waited = 0; unread.shown().length < 2 && waited < 60_000; waited += 100) await sleep(100);
+      assert.equal(unread.shown()[1]?.message, "The old folder was not removed");
+      assert.deepEqual(oldFolders(), [open], "a lease that does not say whose it is keeps the folder too");
+      assert.ok(existsSync(join(open, "storage", "manifest.json")));
+      await quit(unread);
+    }
 
     // The lease that a crash on this computer left does not keep it, nor does a store with two names.
     symlinkSync(join(open, "storage"), join(open, "alias"), process.platform === "win32" ? "junction" : "dir");
     appendFileSync(join(open, ".env"), "FILE_STORAGE_DIR=alias\n");
     mkdirSync(lease);
-    writeFileSync(join(lease, "owner.json"), JSON.stringify({ ...elsewhere, hostId }));
+    writeFileSync(join(lease, "owner.json"), JSON.stringify({ ...elsewhere, hostId, token: "a crash" }));
     const removes = (running = await launchWithDialogs(profile, ["Yes"]));
     await serverAnswers(removes, origin);
     await says(/Removed the old folder/u);
@@ -1522,18 +1526,23 @@ try {
     assert.deepEqual(readdirSync(gone), [], "nothing is made in the empty folder");
     rmSync(drive, { recursive: true });
 
-    // Choose where it is now: a folder without data is refused first.
+    // Choose where it is now: a folder without data is refused first, also when the environment names the store.
     const found = join(places, "found");
     copyInstall(data, found);
-    const chooses = (running = await launchWithDialogs(profile, [
-      ...["Choose where it is now", outside, "Back"],
-      ...["Choose where it is now", found],
-    ]));
-    await serverAnswers(chooses, origin);
-    await allThere(origin, seededA.made);
-    assert.equal(chooses.shown()[2].message, "This is not the data folder");
-    assert.equal(settingsOf(profile).dataDir, found);
-    await quit(chooses);
+    for (const store of ["", join(profile, "store")]) {
+      if (store) renameSync(join(found, "storage"), store);
+      remember(gone);
+      const chooses = (running = await launchWithDialogs(
+        profile,
+        [...["Choose where it is now", outside, "Back"], ...["Choose where it is now", found]],
+        store ? { FILE_STORAGE_DIR: store } : {},
+      ));
+      await serverAnswers(chooses, origin);
+      await allThere(origin, seededA.made);
+      assert.equal(chooses.shown()[2].message, "This is not the data folder");
+      assert.equal(settingsOf(profile).dataDir, found);
+      await quit(chooses);
+    }
 
     remember(gone);
     const defaults = (running = await launchWithDialogs(profile, ["Use the default folder"]));
