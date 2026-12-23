@@ -3,6 +3,7 @@
 // what is complete is decoded by the web's TextDecoder, so each write() gives the text Node gives, damaged bytes too.
 // end() gives U+FFFD for a character cut short, as Node does, and a byte order mark stays in the text. Other encodings
 // throw by name: the code reads only UTF-8.
+// Ported code: Node.js (see scripts/ported-sources.json)
 import type * as NodeStringDecoder from "node:string_decoder";
 import { invalidArgType } from "../out-of-range.js";
 import type { StandsInFor } from "../shape.js";

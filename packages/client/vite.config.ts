@@ -8,6 +8,7 @@ import { parseEnv } from "node:util";
 import path from "path";
 import { delegateDirectAndroidBuild } from "./scripts/build-heap.mjs";
 import { cssLangSelectorGuard } from "./scripts/css-lang-selectors.mjs";
+import { listModules } from "./scripts/list-modules.mjs";
 import { precompressAssets } from "./scripts/precompress.mjs";
 
 const ENABLE_SOURCE_MAPS = process.env.VITE_ENABLE_SOURCEMAP === "true";
@@ -305,6 +306,7 @@ export default defineConfig({
     tailwindcss(),
     bundleBudget(),
     cssLangSelectorGuard(),
+    listModules(),
     !PWA_DISABLED
       ? VitePWA({
           injectRegister: false,

@@ -8,6 +8,9 @@ capacitor-cordova-ios-plugins
 # Copied by build-ios-core.mjs (pnpm --dir mobile build:ios)
 App/App/core
 
+# The packages the Xcode project links, for the notices (build-notices.mjs)
+linked-packages.json
+
 # Xcode
 App/build
 App/Pods

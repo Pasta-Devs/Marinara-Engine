@@ -4,6 +4,7 @@
 // when anything is left that a page cannot load. One ES module in one folder, for the app's page to import, with the
 // files the Engine ships with that the core reads (SHIPPED_FILES) beside it in shipped/ and their list in shipped.json:
 //   node scripts/build-web-core.mjs [--out <folder>]     (default: packages/server/dist/web-core)
+// modules.json lists the files the bundle holds, for the app's third-party notices (scripts/third-party-notices.mjs).
 // No workflow builds or ships it yet.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -13,7 +14,7 @@ import { gzipSync } from "node:zlib";
 import { resolveCommit } from "../packages/server/scripts/write-build-meta.mjs";
 import { gameAssetsBundleHash } from "../packages/server/src/platform/game-assets-bundle-hash.ts";
 import { isExcludedDevelopmentDoc } from "../packages/server/src/services/professor-mari/documentation-text.ts";
-import { bundleWithSwitch } from "./web-core-switch.mjs";
+import { bundleWithSwitch, SWITCH_NAMESPACES } from "./web-core-switch.mjs";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const WEB_CORE_ENTRY = "packages/server/src/core-entry.ts";
@@ -21,6 +22,8 @@ export const WEB_CORE_FILE = "core-entry.js";
 /** The folder beside the bundle that holds the shipped files at their repository paths, and their list. */
 export const SHIPPED_FOLDER = "shipped";
 export const SHIPPED_MANIFEST = "shipped.json";
+/** The list of the bundle's files beside it. */
+export const MODULES_FILE = "modules.json";
 export const ASSETS = "packages/server/src/assets";
 /** The default game assets. shipped.json carries their hash (folderHashes), which a phone's seed takes from there. */
 export const GAME_ASSETS_BUNDLE = `${ASSETS}/default-game-assets`;
@@ -208,8 +211,9 @@ export const LEFT_OUT_OF_PHONE_BUILD = {
 };
 
 /**
- * The phone bundle's text, built from the repository at `root`. `minify` is for the app; the regressions read it
- * unminified. `plugins` go after the switch.
+ * The phone bundle's text, built from the repository at `root`, and `modules`: every file esbuild read for it, relative
+ * to `root`, with "<runtime>" for esbuild's own helper functions. `minify` is for the app; the regressions read it unminified.
+ * `plugins` go after the switch.
  */
 export async function buildWebCore({ root = repositoryRoot, minify = true, plugins = [] } = {}) {
   const { result, found } = await bundleWithSwitch(
@@ -222,6 +226,7 @@ export async function buildWebCore({ root = repositoryRoot, minify = true, plugi
       target: "es2022",
       minify,
       legalComments: "none",
+      metafile: true,
       logLevel: "silent",
       // A web view has no environment: the build fixes the one name packages branch on.
       define: { "process.env.NODE_ENV": '"production"' },
@@ -229,17 +234,23 @@ export async function buildWebCore({ root = repositoryRoot, minify = true, plugi
     },
     { root, mode: "build", leftOut: LEFT_OUT_OF_PHONE_BUILD },
   );
-  return { text: result.outputFiles[0].text, found };
+  const modules = new Set();
+  for (const [path, { imports }] of Object.entries(result.metafile.inputs)) {
+    if (!SWITCH_NAMESPACES.some((namespace) => path.startsWith(`${namespace}:`))) modules.add(path);
+    if (imports.some((edge) => edge.path === "<runtime>")) modules.add("<runtime>");
+  }
+  return { text: result.outputFiles[0].text, found, modules: [...modules].sort() };
 }
 
 async function main() {
   const at = process.argv.indexOf("--out");
   const out = resolve(at >= 0 ? process.argv[at + 1] : join(repositoryRoot, "packages/server/dist/web-core"));
-  const { text, found } = await buildWebCore();
+  const { text, found, modules } = await buildWebCore();
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   const file = join(out, WEB_CORE_FILE);
   writeFileSync(file, text);
+  writeFileSync(join(out, MODULES_FILE), `${JSON.stringify(modules, null, 1)}\n`);
   const bytes = statSync(file).size;
   const gzip = gzipSync(text).byteLength;
   const mb = (value) => (value / 1024 / 1024).toFixed(2);

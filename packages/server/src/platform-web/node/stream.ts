@@ -11,6 +11,7 @@
 // and compose() use inside is not offered to callers: on("data"), on("readable"), pipe() and read(size) throw, as do
 // the options and stream kinds nothing calls. Each throws an error that names what is missing, never a quiet difference.
 // Node's licence notice for the code ported from it is in ./LICENSE.
+// Ported code: Node.js (see scripts/ported-sources.json)
 import type * as NodeStream from "node:stream";
 import { invalidArgType } from "../out-of-range.js";
 import type { StandsInFor } from "../shape.js";
