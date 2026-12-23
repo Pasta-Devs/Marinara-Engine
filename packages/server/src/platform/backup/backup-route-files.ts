@@ -16,7 +16,6 @@ import { buildBackupRestoreNotes } from "../../services/backup/profile-archive-r
 import { renameWithRetry } from "../atomic-write.js";
 import { DATA_FOLDERS } from "../data-layout.js";
 import { flushDirectory, flushFile } from "../durable-file.js";
-import { listFilesRecursive } from "../import-files.js";
 import { getBackupsRoot, hardenPrivateBackupTree, PRIVATE_DIRECTORY_MODE } from "./backups-folder.js";
 import { BACKUP_DIRS, copyPersistedEncryptionKey, resolveBackupDir, writeNativeProfileZip } from "./profile-archive.js";
 import { PRIVATE_FILE_MODE } from "./stored-zip.js";
@@ -133,8 +132,12 @@ export async function createBackupFolder(db: DB, backupName: string): Promise<st
     }
 
     await hardenPrivateBackupTree(backupDir);
-    // On disk for good before the folder is listed as a backup.
-    for (const file of await listFilesRecursive(backupDir)) await flushFile(file);
+    // The profile ZIP, the notes and the key are on disk for good before the folder is listed as a backup.
+    // ponytail: the copied data folders are left to the operating system, so a power cut seconds later can lose files
+    // of theirs. Flushing each took a backup of 2,400 files from 1.6 to 5 seconds; do that if by-hand restores need it.
+    for (const entry of await readdir(backupDir, { withFileTypes: true })) {
+      if (entry.isFile()) await flushFile(join(backupDir, entry.name));
+    }
 
     // Checked and reserved in one step, so two backups that end together can't both see the name as free.
     const taken = (candidate: string) => backupNamesInUse.has(candidate) || existsSync(join(backupsRoot, candidate));

@@ -1,7 +1,7 @@
 // POST /api/backup copies the data folders. It must leave out the live writer lease: its owner.json blocks
 // startup when restored on another host (#6083), and on Docker/Termux its live socket made cp fail outright.
 // Deleting a backup folder removes only a folder inside the backups folder. A backup that fails midway leaves nothing,
-// what a stopped one left is removed by the next, and every file is on disk before a folder gets its name.
+// what a stopped one left is removed by the next, and its own files are on disk before the folder gets its name.
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import fs, { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -102,9 +102,8 @@ try {
     },
     rename: async (from: string, to: string) => {
       if (from.includes(".unfinished-marinara-backup-")) {
-        const files = readdirSync(from, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
-        const waiting = files.map((entry) => join(entry.parentPath, entry.name)).filter((file) => !flushed.has(file));
-        assert.deepEqual(waiting, [], "every file is on disk before the backup is listed");
+        const own = ["marinara-profile.zip", "RESTORE.txt"].filter((name) => !flushed.has(join(from, name)));
+        assert.deepEqual(own, [], "the profile ZIP and the notes are on disk before the backup is listed");
         if (++naming === 2) bothNaming();
         await bothAreNaming;
       }
