@@ -267,13 +267,17 @@ const packagesOffOnPhone = async (queryClient: QueryClient) => {
   return new Set(installed.filter((item) => !runsOnPhone(item)).map((item) => item.id));
 };
 
+const catalogQuery = {
+  queryKey: capabilityPackageKeys.catalog(),
+  queryFn: () => api.get<StampedCapabilityCatalog>("/capability-packages/catalog"),
+  staleTime: 5 * 60_000,
+};
+
 export function useCapabilityCatalog(enabled = true) {
   return useQuery({
-    queryKey: capabilityPackageKeys.catalog(),
-    queryFn: () => api.get<StampedCapabilityCatalog>("/capability-packages/catalog"),
+    ...catalogQuery,
     select: RUNS_ON_PHONE ? phoneCatalog : undefined,
     enabled,
-    staleTime: 5 * 60_000,
     retry: 1,
   });
 }
@@ -405,11 +409,13 @@ export function capabilityPackageDrawsOwnSurface(pkg: InstalledCapabilityPackage
 }
 
 /** A restart-required update keeps exposing the manifest paired with the runtime
- * and client module that remain active until the process restarts. */
+ * and client module that remain active until the process restarts. On a phone nothing
+ * of a version it cannot run is active: its screen would find no server. */
 export function resolveCapabilityPackageAvailableUntilRestart(
   installed: InstalledCapabilityPackage,
 ): InstalledCapabilityPackage | null {
   if (installed.status !== "restart-required" || !installed.previousVersion || !installed.previousManifest) return null;
+  if (RUNS_ON_PHONE && !runsOnPhone({ manifest: installed.previousManifest })) return null;
   return { ...installed, version: installed.previousVersion, manifest: installed.previousManifest };
 }
 
@@ -478,9 +484,11 @@ export function usePendingCapabilityPackageUpdates(enabled = true) {
     queryFn: async () => {
       const updates = await api.get<CapabilityPackageUpdate[]>("/capability-packages/updates/pending");
       if (!RUNS_ON_PHONE || updates.length === 0) return updates;
-      // Without the list of packages this fails and is asked again: an update the phone cannot run is never offered.
-      const off = await packagesOffOnPhone(queryClient);
-      return updates.filter(({ id }) => !off.has(id));
+      // Judged by the version it brings, which can be the first one a phone runs. Without the catalog this fails and is
+      // asked again: an update the phone cannot run is never offered.
+      const { packages } = await queryClient.fetchQuery(catalogQuery);
+      const runs = new Set(packages.filter(runsOnPhone).map(({ manifest }) => `${manifest.id}@${manifest.version}`));
+      return updates.filter(({ id, version }) => runs.has(`${id}@${version}`));
     },
     enabled,
     staleTime: 5 * 60_000,

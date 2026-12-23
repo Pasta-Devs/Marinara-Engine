@@ -39,7 +39,7 @@ type Screen = {
   /** The saved state the page starts with, and the chat it opens. */
   ui?: (made: Made) => UIStateSeed;
   chat?: keyof Made["chats"];
-  /** What a computer's backup left in the core: the answers it gives then, by path. */
+  /** What a computer's backup left in the core: the answers it gives then, by path, or what answers in its place. */
   saved?: Record<string, unknown>;
   open?: (page: Page) => Promise<unknown>;
   /** Drawn on both, which shows that the screen is open. */
@@ -100,12 +100,12 @@ const omnibar = (query: string) => async (page: Page) => {
 const settingsSearch: Find = (page) => page.getByRole("searchbox", { name: "Search all settings" });
 
 /** An agent as the catalogue on GitHub lists it, which the bed does not reach. */
-const agent = (id: string, name: string, entrypoints: Record<string, string>) => ({
+const agent = (id: string, name: string, entrypoints: Record<string, string>, version = "1.0.0") => ({
   manifest: {
     schemaVersion: 1,
     id,
     name,
-    version: "1.0.0",
+    version,
     description: `${name}, for the test.`,
     engine: { min: "2.3.0", maxExclusive: "4.0.0" },
     kind: ["agent"],
@@ -215,11 +215,12 @@ function restore(files: Bed["files"], left: ReturnType<typeof agentsFromBackup>)
   put(`${root}/installed.json`, { schemaVersion: 1, packages });
 }
 
-/** What a computer's backup brought: an agent a phone runs, and two it does not. */
+/** What a computer's backup brought: an agent a phone runs, and three it does not. */
 const AGENTS_LEFT = agentsFromBackup([
   { id: "spotify", name: "Music DJ" },
   { id: "haptic", name: "Haptic Feedback" },
   { id: "chess", name: "Chess", entrypoints: SERVER },
+  { id: "uno", name: "UNO", entrypoints: SERVER },
 ]);
 /** An update of an installed agent, as the server offers it. */
 const update = (id: string, name: string) => ({
@@ -231,7 +232,41 @@ const update = (id: string, name: string) => ({
   restartRequired: false,
 });
 
-const UPDATES_LEFT = [update("spotify", "Music DJ"), update("haptic", "Haptic Feedback"), update("chess", "Chess")];
+const UPDATES_LEFT = [
+  update("spotify", "Music DJ"),
+  update("haptic", "Haptic Feedback"),
+  update("chess", "Chess"),
+  update("uno", "UNO"),
+];
+/** The versions they bring, as the catalogue lists them: UNO's is its first with a phone version of its server code. */
+const UPDATES_CATALOG = {
+  ...CATALOG,
+  packages: [
+    agent("spotify", "Music DJ", {}, "1.1.0"),
+    agent("haptic", "Haptic Feedback", {}, "1.1.0"),
+    agent("chess", "Chess", SERVER, "1.1.0"),
+    agent("uno", "UNO", { ...SERVER, phoneServer: "phone.js" }, "1.1.0"),
+  ],
+};
+
+/** An app with a tab on Home, whose version before had no phone version of its server code. */
+const almanac = (version: string, entrypoints: Record<string, string>) => ({
+  ...agent("almanac", "Almanac", { ...SERVER, client: "client.js", ...entrypoints }, version).manifest,
+  contributions: { slots: ["home-browser-tab"], homeBrowserTab: { label: "Almanac" } },
+});
+/** Its update, installed and waiting for the next start: until then only a computer still runs the version before. */
+const UPDATE_WAITING = {
+  id: "almanac",
+  version: "1.1.0",
+  manifest: almanac("1.1.0", { phoneServer: "phone.js" }),
+  previousVersion: "1.0.0",
+  previousManifest: almanac("1.0.0", {}),
+  installedAt: "2026-12-01T00:00:00.000Z",
+  status: "restart-required",
+  readiness: "pending",
+  error: null,
+  legacy: false,
+};
 
 const SCREENS: Screen[] = [
   {
@@ -352,13 +387,25 @@ const SCREENS: Screen[] = [
     saved: AGENTS_LEFT,
     open: (page) => openPanel(page, "Agents"),
     stays: text("Lantern Keeper"),
-    hidden: [text("Haptic Feedback"), text("Chess")],
+    hidden: [text("Haptic Feedback"), text("Chess"), text("UNO")],
   },
   {
     name: "the updates of the agents a computer left",
-    saved: { ...AGENTS_LEFT, "/api/capability-packages/updates/pending": UPDATES_LEFT },
+    saved: {
+      ...AGENTS_LEFT,
+      "/api/capability-packages/catalog": UPDATES_CATALOG,
+      "/api/capability-packages/updates/pending": UPDATES_LEFT,
+    },
     stays: text("Music DJ"),
+    both: [text("UNO")],
     hidden: [text("Haptic Feedback"), text("Chess")],
+  },
+  {
+    name: "Home, with an app updated to its first version for phones",
+    saved: { "/api/capability-packages/installed": [UPDATE_WAITING] },
+    stays: button("Ask Professor Mari"),
+    hidden: [tab("Almanac")],
+    asks: ["/api/capability-packages/almanac/client"],
   },
   {
     name: "Music DJ on a folder of the computer",
@@ -557,8 +604,10 @@ async function visit(context: BrowserContext, { bed, made }: Started, screen: Sc
   });
   page.on("pageerror", (error) => failed.push(error.message));
   await prepareApp(page, { chatId: screen.chat ? made.chats[screen.chat] : null, ui: screen.ui?.(made) });
-  const answers = { "/api/capability-packages/catalog": CATALOG, ...screen.saved };
-  for (const [path, json] of Object.entries(answers)) await page.route(`**${path}`, (route) => route.fulfill({ json }));
+  const answers: Record<string, unknown> = { "/api/capability-packages/catalog": CATALOG, ...screen.saved };
+  for (const [path, json] of Object.entries(answers)) {
+    await page.route(`**${path}`, (route) => (typeof json === "function" ? json(route) : route.fulfill({ json })));
+  }
   await page.goto(bed.interfaceUrl);
   await screen.open?.(page);
   await expect(screen.stays(page).first(), "the screen is open").toBeVisible();
@@ -621,21 +670,23 @@ for (const { size, viewport } of [
       await page.close();
     });
 
-    test("the updates, while the installed agents cannot be read: none a phone cannot run", async () => {
-      const { "/api/capability-packages/installed": installed, ...saved } = AGENTS_LEFT;
-      // The list of installed agents fails until the updates are asked for again.
+    test("the updates, while the catalogue cannot be read: none a phone cannot run", async () => {
+      // The catalogue fails until the updates are asked for again.
       let asked = 0;
-      await context.route("**/api/capability-packages/updates/pending", (route) => {
-        asked++;
-        return route.fulfill({ json: UPDATES_LEFT });
-      });
-      await context.route("**/api/capability-packages/installed", (route) =>
-        asked < 2 ? route.fulfill({ status: 503, json: { error: "Not now" } }) : route.fulfill({ json: installed }),
-      );
+      const saved = {
+        ...AGENTS_LEFT,
+        "/api/capability-packages/updates/pending": (route: Route) => {
+          asked++;
+          return route.fulfill({ json: UPDATES_LEFT });
+        },
+        "/api/capability-packages/catalog": (route: Route) =>
+          asked < 2
+            ? route.fulfill({ status: 503, json: { error: "Not now" } })
+            : route.fulfill({ json: UPDATES_CATALOG }),
+      };
       const { page } = await visit(context, phone, { name: "Home", saved, stays: text("Music DJ") });
       for (const name of ["Haptic Feedback", "Chess"]) await expect.soft(text(name)(page)).toHaveCount(0);
       await page.close();
-      await context.unrouteAll();
     });
   });
 }
