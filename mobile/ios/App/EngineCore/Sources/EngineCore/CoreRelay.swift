@@ -165,6 +165,11 @@ final class CoreRelay: CorePlugin {
     private var changedSince = false
     /// Changing exchanges whose answer has ended and that wait for the next flush to end for the interface.
     private var unsaved: [Exchange] = []
+    /// What the storage refused a flush of the app's while a change was in flight. The core says it once, and the change's
+    /// answer has to say it too.
+    private var refused: String?
+    /// When a request that can change something last ended.
+    private var changedAt = Date.distantPast
 
     /// The page's relay/next, while it waits, and the messages it has not been given.
     private var next: CoreReply?
@@ -182,7 +187,7 @@ final class CoreRelay: CorePlugin {
 
     /// A request of the interface's that can change something is work until its answer is written: a reply, an import, a
     /// save. One that only reads is not, because some of those stay open for as long as the interface does.
-    var workedAt: Date { flushing || exchanges.values.contains { $0.changes } ? .distantFuture : .distantPast }
+    var workedAt: Date { flushing || exchanges.values.contains { $0.changes } ? .distantFuture : changedAt }
 
     /// Sends a request to the core; the answer goes to `sink`. The request waits for a core page when there is none, up
     /// to 30 seconds. `path` is the path and query, such as /api/chats?limit=20. Send Content-Length when the body's
@@ -200,6 +205,13 @@ final class CoreRelay: CorePlugin {
     /// Asks the page to write every pending save, and says what the storage refused, or nil once all is written. With
     /// `closing` the core then closes, which also writes what it keeps for a moment on its own, and answers nothing more.
     func flush(closing: Bool = false, _ done: @escaping (String?) -> Void) {
+        write(closing: closing) { [self] error in
+            if open, exchanges.values.contains(where: { $0.changes }) { refused = refused ?? error }
+            done(error)
+        }
+    }
+
+    private func write(closing: Bool = false, _ done: @escaping (String?) -> Void) {
         ask("flush", closing ? ["close": true] : [:]) { answer in
             done(answer == nil ? "The Engine's core page went away" : answer?["error"] as? String)
         }
@@ -218,6 +230,7 @@ final class CoreRelay: CorePlugin {
     func pageLeft(_ why: String) {
         open = false
         mismatch = nil
+        refused = nil
         outbox = []
         next = nil
         (state, reason) = ("starting", nil)
@@ -398,7 +411,9 @@ final class CoreRelay: CorePlugin {
         changedSince = false
         let covered = unsaved
         unsaved = []
-        flush { [self] error in
+        write { [self] error in
+            let error = error ?? refused
+            refused = nil
             flushing = false
             for exchange in covered {
                 if let error { exchange.fail("The Engine's core could not write the change: \(error)") } else { exchange.finish() }
@@ -529,6 +544,7 @@ final class CoreRelay: CorePlugin {
         private func close() {
             done = true
             relay.exchanges[id] = nil
+            if changes { relay.changedAt = Date() }
             body?.drop()
             // A change that failed or was cancelled is written too, with nothing waiting for it.
             guard changes, sent, !settled, relay.open else { return }

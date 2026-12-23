@@ -209,8 +209,9 @@ export async function openCoreApp({ device, app, embedder = "", ready = "", env 
  * Operation not permitted"), so a page would run on where a phone's stands still. This stops and continues them in its
  * place.
  * @param {string} device
+ * @param {number} app the app's process: iOS names it in the line of each process it stops with the app
  */
-export async function stopPagesLikeAPhone(device) {
+export async function stopPagesLikeAPhone(device, app) {
   const predicate = 'process == "runningboardd" AND eventMessage ENDSWITH "ing task."';
   const log = spawn(
     "xcrun",
@@ -230,14 +231,20 @@ export async function stopPagesLikeAPhone(device) {
     }
   };
   const goOn = () => new Set(changes.map(({ pid }) => pid)).forEach((pid) => send(pid, "SIGCONT"));
+  const ofTheApp = new RegExp(`:${app}[)\\]]`);
   createInterface({ input: log.stdout }).on("line", (line) => {
     const [, pid, what] = /:(\d+)\] (Suspending|Resuming) task\.$/.exec(line) ?? [];
-    if (!pid) return;
+    if (!pid || !ofTheApp.test(line)) return;
     changes.push({ pid: Number(pid), runs: what === "Resuming", at: Date.parse(line.slice(0, 23).replace(" ", "T")) });
     if (line.includes("com.apple.WebKit.")) send(Number(pid), what === "Resuming" ? "SIGCONT" : "SIGSTOP");
   });
   process.once("exit", goOn);
-  await once(log.stdout, "data");
+  await Promise.race([
+    once(log.stdout, "data", { signal: AbortSignal.timeout(60_000) }),
+    once(log, "exit").then(([code]) => {
+      throw new Error(`The simulator's log ended at once (${code})`);
+    }),
+  ]);
   return {
     /** The first time after `since` that iOS stopped a process, in ms from then, or null. @param {number} pid @param {number} since */
     stoppedAfter: (pid, since) => {

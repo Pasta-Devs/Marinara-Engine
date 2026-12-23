@@ -1214,17 +1214,24 @@ if (device) {
   async function whileAway(begin, away) {
     const before = await state();
     await page.run("window.qcStays = true");
-    const phone = await stopPagesLikeAPhone(device ?? "");
-    await begin();
-    const leftAt = Date.now();
-    await sh("xcrun", ["simctl", "launch", String(device), "com.apple.Preferences"]);
-    const stopped = () =>
-      Object.fromEntries(["app", "core", "interface"].map((name) => [name, phone.stoppedAfter(before[name], leftAt)]));
-    await away(stopped, leftAt);
-    const [stoppedAfterMs, backAt] = [stopped(), Date.now()];
-    await toFront();
+    const phone = await stopPagesLikeAPhone(String(device), before.app);
+    let [leftAt, backAt] = [0, 0];
+    /** @type {Record<string, number | null>} */
+    let stoppedAfterMs = {};
+    try {
+      await begin();
+      leftAt = Date.now();
+      await sh("xcrun", ["simctl", "launch", String(device), "com.apple.Preferences"]);
+      const stopped = () =>
+        Object.fromEntries(
+          ["app", "core", "interface"].map((name) => [name, phone.stoppedAfter(before[name], leftAt)]),
+        );
+      await away(stopped, leftAt);
+      [stoppedAfterMs, backAt] = [stopped(), Date.now()];
+    } finally {
+      await toFront().finally(phone.end);
+    }
     assert.equal(await page.run("window.qcStays"), true, "the interface did not load again");
-    phone.end();
     const after = await state();
     assert.deepEqual([after.core, after.interface], [before.core, before.interface], "both pages lived on");
     return { leftAt, backAt, stoppedAfterMs };
@@ -1282,7 +1289,7 @@ if (device) {
         stoppedAfterMs,
         awayMs: backAt - leftAt,
         replies: lengths.map((seconds) => {
-          const { pieces, ended, broke } = runs[seconds];
+          const { pieces, ended, broke, interrupted } = runs[seconds];
           const away = pieces.filter((/** @type {{ at: number }} */ { at }) => at < backAt);
           return {
             seconds,
@@ -1290,21 +1297,22 @@ if (device) {
             piecesInThePageUntilMs: away.length ? away.at(-1).at - leftAt : null,
             endedInThePageMsAfterTheReturn: ended < backAt ? "before" : ended - backAt,
             pieces: `${pieces.length} of ${seconds * 4}`,
-            broke,
+            broke: broke ?? (interrupted || undefined),
           };
         }),
       };
       note(js(report.repliesAway));
       soft(savedAfterMs[10] !== null, "a reply of 10 seconds is saved while the app is off the screen");
-      soft(!runs[10].broke && runs[10].ended < backAt, "and the page has read it to its end by the return");
+      const whole = (/** @type {number | string} */ seconds) => runs[seconds].last?.endsWith(`the end of ${seconds} s`);
+      soft(whole(10) && runs[10].ended < backAt, "and the page has read it to its end by the return");
       // Where BGTaskScheduler is not available, as in a simulator, iOS gives the app about half a minute.
       soft(
         Object.values(stoppedAfterMs).every((ms) => ms === null || ms > 20_000),
         "the app and both of its pages go on for as long as iOS lets them",
       );
-      for (const [seconds, { pieces, broke }] of Object.entries(runs)) {
+      for (const [seconds, { pieces, broke, interrupted }] of Object.entries(runs)) {
         soft(
-          broke || pieces.length === Number(seconds) * 4,
+          broke || interrupted || (whole(seconds) && pieces.length === Number(seconds) * 4),
           `the page has the whole reply of ${seconds} s, or knows it broke`,
         );
       }

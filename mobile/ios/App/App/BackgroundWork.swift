@@ -48,6 +48,8 @@ final class BackgroundWork {
     /// Looks once a second whether the work is done, from when the app gets time until it gives it back.
     private var clock: Timer?
     private var isWriting = false
+    /// How often the person has left.
+    private var leaves = 0
 
     init(main: MainViewController) {
         self.main = main
@@ -73,6 +75,7 @@ final class BackgroundWork {
     @available(iOS 17.4, *)
     func left() {
         guard main?.phone != nil else { return }
+        leaves += 1
         if task == .invalid {
             task = UIApplication.shared.beginBackgroundTask(withName: "reply") { [self] in halfMinuteOver() }
         }
@@ -93,11 +96,14 @@ final class BackgroundWork {
         guard !isWriting else { return }
         guard let phone = main?.phone else { return rest(done: false) }
         isWriting = true
+        let leave = leaves
         phone.flush { [weak self] error in
             if let error { Trace.note("The core could not write its last changes: \(error)") }
             guard let self else { return }
             isWriting = false
-            if clock != nil, phone.sinceWork > Self.pause { rest(done: true) }
+            // They came back and left again meanwhile, and what changed in between may not be in this one.
+            guard leave == leaves else { return write() }
+            if clock != nil, phone.sinceWork > Self.pause { rest(done: error == nil) }
         }
     }
 
@@ -157,6 +163,8 @@ final class BackgroundWork {
     private func start(_ task: BGContinuedProcessingTask) {
         // It may come after the person did, or after the work's end.
         guard isAsked else { return task.setTaskCompleted(success: true) }
+        // One asked for before a short return may come only now, ahead of the one asked for since.
+        continued?.setTaskCompleted(success: true)
         continued = task
         task.progress.totalUnitCount = 1_000_000_000
         task.expirationHandler = { [weak self] in

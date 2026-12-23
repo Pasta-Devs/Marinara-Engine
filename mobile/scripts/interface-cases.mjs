@@ -196,7 +196,7 @@ export const STREAM = `window.qcStream = async (chatId, userMessage) => {
   });
   const reader = answer.body.getReader();
   const decoder = new TextDecoder();
-  let left = "", text = "";
+  let left = "", text = "", interrupted = false;
   const pieces = [];
   for (;;) {
     const { done, value } = await reader.read();
@@ -208,11 +208,12 @@ export const STREAM = `window.qcStream = async (chatId, userMessage) => {
       try {
         const event = JSON.parse(data);
         if (event.type === "token") text += event.data;
+        if (event.type === "reply_interrupted") interrupted = true;
       } catch {}
     }
     for (const [, index, sent] of text.matchAll(/p(\\d+)@(\\d+);/g)) pieces[index] ??= { sent: Number(sent), at };
   }
-  return { status: answer.status, started, ended: Date.now(), pieces };
+  return { status: answer.status, started, ended: Date.now(), pieces, interrupted, last: text.slice(-40) };
 }, true`;
 
 /** A request of the page's own to the Engine, as JSON. @param {Page} page @param {string} method @param {string} path @param {unknown} [body] */
