@@ -5,6 +5,9 @@
 // - The same build without the mark, as a computer serves it, draws every one of them and asks for it.
 // - Some screens open on what a computer's backup can leave in the core (`saved`): a job on the built-in model, a music
 //   folder on the computer's disk, an agent the phone cannot run.
+// - The settings such a backup saved for an agent stay as they are while the installed agents cannot be read, and once an
+//   update lets the phone run it. This runs on the core's own copy of the agents (`restore`).
+import { createHash } from "node:crypto";
 import {
   expect,
   test,
@@ -13,6 +16,7 @@ import {
   type Locator,
   type Page,
   type Request,
+  type Route,
 } from "@playwright/test";
 import {
   BUILTIN_EMBEDDING_CONNECTION_ID,
@@ -185,6 +189,24 @@ const agentsFromBackup = (agents: Array<{ id: string; name: string; settings?: u
     }),
   ),
 });
+
+/** The same agents in the phone's own storage, as the core finds them when it starts: the packages and their files. */
+function restore(files: Bed["files"], left: ReturnType<typeof agentsFromBackup>) {
+  const root = "capability-packages";
+  const put = (path: string, json: unknown) => {
+    const bytes = Buffer.from(JSON.stringify(json));
+    const folders = path.split("/").slice(0, -1);
+    folders.forEach((_, at) => files.folders.add(folders.slice(0, at + 1).join("/")));
+    files.files.set(path, bytes);
+    return { sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.byteLength };
+  };
+  const packages = left["/api/capability-packages/installed"].map((item, at) => {
+    const { packageId: _, ...definition } = left["/api/capability-packages/agents"][at]!;
+    const file = put(`${root}/versions/${item.id}/${item.version}/agents.json`, [definition]);
+    return { ...item, manifest: { ...item.manifest, files: [{ path: "agents.json", ...file }] } };
+  });
+  put(`${root}/installed.json`, { schemaVersion: 1, packages });
+}
 
 /** What a computer's backup brought: an agent a phone runs, and two it does not. */
 const AGENTS_LEFT = agentsFromBackup([
@@ -439,9 +461,10 @@ async function send(bed: Bed, method: string, path: string, body: unknown) {
   return JSON.parse(answer) as { id: string };
 }
 
-/** A bed with a connection, a character and a chat of each mode in it. */
-async function start(browser: Browser, marked: boolean) {
+/** A bed with a connection, a character and a chat of each mode in it, and the agents of a backup if it has one. */
+async function start(browser: Browser, marked: boolean, left?: ReturnType<typeof agentsFromBackup>) {
   const bed = await startBed({ marked });
+  if (left) restore(bed.files, left);
   const context = await browser.newContext();
   const core = await context.newPage();
   await core.goto(bed.coreUrl);
@@ -474,6 +497,9 @@ async function start(browser: Browser, marked: boolean) {
 }
 type Started = Awaited<ReturnType<typeof start>>;
 
+/** How Chromium and WebKit name a request the page cancelled itself, as for a query it replaced: that is no failure. */
+const CANCELLED = /^net::ERR_ABORTED$|cancelled/u;
+
 /** Opens `screen` in a page of its own, waits until all it asked for has come, and gives what it asked. */
 async function visit(context: BrowserContext, { bed, made }: Started, screen: Screen) {
   const page = await context.newPage();
@@ -485,7 +511,12 @@ async function visit(context: BrowserContext, { bed, made }: Started, screen: Sc
     if (request.url().startsWith(bed.interfaceUrl)) open.add(request);
   });
   page.on("requestfinished", (request) => open.delete(request));
-  page.on("requestfailed", (request) => open.delete(request));
+  page.on("requestfailed", (request) => {
+    const why = request.failure()?.errorText ?? "failed";
+    if (open.delete(request) && !CANCELLED.test(why)) {
+      failed.push(`${why} ${request.method()} ${new URL(request.url()).pathname}`);
+    }
+  });
   page.on("response", (response) => {
     if (response.status() < 400) return;
     failed.push(`${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}`);
@@ -497,12 +528,16 @@ async function visit(context: BrowserContext, { bed, made }: Started, screen: Sc
   await page.goto(bed.interfaceUrl);
   await screen.open?.(page);
   await expect(screen.stays(page).first(), "the screen is open").toBeVisible();
-  let count: number;
-  do {
-    count = asked.length;
-    await page.waitForTimeout(700);
-  } while (asked.length > count || open.size > 0);
-  return { page, asked, failed };
+  /** Waits until all the page asked for has come and it asks for nothing more. */
+  const settle = async () => {
+    let count: number;
+    do {
+      count = asked.length;
+      await page.waitForTimeout(700);
+    } while (asked.length > count || open.size > 0);
+  };
+  await settle();
+  return { page, asked, failed, settle };
 }
 
 for (const { size, viewport } of [
@@ -569,6 +604,94 @@ for (const { size, viewport } of [
     });
   });
 }
+
+test.describe("the saved settings of an agent a phone cannot run", () => {
+  const LEFT = agentsFromBackup([
+    { id: "haptic", name: "Haptic Feedback" },
+    { id: "poker", name: "Poker", server: true },
+    { id: "chess", name: "Chess" },
+  ]);
+  /** What the computer had set, none of it what an agent starts with. */
+  const SET = {
+    phase: "post_processing",
+    promptTemplate: "Follow the tide.",
+    settings: {
+      maxTokens: 777,
+      batchWithOtherAgents: false,
+      contextSources: { chatHistory: true, characters: true },
+      promptTemplates: [{ id: "tide", name: "Tide", promptTemplate: "Rise and fall with the tide." }],
+    },
+  };
+  let phone: Started;
+  let context: BrowserContext;
+  test.beforeAll(async ({ browser }) => {
+    phone = await start(browser, true, LEFT);
+    context = await browser.newContext({ viewport: PHONE });
+    for (const { id, name } of LEFT["/api/capability-packages/agents"]) {
+      await send(phone.bed, "POST", "/agents", { type: id, name: `My ${name}`, ...SET });
+    }
+  });
+  test.afterAll(async () => {
+    await context?.close();
+    await phone?.close();
+  });
+
+  /** What the core holds for an agent, but for when it was saved. */
+  const stored = async (type: string) => {
+    const answer = await fetch(new URL("/api/agents", phone.bed.interfaceUrl));
+    const row = ((await answer.json()) as Array<Record<string, string>>).find((agent) => agent.type === type)!;
+    return { ...row, settings: JSON.parse(row.settings!) as unknown, updatedAt: null };
+  };
+  /** The Agents panel after Home read the installed agents (as `saved` gives them), which it reads again as `later`. */
+  const openAgents = async (later: (route: Route) => unknown, saved?: Screen["saved"]) => {
+    const home = await visit(context, phone, { name: "Home", saved, stays: button("Ask Professor Mari") });
+    await home.page.route("**/api/capability-packages/installed", later);
+    // The client takes a list for current for half a minute.
+    await home.page.clock.setFixedTime(Date.now() + 31_000);
+    await openPanel(home.page, "Agents");
+    return home;
+  };
+  const rename = async (page: Page, agent: Locator) => {
+    await agent.click();
+    await page.getByPlaceholder("Agent name…").fill("Renamed");
+    const saved = page.waitForResponse(
+      (response) => response.request().method() !== "GET" && response.url().includes("/api/agents"),
+    );
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    expect((await saved).ok()).toBe(true);
+  };
+
+  test("the installed agents cannot be read again: it stays hidden and keeps them", async () => {
+    const before = await stored("haptic");
+    let refused = 0;
+    const { page, settle } = await openAgents((route) => {
+      refused++;
+      return route.fulfill({ status: 503, json: { error: "Not now" } });
+    });
+    // The client asks twice before it gives up.
+    await expect.poll(() => refused).toBeGreaterThan(1);
+    await settle();
+    await expect(text("Chess")(page)).toBeVisible();
+    const haptic = text(/Haptic Feedback$/u)(page);
+    await expect.soft(haptic).toHaveCount(0);
+    await expect.soft(text(/Poker$/u)(page)).toHaveCount(0);
+    // A client that lists it opens it on what it starts with, and saving that is what loses them.
+    if (await haptic.count()) await rename(page, haptic);
+    expect(await stored("haptic")).toEqual(before);
+    await page.close();
+  });
+
+  test("an update lets the phone run it: it opens with them, and a save keeps them", async () => {
+    const before = await stored("chess");
+    const { "/api/capability-packages/installed": old } = agentsFromBackup([
+      { id: "chess", name: "Chess", server: true },
+    ]);
+    const { page } = await openAgents((route) => route.continue(), { "/api/capability-packages/installed": old });
+    await rename(page, text("Chess")(page));
+    expect(await stored("chess")).toEqual({ ...before, name: "Renamed" });
+    await page.close();
+  });
+});
 
 test.describe("the same build as a computer serves it", () => {
   let computer: Started;

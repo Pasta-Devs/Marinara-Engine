@@ -18,7 +18,7 @@ import {
 } from "@marinara-engine/shared";
 import { api, ApiError } from "../lib/api-client";
 import { RUNS_ON_PHONE } from "../lib/build-flags";
-import { agentKeys, agentsOffOnPhone, type AgentConfigRow } from "./use-agents";
+import { agentKeys, useAgentsOffOnPhone } from "./use-agents";
 import { invalidateChatRecords } from "../lib/chat-keys";
 import { i18n } from "../localization/i18n";
 import {
@@ -298,19 +298,15 @@ export function useCapabilityAgentRegistry(enabled = true) {
       let agents = await api.get<BuiltInAgentManifest[]>("/capability-packages/agents");
       if (RUNS_ON_PHONE) {
         // The agents of a package the phone cannot run stay out of every list, as before the package was installed.
-        // Without the list of packages, every agent stays.
-        const off = await packagesOffOnPhone(queryClient).catch(() => new Set<string>());
-        const isOff = (agent: BuiltInAgentManifest) => off.has(agent.packageId ?? agent.id);
-        agentsOffOnPhone.clear();
-        for (const { id } of agents.filter(isOff)) agentsOffOnPhone.add(id);
-        agents = agents.filter((agent) => !isOff(agent));
-        // The agents' saved settings can have arrived first.
-        const saved = queryClient.getQueryData<AgentConfigRow[]>(agentKeys.all);
-        if (saved?.some((row) => agentsOffOnPhone.has(row.type)))
-          queryClient.setQueryData(
-            agentKeys.all,
-            saved.filter((row) => !agentsOffOnPhone.has(row.type)),
-          );
+        // When the list of packages cannot be read, the ones known to be off stay off.
+        const off = await packagesOffOnPhone(queryClient).catch(() => null);
+        if (off) {
+          // The package's own id stays in: the core lists no agent of a package whose server code it could not start.
+          for (const { id, packageId } of agents) if (packageId && off.has(packageId)) off.add(id);
+          useAgentsOffOnPhone.setState({ types: off });
+        }
+        const { types } = useAgentsOffOnPhone.getState();
+        agents = agents.filter(({ id }) => !types.has(id));
       }
       // Keep the shared registry current before React Query publishes the new
       // result. Updating it in an effect leaves mounted consumers one render
