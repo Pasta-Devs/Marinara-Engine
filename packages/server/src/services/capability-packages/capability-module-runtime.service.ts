@@ -273,7 +273,7 @@ class CapabilityModuleRuntime {
     await linkCapabilityRuntimeDependencies();
     try {
       for (const runtimePackage of await capabilityPackageManager.runtimePackages()) {
-        await this.activateOne(app, runtimePackage, true, false);
+        await this.activateOne(app, runtimePackage, true, false, false);
       }
     } finally {
       // One write for all that started, and none when every package ended as installed.json already says.
@@ -287,6 +287,8 @@ class CapabilityModuleRuntime {
     runtimePackage: Awaited<ReturnType<typeof capabilityPackageManager.runtimePackages>>[number],
     allowRollback: boolean,
     throwOnFailure: boolean,
+    // False for start(), which writes what all of its packages changed at its end.
+    saveWhenReady: boolean,
   ): Promise<void> {
     const { installed } = runtimePackage;
     const registeredCleanups: Cleanup[] = [];
@@ -475,6 +477,7 @@ class CapabilityModuleRuntime {
       await failInjectFastDuring(() => module.selfCheck?.(context));
       capabilityPackageManager.markRuntimeStatus(installed.id, "active");
       capabilityPackageManager.markRuntimeReadiness(installed.id, "ready");
+      if (saveWhenReady) await capabilityPackageManager.saveRuntimeStates();
       this.cleanups.set(installed.id, async () => {
         // A module cleanup that throws must not strand the host-side registrations. A tool left in
         // the registry would be offered to a model whose package is no longer there to answer it,
@@ -549,7 +552,7 @@ class CapabilityModuleRuntime {
       const previous = allowRollback ? await capabilityPackageManager.rollbackRuntime(installed.id) : null;
       if (previous) {
         logger.warn("Rolling capability package %s back to %s", installed.id, previous.installed.version);
-        await this.activateOne(app, previous, false, false);
+        await this.activateOne(app, previous, false, false, saveWhenReady);
         if (throwOnFailure) {
           throw new Error(
             `Could not activate ${installed.id}@${installed.version}; restored ${previous.installed.version}`,
@@ -576,14 +579,10 @@ class CapabilityModuleRuntime {
     if (!runtimePackage) throw new Error(`Installed capability package ${packageId} has no server runtime`);
     await this.deactivatePackage(packageId);
     try {
-      await this.activateOne(app, runtimePackage, true, true);
+      await this.activateOne(app, runtimePackage, true, true, true);
     } finally {
-      const started = this.cleanups.get(packageId);
-      await capabilityPackageManager.saveRuntimeStates().catch(async (error) => {
-        // installed.json still says the package is not ready, so what started here does not keep running either.
-        if (this.cleanups.get(packageId) === started) await this.deactivatePackage(packageId);
-        throw error;
-      });
+      // What a package that did not start has marked, such as one a phone refuses.
+      await capabilityPackageManager.saveRuntimeStates();
     }
     await capabilityPackageManager.pruneVersions(packageId);
     const installed = (await capabilityPackageManager.installed()).find((item) => item.id === packageId);

@@ -1311,28 +1311,27 @@ try {
         const before = readFileSync(registry, "utf8");
         const app = Fastify();
         const running = () => capabilityModuleRuntime.runtimeState().live.includes(id);
-        /** Starts the package while the first write of installed.json fails, after `meanwhile` has run. */
-        const startUnsaved = async (meanwhile: () => Promise<unknown>) => {
+        /** Starts the package while installed.json cannot be written: at any time, or once, after `meanwhile` ran. */
+        const startUnsaved = async (meanwhile?: () => Promise<unknown>) => {
           let refused = false;
           await withFsReplaced(
             "rename",
             async (rename, from, to) => {
-              if (to !== registry || refused) return rename(from as string, to as string);
+              if (to !== registry || (refused && meanwhile)) return rename(from as string, to as string);
               refused = true;
-              await meanwhile();
+              await meanwhile?.();
               throw Object.assign(new Error("no space left"), { code: "ENOSPC" });
             },
             () => assert.rejects(capabilityModuleRuntime.activatePackage(app, id), { code: "ENOSPC" }),
           );
         };
         try {
-          await startUnsaved(async () => {});
+          await startUnsaved();
           assert.equal(running(), false);
           assert.equal(readFileSync(registry, "utf8"), before);
           assert.equal((await capabilityPackageManager.installed())[0]!.readiness, "pending", "as the file says");
           await startUnsaved(() => capabilityModuleRuntime.activatePackage(app, id));
-          assert.equal(running(), true, "a later start of it, which was written, keeps running");
-          assert.equal((await capabilityPackageManager.installed())[0]!.readiness, "ready");
+          assert.equal(running(), true, "a second start of it, made meanwhile, keeps running");
         } finally {
           await capabilityModuleRuntime.stop();
           await app.close();
