@@ -1,6 +1,6 @@
 {
   "language": "fr",
-  "sourceCommit": "dbc38aa2a1f31e95299b330fbc6ce545f9550dfc",
+  "sourceCommit": "93311e6135e593be75cc2a5152928322e758f17e",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -299,8 +299,8 @@
     },
     {
       "path": "data/backup-and-restore.md",
-      "sha256": "428bb3f1870b1f27520da461840eec2de0b5595150e4ece0a4ed78cdf34e1ef0",
-      "bytes": 14641
+      "sha256": "6730ec242095d15decf74e891d7dd7b4f7f15e72f7295bc854aac5dc362403b8",
+      "bytes": 15358
     },
     {
       "path": "data/clearing-data.md",

@@ -85,6 +85,7 @@ Marinara 可以在运行它的电脑上按计划自动创建完整备份。
 - 除非你通过 `localhost`、`127.0.0.1` 或 `[::1]` 打开 Marinara，否则导入档案需要 HTTPS。错误信息是 “Profile import requires HTTPS outside local development.” 请通过 HTTPS 地址打开 Marinara。
 - 如果 `.zip` 缺少部分媒体文件，导入仍会完成。警告会列出缺失的文件，其余内容照常导入。
 - 如果磁盘空间不足，无法保存安全副本，就什么都不会导入。错误信息以 “Nothing was imported, because a safety copy could not be saved first.” 开头。请腾出大约一份完整备份所需的空间，然后重新导入。
+- 如果安全副本无法包含导入会替换的某个文件，就什么都不会导入。错误信息会写出这个文件的名称。请关闭正在使用它的应用，然后重新导入。
 
 同一份档案导入两次时，Marinara 会更新已有项目，不会重复复制。较旧版本导出的档案可能会产生重复项。
 
@@ -120,7 +121,9 @@ Marinara 可以在运行它的电脑上按计划自动创建完整备份。
 
 较旧版本导出的档案只会添加项目，所以 Marinara 不会为它们保存安全副本，也没有可撤销的内容。
 
-安全副本占用的空间和一份完整备份一样大。如果想腾出这些空间又不撤销导入，在 **Profile & Marinara** 中点击 **Delete Safety Copy**(删除安全副本)，然后确认。你的数据保持原样，但你将无法再撤销那次导入。如果某次导入被中断，**Delete Safety Copy** 可能会单独出现；这时这份副本不能用于撤销，但你仍然可以删除它。
+如果 Marinara 在导入或撤销的过程中停止，例如遇到停电，你的项目可能有一部分已被替换，另一部分没有。下次打开 Marinara 时，会出现一条消息：“The last profile import or undo did not finish”。点击其中的 **Open Backup & Restore**(打开备份与恢复)，然后按上面的步骤使用 **Undo Last Import**，恢复你原来的版本。
+
+安全副本占用的空间和一份完整备份一样大。如果想腾出这些空间又不撤销导入，在 **Profile & Marinara** 中点击 **Delete Safety Copy**(删除安全副本)，然后确认。你的数据保持原样，但你将无法再撤销那次导入。如果较旧版本的 Marinara 在导入过程中停止，**Delete Safety Copy** 可能会单独出现；这时这份副本不能用于撤销，但你仍然可以删除它。
 
 <a id="enter-your-keys-again"></a>
 ## 恢复之后：重新填写密钥

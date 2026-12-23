@@ -87,6 +87,7 @@ Si no funcionó:
 - A menos que abras Marinara en `localhost`, `127.0.0.1` o `[::1]`, la importación de perfiles necesita HTTPS. El error es "Profile import requires HTTPS outside local development." Abre Marinara mediante una dirección HTTPS.
 - Si a un `.zip` le faltan algunos archivos de medios, la importación termina igualmente. Una advertencia enumera lo que falta y Marinara importa el resto.
 - Si el disco está demasiado lleno para la copia de protección, no se importa nada. El error empieza por "Nothing was imported, because a safety copy could not be saved first." Libera más o menos el espacio que ocupa una copia de seguridad completa y vuelve a importar.
+- Si la copia de protección no pudo incluir un archivo que la importación reemplazaría, no se importa nada. El error indica qué archivo es. Cierra cualquier aplicación que lo tenga abierto y vuelve a importar.
 
 Si importas el mismo perfil dos veces, Marinara actualiza tus elementos y no los copia. Los perfiles de versiones mucho más antiguas pueden crear duplicados.
 
@@ -123,7 +124,9 @@ Las ramas de chat que reemplazó la importación quedan desvinculadas del chat d
 
 Los perfiles de versiones mucho más antiguas solo agregan elementos, así que Marinara no guarda ninguna copia de protección para ellos y no hay nada que deshacer.
 
-La copia de protección ocupa tanto espacio como una copia de seguridad completa. Para liberar ese espacio sin deshacer la importación, haz clic en **Delete Safety Copy** (Eliminar la copia de protección) en **Profile & Marinara** y luego confirma. Tus datos se quedan como están, pero ya no puedes deshacer esa importación. Si se interrumpió una importación, **Delete Safety Copy** puede aparecer por sí solo; en ese caso la copia no se puede usar para deshacer, pero aún puedes borrarla.
+Si Marinara se detiene en medio de una importación o al deshacerla, por ejemplo por un corte de luz, puede que algunos de tus elementos se hayan reemplazado y otros no. La próxima vez que abras Marinara, un mensaje dice "The last profile import or undo did not finish". Haz clic en **Open Backup & Restore** (Abrir copia de seguridad y restauración) en ese mensaje y luego usa **Undo Last Import** como se explica arriba para recuperar tus versiones.
+
+La copia de protección ocupa tanto espacio como una copia de seguridad completa. Para liberar ese espacio sin deshacer la importación, haz clic en **Delete Safety Copy** (Eliminar la copia de protección) en **Profile & Marinara** y luego confirma. Tus datos se quedan como están, pero ya no puedes deshacer esa importación. Si una versión anterior de Marinara se detuvo en medio de una importación, **Delete Safety Copy** puede aparecer por sí solo; en ese caso la copia no se puede usar para deshacer, pero aún puedes borrarla.
 
 <a id="enter-your-keys-again"></a>
 

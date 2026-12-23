@@ -1,6 +1,6 @@
 {
   "language": "ko",
-  "sourceCommit": "dbc38aa2a1f31e95299b330fbc6ce545f9550dfc",
+  "sourceCommit": "93311e6135e593be75cc2a5152928322e758f17e",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -299,8 +299,8 @@
     },
     {
       "path": "data/backup-and-restore.md",
-      "sha256": "dd79e847660b7226ea8ec9bfa297bef2672d159767bd354247031d6432af75fd",
-      "bytes": 15953
+      "sha256": "6c0486526ca290f1a8fbc14a5d1e1264873882eece6cb4751c99830063b50120",
+      "bytes": 16647
     },
     {
       "path": "data/clearing-data.md",
