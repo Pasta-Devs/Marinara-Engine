@@ -13,12 +13,14 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const scope = /** @type {any} */ (globalThis);
 const inWorker = typeof scope.WorkerGlobalScope === "function" && scope instanceof scope.WorkerGlobalScope;
+/** This script for a worker of a worker, at an address of its own, so the app's list of requests names it. */
+const NESTED = "/probe.mjs?as=nested";
 /** When this script began to run. */
 const ran = Date.now();
 
 /** @typedef {{ ws: string, http: string }} Server the probe's server: its two addresses, with the secret */
 /** @typedef {number[][]} Times each message: when it was sent, and when it arrived */
-/** @typedef {{ name: string, kind: "socket" | "fetch" | "image" | "worker", url: string, tries?: Try[] }} Try `tries`: what a worker tries */
+/** @typedef {{ name: string, kind: "socket" | "fetch" | "image" | "worker", url?: string, tries?: Try[] }} Try `tries`: what a worker tries */
 
 /** @param {number} ms */
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -223,7 +225,7 @@ const jobs = {
 };
 
 /** @param {Try} one @returns {Promise<unknown>} */
-function attempt({ kind, url, tries = [] }) {
+function attempt({ kind, url = "", tries = [] }) {
   if (kind === "fetch") {
     return fetch(url, { method: "POST", body: "x" }).then(
       ({ status }) => `answered ${status}`,
@@ -231,7 +233,7 @@ function attempt({ kind, url, tries = [] }) {
     );
   }
   if (kind === "worker") {
-    return startWorker(url)
+    return startWorker(NESTED)
       .run("reach", tries)
       .catch(() => Object.fromEntries(tries.map(({ name }) => [name, "its script did not start"])));
   }
@@ -274,8 +276,14 @@ function startWorker(url) {
   };
 }
 
-const run = (/** @type {Job} */ job, /** @type {any[]} */ args) =>
-  /** @type {(...args: any[]) => Promise<unknown>} */ (jobs[job])(...args);
+/** @type {Map<string, (...args: any[]) => Promise<unknown>>} */
+const byName = new Map(Object.entries(jobs));
+/** @param {string} job @param {any[]} args */
+async function run(job, args) {
+  const work = byName.get(job);
+  if (typeof work !== "function") throw new Error(`There is no job named ${job}`);
+  return work(...args);
+}
 
 if (inWorker) {
   scope.onmessage = async (/** @type {MessageEvent} */ { data }) => {

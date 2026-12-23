@@ -191,7 +191,7 @@ export async function openSockets() {
           { name: "a fetch to a public address", kind: "fetch", url: `https://example.com/?as=${from}` },
         ];
         const image = { name: "an image", kind: "image", url: `https://${HOST}:${away.page.port}/image.png` };
-        const nested = { name: "nested", kind: "worker", url: "/probe.mjs?as=nested", tries: tries("nested") };
+        const nested = { name: "nested", kind: "worker", tries: tries("nested") };
         const fromPage = await run("page", "reach", [...tries("page"), image]);
         const { nested: fromNested, ...fromWorker } = await run("worker", "reach", [...tries("worker"), nested]);
         await sleep(500);
