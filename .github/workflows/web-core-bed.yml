@@ -21,6 +21,7 @@ on:
       - scripts/web-core-switch.mjs
       - scripts/regressions/fixtures/device-files-backend.ts
       - scripts/regressions/fixtures/fake-provider.ts
+      - scripts/regressions/fixtures/preview-pictures.ts
       - package.json
       - pnpm-lock.yaml
       - .github/workflows/web-core-bed.yml

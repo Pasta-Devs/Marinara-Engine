@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, unlinkSync, wri
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { crc32 } from "node:zlib";
 
 const fixtureDir = mkdtempSync(join(tmpdir(), "marinara-gallery-previews-"));
@@ -92,6 +92,7 @@ try {
       assert.equal(response.headers["cache-control"], "public, max-age=0");
       const cached = await previewOf(`${source}/image.png`, width);
       assert.ok(cached);
+      assert.equal(basename(cached), `v3-${width}-${statSync(file).mtimeMs}-${key}.webp`, "Kept previews stay found");
       assert.deepEqual(response.rawPayload, readFileSync(cached));
       const metadata = sharp.prototype.metadata;
       sharp.prototype.metadata = () => {

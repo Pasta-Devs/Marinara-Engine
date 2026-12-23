@@ -27,6 +27,115 @@ function readPngDimensions(buffer: Uint8Array): ImageDimensions | null {
   return width > 0 && height > 0 ? { width, height } : null;
 }
 
+/** A PNG's chunks from its start, at most 1,024 of them, up to one that runs past the end of the file. */
+function* pngChunks(bytes: Uint8Array): Generator<{ type: string; data: Uint8Array }> {
+  const lengths = view(bytes);
+  for (let offset = 8, chunks = 0; offset + 12 <= bytes.length && chunks < 1024; chunks++) {
+    const end = offset + 8 + lengths.getUint32(offset);
+    if (end + 4 > bytes.length) return;
+    yield {
+      type: String.fromCharCode(...bytes.subarray(offset + 4, offset + 8)),
+      data: bytes.subarray(offset + 8, end),
+    };
+    offset = end + 4;
+  }
+}
+
+/**
+ * Whether a PNG is one still picture: an APNG's acTL must come before its first IDAT. Metadata before the pixels is
+ * skipped, however large (provenance data may exceed 64 KiB). False too when no pixels are found, as an animation could
+ * not be ruled out.
+ */
+export function isStillPng(bytes: Uint8Array): boolean {
+  for (const { type } of pngChunks(bytes)) {
+    if (type === "acTL") return false;
+    if (type === "IDAT") return true;
+  }
+  return false;
+}
+
+/** The orientation a PNG's EXIF block before its pixels gives, 1 to 8; 1 is upright, and the answer when none does. */
+export function pngOrientation(bytes: Uint8Array): number {
+  for (const { type, data: exif } of pngChunks(bytes)) {
+    if (type === "IDAT") break;
+    if (type !== "eXIf" || exif.length < 8) continue;
+    const data = view(exif);
+    // "II" is little-endian, "MM" big-endian. The first list of fields holds the picture's own.
+    const little = exif[0] === 0x49;
+    const list = data.getUint32(4, little);
+    if (list + 2 > exif.length) continue;
+    const end = Math.min(exif.length, list + 2 + data.getUint16(list, little) * 12);
+    for (let field = list + 2; field + 12 <= end; field += 12) {
+      if (data.getUint16(field, little) === 0x0112) return data.getUint16(field + 8, little);
+    }
+  }
+  return 1;
+}
+
+type IsoBox = { name: string; start: number; end: number };
+
+/** The boxes in a part of an AVIF, at most 1,024: each is its length, its name and its contents, given by place. */
+function* isoBoxes(data: DataView, part: { start: number; end: number }): Generator<IsoBox> {
+  for (let at = part.start, count = 0; at + 8 <= part.end && count < 1024; count++) {
+    const end = at + data.getUint32(at);
+    if (end < at + 8 || end > part.end) return;
+    yield { name: isoName(data, at + 4), start: at + 8, end };
+    at = end;
+  }
+}
+
+const isoName = (data: DataView, at: number) =>
+  String.fromCharCode(data.getUint8(at), data.getUint8(at + 1), data.getUint8(at + 2), data.getUint8(at + 3));
+
+/**
+ * The size of an AVIF's own picture as it is stored, before the turn its file asks for. A file holds several (a grid's
+ * tiles, the transparency, a thumbnail) and a list of properties they share, so the size is the one its primary item is
+ * given. Null for an image sequence, for a picture its file crops, and when the size is not found; throws a RangeError
+ * for a file whose lists run past its end.
+ */
+export function stillAvifDimensions(bytes: Uint8Array): ImageDimensions | null {
+  const data = view(bytes);
+  const inside = (part: { start: number; end: number } | undefined, name: string) =>
+    part && [...isoBoxes(data, part)].find((box) => box.name === name);
+  const file = { start: 0, end: bytes.length };
+  const brands = inside(file, "ftyp");
+  if (!brands) return null;
+  for (let at = brands.start; at + 4 <= brands.end; at += 4) if (isoName(data, at) === "avis") return null;
+  const meta = inside(file, "meta");
+  // Its contents begin with a version and flags, four bytes, as "pitm", "ipma" and "ispe" do.
+  const described = meta && { start: meta.start + 4, end: meta.end };
+  const primary = inside(described, "pitm");
+  const properties = inside(described, "iprp");
+  const shared = inside(properties, "ipco");
+  const given = inside(properties, "ipma");
+  if (!primary || !shared || !given) return null;
+
+  const primaryId = data.getUint8(primary.start)
+    ? data.getUint32(primary.start + 4)
+    : data.getUint16(primary.start + 4);
+  const longIds = data.getUint8(given.start) > 0;
+  const longIndexes = (data.getUint8(given.start + 3) & 1) === 1;
+  let at = given.start + 8;
+  for (let items = data.getUint32(given.start + 4); items > 0; items--) {
+    const id = longIds ? data.getUint32(at) : data.getUint16(at);
+    at += longIds ? 4 : 2;
+    const count = data.getUint8(at++);
+    if (id !== primaryId) {
+      at += longIndexes ? count * 2 : count;
+      continue;
+    }
+    // The top bit of an index says whether a reader must know the property.
+    const list = [...isoBoxes(data, shared)];
+    const own = Array.from({ length: count }, (_, index) =>
+      longIndexes ? data.getUint16(at + index * 2) & 0x7fff : data.getUint8(at + index) & 0x7f,
+    ).map((index) => list[index - 1]);
+    const size = own.find((property) => property?.name === "ispe");
+    if (!size || own.some((property) => property?.name === "clap")) return null;
+    return { width: data.getUint32(size.start + 4), height: data.getUint32(size.start + 8) };
+  }
+  return null;
+}
+
 function readGifDimensions(buffer: Uint8Array): ImageDimensions | null {
   if (buffer.length < 10) return null;
   const header = String.fromCharCode(...buffer.subarray(0, 6));

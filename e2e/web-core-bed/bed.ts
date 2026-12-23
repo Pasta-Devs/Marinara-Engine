@@ -12,7 +12,7 @@
 //   interface's files are already on the phone, and a worker would keep a second copy of them and stand in front of
 //   every request. The client's registration fails quietly, as it does in a browser without service workers.
 // - A fake OpenAI-compatible provider, the only address the core's HTTP reaches.
-// node e2e/web-core-bed/start.ts runs it on its own. The checks (device-core.bed.ts, run with
+// node e2e/web-core-bed/start.ts runs it on its own. The checks (the *.bed.ts files, run with
 // playwright.web-core.config.ts) start one for each browser; their global setup (global-setup.ts) builds the core bundle.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
