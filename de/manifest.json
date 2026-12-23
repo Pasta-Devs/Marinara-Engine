@@ -1,6 +1,6 @@
 {
   "language": "de",
-  "sourceCommit": "a9e2ef7e989c7191340ed9a53167562b616f9f09",
+  "sourceCommit": "722c0f4497c46e07b969b8c5574ba2d011902445",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -369,8 +369,8 @@
     },
     {
       "path": "development/localization.md",
-      "sha256": "f39b3e9e80d8e7b03deb0b8dfb59d130940c2b7091ee1dd134793c73d4c480e8",
-      "bytes": 12221
+      "sha256": "9848a8ed3d94cbad4136e5cbeefefdd85d4b185195df46e220351dd5c71d7b04",
+      "bytes": 12704
     },
     {
       "path": "development/logging.md",

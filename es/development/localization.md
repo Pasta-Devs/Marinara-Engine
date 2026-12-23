@@ -60,6 +60,7 @@ Usa claves semánticas organizadas por área de la interfaz. No uses una frase e
 - Deja sin cambios los nombres de producto como Marinara Engine, a menos que el proyecto adopte un nombre localizado oficial.
 - Iguala el significado y el tono de `en.json`; evita agregar comportamientos o promesas que el origen en inglés no hace.
 - Comprueba que las etiquetas traducidas quepan en computadora y en el teléfono.
+- Las claves que empiezan por `desktop.` son el texto del menú de la bandeja, los diálogos y las ventanas de progreso de la app de escritorio. Cuando uno de esos textos nombre un botón o un elemento del menú, usa las palabras con las que lo tradujiste. La app muestra el texto en inglés en lugar de una traducción que cambie un `{{token}}`, contenga un `<` o sea solo "OK", "Yes", "No", "Cancel", "Retry" o "Close" cuando el texto en inglés es otro.
 
 Los paquetes de la comunidad pueden omitir claves temporalmente mientras se prepara la traducción de un área. Las claves que faltan usan el inglés. El validador de paquetes informa de la cobertura y de las claves obsoletas, que Engine ignora. Las traducciones vacías (salvo las excepciones existentes de sufijos vacíos intencionados), los metadatos incorrectos y los cambios en tokens de interpolación o texto enriquecido no pasan la validación. Los cambios de nombre y las eliminaciones de claves deben reflejarse en los paquetes o seguirse en una incidencia `[ui-i18n]`.
 

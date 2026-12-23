@@ -66,6 +66,7 @@ zwykła korekta tekstu unieważniłaby wtedy każde tłumaczenie.
 - Nazwy produktów, na przykład Marinara Engine, zostają bez zmian, dopóki projekt nie przyjmie oficjalnej wersji lokalnej.
 - Trzymaj się znaczenia i tonu pliku `en.json`; nie dodawaj zachowań ani obietnic, których nie ma w źródle angielskim.
 - Sprawdź, czy przetłumaczone etykiety mieszczą się na ekranie komputera i telefonu.
+- Klucze zaczynające się od `desktop.` to tekst menu w zasobniku, okien dialogowych i okien postępu aplikacji desktopowej. Gdy taki tekst wymienia przycisk albo pozycję menu, użyj słów, którymi je przetłumaczysz. Aplikacja pokazuje tekst angielski zamiast tłumaczenia, które zmienia `{{token}}`, zawiera `<` albo składa się tylko z „OK”, „Yes”, „No”, „Cancel”, „Retry” lub „Close”, choć tekst angielski jest inny.
 
 Pakiety społecznościowe mogą chwilowo pomijać klucze podczas przygotowywania tłumaczenia danego obszaru. Brakujące klucze korzystają z angielskiego. Walidator pakietów raportuje pokrycie i nieaktualne klucze, które silnik ignoruje. Puste tłumaczenia (poza istniejącymi, celowo pustymi przyrostkami), błędne metadane oraz zmienione znaczniki interpolacji lub tekstu sformatowanego nie przechodzą walidacji. Zmiany nazw i usunięcia kluczy trzeba odzwierciedlić w pakietach albo śledzić w zgłoszeniu `[ui-i18n]`.
 

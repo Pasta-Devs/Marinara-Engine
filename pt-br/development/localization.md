@@ -64,6 +64,7 @@ redação invalidaria todas as traduções.
 - Mantenha os nomes de produto, como Marinara Engine, sem tradução, a menos que o projeto adote um nome oficial traduzido.
 - Acompanhe o sentido e o tom do arquivo `en.json`. Não acrescente comportamentos nem promessas que o texto em inglês não faz.
 - Confira se as etiquetas traduzidas cabem na tela do computador e do celular.
+- As chaves que começam com `desktop.` são o texto do menu da bandeja, das caixas de diálogo e das janelas de progresso do aplicativo para computador. Quando um desses textos citar um botão ou um item de menu, use as palavras com que você o traduziu. O aplicativo mostra o texto em inglês no lugar de uma tradução que altere um `{{token}}`, contenha um `<` ou seja só "OK", "Yes", "No", "Cancel", "Retry" ou "Close" quando o texto em inglês é outro.
 
 Os pacotes da comunidade podem omitir chaves temporariamente durante a preparação de uma tradução por área. Chaves ausentes usam o inglês. O validador de pacotes informa a cobertura e as chaves obsoletas, que Engine ignora. Traduções vazias (exceto as exceções existentes de sufixos intencionalmente vazios), metadados inválidos e alterações em tokens de interpolação ou texto formatado falham na validação. Replique renomeações e remoções de chaves nos pacotes ou acompanhe essas mudanças em uma issue `[ui-i18n]`.
 

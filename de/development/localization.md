@@ -64,6 +64,7 @@ Schon eine gewöhnliche Textkorrektur würde sonst sämtliche Übersetzungen ent
 - Produktnamen wie Marinara Engine bleiben unverändert, solange das Projekt keinen offiziellen übersetzten Namen einführt.
 - Triff Bedeutung und Ton von `en.json`; ergänze kein Verhalten und keine Zusagen, die das englische Original nicht macht.
 - Prüfe, ob die übersetzten Beschriftungen am Desktop und auf dem Handy passen.
+- Schlüssel, die mit `desktop.` beginnen, sind der Text im Tray-Menü, in den Dialogen und in den Fortschrittsfenstern der Desktop-App. Nennt ein solcher Text eine Schaltfläche oder einen Menüeintrag, verwende deine Übersetzung dafür. Die App zeigt den englischen Text statt einer Übersetzung, die ein `{{token}}` ändert, ein `<` enthält oder nur aus „OK“, „Yes“, „No“, „Cancel“, „Retry“ oder „Close“ besteht, obwohl der englische Text anders lautet.
 
 Community-Pakete dürfen vorübergehend Schlüssel auslassen, während eine Bereichsübersetzung entsteht. Fehlende Schlüssel fallen auf Englisch zurück. Der Paketvalidator meldet Abdeckung und veraltete Schlüssel, die die Engine ignoriert. Leere Übersetzungen (außer den vorhandenen absichtlich leeren Suffixen), ungültige Metadaten und veränderte Interpolations- oder Rich-Text-Tokens bestehen die Validierung nicht. Benenne Schlüssel auch in den Paketen um oder entferne sie dort; alternativ verfolge dies in einem `[ui-i18n]`-Folge-Issue.
 
