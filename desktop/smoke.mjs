@@ -50,7 +50,7 @@ import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { _electron as electron } from "playwright-core";
 import { STOP_TIMEOUT_MS } from "../scripts/server-supervisor.mjs";
-import { freePort, NO_UPDATES } from "./smoke-app.mjs";
+import { freePort, NO_UPDATES, ownFolders } from "./smoke-app.mjs";
 import { photo } from "./test-pictures.mjs";
 import { makeWindowSecret, WINDOW_SECRET_HEADER } from "./window-secret.mjs";
 
@@ -99,6 +99,7 @@ const LOG_LIMIT_BYTES = 10 * 1024 * 1024;
 // PORT comes from the .env file, not the environment: the in-app restart below changes it.
 mkdirSync(dataDir, { recursive: true });
 writeFileSync(envFile, `PORT=${new URL(origin).port}\n`);
+const own = ownFolders(scratch);
 // TLS comes from the .env file only: the packaged run turns it on there.
 const {
   PORT: _port,
@@ -110,6 +111,7 @@ const {
 } = process.env;
 const env = {
   ...inherited,
+  ...own.env,
   // A packaged app carries no Claude Code: the computer's own one stays out of the test, so it shows what the app
   // does on a computer without one. On Linux it runs in Italian, a language it carries no Chromium language file for.
   ...(packaged
@@ -1089,6 +1091,7 @@ try {
   console.log("[smoke] A restart onto an unusable PORT was reported and the app quit.");
 
   if (appFolder && appFolderBefore) {
+    own.used();
     const storage = join(dataDir, "storage");
     assert.ok(existsSync(storage) && readdirSync(storage).length > 0, `the data is in ${dataDir}`);
     assert.ok(existsSync(envFile), `the .env is in ${dataDir}`);
