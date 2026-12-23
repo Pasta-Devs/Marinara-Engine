@@ -13,6 +13,7 @@
 // everything else must keep answering with that folder: Professor Mari's journal and queued messages, the profile
 // backup, the roots pictures are served from. Each case runs in a server process of its own, whose .env gives the
 // folders at its start.
+// regression-layout: source-path the server processes import these modules; no source is read as text.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
