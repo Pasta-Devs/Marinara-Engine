@@ -73,13 +73,15 @@ test("personas share the existing voice selector and assignment shape @desktop-o
     await choices.locator(`[data-pick-row][title="${name} (Persona)"]`).click();
     releaseRefetch();
     const voice = card.getByTestId(`tts-custom-voice-input-character-${persona.id}`);
-    await voice.fill("persona-voice");
+    await voice.getByRole("combobox").click();
+    await page.getByPlaceholder(/Search or type a voice/).fill("persona-voice");
+    await page.locator("[data-pick-row]").filter({ hasText: "persona-voice" }).click();
     await expect
       .poll(() => config.voiceAssignments)
       .toEqual([{ characterId: persona.id, characterName: name, voice: "persona-voice" }]);
     await page.reload();
     await openJobSettings(page, "voice");
-    await expect(voice).toHaveValue("persona-voice");
+    await expect(voice.getByRole("combobox")).toHaveAttribute("data-value", "persona-voice");
     for (const theme of ["dark", "light"] as const) {
       await page.evaluate(async (theme) => {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);

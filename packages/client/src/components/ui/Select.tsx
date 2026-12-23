@@ -50,6 +50,11 @@ export type SelectProps<T extends string> = {
    * picked. For a field with no width of its own.
    */
   fitLongestOption?: boolean;
+  /**
+   * Also takes text the list does not hold (a voice mix): typed into the search box, it shows as a last row with this
+   * label. A picked value of that kind starts in the search box, so it can be changed instead of typed again.
+   */
+  typed?: { rowLabel: (text: string) => string; searchLabel: string; icon?: ReactNode };
 };
 
 export function Select<T extends string>({
@@ -66,10 +71,13 @@ export function Select<T extends string>({
   searchable,
   buttonRef,
   fitLongestOption,
+  typed,
 }: SelectProps<T>) {
   const { t } = useEngineTranslation();
   const { open, triggerRef, close, toggle } = useFieldWindow(disabled);
   const selected = options.find((option) => option.value === value);
+  const typedValue = typed && value && !selected ? value : "";
+  const selectedLabel = selected?.label ?? (typedValue || undefined);
   // Re-picking the current option is no change, as with a native select.
   const pick = (next: T | undefined) => {
     if (next !== undefined && next !== value) onChange(next);
@@ -87,7 +95,7 @@ export function Select<T extends string>({
     }
   };
 
-  const withSearch = searchable ?? options.length >= SELECT_SEARCH_MIN;
+  const withSearch = Boolean(typed) || (searchable ?? options.length >= SELECT_SEARCH_MIN);
   return (
     <>
       <button
@@ -112,8 +120,10 @@ export function Select<T extends string>({
         {fitLongestOption ? (
           // Every label in one grid cell: the cell takes the longest one's width, and only the picked one shows.
           <span className="grid min-w-0 flex-1">
-            <span className={cn("col-start-1 row-start-1 truncate", !selected && "text-[var(--muted-foreground)]")}>
-              {selected?.label ?? placeholder ?? ""}
+            <span
+              className={cn("col-start-1 row-start-1 truncate", !selectedLabel && "text-[var(--muted-foreground)]")}
+            >
+              {selectedLabel ?? placeholder ?? ""}
             </span>
             {options.map((option) => (
               <span key={option.value} aria-hidden="true" className="invisible col-start-1 row-start-1 truncate">
@@ -122,8 +132,8 @@ export function Select<T extends string>({
             ))}
           </span>
         ) : (
-          <span className={cn("min-w-0 flex-1 truncate", !selected && "text-[var(--muted-foreground)]")}>
-            {selected?.label ?? placeholder ?? ""}
+          <span className={cn("min-w-0 flex-1 truncate", !selectedLabel && "text-[var(--muted-foreground)]")}>
+            {selectedLabel ?? placeholder ?? ""}
           </span>
         )}
         <PickerChevron open={open} />
@@ -149,7 +159,15 @@ export function Select<T extends string>({
             }}
             searchable={withSearch}
             listLabel={label}
-            searchLabel={t("ui.select.search")}
+            searchLabel={typed?.searchLabel ?? t("ui.select.search")}
+            initialSearch={typedValue}
+            typedItem={
+              typed &&
+              ((text) =>
+                options.some((option) => option.value === text)
+                  ? null
+                  : { id: text, label: typed.rowLabel(text), icon: typed.icon })
+            }
             emptyLabel={t("ui.select.empty")}
             noMatchesLabel={t("ui.select.noMatches")}
           />

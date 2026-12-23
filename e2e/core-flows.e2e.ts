@@ -12397,9 +12397,14 @@ test("OpenAI-compatible TTS accepts and persists a custom Kokoro voice mix", asy
   const ttsCard = ttsConfigCard(page);
 
   const customVoiceInput = ttsCard.getByTestId("tts-custom-voice-input-global");
-  await expect(customVoiceInput).toHaveAttribute("placeholder", /Custom voice or mix/);
-  await customVoiceInput.fill(kokoroMix);
+  await customVoiceInput.getByRole("combobox").click();
+  const search = page.getByPlaceholder(/Search or type a voice/);
+  await search.fill(kokoroMix);
+  await page.locator("[data-pick-row]").filter({ hasText: kokoroMix }).click();
   await expect.poll(() => mockConfig.voice).toBe(kokoroMix);
+  // A mix is changed where it was typed, not typed again.
+  await customVoiceInput.getByRole("combobox").click();
+  await expect(search).toHaveValue(kokoroMix);
 });
 
 test("ElevenLabs exposes scrollable account voices for the shared voice and each character", async ({

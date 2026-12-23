@@ -12,7 +12,7 @@ import { getCharacterNameVoice, getCharacterVoiceAssignment, resolveTTSVoiceForS
 import { ttsService } from "../../lib/tts-service";
 import { cn } from "../../lib/utils";
 import { openAddConnection } from "../../lib/add-connection";
-import { buildTTSVoiceOptions, CustomizableVoiceInput, VoiceSelect } from "../panels/settings/TTSConfigCard";
+import { buildTTSVoiceOptions, CustomizableVoiceSelect, VoiceSelect } from "../panels/settings/TTSConfigCard";
 import { Spinner } from "../ui/Spinner";
 
 const SAVE_DELAY_MS = 600;
@@ -163,7 +163,7 @@ export function CharacterVoicePicker({
     <div className="space-y-1.5">
       <div className="flex min-w-0 items-center gap-2">
         {config.source === "openai" ? (
-          <CustomizableVoiceInput
+          <CustomizableVoiceSelect
             value={voice}
             options={voiceOptions}
             placeholder={emptyVoiceLabel}

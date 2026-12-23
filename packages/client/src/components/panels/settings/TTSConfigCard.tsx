@@ -1,6 +1,6 @@
 // TTS Configuration Card (Connections Panel)
 import { saveBlobToDevice } from "../../../lib/file-download";
-import { useState, useEffect, useId, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Volume2, Check, RefreshCw, Play, Square, Plus, X, Download, UserRound, AlertTriangle } from "lucide-react";
 import { cn } from "../../../lib/utils";
 import { toast } from "sonner";
@@ -446,6 +446,7 @@ function TtsSearchableSelect({
   ariaLabel,
   optionKind,
   compact = false,
+  allowTyped = false,
   onChange,
 }: {
   value: string;
@@ -455,6 +456,8 @@ function TtsSearchableSelect({
   ariaLabel: string;
   optionKind: "character" | "voice";
   compact?: boolean;
+  /** Also take a voice the list does not hold, such as a mix. */
+  allowTyped?: boolean;
   onChange: (value: string) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
@@ -475,11 +478,22 @@ function TtsSearchableSelect({
           })),
           // A saved value the list no longer offers (a deleted character, a list still loading) still shows as itself,
           // as a saved voice does, instead of reading as unassigned.
-          ...(value && !options.some((option) => option.id === value) ? [{ value, label: value, icon }] : []),
+          ...(value && !allowTyped && !options.some((option) => option.id === value)
+            ? [{ value, label: value, icon }]
+            : []),
         ]}
         onChange={(next) => onChange(next === TTS_NONE ? "" : next)}
         disabled={disabled}
         searchable={options.length > 8}
+        typed={
+          allowTyped
+            ? {
+                rowLabel: (voice) => localizeUi("ui.panels.ttsconfigcard.useTypedVoice", { voice }),
+                searchLabel: localizeUi("ui.panels.ttsconfigcard.searchOrTypeVoice"),
+                icon,
+              }
+            : undefined
+        }
         className={cn(
           SETTINGS_CHROME_FIELD_CLASS,
           "min-w-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
@@ -525,7 +539,8 @@ export function VoiceSelect({
   );
 }
 
-export function CustomizableVoiceInput({
+/** The voice list for a server that also takes voices it does not list, such as a Kokoro mix: type one to use it. */
+export function CustomizableVoiceSelect({
   value,
   options,
   placeholder,
@@ -542,27 +557,23 @@ export function CustomizableVoiceInput({
   compact?: boolean;
   onChange: (value: string) => void;
 }) {
-  const listId = useId();
   return (
-    <div className="min-w-0 flex-1">
-      <Input
-        type="text"
-        list={listId}
+    <div className="flex min-w-0 flex-1" data-testid={testId}>
+      <TtsSearchableSelect
         value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className={cn(SETTINGS_CHROME_INPUT_CLASS, compact && "py-2 text-xs")}
+        options={options.map((option) => ({
+          id: option.id,
+          label: formatVoiceOptionLabel(option),
+          searchText: readVoiceMetadata(option),
+        }))}
+        disabled={false}
         placeholder={placeholder}
-        aria-label={ariaLabel}
-        autoComplete="off"
-        data-testid={testId}
+        ariaLabel={ariaLabel}
+        optionKind="voice"
+        compact={compact}
+        allowTyped
+        onChange={onChange}
       />
-      <datalist id={listId}>
-        {options.map((option) => (
-          <option key={option.id} value={option.id}>
-            {formatVoiceOptionLabel(option)}
-          </option>
-        ))}
-      </datalist>
     </div>
   );
 }
@@ -1404,10 +1415,10 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
               }}
             />
           ) : source === "openai" ? (
-            <CustomizableVoiceInput
+            <CustomizableVoiceSelect
               value={voice}
               options={voiceOptions}
-              placeholder={localizeUi("ui.panels.ttsconfigcard.customVoiceOrKokoroMix")}
+              placeholder={localizeUi("ui.panels.ttsconfigcard.selectVoice")}
               ariaLabel={localizeUi("ui.panels.ttsconfigcard.allCharactersVoice")}
               testId="tts-custom-voice-input-global"
               onChange={(nextVoice) => {
@@ -1478,11 +1489,11 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
               />
               <div className="flex min-w-0 gap-2">
                 {source === "openai" ? (
-                  <CustomizableVoiceInput
+                  <CustomizableVoiceSelect
                     value={assignment.voice}
                     onChange={(nextVoice) => handleVoiceAssignmentVoiceChange(index, nextVoice)}
                     options={voiceOptions}
-                    placeholder={localizeUi("ui.panels.ttsconfigcard.customVoiceOrKokoroMix")}
+                    placeholder={localizeUi("ui.panels.ttsconfigcard.selectVoice")}
                     ariaLabel={localizeUi("ui.panels.ttsconfigcard.characterVoiceFor", {
                       name: assignment.characterName || localizeUi("ui.panels.appearancesettings.character"),
                     })}
@@ -1583,10 +1594,10 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                   onChange={changeNarratorVoice}
                 />
               ) : narratorVoiceSource === "openai" ? (
-                <CustomizableVoiceInput
+                <CustomizableVoiceSelect
                   value={narratorVoiceValue}
                   options={narratorVoiceOptions}
-                  placeholder={localizeUi("ui.panels.ttsconfigcard.customVoiceOrKokoroMix")}
+                  placeholder={localizeUi("ui.panels.ttsconfigcard.selectVoice")}
                   ariaLabel={localizeUi("ui.panels.ttsconfigcard.narratorVoice")}
                   testId="tts-custom-voice-input-narrator"
                   onChange={changeNarratorVoice}

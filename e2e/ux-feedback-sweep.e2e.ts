@@ -276,14 +276,22 @@ test("UX sweep: Character Voice names a same-name card's voice and keeps typing 
     await openEditor(page, "Character", auId);
     const editor = page.locator(".mari-editor-shell");
     await openEditorSection(page, "Voice");
-    const input = editor.locator('[data-editor-section="voice"]').getByTestId("character-voice-input");
+    const input = editor
+      .locator('[data-editor-section="voice"]')
+      .getByTestId("character-voice-input")
+      .getByRole("combobox");
+    const pickVoice = async (voice: string) => {
+      await input.click();
+      await page.getByPlaceholder(/Search or type a voice/).fill(voice);
+      await page.locator("[data-pick-row]").filter({ hasText: voice }).click();
+    };
     // Without a voice of its own, the copy speaks with the original card's voice, so it must not say "Default voice".
-    await expect(input).toHaveAttribute("placeholder", "echo (from a card with a matching name)");
+    await expect(input).toHaveText("echo (from a card with a matching name)");
 
     // Another tab saves a new speed after this page read the config. Saving a voice here must keep it.
     const latest = await (await request.get("/api/tts/config")).json();
     expect((await request.put("/api/tts/config", { data: { ...latest, speed: 1.5 } })).ok()).toBeTruthy();
-    await input.fill("nova");
+    await pickVoice("nova");
     await expect.poll(savedVoice).toBe("nova");
     const saved = await (await request.get("/api/tts/config")).json();
     expect(saved.speed).toBe(1.5);
@@ -294,14 +302,14 @@ test("UX sweep: Character Voice names a same-name card's voice and keeps typing 
       await new Promise<void>((release) => heldSaves.push(release));
       await route.continue();
     });
-    await input.fill("abc");
+    await pickVoice("abc");
     await expect.poll(() => heldSaves.length).toBe(1);
-    await input.pressSequentially("d");
+    await pickVoice("abcd");
     // The next save waits for the held one, so the server gets the saves in the order they were made. A fixed wait:
     // no second save may go out in this time.
     await page.waitForTimeout(1_000);
     expect(heldSaves).toHaveLength(1);
-    // The first save lands and is refetched while the second is held; the typed "abcd" must outlive that "abc".
+    // The first save lands and is refetched while the second is held; the picked "abcd" must outlive that "abc".
     const refetched = page.waitForResponse(
       (response) => response.request().method() === "GET" && new URL(response.url()).pathname === "/api/tts/config",
     );
@@ -309,10 +317,10 @@ test("UX sweep: Character Voice names a same-name card's voice and keeps typing 
     await expect.poll(() => heldSaves.length).toBe(2);
     await expect.poll(savedVoice).toBe("abc");
     await refetched;
-    await expect(input).toHaveValue("abcd");
+    await expect(input).toHaveAttribute("data-value", "abcd");
     heldSaves[1]!();
     await expect.poll(savedVoice).toBe("abcd");
-    await expect(input).toHaveValue("abcd");
+    await expect(input).toHaveAttribute("data-value", "abcd");
 
     // A failed save shows an error and the saved voice again, and does not stop the next pick from saving.
     await page.unroute("**/api/tts/config/voice-assignment");
@@ -321,12 +329,12 @@ test("UX sweep: Character Voice names a same-name card's voice and keeps typing 
       (route) => route.fulfill({ status: 500, json: { error: "Internal Server Error" } }),
       { times: 1 },
     );
-    await input.fill("fable");
+    await pickVoice("fable");
     await expect(
       page.locator('[data-sonner-toast][data-type="error"]').filter({ hasText: "Could not save the voice." }),
     ).toBeVisible();
-    await expect(input).toHaveValue("abcd");
-    await input.fill("sage");
+    await expect(input).toHaveAttribute("data-value", "abcd");
+    await pickVoice("sage");
     await expect.poll(savedVoice).toBe("sage");
   } finally {
     for (const release of heldSaves) release();
