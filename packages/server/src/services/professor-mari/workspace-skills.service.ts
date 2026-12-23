@@ -105,7 +105,7 @@ export class ProfessorMariWorkspaceSkillsService {
   async create(input: SkillDraft): Promise<MariWorkspaceSkillDetail> {
     await this.ensureStorage();
     this.assertContent(input.content);
-    const records = await this.readRecords();
+    const records = await this.loadRecords();
     const frontmatter = parseFrontmatter(input.content);
     const name = normalizeSkillName(
       input.name ?? frontmatter.name,
@@ -133,9 +133,9 @@ export class ProfessorMariWorkspaceSkillsService {
     await this.ensureStorage();
     await this.assertNotBuiltin(id);
     const safeId = assertSafeSkillId(id);
-    const records = await this.readRecords();
+    const records = await this.loadRecords();
     const index = records.findIndex((record) => record.id === safeId);
-    if (index < 0) throw new Error("Skill not found");
+    if (index < 0) throw Object.assign(new Error("Skill not found"), { statusCode: 404 });
     const current = records[index]!;
 
     const previousContent = await readSkillFile(current.id);
@@ -165,9 +165,9 @@ export class ProfessorMariWorkspaceSkillsService {
     await this.ensureStorage();
     await this.assertNotBuiltin(id);
     const safeId = assertSafeSkillId(id);
-    const records = await this.readRecords();
+    const records = await this.loadRecords();
     const record = records.find((entry) => entry.id === safeId);
-    if (!record) throw new Error("Skill not found");
+    if (!record) throw Object.assign(new Error("Skill not found"), { statusCode: 404 });
     await removeSkillFolder(record.id);
     await this.writeRecords(records.filter((entry) => entry.id !== record.id));
   }
@@ -216,41 +216,48 @@ export class ProfessorMariWorkspaceSkillsService {
     return `user-${name}`.slice(0, 64).replace(/-+$/g, "");
   }
 
+  /** The user's skills, or none when the index cannot be read, so the shipped ones still list. */
   private async readRecords(): Promise<SkillRecord[]> {
-    if (!skillIndexExists()) return [];
     try {
-      const parsed = JSON.parse(await readSkillIndex()) as unknown;
-      if (!Array.isArray(parsed)) return [];
-      const records: SkillRecord[] = [];
-      const usedIds = new Set<string>();
-      for (const entry of parsed.filter(
-        (entry): entry is Partial<SkillRecord> => !!entry && typeof entry === "object",
-      )) {
-        const baseId = normalizeSkillId(typeof entry.id === "string" ? entry.id : entry.name, "skill");
-        let id = baseId;
-        let suffix = 2;
-        while (usedIds.has(id)) {
-          id = appendSkillIdSuffix(baseId, suffix);
-          suffix += 1;
-        }
-        usedIds.add(id);
-        records.push({
-          id,
-          name: normalizeSkillName(entry.name, "skill"),
-          description:
-            typeof entry.description === "string" && entry.description.trim()
-              ? entry.description.slice(0, MAX_SKILL_DESCRIPTION_LENGTH)
-              : "User-defined Professor Mari skill.",
-          enabled: entry.enabled !== false,
-          createdAt: typeof entry.createdAt === "string" ? entry.createdAt : now(),
-          updatedAt: typeof entry.updatedAt === "string" ? entry.updatedAt : now(),
-        });
-      }
-      return records;
+      return await this.loadRecords();
     } catch (err) {
       logger.warn(err, "[Professor Mari] failed to read workspace skill index");
       return [];
     }
+  }
+
+  /**
+   * The user's skills. Throws when the index cannot be read, so a change neither takes that for an unknown skill nor
+   * saves a new list over the damaged one.
+   */
+  private async loadRecords(): Promise<SkillRecord[]> {
+    if (!skillIndexExists()) return [];
+    const parsed = JSON.parse(await readSkillIndex()) as unknown;
+    if (!Array.isArray(parsed)) throw new Error("The skill index is not a list");
+    const records: SkillRecord[] = [];
+    const usedIds = new Set<string>();
+    for (const entry of parsed.filter((entry): entry is Partial<SkillRecord> => !!entry && typeof entry === "object")) {
+      const baseId = normalizeSkillId(typeof entry.id === "string" ? entry.id : entry.name, "skill");
+      let id = baseId;
+      let suffix = 2;
+      while (usedIds.has(id)) {
+        id = appendSkillIdSuffix(baseId, suffix);
+        suffix += 1;
+      }
+      usedIds.add(id);
+      records.push({
+        id,
+        name: normalizeSkillName(entry.name, "skill"),
+        description:
+          typeof entry.description === "string" && entry.description.trim()
+            ? entry.description.slice(0, MAX_SKILL_DESCRIPTION_LENGTH)
+            : "User-defined Professor Mari skill.",
+        enabled: entry.enabled !== false,
+        createdAt: typeof entry.createdAt === "string" ? entry.createdAt : now(),
+        updatedAt: typeof entry.updatedAt === "string" ? entry.updatedAt : now(),
+      });
+    }
+    return records;
   }
 
   private async writeRecords(records: SkillRecord[]) {
@@ -269,7 +276,9 @@ export class ProfessorMariWorkspaceSkillsService {
   }
 
   private assertContent(content: string) {
-    if (!skillInstructions(content)) throw new Error("Skill instructions are required.");
+    if (!skillInstructions(content)) {
+      throw Object.assign(new Error("Skill instructions are required."), { statusCode: 400 });
+    }
     if (content.length > MAX_SKILL_CONTENT_LENGTH) {
       throw new Error(`Skill content must be ${MAX_SKILL_CONTENT_LENGTH} characters or fewer.`);
     }

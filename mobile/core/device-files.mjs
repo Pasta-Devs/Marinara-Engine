@@ -2,7 +2,8 @@
 // The phone build's file backend on Android (#11270): the DeviceFileBackend that the core's file layer
 // (packages/server/src/platform-web/device-files.ts) asks for its list, reads and changes, over the app's channel to
 // android/.../DeviceFilesPlugin.java. Only a page of the app's own origin has the channel; the core's page imports this
-// module when it starts. File contents travel as ArrayBuffers, or as base64 strings where the web view cannot send an
+// module when it starts. The iPhone's page half is ios-files.mjs, which reads a list and checks numbers with this one's
+// functions. File contents travel as ArrayBuffers, or as base64 strings where the web view cannot send an
 // ArrayBuffer, and never through Capacitor's bridge or JSON. The message format is described in DeviceFilesPlugin.
 
 /** @typedef {{ path: string, folder: boolean, size: number, mtimeMs: number }} DeviceFileEntry */
@@ -127,20 +128,7 @@ export async function openAppFiles(options = {}) {
 
   return {
     async list() {
-      const { contents } = await send({ op: "list" });
-      // Four fields per entry, each ended by a NUL, which no file name holds: kind, size, time, path.
-      const fields = decoder.decode(contents).split("\0");
-      /** @type {DeviceFileEntry[]} */
-      const entries = [];
-      for (let at = 0; at + 3 < fields.length; at += 4) {
-        entries.push({
-          path: fields[at + 3],
-          folder: fields[at] === "D",
-          size: Number(fields[at + 1]),
-          mtimeMs: Number(fields[at + 2]),
-        });
-      }
-      return entries;
+      return entriesOf((await send({ op: "list" })).contents);
     },
     async read(path) {
       return /** @type {Uint8Array} */ ((await send({ op: "read", path })).contents);
@@ -178,11 +166,31 @@ export async function openAppFiles(options = {}) {
 }
 
 /**
+ * The entries in an app's answer to list: four fields each, ended by a NUL, which no file name holds: kind, size, time
+ * and path. The iPhone's page half (ios-files.mjs) reads the same.
+ * @param {Uint8Array | undefined} contents
+ */
+export function entriesOf(contents) {
+  const fields = decoder.decode(contents).split("\0");
+  /** @type {DeviceFileEntry[]} */
+  const entries = [];
+  for (let at = 0; at + 3 < fields.length; at += 4) {
+    entries.push({
+      path: fields[at + 3],
+      folder: fields[at] === "D",
+      size: Number(fields[at + 1]),
+      mtimeMs: Number(fields[at + 2]),
+    });
+  }
+  return entries;
+}
+
+/**
  * A position, length or size as the contract takes it, refused here with EINVAL as the app refuses it, so a value JSON
  * cannot carry (NaN, a BigInt) answers the same.
  * @param {number} value
  */
-function whole(value) {
+export function whole(value) {
   if (Number.isSafeInteger(value) && value >= 0) return value;
   throw Object.assign(new Error(`EINVAL: ${String(value)} is not a whole number from 0 to 2^53 - 1`), {
     code: "EINVAL",

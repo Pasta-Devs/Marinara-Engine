@@ -141,35 +141,36 @@ export function pickMusicFolder(): Promise<string | null> {
  * Opens the music file at `canonicalPath`, bound to its check: a link swapped in after the check would make the open
  * follow it, so the opened file must still be the one `recheck` finds at a path inside the folders (same device and
  * inode) (#8915). Null when it cannot be opened or is no longer that file; a failure in `recheck` closes it and throws.
+ * `size` and `mtimeMs` are the opened file's, from the stat that check compared.
  */
 export async function openUnchangedMusicFile(
   canonicalPath: string,
   recheck: (path: string) => Promise<string | null>,
-): Promise<FileHandle | null> {
+): Promise<{ handle: FileHandle; size: number; mtimeMs: number } | null> {
   let handle: FileHandle;
   try {
     handle = await open(canonicalPath, "r");
   } catch {
     return null;
   }
-  let sameFile = false;
+  let file: { size: number; mtimeMs: number } | null = null;
   try {
     // A failure reading the folders is a server error, as at the first check; only the filesystem answers 404.
     const recheckPath = await recheck(canonicalPath);
     try {
       const [opened, current] = await Promise.all([handle.stat(), recheckPath ? stat(recheckPath) : null]);
-      sameFile = !!current && opened.isFile() && current.dev === opened.dev && current.ino === opened.ino;
+      if (current && opened.isFile() && current.dev === opened.dev && current.ino === opened.ino) file = opened;
     } catch {
-      sameFile = false;
+      file = null;
     }
   } catch (err) {
     await handle.close().catch(() => undefined);
     logger.error(err, "Music file recheck failed");
     throw err;
   }
-  if (!sameFile) {
+  if (!file) {
     await handle.close().catch(() => undefined);
     return null;
   }
-  return handle;
+  return { handle, size: file.size, mtimeMs: file.mtimeMs };
 }

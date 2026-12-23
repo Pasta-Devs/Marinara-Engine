@@ -267,12 +267,15 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     }
 
     // Bind the check to the file actually opened (#8915): see openUnchangedMusicFile.
-    const handle = await openUnchangedMusicFile(canonicalPath, (path) => musicDjFolderFile(app.db, path));
-    if (!handle) return notFound(reply, "Music file not found");
+    const file = await openUnchangedMusicFile(canonicalPath, (path) => musicDjFolderFile(app.db, path));
+    if (!file) return notFound(reply, "Music file not found");
 
-    const mime = MIME_MAP[realExt] ?? "application/octet-stream";
-    const stream = handle.createReadStream();
-    return reply.header("Content-Type", mime).header("Cache-Control", "private, max-age=60").send(stream);
+    // Sent from that handle, with the byte ranges WebKit's audio element needs before it plays a source (#11270).
+    return sendValidatedMediaFile(
+      reply,
+      { ...file, mimeType: MIME_MAP[realExt] ?? "application/octet-stream" },
+      { method: req.method, rangeHeader: req.headers.range, cacheControl: "private, max-age=60" },
+    );
   });
 
   app.post("/upload", async (req, reply) => {

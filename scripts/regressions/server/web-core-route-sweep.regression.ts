@@ -22,12 +22,13 @@ import { readFile } from "node:fs/promises";
 import type { ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { buildWebCore, writeShippedFiles } from "../../build-web-core.mjs";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { startFakeProvider } from "../fixtures/fake-provider.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
+import { loadPhoneBundle } from "../fixtures/phone-bundle.ts";
 
 type Any = any;
 type Entry = typeof import("../../../packages/server/src/core-entry.ts");
@@ -512,8 +513,6 @@ const recordRoutes = {
   },
 };
 const { text } = await buildWebCore({ root, minify: false, plugins: [recordRoutes] });
-const bundleFile = join(scratch, "core-entry.mjs");
-writeFileSync(bundleFile, text, "utf8");
 const manifest = await writeShippedFiles({ root, out: scratch });
 const appFiles = {
   manifest,
@@ -684,7 +683,7 @@ const BODIES: Record<string, () => unknown> = {
   "POST /api/knowledge-sources/pages/prepare": () => ({ ids: [seeded.knowledgeId] }),
   "PUT /api/prompts/:id/groups/reorder": () => ({ groupIds: [] }),
   "PUT /api/prompts/:id/sections/reorder": () => ({ sectionIds: [] }),
-  "PUT /api/prompts/:id/variables/reorder": () => ({ variableIds: [] }),
+  "PUT /api/prompts/:presetId/variables/reorder": () => ({ variableIds: [] }),
   "POST /api/chats/:chatId/messages/:messageId/swipes": () => ({ content: "Hello again." }),
   "PUT /api/professor-mari/workspace/skills/:id": () => ({ content: "Be briefer." }),
   "POST /api/backgrounds/weather-art/remake": () => [
@@ -702,6 +701,70 @@ const BODIES: Record<string, () => unknown> = {
   "PATCH /api/sprites/:characterId/:expression": () => ({ label: "Glad" }),
   "POST /api/decision/thinking": () => ({ slot: "primary", thinking: "allowed" }),
   "PUT /api/game-assets/file-content/*": () => ({ content: "Seeded notes, changed\n" }),
+};
+
+/**
+ * Requests that lack what their route needs, or name a skill that is not there, with the answer each gets. They
+ * answered 500, on a computer too, which reads as the Engine failing. `undefined` sends no body.
+ */
+const INCOMPLETE = (): Array<[call: string, body: unknown, status: number, error: string]> => {
+  const preset = `/api/prompts/${seeded.presetId}`;
+  const cards = "GET /api/bot-browser";
+  const skills = "/api/professor-mari/workspace/skills";
+  return [
+    ...["variable", "group", "section"].flatMap((kind) =>
+      [undefined, {}, { [`${kind}Ids`]: "not-a-list" }].map((body): [string, unknown, number, string] => [
+        `PUT ${preset}/${kind}s/reorder`,
+        body,
+        400,
+        `${kind}Ids array is required`,
+      ]),
+    ),
+    [`POST /api/prompts/export-bulk`, undefined, 400, "ids array is required"],
+    [`POST ${preset}/image`, undefined, 400, "No image data provided"],
+    [`POST ${preset}/image`, { image: 5 }, 400, "No image data provided"],
+    [`POST ${preset}/preview`, undefined, 404, "Chat not found"],
+    [`${cards}/pygmalion/character`, undefined, 400, "Missing character id"],
+    [`${cards}/pygmalion/avatar/`, undefined, 400, "Missing asset path"],
+    // A parameter sent twice reaches a route as a list.
+    ...[
+      ["pygmalion/search", "tagsInclude"],
+      ["pygmalion/search", "tagsExclude"],
+      ["pygmalion/search", "q"],
+      ["pygmalion/character", "id"],
+      ["datacat/recent", "tagIds"],
+      ["datacat/recent", "q"],
+      ["datacat/tags", "activeTagIds"],
+      ["janny/search", "tagIds"],
+    ].map(([route, name]): [string, unknown, number, string] => [
+      `${cards}/${route}?${name}=1&${name}=2`,
+      undefined,
+      400,
+      `${name} was sent more than once`,
+    ]),
+    [`${cards}/wyvern/search-users`, undefined, 400, "Missing query"],
+    [`${cards}/wyvern/character/`, undefined, 400, "Missing character id"],
+    [`${cards}/wyvern/characters/user/`, undefined, 400, "Missing user id"],
+    [`${cards}/wyvern/avatar/`, undefined, 400, "Missing image path"],
+    [`${cards}/wyvern/avatar/http:%2F%2F`, undefined, 400, "Invalid avatar URL"],
+    [`${cards}/wyvern/avatar/http:%2F%2Fimagedelivery.net%2Fa`, undefined, 400, "Invalid avatar URL"],
+    [`${cards}/datacat/character/`, undefined, 400, "Missing character id"],
+    [`${cards}/datacat/download/`, undefined, 400, "Missing character id"],
+    [`${cards}/datacat/creator/`, undefined, 400, "Missing creator id"],
+    [`${cards}/datacat/creator//characters`, undefined, 400, "Missing creator id"],
+    [`${cards}/datacat/avatar/`, undefined, 400, "Missing avatar path"],
+    [`${cards}/janny/character/`, undefined, 400, "Missing character ID"],
+    [`${cards}/janny/avatar/`, undefined, 400, "Missing avatar path"],
+    [`${cards}/chub/character/`, undefined, 400, "Missing character path"],
+    [`${cards}/chub/download/`, undefined, 400, "Missing character path"],
+    [`${cards}/chub/avatar/`, undefined, 400, "Missing avatar path"],
+    [`PUT ${skills}/no-such-skill`, { enabled: true }, 404, "Skill not found"],
+    [`DELETE ${skills}/no-such-skill`, undefined, 404, "Skill not found"],
+    [`PUT ${skills}/Not%20an%20id`, { enabled: true }, 400, "Invalid skill id"],
+    [`DELETE ${skills}/Not%20an%20id`, undefined, 400, "Invalid skill id"],
+    [`POST ${skills}`, { content: "  " }, 400, "Skill instructions are required."],
+    [`PUT ${skills}/${seeded.mariSkillId}`, { content: "" }, 400, "Skill instructions are required."],
+  ];
 };
 
 /** The order of the routes that change data: deletes after the rest, and the ones that clear everything last. */
@@ -753,7 +816,7 @@ try {
         backend = storageOf(nodeData);
         Object.assign(globalThis, watchedTimers);
         try {
-          entry = await import(`${pathToFileURL(bundleFile).href}?sweep`);
+          entry = await loadPhoneBundle<Entry>(text);
         } finally {
           Object.assign(globalThis, pageTimers);
         }
@@ -1014,6 +1077,67 @@ try {
         assert.equal(JSON.parse(answer.text).characterCopiesRemoved, 1, answer.text);
       },
     }),
+    {
+      name: "a request that lacks its input is told what was wrong, not answered 500",
+      run: async () => {
+        const wrong: string[] = [];
+        for (const [call, body, status, error] of INCOMPLETE()) {
+          const [method, path] = call.split(" ") as [string, string];
+          const answer = await ask(method, path, body);
+          if (answer.status !== status || answer.text !== JSON.stringify({ error }))
+            wrong.push(`${call} ${JSON.stringify(body)}: ${answer.status} ${answer.text.slice(0, 200)}`);
+        }
+        assert.deepEqual(wrong, []);
+        // An empty list of variables is an order with nothing to move: it succeeds and moves none.
+        const variables = `/api/prompts/${seeded.presetId}/variables`;
+        for (const variableName of ["TONE", "PACE"]) {
+          const options = [{ id: variableName, label: "Slow", value: "slow" }];
+          const added = await ask("POST", variables, { variableName, question: "Which?", options });
+          assert.equal(added.status, 200, added.text);
+        }
+        const before = await ask("GET", variables);
+        const empty = await ask("PUT", `${variables}/reorder`, { variableIds: [] });
+        assert.deepEqual([empty.status, JSON.parse(empty.text)], [200, { success: true }]);
+        assert.deepEqual(await ask("GET", variables), before);
+      },
+    },
+    {
+      name: "a reorder never drops a group or a section the preset has",
+      run: async () => {
+        const made = async (url: string, body: object): Promise<string> => {
+          const answer = await ask("POST", url, body);
+          assert.equal(answer.status, 200, answer.text);
+          return JSON.parse(answer.text).id;
+        };
+        for (const kind of ["group", "section"]) {
+          const preset = `/api/prompts/${await made("/api/prompts", { name: `Reordered ${kind}s` })}`;
+          const saved = async () => JSON.parse(JSON.parse((await ask("GET", preset)).text)[`${kind}Order`]) as string[];
+          const reorder = async (ids: string[]) => {
+            const answer = await ask("PUT", `${preset}/${kind}s/reorder`, { [`${kind}Ids`]: ids });
+            return [answer.status, JSON.parse(answer.text)];
+          };
+          const done = [200, { success: true }];
+          assert.deepEqual(await reorder([]), done, `a preset without ${kind}s takes an empty list`);
+          const ids: string[] = [];
+          for (const name of ["one", "two", "three"])
+            ids.push(await made(`${preset}/${kind}s`, { name, identifier: name, content: name }));
+          const [one, two, three] = ids as [string, string, string];
+          assert.deepEqual(await saved(), ids);
+
+          const everything = await ask("GET", `${preset}/full`);
+          const empty = { error: `${kind}Ids is empty, but this preset has ${kind}s` };
+          assert.deepEqual(await reorder([]), [400, empty]);
+          const foreign = { error: `Prompt ${kind} does not belong to this preset` };
+          assert.deepEqual(await reorder([three, two, one, "no-such-id"]), [400, foreign]);
+          assert.deepEqual(await ask("GET", `${preset}/full`), everything, "a refused reorder changes nothing");
+
+          assert.deepEqual(await reorder([three, one, two]), done);
+          assert.deepEqual(await saved(), [three, one, two], "a full list is saved as it is");
+          assert.deepEqual(await reorder([two]), done);
+          assert.deepEqual(await saved(), [two, three, one], `the ${kind}s a list leaves out follow in their order`);
+        }
+      },
+    },
     {
       name: "every route answers without a read refused",
       run: async () => {

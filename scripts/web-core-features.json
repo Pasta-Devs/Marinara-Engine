@@ -368,14 +368,17 @@
       "sure": "high: small and older than the features in question; a search found nothing"
     },
     "buttplug": { "version": "5.0.2", "sure": "medium: a search found nothing" },
-    "dom-serializer": { "version": "3.1.1", "sure": "medium: a search found nothing" },
+    "dom-serializer": { "version": "3.2.0", "sure": "medium: a search found nothing" },
     "domelementtype": {
       "version": "3.0.0",
       "sure": "high: small and older than the features in question; a search found nothing"
     },
     "domhandler": { "version": "6.0.1", "sure": "medium: a search found nothing" },
-    "domutils": { "version": "4.0.2", "sure": "medium: a search found nothing" },
-    "entities": { "version": "8.1.0", "sure": "medium: a search found nothing" },
+    "domutils": { "version": "4.1.2", "sure": "medium: a search found nothing" },
+    "entities": {
+      "version": "8.1.0 for htmlparser2 and 9.0.0 for dom-serializer",
+      "sure": "medium: a search of both found nothing"
+    },
     "eventemitter3": {
       "version": "5.0.4",
       "sure": "high: small and older than the features in question; a search found nothing"

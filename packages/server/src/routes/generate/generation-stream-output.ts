@@ -2,7 +2,7 @@ import { yieldToEventLoop } from "../../services/llm/base-provider.js";
 import type { RoleplayCommandStreamFilter } from "../../services/generation/roleplay-commands.js";
 import type { AssistantSpatialDirectiveStreamFilter } from "../../services/spatial-context/state-resolution.js";
 import type { GameChanceStreamFilter } from "../../services/game/chance-stream-filter.js";
-import { sendSseEvent, type GenerationOutput } from "./sse.js";
+import { sendSseEvent, waitForOutputRoom, type GenerationOutput } from "./sse.js";
 
 const TOKEN_CHUNK_SIZE = 6;
 const TOKEN_CHUNK_YIELD_EVERY = 64;
@@ -29,6 +29,8 @@ export class GenerationStreamOutput {
     readonly holdForTextRewrite: boolean,
     private readonly gameChanceFilter: GameChanceStreamFilter | null,
     private readonly spatialDirectiveFilter: AssistantSpatialDirectiveStreamFilter | null,
+    /** Ends a wait for a slow reader when the generation is stopped. */
+    private readonly signal?: AbortSignal,
   ) {}
 
   resetReasoningClock() {
@@ -52,11 +54,13 @@ export class GenerationStreamOutput {
   /**
    * Writes text as small SSE token chunks. Some providers dump a full buffered response
    * through the streaming path; yield periodically so health checks and chat navigation
-   * are not starved while that response fans out to the client.
+   * are not starved while that response fans out to the client. A client that reads more
+   * slowly holds the loop, and with it the provider's stream, until it has taken more.
    */
   async emitTokens(text: string) {
     for (let i = 0; i < text.length; i += TOKEN_CHUNK_SIZE) {
-      sendSseEvent(this.output, { type: "token", data: text.slice(i, i + TOKEN_CHUNK_SIZE) });
+      const room = sendSseEvent(this.output, { type: "token", data: text.slice(i, i + TOKEN_CHUNK_SIZE) });
+      if (!room) await waitForOutputRoom(this.output, this.signal);
       this.tokenChunksSinceYield += 1;
       if (this.tokenChunksSinceYield % TOKEN_CHUNK_YIELD_EVERY === 0) {
         await yieldToEventLoop();

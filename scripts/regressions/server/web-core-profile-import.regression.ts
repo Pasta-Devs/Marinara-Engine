@@ -36,7 +36,7 @@ import { syncBuiltinESMExports } from "node:module";
 import { constants as osConstants, tmpdir } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
 import { join, relative, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 import { crc32, deflateSync } from "node:zlib";
@@ -45,6 +45,7 @@ import { bundleWithSwitch, modulesRunningUnchanged, PLATFORM } from "../../web-c
 import { openZipArchive } from "../../../packages/server/src/lib/zip-reader.ts";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
+import { loadPhoneBundle } from "../fixtures/phone-bundle.ts";
 
 type Any = any;
 type Entry = typeof import("../../../packages/server/src/core-entry.ts");
@@ -280,19 +281,16 @@ const watchPackageCode = {
     }));
   },
 };
-// Minified, as the app gets it: under tsx each copy of the bundle a start loads costs half the memory it would unminified.
+// Minified, as the app gets it.
 const built = await buildWebCore({ root, minify: true, plugins: [watchPackageCode] }).catch((error: Error) => error);
-const bundleFile = join(scratch, "core-entry.mjs");
-if (!(built instanceof Error)) writeFileSync(bundleFile, built.text, "utf8");
 const appFiles = {
   manifest: await writeShippedFiles({ root, out: scratch }),
   read: async (path: string) =>
     new Uint8Array(await fsPromises.readFile(join(scratch, SHIPPED_FOLDER, ...path.split("/")))),
 };
-let copies = 0;
 function loadBundle(): Promise<Entry> {
   if (built instanceof Error) throw new Error(`The phone build did not bundle: ${built.message}`);
-  return import(`${pathToFileURL(bundleFile).href}?copy=${++copies}`);
+  return loadPhoneBundle<Entry>(built.text);
 }
 
 /** The app's HTTP: no internet. */
@@ -692,12 +690,11 @@ type Small = {
   fsp: typeof fsPromises;
   loadStore: () => Promise<typeof import("../../../packages/server/src/platform/package-file-store.ts")>;
 };
-let smallFile: string | undefined;
-let smallCopies = 0;
+let smallText: string | undefined;
 /** A fresh copy of the small bundle: each opens the phone's files once. */
 async function smallPhone(): Promise<Small> {
-  if (!smallFile) smallFile = await bundleSmallPhone();
-  return (await import(`${pathToFileURL(smallFile).href}?copy=${++smallCopies}`)) as Small;
+  smallText ??= await bundleSmallPhone();
+  return loadPhoneBundle<Small>(smallText);
 }
 async function bundleSmallPhone(): Promise<string> {
   const handOver = {
@@ -735,10 +732,8 @@ async function bundleSmallPhone(): Promise<string> {
     { root, mode: "build", leftOut: LEFT_OUT_OF_PHONE_BUILD },
   );
   assert.deepEqual(found.missing, []);
-  const file = join(scratch, "small-phone.mjs");
-  writeFileSync(file, result.outputFiles[0]!.text, "utf8");
   (globalThis as Any).__shippedFiles = appFiles;
-  return file;
+  return result.outputFiles[0]!.text;
 }
 
 /** The most bytes the page may hold while a large file goes through an export or an import: a few storage parts. */

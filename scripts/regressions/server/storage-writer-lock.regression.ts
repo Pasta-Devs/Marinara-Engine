@@ -165,38 +165,51 @@ try {
     // when it reports. A run started with `pnpm -s` passes `npm_config_reporter=silent` down to every
     // pnpm below it, so the watcher gets pnpm's ordinary reporter whatever this run was started with.
     const { npm_config_reporter: _reporter, npm_config_loglevel: _loglevel, ...inherited } = process.env;
-    const watcher = spawn(pnpmRunner.command, [...pnpmRunner.args, "--filter", "@marinara-engine/server", "dev"], {
-      cwd: repositoryRoot,
-      env: {
-        ...inherited,
-        FILE_STORAGE_DIR: dir,
-        MARINARA_ENV_FILE: join(dir, ".watcher.env"),
-        NODE_ENV: "production",
-        PORT: String(20_000 + (process.pid % 10_000)),
-      },
-      stdio: ["ignore", "pipe", "pipe"],
-      windowsHide: true,
-      detached: process.platform !== "win32",
-    });
-    let watcherOutput = "";
-    watcher.stdout?.on("data", (chunk) => {
-      watcherOutput += chunk.toString();
-    });
-    watcher.stderr?.on("data", (chunk) => {
-      watcherOutput += chunk.toString();
-    });
-    try {
-      await waitForExit(watcher);
-      assert.match(watcherOutput, /--marinara-dev-watch/u, "the competing process must use the guarded dev watcher");
-      assert.match(watcherOutput, /StorageWriterLeaseError/u, "the watcher must exit because it lost the writer lease");
-      assert.equal(existsSync(leasePath(dir)), true, "the healthy writer keeps its lease after rejecting the watcher");
-      assert.equal(
-        readJson<LeaseRecord>(ownerPath(dir)).pid,
-        process.pid,
-        "the healthy writer remains the lease owner",
-      );
-    } finally {
-      forceStopProcessTree(watcher);
+    // The server asks its watcher to stop, and the watcher ends the server at once. The line that names the conflict must
+    // be out by then in both log formats: JSON on a pipe, and the readable lines `pnpm dev` prints, which a worker writes.
+    for (const format of ["json", "pretty"]) {
+      const watcher = spawn(pnpmRunner.command, [...pnpmRunner.args, "--filter", "@marinara-engine/server", "dev"], {
+        cwd: repositoryRoot,
+        env: {
+          ...inherited,
+          FILE_STORAGE_DIR: dir,
+          MARINARA_ENV_FILE: join(dir, ".watcher.env"),
+          NODE_ENV: "production",
+          LOG_FORMAT: format,
+          PORT: String(20_000 + (process.pid % 10_000)),
+        },
+        stdio: ["ignore", "pipe", "pipe"],
+        windowsHide: true,
+        detached: process.platform !== "win32",
+      });
+      let watcherOutput = "";
+      watcher.stdout?.on("data", (chunk) => {
+        watcherOutput += chunk.toString();
+      });
+      watcher.stderr?.on("data", (chunk) => {
+        watcherOutput += chunk.toString();
+      });
+      try {
+        await waitForExit(watcher);
+        assert.match(watcherOutput, /--marinara-dev-watch/u, "the competing process must use the guarded dev watcher");
+        assert.match(
+          watcherOutput,
+          /StorageWriterLeaseError/u,
+          `the watcher must exit because it lost the writer lease (${format})`,
+        );
+        assert.equal(
+          existsSync(leasePath(dir)),
+          true,
+          "the healthy writer keeps its lease after rejecting the watcher",
+        );
+        assert.equal(
+          readJson<LeaseRecord>(ownerPath(dir)).pid,
+          process.pid,
+          "the healthy writer remains the lease owner",
+        );
+      } finally {
+        forceStopProcessTree(watcher);
+      }
     }
 
     const timestamp = "2026-08-14T00:00:00.000Z";

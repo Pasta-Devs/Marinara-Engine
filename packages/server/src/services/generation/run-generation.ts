@@ -9130,6 +9130,7 @@ export function createGenerationRunner(
           hierarchicalMapsEnabledForChat && (requestChatMode === "roleplay" || requestChatMode === "game")
             ? createAssistantSpatialDirectiveStreamFilter()
             : null,
+          generationSignal,
         );
         const writeContentChunked = async (text: string) => {
           fullResponse += text;

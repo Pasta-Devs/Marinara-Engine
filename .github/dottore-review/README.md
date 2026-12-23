@@ -123,7 +123,7 @@ variants), up to 1,000 characters. An issue with none of those sections shows th
   into the bundle. A scout names no defect. A scout whose call fails after it has kept places ends with them; one
   that fails before is noted and its share keeps the code-built bundle.
 - **`finder`** makes one call with no tools on the bundle and claims defects at changed lines; a packet whose reply
-  keeps thinking to its output cap is reviewed in two parts (see Role limits).
+  thinks to its output cap is sent again whole and in two parts at once (see Role limits).
 - **`verify`** (the checker) judges the finder's claims, one call per file, with the bundle and the code around each
   candidate in view and a few reads for what is still out of reach. Only confirmed findings are published; a confirmed
   claim whose defect differs from its wording carries the finding text the checker wrote. A confirmation whose quoted
@@ -389,17 +389,23 @@ progress, however late in the review it starts. A reply that keeps producing thi
 pings, empty deltas and block boundaries do not refresh the watchdog. Claude requests summarized thinking so that
 its progress is visible even on models that omit thinking text by default. A role offered no
 read tools whose reply runs into `max_tokens` is sent again at the next lower effort (`max` → `xhigh` → `high` →
-`medium` → `low`), and if that reply runs into it too, once more at `low`. A finder is not sent its whole packet at
-`low`, because its thinking grew with the changed code one call had to cover more than it fell with effort (#10876):
-in place of that resend, or after a cap at `low` or with no effort set, the packet's files are cut in two by changed
-lines, in path order, and two finders review one part each at `low` (or with no effort), at once, with the same
-bundle in view; the log names the parts. A reply takes about as long to think to the cap at any effort, 8 to 10
-minutes for Sonnet 5.5. If a resend as slow as the capped reply would end after the finder's deadline, the parts are
-sent at once in place of the resend, and the log says it was skipped for lack of time. A packet with one changed file
-is sent whole at `low` as before. Each resend or part gets a box of its own and starts only before the role's
-deadline, even when the capped reply ran past its own box; a part due to start after the deadline sends nothing and
-fails the review with the part named. A reply capped at `low`, with no effort set, or once the deadline has passed
-fails the review, and the error names the effort of the last reply and, for a finder part, the part. A reply that stops
+`medium` → `low`), and if that reply runs into it too, once more at `low`. A finder's deadline comes too soon for that: a
+reply takes about as long to think to the cap at any effort, 7 to 11 minutes for Sonnet 5.5, and a finder has about 19
+before the checker's reserve. So when a finder's reply on a packet of more than one changed file runs into the cap, two sides are
+sent at once. One is the whole packet at the next lower effort. The other is the packet in two parts: its files are cut
+in two by changed lines, in path order, and a finder reviews each part at `low` (or with no effort), with the same
+bundle in view. If the resend answers, its findings are used. The parts' findings are used when it caps or fails, or
+when they are in and it is still thinking at the finder's deadline. If neither side has findings by the deadline, the
+first to have them is taken. The other side is then dropped, and the review goes on without waiting for it: its replies
+are closed at their next stream event, nothing more is sent for it, and its failures do not count toward
+`MAX_ROLE_FAILURES`. A closed reply returns no token count, so the review's cost counts it with the capped reply's prompt
+and at that reply's pace. The log says what was sent and which side's findings were used. The whole packet is not sent
+again at `low`, because a finder's thinking grew with the changed code one call had to cover more than it fell with
+effort (#10876), nor when three calls for each finder could pass 16 at once; then only the parts go. A packet with one
+changed file has no parts and keeps the resends in turn, `low` included. Each resend or part gets a box of its own and
+starts only before the role's deadline, even when the capped reply ran past its own box. A reply capped at `low`, with
+no effort set, or once the deadline has passed fails the review unless the other side has findings, and the error names
+the effort of that reply and, for a finder part, the part. A reply that stops
 at the cap with no output tokens did not spend it: the gateway cut it off, so it is resent at the same effort after
 the transient-error waits (15 and 45 s), like an overloaded or dropped call, and then, because these come in bursts,
 after 90 and 120 s while the resent reply still has the role's whole `minutes` box before the role's deadline and the
@@ -426,7 +432,8 @@ at most 2 notes and 2 open questions per review
 (`MAX_NITPICKS`, `MAX_OPEN_QUESTIONS`), and the packet split for large PRs (`MAX_CHUNK_PATCH_CHARS`,
 `MAX_REVIEW_CHUNKS`).
 
-The review deadline stops new work and asks agents to submit; it does not interrupt an active reply or shorten its silence allowance. The workflow's
+The review deadline stops new work and asks agents to submit; it does not interrupt an active reply or shorten its
+silence allowance. Only the side of a finder's packet that is no longer needed is closed early (see above). The workflow's
 40-minute review-step limit and 45-minute job limit still bound the entire run, including a reply that keeps progressing.
 
 ## Reading the run log

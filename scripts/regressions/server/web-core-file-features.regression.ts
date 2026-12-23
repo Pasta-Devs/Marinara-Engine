@@ -13,11 +13,11 @@
 //   asserted.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { crc32, deflateSync } from "node:zlib";
 import { buildWebCore, LEFT_OUT_OF_PHONE_BUILD, SHIPPED_FOLDER, writeShippedFiles } from "../../build-web-core.mjs";
 import { modulesRunningUnchanged, PLATFORM } from "../../web-core-switch.mjs";
@@ -25,6 +25,7 @@ import { openZipArchive } from "../../../packages/server/src/lib/zip-reader.ts";
 import { experienceFileParts } from "../../../packages/shared/src/features/world/experience-file.ts";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
+import { loadPhoneBundle } from "../fixtures/phone-bundle.ts";
 
 type Any = any;
 type Entry = typeof import("../../../packages/server/src/core-entry.ts");
@@ -42,15 +43,12 @@ const MiB = 1024 * 1024;
 const PART_BYTES = MiB;
 
 const { text, found } = await buildWebCore({ root, minify: false });
-const bundleFile = join(scratch, "core-entry.mjs");
-writeFileSync(bundleFile, text, "utf8");
 // The files the Engine ships with, as the phone build writes them beside the bundle, read as the app reads them.
 const appFiles = {
   manifest: await writeShippedFiles({ root, out: scratch }),
   read: async (path: string) => new Uint8Array(await readFile(join(scratch, SHIPPED_FOLDER, ...path.split("/")))),
 };
-let copies = 0;
-const loadBundle = (): Promise<Entry> => import(`${pathToFileURL(bundleFile).href}?copy=${++copies}`);
+const loadBundle = () => loadPhoneBundle<Entry>(text);
 
 /** The app's HTTP: no internet. */
 const noInternet = {

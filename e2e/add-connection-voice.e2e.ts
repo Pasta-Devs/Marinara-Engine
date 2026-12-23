@@ -393,3 +393,68 @@ test("The Voice step keeps the NanoGPT model that passed its test, with its own 
     for (const id of new Set(rows.map((row) => row.accountId))) await request.delete(`/api/connection-accounts/${id}`);
   }
 });
+
+test("A saved NanoGPT voice Model moved to another speech model is saved with a voice that model has", async ({
+  page,
+  request,
+}) => {
+  const response = await request.post("/api/connections", {
+    data: {
+      name: "NanoGPT voice editor",
+      provider: "audio",
+      audioSource: "openai",
+      baseUrl: "https://nano-gpt.com/api/v1",
+      apiKey: "",
+      model: "Elevenlabs-V3",
+      audioVoice: "Rachel",
+    },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const row = (await response.json()) as { id: string; accountId: string };
+  const saved = async () => {
+    const { model, audioVoice } = await (await request.get(`/api/connections/${row.id}`)).json();
+    return [model, audioVoice];
+  };
+  let listLoads = false;
+  try {
+    await page.route("**/api/connections/*/models*", (route) =>
+      route.fulfill({
+        json: {
+          models: [
+            { id: "Elevenlabs-V3", name: "Elevenlabs V3", outputModalities: ["audio"] },
+            { id: "Kokoro-82m", name: "Kokoro", outputModalities: ["audio"] },
+          ],
+        },
+      }),
+    );
+    await page.route("**/api/tts/voices*", (route) => {
+      if (!listLoads) return route.fulfill({ status: 502, json: { error: "Could not load NanoGPT voices." } });
+      const model = new URL(route.request().url()).searchParams.get("model");
+      const voices = model === "Kokoro-82m" ? ["af_alloy", "af_bella"] : ["Rachel"];
+      return route.fulfill({ json: { voices, voiceOptions: [], fromProvider: true, source: "openai" } });
+    });
+    await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+    await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
+    await page.goto("/");
+    await page.evaluate(async (id) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openConnectionDetail(id);
+    }, row.id);
+    const editor = page.getByRole("dialog", { name: "NanoGPT voice editor" });
+    await editor.locator('[data-model-id="Kokoro-82m"] [data-model-option]').click();
+    const save = editor.getByRole("button", { name: "Save", exact: true });
+
+    // A voice list that does not load leaves the saved Model as it was.
+    await save.click();
+    await expect(editor.getByText("Could not load NanoGPT voices.")).toBeVisible();
+    expect(await saved()).toEqual(["Elevenlabs-V3", "Rachel"]);
+
+    listLoads = true;
+    await save.click();
+    await expect.poll(saved).toEqual(["Kokoro-82m", "af_alloy"]);
+    await expect(editor.getByLabel("Default voice")).toHaveValue("af_alloy");
+  } finally {
+    await request.delete(`/api/connections/${row.id}`);
+    await request.delete(`/api/connection-accounts/${row.accountId}`);
+  }
+});

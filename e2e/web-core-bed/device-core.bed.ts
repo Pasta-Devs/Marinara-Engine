@@ -222,6 +222,15 @@ async function openCharacters(page: Page) {
   await create.waitFor();
 }
 
+/**
+ * The chat's card under Recent chats on Home. It is looked for there alone: the closed Chats sidebar keeps a hidden row
+ * with the same name in the page. Until Home's list is drawn that row is the first match on the page, and a click that
+ * begins then waits for the hidden row until its time runs out, with the card on screen.
+ */
+function recentChatCard(page: Page) {
+  return page.locator('[data-component="RecentChats"]').getByText("Ada - Roleplay", { exact: true });
+}
+
 /** Sends a message in the open chat through its message box. */
 async function send(page: Page, text: string) {
   await page.locator("textarea.mari-chat-input-textarea").fill(text);
@@ -265,10 +274,15 @@ function attach(testInfo: TestInfo) {
   ]);
 }
 
-test.beforeAll(async ({ browser }) => {
+/** Whether the config records no trace of its own here (WebKit), so the bed traces the interface's page. */
+const tracesInterface = (testInfo: TestInfo) => testInfo.project.use.trace === "off";
+
+test.beforeAll(async ({ browser }, testInfo) => {
   bed = await startBed();
   coreContext = await browser.newContext();
   uiContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  // Snapshots of the page around each action, and no pictures, which made a failed test's trace 26 MB instead of 4.
+  if (tracesInterface(testInfo)) await uiContext.tracing.start({ snapshots: true });
   core = await coreContext.newPage();
   ui = await uiContext.newPage();
   watch(core, "core", () => bed.coreUrl);
@@ -291,8 +305,17 @@ test.afterAll(async ({}, testInfo) => {
   await bed?.close();
 });
 
+test.beforeEach(async ({}, testInfo) => {
+  if (tracesInterface(testInfo)) await uiContext.tracing.startChunk({ title: testInfo.title });
+});
+
 test.afterEach(async ({}, testInfo) => {
   await attach(testInfo);
+  // Only a failed test's trace is kept, as retain-on-failure keeps it in Chromium.
+  if (tracesInterface(testInfo)) {
+    const failed = testInfo.status !== testInfo.expectedStatus;
+    await uiContext.tracing.stopChunk(failed ? { path: testInfo.outputPath("interface-trace.zip") } : {});
+  }
 });
 
 test("the core starts on empty files, and the interface draws Home with nothing on either page but what is known", async () => {
@@ -424,8 +447,7 @@ test("through the interface: a connection, a character, a chat and a message who
   await closeChatHelp(ui);
   await ui.getByRole("button", { name: "Home", exact: true }).first().click();
   await expect(ui.getByRole("button", { name: "Start a new conversation" })).toBeVisible();
-  // The chat's card under Recent chats.
-  await ui.getByText("Ada - Roleplay", { exact: true }).first().click();
+  await recentChatCard(ui).click();
   await expect(ui.locator(".mari-message-content").filter({ hasText: whole })).toBeVisible();
   await expect(ui.locator(".mari-message-content").filter({ hasText: "Hi Ada" })).toBeVisible();
   expect(unknownProblems(["chat"])).toEqual([]);
@@ -489,14 +511,27 @@ test("the core's page reloaded on the same files finds the chat, and the interfa
   numbers.coreReloadReadyMs = Date.now() - opened;
   await closeChatHelp(ui);
   await ui.getByRole("button", { name: "Home", exact: true }).first().click();
-  // The chat's card under Recent chats.
-  await ui.getByText("Ada - Roleplay", { exact: true }).first().click();
+  await recentChatCard(ui).click();
   const whole = REPLY_PIECES.join("");
   await expect(ui.locator(".mari-message-content").filter({ hasText: whole }).first()).toBeVisible();
   await send(ui, "Still there?");
   await expect(ui.locator(".mari-message-content").filter({ hasText: whole })).toHaveCount(2, { timeout: 30_000 });
   expect(await ui.evaluate(() => (window as unknown as { __bedStillHere?: boolean }).__bedStillHere)).toBe(true);
-  expect(unknownProblems(["reload"])).toEqual([]);
+  // The interface polls the core every 30 s, and the relay answers 502 to a poll the page had not answered when it was
+  // reloaded (pageGone in relay.ts). Each read cut off accounts for one such answer and the browser's line for it; a
+  // write cut off, or any other 502, on the same path too, is a problem.
+  const accounted = bed.relay.traced
+    .filter((trace) => trace.ended === "gone" && trace.method === "GET" && trace.headAt === null)
+    .flatMap(({ path }) => [
+      `502 GET ${path}`,
+      "Failed to load resource: the server responded with a status of 502 (Bad Gateway)",
+    ]);
+  const problems = unknownProblems(["reload"]).filter((entry) => {
+    const at = accounted.indexOf(entry.text);
+    if (at >= 0) accounted.splice(at, 1);
+    return at < 0;
+  });
+  expect(problems).toEqual([]);
 });
 
 test("hiding the core's page writes what was pending into the files at once", async () => {
@@ -736,8 +771,8 @@ test("a long streamed reply passes through whole, and the page holds little of o
   const before = await bed.relay.stats();
   const slow = await flood(chatId, true);
   const provider = await slow.call();
-  // The generate route reads the provider to the end whatever its client does, so the provider finishing is when the
-  // whole answer has been written; the interface has read one piece of it by then.
+  // The generate route waits for room, so the provider finishes once the rest of its reply fits in the sockets' buffers
+  // or, with an interface that takes nothing for 30 s, once the route goes on without waiting.
   await expect.poll(() => provider.ended, { timeout: 60_000 }).toBe("finished");
   await ui.waitForTimeout(1_000);
   const exchange = bed.relay.traced.findLast((trace) => trace.path.startsWith("/api/generate"))!;
@@ -749,12 +784,12 @@ test("a long streamed reply passes through whole, and the page holds little of o
     relayGotWhileUnreadBytes: relayed,
     pageHeldBytes: held.heldBytes - before.heldBytes,
     pagePeakHeldBytes: held.peakHeldBytes - before.heldBytes,
-    // The rest of the answer is in the core's own queue: the generate route writes on without waiting for it to drain.
-    coreQueuedBytes: after.bytes - relayed - (held.heldBytes - before.heldBytes),
+    // The rest of the answer: what is in the core's own queue, and what the generate route has not written yet.
+    notAtPageBytes: after.bytes - relayed - (held.heldBytes - before.heldBytes),
     openExchanges: held.open,
   };
   // While the interface did not read, the page held at most a piece and one read of the core's answer, and sent only
-  // the pieces the relay asked for (the relay breaks the answer off on any other): the rest was the core's to hold.
+  // the pieces the relay asked for (the relay breaks the answer off on any other).
   // How much the relay took meanwhile is the interface's connection's to say, not the page's. Now that the pieces are
   // joined it takes what its buffers hold: about 3.4 MB of this answer in Chromium on a Mac, and the whole answer in
   // WebKit, whose fetch reads a body whether or not the page does. Then it all came.

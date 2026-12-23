@@ -100,7 +100,7 @@ export function fileNativeDBForStore(
   let db: FileNativeDB;
   db = {
     select: store.select.bind(store) as FileNativeDB["select"],
-    count: store.count.bind(store),
+    count: store.count.bind(store) as FileNativeDB["count"],
     insert: (table) => store.insert(table),
     update: (table) => store.update(table),
     delete: (table) => store.delete(table),
