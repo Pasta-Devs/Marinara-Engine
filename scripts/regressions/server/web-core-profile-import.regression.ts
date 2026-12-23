@@ -658,7 +658,9 @@ async function importFailing(name: string, onPhone: (backend: MemoryBackend) => 
   await assertNothingLeftOver(backend);
 }
 
-/** How many files Node's profile holds: an import of it moves each into place. */
+/** The list of Professor Mari's pictures, which an import joins with the one here instead of moving it into place. */
+const MARI_LIST = "gallery/mari-images/manifest.json";
+/** How many files Node's profile holds: an import of it moves each but her list into place. */
 let assetsInProfile: number | undefined;
 const assetCount = () =>
   (assetsInProfile ??= JSON.parse(zipFiles(profileFromNode).get("marinara-profile.json")!.toString("utf8")).data
@@ -874,7 +876,7 @@ try {
           rmSync(join(nodeData, "gallery/mari-images"), { recursive: true, force: true });
           write(`gallery/mari-images/${filename}`, png(seed));
           const entry = { id, filename, filePath: `mari-images/${filename}`, url, prompt: `A ${id} view.`, createdAt };
-          write("gallery/mari-images/manifest.json", JSON.stringify([entry], null, 2));
+          write(MARI_LIST, JSON.stringify([entry], null, 2));
           return url;
         };
         made.mariUrl = mariPicture("first", "2026-12-01T10:00:00.000Z", 0x78);
@@ -1200,19 +1202,23 @@ try {
         importFailing(
           "refused in the middle",
           (backend) => {
-            // The last file the import moves into place, once it has moved every other.
-            let renames = 0;
-            backend.refuse = (call) =>
-              call.startsWith("rename .profile-import-") && call.includes("/staged/") && ++renames === assetCount();
+            // Professor Mari's list, which the import writes last, once it has moved every other file into place.
+            let moved = 0;
+            backend.refuse = (call) => {
+              if (call.startsWith("rename .profile-import-") && call.includes("/staged/")) moved += 1;
+              return call.startsWith("rename ") && call.endsWith(MARI_LIST) && moved === assetCount() - 1;
+            };
           },
           () => {
-            let renames = 0;
+            let moved = 0;
             const original = fsPromises.rename;
             Object.assign(fsPromises, {
-              rename: (from: string, to: string) =>
-                isStaged(from) && ++renames === assetCount()
+              rename: (from: string, to: string) => {
+                if (isStaged(from)) moved += 1;
+                return to === join(nodeData, ...MARI_LIST.split("/")) && moved === assetCount() - 1
                   ? Promise.reject(errnoError("EIO", "i/o error", "rename", from, to))
-                  : original(from, to),
+                  : original(from, to);
+              },
             });
             syncBuiltinESMExports();
             return () => {
