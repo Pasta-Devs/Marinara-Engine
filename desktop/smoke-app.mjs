@@ -1,16 +1,56 @@
 // @ts-check
-// How the smoke tests start the packaged app and end it: takeover-smoke.mjs, update-smoke.mjs and install-smoke.mjs.
+// What the smoke tests share: the folders of their own that they give the app, how they start the packaged app with a stub
+// in it, and how they end it.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
+import { basename, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { downloadsFolder } from "./updates.mjs";
 
 /**
  * For a test that is not about updates: the app then looks for them on a port of this computer that Chromium never opens,
  * so it asks nobody.
  */
 export const NO_UPDATES = { MARINARA_DESKTOP_UPDATE_FEED: "http://127.0.0.1:9" };
+
+/**
+ * A home folder of the run's own, with the folders for caches and for app data in it. --user-data-dir moves the app's
+ * profile and data, but not the updater's folder for downloads, which the app finds from these and empties at a start.
+ * Without them a run on a computer that has the app installed deletes the update which that app has ready.
+ *
+ * `env` goes into the environment of every start, and `downloads` is the updater's folder in there. `used` checks that a
+ * packaged app that has started took these folders: it has deleted the file that lies there as an update leaves it.
+ * @param {string} scratch The run's own folder.
+ */
+export function ownFolders(scratch) {
+  const home = join(scratch, "home");
+  const env = {
+    HOME: home,
+    // macOS's own code, such as its updater, finds the home folder by this one.
+    CFFIXED_USER_HOME: home,
+    XDG_CACHE_HOME: join(home, ".cache"),
+    XDG_CONFIG_HOME: join(home, ".config"),
+    USERPROFILE: home,
+    LOCALAPPDATA: join(home, "AppData", "Local"),
+    APPDATA: join(home, "AppData", "Roaming"),
+  };
+  for (const folder of Object.values(env)) mkdirSync(folder, { recursive: true });
+  const caches =
+    process.platform === "win32"
+      ? env.LOCALAPPDATA
+      : process.platform === "darwin"
+        ? join(home, "Library", "Caches")
+        : env.XDG_CACHE_HOME;
+  const downloads = join(caches, basename(downloadsFolder()));
+  const leftover = join(downloads, "pending", "left-by-an-update");
+  mkdirSync(join(downloads, "pending"), { recursive: true });
+  writeFileSync(leftover, "");
+  const used = () => assert.ok(!existsSync(leftover), `the app's folder for downloads is the run's own, ${downloads}`);
+  return { env, downloads, used };
+}
 
 /** @returns {Promise<number>} */
 export const freePort = () =>

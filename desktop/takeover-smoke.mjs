@@ -69,7 +69,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { parseEnv } from "node:util";
 import { setTimeout as sleep } from "node:timers/promises";
-import { freePort, launchApp, NO_UPDATES, quitApp as quit } from "./smoke-app.mjs";
+import { freePort, launchApp, NO_UPDATES, ownFolders, quitApp as quit } from "./smoke-app.mjs";
 
 const packaged = resolve(process.argv[2] ?? "");
 const appFolder = process.platform === "darwin" ? resolve(packaged, "../../..") : dirname(packaged);
@@ -99,8 +99,10 @@ const {
   ENCRYPTION_KEY: _key,
   ...inherited
 } = process.env;
+const own = ownFolders(scratch);
 const env = {
   ...inherited,
+  ...own.env,
   HOST: "127.0.0.1",
   LOG_LEVEL: "info",
   AUTO_CREATE_DEFAULT_CONNECTION: "false",
@@ -1475,6 +1477,7 @@ try {
     assert.equal(existsSync(drive), false, "nothing is made at the missing folder's path");
     console.log("[move] A remembered folder that was not there: nothing was made at its path, and each choice worked.");
   }
+  own.used();
   console.log("[takeover] Takeover smoke passed.");
 } catch (error) {
   process.exitCode = 1;
