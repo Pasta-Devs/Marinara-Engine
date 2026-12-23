@@ -190,8 +190,12 @@ public class HostPlugin extends Plugin {
                 // The interface on this phone's core opened while the check waited for the network.
                 if (device != null) return;
                 // An activity that ended while it showed the interface left the secret in the cookie store.
-                withoutSecret(() -> {
+                withoutSecret(gone -> {
                     if (device != null) return;
+                    if (!gone) {
+                        showConnectScreen("load_failed");
+                        return;
+                    }
                     channel.attach(check.origin);
                     onHost = true;
                     resetHistory = true;
@@ -245,7 +249,7 @@ public class HostPlugin extends Plugin {
         setLightBars(false);
         String local = getBridge().getLocalUrl() + "/";
         // The refusals of InterfaceFiles hold until the secret has gone.
-        withoutSecret(() -> {
+        withoutSecret(gone -> {
             if (onHost) return;
             files = null;
             device = null;
@@ -254,14 +258,21 @@ public class HostPlugin extends Plugin {
     }
 
     /**
-     * Runs `then` once the interface's secret is out of the web view's cookie store, or at once when this process never
-     * opened the interface. The next Engine may be at another port of 127.0.0.1 (Termux), and a cookie does not know
-     * ports. UI thread.
+     * Takes the interface's secret out of the web view's cookie store, then tells `then` whether it is gone; at once
+     * when this process never opened the interface. The next Engine may be at another port of 127.0.0.1 (Termux), and a
+     * cookie does not know ports. UI thread.
      */
-    private static void withoutSecret(Runnable then) {
+    private static void withoutSecret(Consumer<Boolean> then) {
         String origin = InterfaceServer.openedAt();
-        if (origin == null) then.run();
-        else CookieManager.getInstance().setCookie(origin + "/", InterfaceServer.NO_COOKIE, gone -> then.run());
+        if (origin == null) {
+            then.accept(true);
+            return;
+        }
+        CookieManager cookies = CookieManager.getInstance();
+        cookies.setCookie(origin + "/", InterfaceServer.NO_COOKIE, set -> {
+            String left = cookies.getCookie(origin + "/");
+            then.accept(left == null || !left.contains(InterfaceServer.COOKIE + "="));
+        });
     }
 
     /** Whether the Engine the web view shows is the one on this phone. */

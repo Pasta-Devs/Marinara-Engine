@@ -72,6 +72,8 @@ final class CoreEntry {
     }
 
     static void onIntent(MainActivity on, Intent intent) {
+        // The person asked for the connect screen: an interface that still waits for the core must not replace it.
+        if (intent != null && HostPlugin.ACTION_CHANGE_SERVER.equals(intent.getAction())) wanted = false;
         if (intent == null || !intent.hasExtra(EXTRA)) return;
         String what = intent.getStringExtra(EXTRA);
         boolean asText = intent.getBooleanExtra("coreText", false);

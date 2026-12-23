@@ -281,10 +281,11 @@ final class InterfaceServer {
 
         // Reading
 
-        /** Waits up to `ms` for bytes to read; false when the other side has closed its end. */
+        /** Waits up to `ms` for bytes to read, not at all when none are left; false when the other side closed its end. */
         private boolean fill(int ms) throws IOException {
             if (at < end) return true;
-            socket.setSoTimeout(Math.max(1, ms));
+            if (ms <= 0) throw new SocketTimeoutException();
+            socket.setSoTimeout(ms);
             int read = in.read(buffer, 0, buffer.length);
             at = 0;
             end = Math.max(0, read);

@@ -467,8 +467,7 @@ final class EngineChannel {
     private HttpURLConnection request(String url, Map<String, String> headers, String userAgent) throws IOException {
         URL address = new URL(url);
         // The interface's own server is on this phone and its cookie is a secret: no proxy of the network's sees either.
-        String interfaceOrigin = InterfaceServer.openedAt();
-        boolean toInterface = HostPlugin.sameOrigin(Uri.parse(url), interfaceOrigin);
+        boolean toInterface = HostPlugin.sameOrigin(Uri.parse(url), InterfaceServer.openedAt());
         URLConnection opened = toInterface ? address.openConnection(Proxy.NO_PROXY) : address.openConnection();
         HttpURLConnection connection = (HttpURLConnection) opened;
         connection.setInstanceFollowRedirects(false);
@@ -480,9 +479,9 @@ final class EngineChannel {
         }
         if (userAgent != null) connection.setRequestProperty("User-Agent", userAgent);
         String cookies = CookieManager.getInstance().getCookie(url);
-        // A save that another Engine at 127.0.0.1 started may get here after the interface opened: the store hands the
+        // A save that another Engine at 127.0.0.1 started may get here as the interface opens, and the store hands the
         // interface's secret to every port.
-        if (cookies != null && interfaceOrigin != null && !toInterface) cookies = InterfaceServer.withoutSecret(cookies);
+        if (cookies != null && !toInterface) cookies = InterfaceServer.withoutSecret(cookies);
         if (cookies != null) connection.setRequestProperty("Cookie", cookies);
         String[] credentials = signIn;
         if (credentials != null && credentials[0].equalsIgnoreCase(Uri.parse(url).getHost())) {

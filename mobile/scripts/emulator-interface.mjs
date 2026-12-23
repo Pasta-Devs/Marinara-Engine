@@ -612,6 +612,8 @@ await part("chat", "in the client: a chat whose reply streams in from the provid
 
 const delays = (/** @type {{ pieces: Array<{ sent: number, at: number }> }} */ stream) =>
   stream.pieces.map(({ sent, at }) => at - (sent + offset));
+/** A piece that never came leaves a hole in the list. */
+const arrived = (/** @type {{ pieces: unknown[] }} */ stream) => stream.pieces.filter(Boolean).length;
 const gaps = (/** @type {{ pieces: Array<{ at: number }> }} */ stream) =>
   stream.pieces.slice(1).map(({ at }, index) => at - (stream.pieces[index]?.at ?? NaN));
 await part("streams", "a reply's pieces as they reach the page: 20, sent 200 ms apart", async () => {
@@ -619,7 +621,7 @@ await part("streams", "a reply's pieces as they reach the page: 20, sent 200 ms 
   const one = await makeChat("QC stream");
   const framesBefore = frames();
   const stream = await page.run(`qcStream(${js(one)}, "[pieces]")`);
-  assert.equal(stream.pieces.length, 20, js(stream));
+  assert.equal(arrived(stream), 20, js(stream));
   report.stream = {
     firstPieceAfterSendingItMs: round(delays(stream)[0] ?? NaN),
     delayMs: spread(delays(stream)),
@@ -652,7 +654,7 @@ await part("two streams", "two replies at once, and other requests between", asy
   })()`);
   report.twoStreams = {
     gapMs: both.streams.map((/** @type {any} */ stream) => spread(gaps(stream))),
-    pieces: both.streams.map((/** @type {any} */ stream) => stream.pieces.length),
+    pieces: both.streams.map(arrived),
     otherRequests: { count: both.times.length, ...spread(both.times) },
   };
   note(JSON.stringify(report.twoStreams));
