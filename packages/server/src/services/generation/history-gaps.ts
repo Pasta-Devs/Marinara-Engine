@@ -78,6 +78,9 @@ function gapTimeframe(
  * Call it last, on messages that still carry their chat ids: then the lines count toward no message limit, depth or
  * scan. A line is a user turn, because a system one is moved out of the history for some providers, and an injection,
  * so context fitting never takes it for the turn being answered.
+ *
+ * ponytail: context fitting leaves injections in place, so a line can outlive the messages before it. It stays true and
+ * costs one line. Upgrade: drop lines whose earlier side was trimmed away.
  */
 export function withHistoryGapMarkers<
   T extends { id?: string | null; role: string; content: string; contextKind?: string },

@@ -130,7 +130,7 @@ import {
 } from "../generation/character-prompt-context.js";
 import { sanitizePromptLeaf } from "./prompt-escaping.js";
 import { withHistoryGapMarkers } from "../generation/history-gaps.js";
-import { postProcessMessages } from "../generation/prompt-message-assembly.js";
+import { keepsHistoryCacheBoundary, postProcessMessages } from "../generation/prompt-message-assembly.js";
 import { normalizeBeholderState } from "../agents/beholder-state.js";
 import { configuredPersonaStatBars } from "../agents/persona-stat-bars.js";
 import { readCharacterNameFromRow } from "../generation/roleplay-dm-utils.js";
@@ -1203,6 +1203,8 @@ export async function peekChatPrompt(
           assembled.messages = postProcessMessages(
             withHistoryGapMarkers(assembled.messages, historyGapSource),
             assembled.parameters,
+            false,
+            { keepHistoryCacheBoundary: keepsHistoryCacheBoundary(connection, null) },
           ) as typeof assembled.messages;
         }
 

@@ -217,6 +217,26 @@ try {
     }
   }
 
+  // A gap right before your newest message: the line joins your turn, ahead of your words, and you still speak last.
+  const beforeUser = await makeChat(preset.id, { summaryEntries: [], summary: null });
+  for (const index of [7, 8]) await chats.updateMessageExtra(beforeUser.ids[index]!, { hiddenFromAI: true });
+  // A gap right after your message: the line follows it.
+  const afterUser = await makeChat(preset.id, { summaryEntries: [], summary: null });
+  for (const index of [5, 6, 7]) await chats.updateMessageExtra(afterUser.ids[index]!, { hiddenFromAI: true });
+  for (const [name, read] of Object.entries(paths)) {
+    const before = await read(beforeUser.id);
+    const lastTurn = before.at(-1)!;
+    assert.equal(lastTurn.role, "user", name);
+    assert.match(lastTurn.content, /Text 7\.[^]*\[Messages #8–#9 are left out here\][^]*Text 10\./u, name);
+    const after = await read(afterUser.id);
+    const index = after.findIndex((turn) => turn.content.includes("#6–#8 are left out here"));
+    assert.match(after[index]!.content, /Text 5\.[^]*\[Messages #6–#8 are left out here\]$/u, name);
+    assert.equal(after[index]!.role, "user", name);
+    assert.match(after[index + 1]!.content, /^(?:(?!Text \d)[^])*Text 9\./u, name);
+    assert.equal(after[index + 1]!.role, "assistant", name);
+    assert(after.at(-1)!.role === "user" && after.at(-1)!.content.includes("Text 10."), name);
+  }
+
   // Hidden by hand, with no summary at all: the line stands without a time.
   const byHand = await makeChat(preset.id, { summaryEntries: [], summary: null });
   await chats.updateMessageExtra(byHand.ids[3]!, { hiddenFromAI: true });
