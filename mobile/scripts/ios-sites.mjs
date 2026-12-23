@@ -16,16 +16,15 @@
 // page what it found (window.qcFrames): whether it has Capacitor or any script message handler, and what came of its
 // microphone request. Its buttons offer a download, load a file of the page's origin into the page (target=_top) and
 // open it in a new window, which the app must all refuse. The frames report their clicks to the page (window.qcClicks).
-// GET /qc/basic asks for a login (HTTP Basic), and GET /qc/state says how often /api/once was requested. Two more say
-// what this machine sees of the app and the simulator does not: GET /qc/footprint?pid=1&pid=2 answers the memory of
-// those processes ({"mib": [...]}), and GET /qc/app whether the core on this phone has made its folder in the app's
-// data on the simulator that runs ({"engineFolder": true}), which it does when it starts.
+// GET /qc/basic asks for a login (HTTP Basic), and GET /qc/state says how often /api/once was requested.
+// GET /qc/app says whether the core on this phone has made its folder in the app's data on the simulator that runs
+// ({"engineFolder": true}), which it does when it starts.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createServer as createSecureServer } from "node:https";
 import { join } from "node:path";
-import { footprint, sh } from "./ios-core-app.mjs";
+import { sh } from "./ios-core-app.mjs";
 
 const folder = process.argv[2];
 if (!folder) throw new Error("Usage: ios-sites.mjs <folder for the certificates>");
@@ -240,7 +239,7 @@ function send(response, status, headers, body = "") {
 
 /** @param {import("node:http").IncomingMessage} request @param {import("node:http").ServerResponse} response */
 async function standIn(request, response) {
-  const { pathname: path, searchParams } = new URL(request.url ?? "/", "http://site");
+  const path = new URL(request.url ?? "/", "http://site").pathname;
   if (path === "/") return send(response, 200, { "Content-Type": "text/html" }, page);
   if (path === "/frame") return send(response, 200, { "Content-Type": "text/html" }, frame);
   if (path === "/api/health") return send(response, 200, { "Content-Type": "application/json" }, "{}");
@@ -269,10 +268,6 @@ async function standIn(request, response) {
   /** @param {object} value */
   const json = (value) => send(response, 200, { "Content-Type": "application/json" }, JSON.stringify(value));
   if (path === "/qc/state") return json({ onceRequests });
-  if (path === "/qc/footprint") {
-    const mib = await Promise.all(searchParams.getAll("pid").map((pid) => footprint(Number(pid))));
-    return json({ mib });
-  }
   if (path === "/qc/app") {
     const data = await sh("xcrun", ["simctl", "get_app_container", "booted", "net.marinaraengine.app", "data"]).catch(
       () => "",

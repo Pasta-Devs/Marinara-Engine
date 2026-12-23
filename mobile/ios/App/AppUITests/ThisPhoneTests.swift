@@ -3,15 +3,15 @@ import XCTest
 
 /// The choice between the Engine on this phone and one on another device, made on the screen as a person makes it, which
 /// mobile/scripts/emulator-this-phone.mjs checks on Android. The workflow runs the numbered tests on a debug build that
-/// was never opened, where each goes on from the one before, and then testTheReleaseBuild on a release build that was
-/// never opened and has no driver to ask. The lines that start with [this-phone] go into the step's summary.
+/// was never opened, where the second goes on from the first, and then testTheReleaseBuild on a release build that was
+/// never opened and has no driver to ask. How long a start takes is timed in mobile/scripts/ios-interface.mjs: a UI test
+/// reads the screen through the system's accessibility, and a start takes several times longer while one runs.
 final class ThisPhoneTests: QCTestCase {
     private let folder = "From the couch"
     private let started = "The Engine on this phone starts"
 
     private var phoneButton: XCUIElement { app.webViews.buttons["Use Marinara Engine on this phone"] }
     private var connectButton: XCUIElement { app.webViews.buttons["Connect"] }
-    private var home: XCUIElement { named("Home") }
 
     /// Something of the page by its whole label, of whatever kind: a button that is on or off is a switch to iOS, and one
     /// that opens a menu is no button.
@@ -19,9 +19,8 @@ final class ThisPhoneTests: QCTestCase {
         app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
-    private func report(_ line: String) { print("[this-phone] \(line)") }
-
-    func test1ThisPhone() throws {
+    func test1TheChoice() throws {
+        let engine = try setting("ENGINE_LOCAL")
         app.launch()
 
         try step("a fresh install offers this phone first, and an Engine on another device second") {
@@ -34,42 +33,27 @@ final class ThisPhoneTests: QCTestCase {
         }
 
         try step("a tap on this phone's button leads to the Home of the phone's Engine") {
-            report("from the tap to Home on the first start: \(try tapToHome()) ms")
+            phoneButton.tap()
+            try waitForPhoneHome()
             let bridge = try js("return [window.Capacitor, window.webkit?.messageHandlers?.bridge].map(String).join()")
             XCTAssertEqual(bridge as? String, "undefined,undefined", "the interface cannot call the app's plugins")
             skipTutorial()
             shot("this-phone-2-home")
         }
 
-        try step("what the app and its two pages hold at Home") {
-            pause(3)
-            let pids = try ["app", "core", "interface"].map { (name: $0, pid: try process($0)) }
-            let query = pids.map { "pid=\($0.pid)" }.joined(separator: "&")
-            let sizes = try host("/qc/footprint?\(query)")["mib"] as? [Double] ?? []
-            XCTAssertEqual(sizes.count, 3, "macOS says what each of the three holds")
-            let each = zip(pids, sizes).map { "\($0.name) \($1)" }.joined(separator: ", ")
-            report("memory at Home, MiB: \(each), together \(sizes.reduce(0, +).rounded())")
-        }
-
         try step("a new folder is still there after a relaunch, which opens this phone's Engine without the screen") {
             try makeFolder()
             leaveAndOpen()
-            let drawn = try homeDrawn()
-            let launched = try XCTUnwrap(state()["launchedAt"] as? Double)
-            report("from the app's start to Home on a later launch: \(Int(drawn - launched)) ms")
+            try waitForPhoneHome()
             XCTAssertEqual(try logged("The connect screen shows"), 0)
             try waitForFolder()
             shot("this-phone-3-relaunched")
         }
-    }
 
-    func test2AnotherDeviceAndBack() throws {
-        let engine = try setting("ENGINE_LOCAL")
-        app.launch()
-        _ = try homeDrawn()
-
+        // IPhoneTests picks the quick action on the Home Screen itself, where XCTest waits two minutes for the system's
+        // animations to end.
         try step("Change server shows both choices, and an Engine on another device opens from its address") {
-            try changeServer()
+            try showConnectScreen()
             try waitForChoices("4-change-server")
             XCTAssertEqual(try connectField(), "", "no address is saved yet")
             let field = app.webViews.textFields.firstMatch
@@ -86,17 +70,19 @@ final class ThisPhoneTests: QCTestCase {
             try showConnectScreen()
             XCTAssertTrue(phoneButton.exists && connectButton.exists)
             XCTAssertEqual(try connectField(), engine, "the address stays saved")
-            report("from the tap to Home with the core stopped, on the same files: \(try tapToHome()) ms")
+            phoneButton.tap()
+            try waitForPhoneHome()
             try waitForFolder()
             try showConnectScreen()
-            report("from the tap to Home with the core still running: \(try tapToHome()) ms")
+            phoneButton.tap()
+            try waitForPhoneHome()
             XCTAssertEqual(try logged(started), 1, "Change server leaves the core running")
         }
     }
 
-    func test3EndsAndFailures() throws {
+    func test2EndsAndFailures() throws {
         app.launch()
-        _ = try homeDrawn()
+        try waitForPhoneHome()
 
         try step("when iOS ends the core's page three times in a row, the screen says so and waits for a tap") {
             for ends in 1...3 {
@@ -120,7 +106,7 @@ final class ThisPhoneTests: QCTestCase {
             try waitFor("the full storage as the reason") { try phoneError().contains("storage is full") }
             try setFilesFault([:])
             retry.tap()
-            _ = try homeDrawn()
+            try waitForPhoneHome()
             try waitForFolder()
         }
 
@@ -148,11 +134,8 @@ final class ThisPhoneTests: QCTestCase {
         }
 
         try step("a tap on this phone's button leads to the Home of the phone's Engine") {
-            let tapped = Date()
             phoneButton.tap()
-            try waitForHome()
-            report("the release build, from the tap to Home on the first start, about: "
-                + "\(Int(Date().timeIntervalSince(tapped) * 1000)) ms")
+            try waitFor("Home", timeout: 180) { named("Home").exists }
             skipTutorial()
             shot("this-phone-release-2-home")
             XCTAssertEqual(try host("/qc/app")["engineFolder"] as? Bool, true, "the core's folder is where the check looks")
@@ -162,7 +145,7 @@ final class ThisPhoneTests: QCTestCase {
         try step("a new folder is still there after a relaunch, which opens this phone's Engine without the screen") {
             try makeFolder()
             leaveAndOpen()
-            try waitForHome()
+            try waitFor("Home", timeout: 180) { named("Home").exists }
             XCTAssertFalse(phoneButton.exists)
             try waitForFolder()
             shot("this-phone-release-3-relaunched")
@@ -184,15 +167,6 @@ final class ThisPhoneTests: QCTestCase {
         shot("this-phone-\(name)")
     }
 
-    private func waitForHome() throws {
-        // Finer than waitFor looks: this is timed. Each look takes the app some time as well.
-        let end = Date().addingTimeInterval(180)
-        while !home.exists {
-            guard Date() < end else { throw QCError("Timed out waiting for Home:\n\(app.debugDescription)") }
-            pause(0.2)
-        }
-    }
-
     /// The first start shows the client's tutorial over Home.
     private func skipTutorial() {
         let skip = app.webViews.buttons["Skip Tutorial"]
@@ -202,8 +176,9 @@ final class ThisPhoneTests: QCTestCase {
 
     /// Makes a folder for characters, as something small that the phone's Engine keeps.
     private func makeFolder() throws {
-        try openCharacters()
-        app.webViews.buttons["New Folder"].firstMatch.tap()
+        let newFolder = app.webViews.buttons["New Folder"].firstMatch
+        try openCharacters(until: newFolder)
+        newFolder.tap()
         let name = app.webViews.textFields
             .matching(NSPredicate(format: "placeholderValue == %@ OR label == %@", "Folder name", "Folder name")).firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 15), "the new folder's name")
@@ -218,43 +193,28 @@ final class ThisPhoneTests: QCTestCase {
 
     /// The client opens the panel that was open last by itself.
     private func waitForFolder() throws {
-        if shownFolder.waitForExistence(timeout: 20) { return }
-        try openCharacters()
-        XCTAssertTrue(shownFolder.waitForExistence(timeout: 30), "the folder made before")
+        if !shownFolder.waitForExistence(timeout: 20) { try openCharacters(until: shownFolder) }
     }
 
-    private func openCharacters() throws {
-        let more = named("More")
-        try waitFor("the client's menu", timeout: 30) { more.isHittable }
-        more.tap()
-        let characters = named("Characters")
-        XCTAssertTrue(characters.waitForExistence(timeout: 15), "the menu's Characters")
-        characters.tap()
+    /// Opens the client's list of characters from its menu. One of the client's notices can lie over the menu for some
+    /// seconds and take the tap.
+    private func openCharacters(until element: XCUIElement) throws {
+        for _ in 1...3 {
+            let more = named("More")
+            try waitFor("the client's menu", timeout: 30) { more.isHittable }
+            more.tap()
+            let characters = named("Characters")
+            XCTAssertTrue(characters.waitForExistence(timeout: 15), "the menu's Characters")
+            characters.tap()
+            if element.waitForExistence(timeout: 10) { return }
+        }
+        throw QCError("The client's list of characters does not show \(element)")
     }
 
     // MARK: Through the driver
 
-    /// Taps this phone's button and answers how long after the page got the tap its Home was drawn, in ms.
-    private func tapToHome() throws -> Int {
-        try js(
-            "document.querySelector('#phone button').addEventListener('click', "
-                + "() => { window.qcTapped = Date.now() }, { capture: true, once: true }); return true",
-            in: "connect")
-        phoneButton.tap()
-        let drawn = try homeDrawn()
-        return Int(drawn - (try XCTUnwrap(js("return window.qcTapped", in: "connect") as? Double)))
-    }
-
-    /// When the Home of this phone's Engine shows, by the page's clock, as homeWatch in interface-cases.mjs knows it.
-    private func homeDrawn() throws -> Double {
-        let end = Date().addingTimeInterval(180)
-        let look = "const root = document.getElementById('root'); return document.querySelector('[aria-label=\"Home\"]') "
-            + "&& root && root.innerText.trim().length > 20 ? Date.now() : 0"
-        while Date() < end {
-            if try state()["engineURL"] as? String == "marinara-ui://app/", let at = try? js(look) as? Double, at > 0 { return at }
-            pause(0.2)
-        }
-        throw QCError("Timed out waiting for the Home of this phone's Engine:\n\(app.debugDescription)")
+    private func waitForPhoneHome() throws {
+        try waitFor("the Home of this phone's Engine", timeout: 180) { try engineHomeLoaded("marinara-ui://app") }
     }
 
     private func process(_ name: String) throws -> Int {

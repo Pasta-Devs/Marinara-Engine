@@ -179,25 +179,6 @@ class QCTestCase: XCTestCase {
         try waitFor("the connect screen") { try connectScreenReady() }
     }
 
-    /// Change server, the Home Screen quick action, as a person picks it.
-    func changeServer(shotName: String? = nil) throws {
-        XCUIDevice.shared.press(.home)
-        let icon = springboard.icons["Marinara Engine"]
-        XCTAssertTrue(icon.waitForExistence(timeout: 15), "the app's icon")
-        var swipes = 0
-        while !icon.isHittable, swipes < 4 {
-            springboard.swipeLeft()
-            swipes += 1
-        }
-        icon.press(forDuration: 1.5)
-        let action = springboard.buttons["Change server"]
-        XCTAssertTrue(action.waitForExistence(timeout: 10), "the quick action")
-        if let shotName { shot(shotName) }
-        action.tap()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
-        try waitFor("the connect screen") { try connectScreenReady() }
-    }
-
     func quote(_ text: String) -> String {
         String(decoding: try! JSONSerialization.data(withJSONObject: text, options: .fragmentsAllowed), as: UTF8.self)
     }

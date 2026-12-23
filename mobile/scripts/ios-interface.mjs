@@ -25,13 +25,15 @@
 // - the core's process ended in the middle of a reply, the interface's process ended, a save on disk right after its answer,
 //   and the third end of the core in two minutes;
 // - on a simulator: a reply that runs while the app goes to the background and back, the microphone, another site;
-// - at Home with nothing happening: memory, and the processor time of a minute.
+// - at Home with nothing happening: memory, and the processor time of a minute;
+// - on a simulator, last: the way a person starts this phone's Engine, by the connect screen's button and by a later launch,
+//   timed. ThisPhoneTests.swift checks the choice itself.
 //
 // The numbers come from a simulator, or a Mac: they compare runs with each other, not an iPhone's speed. It prints a line
 // a check and writes ios-interface.json, the app's log and screenshots to --out.
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -1130,6 +1132,56 @@ await part("idle", "Home with nothing happening", async () => {
   const used = Object.values(report.idle.processorMsInAMinute).reduce((sum, one) => sum + one, 0);
   soft(used < 6_000, `Home at rest uses a tenth of one processor core at most: ${used} ms in a minute`);
 });
+
+// Last, since the app opens this phone's Engine by itself from here on.
+if (device) {
+  await part(
+    "the choice",
+    "from the connect screen's button to Home, and from a later launch to Home (a simulator, not a phone)",
+    async () => {
+      const run = async (/** @type {string} */ target, /** @type {string} */ script) =>
+        (await driver("/js", { target, script })).value;
+      const home = () =>
+        waitFor(
+          "this phone's Home",
+          () =>
+            run(
+              "engine",
+              `return document.querySelector('[aria-label="Home"]') && document.getElementById("root").innerText.trim().length > 20
+              ? Date.now() : 0`,
+            ),
+          180_000,
+          50,
+        );
+      const tapToHome = async () => {
+        const tapped = await run("connect", "document.querySelector('#phone button').click(); return Date.now()");
+        return Math.round((await home()) - tapped);
+      };
+      await sh("xcrun", ["simctl", "terminate", device, BUNDLE]);
+      rmSync(app.data, { recursive: true });
+      await restart();
+      const firstTapToHomeMs = await tapToHome();
+      // What the first start writes is on disk by then.
+      await sleep(5_000);
+      await app.restart();
+      const drawn = await home();
+      const { launchedAt: started, processes } = await driver("/state");
+      const coreStarted = await run("core", "return performance.timeOrigin");
+      await sleep(5_000);
+      const memory = await Promise.all(Object.values(processes).map(footprint));
+      await driver("/show-connect", {});
+      await connectScreen();
+      report.choice = {
+        firstTapToHomeMs,
+        laterLaunchToHomeMs: Math.round(drawn - started),
+        laterLaunchToCoreStartMs: Math.round(coreStarted - started),
+        tapToHomeWhileTheCoreRunsMs: await tapToHome(),
+        memoryMiB: Object.fromEntries(Object.keys(processes).map((name, at) => [name, memory[at]])),
+      };
+      note(js(report.choice));
+    },
+  );
+}
 
 provider.close();
 site.closeAllConnections();
