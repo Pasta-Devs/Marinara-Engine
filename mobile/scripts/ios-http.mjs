@@ -28,7 +28,7 @@ import { networkInterfaces, tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer as createSecureServer } from "node:tls";
 import { parseArgs } from "node:util";
-import { deadPort, runHttpCases, valueOf, waitFor } from "./http-check-cases.mjs";
+import { runHttpCases, valueOf, waitFor } from "./http-check-cases.mjs";
 import { TLS_NAME, pattern, sha256, startCheckServer } from "./http-check-server.mjs";
 import { footprint, openCoreApp, sh, sleep } from "./ios-core-app.mjs";
 
@@ -261,7 +261,7 @@ const app = await openCoreApp({
 await app.open();
 /** @param {string} name @param {unknown[]} args @returns {Promise<any>} */
 const ask = (name, ...args) =>
-  app.run(`return httpCheck.${name}(${args.map((value) => JSON.stringify(value)).join(", ")})`);
+  app.run("const [name, ...args] = given; return httpCheck[name](...args)", [name, ...args]);
 /** A request that has to be settled soon, whatever comes of it. @param {string} what @param {import("./http-check-page.mjs").Ask} request */
 const soon = (what, request) =>
   Promise.race([
@@ -454,17 +454,18 @@ const more = [
   [
     "calls the page's half would not make are refused",
     async ({ say }) => {
-      const url = encodeURIComponent(`${rawAt}/never`);
       const connections = rawConnections;
-      const answers = await app.run(`
+      const answers = await app.run(
+        `
         const bytes = new Uint8Array(3);
-        const good = "url=${url}&method=GET&headers=%5B%5D";
+        const url = "url=" + encodeURIComponent(given[0]);
+        const good = url + "&method=GET&headers=%5B%5D";
         const calls = {
           "no such call": ["http/nothing"],
           "a read of no request": ["http/read?id=none"],
           "no id": ["http/request?" + good],
           "no url": ["http/request?id=a&method=GET&headers=%5B%5D"],
-          "headers that are no list": ["http/request?id=a&url=${url}&method=GET&headers=%7B%7D"],
+          "headers that are no list": ["http/request?id=a&" + url + "&method=GET&headers=%7B%7D"],
           "a body without its length": ["http/request?id=a&" + good, bytes],
           "a body shorter than its length": ["http/request?id=a&length=5&" + good, bytes],
           "a body WebKit does not hand over": ["http/request?id=a&length=3&" + good, new Blob([bytes])],
@@ -474,20 +475,25 @@ const more = [
           const answer = await callApp(address, { body });
           answers[what] = answer.status + " " + (await answer.json()).message;
         }
-        return answers;`);
+        return answers;`,
+        [`${rawAt}/never`],
+      );
       say(JSON.stringify(answers));
       for (const [what, answer] of Object.entries(answers)) assert.match(answer, /^400 /, what);
       assert.equal(rawConnections, connections, "nothing connected");
 
-      const twice = await app.run(`
-        const hang = "http/request?id=twice&method=GET&headers=%5B%5D&url=${encodeURIComponent(`http://${host}:${server.port}/slow`)}";
+      const twice = await app.run(
+        `
+        const hang = "http/request?id=twice&method=GET&headers=%5B%5D&url=" + encodeURIComponent(given[0]);
         const stop = new AbortController();
         const first = await callApp(hang, { signal: stop.signal });
         const second = await callApp(hang);
         await (await callApp("http/read?id=twice")).arrayBuffer();
         const reads = await Promise.all([callApp("http/read?id=twice"), callApp("http/read?id=twice")]);
         stop.abort();
-        return [first.status, second.status, ...reads.map((answer) => answer.status).sort()];`);
+        return [first.status, second.status, ...reads.map((answer) => answer.status).sort()];`,
+        [`http://${host}:${server.port}/slow`],
+      );
       assert.deepEqual(twice, [200, 400, 200, 400], "one request an id, and one read at a time");
     },
   ],
@@ -523,11 +529,11 @@ const more = [
     async ({ say }) => {
       const REFUSED = "Refused a call from outside the core page's main frame";
       const refusals = async () => (await app.lines()).filter((line) => line.includes(REFUSED)).length;
-      const target = encodeURIComponent(`http://${host}:${server.port}/echo?from=a-frame`);
+      const target = `http://${host}:${server.port}/echo?from=a-frame`;
       /** What a frame tries, as its text: every call with no key and with a wrong one. @param {string} address */
       const attempts = async (address) => {
         const base = "marinara-core://app/http/";
-        const request = `${base}request?id=frame&url=${address}&method=GET&headers=%5B%5D`;
+        const request = `${base}request?id=frame&url=${encodeURIComponent(address)}&method=GET&headers=%5B%5D`;
         /** @type {Array<[string, RequestInit]>} */
         const ways = [
           [request, {}],
@@ -558,8 +564,11 @@ const more = [
             return told(JSON.parse(body));
           }
           response.writeHead(200, { "Content-Type": "text/html" }).end(
-            `<!doctype html><script>(${attempts.toString()})("${target}").then((results) =>
-              fetch("/told", { method: "POST", body: JSON.stringify(results) }))</script>`,
+            `<!doctype html><script>
+              const target = new URLSearchParams(location.search).get("target");
+              (${attempts.toString()})(target).then((results) =>
+                fetch("/told", { method: "POST", body: JSON.stringify(results) }));
+            </script>`,
           );
         }),
         host,
@@ -569,16 +578,23 @@ const more = [
       await app.open((html) => html.replace(/<meta\s+http-equiv="Content-Security-Policy"[^>]*>/, ""));
       await app.driver("/core/frames", {});
       const before = await refusals();
-      const own = await app.run(`
+      const own = await app.run(
+        `
+        const [attempts, target] = given;
         const frame = document.createElement("iframe");
         document.body.append(frame);
         const inside = frame.contentWindow;
-        const results = await inside.eval(${JSON.stringify(`(${attempts.toString()})`)})("${target}");
-        return { results, key: typeof inside.marinaraCoreKey };`);
-      await app.run(`
+        const results = await inside.eval(attempts)(target);
+        return { results, key: typeof inside.marinaraCoreKey };`,
+        [`(${attempts.toString()})`, target],
+      );
+      await app.run(
+        `
         const frame = document.createElement("iframe");
-        frame.src = "http://${host}:${site}/";
-        document.body.append(frame);`);
+        frame.src = given[0];
+        document.body.append(frame);`,
+        [`http://${host}:${site}/?target=${encodeURIComponent(target)}`],
+      );
       const other = await Promise.race([answers, sleep(15_000).then(() => /** @type {string[]} */ ([]))]);
       const refused = (await refusals()) - before;
       say(`a frame of the page's own origin: ${JSON.stringify(own)}; one of another origin: ${JSON.stringify(other)}`);

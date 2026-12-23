@@ -100,10 +100,16 @@ export async function openCoreApp({ device, app, embedder, ready, env = {} }) {
     if (answer.error) throw new Error(answer.error);
     return answer;
   };
-  /** Runs a function body in the core's page and gives its value, through JSON. @param {string} script @returns {Promise<any>} */
-  const run = async (script) => {
+  /**
+   * Runs a function body in the core's page and gives its value, through JSON. What it works on goes in `given`, which
+   * the driver hands to the page as data and the body finds under that name. No value belongs in the body's text: see
+   * run() in ios-device-files.mjs.
+   * @param {string} script @param {unknown[]} [given] @returns {Promise<any>}
+   */
+  const run = async (script, given = []) => {
     const { value } = await driver("/core/js", {
-      script: `return JSON.stringify(await (async () => { ${script} })())`,
+      script: `return JSON.stringify(await (async (given) => { ${script} })(JSON.parse(given)))`,
+      given: JSON.stringify(given),
     });
     return typeof value === "string" ? JSON.parse(value) : undefined;
   };

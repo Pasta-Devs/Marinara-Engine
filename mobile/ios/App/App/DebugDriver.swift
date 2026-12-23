@@ -3,10 +3,10 @@ import EngineCore
 import UIKit
 import WebKit
 
-/// A test hook for the checks (AppUITests and mobile/scripts/ios-device-files.mjs), in debug builds only: release builds
-/// compile none of this file, and the Mobile App workflow checks that a release build holds none of its text. It starts
-/// only when the app is launched with MARINARA_DRIVER_PORT in its environment, and then answers HTTP on that port on the
-/// loopback interface (DriverServer in EngineCore):
+/// A test hook for the checks (AppUITests, mobile/scripts/ios-device-files.mjs and ios-http.mjs), in debug builds only:
+/// release builds compile none of this file, and the Mobile App workflow checks that a release build holds none of its
+/// text. It starts only when the app is launched with MARINARA_DRIVER_PORT in its environment, and then answers HTTP on
+/// that port on the loopback interface (DriverServer in EngineCore):
 ///
 ///   POST /js     {"target": "engine" | "connect", "script": "<a function body>", "given": "<a text for it>"}  runs it
 ///                in that page, like the page's own script, and answers {"value": ...} or {"error": "..."}
@@ -40,7 +40,7 @@ enum DebugDriver {
         if path.hasPrefix("/core/") {
             guard #available(iOS 17.4, *) else { return reply(404, ["error": "The core needs iOS 17.4"]) }
             let core = core as? CoreDriver ?? CoreDriver(
-                files: .app, own: Bundle.main.url(forResource: "core", withExtension: nil), note: Trace.note,
+                files: .app, http: .app, own: Bundle.main.url(forResource: "core", withExtension: nil), note: Trace.note,
                 show: { [weak main] page in main?.holdCore(page) })
             self.core = core
             return core.answer(method, path, input, reply)
