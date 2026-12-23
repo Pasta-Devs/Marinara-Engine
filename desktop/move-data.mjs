@@ -305,7 +305,6 @@ export function takeLeases(folder, stores, storeInUse) {
         mkdirSync(lease);
       }
       const token = randomUUID();
-      taken.push({ path: lease, token });
       const owner = {
         version: 2,
         pid: process.pid,
@@ -314,7 +313,14 @@ export function takeLeases(folder, stores, storeInUse) {
         token,
         acquiredAt: new Date().toISOString(),
       };
-      writeFileSync(join(lease, "owner.json"), JSON.stringify(owner));
+      try {
+        writeFileSync(join(lease, "owner.json"), JSON.stringify(owner));
+      } catch (error) {
+        // Without its record nobody could tell later whose it is.
+        rmSync(lease, { recursive: true, force: true });
+        throw error;
+      }
+      taken.push({ path: lease, token });
     }
     return taken;
   } catch (error) {
@@ -324,11 +330,13 @@ export function takeLeases(folder, stores, storeInUse) {
 }
 
 /**
- * Removes a lease, unless another Engine has taken the store meanwhile. As the server does, it moves the lease aside
- * first and then looks whose it is, so a new one is never removed. Returns whether it was still this one.
+ * Removes a lease, unless another Engine has taken the store meanwhile. As the server does (releaseStorageWriterLease),
+ * it looks whose the lease is, moves it aside and looks again, so a new one is never removed. Returns whether it was
+ * still this one.
  * @param {Lease} lease
  */
 function removeLease({ path, token }) {
+  if (leaseRecord(path)?.token !== token) return false;
   const aside = `${path}.released-${randomUUID()}`;
   renameSync(path, aside);
   if (leaseRecord(aside)?.token !== token) {
