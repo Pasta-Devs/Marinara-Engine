@@ -9948,7 +9948,6 @@ export class MariDbService {
     const planTimestamp = now();
     const storedCommand = commandForStorage(request, command);
     const plan = await this.planMutation(request, storedCommand, planTimestamp, signal);
-    // The last moment for Stop: from here on the plan is recorded and its rows are saved together (#11456).
     signal?.throwIfAborted();
     if (plan.validation.status === "blocked") {
       await this.recordHistory({ plan, command: storedCommand, sessionId, status: "blocked", journalPath: null });
@@ -9991,6 +9990,8 @@ export class MariDbService {
     try {
       await guardMariDecisionWrites(plan.changes);
       await this.captureDeletedLorebookEmbeddings(plan.changes);
+      // The last moment for Stop: from here on the plan's rows are saved together (#11456).
+      signal?.throwIfAborted();
       const journalPath = await this.applyPlan(plan);
       const syncOutcomes = await this.syncAffectedCharacterBooks(plan.changes);
       const readBack = await this.buildReadBack(plan, syncOutcomes);
@@ -10013,6 +10014,8 @@ export class MariDbService {
         journalPath,
       };
     } catch (err) {
+      // Stopped before anything was saved, which is no failed apply.
+      if (signal?.aborted && err === signal.reason) throw err;
       logger.error(err, "[mari-db] apply failed");
       await this.recordHistory({ plan, command: storedCommand, sessionId, status: "failed", journalPath: null });
       return {

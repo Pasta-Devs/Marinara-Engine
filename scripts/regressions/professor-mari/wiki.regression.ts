@@ -68,14 +68,15 @@ assert.throws(
 
 // A local stand-in for a wiki. The client only asks https wiki hosts, so its requests are sent here on the way out.
 const asked: string[] = [];
-let onPageRequest: (response: ServerResponse, answer: () => void) => void = (_response, answer) => answer();
+let onRequest: (response: ServerResponse, answer: () => void) => void = (_response, answer) => answer();
 const wikiServer = createServer((request, response) => {
   const query = new URL(request.url!, "http://127.0.0.1").searchParams;
   const page = query.get("page");
   asked.push(page ?? "site info");
-  if (!page) return void response.end(JSON.stringify({ query: { general: { sitename: "Stub" } } }));
-  const body = JSON.stringify({ parse: { title: page, text: `<p>About ${page}</p>` } });
-  onPageRequest(response, () => response.end(response.headersSent ? body.slice(1) : body));
+  const body = JSON.stringify(
+    page ? { parse: { title: page, text: `<p>About ${page}</p>` } } : { query: { general: { sitename: "Stub" } } },
+  );
+  onRequest(response, () => response.end(response.headersSent ? body.slice(1) : body));
 });
 await new Promise<void>((resolve) => wikiServer.listen(0, "127.0.0.1", resolve));
 const wikiOrigin = `http://127.0.0.1:${(wikiServer.address() as AddressInfo).port}`;
@@ -88,9 +89,9 @@ globalThis.fetch = (input, init) => {
 const priorTimeout = process.env.MARI_WIKI_REQUEST_TIMEOUT_MS;
 // A wiki read never touches the database.
 const mari = new MariDbService({} as never);
-const readPages = (signal?: AbortSignal) => {
+const readPages = (signal: AbortSignal, titles = ["One", "Two", "Three", "Four"]) => {
   asked.length = 0;
-  return mari.executeCli({ argv: ["wiki", "pages", "stub", "One", "Two", "Three", "Four"], signal });
+  return mari.executeCli({ argv: ["wiki", "pages", "stub", ...titles], signal });
 };
 
 try {
@@ -98,7 +99,7 @@ try {
     const stop = new AbortController();
     let giveUp: ReturnType<typeof setTimeout> | undefined;
     const cancelled = new Promise<boolean>((resolve) => {
-      onPageRequest = (response, answer) => {
+      onRequest = (response, answer) => {
         if (asked.at(-1) !== "Two") return answer();
         response.once("close", () => resolve(!response.writableEnded));
         void beforeStop(response).then(() => stop.abort());
@@ -131,6 +132,22 @@ try {
         }),
     },
     {
+      name: "Stop before the last page, which was read before: the read is stopped all the same",
+      run: async () => {
+        // A wiki without site info is asked for it again before each title. The second One comes from the cache.
+        const stop = new AbortController();
+        onRequest = (response, answer) => {
+          if (asked.at(-1) === "One") return answer();
+          if (asked.length === 4) stop.abort();
+          response.writeHead(503).end();
+        };
+        const result = await readPages(stop.signal, ["One", "One"]);
+        assert.deepEqual(asked, ["site info", "site info", "One", "site info"]);
+        assert.equal(result.error, "This operation was aborted");
+        assert.equal(result.output, undefined);
+      },
+    },
+    {
       name: "Stop before a wiki read: the wiki is never asked",
       run: async () => {
         const result = await readPages(AbortSignal.abort());
@@ -139,16 +156,31 @@ try {
       },
     },
     {
+      name: "a page that is redirected three times is read, instead of waiting for good where Stop cannot end it",
+      run: async () => {
+        onRequest = (response, answer) => {
+          if (asked.length === 1 || asked.length === 5) return answer();
+          response.writeHead(302, { location: "https://stub.fandom.com/api.php?page=One" }).end();
+        };
+        const read = await Promise.race([
+          readPages(new AbortController().signal, ["One"]),
+          new Promise<null>((resolve) => setTimeout(resolve, 2_000, null).unref()),
+        ]);
+        assert.deepEqual(asked, ["site info", "One", "One", "One", "One"]);
+        assert.match(String(read?.output), /About One/u);
+      },
+    },
+    {
       name: "a read that is not stopped returns every page, and a wiki that is too slow is still a timeout",
       run: async () => {
-        onPageRequest = (_response, answer) => answer();
+        onRequest = (_response, answer) => answer();
         const read = await readPages(new AbortController().signal);
         assert.equal(read.ok, true, JSON.stringify(read));
         assert.deepEqual(asked, ["site info", "One", "Two", "Three", "Four"]);
         assert.match(String(read.output), /About Four/u);
 
         process.env.MARI_WIKI_REQUEST_TIMEOUT_MS = "100";
-        onPageRequest = () => {};
+        onRequest = () => {};
         const slow = await mari.executeCli({
           argv: ["wiki", "get-page", "--wiki", "stub", "--title", "One", "--output", "json"],
           signal: new AbortController().signal,
