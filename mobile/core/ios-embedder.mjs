@@ -7,12 +7,8 @@
 import { takeApp } from "./ios-app.mjs";
 import { startCorePage } from "./core-page.mjs";
 import { openAppFiles } from "./ios-files.mjs";
+import { openAppHttp } from "./ios-http.mjs";
 import { openRelay } from "./ios-relay.mjs";
 
 const callApp = takeApp();
-/** @type {import("./core-hop.mjs").HostHttp} */
-const http = {
-  resolve: () => Promise.reject(new Error("The app has no HTTP yet")),
-  request: () => Promise.reject(new Error("The app has no HTTP yet")),
-};
-startCorePage(openRelay(callApp), { settings: {}, http, files: openAppFiles(callApp) });
+startCorePage(openRelay(callApp), { settings: {}, http: openAppHttp(callApp), files: openAppFiles(callApp) });

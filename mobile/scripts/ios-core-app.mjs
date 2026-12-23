@@ -4,6 +4,7 @@
 // (ios/App/EngineCore/Mac/main.swift), which this compiles. Both answer the same requests (CoreDriver.swift). No npm
 // dependencies.
 import { execFile, execFileSync, spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -67,11 +68,11 @@ function compileForMac(scratch) {
 /**
  * Installs and starts the app, or its stand-in on this Mac when there is no `device`. `embedder` is the script the
  * core's page loads (embedder.mjs): it may import from ./core/ and ./scripts/, and puts what the check calls on
- * globalThis under `ready`.
- * @param {{ device?: string, app?: string, embedder: string, ready: string, env?: Record<string, string> }} options
+ * globalThis under `ready`. Neither is for a check that opens the app's own core (ios-interface.mjs).
+ * @param {{ device?: string, app?: string, embedder?: string, ready?: string, env?: Record<string, string> }} options
  *   env: more settings for the stand-in
  */
-export async function openCoreApp({ device, app, embedder, ready, env = {} }) {
+export async function openCoreApp({ device, app, embedder = "", ready = "", env = {} }) {
   const scratch = mkdtempSync(join(tmpdir(), "ios-core-app-"));
   const port = await new Promise((resolve) => {
     const probe = createServer().listen(0, "127.0.0.1", () => {
@@ -119,26 +120,45 @@ export async function openCoreApp({ device, app, embedder, ready, env = {} }) {
 
   // Where the page's files are: on a simulator in the app's own temporary folder, which the app can surely read.
   let pages = scratch;
+  // Where the app keeps the Engine's files.
+  let data = join(scratch, "engine");
   /** What the stand-in printed. @type {string[]} */
   const printed = [];
+  const program = device ? "" : compileForMac(scratch);
+  const start = async () => {
+    if (device) {
+      const settings = { ...process.env, SIMCTL_CHILD_MARINARA_DRIVER_PORT: String(port) };
+      await sh("xcrun", ["simctl", "launch", "--terminate-running-process", device, BUNDLE], settings);
+    } else {
+      stand = spawn(program, {
+        env: { ...process.env, ...env, MARINARA_DRIVER_PORT: String(port), MARINARA_FOLDER: data },
+        stdio: ["ignore", "pipe", "inherit"],
+      });
+      stand.stdout?.on("data", (chunk) => printed.push(...String(chunk).trim().split("\n")));
+    }
+    await waitFor("the app's test driver", () => fetch(`http://127.0.0.1:${port}/core/state`).then(() => true));
+  };
   if (device) {
     await sh("xcrun", ["simctl", "uninstall", device, BUNDLE]).catch(() => "");
     await sh("xcrun", ["simctl", "install", device, String(app)]);
-    pages = join(await sh("xcrun", ["simctl", "get_app_container", device, BUNDLE, "data"]), "tmp");
-    const settings = { ...process.env, SIMCTL_CHILD_MARINARA_DRIVER_PORT: String(port) };
-    await sh("xcrun", ["simctl", "launch", device, BUNDLE], settings);
-  } else {
-    stand = spawn(compileForMac(scratch), {
-      env: { ...process.env, ...env, MARINARA_DRIVER_PORT: String(port), MARINARA_FOLDER: join(scratch, "engine") },
-      stdio: ["ignore", "pipe", "inherit"],
-    });
-    stand.stdout?.on("data", (chunk) => printed.push(...String(chunk).trim().split("\n")));
+    const container = await sh("xcrun", ["simctl", "get_app_container", device, BUNDLE, "data"]);
+    pages = join(container, "tmp");
+    data = join(container, "Library/Application Support/engine");
   }
-  await waitFor("the app's test driver", () => fetch(`http://127.0.0.1:${port}/core/state`).then(() => true));
+  await start();
 
   return {
     driver,
     run,
+    /** The folder of the Engine's files, which this script can read. */
+    data,
+    /** Ends the app, as iOS or a person would, and starts it anew on the same files. */
+    async restart() {
+      const ended = stand && once(stand, "exit");
+      stand?.kill("SIGKILL");
+      await ended;
+      await start();
+    },
     /** The app's own log so far. @returns {Promise<string[]>} */
     lines: async () => (device ? (await driver("/state")).lines : printed),
     /** The process ids of the app and of the core's page. @returns {Promise<{ app: number, page: number }>} */
