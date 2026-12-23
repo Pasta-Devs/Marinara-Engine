@@ -127,9 +127,10 @@ async function* candidatePaths(
  * costs one look at a missing folder.
  *
  * What npm and pnpm install has been a native program since Claude Code 2.1.113, below any version this SDK takes, so
- * a find runs without the Node it was installed under. pnpm 11 and later put a script for it in `bin`. The script of
- * pnpm 10 and older starts the program and waits, so stopping it would leave the program running: that one is found
- * in the global folder itself.
+ * a find runs without the Node it was installed under. From pnpm it is the program itself in the global folder (`v11`
+ * holds a folder for each install of pnpm 11 and 12, `5` is the one of pnpm 10 and older), not the script beside it
+ * for the command line: up to pnpm 11.0 that one starts the program and waits, so stopping it would leave the program
+ * running.
  */
 async function* versionManagerPaths(env: NodeJS.ProcessEnv, home: string, platform: string): AsyncGenerator<string> {
   const dataHome = env.XDG_DATA_HOME || join(home, ".local", "share");
@@ -157,8 +158,10 @@ async function* versionManagerPaths(env: NodeJS.ProcessEnv, home: string, platfo
   const pnpm =
     env.PNPM_HOME ||
     (platform === "darwin" && !env.XDG_DATA_HOME ? join(home, "Library", "pnpm") : join(dataHome, "pnpm"));
-  yield join(pnpm, "bin", exe);
-  yield join(pnpm, "global", "5", "node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe");
+  const program = ["node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe"];
+  const installs = await listFolder(join(pnpm, "global", "v11")).catch(() => []);
+  for (const install of installs) yield join(pnpm, "global", "v11", install, ...program);
+  yield join(pnpm, "global", "5", ...program);
 }
 
 async function probeVersion(path: string): Promise<string | null> {

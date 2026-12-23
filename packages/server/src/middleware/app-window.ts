@@ -10,9 +10,15 @@ const fromAppWindow = new WeakSet<FastifyRequest>();
 /** The first onRequest hook: it takes the secret off the request, so no route, package or log line after it gets it. */
 export function appWindowHook(request: FastifyRequest, _reply: FastifyReply, done: () => void) {
   const { headers } = request;
+  const { rawHeaders } = request.raw;
   const sent = headers[APP_WINDOW_HEADER];
   if (sent !== undefined) {
     delete headers[APP_WINDOW_HEADER];
+    // A legacy package gets Node's own request too. Its list of names and values keeps its length, because Node still
+    // makes headersDistinct from it by that length.
+    rawHeaders.forEach((name, at) => {
+      if (at % 2 === 0 && name.toLowerCase() === APP_WINDOW_HEADER) rawHeaders[at + 1] = "";
+    });
     if (typeof sent === "string" && isAppWindowSecret(sent)) fromAppWindow.add(request);
   }
   done();

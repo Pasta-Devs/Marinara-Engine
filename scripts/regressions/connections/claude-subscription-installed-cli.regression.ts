@@ -152,7 +152,9 @@ try {
     }
     return placed;
   };
-  const oldPnpm = ["global", "5", "node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe"];
+  const pnpmProgram = ["node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe"];
+  const newPnpm = ["global", "v11", "d485-18f3f5483715ae10-0", ...pnpmProgram];
+  const oldPnpm = ["global", "5", ...pnpmProgram];
   const managersHome = join(home, "managers");
   const defaults = await layout(
     [managersHome, ".nvm", "versions", "node", "v24.9.0", "bin", exe],
@@ -165,9 +167,9 @@ try {
   );
   const [macFnm, macPnpm, macOldPnpm, linuxPnpm, linuxOldPnpm] = await layout(
     [managersHome, "Library", "Application Support", "fnm", "node-versions", "v18.0.0", "installation", "bin", exe],
-    [managersHome, "Library", "pnpm", "bin", exe],
+    [managersHome, "Library", "pnpm", ...newPnpm],
     [managersHome, "Library", "pnpm", ...oldPnpm],
-    [managersHome, ".local", "share", "pnpm", "bin", exe],
+    [managersHome, ".local", "share", "pnpm", ...newPnpm],
     [managersHome, ".local", "share", "pnpm", ...oldPnpm],
   );
   const moved = join(home, "moved");
@@ -175,12 +177,18 @@ try {
     [moved, "nvm", "versions", "node", "v24.0.0", "bin", exe],
     [moved, "fnm", "node-versions", "v24.0.0", "installation", "bin", exe],
     [moved, "asdf", "installs", "nodejs", "24.0.0", "bin", exe],
-    [moved, "pnpm", "bin", exe],
+    [moved, "pnpm", ...newPnpm],
   );
-  // Without a Claude Code: a newer Node version, an alias, and asdf's shims.
+  // Not a Claude Code to run: a newer Node version without one, an alias, asdf's shims and pnpm's scripts, which may
+  // start the program without passing a stop on to it.
   await mkdir(join(managersHome, ".nvm", "versions", "node", "v26.0.0", "bin"), { recursive: true });
   await mkdir(join(managersHome, ".nvm", "versions", "node", "lts"), { recursive: true });
-  await layout([managersHome, ".asdf", "shims", exe]);
+  await layout(
+    [managersHome, ".asdf", "shims", exe],
+    [managersHome, "Library", "pnpm", exe],
+    [managersHome, "Library", "pnpm", "bin", exe],
+    [managersHome, ".local", "share", "pnpm", "bin", exe],
+  );
   /** Every path a search that finds nothing asks for its version. */
   const searched = async (platform: "darwin" | "linux" | "win32" | "android", packagedApp: boolean, extra = {}) => {
     probed.length = 0;
@@ -1050,11 +1058,21 @@ try {
       run: async () => {
         const app = Fastify();
         app.addHook("onRequest", appWindowHook);
-        app.get("/headers", async (req) => req.headers);
-        for (const headers of [fromWindow, { [WINDOW_SECRET_HEADER]: "wrong" }]) {
-          const seen = await app.inject({ method: "GET", url: "/headers", headers: { ...headers, "x-kept": "1" } });
-          assert.equal(seen.json()["x-kept"], "1");
-          assert.ok(!(WINDOW_SECRET_HEADER in seen.json()));
+        app.get("/headers", async ({ headers, raw }) => ({
+          headers,
+          distinct: raw.headersDistinct,
+          list: raw.rawHeaders,
+        }));
+        // Over a real connection: only there are all three Node's own.
+        const url = `${await app.listen({ port: 0, host: "127.0.0.1" })}/headers`;
+        for (const sent of [windowSecret, "a-wrong-one"]) {
+          const headers = { [WINDOW_SECRET_HEADER]: sent };
+          const seen = await (await fetch(url, { headers: { ...headers, "x-kept": "1" } })).json();
+          assert.equal(seen.headers["x-kept"], "1");
+          assert.deepEqual(seen.distinct["x-kept"], ["1"]);
+          assert.equal(seen.list[seen.list.indexOf("x-kept") + 1], "1");
+          assert.ok(!(WINDOW_SECRET_HEADER in seen.headers));
+          assert.ok(!JSON.stringify(seen).includes(sent), "Node's own lists do not hold it either");
         }
         await app.close();
       },
