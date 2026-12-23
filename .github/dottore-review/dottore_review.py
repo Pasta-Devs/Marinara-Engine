@@ -1409,6 +1409,15 @@ class CallDropped(Exception):
     """A finder call nobody waits for any more: its packet has the other side's findings (find_packet)."""
 
 
+class Stop(threading.Event):
+    """Set when find_packet drops the finders it sent at once. running holds, by thread, when each of their calls that is
+    sent and not yet charged was sent; it is read and changed under the review's lock."""
+
+    def __init__(self):
+        super().__init__()
+        self.running = {}
+
+
 def is_dropped(settings):
     stop = settings.get("stop")
     return bool(stop and stop.is_set())
@@ -1795,8 +1804,10 @@ class CostLimitReached(Exception):
 def charge(ctx, role, settings, usage):
     """Count one call the provider answered in its role's stats and the review's spend."""
     with ctx.lock:
-        if is_dropped(settings):
-            return  # find_packet counted the call when it dropped it
+        if stop := settings.get("stop"):
+            if stop.is_set():
+                return  # find_packet counted the call when it dropped it
+            stop.running.pop(threading.get_ident(), None)
         totals = ctx.stats["roles"][role]
         totals["model"] = settings["model"]
         totals["model_calls"] += 1
@@ -1824,11 +1835,14 @@ def chat(ctx, role, messages, tools, tool_choice, cache_key="", until=None, sett
     # rate-limit burst across parallel calls does not trip the breaker before any of them retries.
     stalls = 0
     for attempt in itertools.count():
-        if is_dropped(settings):
-            raise CallDropped("the packet already has its findings")
         if readiness := getattr(ctx, "readiness", None):
             readiness(fresh=True)
         started = time.monotonic()
+        if stop := settings.get("stop"):
+            with ctx.lock:
+                if stop.is_set():
+                    raise CallDropped("the packet already has its findings")
+                stop.running[threading.get_ident()] = started
         if not attempt:
             first = started
         timing = {}
@@ -1854,6 +1868,9 @@ def chat(ctx, role, messages, tools, tool_choice, cache_key="", until=None, sett
             empty = isinstance(exc, ResponseFailed) and bool(exc.usage)
             if empty:
                 charge(ctx, role, settings, exc.usage)
+            elif stop:
+                with ctx.lock:
+                    stop.running.pop(threading.get_ident(), None)
             stalled = isinstance(exc, StreamStalled)
             stalls += stalled
             delays = EMPTY_REPLY_DELAYS if empty else RETRY_DELAYS
@@ -1969,8 +1986,8 @@ def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", bud
     A reply cut off at its output cap without a tool call is sent again at the next lower effort, and a second one at
     the lowest; with split, the first cap raises OutputCapped instead. A cap that cannot be retried, or a call that
     fails, raises, or ends a keep run that has kept items with them. With effort, the run starts at that effort instead
-    of the role's. Once stop, a threading.Event, is set, the run sends nothing more, closes the reply it is reading at
-    its next event and raises CallDropped.
+    of the role's. Once stop (a Stop) is set, the run sends nothing more, closes the reply it is reading at its next
+    event and raises CallDropped.
     """
     settings = ctx.models[role] if effort is None else {**ctx.models[role], "effort": effort}
     if stop:
@@ -2416,7 +2433,7 @@ def find_packet(ctx, index, messages, **options):
         for number, part in enumerate(parts, 1)
     ]
     deadline = options.get("deadline") or ctx.deadline
-    stop = threading.Event()
+    stop = Stop()
 
     def find(effort, note=""):
         # The cap may land just before the deadline and this thread start after it, when run_agent would still send its
@@ -2426,7 +2443,6 @@ def find_packet(ctx, index, messages, **options):
         asked = [*messages, {"role": "user", "content": note}] if note else messages
         return run_agent(ctx, "finder", asked, SUBMIT_FINDINGS, effort=effort, split=not note, stop=stop, **options)
 
-    started = time.monotonic()
     whole = detached(find, resend) if resend else None
     halves = [detached(find, effort, note) for note in notes]
     sides = [whole, *halves] if whole else halves
@@ -2451,13 +2467,14 @@ def find_packet(ctx, index, messages, **options):
         return [half.result() for half in halves]
     finally:
         with ctx.lock:
-            running = sum(not side.done() for side in sides)
             stop.set()
+            running = list(stop.running.values())
         # A reply closed early returns no usage, though its prompt and what it wrote by then are billed, so each is
-        # counted with the capped reply's prompt and at its pace.
-        share = min(1, (time.monotonic() - started) / max(capped.seconds, 1))
-        prompt, output = usage_value(capped.usage, "prompt_tokens"), round(share * usage_value(capped.usage, "completion_tokens"))
-        for _ in range(running):
+        # counted with the capped reply's prompt and at its pace. A side with no call running, such as one whose reply
+        # was charged a moment ago, is not counted again.
+        prompt, now = usage_value(capped.usage, "prompt_tokens"), time.monotonic()
+        for sent in running:
+            output = round(min(1, (now - sent) / max(capped.seconds, 1)) * usage_value(capped.usage, "completion_tokens"))
             charge(ctx, "finder", ctx.models["finder"], {"prompt_tokens": prompt, "completion_tokens": output, "total_tokens": prompt + output})
 
 

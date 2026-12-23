@@ -468,11 +468,12 @@ class StreamProgress(unittest.TestCase):
         ]
 
     # One finder on one packet, through the real chat and Claude stream code, in virtual time. A reply is (seconds, how it
-    # ends): "capped", "done", or an error that breaks the stream; "silent" streams nothing until the process ends. whole
-    # gives the whole packet's replies by effort, and parts the two parts'. The clock moves when every side find_packet
-    # sent is waiting on its reply: to the next reply's end or, sooner, to the end of what find_packet waits for. Each
-    # side starts the start seconds after it is sent.
-    def find(self, whole, parts=((50, "done"), (50, "done")), effort="high", chunk=None, deadline=3600, start=0,
+    # ends): "capped", "done", "text" for one without a tool call, or an error that breaks the stream; "silent" streams
+    # nothing until the process ends. whole gives the whole packet's replies by effort, and parts the two parts', the same
+    # one each time a part asks. The clock moves when every side find_packet sent is waiting on its reply: to the next
+    # reply's end or, sooner, to the end of what find_packet waits for. Each side starts the start seconds after it is
+    # sent, and its run goes on the hold seconds after chat has its reply.
+    def find(self, whole, parts=((50, "done"), (50, "done")), effort="high", chunk=None, deadline=3600, start=0, hold=0,
              cost_limit=0, concurrency=16, prompt_tokens=45441):
         files, allowed = self.packet_2906()
         submit = reviewer.SUBMIT_FINDINGS["function"]["name"]
@@ -537,19 +538,24 @@ class StreamProgress(unittest.TestCase):
             def get_final_message(self):
                 if self.end == "capped":
                     return NS(stop_reason="max_tokens", content=[NS(type="thinking", model_dump=lambda **kwargs: {})], usage=usage(64000))
+                if self.end == "text":
+                    return NS(stop_reason="end_turn", content=[NS(type="text", text="no defects")], usage=usage(20000))
                 report = {"findings": [], "change_summary": [self.name]}
                 return NS(stop_reason="tool_use", content=[NS(type="tool_use", id="t", name=submit, input=report)], usage=usage(20000))
         def stream(**request):
-            text = request["messages"][-1]["content"][-1]["text"]
             sent = request["output_config"]["effort"]
-            if text.startswith("This is part"):
-                return Reply(text, *parts[int(text.split()[3]) - 1])
+            for text in (block.get("text", "") for message in request["messages"] for block in message["content"]):
+                if text.startswith("This is part"):
+                    return Reply(text, *parts[int(text.split()[3]) - 1])
             return Reply("whole", *whole.get(sent, (0, "capped")))
         def chat(ctx, role, messages, tools, choice, cache_key="", until=None, settings=None):
             note = messages[-1]["content"] if messages[-1]["content"].startswith("This is part") else ""
             with turn:
                 seen.calls.append((settings["effort"], note, messages, cache_key))
-            return ask(ctx, role, messages, tools, choice, cache_key, until=until, settings=settings)
+            message = ask(ctx, role, messages, tools, choice, cache_key, until=until, settings=settings)
+            if hold and threading.get_ident() in aside:
+                pause(hold)
+            return message
         ask, detach = reviewer.chat, getattr(reviewer, "detached", None)
         settings = {"slot": "large", "model": "claude-sonnet-5-5", "api": "anthropic", "effort": effort,
                     "max_tokens": 64000, "reads": 0, "chars": 0, "minutes": 10}
@@ -700,11 +706,24 @@ class StreamProgress(unittest.TestCase):
             stop.set()
             reviewer.charge(seen.ctx, "finder", {"model": "claude-sonnet-5-5", "stop": stop}, {"completion_tokens": 1000})
             self.assertEqual(seen.ctx.spent_usd, spent)
+        with self.subTest("a side dropped just after its reply was charged is counted once"):
+            # The resend's reply ends at 100 and wins at 130. Part 1's ends at 110 and its run is not over by then.
+            seen = self.find({"high": (500, "capped"), "medium": (100, "done")}, ((110, "done"), (400, "done")), deadline=1147.6, hold=30)
+            self.assertEqual((seen.reports, seen.seconds, seen.failed), (answered, 630, ["NoneType", "NoneType", "CallDropped"]))
+            self.assertAlmostEqual(seen.spent, usd(64000, 20000, 20000, 16640))
+            self.assertEqual((seen.ctx.stats["roles"]["finder"]["model_calls"], seen.ctx.spent_usd), (4, seen.spent))
+        with self.subTest("a side dropped in its second call is counted for both, the second from when it was sent"):
+            seen = self.find({"high": (500, "capped"), "medium": (75, "done")}, ((50, "text"), (400, "done")), deadline=1147.6)
+            self.assertEqual((seen.reports, seen.failed), (answered, ["NoneType", "CallDropped", "CallDropped"]))
+            self.assertAlmostEqual(seen.spent, usd(64000, 20000, 20000, 3200, 9600))
+            self.assertEqual(seen.ctx.stats["roles"]["finder"]["model_calls"], 5)
         with self.subTest("a dropped side waiting to resend a failed call sends nothing more"):
             overloaded = reviewer.ResponseFailed("overloaded", "server_error")
             seen = self.find({"high": (500, "capped"), "medium": (55, "done")}, ((50, overloaded), (400, "done")), deadline=1147.6)
             self.assertEqual((seen.reports, seen.failed), (answered, ["NoneType", "CallDropped", "CallDropped"]))
             self.assertEqual(seen.ctx.failures, {"finder": 0})
+            # Its failed call was not running any more, so only part 2's is counted: 55 s of the capped reply's 500.
+            self.assertAlmostEqual(seen.spent, usd(64000, 20000, 7040))
         with self.subTest("only the parts are sent when three calls per finder could pass the concurrency limit"):
             seen = self.find(second, deadline=1147.6, concurrency=2)
             self.assertEqual((seen.efforts, len(seen.parts), seen.reports), (["high"], 2, reports))
