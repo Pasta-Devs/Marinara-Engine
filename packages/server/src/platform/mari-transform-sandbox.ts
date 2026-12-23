@@ -30,6 +30,8 @@ type RunMariTransformInput = {
   scriptPath: string;
   timestamp: string;
   tables: MariTransformTable[];
+  // Professor Mari's run: Stop ends the process, and the run rejects with the signal's reason (#11456).
+  signal?: AbortSignal;
 };
 
 const TRANSFORM_TIMEOUT_MS = 15 * 60_000;
@@ -193,6 +195,8 @@ async function spawnTransformProcess(workspaceRoot: string, args: string[]): Pro
 export async function runMariTransformSandbox(input: RunMariTransformInput): Promise<MariTransformOutput[]> {
   // #11270: the installed app has no program files and no folder for her scripts, and process.execPath is Electron.
   if (!getHostCapabilities().sourceCheckout) throw new Error(INSTALLED_APP_TRANSFORM_REFUSAL);
+  const { signal } = input;
+  signal?.throwIfAborted();
   const workspaceRoot = resolve(input.workspaceRoot);
   const marker = `MARINARA_TRANSFORM_${crypto.randomUUID()}:`;
   const sandboxed = await spawnTransformProcess(workspaceRoot, [
@@ -226,13 +230,19 @@ export async function runMariTransformSandbox(input: RunMariTransformInput): Pro
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      void sandboxed.cleanup().finally(callback);
+      signal?.removeEventListener("abort", stop);
+      // However a stopped run ended (killed, a broken pipe, even a result), it rejects with Stop's reason.
+      void sandboxed.cleanup().finally(() => (signal?.aborted ? rejectRun(signal.reason) : callback()));
     };
+    const stop = () => void child.kill("SIGKILL");
     const timer = setTimeout(() => {
       timedOut = true;
       child.kill("SIGKILL");
     }, TRANSFORM_TIMEOUT_MS);
     timer.unref?.();
+    // Stop can also arrive while the process is being started.
+    if (signal?.aborted) stop();
+    else signal?.addEventListener("abort", stop, { once: true });
     child.stdout?.on("data", (chunk: Buffer) => {
       outputBytes += chunk.byteLength;
       if (outputBytes > MAX_TRANSFORM_OUTPUT_BYTES) {
