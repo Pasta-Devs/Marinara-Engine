@@ -1498,11 +1498,11 @@ async function slowReaderCases() {
     written += Buffer.byteLength(chunk as string);
     return write.call(this, chunk, ...rest);
   };
-  const within = async (what: string, condition: () => boolean | Promise<boolean>) => {
+  const within = async (what: string, condition: () => boolean | Promise<boolean>, everyMs = 20) => {
     const deadline = Date.now() + 15_000;
     while (!(await condition())) {
       assert.ok(Date.now() < deadline, `${what} within 15 s`);
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await new Promise((resolve) => setTimeout(resolve, everyMs));
     }
   };
   try {
@@ -1528,7 +1528,9 @@ async function slowReaderCases() {
         const leaving = new AbortController();
         const request = {
           method: "POST",
-          headers: JSON_BODY,
+          // A connection of its own: Linux lets one that has carried a fast reply hold tens of megabytes of the next
+          // one, and the Engine reads no more than 50 MiB of a provider's reply. It then ended the flood itself.
+          headers: { ...JSON_BODY, connection: "close" },
           body: JSON.stringify(
             route === "/api/generate/raw"
               ? { connectionId: connection.id, messages: [{ role: "user", content: FLOOD }], streaming: true }
@@ -1567,7 +1569,13 @@ async function slowReaderCases() {
         flood.enough = ending !== "stops";
         const floodText = () => Array.from({ length: flood.pieces }, (_, piece) => floodPiece(piece)).join("");
 
-        const idle = async () => (await ask("GET", `/api/generate/status/${chat.id}`)).active === false;
+        // Asked twice a second: the generate routes answer 60 requests a minute, and every case here shares them.
+        const runEnds = () =>
+          within(
+            `${label}: the run ends`,
+            async () => (await ask("GET", `/api/generate/status/${chat.id}`)).active === false,
+            500,
+          );
         if (ending === "reads on") {
           while (await take());
           const events = text
@@ -1579,15 +1587,16 @@ async function slowReaderCases() {
           assert.equal(events.at(-1).type, "done", label);
         } else if (ending === "stops") {
           assert.equal((await ask("POST", "/api/generate/abort", { chatId: chat.id })).aborted, true, label);
-          await within(`${label}: the run ends`, idle);
           await within(`${label}: the provider is let go`, () => flood.ended !== "");
+          await runEnds();
           assert.equal(flood.ended, "cut off", label);
           while (await take());
         } else {
           // A client that goes away is not a Stop: the reply is finished and saved for it.
           leaving.abort();
-          await within(`${label}: the run ends`, idle);
+          await within(`${label}: the provider has sent it all`, () => flood.ended !== "");
           assert.equal(flood.ended, "finished", label);
+          await runEnds();
           const reply = (await ask("GET", `/api/chats/${chat.id}/messages`)).at(-1);
           assert.ok(reply.content === floodText().trimEnd(), `${label}: the whole reply is saved`);
         }
