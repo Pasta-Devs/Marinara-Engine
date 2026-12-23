@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
+import { APP_VERSION } from "../../../packages/shared/src/constants/defaults.js";
 import { rateLimitHook } from "../../../packages/server/src/middleware/rate-limit.js";
 import { updatesRoutes } from "../../../packages/server/src/routes/updates.routes.js";
 
@@ -50,26 +51,74 @@ try {
     syncBuiltinESMExports();
   }
 
-  // The packaged desktop app is never a git install, even when its folder sits in a checkout like this one: the
-  // update screen shows an install that cannot update itself, and the check needs no git (none is on PATH here). No
-  // /.dockerenv and no Docker variables, so the case also holds when the regressions run in a container.
+  // No git, no /.dockerenv and no Docker variables below, so the cases also hold when the regressions run in a container.
   const dockerVariables = ["MARINARA_DOCKER", "MARINARA_DOCKER_USER", "MARINARA_DOCKER_GROUP"].map(
     (name) => [name, process.env[name]] as const,
   );
   for (const [name] of dockerVariables) delete process.env[name];
-  fs.existsSync = ((path: Parameters<typeof existsSync>[0]) =>
-    String(path) !== "/.dockerenv" && existsSync(path)) as typeof existsSync;
-  syncBuiltinESMExports();
-  process.env.MARINARA_PACKAGED_APP = "true";
   process.env.PATH = "";
   try {
-    const check = (await app.inject({ method: "GET", url: "/api/updates/check" })).json();
-    assert.equal(check.installType, "standalone", JSON.stringify(check));
-    assert.equal(check.applyAvailable, false);
-    assert.equal(check.applyUnavailableReason, "unsupported-install");
+    // The installed desktop app is never a git install, even when its folder sits in a checkout like this one. Its
+    // shell looks for new versions itself, so its server asks GitHub nothing, offers no channel and applies nothing.
+    fs.existsSync = ((path: Parameters<typeof existsSync>[0]) =>
+      String(path) !== "/.dockerenv" && existsSync(path)) as typeof existsSync;
+    syncBuiltinESMExports();
+    process.env.MARINARA_PACKAGED_APP = "true";
+    fetches = 0;
+    // From another address, because the limit above is used up. The build is from staging, and the query asks for it.
+    const elsewhere = "192.0.2.7";
+    const channel = await app.inject({ method: "GET", url: "/api/updates/channel", remoteAddress: elsewhere });
+    assert.equal(channel.json().installType, "desktop-app", channel.body);
+    assert.deepEqual(channel.json().channels, []);
+    for (const url of [
+      "/api/updates/check",
+      "/api/updates/check?channel=stable",
+      "/api/updates/check?channel=staging",
+    ]) {
+      const response = await app.inject({ method: "GET", url });
+      assert.equal(response.statusCode, 200, response.body);
+      const check = response.json();
+      assert.equal(check.installType, "desktop-app", response.body);
+      assert.equal(check.currentVersion, APP_VERSION);
+      assert.deepEqual(check.channels, []);
+      assert.equal(check.updateAvailable, false);
+      assert.equal(check.channelSwitch, false);
+      assert.equal(check.applyAvailable, false);
+      assert.equal(check.manualUpdateCommand, null);
+      assert.equal(check.manualUpdateHint, null, "nothing tells a person to download the app by hand");
+    }
     const apply = await app.inject({ method: "POST", url: "/api/updates/apply", payload: { confirm: true } });
     assert.equal(apply.statusCode, 400, apply.body);
-    assert.equal(apply.json().applyUnavailableReason, "unsupported-install");
+    assert.equal(apply.json().installType, "desktop-app");
+    assert.equal(apply.json().manualUpdateHint, null);
+    assert.doesNotMatch(apply.json().message, /download/iu);
+    assert.equal(fetches, 0, "the desktop app's server makes no update request of its own");
+
+    // A standalone install that is not the app still asks GitHub for the newest tag and its release.
+    delete process.env.MARINARA_PACKAGED_APP;
+    fs.existsSync = ((path: Parameters<typeof existsSync>[0]) =>
+      String(path) !== "/.dockerenv" && !String(path).endsWith(".git") && existsSync(path)) as typeof existsSync;
+    syncBuiltinESMExports();
+    const asked: string[] = [];
+    globalThis.fetch = async (input) => {
+      asked.push(String(input));
+      return Response.json(
+        asked.length === 1
+          ? [{ ref: "refs/tags/v999.0.0" }]
+          : { html_url: "https://example.test/release", body: "New" },
+      );
+    };
+    const standalone = await app.inject({ method: "GET", url: "/api/updates/channel", remoteAddress: elsewhere });
+    assert.deepEqual(Object.keys(standalone.json()).sort(), ["channel", "channels", "currentBranch"]);
+    assert.equal(standalone.json().channels.length, 2);
+    const check = (await app.inject({ method: "GET", url: "/api/updates/check?channel=stable" })).json();
+    assert.equal(check.installType, "standalone", JSON.stringify(check));
+    assert.equal(check.latestVersion, "999.0.0");
+    assert.equal(check.updateAvailable, true);
+    assert.equal(check.applyUnavailableReason, "unsupported-install");
+    assert.match(check.manualUpdateHint, /Download the release asset/u);
+    const api = "https://api.github.com/repos/Pasta-Devs/Marinara-Engine";
+    assert.deepEqual(asked, [`${api}/git/matching-refs/tags/v`, `${api}/releases/tags/v999.0.0`]);
   } finally {
     process.env.PATH = searchPath;
     delete process.env.MARINARA_PACKAGED_APP;
@@ -81,4 +130,4 @@ try {
   globalThis.fetch = originalFetch;
   await app.close();
 }
-console.log("Installed update-channel metadata is available without network requests.");
+console.log("Installed update-channel metadata is available without network requests, and the desktop app makes none.");
