@@ -1331,6 +1331,17 @@ try {
         await assert.rejects(buildPackagePhoneServer({ ...kept, external: ["zod"] }), {
           problems: ["zod (imported by kept.ts): left out of the file"],
         });
+
+        // Options a package's own build may use, which cannot make a phone file, are refused too.
+        const waits = { ...kept, entry: join(folder, "beside.mjs") };
+        await assert.rejects(
+          buildPackagePhoneServer({ ...waits, supported: { "top-level-await": false } }),
+          /^Error: A phone cannot run beside\.mjs:\nbeside\.mjs:2: top-level await/u,
+        );
+        await assert.rejects(
+          buildPackagePhoneServer({ ...kept, outfile: join(folder, "out.js"), legalComments: "external" }),
+          /without an output path/u,
+        );
       },
     },
     {
@@ -1432,10 +1443,18 @@ export async function activate(context) {
         assert.notEqual(phone, capabilityModuleRuntime, "a second copy of the runtime");
         const stored = async () => (await capabilityPackageManager.installed())[0]!;
 
-        await assert.rejects(answersOn(phone), {
-          code: "ERR_NOT_AVAILABLE_ON_DEVICE",
-          message: `Test package ${id} has no phone version yet, so its server code is not available on this device.`,
-        });
+        const refusing = Fastify();
+        try {
+          await assert.rejects(phone.activatePackage(refusing, id), {
+            code: "ERR_NOT_AVAILABLE_ON_DEVICE",
+            message: `Test package ${id} has no phone version yet, so its server code is not available on this device.`,
+          });
+          await refusing.ready();
+          assert.equal(await echo(refusing, "one"), 404, "no route is made");
+        } finally {
+          await phone.stop();
+          await refusing.close();
+        }
         assert.equal(activations(), 1, "the package's activate() never ran on the phone");
         assert.equal((await stored()).status, "active", "a computer still runs it");
 

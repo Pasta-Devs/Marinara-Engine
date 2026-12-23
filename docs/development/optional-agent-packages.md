@@ -1102,18 +1102,21 @@ const { buildPackagePhoneServer } = await import(`${engineRoot}/scripts/build-pa
 const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 ```
 
-The tool bundles what the server imports, such as `zod`. It fails with a list of everything a phone cannot run, each with the file that has it:
+The tool bundles what the server imports, such as `zod`. It fails when it finds something a phone cannot run, and lists every one with the file that has it:
 
 - a Node built-in the phone has no version of, such as `node:net`, or a function its version lacks, such as `homedir` from `node:os`;
 - a package that needs Node itself, such as `sharp`;
 - an `import()` or `require()` of something the build cannot see;
 - `await` outside a function.
 
+It does not check a function read from what `require()` returns, or a name only a CommonJS file has, such as `__dirname`. Those fail when the package runs.
+
 #### What the server can use on a phone
 
 - `activate(context)` gets the same `api` as on a computer. `context.app` is the Engine's own router, which takes the Fastify calls the Engine makes and is not Fastify itself. `context.dataDir` is a path in the app's storage.
 - `async_hooks`, `crypto`, `fs`, `fs/promises`, `os`, `path`, `stream`, `stream/promises`, `string_decoder`, `url`, `util` and `zlib` hold the functions the Engine itself uses. `AsyncLocalStorage` has `run`, `exit` and `getStore`.
 - `import.meta.url` reads as the address of `server` among the installed files, so a path built from it finds the files beside the server.
+- What the server keeps for one call, such as a chat lock or an `AsyncLocalStorage` value, lasts across `await`, promises and timers. A callback the web view calls itself does not get it, such as the `pull` of a `ReadableStream` or an event listener. Do not wait there for work on a chat the same call has locked: the two would wait for each other.
 - Read files with `node:fs/promises` or `api.files`. `readFileSync` throws, because a phone reads its storage only asynchronously.
 - `fetch` reaches other servers through the app. No server listens on the phone, so a request to `127.0.0.1` does not reach the Engine.
 - `api.files.adoptLegacyFolder` fails there when there is an old folder to copy.

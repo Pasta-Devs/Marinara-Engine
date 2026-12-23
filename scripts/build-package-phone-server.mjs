@@ -121,7 +121,9 @@ export async function buildPackagePhoneServer({ entry, ...options }) {
       entryPoints: [server],
       bundle: true,
       write: false,
+      // With no output path esbuild refuses every option that would make a second file.
       outdir: undefined,
+      outfile: undefined,
       metafile: true,
       sourcemap: false,
       format: lowered ? "cjs" : "esm",
@@ -167,8 +169,9 @@ export async function buildPackagePhoneServer({ entry, ...options }) {
         found = true;
       } else if (/^Top-level await/u.test(message.text)) {
         problems.add(`${at(message)}top-level await, which a file loaded as one script cannot have`);
+        // Said again without the lowering, it is the options that refuse it, and another run would say the same.
+        found ||= lowered;
         lowered = false;
-        found = true;
       } else if (LEFT_IN[message.id]) {
         // An esbuild of another format reads import.meta itself.
         problems.add(`${at(message)}${LEFT_IN[message.id]}`);
