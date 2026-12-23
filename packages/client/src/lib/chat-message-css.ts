@@ -60,7 +60,8 @@ export function flattenCssLineBreaks(css: string): string {
 
 /**
  * `trim()` for CSS. JavaScript's own, like its `\s`, also takes off characters that CSS counts as part of a name
- * (U+00A0, U+FEFF, U+2028): a check would pass on one name and the browser read another.
+ * (U+00A0, U+FEFF, U+2028): a check would pass on one name and the browser read another. The space of an escape (`.a\ `)
+ * is part of the name too, and without it the backslash would escape what comes next.
  */
 export function trimCss(text: string): string {
   const isSpace = (index: number) => " \t\n\r\f".includes(text[index]!);
@@ -68,7 +69,9 @@ export function trimCss(text: string): string {
   let end = text.length;
   while (start < end && isSpace(start)) start += 1;
   while (end > start && isSpace(end - 1)) end -= 1;
-  return text.slice(start, end);
+  let backslashes = 0;
+  while (text[end - 1 - backslashes] === "\\") backslashes += 1;
+  return text.slice(start, end + (backslashes % 2));
 }
 
 /**
@@ -470,33 +473,38 @@ function parseCss(css: string, closeUnclosedBlocks = false): Root {
 }
 
 /**
- * True when a browser is still inside a bracket at the end of the CSS, and so reads what comes after it as part of it:
- * the next card's rules share one <style>. PostCSS takes `({)` for a closed pair.
+ * The brackets without a partner in a browser, where only `]` closes `[`. PostCSS takes `([)` and `({)` for closed pairs.
+ * `open` ones take in whatever comes after the CSS, and `stray` ones close nothing.
  */
-function leavesBracketOpen(heldCss: string): boolean {
-  const structure = heldCss.replace(CSS_TOKEN, (token) => (/^url\([^)]*$/i.test(token) ? "(" : " "));
+function unpairedBrackets(css: string): { open: number; stray: number } {
+  const structure = css.replace(CSS_TOKEN, (token) => (/^url\([^)]*$/i.test(token) ? "(" : " "));
   const closers: Record<string, string> = { "(": ")", "[": "]", "{": "}" };
   const open: string[] = [];
+  let stray = 0;
   for (const [bracket] of structure.matchAll(/[()[\]{}]/g)) {
     const closer = closers[bracket];
     if (closer) open.push(closer);
     else if (bracket === open.at(-1)) open.pop();
+    else stray += 1;
   }
-  return open.length > 0;
+  return { open: open.length, stray };
 }
 
-/**
- * True when PostCSS and a browser end the prelude of an at-rule at the same `{`: its parentheses pair, and it holds no
- * other bracket and no `;`. To PostCSS `([)` is a closed pair, and the `{` after it opens the block.
- */
-function hasPlainPrelude(atRule: AtRule): boolean {
-  if (/[[\]{};]/.test(atRule.params)) return false;
-  let depth = 0;
-  for (const [parenthesis] of atRule.params.matchAll(/[()]/g)) {
-    depth += parenthesis === "(" ? 1 : -1;
-    if (depth < 0) return false;
-  }
-  return depth === 0;
+/** True when PostCSS and a browser agree where this piece of CSS ends: at the bracket or `;` that follows it. */
+export function pairsBrackets(css: string): boolean {
+  if (!/[()[\]{}]/.test(css)) return true;
+  const { open, stray } = unpairedBrackets(css);
+  return open + stray === 0;
+}
+
+/** The steps of an animation are the only rules that a document-wide at-rule may hold. */
+function isAnimationStep(rule: Rule): boolean {
+  const { parent } = rule;
+  return (
+    parent?.type === "atrule" &&
+    /keyframes$/i.test((parent as AtRule).name) &&
+    splitSelectors(rule.selector).every((step) => /^(?:from|to|(?:[-a-z]+[ \t]+)?[-+.\de]+%)$/i.test(step))
+  );
 }
 
 /** PostCSS's `rule.selectors`, except that it trims as CSS does. Strings, urls and escaped commas are held already. */
@@ -558,9 +566,12 @@ export function scopeCssRules(css: string, scopeSelector: string, options: Scope
     const root = parseCss(text, options.closeUnclosedBlocks === true);
     root.walkAtRules((atRule) => {
       const name = atRule.name.toLowerCase();
-      const known = globalAtRules.has(name) || (CONDITIONAL_AT_RULES.has(name) && hasPlainPrelude(atRule));
-      // Inside a rule, `@scope (& ~ .x)` picks elements outside its parent, as a nested rule does.
-      if (!known || !atRule.nodes || (name === "scope" && isInsideStyleRule(atRule))) atRule.remove();
+      const known = globalAtRules.has(name) || (CONDITIONAL_AT_RULES.has(name) && !/[[\]{};]/.test(atRule.params));
+      const misplaced =
+        isInsideAtRule(atRule, globalAtRules) ||
+        // Inside a rule, `@scope (& ~ .x)` picks elements outside its parent, as a nested rule does.
+        (name === "scope" && isInsideStyleRule(atRule));
+      if (!known || misplaced || !atRule.nodes || !pairsBrackets(atRule.params)) atRule.remove();
     });
     root.walkDecls((declaration) => {
       // Outside a style rule, `--x:{} .y{}` is one declaration to PostCSS, but browsers read `.y{}` as a rule. In
@@ -574,7 +585,15 @@ export function scopeCssRules(css: string, scopeSelector: string, options: Scope
       if (!placed || !named) declaration.remove();
     });
     root.walkRules((rule) => {
-      if (isInsideAtRule(rule, globalAtRules)) return;
+      if (isInsideAtRule(rule, globalAtRules)) {
+        if (!isAnimationStep(rule)) rule.remove();
+        return;
+      }
+      // In a browser `.a:is([){} .b])` is one selector, and PostCSS has made a rule of each half.
+      if (!pairsBrackets(rule.selector)) {
+        rule.remove();
+        return;
+      }
       if (isInsideStyleRule(rule)) {
         // Native nesting can select outside its parent through `&`, root
         // selectors, or relative combinators. Authors can express the same
@@ -594,7 +613,8 @@ export function scopeCssRules(css: string, scopeSelector: string, options: Scope
       if (node.type === "rule" || node.type === "atrule") splitRule(node, restore);
     });
     const scoped = root.toString();
-    return leavesBracketOpen(scoped) ? "" : restore(scoped);
+    // The next card shares this <style>, and a bracket left open would take in its rules.
+    return unpairedBrackets(scoped).open > 0 ? "" : restore(scoped);
   } catch {
     return ""; // Malformed author CSS is safer to omit than to let the browser recover globally.
   }
@@ -685,7 +705,7 @@ function sanitizePositionDeclarations(css: string): string {
   );
 }
 
-const EMBEDDED_IMAGE = /(?:url[ \t\n\r\f]*\([ \t\n\r\f]*)?["']?data:image\/[^")' \t\n\r\f]+["']?[ \t\n\r\f]*\)?/giu;
+const EMBEDDED_IMAGE = /^(?:url[ \t\n\r\f]*\([ \t\n\r\f]*)?["']?data:image\/[^")' \t\n\r\f]+["']?[ \t\n\r\f]*\)?$/iu;
 
 /**
  * CSS Images also accepts a bare quoted URL inside image-set(). Keep an image-set only when every
@@ -704,17 +724,21 @@ export function neutralizeUnsafeImageSets(css: string): string {
       if (text[index] === "(") depth++;
       else if (text[index] === ")") depth--;
     }
-    const expression = restore(text.slice(match.index, index));
-    const sources = expression.match(EMBEDDED_IMAGE) ?? [];
-    const remainder = expression
-      .replace(/^(?:-webkit-)?image-set[ \t\n\r\f]*\(/iu, "")
+    let sources = 0;
+    // The text of strings is still set aside, so a `type(` in one hides no source behind it.
+    const remainder = text
+      .slice(startPattern.lastIndex, index)
       .replace(/\)$/u, "")
-      .replace(EMBEDDED_IMAGE, "")
       .replace(/(?<![-\w\u0080-\uffff])type[ \t\n\r\f]*\([^)]*\)/giu, "")
+      .replace(/url[ \t\n\r\f]*\([^)]*\)|"[^"]*"|'[^']*'/giu, (source) => {
+        if (!EMBEDDED_IMAGE.test(restore(source))) return source;
+        sources += 1;
+        return "";
+      })
       .replace(/(?:\d+(?:\.\d+)?x|\d+dpi|\d+dpcm|\d+dppx)/giu, "")
       .replace(/[ \t\n\r\f,]/gu, "");
     result += text.slice(cursor, match.index);
-    if (sources.length > 0 && remainder.length === 0) result += expression;
+    if (sources > 0 && remainder.length === 0) result += text.slice(match.index, index);
     // A style attribute may end inside the parentheses. What was left open stays open, so it is never repaired.
     else result += depth === 0 ? "url(about:invalid)" : "url(about:invalid";
     cursor = index;
@@ -776,10 +800,10 @@ export function loadsOnlyAllowedUrls(
   isAllowedUrl: (urlStart: string) => boolean,
   otherSitesAllowed: boolean,
 ): boolean {
-  const decoded = decodeCssEscapes(css);
-  for (const match of decoded.matchAll(/url\([ \t\n\r\f]*(["']?)[ \t\n\r\f]*/gi)) {
+  // An empty url() loads nothing. Escapes come after, or the escaped quote in `url("\"x")` would look like the last one.
+  const decoded = decodeCssEscapes(css.replace(/url\([ \t\n\r\f]*(?:""|'')?[ \t\n\r\f]*\)/gi, "none"));
+  for (const match of decoded.matchAll(/url\([ \t\n\r\f]*["']?[ \t\n\r\f]*/gi)) {
     const start = match.index + match[0].length;
-    if (decoded.startsWith(match[1] || ")", start)) continue; // An empty url() loads nothing.
     // Only the start of a url says where it goes, and an embedded image can be megabytes long.
     if (!isAllowedUrl(decoded.slice(start, start + 300))) return false;
   }
@@ -874,11 +898,11 @@ export function scopeChatMessageCss(css: string, scopeSelector: string, options:
   return cachedCss(css, `message\0${options.remoteUrls !== false}\0${scopeSelector}`, () => {
     const sanitized = sanitizeChatMessageText(css, options);
     const salt = hashCssScope(`${scopeSelector}\\0${sanitized}`);
-    const namespaced = namespaceMessageCssGlobals(sanitized, salt);
+    // Only at-rules bring names that the whole document shares.
+    const namespaced = sanitized.includes("@") ? namespaceMessageCssGlobals(sanitized, salt) : sanitized;
     // The checks read text, so they see the CSS that is really used: the renamed one.
-    const scoped = scopeCssRules(sanitizeChatMessageText(namespaced, options), scopeSelector, {
-      anchor: scopeAnchor(scopeSelector),
-    });
+    const checked = namespaced === sanitized ? sanitized : sanitizeChatMessageText(namespaced, options);
+    const scoped = scopeCssRules(checked, scopeSelector, { anchor: scopeAnchor(scopeSelector) });
     return confineCss(trimCss(scoped), scopeSelector, messageCssPolicy(options, salt));
   });
 }

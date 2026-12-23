@@ -6,6 +6,7 @@ import {
   generateMessageCss,
   LINE_BREAK_INPUTS,
   MISREAD_INPUTS,
+  SECOND_CHECK_INPUTS,
   type MessageCssInput,
 } from "../scripts/regressions/fixtures/message-css-inputs.js";
 
@@ -79,7 +80,7 @@ function readInBrowser(options: { batch: Output[]; scope: string; nextCard: stri
     let depth = 0;
     for (const [part] of text.matchAll(/\\[^]|"(?:[^"\\]|\\[^])*"|[^]/gu)) {
       if (part === "," && depth === 0) {
-        selectors.push(current.trim());
+        selectors.push(current);
         current = "";
         continue;
       }
@@ -87,13 +88,14 @@ function readInBrowser(options: { batch: Output[]; scope: string; nextCard: stri
       else if (part === ")" || part === "]") depth -= 1;
       current += part;
     }
-    return [...selectors, current.trim()];
+    return [...selectors, current].map((selector) => selector.replace(/^ | $/gu, ""));
   };
   const isScoped = (selector: string) => {
     if (!selector.startsWith(scope)) return false;
     const rest = selector.slice(scope.length);
-    // The scope name ends here, and no sibling combinator follows the scope element itself.
-    return /^(?:$|[\s>:[.#])/u.test(rest) && !/^(?:[:.#[][^\s~+>|]*)?\s*(?:[~+]|\|\|)/u.test(rest);
+    // The scope name ends here, and no sibling combinator follows the scope element itself. Browsers write a plain space
+    // between two names, and U+2028, which `\s` also takes, can be a name.
+    return /^(?:$|[ >:[.#])/u.test(rest) && !/^(?:[:.#[][^ ~+>|]*)? *(?:[~+]|\|\|)/u.test(rest);
   };
 
   return batch.map(({ css, kind, remoteUrls }) => {
@@ -210,6 +212,7 @@ for (const [group, inputs] of [
   ["a quoted value that a line break ends", LINE_BREAK_INPUTS],
   ["text the scoper once misread", MISREAD_INPUTS],
   ["crossed brackets, and white space only to JavaScript", BRACKET_AND_SPACE_INPUTS],
+  ["text that a second check found", SECOND_CHECK_INPUTS],
 ] as const) {
   test(`${group} stays inside its message or card`, async ({ page }) => {
     expect(await findEscapes(page, scoperOutputs(inputs))).toEqual([]);

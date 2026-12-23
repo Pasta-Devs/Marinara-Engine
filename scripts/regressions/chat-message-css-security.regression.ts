@@ -12,6 +12,7 @@ import {
   BRACKET_AND_SPACE_INPUTS,
   LINE_BREAK_INPUTS,
   MISREAD_INPUTS,
+  SECOND_CHECK_INPUTS,
   type MessageCssInput,
 } from "./fixtures/message-css-inputs.js";
 
@@ -323,8 +324,8 @@ for (const [name, path, expected] of [
 for (const input of BRACKET_AND_SPACE_INPUTS) {
   for (const { path, css } of everyOutput(input)) {
     const label = `${input.name} (${path})`;
-    // PostCSS ends the prelude inside the brackets, so the rule goes and what is left is the selector of the next one.
-    if (input.name.includes("brackets")) assert.match(css, /^\.message-scope \]\)/u, label);
+    // PostCSS ends the prelude inside the brackets and takes the rest for a selector. Neither part may stay.
+    if (input.name.includes("brackets")) assert.equal(css, "", label);
     // The character is still in front of `url(`, which makes it a function that holds a string.
     else assert.match(css, /\.message-scope [\u00a0\ufeff\u2028\u3000]url\(data:image\/x"\)/u, label);
   }
@@ -335,7 +336,7 @@ for (const [prelude, kept] of [
   ['@container style(--x: "[{;")', true],
   ["@supports selector(.a[b])", false],
   ["@supports (color: red]) or (color: red)", false],
-  ["@media (width > 1px)) and (height > 1px", false],
+  ["@media (width > 1px))", false],
   ["@container style(--x: {})", false],
 ] as const) {
   for (const css of [scopeChatMessageCss(`${prelude}{.a{b:c}}`, SCOPE), scopeChatCss(`${prelude}{.a{b:c}}`, SCOPE)]) {
@@ -343,6 +344,43 @@ for (const [prelude, kept] of [
     else assert.doesNotMatch(css, /@(?:media|supports|container)/u, prelude);
   }
 }
+for (const input of SECOND_CHECK_INPUTS) {
+  for (const { path, css } of everyOutput(input)) {
+    // A source on another site is fine while remote images are on.
+    const live = path.endsWith("remote on") ? /&|~|Inter\b/u : /&|~|Inter\b|e\.example/u;
+    assert.doesNotMatch(css, live, `${input.name} (${path})`);
+  }
+}
+assert.equal(
+  scopeCssRules("@font-face{font-family:x;.leak{b:c}@media all{.leak{b:c}}} .a{b:c}", SCOPE),
+  `@font-face{font-family:x} ${SCOPE} .a{b:c}`,
+  "a font holds no rules",
+);
+const steps = "@keyframes k{from,to{b:c}12.5%{b:c}entry 10%{b:c}}";
+assert.equal(
+  scopeCssRules(steps.replace("}}", "}.leak{b:c}50%{.leak{b:c}}}"), SCOPE),
+  steps.replace("}}", "}50%{}}"),
+  "an animation holds its steps and nothing else",
+);
+assert.equal(
+  scopeChatCss(`.a:is(.b,[c="["]),.d[e]:not([f],(g)){h:i} .j]{k:l} .m:is([n){o:p}`, SCOPE),
+  `${SCOPE} .a:is(.b,[c="["]),${SCOPE} .d[e]:not([f],(g)){h:i}`,
+  "a rule goes when the brackets of its selector do not pair",
+);
+for (const [images, kept] of [
+  [`image-set("data:image/png;base64,AA" type("image/png") 1x, url( 'data:image/x,b' ) 2dppx)`, true],
+  ["-webkit-image-set(url(data:image/x,a) 1x)", true],
+  [`image-set("data:image/x" 1x, "https://e.example/x" type("a") 2x)`, false],
+  [`image-set("data:image/x" 1x, url(https://e.example/x) 2x)`, false],
+  [`image-set("data:image/x" 1x type(")" "https://e.example/x"))`, true],
+] as const) {
+  assert.equal(neutralizeUnsafeImageSets(`a{b:${images}}`), kept ? `a{b:${images}}` : "a{b:url(about:invalid)}");
+}
+assert.equal(
+  scopeChatMessageCss(".a\\ ,~ .b{c:d} .e\\\\ ,~ .f{g:h} .i\\\n,.j\\ {k:l}", SCOPE),
+  `${SCOPE} .a\\ {c:d} ${SCOPE} .e\\\\{g:h} ${SCOPE} .i\\ ,${SCOPE} .j\\ {k:l}`,
+  "a trimmed selector keeps an escaped space",
+);
 // CSS white space is the space, the tab and the line breaks. JavaScript's `trim()` and `\s` take more.
 for (const space of ["\u00a0", "\ufeff", "\u2028", "\u3000", "\v"]) {
   const label = `U+${space.charCodeAt(0).toString(16)}`;

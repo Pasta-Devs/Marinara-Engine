@@ -246,11 +246,11 @@ function needsScope(rule: CSSRule, { scopeStart }: Confinement): boolean {
 }
 
 /**
- * The same CSS however it gets into the page. HTML and CSS both read NUL as U+FFFD. Messages are written as HTML, where
- * `</style` would end the element, and the escape means the same `/` to CSS.
+ * The same CSS however it gets into the page. HTML and CSS both read NUL as U+FFFD, and CR as a line feed. Messages are
+ * written as HTML, where `</style` would end the element, and the escape means the same `/` to CSS.
  */
 function asPageText(css: string): string {
-  return css.replaceAll("\0", "\ufffd").replaceAll("</", "<\\/");
+  return css.replaceAll("\0", "\ufffd").replace(/\r\n?/g, "\n").replaceAll("</", "<\\/");
 }
 
 /** Repeat until the browser reads the text as exactly the text it would write, so nothing is left to read differently. */

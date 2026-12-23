@@ -8,6 +8,7 @@ import {
   generateMessageCss,
   LINE_BREAK_INPUTS,
   MISREAD_INPUTS,
+  SECOND_CHECK_INPUTS,
   type MessageCssInput,
 } from "../scripts/regressions/fixtures/message-css-inputs.js";
 
@@ -30,7 +31,17 @@ type Mode = "alone" | "whole" | "raw";
 
 const APP = "https://app.example/";
 const CORPUS = { count: 1_500, seed: 20_261_223 };
-const LISTED_INPUTS = [...LINE_BREAK_INPUTS, ...MISREAD_INPUTS, ...BRACKET_AND_SPACE_INPUTS];
+const LISTED_INPUTS: readonly MessageCssInput[] = [
+  ...LINE_BREAK_INPUTS,
+  ...MISREAD_INPUTS,
+  ...BRACKET_AND_SPACE_INPUTS,
+  ...SECOND_CHECK_INPUTS,
+  // An author's own @scope stays, inside ours.
+  ...["body", ":root", ".leak", "& ~ .leak", ":scope ~ *", ".scope"].map((root) => ({
+    name: `@scope (${root})`,
+    sheet: `@scope (${root}) { * { color: blue } :scope { color: blue } & ~ .leak, :not(&) { color: blue } }`,
+  })),
+];
 
 let bundles: string[] = [];
 let requests: string[] = [];

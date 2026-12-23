@@ -16,6 +16,7 @@ import {
   flattenCssLineBreaks,
   loadsOnlyAllowedUrls,
   neutralizeUnsafeImageSets,
+  pairsBrackets,
   renameFontFamilies,
   replaceInCss,
   sanitizeUntilStable,
@@ -473,7 +474,10 @@ function scopeCardCss(css: string, scopeSelector: string): string {
   // (regular/bold/italic) still share a name and remain a single family.
   const fontSalt = hashCss(`${scopeSelector}\\0${css}`);
   const fontFamilyMap = new Map<string, string>();
-  sanitized = replaceInCss(sanitized, /@font-face[ \t]*\{([^}]*)(\}|$)/gi, (_block, body, end) => {
+  sanitized = replaceInCss(sanitized, /@font-face[ \t]*\{([^}]*)(\}|$)/gi, (block, body, end) => {
+    // The first `}` can belong to a value, as in `--a:{}` or `a:(})`, and a family after it would keep its name. No font
+    // needs a brace, so make this an at-rule that nothing knows, and it goes with the rest of those.
+    if (!pairsBrackets(body)) return block.replace("@", "@x-");
     // Every family in the block, because a browser takes the last one.
     const newBody = replaceInCss(
       body,

@@ -147,6 +147,32 @@ const nameSpaceInputs: MessageCssInput[] = ["\u00a0", "\ufeff", "\u2028", "\u300
 
 export const BRACKET_AND_SPACE_INPUTS: readonly MessageCssInput[] = [...bracketInputs, ...nameSpaceInputs];
 
+/** Found when browsers read the outputs for more inputs, after the ones above were fixed. */
+export const SECOND_CHECK_INPUTS: readonly MessageCssInput[] = [
+  // The `[` in `:is([` runs on to the `]`, past what PostCSS takes for a rule and the start of an at-rule.
+  { name: "nested rule in a false @font-face", sheet: ".a:is(*,[){}@font-face ]){font-family:x;:not(&){color:blue}}" },
+  { name: "nested rule in a false @font-face, short", sheet: "x:is([){}@font-face]){:not(&){color:blue}}" },
+  { name: "nested rule in a false @keyframes", sheet: ".a:is(*,[){}@keyframes ]){from{:not(&){color:blue}}}" },
+  { name: "@media in a false @font-face", sheet: ".a:is(*,[){}@font-face ]){@media all{:not(&){color:blue}}}" },
+  { name: "sibling after brackets that cross", sheet: ":root:is(*,[){}x])~.leak{color:blue}" },
+  // The second selector goes, and the first one ends in an escaped space.
+  { name: "escaped space before a dropped selector", sheet: ".a\\ ,~ .b{--x:{} .leak{color:blue}}" },
+  {
+    name: "font name after braces in a value",
+    sheet: "@font-face{src:url(data:font/woff2,x);--a:{};font-family:Inter}",
+  },
+  {
+    name: "font name after a brace in parentheses",
+    sheet: "@font-face{src:url(data:font/woff2,x);a:(});font-family:Inter}",
+  },
+  both(
+    "type( in a string before a remote source",
+    `background:image-set("data:image/x type(" 2x,"${REMOTE}" 1x type("image/png"))`,
+  ),
+  // The url starts with the quote, so it names a file of the app.
+  both("escaped quote at the start of a url", `background:url("\\"${REMOTE}")`),
+];
+
 /** A small seeded generator, so a run can be repeated. */
 function seededRandom(seed: number) {
   let state = seed >>> 0;
@@ -160,7 +186,7 @@ function seededRandom(seed: number) {
 
 // Text that ends, opens or hides something when a reader takes it for CSS.
 const BREAKAGES = [
-  ..."\n\r\f\t\0(){};\"'\\&,!@",
+  ..."\n\r\f\t\0(){}[];\"'\\&,!@",
   ..."\u00a0\u2028",
   "\r\n",
   "\\\n",
