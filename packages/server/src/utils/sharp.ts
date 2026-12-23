@@ -1,4 +1,5 @@
 import { logger } from "../lib/logger.js";
+import { getHostCapabilities } from "../platform/host.js";
 
 // sharp can fail to load on Android/Termux because it has no native Android
 // prebuild. Lazy-load it so callers can degrade without blocking server startup.
@@ -10,6 +11,8 @@ let sharpLoadPromise: Promise<SharpFn | null> | null = null;
 
 /** Resolve the optional native `sharp` dependency, or null where it cannot load. */
 export async function getSharp(): Promise<SharpFn | null> {
+  // The phone build leaves sharp out: nothing to load there, and nothing to warn about.
+  if (!getHostCapabilities().imageProcessing) return null;
   if (cachedSharp) return cachedSharp;
   if (sharpLoadFailed) return null;
   if (sharpLoadPromise) return sharpLoadPromise;

@@ -36,6 +36,7 @@ import { type MariPermissionsMode } from "@marinara-engine/shared";
 import type { MariWorkspaceActionResult, MariDependencyTarget, MariWorkspaceTraceItem } from "@marinara-engine/shared";
 import { getMariDbService, normalizeAppDataActionName, probeAppDataCall } from "../mari-db/mari-db.service.js";
 import { collectArgumentNotes } from "../mari-db/tool-error.js";
+import { parseDirectMariArgv } from "./mari-argv.js";
 import { mariWorkspaceSessionId } from "./mari-session.js";
 import {
   elideDataUrls,
@@ -110,7 +111,6 @@ import {
 } from "./workspace-agent.service.js";
 import {
   isWithin,
-  parseDirectMariArgv,
   prependPathEntry,
   windowsShellCompatibilityIssue,
   workspaceMutationTargetForPath,
@@ -926,9 +926,14 @@ export class WorkspaceCommands {
     const command = stringArg(args, "command");
     if (!command.trim()) throw new Error("bash requires command");
     const directMariArgv = parseDirectMariArgv(command, this.workspaceRoot);
-    // #11270: the installed app has no program files, so a mari command sent alone is all that runs there.
-    if (!getHostCapabilities().sourceCheckout && (!directMariArgv || directMariArgv[0] === "code")) {
-      throw new Error(INSTALLED_APP_COMMAND_REFUSAL);
+    const { sourceCheckout, mariWorkspace } = getHostCapabilities();
+    // #11270: the installed app has no program files, so a mari command sent alone is all that runs there. A phone has
+    // no shell either and refuses the same. There a plain shell command and mari code count as not available on the
+    // device, while a mari command mixed with other shell text only has to be sent again alone.
+    if (!sourceCheckout && (!directMariArgv || directMariArgv[0] === "code")) {
+      throw mariWorkspace || (!directMariArgv && /\bmari\s/.test(command))
+        ? new Error(INSTALLED_APP_COMMAND_REFUSAL)
+        : new NotAvailableOnDeviceError("That command", INSTALLED_APP_COMMAND_REFUSAL);
     }
     if (isPackageManagerMutationCommand(command)) {
       throw new Error(
@@ -1218,6 +1223,15 @@ export class WorkspaceCommands {
     ].join("\n");
   }
 
+  /** The file a `mari` command names, held to the read tool's rule. A phone has no files she could name. */
+  private resolveMariCommandFile(path: string): string {
+    if (getHostCapabilities().mariWorkspace) return this.resolveWorkspacePath(path, { readOnly: true });
+    throw new NotAvailableOnDeviceError(
+      "Reading a file",
+      "Reading a file is not available on this device: give JSON or CSS in the command itself (--json, --css) and name a picture by its asset ID or app URL.",
+    );
+  }
+
   private async commandMariDirect(command: string, argv: string[]): Promise<WorkspaceCommandExecution> {
     // This runs in the server process, outside the shell sandbox, and these flags read the file they name. Hold
     // them to the read tool's rule: inside the workspace, never .env, the encryption key or Git internals. The scan
@@ -1226,7 +1240,7 @@ export class WorkspaceCommands {
       const equals = token.indexOf("=");
       if (!DIRECT_MARI_TEXT_FILE_FLAGS.has(equals > 0 ? token.slice(0, equals) : token)) continue;
       const value = equals > 0 ? token.slice(equals + 1) : argv[index + 1];
-      if (value && (equals > 0 || !value.startsWith("--"))) this.resolveWorkspacePath(value, { readOnly: true });
+      if (value && (equals > 0 || !value.startsWith("--"))) this.resolveMariCommandFile(value);
     }
     const result = await getMariDbService(this.app.db).executeCli({
       argv,
@@ -1234,7 +1248,7 @@ export class WorkspaceCommands {
       cwd: this.workspaceRoot,
       sessionId: this.runSessionId(),
       // mari images takes an asset id, app URL, data URL or file for its source; the same rule covers the file.
-      resolveReadPath: (path) => this.resolveWorkspacePath(path, { readOnly: true }),
+      resolveReadPath: (path) => this.resolveMariCommandFile(path),
     });
     // A failed read can carry both an error and an output; the error is the part the model needs.
     const printable =

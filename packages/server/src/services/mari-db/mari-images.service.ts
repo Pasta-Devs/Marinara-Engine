@@ -52,7 +52,7 @@ import {
   sanitizeCharacterPrompts,
   supportsNovelAiCharacterPrompts,
 } from "../image/character-prompts.js";
-import { getSharp } from "../image/sharp-runtime.js";
+import { getSharp, withoutSharpError } from "../image/sharp-runtime.js";
 import { prepareMariLookPreview } from "../image/mari-look-preview.js";
 import { resolveConnectionImageDefaults, resolveConnectionImageQuality } from "../image/image-generation-defaults.js";
 import { loadImageGenerationUserSettings, type ImageGenerationSize } from "../image/image-generation-settings.js";
@@ -2333,7 +2333,10 @@ export class MariImagesService {
     const sources = [];
     for (const ref of refs) sources.push({ ref, image: await this.resolveImageReference(ref, context) });
     const sharp = await getSharp().catch(() => {
-      throw new Error("Looking at images needs image processing (sharp), which isn't available on this install.");
+      throw withoutSharpError(
+        "Looking at images",
+        "Looking at images needs image processing (sharp), which isn't available on this install.",
+      );
     });
     const longSide = LOOK_LONG_SIDE[detail];
     const images: string[] = [];
