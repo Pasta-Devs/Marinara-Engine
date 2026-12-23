@@ -25,7 +25,8 @@ import org.json.JSONObject;
  *                                                                                once it is ready; the core is
  *                                                                                started unless it runs
  *   with --ez coreText true   base64 text on every channel, as a WebView without WEB_MESSAGE_ARRAY_BUFFER
- *        --ei coreFloor 125   another WebView floor than CoreView.WEBVIEW_FLOOR, to see the refusal
+ *        --ei coreFloor 125   another WebView floor than CoreView.WEBVIEW_FLOOR, to see the refusal; without --es core,
+ *                             the floor of the connect screen, which then says that this phone cannot run the Engine
  * </pre>
  *
  * When the activity is made again (after its renderer ended), the core starts again as it last did, and so does the
@@ -43,6 +44,8 @@ final class CoreEntry {
     private static String page;
     private static boolean text;
     private static int floor = CoreView.WEBVIEW_FLOOR;
+    /** The floor the connect screen goes by. */
+    private static volatile int screenFloor = CoreView.WEBVIEW_FLOOR;
     /** Whether the interface opens once the core is ready. UI thread. */
     private static boolean wanted;
     /** Whether the activity that went last showed the interface, or waited to. UI thread. */
@@ -74,6 +77,7 @@ final class CoreEntry {
     static void onIntent(MainActivity on, Intent intent) {
         // The person asked for the connect screen: an interface that still waits for the core must not replace it.
         if (intent != null && HostPlugin.ACTION_CHANGE_SERVER.equals(intent.getAction())) wanted = false;
+        if (intent != null && !intent.hasExtra(EXTRA)) screenFloor = intent.getIntExtra("coreFloor", screenFloor);
         if (intent == null || !intent.hasExtra(EXTRA)) return;
         String what = intent.getStringExtra(EXTRA);
         boolean asText = intent.getBooleanExtra("coreText", false);
@@ -110,6 +114,10 @@ final class CoreEntry {
             event("interface failed", e.getMessage());
             Log.w(TAG, "The interface was not opened", e);
         }
+    }
+
+    static int floor() {
+        return screenFloor;
     }
 
     static void onDestroy(MainActivity destroyed) {

@@ -63,6 +63,7 @@
     "Crypto.prototype.randomUUID": { "mdn": "api.Crypto.randomUUID", "ios": "15.4", "webview": "92" },
     "DOMException": { "mdn": "api.DOMException", "ios": "1", "webview": "4.4" },
     "DOMException.prototype.name": { "mdn": "api.DOMException.name", "ios": "1", "webview": "4.4" },
+    "DOMTokenList.prototype.add": { "mdn": "api.DOMTokenList.add", "ios": "5", "webview": "3" },
     "Document.prototype.addEventListener": { "mdn": "api.EventTarget.addEventListener", "ios": "1", "webview": "1" },
     "Document.prototype.getElementById": { "mdn": "api.Document.getElementById", "ios": "1", "webview": "4.4" },
     "Document.prototype.querySelector": { "mdn": "api.Document.querySelector", "ios": "2", "webview": "4.4" },
@@ -76,8 +77,21 @@
     "FormData.prototype.set": { "mdn": "api.FormData.set", "ios": "11.3", "webview": "50" },
     "HTMLAnchorElement.prototype.href": { "mdn": "api.HTMLAnchorElement.href", "ios": "1", "webview": "4.4" },
     "HTMLAnchorElement.prototype.textContent": { "mdn": "api.Node.textContent", "ios": "1", "webview": "4.4" },
+    "HTMLButtonElement.prototype.addEventListener": {
+      "mdn": "api.EventTarget.addEventListener",
+      "ios": "1",
+      "webview": "1"
+    },
     "HTMLButtonElement.prototype.disabled": { "mdn": "api.HTMLButtonElement.disabled", "ios": "1", "webview": "4.4" },
+    "HTMLButtonElement.prototype.hasAttribute": { "mdn": "api.Element.hasAttribute", "ios": "1", "webview": "4.4" },
+    "HTMLButtonElement.prototype.removeAttribute": {
+      "mdn": "api.Element.removeAttribute",
+      "ios": "1",
+      "webview": "4.4"
+    },
+    "HTMLButtonElement.prototype.setAttribute": { "mdn": "api.Element.setAttribute", "ios": "1", "webview": "4.4" },
     "HTMLButtonElement.prototype.textContent": { "mdn": "api.Node.textContent", "ios": "1", "webview": "4.4" },
+    "HTMLElement.prototype.hidden": { "mdn": "api.HTMLElement.hidden", "ios": "5", "webview": "3" },
     "HTMLElement.prototype.querySelector": { "mdn": "api.Element.querySelector", "ios": "2", "webview": "4.4" },
     "HTMLElement.prototype.textContent": { "mdn": "api.Node.textContent", "ios": "1", "webview": "4.4" },
     "HTMLFormElement.prototype.addEventListener": {
@@ -85,8 +99,11 @@
       "ios": "1",
       "webview": "1"
     },
+    "HTMLFormElement.prototype.before": { "mdn": "api.Element.before", "ios": "10", "webview": "54" },
     "HTMLFormElement.prototype.hidden": { "mdn": "api.HTMLElement.hidden", "ios": "5", "webview": "3" },
+    "HTMLFormElement.prototype.prepend": { "mdn": "api.Element.prepend", "ios": "10", "webview": "54" },
     "HTMLFormElement.prototype.querySelector": { "mdn": "api.Element.querySelector", "ios": "2", "webview": "4.4" },
+    "HTMLFormElement.prototype.setAttribute": { "mdn": "api.Element.setAttribute", "ios": "1", "webview": "4.4" },
     "HTMLInputElement.prototype.addEventListener": {
       "mdn": "api.EventTarget.addEventListener",
       "ios": "1",
@@ -100,6 +117,7 @@
       "webview": "4.4"
     },
     "HTMLInputElement.prototype.value": { "mdn": "api.HTMLInputElement.value", "ios": "1", "webview": "4.4" },
+    "HTMLTemplateElement.prototype.content": { "mdn": "api.HTMLTemplateElement.content", "ios": "8", "webview": "4.4" },
     "Headers": { "mdn": "api.Headers", "ios": "10.3", "webview": "42" },
     "Headers.prototype.append": { "mdn": "api.Headers.append", "ios": "10.3", "webview": "42" },
     "Headers.prototype.delete": { "mdn": "api.Headers.delete", "ios": "10.3", "webview": "42" },

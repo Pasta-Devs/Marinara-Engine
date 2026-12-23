@@ -42,7 +42,9 @@ import {
   driver,
   forwardDriver,
   frames,
+  homeWatch,
   HOST,
+  INTERFACE,
   lightenDrawing,
   memory,
   openPage,
@@ -51,6 +53,7 @@ import {
   ready,
   renderers,
   round,
+  SECRET,
   sleep,
   spread,
   startApp,
@@ -63,9 +66,6 @@ import {
 } from "./emulator-kit.mjs";
 
 const APP_ORIGIN = "https://localhost";
-/** Where the interface is unless another app holds the port (InterfaceServer.PORTS). */
-const INTERFACE = "http://127.0.0.1:27860";
-const SECRET = "marinara_app_interface";
 const DEVTOOLS_PORT = 9344;
 /** This machine's end of the interface's server, for requests written by hand. */
 const RAW_PORT = 9345;
@@ -113,21 +113,7 @@ const screenshot = (name) =>
 /** @param {unknown} value */
 const js = (value) => JSON.stringify(value);
 
-/**
- * In the interface's page from its start: keeps every request's timing, and when the client's Home was drawn (its Home
- * button and text are there, and two frames have gone by).
- */
-const WATCH = `(() => {
-  if (window !== top || location.origin !== ${js(INTERFACE)} || "qcHome" in window) return;
-  performance.setResourceTimingBufferSize(5000);
-  window.qcHome = null;
-  const look = () => {
-    const home = document.querySelector('[aria-label="Home"]');
-    if (!home || (document.getElementById("root")?.innerText.trim().length ?? 0) <= 20) return setTimeout(look, 50);
-    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { window.qcHome = Date.now(); })));
-  };
-  look();
-})()`;
+const WATCH = homeWatch(INTERFACE);
 
 /** In the interface's page: a reply asked for as the client asks, with when each of its pieces reached the page. */
 const STREAM = `window.qcStream = async (chatId, userMessage) => {
