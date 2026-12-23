@@ -728,18 +728,21 @@ const { buildPackagePhoneServer } = await import(`${engineRoot}/scripts/build-pa
 const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 ```
 
-Narzędzie dołącza do pliku to, co importuje serwer, na przykład `zod`. Kończy się błędem z listą wszystkiego, czego telefon nie może uruchomić, za każdym razem z plikiem, w którym to jest:
+Narzędzie dołącza do pliku to, co importuje serwer, na przykład `zod`. Kończy się błędem, gdy znajdzie coś, czego telefon nie może uruchomić, i wymienia każdy taki przypadek z plikiem, w którym to jest:
 
 - moduł Node, którego wersji telefon nie ma, na przykład `node:net`, albo funkcja, której brakuje w jego wersji, na przykład `homedir` z `node:os`;
 - pakiet, który potrzebuje samego Node, na przykład `sharp`;
 - `import()` albo `require()` czegoś, czego kompilacja nie widzi;
 - `await` poza funkcją.
 
+Nie sprawdza funkcji odczytanej z tego, co zwraca `require()`, ani nazwy, którą ma tylko plik CommonJS, na przykład `__dirname`. Jedno i drugie kończy się błędem, gdy pakiet działa.
+
 #### Czego serwer może używać na telefonie
 
 - `activate(context)` dostaje to samo `api` co na komputerze. `context.app` to własny router Engine, który przyjmuje wywołania Fastify używane przez Engine i nie jest samym Fastify. `context.dataDir` to ścieżka w pamięci aplikacji.
 - `async_hooks`, `crypto`, `fs`, `fs/promises`, `os`, `path`, `stream`, `stream/promises`, `string_decoder`, `url`, `util` i `zlib` zawierają funkcje, których używa sam Engine. `AsyncLocalStorage` ma `run`, `exit` i `getStore`.
 - `import.meta.url` podaje adres `server` wśród zainstalowanych plików, więc ścieżka zbudowana na jego podstawie znajduje pliki obok serwera.
+- To, co serwer trzyma dla jednego wywołania, na przykład blokada czatu albo wartość `AsyncLocalStorage`, przetrwa `await`, obietnice i timery. Nie dostaje tego funkcja, którą wywołuje sam widok sieciowy, na przykład `pull` obiektu `ReadableStream` albo nasłuchiwanie zdarzeń. Nie czekaj tam na pracę nad czatem, który zablokowało to samo wywołanie: obie strony czekałyby na siebie nawzajem.
 - Czytaj pliki przez `node:fs/promises` albo `api.files`. `readFileSync` zgłasza błąd, bo telefon czyta swoją pamięć tylko asynchronicznie.
 - `fetch` łączy się z innymi serwerami przez aplikację. Na telefonie nie nasłuchuje żaden serwer, więc żądanie do `127.0.0.1` nie dociera do Engine.
 - `api.files.adoptLegacyFolder` kończy się tam błędem, gdy jest stary folder do skopiowania.

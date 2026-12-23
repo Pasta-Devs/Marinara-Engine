@@ -735,18 +735,21 @@ const { buildPackagePhoneServer } = await import(`${engineRoot}/scripts/build-pa
 const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 ```
 
-Das Werkzeug bündelt, was der Server importiert, etwa `zod`. Es schlägt mit einer Liste von allem fehl, was ein Handy nicht ausführen kann, jeweils mit der Datei, in der es steht:
+Das Werkzeug bündelt, was der Server importiert, etwa `zod`. Es schlägt fehl, wenn es etwas findet, das ein Handy nicht ausführen kann, und listet alles davon mit der Datei auf, in der es steht:
 
 - ein Node-Modul, von dem das Handy keine Version hat, etwa `node:net`, oder eine Funktion, die seiner Version fehlt, etwa `homedir` aus `node:os`;
 - ein Paket, das Node selbst braucht, etwa `sharp`;
 - ein `import()` oder `require()` von etwas, das der Build nicht sehen kann;
 - `await` außerhalb einer Funktion.
 
+Es prüft keine Funktion, die aus dem Ergebnis von `require()` gelesen wird, und keinen Namen, den nur eine CommonJS-Datei hat, etwa `__dirname`. Beides schlägt fehl, wenn das Paket läuft.
+
 #### Was der Server auf einem Handy nutzen kann
 
 - `activate(context)` bekommt dieselbe `api` wie auf einem Computer. `context.app` ist der eigene Router der Engine, der die Fastify-Aufrufe annimmt, die die Engine selbst macht, und nicht Fastify ist. `context.dataDir` ist ein Pfad im Speicher der App.
 - `async_hooks`, `crypto`, `fs`, `fs/promises`, `os`, `path`, `stream`, `stream/promises`, `string_decoder`, `url`, `util` und `zlib` enthalten die Funktionen, die die Engine selbst nutzt. `AsyncLocalStorage` hat `run`, `exit` und `getStore`.
 - `import.meta.url` liest sich als die Adresse von `server` unter den installierten Dateien, daher findet ein daraus gebauter Pfad die Dateien neben dem Server.
+- Was der Server für einen Aufruf behält, etwa eine Chat-Sperre oder einen Wert in `AsyncLocalStorage`, bleibt über `await`, Promises und Timer erhalten. Ein Callback, den die Web-Ansicht selbst aufruft, bekommt es nicht, etwa das `pull` eines `ReadableStream` oder ein Event-Listener. Warte dort nicht auf Arbeit an einem Chat, den derselbe Aufruf gesperrt hat: Beide würden aufeinander warten.
 - Lies Dateien mit `node:fs/promises` oder `api.files`. `readFileSync` wirft einen Fehler, weil ein Handy seinen Speicher nur asynchron liest.
 - `fetch` erreicht andere Server über die App. Auf dem Handy lauscht kein Server, daher erreicht eine Anfrage an `127.0.0.1` die Engine nicht.
 - `api.files.adoptLegacyFolder` schlägt dort fehl, wenn es einen alten Ordner zu kopieren gibt.

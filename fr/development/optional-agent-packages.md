@@ -730,18 +730,21 @@ const { buildPackagePhoneServer } = await import(`${engineRoot}/scripts/build-pa
 const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 ```
 
-L'outil regroupe dans le fichier ce que le serveur importe, comme `zod`. Il échoue avec une liste de tout ce qu'un téléphone ne peut pas exécuter, chaque élément avec le fichier qui le contient :
+L'outil regroupe dans le fichier ce que le serveur importe, comme `zod`. Il échoue quand il trouve quelque chose qu'un téléphone ne peut pas exécuter, et liste chaque cas avec le fichier qui le contient :
 
 - un module de Node dont le téléphone n'a pas de version, comme `node:net`, ou une fonction absente de sa version, comme `homedir` de `node:os` ;
 - un package qui a besoin de Node lui-même, comme `sharp` ;
 - un `import()` ou un `require()` de quelque chose que la compilation ne peut pas voir ;
 - un `await` en dehors d'une fonction.
 
+Il ne vérifie pas une fonction lue dans ce que renvoie `require()`, ni un nom que seul un fichier CommonJS possède, comme `__dirname`. Les deux échouent quand le package s'exécute.
+
 #### Ce que le serveur peut utiliser sur un téléphone
 
 - `activate(context)` reçoit la même `api` que sur un ordinateur. `context.app` est le routeur d'Engine, qui accepte les appels Fastify qu'Engine fait lui-même et n'est pas Fastify. `context.dataDir` est un chemin dans le stockage de l'application.
 - `async_hooks`, `crypto`, `fs`, `fs/promises`, `os`, `path`, `stream`, `stream/promises`, `string_decoder`, `url`, `util` et `zlib` contiennent les fonctions qu'Engine utilise lui-même. `AsyncLocalStorage` a `run`, `exit` et `getStore`.
 - `import.meta.url` donne l'adresse de `server` parmi les fichiers installés, donc un chemin construit à partir d'elle trouve les fichiers à côté du serveur.
+- Ce que le serveur garde pour un appel, comme un verrou de chat ou une valeur d'`AsyncLocalStorage`, reste disponible à travers les `await`, les promesses et les minuteurs. Un callback que la vue web appelle elle-même ne le reçoit pas, comme le `pull` d'un `ReadableStream` ou un écouteur d'événements. N'y attends pas un travail sur un chat que le même appel a verrouillé : les deux s'attendraient l'un l'autre.
 - Lis les fichiers avec `node:fs/promises` ou `api.files`. `readFileSync` lève une erreur, car un téléphone ne lit son stockage que de façon asynchrone.
 - `fetch` atteint d'autres serveurs par l'application. Aucun serveur n'écoute sur le téléphone, donc une requête vers `127.0.0.1` n'atteint pas Engine.
 - `api.files.adoptLegacyFolder` y échoue quand il y a un ancien dossier à copier.
