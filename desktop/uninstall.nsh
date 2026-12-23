@@ -3,7 +3,7 @@
 # (nsis.include in package.mjs), and its uninstaller runs the macro customUnInstall before it removes the program.
 #
 # Only the files the installer and electron-updater put there go, by their names, and a folder only when it is empty
-# then. A person can choose any folder as the data folder (move-data.mjs), a new one in here too, and that one stays.
+# then. The app does not move the data folder in here (move-data.mjs), but a person can put it here by hand, and it stays.
 
 # electron-builder names the installer's copy <the updater's folder>\installer.exe.
 !searchreplace UPDATER_FOLDER "${APP_INSTALLER_STORE_FILE}" "\installer.exe" ""

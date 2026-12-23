@@ -201,6 +201,20 @@ export const downloadsFolder = () =>
         : process.env.XDG_CACHE_HOME || join(homedir(), ".cache"),
     "marinara-engine-desktop-updater",
   );
+const pendingFolder = () => join(downloadsFolder(), "pending");
+
+/**
+ * A folder that someone has among the downloads, such as a data folder that was moved out of there and kept.
+ * electron-updater puts only files there, and it empties the folder before each download.
+ */
+export function folderInDownloads() {
+  try {
+    const entry = readdirSync(pendingFolder(), { withFileTypes: true }).find((entry) => !entry.isFile());
+    return entry ? join(pendingFolder(), entry.name) : null;
+  } catch {
+    return null;
+  }
+}
 
 const BESIDE = ".marinara-update-";
 const COPY = "new.AppImage";
@@ -225,10 +239,10 @@ function removeCopy(/** @type {string} */ beside) {
 /**
  * Removes what the last update left, once this version runs: its download, or its copy beside the AppImage when the app
  * ended in the middle. What the next download builds on stays. It tries again for half a minute: on Windows the
- * installer may still run from there.
+ * installer may still run from there. main.mjs calls it only when nothing of the person's is in the updater's folder.
  */
 export async function removeDownload() {
-  await rm(join(downloadsFolder(), "pending"), { recursive: true, force: true, maxRetries: 5, retryDelay: 2_000 });
+  await rm(pendingFolder(), { recursive: true, force: true, maxRetries: 5, retryDelay: 2_000 });
   const running = appImageFile();
   if (running) removeCopies(dirname(running));
 }

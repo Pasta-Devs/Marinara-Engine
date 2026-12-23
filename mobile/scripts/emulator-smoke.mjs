@@ -327,7 +327,7 @@ assert.ok(appInFront(), "the app is still in front after Back");
 step("an address where nothing answers gives a plain error and a way to retry");
 await typeAddress(page, "10.0.2.2:9");
 await waitFor("the error", () => page.run("document.getElementById('error').textContent"), 30_000);
-assert.match(await page.run("document.querySelector('button').textContent"), /Try again/);
+assert.match(await page.run("document.querySelector('form button').textContent"), /Try again/);
 screenshot("2-unreachable");
 
 step("an address that redirects to another site gives an error, and the app stays on the connect screen");

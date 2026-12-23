@@ -192,3 +192,46 @@ pre {
   margin: 16px 0 0;
   color: var(--muted);
 }
+
+/* The two choices, in an app that can run the Engine on this phone. Nothing here moves while the Engine starts: each of
+   its file calls would wait for a frame to be drawn (mobile/README.md, "Speed"). */
+h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.panel + .panel {
+  margin-top: 16px;
+}
+
+.text {
+  margin: 0;
+}
+
+/* What the Engine said may hold a long path. */
+#phone {
+  overflow-wrap: anywhere;
+}
+
+#phone-detail:empty,
+#phone-hint:empty {
+  display: none;
+}
+
+/* Kept in place while it is empty, so TalkBack hears its first words. */
+#phone-status:empty {
+  margin: 0;
+}
+
+/* The form as the second choice, under the one this phone can take. */
+.second button {
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--accent);
+}
+
+button[aria-disabled="true"] {
+  opacity: 0.6;
+}

@@ -1,7 +1,8 @@
 // @ts-check
 // What the emulator checks that drive the Engine's core in the Android app share (emulator-core.mjs,
-// emulator-channels.mjs and emulator-interface.mjs): adb, the debug build's driver (CoreDriver.java), the app's pages
-// through Chrome DevTools, memory, and a stand-in provider for the core's model calls. No npm dependencies.
+// emulator-channels.mjs, emulator-interface.mjs and emulator-this-phone.mjs): adb, the debug build's driver
+// (CoreDriver.java), the app's pages through Chrome DevTools, memory, and a stand-in provider for the core's model
+// calls. No npm dependencies.
 import { execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:http";
@@ -14,6 +15,10 @@ export const DRIVER_PORT = 9341;
 export const ADB = process.env.ADB ?? "adb";
 /** The emulator's name for this machine. */
 export const HOST = "10.0.2.2";
+/** Where the interface on the phone's core is, unless another app holds the port (InterfaceServer.PORTS). */
+export const INTERFACE = "http://127.0.0.1:27860";
+/** The cookie that holds the secret of the interface's server (InterfaceServer.java). */
+export const SECRET = "marinara_app_interface";
 
 /** @param {number} ms */
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -179,6 +184,23 @@ export function lightenDrawing() {
   adb("shell", `echo 'webview --disable-gpu-rasterization' > ${WEBVIEW_FLAGS}; chmod 644 ${WEBVIEW_FLAGS}`);
   return `${width / 2}x${height / 2}, density ${density / 2}, no GPU rasterization`;
 }
+
+/**
+ * In an Engine's page from its start: keeps every request's timing, and in `window.qcHome` when the client's Home was
+ * drawn (its Home button and text are there, and two frames have gone by).
+ * @param {string} origin
+ */
+export const homeWatch = (origin) => `(() => {
+  if (window !== top || location.origin !== ${JSON.stringify(origin)} || "qcHome" in window) return;
+  performance.setResourceTimingBufferSize(5000);
+  window.qcHome = null;
+  const look = () => {
+    const home = document.querySelector('[aria-label="Home"]');
+    if (!home || (document.getElementById("root")?.innerText.trim().length ?? 0) <= 20) return setTimeout(look, 50);
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { window.qcHome = Date.now(); })));
+  };
+  look();
+})()`;
 
 /** How many frames the app has drawn. */
 export const frames = () =>

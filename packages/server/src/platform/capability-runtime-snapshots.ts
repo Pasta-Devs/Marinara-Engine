@@ -103,16 +103,15 @@ export async function createVerifiedRuntimeSnapshot(
 ) {
   const snapshotsRoot = dataPath(DATA_DIR, "capabilityRuntimeSnapshots");
   const root = join(snapshotsRoot, `${installed.id}-${installed.version}-${crypto.randomUUID()}`);
-  const clientEntrypoint = installed.manifest.entrypoints.client
-    ? normalizeArchivePath(installed.manifest.entrypoints.client)
-    : null;
+  const { client, phoneServer } = installed.manifest.entrypoints;
+  const notLoadedHere = new Set([client, phoneServer].flatMap((path) => (path ? [normalizeArchivePath(path)] : [])));
   await mkdir(snapshotsRoot, { recursive: true, mode: 0o700 });
   await mkdir(root, { mode: 0o700 });
   try {
     for (const [relativePath, data] of verified.files) {
-      // The server never loads the browser bundle, about half of a copy's bytes. Every other file is copied:
-      // a package server may read its own assets (Quartermaster reads icons/ beside server.mjs).
-      if (relativePath === clientEntrypoint && relativePath !== verified.entrypoint) continue;
+      // The server never loads the browser bundle, about half of a copy's bytes, nor its own build for phones. Every
+      // other file is copied: a package server may read its own assets (Quartermaster reads icons/ beside server.mjs).
+      if (notLoadedHere.has(relativePath) && relativePath !== verified.entrypoint) continue;
       const output = join(root, relativePath);
       await mkdir(dirname(output), { recursive: true, mode: 0o700 });
       await writeFile(output, data, { flag: "wx", mode: 0o400 });
