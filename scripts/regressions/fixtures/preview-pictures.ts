@@ -42,11 +42,14 @@ export async function previewPictures() {
   frame.writeUInt16BE(1, 20);
   frame.writeUInt16BE(10, 22);
   const afterHeader = photo.subarray(33);
+  const still: Buffer = await drawn(1600, 800, corner).withMetadata({ orientation: 6 }).avif({ effort: 0 }).toBuffer();
   const twoFrames = Buffer.alloc(1100 * 2200 * 3, 120);
   twoFrames.fill(200, 1100 * 1100 * 3);
   return {
     /** 1,600 by 1,200, opaque: red on the left, blue on the right. */
     photo,
+    /** The same, 1,200 by 1,600. */
+    tall: (await sharp(photo).rotate(90).png().toBuffer()) as Buffer,
     /** 1,200 by 1,200: a disc in the middle, transparent around it. */
     avatar: (await drawn(1200, 1200, '<circle cx="600" cy="600" r="400" fill="#20a060"/>').png().toBuffer()) as Buffer,
     /** Stored as 1,600 by 800 with its red corner at the top left, shown as 800 by 1,600 with it at the top right. */
@@ -54,11 +57,10 @@ export async function previewPictures() {
       .withMetadata({ orientation: 6 })
       .jpeg({ quality: 92 })
       .toBuffer()) as Buffer,
-    /** The same picture and turn as an AVIF, whose size is in no place the server reads. */
-    turnedAvif: (await drawn(1600, 800, corner)
-      .withMetadata({ orientation: 6 })
-      .avif({ effort: 0 })
-      .toBuffer()) as Buffer,
+    /** The same picture and turn as an AVIF. */
+    turnedAvif: still,
+    /** The same AVIF, whose list of brands says it is an image sequence. */
+    animatedAvif: Buffer.from(still.toString("latin1").replace("mif1", "avis"), "latin1"),
     /** The same turn, in a PNG's EXIF block. */
     turnedPng: (await drawn(1600, 800, corner).withMetadata({ orientation: 6 }).png().toBuffer()) as Buffer,
     animatedPng: Buffer.concat([photo.subarray(0, 33), pngChunk("acTL", frames), pngChunk("fcTL", frame), afterHeader]),
