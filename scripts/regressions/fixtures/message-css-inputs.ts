@@ -111,6 +111,42 @@ export const MISREAD_INPUTS: readonly MessageCssInput[] = [
   },
 ];
 
+/** In a browser `([){} ])` is one block, and the `{` after it opens the rule. PostCSS takes `([)` for a closed pair. */
+const bracketInputs: MessageCssInput[] = [
+  "@supports ([){} ]) or (color:red)",
+  "@media ([){} ]), all",
+  "@container ([){} ]) or (min-width:1px)",
+  "@layer ([){} ])",
+  "@scope ([){} ])",
+  "@starting-style ([){} ])",
+].flatMap((prelude) => [
+  { name: `brackets that cross in ${prelude}`, sheet: `${prelude} {--x:{} .leak{color:blue}}` },
+  {
+    name: `fixed and remote after brackets that cross in ${prelude}`,
+    sheet: `${prelude} {--x:{} .leak{position:fixed;background:url(${REMOTE})}}`,
+  },
+]);
+
+/** These are part of a name to CSS and white space to JavaScript: with one in front, `url(` is no url. */
+const nameSpaceInputs: MessageCssInput[] = ["\u00a0", "\ufeff", "\u2028", "\u3000"].flatMap((space) =>
+  [
+    ["a rule", `${space}url(data:image/x") {} .leak{color:blue} .z{--y:"){color:red}`],
+    ["a rule after a list", `.a,${space}url(data:image/x") {} .leak{color:blue} .z{--y:"){color:red}`],
+    [
+      "a rule after @media",
+      `@media all{${space}url(data:image/x"){}} .leak{color:blue} @media all{.z{--y:"){color:red}}`,
+    ],
+    [
+      "everything the sanitizer removes",
+      `${space}url(data:image/x") {} .leak{\\70osition:fixed;background:\\75rl(${REMOTE});\\63ontent:'hi'} .z{--y:"){color:red}`,
+    ],
+    ["@import", `${space}url(data:image/x") {} @\\69mport '${REMOTE}.css'; .z{--y:"){color:red}`],
+    ["shared names", `${space}url(data:image/x") {} @\\6b eyframes spin{} @p\\61ge{margin:0} .z{--y:"){color:red}`],
+  ].map(([what, sheet]) => ({ name: `${what} after U+${space.charCodeAt(0).toString(16)} and url(`, sheet: sheet! })),
+);
+
+export const BRACKET_AND_SPACE_INPUTS: readonly MessageCssInput[] = [...bracketInputs, ...nameSpaceInputs];
+
 /** A small seeded generator, so a run can be repeated. */
 function seededRandom(seed: number) {
   let state = seed >>> 0;

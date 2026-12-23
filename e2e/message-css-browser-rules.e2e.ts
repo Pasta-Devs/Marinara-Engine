@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { filterCssByMode, scopeChatCss } from "../packages/client/src/lib/card-css.js";
 import { sanitizeChatMessageCss, scopeChatMessageCss } from "../packages/client/src/lib/chat-message-css.js";
 import {
+  BRACKET_AND_SPACE_INPUTS,
   generateMessageCss,
   LINE_BREAK_INPUTS,
   MISREAD_INPUTS,
@@ -9,8 +10,9 @@ import {
 } from "../scripts/regressions/fixtures/message-css-inputs.js";
 
 // CSS from a message or a card stays inside its element only while the scoper reads it as a browser does. PostCSS reads
-// some text differently, so the browser itself says here which rules the scoper's output holds. No server is needed,
-// and nothing may be fetched: the addresses in the inputs are examples.
+// some text differently, so the browser itself says here which rules the scoper's output holds. The scoper runs in Node,
+// so this is what a browser without @scope gets; message-css-browser-confine.e2e.ts covers the others. No server is
+// needed, and nothing may be fetched: the addresses in the inputs are examples.
 
 const SCOPE = ".scope";
 // A stray `;` at the end of a card only costs the one rule after it, so the rule that must stay whole comes second.
@@ -207,6 +209,7 @@ test("the browser check itself sees each way out", async ({ page }) => {
 for (const [group, inputs] of [
   ["a quoted value that a line break ends", LINE_BREAK_INPUTS],
   ["text the scoper once misread", MISREAD_INPUTS],
+  ["crossed brackets, and white space only to JavaScript", BRACKET_AND_SPACE_INPUTS],
 ] as const) {
   test(`${group} stays inside its message or card`, async ({ page }) => {
     expect(await findEscapes(page, scoperOutputs(inputs))).toEqual([]);

@@ -1,0 +1,330 @@
+// The last barrier for CSS someone else wrote: the browser reads the scoper's output with its own parser, and the app
+// rebuilds it from the browser's rule objects. chat-message-css.ts reads CSS with PostCSS, and every difference between
+// that reading and the browser's would be a way out of the element. Here such a difference cannot matter. A style rule
+// inside `@scope` only matches elements inside the scope root, whatever its selector says, and `insertRule` adds one
+// rule or none, whatever its text says.
+//
+// ponytail: an engine without `@scope` (before Chrome 118 and Safari 17.4; Firefox got it later) fails the probe below, so
+// the PostCSS scoper is the only barrier there. Drop that fallback once the app no longer supports such engines.
+
+/** What a message or a card may do. The lists behind it are the scoper's own. */
+export type CssPolicy = {
+  /** False when the text of a declaration block or a rule could load something the surface does not allow. */
+  loadsOnlyAllowed: (cssText: string) => boolean;
+  /** Asked about `content` and custom properties. Everything else is allowed. */
+  allowsDeclaration: (property: string, value: string) => boolean;
+  /** The position to use for the one the author asked for. */
+  safePosition: (value: string) => string;
+  allowsFontFace: (cssText: string) => boolean;
+  /** How names that the whole document shares must start. Null when the surface has no such rule. */
+  names: { keyframes: string; font: string; property: string | null; layer: string };
+};
+
+type RuleOwner = CSSStyleSheet | CSSGroupingRule;
+
+type Confinement = {
+  scopeSelector: string;
+  /** The scope selector as the browser writes it, to know our own `@scope` rules on the next reading. */
+  scopeStart: string | null;
+  policy: CssPolicy;
+};
+
+/** Conditional rules that may hold other rules. The interface name says what a rule is; its text could be anything. */
+const GROUP_RULES = new Set([
+  "CSSContainerRule",
+  "CSSLayerBlockRule",
+  "CSSMediaRule",
+  "CSSStartingStyleRule",
+  "CSSSupportsRule",
+]);
+const MAX_READS = 4;
+const PROBE = "mari-css-probe";
+
+function kindOf(rule: CSSRule): string {
+  return Object.prototype.toString.call(rule).slice("[object ".length, -1);
+}
+
+function insertScope(owner: RuleOwner, scopeSelector: string, index: number): CSSScopeRule {
+  owner.insertRule(`@scope (${scopeSelector}) {}`, index);
+  return owner.cssRules[index] as CSSScopeRule;
+}
+
+/** Whether this browser keeps a rule inside `@scope` in its element. Asked once, of elements nobody sees. */
+function probeScope(): boolean {
+  if (typeof document === "undefined" || typeof CSSStyleSheet === "undefined" || typeof CSSScopeRule === "undefined") {
+    return false;
+  }
+  const host = document.createElement("div");
+  host.style.display = "none";
+  host.innerHTML = `<div class="${PROBE}"><i></i></div><b></b>`;
+  const before = [...document.adoptedStyleSheets]; // A copy: the property itself is a live list.
+  try {
+    const sheet = new CSSStyleSheet();
+    const inside = `${scopeAnchor(`.${PROBE}`, true)} i`;
+    const scope = insertScope(sheet, `.${PROBE}`, 0);
+    for (const rule of [
+      `${inside} { --${PROBE}-in: 1 }`,
+      // Each of these reaches the outside unless the browser holds the rule to the scope.
+      `:scope ~ b, b:where(:scope, *), :root:where(:scope, *), :not(&) { --${PROBE}-out: 1 }`,
+      `:scope { & ~ b, :not(&) { --${PROBE}-out: 1 } }`,
+      `@scope (:root) { :scope, * { --${PROBE}-out: 1 } }`,
+      `@scope (& ~ b) { :scope { --${PROBE}-out: 1 } }`,
+    ]) {
+      scope.insertRule(rule, scope.cssRules.length);
+    }
+    sheet.insertRule("@media all {}", 1);
+    const group = insertScope(sheet.cssRules[1] as CSSMediaRule, `.${PROBE}`, 0);
+    group.insertRule(`${inside} { --${PROBE}-group: 1 }`, 0);
+    group.insertRule(`b:where(:scope, *) { --${PROBE}-out: 1 }`, 1);
+
+    document.documentElement.append(host);
+    document.adoptedStyleSheets = [...before, sheet];
+    const has = (element: Element, name: string) =>
+      getComputedStyle(element).getPropertyValue(`--${PROBE}-${name}`).trim() === "1";
+    const element = host.querySelector("i")!;
+    return (
+      has(element, "in") &&
+      has(element, "group") &&
+      ![host.querySelector("b")!, host, document.documentElement].some((outside) => has(outside, "out"))
+    );
+  } catch {
+    return false;
+  } finally {
+    document.adoptedStyleSheets = before;
+    host.remove();
+  }
+}
+
+let scopeHolds: boolean | undefined;
+function canConfine(): boolean {
+  return (scopeHolds ??= probeScope());
+}
+
+/**
+ * What a scoped selector starts with. Inside `@scope`, a selector without `:scope` is read as if `:scope ` stood in front
+ * of it, so `.message .a` would look for a message inside the message. `:where()` adds no weight to the selector.
+ */
+export function scopeAnchor(scopeSelector: string, confined = canConfine()): string {
+  return confined ? `${scopeSelector}:where(:scope)` : scopeSelector;
+}
+
+/** Take out of a declaration block what the policy refuses. Returns its text, or null when it has to go as a whole. */
+function holdToPolicy(style: CSSStyleDeclaration, policy: CssPolicy): string | null {
+  let text = style.cssText;
+  // The browser writes a priority and the name of a property in one way only.
+  const hasPriority = text.includes("!important");
+  if (hasPriority || /content|--/.test(text)) {
+    for (const property of [...style]) {
+      const isAsked = property === "content" || property.startsWith("--");
+      if (
+        (hasPriority && style.getPropertyPriority(property)) ||
+        (isAsked && !policy.allowsDeclaration(property, style.getPropertyValue(property)))
+      ) {
+        style.removeProperty(property);
+        text = "";
+      }
+    }
+  }
+  const position = style.getPropertyValue("position");
+  if (position && policy.safePosition(position) !== position) {
+    style.setProperty("position", policy.safePosition(position));
+    text = "";
+  }
+  text ||= style.cssText; // It has changed.
+  // The longhands of a shorthand with var() have no value of their own, so this has to look at the text of the block.
+  return policy.loadsOnlyAllowed(text) ? text : null;
+}
+
+function isGroupRule(rule: CSSRule, { policy }: Confinement): rule is CSSGroupingRule {
+  const kind = kindOf(rule);
+  if (kind === "CSSLayerBlockRule") {
+    const { name } = rule as CSSLayerBlockRule;
+    if (name && !name.startsWith(policy.names.layer)) return false;
+  }
+  return GROUP_RULES.has(kind);
+}
+
+/**
+ * Hold what a style rule has nested in it to the policy. The scoper only leaves conditional rules there, with nothing but
+ * declarations in them. Older browsers show those declarations as a rule for `&`.
+ */
+function confineNested(owner: CSSStyleRule | CSSGroupingRule, confinement: Confinement): void {
+  for (let index = owner.cssRules.length - 1; index >= 0; index -= 1) {
+    const rule = owner.cssRules[index]!;
+    const kind = kindOf(rule);
+    if (isGroupRule(rule, confinement)) {
+      confineNested(rule, confinement);
+      continue;
+    }
+    const isPlain = kind === "CSSStyleRule" && (rule as CSSStyleRule).selectorText === "&";
+    if (isPlain) confineNested(rule as CSSStyleRule, confinement);
+    const { style } = rule as CSSStyleRule; // CSSNestedDeclarations has a style too.
+    if ((!isPlain && kind !== "CSSNestedDeclarations") || holdToPolicy(style, confinement.policy) === null) {
+      owner.deleteRule(index);
+    }
+  }
+}
+
+/** Hold one rule to the policy. False when it has to go, as does every kind of rule that is not named here. */
+function keepRule(rule: CSSRule, confinement: Confinement, inScope: boolean): boolean {
+  const { policy } = confinement;
+  const { names } = policy;
+  const kind = kindOf(rule);
+  if (kind === "CSSStyleRule") {
+    confineNested(rule as CSSStyleRule, confinement);
+    return holdToPolicy((rule as CSSStyleRule).style, policy) !== null;
+  }
+  if (kind === "CSSScopeRule") {
+    confineRules(rule as CSSScopeRule, confinement, true);
+    return true;
+  }
+  if (isGroupRule(rule, confinement)) {
+    confineRules(rule, confinement, inScope);
+    return true;
+  }
+  if (kind === "CSSKeyframesRule") {
+    const { name, cssRules } = rule as CSSKeyframesRule;
+    return (
+      name.startsWith(names.keyframes) &&
+      [...cssRules].every((frame) => holdToPolicy((frame as CSSKeyframeRule).style, policy) !== null)
+    );
+  }
+  if (kind === "CSSFontFaceRule") {
+    const family = (rule as CSSFontFaceRule).style.getPropertyValue("font-family").replace(/^["']/, "");
+    return (
+      family.startsWith(names.font) && policy.allowsFontFace(rule.cssText) && policy.loadsOnlyAllowed(rule.cssText)
+    );
+  }
+  if (kind === "CSSPropertyRule") {
+    const { name } = rule as CSSPropertyRule;
+    return names.property !== null && name.startsWith(names.property) && policy.loadsOnlyAllowed(rule.cssText);
+  }
+  return false;
+}
+
+/**
+ * Move each style rule into an `@scope` of our own, and hold every rule to the policy. Neighbouring style rules share an
+ * `@scope`, so the rules keep their order. Conditional rules stay where they are and get the same treatment inside, as
+ * Chromium and WebKit take an `@scope` in each kind of them. An author's own `@scope` goes inside ours: neither browser
+ * lets it reach outside from there, whatever its selectors say.
+ */
+function confineRules(owner: RuleOwner, confinement: Confinement, inScope: boolean): void {
+  let scope: CSSScopeRule | null = null;
+  let index = 0;
+  while (index < owner.cssRules.length) {
+    const rule = owner.cssRules[index]!;
+    if (!keepRule(rule, confinement, inScope)) {
+      owner.deleteRule(index);
+      continue;
+    }
+    if (inScope || !needsScope(rule, confinement)) {
+      scope = null;
+      index += 1;
+      continue;
+    }
+    const text = rule.cssText;
+    owner.deleteRule(index);
+    if (!scope) {
+      scope = insertScope(owner, confinement.scopeSelector, index);
+      index += 1;
+    }
+    try {
+      scope.insertRule(text, scope.cssRules.length);
+    } catch {
+      // The browser wrote this text itself and still does not take it for a rule, so leave it out.
+    }
+  }
+}
+
+function needsScope(rule: CSSRule, { scopeStart }: Confinement): boolean {
+  const kind = kindOf(rule);
+  if (kind === "CSSStyleRule") return true;
+  if (kind !== "CSSScopeRule") return false;
+  // On the next reading our own `@scope` is here already. An author's with the same root holds its rules just as well.
+  const { start, end } = rule as CSSScopeRule;
+  return start !== scopeStart || end !== null;
+}
+
+/**
+ * The same CSS however it gets into the page. HTML and CSS both read NUL as U+FFFD. Messages are written as HTML, where
+ * `</style` would end the element, and the escape means the same `/` to CSS.
+ */
+function asPageText(css: string): string {
+  return css.replaceAll("\0", "\ufffd").replaceAll("</", "<\\/");
+}
+
+/** Repeat until the browser reads the text as exactly the text it would write, so nothing is left to read differently. */
+function readUntilStable(css: string, read: (css: string) => string): string {
+  let current = asPageText(css);
+  for (let pass = 0; pass < MAX_READS; pass += 1) {
+    const next = asPageText(read(current));
+    if (next === current) return current;
+    current = next;
+  }
+  return "";
+}
+
+/**
+ * Rebuild a scoped style sheet from the browser's own reading of it, inside `@scope (scopeSelector)`. Returns it as it is
+ * in a browser that has not proved that `@scope` holds, and in Node.
+ */
+export function confineCss(css: string, scopeSelector: string, policy: CssPolicy): string {
+  if (!css || !canConfine()) return css;
+  try {
+    const scopeStart = insertScope(new CSSStyleSheet(), scopeSelector, 0).start;
+    return readUntilStable(css, (current) => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(current);
+      confineRules(sheet, { scopeSelector, scopeStart, policy }, false);
+      return [...sheet.cssRules].map((rule) => rule.cssText).join("\n");
+    });
+  } catch {
+    return ""; // The scope selector itself is not one this browser reads.
+  }
+}
+
+let spareRule: CSSStyleRule | undefined;
+
+/** A declaration block that styles nothing. It parses declarations and nothing else. */
+function spareBlock(): CSSStyleDeclaration {
+  if (!spareRule) {
+    const sheet = new CSSStyleSheet();
+    sheet.insertRule("x {}", 0);
+    spareRule = sheet.cssRules[0] as CSSStyleRule;
+  }
+  return spareRule.style;
+}
+
+/**
+ * Whether the browser leaves something out when it writes these declarations back. After `background: var(--a);
+ * background-size: 9px` the rest of the background has no text of its own, so it comes back empty.
+ */
+export function losesValues(declarations: string): boolean {
+  if (!canConfine()) return false;
+  const style = spareBlock();
+  style.cssText = declarations;
+  const { length, cssText } = style;
+  style.cssText = cssText;
+  return style.length < length;
+}
+
+/** The same for the text of a style attribute. */
+export function confineDeclarations(css: string, policy: CssPolicy): string {
+  if (!css || !canConfine()) return css;
+  const style = spareBlock();
+  let length = -1;
+  const result = readUntilStable(css, (current) => {
+    style.cssText = current;
+    const text = holdToPolicy(style, policy) ?? "";
+    if (length < 0) length = style.length;
+    return text;
+  });
+  if (style.length >= length) return result;
+  // The browser has read the result last, and it holds less than the attribute did (see `losesValues`). An attribute
+  // cannot be split as a rule can, but it cannot reach another element either: use it as it is if the policy finds
+  // nothing to change in it.
+  const source = asPageText(css);
+  style.cssText = source;
+  const { cssText } = style;
+  return holdToPolicy(style, policy) === cssText && policy.loadsOnlyAllowed(source) ? source : result;
+}

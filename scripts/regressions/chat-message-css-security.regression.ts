@@ -8,7 +8,12 @@ import {
   scopeChatMessageCss,
   scopeCssRules,
 } from "../../packages/client/src/lib/chat-message-css.js";
-import { LINE_BREAK_INPUTS, MISREAD_INPUTS, type MessageCssInput } from "./fixtures/message-css-inputs.js";
+import {
+  BRACKET_AND_SPACE_INPUTS,
+  LINE_BREAK_INPUTS,
+  MISREAD_INPUTS,
+  type MessageCssInput,
+} from "./fixtures/message-css-inputs.js";
 
 const clientRequire = createRequire(new URL("../../packages/client/package.json", import.meta.url));
 const postcss = clientRequire("postcss") as typeof import("postcss").default;
@@ -312,6 +317,56 @@ for (const [name, path, expected] of [
   const input = MISREAD_INPUTS.find((candidate) => candidate.name === name);
   assert.ok(input, `the fixture has "${name}"`);
   assert.equal(everyOutput(input).find((output) => output.path === path)?.css, expected, `${name} (${path})`);
+}
+
+// The browser spec judges the outputs of these inputs. Here only what the scoper does with their two constructs counts.
+for (const input of BRACKET_AND_SPACE_INPUTS) {
+  for (const { path, css } of everyOutput(input)) {
+    const label = `${input.name} (${path})`;
+    // PostCSS ends the prelude inside the brackets, so the rule goes and what is left is the selector of the next one.
+    if (input.name.includes("brackets")) assert.match(css, /^\.message-scope \]\)/u, label);
+    // The character is still in front of `url(`, which makes it a function that holds a string.
+    else assert.match(css, /\.message-scope [\u00a0\ufeff\u2028\u3000]url\(data:image\/x"\)/u, label);
+  }
+}
+for (const [prelude, kept] of [
+  ["@media (width > 1px) and (height > 1px), print", true],
+  ["@supports (display: grid) or (not (color: red))", true],
+  ['@container style(--x: "[{;")', true],
+  ["@supports selector(.a[b])", false],
+  ["@supports (color: red]) or (color: red)", false],
+  ["@media (width > 1px)) and (height > 1px", false],
+  ["@container style(--x: {})", false],
+] as const) {
+  for (const css of [scopeChatMessageCss(`${prelude}{.a{b:c}}`, SCOPE), scopeChatCss(`${prelude}{.a{b:c}}`, SCOPE)]) {
+    if (kept) assert.equal(css, `${prelude}{${SCOPE} .a{b:c}}`, prelude);
+    else assert.doesNotMatch(css, /@(?:media|supports|container)/u, prelude);
+  }
+}
+// CSS white space is the space, the tab and the line breaks. JavaScript's `trim()` and `\s` take more.
+for (const space of ["\u00a0", "\ufeff", "\u2028", "\u3000", "\v"]) {
+  const label = `U+${space.charCodeAt(0).toString(16)}`;
+  assert.equal(
+    scopeChatMessageCss(`${space}.a,${space}.b{c:d}`, SCOPE),
+    `${SCOPE} ${space}.a,${SCOPE} ${space}.b{c:d}`,
+  );
+  assert.equal(sanitizeChatMessageCss(`position:${space}relative`), "position:static", `${label} in a position`);
+  assert.equal(sanitizeChatMessageCss(`a:\\62${space}c`), `a:b${space}c`, `${label} after a hex escape`);
+  assert.equal(
+    sanitizeChatMessageCss(`background:url("${space}https://e.example/x")`),
+    "background:none",
+    `${label} in front of an address`,
+  );
+  assert.doesNotMatch(
+    scopeChatMessageCss(`@keyframes ${space}spin{from{b:c}} @layer ${space}q{.a{b:c}}`, SCOPE),
+    /@/u,
+    `${label} in a name that the whole document shares`,
+  );
+  assert.match(
+    scopeChatCss(`@keyframes ${space}spin{from{b:c}} :root${space}.a{b:c}`, SCOPE),
+    new RegExp(`@keyframes mc-${space}spin\\{.*\\} \\${SCOPE} :root${space}\\.a\\{`, "u"),
+    `${label} in a card's names`,
+  );
 }
 
 // PostCSS writes `<!--` out as an escape, which would turn the url() after it into a function that holds a string.
