@@ -45,6 +45,7 @@ import {
   writeMariDbJournal,
   writePendingSidecarFile,
 } from "../../platform/mari-journal-files.js";
+import { getHostCapabilities } from "../../platform/host.js";
 import { sha256Hex } from "../../utils/sha256.js";
 import { eq, inArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
@@ -6142,6 +6143,11 @@ export class MariDbService {
           `Personal Extensions cannot request "${PERSONAL_EXTENSION_FULL_PAGE_CAPABILITY}"; only External Extensions can. Nothing was changed. Send "capabilities" without it and retry.`,
         );
     };
+    // A phone's own Engine starts no program, so a Server Extension saved there could never be approved or run.
+    const refuseServerRuntime = (runtime: "client" | "server") => {
+      if (runtime === "server" && !getHostCapabilities().childProcesses)
+        throw new NotAvailableOnDeviceError("Running an extension's server code");
+    };
 
     switch (sub) {
       case "list": {
@@ -6173,6 +6179,7 @@ export class MariDbService {
         );
         const parsed = createPersonalExtensionSchema.parse(data);
         const runtime = parsed.runtime === "server" ? "server" : "client";
+        refuseServerRuntime(runtime);
         const executable = {
           runtime,
           capabilities: runtime === "client" ? normalizePersonalExtensionCapabilities(parsed.capabilities) : [],
@@ -6240,6 +6247,7 @@ export class MariDbService {
           data.runtime === "server" || (data.runtime === undefined && existing.runtime === "server")
             ? "server"
             : "client";
+        refuseServerRuntime(runtime);
         const textOrFallback = (key: string, fallback: unknown) =>
           data[key] === null ? null : typeof data[key] === "string" ? data[key] : fallback;
         const parsed = createPersonalExtensionSchema.parse({

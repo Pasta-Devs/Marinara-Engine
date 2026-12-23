@@ -376,6 +376,42 @@ try {
       },
     },
     {
+      name: "a step of Professor Mari's that a phone lacks says so in its trace, and a Server Extension is not saved",
+      run: () =>
+        quietly(async () => {
+          const service = phone.workspace.getProfessorMariWorkspaceService(app);
+          const storage = phone.extensions.createPersonalExtensionsStorage(db);
+          const before = (await storage.list()).length;
+          const run = async (name: string, args: object) => {
+            const trace: Any[] = [];
+            const events: Any[] = [];
+            const signal = new AbortController().signal;
+            const call = { id: `step-${name}`, name, arguments: args };
+            const result = await service.commands.executeWorkspaceCommand(call, signal, trace, (event: Any) =>
+              events.push(event),
+            );
+            return { result, step: trace.at(-1).tool, ended: events.at(-1).data };
+          };
+          const server = { action: "personal_extension.create", name: "Clock", runtime: "server", serverJs: "1;" };
+          for (const [name, args, feature] of [
+            ["bash", { command: "mari images list" }, "Professor Mari's workspace"],
+            ["read", { path: "README.md" }, "Professor Mari's workspace"],
+            ["app_data", { ...server, apply: true }, "Running an extension's server code"],
+          ] as const) {
+            const { result, step, ended } = await run(name, args);
+            assert.equal(result.success, false, name);
+            assert.equal(result.output, `${feature} is not available on this device.`);
+            assert.equal(step.notOnDevice, true, `${name}: the saved step`);
+            assert.equal(ended.notOnDevice, true, `${name}: the live step`);
+          }
+          assert.equal((await storage.list()).length, before, "no draft that could never run");
+          // Another failure is one she may try again.
+          const missing = await run("docs_read", { path: "docs/none.md" });
+          assert.equal(missing.result.success, false);
+          assert.equal("notOnDevice" in missing.step, false);
+        }),
+    },
+    {
       name: "a Quick Prof. Mari apply saves on a phone and leaves a review to undo",
       run: () =>
         quietly(async () => {
