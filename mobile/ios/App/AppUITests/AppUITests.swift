@@ -608,7 +608,18 @@ extension QCTestCase {
     func homeAndRotation(_ engine: String, prefix: String) throws {
         try step("connecting to \(engine), which needs no login, and seeing the Engine's Home") {
             try typeAddress(engine)
-            try waitFor("the Engine's Home", timeout: 180) { try engineHomeLoaded(engine) }
+            // The app gives an Engine 8 seconds to answer. The first request of a simulator that has just started for the
+            // first time can take longer on a busy runner, and then the screen says so and offers "Try again".
+            var tries = 1
+            try waitFor("the Engine's Home", timeout: 180) {
+                if try engineHomeLoaded(engine) { return true }
+                if tries < 4, try connectError().contains("did not answer in time") {
+                    print("[mobile-qc] the Engine did not answer in time (try \(tries)), so the test tries again")
+                    tries += 1
+                    try typeAddress(engine)
+                }
+                return false
+            }
             pause(3)
             shot("\(prefix)-engine-home")
             let insets = try pageInsets()
