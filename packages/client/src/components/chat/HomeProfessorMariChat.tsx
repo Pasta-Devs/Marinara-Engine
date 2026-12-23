@@ -76,6 +76,7 @@ import { filterLanguageGenerationConnections } from "../../lib/connection-filter
 import { api, ApiError, requestTimeoutSignal } from "../../lib/api-client";
 import { describeProfessorMariError } from "../../lib/professor-mari-errors";
 import {
+  acceptedMariCard,
   assignReviewsToTurns,
   countBlockingReviews,
   isMariReviewWaiting,
@@ -2613,6 +2614,7 @@ export function HomeProfessorMariChat({
     overrideText?: string,
     overrideRecovery?: Pick<
       ProfessorMariRecovery,
+      | "acceptedMessageId"
       | "attachments"
       | "context"
       | "localMessageId"
@@ -2664,10 +2666,11 @@ export function HomeProfessorMariChat({
         ? { source: "home" as const, capability: "edit" as const, ...baseContext, declinedFields }
         : baseContext;
     // Accept answers the card on screen, so the server is told whose it is (#11453). Read before any wait below.
-    const acceptedMessageId =
-      !overrideRecovery && text === MARI_AUTHORIZATION_ACCEPT_CHIP.prompt && pendingDeferredMutations
-        ? lastLoadedMessage?.id
-        : undefined;
+    const acceptedMessageId = acceptedMariCard(
+      text,
+      overrideRecovery ?? (overrideText === undefined ? recovery : null),
+      !overrideRecovery && pendingDeferredMutations ? lastLoadedMessage?.id : undefined,
+    );
     const messageText = text || (submittedAttachments.length > 0 ? "Please inspect the attached file." : "");
     if (!messageText || regenerationInFlightRef.current || isReadingAttachments) return;
     // A send that never went out comes back ahead of anything typed since, instead of being lost.
@@ -2922,6 +2925,7 @@ export function HomeProfessorMariChat({
           references: [...runningReferences],
           mariPresetId: submittedPreset,
           replacement: runningReplacement,
+          acceptedMessageId,
           savedUserMessageId,
           localMessageId,
         },

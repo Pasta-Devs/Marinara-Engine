@@ -1802,6 +1802,65 @@ try {
     );
     assert.equal(exists("card-crashed.txt"), false, "a restart does not run the accepted change again");
 
+    // The mark reaches the disk before the call starts. When that save fails, or Stop comes during it, nothing ran, so
+    // the same Accept can be sent again.
+    for (const [name, atSave] of [
+      ["saved", async () => {}],
+      ["save-failed", async () => Promise.reject(new Error("The disk is full."))],
+      ["save-stopped", async () => void target.abort()],
+    ] as const) {
+      const path = `card-${name}.txt`;
+      const held = await holdFile("classic", path);
+      const isMarked = async () => {
+        const row = (await rows(held.chatId)).find(({ id }) => id === held.id);
+        return /"mariHeldCallsUsed\\?":true/u.test(JSON.stringify(row!.extra));
+      };
+      const store = db._fileStore;
+      const flush = store.flush;
+      let saves = 0;
+      store.flush = async () => {
+        if (await isMarked()) {
+          assert.equal(exists(path), saves > 0, `${name}: the mark is saved before the call starts`);
+          saves += 1;
+          if (saves === 1) await atSave();
+        }
+        return await flush.call(store);
+      };
+      try {
+        await accept(held.chatId, { acceptedMessageId: held.id });
+      } finally {
+        store.flush = flush;
+      }
+      assert.ok(saves > 0, `${name}: the mark is saved`);
+      const ran = name === "saved";
+      assert.equal(exists(path), ran, name);
+      assert.equal(await isMarked(), ran, `${name}: only a change that started is used up`);
+      if (ran) continue;
+      const [asked, unanswered] = (await rows(held.chatId)).slice(-2);
+      if (name === "save-failed") {
+        // A Retry after a partial reply of hers goes to the model, which reads what happened. The card is not out of date.
+        await chats.updateMessageExtra(unanswered!.id, { mariRunError: { message: "The run was cut off." } });
+        requests = [];
+        script = [reply(JSON.stringify({ say: "The save failed. Try again?", commands: [], stop: true }))];
+        await target.prompt({
+          chatId: held.chatId,
+          text: acceptPrompt,
+          existingUserMessageId: asked!.id,
+          acceptedMessageId: held.id,
+          onEvent: () => {},
+        });
+        assert.ok(requests.length > 0, "a Retry after her reply goes to the model");
+        await chats.removeMessages([(await rows(held.chatId)).at(-1)!.id], held.chatId);
+      }
+      const retried = await accept(held.chatId, {
+        acceptedMessageId: held.id,
+        existingUserMessageId: asked!.id,
+        replacement: { editRevision: null, replyIds: [unanswered!.id] },
+      });
+      assert.equal(retried.content, "Done. I applied the change you accepted.", name);
+      assert.equal(exists(path), true, name);
+    }
+
     // One that was stopped before its first call started ran nothing, so it can be sent again.
     const stopped = await holdFile("classic", "card-stopped.txt");
     let release = () => {};

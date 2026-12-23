@@ -541,6 +541,8 @@ try {
           "echo 'mari presets update nobody --apply' | sh; echo done",
           'echo "$(mari presets update nobody --apply)"; echo done',
           `awk 'BEGIN{system("mari presets update nobody --apply")}'; echo done`,
+          "M=mari; $M presets update nobody --apply; echo done",
+          'run() { mari "$@"; }; run presets update nobody --apply; echo done',
           `echo 'mari presets update nobody --apply' | awk '{system($0)}'; echo done`,
           `python3 notes.py --run 'mari presets update nobody --apply'; echo done`,
         ]) {
@@ -553,6 +555,9 @@ try {
           'echo "mari --apply"; true',
           "printf '%s' 'mari presets update nobody --apply'",
           'git commit -m "document mari presets update --apply"',
+          "git -C app --no-pager log --grep='mari presets update --apply'",
+          "git commit -m 'feat: mari cards' && node gen.mjs --apply",
+          "cd src/mari && node gen.mjs --apply",
           "cd packages && echo -e 'mari --apply' > notes.md || true",
         ]) {
           assert.equal(shellEmbedsMariWrite(command), false, command);

@@ -2744,9 +2744,11 @@ function shellCommandApplies(command: string): boolean {
 }
 
 /** Programs that print or record their words. Any other program may run a word it gets, as `awk` and `sh -c` do. */
-const ONLY_CARRIES_TEXT = /^\s*(?:echo|printf|git\s+(?:commit|grep|log|tag))\s/i;
+const ONLY_CARRIES_TEXT = /^\s*(?:echo|printf|git\s+(?:-C\s+\S+\s+|--no-pager\s+)*(?:commit|grep|log|tag))\s/;
 /** A pipe, a shell or `eval`: what one command prints or writes, another in the same line can run. */
 const RUNS_CARRIED_TEXT = /(?<!\|)\|(?!\|)|\b(?:(?:ba|da|k|z)?sh|eval)\b/i;
+/** `mari` as a word of its own, not in a path: the line can run it under another name, as in `M=mari; $M ...`. */
+const MARI_WORD = /(?<![\w./-])mari(?![\w./-])/i;
 
 /**
  * Whether shell text holds a changing `mari` command, read as the hold reads it (#11453). Such a command only works
@@ -2755,13 +2757,11 @@ const RUNS_CARRIED_TEXT = /(?<!\|)\|(?!\|)|\b(?:(?:ba|da|k|z)?sh|eval)\b/i;
  */
 export function shellEmbedsMariWrite(command: string): boolean {
   const mayRunText = /[$<>]\(|`/.test(command) || RUNS_CARRIED_TEXT.test(command.replace(QUOTED_TEXT, "_"));
+  const parts = splitShellCommands(command).filter((part) => mayRunText || !ONLY_CARRIES_TEXT.test(part));
+  const namesMari = parts.some((part) => MARI_WORD.test(part));
   return (
     commandEmbedsMariCliMutation(command.toLowerCase()) ||
-    splitShellCommands(command).some(
-      (part) =>
-        mariCommandWrites(part) ||
-        (/\bmari\s/i.test(part) && shellCommandApplies(part) && (mayRunText || !ONLY_CARRIES_TEXT.test(part))),
-    )
+    parts.some((part) => (namesMari || /\bmari\s/i.test(part)) && shellCommandApplies(part))
   );
 }
 
@@ -2830,7 +2830,7 @@ const HELD_ID_ARGS = ["characterId", "entryId", "lorebookId", "personaId", "pres
 /** The card shows this much of a field's new value or of a command line. */
 const HELD_VALUE_LIMIT = 400;
 /** Characters that draw nothing or turn the text around them: written out, so the card reads as the command runs. */
-const UNSEEN_CHARACTERS = /(?![\n\t])[\p{Cc}\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu;
+const UNSEEN_CHARACTERS = /(?![\n\t])[\p{Cc}\p{Cf}]/gu;
 
 /** A held shell command: its line with keys hidden and, for a `mari` command sent alone, what the CLI reads in it. */
 function describeHeldShellCommand(line: string): MariHeldChange {
@@ -2839,9 +2839,9 @@ function describeHeldShellCommand(line: string): MariHeldChange {
   const { text, hidden } = scrubCommandSecrets(line.trim(), !alone);
   const shown = text.replace(UNSEEN_CHARACTERS, (character) => `\\u{${character.codePointAt(0)!.toString(16)}}`);
   const cut = Math.max(0, shown.length - HELD_VALUE_LIMIT) + hidden;
-  // Parsed after hiding, so a key never gets into the label either. `mari db` names a table before the id.
-  const words = ((alone && parseDirectMariArgv(shown, "")) || []).map((word) =>
-    /^\w[\w.:-]{0,79}$/u.test(word) ? word : "",
+  // Taken from what is shown, so a key never gets into the label either. `mari db` names a table before the id.
+  const words = (alone ? shown.split(/\s+/u).slice(1, 5) : []).map(
+    (word) => /^(["']?)(\w[\w.:-]{0,79})\1$/u.exec(word)?.[2] ?? "",
   );
   const length = words[0] === "db" ? 3 : 2;
   const action = words.slice(0, length);
@@ -4606,6 +4606,7 @@ export class ProfessorMariWorkspaceService {
         heldCalls,
         heldCallsUsed,
         heldMessageId,
+        endsOnUserMessage,
         linkedHandbookIds: linkedIds,
       } = await this.buildPromptMessages(
         args.chatId,
@@ -4699,9 +4700,10 @@ export class ProfessorMariWorkspaceService {
       const declinedFields = args.context?.declinedFields ?? [];
       const acceptText = promptText.trim() === MARI_AUTHORIZATION_ACCEPT_CHIP.prompt;
       // #11453: Accept answers the card it was pressed on. That card can be out of date: another window went on with
-      // this chat, or the change was answered there. Nothing is applied then.
+      // this chat, or the change was answered there. Nothing is applied then. A Retry after a partial reply is not that.
       const staleAccept =
         acceptText &&
+        endsOnUserMessage &&
         args.acceptedMessageId !== undefined &&
         (args.acceptedMessageId !== heldMessageId || !manualApprovalArmed);
       // Single use: the mark on her message says these calls started before (or moved to a newer card).
@@ -4711,8 +4713,15 @@ export class ProfessorMariWorkspaceService {
           if (extra.mariHeldCallsUsed === true) throw new Error(HELD_CALLS_USED);
           return { mariHeldCallsUsed: true };
         });
-        // On disk before a call starts, or a crash right after it could run the call twice.
-        await this.app.db._fileStore.flush();
+        try {
+          // On disk before a call starts, or a crash right after it could run the call twice.
+          await this.app.db._fileStore.flush();
+          controller.signal.throwIfAborted();
+        } catch (err) {
+          // Not saved, or stopped during the save: no call started, so the change can still be accepted.
+          await chatStorage.updateMessageExtra(messageId, { mariHeldCallsUsed: null });
+          throw err;
+        }
       };
       const acceptedCalls =
         !staleAccept &&
@@ -5503,6 +5512,8 @@ export class ProfessorMariWorkspaceService {
     heldCalls: WorkspaceCommandCall[];
     heldCallsUsed: boolean;
     heldMessageId: string | null;
+    /** False when a Retry follows a partial reply of hers. */
+    endsOnUserMessage: boolean;
     linkedHandbookIds: string[];
   }> {
     const chatStorage = createChatsStorage(this.app.db);
@@ -5721,6 +5732,7 @@ export class ProfessorMariWorkspaceService {
       heldCalls: heldCalls.filter(isMutatingWorkspaceCommand),
       heldCallsUsed: lastExtra.mariHeldCallsUsed === true,
       heldMessageId: lastAssistant?.id ?? null,
+      endsOnUserMessage: lastRow?.role === "user",
       linkedHandbookIds,
     };
   }

@@ -475,6 +475,8 @@ export type ProfessorMariRecovery = {
   inComposer?: boolean;
   /** The server put this queued message back in the queue, so a retry takes it from there. */
   pendingMessageId?: string;
+  /** Her message whose card a failed Accept answered, so a Retry never applies a newer change. */
+  acceptedMessageId?: string;
   /** A checkpoint or a queued request that the server confirmed is already in the transcript. */
   savedUserMessageId?: string;
 };

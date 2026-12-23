@@ -1,4 +1,5 @@
 import {
+  MARI_AUTHORIZATION_ACCEPT_CHIP,
   SETTINGS_TABS,
   type MariHeldChange,
   type MariSuggestionChip,
@@ -29,6 +30,15 @@ export function isMariReviewWaiting(review: {
 
 export function countBlockingReviews(reviews: readonly Parameters<typeof isMariReviewWaiting>[0][]): number {
   return reviews.filter(isMariReviewWaiting).length;
+}
+
+/** Whose card an Accept answers (#11453). A Retry keeps the card it was pressed on: a newer one may be on screen. */
+export function acceptedMariCard(
+  text: string,
+  failed: { acceptedMessageId?: string } | null | undefined,
+  onScreen: string | undefined,
+): string | undefined {
+  return text === MARI_AUTHORIZATION_ACCEPT_CHIP.prompt ? (failed?.acceptedMessageId ?? onScreen) : undefined;
 }
 
 /**

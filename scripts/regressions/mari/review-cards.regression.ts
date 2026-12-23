@@ -25,6 +25,7 @@ import { reviewActionFailure } from "../../../packages/server/src/routes/profess
 import { WorkspaceChangeReviewService } from "../../../packages/server/src/services/professor-mari/workspace-change-review.service.js";
 import { describeHeldCommands } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
 import {
+  acceptedMariCard,
   countBlockingReviews,
   describeMariHeldChanges,
   isMariReviewWaiting,
@@ -360,6 +361,13 @@ try {
     ])
       assert.equal(shell(command).command, command);
     assert.equal(shell("echo a\u202eb --apply").command, "echo a\\u{202e}b --apply", "text that turns the line around");
+    assert.equal(shell("rm -r notes/a\u200bb").command, "rm -r notes/a\\u{200b}b", "a character that draws nothing");
+
+    // A Retry of a failed Accept keeps the card it was pressed on, not the newer one on screen now.
+    const accept = "I accept the proposed change.";
+    assert.equal(acceptedMariCard(accept, null, "card-a"), "card-a");
+    assert.equal(acceptedMariCard(accept, { acceptedMessageId: "card-a" }, "card-b"), "card-a");
+    assert.equal(acceptedMariCard("Something else", { acceptedMessageId: "card-a" }, "card-b"), undefined);
 
     // A key can hold text a shell reads as an operator. No part of it reaches the card. In a line a shell runs, quoted
     // text may be a command of its own, so there the card stops at the key and counts what it leaves out.
@@ -402,6 +410,32 @@ try {
         `the card counts every character it leaves out: ${shown}`,
       );
     }
+    // Every quoted or escaped part that touches a key belongs to it.
+    for (const command of [
+      `API_KEY='q7Hk'"2Zp9 Lw4Rt" node tool.mjs --apply`,
+      `API_KEY=q7Hk\\ 2Zp9 node tool.mjs --apply`,
+      `node tool.mjs --api-key q7Hk'2Zp9 Lw4Rt' 'https://example.com/?token=8VxQm' --name 'Work' --apply`,
+    ]) {
+      const { command: shown, commandCut } = hidesKey(command);
+      assert.equal(commandCut, undefined);
+      assert.ok(/(?:node tool\.mjs|'Work') --apply$/u.test(shown!), shown);
+    }
+    // Only the start of a long command is read. It keeps its label, and a key that goes on past that part stays hidden.
+    const longPatch = `mari db patch api_connections "c1" --json '{"name":"${"x".repeat(9_000)}"}' --apply`;
+    const { action: longAction, id: longId, command: longShown, commandCut: longCut } = shell(longPatch);
+    assert.deepEqual([longAction, longId], ["db patch api_connections", "c1"]);
+    assert.equal(longShown!.length + longCut!, longPatch.length);
+    for (const command of [
+      `mari db patch api_connections c1 --json '{"apiKey":"${"q7Hk".repeat(2_000)}"}' --apply`,
+      `cd app && node tool.mjs --password "${"q7Hk".repeat(2_000)}" --apply`,
+      `cd app && node tool.mjs -H 'X-Api-Key: ${"q7Hk".repeat(2_000)}' --apply`,
+    ]) {
+      const { command: shown, commandCut } = hidesKey(command);
+      assert.equal(shown!.length - "[redacted]".length + commandCut!, command.length, shown);
+    }
+    // Read whole, this one keeps the server busy for minutes.
+    for (const start of ["mari notes add", "echo"])
+      assert.ok(shell(`${start} '${`customHeaders":{`.repeat(100_000)}' --apply`).commandCut! > 1_000_000);
     // Text that only looks like a key's value still shows when the shell runs it.
     for (const command of [
       `TOKEN="$(cat key.txt; rm -r notes)" node tool.mjs --apply`,

@@ -96,6 +96,7 @@ export function useMariWorkspaceRun({
       error: unknown,
       retry: Pick<
         ProfessorMariRecovery,
+        | "acceptedMessageId"
         | "text"
         | "attachments"
         | "context"
