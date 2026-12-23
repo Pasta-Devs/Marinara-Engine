@@ -4,7 +4,7 @@
 // (fixtures/device-files-backend.ts). The same steps run on Node in a real folder and on the phone, and every answer
 // and error must match:
 // - handles: reads and writes at positions, past the end and of zero bytes, at the cursor, truncate longer and shorter,
-//   readFile and writeFile, two handles on one file, a handle that follows its file through a rename, exclusive
+//   readFile and writeFile, an append to a new file and one that is there, two handles on one file, a handle that follows its file through a rename, exclusive
 //   creation of a file that exists, flags a handle cannot do, a handle's read stream;
 // - read streams: a range, a range past the end, an empty file, a missing file, a reader that stops early;
 // - write streams: many small writes, one large one, destroy before finish, a second stream on the same path;
@@ -321,10 +321,11 @@ const STEPS: Step[] = [
   {
     name: "a folder opened for writing is refused",
     posixOnly: "Windows answers EISDIR or EPERM for other reasons",
-    run: async ({ fsp }, at) => [
+    run: async ({ fs, fsp }, at) => [
       await outcome(() => fsp.open(at("h"), "r+")),
       await outcome(() => fsp.open(at("h"), "w")),
       await outcome(() => fsp.open(at("h"), "wx")),
+      await outcome(() => fsp.open(at("h"), fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_APPEND)),
     ],
   },
   {
@@ -343,6 +344,29 @@ const STEPS: Step[] = [
       const again = (await reader.readFile()).byteLength;
       await reader.close();
       return [size, text, again];
+    },
+  },
+  {
+    // The flags a package's api.files.append opens its file with (platform/folder-file-store.ts).
+    name: "an append handle makes a missing file, keeps one that is there and writes at its end",
+    run: async ({ fs, fsp }, at) => {
+      const { O_WRONLY, O_CREAT, O_APPEND, O_NOFOLLOW } = fs.constants;
+      const flags = O_WRONLY | O_CREAT | O_APPEND | (O_NOFOLLOW ?? 0);
+      const text = () => fsp.readFile(at("h/log.jsonl"), "utf8");
+      const first = await fsp.open(at("h/log.jsonl"), flags, 0o600);
+      const log: unknown[] = [await text()];
+      await first.writeFile("one\n");
+      // Another writer's bytes come first: an append goes to the end of the file as it is when it writes.
+      await fsp.appendFile(at("h/log.jsonl"), "two\n");
+      await first.write(B("three\n"));
+      log.push((await first.stat()).size, await outcome(() => first.read(Buffer.alloc(1), 0, 1, 0)));
+      await first.close();
+      const again = await fsp.open(at("h/log.jsonl"), O_WRONLY | O_CREAT | O_APPEND);
+      await again.chmod(0o600);
+      await again.writeFile("four\n");
+      await again.close();
+      log.push(await text(), await outcome(() => fsp.open(at("h/none/log.jsonl"), flags)));
+      return log;
     },
   },
   {
