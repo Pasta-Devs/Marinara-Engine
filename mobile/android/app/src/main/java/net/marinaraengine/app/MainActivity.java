@@ -9,11 +9,13 @@ import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
+import java.io.IOException;
 import java.util.ArrayDeque;
 
 /**
  * The app's only screen: Capacitor's web view, with the connect screen and the chosen Engine (see HostPlugin), and,
- * once started, the Engine's core in a web view of its own under it (CoreView).
+ * once started, the Engine's core in a web view of its own under it (CoreView), whose interface Capacitor's web view
+ * then shows (openInterface()).
  */
 public class MainActivity extends BridgeActivity implements CoreView.Owner {
 
@@ -88,7 +90,9 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
         CoreView.Unsupported unsupported = CoreView.unsupported(this, floor);
         if (unsupported != null) return unsupported;
         Runnable make = () -> {
-            if (!isDestroyed() && core == null) core = new CoreView(this, getBridge().getWebView(), page, text, listener, this);
+            if (isDestroyed() || core != null) return;
+            core = new CoreView(this, getBridge().getWebView(), page, text, listener, this);
+            InterfaceServer.serve(core.relay);
         };
         if (stopping == 0) make.run();
         else afterStopping = make;
@@ -101,6 +105,7 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
         if (core == null) return;
         CoreView stopped = core;
         core = null;
+        InterfaceServer.serve(null);
         stopping += 1;
         stopped.destroy(() -> {
             stopping -= 1;
@@ -110,6 +115,26 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
                 next.run();
             }
         });
+    }
+
+    /**
+     * Shows the Engine's interface on this phone's core in Capacitor's web view, in place of the connect screen or
+     * another Engine. Call it once startCore()'s listener hears "ready": the interface's requests would wait for the
+     * core, but every file the core reads as it starts goes through the threads that load and draw the interface, which
+     * slows both. As with startCore(), only a debug build's CoreEntry calls it yet. The CHANGE_SERVER shortcut leads
+     * back to the connect screen. UI thread.
+     */
+    void openInterface() throws IOException {
+        host().openInterface();
+    }
+
+    /** Whether the web view shows the interface on this phone's core. */
+    boolean showsInterface() {
+        return host().onThisPhone();
+    }
+
+    private HostPlugin host() {
+        return (HostPlugin) getBridge().getPlugin("Host").getInstance();
     }
 
     /** The core's web view and its relay, or null before a start. UI thread. */

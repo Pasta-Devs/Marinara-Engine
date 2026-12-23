@@ -23,23 +23,26 @@ const PERMISSIONS_POLICY = [
   "xr-spatial-tracking=()",
 ].join(", ");
 
-const CONTENT_SECURITY_POLICY = [
-  "default-src 'self'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  "object-src 'none'",
-  // 'wasm-unsafe-eval' lets package client scripts compile WebAssembly (#10847); eval() and new Function() stay refused.
-  "script-src 'self' 'wasm-unsafe-eval' https://sdk.scdn.co https://www.youtube.com https://s.ytimg.com",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
-  "media-src 'self' data: blob: https:",
-  "font-src 'self' data:",
-  "connect-src 'self' http: https: ws: wss:",
-  "frame-src 'self' https://sdk.scdn.co https://accounts.spotify.com https://www.youtube.com https://www.youtube-nocookie.com",
-  "worker-src 'self' blob:",
-  "manifest-src 'self'",
-].join("; ");
+const contentSecurityPolicy = (connections: string) =>
+  [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    // 'wasm-unsafe-eval' lets package client scripts compile WebAssembly (#10847); eval() and new Function() stay refused.
+    "script-src 'self' 'wasm-unsafe-eval' https://sdk.scdn.co https://www.youtube.com https://s.ytimg.com",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' data: blob: https:",
+    "font-src 'self' data:",
+    `connect-src 'self' ${connections}`,
+    "frame-src 'self' https://sdk.scdn.co https://accounts.spotify.com https://www.youtube.com https://www.youtube-nocookie.com",
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+  ].join("; ");
+const CONTENT_SECURITY_POLICY = contentSecurityPolicy("http: https: ws: wss:");
+const PHONE_CONTENT_SECURITY_POLICY = contentSecurityPolicy("https: wss:");
 
 export function securityHeadersHook(_request: FastifyRequest, reply: FastifyReply, done: () => void) {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
@@ -50,4 +53,18 @@ export function securityHeadersHook(_request: FastifyRequest, reply: FastifyRepl
   reply.header("Permissions-Policy", PERMISSIONS_POLICY);
   reply.header("Content-Security-Policy", CONTENT_SECURITY_POLICY);
   done();
+}
+
+/**
+ * What the Android app sends in their place, with its core's answers (core-entry.ts) and with the interface's own files
+ * (mobile/build-client.mjs): the interface opens no http: or ws: connection but to its own server. The web view sends a
+ * cookie for 127.0.0.1, and with it the secret that guards that server, to every port there. The app refuses such a
+ * request itself, but sees neither a WebSocket nor where a redirect leads, and the browser checks this policy for both.
+ * The client asks the Engine for everything else.
+ */
+export function phoneSecurityHeadersHook(request: FastifyRequest, reply: FastifyReply, done: () => void) {
+  securityHeadersHook(request, reply, () => {
+    reply.header("Content-Security-Policy", PHONE_CONTENT_SECURITY_POLICY);
+    done();
+  });
 }

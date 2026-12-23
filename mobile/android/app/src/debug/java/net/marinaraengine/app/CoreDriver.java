@@ -37,7 +37,8 @@ import org.json.JSONObject;
  * other app. Each connection carries one command, a line of JSON:
  *
  * <pre>
- * {"cmd":"state"}                 the core's state and reason, the WebView, the times and events (CoreEntry)
+ * {"cmd":"state"}                 the core's state and reason, the interface's origin while it is shown, the WebView,
+ *                                 the times and events (CoreEntry)
  * {"cmd":"request", "method", "path", "headers":[[name, value]], "length": bytes or -1, "discard", "readSize",
  *  "readDelayMs", "cancelAfterReads", "statsEveryBytes"}
  *     followed by `length` bytes of body. Answers the head as a line of JSON ({"error"} when it failed), then, unless
@@ -134,7 +135,7 @@ final class CoreDriver {
 
     // The commands
 
-    private static JSONObject state() throws JSONException {
+    private static JSONObject state() throws JSONException, IOException {
         JSONObject state = CoreEntry.times();
         MainActivity activity = CoreEntry.activity;
         CoreView core = activity == null ? null : activity.core();
@@ -142,6 +143,7 @@ final class CoreDriver {
         state.put("webView", webView == null ? JSONObject.NULL : webView.versionName);
         state.put("arrayBufferFeature", WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER));
         state.put("activity", activity != null);
+        state.put("interface", activity != null && activity.showsInterface() ? InterfaceServer.open().origin : JSONObject.NULL);
         state.put("core", core != null);
         if (core != null) {
             state.put("state", core.relay.state());
