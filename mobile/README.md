@@ -547,7 +547,8 @@ You need a Mac with Xcode 27 and an iOS simulator (**Xcode > Settings > Componen
 pnpm --dir mobile check:ios                            # everything the job runs, builds first
 pnpm --dir mobile check:ios --skip-builds              # every check, on the builds of the last run
 pnpm --dir mobile check:ios --skip-builds files http   # only the checks you name
-pnpm --dir mobile check:ios --skip-builds build-debug this-phone   # after a change to the app or its UI tests
+pnpm --dir mobile check:ios --skip-builds build-debug build-release this-phone   # after a change to the app
+pnpm --dir mobile check:ios --skip-builds build-debug iphone                     # after a change to the UI tests
 pnpm --dir mobile check:ios --list                     # the names
 ```
 

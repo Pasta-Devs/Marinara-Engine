@@ -7,8 +7,8 @@
 //   pnpm --dir mobile check:ios --list
 //
 // What GitHub's runner gives the job comes from here: a folder (mobile/ios/local-checks), the files for GITHUB_ENV and
-// the like, and two simulators, which this creates. A second process, this file with --clean-up, holds the lock that
-// lets one run at a time use the Mac, and is told of every simulator, process group and folder of the run. It ends them
+// the like, and two simulators. A second process, this file with --clean-up, holds the lock that lets one run at a time
+// use the Mac. It creates the simulators, and is told of every process group and folder of the run. It removes them all
 // when this process ends, in whatever way: it reads a pipe that macOS then closes.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
@@ -25,7 +25,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { connect } from "node:net";
-import { homedir, tmpdir } from "node:os";
+import { homedir, networkInterfaces, tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
@@ -45,7 +45,8 @@ const root = join(dirname(self), "../..");
 const workflow = ".github/workflows/mobile-app.yml";
 const folder = join(root, "mobile/ios/local-checks");
 const LOCK = "/tmp/marinara-ios-checks.lock";
-const SIMULATOR = "Marinara Engine check, ";
+/** A file that this puts into the data of each simulator it creates, by which it knows them later. */
+const MARK = "marinara-engine-check";
 
 const simctl = (/** @type {string[]} */ ...args) =>
   execFileSync("xcrun", ["simctl", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -167,6 +168,8 @@ const ios = runtimes
   .sort((a, b) => a.version.localeCompare(b.version, "en", { numeric: true }));
 const runtime = ios.find(({ identifier }) => identifier.endsWith(`.${env.IOS_RUNTIME}`)) ?? ios.at(-1);
 if (!runtime) stop("Xcode has no iOS simulator yet. Install one with: xcodebuild -downloadPlatform iOS");
+const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+const xcode = execFileSync("xcodebuild", ["-version"], { encoding: "utf8" }).split("\n")[0];
 
 // The lock, and the process that holds it and cleans up
 
@@ -175,6 +178,9 @@ const keeper = spawn("lockf", ["-s", LOCK, process.execPath, self, "--clean-up"]
   stdio: ["pipe", "pipe", "inherit"],
 });
 const keeperGone = once(keeper, "exit");
+const lines = createInterface({ input: keeper.stdout })[Symbol.asyncIterator]();
+/** The second process's next line, or nothing once it has ended. @returns {Promise<string | undefined>} */
+const hear = async () => (await lines.next()).value;
 keeper.stdin.on("error", () => {});
 const tell = (/** @type {string} */ line) => keeper.stdin.write(`${line}\n`);
 let ready = false;
@@ -194,10 +200,7 @@ for (const signal of /** @type {const} */ (["SIGINT", "SIGTERM", "SIGHUP"])) {
 const waiting = setTimeout(() => {
   console.log("Another run of these checks is using this Mac. This one waits until it has ended (Ctrl-C gives up).");
 }, 1_000);
-await Promise.race([
-  once(createInterface({ input: keeper.stdout }), "line"),
-  keeperGone.then(([code]) => ready || stop(`Could not take the lock ${LOCK} (lockf ended with ${code}).`)),
-]);
+if ((await hear()) !== "ready") stop(`Could not take the lock ${LOCK}.`);
 clearTimeout(waiting);
 ready = true;
 // A Mac that sleeps would stop the checks half-way.
@@ -215,7 +218,8 @@ if (missing.length > 0) {
 }
 
 const saveBuilds = () => writeFileSync(buildsFile, JSON.stringify(builds, null, 2));
-mkdirSync(folder, { recursive: true });
+// For this user alone: the logs hold the password of the run's Engine.
+mkdirSync(folder, { recursive: true, mode: 0o700 });
 saveBuilds();
 
 // What GitHub's runner gives the job
@@ -232,9 +236,11 @@ writeFileSync(summary, "");
 const temporary = mkdtempSync(join(realpathSync(tmpdir()), "ios-checks-"));
 tell(`folder ${temporary}`);
 
+const addresses = Object.values(networkInterfaces()).flatMap((all) => all ?? []);
+const hosts = ["::1", ...addresses.filter(({ family }) => family === "IPv4").map(({ address }) => address)];
 /** Whether something answers at a port of this Mac. @param {number} port */
 const isTaken = async (port) => {
-  for (const host of ["127.0.0.1", "::1"]) {
+  for (const host of hosts) {
     const socket = connect({ port, host });
     const answers = await new Promise((resolve) => {
       socket.once("connect", () => resolve(true)).once("error", () => resolve(false));
@@ -247,23 +253,21 @@ const isTaken = async (port) => {
 /** The Engine's port. The sites and the test driver use some of the ten after it. */
 let port = 17860;
 while ((await Promise.all(Array.from({ length: 11 }, (_, index) => isTaken(port + index)))).some(Boolean)) port += 20;
-
-/** @param {string} type */
-const create = (type) => {
-  const name = SIMULATOR + type;
-  const udid = simctl("create", name, type, runtime.identifier);
-  tell(`simulator ${udid}`);
-  // A new simulator speaks this Mac's language, and the UI tests look for the system's English labels.
-  const devices = join(homedir(), "Library/Developer/CoreSimulator/Devices");
-  const settings = join(devices, udid, "data/Library/Preferences/.GlobalPreferences.plist");
-  execFileSync("plutil", ["-replace", "AppleLanguages", "-json", '["en-US"]', settings]);
-  execFileSync("plutil", ["-replace", "AppleLocale", "-string", "en_US", settings]);
-  return name;
-};
+/** The simulators' names by the job's names for them. @type {Record<string, string>} */
+const simulators = {};
+for (const key of ["IPHONE_NAME", "IPAD_NAME"]) {
+  tell(`create ${runtime.identifier} ${env[key]}`);
+  const name = await hear();
+  if (interrupted) {
+    await keeperGone;
+    process.exit(130);
+  }
+  simulators[key] = name ?? stop(`Could not create the simulator ${env[key]}.`);
+}
+// From here to the first step nothing waits, so an interrupt is noticed there.
 /** @type {Record<string, string>} */
 const mac = {
-  IPHONE_NAME: create(String(env.IPHONE_NAME)),
-  IPAD_NAME: create(String(env.IPAD_NAME)),
+  ...simulators,
   IOS_RUNTIME: String(runtime.identifier.split(".").at(-1)),
   QC_PORT: String(port),
   QC_OUT: join(folder, "mobile-qc"),
@@ -283,8 +287,6 @@ for (const name of ["PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "DEVELOP
 }
 Object.assign(env, mac);
 
-const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
-const xcode = execFileSync("xcodebuild", ["-version"], { encoding: "utf8" }).split("\n")[0];
 console.log(
   `${xcode} and ${runtime.identifier.split(".").at(-1)}. GitHub's job uses ${job.env.DEVELOPER_DIR} and ${job.env.IOS_RUNTIME}.`,
 );
@@ -315,10 +317,13 @@ const readLines = (file) =>
       }),
   );
 
-/** Whether any process of a group is left. @param {number} group */
-function alive(group) {
+/**
+ * Whether any process of a group is left. With a signal, it sends that too.
+ * @param {number} group @param {NodeJS.Signals | 0} [signal]
+ */
+function alive(group, signal = 0) {
   try {
-    process.kill(-group, 0);
+    process.kill(-group, signal);
     return true;
   } catch {
     return false;
@@ -344,22 +349,23 @@ function groupsOf(group) {
   return [...groups];
 }
 
-/** Ends process groups, first asking and then not. @param {number[]} groups @param {number} seconds how long they get */
+/**
+ * Ends process groups, first asking and then not, and gives the ones that are still there.
+ * @param {number[]} groups @param {number} seconds how long they get
+ */
 async function end(groups, seconds) {
-  const all = new Set(groups.flatMap(groupsOf));
-  /** @param {NodeJS.Signals} signal */
-  const send = (signal) => {
-    for (const group of all) {
-      try {
-        process.kill(-group, signal);
-      } catch {
-        // It has ended.
-      }
+  let left = [...new Set(groups.flatMap(groupsOf))];
+  for (const [signal, wait] of /** @type {const} */ ([
+    ["SIGTERM", seconds],
+    ["SIGKILL", 5],
+  ])) {
+    left = left.filter((group) => alive(group, signal));
+    for (let tenths = 0; tenths < wait * 10 && left.length > 0; tenths += 1) {
+      await sleep(100);
+      left = left.filter((group) => alive(group));
     }
-  };
-  send("SIGTERM");
-  for (let wait = 0; wait < seconds * 10 && [...all].some(alive); wait += 1) await sleep(100);
-  send("SIGKILL");
+  }
+  return left;
 }
 
 /** Runs a step's script as GitHub does, in a process group of its own. @param {Step} step @param {string} log */
@@ -376,17 +382,18 @@ async function runStep(step, log) {
     detached: true,
     stdio: ["ignore", output, output],
   });
-  closeSync(output);
   const group = Number(child.pid);
   tell(`group ${group}`);
+  closeSync(output);
   const minutes = step["timeout-minutes"] ?? job["timeout-minutes"];
-  let late = false;
+  /** @type {Promise<unknown> | undefined} */
+  let late;
   const timer = setTimeout(() => {
-    late = true;
-    void end([group], 5);
+    late = end([group], 5);
   }, minutes * 60_000);
   const [code] = await once(child, "exit");
   clearTimeout(timer);
+  await late;
   // The Engine and the stand-in sites go on after their step. A group that is empty is nobody's.
   if (alive(group)) for (const other of groupsOf(group)) tell(`group ${other}`);
   else tell(`gone ${group}`);
@@ -438,38 +445,73 @@ for (const [index, step] of steps.entries()) {
 }
 
 keeper.stdin.end();
-await keeperGone;
-if (!interrupted) console.log(`\nThe checks' own numbers:\n\n${readFileSync(summary, "utf8")}`);
+const [left] = await keeperGone;
+const numbers = readFileSync(summary, "utf8");
+if (!interrupted && numbers) console.log(`\nThe checks' own numbers:\n\n${numbers}`);
 console.log(`\n${table.join("\n")}`);
+if (left !== 0) {
+  failed = true;
+  console.log("\nSomething of this run is left on this Mac. The lines above say what.");
+}
 console.log(`\n${interrupted ? "Interrupted" : failed ? "Failed" : "Passed"} after ${length(Date.now() - started)}.`);
 console.log(`Screenshots and the Engine's log: ${mac.QC_OUT}`);
 process.exit(interrupted ? 130 : failed ? 1 : 0);
 
 /**
- * The second process: takes one line for each thing to undo (`group <id>`, `simulator <id>`, `folder <path>`; `gone <id>`
- * for a group that has ended), and undoes them all once the first process closes the pipe or is gone.
+ * The second process, which takes one line for each thing: `create <runtime> <device type>` for a simulator, whose name
+ * it answers, `group <id>` and `folder <path>` for what the first process made, and `gone <id>` for a group that has
+ * ended. It removes them all once the first process closes the pipe or is gone, and ends with an error when it cannot.
  */
 async function cleanUp() {
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => {});
   // The first process and the terminal may be gone, and then nobody reads this.
   for (const stream of [process.stdout, process.stderr]) stream.on("error", () => {});
-  // Only this lock's holder uses simulators of this name, so any there now are of a run that a restart of the Mac cut off.
-  /** @type {{ name: string, udid: string }[]} */
-  const all = Object.values(JSON.parse(simctl("list", "devices", "-j")).devices).flat();
-  /** @type {Record<string, Set<string>>} */
-  const run = { group: new Set(), simulator: new Set(), folder: new Set() };
+  const wrong = (/** @type {unknown} */ problem) => {
+    console.error(String(problem instanceof Error ? problem.message : problem).trim());
+    process.exitCode = 1;
+  };
   const remove = (/** @type {string} */ udid) => {
-    spawnSync("xcrun", ["simctl", "delete", udid], { stdio: ["ignore", "ignore", "inherit"] });
+    const { status } = spawnSync("xcrun", ["simctl", "delete", udid], { stdio: ["ignore", "ignore", "inherit"] });
+    if (status !== 0) wrong(`Could not delete the simulator ${udid}.`);
     rmSync(join(homedir(), "Library/Logs/CoreSimulator", udid), { recursive: true, force: true });
   };
-  for (const { name, udid } of all) if (name.startsWith(SIMULATOR)) remove(udid);
+  // This has the lock, so a marked simulator that is there now is of a run that a restart of the Mac cut off.
+  /** @type {{ udid: string, dataPath: string }[]} */
+  const all = Object.values(JSON.parse(simctl("list", "devices", "-j")).devices).flat();
+  for (const { udid, dataPath } of all) if (existsSync(join(dataPath, MARK))) remove(udid);
+
+  /** @type {Set<string>} */
+  const simulators = new Set();
+  /** @type {Set<string>} */
+  const folders = new Set();
+  /** @type {Set<number>} */
+  const groups = new Set();
+  const create = (/** @type {string} */ runtime, /** @type {string} */ type) => {
+    const name = `Marinara Engine check, ${type}`;
+    const udid = simctl("create", name, type, runtime);
+    simulators.add(udid);
+    const data = join(homedir(), "Library/Developer/CoreSimulator/Devices", udid, "data");
+    writeFileSync(join(data, MARK), "");
+    // A new simulator speaks this Mac's language, and the UI tests look for the system's English labels.
+    const settings = join(data, "Library/Preferences/.GlobalPreferences.plist");
+    execFileSync("plutil", ["-replace", "AppleLanguages", "-json", '["en-US"]', settings]);
+    execFileSync("plutil", ["-replace", "AppleLocale", "-string", "en_US", settings]);
+    return name;
+  };
   console.log("ready");
-  for await (const line of createInterface({ input: process.stdin })) {
-    const [, kind, value] = /^(\w+) (.+)$/.exec(line) ?? [];
-    if (kind === "gone") run.group?.delete(String(value));
-    else run[String(kind)]?.add(String(value));
+  try {
+    for await (const line of createInterface({ input: process.stdin })) {
+      const [, kind, value = ""] = /^(\w+) (.+)$/.exec(line) ?? [];
+      if (kind === "folder") folders.add(value);
+      if (kind === "group") groups.add(Number(value));
+      if (kind === "gone") groups.delete(Number(value));
+      const [runtime = "", ...type] = value.split(" ");
+      if (kind === "create") console.log(create(runtime, type.join(" ")));
+    }
+  } catch (error) {
+    wrong(error);
   }
-  await end([...(run.group ?? [])].map(Number).filter(alive), 10);
-  for (const udid of run.simulator ?? []) remove(udid);
-  for (const path of run.folder ?? []) rmSync(path, { recursive: true, force: true });
+  for (const group of await end([...groups], 10)) wrong(`Could not end the process group ${group}.`);
+  for (const udid of simulators) remove(udid);
+  for (const path of folders) rmSync(path, { recursive: true, force: true });
 }
