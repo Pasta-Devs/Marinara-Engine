@@ -193,7 +193,18 @@ export function useConnectionChoices({
                 .join(" · "),
             }
           : // Until the lists arrive an unknown id is not "missing" yet.
-            { label: loading ? value : t("connections.select.missing", { id: value }), hint: "" };
+            {
+              label: loading
+                ? value
+                : t("connections.select.missing", {
+                    // A computer's backup can still name the built-in model on a phone.
+                    id:
+                      RUNS_ON_PHONE && value === LOCAL_SIDECAR_CONNECTION_ID
+                        ? t("connections.select.localModel")
+                        : value,
+                  }),
+              hint: "",
+            };
 
   return {
     ...view,

@@ -3203,7 +3203,7 @@ export function HomeProfessorMariChat({
       "attach",
       "model",
       "permissions",
-      ...(visiblePendingChangeReviews.length > 0 ? (["approvals"] as const) : []),
+      ...(visiblePendingChangeReviews.length > 0 && !RUNS_ON_PHONE ? (["approvals"] as const) : []),
     ],
     [visiblePendingChangeReviews.length],
   );

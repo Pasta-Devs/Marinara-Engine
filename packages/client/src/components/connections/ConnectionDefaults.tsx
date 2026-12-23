@@ -137,10 +137,13 @@ export type DefaultsTile = {
 /** Professor Mari needs an explicit choice. Quick answers can use the built-in model, except on a phone. */
 const needsOwnModel = (job: Job) => job.key === "mari" || (RUNS_ON_PHONE && job.follows === "sidecar");
 
-/** A feature's saved model. Quick answers starts on the built-in model, which counts as no choice on a phone. */
-const savedModel = (models: FeatureModelConnections | undefined, feature: keyof FeatureModelConnections) => {
-  const id = models?.[feature] ?? null;
-  return RUNS_ON_PHONE && id === LOCAL_SIDECAR_CONNECTION_ID ? null : id;
+/**
+ * A feature's saved model. Quick answers starts on the built-in model, which counts as no choice on a phone. Another
+ * job that a computer's backup left on it keeps naming it, for the core tries it until something else is chosen.
+ */
+const savedModel = (models: FeatureModelConnections | undefined, job: Job) => {
+  const id = models?.[job.feature!] ?? null;
+  return RUNS_ON_PHONE && job.follows === "sidecar" && id === LOCAL_SIDECAR_CONNECTION_ID ? null : id;
 };
 
 /** Every job's tile, the Main summary for the list row, and the problems. */
@@ -431,10 +434,10 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
   // Features name a Model, the sidecar, or a value of their own; unset ones follow their default. They stay out of
   // the problem count, as before.
   const features: DefaultsTile[] = JOBS.filter((job) => job.feature).map((job) => {
-    const value = savedModel(featureModels.data, job.feature!);
+    const value = savedModel(featureModels.data, job);
     const extra = FEATURE_EXTRA_OPTIONS[job.key]?.find((option) => option.value === value);
     const row = value ? connectionsList.find((entry) => entry.id === value) : undefined;
-    const fallbackId = job.fallbackFeature ? savedModel(featureModels.data, job.fallbackFeature) : null;
+    const fallbackId = job.fallbackFeature ? featureModels.data?.[job.fallbackFeature] : null;
     const fallbackRow = fallbackId ? connectionsList.find((entry) => entry.id === fallbackId) : undefined;
     const tile = {
       ...jobTile(job.key),
@@ -598,7 +601,7 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
       const fallbackKey = job.fallbackFeature;
       return {
         kind: job.kind ?? "chat",
-        value: savedModel(featureModels.data, feature),
+        value: savedModel(featureModels.data, job),
         onChange: (id: string | null) =>
           setFeatureModels.mutateAsync({ [feature]: id }).then(
             () => true,
@@ -606,7 +609,7 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
           ),
         fallback: fallbackKey
           ? {
-              value: savedModel(featureModels.data, fallbackKey),
+              value: featureModels.data?.[fallbackKey] ?? null,
               onChange: (id: string | null) =>
                 setFeatureModels.mutateAsync({ [fallbackKey]: id }).then(
                   () => true,

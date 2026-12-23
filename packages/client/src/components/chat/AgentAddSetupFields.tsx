@@ -1251,7 +1251,13 @@ function MusicDjSetupFields({
             disabled={disabled}
             onTargetChange={(customMusicFolderTarget) => onChange({ customMusicFolderTarget })}
             onUseDefault={() => onChange({ customMusicFolderTarget: "chat", customMusicChatFolder: "" })}
-            onUnlink={() => onChange({ customMusicFolderTarget: "character", customMusicCharacterFolder: "" })}
+            onUnlink={() =>
+              onChange({
+                // On a phone the unlinked character leaves the list, as there is no folder to link instead.
+                customMusicFolderTarget: RUNS_ON_PHONE ? "default" : "character",
+                customMusicCharacterFolder: "",
+              })
+            }
           />
           {folderTarget === "default" && (!RUNS_ON_PHONE || value.customMusicSource === "folder") && (
             <div className="flex flex-col gap-1">

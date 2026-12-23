@@ -59,10 +59,17 @@ function upsertAgentConfig(rows: AgentConfigRow[] | undefined, agent: AgentConfi
   return rows.map((row) => (row.id === agent.id ? agent : row));
 }
 
+/**
+ * The agents a phone's own core cannot run, from packages a computer's backup brought; empty on a computer.
+ * use-capability-packages.ts fills it when it takes them out of the installed agents, as their saved settings would
+ * then read as custom agents.
+ */
+export const agentsOffOnPhone = new Set<string>();
+
 export function useAgentConfigs(enabled = true) {
   return useQuery({
     queryKey: agentKeys.all,
-    queryFn: () => api.get<AgentConfigRow[]>("/agents"),
+    queryFn: async () => (await api.get<AgentConfigRow[]>("/agents")).filter((row) => !agentsOffOnPhone.has(row.type)),
     enabled,
     staleTime: 5 * 60_000,
   });

@@ -18,7 +18,7 @@ import {
 } from "@marinara-engine/shared";
 import { api, ApiError } from "../lib/api-client";
 import { RUNS_ON_PHONE } from "../lib/build-flags";
-import { agentKeys } from "./use-agents";
+import { agentKeys, agentsOffOnPhone, type AgentConfigRow } from "./use-agents";
 import { invalidateChatRecords } from "../lib/chat-keys";
 import { i18n } from "../localization/i18n";
 import {
@@ -293,10 +293,20 @@ export function useCapabilityAgentRegistry(enabled = true) {
       let agents = await api.get<BuiltInAgentManifest[]>("/capability-packages/agents");
       if (RUNS_ON_PHONE) {
         // A computer's backup can bring a package the phone cannot run; its agents stay out of every list, as before
-        // the package was installed.
-        const installed = await queryClient.fetchQuery(installedPackagesQuery);
+        // the package was installed. Without the list of packages, every agent stays.
+        const installed = await queryClient.fetchQuery(installedPackagesQuery).catch(() => []);
         const off = new Set(installed.filter((item) => !runsOnPhone(item)).map((item) => item.id));
-        agents = agents.filter((agent) => !off.has(agent.packageId ?? agent.id));
+        const isOff = (agent: BuiltInAgentManifest) => off.has(agent.packageId ?? agent.id);
+        agentsOffOnPhone.clear();
+        for (const { id } of agents.filter(isOff)) agentsOffOnPhone.add(id);
+        agents = agents.filter((agent) => !isOff(agent));
+        // The agents' saved settings can have arrived first.
+        const saved = queryClient.getQueryData<AgentConfigRow[]>(agentKeys.all);
+        if (saved?.some((row) => agentsOffOnPhone.has(row.type)))
+          queryClient.setQueryData(
+            agentKeys.all,
+            saved.filter((row) => !agentsOffOnPhone.has(row.type)),
+          );
       }
       // Keep the shared registry current before React Query publishes the new
       // result. Updating it in an effect leaves mounted consumers one render

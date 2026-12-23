@@ -278,8 +278,10 @@ export function ConnectionsPanel() {
           ...(accounts ?? []),
           ...((connections as ConnectionRowData[] | undefined) ?? []),
         ]);
-  // Nothing is built in on a phone, so its tab shows only for a voice or model server found or in use there.
-  const showBuiltin = !RUNS_ON_PHONE || engines.length > 0 || servers.length > 0;
+  // Nothing is built in on a phone, so its tab shows only for a voice or model server found or in use there, and while
+  // the voice page is open: a half-typed address takes the voice off `engines` for a moment (validKey below).
+  const showBuiltin =
+    !RUNS_ON_PHONE || engines.length > 0 || servers.length > 0 || (selected === "device:tts" && deviceSetup.tts.setUp);
   const activeTab = savedTab === "builtin" && !showBuiltin ? "accounts" : savedTab;
   const grouped = useMemo(() => {
     const { groups, standalone } = groupModelsByAccount(connectionsList, accounts ?? []);
