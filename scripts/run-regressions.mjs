@@ -77,9 +77,11 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   ['scripts/regressions/server/web-core-profile-import.regression.ts', 240_000],
   // The files below are honest work or waits that came within a fifth of the 30 s default on CI (45 staging runs,
   // 2026-12-21 and 22). "In the pool" is beside three other files on a runner's four processors, "alone" is the retry.
+  // The Engine's whole route table on two hosts, and replies read slowly from each: 17 to 25 s in the pool.
+  ['scripts/regressions/server/host-router.regression.ts', 90_000],
   // Playwright loads every spec to list the desktop project's tests: 51 s in the pool, up to 25 s alone.
   ['scripts/regressions/tooling/e2e-shard-deal.regression.mjs', 120_000],
-  // Five backup archives of 8,193 files written to disk and read back: 25 to over 30 s in the pool, 16 s alone.
+  // Five backup archives of 8,193 files written to disk and read back: 25 to 50 s in the pool, 16 s alone.
   ['scripts/regressions/server/automatic-backup-retention.regression.ts', 120_000],
   // Twenty pictures through the image queue, which leaves 1 s between two: over 30 s in the pool, 23 s alone.
   ['scripts/regressions/image/novelai-settings.regression.ts', 90_000],
