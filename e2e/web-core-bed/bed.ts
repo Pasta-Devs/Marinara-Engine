@@ -8,9 +8,9 @@
 // - The interface's server (http://127.0.0.1:<port>) is the relay: it serves the client's production build as the Node
 //   server does (packages/server/src/platform/client-static-config.ts: the same files, cache rules, precompressed
 //   copies and fall-back to index.html) and passes every /api request to the core's page over the protocol
-//   (relay.ts). It leaves the client's service worker out (sw.js answers 404), as an app's relay should: the
-//   interface's files are already on the phone, and a worker would keep a second copy of them and stand in front of
-//   every request. The client's registration fails quietly, as it does in a browser without service workers.
+//   (relay.ts). It leaves the client's service worker out (sw.js answers 404), as an app's relay should: the worker is
+//   there for notifications, which a web view shows none of. The client's registration fails quietly, as it does in a
+//   browser without service workers.
 // - A fake OpenAI-compatible provider, the only address the core's HTTP reaches.
 // node e2e/web-core-bed/start.ts runs it on its own. The checks (the *.bed.ts files, run with
 // playwright.web-core.config.ts) start one for each browser; their global setup (global-setup.ts) builds the core bundle.
@@ -99,8 +99,8 @@ const TYPES: Record<string, string> = {
 };
 const typeOf = (path: string) => TYPES[extname(path).toLowerCase()] ?? "application/octet-stream";
 
-/** Files left out of the interface, as the relay should leave them: the service worker and its registration. */
-const LEFT_OUT = new Set(["/sw.js", "/registerSW.js"]);
+/** Files left out of the interface, as the relay should leave them: the service worker. */
+const LEFT_OUT = new Set(["/sw.js"]);
 
 /** Whether a request is a page navigation, as the Node server's fall-back decides (createClientNotFoundHandler). */
 function isNavigation(request: IncomingMessage) {
@@ -183,9 +183,12 @@ function serveClient(request: IncomingMessage, response: ServerResponse, dist: s
         ? { "cache-control": "no-cache, must-revalidate", pragma: "no-cache", expires: "0" }
         : name === "manifest.json"
           ? { "cache-control": "no-store, no-cache, must-revalidate", pragma: "no-cache", expires: "0" }
-          : file.startsWith(`${dist}${sep}assets${sep}`)
+          : file.startsWith(`${dist}${sep}assets${sep}`) ||
+              (file.startsWith(join(dist, "sprites/mari", sep)) && request.url?.includes("?v="))
             ? { "cache-control": "public, max-age=31536000, immutable" }
-            : {};
+            : /\.(?:avif|gif|ico|jpe?g|png|svg|webp)$/u.test(name)
+              ? { "cache-control": "public, max-age=86400" }
+              : {};
     return sendFile(request, response, file, cache);
   }
   if (pathname.startsWith("/assets/") || !isNavigation(request)) {

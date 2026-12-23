@@ -60,11 +60,9 @@ const PRELOAD_RECOVERY_COOLDOWN_MS = 20_000;
 
 /**
  * Recover from a failed dynamic import — a lazy route/chunk that fails to load
- * because a newer build deleted the hashed file the running page still references
- * (or a stale service-worker precache is serving an old one). Vite dispatches a
- * `vite:preloadError` window event in this case; clear the service worker +
- * caches and reload so the browser fetches the current build's assets — the same
- * recovery the version-skew path already uses.
+ * because a newer build deleted the hashed file the running page still references.
+ * Vite dispatches a `vite:preloadError` window event in this case; reload the way
+ * the version-skew path does, so the browser fetches the current build's assets.
  *
  * Guarded by a short cooldown so a genuinely broken build — or a page that
  * re-triggers the same import immediately after reload — can't reload-loop: after

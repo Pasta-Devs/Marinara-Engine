@@ -28,10 +28,10 @@ if (!existsSync(join(dist, "index.html"))) {
  * - Vite's own notes on the build;
  * - multiplayer/, the page a computer serves to a room's guests, with its own copy of the client's pictures: a phone
  *   serves no room;
- * - the service worker: it would keep a second copy of these files in the web view's storage, and the app answers them
- *   without the network already. The client goes on without one, as it does in any browser that has none.
+ * - the service worker: it is there for notifications, and Android's web view shows none. The client goes on without
+ *   one, as it does in any browser that has none.
  */
-const LEFT_OUT = /^(?:\.vite|multiplayer|sw\.js|registerSW\.js|workbox-[\w-]+\.js|notification-events\.js)$/u;
+const LEFT_OUT = /^(?:\.vite|multiplayer|sw\.js)$/u;
 
 rmSync(out, { recursive: true, force: true });
 cpSync(dist, out, {

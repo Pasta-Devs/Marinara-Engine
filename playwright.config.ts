@@ -87,7 +87,6 @@ export default defineConfig({
             PLAYWRIGHT_MOBILE_CLIENT_PORT: String(mobileClientPort),
             PLAYWRIGHT_MOBILE_SERVER_PORT: String(mobileServerPort),
             PLAYWRIGHT_SERVER_PORT: String(serverPort),
-            SKIP_PWA: "true",
             // Playwright defaults web servers to FORCE_COLOR=1. Honor an
             // inherited NO_COLOR preference instead of creating a conflict.
             ...(shouldPreventPlaywrightColorOverride ? { FORCE_COLOR: "0" } : {}),
