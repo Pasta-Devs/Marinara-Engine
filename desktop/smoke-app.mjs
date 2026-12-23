@@ -46,8 +46,14 @@ export async function launchApp(executable, args, { stub, cwd, env }) {
     }
     void closed.then(() => fail(new Error(`the app exited before its inspector listened:\n${output}`)));
   });
+  // Every wait for the app ends with it, or a test would wait for an app that is gone.
+  let waitingFor = "the inspector's connection";
+  const ended = closed.then((code) => {
+    throw new Error(`the app ended (${code ?? child.signalCode}) before ${waitingFor}:\n${output}`);
+  });
+  ended.catch(() => {});
   const socket = new WebSocket(inspector);
-  await once(socket, "open");
+  await Promise.race([once(socket, "open"), ended]);
   let next = 0;
   /** @type {Map<number, (message: any) => void>} */
   const pending = new Map();
@@ -59,16 +65,13 @@ export async function launchApp(executable, args, { stub, cwd, env }) {
     else if (message.method === "Debugger.paused") paused();
   });
   /** @param {string} method @param {object} [params] @returns {Promise<any>} */
-  const send = (method, params = {}) =>
-    new Promise((done, fail) => {
-      const id = ++next;
-      pending.set(id, done);
-      socket.send(JSON.stringify({ id, method, params }));
-      void closed.then((code) => {
-        const end = `the app ended (${code ?? child.signalCode}) before it answered ${method}`;
-        fail(new Error(`${end}:\n${output}`));
-      });
-    });
+  const send = (method, params = {}) => {
+    const id = ++next;
+    waitingFor = `it answered ${method}`;
+    const answer = new Promise((done) => pending.set(id, done));
+    socket.send(JSON.stringify({ id, method, params }));
+    return Promise.race([answer, ended]);
+  };
   /**
    * Runs an expression in the app's main process, with require. With awaitPromise it waits for the promise the
    * expression gives, which never settles while the app is paused at its first line.
@@ -88,7 +91,7 @@ export async function launchApp(executable, args, { stub, cwd, env }) {
   await send("Debugger.enable");
   const atStart = new Promise((done) => (paused = () => done(undefined)));
   await send("Runtime.runIfWaitingForDebugger");
-  await atStart;
+  await Promise.race([atStart, ended]);
   await evaluate(`require(${JSON.stringify(stub)})`);
   // The debugger stays on: turning it off while the app reads its modules can end the app (SIGTRAP), and did each time
   // from an AppImage's slower mount.
