@@ -176,10 +176,16 @@ export async function speakText(
   const providerText =
     cfg.source === "elevenlabs" || nanoGptElevenLabsModel ? buildElevenLabsTextInput(text, tone, model) : text;
   const elevenLabsLanguageCode = cfg.elevenLabsLanguageCode?.trim();
-  // The switch shows for an own speech server; ElevenLabs models take the tone as a tag in the text instead.
+  // The switch belongs to an own speech server; NanoGPT under another source goes by the model name. ElevenLabs
+  // models take the tone as a tag in the text instead.
   const speechInstructions =
-    cfg.source === "openai" && !nanoGptElevenLabsModel
-      ? resolveSpeechInstructions({ sendEmotion: cfg.sendEmotion, model, speaker, tone })
+    (cfg.source === "openai" || useNanoGptSpeech) && !nanoGptElevenLabsModel
+      ? resolveSpeechInstructions({
+          sendEmotion: cfg.source === "openai" ? cfg.sendEmotion : null,
+          model,
+          speaker: cfg.source === "elevenlabs" ? undefined : speaker,
+          tone,
+        })
       : undefined;
   const pocketTtsForm = useOfficialPocketTtsSpeech ? buildOfficialPocketTtsForm(providerText, requestVoice) : null;
 

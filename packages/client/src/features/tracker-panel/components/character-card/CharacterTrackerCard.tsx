@@ -342,7 +342,7 @@ export function CharacterTrackerCard({
         <Maximize2 size="0.5625rem" />
       </button>
       {/* The strip above the portrait is free, so the name keeps its room. */}
-      {voiceControl && (
+      {voiceControl && !deleteMode && (
         <div className="absolute left-[1.35rem] top-0 z-[6] flex h-[1.35rem] items-center">{voiceControl}</div>
       )}
 
