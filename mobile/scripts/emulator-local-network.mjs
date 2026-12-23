@@ -13,8 +13,8 @@
 //   Try again then asks, and Allow opens the Engine;
 // - the core's HTTP on the debug build's check page: this phone's own address and a public one ask nothing; two requests
 //   at once share one dialog and wait for it, both fail with the message after "Don't allow", and later ones without a
-//   dialog; Test connection in the Engine on the phone says the same; once the permission is on, the same page's next
-//   request works; a request that waited is sent after Allow.
+//   dialog; Test connection and a reply in the Engine on the phone say the same; once the permission is on, the same
+//   page's next request works; a request that waited is sent after Allow.
 // It prints a line per check and writes screenshots to --out.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -262,7 +262,7 @@ adb("shell", "am", "force-stop", PACKAGE);
 startApp("--es", "core", "start");
 forwardDriver();
 await waitFor("the core", () => ready(), 120_000);
-/** @param {string} path @param {object} body */
+/** @param {string} path @param {object} body @returns {Promise<string>} */
 const post = async (path, body) => {
   const { head, body: reply } = await request({
     method: "POST",
@@ -271,19 +271,31 @@ const post = async (path, body) => {
     body: Buffer.from(JSON.stringify(body)),
   });
   assert.equal(head.status, 200, reply.toString("utf8"));
-  return JSON.parse(reply.toString("utf8"));
+  return reply.toString("utf8");
 };
-const connection = await post("/api/connections", {
-  name: "Local network check",
-  provider: "custom",
-  baseUrl: `${ENGINE}/v1`,
-  apiKey: "qc-not-a-key",
-  model: "qc-model",
-});
-const test = await post(`/api/connections/${connection.id}/test`, {});
+const connection = JSON.parse(
+  await post("/api/connections", {
+    name: "Local network check",
+    provider: "custom",
+    baseUrl: `${ENGINE}/v1`,
+    apiKey: "qc-not-a-key",
+    model: "qc-model",
+  }),
+);
+const test = JSON.parse(await post(`/api/connections/${connection.id}/test`, {}));
 assert.ok(test.message.includes(REFUSED), JSON.stringify(test));
+const chat = JSON.parse(
+  await post("/api/chats", {
+    name: "Local network check",
+    mode: "roleplay",
+    characterIds: [],
+    connectionId: connection.id,
+  }),
+);
+const reply = await post("/api/generate", { chatId: chat.id, userMessage: "Hello" });
+assert.ok(reply.includes(`{"type":"error","data":"${REFUSED}`), reply);
 await asksNothing("the Engine on the phone after a no");
-say("Test connection in the Engine on the phone says why, without the dialog");
+say("Test connection and a reply in the Engine on the phone say why, without the dialog");
 say(`  "${test.message}"`);
 
 adb("shell", "am", "force-stop", PACKAGE);

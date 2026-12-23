@@ -448,7 +448,7 @@ jobs:
           retention-days: 7
 
   # Android 17's local network permission (mobile/android/.../LocalNetwork.java). A job of its own beside android-emulator,
-  # which boots Android 15 and is the workflow's longest: this one is over long before it, and the two results stay apart.
+  # which boots Android 15 and takes over half an hour: this one takes 6 minutes, and neither's failure hides the other.
   android-17:
     name: android-17
     needs: apk
