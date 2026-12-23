@@ -1186,7 +1186,9 @@ try {
     assert.deepEqual(Object.keys(await indexHere(SCENES)), ["a.png"], JSON.stringify(value));
   }
 
-  // One that can't be read is skipped and stops nothing.
+  // One that can't be read is skipped and stops nothing. As with a profile that lacks it, only the entries of replaced
+  // pictures go.
+  await setLibrary(ours);
   const unreadableIndexes = await importProfile(
     profileWith(contentsOf({ ...theirs, [SCENES]: "{broken", [LINKS]: "[]", [MASKS]: "null" })),
   );
@@ -1195,7 +1197,9 @@ try {
     unreadableIndexes.json().warnings.map((warning: any) => [warning.type, warning.path]),
     [SCENES, LINKS, MASKS].map((path) => ["skipped_asset", path]),
   );
-  assert.deepEqual(Object.keys(await indexHere(SCENES)), ["a.png"], "the index here stays as it was");
+  assert.deepEqual(Object.keys(await indexHere(SCENES)).sort(), ["cellar.png", "tower.png"]);
+  assert.deepEqual(await indexHere(MASKS), { "tower.png": "tower-1.png" });
+  await assert.rejects(fs.stat(join(root, LINKS)), "no index is made where there was none");
 } finally {
   Object.assign(fs, {
     statfs: originalStatfs,

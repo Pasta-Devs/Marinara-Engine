@@ -232,7 +232,11 @@ export async function stageProfileImportAssets(
         if (!(error instanceof ProfileImportAssetValidationError)) throw error;
         await rm(stagedPath, { force: true }).catch(() => undefined);
         skipped.push({ path: profilePath, message: error.message });
-        continue;
+        // An index of the backgrounds is then joined as an empty one, which takes out what the index here records about
+        // the pictures the import replaces (restoreChatBackgroundIndex).
+        if (profileImportAssetCheck(profilePath).kind !== "background-index" || !existsSync(outputPath)) continue;
+        await mkdir(dirname(stagedPath), { recursive: true });
+        await writeFile(stagedPath, "{}", { mode: 0o600 });
       }
       totalBytes += input.expectedSize;
       assets.push({
