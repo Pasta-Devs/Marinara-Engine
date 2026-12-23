@@ -271,13 +271,13 @@ public class HostPlugin extends Plugin {
         CookieManager cookies = CookieManager.getInstance();
         cookies.setCookie(origin + "/", InterfaceServer.NO_COOKIE, set -> {
             String left = cookies.getCookie(origin + "/");
-            then.accept(left == null || !left.contains(InterfaceServer.COOKIE + "="));
+            then.accept(left == null || left.equals(InterfaceServer.withoutSecret(left)));
         });
     }
 
     /** Whether the Engine the web view shows is the one on this phone. */
     boolean onThisPhone() {
-        return device != null;
+        return onHost && device != null;
     }
 
     /** The origin of the Engine the web view shows or opens: the one on this phone while it is open, else the saved one. */
