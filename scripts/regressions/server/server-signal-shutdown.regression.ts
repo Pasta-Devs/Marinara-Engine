@@ -185,6 +185,7 @@ async function exitWithLog(format: LogFormat, exit: "exit" | "forced" | "uncaugh
 
 const logFormats = ["json", "pretty"] as const;
 const logCases: Array<() => Promise<void>> = [];
+let slowestEnded = 0;
 // An output that takes nothing: the logger gives its last lines 500 ms (LOG_EXIT_FLUSH_MS), and a busy runner gets two
 // seconds more to end the process. Before, these took ten seconds or never ended.
 const logReaders: LogReader[] = ["closed", "killed"];
@@ -217,9 +218,11 @@ for (const format of logFormats) {
     });
     // Something ends the process as soon as the logger's exit listener has run.
     logCases.push(async () => {
-      const { name, text } = await exitWithLog(format, "exit", "ended", "reading");
+      const { name, elapsed, text } = await exitWithLog(format, "exit", "ended", "reading");
+      slowestEnded = Math.max(slowestEnded, elapsed);
       const arrived = [...text.matchAll(/\[shutdown\] ([a-z ]+)/gu)].map((match) => match[1]);
-      assert.deepEqual(arrived, lastLines, `${name}: the last lines are out before the process is ended:\n${text}`);
+      const message = `${name}: the last lines are out before the process is ended, after ${elapsed} ms:\n${text}`;
+      assert.deepEqual(arrived, lastLines, message);
     });
   }
 }
@@ -232,6 +235,7 @@ await Promise.all(
 );
 if (logFailures.length) throw new AggregateError(logFailures, `${logFailures.length} of ${logCases.length} failed`);
 console.log(`The log let ${logCases.length} exits end in time, and every line reached an output that took it.`);
+console.log(`The exits that something else ended took up to ${slowestEnded} ms.`);
 
 const probe = createServer();
 await new Promise<void>((done) => probe.listen(0, "127.0.0.1", done));

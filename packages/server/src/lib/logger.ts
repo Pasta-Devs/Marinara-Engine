@@ -117,8 +117,8 @@ function takeOverSonicBoom(stream: LogStream): (deadline: number) => void {
     // ponytail: Node cannot say what became of a write that is under way (awaitThreadPool), so its text counts as
     // written, and it is lost if the pipe was full in that same moment.
     const underWay = stream._writing && !waitsForRetry;
-    // Half of the time: a pool that is stuck on other work (a name lookup nobody answers) must not cost the text after.
-    if (underWay) awaitThreadPool(deadline - LOG_EXIT_FLUSH_MS / 2);
+    // Not all of the time: a pool stuck on other work (a name lookup nobody answers) must not cost the text after it.
+    if (underWay) awaitThreadPool(deadline - LOG_EXIT_FLUSH_MS / 5);
     const left = [...(underWay || !stream._writingBuf ? [] : [stream._writingBuf]), ...(stream._bufs ?? [])];
     const open = left.every((chunk) => writeStdoutUntil(chunk, deadline));
     // For the exit listeners that run after this one.
