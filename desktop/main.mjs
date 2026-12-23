@@ -105,6 +105,7 @@ import {
   updateKind,
   updateSession,
 } from "./updates.mjs";
+import { makeWindowSecret, WINDOW_SECRET_ENV, withWindowSecret } from "./window-secret.mjs";
 
 // The checkout, or in a packaged app its resources folder, which holds the Engine in the checkout's layout.
 const root = join(import.meta.dirname, "..");
@@ -342,7 +343,8 @@ async function followPageLanguage(contents) {
 /**
  * What a packaged app's server gets on top of the app's own environment. The app does not set these for itself: a
  * restart hands its environment to the new copy, which would take the folder for one the person's environment names.
- * MARINARA_PACKAGED_APP turns off what only fits a checkout (packages/server/src/platform/host.ts).
+ * MARINARA_PACKAGED_APP turns off what only fits a checkout (packages/server/src/platform/host.ts), and the window's
+ * secret lets the server tell the window's requests from any other (addWindowSecret).
  */
 const packagedServerEnv = () =>
   dataDir
@@ -351,8 +353,12 @@ const packagedServerEnv = () =>
         MARINARA_ENV_FILE: envFile,
         NODE_ENV: process.env.NODE_ENV || "production",
         MARINARA_PACKAGED_APP: "true",
+        [WINDOW_SECRET_ENV]: windowSecret,
       }
     : {};
+
+/** One for as long as the app runs, so a server that starts again gets the one the open window sends. */
+const windowSecret = makeWindowSecret();
 
 // Off, Chromium draws in software and the app stays off the GPU, which leaves its memory to local models.
 const hardwareAcceleration = settings.hardwareAcceleration;
@@ -2271,6 +2277,18 @@ async function removeServiceWorker() {
   }
 }
 
+/**
+ * Adds the window's secret to the requests of the window's own page, and to no others: not to a frame from another site
+ * inside that page, nor while no server runs, when another program could be listening on its port. The page cannot read
+ * the headers its requests go out with. The progress window asks for nothing, and updates have a session of their own.
+ */
+function addWindowSecret() {
+  session.defaultSession.webRequest.onBeforeSendHeaders(({ url, requestHeaders, resourceType, frame }, answer) => {
+    const own = serverReady && (resourceType === "mainFrame" || frame?.origin === windowOrigin);
+    answer({ requestHeaders: withWindowSecret(requestHeaders, url, own ? windowOrigin : "", windowSecret) });
+  });
+}
+
 async function start() {
   if (!existsSync(serverEntry) || !existsSync(clientEntry)) {
     return fail(t(app.isPackaged ? "desktop.start.filesMissing" : "desktop.start.notBuilt", { folder: root }));
@@ -2298,6 +2316,7 @@ async function start() {
     sessionWindow.on("session-end", stopServerBeforeSessionEnds);
   }
   await removeServiceWorker();
+  if (dataDir) addWindowSecret();
   void superviseServer();
 }
 

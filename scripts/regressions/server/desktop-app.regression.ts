@@ -5,11 +5,18 @@
 // packaged app chooses its data folder and .env itself and says that it is the packaged app, so a DATA_DIR,
 // MARINARA_ENV_FILE or MARINARA_PACKAGED_APP line in that .env changes none of it when the settings reload. Its ready
 // message tells the app the folders the server opened, which the app asks about before an update; any other parent gets
-// the message without them.
+// the message without them. The shell sends its window's secret to the server's own address and nowhere else; what the
+// server does with it is in connections/claude-subscription-installed-cli.regression.ts.
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
+import {
+  makeWindowSecret,
+  WINDOW_SECRET_ENV,
+  WINDOW_SECRET_HEADER,
+  withWindowSecret,
+} from "../../../desktop/window-secret.mjs";
 import {
   getDataDir,
   getFileStorageDir,
@@ -235,6 +242,57 @@ try {
           assert.equal(isPackagedDesktopApp(), false, "a running checkout does not become the installed app");
           assert.equal(getDataDir(), join(getMonorepoRoot(), "packages", "server", "data"));
         });
+      },
+    },
+    {
+      name: "the shell sends its window's secret to the server's own address only, and a page cannot send its own",
+      run: () => {
+        const secret = makeWindowSecret();
+        assert.match(secret, /^[\w-]{43}$/u, "32 bytes as base64url");
+        assert.notEqual(makeWindowSecret(), secret);
+        const forged = { Accept: "*/*", "X-Marinara-App-Window": "guess" };
+        const sent = (url: string, origin: string) => withWindowSecret(forged, url, origin, secret);
+        const withSecret = { Accept: "*/*", [WINDOW_SECRET_HEADER]: secret };
+        const own = "http://127.0.0.1:7860";
+        for (const url of [`${own}/`, `${own}/api/connections/claude-code?x=1`, "ws://127.0.0.1:7860/socket"]) {
+          assert.deepEqual(sent(url, own), withSecret, url);
+        }
+        assert.deepEqual(sent("wss://127.0.0.1:7860/socket", "https://127.0.0.1:7860"), withSecret);
+        assert.deepEqual(sent("https://127.0.0.1/a", "https://127.0.0.1"), withSecret);
+        for (const url of [
+          "http://127.0.0.1:7861/",
+          "https://127.0.0.1:7860/",
+          "http://localhost:7860/",
+          "http://127.0.0.1.example.com:7860/",
+          "http://127.0.0.1.example.com:7860/",
+          "https://example.com/?next=http://127.0.0.1:7860/",
+          "ws://127.0.0.1:7861/socket",
+        ]) {
+          assert.deepEqual(sent(url, own), { Accept: "*/*" }, url);
+        }
+        assert.deepEqual(sent(`${own}/`, ""), { Accept: "*/*" }, "a request that is not the window's page's");
+      },
+    },
+    {
+      name: "a line for the window's secret in the packaged app's .env never reaches the environment",
+      run: () => {
+        const appData = join(scratch, "secret-line");
+        const envFile = join(appData, ".env");
+        mkdirSync(appData, { recursive: true });
+        writeFileSync(envFile, `${WINDOW_SECRET_ENV}=mine\nDESKTOP_RELOAD_PROBE=1\n`, "utf8");
+        withEnv(
+          {
+            DATA_DIR: appData,
+            MARINARA_ENV_FILE: envFile,
+            MARINARA_PACKAGED_APP: "true",
+            DESKTOP_RELOAD_PROBE: undefined,
+          },
+          () => {
+            reloadRuntimeEnv();
+            assert.equal(process.env.DESKTOP_RELOAD_PROBE, "1", "the rest of the .env still applies");
+            assert.ok(!(WINDOW_SECRET_ENV in process.env));
+          },
+        );
       },
     },
     {

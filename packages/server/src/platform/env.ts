@@ -11,6 +11,7 @@ import { dirname, isAbsolute, resolve } from "node:path";
 import { createSecureContext } from "node:tls";
 import { fileURLToPath } from "node:url";
 import { writeFileAtomicSync } from "./atomic-write.js";
+import { safeCompareString } from "./safe-compare.js";
 import {
   isDockerRuntime,
   isPackagedDesktopApp,
@@ -68,11 +69,30 @@ function keepStartKeys(parsed: Record<string, string>) {
 }
 
 /**
- * What the packaged desktop app's shell chooses and passes in the environment (desktop/main.mjs): where the app keeps
- * its data and its .env, and that it is the packaged app. A line for any of them in that .env is ignored at start and
- * at every reload, so the data stays in its folder (#11270). Anywhere else the .env may still name them, as before.
+ * The secret the packaged desktop app's shell makes at its start and adds to its own window's requests
+ * (desktop/window-secret.mjs, middleware/app-window.ts). It leaves process.env as soon as it is read, so no program or
+ * worker the server starts gets it.
  */
-const DESKTOP_APP_KEYS = ["DATA_DIR", "MARINARA_ENV_FILE", "MARINARA_PACKAGED_APP"];
+const APP_WINDOW_SECRET_KEY = "MARINARA_APP_WINDOW_SECRET";
+let appWindowSecret: string | null = null;
+
+function takeAppWindowSecret() {
+  appWindowSecret = normalizeEnvValue(process.env[APP_WINDOW_SECRET_KEY]);
+  delete process.env[APP_WINDOW_SECRET_KEY];
+}
+
+/** Whether `value` is the desktop app's window secret. Never true where no shell handed one over. */
+export function isAppWindowSecret(value: string): boolean {
+  return appWindowSecret !== null && safeCompareString(value, appWindowSecret);
+}
+
+/**
+ * What the packaged desktop app's shell chooses and passes in the environment (desktop/main.mjs): where the app keeps
+ * its data and its .env, that it is the packaged app, and its window's secret. A line for any of them in that .env is
+ * ignored at start and at every reload, so the data stays in its folder (#11270). Anywhere else the .env may still name
+ * them, as before.
+ */
+const DESKTOP_APP_KEYS = ["DATA_DIR", "MARINARA_ENV_FILE", "MARINARA_PACKAGED_APP", APP_WINDOW_SECRET_KEY];
 /** The ignored lines last logged, so an unrelated reload does not log them again. */
 let ignoredDesktopLines = "";
 
@@ -89,7 +109,7 @@ function dropDesktopAppKeys(parsed: Record<string, string>, envPath: string) {
   const dataDir = process.env.DATA_DIR;
   setImmediate(() => {
     sharedLogger.warn(
-      "[env] The desktop app sets its data folder (%s), its .env and MARINARA_PACKAGED_APP itself, so the %s %s in %s %s ignored.",
+      "[env] The desktop app sets its data folder (%s), its .env, MARINARA_PACKAGED_APP and MARINARA_APP_WINDOW_SECRET itself, so the %s %s in %s %s ignored.",
       dataDir,
       ignored.join(" and "),
       ignored.length > 1 ? "lines" : "line",
@@ -195,6 +215,8 @@ export function loadRuntimeEnv() {
   } else {
     dotenv.config({ quiet: true });
   }
+  // After dotenv, which would otherwise put a line for it from the .env in the place the shell's value has just left.
+  takeAppWindowSecret();
 
   applySavedRequestTimeouts();
   normalizeRuntimeTimezoneEnv();

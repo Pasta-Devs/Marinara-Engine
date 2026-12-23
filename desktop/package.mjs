@@ -297,6 +297,7 @@ try {
         "preload.cjs",
         "take-over.mjs",
         "updates.mjs",
+        "window-secret.mjs",
         process.platform === "darwin" ? "icons/menu-bar.png" : "icons/icon.png",
         // Of electron-updater and its packages, which electron-builder adds, only what runs.
         "!**/*.{map,ts}",
