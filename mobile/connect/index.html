@@ -6,11 +6,12 @@
     <!-- Only this page gets Capacitor's bridge, so it runs nothing but its own files. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <title>Marinara Engine</title>
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="connect.mjs"></script>
+    <script type="module" src="notices.mjs"></script>
   </head>
   <body>
     <main>
@@ -54,6 +55,12 @@
         <p class="hint" id="hint"><span></span> <a target="_blank" rel="noopener noreferrer"></a></p>
       </form>
       <p class="status" id="status" role="status"></p>
+      <p class="foot"><a id="notices-link" href="#third-party-notices"></a></p>
     </main>
+    <section id="notices" aria-labelledby="notices-title" hidden>
+      <div class="bar"><button type="button"></button></div>
+      <h1 id="notices-title"></h1>
+      <pre></pre>
+    </section>
   </body>
 </html>

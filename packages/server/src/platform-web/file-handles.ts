@@ -7,8 +7,10 @@
 import type * as NodeFs from "node:fs";
 import type { FileHandle as NodeFileHandle } from "node:fs/promises";
 import {
+  appendBytes,
   fileInfoOf,
   fileRefOf,
+  findInfo,
   fsError,
   notInPhoneBuild,
   PART_BYTES,
@@ -30,17 +32,22 @@ import { invalidArgType, outOfRange } from "./out-of-range.js";
 
 /** Linux's O_NOFOLLOW, which changes nothing where there are no links. */
 const O_NOFOLLOW = 0o400000;
+/** Linux's O_WRONLY, O_CREAT and O_APPEND together. */
+const APPEND_FLAGS = 0o2101;
 
-/** What a handle may do: read, write, and for "w" and "wx" the file it starts with. */
-type Access = { read: boolean; write: boolean; create?: "empty" | "only-new" };
+/** What a handle may do: read, write, write only at the end of the file, and the file it starts with. */
+type Access = { read: boolean; write: boolean; append?: boolean; create?: "empty" | "only-new" | "when-missing" };
 
 /**
  * The flags the server's code opens files with: reading ("r", O_RDONLY with O_NOFOLLOW or without), reading and writing
- * a file that exists ("r+"), writing a new or emptied file ("w") and writing a new file only ("wx").
+ * a file that exists ("r+"), writing a new or emptied file ("w"), writing a new file only ("wx"), and adding to a file
+ * or a new one (O_WRONLY, O_CREAT and O_APPEND, with O_NOFOLLOW or without: a package's api.files.append).
  */
 function accessOf(flags: NodeFs.OpenMode | undefined): Access {
   if (flags === undefined || flags === "r") return { read: true, write: false };
-  if (typeof flags === "number" && (flags & ~O_NOFOLLOW) === 0) return { read: true, write: false };
+  const number = typeof flags === "number" ? flags & ~O_NOFOLLOW : undefined;
+  if (number === 0) return { read: true, write: false };
+  if (number === APPEND_FLAGS) return { read: false, write: true, append: true, create: "when-missing" };
   if (flags === "r+") return { read: true, write: true };
   if (flags === "w") return { read: false, write: true, create: "empty" };
   if (flags === "wx" || flags === "xw") return { read: false, write: true, create: "only-new" };
@@ -80,8 +87,9 @@ let nextHandle = 1000;
 
 /**
  * Opens a file or folder, as fs/promises open() does. "w" and "wx" make the file empty, or make it, before they
- * resolve, so it is there and empty for every caller. A handle follows its file through renames, and answers ESTALE
- * once the file is removed. Its close() syncs a file it wrote, and rejects if the sync fails.
+ * resolve, so it is there and empty for every caller; an append makes a missing file the same way. A handle follows its
+ * file through renames, and answers ESTALE once the file is removed. Its close() syncs a file it wrote, and rejects if
+ * the sync fails.
  */
 export async function openFileHandle(
   path: NodeFs.PathLike,
@@ -90,9 +98,14 @@ export async function openFileHandle(
 ): Promise<PhoneFileHandle> {
   const absolute = pathOf(path);
   const access = accessOf(flags);
-  const made = access.create
-    ? writeBytes(absolute, new Uint8Array(0), { exclusive: access.create === "only-new", syscall: "open" }, false)
-    : undefined;
+  const nothing = new Uint8Array(0);
+  let made: Promise<void> | undefined;
+  if (access.create === "when-missing") {
+    // Adding nothing makes the file and never empties one that is there after all.
+    if (!findInfo(absolute)) made = appendBytes(absolute, nothing);
+  } else if (access.create) {
+    made = writeBytes(absolute, nothing, { exclusive: access.create === "only-new", syscall: "open" }, false);
+  }
   // The file the write makes, as the core sees it now: a rename before the write resolves does not change it.
   const ref = fileRefOf(absolute, "open");
   await made;
@@ -122,9 +135,12 @@ function handleOn(ref: FileRef, access: Access): PhoneFileHandle {
       startWriting(ref);
     }
   };
-  /** `bytes` written at `position`, or at the cursor, which moves on once storage took them. */
+  /**
+   * `bytes` written at `position`, or at the cursor, which moves on once storage took them. An append writes at the end
+   * of the file whatever the position, as Linux does.
+   */
   const writeAt = (bytes: Uint8Array, position: number | null | undefined) =>
-    writeFilePart(ref, isPosition(position) ? position : cursor, bytes);
+    writeFilePart(ref, access.append ? "end" : isPosition(position) ? position : cursor, bytes);
   const handle: PhoneFileHandle = {
     fd: nextHandle++,
     async read(buffer, offset, length, position) {

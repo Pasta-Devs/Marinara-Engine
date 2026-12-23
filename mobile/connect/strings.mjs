@@ -69,6 +69,12 @@ export const strings = {
     webview:
       "This phone's Android System WebView is too old for the app. Update it in Google Play, then open the app again.",
   },
+  /** The licences of other people's code in the app (notices.mjs). The file itself stays as its authors wrote it. */
+  notices: {
+    title: "Third-party notices",
+    back: "Back",
+    failed: "The notices could not be read. Restart the app, then try again.",
+  },
 };
 
 /** REMOTE_ACCESS.md explains the Engine's login and IP allowlist. */

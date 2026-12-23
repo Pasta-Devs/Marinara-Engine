@@ -17,6 +17,9 @@ export const getHostCapabilities: typeof Platform.getHostCapabilities = () => ({
   browserSignIn: false,
   // The build leaves Pi's packages out (scripts/web-core-switch.mjs), so Professor Mari answers on Classic.
   piRuntime: false,
-  // Her file commands, shell and `mari` commands refuse (workspace-change-files.ts, workspace-paths.ts).
+  // Her file commands and shell refuse (workspace-change-files.ts, workspace-paths.ts). A `mari` command sent alone runs
+  // in the core, as in the installed desktop app.
   mariWorkspace: false,
+  // No sharp in the build either.
+  imageProcessing: false,
 });

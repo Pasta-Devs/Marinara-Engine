@@ -27,3 +27,55 @@ dependencies {
 
 // Written by `cap sync`: Capacitor's Java version and the plugins' projects.
 apply from: 'capacitor.build.gradle'
+
+// The libraries from Maven that the release build links, for the app's third-party notices (mobile/build-notices.mjs),
+// into app/build/linked-libraries.json: each with the licences its POM names, or the nearest parent POM that names one,
+// and the text of every licence and notice file inside its .aar or .jar. Projects (Capacitor) come as their folders.
+tasks.register('linkedLibraries') {
+    notCompatibleWithConfigurationCache('it resolves the classpath and the POMs while it runs')
+    doLast {
+        def poms = [:]
+        def pom = { group, name, version ->
+            poms.computeIfAbsent("$group:$name:$version".toString()) {
+                def found = dependencies.createArtifactResolutionQuery().forModule(group, name, version)
+                    .withArtifacts(org.gradle.maven.MavenModule, org.gradle.maven.MavenPomArtifact).execute()
+                    .resolvedComponents.collectMany { it.getArtifacts(org.gradle.maven.MavenPomArtifact) }
+                    .find { it instanceof org.gradle.api.artifacts.result.ResolvedArtifactResult }
+                if (!found) throw new GradleException("$group:$name:$version has no POM, so its licence is unknown")
+                new groovy.xml.XmlSlurper().parse(found.file)
+            }
+        }
+        def licences
+        licences = { group, name, version ->
+            def read = pom(group, name, version)
+            def own = read.licenses.license.collect { [name: it.name.text().trim(), url: it.url.text().trim()] }
+            if (own || !read.parent.artifactId.text()) return own
+            licences(read.parent.groupId.text(), read.parent.artifactId.text(), read.parent.version.text())
+        }
+        def notices
+        notices = { InputStream stream, String inside ->
+            def found = []
+            def zip = new java.util.zip.ZipInputStream(stream)
+            for (def entry = zip.nextEntry; entry != null; entry = zip.nextEntry) {
+                if (entry.name.endsWith('.jar')) found.addAll(notices(zip, inside + entry.name + '/'))
+                else if (entry.name ==~ /(?i)(.*\/)?(licen[sc]e|notice|copying)[^\/]*/ && !entry.name.endsWith('.class'))
+                    found << [path: inside + entry.name, text: new String(zip.readAllBytes(), 'UTF-8')]
+            }
+            found
+        }
+        def linked = configurations.releaseRuntimeClasspath.incoming.artifactView {
+            componentFilter { it instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier }
+        }.artifacts.artifacts
+        def libraries = linked.collect { artifact ->
+            def id = artifact.id.componentIdentifier
+            [group: id.group, name: id.module, version: id.version, licences: licences(id.group, id.module, id.version),
+             notices: artifact.file.withInputStream { notices(it, '') }]
+        }
+        def projects = configurations.releaseRuntimeClasspath.incoming.resolutionResult.allComponents*.id
+            .findAll { it instanceof org.gradle.api.artifacts.component.ProjectComponentIdentifier && it.projectPath != project.path }
+            .collect { project.project(it.projectPath).projectDir.canonicalPath }
+        def out = layout.buildDirectory.file('linked-libraries.json').get().asFile
+        out.parentFile.mkdirs()
+        out.setText(groovy.json.JsonOutput.toJson([libraries: libraries, projects: projects]), 'UTF-8')
+    }
+}

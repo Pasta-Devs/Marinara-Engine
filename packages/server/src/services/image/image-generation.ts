@@ -116,6 +116,7 @@ import {
 import { isRecord } from "../../utils/large-json.js";
 import { readImageDimensions } from "../../utils/image-metadata.js";
 import { getSharp } from "../../utils/sharp.js";
+import { withoutSharpError } from "./sharp-runtime.js";
 
 async function resizeBase64ToExactSize(b64: string, width: number, height: number): Promise<string> {
   const sharpFn = await getSharp();
@@ -3411,7 +3412,8 @@ async function prepareNovelAiDirectorReferenceImages(referenceImages: string[], 
 
   const sharpFn = await getSharp();
   if (!sharpFn) {
-    throw new Error(
+    throw withoutSharpError(
+      "Sending pictures to NovelAI as references",
       "NovelAI precise reference images require server image preprocessing, but the optional sharp dependency is unavailable.",
     );
   }

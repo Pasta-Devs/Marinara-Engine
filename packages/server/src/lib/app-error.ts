@@ -63,8 +63,9 @@ export class NotAvailableOnDeviceError extends Error {
   readonly code = NOT_AVAILABLE_ON_DEVICE;
   readonly feature: string;
 
-  constructor(feature: string) {
-    super(`${feature} is not available on this device.`);
+  /** `message` replaces the plain sentence where the caller can say what works instead. */
+  constructor(feature: string, message = `${feature} is not available on this device.`) {
+    super(message);
     this.name = "NotAvailableOnDeviceError";
     this.feature = feature;
   }

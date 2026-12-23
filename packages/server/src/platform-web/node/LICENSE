@@ -4,6 +4,8 @@ Parts of the phone build's stand-ins are ported from the source of Node.js 24, a
   end-of-stream.js, pipeline.js, from.js and compose.js. stream/promises.ts only passes on stream.ts's pipeline().
 - string_decoder.ts in this folder, from src/string_decoder.cc: how a character cut between two chunks is held back.
 - ../out-of-range.ts, from lib/internal/errors.js: the wording of ERR_OUT_OF_RANGE and ERR_INVALID_ARG_TYPE.
+- path.ts in this folder, from lib/path.js: basename()'s walk with a suffix and parse().
+- ../host-machine.ts, from lib/internal/net.js: the patterns of an IPv4 and an IPv6 address.
 
 zlib.ts in this folder is not ported from Node's source: it runs fflate, under fflate's own licence.
 
@@ -57,7 +59,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
 """
 
-lib/internal/streams/readable.js, writable.js and transform.js begin with this notice:
+lib/internal/streams/readable.js, writable.js and transform.js, and lib/path.js, begin with this notice:
 
 // Copyright Joyent, Inc. and other Node contributors.
 //

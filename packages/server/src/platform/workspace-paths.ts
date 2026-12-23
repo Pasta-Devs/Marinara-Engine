@@ -1,6 +1,6 @@
 // Professor Mari's workspace paths on this machine: where a path she names really lands (through links, in the data
-// folder or in build output), mari arguments that name files, the PATH entry for her command shims and the Windows
-// shell check. These read the disk or process.platform, so they live apart from her service, which re-exports them.
+// folder or in build output), the PATH entry for her command shims and the Windows shell check. These read the disk or
+// process.platform, so they live apart from her service, which re-exports them.
 import { existsSync, lstatSync, readlinkSync, realpathSync } from "node:fs";
 import { delimiter, dirname, join, relative, resolve } from "node:path";
 import { getDataDir, getFileStorageDir } from "../config/runtime-config.js";
@@ -60,104 +60,6 @@ export function isWithin(parent: string, child: string): boolean {
     normalizedChild === normalizedParent ||
     normalizedChild.startsWith(`${normalizedParent}${process.platform === "win32" ? "\\" : "/"}`)
   );
-}
-
-const DIRECT_MARI_PATH_FLAGS = new Set([
-  "--json-file",
-  "--file",
-  "--css-file",
-  "--image",
-  "--image-file",
-  "--avatar-file",
-  "--path",
-]);
-
-function shellLikeSplit(command: string): string[] | null {
-  const tokens: string[] = [];
-  let current = "";
-  let quote: "'" | '"' | null = null;
-  let escaped = false;
-  for (const char of command) {
-    if (escaped) {
-      current += char;
-      escaped = false;
-      continue;
-    }
-    if (char === "\\" && quote !== "'") {
-      escaped = true;
-      continue;
-    }
-    if (quote) {
-      if (char === quote) quote = null;
-      else current += char;
-      continue;
-    }
-    if (char === "'" || char === '"') {
-      quote = char;
-      continue;
-    }
-    if (/\s/.test(char)) {
-      if (current) {
-        tokens.push(current);
-        current = "";
-      }
-      continue;
-    }
-    current += char;
-  }
-  if (quote || escaped) return null;
-  if (current) tokens.push(current);
-  return tokens;
-}
-
-function commandHasShellOperators(command: string): boolean {
-  return /(^|\s)(?:&&|\|\||[|;<>])/.test(command);
-}
-
-function normalizeMariPathFlagArgs(argv: string[], cwd: string): string[] {
-  const out: string[] = [];
-  for (let index = 0; index < argv.length; index += 1) {
-    const token = argv[index]!;
-    out.push(token);
-    const equalsIndex = token.indexOf("=");
-    const inlineFlag = equalsIndex > 0 ? token.slice(0, equalsIndex) : null;
-    const inlineValue = equalsIndex > 0 ? token.slice(equalsIndex + 1) : null;
-    if (inlineFlag && inlineValue !== null && DIRECT_MARI_PATH_FLAGS.has(inlineFlag)) {
-      const candidates = [inlineValue];
-      let consumed = 0;
-      for (let cursor = index + 1; cursor < argv.length && !argv[cursor]!.startsWith("--"); cursor += 1) {
-        candidates.push(argv[cursor]!);
-        const joined = candidates.join(" ");
-        if (existsSync(resolve(cwd, joined))) consumed = cursor - index;
-      }
-      if (consumed > 0) {
-        out[out.length - 1] = `${inlineFlag}=${candidates.slice(0, consumed + 1).join(" ")}`;
-        index += consumed;
-      }
-      continue;
-    }
-    if (!DIRECT_MARI_PATH_FLAGS.has(token) || index + 1 >= argv.length) continue;
-    const candidates: string[] = [];
-    let consumed = 0;
-    for (let cursor = index + 1; cursor < argv.length && !argv[cursor]!.startsWith("--"); cursor += 1) {
-      candidates.push(argv[cursor]!);
-      const joined = candidates.join(" ");
-      if (existsSync(resolve(cwd, joined))) consumed = cursor - index;
-    }
-    if (consumed > 0) {
-      out.push(candidates.slice(0, consumed).join(" "));
-      index += consumed;
-    }
-  }
-  return out;
-}
-
-export function parseDirectMariArgv(command: string, cwd: string): string[] | null {
-  const trimmed = command.trim();
-  if (!/^mari(?:\s|$)/.test(trimmed) || commandHasShellOperators(trimmed)) return null;
-  const tokens = shellLikeSplit(trimmed);
-  if (!tokens || tokens[0] !== "mari") return null;
-  return normalizeMariPathFlagArgs(tokens.slice(1), cwd);
 }
 
 /** The data dir as configured and, when it exists, its real path, for a DATA_DIR reached through a link. */

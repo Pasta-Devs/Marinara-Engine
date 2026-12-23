@@ -2,6 +2,7 @@
 // each fact is the one a computer without it gives: no network name beyond localhost, no network interfaces, no
 // Linux routing table or /sys interface links (reading them throws ENOENT, as on macOS and Windows), and "/" as the
 // home folder, the working folder the node:path stand-in uses. The address check is Node's own, rule for rule.
+// Ported code: Node.js (see scripts/ported-sources.json)
 import type * as Platform from "../platform/host-machine.js";
 import type { WebVersionOf } from "./shape.js";
 import type * as Web from "./host-machine.js";

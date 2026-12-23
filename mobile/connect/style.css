@@ -138,6 +138,56 @@ a {
   color: var(--accent);
 }
 
+/* The link to the third-party notices shows once the form does. */
+.foot {
+  margin: 16px 0 0;
+  font-size: 14px;
+  text-align: center;
+}
+
+form[hidden] ~ .foot {
+  display: none;
+}
+
+.foot a {
+  display: inline-block;
+  padding: 12px;
+  color: var(--muted);
+}
+
+#notices {
+  width: 100%;
+  max-width: 720px;
+}
+
+/* In reach however far the text is scrolled. It starts at the page's top edge, over the body's padding. */
+.bar {
+  position: sticky;
+  top: 0;
+  margin-top: calc(-32px - env(safe-area-inset-top));
+  padding: calc(12px + env(safe-area-inset-top)) 0 4px;
+  background: var(--bg);
+}
+
+.bar button {
+  width: auto;
+  margin: 0;
+  padding: 10px 16px;
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--border);
+}
+
+/* The text wraps, so the page stays as wide as the screen. */
+pre {
+  margin: 0;
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
 .status {
   margin: 16px 0 0;
   color: var(--muted);

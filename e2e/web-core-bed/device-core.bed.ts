@@ -17,6 +17,9 @@
 // - Professor Mari answers a question on a phone where nobody chose her runtime;
 // - she saves a persona, which is on her Changes page, outlasts a restart of the core and is undone there; in Manual
 //   mode a change waits for Apply or Don't apply; a step that a phone lacks is not offered again;
+// - her `mari` commands run there: she deletes a character, a persona and a lorebook once Delete is chosen, and Put it
+//   back restores each; she reads a wiki page; she makes a picture and gives it to a character, and cannot look at one;
+//   a command mixed with other shell text is refused and changes nothing;
 // - a web view below the floor is refused with a plain line, and the relay's requests get 503 with it.
 // It records the numbers on the way, the core page's longest main-thread block among them, and attaches them, with
 // everything the pages logged, to the report.
@@ -36,8 +39,11 @@ import {
   PACED,
   PACED_PAUSE_MS,
   PACED_PIECES,
+  PAINTED,
   PIECE_PAUSE_MS,
   REPLY_PIECES,
+  WIKI,
+  WIKI_TEXT,
   now,
   startBed,
   type Bed,
@@ -935,6 +941,7 @@ async function askMari(question: string) {
 
 test("Professor Mari saves a persona: it is on her Changes page, outlasts a restart of the core, and Undo removes it", async () => {
   step = "mari saves";
+  const asked = now();
   expect(await personas()).toEqual([]);
   bed.provider.mariCommands.set("Make me a persona who repairs clocks.", makesPersona("Iris"));
   const mari = await askMari("Make me a persona who repairs clocks.");
@@ -943,6 +950,13 @@ test("Professor Mari saves a persona: it is on her Changes page, outlasts a rest
   await ui.getByRole("tab", { name: /^Changes/u }).click();
   const undo = mari.getByRole("button", { name: "Undo the change to Iris" });
   await expect(undo).toBeVisible();
+  // Her window saves that this run was seen once her answer is whole. The restart below must not cut that save off.
+  const markedSeen = () =>
+    bed.relay.traced.some(
+      ({ method, path, startedAt, ended }) =>
+        method === "PUT" && path.includes("/professor-mari-seen-run:") && startedAt > asked && ended !== null,
+    );
+  await expect.poll(markedSeen, { timeout: 30_000 }).toBe(true);
 
   step = "mari restart";
   const left = now();
@@ -982,15 +996,139 @@ test("in Manual mode Professor Mari's change waits: Apply saves it, Don't apply 
   expect(unknownProblems(["mari manual"])).toEqual([]);
 });
 
+/** One of Professor Mari's `mari` commands, as she sends it. */
+const mariCommand = (command: string) => [{ name: "bash", arguments: { command } }];
+
+/** What her last step read back, as the provider got it with her next request. */
+const readBack = () => bed.provider.calls.at(-1)?.prompt ?? "";
+
 test("a step of Professor Mari's that a phone lacks says so, with no offer to try again", async () => {
   step = "mari lacks";
   await answerOf("professor-mari/workspace/permissions-mode", "PUT", { mode: "auto" });
   const write = { name: "write", arguments: { path: "fonts/clock.css", content: "body {}" } };
   bed.provider.mariCommands.set("Add a stylesheet file.", [write]);
   const mari = await askMari("Add a stylesheet file.");
-  await expect(mari.getByText("That isn't available on this device.")).toBeVisible({ timeout: 30_000 });
+  const lacking = mari.getByText("That isn't available on this device.");
+  await expect(lacking).toBeVisible({ timeout: 30_000 });
+  // A `mari` command that reads a file is refused the same way; the value goes in the command itself instead.
+  const fromFile = mariCommand("mari themes create --name Clock --css-file fonts/clock.css --apply");
+  bed.provider.mariCommands.set("Make a theme from that file.", fromFile);
+  await askMari("Make a theme from that file.");
+  await expect.poll(readBack, { timeout: 30_000 }).toContain("give JSON or CSS in the command itself (--json, --css)");
+  // The line is under her last answer alone.
+  await expect(lacking).toBeVisible({ timeout: 30_000 });
   await expect(mari.getByText("You can try again.")).toHaveCount(0);
   expect(unknownProblems(["mari lacks"])).toEqual([]);
+});
+
+test("Professor Mari deletes a character, a persona and a lorebook with a mari command, each only once Delete is chosen", async () => {
+  step = "mari deletes";
+  const make = async (path: string, body: object) => ((await answerOf(path, "POST", body)) as { id: string }).id;
+  const character = await make("characters", { data: { name: "Corin" } });
+  const persona = await make("characters/personas", { name: "Petra" });
+  const lorebook = await make("lorebooks", { name: "Tower lore" });
+  await make(`lorebooks/${lorebook}/entries`, { name: "Bell", content: "It rings.", keys: ["bell"] });
+  const there = async (path: string) => (await fetch(new URL(`/api/${path}`, bed.interfaceUrl))).status === 200;
+  const deletions = [
+    ["Corin", `characters/${character}`, `mari characters delete ${character} --apply`],
+    ["Petra", `characters/personas/${persona}`, `mari personas delete ${persona} --apply`],
+    ["Tower lore", `lorebooks/${lorebook}`, `mari lorebooks delete ${lorebook} --cascade --apply`],
+  ] as const;
+  for (const [name, path, command] of deletions) {
+    bed.provider.mariCommands.set(`Delete ${name}.`, mariCommand(command));
+    // A delete hides the record and waits in the chat, as on a computer: Put it back restores it.
+    const mari = await askMari(`Delete ${name}.`);
+    const putBack = mari.getByRole("button", { name: /^Put (?:it|them) back$/u });
+    await expect(putBack).toBeVisible({ timeout: 30_000 });
+    expect(await there(path), `${name} is hidden`).toBe(false);
+    await putBack.click();
+    await expect.poll(() => there(path), { timeout: 30_000 }).toBe(true);
+    await expect(putBack).toHaveCount(0);
+  }
+  const entries = (await answerOf(`lorebooks/${lorebook}/entries`)) as Array<{ content: string }>;
+  expect(entries.map(({ content }) => content)).toEqual(["It rings."]);
+
+  // In Manual mode the command itself waits first: nothing is touched before Apply.
+  await answerOf("professor-mari/workspace/permissions-mode", "PUT", { mode: "manual" });
+  for (const [name, path] of deletions) {
+    const mari = await askMari(`Delete ${name}.`);
+    const apply = mari.getByRole("button", { name: "Apply", exact: true });
+    await expect(apply).toBeVisible({ timeout: 30_000 });
+    expect(await there(path), `${name} before Apply`).toBe(true);
+    await apply.click();
+    // Each message has a Delete too, an icon with no text.
+    const remove = mari.getByRole("button", { name: "Delete", exact: true }).filter({ hasText: "Delete" });
+    await expect(remove).toBeVisible({ timeout: 30_000 });
+    await remove.click();
+    await expect(remove).toHaveCount(0);
+    expect(await there(path), `${name} is deleted`).toBe(false);
+  }
+  await answerOf("professor-mari/workspace/permissions-mode", "PUT", { mode: "auto" });
+  expect(unknownProblems(["mari deletes"])).toEqual([]);
+});
+
+test("Professor Mari reads a wiki page on a phone, over the app's HTTP", async () => {
+  step = "mari wiki";
+  const question = "What does the wiki say about the clock tower?";
+  bed.provider.mariCommands.set(question, mariCommand(`mari wiki get-page --page-url ${WIKI}/wiki/Clock_Tower`));
+  const mari = await askMari(question);
+  await expect.poll(readBack, { timeout: 30_000 }).toContain(WIKI_TEXT);
+  await expect(mari.getByText("You can try again.")).toHaveCount(0);
+  expect(unknownProblems(["mari wiki"])).toEqual([]);
+});
+
+test("Professor Mari makes a picture on a phone and gives it to a character, and says plainly that she cannot look at one", async () => {
+  step = "mari pictures";
+  await answerOf("connections", "POST", {
+    name: "Painter",
+    provider: "image_generation",
+    imageGenerationSource: "openai",
+    baseUrl: `${bed.provider.origin}/v1`,
+    apiKey: "bed-key",
+    model: "bed-painter",
+  });
+  const { id: character } = (await answerOf("characters", "POST", { data: { name: "Sitter" } })) as { id: string };
+  bed.provider.mariCommands.set(
+    "Paint the sitter.",
+    mariCommand("mari images generate --prompt 'A clock' --connection Painter"),
+  );
+  const mari = await askMari("Paint the sitter.");
+  type Asset = { id: string; url: string };
+  const assets = async () =>
+    (
+      (await answerOf("professor-mari/workspace/db/command", "POST", { argv: ["images", "list", "assets"] })) as {
+        output: Asset[];
+      }
+    ).output;
+  await expect.poll(async () => (await assets()).length, { timeout: 30_000 }).toBe(1);
+  const [asset] = await assets();
+
+  const target = `--target character-avatar --character ${character} --apply`;
+  bed.provider.mariCommands.set("Use the picture.", mariCommand(`mari images assign --asset ${asset!.id} ${target}`));
+  await askMari("Use the picture.");
+  const avatar = async () => ((await answerOf(`characters/${character}`)) as { avatarPath: string | null }).avatarPath;
+  await expect.poll(avatar, { timeout: 30_000 }).not.toBeNull();
+  const shown = await fetch(new URL((await avatar())!, bed.interfaceUrl));
+  expect(Buffer.from(await shown.arrayBuffer()).toString("base64")).toBe(PAINTED);
+  await expect(mari.getByText("You can try again.")).toHaveCount(0);
+
+  bed.provider.mariCommands.set("Look at the picture.", mariCommand(`mari images look ${asset!.id}`));
+  await askMari("Look at the picture.");
+  await expect.poll(readBack, { timeout: 30_000 }).toContain("Looking at images is not available on this device.");
+  await expect(mari.getByText("You can try again.")).toHaveCount(0);
+  expect(unknownProblems(["mari pictures"])).toEqual([]);
+});
+
+test("a mari command mixed with other shell text is refused on a phone, and changes nothing", async () => {
+  step = "mari mixed";
+  const { id } = (await answerOf("characters", "POST", { data: { name: "Bystander" } })) as { id: string };
+  const command = `mari characters delete ${id} --apply && mari characters list`;
+  bed.provider.mariCommands.set("Delete the bystander and list the rest.", mariCommand(command));
+  const mari = await askMari("Delete the bystander and list the rest.");
+  await expect(mari.getByText("You can try again.")).toBeVisible({ timeout: 30_000 });
+  expect(readBack()).toContain("or a mari command sent alone instead.");
+  expect(await answerOf(`characters/${id}`)).toMatchObject({ id });
+  expect(unknownProblems(["mari mixed"])).toEqual([]);
 });
 
 test("numbers: a request through the relay against a direct call of the core", async () => {

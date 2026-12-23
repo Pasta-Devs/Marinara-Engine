@@ -9,6 +9,9 @@ capacitor-cordova-ios-plugins
 App/App/core
 App/App/interface
 
+# The packages the Xcode project links, for the notices (build-notices.mjs)
+linked-packages.json
+
 # Xcode
 App/build
 App/Pods
