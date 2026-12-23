@@ -20,7 +20,8 @@
 // no longer applies then (its file is gone, its folder is missing) shows nothing until storage answers it.
 // Storage may refuse a change it made all the same, when only the last sync of a folder failed (DeviceFileBackend).
 // So after a refusal the layer asks storage which it was, before the next call goes out, and the confirmed state takes
-// the answer: a name a refused rename did give a file is then taken, and an exclusive create there gets EEXIST.
+// the answer: a name a refused rename did give a file is then taken, and an exclusive create there gets EEXIST. When
+// storage does not answer that either, the layer reads its whole list again as soon as it can (relearn).
 // What the core sees is worked out once for a run of refusals, not at each one. The answers of the run wait for it, so
 // a caller that has its answer never sees a change storage refused before that call (settle).
 //

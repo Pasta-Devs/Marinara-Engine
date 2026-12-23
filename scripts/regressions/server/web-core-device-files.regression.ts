@@ -1965,6 +1965,20 @@ async function main() {
           assert.equal(fs.readFileSync(at("to/in.txt"), "utf8"), "inside");
           assert.deepEqual([fs.existsSync(at("from")), fs.existsSync(at("from.txt"))], [false, false]);
           inside.release();
+          // The same after a handle's write that left its part: no change waits then, and the next request still finds the
+          // file as the storage holds it, also one that has kept it readable all along.
+          await fsp.writeFile(at("parts.txt"), "part");
+          const reader = await phone.deviceFiles.makeReadable([at("parts.txt")]);
+          const writer = await fsp.open(at("parts.txt"), "r+");
+          backend.refuse = (what) => /^(read|list)/u.test(what);
+          backend.refuseAfter = (what) => what.startsWith("writePart ");
+          await assert.rejects(writer.write(Buffer.from(" and more"), 0, 9, 4), { code: "EIO", syscall: "write" });
+          backend.refuse = backend.refuseAfter = null;
+          (await phone.deviceFiles.makeReadable([])).release();
+          assert.equal(fs.statSync(at("parts.txt")).size, "part and more".length);
+          await writer.close();
+          assert.equal(fs.readFileSync(at("parts.txt"), "utf8"), "part and more");
+          reader.release();
           // Nor does the size the layer knew say which file a later refused write left.
           await fsp.writeFile(at("from.txt"), "a longer text");
           await fsp.writeFile(at("later.txt"), "");
