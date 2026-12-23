@@ -45,6 +45,8 @@ type StagedProfileImportAsset = {
   backupPath: string;
   hadExistingOutput: boolean;
   promotionAttempted: boolean;
+  /** An empty index the import adds for the pictures it replaces. It isn't counted as a file of the profile. */
+  emptyIndex?: true;
 };
 
 export type StagedProfileImportAssets = {
@@ -260,7 +262,7 @@ export async function stageProfileImportAssets(
       if (assets.some((staged) => staged.path === path) || !existsSync(asset.outputPath)) continue;
       await mkdir(dirname(asset.stagedPath), { recursive: true });
       await writeFile(asset.stagedPath, "{}", { mode: 0o600 });
-      assets.push(asset);
+      assets.push({ ...asset, emptyIndex: true });
     }
 
     return { rootDir, assets, skipped, totalBytes };

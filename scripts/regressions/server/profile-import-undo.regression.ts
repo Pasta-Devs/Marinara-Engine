@@ -1101,7 +1101,9 @@ try {
     Object.fromEntries(Object.entries(theirs).filter(([path]) => ![SCENES, LINKS, MASKS].includes(path))),
   );
   await setLibrary(ours);
-  assert.equal((await importProfile(profileWith(picturesOnly))).statusCode, 200);
+  const onlyPictures = await importProfile(profileWith(picturesOnly));
+  assert.equal(onlyPictures.statusCode, 200, onlyPictures.body);
+  assert.equal(onlyPictures.json().imported.files, lastPreview.imported.files, "it counts the profile's files only");
   assert.deepEqual(await known("inn.png"), ["", null]);
   assert.deepEqual(await known("cellar.png"), ["This install's cellar.", null], "the same picture keeps its entry");
   assert.deepEqual(await known("tower.png"), ["My tower.", "tower-1.png"]);

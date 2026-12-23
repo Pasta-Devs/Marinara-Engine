@@ -525,6 +525,7 @@ async function importProfileStorageSnapshot(
         await steps.beforeReplacing?.(stagedAssets);
         await promoteStagedProfileAssets(stagedAssets, undo, keepExisting);
         for (const asset of stagedAssets.assets) {
+          if (asset.emptyIndex) continue;
           files++;
           completedItems++;
           emit("files", `Restoring ${asset.path}`, files);
