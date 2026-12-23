@@ -16,6 +16,8 @@ const oldStorageDir = process.env.FILE_STORAGE_DIR;
 process.env.DATA_DIR = root;
 process.env.FILE_STORAGE_DIR = join(root, "storage");
 const originalStatfs = fs.statfs;
+const originalOpen = fs.open;
+let folderFlushFails = false;
 let freeBytes = 0;
 let spaceChecks = 0;
 // The free-space check runs after the backup has listed its files and before it writes any of them.
@@ -27,6 +29,15 @@ Object.assign(fs, {
     await onSpaceCheck?.();
     const actual = await originalStatfs(path);
     return { ...actual, bsize: 1, bavail: freeBytes };
+  },
+  open: async (...args: Parameters<typeof originalOpen>) => {
+    const handle = await originalOpen(...args);
+    if (folderFlushFails && args[0] === join(root, "backups")) {
+      handle.sync = async () => {
+        throw Object.assign(new Error("EIO: i/o error, fsync"), { code: "EIO" });
+      };
+    }
+    return handle;
   },
 });
 syncBuiltinESMExports();
@@ -154,6 +165,19 @@ try {
   // tells readers to look there, in both the file's own header and the archive's directory.
   assert.equal(repairedBytes.readUInt16LE(steady.header.offset + 6) & 0x08, 0x08, "local header flag bit 3");
   assert.equal(steady.header.flags & 0x08, 0x08, "directory flag bit 3");
+
+  // The disk fails while the new backup's name is flushed: the run fails and the previous backup is back in its place,
+  // so a retry every hour doesn't leave one more each time. Windows has no folder flush, so there the run succeeds.
+  if (process.platform !== "win32") {
+    await enable(false);
+    folderFlushFails = true;
+    await enable(true);
+    const failed = await waitFor((value) => typeof value.lastError === "string");
+    folderFlushFails = false;
+    assert.match(failed.lastError, /i\/o error/u);
+    assert.deepEqual(await fs.readdir(backups), archives, "a run whose flush failed adds no backup");
+    assert.deepEqual(await fs.readFile(join(backups, archives[0]!)), repairedBytes, "and keeps the previous one");
+  }
   console.info(
     "Automatic backup includes ZIP metadata in its space budget, preserves the previous archive, succeeds after space is freed, never overlaps, remakes a missing archive and survives a file deleted mid-backup.",
   );
@@ -161,7 +185,7 @@ try {
   await app.close();
   await closeDb?.();
   mock.timers.reset();
-  Object.assign(fs, { statfs: originalStatfs });
+  Object.assign(fs, { statfs: originalStatfs, open: originalOpen });
   syncBuiltinESMExports();
   if (oldDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = oldDataDir;

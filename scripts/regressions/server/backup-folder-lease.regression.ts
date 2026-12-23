@@ -1,9 +1,11 @@
 // POST /api/backup copies the data folders. It must leave out the live writer lease: its owner.json blocks
 // startup when restored on another host (#6083), and on Docker/Termux its live socket made cp fail outright.
-// Deleting a backup folder removes only a folder inside the backups folder.
+// Deleting a backup folder removes only a folder inside the backups folder. A backup that fails midway leaves nothing,
+// what a stopped one left is removed by the next, and its own files are on disk before the folder gets its name.
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { existsSync, readdirSync } from "node:fs";
+import fs, { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -55,6 +57,71 @@ try {
   assert.ok(existsSync(backupDir), "naming the backups folder itself deletes nothing");
   assert.equal(await removeBackupFolder(response.json().backupName), true, "a backup in the folder is deleted");
   assert.equal(existsSync(backupDir), false);
+
+  // A copy that fails after the profile ZIP and one folder are written: the request fails, and neither the list nor
+  // the backups folder shows a trace of it. A folder an older version made is listed whatever it holds.
+  const backups = join(process.env.DATA_DIR!, "backups");
+  const listed = async () =>
+    ((await app.inject({ method: "GET", url: "/api/backup" })).json() as Array<{ name: string }>).map(
+      ({ name }) => name,
+    );
+  await mkdir(join(process.env.DATA_DIR!, "avatars"), { recursive: true });
+  await writeFile(join(process.env.DATA_DIR!, "avatars", "ada.png"), "picture");
+  await mkdir(join(backups, "marinara-backup-2026-01-02_03-04-05"));
+  const originalCp = fs.cp;
+  let copies = 0;
+  Object.assign(fs, {
+    cp: async (...args: Parameters<typeof originalCp>) => {
+      if (++copies === 2) throw Object.assign(new Error("no space left on device"), { code: "ENOSPC" });
+      return originalCp(...args);
+    },
+  });
+  syncBuiltinESMExports();
+  const failed = await app.inject({ method: "POST", url: "/api/backup" });
+  Object.assign(fs, { cp: originalCp });
+  syncBuiltinESMExports();
+  assert.equal(failed.statusCode, 500, failed.body);
+  assert.match(failed.json().message, /no space left/u);
+  assert.deepEqual(await listed(), ["marinara-backup-2026-01-02_03-04-05"], "a failed backup is not listed");
+  assert.deepEqual(readdirSync(backups), ["marinara-backup-2026-01-02_03-04-05"], "a failed backup leaves nothing");
+
+  // What a stopped backup left is removed by the next one, but not a folder another request is still writing: two
+  // backups asked for at once both finish, each under its own name, also when both get to naming at the same moment.
+  await mkdir(join(backups, ".unfinished-marinara-backup-0a1b2c3d", "storage"), { recursive: true });
+  const originalRename = fs.rename;
+  const originalOpen = fs.open;
+  const flushed = new Set<string>();
+  let naming = 0;
+  let bothNaming = () => {};
+  const bothAreNaming = new Promise<void>((resolve) => (bothNaming = resolve));
+  Object.assign(fs, {
+    // The Engine opens a finished file again only to flush it.
+    open: (path: string, flags?: string, mode?: number) => {
+      if (flags === "r+") flushed.add(path);
+      return originalOpen(path, flags, mode);
+    },
+    rename: async (from: string, to: string) => {
+      if (from.includes(".unfinished-marinara-backup-")) {
+        const own = ["marinara-profile.zip", "RESTORE.txt"].filter((name) => !flushed.has(join(from, name)));
+        assert.deepEqual(own, [], "the profile ZIP and the notes are on disk before the backup is listed");
+        if (++naming === 2) bothNaming();
+        await bothAreNaming;
+      }
+      return originalRename(from, to);
+    },
+  });
+  syncBuiltinESMExports();
+  const made = await Promise.all([1, 2].map(() => app.inject({ method: "POST", url: "/api/backup" })));
+  Object.assign(fs, { open: originalOpen, rename: originalRename });
+  syncBuiltinESMExports();
+  for (const reply of made) assert.equal(reply.statusCode, 200, reply.body);
+  const names = made.map((reply) => reply.json().backupName as string);
+  assert.equal(new Set(names).size, 2, `two backups, two names: ${names.join(", ")}`);
+  assert.deepEqual(readdirSync(backups).sort(), ["marinara-backup-2026-01-02_03-04-05", ...names].sort());
+  for (const name of names) {
+    assert.ok(existsSync(join(backups, name, "avatars", "ada.png")), `${name} is complete`);
+    assert.equal((await app.inject({ method: "DELETE", url: `/api/backup/${name}` })).statusCode, 200);
+  }
   console.info("Backup folder writer-lease regression passed");
 } finally {
   if (socketServer.listening) await new Promise((resolve) => socketServer.close(resolve));

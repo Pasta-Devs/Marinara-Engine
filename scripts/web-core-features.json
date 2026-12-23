@@ -50,6 +50,7 @@
       "covered": "platform/atomic-write.ts retries at once where SharedArrayBuffer is missing or Atomics.wait throws; scripts/regressions/server/shared-route-helpers.regression.ts runs both"
     },
     "Blob": { "mdn": "api.Blob", "ios": "6", "webview": "4.4" },
+    "Blob.prototype.arrayBuffer": { "mdn": "api.Blob.arrayBuffer", "ios": "14.5", "webview": "76" },
     "Blob.prototype.size": { "mdn": "api.Blob.size", "ios": "6", "webview": "4.4" },
     "Blob.prototype.type": { "mdn": "api.Blob.type", "ios": "6", "webview": "4.4" },
     "BlobPropertyBag.type": { "mdn": "api.Blob.Blob", "ios": "6", "webview": "4.4" },
@@ -71,6 +72,32 @@
     "Headers.prototype.has": { "mdn": "api.Headers.has", "ios": "10.3", "webview": "42" },
     "Headers.prototype.set": { "mdn": "api.Headers.set", "ios": "10.3", "webview": "42" },
     "Headers.prototype[Symbol.iterator]": { "mdn": "api.Headers.@@iterator", "ios": "10.3", "webview": "42" },
+    "ImageBitmap.prototype.close": { "mdn": "api.ImageBitmap.close", "ios": "15", "webview": "52" },
+    "ImageBitmap.prototype.height": { "mdn": "api.ImageBitmap.height", "ios": "15", "webview": "50" },
+    "ImageBitmap.prototype.width": { "mdn": "api.ImageBitmap.width", "ios": "15", "webview": "50" },
+    "ImageBitmapOptions.resizeHeight": {
+      "mdn": "api.createImageBitmap.options_resizeHeight_parameter",
+      "ios": "15",
+      "webview": "54"
+    },
+    "ImageBitmapOptions.resizeQuality": {
+      "mdn": "api.createImageBitmap.options_resizeQuality_parameter",
+      "ios": "15",
+      "webview": "54"
+    },
+    "ImageBitmapOptions.resizeWidth": {
+      "mdn": "api.createImageBitmap.options_resizeWidth_parameter",
+      "ios": "15",
+      "webview": "54"
+    },
+    "ImageData.prototype.data": { "mdn": "api.ImageData.data", "ios": "2", "webview": "4.4" },
+    "ImageEncodeOptions.quality": { "mdn": "api.OffscreenCanvas.convertToBlob", "ios": "16.4", "webview": "69" },
+    "ImageEncodeOptions.type": {
+      "mdn": "api.OffscreenCanvas.convertToBlob",
+      "ios": "16.4",
+      "webview": "69",
+      "note": "iOS answers PNG when asked for image/webp (MDN's option_type_parameter_webp: no iOS version); platform-web/image-preview.ts reads the type that came back and makes a JPEG or a PNG there"
+    },
     "Intl.Collator": { "mdn": "javascript.builtins.Intl.Collator", "ios": "10", "webview": "4.4" },
     "Intl.Collator.prototype.compare": {
       "mdn": "javascript.builtins.Intl.Collator.compare",
@@ -181,6 +208,34 @@
     "MessagePort.prototype.addEventListener": { "mdn": "api.EventTarget.addEventListener", "ios": "1", "webview": "1" },
     "MessagePort.prototype.postMessage": { "mdn": "api.MessagePort.postMessage", "ios": "4.2", "webview": "4.4" },
     "MessagePort.prototype.start": { "mdn": "api.MessagePort.start", "ios": "4.2", "webview": "4.4" },
+    "OffscreenCanvas": { "mdn": "api.OffscreenCanvas.OffscreenCanvas", "ios": "16.4", "webview": "69" },
+    "OffscreenCanvas.prototype.convertToBlob": {
+      "mdn": "api.OffscreenCanvas.convertToBlob",
+      "ios": "16.4",
+      "webview": "69"
+    },
+    "OffscreenCanvas.prototype.getContext": {
+      "mdn": "api.OffscreenCanvas.getContext.2d_context",
+      "ios": "16.4",
+      "webview": "69"
+    },
+    "OffscreenCanvas.prototype.height": { "mdn": "api.OffscreenCanvas.height", "ios": "16.4", "webview": "69" },
+    "OffscreenCanvas.prototype.width": { "mdn": "api.OffscreenCanvas.width", "ios": "16.4", "webview": "69" },
+    "OffscreenCanvasRenderingContext2D.prototype.drawImage": {
+      "mdn": "api.OffscreenCanvasRenderingContext2D.drawImage",
+      "ios": "16.4",
+      "webview": "69"
+    },
+    "OffscreenCanvasRenderingContext2D.prototype.getImageData": {
+      "mdn": "api.OffscreenCanvasRenderingContext2D.getImageData",
+      "ios": "16.4",
+      "webview": "69"
+    },
+    "OffscreenCanvasRenderingContext2D.prototype.imageSmoothingQuality": {
+      "mdn": "api.OffscreenCanvasRenderingContext2D.imageSmoothingQuality",
+      "ios": "16.4",
+      "webview": "69"
+    },
     "Performance.prototype.now": { "mdn": "api.Performance.now", "ios": "9", "webview": "4.4" },
     "ReadableStream": { "mdn": "api.ReadableStream", "ios": "10.3", "webview": "43" },
     "ReadableStream.prototype.cancel": { "mdn": "api.ReadableStream.cancel", "ios": "10.3", "webview": "43" },
@@ -330,6 +385,7 @@
     "UnderlyingDefaultSource.start": { "mdn": "api.ReadableStream.ReadableStream", "ios": "10.3", "webview": "52" },
     "atob": { "mdn": "api.atob", "ios": "1", "webview": "4.4" },
     "clearTimeout": { "mdn": "api.clearTimeout", "ios": "1", "webview": "4.4" },
+    "createImageBitmap": { "mdn": "api.createImageBitmap", "ios": "15", "webview": "50" },
     "crypto": { "mdn": "api.crypto", "ios": "5", "webview": "37" },
     "performance": { "mdn": "api.performance", "ios": "9", "webview": "4.4" },
     "queueMicrotask": { "mdn": "api.queueMicrotask", "ios": "12.2", "webview": "71" },

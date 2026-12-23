@@ -333,6 +333,47 @@ test("Data keeps backup settings and storage cleanup confirmation", async ({ pag
   expect(cleanupRequests).toBe(0);
 });
 
+test("An import that did not finish leads to its safety copy, and Undo and Delete name that copy", async ({ page }) => {
+  const copy = "marinara-before-import-2026-12-23T02-43-55-723Z-31eeb49e.zip";
+  const newer = "marinara-before-import-2026-12-23T02-50-00-000Z-0f0f0f0f.zip";
+  let newest = copy;
+  const asked: string[] = [];
+  await page.route("**/api/backup/import-profile/undo*", (route) => {
+    const method = route.request().method();
+    if (method === "GET") {
+      const json = { available: true, savedAt: "2026-12-23T02:43:55.869Z", copy: newest, unfinished: newest === copy };
+      return route.fulfill({ json });
+    }
+    asked.push(`${method} ${new URL(route.request().url()).search}`);
+    if (method === "POST") return route.fulfill({ status: 409, json: { code: "PROFILE_IMPORT_RUNNING", error: "" } });
+    if (newest === newer) return route.fulfill({ json: { success: true } });
+    newest = newer;
+    return route.fulfill({ status: 409, json: { code: "SAFETY_COPY_CHANGED", error: "" } });
+  });
+  await page.goto("/");
+  await expect(page.getByText("The last profile import or undo did not finish", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Open Backup & Restore", exact: true }).click();
+  const pane = page.locator(".mari-settings-panel-chrome");
+  const unfinished = pane.getByText(/The last import or undo did not finish/);
+  await expect(unfinished).toBeVisible();
+
+  const answer = async (name: string) => {
+    await pane.getByRole("button", { name, exact: true }).click();
+    const dialog = page.getByRole("dialog", { name, exact: true });
+    await dialog.getByRole("button", { name, exact: true }).click();
+  };
+  await answer("Undo Last Import");
+  await expect(page.getByText(/An import or undo is still running/).first()).toBeVisible();
+  await answer("Delete Safety Copy");
+  await expect(page.getByText(/The safety copy changed after this page showed it/).first()).toBeVisible();
+  // The refusal reads the newest copy again, so the next click names that one.
+  await expect(unfinished).toBeHidden();
+  await answer("Delete Safety Copy");
+  await expect
+    .poll(() => asked)
+    .toEqual([`POST ?copy=${copy}`, `DELETE ?copy=${copy}&unfinished=true`, `DELETE ?copy=${newer}`]);
+});
+
 test("A theme draft stays in its topic and survives a topic change", async ({ page }) => {
   await page.goto("/");
   const pane = page.locator(".mari-settings-panel-chrome");

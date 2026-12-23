@@ -168,6 +168,14 @@ export const PLATFORM_NEEDS = [
       "copy files that the app ships in its own assets.",
   },
   {
+    group: "Image previews",
+    need: "web",
+    modules: ["image-preview.ts"],
+    reason:
+      "The small copies that galleries ask for. sharp makes them on a computer; on a phone the web view's own decoder " +
+      "and canvas do, in the core's worker.",
+  },
+  {
     group: "Backups and imports",
     need: "web",
     modules: ["backup/", "import-files.ts", "profile-import-staging.ts", "zip-stream.ts"],

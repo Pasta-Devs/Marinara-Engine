@@ -104,6 +104,7 @@ import {
   createFolderEntry,
   getFolderImportEntries,
   getFolderManifestConfig,
+  isJsonRecord,
   type AppSettingsResponse,
   type APIConnection,
   type ConversationCallCharacterVideoClipKind,
@@ -218,6 +219,7 @@ import { ExtensionRevisionHistorySettings, PersonalExtensionsSettings } from "./
 import { usePersonalExtensionPolicy, useSetExternalExtensionsEnabled } from "../../hooks/use-personal-extensions";
 import { useAgentImportPolicy, useSetAgentImportsEnabled } from "../../hooks/use-agents";
 import { useCanRestartServer, useRestartServer } from "../../hooks/use-server-restart";
+import { useProfileImportUndoOffer } from "../../hooks/use-profile-import-undo";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { getClientRuntimeDiagnostics } from "../../lib/client-runtime-diagnostics";
@@ -6123,14 +6125,20 @@ function ProfileImportSettings() {
     }
   };
 
-  const undoProfileImportQuery = useQuery<{ available: boolean; savedAt?: string }>({
-    queryKey: backupKeys.importProfileUndo(),
-    queryFn: () => api.get("/backup/import-profile/undo"),
-    retry: false,
-  });
+  const undoOffer = useProfileImportUndoOffer().data;
   // A copy can exist without the record Undo needs; it can still be deleted to free its space.
-  const safetyCopySavedAt = undoProfileImportQuery.data?.savedAt;
-  const undoSavedAt = undoProfileImportQuery.data?.available ? safetyCopySavedAt : undefined;
+  const safetyCopySavedAt = undoOffer?.savedAt;
+  const undoSavedAt = undoOffer?.available ? safetyCopySavedAt : undefined;
+  const lastImportUnfinished = undoOffer?.unfinished === true;
+  /** Undo and Delete name the copy their dialog showed; the server refuses when it is no longer the newest. */
+  const undoUrl = `/backup/import-profile/undo?copy=${encodeURIComponent(undoOffer?.copy ?? "")}`;
+  /** Why the server refused Undo or Delete, in the person's language; null for any other failure. */
+  const safetyCopyRefusal = (reply: unknown) => {
+    const code = isJsonRecord(reply) ? reply.code : undefined;
+    if (code === "PROFILE_IMPORT_RUNNING") return localizeUi("ui.panels.importsettings.profileImportStillRunning");
+    if (code === "SAFETY_COPY_CHANGED") return localizeUi("ui.panels.importsettings.safetyCopyChanged");
+    return null;
+  };
   const handleUndoProfileImport = async () => {
     if (!undoSavedAt) return;
     const confirmed = await showConfirmDialog({
@@ -6154,13 +6162,13 @@ function ProfileImportSettings() {
       elapsedSeconds: 0,
     });
     try {
-      const res = await api.raw("/backup/import-profile/undo", {
+      const res = await api.raw(undoUrl, {
         method: "POST",
         headers: { Accept: "text/event-stream" },
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
-        throw new Error(data.message ?? data.error ?? res.statusText ?? "Unknown error");
+        throw new Error(safetyCopyRefusal(data) ?? data.message ?? data.error ?? res.statusText ?? "Unknown error");
       }
       await followProfileImportStream(res, startedAt, true);
     } catch (err) {
@@ -6184,19 +6192,24 @@ function ProfileImportSettings() {
     if (!safetyCopySavedAt) return;
     const confirmed = await showConfirmDialog({
       title: localizeUi("ui.panels.importsettings.deleteSafetyCopy"),
-      message: localizeUi("ui.panels.importsettings.deleteSafetyCopyConfirm", {
-        savedAt: new Date(safetyCopySavedAt).toLocaleString(uiLocale()),
-      }),
+      message: localizeUi(
+        lastImportUnfinished
+          ? "ui.panels.importsettings.deleteUnfinishedSafetyCopyConfirm"
+          : "ui.panels.importsettings.deleteSafetyCopyConfirm",
+        { savedAt: new Date(safetyCopySavedAt).toLocaleString(uiLocale()) },
+      ),
       confirmLabel: localizeUi("ui.panels.importsettings.deleteSafetyCopy"),
       cancelLabel: localizeUi("ui.panels.importsettings.cancel"),
       tone: "destructive",
     });
     if (!confirmed) return;
     try {
-      await api.delete("/backup/import-profile/undo");
+      // The dialog above said what an import that did not finish loses; the server deletes that copy only if it did.
+      await api.delete(lastImportUnfinished ? `${undoUrl}&unfinished=true` : undoUrl);
       toast.success(localizeUi("ui.panels.importsettings.deleteSafetyCopyComplete"));
     } catch (err) {
-      const message = err instanceof Error ? err.message : "network/server error";
+      const refusal = err instanceof ApiError ? safetyCopyRefusal(err.payload) : null;
+      const message = refusal ?? (err instanceof Error ? err.message : "network/server error");
       toast.error(localizeUi("ui.panels.importsettings.deleteSafetyCopyFailedValue", { value: message }));
     } finally {
       void qc.invalidateQueries({ queryKey: backupKeys.importProfileUndo() });
@@ -6231,6 +6244,12 @@ function ProfileImportSettings() {
       </SettingsPrimaryButton>
       {safetyCopySavedAt && (
         <div className="flex flex-col gap-1">
+          {lastImportUnfinished && (
+            <div className="flex items-start gap-2 rounded-lg border border-[var(--marinara-app-accent-solid)]/30 bg-[var(--marinara-app-accent-solid)]/10 px-3 py-2 text-xs text-[var(--marinara-app-accent-solid)]">
+              <AlertTriangle size="0.875rem" className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{localizeUi("ui.panels.importsettings.lastImportUnfinished")}</span>
+            </div>
+          )}
           {undoSavedAt && (
             <SettingsButton
               onClick={() => void handleUndoProfileImport()}
