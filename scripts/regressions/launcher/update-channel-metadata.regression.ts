@@ -81,6 +81,7 @@ try {
       assert.equal(check.updateAvailable, false);
       assert.equal(check.channelSwitch, false);
       assert.equal(check.applyAvailable, false);
+      assert.equal(check.applyUnavailableReason, "unsupported-install");
       assert.equal(check.manualUpdateCommand, null);
       assert.equal(check.manualUpdateHint, null, "nothing tells a person to download the app by hand");
     }
@@ -92,6 +93,7 @@ try {
     const apply = await app.inject({ method: "POST", url: "/api/updates/apply", payload: { confirm: true } });
     assert.equal(apply.statusCode, 400, apply.body);
     assert.equal(apply.json().installType, "desktop-app");
+    assert.equal(apply.json().applyUnavailableReason, "unsupported-install");
     assert.equal(apply.json().manualUpdateHint, null);
     assert.doesNotMatch(apply.json().message, /download/iu);
     assert.equal(fetches, 0, "nor do the other two routes");
