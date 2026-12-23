@@ -314,6 +314,17 @@ export const claudeCodeStatus = () => resolver.status();
 /** The connection editor's Try again. */
 export const retryClaudeCodeDownload = () => resolver.retry();
 
+/**
+ * The server's environment for a Claude Code run. A server started from the Claude desktop app inherits
+ * `claude-desktop` as its entrypoint. Claude Code then sends the end of every reply to the model once more, to decide
+ * whether to notify the person. Without it, the SDK sets its own value.
+ */
+export function claudeCodeHostEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  delete env.CLAUDE_CODE_ENTRYPOINT;
+  return env;
+}
+
 /** SDK option pointing at the Claude Code to run, or nothing to keep the bundled build. */
 export async function claudeCodeExecutableOption(): Promise<{ pathToClaudeCodeExecutable?: string }> {
   const option = await resolver.executableOption();

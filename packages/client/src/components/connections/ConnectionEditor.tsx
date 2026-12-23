@@ -3060,7 +3060,10 @@ export function ConnectionEditor({
                       const defaultModel = MODEL_LISTS[key]?.[0];
                       setLocalProvider(key);
                       // On NanoGPT caching bills outside the subscription, so it never carries over.
-                      if (key === "nanogpt") setLocalEnableCaching(false);
+                      if (key === "nanogpt") {
+                        setLocalEnableCaching(false);
+                        setLocalAnthropicExtendedCacheTtl(false);
+                      }
                       // Auto-fill base URL
                       setLocalBaseUrl(info.defaultBaseUrl);
                       // The base URL and model are reset, so the old image service must be picked again;

@@ -2207,12 +2207,14 @@ export class OpenAIProvider extends BaseLLMProvider {
   ): LLMUsage | undefined {
     if (!usage) return undefined;
     OpenAIProvider.logRawUsage(usage, options);
+    const details = usage.prompt_tokens_details;
     return {
       promptTokens: usage.prompt_tokens ?? 0,
       completionTokens: usage.completion_tokens ?? 0,
       totalTokens: usage.total_tokens ?? (usage.prompt_tokens ?? 0) + (usage.completion_tokens ?? 0),
-      cachedPromptTokens: usage.prompt_tokens_details?.cached_tokens ?? usage.cache_read_input_tokens,
-      cacheWritePromptTokens: usage.prompt_tokens_details?.cache_write_tokens ?? usage.cache_creation_input_tokens,
+      cachedPromptTokens: details?.cached_tokens || (usage.cache_read_input_tokens ?? details?.cached_tokens),
+      cacheWritePromptTokens:
+        details?.cache_write_tokens || (usage.cache_creation_input_tokens ?? details?.cache_write_tokens),
       completionReasoningTokens: usage.completion_tokens_details?.reasoning_tokens,
       completionAudioTokens: usage.completion_tokens_details?.audio_tokens,
       acceptedPredictionTokens: usage.completion_tokens_details?.accepted_prediction_tokens,

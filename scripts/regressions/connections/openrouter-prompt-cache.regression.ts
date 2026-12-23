@@ -292,6 +292,23 @@ try {
     assert.deepEqual(body.messages[2].content, [text("u1", fiveMinutes)]);
     assert.equal(marks(body), 2);
   });
+
+  await test("Cache counts come from NanoGPT's Anthropic fields when the OpenAI ones are missing or zero", () => {
+    const read = (usage: Record<string, unknown>) => {
+      const { extractChatCompletionsUsage } = OpenAIProvider as unknown as {
+        extractChatCompletionsUsage(usage: unknown, options: object): Record<string, number | undefined>;
+      };
+      const counts = extractChatCompletionsUsage(usage, {});
+      return [counts.cachedPromptTokens, counts.cacheWritePromptTokens];
+    };
+    const anthropic = { cache_read_input_tokens: 60, cache_creation_input_tokens: 5 };
+    assert.deepEqual(read(anthropic), [60, 5]);
+    assert.deepEqual(
+      read({ ...anthropic, prompt_tokens_details: { cached_tokens: 0, cache_write_tokens: 0 } }),
+      [60, 5],
+    );
+    assert.deepEqual(read({ prompt_tokens_details: { cached_tokens: 0 } }), [0, undefined], "a zero stays a zero");
+  });
 } finally {
   await server.close();
 }

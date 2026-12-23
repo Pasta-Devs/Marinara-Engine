@@ -157,6 +157,35 @@ try {
       (await sentEntries()).map((entry) => JSON.stringify(entry).includes("cache_control")),
       [true, false, false, false],
     );
+    // Two replies in a row (a group chat) are joined once the split has moved past them, a tool result has no text, and
+    // Anthropic refuses a marker on empty text: each time the marker goes on the message before.
+    for (const anchor of [
+      [
+        { role: "user", content: "Past user" },
+        { role: "assistant", content: "Mira", historyCacheBreakpoint: true },
+        { role: "assistant", content: "Theo" },
+      ],
+      [
+        { role: "user", content: "Past user" },
+        { role: "assistant", content: " ", historyCacheBreakpoint: true },
+      ],
+      [
+        { role: "assistant", content: "Past reply" },
+        { role: "tool", content: "4", tool_call_id: "roll", historyCacheBreakpoint: true },
+        { role: "assistant", content: "Rolled" },
+      ],
+    ] as ChatMessage[][]) {
+      const tail: ChatMessage[] = [
+        { role: "user", content: "Rain" },
+        { role: "assistant", content: "Recent reply" },
+        { role: "user", content: "Latest" },
+      ];
+      await provider.chatComplete([...anchor, ...tail], { model: "claude-opus-5" });
+      const marked = (await sentEntries()).map((entry) => JSON.stringify(entry).includes("cache_control"));
+      assert.equal(marked.indexOf(true), 0, anchor[1]!.content || "empty");
+      assert.equal(marked.filter(Boolean).length, 1);
+      assert.equal(env().DISABLE_PROMPT_CACHING, "1");
+    }
     // Text goes last in an entry with pictures, and the marker goes on the text.
     const pictures = splitTurn("Rain", { role: "user", images: ["data:image/png;base64,AAAA"] });
     await provider.chatComplete(
@@ -171,15 +200,29 @@ try {
         ["text", true],
       ],
     );
-    // Nothing to mark: an empty anchor, an anchor Claude Code marks itself, and a host with caching off.
+    // An API key in the server's own environment pays API prices too.
+    const hostKey = process.env.ANTHROPIC_API_KEY;
+    process.env.ANTHROPIC_API_KEY = "sk-ant-host";
+    await provider.chatComplete(splitTurn("Rain"), { model: "claude-opus-5" });
+    assert.match(JSON.stringify(await sentEntries()), /"ttl":"5m"/u);
+    if (hostKey === undefined) delete process.env.ANTHROPIC_API_KEY;
+    else process.env.ANTHROPIC_API_KEY = hostKey;
+    // Nothing to mark: a changing system section that goes ahead of the history, an anchor Claude Code marks itself,
+    // and a host with caching off.
     const unmarked = async (messages: ChatMessage[], reason: string) => {
       await provider.chatComplete(messages, { model: "claude-opus-5" });
       assert.ok(!JSON.stringify(await sentEntries()).includes("cache_control"), reason);
     };
-    await unmarked(splitTurn("Rain", { content: " " }), "an empty turn takes no marker");
+    await unmarked(
+      splitTurn("Rain").map((message) => (message.content === "Rain" ? { ...message, role: "system" } : message)),
+      "a changed system prompt leaves nothing to reuse",
+    );
     assert.equal(env().DISABLE_PROMPT_CACHING, undefined);
     await unmarked([...splitTurn("Rain").slice(0, 3), { role: "user", content: "Latest" }], "the last entry has one");
     assert.equal(env().DISABLE_PROMPT_CACHING, undefined);
+    process.env.DISABLE_PROMPT_CACHING = "0";
+    await provider.chatComplete(splitTurn("Rain"), { model: "claude-opus-5" });
+    assert.ok(JSON.stringify(await sentEntries()).includes("cache_control"), "0 is not off");
     process.env.DISABLE_PROMPT_CACHING = "1";
     await unmarked(splitTurn("Rain"), "caching the host turned off stays off");
   } finally {

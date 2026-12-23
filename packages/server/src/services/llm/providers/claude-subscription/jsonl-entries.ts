@@ -323,11 +323,20 @@ export function assembleEntries(
  */
 export function splitHistoryCacheIndex(history: readonly ChatMessage[]): number {
   let index = historyCacheAnchorIndex(history);
-  // Claude Code joins two user turns in a row and ends the first on a line break. Next turn that message is followed by
-  // a reply and has no break, so its text differs: mark the newest message before it that is never joined that way.
-  while (index >= 0 && history[index]!.role !== "assistant" && history[index + 1]?.role !== "assistant") index--;
-  // On the last entry, Claude Code's own marker already covers it. Anthropic refuses a marker on empty text.
-  return index < history.length - 1 && history[index]?.content?.trim() ? index : -1;
+  // On the last entry, Claude Code's own marker already covers it.
+  if (index === history.length - 1) return -1;
+  while (index >= 0 && !takesCacheMarker(history[index]!, history[index + 1]!)) index--;
+  return index;
+}
+
+/**
+ * Two turns in a row from the same side are joined: user turns by Claude Code, replies by Marinara once the split has
+ * moved past them. The first one's text then differs next turn, so the marker needs a change of sides after it.
+ * Anthropic refuses a marker on empty text, and a tool result has no text block to carry one.
+ */
+function takesCacheMarker(message: ChatMessage, next: ChatMessage): boolean {
+  if ((message.role === "assistant") === (next.role === "assistant")) return false;
+  return message.role !== "tool" && !!message.content?.trim();
 }
 
 /**

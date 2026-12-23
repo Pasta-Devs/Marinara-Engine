@@ -17,7 +17,7 @@
 import type { PlanUsage, PlanUsageWindow, PlanUsageWindowId } from "@marinara-engine/shared";
 import { logger } from "../../../../lib/logger.js";
 import { loadSdk } from "../claude-subscription.provider.js";
-import { claudeCodeExecutableOption } from "./installed-cli.js";
+import { claudeCodeExecutableOption, claudeCodeHostEnv } from "./installed-cli.js";
 import { isRecord } from "../../../../utils/large-json.js";
 
 /** Usage reads are informational, so they fail fast rather than hold a handler open. */
@@ -77,7 +77,7 @@ async function readClaudePlanUsage(): Promise<PlanUsage> {
         // The same Claude Code the chat runs, so the login and version match.
         ...(await claudeCodeExecutableOption()),
         // No ANTHROPIC_API_KEY override: the plan windows belong to the login.
-        env: { ...process.env, ENABLE_CLAUDEAI_MCP_SERVERS: "false" },
+        env: { ...claudeCodeHostEnv(), ENABLE_CLAUDEAI_MCP_SERVERS: "false" },
       },
     });
     const raw = await handle.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true });

@@ -47,8 +47,14 @@ import {
   splitHistoryForResume,
   type CacheControl,
 } from "./claude-subscription/jsonl-entries.js";
+import { historyCacheAnchorIndex } from "../history-cache-breakpoint.js";
 import { ResumeSessionStore, resumeScratchCwd } from "./claude-subscription/session-store.js";
-import { claudeCodeExecutableOption, claudeSignInAdvice, SDK_VERSION } from "./claude-subscription/installed-cli.js";
+import {
+  claudeCodeExecutableOption,
+  claudeCodeHostEnv,
+  claudeSignInAdvice,
+  SDK_VERSION,
+} from "./claude-subscription/installed-cli.js";
 import {
   collectSdkErrorDetails,
   extractSystemPrompt,
@@ -248,7 +254,12 @@ function buildResumeSelection(messages: ChatMessage[], model: string, cacheTtl: 
   );
   // The history has no system messages, so its entries line up with it. A host that turned Claude Code's caching off
   // gets no marker from Marinara either.
-  const cacheIndex = process.env.DISABLE_PROMPT_CACHING ? -1 : splitHistoryCacheIndex(split.history);
+  const hostCachingOff = /^(?:1|true|yes|on)$/iu.test(process.env.DISABLE_PROMPT_CACHING?.trim() ?? "");
+  // With role formatting off, a changing system section after the split goes into the system prompt, ahead of the
+  // marker. Nothing older can be reused then, so Claude Code's own markers stay, which at least serve a swipe.
+  const anchor = historyCacheAnchorIndex(messages);
+  const systemAfterSplit = anchor >= 0 && messages.slice(anchor).some((message) => message.role === "system");
+  const cacheIndex = hostCachingOff || systemAfterSplit ? -1 : splitHistoryCacheIndex(split.history);
   if (cacheIndex >= 0) markHistoryCacheEntry(entries[cacheIndex]!, { type: "ephemeral", ttl: cacheTtl });
   logger.debug(
     "[claude-subscription] resume path: shape=%s sessionId=%s historyLen=%d cacheIndex=%d",
@@ -324,7 +335,7 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
       contextFit.messages,
       options.model,
       // Marinara's own marker has to name a time. These are Claude Code's defaults: an hour on a plan, 5 minutes on a key.
-      promptCacheTtl ?? (this.apiKey ? "5m" : "1h"),
+      promptCacheTtl ?? (this.apiKey || process.env.ANTHROPIC_API_KEY ? "5m" : "1h"),
     );
 
     const { query } = await loadSdk();
@@ -458,14 +469,11 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
     // `ANTHROPIC_API_KEY` is the opt-in API-billing fallback when the
     // connection sets an explicit key.
     sdkOptions.env = {
-      ...process.env,
+      ...claudeCodeHostEnv(),
       ENABLE_CLAUDEAI_MCP_SERVERS: "false",
       ...(this.apiKey ? { ANTHROPIC_API_KEY: this.apiKey } : {}),
       ...(ownCacheMarker ? { DISABLE_PROMPT_CACHING: "1" } : {}),
     };
-    // A server started from the Claude desktop app inherits `claude-desktop` here. Claude Code then sends the end of
-    // every reply to the model once more, to decide whether to notify the person. The SDK sets its own value instead.
-    delete sdkOptions.env.CLAUDE_CODE_ENTRYPOINT;
     // Run the host's self-updating Claude Code when it is at least as new as the
     // SDK's bundled build, so new models work without an SDK bump. Without a
     // bundled build, a person's first message may wait for Claude Code to
