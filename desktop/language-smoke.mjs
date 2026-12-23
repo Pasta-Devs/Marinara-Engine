@@ -13,7 +13,8 @@
 // - a move of the data folder in a right-to-left language, on a packaged app: a refused folder is named, the move runs
 //   to its end under texts that hold markup and the word of its Cancel, and the progress window shows them as text;
 // - the next start speaks the language from its first menu on, and says in it that the data folder is gone;
-// - packs that cannot be used, a start with one of them, and a pack from before the app had texts of its own: English.
+// - packs that cannot be used, a start with one of them, and a pack from before the app had texts of its own: English;
+// - on a packaged app, a first-run copy that is refused stays refused when the pack's words for it are "done".
 import assert from "node:assert/strict";
 import {
   existsSync,
@@ -128,9 +129,20 @@ const recordFile = join(scratch, "shown.jsonl");
 writeFileSync(
   stub,
   `const { app, BrowserWindow, dialog, Menu } = require("electron");
-const { appendFileSync } = require("node:fs");
+const { appendFileSync, mkdirSync, writeFileSync } = require("node:fs");
 const record = (entry) => appendFileSync(${JSON.stringify(recordFile)}, JSON.stringify(entry) + "\\n");
 globalThis.answers = JSON.parse(process.env.SMOKE_ANSWERS || "[]");
+// The old install's server "starts" once the app has looked at the install and says what it found, before it copies.
+const lease = process.env.SMOKE_LEASE;
+const write = process.stdout.write.bind(process.stdout);
+if (lease)
+  process.stdout.write = (chunk, ...rest) => {
+    if (String(chunk).includes("[first run]")) {
+      mkdirSync(lease, { recursive: true });
+      writeFileSync(lease + "/owner.json", JSON.stringify({ pid: process.pid }));
+    }
+    return write(chunk, ...rest);
+  };
 BrowserWindow.prototype.show = function () {};
 app.focus = () => {};
 app.dock?.hide();
@@ -481,6 +493,32 @@ try {
 
   await quitApp(app());
   running = null;
+
+  if (packaged) {
+    await check('a refused copy stays refused when the pack\'s words for it are "done"', async () => {
+      const [other, old] = [join(scratch, "other profile"), join(scratch, "old data")];
+      const { storageFormat } = JSON.parse(readFileSync(join(desktop, "../storage-format.json"), "utf8"));
+      mkdirSync(join(old, "storage"), { recursive: true });
+      writeFileSync(join(old, "storage", "manifest.json"), JSON.stringify({ version: storageFormat }));
+      writeFileSync(join(old, ".env"), `PORT=${await freePort()}\n`);
+      mkdirSync(other);
+      writeFileSync(join(other, "desktop-settings.json"), JSON.stringify({ language: "de" }));
+      const done = pack("de", { "desktop.firstRun.startedDuringCopy": "done" });
+      writeFileSync(join(other, "desktop-language.json"), JSON.stringify(done));
+      const args = ["--hidden", `--take-over-from=${old}`, `--user-data-dir=${other}`];
+      running = await launchApp(packaged, args, {
+        ...{ stub, cwd: scratch },
+        env: { ...env, SMOKE_LEASE: join(old, "storage", ".writer-lease") },
+      });
+      // An app with an inspector session waits for it to close before it exits.
+      running.socket.close();
+      const code = await Promise.race([running.closed, sleep(30_000, "still running")]);
+      assert.equal(code, 1, `the app says why and quits:\n${running.output()}`);
+      assert.match(running.output(), /The copy did not finish\. done Your old install was not changed/u);
+      assert.equal(existsSync(join(other, "data", "storage")), false, "nothing was copied");
+      running = null;
+    });
+  }
 } catch (error) {
   failed += 1;
   console.log(running?.output() ?? "");

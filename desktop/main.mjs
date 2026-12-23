@@ -1138,7 +1138,7 @@ async function takeOverWithoutDialogs(/** @type {string} */ folder, /** @type {s
   if (outcome === "cancelled") return refuse(t("desktop.firstRun.copyCancelled"), 1);
   if (outcome !== "done")
     return refuse(
-      `${t("desktop.firstRun.copyFailed")}. ${t("desktop.firstRun.copyFailedDetail", { reason: outcome })}`,
+      `${t("desktop.firstRun.copyFailed")}. ${t("desktop.firstRun.copyFailedDetail", { reason: outcome.failed })}`,
       1,
     );
   process.stdout.write(`  [first run] ${t("desktop.firstRun.copied")}. ${copiedText()}\n`);
@@ -1218,7 +1218,7 @@ async function chooseAndCopy(appDataDir) {
       await showMessage({
         type: "error",
         message: t("desktop.firstRun.copyFailed"),
-        detail: t("desktop.firstRun.copyFailedDetail", { reason: outcome }),
+        detail: t("desktop.firstRun.copyFailedDetail", { reason: outcome.failed }),
         buttons: [t("desktop.button.back")],
         noLink: true,
       });
@@ -1364,9 +1364,15 @@ cancel.addEventListener("click", () => { cancel.disabled = true; document.title 
 }
 
 /**
+ * How a copy ended. A failure says why in the language spoken now, so it is never told from the other two by its words.
+ * @typedef {"done" | "cancelled" | { failed: string }} CopyOutcome
+ */
+
+/**
  * Copies with a progress window, whose Cancel stops the copy.
  * @param {{ title: string, note: string, plan: import("./take-over.mjs").CopyPlan, tag: string }} what
- * @param {(onProgress: (copied: { bytes: number, files: number }) => void) => Promise<string>} copy
+ * @param {(onProgress: (copied: { bytes: number, files: number }) => void) => Promise<CopyOutcome>} copy
+ * @returns {Promise<CopyOutcome>}
  */
 async function copyWithProgress({ title, note, plan, tag }, copy) {
   const line = progressText(plan, 0, 0);
@@ -1388,7 +1394,7 @@ async function copyWithProgress({ title, note, plan, tag }, copy) {
  * @param {import("./take-over.mjs").Prepared} prepared
  * @param {string} appDataDir
  * @param {(copied: { bytes: number, files: number }) => void} onProgress
- * @returns {Promise<string>}
+ * @returns {Promise<CopyOutcome>}
  */
 async function copyAndPutInPlace(prepared, appDataDir, onProgress) {
   const controller = new AbortController();
@@ -1419,11 +1425,11 @@ async function copyAndPutInPlace(prepared, appDataDir, onProgress) {
     } catch {
       // The next start removes it.
     }
-    if (!(error instanceof TakeOverError)) return t("desktop.copy.failed", { detail: problemText(error) });
-    if (error.reason === "changed") return t("desktop.firstRun.fileChanged", { file: error.path });
-    if (error.reason === "different") return t("desktop.copy.fileDiffers", { file: error.path });
-    if (error.reason === "started") return t("desktop.firstRun.startedDuringCopy");
-    return t("desktop.firstRun.hasData", { folder: appDataDir });
+    if (!(error instanceof TakeOverError)) return { failed: t("desktop.copy.failed", { detail: problemText(error) }) };
+    if (error.reason === "changed") return { failed: t("desktop.firstRun.fileChanged", { file: error.path }) };
+    if (error.reason === "different") return { failed: t("desktop.copy.fileDiffers", { file: error.path }) };
+    if (error.reason === "started") return { failed: t("desktop.firstRun.startedDuringCopy") };
+    return { failed: t("desktop.firstRun.hasData", { folder: appDataDir }) };
   } finally {
     copying = null;
     if (quitAfterCopy) {
@@ -1571,23 +1577,28 @@ async function chooseNewPlace() {
 /** The move itself, between the server's stop and its next start: on the new folder, or on the old one again. */
 async function moveDataFolder(/** @type {NonNullable<typeof move>} */ current) {
   const { from, to } = current;
+  /** @type {CopyOutcome} */
   let outcome;
   try {
     const plan = await planMove(from, storeOf(from));
     const noRoom = await roomRefusal(plan.bytes, to);
     outcome = noRoom
-      ? placeRefusalText(noRoom)
+      ? { failed: placeRefusalText(noRoom) }
       : await copyWithProgress(
           { title: t("desktop.move.moving"), note: t("desktop.move.movingNote"), plan, tag: "data folder" },
           (onProgress) => copyToNewPlace(current, plan, onProgress),
         );
   } catch (error) {
-    outcome = t("desktop.copy.failed", { detail: problemText(error) });
+    outcome = { failed: t("desktop.copy.failed", { detail: problemText(error) }) };
   }
   if (outcome === "done") return;
   move = null;
   if (outcome !== "cancelled")
-    tell("error", t("desktop.move.notMoved"), t("desktop.move.notMovedDetail", { reason: outcome, folder: from }));
+    tell(
+      "error",
+      t("desktop.move.notMoved"),
+      t("desktop.move.notMovedDetail", { reason: outcome.failed, folder: from }),
+    );
 }
 
 /**
@@ -1597,7 +1608,7 @@ async function moveDataFolder(/** @type {NonNullable<typeof move>} */ current) {
  * @param {NonNullable<typeof move>} current
  * @param {import("./take-over.mjs").CopyPlan & { newest: number }} plan
  * @param {(copied: { bytes: number, files: number }) => void} onProgress
- * @returns {Promise<string>}
+ * @returns {Promise<CopyOutcome>}
  */
 async function copyToNewPlace(current, plan, onProgress) {
   const { from, to } = current;
@@ -1651,7 +1662,7 @@ async function copyToNewPlace(current, plan, onProgress) {
           : reason === "started"
             ? t("desktop.move.startedDuringMove")
             : t("desktop.copy.failed", { detail: problemText(error) });
-    return `${why} ${removed}`.trim();
+    return { failed: `${why} ${removed}`.trim() };
   } finally {
     copying = null;
     if (quitAfterCopy) {
@@ -1942,7 +1953,7 @@ async function moveWithoutDialogs(/** @type {string} */ folder) {
   if (outcome === "done") return true;
   move = null;
   return refuse(
-    `${t("desktop.move.notMoved")}. ${outcome === "cancelled" ? "" : t("desktop.move.notMovedDetail", { reason: outcome, folder: from })}`,
+    `${t("desktop.move.notMoved")}. ${outcome === "cancelled" ? "" : t("desktop.move.notMovedDetail", { reason: outcome.failed, folder: from })}`,
     1,
   );
 }
