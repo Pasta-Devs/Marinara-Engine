@@ -75,11 +75,11 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
     }
 
     /**
-     * Starts the Engine's core in its own web view under Capacitor's, replacing one already running. The connect screen's
-     * HostPlugin.startOnPhone() calls it, and in a debug build CoreEntry (src/debug/); check-android-release.mjs fails
-     * when a release build has another caller. Returns why the core cannot run in the installed WebView, without starting
-     * it, or null once it is starting. A core that is stopping first
-     * writes its pending saves, and the new one starts after it has gone, so two never share the files. UI thread.
+     * Starts the Engine's core in its own web view under Capacitor's, replacing one already running. The connect
+     * screen's HostPlugin.startOnPhone() calls it, and in a debug build CoreEntry (src/debug/);
+     * check-android-release.mjs fails when a release build has another caller. Returns why the core cannot run in the
+     * installed WebView, without starting it, or null once it is starting. A core that is stopping first writes its
+     * pending saves, and the new one starts after it has gone, so two never share the files. UI thread.
      *
      * @param page  the page in assets/core/: CoreView.PAGE, or a debug build's check page; null only stops the core
      * @param text  base64 text in place of ArrayBuffers on every channel, as a WebView without WEB_MESSAGE_ARRAY_BUFFER
@@ -122,7 +122,7 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
      * Shows the Engine's interface on this phone's core in Capacitor's web view, in place of the connect screen or
      * another Engine. Call it once startCore()'s listener hears "ready": the interface's requests would wait for the
      * core, but every file the core reads as it starts goes through the threads that load and draw the interface, which
-     * slows both. Its callers are startCore()'s. The CHANGE_SERVER shortcut leads back to the connect screen. UI thread.
+     * slows both. The same two call it as startCore(). The CHANGE_SERVER shortcut leads back to the connect screen. UI thread.
      */
     void openInterface() throws IOException {
         host().openInterface();

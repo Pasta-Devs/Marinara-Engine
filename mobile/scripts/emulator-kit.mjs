@@ -1,7 +1,8 @@
 // @ts-check
-// What the emulator checks that drive the Engine's core in the Android app share (emulator-core.mjs and
-// emulator-interface.mjs): adb, the debug build's driver (CoreDriver.java), the app's pages through Chrome DevTools,
-// memory, and a stand-in provider for the core's model calls. No npm dependencies.
+// What the emulator checks that drive the Engine's core in the Android app share (emulator-core.mjs,
+// emulator-interface.mjs and emulator-this-phone.mjs): adb, the emulator's settings for drawing the Engine's Home, the
+// debug build's driver (CoreDriver.java), the app's pages through Chrome DevTools, memory, and a stand-in provider for
+// the core's model calls. No npm dependencies.
 import { execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:http";
@@ -14,6 +15,11 @@ export const DRIVER_PORT = 9341;
 export const ADB = process.env.ADB ?? "adb";
 /** The emulator's name for this machine. */
 export const HOST = "10.0.2.2";
+/** Where the interface on the phone's core is, unless another app holds the port (InterfaceServer.PORTS). */
+export const INTERFACE = "http://127.0.0.1:27860";
+/** The cookie that holds the secret of the interface's server (InterfaceServer.java). */
+export const SECRET = "marinara_app_interface";
+const WEBVIEW_FLAGS = "/data/local/tmp/webview-command-line";
 
 /** @param {number} ms */
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -41,6 +47,54 @@ export async function waitFor(what, test, timeoutMs = 90_000, everyMs = 250) {
   }
   throw new Error(`Timed out waiting for ${what}${lastError instanceof Error ? ` (${lastError.message})` : ""}`);
 }
+
+/** Whether an app's screen is the one in front. @param {string} name the app's package */
+export const inFront = (name) =>
+  new RegExp(`(?:topResumedActivity=|mResumedActivity: )ActivityRecord\\{[^}]* ${name.replaceAll(".", "\\.")}/`).test(
+    adb("shell", "dumpsys", "activity", "activities"),
+  );
+
+/**
+ * Lets the emulator outlive the Engine's Home: the web view draws its tiles on the processor (its GPU rasterization
+ * crashed the emulator's software GPU seconds after Home) and the screen is halved in each direction with the same page
+ * size (a frame of Home took 0.6 s at full size). Both are put back when this process ends. Answers what it set.
+ */
+export function prepareScreen() {
+  process.on("exit", () => {
+    try {
+      const settings = `wm size reset; wm density reset; rm -f ${WEBVIEW_FLAGS}`;
+      execFileSync(ADB, ["shell", settings], { timeout: 15_000, stdio: "ignore" });
+    } catch {
+      // The emulator has gone, and its settings with it.
+    }
+  });
+  for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(1));
+  const [width, height] = (/(\d+)x(\d+)/.exec(adb("shell", "wm", "size")) ?? []).slice(1).map(Number);
+  const density = Number(/(\d+)/.exec(adb("shell", "wm", "density"))?.[1]);
+  if (!width || !height || !density) throw new Error("The emulator did not tell its screen's size");
+  adb("shell", "wm", "size", `${width / 2}x${height / 2}`);
+  adb("shell", "wm", "density", String(density / 2));
+  // Read by every web view of an Android made for testing. The app has no such switch.
+  adb("shell", `echo 'webview --disable-gpu-rasterization' > ${WEBVIEW_FLAGS}; chmod 644 ${WEBVIEW_FLAGS}`);
+  return `${width / 2}x${height / 2}, density ${density / 2}, no GPU rasterization`;
+}
+
+/**
+ * In an Engine's page from its start: keeps every request's timing, and in `window.qcHome` when the client's Home was
+ * drawn (its Home button and text are there, and two frames have gone by).
+ * @param {string} origin
+ */
+export const homeWatch = (origin) => `(() => {
+  if (window !== top || location.origin !== ${JSON.stringify(origin)} || "qcHome" in window) return;
+  performance.setResourceTimingBufferSize(5000);
+  window.qcHome = null;
+  const look = () => {
+    const home = document.querySelector('[aria-label="Home"]');
+    if (!home || (document.getElementById("root")?.innerText.trim().length ?? 0) <= 20) return setTimeout(look, 50);
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { window.qcHome = Date.now(); })));
+  };
+  look();
+})()`;
 
 // The driver
 

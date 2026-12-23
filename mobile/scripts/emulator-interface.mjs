@@ -21,10 +21,8 @@
 // - the renderer ended: the interface comes back on the same address with its chat;
 // - an activity that ended with the interface open, then an Engine at another port of this phone, which never gets the
 //   secret.
-// For the emulator's sake alone, the web view draws its tiles on the processor (its GPU rasterization crashed the
-// emulator's software GPU seconds after Home) and the screen is halved in each direction with the same page size (a
-// frame of Home took 0.6 s at full size). Both are put back at the end. The numbers come from an emulator on a PC
-// processor: they compare runs with each other, not a phone's speed.
+// The emulator draws Home with settings of its own (prepareScreen() in emulator-kit.mjs). The numbers come from an
+// emulator on a PC processor: they compare runs with each other, not a phone's speed.
 // It prints a line per check and writes interface.json, the pages' console and screenshots to --out.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -40,14 +38,19 @@ import {
   clockOffset,
   driver,
   forwardDriver,
+  homeWatch,
   HOST,
+  inFront,
+  INTERFACE,
   memory,
   openPage,
   PACKAGE,
   pidOf,
+  prepareScreen,
   ready,
   renderers,
   round,
+  SECRET,
   sleep,
   spread,
   startApp,
@@ -58,15 +61,11 @@ import {
 } from "./emulator-kit.mjs";
 
 const APP_ORIGIN = "https://localhost";
-/** Where the interface is unless another app holds the port (InterfaceServer.PORTS). */
-const INTERFACE = "http://127.0.0.1:27860";
-const SECRET = "marinara_app_interface";
 const DEVTOOLS_PORT = 9344;
 /** This machine's end of the interface's server, for requests written by hand. */
 const RAW_PORT = 9345;
 /** A port of the emulator's 127.0.0.1 behind which this machine listens, as another app on the phone would. */
 const OTHER_PORT = 46300;
-const WEBVIEW_FLAGS = "/data/local/tmp/webview-command-line";
 const MIB = 1 << 20;
 
 const { values, positionals } = parseArgs({
@@ -109,21 +108,7 @@ const screenshot = (name) =>
 /** @param {unknown} value */
 const js = (value) => JSON.stringify(value);
 
-/**
- * In the interface's page from its start: keeps every request's timing, and when the client's Home was drawn (its Home
- * button and text are there, and two frames have gone by).
- */
-const WATCH = `(() => {
-  if (window !== top || location.origin !== ${js(INTERFACE)} || "qcHome" in window) return;
-  performance.setResourceTimingBufferSize(5000);
-  window.qcHome = null;
-  const look = () => {
-    const home = document.querySelector('[aria-label="Home"]');
-    if (!home || (document.getElementById("root")?.innerText.trim().length ?? 0) <= 20) return setTimeout(look, 50);
-    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { window.qcHome = Date.now(); })));
-  };
-  look();
-})()`;
+const WATCH = homeWatch(INTERFACE);
 
 /** In the interface's page: a reply asked for as the client asks, with when each of its pieces reached the page. */
 const STREAM = `window.qcStream = async (chatId, userMessage) => {
@@ -243,12 +228,6 @@ async function startRequests(page) {
       .map((call) => `${call.path.slice(0, 80)} ${round(call.sent - call.asked)} + ${round(call.end - call.sent)} ms`),
   };
 }
-
-/** Whether an app's screen is the one in front. @param {string} name the app's package */
-const inFront = (name) =>
-  new RegExp(`(?:topResumedActivity=|mResumedActivity: )ActivityRecord\\{[^}]* ${name.replaceAll(".", "\\.")}/`).test(
-    adb("shell", "dumpsys", "activity", "activities"),
-  );
 
 /** The device's elapsed clock and wall clock at one moment. */
 async function clocks() {
@@ -412,25 +391,7 @@ adb("shell", "pm", "clear", PACKAGE);
 // Asked for by the app's own dialog on a phone; the smoke check goes through that dialog.
 adb("shell", "pm", "grant", PACKAGE, "android.permission.RECORD_AUDIO");
 adb("logcat", "-c");
-process.on("exit", () => {
-  try {
-    const settings = `wm size reset; wm density reset; rm -f ${WEBVIEW_FLAGS}`;
-    execFileSync(ADB, ["shell", settings], { timeout: 15_000, stdio: "ignore" });
-  } catch {
-    // The emulator has gone, and its settings with it.
-  }
-});
-for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(1));
-{
-  const [width, height] = (/(\d+)x(\d+)/.exec(adb("shell", "wm", "size")) ?? []).slice(1).map(Number);
-  const density = Number(/(\d+)/.exec(adb("shell", "wm", "density"))?.[1]);
-  assert.ok(width && height && density);
-  adb("shell", "wm", "size", `${width / 2}x${height / 2}`);
-  adb("shell", "wm", "density", String(density / 2));
-  // Read by every web view of an Android made for testing. The app has no such switch.
-  adb("shell", `echo 'webview --disable-gpu-rasterization' > ${WEBVIEW_FLAGS}; chmod 644 ${WEBVIEW_FLAGS}`);
-  report.screen = `${width / 2}x${height / 2}, density ${density / 2}, no GPU rasterization`;
-}
+report.screen = prepareScreen();
 
 startApp();
 forwardDriver();
