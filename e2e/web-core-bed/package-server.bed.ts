@@ -92,7 +92,9 @@ test("a package with a phone file runs, and one without it, or whose file cannot
   );
 });
 
-test("its route answers with Node's built-ins, a file beside its server and the packages it bundles", async ({}, info) => {
+test("its route answers with Node's built-ins, a file beside its server and the packages it bundles", async ({
+  browserName,
+}, info) => {
   const { uuid, nanoid, stack, ...facts } = await askPackage<Record<string, unknown>>("GET", "/facts");
   expect(facts).toEqual({
     version: "1.0.0",
@@ -107,7 +109,9 @@ test("its route answers with Node's built-ins, a file beside its server and the 
   expect(uuid).toMatch(/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/u);
   expect(nanoid).toMatch(/^[\w-]{21}$/u);
   await info.attach("an error's stack in package code", { body: String(stack), contentType: "text/plain" });
-  expect(stack).toContain(`marinara-package/${PHONE_PACKAGE_ID}@1.0.0/${PHONE_SERVER_FILE}`);
+  // WebKit's stack gives code from new Function no address at all.
+  const address = `marinara-package/${PHONE_PACKAGE_ID}@1.0.0/${PHONE_SERVER_FILE}`;
+  if (browserName === "chromium") expect(stack).toContain(address);
 });
 
 test("a chat's lock and the package's own context last across its awaits, and no request sees another's", async () => {

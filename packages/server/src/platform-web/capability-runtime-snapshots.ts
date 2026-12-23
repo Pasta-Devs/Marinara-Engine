@@ -96,7 +96,8 @@ export const createVerifiedRuntimeSnapshot: typeof Platform.createVerifiedRuntim
   const bytes = verified.files.get(phoneServer);
   if (!bytes) throw new Error(`Capability package ${id} has no verified phone server file`);
   loads += 1;
-  // An error's stack names the code by this address, so it says whose code it is.
+  // Chromium names the code by this address in an error's stack, so it says whose code it is. WebKit gives code from
+  // new Function no address there, so on an iPhone only the log line that reports the error names the package.
   const entrypoint = encodeURI(`marinara-package/${id}@${version}/${phoneServer}?${loads}`);
   const server = packagePathInside(capabilityPackagesPath("versions"), id, version, verified.entrypoint);
   waiting.set(entrypoint, { name: `${id}@${version}`, packageUrl: url.pathToFileURL(server).href, bytes });
