@@ -2131,7 +2131,9 @@ function dataInProgramFolder() {
 /** Why no update may start or be installed now, or null. */
 function updateRefusal() {
   if (moving()) return text.updateDuringMove;
-  return inProgramFolder ? text.dataInProgram(inProgramFolder, programFolder) : null;
+  // What the running server uses, and what the next one would: the .env may name another place by now.
+  const inProgram = inProgramFolder ?? dataInProgramFolder();
+  return inProgram ? text.dataInProgram(inProgram, programFolder) : null;
 }
 
 /** The person's yes: downloads the update and checks it, then stops the server. Until then nothing has changed. */
