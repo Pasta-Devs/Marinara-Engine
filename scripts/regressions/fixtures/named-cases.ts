@@ -37,7 +37,11 @@ export async function runNamedCases(cases: RegressionCase[]) {
   const failed: string[] = [];
   for (const regression of cases) {
     try {
-      await waitFor(regression.run(), "the case ends");
+      // The case starts a step later, so its own waits come after this one and the innermost is the one that fails.
+      await waitFor(
+        Promise.resolve().then(() => regression.run()),
+        "the case ends",
+      );
       console.log(`ok - ${regression.name}`);
     } catch (error) {
       failed.push(regression.name);
