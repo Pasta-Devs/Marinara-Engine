@@ -41,7 +41,7 @@ import {
   InvalidMessageCursorError,
 } from "../../../packages/server/src/services/storage/chats.storage.js";
 import { createMessageTrashStorage } from "../../../packages/server/src/services/storage/message-trash.storage.js";
-import { runNamedCases } from "../fixtures/named-cases.js";
+import { runNamedCases, waitFor } from "../fixtures/named-cases.js";
 
 if (process.env.MARINARA_EAGER_STORAGE === "1" || process.env.MARINARA_EAGER_STORAGE === "true") {
   // Eager storage reads every table at start-up, so nothing is read after it and there is nothing to wait for.
@@ -81,30 +81,6 @@ fs.readFileSync = function guardedReadFileSync(this: unknown, ...args: Parameter
 syncBuiltinESMExports();
 
 // ── Waiting: a case waits for events, never for a number of turns or milliseconds ──
-
-/** The waits in progress, the innermost last. */
-const waits: { fail: () => void }[] = [];
-
-// When nothing is left that could settle a top-level await, Node ends the process (exit code 13) and does not say what
-// was awaited. The event loop runs empty first, so the innermost wait fails there and names it. This is not a time
-// limit: while a slow disk still has a write to finish, the loop is not empty.
-process.on("beforeExit", () => {
-  const wait = waits.at(-1);
-  if (wait) setImmediate(wait.fail);
-});
-
-/** Awaits `work`, and fails with `label` (what should happen) when nothing is left that could settle it. */
-async function waitFor<T>(work: T, label: string): Promise<Awaited<T>> {
-  let reject!: (error: Error) => void;
-  const stuck = new Promise<never>((_, onStuck) => (reject = onStuck));
-  const wait = { fail: () => reject(new Error(`Nothing is left that could make this happen: ${label}`)) };
-  waits.push(wait);
-  try {
-    return await Promise.race([work, stuck]);
-  } finally {
-    waits.splice(waits.indexOf(wait), 1);
-  }
-}
 
 const conditionChecks = new Set<() => void>();
 /** Has every waitUntil check its condition again. Whatever changes something a case waits for calls it. */
