@@ -130,9 +130,9 @@ export function AgentCatalogView() {
   const all = useMemo(() => {
     if (!catalog.data) return [];
     // A phone keeps an installed version it runs when the catalog's newer one would not run there: no update is shown.
-    const packages = catalog.data.packages.filter((entry) => {
+    const packages = catalog.data.packages.map((entry) => {
       const item = installedById.get(entry.manifest.id);
-      return packageRunsHere(entry) || !item || !packageRunsHere(item);
+      return item && packageRunsHere(item) && !packageRunsHere(entry) ? { ...entry, manifest: item.manifest } : entry;
     });
     const listed = new Set(packages.map((entry) => entry.manifest.id));
     // Installed packages that left the catalog (like the retired Slurp Legacy) stay listed so they can be uninstalled.

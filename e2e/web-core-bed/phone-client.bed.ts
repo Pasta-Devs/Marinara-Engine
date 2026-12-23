@@ -478,6 +478,27 @@ const SCREENS: Screen[] = [
     absent: [NO_PHONE_VERSION],
   },
   {
+    // It keeps its place in the catalogue, and the phone keeps the version it runs.
+    name: "an agent a phone runs, whose next version it does not",
+    ui: () => ({ agentCatalogOpen: true }),
+    saved: {
+      ...agentsFromBackup([{ id: "tides", name: "Tides", entrypoints: { ...SERVER, phoneServer: "phone.js" } }]),
+      "/api/capability-packages/catalog": {
+        ...CATALOG,
+        packages: [
+          {
+            ...agent("tides", "Tides", SERVER, "1.1.0"),
+            store: { section: "memory", tagline: "Remembers the sea" },
+          },
+        ],
+      },
+    },
+    stays: text("Remembers the sea"),
+    both: [(page) => page.getByRole("heading", { name: "Memory & lore", exact: true })],
+    hidden: [button("Update Tides")],
+    absent: [NO_PHONE_VERSION, PHONE_VERSION_IN_UPDATE],
+  },
+  {
     name: "Music DJ on a folder of the computer",
     ui: () => ({ musicPlayerSource: "custom" }),
     chat: "music",

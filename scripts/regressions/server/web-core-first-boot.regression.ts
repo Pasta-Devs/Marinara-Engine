@@ -37,7 +37,7 @@
 // - a package's fetch to the Engine's own address is answered from the start to the end of the core, over a close() that
 //   failed, and refused after it as a port nobody listens on;
 // - the Agent catalog's version without a phone file is refused, as an install and as an update, with a message a person
-//   can read and before its download, and one with a phone file is installed.
+//   can read and before its download, and not offered as an update; one with a phone file is installed.
 // No start may have a read refused because a file was not ready, and none changes a shipped file (no route writes
 // there; web-core-device-files.regression.ts refuses each change). It prints both starts' times, the bytes each wrote
 // to the data folder and what the file layer held (deviceFileStats).
@@ -1361,6 +1361,8 @@ try {
             });
           }
           assert.deepEqual(await installed(), [`${PHONE_PACKAGE_ID} 1.0.0 active`], "the installed version stays");
+          const offered = await ask(core, "GET", "/api/capability-packages/updates/pending");
+          assert.deepEqual([offered.status, offered.json], [200, []], "it is not offered as an update either");
           assert.deepEqual(
             outbound.filter((request) => request.endsWith(".zip")),
             [],

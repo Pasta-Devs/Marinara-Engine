@@ -746,6 +746,7 @@ export function findCompatibleCapabilityPackageUpdates(
     if (!entry) return [];
     if (compareCapabilityPackageVersions(entry.manifest.version, installed.version) <= 0) return [];
     if (getCapabilityApiCompatibilityIssue(entry.manifest) || !supportsEngineVersion(entry, engineVersion)) return [];
+    if (packageServerIssue(entry.manifest)) return [];
     return [{ installed, entry }];
   });
 }
