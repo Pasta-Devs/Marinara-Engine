@@ -39,6 +39,7 @@ import {
   lorebookFilterModeSchema,
   MAX_FILE_SIZES,
   parseLorebookDecisionActivation,
+  parseLorebookNewEntryPlacement,
   parseGamePresetStorySettings,
 } from "@marinara-engine/shared";
 import type {
@@ -905,6 +906,7 @@ async function importLorebookPayload(data: unknown, db: DB) {
         vectorIncludeAssistant: lb.vectorIncludeAssistant === true,
         vectorScoreThreshold: Number(lb.vectorScoreThreshold ?? 0.3),
         vectorMaxResults: Number(lb.vectorMaxResults ?? 10),
+        newEntryPlacement: parseLorebookNewEntryPlacement(lb.newEntryPlacement),
         characterIds,
         personaIds,
         chatId: legacyChatId && localChatIds.includes(legacyChatId) ? legacyChatId : null,
