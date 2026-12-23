@@ -24,7 +24,8 @@
 // - the guards: another host, and frames of every kind, with the app's rule for them and without it;
 // - the core's process ended in the middle of a reply, the interface's process ended, a save on disk right after its answer,
 //   and the third end of the core in two minutes;
-// - on a simulator: a reply that runs while the app goes to the background and back, the microphone, another site;
+// - on a simulator: a reply that runs while the app goes to the background and back, replies of 10 seconds to 3 minutes and
+//   three in a row that go on there, an idle app that iOS stops there, the microphone, another site;
 // - at Home with nothing happening: memory, and the processor time of a minute;
 // - on a simulator, last: the way a person starts this phone's Engine, by the connect screen's button and by a later launch,
 //   timed. ThisPhoneTests.swift checks the choice itself.
@@ -61,7 +62,7 @@ import {
   twoStreams,
   waitFor,
 } from "./interface-cases.mjs";
-import { footprint, openCoreApp, sh } from "./ios-core-app.mjs";
+import { footprint, openCoreApp, sh, stopPagesLikeAPhone } from "./ios-core-app.mjs";
 
 const ORIGIN = "marinara-ui://app";
 const BUNDLE = "net.marinaraengine.app";
@@ -1000,15 +1001,17 @@ await part("core ended", "the core's process ended in the middle of a reply", as
   assert.equal(arrived(stream), 20, "a reply after it streams in whole");
 });
 
+/** Whether a table's files hold a text. @param {"lorebooks" | "messages"} table @param {string} text */
+const isSaved = (table, text) => {
+  const tables = join(app.data, "data/storage/tables");
+  return readdirSync(tables, { recursive: true }).some((file) => {
+    const path = join(tables, String(file));
+    return path.includes(table) && path.endsWith(".json") && readFileSync(path, "utf8").includes(text);
+  });
+};
 await part("saved", "a save is on disk when its answer has come", async () => {
   const name = `On disk ${Date.now()}`;
-  const tables = join(app.data, "data/storage/tables");
-  /** @param {string} text */
-  const onDisk = (text) =>
-    readdirSync(tables, { recursive: true }).some((file) => {
-      const path = join(tables, String(file));
-      return /lorebooks/.test(path) && path.endsWith(".json") && readFileSync(path, "utf8").includes(text);
-    });
+  const onDisk = (/** @type {string} */ text) => isSaved("lorebooks", text);
   assert.equal((await api(page, "POST", "/api/lorebooks", { name })).status, 200);
   assert.ok(onDisk(name), "the save was written before its answer ended");
   // An answer without a body: the page has it with its head.
@@ -1089,6 +1092,133 @@ if (device) {
     assert.equal(health, 200);
     assert.equal(await page.run("window.qcStays"), true, "the interface did not load again");
     await screenshot("5-back-from-the-background");
+  });
+
+  /**
+   * Leaves the app for Settings, runs `away` and comes back, while the pages stop as a phone's do. No script may run in a
+   * page meanwhile: WebKit keeps a page going for as long as the app waits for one.
+   * @param {(stopped: () => Record<string, number | null>, leftAt: number) => Promise<unknown>} away `stopped` says after
+   *   how many ms iOS stopped the app and its two pages, with null for one that still runs
+   */
+  async function whileAway(away) {
+    const before = await state();
+    await page.run("window.qcStays = true");
+    const phone = await stopPagesLikeAPhone(device ?? "");
+    const leftAt = Date.now();
+    await sh("xcrun", ["simctl", "launch", String(device), "com.apple.Preferences"]);
+    const stopped = () =>
+      Object.fromEntries(["app", "core", "interface"].map((name) => [name, phone.stoppedAfter(before[name], leftAt)]));
+    await away(stopped, leftAt);
+    const [stoppedAfterMs, backAt] = [stopped(), Date.now()];
+    await toFront();
+    assert.equal(await page.run("window.qcStays"), true, "the interface did not load again");
+    phone.end();
+    const after = await state();
+    assert.deepEqual([after.core, after.interface], [before.core, before.interface], "both pages lived on");
+    return { leftAt, backAt, stoppedAfterMs };
+  }
+  /** Notes when each reply is in the storage's files, until all are or `untilMs` have passed. @param {number[]} lengths @param {number} leftAt @param {number} untilMs */
+  async function watchSaves(lengths, leftAt, untilMs) {
+    /** @type {Record<string, number | null>} */
+    const savedAfterMs = Object.fromEntries(lengths.map((seconds) => [seconds, null]));
+    while (Date.now() < leftAt + untilMs && Object.values(savedAfterMs).includes(null)) {
+      for (const seconds of lengths) {
+        if (isSaved("messages", `the end of ${seconds} s`)) savedAfterMs[seconds] ??= Date.now() - leftAt;
+      }
+      await sleep(250);
+    }
+    return savedAfterMs;
+  }
+  /** @param {number} seconds */
+  const begun = (seconds) =>
+    provider.calls.some(({ prompt, sent }) => prompt.includes(`[for ${seconds}]`) && sent.length);
+
+  await part(
+    "replies away",
+    "replies of 10 and 45 seconds and of 3 minutes, and the app leaves the screen",
+    async () => {
+      await page.run(STREAM);
+      const lengths = [10, 45, 180];
+      const chats = [];
+      for (const seconds of lengths) chats.push([seconds, await makeChat(`QC away ${seconds}`)]);
+      await page.run(`(window.qcRuns = {}, ${js(chats)}.forEach(([seconds, chat]) => {
+      qcStream(chat, "[for " + seconds + "]").catch((error) => ({ broke: String(error), pieces: [], ended: Date.now() }))
+        .then((run) => (qcRuns[seconds] = run));
+    }), true)`);
+      await waitFor("the replies to begin", () => lengths.every(begun));
+      /** @type {Record<string, number | null>} */
+      let savedAfterMs = {};
+      const { leftAt, backAt, stoppedAfterMs } = await whileAway(async (_, left) => {
+        savedAfterMs = await watchSaves(lengths, left, 183_000);
+      });
+      const runs = await waitFor("the replies to end in the page", () =>
+        page.run(`Object.keys(qcRuns).length === ${lengths.length} && qcRuns`),
+      );
+      report.repliesAway = {
+        stoppedAfterMs,
+        awayMs: backAt - leftAt,
+        replies: lengths.map((seconds) => {
+          const { pieces, ended, broke } = runs[seconds];
+          const away = pieces.filter((/** @type {{ at: number }} */ { at }) => at < backAt);
+          return {
+            seconds,
+            savedAfterMs: savedAfterMs[seconds],
+            piecesInThePageUntilMs: away.length ? away.at(-1).at - leftAt : null,
+            endedInThePageMsAfterTheReturn: ended < backAt ? "before" : ended - backAt,
+            pieces: `${pieces.length} of ${seconds * 4}`,
+            broke,
+          };
+        }),
+      };
+      note(js(report.repliesAway));
+      soft(savedAfterMs[10] !== null, "a reply of 10 seconds is saved while the app is off the screen");
+      // Where BGTaskScheduler is not available, as in a simulator, iOS gives the app about half a minute.
+      soft(
+        Object.values(stoppedAfterMs).every((ms) => ms === null || ms > 20_000),
+        "the app and both of its pages go on for as long as iOS lets them",
+      );
+      for (const [seconds, { pieces, broke }] of Object.entries(runs)) {
+        soft(
+          broke || pieces.length === Number(seconds) * 4,
+          `the page has the whole reply of ${seconds} s, or knows it broke`,
+        );
+      }
+      await screenshot("5-replies-after-the-background");
+    },
+  );
+
+  await part("chapter away", "three replies in a row, 3 seconds apart, and the app leaves the screen", async () => {
+    await page.run(STREAM);
+    const lengths = [4, 5, 6];
+    const chats = [];
+    for (const seconds of lengths) chats.push([seconds, await makeChat(`QC chapter ${seconds}`)]);
+    await page.run(`((async () => {
+      for (const [seconds, chat] of ${js(chats)}) {
+        await qcStream(chat, "[for " + seconds + "]");
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+      }
+    })(), true)`);
+    await waitFor("the first reply to begin", () => begun(4));
+    /** @type {Record<string, number | null>} */
+    let savedAfterMs = {};
+    const { stoppedAfterMs } = await whileAway(async (stopped, leftAt) => {
+      savedAfterMs = await watchSaves(lengths, leftAt, 40_000);
+      await waitFor("iOS to stop the app after the last", () => stopped().app, 45_000);
+    });
+    report.chapterAway = { savedAfterMs, stoppedAfterMs };
+    note(js(report.chapterAway));
+    soft(!Object.values(savedAfterMs).includes(null), "all three replies are saved while the app is off the screen");
+  });
+
+  await part("idle away", "the app leaves the screen with nothing in hand", async () => {
+    await sleep(10_000);
+    const { stoppedAfterMs } = await whileAway(() => sleep(15_000));
+    report.idleAway = { stoppedAfterMs };
+    note(js(report.idleAway));
+    soft(
+      Object.values(stoppedAfterMs).every((ms) => ms !== null && ms < 10_000),
+      "iOS stops an idle app and its pages within seconds",
+    );
   });
 
   await part("the app around the page", "the status bar, the microphone and another site", async () => {

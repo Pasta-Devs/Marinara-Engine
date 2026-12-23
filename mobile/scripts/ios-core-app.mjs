@@ -9,6 +9,7 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, wri
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
 const BUNDLE = "net.marinaraengine.app";
@@ -197,6 +198,54 @@ export async function openCoreApp({ device, app, embedder = "", ready = "", env 
       await waitFor("the core's page", () =>
         run(`return location.pathname === "/index.html" && ${ready} !== undefined`),
       );
+    },
+  };
+}
+
+/**
+ * Makes a simulator stop the pages' processes as a phone does. Its iOS decides about them as a phone's (the log's
+ * "Suspending task." and "Resuming task.") but may not touch WebKit's processes ("pid_suspend() failed with error 1:
+ * Operation not permitted"), so a page would run on where a phone's stands still. This stops and continues them in its
+ * place.
+ * @param {string} device
+ */
+export async function stopPagesLikeAPhone(device) {
+  const predicate = 'process == "runningboardd" AND eventMessage ENDSWITH "ing task."';
+  const log = spawn(
+    "xcrun",
+    ["simctl", "spawn", device, "log", "stream", "--style", "compact", "--predicate", predicate],
+    {
+      stdio: ["ignore", "pipe", "ignore"],
+    },
+  );
+  /** When iOS stopped a process (`runs` false) or let it go on, the app's own among them. @type {{ pid: number, runs: boolean, at: number }[]} */
+  const changes = [];
+  /** @param {number} pid @param {NodeJS.Signals} signal */
+  const send = (pid, signal) => {
+    try {
+      process.kill(pid, signal);
+    } catch {
+      // It ended.
+    }
+  };
+  const goOn = () => new Set(changes.map(({ pid }) => pid)).forEach((pid) => send(pid, "SIGCONT"));
+  createInterface({ input: log.stdout }).on("line", (line) => {
+    const [, pid, what] = /:(\d+)\] (Suspending|Resuming) task\.$/.exec(line) ?? [];
+    if (!pid) return;
+    changes.push({ pid: Number(pid), runs: what === "Resuming", at: Date.parse(line.slice(0, 23).replace(" ", "T")) });
+    if (line.includes("com.apple.WebKit.")) send(Number(pid), what === "Resuming" ? "SIGCONT" : "SIGSTOP");
+  });
+  process.once("exit", goOn);
+  await once(log.stdout, "data");
+  return {
+    /** The first time after `since` that iOS stopped a process, in ms from then, or null. @param {number} pid @param {number} since */
+    stoppedAfter: (pid, since) => {
+      const stop = changes.find((one) => one.pid === pid && !one.runs && one.at >= since);
+      return stop ? stop.at - since : null;
+    },
+    end() {
+      log.kill();
+      goOn();
     },
   };
 }

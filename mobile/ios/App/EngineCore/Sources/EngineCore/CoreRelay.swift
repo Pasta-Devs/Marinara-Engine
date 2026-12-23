@@ -161,6 +161,10 @@ final class CoreRelay: CorePlugin {
 
     // MARK: What the rest of the app calls
 
+    /// A request of the interface's that can change something is work until its answer is written: a reply, an import, a
+    /// save. One that only reads is not, because some of those stay open for as long as the interface does.
+    var workedAt: Date { flushing || exchanges.values.contains { $0.changes } ? .distantFuture : .distantPast }
+
     /// Sends a request to the core; the answer goes to `sink`. The request waits for a core page when there is none, up
     /// to 30 seconds. `path` is the path and query, such as /api/chats?limit=20. Send Content-Length when the body's
     /// length is known, so the page can refuse one larger than it takes before any of it travels.
@@ -406,7 +410,7 @@ final class CoreRelay: CorePlugin {
         private let sink: AnswerSink
         private unowned let relay: CoreRelay
         /// Whether the request can change something, and whether a flush after it was asked for.
-        private let changes: Bool
+        fileprivate let changes: Bool
         private var settled = false
         private var headed = false
         private var ended = false
