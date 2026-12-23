@@ -204,7 +204,7 @@ The iPhone app copies the same screen, and `HostPlugin.swift` tells it the same 
 
 #### Testing the choice on the iPhone
 
-The **Mobile App** workflow runs `ThisPhoneTests` (`ios/App/AppUITests/ThisPhoneTests.swift`) on the iPhone simulator, on apps that were never opened. The test of the debug build does what a person does: both choices, the tap that leads to Home, a new folder that is still there after a relaunch, **Change server** from the Home Screen, the Engine on the runner by its address and again after a relaunch, and the way back to this phone and its folder. Through the test driver it then ends the core's process three times, lets a start fail in two ways, and shows an app whose iOS counts as too old. The test of the release build does the first steps through the screen alone.
+The **Mobile App** workflow runs `ThisPhoneTests` (`ios/App/AppUITests/ThisPhoneTests.swift`) on the iPhone simulator, first on a debug build and then on the release build, neither of which was opened before. The tests of the debug build do what a person does: both choices, the tap that leads to Home, a new folder that is still there after a relaunch, **Change server** from the Home Screen, the Engine on the runner by its address and again after a relaunch, and the way back to this phone and its folder. Through the test driver they then end the core's process three times, let a start fail in two ways, and show an app whose iOS counts as too old. The test of the release build does the first steps through the screen alone.
 
 What shows that nothing but the connect screen's own call starts the core in a release build:
 
@@ -471,7 +471,7 @@ To send a build:
 1. On GitHub, open **Actions > iPhone TestFlight**, press **Run workflow**, pick the branch under **Use workflow from** (`staging` for the latest app) and press **Run workflow**. From a terminal: `gh workflow run mobile-testflight.yml --ref staging`. The `app-store` environment gives the key to runs from `main`, `staging` and `v*` tags; another branch has to be added under **Settings > Environments > app-store** first.
 2. The run has four jobs:
    - `app-store-connect`, about 20 seconds, checks the settings, the key and the app's record.
-   - `release-archive`, about RELEASE_MINUTES minutes, plus any wait for one of GitHub's few `xcode-27` runners, builds the app with signing off and checks it.
+   - `release-archive`, about 8 minutes, plus any wait for one of GitHub's few `xcode-27` runners, builds the app with signing off and checks it.
    - `sign-and-upload`, about 4 minutes, has Apple sign the app, checks the signed app, has Apple validate it and uploads it.
    - `testflight` waits while Apple processes the build (4 and 20 minutes for the first two builds, and the run stops waiting after an hour). Its summary shows the version, the build number, Apple's processing state and whether the build is ready to test, with a link to the app's TestFlight page.
 3. When the build is ready, TestFlight on the iPhone shows **Marinara Engine** with **Install**. A build can be installed for 90 days after its upload.

@@ -613,31 +613,35 @@ jobs:
             --app "$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app" --out "$QC_OUT" \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Two UI tests, each on an app that was never opened, whose numbers go into the summary: the debug build, then the
-      # release build, which has no driver and is seen through the screen alone. Xcode tests a folder of products, so the
-      # release build takes the debug build's place in a copy of that folder, signed to run on this machine.
+      # UI tests, whose numbers go into the summary, on an app that was never opened: the debug build, then the release
+      # build, which has no driver and is seen through the screen alone. Xcode tests a folder of products, so this uses a
+      # copy of it, in which the release build, signed to run on this machine, takes the debug build's place. Xcode records
+      # the screen as a film unless told to take pictures, which keeps this machine busy while the app is timed.
       - name: Choose the Engine on this phone, as a person does
         if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
         timeout-minutes: 15
         env:
           TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:7860
         run: |
-          copy="$RUNNER_TEMP/release-check"
-          cp -cR "$RUNNER_TEMP/debug/Build/Products" "$copy"
-          rm -r "$copy/Debug-iphonesimulator/App.app"
-          cp -cR "$RUNNER_TEMP/release/Build/Products/Release-iphonesimulator/App.app" "$copy/Debug-iphonesimulator/"
-          codesign --force --deep --sign - "$copy/Debug-iphonesimulator/App.app"
+          products="$RUNNER_TEMP/this-phone-products"
+          app="$products/Debug-iphonesimulator/App.app"
+          cp -cR "$RUNNER_TEMP/debug/Build/Products" "$products"
+          plutil -convert xml1 "$products"/*.xctestrun
+          sed -i '' 's/screenRecording/screenshots/' "$products"/*.xctestrun
           failed=0
           run() {
             xcrun simctl uninstall "$IPHONE" net.marinaraengine.app || true
-            xcodebuild test-without-building -xctestrun "$2"/*.xctestrun -destination "id=$IPHONE" \
-              -only-testing:"AppUITests/ThisPhoneTests/$3" -resultBundlePath "$RUNNER_TEMP/$1.xcresult" \
-              | tee "$RUNNER_TEMP/$1.log" || failed=1
+            xcodebuild test-without-building -xctestrun "$products"/*.xctestrun -destination "id=$IPHONE" "${@:2}" \
+              -resultBundlePath "$RUNNER_TEMP/$1.xcresult" | tee "$RUNNER_TEMP/$1.log" || failed=1
             grep -o '\[this-phone\] .*' "$RUNNER_TEMP/$1.log" >> "$GITHUB_STEP_SUMMARY" || true
           }
           echo "A simulator on this runner, a Mac, is not a phone:" >> "$GITHUB_STEP_SUMMARY"
-          run this-phone "$RUNNER_TEMP/debug/Build/Products" testTheChoice
-          run this-phone-release "$copy" testTheReleaseBuild
+          tests=AppUITests/ThisPhoneTests
+          run this-phone -only-testing:"$tests" -skip-testing:"$tests/testTheReleaseBuild"
+          rm -r "$app"
+          cp -cR "$RUNNER_TEMP/release/Build/Products/Release-iphonesimulator/App.app" "$app"
+          codesign --force --deep --sign - "$app"
+          run this-phone-release -only-testing:"$tests/testTheReleaseBuild"
           xcrun simctl uninstall "$IPHONE" net.marinaraengine.app || true
           exit "$failed"
 

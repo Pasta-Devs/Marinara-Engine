@@ -2,21 +2,26 @@ import Foundation
 import XCTest
 
 /// The choice between the Engine on this phone and one on another device, made on the screen as a person makes it, which
-/// mobile/scripts/emulator-this-phone.mjs checks on Android. The workflow runs each test on an app that was never opened:
-/// the first on a debug build, the second on the release build, which has no driver to ask. The lines that start with
-/// [this-phone] go into the step's summary.
+/// mobile/scripts/emulator-this-phone.mjs checks on Android. The workflow runs the numbered tests on a debug build that
+/// was never opened, where each goes on from the one before, and then testTheReleaseBuild on a release build that was
+/// never opened and has no driver to ask. The lines that start with [this-phone] go into the step's summary.
 final class ThisPhoneTests: QCTestCase {
     private let folder = "From the couch"
+    private let started = "The Engine on this phone starts"
 
     private var phoneButton: XCUIElement { app.webViews.buttons["Use Marinara Engine on this phone"] }
     private var connectButton: XCUIElement { app.webViews.buttons["Connect"] }
-    private var home: XCUIElement { app.webViews.buttons["Home"] }
+    private var home: XCUIElement { named("Home") }
+
+    /// Something of the page by its whole label, of whatever kind: a button that is on or off is a switch to iOS, and one
+    /// that opens a menu is no button.
+    private func named(_ label: String) -> XCUIElement {
+        app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
 
     private func report(_ line: String) { print("[this-phone] \(line)") }
 
-    func testTheChoice() throws {
-        let engine = try setting("ENGINE_LOCAL")
-        let started = "The Engine on this phone starts"
+    func test1ThisPhone() throws {
         app.launch()
 
         try step("a fresh install offers this phone first, and an Engine on another device second") {
@@ -37,7 +42,7 @@ final class ThisPhoneTests: QCTestCase {
         }
 
         try step("what the app and its two pages hold at Home") {
-            pause(5)
+            pause(3)
             let pids = try ["app", "core", "interface"].map { (name: $0, pid: try process($0)) }
             let query = pids.map { "pid=\($0.pid)" }.joined(separator: "&")
             let sizes = try host("/qc/footprint?\(query)")["mib"] as? [Double] ?? []
@@ -48,7 +53,7 @@ final class ThisPhoneTests: QCTestCase {
 
         try step("a new folder is still there after a relaunch, which opens this phone's Engine without the screen") {
             try makeFolder()
-            relaunch()
+            leaveAndOpen()
             let drawn = try homeDrawn()
             let launched = try XCTUnwrap(state()["launchedAt"] as? Double)
             report("from the app's start to Home on a later launch: \(Int(drawn - launched)) ms")
@@ -56,6 +61,12 @@ final class ThisPhoneTests: QCTestCase {
             try waitForFolder()
             shot("this-phone-3-relaunched")
         }
+    }
+
+    func test2AnotherDeviceAndBack() throws {
+        let engine = try setting("ENGINE_LOCAL")
+        app.launch()
+        _ = try homeDrawn()
 
         try step("Change server shows both choices, and an Engine on another device opens from its address") {
             try changeServer()
@@ -81,6 +92,11 @@ final class ThisPhoneTests: QCTestCase {
             report("from the tap to Home with the core still running: \(try tapToHome()) ms")
             XCTAssertEqual(try logged(started), 1, "Change server leaves the core running")
         }
+    }
+
+    func test3EndsAndFailures() throws {
+        app.launch()
+        _ = try homeDrawn()
 
         try step("when iOS ends the core's page three times in a row, the screen says so and waits for a tap") {
             for ends in 1...3 {
@@ -132,8 +148,8 @@ final class ThisPhoneTests: QCTestCase {
         }
 
         try step("a tap on this phone's button leads to the Home of the phone's Engine") {
-            phoneButton.tap()
             let tapped = Date()
+            phoneButton.tap()
             try waitForHome()
             report("the release build, from the tap to Home on the first start, about: "
                 + "\(Int(Date().timeIntervalSince(tapped) * 1000)) ms")
@@ -145,12 +161,8 @@ final class ThisPhoneTests: QCTestCase {
 
         try step("a new folder is still there after a relaunch, which opens this phone's Engine without the screen") {
             try makeFolder()
-            app.terminate()
-            app.launch()
-            let launched = Date()
+            leaveAndOpen()
             try waitForHome()
-            report("the release build, from launch to Home on a later launch, about: "
-                + "\(Int(Date().timeIntervalSince(launched) * 1000)) ms")
             XCTAssertFalse(phoneButton.exists)
             try waitForFolder()
             shot("this-phone-release-3-relaunched")
@@ -159,17 +171,25 @@ final class ThisPhoneTests: QCTestCase {
 
     // MARK: The screen
 
+    /// Closes the app as a person does, from the Home Screen's side, and opens it again: the core writes its last changes
+    /// when the app leaves the screen.
+    private func leaveAndOpen() {
+        XCUIDevice.shared.press(.home)
+        pause(2)
+        relaunch()
+    }
+
     private func waitForChoices(_ name: String) throws {
         try waitFor("both choices", timeout: 120) { phoneButton.exists && connectButton.exists }
         shot("this-phone-\(name)")
     }
 
     private func waitForHome() throws {
-        // Finer than waitFor looks: this is timed.
+        // Finer than waitFor looks: this is timed. Each look takes the app some time as well.
         let end = Date().addingTimeInterval(180)
         while !home.exists {
             guard Date() < end else { throw QCError("Timed out waiting for Home:\n\(app.debugDescription)") }
-            pause(0.05)
+            pause(0.2)
         }
     }
 
@@ -198,17 +218,16 @@ final class ThisPhoneTests: QCTestCase {
 
     /// The client opens the panel that was open last by itself.
     private func waitForFolder() throws {
-        if shownFolder.waitForExistence(timeout: 10) { return }
+        if shownFolder.waitForExistence(timeout: 20) { return }
         try openCharacters()
         XCTAssertTrue(shownFolder.waitForExistence(timeout: 30), "the folder made before")
     }
 
     private func openCharacters() throws {
-        let more = app.webViews.buttons["More"].firstMatch
+        let more = named("More")
         try waitFor("the client's menu", timeout: 30) { more.isHittable }
         more.tap()
-        let characters = app.webViews.descendants(matching: .any)
-            .matching(NSPredicate(format: "label == %@", "Characters")).firstMatch
+        let characters = named("Characters")
         XCTAssertTrue(characters.waitForExistence(timeout: 15), "the menu's Characters")
         characters.tap()
     }
@@ -233,7 +252,7 @@ final class ThisPhoneTests: QCTestCase {
             + "&& root && root.innerText.trim().length > 20 ? Date.now() : 0"
         while Date() < end {
             if try state()["engineURL"] as? String == "marinara-ui://app/", let at = try? js(look) as? Double, at > 0 { return at }
-            pause(0.05)
+            pause(0.2)
         }
         throw QCError("Timed out waiting for the Home of this phone's Engine:\n\(app.debugDescription)")
     }
