@@ -3,6 +3,10 @@
 // native half (android/.../HostPlugin.java, ios/App/App/HostPlugin.swift) checks the address, saves it and opens the
 // Engine: in this web view on Android, in a web view of its own on iOS. It also starts the Engine on this phone, on
 // Android alone for now.
+//
+// Every phone the app installs on shows this screen, those too old to run the Engine too, and no build step lowers its
+// scripts. So they keep to iOS 16 and Android WebView 61 ("connectFloor" in scripts/web-core-features.json), which
+// `pnpm web-features:check` holds them to: no ?., ?? or top-level await.
 import { normalizeAddress } from "./address.mjs";
 import { format, helpUrl, strings } from "./strings.mjs";
 
@@ -21,7 +25,7 @@ import { format, helpUrl, strings } from "./strings.mjs";
 /** @typedef {{ error?: string, detail?: string }} StartResult */
 
 /** How long a start may take before the screen offers to try again. It takes 3 to 5 seconds on CI's emulator. */
-const SLOW_START_MS = 20_000;
+const SLOW_START_MS = 20000;
 
 /**
  * The bridge Capacitor gives this page (and no other origin). An old WebView without document-start scripts gets it
@@ -66,14 +70,14 @@ button.textContent = strings.connect;
 function showError(code, httpStatus) {
   /** @type {Record<string, string>} */
   const errors = strings.errors;
-  errorText.textContent = code ? format(errors[code] ?? errors.load_failed, { status: httpStatus }) : "";
+  errorText.textContent = code ? format(errors[code] || errors.load_failed, { status: httpStatus }) : "";
   button.textContent = code ? strings.retry : strings.connect;
 }
 
 /** @param {string} message what is happening, or "" when the screen waits for the user */
 function setBusy(message) {
   input.disabled = button.disabled = message !== "";
-  phone?.setConnecting(message !== "");
+  if (phone) phone.setConnecting(message !== "");
   status.textContent = message;
 }
 
@@ -86,7 +90,7 @@ function offerPhone({ unsupported, error, detail }) {
   form.before(/** @type {HTMLTemplateElement} */ (document.querySelector("template")).content);
   const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
   const panel = byId("phone");
-  const start = /** @type {HTMLButtonElement} */ (panel.querySelector("button"));
+  const startButton = /** @type {HTMLButtonElement} */ (panel.querySelector("button"));
   /** Counts the starts, so that one the person has left says nothing more. */
   let starts = 0;
 
@@ -98,11 +102,11 @@ function offerPhone({ unsupported, error, detail }) {
     /** @type {Record<string, string>} */
     const apps = text.apps;
     const { app, installed = "", needed } = unsupported;
-    const version = /^\d+/.exec(installed)?.[0];
+    const version = parseInt(installed, 10);
     byId("phone-text").textContent =
-      format(text.needsUpdate, { app: apps[app] ?? apps[""], needed }) +
+      format(text.needsUpdate, { app: apps[app] || apps[""], needed }) +
       (version ? ` ${format(text.installed, { installed: version })}` : "");
-    start.disabled = true;
+    startButton.disabled = true;
   } else {
     byId("phone-text").textContent = text.text;
     byId("phone-hint").textContent = text.hint;
@@ -117,15 +121,16 @@ function offerPhone({ unsupported, error, detail }) {
   function showPhoneError(code, said) {
     /** @type {Record<string, string>} */
     const errors = text.errors;
-    byId("phone-error").textContent = code ? (errors[code] ?? errors.start_failed) : "";
+    byId("phone-error").textContent = code ? errors[code] || errors.start_failed : "";
     byId("phone-detail").textContent = code && said ? format(text.detail, { detail: said }) : "";
-    start.textContent = code ? strings.retry : text.start;
+    startButton.textContent = code ? strings.retry : text.start;
   }
 
   /** @param {string} message what is happening, or "" when the button waits for a tap */
   function setStarting(message) {
     // Not `disabled`, which would take TalkBack's focus off the button.
-    start.ariaDisabled = message ? "true" : null;
+    if (message) startButton.setAttribute("aria-disabled", "true");
+    else startButton.removeAttribute("aria-disabled");
     // While the app opens the Engine by itself the choices are hidden, and the line under them says it.
     byId("phone-status").textContent = panel.hidden ? "" : message;
     if (panel.hidden) status.textContent = message;
@@ -141,7 +146,7 @@ function offerPhone({ unsupported, error, detail }) {
       setStarting("");
       showChoices();
       byId("phone-status").textContent = text.slow;
-      start.textContent = strings.retry;
+      startButton.textContent = strings.retry;
     }, SLOW_START_MS);
     /** @type {StartResult} */
     const result = await callHost("startOnPhone").catch(() => ({ error: "start_failed" }));
@@ -153,8 +158,8 @@ function offerPhone({ unsupported, error, detail }) {
     showPhoneError(result.error, result.detail);
   }
 
-  start.addEventListener("click", () => {
-    if (start.ariaDisabled !== "true") void startOnPhone();
+  startButton.addEventListener("click", () => {
+    if (!startButton.hasAttribute("aria-disabled")) void startOnPhone();
   });
   showPhoneError(error, detail);
 
@@ -165,7 +170,7 @@ function offerPhone({ unsupported, error, detail }) {
     setConnecting(/** @type {boolean} */ connecting) {
       starts += 1;
       setStarting("");
-      start.disabled = connecting || Boolean(unsupported);
+      startButton.disabled = connecting || Boolean(unsupported);
     },
   };
 }
@@ -210,22 +215,27 @@ form.addEventListener("submit", (event) => {
 });
 input.addEventListener("input", () => showError());
 
-/** @type {HostState} */
-const state = await callHost("state").catch(() => ({
-  address: "",
-  autoConnect: false,
-  error: capacitor ? undefined : "webview",
-}));
-input.value = state.address;
-if (state.phone) phone = offerPhone(state.phone);
-if (state.autoConnect) {
-  await connect(state.address);
-} else if (phone && state.phone?.autoStart) {
-  heading.hidden = true;
-  await phone.start();
-} else {
-  showChoices();
-  showError(state.error);
-  // With two choices the first is this phone: the keyboard would cover it.
-  if (!state.address && !phone) input.focus();
+/** Asks the app what to show, and shows it. */
+async function start() {
+  /** @type {HostState} */
+  const state = await callHost("state").catch(() => ({
+    address: "",
+    autoConnect: false,
+    error: capacitor ? undefined : "webview",
+  }));
+  input.value = state.address;
+  if (state.phone) phone = offerPhone(state.phone);
+  if (state.autoConnect) {
+    await connect(state.address);
+  } else if (phone && state.phone && state.phone.autoStart) {
+    heading.hidden = true;
+    await phone.start();
+  } else {
+    showChoices();
+    showError(state.error);
+    // With two choices the first is this phone: the keyboard would cover it.
+    if (!state.address && !phone) input.focus();
+  }
 }
+
+void start();
