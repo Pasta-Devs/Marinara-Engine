@@ -2,8 +2,8 @@
 // Start-up with large chat histories (#11270): how long the Engine takes from its start to the first answered
 // GET /api/chats on data folders of three sizes, on a computer (the built server on Node) and as the phone build (the
 // core's worker in the on-device test bed, in Chromium and in WebKit), and what of that goes into listing files, and
-// into reading, parsing and indexing the `messages` files. See "Start-up with large chat histories" in
-// scripts/perf/README.md.
+// into reading, parsing and indexing the `messages` files, or the index an earlier start kept of them. See "Start-up
+// with large chat histories" in scripts/perf/README.md.
 //
 //   node scripts/perf/startup-history.mjs [--size small,medium,large] [--on node,chromium,webkit] [--runs 5]
 //                                         [--folder DIR] [--keep] [--json FILE]
@@ -12,6 +12,7 @@ import fs from "node:fs";
 import os from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { buildCoreBundle, CORE_BUNDLE, now, startBed } from "../../e2e/web-core-bed/bed.ts";
 import { commit, machine, startServer, table } from "./footprint.mjs";
@@ -21,6 +22,10 @@ const here = (name) => fileURLToPath(new URL(name, import.meta.url));
 const TARGETS = ["node", "chromium", "webkit"];
 const USAGE = `Usage: node scripts/perf/startup-history.mjs [--size small,medium,large] [--on node,chromium,webkit]
          [--runs 5] [--folder DIR] [--keep] [--json FILE]`;
+/** What a start keeps of the `messages` files for the next one (packages/server/src/platform/message-index-cache.ts). */
+const KEPT_INDEX = "storage/message-index-cache.json";
+/** Beside the name of a target: its starts that found the index. */
+const WITH_INDEX = ", with the index";
 /** The parts of a start, in the order the table shows them. */
 const PARTS = {
   totalMs: "total",
@@ -186,16 +191,23 @@ async function chatsAnswered(origin, chats) {
 }
 
 /** The probes tell the parts of a start by its file calls, so a store that reads its files another way breaks them. */
-function allFilesTimed(timed, messageFiles) {
-  if (timed !== messageFiles) {
+function allFilesTimed(timed, expected) {
+  if (timed !== expected) {
     throw new Error(
-      `The timings saw ${timed} of the ${messageFiles} messages files: the store starts in another way now`,
+      `The timings saw ${timed} messages files read and not ${expected}: the store starts in another way now`,
     );
   }
 }
 
+/** Waits for the index, which the Engine writes a few seconds after it answers. */
+async function indexKept(dataDir) {
+  for (const began = performance.now(); !fs.existsSync(join(dataDir, KEPT_INDEX)); await sleep(100)) {
+    if (performance.now() - began > 60_000) throw new Error("The start kept no message index for the next one");
+  }
+}
+
 /** One start of the built server: its process from its start. */
-async function startOnNode({ dataDir, chats, messageFiles, tempDir, own }) {
+async function startOnNode({ dataDir, chats, filesToRead, keepIndex, tempDir, own }) {
   let stop;
   const { child, pid, port, started, readyMs, timeline } = await startServer(
     dataDir,
@@ -213,8 +225,9 @@ async function startOnNode({ dataDir, chats, messageFiles, tempDir, own }) {
     // Fails too when the server had exited before this.
     child.send({ type: "startup-history" }, (error) => error && fail(error));
   });
+  if (keepIndex) await indexKept(dataDir);
   await stop();
-  allFilesTimed(reads.messages?.files, messageFiles);
+  allFilesTimed(reads.messages?.files, filesToRead);
   const { readMs, parseMs } = reads.messages;
   const indexMs = loads.messages - readMs - parseMs;
   const otherTables = Object.entries(loads)
@@ -225,7 +238,7 @@ async function startOnNode({ dataDir, chats, messageFiles, tempDir, own }) {
 }
 
 /** One start of the phone build: the core's worker from its start, in a browser of its own. */
-async function startOnPhoneBuild({ engine, dataDir, chats, messageFiles, tempDir, own }) {
+async function startOnPhoneBuild({ engine, dataDir, chats, filesToRead, keepIndex, tempDir, own }) {
   const { default: playwright } = await import("@playwright/test");
   const storage = new FolderBackend(dataDir);
   const bed = await startBed({
@@ -258,12 +271,14 @@ async function startOnPhoneBuild({ engine, dataDir, chats, messageFiles, tempDir
       tempDir,
     );
     const record = await page.workers()[0].evaluate(() => globalThis.startupHistory);
-    allFilesTimed(record.parsed, messageFiles);
+    // With the index the probe takes every message file read for an opened chat's, and a start here opens none.
+    allFilesTimed(record.parsed + (record.reads["messages, chats opened"]?.files ?? 0), filesToRead);
+    if (keepIndex) await indexKept(dataDir);
     const { workerBegan, listingMs, parseMs, indexMs, relayMs, backupRelayMs, decodeMs, timeline } = record;
     return {
       totalMs: answeredAt - workerBegan,
       listingMs,
-      readMs: record.harvestMs - parseMs - indexMs,
+      readMs: record.keptIndexRelayMs + record.harvestMs - parseMs - indexMs,
       parseMs,
       indexMs,
       // Sent before the core was ready, it waited in the relay until then: that wait is the start's, not the request's.
@@ -292,12 +307,12 @@ export function formatReport({ machine: host, version, commit: at, runs, sizes }
   const lines = [
     `Marinara Engine ${version}${at ? ` (${at})` : ""} on ${host.os} ${host.arch}, ${host.cpu}, Node ${host.node}`,
     "",
-    ...Object.entries(sizes).map(([size, { chats, messages, folder }]) => {
+    ...Object.entries(sizes).map(([size, { chats, messages, folder, indexBytes }]) => {
       const { files, bytes, backups, backupBytes } = folder.tables.messages;
       return (
         `${size}: ${count(chats)} chats, ${count(messages)} messages; ${count(folder.files)} files, ` +
         `${megabytes(folder.bytes)}; messages: ${files} files, ${megabytes(bytes)}, and ${backups} .bak, ` +
-        megabytes(backupBytes)
+        `${megabytes(backupBytes)}; the index kept of them: ${(indexBytes / MB).toFixed(1)} MB`
       );
     }),
     "",
@@ -328,19 +343,25 @@ export function formatReport({ machine: host, version, commit: at, runs, sizes }
           const { bytes, backupBytes } = folder.tables.messages;
           const of = (value) => median(starts.map(value));
           const speed = (amount, ms) => `${count(amount / MB / (ms / 1000))} MB/s`;
-          const phone = target !== "node";
+          // With the index a start reads none of these files.
+          const indexed = target.endsWith(WITH_INDEX);
+          const phone = !target.startsWith("node") && !indexed;
           return [
             size,
             target,
             megabytes(starts[0].peakBytes === null ? null : Math.max(...starts.map((start) => start.peakBytes))),
-            speed(
-              phone ? bytes + backupBytes : bytes,
-              of((start) => start.readMs),
-            ),
-            speed(
-              bytes,
-              of((start) => start.parseMs),
-            ),
+            ...(indexed
+              ? ["", ""]
+              : [
+                  speed(
+                    phone ? bytes + backupBytes : bytes,
+                    of((start) => start.readMs),
+                  ),
+                  speed(
+                    bytes,
+                    of((start) => start.parseMs),
+                  ),
+                ]),
             ...(phone
               ? [
                   of(({ reading }) => reading.relayMs + reading.backupRelayMs - reading.diskMs),
@@ -364,7 +385,7 @@ export function formatReport({ machine: host, version, commit: at, runs, sizes }
       `${size}, ${target}, in the run with the median total, in ms:`,
       `  GET /api/chats itself: ${count(middle.requestMs)}`,
       `  the start's own slowest steps: ${steps.join(", ") || "n/a"}`,
-      `  other tables ${target === "node" ? "loaded" : "read"}: ${tables.map(({ name, ms }) => `${name} ${count(ms)}`).join(", ")}`,
+      `  other tables ${target.startsWith("node") ? "loaded" : "read"}: ${tables.map(({ name, ms }) => `${name} ${count(ms)}`).join(", ")}`,
     );
   }
   return lines.join("\n");
@@ -443,18 +464,30 @@ async function main(argv) {
       const { chats, messages } = SIZES[size];
       const folder = await survey(dataDir);
       const messageFiles = folder.tables.messages.files;
+      const keptIndex = join(dataDir, KEPT_INDEX);
       const measured = (report.sizes[size] = { chats, messages, folder, targets: {} });
       for (const target of targets) {
-        const starts = [];
-        // One start more, first and not counted: it copies the Engine's own files into the folder.
-        for (let run = 0; run <= runs; run += 1) {
-          const options = { engine: target, dataDir, chats, messageFiles, tempDir, own };
+        const startOnce = async (what, filesToRead, keepIndex = false) => {
+          const options = { engine: target, dataDir, chats, filesToRead, keepIndex, tempDir, own };
           const start = await (target === "node" ? startOnNode(options) : startOnPhoneBuild(options));
           start.restMs = start.totalMs - start.listingMs - start.readMs - start.parseMs - start.indexMs;
-          say(`${size}, ${target}, ${run ? `run ${run} of ${runs}` : "first start"}: ${count(start.totalMs)} ms`);
+          say(`${size}, ${target}, ${what}: ${count(start.totalMs)} ms`);
+          return start;
+        };
+        const starts = (measured.targets[target] = []);
+        // One start more, first and not counted: it copies the Engine's own files into the folder.
+        for (let run = 0; run <= runs; run += 1) {
+          fs.rmSync(keptIndex, { force: true });
+          const start = await startOnce(run ? `run ${run} of ${runs}` : "first start", messageFiles);
           if (run) starts.push(start);
         }
-        measured.targets[target] = starts;
+        fs.rmSync(keptIndex, { force: true });
+        await startOnce("a start that keeps the index", messageFiles, true);
+        measured.indexBytes = fs.statSync(keptIndex).size;
+        const indexed = (measured.targets[target + WITH_INDEX] = []);
+        for (let run = 1; run <= runs; run += 1) {
+          indexed.push(await startOnce(`with the index, run ${run} of ${runs}`, 0));
+        }
       }
       if (made.delete(dataDir)) fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }

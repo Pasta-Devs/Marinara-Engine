@@ -231,15 +231,18 @@ async function assertLearnsTheSame(dir: string, reads: string[]) {
   assert.deepEqual(read.sort(), reads.sort());
 }
 
-if (process.argv.includes(EAGER_CHILD)) {
-  // The child of the eager case below: one start that keeps what it can.
-  await startAndKeep(process.argv.at(-1)!);
-} else if (process.env.MARINARA_EAGER_STORAGE === "1" || process.env.MARINARA_EAGER_STORAGE === "true") {
-  console.log("Message index cache regressions skipped: MARINARA_EAGER_STORAGE is set, and nothing is kept then.");
-} else {
-  await main();
+try {
+  if (process.argv.includes(EAGER_CHILD)) {
+    // The child of the eager case below: one start that keeps what it can.
+    await startAndKeep(process.argv.at(-1)!);
+  } else if (process.env.MARINARA_EAGER_STORAGE === "1" || process.env.MARINARA_EAGER_STORAGE === "true") {
+    console.log("Message index cache regressions skipped: MARINARA_EAGER_STORAGE is set, and nothing is kept then.");
+  } else {
+    await main();
+  }
+} finally {
+  await temp.remove();
 }
-await temp.remove();
 
 async function main() {
   await runNamedCases([
