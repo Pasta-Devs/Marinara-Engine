@@ -84,9 +84,15 @@ export function readImportJournal(copy: string): Promise<string | null> {
   return readFile(journalPathOf(copy), "utf8").catch(() => null);
 }
 
-/** Whether `copy` has a journal, readable or not: an import or undo with it stopped before it ended. */
+/** Whether `copy` has a journal, readable or not: an import or undo with it stopped before it ended. Never throws. */
 export function hasImportJournal(copy: string): boolean {
-  return existsSync(journalPathOf(copy)) && statSync(journalPathOf(copy)).size > 0;
+  const path = journalPathOf(copy);
+  try {
+    return existsSync(path) && statSync(path).size > 0;
+  } catch {
+    // It is gone by now, or can't be checked. Then it counts, so that nothing deletes the copy.
+    return existsSync(path);
+  }
 }
 
 /** Saves the journal beside `copy` for good before anything is replaced. */

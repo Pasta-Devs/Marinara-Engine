@@ -51,14 +51,15 @@ export async function writeAutomaticBackup(db: DB, retentionCount: number) {
         await rename(finalPath, archivedPreviousPath);
       }
       await rename(pendingPath, finalPath);
+      // Its name too, before older backups are deleted.
+      await flushDirectory(backupsRoot, true);
     } catch (error) {
-      if (hadPreviousBackup && archivedPreviousPath && !existsSync(finalPath) && existsSync(archivedPreviousPath)) {
+      // Also over the new backup when only that flush failed: every retry would leave one more otherwise.
+      if (archivedPreviousPath && existsSync(archivedPreviousPath)) {
         await rename(archivedPreviousPath, finalPath).catch(() => {});
       }
       throw error;
     }
-    // Its name too, before older backups are deleted.
-    await flushDirectory(backupsRoot, true);
     return {
       removedBackups: await pruneAutomaticBackupFiles(backupsRoot, retentionCount),
       omittedEntries,

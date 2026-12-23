@@ -4,6 +4,7 @@
 // has since copied into package-data restore where the package reads them, and "Keep my current versions" checks there.
 // Undo and Delete Safety Copy act only on the copy the page showed, and never beside or behind a running import.
 import assert from "node:assert/strict";
+import syncFs from "node:fs";
 import fs from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
@@ -59,6 +60,13 @@ Object.assign(fs, {
       throw Object.assign(new Error("resource busy"), { code: "EBUSY" });
     }
     return originalRm(path, options);
+  },
+});
+const originalStatSync = syncFs.statSync;
+Object.assign(syncFs, {
+  statSync: (path: string, ...rest: any[]) => {
+    if (path === lockedFile) throw Object.assign(new Error("i/o error"), { code: "EIO" });
+    return (originalStatSync as any)(path, ...rest);
   },
 });
 syncBuiltinESMExports();
@@ -385,7 +393,8 @@ try {
   assert.deepEqual(await backupFiles(), [], "no copy or journal is left");
 
   // A stopped import's copy that never got its own name, because a power cut lost that rename and the next start could
-  // not repeat it. It holds the only originals, so the next import keeps it, also while its journal can't be read.
+  // not repeat it. It holds the only originals, so the next import keeps it, also while its journal can't be read
+  // or checked. That check comes after the import is saved, so it must not fail the import and take its copy.
   await setDescription(ada, "before the stop");
   assert.equal((await importProfile(exported.body)).statusCode, 200);
   const unnamed = (await undoOffer()).copy as string;
