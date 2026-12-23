@@ -552,8 +552,6 @@ export async function adminRoutes(app: FastifyInstance) {
     logger.info("Clearing data: %s", scopes.join(", "));
     const finished = runExpungeJob(job)
       .then(async () => {
-        job.state = "done";
-        job.finishedAt = new Date().toISOString();
         const leftover = interrupted?.scopes.filter((scope) => !scopes.includes(scope)) ?? [];
         try {
           if (leftover.length > 0) {
@@ -566,6 +564,10 @@ export async function adminRoutes(app: FastifyInstance) {
         } catch {
           // The marker only drives a reminder; a stale one is harmless.
         }
+        // Only now: while the marker of a finished clear is there, a status request reads it as one that was
+        // interrupted, and the next clear takes over its scopes and can lose its own marker to the removal above.
+        job.state = "done";
+        job.finishedAt = new Date().toISOString();
         logger.info("Data clear finished: %s", scopes.join(", "));
       })
       .catch((err: unknown) => {
