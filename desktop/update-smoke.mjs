@@ -801,6 +801,8 @@ try {
       link(join(locked, "pictures"), byHandMade);
       chmodSync(locked, 0);
       try {
+        // Also as the server starts: the reason goes away with the link, and the update below goes on in this same run.
+        await restartServer();
         await install();
         const unread = await refusedFor(/could not see where every link in your data leads/u);
         assert.ok(unread.detail.includes(byHandMade), `it names the link: ${unread.detail}`);

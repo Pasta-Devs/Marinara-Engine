@@ -898,7 +898,9 @@ async function superviseServer() {
   while (true) {
     const startedAt = Date.now();
     if (!loadConnection()) return;
-    lostAtStart = lostInUpdate(readFolders());
+    // A link that could not be read then is looked at again before an update.
+    const lost = lostInUpdate(readFolders());
+    lostAtStart = lost && "within" in lost ? lost : null;
     windowSecret = makeWindowSecret();
     // ponytail: fork with ELECTRON_RUN_AS_NODE, not utilityProcess, because the server speaks Node's IPC (its ready
     // message, the stop message) and starts process.execPath for its own Node helpers. A packaged app must keep
