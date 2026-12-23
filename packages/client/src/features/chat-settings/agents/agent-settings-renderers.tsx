@@ -466,7 +466,7 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
             {localizeUi("ui.chat.musicdjsetupfields.musicDjWillChooseFromAudioFilesInThis")}
           </span>
         </div>
-      ) : musicFolderTarget !== "default" ? null : (
+      ) : musicFolderTarget !== "default" || customMusicSource === "folder" ? null : (
         <label className="flex flex-col gap-1">
           <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.agents.agenteditor.gameAssetsMusicFolder")}

@@ -18,10 +18,14 @@ export const decisionKeys = {
   promptQuestionLimit: () => [...decisionKeys.all, "prompt-question-limit"] as const,
 };
 
-const connectionOptionsOnly = (data: DecisionModelOptions): DecisionModelOptions => ({
-  ...data,
-  options: data.options.filter((option) => option.group !== "local"),
-});
+const connectionOptionsOnly = (data: DecisionModelOptions): DecisionModelOptions => {
+  const options = data.options.filter((option) => option.group !== "local");
+  // A backup from a computer can still name one of the entries left out here, which counts as None.
+  const chosenIsLocal = data.options.some((option) => option.group === "local" && option.id === data.selected);
+  return chosenIsLocal
+    ? { selected: null, options, calibration: DEFAULT_DECISION_CALIBRATION, reads: ["text"] }
+    : { ...data, options };
+};
 
 /**
  * Every entry the Decision model dropdown offers, including the ones that cannot

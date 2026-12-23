@@ -1298,7 +1298,7 @@ function MusicDjSetupFields({
                 {localizeUi("ui.chat.musicdjsetupfields.musicDjWillChooseFromAudioFilesInThis")}
               </span>
             </div>
-          ) : folderTarget !== "default" ? null : (
+          ) : folderTarget !== "default" || value.customMusicSource === "folder" ? null : (
             <label className="flex flex-col gap-1">
               <SetupLabel>{localizeUi("ui.chat.musicdjsetupfields.gameAssetsMusicFolder")}</SetupLabel>
               <input

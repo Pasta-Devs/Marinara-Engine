@@ -138,7 +138,7 @@ export type DefaultsTile = {
 const needsOwnModel = (job: Job) => job.key === "mari" || (RUNS_ON_PHONE && job.follows === "sidecar");
 
 /** A feature's saved model. Quick answers starts on the built-in model, which counts as no choice on a phone. */
-const savedModel = (models: FeatureModelConnections | undefined, feature: NonNullable<Job["feature"]>) => {
+const savedModel = (models: FeatureModelConnections | undefined, feature: keyof FeatureModelConnections) => {
   const id = models?.[feature] ?? null;
   return RUNS_ON_PHONE && id === LOCAL_SIDECAR_CONNECTION_ID ? null : id;
 };
@@ -336,10 +336,12 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
         : {
             text: t("connections.defaults.warning.notDownloaded", { model: name }),
             short: t("connections.defaults.notDownloadedShort"),
-            fix: {
-              label: t("connections.defaults.setUp"),
-              run: () => useUIStore.getState().openConnectionsPanelPage("device:local-model"),
-            },
+            fix: RUNS_ON_PHONE
+              ? undefined
+              : {
+                  label: t("connections.defaults.setUp"),
+                  run: () => useUIStore.getState().openConnectionsPanelPage("device:local-model"),
+                },
           },
     });
   } else if (embeddingRow) {
@@ -432,7 +434,7 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
     const value = savedModel(featureModels.data, job.feature!);
     const extra = FEATURE_EXTRA_OPTIONS[job.key]?.find((option) => option.value === value);
     const row = value ? connectionsList.find((entry) => entry.id === value) : undefined;
-    const fallbackId = job.fallbackFeature ? featureModels.data?.[job.fallbackFeature] : null;
+    const fallbackId = job.fallbackFeature ? savedModel(featureModels.data, job.fallbackFeature) : null;
     const fallbackRow = fallbackId ? connectionsList.find((entry) => entry.id === fallbackId) : undefined;
     const tile = {
       ...jobTile(job.key),
@@ -604,7 +606,7 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
           ),
         fallback: fallbackKey
           ? {
-              value: featureModels.data?.[fallbackKey] ?? null,
+              value: savedModel(featureModels.data, fallbackKey),
               onChange: (id: string | null) =>
                 setFeatureModels.mutateAsync({ [fallbackKey]: id }).then(
                   () => true,

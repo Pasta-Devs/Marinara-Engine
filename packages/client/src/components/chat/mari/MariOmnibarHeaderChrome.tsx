@@ -136,7 +136,7 @@ export function MariOmnibarHeaderChrome({
   // A disabled tab cannot take focus, so it never holds the one tab stop (Chats while she works).
   const tabStop = preferredTabStop === "chats" && isBusy ? "skills" : preferredTabStop;
   const onTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const enabledTabs = headerDestinations.filter(({ id }) => !(id === "chats" && isBusy));
+    const enabledTabs = shownDestinations.filter(({ id }) => !(id === "chats" && isBusy));
     const currentId = (event.target as HTMLElement).closest<HTMLElement>("[data-destination]")?.dataset.destination;
     const index = enabledTabs.findIndex(({ id }) => id === currentId);
     if (index < 0) return;
