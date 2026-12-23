@@ -19,11 +19,12 @@ on:
       - scripts/server-supervisor.mjs
       - scripts/read-launcher-env.mjs
       # What the smoke test checks of the server on Electron's Node: the Node helper, the extension sandbox, the
-      # packaged app's relative path settings and the stop when the app is gone.
+      # packaged app's relative path settings, the window's secret and the stop when the app is gone.
       - packages/server/src/platform/process.ts
       - packages/server/src/platform/personal-extension-sandbox.ts
       - packages/server/src/assets/personal-extension-runner.mjs
       - packages/server/src/platform/env.ts
+      - packages/server/src/middleware/app-window.ts
       - packages/server/src/platform/shutdown-signals.ts
       # What the first run reads of an old install: its store's writer lease and the storage format.
       - packages/server/src/platform/writer-lease.ts
