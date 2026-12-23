@@ -38,6 +38,7 @@ on:
     branches: [staging, main]
     paths:
       - desktop/package.mjs
+      - desktop/uninstall.nsh
       - desktop/install-smoke.mjs
       - desktop/smoke-app.mjs
       - desktop/updates.mjs

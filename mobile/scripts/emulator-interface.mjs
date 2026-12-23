@@ -11,6 +11,7 @@
 //   drawn, and how long the client's first API requests waited for a connection;
 // - leaving for the connect screen takes the secret out of the web view, and a new process makes a new one;
 // - at Home with nothing happening: memory, then the processor time of a minute and what used it;
+// - the same Home still, then with something turning on it: how long a request to the core takes;
 // - in the client: a chat whose reply streams in from the provider, a picture that goes up and comes back, a backup
 //   (the link that works once) and a profile saved to Downloads, the system bars' colours, the microphone, a link to
 //   another site, Back;
@@ -21,8 +22,10 @@
 // - the renderer ended: the interface comes back on the same address with its chat;
 // - an activity that ended with the interface open, then an Engine at another port of this phone, which never gets the
 //   secret.
-// The emulator draws Home with settings of its own (prepareScreen() in emulator-kit.mjs). The numbers come from an
-// emulator on a PC processor: they compare runs with each other, not a phone's speed.
+// For the emulator's sake alone, the web view draws its tiles on the processor (its GPU rasterization crashed the
+// emulator's software GPU seconds after Home) and the screen is halved in each direction with the same page size (a
+// frame of Home took 0.6 s at full size). Both are put back at the end. The numbers come from an emulator on a PC
+// processor: they compare runs with each other, not a phone's speed.
 // It prints a line per check and writes interface.json, the pages' console and screenshots to --out.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -38,15 +41,15 @@ import {
   clockOffset,
   driver,
   forwardDriver,
+  frames,
   homeWatch,
   HOST,
-  inFront,
   INTERFACE,
+  lightenDrawing,
   memory,
   openPage,
   PACKAGE,
   pidOf,
-  prepareScreen,
   ready,
   renderers,
   round,
@@ -57,7 +60,9 @@ import {
   startProvider,
   state,
   TICKER,
+  turn,
   waitFor,
+  whileDrawing,
 } from "./emulator-kit.mjs";
 
 const APP_ORIGIN = "https://localhost";
@@ -229,6 +234,12 @@ async function startRequests(page) {
   };
 }
 
+/** Whether an app's screen is the one in front. @param {string} name the app's package */
+const inFront = (name) =>
+  new RegExp(`(?:topResumedActivity=|mResumedActivity: )ActivityRecord\\{[^}]* ${name.replaceAll(".", "\\.")}/`).test(
+    adb("shell", "dumpsys", "activity", "activities"),
+  );
+
 /** The device's elapsed clock and wall clock at one moment. */
 async function clocks() {
   const { wall, now } = await driver({ cmd: "clock" });
@@ -309,9 +320,6 @@ const raw = (text, quietMs = 5_000) =>
     socket.on("close", () => resolve(answer));
   });
 
-/** How many frames the app has drawn. */
-const frames = () => Number(/Total frames rendered: (\d+)/.exec(adb("shell", "dumpsys", "gfxinfo", PACKAGE))?.[1]);
-
 /** Processor time a process has used, by thread name, in ms. @param {string} pid */
 function processorTime(pid) {
   /** @type {Map<string, number>} */
@@ -391,7 +399,7 @@ adb("shell", "pm", "clear", PACKAGE);
 // Asked for by the app's own dialog on a phone; the smoke check goes through that dialog.
 adb("shell", "pm", "grant", PACKAGE, "android.permission.RECORD_AUDIO");
 adb("logcat", "-c");
-report.screen = prepareScreen();
+report.screen = lightenDrawing();
 
 startApp();
 forwardDriver();
@@ -543,6 +551,23 @@ await part("idle", "Home with nothing happening", async () => {
   };
   note(JSON.stringify(report.idle));
   page = await attach(`${INTERFACE}/`);
+});
+
+// Every message between the core and the app crosses the UI thread, which draws the page (emulator-channels.mjs).
+await part("turning", "the same Home still, then with something turning on it: a request to the core", async () => {
+  const sample = async () => {
+    const { result, frameMs } = await whileDrawing(async () => ({
+      health: await driver({ cmd: "bench", path: "/api/health", count: 20, headers: [["accept", "application/json"]] }),
+      posts: await driver({ cmd: "posts", ms: 3_000 }),
+    }));
+    return { frameMs, requestMs: spread(result.health.times), messageToUiThreadMs: spread(result.posts.waits) };
+  };
+  const still = await sample();
+  await turn(page, true);
+  const turning = await sample();
+  await turn(page, false);
+  report.turning = { still, turning };
+  note(JSON.stringify(report.turning));
 });
 
 await part("chat", "in the client: a chat whose reply streams in from the provider", async () => {

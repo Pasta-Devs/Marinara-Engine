@@ -34,9 +34,9 @@ import {
   hasPage,
   homeWatch,
   INTERFACE,
+  lightenDrawing,
   openPage,
   PACKAGE,
-  prepareScreen,
   SECRET,
   sleep,
   startApp,
@@ -274,7 +274,7 @@ async function part(title, run) {
 
 // The run
 
-report.screen = prepareScreen();
+report.screen = lightenDrawing();
 // 540 pixels across at 240 a inch: 360 dp, the narrowest phone in use.
 adb("shell", "wm", "density", "240");
 adb("logcat", "-c");

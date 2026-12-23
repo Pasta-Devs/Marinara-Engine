@@ -1,23 +1,24 @@
 name: Mobile App
 
 # The Android app (mobile/): its type-check and Prettier, then a debug APK with the Engine's core and interface inside,
-# uploaded to the run (never to a release), and a release build in which only the connect screen's own call may start the
-# core and its server. Both APKs must carry the backup rules: the Engine's data folder moves to a new phone, and nothing
-# goes to a cloud backup. Then checks on an Android emulator. First what Android copies off the phone under those rules.
-# Then the app's native HTTP for the Engine's core, against a test server on the runner. Then the Engine's files in the
-# app's own folder: the contract's cases through the app's channel, timings, who can reach the files, and a write cut
-# short by stopping the app. Then the choice between the Engine on this phone and one on another device, made on the
-# screen as a person does, in the debug build and in the release build. Then the core itself in its own web view, driven
-# through the app's relay: its start, requests, streams, the app's life and the numbers. Then the Engine's own interface
-# on that core: Home, a chat, files in and out, and the guards around its server. Then the client: connect to an Engine
-# started on the runner, relaunch straight into it, sign in through the app's own dialog, save files from a stand-in
-# site into Downloads, then change server and see the Engine's Home. The iPhone and iPad app gets the checks of the
-# Engine's files and of the core's HTTP, and the same client checks, on iOS simulators (ios-simulator, see
-# mobile/README.md). Runs when the app, the core bundle's build or this workflow changes. The check job runs the
-# type-check and Prettier for every such change and works out which app the pull request's files reach, from the lists in
-# its step "Find the apps the change reaches": the Android jobs run only for a change that reaches the Android app and
-# the iPhone job only for one that reaches the iPhone app. A job left out shows as skipped. The manual run runs every
-# job, on the branch picked under "Use workflow from".
+# uploaded to the run (never to a release), and a release build in which only the connect screen's own call may start
+# the core or its server. Both APKs must carry the backup rules: the Engine's data folder moves to a new phone, and
+# nothing goes to a cloud backup. Then checks on an Android emulator. First what Android copies off the phone under
+# those rules. Then the app's native HTTP for the Engine's core, against a test server on the runner. Then the Engine's
+# files in the app's own folder: the contract's cases through the app's channel, timings, who can reach the files, and a
+# write cut short by stopping the app. Then the choice between the Engine on this phone and one on another device, made
+# on the screen as a person does, in the debug build and in the release build. Then the core itself in its own web view,
+# driven through the app's relay: its start, requests, streams, the app's life and the numbers. Then what a message
+# between the core and the app waits for, in numbers. Then the Engine's own interface on that core: Home, a chat, files
+# in and out, and the guards around its server. Then the client: connect to an Engine started on the runner, relaunch
+# straight into it, sign in through the app's own dialog, save files from a stand-in site into Downloads, then change
+# server and see the Engine's Home. The iPhone and iPad app gets the checks of the Engine's files and of the core's
+# HTTP, and the same client checks, on iOS simulators (ios-simulator, see mobile/README.md). Runs when the app, the core
+# bundle's build or this workflow changes. The check job runs the type-check and Prettier for every such change and
+# works out which app the pull request's files reach, from the lists in its step "Find the apps the change reaches": the
+# Android jobs run only for a change that reaches the Android app and the iPhone job only for one that reaches the
+# iPhone app. A job left out shows as skipped. The manual run runs every job, on the branch picked under "Use workflow
+# from".
 on:
   workflow_dispatch:
   pull_request:
@@ -371,7 +372,7 @@ jobs:
             | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Starts the app from the launcher and taps, with no adb extra. It draws the Engine's Home with settings that the
-      # emulator outlives (prepareScreen() in emulator-kit.mjs), and removes the app at its end.
+      # emulator outlives (lightenDrawing() in emulator-kit.mjs), and removes the app at its end.
       - name: Choose the Engine on this phone, and one on another device, on the emulator
         timeout-minutes: 20
         env:
@@ -390,6 +391,16 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           node mobile/scripts/emulator-core.mjs "$APK" --out "$RUNNER_TEMP/mobile-qc" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Numbers only: how long a message between the core and the app waits for the app's UI thread, and what web message
+      # ports would change.
+      - name: Measure what the core's channels wait for on the emulator
+        timeout-minutes: 10
+        env:
+          APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          node mobile/scripts/emulator-channels.mjs "$APK" --out "$RUNNER_TEMP/mobile-qc" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Before the client check, which ends with the emulator gone. This one draws the Engine's Home too, with settings
       # that the emulator outlives (see the script).

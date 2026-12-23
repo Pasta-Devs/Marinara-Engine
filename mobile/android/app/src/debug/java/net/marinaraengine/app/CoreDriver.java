@@ -46,6 +46,7 @@ import org.json.JSONObject;
  *     with a line of JSON after), then a line of JSON with the hashes, times, reads and what the relay held.
  * {"cmd":"bench", "method", "path", "count", "parallel"}   requests timed here, with no adb between
  * {"cmd":"flush"}  {"cmd":"stats"}  {"cmd":"killRenderer"}  {"cmd":"clock"}
+ * {"cmd":"hold", "ms"}  {"cmd":"ports", "ms"}  {"cmd":"posts", "ms"}   ChannelProbe's, to measure waits with
  * </pre>
  *
  * Every request goes through CoreRelay, as the interface's will.
@@ -123,6 +124,15 @@ final class CoreDriver {
                     break;
                 case "killRenderer":
                     writeLine(out, onMain(CoreDriver::killRenderer));
+                    break;
+                case "hold":
+                    writeLine(out, onMain(() -> ChannelProbe.hold(command.getLong("ms"))));
+                    break;
+                case "ports":
+                    writeLine(out, onMain(() -> ChannelProbe.ports(CoreEntry.activity.core().webView(), command.getLong("ms"))));
+                    break;
+                case "posts":
+                    writeLine(out, ChannelProbe.posts(command.getLong("ms")));
                     break;
                 default:
                     writeLine(out, new JSONObject().put("error", "no command " + command.optString("cmd")));
