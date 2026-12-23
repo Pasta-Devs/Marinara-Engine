@@ -5,7 +5,7 @@
 // Parts, fields, limits and their errors match what the Engine's upload routes read; a file is an async iterable of
 // its bytes with `truncated` and `bytesRead`, which is what those routes and the Engine's file writers take.
 // It answers otherwise than @fastify/multipart in these, compared body by body in
-// scripts/regressions/server/host-router-multipart.regression.ts:
+// scripts/regressions/fixtures/multipart-reader-cases.ts:
 // - a part it cannot read (a header line without a colon or with a lone line break in it, no Content-Disposition, no
 //   name, something else after a boundary) fails the upload; busboy drops the part, or never ends the request;
 // - a body that is cut short, or whose client leaves, fails a file with that reason, not with "Premature close";
@@ -76,15 +76,20 @@ class ArrivingBody {
   // Bytes in front of the piece that may start the run looked for. The first boundary may open the body, so a line
   // break is taken to come before it, as busboy takes it.
   #held: Uint8Array = CRLF;
-  #failure: Error | null = null;
+  /** What the body failed with. Whoever reads it after that fails with it too. */
+  failure: unknown = null;
 
   constructor(private readonly reader: ReadableStreamDefaultReader<Uint8Array>) {}
 
+  fail(error: unknown): never {
+    throw (this.failure ??= error);
+  }
+
   /** Waits for the next piece when this one is used up; false at the body's end. */
   async more(): Promise<boolean> {
-    if (this.#failure) throw this.#failure;
+    if (this.failure) throw this.failure;
     while (this.#piece.length === 0) {
-      const next = await this.reader.read();
+      const next = await this.reader.read().catch((error: unknown) => this.fail(error));
       if (next.done) return false;
       this.#piece = next.value;
     }
@@ -94,7 +99,7 @@ class ArrivingBody {
   /** The next bytes before `run`, and whether it comes right after them; it is passed over then. */
   async before(run: Run): Promise<{ bytes: Uint8Array; found: boolean }> {
     for (;;) {
-      if (!(await this.more())) throw new Error("Unexpected end of multipart data");
+      if (!(await this.more())) this.fail(new Error("Unexpected end of multipart data"));
       const held = this.#held;
       const piece = this.#piece;
       // While bytes are held back, the run is tried from each of them, over as much of the piece as it needs.
@@ -132,15 +137,19 @@ class ArrivingBody {
     let first = await this.#byte();
     while (first === SPACE || first === TAB) first = await this.#byte();
     const second = await this.#byte();
-    if (first === DASH && second === DASH) return false;
-    if (first !== CR || second !== LF) throw (this.#failure = new Error("Unexpected data after a multipart boundary"));
+    if (first === DASH && second === DASH) {
+      // The form is whole once its body is, as on Fastify: what follows it is passed over, and may still fail.
+      while (await this.more()) this.#piece = NOTHING;
+      return false;
+    }
+    if (first !== CR || second !== LF) this.fail(new Error("Unexpected data after a multipart boundary"));
     // The part's headers start with that line break, so that a part without any ends them at once.
     this.#held = CRLF;
     return true;
   }
 
   async #byte(): Promise<number> {
-    if (!(await this.more())) throw new Error("Unexpected end of multipart data");
+    if (!(await this.more())) this.fail(new Error("Unexpected end of multipart data"));
     const byte = this.#piece[0]!;
     this.#piece = this.#piece.subarray(1);
     return byte;
@@ -220,8 +229,10 @@ export class MultipartFileStream implements AsyncIterable<Uint8Array> {
 
   /** Drains the file without reading it, as a Node stream's resume() does. */
   resume(): this {
-    // A body that fails on the way fails the next part the route asks for.
-    this.#reading ??= this.#drain().catch(() => undefined);
+    // After whoever reads it. A body that fails on the way fails the next part the route asks for.
+    this.#reading = Promise.resolve(this.#reading)
+      .then(() => this.#drain())
+      .catch(() => undefined);
     return this;
   }
 
@@ -299,7 +310,8 @@ function checkOptions(options: MultipartOptions | undefined) {
 /**
  * The parts of a multipart body in order, each once it is reached. Fields reach the shared `fields` object as they are
  * read. Those that follow a file are read as the file ends, before its reader hears of the end, so a route that has
- * read a file finds them there; what comes after them (a file, an error) waits until the route asks for the next part.
+ * read a file finds them there. A body that fails among them fails the file too; what comes after them (a file, a limit
+ * that was passed) waits until the route asks for the next part.
  */
 export async function* multipartParts(
   source: BodySource,
@@ -355,6 +367,7 @@ export async function* multipartParts(
   const openFile = (): MultipartFileStream => {
     let ended = false;
     const file = new MultipartFileStream(async () => {
+      if (body.failure) throw body.failure;
       while (!ended) {
         const { bytes, found } = await body.before(delimiter);
         // The file has ended only when what follows says that this was the boundary, not a run in it that looks alike.
@@ -418,6 +431,8 @@ export async function* multipartParts(
         isField = part?.type === "field";
         ahead.push(() => part);
       } catch (error) {
+        // The limits' errors are the only ones with a code of Fastify's.
+        if (!String((error as { code?: unknown }).code).startsWith("FST_")) body.fail(error);
         isField = false;
         ahead.push(() => {
           throw error;

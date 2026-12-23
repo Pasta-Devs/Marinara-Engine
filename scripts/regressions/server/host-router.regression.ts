@@ -10,6 +10,7 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
+import { multipartReaderCases } from "../fixtures/multipart-reader-cases.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
@@ -1756,6 +1757,7 @@ const provider = await startFakeProvider((_request, response, body) => {
   );
 });
 
+const uploads = await multipartReaderCases({ Fastify, multipart, HostRouter });
 const cases = [
   {
     name: "probe routes answer alike with app.ts's error handler",
@@ -1895,6 +1897,7 @@ const cases = [
       await multipartCases(bare.fastify, bare.router);
     },
   },
+  ...uploads.cases,
   {
     name: "a stream arrives event by event and a client leaving mid-stream closes it",
     run: () => streamCases(bare.fastify, bare.router),
@@ -2032,6 +2035,7 @@ try {
     bare.router.close(),
     engineRouter.close(),
     provider.close(),
+    uploads.close(),
   ]);
   // Last: its onClose closes the database the router shares.
   await engineFastify.close();
