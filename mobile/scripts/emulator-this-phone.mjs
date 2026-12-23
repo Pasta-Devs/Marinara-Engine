@@ -15,7 +15,7 @@
 //   frame of the app's own page inside it can start it again; the next launch opens that Engine;
 // - back to the phone; the renderer ended three times in a row; a start that fails; a WebView that is too old;
 // - the release build: an adb extra starts nothing, the button reaches Home, and so does the next launch. It has no
-//   DevTools, so TalkBack's tree and the screenshots show it.
+//   driver. The emulator's Android opens every app's web views to DevTools; a phone's keeps a release build's shut.
 // The times come from an emulator on a PC processor: they compare runs with each other, not a phone's speed.
 // It prints a line per check and writes this-phone.json, the pages' console and screenshots to --out.
 import assert from "node:assert/strict";
@@ -36,7 +36,6 @@ import {
   openPage,
   PACKAGE,
   prepareScreen,
-  round,
   SECRET,
   sleep,
   startApp,
@@ -148,14 +147,15 @@ const home = (origin) =>
     100,
   );
 
-/** What the connect screen shows, once it shows the choices. */
+/** What the connect screen shows, once it has drawn the choices. */
 const choices = () =>
   waitFor(
     "the choices",
     () =>
-      shown().run(`(() => {
+      shown().run(`(async () => {
         const [form, panel] = [document.querySelector("form"), document.getElementById("phone")];
         if (location.origin !== ${js(APP_ORIGIN)} || !form || form.hidden || !panel || panel.hidden) return null;
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const says = (id) => document.getElementById(id).textContent;
         const start = panel.querySelector("button");
         return {
@@ -193,16 +193,31 @@ function views() {
   if (wait) adb("shell", "input", "tap", ...wait.at);
   return wait ? [] : all;
 }
-/** Waits for a view by its name. @param {string} name */
-const view = (name) =>
-  waitFor(`"${name}" on the screen`, () => views().find((one) => one.name === name && one.enabled), 90_000, 500);
+/** What TalkBack reaches, once that holds a view of this name: the first look only has the page build its tree. */
+const viewsWith = (/** @type {string} */ name) =>
+  waitFor(
+    `"${name}" on the screen`,
+    () => {
+      const all = views();
+      return all.some((one) => one.name === name) ? all : null;
+    },
+    60_000,
+    500,
+  );
 /** Taps a view as a finger does. @param {string} name */
-const tap = async (name) => adb("shell", "input", "tap", ...(await view(name)).at);
+async function tap(name) {
+  const view = (await viewsWith(name)).find((one) => one.name === name && one.enabled);
+  assert.ok(view, `"${name}" can be tapped`);
+  adb("shell", "input", "tap", ...view.at);
+}
 
-/** Taps the phone's button and waits for Home; answers how long that took and what the screen said meanwhile. */
-async function tapToHome(button = text.start) {
+/**
+ * Taps the phone's button and waits for Home; answers how long that took. The release build has no driver to ask, and
+ * its Engine does not run yet.
+ */
+async function tapToHome({ button = text.start, release = false } = {}) {
   await shown().run(`addEventListener("pointerdown", () => { window.qcTap = Date.now(); }, true), true`);
-  const before = (await state()).core;
+  const running = !release && (await state()).core;
   await tap(button);
   const [tapped, said] = await waitFor(
     "the tap",
@@ -210,9 +225,9 @@ async function tapToHome(button = text.start) {
     10_000,
     50,
   );
-  if (!before) assert.equal(said, text.starting, "the screen says that the Engine is starting");
+  if (!running) assert.equal(said, text.starting, "the screen says that the Engine is starting");
   const drawn = await home(INTERFACE);
-  await waitFor("the choice to be saved", phoneSaved, 5_000);
+  if (!release) await waitFor("the choice to be saved", phoneSaved, 5_000);
   return drawn - tapped;
 }
 
@@ -288,7 +303,7 @@ await part("a fresh install offers this phone first, and an Engine on another de
   report.webView = now.webView;
   assert.equal(now.core, false, "nothing starts without a tap");
   assert.equal(interfaceListens(), false);
-  const reached = views().filter((one) => one.name || one.kind === "EditText");
+  const reached = (await viewsWith(text.start)).filter((one) => one.name || one.kind === "EditText");
   note(`TalkBack reaches: ${reached.map((one) => `${one.kind} "${one.name}"`).join(", ")}`);
   for (const [name, kind] of [
     [text.start, "Button"],
@@ -312,12 +327,13 @@ await part("the layout at 360 dp", async () => {
   const measure = async (/** @type {string} */ name) => {
     await sleep(1_200);
     seen[name] = await shown().run(`(() => {
-      scrollTo(200, 0);
+      const at = scrollY;
+      scrollTo(200, at);
       const wide = [...document.querySelectorAll("main *")].filter((one) => one.getClientRects().length &&
         (one.getBoundingClientRect().left < 0 || one.getBoundingClientRect().right > innerWidth + 0.5));
       const answer = { width: innerWidth, height: innerHeight, pageWidth: document.documentElement.scrollWidth,
         scrolled: scrollX, wide: wide.map((one) => one.id || one.tagName) };
-      scrollTo(0, 0);
+      scrollTo(0, at);
       return answer;
     })()`);
     screenshot(name);
@@ -342,6 +358,11 @@ await part("the layout at 360 dp", async () => {
       adb("shell", "input", "tap", ...field.at);
       await waitFor("the keyboard", keyboard, 20_000);
       await measure(`1-${name}-keyboard`);
+      const { top, bottom, height } = await shown().run(`(() => {
+        const { top, bottom } = document.getElementById("address").getBoundingClientRect();
+        return { top, bottom, height: innerHeight };
+      })()`);
+      assert.ok(top >= 0 && bottom <= height, `${name}: the field is at ${top} to ${bottom} of ${height}`);
       adb("shell", "input", "keyevent", "KEYCODE_BACK");
       await waitFor("the keyboard to go", () => !keyboard(), 20_000);
       await shown().run(`document.activeElement.blur(), scrollTo(0, 0), true`);
@@ -357,6 +378,7 @@ await part("the layout at 360 dp", async () => {
 
 await part("a tap starts the Engine on this phone, and the next launch goes straight to it", async () => {
   report.firstTapToHomeMs = await tapToHome();
+  await sleep(1_500);
   screenshot("2-first-home");
   note(`tap to Home, on empty files: ${report.firstTapToHomeMs} ms`);
   const reach = await shown().run(
@@ -368,6 +390,8 @@ await part("a tap starts the Engine on this phone, and the next launch goes stra
   launch();
   forwardDriver();
   await attach();
+  /** When the connect screen began to load, by the device's clock. */
+  const screenAt = await shown().run("performance.timeOrigin");
   const seen = await shown().run(`location.origin === ${js(APP_ORIGIN)} ? {
     choices: !document.querySelector("form").hidden || !document.getElementById("phone").hidden,
     status: document.getElementById("status").textContent,
@@ -375,7 +399,12 @@ await part("a tap starts the Engine on this phone, and the next launch goes stra
   screenshot("3-relaunch-starting");
   const drawn = await home(INTERFACE);
   const [{ processStartedAt }, { wall, now }] = [await state(), await driver({ cmd: "clock" })];
-  report.relaunch = { seen, processToHomeMs: Math.round(drawn - (processStartedAt + wall - now)) };
+  const started = processStartedAt + wall - now;
+  report.relaunch = {
+    seen,
+    processToScreenMs: Math.round(screenAt - started),
+    processToHomeMs: Math.round(drawn - started),
+  };
   screenshot("3-relaunch-home");
   note(`the next launch: ${js(report.relaunch)}`);
   assert.deepEqual(seen, { choices: false, status: text.starting }, "the choices stay hidden while it starts");
@@ -468,7 +497,7 @@ await part("back to this phone, with data; then the web views' process ends thre
   assert.equal(stopped.error, text.errors.crashed);
   assert.equal(stopped.button, strings.retry);
   assert.equal((await state()).core, false, "it waits for a tap");
-  await tapToHome(strings.retry);
+  await tapToHome({ button: strings.retry });
 });
 
 await part("a start that fails says why, and Try again starts it", async () => {
@@ -490,7 +519,7 @@ await part("a start that fails says why, and Try again starts it", async () => {
   } finally {
     files("if [ -f files/engine ]; then rm files/engine; fi; mv files/engine-away files/engine");
   }
-  await tapToHome(strings.retry);
+  await tapToHome({ button: strings.retry });
 });
 
 await part("a phone whose WebView is too old", async () => {
@@ -504,8 +533,8 @@ await part("a phone whose WebView is too old", async () => {
   assert.ok(off.off, "its choice is switched off");
   assert.match(off.text, /999 or newer/);
   assert.equal(off.hint + off.error, "");
-  const button = views().find((one) => one.name === text.start);
-  assert.ok(button && !button.enabled, "TalkBack reaches the choice and says that it is off");
+  const button = (await viewsWith(text.start)).find((one) => one.name === text.start);
+  assert.equal(button?.enabled, false, "TalkBack reaches the choice and says that it is off");
   const answer = await shown().run(`Capacitor.nativePromise("Host", "startOnPhone", {})`);
   assert.equal(answer.error, "start_failed", "and the app refuses the call as well");
   assert.equal((await state()).core, false);
@@ -521,34 +550,27 @@ if (release) {
     page = undefined;
     adb("uninstall", PACKAGE);
     adb("install", release);
-    // Neither may the emulator checks' extra start anything here.
+    // The extra that starts the core in a debug build.
     launch("--es", "core", "interface");
-    await view(text.start);
+    await attach();
+    await choices();
     await sleep(5_000);
-    await view(text.start);
+    await choices();
     assert.equal(interfaceListens(), false, "the debug build's extra starts nothing");
-    const sockets = adb("shell", "cat /proc/net/unix");
-    const pid = adb("shell", "pidof", PACKAGE);
-    assert.ok(!sockets.includes("net.marinaraengine.app.core-driver"), "it has no driver");
-    assert.ok(!sockets.includes(`webview_devtools_remote_${pid}`), "and its web views are closed to DevTools");
-    screenshot("8-release-choices");
-    const started = Date.now();
-    await tap(text.start);
-    await view("Home");
-    report.releaseHomeSeenAfterS = round((Date.now() - started) / 1_000);
-    assert.equal(interfaceListens(), true);
+    assert.ok(!adb("shell", "cat /proc/net/unix").includes("app.core-driver"), "it has no driver");
+    report.releaseTapToHomeMs = await tapToHome({ release: true });
+    await sleep(1_500);
     screenshot("8-release-home");
-    note(`Home was on the screen ${report.releaseHomeSeenAfterS} s after looking for the button`);
+    note(`tap to Home, on empty files: ${report.releaseTapToHomeMs} ms`);
 
-    adb("shell", "input", "keyevent", "KEYCODE_HOME");
-    await sleep(6_000);
-    adb("shell", "am", "force-stop", PACKAGE);
+    await kill();
     launch();
-    await view("Home");
+    await attach();
+    await home(INTERFACE);
+    await sleep(1_500);
     screenshot("9-release-relaunch");
     changeServer();
-    await view(text.start);
-    await view(strings.connect);
+    await choices();
     note("the next launch went to Home, and Change server showed both choices");
   });
   adb("uninstall", PACKAGE);
