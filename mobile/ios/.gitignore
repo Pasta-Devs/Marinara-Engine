@@ -16,3 +16,6 @@ App/output
 DerivedData
 xcuserdata
 .DS_Store
+
+# The folder of `pnpm --dir mobile check:ios`
+local-checks

@@ -233,7 +233,7 @@ final class IPhoneTests: QCTestCase {
             XCTAssertEqual(try state()["engineUserScripts"] as? Int, 0, "the app adds no script to the Engine's page")
             let frames = try js("return window.qcFrames") as? [[String: Any]] ?? []
             print("[mobile-qc] the frames found: \(frames)")
-            XCTAssertEqual(Set(frames.compactMap { $0["origin"] as? String }), [site, "http://localhost:7861"])
+            XCTAssertEqual(Set(frames.compactMap { $0["origin"] as? String }), [site, "http://localhost:\(Self.sitePort)"])
             for frame in frames {
                 XCTAssertEqual(frame["capacitor"] as? String, "undefined")
                 XCTAssertEqual(frame["webkit"] as? String, "undefined")
@@ -257,7 +257,7 @@ final class IPhoneTests: QCTestCase {
             let dialog = app.textFields["sign_in_user"]
             let cancelled = try logged("Cancelled a sign-in")
             try js(
-                "const other = location.protocol + '//' + location.hostname + ':7866'; "
+                "const other = location.protocol + '//' + location.hostname + ':\(Self.otherServicePort)'; "
                     + "window.qcOtherImage = new Image(); window.qcOtherImage.src = other + '/image.png'; "
                     + "const frame = document.createElement('iframe'); frame.id = 'qc-other-port'; "
                     + "frame.src = other + '/frame'; document.body.append(frame); return true"
@@ -266,7 +266,7 @@ final class IPhoneTests: QCTestCase {
                 try logged("Cancelled a sign-in") > cancelled
             }
             pause(3)
-            print("[mobile-qc] the app cancelled \(try logged("Cancelled a sign-in") - cancelled) sign-ins of port 7866")
+            print("[mobile-qc] the app cancelled \(try logged("Cancelled a sign-in") - cancelled) sign-ins of port \(Self.otherServicePort)")
             XCTAssertFalse(dialog.exists, "no sign-in dialog for another port")
             XCTAssertEqual(try logged("Asked for a sign-in"), 0)
             XCTAssertEqual(try state()["presented"] as? String, "")
@@ -343,7 +343,7 @@ final class IPhoneTests: QCTestCase {
         try step("a page load under /api/ that answers with a file once is saved from that answer, and the page stays") {
             let bytes = Data("mobile-qc: a file this address gives once".utf8)
             try save("Save backup", bytes: bytes) { $0 == "mobile-qc-once.zip" }
-            let (_, data) = try http(7861, "GET", "/qc/state")
+            let (_, data) = try http(Self.sitePort, "GET", "/qc/state")
             let requests = (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["onceRequests"] as? Int
             XCTAssertEqual(requests, 1, "the address was requested once")
             XCTAssertTrue(try enginePage(site, path: "/"))
@@ -361,7 +361,7 @@ final class IPhoneTests: QCTestCase {
             let before = try reached().count
             try startDownload(site + "/files/elsewhere.bin")
             try waitFor("the app to refuse it", timeout: 30) {
-                try logged("Refused a download whose answer came from http://localhost:7861", exactly: true) == 1
+                try logged("Refused a download whose answer came from http://localhost:\(Self.sitePort)", exactly: true) == 1
             }
             pause(2)
             XCTAssertEqual(try reached().count, before, "nothing from another origin reached the save dialog")

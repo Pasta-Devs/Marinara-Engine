@@ -252,7 +252,7 @@ How it differs from Android's: no server, no port and no secret in a cookie, bec
 
 The **Mobile App** workflow runs `scripts/ios-interface.mjs` on the iPhone simulator after the HTTP's check. It drives the real client through the test driver (`InterfaceDriver.swift`): the starts, a picture in a form, a chat with a streamed reply, files saved, long answers read slowly and compared byte for byte, the last piece of an answer and of a body after a pause (200 and 100 times), frames of seven kinds with and without the rule, the core's process ended in the middle of a reply, the app in the background and back, an idle minute, and the start from the connect screen's button and by a later launch. The numbers are in the step's summary and in `ios-interface.json`, with the screenshots beside it, in the run's `mobile-app-ios-simulator` artifact.
 
-To run it yourself, build as under **Build it** below and use the commands for the files' check with `ios-interface.mjs` in place of `ios-device-files.mjs`. On a Mac without Xcode, `node mobile/scripts/ios-interface.mjs --mac` runs all of it but the background, the microphone, the other site and the connect screen, in a window of the small Mac host. To open the interface by hand in a simulator, start the debug app with a driver port and ask it:
+To run it yourself: `pnpm --dir mobile check:ios interface` (see **Run the check on your Mac** below). On a Mac without Xcode, `node mobile/scripts/ios-interface.mjs --mac` runs all of it but the background, the microphone, the other site and the connect screen, in a window of the small Mac host. To open the interface by hand in a simulator, start the debug app with a driver port and ask it:
 
 ```bash
 SIMCTL_CHILD_MARINARA_DRIVER_PORT=7862 xcrun simctl launch booted net.marinaraengine.app
@@ -297,7 +297,7 @@ The iPhone app keeps the same contract with a plugin of its own in `ios/App/Engi
 
 `scripts/ios-http.mjs` is the check. The **Mobile App** workflow runs it on the iPhone simulator after the files' check. It runs the cases of Android's check against the same test server, which `scripts/http-check-cases.mjs` and `scripts/http-check-page.mjs` hold in a form that Android's check can take over later. Then it runs the iPhone's own: some fifty answers from a server that sends lines, headers and lengths that are wrong or odd, requests that must not go out, `connectTo` with nothing to fall back on, what TLS tells the server, stopping while a body goes up, a page that is loaded again or whose process ends, frames in the core's page, and the system's log. It prints times and memory with no pass or fail on speed.
 
-Apple's systems trust no server certificate that is valid for more than 825 days, whoever signed it, and the test server's own is valid for longer. So the check makes an authority and certificates with `openssl` at each run. It puts the authority into the simulator's trust store, and the app's code runs as it is. To run it yourself, use the commands for the files' check below with `ios-http.mjs` in place of `ios-device-files.mjs`. On a Mac without Xcode, `--mac` runs every case: there the small host hands the authority to the plugin (`HostHttpPlugin(anchors:)`), a list that the app leaves empty.
+Apple's systems trust no server certificate that is valid for more than 825 days, whoever signed it, and the test server's own is valid for longer. So the check makes an authority and certificates with `openssl` at each run. It puts the authority into the simulator's trust store, and the app's code runs as it is. To run it yourself: `pnpm --dir mobile check:ios http` (see **Run the check on your Mac** below). On a Mac without Xcode, `--mac` runs every case: there the small host hands the authority to the plugin (`HostHttpPlugin(anchors:)`), a list that the app leaves empty.
 
 ## The Engine's files on the phone
 
@@ -385,7 +385,7 @@ The iPhone app keeps the same contract with its own storage and its own way to t
 5. The page's process is ended, and then the app's, four times during 20 MiB writes. A write's bytes are in the file within milliseconds, so for the last stop the test driver has each write wait with half of them there. After each restart the file is the old one or a new one, whole, and no temporary file is left.
 6. The core's worker starts with a stand-in for the core and reaches the files through the page, and not by itself. A frame of the page's own origin, one of another origin (its `no-cors` requests included), the connect screen, a stand-in Engine's page with the real key, and a page in Safari get no file and change none, and `simctl openurl` cannot open the scheme.
 
-To run it yourself with Xcode, build the app for a simulator (see **Build it** below, with `-configuration Debug`) and boot the simulator, then:
+To run it yourself with Xcode: `pnpm --dir mobile check:ios files` (see **Run the check on your Mac** below). For a simulator of your own, build the app for it (see **Build it** below, with `-configuration Debug`), boot it, and then:
 
 ```bash
 node mobile/scripts/ios-device-files.mjs --device <the simulator's id> --app <path to App.app>
@@ -538,6 +538,42 @@ The **Mobile App** workflow's `ios-simulator` job runs when the change reaches t
 The job saves the tests' screenshots and the Engine's log with the run, and uploads the release build for the simulator for a week. That build runs in a simulator (`xcrun simctl install booted App.app`), not on a phone.
 
 The UI test taps, types and reads the screen as a user would, Safari, the Home Screen and the system's dialogs included. What it cannot see, the pages' scripts and the app's own state, it asks `ios/App/App/DebugDriver.swift`. That file is compiled into debug builds only, and starts only when the app is launched with `MARINARA_DRIVER_PORT` in its environment, which a launch from the Home Screen never has. It then answers HTTP on that port on the loopback interface: it runs a script in the connect screen or the Engine's page (as Safari's Web Inspector can with a debug build), reports which screen shows, the status bar's style, the app's log lines and the name, size and SHA-256 of each file that reached the save dialog, ends the process of the Engine's page or the core's through WebKit's private test call, shows the connect screen, and downloads an address in the Engine's web view past the check of who offered it. For the checks of the files and the HTTP it also opens the core's page and runs scripts in it (`CoreDriver.swift` in `EngineCore`), and for the interface's it opens the whole Engine on the phone (`InterfaceDriver.swift`), both for debug builds only too. Release builds compile none of it.
+
+#### Run the check on your Mac
+
+You need a Mac with Xcode 27 and an iOS simulator (**Xcode > Settings > Components**), and Node.js and pnpm as for the Engine. From the repository root:
+
+```bash
+pnpm --dir mobile check:ios                            # everything the job runs, builds first
+pnpm --dir mobile check:ios --skip-builds              # every check, on the builds of the last run
+pnpm --dir mobile check:ios --skip-builds files http   # only the checks you name
+pnpm --dir mobile check:ios --skip-builds build-debug this-phone   # after a change to the app or its UI tests
+pnpm --dir mobile check:ios --list                     # the names
+```
+
+| Name         | Check                                             |
+| ------------ | ------------------------------------------------- |
+| `files`      | `scripts/ios-device-files.mjs`                    |
+| `http`       | `scripts/ios-http.mjs`                            |
+| `interface`  | `scripts/ios-interface.mjs`                       |
+| `this-phone` | `ThisPhoneTests`, on the debug and release builds |
+| `iphone`     | `IPhoneTests`                                     |
+| `ipad`       | `IPadTests`                                       |
+
+The command (`scripts/ios-checks.mjs`) prints each step's name, result and time, then the numbers that the checks print, and ends with an error when a step failed. After a failure it shows the end of that step's output, and the later checks still run, as on GitHub. On a Mac with 10 cores everything took 21 minutes and `files` alone 3, against 74 minutes for the whole job on GitHub.
+
+It has no list of steps of its own. It reads the `ios-simulator` job from `.github/workflows/mobile-app.yml` and runs the job's `run` blocks in order, so a change to the job is a change to the command. A step whose `id` starts with `build-` is a build, one with `check-` is a check, and the others always run. The steps with `uses` are left out. The workflow's `check` job runs `check:ios --list`, which fails when the job holds an expression, a condition or a step's setting that the command cannot read.
+
+What differs from GitHub's run:
+
+- **Xcode and iOS.** It uses the Xcode you chose with `xcode-select` (or `DEVELOPER_DIR`), and the newest iOS runtime you have when the job's is missing. The first line says which.
+- **Simulators.** It creates an iPhone and an iPad of its own, named `Marinara Engine check, ...`, and deletes them at the end. They speak English, whatever language your Mac uses, because the UI tests read the system's labels. It does not touch your simulators or the Simulator app's settings. If that app is open, close it when `iphone` fails for want of the on-screen keyboard: the app can connect your Mac's keyboard in its place, which GitHub's run turns off.
+- **Ports.** The Engine and the stand-in sites get free ports from 17860 up, so an Engine at 7860 goes on undisturbed.
+- **The Engine.** It keeps its data in the run's folder. It reads neither the checkout's `.env` nor the variables of your shell, which can hold API keys. As on GitHub it listens on your network for as long as the run lasts, with a random password, and macOS may ask whether Node.js may accept connections.
+
+The run's folder is `mobile/ios/local-checks`, which git ignores: `logs/` has each step's output, `mobile-qc/` the screenshots and the Engine's log, and the rest is the builds. The next run replaces all but the builds it skips, and you can delete the folder whenever no run is going on. The builds of the Engine, the core and the interface go where `pnpm build` and `build:ios` always write them, so do not run the command from a checkout whose Engine you are using.
+
+One run at a time can use a Mac. A second one, from any checkout, waits for the first. At the end, after a failure, after Ctrl-C and even when the command itself is killed, a second process deletes the simulators, stops what the run started and gives the lock back.
 
 What the simulator does not show: the local network prompt a phone shows, the microphone when the runner has none, Split View and Slide Over, the keychain of an app signed with an Apple ID, and how the app feels under a finger.
 
