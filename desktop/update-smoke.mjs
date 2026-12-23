@@ -817,8 +817,16 @@ try {
   await refusedFor(/, where the app downloads updates and deletes files\. /u);
   assert.deepEqual(await settled(inDownloads), byHandThere, "every file of the store is what it was");
   await quit();
-  rmSync(pending, { recursive: true });
+  // The same folder once nothing uses it, as an old data folder that was moved out of there and kept.
   writeFileSync(join(data, ".env"), env);
+  const unused = await settled(inDownloads);
+  await start({ installed: true });
+  await offered();
+  await install();
+  await refusedFor(/deletes files\. Move it to another place, or delete it/u);
+  assert.deepEqual(await settled(inDownloads), unused, "a folder that is not in use stays too");
+  await quit();
+  rmSync(pending, { recursive: true });
 
   // Move data folder does not put it there.
   for (const to of [pending, join(downloads, "Marinara Engine Data")]) {

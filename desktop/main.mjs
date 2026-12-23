@@ -90,6 +90,7 @@ import {
   DOWNLOAD_PAGE,
   downloadsFolder,
   downloadUpdate,
+  folderInDownloads,
   isNewer,
   newestVersion,
   releasesAddress,
@@ -378,6 +379,9 @@ const text = {
   dataInDownloads: (/** @type {string} */ path, /** @type {string} */ downloads) =>
     `${path} is inside ${downloads}, where the app downloads updates and deletes files. Quit Marinara Engine, move it ` +
     "to another place, set its full path where the app starts, then try again.",
+  folderInDownloads: (/** @type {string} */ path, /** @type {string} */ downloads) =>
+    `${path} is inside ${downloads}, where the app downloads updates and deletes files. Move it to another place, or ` +
+    "delete it if you do not need it, then try again.",
   dataNotNamed:
     "Its server has not said where it keeps your data, so the app cannot tell whether an update would delete it. Wait " +
     "until Marinara Engine has started, or quit it and start it again, then try again.",
@@ -2178,7 +2182,10 @@ function updateRefusal() {
   if (!opened) return text.dataNotNamed;
   // The app's own readings only add reasons: when the server started, and now, for what the next one would open.
   const lost = lostInUpdate(opened) ?? lostAtStart ?? lostInUpdate(readFolders());
-  return lost && (lost.within === programFolder ? text.dataInProgram : text.dataInDownloads)(lost.path, lost.within);
+  if (lost) return (lost.within === programFolder ? text.dataInProgram : text.dataInDownloads)(lost.path, lost.within);
+  // What no server uses can still be someone's: an old data folder that they chose to keep.
+  const kept = folderInDownloads();
+  return kept && text.folderInDownloads(kept, downloadsFolder());
 }
 
 /** The person's yes: downloads the update and checks it, then stops the server. Until then nothing has changed. */
