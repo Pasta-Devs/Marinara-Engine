@@ -981,6 +981,8 @@ try {
     await addFiles(files);
   };
   const indexHere = async (path: string) => JSON.parse(await fs.readFile(join(root, path), "utf8"));
+  const sortedKeys = (index: unknown) => Object.entries(index as Files).sort(([a], [b]) => a.localeCompare(b));
+  const sorted = async (path: string) => sortedKeys(await indexHere(path));
   /** The scene and the stencil's file name the Engine has for a background; "none" is a stencil turned off. */
   const known = async (name: string) => {
     const mask = await library.chatBackgroundWindowMaskPath(name);
@@ -1093,8 +1095,36 @@ try {
   assert.deepEqual(await known("inn.png"), ["", null]);
   assert.deepEqual(await known("cellar.png"), ["A cellar under a blood moon.", "none"]);
 
+  // A profile without the indexes says nothing about its pictures: the entry of a replaced one goes, and an undo brings
+  // it back.
+  const picturesOnly = contentsOf(
+    Object.fromEntries(Object.entries(theirs).filter(([path]) => ![SCENES, LINKS, MASKS].includes(path))),
+  );
+  await setLibrary(ours);
+  assert.equal((await importProfile(profileWith(picturesOnly))).statusCode, 200);
+  assert.deepEqual(await known("inn.png"), ["", null]);
+  assert.deepEqual(await known("cellar.png"), ["This install's cellar.", null], "the same picture keeps its entry");
+  assert.deepEqual(await known("tower.png"), ["My tower.", "tower-1.png"]);
+  assert.equal((await undo()).statusCode, 200);
+  for (const index of [SCENES, MASKS]) assert.deepEqual(await sorted(index), sortedKeys(ours[index]), index);
+  // An import of an older Engine left the indexes alone and did not list them. Its undo keeps what they say.
+  assert.equal((await importProfile(profileWith(picturesOnly))).statusCode, 200);
+  await addFiles({ [SCENES]: ours[SCENES], [MASKS]: ours[MASKS] });
+  const olderRecord = await undoRecord();
+  olderRecord.files = olderRecord.files.filter((path: string) => ![SCENES, LINKS, MASKS].includes(path));
+  await settings.set(UNDO_SETTING, JSON.stringify(olderRecord));
+  assert.equal((await undo()).statusCode, 200);
+  assert.deepEqual(await known("inn.png"), ["My inn.", "inn-1.png"]);
+
   // "Keep my current versions" leaves the pictures here with what is known about them, and adds the missing ones.
   await setLibrary({ ...ours, [SCENES]: { "inn.png": { prompt: "My inn.", weather: "" } } });
+  // An index that can't be read at that moment fails the import instead of being replaced.
+  lockedFile = join(root, ...SCENES.split("/"));
+  const unread = await importProfile(profileOfTheirs(), true);
+  lockedFile = null;
+  assert.equal(unread.statusCode, 500, unread.body);
+  assert.deepEqual(await indexHere(SCENES), { "inn.png": { prompt: "My inn.", weather: "" } });
+  await assert.rejects(fs.stat(join(root, "backgrounds", "inn--wx-rain.png")), "and the pictures it added are gone");
   assert.equal((await importProfile(profileOfTheirs(), true)).statusCode, 200);
   assert.deepEqual(await known("inn.png"), ["My inn.", "inn-1.png"]);
   assert.deepEqual(await known("attic.png"), ["", "attic-1.png"]);

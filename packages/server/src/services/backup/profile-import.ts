@@ -16,7 +16,7 @@ import { isStockMarinaraUniversalPreset, type ExportEnvelope } from "@marinara-e
 import { getDataDir } from "../../utils/data-dir.js";
 import { flushDB, type DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
-import { ProfileImportAssetValidationError, profileImportAssetCheck } from "../import/profile-import-assets.js";
+import { ProfileImportAssetValidationError } from "../import/profile-import-assets.js";
 import {
   cleanupStagedProfileAssets,
   compareOriginalsWithCopy,
@@ -35,6 +35,7 @@ import { getBackupErrorMessage } from "../../platform/backup/backups-folder.js";
 import {
   onlyRowsAndFilesWritten,
   parseUndoRecord,
+  withMissingBackgroundIndexes,
   withoutWhatAlreadyExists,
   type ProfileImportUndoRecord,
   type ProfileImportWrites,
@@ -620,15 +621,7 @@ export async function readUndoImportInput(undoRecord: ProfileImportUndoRecord): 
   if (!safetyData || !isProfileStorageSnapshot(safetyData.fileStorage)) {
     throw new ProfileImportRequestError("The safety copy from before the last import could not be read.");
   }
-  const restored = onlyRowsAndFilesWritten(safetyData.fileStorage, undoRecord);
-  // An index of the background library that the import made: there was none before, which reads as an empty one. Put
-  // back as that, it takes out what the import recorded about the pictures this undo puts back.
-  for (const path of undoRecord.files) {
-    if (profileImportAssetCheck(path).kind !== "background-index") continue;
-    if (restored.files.some((file) => file.path === path)) continue;
-    restored.files.push({ path, size: 2, data: Buffer.from("{}").toString("base64") });
-  }
-  safetyData.fileStorage = restored;
+  safetyData.fileStorage = onlyRowsAndFilesWritten(safetyData.fileStorage, undoRecord);
   // The copy's asset check covered every file; only the ones being put back matter here.
   const filesWritten = new Set(undoRecord.files);
   importInput.warnings = importInput.warnings?.filter(
@@ -709,7 +702,9 @@ export async function planProfileImport(
     // Decided from every file the profile has, before "Keep my current versions" leaves out the ones already here.
     const moved = await readMovedPackageFolders(getDataDir());
     restoreAt = movedProfileAssetPaths(data.fileStorage, moved);
-    if (keepExisting) data.fileStorage = await withoutWhatAlreadyExists(db, data.fileStorage, moved);
+    data.fileStorage = keepExisting
+      ? await withoutWhatAlreadyExists(db, data.fileStorage, moved)
+      : withMissingBackgroundIndexes(data.fileStorage);
   }
   const profileStoragePreviewStats = isProfileStorageSnapshot(data.fileStorage)
     ? previewProfileStorageSnapshotStats(data.fileStorage, importInput.readAsset, warnings)

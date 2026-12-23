@@ -17,6 +17,7 @@ import {
   removePreImportBackupFiles,
 } from "../../platform/backup/safety-copy-files.js";
 import { profileImportAssetCheck } from "../import/profile-import-assets.js";
+import { CHAT_BACKGROUND_INDEX_PATHS } from "../game/chat-background-indexes.js";
 import { MARI_PREVIEW_CHAT_ID, readManifest } from "../mari-db/mari-preview-list.js";
 import { normalizeProfileAssetPath } from "./profile-archive-rules.js";
 import type { ProfileStorageSnapshot } from "./profile-archive-rules.js";
@@ -139,12 +140,35 @@ export function onlyRowsAndFilesWritten(
     const written = new Set(keys);
     tables[tableName] = rows.filter((row) => written.has(String(row[keyColumn])));
   }
-  const files = new Set(writes.files);
+  const files = new Set<string>(writes.files);
+  // What was known about the backgrounds goes back with them, also when the import left an index as it was.
+  if (writes.files.some((path) => BACKGROUND_PICTURE_PATH.test(path))) {
+    for (const path of CHAT_BACKGROUND_INDEX_PATHS) files.add(path);
+  }
   return {
     ...snapshot,
     tables,
     files: snapshot.files.filter((file) => files.has(normalizeProfileAssetPath(file?.path) ?? "")),
   };
+}
+
+/**
+ * For an import that replaces backgrounds, and for its undo: an index of the background library that is here and not in
+ * `snapshot` is added as an empty one. Joined with the one here, it takes out what is recorded about the pictures that
+ * are replaced (restoreChatBackgroundIndex).
+ */
+export function withMissingBackgroundIndexes(snapshot: ProfileStorageSnapshot): ProfileStorageSnapshot {
+  if (!Array.isArray(snapshot.files)) return snapshot;
+  const dataDir = getDataDir();
+  const paths = new Set(snapshot.files.map((file) => normalizeProfileAssetPath(file?.path)));
+  const replacesBackground = [...paths].some(
+    (path) => path && BACKGROUND_PICTURE_PATH.test(path) && profileAssetExists(dataDir, path),
+  );
+  if (!replacesBackground) return snapshot;
+  const missing = CHAT_BACKGROUND_INDEX_PATHS.filter((path) => !paths.has(path) && profileAssetExists(dataDir, path));
+  const empty = Buffer.from("{}");
+  const added = missing.map((path) => ({ path, size: empty.length, data: empty.toString("base64") }));
+  return { ...snapshot, files: [...snapshot.files, ...added] };
 }
 
 /**

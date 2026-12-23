@@ -38,6 +38,11 @@ type ChatBackgroundIndexes = {
   "backgrounds/weather-masks/masks.json": ChatBackgroundMasks;
 };
 export type ChatBackgroundIndexPath = keyof ChatBackgroundIndexes;
+export const CHAT_BACKGROUND_INDEX_PATHS: readonly ChatBackgroundIndexPath[] = [
+  "backgrounds/scenes.json",
+  "backgrounds/gallery-links.json",
+  "backgrounds/weather-masks/masks.json",
+];
 
 const GAME_BACKGROUND_EXT_SET = new Set<string>(GENERATED_GAME_BACKGROUND_EXTS);
 const SCENE_PROMPT_LIMIT = 4_000;
@@ -63,9 +68,15 @@ export function parseChatBackgroundIndex<Path extends ChatBackgroundIndexPath>(
 export async function readChatBackgroundIndex<Path extends ChatBackgroundIndexPath>(
   path: Path,
 ): Promise<ChatBackgroundIndexes[Path]> {
+  return (await indexOnDisk(path).catch(() => null)) ?? ({} as ChatBackgroundIndexes[Path]);
+}
+
+/** The index here, or null when there is none or it is no index. Throws when the file is there and can't be read. */
+async function indexOnDisk<Path extends ChatBackgroundIndexPath>(
+  path: Path,
+): Promise<ChatBackgroundIndexes[Path] | null> {
   const file = join(DATA_DIR, path);
-  const text = pathExists(file) ? await readTextFile(file).catch(() => "") : "";
-  return parseChatBackgroundIndex<Path>(text) ?? ({} as ChatBackgroundIndexes[Path]);
+  return pathExists(file) ? parseChatBackgroundIndex<Path>(await readTextFile(file)) : null;
 }
 
 const indexText = (index: object) => JSON.stringify(index, null, 2);
@@ -176,7 +187,8 @@ export async function restoreChatBackgroundIndex(
   const links = index === "backgrounds/gallery-links.json";
   const incoming = parseChatBackgroundIndex(restored) ?? {};
   await inIndexTurn(async () => {
-    const entries: Record<string, unknown> = await readChatBackgroundIndex(index);
+    // One that can't be read now fails the import, which then puts everything back: read as empty, it would be lost.
+    const entries: Record<string, unknown> = (await indexOnDisk(index)) ?? {};
     const taken = new Set<string>();
     for (const [key, value] of Object.entries(incoming)) {
       const picture = pictureOfEntry(index, key, value);
