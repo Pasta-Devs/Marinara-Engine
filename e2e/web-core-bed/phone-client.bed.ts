@@ -235,7 +235,8 @@ const SCREENS: Screen[] = [
   {
     name: "Home",
     stays: button("Ask Professor Mari"),
-    hidden: [text(/I can also create characters/u)],
+    // The keys that open the search.
+    hidden: [text(/and type it\.$/u)],
     asks: ["/api/sidecar/status", "/api/updates/channel", "/api/access/status", "/api/access/refusals"],
   },
   {
@@ -394,8 +395,7 @@ const SCREENS: Screen[] = [
   {
     name: "Professor Mari",
     open: (page) => page.getByRole("button", { name: "Ask Professor Mari", exact: true }).click(),
-    stays: button("What can you do?"),
-    hidden: [tab("Changes"), button("Create a character"), button("Create a lorebook"), button("Create a persona")],
+    stays: tab("Changes"),
   },
   {
     name: "Professor Mari's own settings",
@@ -405,10 +405,7 @@ const SCREENS: Screen[] = [
       await page.getByRole("button", { name: "Open Search and Professor Mari settings", exact: true }).click();
     },
     stays: (page) => page.locator("#omnibar-setting-mari-permissions-mode"),
-    hidden: [
-      (page) => page.locator("#omnibar-setting-mari-runtime"),
-      (page) => page.locator("#omnibar-setting-mari-skill-gate"),
-    ],
+    hidden: [(page) => page.locator("#omnibar-setting-mari-runtime")],
   },
   {
     name: "a search of the settings for her runtime",

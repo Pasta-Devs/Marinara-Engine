@@ -1653,6 +1653,7 @@ export function sanitizeTraceForStorage(trace: MariWorkspaceTraceItem[]): MariWo
           status: item.tool.status,
           input: compactTraceValue(item.tool.input),
           output: item.tool.output ? compactTraceText(item.tool.output) : item.tool.output,
+          ...(item.tool.notOnDevice ? { notOnDevice: true } : {}),
           startedAt: item.tool.startedAt,
           updatedAt: item.tool.updatedAt,
         },

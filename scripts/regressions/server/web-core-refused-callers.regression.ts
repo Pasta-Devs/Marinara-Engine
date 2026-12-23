@@ -390,7 +390,8 @@ try {
             const result = await service.commands.executeWorkspaceCommand(call, signal, trace, (event: Any) =>
               events.push(event),
             );
-            return { result, step: trace.at(-1).tool, ended: events.at(-1).data };
+            const step = phone.workspace.sanitizeTraceForStorage(trace).at(-1).tool;
+            return { result, step, ended: events.at(-1).data };
           };
           const server = { action: "personal_extension.create", name: "Clock", runtime: "server", serverJs: "1;" };
           for (const [name, args, feature] of [
