@@ -1051,6 +1051,7 @@ if (process.platform !== "win32") {
         run: async () => {
           type Step = (...args: unknown[]) => Promise<unknown>;
           const service = mari as unknown as Record<string, Step | undefined>;
+          const save = db.transaction;
           for (const name of ["validateTouchedRows", "captureDeletedLorebookEmbeddings", "writeJournal"]) {
             const stop = new AbortController();
             const step = service[name]!;
@@ -1058,15 +1059,17 @@ if (process.platform !== "win32") {
               stop.abort();
               return step.apply(mari, args);
             };
+            // Storage that is closing refuses a save. A stopped one never asks, so it is no failed change.
+            db.transaction = () => Promise.reject(new Error("storage is closing"));
             try {
               await assertStopped(stop, await transform(quickScript, stop.signal));
             } finally {
               delete service[name];
+              db.transaction = save;
             }
           }
           // A save waits its turn while another one is open. Stop can arrive during that wait too.
           const stop = new AbortController();
-          const save = db.transaction;
           let endOtherSave = () => {};
           const otherSave = save(() => new Promise<void>((resolve) => (endOtherSave = resolve)));
           db.transaction = (rowsToSave) => {

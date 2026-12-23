@@ -11209,14 +11209,18 @@ export class MariDbService {
   private async applyPlan(plan: Plan, signal?: AbortSignal): Promise<string> {
     const operationId = newId();
     const journalPath = await this.writeJournal(operationId, plan);
+    const endIfStopped = () => {
+      if (!signal?.aborted) return;
+      safeRm(journalPath);
+      throw signal.reason;
+    };
     const homeWidgetChange = singleHomeWidgetCatalogChange(plan);
+    // Before the save is asked for, since storage that is closing refuses it, which would read as a failed change.
+    endIfStopped();
     await this.db.transaction(async (tx) => {
       // The last moment for Stop. A save first waits for one that is open and for a write to disk; this one has its turn
       // now, and from here on the plan's rows are saved together (#11456).
-      if (signal?.aborted) {
-        safeRm(journalPath);
-        throw signal.reason;
-      }
+      endIfStopped();
       if (homeWidgetChange) {
         const before = homeWidgetCatalogFromPlanRow(homeWidgetChange.beforeRaw);
         const after = homeWidgetCatalogFromPlanRow(homeWidgetChange.afterRaw);
