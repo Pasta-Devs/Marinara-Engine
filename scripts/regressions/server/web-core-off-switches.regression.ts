@@ -487,7 +487,6 @@ const CHECKS: Record<string, Record<string, Check>> = {
     // Windows' answer is a message about its cmd shell; every other system's is null.
     windowsShellCompatibilityIssue: asks(null, "cat notes.txt | grep mari"),
     isWithin: acts("/data", "/data/fonts"),
-    parseDirectMariArgv: acts("mari db --json-file package.json", ROOT),
     workspaceMutationTargetForPath: acts(ROOT, "package.json", { readOnly: true }),
   },
   "workspace-shell-sandbox": {

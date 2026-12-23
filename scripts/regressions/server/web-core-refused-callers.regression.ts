@@ -202,6 +202,10 @@ async function quietly(work: () => Promise<void>) {
   }
 }
 
+const computer = await import("../../../packages/server/src/services/professor-mari/workspace-agent.service.js");
+const { INSTALLED_APP_COMMAND_REFUSAL, MARI_WRITABLE_DATA_FOLDERS } =
+  await import("../../../packages/server/src/services/professor-mari/workspace-change-policy.js");
+
 const db = await phone.db.getDB();
 const app = new phone.router.HostRouter({ bodyLimit: 1024 * 1024 });
 app.setErrorHandler(phone.errors.errorHandler);
@@ -227,6 +231,28 @@ function assertRefused(answer: { status: number; json: Any }, feature: string) {
     status: 501,
     json: { error: `${feature} is not available on this device.`, code: "ERR_NOT_AVAILABLE_ON_DEVICE" },
   });
+}
+
+/** One step of Professor Mari's on the phone: what she reads back, the saved trace and the live event. */
+async function mariStep(name: string, args: object) {
+  const service = phone.workspace.getProfessorMariWorkspaceService(app);
+  const trace: Any[] = [];
+  const events: Any[] = [];
+  const call = { id: `step-${name}`, name, arguments: args };
+  const signal = new AbortController().signal;
+  const onEvent = (event: Any) => events.push(event);
+  const result = await service.commands.executeWorkspaceCommand(call, signal, trace, onEvent);
+  return { result, step: phone.workspace.sanitizeTraceForStorage(trace).at(-1).tool, ended: events.at(-1).data };
+}
+
+/** What Node's own build answers in the installed desktop app, which sets MARINARA_PACKAGED_APP. */
+function inInstalledApp<T>(read: () => T): T {
+  process.env.MARINARA_PACKAGED_APP = "true";
+  try {
+    return read();
+  } finally {
+    delete process.env.MARINARA_PACKAGED_APP;
+  }
 }
 
 const tinyPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
@@ -362,49 +388,109 @@ try {
       name: "Professor Mari is offered only the tools a phone has, and her rules send her to no others",
       run: () => {
         const names = phone.workspace.workspaceToolDefinitions().map((tool: Any) => tool.name);
-        assert.deepEqual(names, ["docs_search", "docs_read", "app_data", "package_service"]);
+        assert.deepEqual(names, ["docs_search", "docs_read", "bash", "app_data", "package_service"]);
         assert.ok(phone.workspace.workspaceCommandProtocolPrompt().includes(`"name": "${names.join("|")}"`));
-        const rules: string = phone.workspace.buildMariSystemPrompt("catalog");
-        const off = "Raw shell commands, `mari code`, `mari db transform` and the `dependency` tool are off.";
-        assert.ok(rules.includes(`it has no program files to read or change. ${off}`));
-        const others = rules.replace(off, "");
-        for (const absent of ["`mari ", "`bash`", "`read`", "`dependency`", "file tools", "CLI", "undefined"]) {
-          assert.ok(!others.includes(absent), `her rules on a phone name: ${absent}`);
+        // Her tools are the installed desktop app's, the shell that runs a mari command sent alone among them.
+        const installed = inInstalledApp(() => ({
+          tools: computer.workspaceToolDefinitions(),
+          rules: computer.buildMariSystemPrompt("catalog"),
+        }));
+        assert.deepEqual(
+          phone.workspace.workspaceToolDefinitions(),
+          installed.tools.filter((tool) => names.includes(tool.name)),
+        );
+        // So are her rules, word for word, but for the three pieces that name her files or need sharp.
+        let expected = installed.rules;
+        for (const left of [
+          ` Your workspace is the data folder, and your file tools reach only its ${MARI_WRITABLE_DATA_FOLDERS.join(", ")} folders.`,
+          " Only write raw files when no CLI/helper path fits.",
+          "looking at images yourself (`mari images look <ref>`), ",
+        ]) {
+          assert.equal(expected.split(left).length, 2, `the installed app's rules say once: ${left}`);
+          expected = expected.replace(left, "");
         }
-        assert.match(rules, /\n- `app_data`: no-shell structured actions/u);
-        assert.match(rules, /\n\nRaw DB row contracts:\n- /u);
+        const rules: string = phone.workspace.buildMariSystemPrompt("catalog");
+        assert.equal(rules, expected);
+        assert.ok(rules.includes("tool are off; a `mari` command sent alone still runs."));
       },
+    },
+    {
+      name: "every group of Professor Mari's mari commands runs on a phone, and takes its values in the command itself",
+      run: () =>
+        quietly(async () => {
+          const picture = `--source data:image/png;base64,${tinyPng}`;
+          for (const command of [
+            "mari --help",
+            "mari themes list",
+            "mari themes create --name Inline --css 'body { color: teal; }'",
+            "mari characters list",
+            `mari characters create --json '{"name":"Inline card"}'`,
+            "mari personas list",
+            "mari lorebooks list",
+            "mari presets list",
+            "mari chats list",
+            "mari db tables",
+            `mari db insert custom_tools --json '{"name":"inline_tool","description":"Inline","sortOrder":0}'`,
+            "mari wiki help",
+            "mari images help",
+            "mari images connections",
+            "mari images styles",
+            "mari images list assets",
+            `mari images assign --target background --name dusk --tags evening --apply ${picture}`,
+            // The tags of the first one are still there to be read and kept when the second is written.
+            `mari images assign --target background --name dawn --tags morning --apply ${picture}`,
+          ]) {
+            const { result, step } = await mariStep("bash", { command });
+            assert.equal(result.success, true, `${command}\n${result.output}`);
+            assert.match(result.output, /\(direct mari runtime\)/u, command);
+            assert.equal("notOnDevice" in step, false, command);
+          }
+          const backgrounds = await mariStep("bash", { command: "mari images list backgrounds" });
+          for (const tag of ["evening", "morning"]) assert.ok(backgrounds.result.output.includes(`"${tag}"`), tag);
+          // The one command no host has.
+          const storage = await mariStep("bash", { command: "mari storage tx" });
+          assert.match(storage.result.output, /reserved for a later hot-reload repair phase/u);
+        }),
     },
     {
       name: "a step of Professor Mari's that a phone lacks says so in its trace, and a Server Extension is not saved",
       run: () =>
         quietly(async () => {
-          const service = phone.workspace.getProfessorMariWorkspaceService(app);
           const storage = phone.extensions.createPersonalExtensionsStorage(db);
           const before = (await storage.list()).length;
-          const run = async (name: string, args: object) => {
-            const trace: Any[] = [];
-            const events: Any[] = [];
-            const signal = new AbortController().signal;
-            const call = { id: `step-${name}`, name, arguments: args };
-            const result = await service.commands.executeWorkspaceCommand(call, signal, trace, (event: Any) =>
-              events.push(event),
-            );
-            const step = phone.workspace.sanitizeTraceForStorage(trace).at(-1).tool;
-            return { result, step, ended: events.at(-1).data };
-          };
+          const run = mariStep;
           const server = { action: "personal_extension.create", name: "Clock", runtime: "server", serverJs: "1;" };
-          for (const [name, args, feature] of [
-            ["bash", { command: "mari images list" }, "Professor Mari's workspace"],
-            ["read", { path: "README.md" }, "Professor Mari's workspace"],
-            ["app_data", { ...server, apply: true }, "Running an extension's server code"],
+          const noFiles =
+            "Reading a file is not available on this device: give JSON or CSS in the command itself (--json, --css) " +
+            "and name a picture by its asset ID or app URL.";
+          const off = (feature: string) => `${feature} is not available on this device.`;
+          for (const [name, args, message] of [
+            // The shell and the source: the installed app's words.
+            ["bash", { command: "ls" }, INSTALLED_APP_COMMAND_REFUSAL],
+            ["bash", { command: "mari code status" }, INSTALLED_APP_COMMAND_REFUSAL],
+            // A script file and a program to run it.
+            ["bash", { command: "mari db transform characters tidy.mjs" }, off("Professor Mari's workspace")],
+            // A file a command names.
+            ["bash", { command: "mari themes create --name t --css-file theme.css" }, noFiles],
+            ["bash", { command: "mari characters create --json-file=card.json" }, noFiles],
+            ["bash", { command: "mari images assign --target background --source dusk.png" }, noFiles],
+            // sharp.
+            ["bash", { command: `mari images look data:image/png;base64,${tinyPng}` }, off("Looking at images")],
+            ["read", { path: "README.md" }, off("Professor Mari's workspace")],
+            ["app_data", { ...server, apply: true }, off("Running an extension's server code")],
           ] as const) {
             const { result, step, ended } = await run(name, args);
-            assert.equal(result.success, false, name);
-            assert.equal(result.output, `${feature} is not available on this device.`);
-            assert.equal(step.notOnDevice, true, `${name}: the saved step`);
-            assert.equal(ended.notOnDevice, true, `${name}: the live step`);
+            const what = JSON.stringify(args).slice(0, 80);
+            assert.equal(result.success, false, what);
+            assert.equal(result.output, message, what);
+            assert.equal(step.notOnDevice, true, `${what}: the saved step`);
+            assert.equal(ended.notOnDevice, true, `${what}: the live step`);
           }
+          // A mari command mixed with other shell text gets the same words, and is one she may send again alone.
+          const mixed = await run("bash", { command: "mari db tables | head" });
+          assert.equal(mixed.result.success, false);
+          assert.equal(mixed.result.output, INSTALLED_APP_COMMAND_REFUSAL);
+          assert.equal("notOnDevice" in mixed.step, false);
           assert.equal((await storage.list()).length, before, "no draft that could never run");
           // Another failure is one she may try again.
           const missing = await run("docs_read", { path: "docs/none.md" });
