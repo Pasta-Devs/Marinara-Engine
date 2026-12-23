@@ -25,8 +25,9 @@ import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { pipeline as nodePipeline } from "node:stream/promises";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { isDeepStrictEqual } from "node:util";
+import { format, isDeepStrictEqual } from "node:util";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
@@ -36,7 +37,11 @@ import { runNamedCases } from "../fixtures/named-cases.ts";
 type Any = any;
 type Kit = { fs: typeof nodeFs; fsp: typeof nodeFsPromises; pipeline: typeof nodePipeline };
 type DeviceFiles = typeof import("../../../packages/server/src/platform-web/device-files.ts");
-type Phone = Kit & { deviceFiles: DeviceFiles; os: { tmpdir(): string } };
+type Phone = Kit & {
+  deviceFiles: DeviceFiles;
+  os: { tmpdir(): string };
+  loadLogger(): Promise<{ warn: (...line: unknown[]) => void }>;
+};
 type Outcome = { value: unknown } | { code: string; syscall?: string; message: string };
 type Step = {
   name: string;
@@ -77,6 +82,7 @@ const entry = [
   'export * as fsp from "node:fs/promises";',
   'export * as os from "node:os";',
   'export { pipeline } from "node:stream/promises";',
+  'export const loadLogger = async () => (await import("./packages/server/src/lib/logger.ts")).logger;',
 ];
 const { result, found } = await bundleWithSwitch(
   {
@@ -94,10 +100,14 @@ assert.deepEqual(found.missing, []);
 const bundleText = result.outputFiles[0]!.text;
 let instances = 0;
 /** A fresh phone, its files open on `backend`, as after the app starts again. */
-async function openPhone(backend: MemoryBackend): Promise<Phone> {
+async function openPhone(backend: MemoryBackend, warnings?: string[]): Promise<Phone> {
   instances += 1;
   const text = `${bundleText}\n// phone ${instances}\n`;
   const phone = (await import(`data:text/javascript;base64,${Buffer.from(text).toString("base64")}`)) as Phone;
+  if (warnings) {
+    const logger = await phone.loadLogger();
+    logger.warn = (_error: unknown, ...line: unknown[]) => void warnings.push(format(...line));
+  }
   await phone.deviceFiles.openDeviceFiles(backend, PHONE_DATA);
   return phone;
 }
@@ -904,6 +914,57 @@ await runNamedCases([
         [...backend.files.keys(), ...backend.folders].filter((path) => path.startsWith(temporary)),
         [temporary],
       );
+      await assertLayerShowsStorage(phone, backend);
+    },
+  },
+  {
+    name: "a temporary folder the storage will not empty or make does not stop the start: the log says what is left, and tmpdir() asks for the folder again",
+    run: async () => {
+      const backend = new MemoryBackend();
+      const temporary = (await openPhone(backend)).deviceFiles.TEMPORARY_FOLDER;
+      const warnings: string[] = [];
+      /** The next warning, which is logged once the logger is loaded. */
+      const warning = async () => {
+        for (let tries = 0; warnings.length === 0 && tries < 500; tries += 1) await sleep(10);
+        return warnings.splice(0).join("\n");
+      };
+      backend.files.set("chat.json", B("a person's chat"));
+      backend.folders.add(`${temporary}/marinara-backup-1`);
+      backend.files.set(`${temporary}/marinara-backup-1/half.zip`, B("half an archive"));
+      // What an earlier run left cannot be removed.
+      backend.refuse = (call) => call.startsWith(`remove ${temporary}`);
+      let phone = await openPhone(backend, warnings);
+      assert.match(await warning(), /refused to empty the temporary folder \/.*phone-temporary: 1 files \(15 bytes\)/u);
+      assert.equal(await phone.fsp.readFile(`${PHONE_DATA}/chat.json`, "utf8"), "a person's chat");
+      assert.deepEqual(phone.fs.readdirSync(PHONE_DATA), ["chat.json"], "nothing walks into what is left");
+      const building = await phone.fsp.mkdtemp(`${phone.os.tmpdir()}/marinara-backup-`);
+      await phone.fsp.writeFile(`${building}/whole.zip`, "an archive", { flag: "wx" });
+      await phone.deviceFiles.flushDeviceFiles();
+      // The next start removes it all, and then the storage has no room for the folder itself.
+      backend.refuse = (call) => call === `makeFolder ${temporary}`;
+      phone = await openPhone(backend, warnings);
+      assert.match(await warning(), /refused to make the temporary folder/u);
+      assert.deepEqual([...backend.files.keys()], ["chat.json"]);
+      assert.ok(!backend.folders.has(temporary));
+      assert.equal(await phone.fsp.readFile(`${PHONE_DATA}/chat.json`, "utf8"), "a person's chat");
+      // While the storage refuses it, what is built there fails, and nothing else.
+      await assert.rejects(phone.fsp.mkdtemp(`${phone.os.tmpdir()}/marinara-backup-`), { code: "ENOENT" });
+      assert.match(await warning(), /refused to make the temporary folder/u);
+      await phone.deviceFiles.flushDeviceFiles();
+      // Once there is room, the next backup makes it, without a restart.
+      backend.refuse = null;
+      const again = await phone.fsp.mkdtemp(`${phone.os.tmpdir()}/marinara-backup-`);
+      await phone.fsp.writeFile(`${again}/whole.zip`, "an archive");
+      assert.ok(backend.files.has(`${temporary}/${basename(again)}/whole.zip`));
+      assert.deepEqual(warnings, []);
+      await assertLayerShowsStorage(phone, backend);
+      // Removed by the storage, which only then refused: nothing is left to say.
+      backend.refuseAfter = (call) => call === `remove ${temporary}`;
+      phone = await openPhone(backend, warnings);
+      backend.refuseAfter = null;
+      assert.deepEqual(phone.fs.readdirSync(phone.os.tmpdir()), []);
+      await sleep(20);
+      assert.deepEqual(warnings, []);
       await assertLayerShowsStorage(phone, backend);
     },
   },
