@@ -17,10 +17,13 @@ on:
       - mobile/connect/host-http.mjs
       - e2e/web-core-bed/**
       - playwright.web-core.config.ts
+      - scripts/build-package-phone-server.mjs
       - scripts/build-web-core.mjs
       - scripts/web-core-switch.mjs
       - scripts/regressions/fixtures/device-files-backend.ts
       - scripts/regressions/fixtures/fake-provider.ts
+      - scripts/regressions/fixtures/phone-package.ts
+      - scripts/regressions/fixtures/phone-package/**
       - scripts/regressions/fixtures/preview-pictures.ts
       - package.json
       - pnpm-lock.yaml

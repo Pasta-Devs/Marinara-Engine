@@ -292,12 +292,12 @@ export const PLATFORM_NEEDS = [
   },
   {
     group: "Packages' server code",
-    need: "off",
+    need: "web",
     modules: ["capability-native-dependencies.service.ts", "capability-runtime-snapshots.ts"],
     reason:
-      "A package's server code is imported from a copy on disk and linked to the server's node_modules. Packages on " +
-      "phones are phase 4 of the tracking issue (with Pasta-Devs/Marinara-Agents#2740).",
-    unsure: true,
+      "A computer imports a package's server code from a copy on disk, linked to the server's node_modules. A phone " +
+      "runs the file a package brings for phones (entrypoints.phoneServer) from memory, with new Function, which the " +
+      "page's policy allows; a package without one stays off.",
   },
   {
     group: "Updater",
@@ -414,15 +414,6 @@ export const OFF_ON_PHONE = [
     id: "personal-extension-server-code",
     label: "Personal extensions' server code",
     files: ["platform/personal-extension-sandbox.ts", "services/extensions/personal-server-extension-runtime.ts"],
-  },
-  {
-    id: "package-server-code",
-    label: "Packages' server code",
-    files: [
-      "platform/capability-native-dependencies.service.ts",
-      "platform/capability-runtime-snapshots.ts",
-      "services/capability-packages/capability-module-runtime.service.ts",
-    ],
   },
   {
     id: "updater",
