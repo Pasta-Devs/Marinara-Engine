@@ -64,7 +64,10 @@ export async function launchApp(executable, args, { stub, cwd, env }) {
       const id = ++next;
       pending.set(id, done);
       socket.send(JSON.stringify({ id, method, params }));
-      void closed.then(() => fail(new Error(`the app ended before it answered ${method}:\n${output}`)));
+      void closed.then((code) => {
+        const end = `the app ended (${code ?? child.signalCode}) before it answered ${method}`;
+        fail(new Error(`${end}:\n${output}`));
+      });
     });
   /**
    * Runs an expression in the app's main process, with require. With awaitPromise it waits for the promise the

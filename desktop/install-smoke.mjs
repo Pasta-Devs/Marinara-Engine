@@ -279,7 +279,7 @@ async function updateAppImage() {
   const program = join(scratch, "apps", "Marinara Engine.AppImage");
   mkdirSync(dirname(program));
   const { mksquashfs } = await getAppImageTools("1.0.3", Arch.x64);
-  const options = ["-all-root", "-noappend", "-no-progress", "-quiet", "-no-xattrs", "-no-fragments"];
+  const options = ["-all-root", "-noappend", "-no-progress", "-quiet", "-no-xattrs", "-no-fragments", "-comp", "zstd"];
   run(mksquashfs, [unpacked, program, "-offset", String(offset), ...options]);
   const file = openSync(program, "r+");
   writeSync(file, readFileSync(current).subarray(0, offset), 0, offset, 0);

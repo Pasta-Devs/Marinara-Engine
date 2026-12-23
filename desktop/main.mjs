@@ -1992,8 +1992,9 @@ function scheduleUpdateChecks() {
 
 /** One check: by itself it only logs what went wrong, and from the tray menu it answers in words. */
 async function checkForUpdates(/** @type {boolean} */ asked) {
+  if (updating) return;
   checkAsked ||= asked;
-  if (checking || updating) return;
+  if (checking) return;
   checking = true;
   checkedAt = Date.now();
   /** @type {Electron.MessageBoxOptions | null} */
