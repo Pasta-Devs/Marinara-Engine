@@ -25,17 +25,28 @@
 // prints what they lack, with the places:
 //   node scripts/check-web-features.mjs [--ios <version>] [--webview <version>] [--list]
 // --list prints every feature with every place that uses it, and how the phone build covers it.
+// The apps' own scripts in mobile/ are copied into the apps as they are, and the check reads them too (appScripts()):
+// - mobile/core/, with what it imports: the page and the worker that load the bundle, held to the same floor and the same
+//   table. They run outside the bundle, so no stand-in there covers a place in them.
+// - the connect screen, mobile/connect/, which every phone the app installs on shows, so it has a lower floor of its
+//   own, the table's "connectFloor". There the check also counts globalThis and built-ins newer than ES2017.
+// No build lowers these scripts, so their syntax counts: "syntax" in the table lists what syntaxOf() names, which is what
+// an engine with module scripts can still lack. esbuild, which knows the first engines of each syntax, reads them a
+// second time (checkSyntax()), so syntax above a floor that syntaxOf() has no name for still fails. Neither sees a
+// template literal with an escape that is not valid, U+2028 written in a string, or a #! line, and only syntaxOf() sees a
+// numeric separator. Style sheets and attributes of index.html are not read.
 // ponytail: what the type checker cannot see is missed: a member read on an `any` value, a name looked up by a key the
 // code computes, an object iterated by a call (Array.from, new Map) rather than by for-of or spread, a member the
-// library does not declare under any name, read from a value rather than from a global's name, and an option written
-// into an object with no declared type that reaches the web API through a variable or a spread. A feature the code
-// tests for before it uses it still counts, and so does regex text in a string that never becomes a RegExp. Packages
-// are judged once, by a search of their code, and only their names are checked. Upgrade path: boot the bundle in the
-// oldest engines a chosen floor names (see the pull request that added this script).
-import { existsSync, readFileSync, realpathSync } from "node:fs";
-import { isBuiltin } from "node:module";
-import { basename, dirname, join, relative, resolve, sep } from "node:path";
+// library does not declare under any name, read from a value rather than from a global's name, a member of import.meta,
+// and an option written into an object with no declared type that reaches the web API through a variable or a spread. A
+// feature the code tests for before it uses it still counts, and so does regex text in a string that never becomes a
+// RegExp. Packages are judged once, by a search of their code, and only their names are checked. Upgrade path: boot the
+// bundle in the oldest engines a chosen floor names (see the pull request that added this script).
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { isBuiltin, SourceMap } from "node:module";
+import { basename, dirname, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { transform } from "esbuild";
 import ts from "typescript";
 import { buildWebCore } from "./build-web-core.mjs";
 import { exportedNames, GLOBALS } from "./web-core-switch.mjs";
@@ -45,14 +56,16 @@ export const TABLE_FILE = "scripts/web-core-features.json";
 const CODE_FILE = /\.[cm]?[jt]sx?$/u;
 // The web's library as TypeScript ships it (lib.dom.d.ts holds the iterables too), with every JavaScript year.
 const LIBRARY = ["lib.esnext.d.ts", "lib.dom.d.ts"];
-// TypeScript's library files for JavaScript newer than ES2022.
-const NEWER_THAN_ES2022 = /^lib\.es(?:20(?:2[3-9]|[3-9]\d)|next)\./u;
+// The JavaScript year of a TypeScript library file: 2023 for lib.es2023.array.d.ts.
+const LIBRARY_YEAR = /^lib\.es(\d+|next)\./u;
 // TypeScript's library files for shared memory, of any year.
 const SHARED_MEMORY = /^lib\.es20\d\d\.sharedmemory\./u;
-const counts = (library) =>
-  library === "lib.dom.d.ts" || NEWER_THAN_ES2022.test(library) || SHARED_MEMORY.test(library);
+/** The connect screen's folder: its page and its scripts. */
+const CONNECT = "mobile/connect";
 const toPosix = (path) => path.split(sep).join("/");
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+/** Uses by feature, then by place. */
+const byPlace = (a, b) => compare(a.feature, b.feature) || compare(a.file, b.file) || a.line - b.line;
 
 /** The npm package a bundled file belongs to, read from its path through node_modules, with the package's folder. */
 function packageOf(path) {
@@ -147,8 +160,11 @@ function* patternSyntax(pattern) {
   }
 }
 
-/** The features of a regular expression an older engine refuses, from its pattern and its flags. */
-export function regexFeatures(pattern, flags = "") {
+/**
+ * The features of a regular expression an older engine refuses, from its pattern and its flags; with `older`, those of
+ * ES2018 and ES2022 as well.
+ */
+export function regexFeatures(pattern, flags = "", older = false) {
   const found = new Set();
   const groups = [];
   for (const [index, char] of patternSyntax(pattern)) {
@@ -157,10 +173,16 @@ export function regexFeatures(pattern, flags = "") {
     if (/^<[=!]/u.test(rest)) found.add("RegExp lookbehind assertion");
     else if (/^[ims]*-?[ims]*:/u.test(rest) && !rest.startsWith(":")) found.add("RegExp modifiers");
     const group = /^<([^>=!]+)>/u.exec(rest)?.[1];
+    if (group && older) found.add("RegExp named group");
     if (group && groups.includes(group)) found.add("RegExp duplicate named groups");
     if (group) groups.push(group);
   }
   if (flags.includes("v")) found.add("RegExp v flag");
+  if (older) {
+    if (flags.includes("s")) found.add("RegExp s flag");
+    if (flags.includes("d")) found.add("RegExp d flag");
+    if (/[uv]/u.test(flags) && /(?<!\\)(?:\\\\)*\\p\{/iu.test(pattern)) found.add("RegExp Unicode property escape");
+  }
   return [...found];
 }
 
@@ -178,12 +200,55 @@ function literalText(node, raw = false) {
   return null;
 }
 
+const LOGICAL_ASSIGNMENT = "logical assignment (??=, ||=, &&=)";
+/** Syntax that is a node of its own kind, by its name in the table's "syntax". */
+const SYNTAX_KINDS = new Map([
+  [ts.SyntaxKind.QuestionDotToken, "optional chaining (?.)"],
+  [ts.SyntaxKind.QuestionQuestionToken, "nullish coalescing (??)"],
+  [ts.SyntaxKind.QuestionQuestionEqualsToken, LOGICAL_ASSIGNMENT],
+  [ts.SyntaxKind.BarBarEqualsToken, LOGICAL_ASSIGNMENT],
+  [ts.SyntaxKind.AmpersandAmpersandEqualsToken, LOGICAL_ASSIGNMENT],
+  [ts.SyntaxKind.BigIntLiteral, "BigInt literal"],
+  [ts.SyntaxKind.ClassStaticBlockDeclaration, "class static block"],
+  [ts.SyntaxKind.NamespaceExport, "export * as"],
+  [ts.SyntaxKind.ImportAttributes, "import attributes"],
+]);
+
+const isAsync = (node) => Boolean(node?.modifiers?.some(({ kind }) => kind === ts.SyntaxKind.AsyncKeyword));
+
+/** The table's name for the syntax `node` is, when an engine that runs a module script may lack it; or null. */
+function syntaxOf(node, source) {
+  // The scan does not go into an import declaration.
+  if (ts.isImportDeclaration(node)) return node.attributes ? "import attributes" : null;
+  if (ts.isAwaitExpression(node) || (ts.isForOfStatement(node) && node.awaitModifier)) {
+    if (!ts.getContainingFunction(node)) return "top-level await";
+    return ts.isForOfStatement(node) ? "for await" : null;
+  }
+  if (ts.isCatchClause(node)) return node.variableDeclaration ? null : "catch without a binding";
+  if (ts.isNumericLiteral(node)) return node.getText(source).includes("_") ? "numeric separator" : null;
+  if (ts.isMetaProperty(node)) return node.keywordToken === ts.SyntaxKind.ImportKeyword ? "import.meta" : null;
+  if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword)
+    return node.arguments.length > 1 ? "import attributes" : "import()";
+  if (ts.isPropertyDeclaration(node)) return ts.isPrivateIdentifier(node.name) ? "private class field" : "class field";
+  if (ts.isMethodDeclaration(node) || ts.isAccessor(node)) {
+    if (ts.isPrivateIdentifier(node.name)) return "private class method";
+  } else if (ts.isBinaryExpression(node) && ts.isPrivateIdentifier(node.left)) return "#name in";
+  if (node.asteriskToken && isAsync(node)) return "async generator";
+  return SYNTAX_KINDS.get(node.kind) ?? null;
+}
+
 /**
  * Every use of a web feature in `files` (repository paths under `root`, as the bundle has them), read with the type
  * checker: { feature, file, line }, sorted. `imports` maps each file to what its imports resolved to in the bundle, so
- * the checker follows the phone build's switch; `supplied` names the globals the phone build supplies itself.
+ * the checker follows the phone build's switch; `supplied` names the globals the phone build supplies itself. JavaScript
+ * built-ins newer than the year `since` count, and with `syntax`, so does the syntax of files no build lowers.
  */
-export function scanWebFeatures({ root, files, imports, supplied = [] }) {
+export function scanWebFeatures({ root, files, imports = new Map(), supplied = [], since = 2022, syntax = false }) {
+  const older = since < 2022;
+  const counts = (library) => {
+    const year = LIBRARY_YEAR.exec(library)?.[1];
+    return library === "lib.dom.d.ts" || year === "next" || Number(year) > since || SHARED_MEMORY.test(library);
+  };
   const sources = files.map((file) => sourceOf(root, file));
   const resolvedIn = new Map(files.map((file, index) => [sources[index], imports.get(file) ?? new Map()]));
   const options = {
@@ -278,7 +343,7 @@ export function scanWebFeatures({ root, files, imports, supplied = [] }) {
   };
 
   // A built-in's name, as MDN writes it: AbortSignal.any, Response.prototype.json, Intl.Segmenter, structuredClone.
-  // Null for what predates ES2023 (but Intl and shared memory) and for a member read from a plain options or result
+  // Null for what is not newer than `since` (but Intl and shared memory) and for a member read from a plain options or result
   // object.
   const featureName = (symbol, declaration, receiverType) => {
     const library = libraryOf(declaration);
@@ -385,14 +450,16 @@ export function scanWebFeatures({ root, files, imports, supplied = [] }) {
     };
 
     const visit = (node) => {
+      const named = syntax && syntaxOf(node, source);
+      if (named) record(named, node);
       // Types are gone at run time, and so is what `declare` and `import type` name.
       if (ts.isTypeNode(node) && !ts.isExpressionWithTypeArguments(node)) return;
       if (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node) || ts.isImportDeclaration(node)) return;
       if (ts.isHeritageClause(node) && node.token === ts.SyntaxKind.ImplementsKeyword) return;
       if (ts.canHaveModifiers(node) && ts.getModifiers(node)?.some((m) => m.kind === ts.SyntaxKind.DeclareKeyword))
         return;
-      // The switch writes import.meta.url.
-      if (ts.isPropertyAccessExpression(node) && ts.isMetaProperty(node.expression)) return;
+      // The switch writes import.meta.url in the bundle.
+      if (!syntax && ts.isPropertyAccessExpression(node) && ts.isMetaProperty(node.expression)) return;
       // A name the library declares nowhere is asked about only when read, by a dot or a written key, from a global's
       // own name.
       const key = ts.isPropertyAccessExpression(node)
@@ -410,7 +477,10 @@ export function scanWebFeatures({ root, files, imports, supplied = [] }) {
         recordUndeclared(node.expression, key);
       }
 
-      if (ts.isIdentifier(node) && candidates.has(node.text)) {
+      if (older && ts.isIdentifier(node) && node.text === "globalThis") {
+        // The checker's own symbol, which no library file declares.
+        if (!checker.getSymbolAtLocation(node)?.declarations?.length) record("globalThis", node);
+      } else if (ts.isIdentifier(node) && candidates.has(node.text)) {
         const parent = node.parent;
         const accessed = ts.isPropertyAccessExpression(parent) && parent.name === node;
         const bound =
@@ -435,14 +505,11 @@ export function scanWebFeatures({ root, files, imports, supplied = [] }) {
       } else if (ts.isSpreadElement(node)) {
         recordIteration(node.expression, false);
       } else if (ts.isYieldExpression(node) && node.asteriskToken && node.expression) {
-        recordIteration(
-          node.expression,
-          Boolean(ts.getContainingFunction(node)?.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword)),
-        );
+        recordIteration(node.expression, isAsync(ts.getContainingFunction(node)));
       } else if (ts.isRegularExpressionLiteral(node)) {
         const [, pattern, flags] = /^\/(.*)\/([a-z]*)$/su.exec(node.text);
         // A literal an engine cannot read stops the whole bundle from loading, not only the line.
-        for (const feature of regexFeatures(pattern, flags)) record(`${feature} (literal)`, node);
+        for (const feature of regexFeatures(pattern, flags, older)) record(`${feature} (literal)`, node);
       } else if (
         literalText(node) !== null &&
         !ts.isTaggedTemplateExpression(node.parent) &&
@@ -451,31 +518,90 @@ export function scanWebFeatures({ root, files, imports, supplied = [] }) {
       ) {
         // Text a RegExp is built from at run time: throws where it runs.
         const text = literalText(node);
-        if (text.includes("(?")) for (const feature of regexFeatures(text)) record(feature, node);
         const call = node.parent;
-        if (
+        const [pattern, flags] =
           (ts.isNewExpression(call) || ts.isCallExpression(call)) &&
-          call.arguments?.[1] === node &&
           ts.isIdentifier(call.expression) &&
-          call.expression.text === "RegExp" &&
-          text.includes("v")
-        ) {
-          record("RegExp v flag", node);
-        }
+          call.expression.text === "RegExp"
+            ? (call.arguments ?? [])
+            : [];
+        // \p is a property escape only beside the u or v flag, which is the other argument.
+        const unicode = node === pattern && flags && /[uv]/u.test(literalText(flags) ?? "") ? "u" : "";
+        const found = node === flags ? regexFeatures("", text, older) : regexFeatures(text, unicode, older);
+        for (const feature of found) record(feature, node);
       }
       ts.forEachChild(node, visit);
     };
     visit(source);
   }
-  return uses.sort((a, b) => compare(a.feature, b.feature) || compare(a.file, b.file) || a.line - b.line);
+  return uses.sort(byPlace);
 }
 
-/** Every web feature the phone build's own code uses, with what the bundle holds, from the repository at `root`. */
+/**
+ * The scripts the apps carry as they are (mobile/build-core.mjs, build-ios-core.mjs and `cap sync` copy them), as
+ * repository paths: `core`, every script in mobile/core/ with what those import, and `connect`, what the connect screen
+ * loads, with any script in mobile/connect/ that neither page loads. A script both load is in both. `modules` holds the
+ * screen's module script tags, as uses.
+ */
+export function appScripts(root) {
+  const scriptsIn = (folder) =>
+    existsSync(join(root, folder))
+      ? readdirSync(join(root, folder), { recursive: true })
+          .filter((name) => CODE_FILE.test(name))
+          .map((name) => `${folder}/${toPosix(name)}`)
+      : [];
+  const withImports = (scripts) => {
+    const found = new Set();
+    const add = (file) => {
+      if (found.has(file) || !existsSync(join(root, file))) return;
+      found.add(file);
+      const { importedFiles } = ts.preProcessFile(readFileSync(join(root, file), "utf8"), true, true);
+      for (const { fileName } of importedFiles)
+        if (fileName.startsWith(".")) add(posix.join(posix.dirname(file), fileName));
+    };
+    scripts.forEach(add);
+    return [...found].sort(compare);
+  };
+  const page = `${CONNECT}/index.html`;
+  const loaded = [];
+  const modules = [];
+  const html = existsSync(join(root, page)) ? readFileSync(join(root, page), "utf8") : "";
+  // The page's policy lets no script run that is written in it.
+  for (const { 0: tag, index } of html.matchAll(/<script\b[^>]*>/giu)) {
+    const src = /\ssrc="([^"]+)"/iu.exec(tag)?.[1];
+    if (src) loaded.push(posix.join(CONNECT, src));
+    const line = html.slice(0, index).split("\n").length;
+    if (/\stype="module"/iu.test(tag)) modules.push({ feature: "module script", file: page, line });
+  }
+  const core = withImports(scriptsIn("mobile/core"));
+  const unclaimed = scriptsIn(CONNECT).filter((file) => !core.includes(file));
+  return { core, connect: withImports([...loaded, ...unclaimed]), modules };
+}
+
+/**
+ * Every web feature the phone build's own code uses, with what the bundle holds, and what the apps' own scripts use:
+ * `core` and `connect`, each with its files and uses. From the repository at `root`.
+ */
 export async function findWebFeatures(givenRoot = repositoryRoot) {
   const { root, files, imports, packages } = await phoneBuildFiles(givenRoot);
   const supplied = existsSync(join(root, GLOBALS)) ? exportedNames(join(root, GLOBALS)) : [];
-  return { files, packages, supplied, uses: scanWebFeatures({ root, files, imports, supplied }) };
+  const { core, connect, modules } = appScripts(root);
+  return {
+    root,
+    files,
+    packages,
+    supplied,
+    uses: scanWebFeatures({ root, files, imports, supplied }),
+    core: { files: core, uses: scanWebFeatures({ root, files: core, syntax: true }) },
+    connect: {
+      files: connect,
+      uses: [...modules, ...scanWebFeatures({ root, files: connect, since: 2017, syntax: true })],
+    },
+  };
 }
+
+/** Every use findWebFeatures() found, the apps' own scripts' included. */
+export const everyUse = ({ uses, core, connect }) => [...uses, ...core.uses, ...connect.uses].sort(byPlace);
 
 /** Uses grouped by feature, in order. */
 export function byFeature(uses) {
@@ -502,13 +628,15 @@ const VERSION = /^\d+(?:\.\d+)*$/u;
 export function checkTable(uses, table, packages) {
   const problems = [];
   const features = table.features ?? {};
+  // Every syntax the check has a name for, used or not.
+  const syntax = table.syntax ?? {};
   const used = byFeature(uses);
   for (const [feature, found] of used) {
-    if (Object.hasOwn(features, feature)) continue;
+    if (Object.hasOwn(features, feature) || Object.hasOwn(syntax, feature)) continue;
     for (const use of found) {
       problems.push(
         `${use.file}:${use.line}: ${feature} is not in ${TABLE_FILE}, which lists every web feature the phone ` +
-          "build's code uses, so that an older web view's lack of one is not found on a phone. Add its entry: its " +
+          "apps' code uses, so that an older web view's lack of one is not found on a phone. Add its entry: its " +
           'key in MDN\'s browser compatibility data and the first iOS and Android WebView that have it ("mdn", "ios", ' +
           '"webview"; null for none).',
       );
@@ -527,6 +655,7 @@ export function checkTable(uses, table, packages) {
       problems.push(`${TABLE_FILE}: no file the phone build loads uses ${feature} any more; remove its entry.`);
     checkVersions(feature, entry);
   }
+  for (const [name, entry] of Object.entries(syntax)) checkVersions(name, entry);
   const listed = table.packages ?? {};
   for (const [name, entry] of Object.entries(listed)) {
     for (const [feature, needs] of Object.entries(entry?.needs ?? {})) checkVersions(`${name}'s ${feature}`, needs);
@@ -543,8 +672,9 @@ export function checkTable(uses, table, packages) {
     if (!packages.has(name))
       problems.push(`${TABLE_FILE}: the phone bundle no longer holds ${name}; remove its entry.`);
   }
-  if (Object.keys(features).join("\n") !== Object.keys(features).sort(compare).join("\n")) {
-    problems.push(`${TABLE_FILE}: keep the features sorted.`);
+  for (const [what, entries] of Object.entries({ features, syntax })) {
+    if (Object.keys(entries).join("\n") !== Object.keys(entries).sort(compare).join("\n"))
+      problems.push(`${TABLE_FILE}: keep the ${what} sorted.`);
   }
   return problems;
 }
@@ -561,6 +691,8 @@ export function compareVersions(a, b) {
 }
 
 const ENGINES = { ios: "iOS", webview: "Android WebView" };
+/** What runs on each of the table's floors. */
+const RUNS = { floor: "the phone build", connectFloor: "the connect screen" };
 const STAND_INS_FILE = "packages/server/src/platform-web/node/globals.ts";
 /** The floor as words: "iOS 17.4 and Android WebView 124". */
 const floorText = (floor) => `${ENGINES.ios} ${floor.ios} and ${ENGINES.webview} ${floor.webview}`;
@@ -574,36 +706,48 @@ function firstHave(entry) {
   return `It first comes in ${first}${missing ? `; no ${ENGINES[missing]} has it yet` : ""}.`;
 }
 
+/** The engines `floor` gives no version for that can be read. */
+const unreadIn = (floor) => Object.keys(ENGINES).filter((engine) => !VERSION.test(String(floor?.[engine])));
+const isAbove = (entry, floor) =>
+  Object.keys(ENGINES).some((engine) => entry[engine] === null || compareVersions(entry[engine], floor[engine]) > 0);
+const isAppScript = (use) => use.file.startsWith("mobile/");
+
 /**
  * What the table's floor (its oldest iOS and Android WebView) lacks and the phone build does not cover: readable
  * messages, one for each feature the code uses with every place, and one for each need of a bundled package. None when
- * the floor has all of it, or an entry's "covered" says how the phone build copes without it.
+ * the floor has all of it, or an entry's "covered" says how the phone build copes without it, which it does for the
+ * bundle's own files alone. With "connectFloor" as `key`, the same for the connect screen's uses and its floor.
  */
-export function checkFloor(uses, table) {
-  const floor = table.floor ?? {};
-  const unread = Object.keys(ENGINES).filter((engine) => !VERSION.test(String(floor[engine])));
+export function checkFloor(uses, table, key = "floor") {
+  const floor = table[key];
+  const unread = unreadIn(floor);
   if (unread.length > 0) {
     return unread.map(
-      (engine) => `${TABLE_FILE}: "floor" needs "${engine}": the oldest version the phone build runs on.`,
+      (engine) => `${TABLE_FILE}: "${key}" needs "${engine}": the oldest version ${RUNS[key]} runs on.`,
     );
   }
-  const above = (entry) =>
-    Object.keys(ENGINES).some((engine) => entry[engine] === null || compareVersions(entry[engine], floor[engine]) > 0);
   const used = byFeature(uses);
   const problems = [];
-  for (const [feature, entry] of Object.entries(table.features ?? {})) {
-    if (!above(entry) || isCovered(entry)) continue;
-    const found = used.get(feature) ?? [];
+  for (const [feature, entry] of Object.entries({ ...table.features, ...table.syntax })) {
+    if (!isAbove(entry, floor)) continue;
+    const found = (used.get(feature) ?? []).filter((use) => isAppScript(use) || !isCovered(entry));
+    if (found.length === 0) continue;
     problems.push(
-      `${feature} is above the phone build's floor, ${floorText(floor)} ("floor" in ${TABLE_FILE}). ` +
+      `${feature} is above ${RUNS[key]}'s floor, ${floorText(floor)} ("${key}" in ${TABLE_FILE}). ` +
         `${firstHave(entry)} ${counted(found.length, "place")}: ${places(found, Infinity)}. Rewrite each place ` +
-        `with what the floor has. If only the phone build needs it, cover it there instead, with a stand-in in ` +
-        `${STAND_INS_FILE}, and say how in the entry's "covered".`,
+        "with what the floor has." +
+        (found.some(isAppScript)
+          ? " The apps carry the scripts in mobile/ as they are, so nothing lowers or covers a place there."
+          : "") +
+        (found.every(isAppScript)
+          ? ""
+          : ` If only the phone build needs it, cover it there instead, with a stand-in in ${STAND_INS_FILE}, and say ` +
+            `how in the entry's "covered".`),
     );
   }
-  for (const [name, entry] of Object.entries(table.packages ?? {})) {
+  for (const [name, entry] of Object.entries(key === "floor" ? (table.packages ?? {}) : {})) {
     for (const [feature, needs] of Object.entries(entry?.needs ?? {})) {
-      if (!above(needs) || isCovered(needs)) continue;
+      if (!isAbove(needs, floor) || isCovered(needs)) continue;
       problems.push(
         `${TABLE_FILE}: the bundled package ${name} needs ${feature}, which is above the phone build's floor, ` +
           `${floorText(floor)}. ${firstHave(needs)} Use another version or build of the package, or say how the ` +
@@ -615,20 +759,74 @@ export function checkFloor(uses, table) {
 }
 
 /**
+ * What esbuild finds in the apps' own scripts that their floor lacks and `uses` does not name: it writes each file as it
+ * is and once more for the floor's engines, and syntax they lack comes out otherwise or is refused.
+ */
+export async function checkSyntax(root, { files, uses }, table, key = "floor") {
+  const floor = table[key];
+  if (unreadIn(floor).length > 0) return [];
+  const target = [`ios${floor.ios}`, `chrome${floor.webview}`];
+  // esbuild has WebViews before 62 lack every template literal, for how they treat a tagged one's object, and every
+  // engine lack property escapes, for the newest Unicode's. syntaxOf() and regexFeatures() go by MDN there.
+  const supported = { "template-literal": true, "regexp-unicode-property-escapes": true };
+  const named = new Set(
+    uses
+      .filter((use) => table.syntax?.[use.feature] && isAbove(table.syntax[use.feature], floor))
+      .map((use) => use.file),
+  );
+  const problems = [];
+  for (const file of files.filter((name) => !named.has(name))) {
+    const code = readFileSync(join(root, file), "utf8");
+    const problem = (line, found) =>
+      problems.push(
+        `${file}:${line}: ${RUNS[key]}'s floor, ${floorText(floor)} ("${key}" in ${TABLE_FILE}), lacks syntax this ` +
+          `line has: ${found}. Rewrite it with what the floor has: the apps carry the scripts in mobile/ as they are.`,
+      );
+    const asIs = await transform(code, { target: "esnext", sourcemap: "external" });
+    try {
+      const lowered = await transform(code, { target, supported, logLevel: "silent" });
+      if (lowered.code === asIs.code) continue;
+      const kept = new Set(lowered.code.split("\n"));
+      const lines = asIs.code.split("\n");
+      const at = Math.max(
+        0,
+        lines.findIndex((line) => !kept.has(line)),
+      );
+      const { originalLine } = new SourceMap(JSON.parse(asIs.map)).findEntry(at, 0);
+      problem(originalLine + 1, `esbuild rewrites ${lines[at].trim()}`);
+    } catch (error) {
+      if (!error.errors?.[0]?.location) throw error;
+      for (const { location, text } of error.errors) problem(location.line, text);
+    }
+  }
+  return problems;
+}
+
+/** What each floor lacks of what findWebFeatures() found, the phone build's and the connect screen's. */
+export async function checkFloors({ root, uses, core, connect }, table) {
+  return [
+    ...checkFloor([...uses, ...core.uses], table),
+    ...(await checkSyntax(root, core, table)),
+    ...checkFloor(connect.uses, table, "connectFloor"),
+    ...(await checkSyntax(root, connect, table, "connectFloor")),
+  ];
+}
+
+/**
  * What an engine at `version` lacks of the table's features: the features the code uses with their places, then
  * what the table says the bundled packages need. `engine` is "ios" or "webview".
  */
 export function lacking(table, uses, engine, version) {
   const lacks = (needs) => needs === null || compareVersions(needs, version) > 0;
   const used = byFeature(uses);
-  const features = Object.entries(table.features ?? {})
-    .filter(([, entry]) => lacks(entry[engine]))
+  const features = Object.entries({ ...table.features, ...table.syntax })
+    .filter(([feature, entry]) => used.has(feature) && lacks(entry[engine]))
     .map(([feature, entry]) => ({
       feature,
       needs: entry[engine],
       note: entry.note,
       covered: entry.covered,
-      uses: used.get(feature) ?? [],
+      uses: used.get(feature),
     }));
   const packages = Object.entries(table.packages ?? {}).flatMap(([name, entry]) =>
     Object.entries(entry.needs ?? {})
@@ -643,7 +841,7 @@ export function formatLacking(engine, version, { features, packages }) {
   const placeCount = features.reduce((sum, entry) => sum + entry.uses.length, 0);
   const fileCount = new Set(features.flatMap((entry) => entry.uses.map((use) => use.file))).size;
   const lines = [
-    `${ENGINES[engine]} ${version} lacks ${counted(features.length, "feature")} the phone build's code uses, in ` +
+    `${ENGINES[engine]} ${version} lacks ${counted(features.length, "feature")} the phone apps' code uses, in ` +
       `${counted(placeCount, "place")} in ${counted(fileCount, "file")}${features.length ? ":" : "."}`,
   ];
   for (const entry of features) {
@@ -688,15 +886,20 @@ async function main(args) {
       throw new Error(`--${engine} takes a version such as 16.4${version ? `, not ${version}` : ""}`);
   }
   const table = JSON.parse(readFileSync(join(repositoryRoot, TABLE_FILE), "utf8"));
-  const { files, packages, uses } = await findWebFeatures();
-  const { problems, reports } = floorReports(table, uses, packages, floors);
+  const found = await findWebFeatures();
+  const { files, packages, uses, core, connect } = found;
+  // A folder that moved would otherwise leave its scripts unread and the check green.
+  if (core.files.length === 0 || connect.files.length === 0)
+    throw new Error(`No scripts to read in mobile/core/ or ${CONNECT}/: tell appScripts() where they are`);
+  const { problems, reports } = floorReports(table, everyUse(found), packages, floors);
+  const aboveFloor = problems.length > 0 ? [] : await checkFloors(found, table);
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
   if (args.includes("--list")) {
-    for (const [feature, found] of byFeature(uses)) {
-      const entry = table.features?.[feature];
+    for (const [feature, used] of byFeature(everyUse(found))) {
+      const entry = table.features?.[feature] ?? table.syntax?.[feature];
       const needs = entry ? ` (iOS ${entry.ios ?? "none"}, WebView ${entry.webview ?? "none"})` : "";
       const covered = isCovered(entry) ? ` Covered: ${entry.covered}.` : "";
-      console.log(`${feature}${needs}: ${counted(found.length, "place")}: ${places(found, Infinity)}.${covered}`);
+      console.log(`${feature}${needs}: ${counted(used.length, "place")}: ${places(used, Infinity)}.${covered}`);
     }
   }
   if (problems.length > 0) {
@@ -705,7 +908,6 @@ async function main(args) {
     return;
   }
   for (const report of reports) console.log(report);
-  const aboveFloor = checkFloor(uses, table);
   if (aboveFloor.length > 0) {
     console.error(aboveFloor.join("\n"));
     process.exitCode = 1;
@@ -717,8 +919,9 @@ async function main(args) {
     `Web features OK: the ${files.length} first-party files the phone build loads use ` +
       `${counted(byFeature(uses).size, "web feature")} in ${counted(uses.length, "place")} in ` +
       `${counted(fileCount, "file")}, and the bundle holds ${counted(packages.size, "package")}, all in ${TABLE_FILE}; ` +
-      `the floor, ${floorText(table.floor)}, has them, but for ${counted(covered, "feature")} the phone build covers ` +
-      `(${seconds} s).`,
+      `the floor, ${floorText(table.floor)}, has them, but for ${counted(covered, "feature")} the phone build covers. ` +
+      `The ${counted(core.files.length, "script")} of the core's page keep to that floor, and the connect screen's ` +
+      `${connect.files.length} to ${floorText(table.connectFloor)} (${seconds} s).`,
   );
 }
 
