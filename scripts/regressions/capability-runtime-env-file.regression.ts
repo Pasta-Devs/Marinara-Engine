@@ -81,6 +81,13 @@ process.exit(0);`,
   assert.equal(result.probe, "host", "A package runtime must load the host's .env");
   assert.equal(result.packagedApp, false, "Loading a package must not make a running checkout the installed app");
   assert.equal(result.store, join(dataDir, "storage"), "Loading a package must not move the running server's store");
+
+  // A relative folder starts beside the code that resolves it, so the copy needs the host's resolved one.
+  const { getFileStorageDir } = await import("../../packages/server/src/config/runtime-config.js");
+  process.env.FILE_STORAGE_DIR = "chats";
+  const opened = getFileStorageDir();
+  prepareCapabilityRuntimeEnvironment(dataDir, hostEnv);
+  assert.equal(process.env.FILE_STORAGE_DIR, opened, "A package runtime must get the host's store as a full path");
   console.log("capability runtime env file regression passed");
 } finally {
   for (const [key, value] of Object.entries(configured)) {

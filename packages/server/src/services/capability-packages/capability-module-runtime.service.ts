@@ -227,7 +227,7 @@ export function prepareCapabilityRuntimeEnvironment(dataDir = DATA_DIR, envFile 
   // (START_KEYS in platform/env.ts) has to be set, or a line written since would change it here too (#11270).
   process.env.DATA_DIR = dataDir;
   process.env.MARINARA_ENV_FILE = envFile;
-  process.env.FILE_STORAGE_DIR ??= getFileStorageDir();
+  process.env.FILE_STORAGE_DIR = getFileStorageDir();
   process.env.MARINARA_PACKAGED_APP ??= "false";
 }
 
