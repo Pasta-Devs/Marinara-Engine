@@ -105,7 +105,7 @@
   const pieces = (reader, length, type) => {
     const id = crypto.randomUUID();
     let over = false;
-    /** The request ended first: a piece that waits in the app for it goes, and nothing more is read. */
+    /** The request ended before its body did: a piece that waits in the app for it goes, and nothing more is read. */
     const drop = () => {
       if (over) return;
       over = true;
@@ -113,6 +113,9 @@
       void reader.cancel().catch(() => {});
     };
     const send = async () => {
+      // The app holds this call until the body is whole (204) or its request is over (410), which a source that gives
+      // nothing for now would not hear of otherwise.
+      void tell(`body/${id}?over`, "").then(({ ok }) => ok || drop(), drop);
       try {
         while (!over) {
           const { done, value } = await reader.read();
@@ -120,7 +123,8 @@
           for (let at = 0; value && at < value.byteLength; at += PIECE) {
             const piece = /** @type {Uint8Array<ArrayBuffer>} */ (value.subarray(at, at + PIECE));
             // Answered once the core has taken it; refused once its request is over, answered or not.
-            if (!(await tell(`body/${id}`, piece)).ok || over) return void reader.cancel().catch(() => {});
+            if (!(await tell(`body/${id}`, piece)).ok) return drop();
+            if (over) return;
           }
           if (done) return void (await tell(`body/${id}?end`, ""));
         }
@@ -234,8 +238,15 @@
       send.call(this, /** @type {any} */ (bytes ?? null));
       void follow?.();
     };
-    if (carried instanceof Promise) void carried.then(go);
-    else go(carried);
+    if (carried instanceof Promise) {
+      carried.then(go, () => {
+        // A file that can no longer be read: the request fails as any other does, by WebKit's own hand, since no blob has
+        // this address.
+        if (state.left || known.get(this) !== state) return;
+        /** @type {any} */ (open).call(this, "GET", `blob:${location.origin}/gone`);
+        send.call(this);
+      });
+    } else go(carried);
   };
 
   addEventListener(

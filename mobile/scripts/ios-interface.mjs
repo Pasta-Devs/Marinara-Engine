@@ -18,16 +18,17 @@
 // - in the client: a picture that goes up as an avatar, one that goes up in a multipart form, a chat whose reply streams in;
 // - a reply's pieces as they reach the page; two replies at once with other requests between; 100 requests at once;
 //   20 MiB up and down; long answers read slowly, compared byte for byte; the last piece of an answer and of a body alone
-//   after a pause, many times; every kind of body; a range; an abort;
+//   after a pause, many times; every kind of body; a range; an abort; an upload that the core answers before its end, a file
+//   that went away, and replies the page leaves unread;
 // - files saved: the client's backup (its link works once), a link with a download name, and a file the page made;
 // - cookies across a restart;
-// - the guards: another host, and frames of every kind, with the app's rule for them and without it;
+// - the guards: other hosts, one by one, and frames of every kind, with the app's rule for them and without it;
 // - the core's process ended in the middle of a reply, the interface's process ended, a save on disk right after its answer,
-//   and the third end of the core in two minutes;
+//   a lorebook entry's use right before the core closes, and the third end of the core in two minutes;
 // - on a simulator: a reply that runs while the app goes to the background and back, the microphone, another site;
 // - at Home with nothing happening: memory, and the processor time of a minute;
 // - on a simulator, last: the way a person starts this phone's Engine, by the connect screen's button and by a later launch,
-//   timed. ThisPhoneTests.swift checks the choice itself.
+//   timed, and once with the frames' rule refused. ThisPhoneTests.swift checks the choice itself.
 //
 // The numbers come from a simulator, or a Mac: they compare runs with each other, not an iPhone's speed. It prints a line
 // a check and writes ios-interface.json, the app's log and screenshots to --out.
@@ -674,6 +675,66 @@ await part("bodies", "every kind of body, a range and an abort", async () => {
   soft(report.abortSeenAfterMs < 5_000, "an abort reaches the provider at once");
 });
 
+await part(
+  "left early",
+  "an upload answered before its end, a file that went away, and replies nobody reads",
+  async () => {
+    const found = await page.run(`(async () => {
+    const results = { unhandled: [] };
+    const within = (work) => Promise.race([work, new Promise((resolve) => setTimeout(resolve, 10000, "nothing"))]);
+    // The core reads no body of a type it does not know, and answers at once.
+    const headers = { "content-type": "application/x-qc", "x-marinara-csrf": "1" };
+    addEventListener("unhandledrejection", (event) => results.unhandled.push(String(event.reason)));
+    // A source that gives one piece and then none.
+    let left;
+    const source = new Promise((resolve) => (left = () => resolve("cancelled")));
+    const body = new ReadableStream({
+      start: (controller) => controller.enqueue(new TextEncoder().encode("{")),
+      cancel: () => left(),
+    });
+    results.early = (await fetch("/api/qc-no-such-route", { method: "POST", headers, body, duplex: "half" })).status;
+    results.source = await within(source);
+    // The check has no picker to give it a real file, so this one fails as a file that was moved away does.
+    const gone = new File(["{}"], "gone.json");
+    gone.arrayBuffer = () => Promise.reject(new DOMException("The file went away", "NotReadableError"));
+    const events = [];
+    const request = new XMLHttpRequest();
+    for (const type of ["load", "error", "abort", "timeout", "loadend"]) request.addEventListener(type, () => events.push(type));
+    request.open("POST", "/api/lorebooks");
+    request.send(gone);
+    await within(new Promise((resolve) => request.addEventListener("loadend", resolve)));
+    results.gone = [...events, request.readyState, request.status];
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    return results;
+  })()`);
+    note(js(found));
+    soft(found.early === 404 && found.source === "cancelled", "an upload's source is cancelled when the core is done");
+    soft(js(found.gone) === js(["error", "loadend", 4, 0]), "a request whose file went away fails as any other");
+    soft(found.unhandled.length === 0, "nothing the interface's script does is left to fail unseen");
+    const held = async () => (await driver("/interface/stats")).relayHeldBytes;
+    for (const [tag, what] of [
+      ["[endless]", "a running reply"],
+      ["ok", "a reply that has ended"],
+    ]) {
+      const chat = await makeChat(`QC left ${tag}`);
+      await page.run(`(async () => {
+      const answer = await fetch("/api/generate", { method: "POST", headers: { "content-type": "application/json", "x-marinara-csrf": "1" },
+        body: JSON.stringify({ chatId: ${js(chat)}, userMessage: ${js(tag)} }) });
+      if (!answer.ok) throw new Error("The reply got " + answer.status);
+      window.qcLeft = answer.body;
+      return true;
+    })()`);
+      // The page takes a piece ahead of its reader, and the rest waits in the app.
+      await waitFor(`${what} to wait in the app`, async () => (await held()) > 0, 20_000);
+      await sleep(1_500);
+      await page.run("qcLeft.cancel().then(() => true)");
+      const left = await waitFor("no bytes to be held", async () => (await held()) === 0, 10_000).catch(held);
+      soft(left === true, `${what} that the page leaves unread is held no more: ${left} bytes`);
+      await api(page, "POST", "/api/generate/abort", { chatId: chat });
+    }
+  },
+);
+
 // The saves
 
 /** The files that reached the app's save dialog so far. @returns {Promise<Array<{ name: string, size: number, sha256: string, path: string }>>} */
@@ -805,6 +866,7 @@ const FRAMES = {
   blob: { blob: true },
 };
 const REFUSED_NAVIGATION = "Refused a navigation to the interface that a frame asked for";
+const REFUSED_HOST = "Refused a request to another host";
 /** Puts every kind of frame into the interface and lets each try everything but postForms(). Answers what reached the core. */
 async function attack() {
   const books = (await api(page, "GET", "/api/lorebooks")).json.length;
@@ -887,23 +949,49 @@ async function postForms() {
 await part("guards", "the guards: other hosts, other pages, and frames of every kind", async () => {
   // The client's policy lets no other site's frame load, so it goes for this part: what the app holds back is the question.
   await open({ noPolicy: true });
-  const before = await logged("Refused a request to another host");
+  /** @type {Record<string, string[]>} */
+  const elsewhere = {};
+  await state();
+  asked.length = 0;
+  for (const place of ["other", "app.other", "app:81", "user@app", ""]) {
+    const before = await logged(REFUSED_HOST);
+    const [quiet, read] = await page.run(`(() => {
+      const ask = (mode) => fetch(${js(`marinara-ui://${place}/api/qc-elsewhere`)}, { mode })
+        .then((answer) => answer.type + " " + answer.status, () => "refused");
+      return Promise.all([ask("no-cors"), ask("cors")]);
+    })()`);
+    // The page hears nothing of what was answered without CORS. The app says what it refused, and WebKit sends some of
+    // these nowhere.
+    const why =
+      quiet === "refused"
+        ? "never left the page"
+        : await waitFor("a refusal", async () => (await logged(REFUSED_HOST)) > before, 5_000).then(
+            () => "refused by the app",
+            () => "ACCEPTED",
+          );
+    elsewhere[place] = [quiet, read, why];
+  }
+  await state();
+  note(js(elsewhere));
+  for (const [place, [, read = "", why]] of Object.entries(elsewhere)) {
+    soft(why !== "ACCEPTED", `the app refuses the host "${place}"`);
+    soft(read === "refused" || read.endsWith(" 403"), `the host "${place}" answers nothing: ${read}`);
+  }
+  assert.deepEqual(
+    asked.filter(({ request }) => request.includes("qc-elsewhere")),
+    [],
+    "no request to another host reached the core",
+  );
   const outside = await page.run(`(async () => {
     const ask = (address) => fetch(address, { mode: "no-cors" }).then((answer) => answer.type + " " + answer.status, () => "refused");
     return {
-      hosts: await Promise.all(["marinara-ui://other/api/health", "marinara-ui://app.other/", "marinara-ui://app:81/api/health", "marinara-ui://user@app/api/health", "marinara-ui:///api/health"].map(ask)),
       core: await Promise.all(["marinara-core://app/", "marinara-core://app/files/list", "marinara-core://app/relay/next"].map(ask)),
       native: ["marinaraInterfaceKey", "marinaraApp", "Capacitor", "webkit"].filter((name) => name in window),
     };
   })()`);
   note(js(outside));
-  assert.ok((await logged("Refused a request to another host")) > before, "the app refused another host");
   assert.deepEqual(outside.core, ["refused", "refused", "refused"], "the interface cannot ask the core's page");
   assert.deepEqual(outside.native, [], "the interface has no way to native code");
-  const read = await page.run(
-    `fetch("marinara-ui://other/api/health").then((answer) => answer.status, () => "refused")`,
-  );
-  assert.ok(read === 403 || read === "refused", `another host answers nothing: ${read}`);
 
   const guarded = await attack();
   assert.deepEqual(guarded.came, [], "no request of a frame reached the core");
@@ -959,11 +1047,14 @@ const startEndless = (chat) =>
     window.qcReads = 0;
     const answer = await fetch("/api/generate", { method: "POST", headers: { "content-type": "application/json", "x-marinara-csrf": "1" },
       body: JSON.stringify({ chatId: ${js(chat)}, userMessage: "[endless]" }) });
+    if (!answer.ok) throw new Error("The reply got " + answer.status);
     const reader = answer.body.getReader();
-    for (let reads = 0; reads < 3; reads += 1) await reader.read();
+    for (let reads = 0; reads < 3; reads += 1) if ((await reader.read()).done) throw new Error("The reply ended after " + reads + " pieces");
     (async () => { while (!(await reader.read()).done) window.qcReads += 1; return "ended"; })().catch((error) => "broke: " + error).then((how) => (window.qcEnded = { how, at: Date.now() }));
     return true;
   })()`);
+/** The reply without end must still run when the core ends or the app leaves: one that ended before says nothing of that. */
+const stillRuns = async () => assert.equal(await page.run("window.qcEnded"), null, "the reply runs until then");
 
 await part("core ended", "the core's process ended in the middle of a reply", async () => {
   await open();
@@ -971,6 +1062,7 @@ await part("core ended", "the core's process ended in the middle of a reply", as
   const chat = await makeChat("QC core ended");
   await startEndless(chat);
   const before = await state();
+  await stillRuns();
   const killedAt = Date.now();
   process.kill(before.core, "SIGKILL");
   const ended = await waitFor("the reply to end in the page", () => page.run("window.qcEnded"));
@@ -1021,6 +1113,23 @@ await part("saved", "a save is on disk when its answer has come", async () => {
   assert.deepEqual([gone, onDisk(name)], [204, false], "a delete was written before its answer came");
 });
 
+await part("last counts", "a lorebook entry's use, counted just before the core closes, is kept", async () => {
+  // The core writes these counts two seconds after a reply, and a flush does not ask for them: only its close does.
+  assert.equal((await api(page, "PUT", "/api/app-settings/features", { usageAndActivationStats: true })).status, 200);
+  const book = await api(page, "POST", "/api/lorebooks", { name: "QC counts", isGlobal: true });
+  const entries = `/api/lorebooks/${book.json.id}/entries`;
+  const entry = await api(page, "POST", entries, { name: "Always", content: "Ada likes tea.", constant: true });
+  assert.equal(entry.status, 200, js(entry.json));
+  await page.run(STREAM);
+  assert.equal((await page.run(`qcStream(${js(await makeChat("QC counts"))}, "ok")`)).status, 200);
+  const { openedAt } = await open();
+  const counts = (await api(page, "GET", `/api/lorebooks/${book.json.id}/activation-stats`)).json;
+  note(js({ counts, coreReadyAfterMs: Math.round((await state()).readyAt - openedAt) }));
+  assert.equal(counts[0]?.count, 1, "the use was written as the core closed");
+  await api(page, "DELETE", `/api/lorebooks/${book.json.id}`);
+  await page.run(STREAM);
+});
+
 await part("interface ended", "the interface's process ended: the app loads it again", async () => {
   const before = await state();
   const killedAt = Date.now();
@@ -1061,6 +1170,7 @@ if (device) {
     const chat = await makeChat("QC background");
     const before = await state();
     await startEndless(chat);
+    await stillRuns();
     const leftAt = Date.now();
     await sh("xcrun", ["simctl", "launch", device, "com.apple.Preferences"]);
     await sleep(15_000);
@@ -1101,13 +1211,22 @@ if (device) {
     await sh("xcrun", ["simctl", "privacy", device, "grant", "microphone", BUNDLE]);
     await restart();
     await reopen();
-    const microphone = await page.run(`Promise.race([
-      navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => (stream.getTracks().forEach((one) => one.stop()), "allowed"), (error) => error.name),
-      new Promise((resolve) => setTimeout(resolve, 15000, "no answer")),
-    ])`);
+    const microphone = await page.run(`(() => {
+      // The client plays its sounds in the "ambient" session, in which WebKit gives no page a microphone (InvalidStateError)
+      // and does not ask the app.
+      navigator.audioSession.type = "play-and-record";
+      return Promise.race([
+        navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => (stream.getTracks().forEach((one) => one.stop()), "allowed"), (error) => error.name + ": " + error.message),
+        new Promise((resolve) => setTimeout(resolve, 15000, "no answer")),
+      ]);
+    })()`);
     report.microphone = microphone;
     note(`microphone: ${microphone}`);
-    if (!(await logged("Granted the microphone"))) note("WebKit did not ask the app: this machine has no microphone");
+    // WebKit's answer when there is no such device. Any other but the sound itself is a failure.
+    const none = microphone.startsWith("NotFoundError");
+    if (none) note("this machine has no microphone, so WebKit did not ask the app");
+    else soft(microphone === "allowed", `the interface may use the microphone: ${microphone}`);
+    soft(none || (await logged("Granted the microphone")) > 0, "the app was asked for the microphone");
     soft(!(await logged("Refused the microphone")), "the app lets the interface use the microphone");
     const place = await page.run("location.href");
     await page.run(`location.href = ${js(`${SITE}/outside`)}, true`);
@@ -1184,8 +1303,9 @@ if (device) {
           180_000,
           50,
         );
+      const tap = () => run("connect", "document.querySelector('#phone button').click(); return Date.now()");
       const tapToHome = async () => {
-        const tapped = await run("connect", "document.querySelector('#phone button').click(); return Date.now()");
+        const tapped = await tap();
         return Math.round((await home()) - tapped);
       };
       await sh("xcrun", ["simctl", "terminate", device, BUNDLE]);
@@ -1210,6 +1330,23 @@ if (device) {
         memoryMiB: Object.fromEntries(Object.keys(processes).map((name, at) => [name, memory[at]])),
       };
       note(js(report.choice));
+
+      // The core runs, and WebKit refuses the rule that keeps the interface's frames from it.
+      await driver("/show-connect", {});
+      await connectScreen();
+      await driver("/interface/refuse-rule", {});
+      await tap();
+      const reason = await waitFor("the connect screen's reason", () =>
+        run("connect", "return document.getElementById('phone-error').textContent"),
+      );
+      assert.match(reason, /could not start on this phone/u);
+      assert.equal((await driver("/state")).processes.core, 0, "the core stopped");
+      await app.restart();
+      const launch = await waitFor("the next launch to show or open something", async () => {
+        if (await logged(STARTS)) return "opens this phone's Engine";
+        return (await run("connect", "return document.querySelector('form').hidden")) === false && "waits for a tap";
+      });
+      assert.equal(launch, "waits for a tap", "the launch after a refused rule does not try this phone by itself");
     },
   );
 }
