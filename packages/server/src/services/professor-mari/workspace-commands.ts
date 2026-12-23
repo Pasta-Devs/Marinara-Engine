@@ -947,7 +947,7 @@ export class WorkspaceCommands {
     const storageTableJsonIssue = this.storageTableJsonFileIssue(command);
     if (storageTableJsonIssue) throw new Error(storageTableJsonIssue);
     const codeCheck = directMariArgv !== null && isMariCodeCheckArgv(directMariArgv);
-    if (directMariArgv && !codeCheck) return this.commandMariDirect(command, directMariArgv);
+    if (directMariArgv && !codeCheck) return this.commandMariDirect(command, directMariArgv, signal);
     const sandboxStatus = codeCheck ? getWorkspaceShellSandboxStatus() : null;
     if (sandboxStatus && !sandboxStatus.available) {
       throw new Error(
@@ -1232,7 +1232,11 @@ export class WorkspaceCommands {
     );
   }
 
-  private async commandMariDirect(command: string, argv: string[]): Promise<WorkspaceCommandExecution> {
+  private async commandMariDirect(
+    command: string,
+    argv: string[],
+    signal: AbortSignal,
+  ): Promise<WorkspaceCommandExecution> {
     // This runs in the server process, outside the shell sandbox, and these flags read the file they name. Hold
     // them to the read tool's rule: inside the workspace, never .env, the encryption key or Git internals. The scan
     // matches how the mari CLI reads its flags: `--flag=value`, or `--flag value` unless the value starts with --.
@@ -1249,6 +1253,7 @@ export class WorkspaceCommands {
       sessionId: this.runSessionId(),
       // mari images takes an asset id, app URL, data URL or file for its source; the same rule covers the file.
       resolveReadPath: (path) => this.resolveMariCommandFile(path),
+      signal,
     });
     // A failed read can carry both an error and an output; the error is the part the model needs.
     const printable =
