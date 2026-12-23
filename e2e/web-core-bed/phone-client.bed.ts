@@ -3,7 +3,15 @@
 // - With the mark the app puts in the page (mobile/phone-client.mjs), at a phone's and at a tablet's size, none of
 //   those entries is drawn, nothing is asked that only they need, and no request fails.
 // - The same build without the mark, as a computer serves it, draws every one of them and asks for it.
-import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type Locator,
+  type Page,
+  type Request,
+} from "@playwright/test";
 import { prepareApp, type UIStateSeed } from "../ui-state-fixture.ts";
 import { startBed, type Bed } from "./bed.ts";
 
@@ -314,12 +322,18 @@ async function start(browser: Browser, marked: boolean) {
 }
 type Started = Awaited<ReturnType<typeof start>>;
 
-/** Opens `screen` in a page of its own, waits until it has asked for all it wants, and gives what it asked. */
+/** Opens `screen` in a page of its own, waits until all it asked for has come, and gives what it asked. */
 async function visit(context: BrowserContext, { bed, made }: Started, screen: Screen) {
   const page = await context.newPage();
   const asked: string[] = [];
   const failed: string[] = [];
-  page.on("request", (request) => asked.push(new URL(request.url()).pathname));
+  const open = new Set<Request>();
+  page.on("request", (request) => {
+    asked.push(new URL(request.url()).pathname);
+    if (request.url().startsWith(bed.interfaceUrl)) open.add(request);
+  });
+  page.on("requestfinished", (request) => open.delete(request));
+  page.on("requestfailed", (request) => open.delete(request));
   page.on("response", (response) => {
     if (response.status() < 400) return;
     failed.push(`${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}`);
@@ -334,7 +348,7 @@ async function visit(context: BrowserContext, { bed, made }: Started, screen: Sc
   do {
     count = asked.length;
     await page.waitForTimeout(700);
-  } while (asked.length > count);
+  } while (asked.length > count || open.size > 0);
   return { page, asked, failed };
 }
 

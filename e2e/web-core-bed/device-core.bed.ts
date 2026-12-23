@@ -35,6 +35,7 @@ import {
   PACED_PIECES,
   PIECE_PAUSE_MS,
   REPLY_PIECES,
+  now,
   startBed,
   type Bed,
 } from "./bed.ts";
@@ -145,6 +146,27 @@ function unknownProblems(steps: string[]) {
       if (entry.page === "core" && entry.kind === "console error") return !known(KNOWN.coreConsole, entry.text);
       return false;
     });
+}
+
+/**
+ * The same for one step in which the core's page went away after `since` (bed.ts's now()). The interface polls the
+ * core every 30 s, and the relay answers 502 to a poll the page had not answered by then (pageGone in relay.ts). Each
+ * read cut off accounts for one such answer and the browser's line for it; a write cut off, or any other 502, on the
+ * same path too, is a problem.
+ */
+function problemsButReadsCutOff(name: string, since: number) {
+  const accounted = bed.relay.traced
+    .filter((trace) => trace.ended === "gone" && trace.method === "GET" && trace.headAt === null)
+    .filter((trace) => trace.endedAt! >= since)
+    .flatMap(({ path }) => [
+      `502 GET ${path}`,
+      "Failed to load resource: the server responded with a status of 502 (Bad Gateway)",
+    ]);
+  return unknownProblems([name]).filter((entry) => {
+    const at = accounted.indexOf(entry.text);
+    if (at >= 0) accounted.splice(at, 1);
+    return at < 0;
+  });
 }
 
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]!;
@@ -472,6 +494,7 @@ test("a character's avatar goes up, and comes back unchanged", async () => {
 test("the core's page reloaded on the same files finds the chat, and the interface carries on without a reload", async () => {
   step = "reload";
   await ui.evaluate(() => Object.assign(window, { __bedStillHere: true }));
+  const left = now();
   const opened = Date.now();
   await core.reload();
   await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready/u);
@@ -484,21 +507,7 @@ test("the core's page reloaded on the same files finds the chat, and the interfa
   await send(ui, "Still there?");
   await expect(ui.locator(".mari-message-content").filter({ hasText: whole })).toHaveCount(2, { timeout: 30_000 });
   expect(await ui.evaluate(() => (window as unknown as { __bedStillHere?: boolean }).__bedStillHere)).toBe(true);
-  // The interface polls the core every 30 s, and the relay answers 502 to a poll the page had not answered when it was
-  // reloaded (pageGone in relay.ts). Each read cut off accounts for one such answer and the browser's line for it; a
-  // write cut off, or any other 502, on the same path too, is a problem.
-  const accounted = bed.relay.traced
-    .filter((trace) => trace.ended === "gone" && trace.method === "GET" && trace.headAt === null)
-    .flatMap(({ path }) => [
-      `502 GET ${path}`,
-      "Failed to load resource: the server responded with a status of 502 (Bad Gateway)",
-    ]);
-  const problems = unknownProblems(["reload"]).filter((entry) => {
-    const at = accounted.indexOf(entry.text);
-    if (at >= 0) accounted.splice(at, 1);
-    return at < 0;
-  });
-  expect(problems).toEqual([]);
+  expect(problemsButReadsCutOff("reload", left)).toEqual([]);
 });
 
 test("hiding the core's page writes what was pending into the files at once", async () => {
@@ -886,6 +895,7 @@ test("a web view below the floor is refused plainly, and the relay's requests ge
 }, testInfo) => {
   step = "floor";
   // The core's page of a web view without AbortSignal.any, as Android System WebView before 116 and iOS before 17.4.
+  const left = now();
   await core.close();
   const oldContext = await browser.newContext();
   await oldContext.addInitScript(() => {
@@ -916,7 +926,7 @@ test("a web view below the floor is refused plainly, and the relay's requests ge
     // The interface's own lines for that 503, and any of its requests made while the page was away.
     const expected = (entry: { kind: string; text: string }) =>
       /^503 /u.test(entry.text) || /status of 503/u.test(entry.text);
-    expect(unknownProblems(["floor"]).filter((entry) => !expected(entry))).toEqual([]);
+    expect(problemsButReadsCutOff("floor", left).filter((entry) => !expected(entry))).toEqual([]);
   } finally {
     await oldContext.close();
   }
