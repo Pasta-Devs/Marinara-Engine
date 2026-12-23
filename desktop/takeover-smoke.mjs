@@ -1458,9 +1458,12 @@ try {
     await allThere(origin, seededA.made);
     await quit(asks);
 
-    // The lease folder without its file: an Engine that has just begun to take the store. The app's own store is named
-    // in its environment, which says nothing about that Engine.
-    rmSync(join(lease, "owner.json"));
+    // The lease folder without its file: an Engine that has just begun to take the store, which the old folder's .env
+    // names. The app's own store is named in its environment, which says nothing about that Engine.
+    rmSync(lease, { recursive: true });
+    appendFileSync(join(open, ".env"), "FILE_STORAGE_DIR=own-store\n");
+    const ownLease = join(open, "own-store", ".writer-lease");
+    mkdirSync(ownLease, { recursive: true });
     const unread = (running = await launchWithDialogs(profile, ["Yes", "OK"], {
       FILE_STORAGE_DIR: join(last, "storage"),
     }));
@@ -1473,7 +1476,7 @@ try {
     await quit(unread);
 
     // The lease that a crash on this computer left does not keep it.
-    writeFileSync(join(lease, "owner.json"), JSON.stringify({ ...elsewhere, hostId }));
+    writeFileSync(join(ownLease, "owner.json"), JSON.stringify({ ...elsewhere, hostId }));
     const removes = (running = await launchWithDialogs(profile, ["Yes"]));
     await serverAnswers(removes, origin);
     await says(/Removed the old folder/u);

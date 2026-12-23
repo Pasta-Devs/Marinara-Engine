@@ -1055,8 +1055,9 @@ const parseEnvFile = (text) => createRequire(join(root, "packages/server/package
 /**
  * FILE_STORAGE_DIR and its alias, from the environment or this .env, as the server takes them.
  * @param {string} file
+ * @param {NodeJS.ProcessEnv} [env]
  */
-function storageSettings(file) {
+function storageSettings(file, env = process.env) {
   /** @type {Record<string, string>} */
   let own = {};
   try {
@@ -1064,7 +1065,7 @@ function storageSettings(file) {
   } catch {
     // No .env yet.
   }
-  return ["FILE_STORAGE_DIR", "MARINARA_FILE_STORAGE_DIR"].map((key) => process.env[key] ?? own[key]);
+  return ["FILE_STORAGE_DIR", "MARINARA_FILE_STORAGE_DIR"].map((key) => env[key] ?? own[key]);
 }
 
 /**
@@ -1073,9 +1074,9 @@ function storageSettings(file) {
  */
 const storeElsewhere = () => storageSettings(envFile).some((value) => value?.trim());
 
-/** The store of a data folder, as getFileStorageDir finds it. @param {string} folder */
-function storeOf(folder) {
-  const [named, alias] = storageSettings(join(folder, ".env"));
+/** The store of a data folder, as getFileStorageDir finds it. @param {string} folder @param {NodeJS.ProcessEnv} [env] */
+function storeOf(folder, env) {
+  const [named, alias] = storageSettings(join(folder, ".env"), env);
   return resolve(folder, (named ?? alias)?.trim() || "storage");
 }
 
@@ -1676,8 +1677,8 @@ async function settleOldFolder({ folder: old, newest }, inUse) {
   if (nothingToRemove()) return forget();
   let failure;
   try {
-    // The usual place too: FILE_STORAGE_DIR in this app's environment is not another Engine's.
-    const leases = takeLeases(old, [storeOf(old), join(old, "storage")], storeOf(inUse));
+    // Every place another Engine could have it: FILE_STORAGE_DIR in this app's environment is not that Engine's.
+    const leases = takeLeases(old, [storeOf(old), storeOf(old, {}), join(old, "storage")], storeOf(inUse));
     if (!leases) return tell("warning", text.oldInUse, text.oldInUseDetail(old));
     if (!toldNewer && (await measure(old)).newest > newest) {
       releaseLeases(leases);
