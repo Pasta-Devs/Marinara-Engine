@@ -94,6 +94,12 @@ try {
   assert.ok(entries?.length);
   assert.ok(!JSON.stringify(entries).includes("cache_control"), "the resumed history carries no cache markers");
   const env = () => sdkOptions.env as Record<string, string | undefined>;
+  const hostEntrypoint = process.env.CLAUDE_CODE_ENTRYPOINT;
+  process.env.CLAUDE_CODE_ENTRYPOINT = "claude-desktop";
+  await provider.chatComplete([{ role: "user", content: "Hello" }], { model: "claude-opus-5" });
+  assert.ok(!("CLAUDE_CODE_ENTRYPOINT" in env()), "the desktop app's label would cost a second request per reply");
+  if (hostEntrypoint === undefined) delete process.env.CLAUDE_CODE_ENTRYPOINT;
+  else process.env.CLAUDE_CODE_ENTRYPOINT = hostEntrypoint;
   assert.equal(env().DISABLE_PROMPT_CACHING, process.env.DISABLE_PROMPT_CACHING, "Claude Code keeps its own markers");
 
   // A preset split by Recent History puts changing sections after the older messages. Claude Code marks only the last

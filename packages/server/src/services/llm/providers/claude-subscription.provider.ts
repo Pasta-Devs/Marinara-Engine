@@ -463,6 +463,9 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
       ...(this.apiKey ? { ANTHROPIC_API_KEY: this.apiKey } : {}),
       ...(ownCacheMarker ? { DISABLE_PROMPT_CACHING: "1" } : {}),
     };
+    // A server started from the Claude desktop app inherits `claude-desktop` here. Claude Code then sends the end of
+    // every reply to the model once more, to decide whether to notify the person. The SDK sets its own value instead.
+    delete sdkOptions.env.CLAUDE_CODE_ENTRYPOINT;
     // Run the host's self-updating Claude Code when it is at least as new as the
     // SDK's bundled build, so new models work without an SDK bump. Without a
     // bundled build, a person's first message may wait for Claude Code to
