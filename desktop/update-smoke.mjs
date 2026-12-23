@@ -362,9 +362,11 @@ const entry = (/** @type {string} */ id) =>
   act(`((item) => item && { label: item.label, enabled: item.enabled, checked: item.checked })(${trayItem(id)})`);
 /** What the dialogs said since the last call. @returns {Promise<{ message: string, detail: string, buttons: string[], defaultId: number, answer?: string }[]>} */
 const shown = async () => JSON.parse(await act("JSON.stringify(smoke.shown.splice(0))"));
-/** Waits for the next dialog and returns it. */
+/** Waits for the next dialog and returns it, once the app has taken in its answer. */
 async function nextDialog() {
   await until(() => act("smoke.shown.length > 0"), "a dialog shows");
+  // The inspector can run a line in the middle of the app's own code: the app finishes that first.
+  await app?.evaluate("new Promise((done) => setTimeout(done, 20))", true);
   const [dialog, ...more] = await shown();
   assert.deepEqual(more, [], "one dialog shows");
   return dialog;
@@ -496,8 +498,7 @@ try {
   assert.deepEqual(question.buttons, ["Open the download page", "Later"], "a copy that cannot replace itself");
   assert.equal(question.defaultId, 1, "an Enter meant for the page picks Later");
   assert.match(question.detail, /cannot replace itself/u);
-  await until(() => existsSync(join(profile, "desktop-settings.json")), "the answer is saved");
-  assert.equal(settings().updateAskedFor, newer);
+  assert.equal(settings().updateAskedFor, newer, "the answer is saved");
   const lines = logged();
   await later(25);
   await until(() => logged() > lines, "the next daily check");
@@ -517,7 +518,6 @@ try {
     "Marinara Engine 99.0.1 is available",
     "one question once the window shows",
   );
-  await until(() => settings().updateAskedFor === "99.0.1", "the answer is saved");
   await act('smoke.answers = ["Open the download page"]');
   await click("update");
   assert.equal((await nextDialog()).defaultId, 0, "the tray entry asks again");
