@@ -966,8 +966,7 @@ export function ConnectionEditor({
   const videoLocked = !!(savedRow?.videoGenerationSource || savedRow?.videoService);
   // A phone has no program to sign a plan in with, so those providers are offered only where one is already saved.
   const imageSources = IMAGE_GENERATION_SOURCES.filter(
-    (src) =>
-      src.id === selectedImageService || (!imageLocked && !(RUNS_ON_PHONE && src.id === "codex_chatgpt")),
+    (src) => src.id === selectedImageService || (!imageLocked && !(RUNS_ON_PHONE && src.id === "codex_chatgpt")),
   );
   const providerChoices = (Object.keys(PROVIDERS) as APIProvider[]).filter(
     (key) => key === localProvider || !(RUNS_ON_PHONE && isLocalAuthConnectionProvider(key)),
