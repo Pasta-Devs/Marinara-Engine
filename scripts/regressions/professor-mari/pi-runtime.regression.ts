@@ -2,7 +2,7 @@
 // Covers the tool-call round trip through WorkspaceCommands, the Permissions Mode floors, abort, the classic
 // default and fallback, the closed tool set, replay metadata, the per-turn review and the real prompt builder.
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire, syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,6 +10,7 @@ import {
   getMessageWorkspaceTrace,
   timelineItemsFromTrace,
 } from "../../../packages/client/src/components/chat/mari/mari-tool-presentation.js";
+import { encodeShardKey } from "../../../packages/server/src/platform/shard-file-names.js";
 import {
   parseTextualToolCalls,
   stripTextualToolCalls,
@@ -1835,6 +1836,11 @@ try {
       const ran = name === "saved";
       assert.equal(exists(path), ran, name);
       assert.equal(await isMarked(), ran, `${name}: only a change that started is used up`);
+      const markedOnDisk = ["messages", "message_swipes"].some((table) => {
+        const file = join(storageDir, "tables", table, `${encodeShardKey(held.chatId)}.json`);
+        return existsSync(file) && /"mariHeldCallsUsed\\?":true/u.test(readFileSync(file, "utf8"));
+      });
+      assert.equal(markedOnDisk, ran, `${name}: the files already say so, in case the app stops here`);
       if (ran) continue;
       const [asked, unanswered] = (await rows(held.chatId)).slice(-2);
       if (name === "save-failed") {

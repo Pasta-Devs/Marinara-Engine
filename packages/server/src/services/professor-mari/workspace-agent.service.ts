@@ -2749,6 +2749,8 @@ const ONLY_CARRIES_TEXT = /^\s*(?:echo|printf|git\s+(?:-C\s+\S+\s+|--no-pager\s+
 const RUNS_CARRIED_TEXT = /(?<!\|)\|(?!\|)|\b(?:(?:ba|da|k|z)?sh|eval)\b/i;
 /** `mari` as a word of its own, not in a path: the line can run it under another name, as in `M=mari; $M ...`. */
 const MARI_WORD = /(?<![\w./-])mari(?![\w./-])/i;
+/** The words after `mari`, or after its other name, that make or edit a picture. They save without `--apply`. */
+const PICTURE_WRITE = /\b(?:images?|media)\s+(generate|edit)\b/;
 
 /**
  * Whether shell text holds a changing `mari` command, read as the hold reads it (#11453). Such a command only works
@@ -2759,9 +2761,12 @@ export function shellEmbedsMariWrite(command: string): boolean {
   const mayRunText = /[$<>]\(|`/.test(command) || RUNS_CARRIED_TEXT.test(command.replace(QUOTED_TEXT, "_"));
   const parts = splitShellCommands(command).filter((part) => mayRunText || !ONLY_CARRIES_TEXT.test(part));
   const namesMari = parts.some((part) => MARI_WORD.test(part));
-  return (
-    commandEmbedsMariCliMutation(command.toLowerCase()) ||
-    parts.some((part) => (namesMari || /\bmari\s/i.test(part)) && shellCommandApplies(part))
+  return parts.some(
+    (part) =>
+      commandEmbedsMariCliMutation(part.toLowerCase()) ||
+      ((namesMari || /\bmari\s/i.test(part)) && shellCommandApplies(part)) ||
+      // Read as if `mari` stood before the words, so a search or a `mari` read that only looks for them still runs.
+      (namesMari && shellCommandApplies(part.replace(PICTURE_WRITE, "mari image $1"))),
   );
 }
 
@@ -4718,8 +4723,14 @@ export class ProfessorMariWorkspaceService {
           await this.app.db._fileStore.flush();
           controller.signal.throwIfAborted();
         } catch (err) {
-          // Not saved, or stopped during the save: no call started, so the change can still be accepted.
-          await chatStorage.updateMessageExtra(messageId, { mariHeldCallsUsed: null });
+          // Not saved, or stopped during the save: no call started, so the change can still be accepted. Saved at once,
+          // or a crash before the store's next save would leave the mark on disk.
+          try {
+            await chatStorage.updateMessageExtra(messageId, { mariHeldCallsUsed: null });
+            await this.app.db._fileStore.flush();
+          } catch (undoErr) {
+            logger.error(undoErr, "[Professor Mari] Could not save that an accepted change did not start");
+          }
           throw err;
         }
       };
