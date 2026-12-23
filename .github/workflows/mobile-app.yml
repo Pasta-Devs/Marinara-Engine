@@ -7,8 +7,9 @@ name: Mobile App
 # app's native HTTP for the Engine's core, against a test server on the runner. Then the Engine's files in the app's own
 # folder: the contract's cases through the app's channel, timings, who can reach the files, and a write cut short by
 # stopping the app. Then the core itself in its own web view, driven through the app's relay: its start, requests,
-# streams, the app's life and the numbers. Then the Engine's own interface on that core: Home, a chat, files in and out,
-# and the guards around its server. Then the client: connect to an Engine started on the runner, relaunch straight into
+# streams, the app's life and the numbers. Then what a message between the core and the app waits for, in numbers. Then
+# the Engine's own interface on that core: Home, a chat, files in and out, and the guards around its server. Then the
+# client: connect to an Engine started on the runner, relaunch straight into
 # it, sign in through the app's own dialog, save files from a stand-in site into Downloads, then change server and see
 # the Engine's Home. The iPhone and iPad app gets the check of the Engine's files and the same client checks on iOS
 # simulators (ios-simulator, see mobile/README.md). Runs when the app, the core bundle's build or this workflow changes.
@@ -349,6 +350,16 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           node mobile/scripts/emulator-core.mjs "$APK" --out "$RUNNER_TEMP/mobile-qc" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Numbers only: how long a message between the core and the app waits for the app's UI thread, and what web message
+      # ports would change.
+      - name: Measure what the core's channels wait for on the emulator
+        timeout-minutes: 10
+        env:
+          APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          node mobile/scripts/emulator-channels.mjs "$APK" --out "$RUNNER_TEMP/mobile-qc" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Before the client check, which ends with the emulator gone. This one draws the Engine's Home too, with settings
       # that the emulator outlives (see the script).

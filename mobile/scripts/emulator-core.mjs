@@ -42,7 +42,6 @@ import {
   deviceNow,
   driver,
   DRIVER_PORT,
-  driverRaw,
   forwardDriver,
   hasPage,
   HOST,
@@ -52,6 +51,7 @@ import {
   PACKAGE,
   pidOf,
   ready,
+  request,
   round,
   sleep,
   spread,
@@ -136,51 +136,6 @@ const screenshot = (name) =>
   );
 
 // Requests through the driver
-
-/**
- * A request through the app's relay. Answers the head, the body (unless `discard`) and the driver's trailer.
- * @param {{ method?: string, path: string, headers?: Array<[string, string]>, body?: Buffer | null, discard?: boolean,
- *   readSize?: number, readDelayMs?: number, cancelAfterReads?: number, statsEveryBytes?: number,
- *   timeoutMs?: number }} ask
- * @returns {Promise<{ head: any, body: Buffer, trailer: any, broke: any }>}
- */
-async function request(ask) {
-  const { body = null, timeoutMs = 120_000, ...rest } = ask;
-  const headers = [...(ask.headers ?? [])];
-  if (body) headers.push(["content-length", String(body.length)]);
-  const raw = await driverRaw(
-    { cmd: "request", method: "GET", ...rest, headers, length: body ? body.length : -1 },
-    body ?? undefined,
-    timeoutMs,
-  );
-  let at = 0;
-  const line = () => {
-    const end = raw.indexOf(10, at);
-    if (end < 0) throw new Error(`The driver's answer broke off: ${raw.subarray(at, at + 200).toString()}`);
-    const text = raw.subarray(at, end).toString("utf8");
-    at = end + 1;
-    return JSON.parse(text);
-  };
-  const head = line();
-  if (head.error) return { head, body: Buffer.alloc(0), trailer: null, broke: null };
-  /** @type {Buffer[]} */
-  const pieces = [];
-  let broke = null;
-  if (!ask.discard) {
-    for (;;) {
-      const length = raw.readUInt32BE(at);
-      at += 4;
-      if (length === 0) break;
-      if (length === 0xffffffff) {
-        broke = line();
-        break;
-      }
-      pieces.push(raw.subarray(at, at + length));
-      at += length;
-    }
-  }
-  return { head, body: Buffer.concat(pieces), trailer: line(), broke };
-}
 
 /** A JSON request; answers the status and the parsed body. @param {string} method @param {string} path @param {unknown} [json] */
 async function api(method, path, json) {

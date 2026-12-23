@@ -1,7 +1,7 @@
 // @ts-check
-// What the emulator checks that drive the Engine's core in the Android app share (emulator-core.mjs and
-// emulator-interface.mjs): adb, the debug build's driver (CoreDriver.java), the app's pages through Chrome DevTools,
-// memory, and a stand-in provider for the core's model calls. No npm dependencies.
+// What the emulator checks that drive the Engine's core in the Android app share (emulator-core.mjs,
+// emulator-channels.mjs and emulator-interface.mjs): adb, the debug build's driver (CoreDriver.java), the app's pages
+// through Chrome DevTools, memory, and a stand-in provider for the core's model calls. No npm dependencies.
 import { execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:http";
@@ -106,6 +106,83 @@ export async function clockOffset() {
   }
   return best;
 }
+
+/**
+ * A request through the app's relay. Answers the head, the body (unless `discard`) and the driver's trailer.
+ * @param {{ method?: string, path: string, headers?: Array<[string, string]>, body?: Buffer | null, discard?: boolean,
+ *   readSize?: number, readDelayMs?: number, cancelAfterReads?: number, statsEveryBytes?: number,
+ *   timeoutMs?: number }} ask
+ * @returns {Promise<{ head: any, body: Buffer, trailer: any, broke: any }>}
+ */
+export async function request(ask) {
+  const { body = null, timeoutMs = 120_000, ...rest } = ask;
+  const headers = [...(ask.headers ?? [])];
+  if (body) headers.push(["content-length", String(body.length)]);
+  const raw = await driverRaw(
+    { cmd: "request", method: "GET", ...rest, headers, length: body ? body.length : -1 },
+    body ?? undefined,
+    timeoutMs,
+  );
+  let at = 0;
+  const line = () => {
+    const end = raw.indexOf(10, at);
+    if (end < 0) throw new Error(`The driver's answer broke off: ${raw.subarray(at, at + 200).toString()}`);
+    const text = raw.subarray(at, end).toString("utf8");
+    at = end + 1;
+    return JSON.parse(text);
+  };
+  const head = line();
+  if (head.error) return { head, body: Buffer.alloc(0), trailer: null, broke: null };
+  /** @type {Buffer[]} */
+  const pieces = [];
+  let broke = null;
+  if (!ask.discard) {
+    for (;;) {
+      const length = raw.readUInt32BE(at);
+      at += 4;
+      if (length === 0) break;
+      if (length === 0xffffffff) {
+        broke = line();
+        break;
+      }
+      pieces.push(raw.subarray(at, at + length));
+      at += length;
+    }
+  }
+  return { head, body: Buffer.concat(pieces), trailer: line(), broke };
+}
+
+const WEBVIEW_FLAGS = "/data/local/tmp/webview-command-line";
+
+/**
+ * Lets the emulator outlive what the app draws: the web view draws its tiles on the processor (its GPU rasterization
+ * crashed the emulator's software GPU seconds after the interface's Home), and the screen is halved in each direction
+ * with the same page size (a frame of Home took 0.6 s at full size). Call it before the app starts. Both are put back
+ * when the script ends. Answers what it set.
+ */
+export function lightenDrawing() {
+  process.on("exit", () => {
+    try {
+      const settings = `wm size reset; wm density reset; rm -f ${WEBVIEW_FLAGS}`;
+      execFileSync(ADB, ["shell", settings], { timeout: 15_000, stdio: "ignore" });
+    } catch {
+      // The emulator has gone, and its settings with it.
+    }
+  });
+  for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(1));
+  const [width, height] = (/(\d+)x(\d+)/.exec(adb("shell", "wm", "size")) ?? []).slice(1).map(Number);
+  const density = Number(/(\d+)/.exec(adb("shell", "wm", "density"))?.[1]);
+  if (!width || !height || !density) throw new Error("The emulator did not give its screen's size and density");
+  adb("shell", "wm", "size", `${width / 2}x${height / 2}`);
+  adb("shell", "wm", "density", String(density / 2));
+  // Read by every web view of an Android made for testing. The app has no such switch.
+  adb("shell", `echo 'webview --disable-gpu-rasterization' > ${WEBVIEW_FLAGS}; chmod 644 ${WEBVIEW_FLAGS}`);
+  return `${width / 2}x${height / 2}, density ${density / 2}, no GPU rasterization`;
+}
+
+/** How many frames the app has drawn. */
+export const frames = () =>
+  Number(/Total frames rendered: (\d+)/.exec(adb("shell", "dumpsys", "gfxinfo", PACKAGE))?.[1]);
 
 /** @param {string[]} extras */
 export const startApp = (...extras) => adb("shell", "am", "start", "-W", "-n", ACTIVITY, ...extras);

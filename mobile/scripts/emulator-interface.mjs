@@ -40,7 +40,9 @@ import {
   clockOffset,
   driver,
   forwardDriver,
+  frames,
   HOST,
+  lightenDrawing,
   memory,
   openPage,
   PACKAGE,
@@ -66,7 +68,6 @@ const DEVTOOLS_PORT = 9344;
 const RAW_PORT = 9345;
 /** A port of the emulator's 127.0.0.1 behind which this machine listens, as another app on the phone would. */
 const OTHER_PORT = 46300;
-const WEBVIEW_FLAGS = "/data/local/tmp/webview-command-line";
 const MIB = 1 << 20;
 
 const { values, positionals } = parseArgs({
@@ -330,9 +331,6 @@ const raw = (text, quietMs = 5_000) =>
     socket.on("close", () => resolve(answer));
   });
 
-/** How many frames the app has drawn. */
-const frames = () => Number(/Total frames rendered: (\d+)/.exec(adb("shell", "dumpsys", "gfxinfo", PACKAGE))?.[1]);
-
 /** Processor time a process has used, by thread name, in ms. @param {string} pid */
 function processorTime(pid) {
   /** @type {Map<string, number>} */
@@ -412,25 +410,7 @@ adb("shell", "pm", "clear", PACKAGE);
 // Asked for by the app's own dialog on a phone; the smoke check goes through that dialog.
 adb("shell", "pm", "grant", PACKAGE, "android.permission.RECORD_AUDIO");
 adb("logcat", "-c");
-process.on("exit", () => {
-  try {
-    const settings = `wm size reset; wm density reset; rm -f ${WEBVIEW_FLAGS}`;
-    execFileSync(ADB, ["shell", settings], { timeout: 15_000, stdio: "ignore" });
-  } catch {
-    // The emulator has gone, and its settings with it.
-  }
-});
-for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(1));
-{
-  const [width, height] = (/(\d+)x(\d+)/.exec(adb("shell", "wm", "size")) ?? []).slice(1).map(Number);
-  const density = Number(/(\d+)/.exec(adb("shell", "wm", "density"))?.[1]);
-  assert.ok(width && height && density);
-  adb("shell", "wm", "size", `${width / 2}x${height / 2}`);
-  adb("shell", "wm", "density", String(density / 2));
-  // Read by every web view of an Android made for testing. The app has no such switch.
-  adb("shell", `echo 'webview --disable-gpu-rasterization' > ${WEBVIEW_FLAGS}; chmod 644 ${WEBVIEW_FLAGS}`);
-  report.screen = `${width / 2}x${height / 2}, density ${density / 2}, no GPU rasterization`;
-}
+report.screen = lightenDrawing();
 
 startApp();
 forwardDriver();
