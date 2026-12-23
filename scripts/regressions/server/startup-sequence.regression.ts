@@ -89,7 +89,8 @@ await runNamedCases([
         assert.ok(appWide, `${route}: unexpected ${type} hooks ${JSON.stringify(names)}`);
         assert.deepEqual(names.slice(0, appWide.length), appWide, `${route}: ${type} hooks`);
       }
-      const health = found.filter(([route]) => route === "/api/health (GET)");
+      // With a client build the static files' "/" route is the tree's root, and the routes under it print without it.
+      const health = found.filter(([route]) => route.replace(/^\/?/u, "/") === "/api/health (GET)");
       assert.deepEqual(
         Object.fromEntries(health.map(([, type, names]) => [type, names])),
         Object.fromEntries(Object.entries(APP_WIDE_HOOKS).filter(([, names]) => names.length > 0)),

@@ -1130,13 +1130,9 @@ try {
         const inProfile = profileFiles(exported.bytes);
         // A package's stored files, which the core lists and reads here without the package's server code.
         const packageFiles = [...phoneTree.files].filter(([path]) => path.startsWith("package-data/"));
-        for (const path of [
-          "package-data/quartermaster/.marinara/legacy-folders.json",
-          "package-data/quartermaster/notes/list.json",
-          "package-data/quartermaster/q.png",
-          "package-data/slurp2/.marinara/legacy-folders.json",
-          "package-data/slurp2/media/m1.png",
-        ]) {
+        // Undo above took back what the import added (the overhaul's Undo removes added rows and files too), so the
+        // quartermaster package's files are gone; the phone's own package files stay.
+        for (const path of ["package-data/slurp2/.marinara/legacy-folders.json", "package-data/slurp2/media/m1.png"]) {
           assert.ok(phoneTree.files.has(path), `the phone keeps ${path}`);
         }
         for (const [path, hash] of packageFiles) {

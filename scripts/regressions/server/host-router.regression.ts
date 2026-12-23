@@ -9,7 +9,6 @@ import { syncBuiltinESMExports } from "node:module";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { Readable } from "node:stream";
-import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { makeTempStore } from "../fixtures/temp-store.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
@@ -1065,14 +1064,6 @@ async function buildHostApp() {
   });
   app.addHook("onSend", compressJsonHook);
   app.setErrorHandler(errorHandler);
-  // app.ts answers unknown paths with the page's not-found handler once the client is built; a local run after
-  // `pnpm build` has that build, CI does not.
-  const clientIndex = fileURLToPath(new URL("../../../packages/client/dist/index.html", import.meta.url));
-  if (existsSync(clientIndex)) {
-    const { createClientNotFoundHandler } =
-      await import("../../../packages/server/src/platform/client-static-config.js");
-    app.setNotFoundHandler(createClientNotFoundHandler(clientIndex));
-  }
   await registerRoutes(app as Any);
   await androidLocalLoginRoute(app as Any);
   acceptAnyBodyOnWebRoutes(app as Any);

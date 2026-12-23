@@ -630,7 +630,7 @@ writeFileSync(
   }),
 );
 renameSync(join(bgDir, "lake.png"), join(bgDir, "tarn.png"));
-assert.deepEqual(renameChatBackgroundVersionsOf("lake.png", "tarn.png").sort(), [
+assert.deepEqual((await renameChatBackgroundVersionsOf("lake.png", "tarn.png")).sort(), [
   ["lake--wx-rain.png", "tarn--wx-rain.png"],
   ["lake--wx-snow--tod-night.png", "tarn--wx-snow--tod-night.png"],
 ]);
@@ -640,7 +640,7 @@ const renamedScenes = JSON.parse(readFileSync(join(bgDir, "scenes.json"), "utf-8
 assert.equal(renamedScenes["tarn.png"].prompt, "a still lake");
 assert.equal(renamedScenes["tarn--wx-rain.png"].weather, "rain");
 assert.equal(renamedScenes["lake.png"], undefined);
-assert.deepEqual(removeChatBackgroundVersionsOf("tarn", "tarn.png").sort(), [
+assert.deepEqual((await removeChatBackgroundVersionsOf("tarn", "tarn.png")).sort(), [
   "tarn--wx-rain.png",
   "tarn--wx-snow--tod-night.png",
 ]);

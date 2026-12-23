@@ -166,19 +166,21 @@ assert.deepEqual(
 );
 assert.equal((wetPatch[shared.BACKGROUND_CHOICE_NOTE_KEY] as { background?: string }).background, "john--wx-rain.png");
 assert.equal(
-  await pinnedSceneBackground({
-    chatMode: "roleplay",
-    chatMetadata: meta,
-    location: "Smith House hallway",
-    projection: {
-      currentLocationId: "hall",
-      breadcrumb: [
-        { id: "house", name: "Smith House" },
-        { id: "hall", name: "Hallway" },
-      ],
-    } as never,
-    ...who,
-  })?.match.pin.id,
+  (
+    await pinnedSceneBackground({
+      chatMode: "roleplay",
+      chatMetadata: meta,
+      location: "Smith House hallway",
+      projection: {
+        currentLocationId: "hall",
+        breadcrumb: [
+          { id: "house", name: "Smith House" },
+          { id: "hall", name: "Hallway" },
+        ],
+      } as never,
+      ...who,
+    })
+  )?.match.pin.id,
   "house",
   "the server walks the World Maps breadcrumb up to a pinned building",
 );

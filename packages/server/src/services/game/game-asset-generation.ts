@@ -2003,7 +2003,16 @@ export function isChatBackgroundVersionOnly(filename: string): boolean {
   if (!isChatBackgroundWeatherVersion(filename)) return false;
   const tags: unknown = readChatBackgroundMeta()[filename]?.tags;
   if (Array.isArray(tags) && (tags.includes("weather version") || tags.includes("time version"))) return true;
-  return chatBackgroundPlainPicture(filename) !== null;
+  // Its plain picture in the library, in any format. A gallery picture's versions are tagged as versions above.
+  const { baseStem } = parseBackgroundWeatherVersionName(filename);
+  try {
+    return listFolderSync(CHAT_BACKGROUND_DIR).some((file) => {
+      const parsed = parseBackgroundWeatherVersionName(file);
+      return !parsed.version && !parsed.time && parsed.baseStem === baseStem && GAME_BACKGROUND_EXT_SET.has(parsed.ext);
+    });
+  } catch {
+    return false;
+  }
 }
 
 /**

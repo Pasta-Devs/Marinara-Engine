@@ -3,7 +3,7 @@
 // with a model, the built-in model busy with side work, characters writing on their own, summaries catching up,
 // automatic backups and updates. Each kind reports here while it runs, so the top bar can say what is using the
 // computer instead of the Engine just feeling slow.
-import { AsyncLocalStorage } from "node:async_hooks";
+import { createAsyncContext } from "../platform/async-context.js";
 
 export type BackgroundWorkKind =
   | "background-pictures"
@@ -196,7 +196,7 @@ export interface BackgroundWorkContext {
   chatId?: string;
 }
 
-const workContext = new AsyncLocalStorage<BackgroundWorkContext>();
+const workContext = createAsyncContext<BackgroundWorkContext>();
 
 export function withBackgroundWorkContext<T>(context: BackgroundWorkContext, fn: () => T): T {
   const outer = workContext.getStore();
@@ -248,7 +248,7 @@ export async function runAsBackgroundWork<T>(
   }
 }
 
-const mediaJob = new AsyncLocalStorage<BackgroundWorkHandle>();
+const mediaJob = createAsyncContext<BackgroundWorkHandle>();
 
 /**
  * A picture or video being made: listed from the moment it is asked for, "waiting for its turn" until the provider

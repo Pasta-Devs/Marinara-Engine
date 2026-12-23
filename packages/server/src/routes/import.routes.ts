@@ -51,7 +51,6 @@ import { openZipArchive, type ZipArchive } from "../lib/zip-reader.js";
 import { parseJsonBytes } from "../utils/large-json.js";
 import { STATUS_POLL_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { homeFolder, isFolder, pickFolder, realPathOrSelf, subfolderNames } from "../platform/import-folders.js";
-import { homedir } from "node:os";
 
 const FOLDER_TOKEN_TTL_MS = 15 * 60_000;
 const NATIVE_PACKAGE_UPLOAD_LIMIT_BYTES = 1024 * 1024 * 1024;
@@ -98,7 +97,7 @@ function isHomeContained(pathValue: string) {
 /** Whether a typed folder is inside the home folder, or IMPORT_ALLOWED_ROOTS when set, once links are followed. */
 function isTypedFolderAllowed(pathValue: string) {
   const real = realPathOrSelf(pathResolve(pathValue));
-  const roots = getImportAllowedRoots().length > 0 ? getImportAllowedRoots() : [homedir()];
+  const roots = getImportAllowedRoots().length > 0 ? getImportAllowedRoots() : [homeFolder()];
   return roots.some((root) => isUnderRoot(real, realPathOrSelf(pathResolve(root))));
 }
 
