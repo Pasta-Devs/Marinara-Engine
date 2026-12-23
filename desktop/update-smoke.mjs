@@ -176,7 +176,8 @@ const feed = createServer((request, response) => {
   const answer = routes.get(path);
   if (typeof answer === "function") return answer(response);
   response.statusCode = answer === undefined ? 404 : 200;
-  if (answer !== undefined) response.setHeader("content-length", Buffer.byteLength(answer));
+  response.setHeader("content-type", "application/octet-stream");
+  response.setHeader("content-length", Buffer.byteLength(answer ?? ""));
   response.end(answer);
 });
 feed.listen(0, "127.0.0.1");
@@ -220,7 +221,7 @@ const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const smoke = (globalThis.smoke = {
-  answers: [], shown: [], opened: [], visible: true, clock: 0, hourly: null, servers: 0, pick: null, kill: false,
+  answers: JSON.parse(process.env.SMOKE_ANSWERS), shown: [], opened: [], visible: true, clock: 0, hourly: null, servers: 0, pick: null, kill: false,
   unlock: null, cancelAt: null, menuWhileDownloading: null,
 });
 // The app looks at the clock every hour. The test moves the clock and calls it.
@@ -325,11 +326,11 @@ async function start({ args = [], installed = false, answers = [], profile: fold
       XDG_CACHE_HOME: cache,
       // The home folder macOS's own updater uses for its downloads.
       CFFIXED_USER_HOME: scratch,
+      SMOKE_ANSWERS: JSON.stringify(answers),
       LOCALAPPDATA: cache,
       ...(installed ? { SMOKE_INSTALLED: "1", APPIMAGE: appImage, APPDIR: dirname(packaged) } : {}),
     },
   });
-  if (answers.length > 0) await act(`smoke.answers = ${JSON.stringify(answers)}`);
   await until(serverUp, "the server answers");
 }
 
@@ -344,7 +345,7 @@ async function serverUp() {
 const act = (expression) => /** @type {NonNullable<typeof app>} */ (app).evaluate(expression);
 /** @param {() => boolean | Promise<boolean>} check @param {string} what */
 async function until(check, what, milliseconds = 60_000) {
-  for (const end = performance.now() + milliseconds; performance.now() < end;) {
+  for (const end = performance.now() + milliseconds; performance.now() < end && app?.child.exitCode === null;) {
     if (await check()) return;
     await sleep(50);
   }
@@ -353,7 +354,7 @@ async function until(check, what, milliseconds = 60_000) {
 }
 
 const trayItem = (/** @type {string} */ id) =>
-  `require(require("node:path").join(require("electron").app.getAppPath(), "main.mjs")).trayMenu.getMenuItemById(${JSON.stringify(id)})`;
+  `require(require("node:path").join(require("electron").app.getAppPath(), "main.mjs")).trayMenu.getMenuItemById("${id}")`;
 /** Clicks an entry of the tray menu. */
 const click = (/** @type {string} */ id) => act(`void ${trayItem(id)}.click()`);
 /** An entry's label, whether it can be clicked and whether it is checked, or null when it is not there. */
@@ -563,7 +564,7 @@ try {
   };
   const elsewhere = createServer((_request, response) => {
     elsewhereAsked += 1;
-    response.end(good);
+    response.writeHead(200, { "content-type": "application/octet-stream" }).end(good);
   });
   let elsewhereAsked = 0;
   elsewhere.listen(0, "127.0.0.1");

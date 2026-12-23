@@ -44,7 +44,7 @@ import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { freePort, launchApp, NO_UPDATES } from "./smoke-app.mjs";
-import { downloadsFolder, installerName } from "./updates.mjs";
+import { downloadsFolder, installerName, publisherProblem } from "./updates.mjs";
 
 const desktop = import.meta.dirname;
 const folder = resolve(process.argv[2] ?? "");
@@ -348,6 +348,10 @@ async function windows() {
   const resources = join(dirname(program), "resources");
   const updateSettings = join(resources, "app-update.yml");
   const ours = readFileSync(updateSettings, "utf8");
+  // What the app's check reads of this installer, and of a program with a valid signature: Node's own.
+  const [ofSetup, ofNode] = [setup, process.execPath].map((file) => publisherProblem(file, ["Someone Else"], version));
+  assert.ok((await ofSetup)?.endsWith(`|Marinara Engine|${version}`), `the installer's product: ${await ofSetup}`);
+  assert.match(String(await ofNode), /found Valid\|OpenJS Foundation\|Node\.js\|/u);
   makeOlder(resources);
   await roundTrip({
     program,
