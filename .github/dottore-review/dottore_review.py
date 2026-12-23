@@ -272,7 +272,7 @@ CHECKER_RESERVE_SECONDS = 8 * 60
 CACHE_STAGGER_SECONDS = 8
 MAX_FINDERS = 2
 # The changed lines of code, counted as the scouts' shares count them (changed_areas), one finder call gets. Measured on
-# the 217 reviews of 21 to 23 December 2026 (#11461): of 62 packets over 150 lines sent whole to a Sonnet finder at high,
+# the 216 reviews of 21 to 23 December 2026 (#11461): of 62 packets over 150 lines sent whole to a Sonnet finder at high,
 # 60 thought to the output cap, and of 90 parts of up to 150 lines at low none did. The smallest part to reach the cap
 # held 204 lines, so 150 leaves a quarter to spare. Of the sizes known before the call (all changed lines, changed
 # characters, the bundle's), this one told capped calls from the rest best. Measure again for a model of another family.
