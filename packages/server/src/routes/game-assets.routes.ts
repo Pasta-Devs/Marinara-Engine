@@ -185,14 +185,14 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     if (IMAGE_EXTS.has(ext)) {
       const image = await validateImageAssetFile(filePath, safeRelativePath, { allowSvg: true });
       if (!image) return notFound(reply, "Asset not found");
-      // A generated WebP is passive even if the source path is swapped after validation.
+      // A generated preview is a passive picture even if the source path is swapped after validation.
       const width = parseThumbnailWidth((req.query as { w?: string }).w);
       // The store at the folder's real place, so the preview is keyed by the file's real path.
       const thumbPath = width ? await resolveThumbPath(assets, relative(assets.root, filePath), width, image) : null;
       if (thumbPath) {
         await image.handle.close().catch(() => undefined);
         return reply
-          .header("Content-Type", "image/webp")
+          .header("Content-Type", MIME_MAP[extname(thumbPath)] ?? "image/webp")
           .header("Cache-Control", "public, max-age=604800")
           .send((await openFileForReading(thumbPath)).createReadStream());
       }

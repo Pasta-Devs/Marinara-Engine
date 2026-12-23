@@ -27,6 +27,49 @@ function readPngDimensions(buffer: Uint8Array): ImageDimensions | null {
   return width > 0 && height > 0 ? { width, height } : null;
 }
 
+/** A PNG's chunks from its start, at most 1,024 of them, up to one that runs past the end of the file. */
+function* pngChunks(bytes: Uint8Array): Generator<{ type: string; data: Uint8Array }> {
+  const lengths = view(bytes);
+  for (let offset = 8, chunks = 0; offset + 12 <= bytes.length && chunks < 1024; chunks++) {
+    const end = offset + 8 + lengths.getUint32(offset);
+    if (end + 4 > bytes.length) return;
+    yield {
+      type: String.fromCharCode(...bytes.subarray(offset + 4, offset + 8)),
+      data: bytes.subarray(offset + 8, end),
+    };
+    offset = end + 4;
+  }
+}
+
+/**
+ * Whether a PNG is one still picture: an APNG's acTL must come before its first IDAT. Metadata before the pixels is
+ * skipped, however large (provenance data may exceed 64 KiB). False too when no pixels are found, as an animation could
+ * not be ruled out.
+ */
+export function isStillPng(bytes: Uint8Array): boolean {
+  for (const { type } of pngChunks(bytes)) {
+    if (type === "acTL") return false;
+    if (type === "IDAT") return true;
+  }
+  return false;
+}
+
+/** The orientation a PNG's EXIF block before its pixels gives, 1 to 8; 1 is upright, and the answer when none does. */
+export function pngOrientation(bytes: Uint8Array): number {
+  for (const { type, data: exif } of pngChunks(bytes)) {
+    if (type === "IDAT") break;
+    if (type !== "eXIf" || exif.length < 8) continue;
+    const data = view(exif);
+    // "II" is little-endian, "MM" big-endian. The first list of fields holds the picture's own.
+    const little = exif[0] === 0x49;
+    const list = data.getUint32(4, little);
+    for (let field = list + 2; field + 12 <= exif.length; field += 12) {
+      if (data.getUint16(field, little) === 0x0112) return data.getUint16(field + 8, little);
+    }
+  }
+  return 1;
+}
+
 function readGifDimensions(buffer: Uint8Array): ImageDimensions | null {
   if (buffer.length < 10) return null;
   const header = String.fromCharCode(...buffer.subarray(0, 6));
