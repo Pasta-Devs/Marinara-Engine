@@ -92,13 +92,17 @@ async function readLocale(filename) {
   return { code, filename, messages };
 }
 
-// A literal key the client renders but English lacks shows up as the raw key text.
+// A literal key the client renders but English lacks shows up as the raw key text. The desktop app's main process takes
+// its text from the same catalog (desktop/language.mjs).
 async function findMissingUsedKeys(keys) {
   const known = new Set(keys.map((key) => key.replace(/_(?:zero|one|two|few|many|other)$/u, "")));
   const clientSource = join(ROOT, "packages", "client", "src");
   const missing = [];
-  for (const entry of await readdir(clientSource, { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile() || !/\.tsx?$/u.test(entry.name)) continue;
+  for (const entry of [
+    ...(await readdir(clientSource, { recursive: true, withFileTypes: true })),
+    ...(await readdir(join(ROOT, "desktop"), { withFileTypes: true })),
+  ]) {
+    if (!entry.isFile() || !/\.(?:tsx?|mjs)$/u.test(entry.name)) continue;
     const file = join(entry.parentPath, entry.name);
     // Skip comment lines, which show example keys.
     const source = (await readFile(file, "utf8")).replace(/^\s*(?:\*|\/\/).*$/gmu, "");
@@ -156,7 +160,9 @@ async function main() {
   for (const key of canonicalKeys) extractTokens(canonical.messages[key], `${canonical.filename}: ${key}`);
   const missing = await findMissingUsedKeys(canonicalKeys);
   if (missing.length > 0) {
-    throw new Error(`keys used in the client are missing from ${canonical.filename}:\n${missing.join("\n")}`);
+    throw new Error(
+      `keys used in the client or the desktop app are missing from ${canonical.filename}:\n${missing.join("\n")}`,
+    );
   }
   const registryProblems = await findRegistryKeyProblems(canonical.messages);
   if (registryProblems.length > 0) {
