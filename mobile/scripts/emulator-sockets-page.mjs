@@ -199,23 +199,25 @@ const jobs = {
     return { ...left.times, answers };
   },
 
-  /** Tries each request and says what became of it, and what the content security policy refused. @param {Try[]} tries */
+  /** Tries each request and says what became of it, or what in the content security policy refused it. @param {Try[]} tries */
   async reach(tries) {
-    /** @type {string[]} */
-    const refusals = [];
-    const heard = (/** @type {any} */ event) => refusals.push(event.effectiveDirective);
     const from = inWorker ? scope : document;
-    from.addEventListener("securitypolicyviolation", heard);
     /** @type {Record<string, unknown>} */
     const found = {};
     for (const one of tries) {
-      refusals.length = 0;
-      const outcome = await Promise.race([attempt(one), sleep(QUIET_MS).then(() => "no answer")]);
-      // The policy's refusal is told in an event of its own, which may come after the request's failure.
-      await sleep(50);
-      found[one.name] = refusals.length ? `refused by ${refusals[0]}` : outcome;
+      /** @type {(event: any) => void} */
+      let refused = () => undefined;
+      // The policy's refusal is told in an event of its own, and a socket it refused may never close.
+      const refusal = new Promise((resolve) => {
+        refused = ({ effectiveDirective }) => resolve(`refused by ${effectiveDirective}`);
+        from.addEventListener("securitypolicyviolation", refused);
+      });
+      const outcome = attempt(one).then((answer) => Promise.race([refusal, sleep(50).then(() => answer)]));
+      found[one.name] = await (one.kind === "worker"
+        ? outcome
+        : Promise.race([refusal, outcome, sleep(QUIET_MS).then(() => "no answer")]));
+      from.removeEventListener("securitypolicyviolation", refused);
     }
-    from.removeEventListener("securitypolicyviolation", heard);
     return found;
   },
 };

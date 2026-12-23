@@ -226,16 +226,19 @@ export async function openSockets() {
           first,
         );
       const wrong = "0".repeat(secret.length);
-      const answers = {
-        "no secret in the address": await ask({ path: "/ws" }),
-        "a wrong secret in the address": await ask({ path: `/${wrong}/ws` }),
-        "the secret, from another site's page (Origin)": await ask({ from: "https://evil.example" }),
-        "the secret, with no Origin": await ask({ from: null }),
-        "the secret, with a name some site points at 127.0.0.1 (Host)": await ask({ host: `evil.example:${port}` }),
-        "the secret as the first message, and a wrong one is sent": await ask({ path: "/first", then: wrong }),
-        "the secret as the first message, and the right one is sent": await ask({ path: "/first", then: secret }),
-        "the secret and everything else right": await ask({ then: "1700000000000" }),
+      const asks = {
+        "no secret in the address": { path: "/ws" },
+        "a wrong secret in the address": { path: `/${wrong}/ws` },
+        "the secret, from another site's page (Origin)": { from: "https://evil.example" },
+        "the secret, with no Origin": { from: null },
+        "the secret, with a name some site points at 127.0.0.1 (Host)": { host: `evil.example:${port}` },
+        "the secret as the first message, and a wrong one is sent": { path: "/first", then: wrong },
+        "the secret as the first message, and the right one is sent": { path: "/first", then: secret },
+        "the secret and everything else right": { then: "1700000000000" },
       };
+      const answers = Object.fromEntries(
+        await Promise.all(Object.entries(asks).map(async ([what, one]) => [what, await ask(one)])),
+      );
       adb("forward", "--remove", `tcp:${RAW_PORT}`);
       return answers;
     },
