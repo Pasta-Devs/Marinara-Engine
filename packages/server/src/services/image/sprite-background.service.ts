@@ -376,12 +376,11 @@ export async function removeUniformSpriteBackgroundPng(
   const chromaTolerance = 16;
   const isMatteShade = (color: RgbColor, dominance: number) => {
     const scale = clampUnit(dominance / matteChromaDominance);
+    // A small neutral offset changes all three channels together.
     return (
-      rgbDistance(color, {
-        red: analysis.color.red * scale,
-        green: analysis.color.green * scale,
-        blue: analysis.color.blue * scale,
-      }) <= chromaTolerance
+      Math.abs(color.red - analysis.color.red * scale) <= chromaTolerance &&
+      Math.abs(color.green - analysis.color.green * scale) <= chromaTolerance &&
+      Math.abs(color.blue - analysis.color.blue * scale) <= chromaTolerance
     );
   };
   if (matteSaturation >= 120) {
@@ -547,7 +546,8 @@ export async function removeUniformSpriteBackgroundPng(
     const xPos = pixelIndex % width;
     const yPos = Math.floor(pixelIndex / width);
     let matteNeighbors = 0;
-    const matteNeighborRadius = 3;
+    // Chroma blends can extend the mask. For neutral mattes use a fixed four-pixel band on every side.
+    const matteNeighborRadius = matteSaturation >= 120 ? 3 : 4;
     for (let yOffset = -matteNeighborRadius; yOffset <= matteNeighborRadius; yOffset++) {
       const sampleY = yPos + yOffset;
       if (sampleY < 0 || sampleY >= height) continue;

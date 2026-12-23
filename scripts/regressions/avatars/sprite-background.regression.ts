@@ -189,6 +189,7 @@ for (let yPos = 16; yPos < 24; yPos++) {
   for (let xPos = 16; xPos < 24; xPos++) setPixel(chromaPixels, width, xPos, yPos, [0, 255, 0, 255]);
 }
 setPixel(chromaPixels, width, 5, 5, [0, 80, 0, 255]);
+setPixel(chromaPixels, width, 3, 3, [12, 80, 12, 255]);
 // The wide halo leaves the left red edge without original key-matte neighbors within three pixels.
 for (let yPos = 14; yPos < 27; yPos++) {
   for (let xPos = 2; xPos < 10; xPos++) setPixel(chromaPixels, width, xPos, yPos, [0, 72, 0, 255]);
@@ -220,6 +221,7 @@ assert.ok(
   isolatedChroma.alpha <= 4,
   `an isolated dark chroma pixel surrounded by backdrop should be transparent, got alpha=${isolatedChroma.alpha}`,
 );
+assert.ok(pixelAt(chromaOutput.data, width, 3, 3).alpha <= 4, "slight color noise must not leave a dark green speck");
 const wideChromaHalo = pixelAt(chromaOutput.data, width, 8, 20);
 assert.ok(
   wideChromaHalo.green - (wideChromaHalo.red + wideChromaHalo.blue) / 2 <= 2,
@@ -480,6 +482,26 @@ const stripedOutput = await decodeRaw(
 );
 assert.equal(pixelAt(stripedOutput.data, width, 7, 20).alpha, 0);
 assert.deepEqual(pixelAt(stripedOutput.data, width, 20, 20), pixelAt(stripedPixels, width, 20, 20));
+for (const x of [15, 24]) {
+  assert.deepEqual(pixelAt(stripedOutput.data, width, x, 20), pixelAt(stripedPixels, width, x, 20));
+}
+
+// Keep a four-pixel soft edge on both sides of the figure without propagating through interior shading.
+const softGrayPixels = solidImage(width, height, [255, 255, 255, 255]);
+for (let y = 8; y < 32; y++) {
+  for (let x = 8; x < 32; x++) {
+    const value = x < 12 || x >= 28 ? 148 : 40;
+    setPixel(softGrayPixels, width, x, y, [value, value, value, 255]);
+  }
+}
+const softGrayOutput = await decodeRaw(
+  (await removeUniformSpriteBackgroundPng(await encodeRaw(softGrayPixels, width, height))).buffer,
+);
+for (const x of [11, 28]) {
+  const edge = pixelAt(softGrayOutput.data, width, x, 20);
+  assert.ok(edge.alpha >= 120 && edge.alpha <= 136, `keep half coverage at x=${x}, got ${edge.alpha}`);
+  assert.deepEqual([edge.red, edge.green, edge.blue], [40, 40, 40]);
+}
 
 // Optional metadata is additive: existing cleanup requests/cells still work and advertise the corrected host.
 const cleanupApp = requireFromServer("fastify")();
