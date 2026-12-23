@@ -243,7 +243,12 @@ try {
       electronDist: join(desktop, "node_modules/electron/dist"),
       electronLanguages,
       // main.mjs shows one of the two icons: the menu bar's on macOS, the app's in the tray and on Linux's window.
-      files: ["main.mjs", "take-over.mjs", process.platform === "darwin" ? "icons/menu-bar.png" : "icons/icon.png"],
+      files: [
+        "main.mjs",
+        "move-data.mjs",
+        "take-over.mjs",
+        process.platform === "darwin" ? "icons/menu-bar.png" : "icons/icon.png",
+      ],
       extraResources,
       // The shell has no dependencies of its own to rebuild, and the server's native packages are N-API builds.
       npmRebuild: false,

@@ -22,12 +22,32 @@
 //   cannot make one);
 // - an older storage format, taken and brought up to date in the copy while the old folder keeps its format;
 // - the app killed part-way through a copy: no half copy in the data folder, and the next start removes the leftover.
+//
+// Then the same data moves to another folder (move-data.mjs, README "Moving the data folder"). The stub compares the
+// folders in the app's own process when a server stops and before the next one starts, so the bytes are read before a
+// server changes them. The cases:
+// - the tray menu and its dialogs: the current folder refused, a move cancelled from the progress window part-way, then
+//   a move into the new folder the app offers in one that is not empty, answered Yes: the data is there byte for byte,
+//   links and paths into the old folder point into the new one, the old folder is gone, what its links pointed to is
+//   not, and the next start uses the new folder;
+// - --move-data-to answered no, with the store outside the data folder: the old folder is unchanged and the store stays;
+// - a store behind a link in the data folder, answered yes: the store stays, and the old folder goes;
+// - the app killed part-way through the copy: the old folder is unchanged and in force, and the next start removes the
+//   copy;
+// - every refusal, with nothing copied;
+// - a server that does not start on the new folder: the app goes back to the old one, and the copy stays;
+// - the app killed once the copy is in place, before the server started on it: the old folder is in force;
+// - a question left open after each of two moves: a third move answers for its own folder only, and the next start asks
+//   about both old folders; one that cannot all be removed says what is left, one that was written to after the copy
+//   says so, and one with a store that another computer may have open stays;
+// - a remembered folder that is not there, or is empty: nothing is made at its path, whatever the person chooses.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { once } from "node:events";
 import {
   appendFileSync,
+  chmodSync,
   cpSync,
   existsSync,
   lstatSync,
@@ -37,6 +57,7 @@ import {
   readFileSync,
   readlinkSync,
   realpathSync,
+  renameSync,
   rmSync,
   symlinkSync,
   truncateSync,
@@ -311,13 +332,15 @@ function nothingCopied(data) {
 }
 
 /**
- * Runs the app until it exits by itself: a refused --take-over-from.
+ * Runs the app until it exits by itself: a refused --take-over-from, or a refused --move-data-to, which asks nothing
+ * without --hidden too.
  * @param {string} profile
  * @param {string[]} args
  * @param {Record<string, string>} [extra] more environment
  */
 async function runToExit(profile, args, extra = {}) {
-  const child = spawn(packaged, ["--hidden", `--user-data-dir=${profile}`, ...args], {
+  const quiet = args.some((arg) => arg.startsWith("--move-data-to")) ? [] : ["--hidden"];
+  const child = spawn(packaged, [...quiet, `--user-data-dir=${profile}`, ...args], {
     cwd: scratch,
     env: { ...env, ...extra },
   });
@@ -479,16 +502,59 @@ async function allThere(origin, made) {
 }
 
 /**
+ * Every file and link below a folder with a digest of its bytes or its target. The stub runs it in the app too.
+ * @param {string} top
+ */
+function digests(top) {
+  /** @type {Record<string, string>} */
+  const found = {};
+  const look = (/** @type {string} */ at) => {
+    for (const name of readdirSync(at)) {
+      const path = join(at, name);
+      const stats = lstatSync(path);
+      if (stats.isDirectory()) look(path);
+      else {
+        found[relative(top, path).replaceAll("\\", "/")] = stats.isSymbolicLink()
+          ? `link to ${readlinkSync(path)}`
+          : createHash("sha256").update(readFileSync(path)).digest("hex");
+      }
+    }
+  };
+  if (existsSync(top)) look(top);
+  return found;
+}
+
+/**
  * The stub that answers the dialogs in the app's own process, in order, and records what they showed. It keeps every
  * window hidden, and with SMOKE_CANCEL it clicks the progress window's Cancel once the window shows 20 files copied. It
- * reads that from the progress the app sends the window, so it adds no work while the app copies.
+ * reads that from the progress the app sends the window, so it adds no work while the app copies. With SMOKE_WATCH, a
+ * list of folders, it records their digests before each start of the server and right after each stop. A server on the
+ * folder SMOKE_BROKEN names ends at once, and the app stops for good before it starts one on the folder SMOKE_HANG
+ * names, for the test to kill it there.
  */
 const stub = join(scratch, "dialog-stub.cjs");
 writeFileSync(
   stub,
   `const { app, BrowserWindow, dialog } = require("electron");
-const { appendFileSync, existsSync } = require("node:fs");
-const { join } = require("node:path");
+const childProcess = require("node:child_process");
+const { createHash } = require("node:crypto");
+const { appendFileSync, existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } = require("node:fs");
+const { join, relative } = require("node:path");
+${digests}
+const watched = JSON.parse(process.env.SMOKE_WATCH || "[]");
+const watch = (server, dataDir) =>
+  watched.length > 0 &&
+  record({ server, dataDir, folders: Object.fromEntries(watched.map((folder) => [folder, digests(folder)])) });
+const { fork } = childProcess;
+childProcess.fork = (file, args, options) => {
+  const { DATA_DIR } = options.env;
+  watch("starts", DATA_DIR);
+  if (DATA_DIR === process.env.SMOKE_HANG) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0);
+  const child = fork(DATA_DIR === process.env.SMOKE_BROKEN ? file + ".missing" : file, args, options);
+  child.once("close", () => watch("stopped", DATA_DIR));
+  return child;
+};
+require("node:module").syncBuiltinESMExports();
 const answers = JSON.parse(process.env.SMOKE_ANSWERS || "[]");
 const record = (entry) =>
   process.env.SMOKE_RECORD && appendFileSync(process.env.SMOKE_RECORD, JSON.stringify(entry) + "\\n");
@@ -499,7 +565,8 @@ app.focus = () => {};
 dialog.showMessageBox = async (...args) => {
   const options = args.at(-1);
   const answer = answers.shift();
-  record({ message: options.message, detail: options.detail, answer, ...state() });
+  const { message, detail, buttons, defaultId } = options;
+  record({ message, detail, buttons, defaultId, answer, ...state() });
   return { response: options.buttons.indexOf(answer), checkboxChecked: false };
 };
 dialog.showOpenDialog = async (...args) => {
@@ -958,6 +1025,534 @@ try {
     console.log(
       "[takeover] A copy killed part-way left nothing in the data folder; the next start removed it and copied.",
     );
+  }
+
+  // ── Moving the data folder ──
+  const places = join(scratch, "places");
+  mkdirSync(places);
+  const settingsOf = (/** @type {string} */ profile) => {
+    const file = join(profile, "desktop-settings.json");
+    return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+  };
+  const notLogs = (/** @type {string} */ name) => name === "logs" || name.startsWith(`logs${sep}`);
+  /** Waits for a line of the app, or for a server that names its data folder. @param {RegExp | { usesFolder: string }} line */
+  const says = async (line, timeout = 60_000) => {
+    const there = () => {
+      const output = running?.output() ?? "";
+      return line instanceof RegExp
+        ? line.test(output)
+        : output.includes(`DATA_DIR=${JSON.stringify(line.usesFolder).slice(1, -1)}"`);
+    };
+    for (let waited = 0; !there() && waited < timeout; waited += 100) await sleep(100);
+    assert.ok(there(), `the app says ${line instanceof RegExp ? line : `that it uses ${line.usesFolder}`}`);
+  };
+  /**
+   * A profile whose data folder holds the first old install's data, or the data in `source`, which moves there.
+   * @param {string} name
+   * @param {{ source?: string, settings?: string }} [options] settings: more lines for its .env
+   */
+  const profileWithData = async (name, { source, settings = "" } = {}) => {
+    const made = await profileFor(name);
+    const port = readFileSync(join(made.data, ".env"), "utf8");
+    if (source) {
+      rmSync(made.data, { recursive: true });
+      renameSync(source, made.data);
+    } else copyInstall(a.dataDir, made.data);
+    writeFileSync(join(made.data, ".env"), `${port}PROVIDER_LOCAL_URLS_ENABLED=true\n${settings}`);
+    return made;
+  };
+  /**
+   * Two folders hold the same files: not compared are the log, which the app goes on writing, the packages' runtime
+   * copies, which are not moved, and what `except` names.
+   * @param {Record<string, string>} one
+   * @param {Record<string, string>} other
+   * @param {string} what
+   * @param {string[]} [except]
+   */
+  const same = (one, other, what, except = []) => {
+    const left = (/** @type {string} */ name) =>
+      /^(?:logs|capability-runtime-snapshots)\//u.test(name) ||
+      /^capability-packages\/(?:[^/]+\/)?node_modules$/u.test(name) ||
+      except.includes(name);
+    const names = [...new Set([...Object.keys(one), ...Object.keys(other)])].filter((name) => !left(name));
+    assert.ok(names.length > 10, `${what}: there are files to compare`);
+    assert.deepEqual(
+      names.filter((name) => one[name] !== other[name]),
+      [],
+      what,
+    );
+  };
+
+  // The tray menu and its dialogs, with many small files, links and paths in the .env.
+  /** Where the data of the move answered Yes is, for the next case. */
+  let bulk = "";
+  {
+    const { profile, data, origin } = await profileWithData("move", { source: fData });
+    const link = process.platform === "win32" ? "junction" : "dir";
+    symlinkSync(join(data, "smoke-bulk", "0"), join(data, "inside-folder"), link);
+    const imports = `${join(data, "smoke-bulk")},imports,../data/imports`;
+    appendFileSync(
+      join(data, ".env"),
+      `# A note of mine\nU2NET_PATH='${join(data, "models", "u2net")}'\nIMPORT_ALLOWED_ROOTS='${imports}'\n` +
+        "SSL_KEY=../key.pem\n",
+    );
+    const full = join(places, "not-empty");
+    mkdirSync(full);
+    writeFileSync(join(full, "mine.txt"), "Not the app's.\n");
+    const chosen = join(places, "chosen");
+    mkdirSync(chosen);
+    const to = join(full, "Marinara Engine Data");
+    const openMove = () =>
+      run.evaluate(
+        `((main) => void require(main).trayMenu.getMenuItemById("move-data-folder").click())(require("node:path").join(require("electron").app.getAppPath(), "main.mjs"))`,
+      );
+    const run = (running = await launchWithDialogs(
+      profile,
+      [...[data, "Choose another folder", chosen, "Move"], ...[full, "Make the folder", "Move", "Yes"]],
+      { SMOKE_CANCEL: "1", SMOKE_WATCH: JSON.stringify([data, to]) },
+    ));
+    await serverAnswers(run, origin);
+    assert.equal(await run.evaluate("process.env.DATA_DIR ?? null"), null, "a restart would not take the folder along");
+    await openMove();
+    await says(/The move was cancelled\. The unfinished copy was removed\./u, 120_000);
+    assert.deepEqual(readdirSync(chosen), [], "a cancelled move leaves the chosen folder empty");
+    assert.deepEqual(readdirSync(places).sort(), ["chosen", "not-empty"], "no copy is left beside the chosen folder");
+    assert.equal(settingsOf(profile).move, undefined);
+    assert.equal(settingsOf(profile).dataDir, undefined, "the old folder stays in force");
+    // The server is back on the old folder before the next try.
+    const starts = () => run.shown().filter((entry) => entry.server === "starts");
+    for (let waited = 0; starts().length < 2 && waited < 60_000; waited += 100) await sleep(100);
+    await serverAnswers(run, origin);
+    await openMove();
+    await says(/Removed the old folder/u, 360_000);
+    const shown = run.shown();
+    assert.deepEqual(
+      shown.filter((entry) => entry.message).map((entry) => entry.message),
+      [
+        "Choose where Marinara Engine keeps its data",
+        "Marinara Engine cannot move its data there",
+        "Choose where Marinara Engine keeps its data",
+        "Move the data folder?",
+        "Choose where Marinara Engine keeps its data",
+        "Make a new folder for the data?",
+        "Move the data folder?",
+        "Do you want to remove the old folder?",
+      ],
+    );
+    const [refusal, , offer, plan, question] = shown.filter((entry) => entry.buttons);
+    assert.match(refusal.detail, /are the same folder, or one is inside the other/u);
+    assert.ok(offer.detail.includes(`${full} is not empty`) && offer.detail.endsWith(to), offer.detail);
+    assert.match(plan.detail, /The data folder has links, and what they point to outside it stays where it is: /u);
+    assert.deepEqual(question.buttons, ["Yes", "No"]);
+    assert.equal(question.buttons[question.defaultId], "No", "No is the default");
+    assert.ok(question.detail.includes(`The old folder is ${data} (`), question.detail);
+    assert.ok(!question.detail.includes("changed after the copy"), question.detail);
+
+    // The folders as they were when each server stopped and before the next one started.
+    const [, stopped, back, stoppedAgain, onNew] = shown.filter((entry) => entry.server);
+    assert.deepEqual([back.dataDir, onNew.dataDir], [data, to]);
+    same(stopped.folders[data], back.folders[data], "a cancelled move changes nothing in the old folder");
+    same(stoppedAgain.folders[data], onNew.folders[data], "a move changes nothing in the old folder");
+    same(onNew.folders[data], onNew.folders[to], "the new folder holds the old one's bytes", [".env", "inside-folder"]);
+
+    await serverAnswers(run, origin);
+    await allThere(origin, seededA.made);
+    await pageRendered(run, origin);
+    assert.equal(existsSync(data), false, "Yes removes the old folder");
+    assert.equal(existsSync(join(data, "..", "desktop-settings.json")), true, "and nothing beside it");
+    assert.equal(readFileSync(join(outside, "secret.txt"), "utf8"), "Not part of the data.\n", "nor behind its links");
+    assert.equal(readFileSync(join(full, "mine.txt"), "utf8"), "Not the app's.\n");
+    assert.equal(realpathSync(join(to, "outside-folder")), realpathSync(outside), "a link out of the folder is kept");
+    assert.equal(realpathSync(join(to, "inside-folder")), realpathSync(join(to, "smoke-bulk", "0")));
+    const envText = readFileSync(join(to, ".env"), "utf8");
+    assert.match(envText, /^# A note of mine$/mu, "the .env keeps its other lines");
+    const settings = parseEnv(envText);
+    assert.equal(settings.U2NET_PATH, join(to, "models", "u2net"), "a path into the old folder names the new one");
+    assert.equal(
+      settings.IMPORT_ALLOWED_ROOTS,
+      `${join(to, "smoke-bulk")},imports,${join(to, "imports")}`,
+      "a relative path stays, unless it has the old folder's name in it",
+    );
+    assert.equal(
+      settings.SSL_KEY,
+      join(profile, "key.pem"),
+      "a relative path out of the old folder stays the same file",
+    );
+    assert.deepEqual([settingsOf(profile).dataDir, settingsOf(profile).oldDataDirs], [to, []]);
+    assert.match(
+      readFileSync(join(to, "logs", "server.log"), "utf8"),
+      /Removed the old folder/u,
+      "the log moved along",
+    );
+    await quit(run);
+    const again = (running = await launchWithDialogs(profile, []));
+    await serverAnswers(again, origin);
+    await allThere(origin, seededA.made);
+    assert.deepEqual(again.shown(), [], "the next start asks nothing");
+    assert.equal(existsSync(data), false, "the next start uses the new folder");
+    await quit(again);
+    running = null;
+    bulk = to;
+    console.log(
+      `[move] Through the tray menu: a move cancelled after ${shown.find((entry) => entry.cancelledAt)?.cancelledAt} ` +
+        "files left nothing; the next one moved every byte, removed the old folder after Yes, and the app starts there.",
+    );
+  }
+
+  // --move-data-to, answered no, with the store outside the data folder and a Python environment in it.
+  {
+    const { profile, data, origin } = await profileWithData("move-no", { settings: "FILE_STORAGE_DIR=../store\n" });
+    const store = join(profile, "store");
+    renameSync(join(data, "storage"), store);
+    const python = join("sidecar-runtime", "smoke", "pyvenv.cfg");
+    mkdirSync(dirname(join(data, python)), { recursive: true });
+    const pythonIn = (/** @type {string} */ folder) =>
+      `home = ${join(folder, "python", "bin")}\nversion_info = 3.12\n` +
+      `command = ${process.execPath} -m venv ${join(folder, "venv")}\n`;
+    writeFileSync(join(data, python), pythonIn(data));
+    // The .env can be a link to another file in the folder. On Windows making one needs an administrator.
+    const linked = process.platform !== "win32";
+    if (linked) {
+      renameSync(join(data, ".env"), join(data, "settings.env"));
+      symlinkSync("settings.env", join(data, ".env"));
+    }
+    const launcher = join("background-remover", ".venv", "bin", "backgroundremover");
+    mkdirSync(dirname(join(data, launcher)), { recursive: true });
+    writeFileSync(join(data, launcher), `#!${join(data, "background-remover", ".venv", "bin", "python")}\n`);
+    const before = contents(data, notLogs);
+    const to = join(places, "no");
+    running = await launch(profile, ["--hidden", `--move-data-to=${to}`, "--remove-old-data=no"]);
+    await serverAnswers(running, origin);
+    await says(/The old folder stays where it is\. It is in /u);
+    assert.ok(running.output().includes(`in ${store}. It stays there.`), "the store outside is named before the copy");
+    unchanged(before, contents(data, notLogs), "a move answered no");
+    await allThere(origin, seededA.made);
+    await quit(running);
+    assert.equal(parseEnv(readFileSync(join(to, ".env"), "utf8")).FILE_STORAGE_DIR, store);
+    assert.equal(lstatSync(join(to, ".env")).isSymbolicLink(), linked, "a linked .env is still a link");
+    assert.equal(existsSync(join(to, launcher)), false, "a launcher with the old folder's path in it is left out");
+    assert.equal(existsSync(join(to, "storage")), false, "the store did not move");
+    assert.equal(readFileSync(join(to, python), "utf8"), pythonIn(to), "a Python environment names the new folder");
+    assert.deepEqual([settingsOf(profile).dataDir, settingsOf(profile).oldDataDirs], [to, []]);
+    running = await launch(profile, ["--hidden"]);
+    await serverAnswers(running, origin);
+    await says({ usesFolder: to });
+    await quit(running);
+    running = null;
+    unchanged(before, contents(data, notLogs), "a new start after a move answered no");
+    console.log(
+      "[move] Answered no: the old folder is unchanged, the store outside it stayed, the app uses the new one.",
+    );
+  }
+
+  // The store behind a link: the new folder's link leads to the same one, which stays when the old folder goes.
+  {
+    const { profile, data, origin } = await profileWithData("move-link");
+    const store = join(profile, "store");
+    renameSync(join(data, "storage"), store);
+    symlinkSync(store, join(data, "storage"), process.platform === "win32" ? "junction" : "dir");
+    const to = join(places, "link");
+    running = await launch(profile, ["--hidden", `--move-data-to=${to}`, "--remove-old-data=yes"]);
+    await serverAnswers(running, origin);
+    await says(/Removed the old folder/u);
+    assert.equal(existsSync(data), false);
+    assert.equal(realpathSync(join(to, "storage")), realpathSync(store));
+    await allThere(origin, seededA.made);
+    await quit(running);
+    running = null;
+    console.log("[move] A store behind a link stayed where it is, and the old folder was removed.");
+  }
+
+  // The app killed part-way through the copy, then the next start.
+  {
+    const { profile, data, origin } = await profileWithData("move-killed", { source: bulk });
+    const before = contents(data, notLogs);
+    const to = join(places, "killed");
+    const copies = () => readdirSync(places).filter((name) => /^killed\.incoming-[0-9a-f]{12}$/u.test(name));
+    running = await launch(profile, ["--hidden", `--move-data-to=${to}`, "--remove-old-data=yes"]);
+    const killed = running;
+    const copied = () => {
+      try {
+        return readdirSync(join(places, copies()[0], "smoke-bulk"), { recursive: true }).length;
+      } catch {
+        return 0;
+      }
+    };
+    for (let waited = 0; copied() < 300 && waited < 60_000; waited += 5) await sleep(5);
+    killed.child.kill("SIGKILL");
+    await Promise.race([killed.closed, sleep(20_000)]);
+    running = null;
+    assert.equal(copies().length, 1, "the killed copy is left beside the new place");
+    const notMine = join(places, "killed.incoming");
+    mkdirSync(notMine);
+    assert.equal(existsSync(to), false, "no half copy is in the new place");
+    unchanged(before, contents(data, notLogs), "a killed move");
+    running = await launch(profile, ["--hidden"]);
+    await serverAnswers(running, origin);
+    await says(/The app closed before the move to .* was finished\. .* The unfinished copy was removed\./u);
+    assert.deepEqual(copies(), [], "the next start removes the copy");
+    assert.equal(existsSync(notMine), true, "and no other folder");
+    rmSync(notMine, { recursive: true });
+    assert.equal(existsSync(to), false);
+    assert.deepEqual([settingsOf(profile).dataDir, settingsOf(profile).move], [undefined, undefined]);
+    await allThere(origin, seededA.made);
+    await quit(running);
+    running = null;
+    console.log("[move] A move killed part-way left the old folder unchanged; the next start used it and cleaned up.");
+  }
+
+  // Refused, with nothing copied; then a server that does not start on the new folder.
+  {
+    const { profile, data, origin } = await profileWithData("move-refused");
+    /**
+     * @param {string} name
+     * @param {string} to
+     * @param {RegExp} message
+     * @param {Record<string, string>} [extra] more environment for the app
+     */
+    const notMoved = async (name, to, message, extra) => {
+      const before = contents(data, notLogs);
+      const { code, output } = await runToExit(profile, [`--move-data-to=${to}`, "--remove-old-data=yes"], extra);
+      assert.equal(code, 2, `${name} is refused with exit code 2:\n${output}`);
+      assert.match(output, message);
+      unchanged(before, contents(data, notLogs), name);
+      const { move, dataDir } = settingsOf(profile);
+      assert.deepEqual([move, dataDir], [undefined, undefined], `${name}: the old folder stays in force`);
+      assert.deepEqual(
+        readdirSync(places).filter((entry) => entry.includes(".incoming")),
+        [],
+      );
+      console.log(`[move] Refused (${name}): ${output.match(message)?.[0]}`);
+    };
+    const overlaps = /are the same folder, or one is inside the other/u;
+    await notMoved("the current folder", data, overlaps);
+    await notMoved("a folder inside the current one", join(data, "inside"), overlaps);
+    await notMoved("a folder around the current one", profile, overlaps);
+    await notMoved("a folder that is not empty", outside, /is not empty, .* a new one there: .*Marinara Engine Data/u);
+    await notMoved("the program folder", join(root, "data"), /is inside the app's own program folder/u);
+    await notMoved("a folder that cannot be made", join(places, "nowhere", "new"), /cannot make a folder in/u);
+    if (process.platform !== "win32" && process.getuid?.() !== 0) {
+      const locked = join(places, "locked");
+      mkdirSync(locked, { mode: 0o555 });
+      await notMoved("a folder that cannot be written", join(locked, "new"), /cannot make a folder in .*EACCES/u);
+    }
+    const free = join(places, "refused");
+    const notHere = /--move-data-to works only in the installed app/u;
+    // Nothing is asked with no data to move either.
+    const fresh = await runToExit((await profileFor("move-fresh")).profile, ["--move-data-to="]);
+    assert.equal(fresh.code, 2, fresh.output);
+    assert.match(fresh.output, /--move-data-to needs a folder/u);
+    await notMoved("DATA_DIR in the environment", free, notHere, { DATA_DIR: data });
+    await notMoved("a store in the data folder named in the environment", free, /FILE_STORAGE_DIR is set to /u, {
+      FILE_STORAGE_DIR: join(data, "storage"),
+    });
+    const huge = join(data, "huge.bin");
+    writeFileSync(huge, "");
+    const sparse = process.platform !== "win32" || spawnSync("fsutil", ["sparse", "setflag", huge]).status === 0;
+    let made = false;
+    try {
+      if (sparse) truncateSync(huge, 2 ** 42);
+      made = sparse;
+    } catch {
+      // The disk would have to hold it.
+    }
+    if (made) await notMoved("not enough room", free, /The copy needs .* of free space there, and that disk has /u);
+    else console.log("[move] Skipped the room check: this disk cannot make a sparse file.");
+    rmSync(huge);
+
+    running = await launch(profile, ["--hidden", `--move-data-to=${free}`, "--remove-old-data=yes"], {
+      env: { SMOKE_BROKEN: free },
+    });
+    await serverAnswers(running, origin);
+    await says(/Marinara Engine went back to the old data folder\. Its server did not start on the new folder\./u);
+    await allThere(origin, seededA.made);
+    await quit(running);
+    running = null;
+    assert.ok(existsSync(join(free, "storage", "manifest.json")), "the copy stays for the person to look at");
+    const { move, dataDir, oldDataDirs } = settingsOf(profile);
+    assert.deepEqual([move, dataDir, oldDataDirs], [undefined, undefined, undefined], "the old folder is in force");
+    console.log("[move] A server that did not start on the new folder sent the app back to the old one.");
+
+    // Killed once the copy is in place, before the server started on it.
+    const before = contents(data, notLogs);
+    const whole = join(places, "whole");
+    const killed = await launch(profile, ["--hidden", `--move-data-to=${whole}`], { env: { SMOKE_HANG: whole } });
+    for (let waited = 0; !existsSync(whole) && waited < 60_000; waited += 100) await sleep(100);
+    await sleep(500);
+    killed.child.kill("SIGKILL");
+    await Promise.race([killed.closed, sleep(20_000)]);
+    unchanged(before, contents(data, notLogs), "a kill before the server started on the new folder");
+    assert.equal(settingsOf(profile).dataDir, undefined, "the old folder is still in force");
+    running = await launch(profile, ["--hidden"]);
+    await serverAnswers(running, origin);
+    await says(/The app closed before the move to .* was finished\. .* The copy is in .*, and you can delete it\./u);
+    await says({ usesFolder: data });
+    await quit(running);
+    assert.ok(existsSync(join(whole, "storage", "manifest.json")), "a whole copy is not removed");
+    assert.equal(settingsOf(profile).move, undefined);
+    console.log("[move] Killed before the server started on the new folder: the next start used the old one.");
+
+    if (process.platform !== "win32") {
+      const own = join(data, ".env");
+      const text = readFileSync(own, "utf8");
+      writeFileSync(join(profile, "shared.env"), `${text}FILE_STORAGE_DIR=${join(data, "storage")}\n`);
+      rmSync(own);
+      symlinkSync(join("..", "shared.env"), own);
+      const linked = await runToExit(profile, [`--move-data-to=${join(places, "linked")}`]);
+      assert.equal(linked.code, 1, linked.output);
+      assert.match(
+        linked.output,
+        /the \.env is a link to .*shared\.env, and FILE_STORAGE_DIR in it would name another/u,
+      );
+      assert.equal(existsSync(join(places, "linked")), false);
+      rmSync(own);
+      writeFileSync(own, text);
+    }
+
+    // An empty folder that is there already, and the question left open after two moves. A third move answers for its
+    // own folder only; the next start asks about the others. One that cannot be emptied stays, with what is in it
+    // (Windows and root can remove it), and so does one whose store another computer's Engine has open.
+    const open = join(places, "open");
+    mkdirSync(open);
+    const locked = join(data, "backgrounds");
+    const lock = process.platform !== "win32" && process.getuid?.() !== 0;
+    const lockedFiles = Object.keys(digests(locked)).length;
+    if (lock) chmodSync(locked, 0o555);
+    const third = join(places, "third");
+    const last = join(places, "last");
+    for (const to of [open, third, last]) {
+      const answer = to === last ? ["--remove-old-data=yes"] : [];
+      running = await launch(profile, ["--hidden", `--move-data-to=${to}`, ...answer]);
+      await serverAnswers(running, origin);
+      await says(to === last ? /Removed the old folder/u : /The server is ready on /u);
+      await quit(running);
+    }
+    const oldFolders = () => settingsOf(profile).oldDataDirs.map((/** @type {any} */ old) => old.folder);
+    assert.equal(settingsOf(profile).dataDir, last);
+    assert.deepEqual(oldFolders(), [data, open], "the command line answers for the folder it moved from");
+    assert.equal(existsSync(third), false);
+    writeFileSync(join(data, "later.txt"), "Written after the copy.\n");
+    const lease = join(open, "storage", ".writer-lease");
+    mkdirSync(lease);
+    const elsewhere = { pid: process.pid, hostId: "another computer", acquiredAt: "2020-01-01T00:00:00.000Z" };
+    writeFileSync(join(lease, "owner.json"), JSON.stringify(elsewhere));
+    const asks = (running = await launchWithDialogs(profile, ["Yes", ...(lock ? ["OK"] : []), "Yes", "OK"]));
+    await serverAnswers(asks, origin);
+    const all = lock ? 4 : 3;
+    for (let waited = 0; asks.shown().length < all && waited < 60_000; waited += 100) await sleep(100);
+    const questions = asks.shown().filter((entry) => entry.message === "Do you want to remove the old folder?");
+    assert.equal(questions.length, 2, "each old folder has its question");
+    [data, open].forEach((old, at) => assert.ok(questions[at].detail.includes(`The old folder is ${old} (`)));
+    const newer = questions.map((entry) => entry.detail.includes("A file in it changed after the copy was made"));
+    assert.deepEqual(newer, [true, false], "only a folder written to since the copy says so");
+    assert.equal(asks.shown()[all - 1].message, "The old folder was not removed");
+    assert.deepEqual(oldFolders(), [open], "a store that another computer may have open is not removed");
+    assert.ok(existsSync(join(open, "storage", "manifest.json")));
+    if (lock) {
+      const { message, detail } = asks.shown()[1];
+      assert.equal(message, "Part of the old folder could not be removed");
+      assert.ok(detail.startsWith(`${lockedFiles} files (`) && detail.includes(` are still in ${data}. `), detail);
+      assert.deepEqual(readdirSync(data), ["backgrounds"], "everything else is removed");
+      chmodSync(locked, 0o755);
+    } else assert.equal(existsSync(data), false);
+    await allThere(origin, seededA.made);
+    const { hostId } = JSON.parse(readFileSync(join(last, "storage", ".writer-lease", "owner.json"), "utf8"));
+    await quit(asks);
+
+    // The lease folder without its file, then with one that has no token: an Engine that has just begun to take the
+    // store, which the old folder's .env names. The app's own store is named in its environment, which says nothing
+    // about that Engine.
+    rmSync(lease, { recursive: true });
+    appendFileSync(join(open, ".env"), "FILE_STORAGE_DIR=own-store\n");
+    const ownLease = join(open, "own-store", ".writer-lease");
+    mkdirSync(ownLease, { recursive: true });
+    for (const record of [null, { ...elsewhere, hostId }]) {
+      if (record) writeFileSync(join(ownLease, "owner.json"), JSON.stringify(record));
+      const unread = (running = await launchWithDialogs(profile, ["Yes", "OK"], {
+        FILE_STORAGE_DIR: join(last, "storage"),
+      }));
+      await serverAnswers(unread, origin);
+      for (let waited = 0; unread.shown().length < 2 && waited < 60_000; waited += 100) await sleep(100);
+      assert.equal(unread.shown()[1]?.message, "The old folder was not removed");
+      assert.deepEqual(oldFolders(), [open], "a lease that does not say whose it is keeps the folder too");
+      assert.ok(existsSync(join(open, "storage", "manifest.json")));
+      await quit(unread);
+    }
+
+    // The lease that a crash on this computer left does not keep it, nor does a store with two names.
+    symlinkSync(join(open, "storage"), join(open, "alias"), process.platform === "win32" ? "junction" : "dir");
+    appendFileSync(join(open, ".env"), "FILE_STORAGE_DIR=alias\n");
+    mkdirSync(lease);
+    writeFileSync(join(lease, "owner.json"), JSON.stringify({ ...elsewhere, hostId, token: "a crash" }));
+    const removes = (running = await launchWithDialogs(profile, ["Yes"]));
+    await serverAnswers(removes, origin);
+    await says(/Removed the old folder/u);
+    assert.equal(existsSync(open), false);
+    assert.deepEqual(oldFolders(), []);
+    await allThere(origin, seededA.made);
+    await quit(removes);
+    running = null;
+    console.log("[move] Questions left open came back at the next start, and what could not be removed was named.");
+  }
+
+  // The remembered folder is not there at start.
+  {
+    const { profile, data, origin } = await profileWithData("gone");
+    const drive = join(scratch, "unplugged");
+    const gone = join(drive, "data");
+    const remember = (/** @type {string} */ dataDir) =>
+      writeFileSync(join(profile, "desktop-settings.json"), JSON.stringify({ dataDir }));
+    const question = "Marinara Engine cannot find its data folder";
+    remember(gone);
+    const { code, output } = await runToExit(profile, []);
+    assert.equal(code, 2, output);
+    assert.ok(output.includes(`${question}. The app keeps its data in ${gone}. It is not there.`), output);
+    assert.equal(existsSync(drive), false, "nothing is made at the missing folder's path");
+
+    // Quit, on the empty folder a drive's mount point leaves.
+    mkdirSync(gone, { recursive: true });
+    const quits = (running = await launchWithDialogs(profile, ["Try again", "Quit"]));
+    for (let waited = 0; quits.shown().length < 2 && waited < 60_000; waited += 100) await sleep(100);
+    quits.socket.close();
+    assert.equal(await Promise.race([quits.closed, sleep(30_000, "still running")]), 0);
+    assert.deepEqual(
+      quits.shown().map((entry) => entry.message),
+      [question, question],
+    );
+    const [{ detail, buttons }] = quits.shown();
+    assert.ok(detail.includes(`${gone}. It holds no data.`), detail);
+    assert.ok(detail.includes(`The default folder, ${data}, holds whatever was left there, possibly nothing.`), detail);
+    assert.deepEqual(buttons, ["Try again", "Choose where it is now", "Use the default folder", "Quit"]);
+    assert.deepEqual(readdirSync(gone), [], "nothing is made in the empty folder");
+    rmSync(drive, { recursive: true });
+
+    // Choose where it is now: a folder without data is refused first, also when the environment names the store.
+    const found = join(places, "found");
+    copyInstall(data, found);
+    for (const store of ["", join(profile, "store")]) {
+      if (store) renameSync(join(found, "storage"), store);
+      remember(gone);
+      const chooses = (running = await launchWithDialogs(
+        profile,
+        [...["Choose where it is now", outside, "Back"], ...["Choose where it is now", found]],
+        store ? { FILE_STORAGE_DIR: store } : {},
+      ));
+      await serverAnswers(chooses, origin);
+      await allThere(origin, seededA.made);
+      assert.equal(chooses.shown()[2].message, "This is not the data folder");
+      assert.equal(settingsOf(profile).dataDir, found);
+      await quit(chooses);
+    }
+
+    remember(gone);
+    const defaults = (running = await launchWithDialogs(profile, ["Use the default folder"]));
+    await serverAnswers(defaults, origin);
+    await says({ usesFolder: data });
+    assert.equal(settingsOf(profile).dataDir, undefined);
+    await quit(defaults);
+    running = null;
+    assert.equal(existsSync(drive), false, "nothing is made at the missing folder's path");
+    console.log("[move] A remembered folder that was not there: nothing was made at its path, and each choice worked.");
   }
   console.log("[takeover] Takeover smoke passed.");
 } catch (error) {

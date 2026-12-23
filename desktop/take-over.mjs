@@ -6,7 +6,7 @@
 // crash or a power loss leaves that folder behind, never a half copy in the app's data folder, and the next first-run
 // check removes it. The app's own data folder (its log and settings) is set aside until the copy is in place. This file
 // has no Electron imports: main.mjs asks the questions, shows the progress and has the words, and maps each refusal's
-// reason to them.
+// reason to them. Moving the app's own data folder later (move-data.mjs) uses the same checked copy.
 import { createHash } from "node:crypto";
 import {
   closeSync,
@@ -75,9 +75,9 @@ export class TakeOverError extends Error {
 }
 
 /** What the app itself puts in its data folder before it holds any Engine data: its log and its settings. */
-const APP_OWN = new Set(["logs", ".env", ".env.timeouts.json"]);
+export const APP_OWN = new Set(["logs", ".env", ".env.timeouts.json"]);
 /** A link the server makes itself: a package folder's node_modules. */
-const SERVER_LINK = /^capability-packages\/(?:[^/]+\/)?node_modules$/u;
+export const SERVER_LINK = /^capability-packages\/(?:[^/]+\/)?node_modules$/u;
 /** Files copied at once: enough to keep a disk busy with many small files, few enough to stay light. */
 const COPIES_AT_ONCE = 8;
 /** The size of each read: a file goes through its copy's buffer a piece at a time and is never held whole in memory. */
@@ -231,18 +231,13 @@ function fromCheckout(root) {
   };
 }
 
-/**
- * A path with its links resolved as far as it exists, for comparing two folders. Windows and macOS compare names
- * without case, as their disks usually do.
- * @param {string} path
- */
-function comparable(path) {
+/** A path with its links resolved as far as it exists. @param {string} path */
+export function withLinksResolved(path) {
   const rest = [];
   let at = resolve(path);
   for (;;) {
     try {
-      const real = join(realpathSync.native(at), ...rest.reverse());
-      return process.platform === "win32" || process.platform === "darwin" ? real.toLowerCase() : real;
+      return join(realpathSync.native(at), ...rest.reverse());
     } catch {
       const parent = dirname(at);
       if (parent === at) return resolve(path);
@@ -252,14 +247,21 @@ function comparable(path) {
   }
 }
 
+/** Windows and macOS compare names without case, as their disks usually do. @param {string} path */
+export const withoutCase = (path) =>
+  process.platform === "win32" || process.platform === "darwin" ? path.toLowerCase() : path;
+
+/** A path for comparing two folders. @param {string} path */
+const comparable = (path) => withoutCase(withLinksResolved(path));
+
 /** Whether `inner` is `outer` or inside it, by path alone. @param {string} inner @param {string} outer */
-function isInside(inner, outer) {
+export function isInside(inner, outer) {
   const prefix = outer.endsWith(sep) ? outer : `${outer}${sep}`;
   return inner === outer || inner.startsWith(prefix);
 }
 
 /** Whether two folders are the same, or one is inside the other, with links resolved. @param {string} a @param {string} b */
-function overlap(a, b) {
+export function overlap(a, b) {
   const [x, y] = [comparable(a), comparable(b)];
   return isInside(x, y) || isInside(y, x);
 }
@@ -279,9 +281,14 @@ export async function oldEngineRunning(old) {
   return (await answersAsEngine(address, ownCertificate(old))) ? { address } : null;
 }
 
-/** Whether a running server holds the old store's writer lease. @param {OldInstall} old */
-function holdsLease(old) {
-  const owner = readJson(join(old.storageDir, ".writer-lease", "owner.json"));
+/** What a store's writer lease says about the server that took it, or null. @param {string} storageDir */
+export const leaseOwner = (storageDir) => leaseRecord(join(storageDir, ".writer-lease"));
+/** @param {string} lease */
+export const leaseRecord = (lease) => readJson(join(lease, "owner.json"));
+
+/** Whether a running server holds this store's writer lease. @param {{ storageDir: string }} store */
+export function holdsLease({ storageDir }) {
+  const owner = leaseOwner(storageDir);
   if (!owner || !Number.isSafeInteger(owner.pid) || /** @type {number} */ (owner.pid) <= 0) return false;
   const bootedAt = Date.now() - uptime() * 1000;
   if (typeof owner.acquiredAt === "string" && Date.parse(owner.acquiredAt) < bootedAt) return false;
@@ -386,7 +393,7 @@ export async function planCopy(old) {
  * @param {CopyPlan} plan
  * @param {(to: string, from: string) => boolean} skip
  */
-async function walk(from, to, plan, skip) {
+export async function walk(from, to, plan, skip) {
   for (const entry of await readdir(from, { withFileTypes: true })) {
     const source = join(from, entry.name);
     const target = to ? `${to}/${entry.name}` : entry.name;
@@ -480,19 +487,7 @@ export async function copyOldInstall({ old, plan }, { appDataDir, signal, onProg
   try {
     await rm(staging, { recursive: true, force: true, maxRetries: 10 });
     await mkdir(staging, { mode: 0o700 });
-    for (const folder of plan.folders) {
-      await mkdir(join(staging, ...folder.to.split("/")), { mode: (folder.mode & 0o777) | 0o700 });
-    }
-    let bytes = 0;
-    let files = 0;
-    await eachAtOnce(plan.files, signal, async (file, buffer, stop) => {
-      await copyFileChecked(file, staging, buffer, stop, (count) => {
-        bytes += count;
-        onProgress?.({ bytes, files });
-      });
-      files++;
-    });
-    onProgress?.({ bytes, files });
+    await copyPlanned(plan, staging, signal, onProgress);
     let ownEnv = "";
     try {
       ownEnv = readFileSync(join(appDataDir, ".env"), "utf8");
@@ -506,16 +501,8 @@ export async function copyOldInstall({ old, plan }, { appDataDir, signal, onProg
     const ownTimeouts = join(appDataDir, ".env.timeouts.json");
     if (existsSync(ownTimeouts)) await copyFile(ownTimeouts, join(staging, ".env.timeouts.json"));
     else if (timeouts && existsSync(timeouts)) await copyFile(timeouts, join(staging, ".env.timeouts.json"));
-    // Every file and folder of the copy reaches the disk before the rename puts it in place, so a power loss cannot
-    // leave a half copy there. One pass at the end: the first files' syncs write most of what waits, which makes the
-    // rest cheap (19,130 files in 0.3 s on an Apple SSD, where a sync as each file closed took 23 s).
     const settings = [".env", ".env.timeouts.json"].filter((name) => existsSync(join(staging, name)));
-    await eachAtOnce([...plan.files.map((file) => file.to), ...settings], signal, (to) =>
-      syncToDisk(join(staging, to)),
-    );
-    if (process.platform !== "win32") {
-      for (const folder of ["", ...plan.folders.map(({ to }) => to)]) await syncToDisk(join(staging, folder), "r");
-    }
+    await syncCopy(plan, staging, settings, signal);
     // A last look before the copy goes in place: an Engine started during the copy may have written after its files
     // were copied.
     if (await oldEngineRunning(old)) throw new TakeOverError("started");
@@ -526,6 +513,44 @@ export async function copyOldInstall({ old, plan }, { appDataDir, signal, onProg
     await rm(staging, { recursive: true, force: true, maxRetries: 10 }).catch(() => undefined);
     throw error;
   }
+}
+
+/**
+ * Copies a plan's folders and files into `staging`, an empty folder, and checks each file (copyFileChecked).
+ * @param {CopyPlan} plan
+ * @param {string} staging
+ * @param {AbortSignal} signal
+ * @param {(copied: { bytes: number, files: number }) => void} [onProgress]
+ */
+export async function copyPlanned(plan, staging, signal, onProgress) {
+  for (const folder of plan.folders) {
+    await mkdir(join(staging, ...folder.to.split("/")), { mode: (folder.mode & 0o777) | 0o700 });
+  }
+  let bytes = 0;
+  let files = 0;
+  await eachAtOnce(plan.files, signal, async (file, buffer, stop) => {
+    await copyFileChecked(file, staging, buffer, stop, (count) => {
+      bytes += count;
+      onProgress?.({ bytes, files });
+    });
+    files++;
+  });
+  onProgress?.({ bytes, files });
+}
+
+/**
+ * Every file and folder of the copy reaches the disk before the rename puts it in place, so a power loss cannot leave a
+ * half copy there. One pass at the end: the first files' syncs write most of what waits, which makes the rest cheap
+ * (19,130 files in 0.3 s on an Apple SSD, where a sync as each file closed took 23 s).
+ * @param {CopyPlan} plan
+ * @param {string} staging
+ * @param {string[]} others files at the copy's top that the plan does not list
+ * @param {AbortSignal} signal
+ */
+export async function syncCopy(plan, staging, others, signal) {
+  await eachAtOnce([...plan.files.map((file) => file.to), ...others], signal, (to) => syncToDisk(join(staging, to)));
+  if (process.platform === "win32") return;
+  for (const folder of ["", ...plan.folders.map(({ to }) => to)]) await syncToDisk(join(staging, folder), "r");
 }
 
 /**
@@ -636,7 +661,7 @@ const NOT_BROUGHT = new Set([
   "NODE_ENV",
 ]);
 /** Files a checkout's server reads from the checkout's folder (resolveFromRepoRoot in platform/env.ts). */
-const FROM_ROOT = new Set([
+export const FROM_ROOT = new Set([
   "SSL_CERT",
   "SSL_KEY",
   "MULTIPLAYER_SSL_CERT",
@@ -644,9 +669,14 @@ const FROM_ROOT = new Set([
   "IMPORT_ALLOWED_ROOTS",
 ]);
 /** Programs, which a name without a folder finds on PATH. */
-const PROGRAMS = new Set(["FFMPEG_PATH", "FFMPEG_COMMAND", "BACKGROUNDREMOVER_COMMAND", "BACKGROUNDREMOVER_PYTHON"]);
+export const PROGRAMS = new Set([
+  "FFMPEG_PATH",
+  "FFMPEG_COMMAND",
+  "BACKGROUNDREMOVER_COMMAND",
+  "BACKGROUNDREMOVER_PYTHON",
+]);
 /** Programs and files the server or its helpers open from its working folder, a checkout's packages/server. */
-const FROM_SERVER = new Set([...PROGRAMS, "U2NET_PATH", "U2NETP_PATH", "MARINARA_ANDROID_SECRET_FILE"]);
+export const FROM_SERVER = new Set([...PROGRAMS, "U2NET_PATH", "U2NETP_PATH", "MARINARA_ANDROID_SECRET_FILE"]);
 
 /**
  * The app's .env after the takeover. Its own lines, if it has a .env already, stay first and win. Then every setting of
@@ -716,7 +746,7 @@ export function settingsFor(old, appDataDir, ownEnv) {
  * @param {string} key
  * @param {string} value
  */
-function envLine(key, value) {
+export function envLine(key, value) {
   if (/[\r\n]/u.test(value)) return null;
   const quote = /^[^\s'"`#]*$/u.test(value) ? "" : ["'", "`", '"'].find((mark) => !value.includes(mark));
   if (quote === undefined || (quote === '"' && value.includes("\\"))) return null;
@@ -761,23 +791,26 @@ export function putCopyInPlace(appDataDir) {
       // The copy is in place; what could not move stays beside it.
     }
   }
-  // The renames reach the disk (macOS and Linux; Windows cannot sync a folder).
-  if (process.platform !== "win32") {
+  syncRenames(dirname(appDataDir));
+}
+
+/** The renames in a folder reach the disk (macOS and Linux; Windows cannot sync a folder). @param {string} path */
+export function syncRenames(path) {
+  if (process.platform === "win32") return;
+  try {
+    const folder = openSync(path, "r");
     try {
-      const folder = openSync(dirname(appDataDir), "r");
-      try {
-        fsyncSync(folder);
-      } finally {
-        closeSync(folder);
-      }
-    } catch {
-      // A file system that cannot sync a folder still has the rename.
+      fsyncSync(folder);
+    } finally {
+      closeSync(folder);
     }
+  } catch {
+    // A file system that cannot sync a folder still has the rename.
   }
 }
 
 /** @param {string} from @param {string} to */
-function renameTrying(from, to) {
+export function renameTrying(from, to) {
   const pause = new Int32Array(new SharedArrayBuffer(4));
   for (let attempt = 1; ; attempt++) {
     try {
