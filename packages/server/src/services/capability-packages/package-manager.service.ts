@@ -425,10 +425,10 @@ let registryTurn: Promise<unknown> = Promise.resolve();
 
 /**
  * Runs one change to installed.json, its read and its write, once the changes asked for before it are done, so it
- * changes the list as they left it (#11466). Moving a version's folder into place or deleting one belongs to the same
- * turn: between turns, `versions` holds what the list names, so a cleanup never takes a version about to be listed.
- * A change must not wait for another one: that one waits for it. Downloads, unpacking, checks of a package's files and
- * a package's own code stay outside, or every other change waits for them.
+ * changes the list as they left it (#11466). Moving a version's folder into place, or deleting one, belongs to the same
+ * turn as the list it goes by: a cleanup between the two deleted the files of a version that was about to be listed.
+ * Nothing in a turn may wait for another turn, which waits for this one. Downloads, unpacking, checks of a package's
+ * files and a package's own code stay outside, or every other change waits for them.
  */
 function inRegistryTurn<T>(change: () => Promise<T>): Promise<T> {
   const run = registryTurn.then(change);
