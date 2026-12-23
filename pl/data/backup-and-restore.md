@@ -86,6 +86,7 @@ Jeśli operacja się nie powiedzie:
 - Poza adresami `localhost`, `127.0.0.1` i `[::1]` import profilu wymaga HTTPS. Komunikat błędu brzmi "Profile import requires HTTPS outside local development." Otwórz aplikację Marinara Engine przez adres HTTPS.
 - Jeśli w pliku `.zip` brakuje części multimediów, import i tak się kończy. Ostrzeżenie zawiera listę brakujących plików, a Marinara importuje pozostałe dane.
 - Jeśli na dysku brakuje miejsca na kopię bezpieczeństwa, nic nie zostanie zaimportowane. Komunikat błędu zaczyna się od "Nothing was imported, because a safety copy could not be saved first." Zwolnij mniej więcej tyle miejsca, ile zajmuje pełna kopia zapasowa, a potem zaimportuj profil ponownie.
+- Jeśli kopia bezpieczeństwa nie mogła objąć pliku, który import miałby zastąpić, nic nie zostanie zaimportowane. Komunikat błędu podaje nazwę pliku. Zamknij każdą aplikację, w której jest otwarty, a potem zaimportuj profil ponownie.
 
 Jeśli zaimportujesz ten sam profil dwukrotnie, Marinara zaktualizuje istniejące elementy zamiast je powielać. Profile z dużo starszych wersji mogą jednak utworzyć duplikaty.
 
@@ -122,7 +123,9 @@ Gałęzie czatu zastąpione przez import pozostają odłączone od czatu, z któ
 
 Profile z dużo starszych wersji tylko dodają elementy, więc Marinara nie zapisuje dla nich kopii bezpieczeństwa i nie ma czego cofać.
 
-Kopia bezpieczeństwa zajmuje tyle miejsca co pełna kopia zapasowa. Aby zwolnić to miejsce bez cofania importu, kliknij **Delete Safety Copy** (usunięcie kopii bezpieczeństwa) w sekcji **Profile & Marinara**, a następnie potwierdź. Twoje dane pozostają bez zmian, ale nie da się już cofnąć tego importu. Jeśli import został przerwany, przycisk **Delete Safety Copy** może pojawić się sam; wtedy kopii nie da się użyć do cofnięcia, ale nadal można ją usunąć.
+Jeśli Marinara zatrzyma się w trakcie importu albo jego cofania, na przykład z powodu przerwy w dostawie prądu, część twoich elementów może być już zastąpiona, a część nie. Przy następnym otwarciu aplikacji pojawi się komunikat "The last profile import or undo did not finish". Kliknij w nim **Open Backup & Restore** (otwarcie sekcji kopii zapasowej i przywracania), a potem użyj **Undo Last Import** tak jak powyżej, aby przywrócić swoje wersje.
+
+Kopia bezpieczeństwa zajmuje tyle miejsca co pełna kopia zapasowa. Aby zwolnić to miejsce bez cofania importu, kliknij **Delete Safety Copy** (usunięcie kopii bezpieczeństwa) w sekcji **Profile & Marinara**, a następnie potwierdź. Twoje dane pozostają bez zmian, ale nie da się już cofnąć tego importu. Jeśli starsza wersja aplikacji Marinara Engine zatrzymała się w trakcie importu, przycisk **Delete Safety Copy** może pojawić się sam; wtedy kopii nie da się użyć do cofnięcia, ale nadal można ją usunąć.
 
 <a id="enter-your-keys-again"></a>
 

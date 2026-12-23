@@ -86,6 +86,7 @@ Wenn es nicht funktioniert:
 - Außer unter `localhost`, `127.0.0.1` oder `[::1]` ist für den Profilimport HTTPS erforderlich. Die Fehlermeldung lautet „Profile import requires HTTPS outside local development.“ Öffne Marinara über eine HTTPS-Adresse.
 - Fehlen Mediendateien in einer `.zip`, wird der Import trotzdem abgeschlossen. Eine Warnung listet die fehlenden Dateien auf; den Rest importiert Marinara.
 - Reicht der Speicherplatz für die Sicherheitskopie nicht aus, wird nichts importiert. Die Fehlermeldung beginnt mit „Nothing was imported, because a safety copy could not be saved first.“ Gib ungefähr so viel Speicherplatz frei, wie ein vollständiges Backup belegt, und importiere dann erneut.
+- Konnte die Sicherheitskopie eine Datei nicht aufnehmen, die der Import ersetzen würde, wird nichts importiert. Die Fehlermeldung nennt die Datei. Schließ jede App, in der sie geöffnet ist, und importiere dann erneut.
 
 Importierst du dasselbe Profil zweimal, aktualisiert Marinara die vorhandenen Elemente, statt Kopien anzulegen. Profile aus sehr alten Versionen können Duplikate erzeugen.
 
@@ -122,7 +123,9 @@ Verzweigungen, die der Import ersetzt hat, bleiben vom Chat getrennt, von dem si
 
 Profile aus sehr alten Versionen fügen nur Elemente hinzu. Deshalb speichert Marinara für sie keine Sicherheitskopie, und es gibt nichts rückgängig zu machen.
 
-Die Sicherheitskopie belegt so viel Speicherplatz wie ein vollständiges Backup. Um diesen Platz freizugeben, ohne den Import rückgängig zu machen, klick unter **Profile & Marinara** auf **Delete Safety Copy** (Sicherheitskopie löschen) und bestätige. Deine Daten bleiben unverändert, aber du kannst diesen Import nicht mehr rückgängig machen. Wurde ein Import unterbrochen, kann **Delete Safety Copy** auch allein erscheinen; die Kopie lässt sich dann nicht zum Rückgängigmachen verwenden, du kannst sie aber trotzdem löschen.
+Bricht Marinara mitten in einem Import oder beim Rückgängigmachen ab, zum Beispiel bei einem Stromausfall, sind manche deiner Elemente vielleicht ersetzt und andere nicht. Wenn du Marinara das nächste Mal öffnest, erscheint die Meldung „The last profile import or undo did not finish“. Klick darin auf **Open Backup & Restore** (Backup & Wiederherstellung öffnen) und dann wie oben auf **Undo Last Import**, um deine Versionen wiederherzustellen.
+
+Die Sicherheitskopie belegt so viel Speicherplatz wie ein vollständiges Backup. Um diesen Platz freizugeben, ohne den Import rückgängig zu machen, klick unter **Profile & Marinara** auf **Delete Safety Copy** (Sicherheitskopie löschen) und bestätige. Deine Daten bleiben unverändert, aber du kannst diesen Import nicht mehr rückgängig machen. Ist eine ältere Version von Marinara mitten in einem Import abgebrochen, kann **Delete Safety Copy** auch allein erscheinen; die Kopie lässt sich dann nicht zum Rückgängigmachen verwenden, du kannst sie aber trotzdem löschen.
 
 <a id="enter-your-keys-again"></a>
 

@@ -86,6 +86,7 @@ Si ça n'a pas marché :
 - Sauf si tu ouvres Marinara à `localhost`, `127.0.0.1` ou `[::1]`, l'import de profil a besoin de HTTPS. L'erreur est "Profile import requires HTTPS outside local development." Ouvre Marinara avec une adresse HTTPS.
 - Si un `.zip` n'a pas quelques fichiers média, l'import se termine quand même. Un avertissement liste ce qui manque, et Marinara importe le reste.
 - S'il n'y a pas assez de place sur le disque pour la copie de sécurité, rien n'est importé. L'erreur commence par "Nothing was imported, because a safety copy could not be saved first." Libère à peu près autant d'espace qu'en prend une sauvegarde complète, puis importe à nouveau.
+- Si la copie de sécurité n'a pas pu inclure un fichier que l'import remplacerait, rien n'est importé. L'erreur nomme le fichier. Ferme toute application qui l'a ouvert, puis importe à nouveau.
 
 Si tu importes deux fois le même profil, Marinara met à jour tes éléments et ne les copie pas. Les profils de versions bien plus anciennes peuvent créer des doublons.
 
@@ -122,7 +123,9 @@ Les branches que l'import a remplacées restent détachées du chat dont elles p
 
 Les profils de versions bien plus anciennes ajoutent seulement des éléments : Marinara n'enregistre donc aucune copie de sécurité pour eux, et il n'y a rien à annuler.
 
-La copie de sécurité prend autant de place qu'une sauvegarde complète. Pour libérer cette place sans annuler l'import, clique sur **Delete Safety Copy** (supprimer la copie de sécurité) dans **Profile & Marinara**, puis confirme. Tes données restent telles quelles, mais tu ne peux plus annuler cet import. Si un import a été interrompu, **Delete Safety Copy** peut apparaître tout seul ; la copie ne peut alors pas servir à annuler l'import, mais tu peux quand même la supprimer.
+Si Marinara s'arrête au milieu d'un import ou d'une annulation, par exemple lors d'une coupure de courant, certains de tes éléments peuvent être remplacés et d'autres non. La prochaine fois que tu ouvres Marinara, un message indique "The last profile import or undo did not finish". Clique sur **Open Backup & Restore** (ouvrir la sauvegarde et la restauration) dans ce message, puis utilise **Undo Last Import** comme ci-dessus pour remettre tes versions en place.
+
+La copie de sécurité prend autant de place qu'une sauvegarde complète. Pour libérer cette place sans annuler l'import, clique sur **Delete Safety Copy** (supprimer la copie de sécurité) dans **Profile & Marinara**, puis confirme. Tes données restent telles quelles, mais tu ne peux plus annuler cet import. Si une version plus ancienne de Marinara s'est arrêtée au milieu d'un import, **Delete Safety Copy** peut apparaître tout seul ; la copie ne peut alors pas servir à annuler l'import, mais tu peux quand même la supprimer.
 
 <a id="enter-your-keys-again"></a>
 
