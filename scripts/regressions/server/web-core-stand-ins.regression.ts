@@ -3,6 +3,7 @@
 // run the real call sites (utils/crypto.ts, utils/sha256.ts, config/login-credential.ts) built through the phone
 // build's switch, against the same files run by Node, so a key or login saved on a computer still opens on a phone and
 // the other way round.
+// regression-layout: source-path the stand-ins are imported by their paths and run; readFileSync here is theirs.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import * as nodeAsyncHooks from "node:async_hooks";
