@@ -167,7 +167,7 @@ import {
 import { Spinner } from "../ui/Spinner";
 import { Select } from "../ui/Select";
 import { Checkbox } from "../ui/Checkbox";
-import { IS_LITE_BUILD } from "../../lib/build-flags";
+import { HAS_LOCAL_MODELS, RUNS_ON_PHONE } from "../../lib/build-flags";
 import { Button } from "../ui/Button";
 import { Input, Textarea } from "../ui/Input";
 import { pickFiles } from "../../lib/pick-files";
@@ -964,7 +964,13 @@ export function ConnectionEditor({
   const savedRow = conn as Record<string, unknown> | undefined;
   const imageLocked = !!(savedRow?.imageGenerationSource || savedRow?.imageService);
   const videoLocked = !!(savedRow?.videoGenerationSource || savedRow?.videoService);
-  const imageSources = IMAGE_GENERATION_SOURCES.filter((src) => !imageLocked || src.id === selectedImageService);
+  // A phone has no program to sign a plan in with, so those providers are offered only where one is already saved.
+  const imageSources = IMAGE_GENERATION_SOURCES.filter(
+    (src) => src.id === selectedImageService || (!imageLocked && !(RUNS_ON_PHONE && src.id === "codex_chatgpt")),
+  );
+  const providerChoices = (Object.keys(PROVIDERS) as APIProvider[]).filter(
+    (key) => key === localProvider || !(RUNS_ON_PHONE && isLocalAuthConnectionProvider(key)),
+  );
   const videoSources = VIDEO_GENERATION_SOURCES.filter((src) => !videoLocked || src.id === selectedVideoProvider);
   const selectedVideoDefaultsService = videoSelectionToDefaultsService(selectedVideoService, localModel, localBaseUrl);
   const swarmUiWorkflowError =
@@ -2731,7 +2737,7 @@ export function ConnectionEditor({
                 markDirty();
               }}
               defaultLabel={localizeUi("ui.connections.connectioneditor.sameAsThisConnection")}
-              includeLocalSidecar={!IS_LITE_BUILD}
+              includeLocalSidecar={HAS_LOCAL_MODELS}
               rowFilter={(row) => row.id !== connectionDetailId && isChatProvider(row.provider)}
               className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
               extraOptions={builtinEmbeddingOption ? [builtinEmbeddingOption] : []}
@@ -3050,7 +3056,7 @@ export function ConnectionEditor({
           ) : (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.provider")}>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
-                {(Object.entries(PROVIDERS) as [APIProvider, typeof providerDef][]).map(([key, info]) => (
+                {providerChoices.map((key) => (
                   <button
                     key={key}
                     type="button"
@@ -3059,7 +3065,7 @@ export function ConnectionEditor({
                       const defaultModel = MODEL_LISTS[key]?.[0];
                       setLocalProvider(key);
                       // Auto-fill base URL
-                      setLocalBaseUrl(info.defaultBaseUrl);
+                      setLocalBaseUrl(PROVIDERS[key].defaultBaseUrl);
                       // The base URL and model are reset, so the old image service must be picked again;
                       // otherwise a hidden-field service like ChatGPT (Codex login) keeps a stale URL.
                       setLocalImageGenerationSource("");
@@ -3113,7 +3119,7 @@ export function ConnectionEditor({
                         : "text-[var(--muted-foreground)] shadow-[inset_0_0_0_1px_var(--border)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
                     )}
                   >
-                    {key === "decision" ? t("connections.decision.label") : info.name}
+                    {key === "decision" ? t("connections.decision.label") : PROVIDERS[key].name}
                   </button>
                 ))}
               </div>

@@ -4,13 +4,21 @@
 // input types carry names, counts and times only, never message text, so
 // nothing here can show (or later send) what a chat says.
 import type { AddJob } from "./add-connection";
-import type { MariSuggestionAction, MariSuggestionChip } from "@marinara-engine/shared";
+import {
+  MARI_STARTER_CHIPS as ALL_STARTER_CHIPS,
+  type MariSuggestionAction,
+  type MariSuggestionChip,
+} from "@marinara-engine/shared";
+import { RUNS_ON_PHONE } from "./build-flags";
 import { parseChatMetadata } from "./chat-display";
 import type { MariReferencedResource } from "./mari-referenced-resources";
 import type { OmnibarTranslate } from "./omnibar-entity-rows";
 import type { OmnibarContext } from "./omnibar-search";
 import { formatRelativeContact } from "./relative-time";
 import { formatNumber } from "./format";
+
+/** What an empty chat with her offers. On a phone's own core she cannot make a card, so those starters go. */
+export const MARI_STARTER_CHIPS = RUNS_ON_PHONE ? ALL_STARTER_CHIPS.filter((chip) => !chip.entity) : ALL_STARTER_CHIPS;
 
 /** Two actions only the omnibar can run: back to its search on settings, and K5's Undo. */
 export type MariArrivalAction =

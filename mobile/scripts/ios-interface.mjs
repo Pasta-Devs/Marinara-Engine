@@ -978,6 +978,14 @@ await part("saved", "a save is on disk when its answer has come", async () => {
     });
   assert.equal((await api(page, "POST", "/api/lorebooks", { name })).status, 200);
   assert.ok(onDisk(name), "the save was written before its answer ended");
+  // An answer without a body: the page has it with its head.
+  const { id } = (await api(page, "GET", "/api/lorebooks")).json.find(
+    (/** @type {{ name: string }} */ book) => book.name === name,
+  );
+  const gone = await page.run(
+    `fetch(${js(`/api/lorebooks/${id}`)}, { method: "DELETE", headers: { "x-marinara-csrf": "1" } }).then((answer) => answer.status)`,
+  );
+  assert.deepEqual([gone, onDisk(name)], [204, false], "a delete was written before its answer came");
 });
 
 await part("interface ended", "the interface's process ended: the app loads it again", async () => {

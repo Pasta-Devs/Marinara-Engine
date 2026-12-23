@@ -68,6 +68,7 @@ import { TriggerResponseButton, TriggerResponseMenu } from "./TriggerResponsePic
 import { QuickReplyMenu, type QuickReplyAction } from "./QuickReplyMenu";
 import { getChatInputShellClass } from "./chat-input-styles";
 import { MariSuggestionChips } from "./MariSuggestionChips";
+import { MARI_STARTER_CHIPS } from "../../lib/mari-arrival";
 import { resolveChatContextBudget } from "../../lib/professor-mari-context-budget";
 import {
   ConversationMediaPickerPanel,
@@ -78,7 +79,6 @@ import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packa
 import {
   buildGuidedGenerationInstructionMessage,
   formatTextQuotes,
-  MARI_STARTER_CHIPS,
   normalizeTextForMatch,
   PROFESSOR_MARI_ID,
   startsWithTextForMatch,

@@ -10,7 +10,8 @@
 //   copies and fall-back to index.html) and passes every /api request to the core's page over the protocol
 //   (relay.ts). It leaves the client's service worker out (sw.js answers 404), as an app's relay should: the
 //   interface's files are already on the phone, and a worker would keep a second copy of them and stand in front of
-//   every request. The client's registration fails quietly, as it does in a browser without service workers.
+//   every request. Its index.html carries the mark the app puts in (mobile/phone-client.mjs), by which the client
+//   leaves out what a phone's core cannot do; startBed({ marked: false }) serves the page a computer does.
 // - A fake OpenAI-compatible provider, the only address the core's HTTP reaches.
 // node e2e/web-core-bed/start.ts runs it on its own. The checks (the *.bed.ts files, run with
 // playwright.web-core.config.ts) start one for each browser; their global setup (global-setup.ts) builds the core bundle.
@@ -22,6 +23,7 @@ import { fileURLToPath } from "node:url";
 import type { DeviceFileBackend } from "../../packages/server/src/platform-web/device-files.ts";
 import { MemoryBackend } from "../../scripts/regressions/fixtures/device-files-backend.ts";
 import { startFakeProvider } from "../../scripts/regressions/fixtures/fake-provider.ts";
+import { markPhoneClient } from "../../mobile/phone-client.mjs";
 import { createRelay } from "./relay.ts";
 import { serveDeviceFiles, serveHostHttp } from "./stand-ins.ts";
 import { acceptWebSocket, type WebSocketLink } from "./web-socket.ts";
@@ -164,8 +166,8 @@ function sendFile(request: IncomingMessage, response: ServerResponse, file: stri
   response.end(request.method === "HEAD" ? undefined : bytes);
 }
 
-/** The client's build, as the Node server serves it beside its routes. */
-function serveClient(request: IncomingMessage, response: ServerResponse, dist: string) {
+/** The client's build, as the Node server serves it beside its routes, with what `clientPage` gives as its index.html. */
+function serveClient(request: IncomingMessage, response: ServerResponse, dist: string, clientPage: () => string) {
   const pathname = decodeURIComponent(new URL(request.url ?? "/", "http://relay").pathname);
   // A folder's address serves its index.html, as @fastify/static's "/" does.
   const file = resolve(dist, `.${pathname}${pathname.endsWith("/") ? "index.html" : ""}`);
@@ -176,30 +178,27 @@ function serveClient(request: IncomingMessage, response: ServerResponse, dist: s
     file.startsWith(`${dist}${sep}`) &&
     existsSync(file) &&
     statSync(file).isFile();
-  if (isFile) {
+  if (isFile && file !== join(dist, "index.html")) {
     const name = file.slice(file.lastIndexOf(sep) + 1);
     const cache: Record<string, string> =
-      name === "index.html"
-        ? { "cache-control": "no-cache, must-revalidate", pragma: "no-cache", expires: "0" }
-        : name === "manifest.json"
-          ? { "cache-control": "no-store, no-cache, must-revalidate", pragma: "no-cache", expires: "0" }
-          : file.startsWith(`${dist}${sep}assets${sep}`)
-            ? { "cache-control": "public, max-age=31536000, immutable" }
-            : {};
+      name === "manifest.json"
+        ? { "cache-control": "no-store, no-cache, must-revalidate", pragma: "no-cache", expires: "0" }
+        : file.startsWith(`${dist}${sep}assets${sep}`)
+          ? { "cache-control": "public, max-age=31536000, immutable" }
+          : {};
     return sendFile(request, response, file, cache);
   }
-  if (pathname.startsWith("/assets/") || !isNavigation(request)) {
+  if (!isFile && (pathname.startsWith("/assets/") || !isNavigation(request))) {
     response.writeHead(404, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
     return void response.end(JSON.stringify({ error: "Not Found" }));
   }
-  const index = readFileSync(join(dist, "index.html"));
   response.writeHead(200, {
     "content-type": "text/html; charset=utf-8",
     "cache-control": "no-cache, must-revalidate",
     pragma: "no-cache",
     expires: "0",
   });
-  response.end(request.method === "HEAD" ? undefined : index);
+  response.end(request.method === "HEAD" ? undefined : clientPage());
 }
 
 /** Now, in ms since 1970 with a fraction, the clock the provider and the relay (relay.ts) both keep. */
@@ -330,6 +329,8 @@ export type Bed = Awaited<ReturnType<typeof startBed>>;
 type BedOptions = {
   coreBundle?: string;
   clientDist?: string;
+  /** Serves the client as the app does, with the phone's mark; false serves it as a computer does. */
+  marked?: boolean;
   /** The phone's storage in place of the bed's own `files`, such as a folder on this computer's disk. */
   storage?: DeviceFileBackend;
   /** Files on this computer to serve the core's page, by the path it asks for, before the bed's own. */
@@ -343,6 +344,7 @@ type BedOptions = {
 export async function startBed({
   coreBundle = CORE_BUNDLE,
   clientDist = CLIENT_DIST,
+  marked = true,
   storage,
   corePageFiles = {},
 }: BedOptions = {}) {
@@ -352,6 +354,10 @@ export async function startBed({
   if (!existsSync(coreBundle)) {
     throw new Error(`No core bundle at ${coreBundle}: run node scripts/build-web-core.mjs --out ${coreBundle}/..`);
   }
+  const clientPage = () => {
+    const page = readFileSync(join(clientDist, "index.html"), "utf8");
+    return marked ? markPhoneClient(page) : page;
+  };
   const bundle = readFileSync(coreBundle);
   // The build's folder: the bundle, the files the Engine ships with (shipped/) and their list (shipped.json).
   const built = dirname(coreBundle);
@@ -441,7 +447,7 @@ export async function startBed({
   const interfaceServer = createServer((request, response) => {
     const path = new URL(request.url ?? "/", "http://relay").pathname;
     if (path === "/api" || path.startsWith("/api/")) void relay.forward(request, response);
-    else serveClient(request, response, clientDist);
+    else serveClient(request, response, clientDist, clientPage);
   });
 
   const listen = (server: Server) =>

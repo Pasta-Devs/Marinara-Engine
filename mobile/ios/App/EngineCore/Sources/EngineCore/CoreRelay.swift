@@ -101,8 +101,9 @@ final class RequestBody {
 /// Saving. The core writes a change to the files 750 ms after it, unless asked sooner, so a change could die with the
 /// page's process in that time. When the page has sent the whole answer to a request that can change something (any
 /// method but GET, HEAD and OPTIONS), this class asks the page to flush, and the answer ends for the interface only once
-/// that flush has: an answer the interface has whole is on disk. Flushes go one at a time, and the next one covers every
-/// answer that ended meanwhile. When the flush fails or the page goes first, the exchange fails, as one in flight does. A
+/// that flush has: an answer the interface has whole is on disk. The head of an answer without a body waits as well,
+/// because it is all of the answer the interface looks at. Flushes go one at a time, and the next one covers every answer
+/// that ended meanwhile. When the flush fails or the page goes first, the exchange fails, as one in flight does. A
 /// changing request that fails or is cancelled is flushed too, with nothing waiting for it.
 ///
 /// Memory. Of a request's body the core gets a piece of at most 1 MiB when it asks. Of an answer this class asks for
@@ -409,6 +410,8 @@ final class CoreRelay: CorePlugin {
         private var settled = false
         private var headed = false
         private var ended = false
+        /// The head of an answer without a body, until the answer ends.
+        private var held: AnswerHead?
         /// Pieces of the body the page asked for and has not got; pieces of the answer it was asked for and has not
         /// sent; and pieces the sink took since the last pull.
         private var bodyCredits = 0
@@ -450,9 +453,13 @@ final class CoreRelay: CorePlugin {
             let now = Date().timeIntervalSince1970
             relay.onTimed?("\(method) \(path)", headers.contains { $0.0 == "Sec-Fetch-Site" }, sentAt - madeAt, now - sentAt)
             let pairs = (data["headers"] as? [[String]] ?? []).filter { $0.count == 2 }.map { (name: $0[0], value: $0[1]) }
-            sink.head(AnswerHead(status: (data["status"] as? NSNumber)?.intValue ?? 502, headers: pairs))
-            guard !done else { return }
-            if data["body"] as? Bool == true { pull(CoreRelay.answerWindow) } else { end() }
+            let head = AnswerHead(status: (data["status"] as? NSNumber)?.intValue ?? 502, headers: pairs)
+            guard data["body"] as? Bool == true else {
+                held = head
+                return end()
+            }
+            sink.head(head)
+            if !done { pull(CoreRelay.answerWindow) }
         }
 
         fileprivate func piece(_ bytes: Data) {
@@ -485,6 +492,7 @@ final class CoreRelay: CorePlugin {
         fileprivate func finish() {
             guard !done else { return }
             close()
+            if let held { sink.head(held) }
             sink.end()
         }
 

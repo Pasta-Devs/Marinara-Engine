@@ -42,7 +42,7 @@ import {
   useMusicProviderChoices,
   NoAgentsDownloaded,
 } from "./agents-section-parts";
-import { IS_LITE_BUILD } from "../../../lib/build-flags";
+import { HAS_LOCAL_MODELS, RUNS_ON_PHONE } from "../../../lib/build-flags";
 
 type GameAgentsSectionProps = Pick<
   UseChatAgentsOptions,
@@ -207,7 +207,9 @@ export function GameAgentsSection({
                     : null;
                   const connectionLabel = sceneConn
                     ? `${sceneConn.name}${sceneConn.model ? ` — ${sceneConn.model}` : ""}`
-                    : "Local sidecar (Gemma)";
+                    : RUNS_ON_PHONE
+                      ? t("connections.select.default")
+                      : "Local sidecar (Gemma)";
                   return <span className="mt-0.5 block text-[var(--primary)]/70">{connectionLabel}</span>;
                 })()}
             </>
@@ -222,14 +224,14 @@ export function GameAgentsSection({
               job={t("connections.picker.job.sceneEffects")}
               value={(metadata.gameSceneConnectionId as string) || null}
               onChange={(connectionId) => updateMeta.mutate({ id: chat.id, gameSceneConnectionId: connectionId })}
-              inherits={IS_LITE_BUILD ? { connectionId: chat.connectionId ?? null } : undefined}
-              // Lite has no sidecar; an empty scene connection falls back to the chat's own.
+              inherits={HAS_LOCAL_MODELS ? undefined : { connectionId: chat.connectionId ?? null }}
+              // Without a local model an empty scene connection falls back to the chat's own.
               defaultLabel={
-                IS_LITE_BUILD
-                  ? t("connections.select.default")
-                  : localizeUi("ui.chat.chatsettingsdrawer.localSidecarGemma")
+                HAS_LOCAL_MODELS
+                  ? localizeUi("ui.chat.chatsettingsdrawer.localSidecarGemma")
+                  : t("connections.select.default")
               }
-              includeLocalSidecar={!IS_LITE_BUILD}
+              includeLocalSidecar={HAS_LOCAL_MODELS}
             />
           </div>
         )}

@@ -45,7 +45,6 @@ import { characterKeys, ensureCharacterAndPersonaLists } from "../../hooks/use-c
 import {
   buildGuidedGenerationInstructionMessage,
   formatTextQuotes,
-  MARI_STARTER_CHIPS,
   PROFESSOR_MARI_ID,
   type MariSuggestionChip,
   type Message,
@@ -94,6 +93,7 @@ import { TriggerResponseButton, TriggerResponseMenu } from "./TriggerResponsePic
 import { QuickReplyMenu, type QuickReplyAction } from "./QuickReplyMenu";
 import { getChatInputShellClass } from "./chat-input-styles";
 import { MariSuggestionChips } from "./MariSuggestionChips";
+import { MARI_STARTER_CHIPS } from "../../lib/mari-arrival";
 import { resolveChatContextBudget } from "../../lib/professor-mari-context-budget";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import type { PendingSpatialTransitionDraft } from "../../stores/chat.store";

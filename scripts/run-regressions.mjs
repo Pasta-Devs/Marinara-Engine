@@ -30,6 +30,8 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   // by its fixture, so a slow one fails there with its output: 60 s in all on CI, 88 s at most.
   ['scripts/regressions/server/server-signal-shutdown.regression.ts', 480_000],
   ['scripts/regressions/launcher/restart-supervisor.regression.ts', 90_000],
+  // The watcher's own waits, then three server processes with an open store and two starts: about 12 s alone.
+  ['scripts/regressions/server/env-watcher.regression.ts', 90_000],
   // Two provider deadlines (8 s each): a silent getContext and a claim that answers late.
   ['scripts/regressions/scene-package-origin.regression.ts', 60_000],
   // Two slow Decision recall passes (5.5 s each) prove that each has its own time limit.

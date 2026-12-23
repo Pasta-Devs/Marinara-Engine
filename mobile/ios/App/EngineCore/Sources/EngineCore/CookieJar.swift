@@ -44,8 +44,12 @@ final class CookieJar {
             .compactMap { cookie in
                 cookie.properties.map { properties in Dictionary(uniqueKeysWithValues: properties.map { ($0.rawValue, $1) }) }
             }
-        let data = try? PropertyListSerialization.data(fromPropertyList: kept, format: .binary, options: 0)
-        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data?.write(to: file, options: .atomic)
+        do {
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try PropertyListSerialization.data(fromPropertyList: kept, format: .binary, options: 0).write(to: file, options: .atomic)
+        } catch {
+            // The file may still hold a cookie the core has just taken back, which the next launch would send again.
+            try? FileManager.default.removeItem(at: file)
+        }
     }
 }
