@@ -13,6 +13,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  readlinkSync,
   realpathSync,
   renameSync,
   rmdirSync,
@@ -104,6 +105,35 @@ export function placeIn(folder, path) {
     if (isInside(withoutCase(inner), withoutCase(outer))) return inner.slice(outer.length);
   }
   return null;
+}
+
+/**
+ * The links directly in a folder, a Windows junction included, and where each leads: its real place, or for a broken one
+ * the place it names, where something could be later. It reads the folder's list and looks at its links, and it opens
+ * nothing behind them. Windows lists a file that is kept in the cloud as a link too, whose real place is its own. A folder
+ * that is not there has no links; one that cannot be read throws, and so does a link that cannot be followed.
+ * @param {string} folder
+ */
+export function linksIn(folder) {
+  /** @type {import("node:fs").Dirent[]} */
+  let entries = [];
+  try {
+    entries = readdirSync(folder, { withFileTypes: true });
+  } catch (error) {
+    if (/** @type {NodeJS.ErrnoException} */ (error).code !== "ENOENT") throw error;
+  }
+  return entries
+    .filter((entry) => entry.isSymbolicLink())
+    .map(({ name }) => {
+      const link = join(folder, name);
+      try {
+        return { link, path: realpathSync.native(link) };
+      } catch (error) {
+        const { code = "" } = /** @type {NodeJS.ErrnoException} */ (error);
+        if (!["ENOENT", "ENOTDIR", "ELOOP"].includes(code)) throw error;
+        return { link, path: resolve(folder, readlinkSync(link)) };
+      }
+    });
 }
 
 /**

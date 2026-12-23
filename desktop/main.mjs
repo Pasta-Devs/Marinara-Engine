@@ -67,6 +67,7 @@ import {
   copyDataFolder,
   folderProblem,
   isCopyFolder,
+  linksIn,
   makeCopyFolder,
   measure,
   placeIn,
@@ -2129,24 +2130,50 @@ function namedFolders(folders) {
   return paths.every((path) => typeof path === "string" && isAbsolute(path)) ? paths : null;
 }
 
-/** The data folder, the .env and the store that the next server would open, by the app's own reading of the .env. */
+/** The data folder, the store and the .env that the next server would open, by the app's own reading of the .env. */
 function readFolders() {
   const [named, alias] = storageSettings(envFile);
   const store = resolve(settingsFolder, (named ?? alias)?.trim() || join(dataDir ?? "", "storage"));
-  return [dataDir ?? "", envFile, store];
+  return [dataDir ?? "", store, envFile];
 }
 
 /**
- * The first of these paths that an update would delete, and what it is in: the program's own folder, which the update
- * replaces, or the updater's folder for downloads, where the app deletes files.
- * @param {string[]} paths
+ * What an update would delete of the data, and what it is in: the program's own folder, which the update replaces, or the
+ * updater's folder for downloads, where the app deletes files. It looks at the data folder, the store, the .env and what
+ * the links directly in the two folders lead to, not at links further down. Only a `detail` says why a link, or the
+ * folder it would be in, could not be read.
+ * @param {string[][]} readings Each names the data folder, the store and the .env.
+ * @returns {{ path: string, within: string, link?: string } | { detail: string } | null}
  */
-function lostInUpdate(paths) {
-  for (const within of [programFolder, downloadsFolder()]) {
-    const path = paths.find((path) => placeIn(within, path) !== null);
-    if (path !== undefined) return { path, within };
+function lostInUpdate(...readings) {
+  /** @type {{ path: string, link?: string }[]} */
+  const places = [];
+  let unread = null;
+  // Each folder once: the readings mostly name the same ones.
+  for (const folder of new Set(readings.flatMap(([data, store]) => [data, store]))) {
+    places.push({ path: folder });
+    try {
+      places.push(...linksIn(folder));
+    } catch (error) {
+      unread ??= { detail: String(/** @type {Error} */ (error)?.message ?? error) };
+    }
   }
-  return null;
+  places.push(...readings.map(([, , env]) => ({ path: env })));
+  for (const within of [programFolder, downloadsFolder()]) {
+    const lost = places.find(({ path }) => placeIn(within, path) !== null);
+    if (lost) return { ...lost, within };
+  }
+  return unread;
+}
+
+/** @param {NonNullable<ReturnType<typeof lostInUpdate>>} lost */
+function lostText(lost) {
+  if (!("within" in lost)) return t("desktop.update.linksUnread", lost);
+  const { path, within, link } = lost;
+  const inProgram = within === programFolder;
+  if (link === undefined)
+    return t(inProgram ? "desktop.update.dataInProgram" : "desktop.update.dataInDownloads", { path, within });
+  return t(inProgram ? "desktop.update.linkInProgram" : "desktop.update.linkInDownloads", { link, path, within });
 }
 
 /** Why no update may start or be installed now, or null. */
@@ -2154,13 +2181,9 @@ function updateRefusal() {
   if (moving()) return t("desktop.update.duringMove");
   // Only the server knows what it opened: the .env can have changed between the app's reading of it and the server's.
   if (!opened) return t("desktop.update.dataNotNamed");
-  // The app's own readings only add reasons: when the server started, and now, for what the next one would open.
-  const lost = lostInUpdate(opened) ?? lostAtStart ?? lostInUpdate(readFolders());
-  if (lost)
-    return t(lost.within === programFolder ? "desktop.update.dataInProgram" : "desktop.update.dataInDownloads", {
-      path: lost.path,
-      within: lost.within,
-    });
+  // The app's own readings only add reasons: now, for what the next server would open, and when this one started.
+  const lost = lostInUpdate(opened, readFolders()) ?? lostAtStart;
+  if (lost) return lostText(lost);
   // What no server uses can still be someone's: an old data folder that they chose to keep.
   const kept = folderInDownloads();
   return kept && t("desktop.update.folderInDownloads", { path: kept, downloads: downloadsFolder() });
