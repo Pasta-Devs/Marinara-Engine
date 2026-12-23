@@ -148,12 +148,17 @@ const DECISION_ON_BUILT_IN = {
   },
 };
 
+/** The server code of an agent, which a phone runs only when the package brings a phone version of it. */
+const SERVER = { server: "server.mjs" };
+
 /** Installed agents, as the three routes that know them answer: the package, the agent in it and its saved settings. */
-const agentsFromBackup = (agents: Array<{ id: string; name: string; settings?: unknown; server?: true }>) => ({
-  "/api/capability-packages/installed": agents.map(({ id, name, server }) => ({
+const agentsFromBackup = (
+  agents: Array<{ id: string; name: string; settings?: unknown; entrypoints?: Record<string, string> }>,
+) => ({
+  "/api/capability-packages/installed": agents.map(({ id, name, entrypoints = {} }) => ({
     id,
     version: "1.0.0",
-    manifest: agent(id, name, server ? { server: "server.mjs" } : {}).manifest,
+    manifest: agent(id, name, entrypoints).manifest,
     installedAt: "2026-12-01T00:00:00.000Z",
     status: "active",
     error: null,
@@ -212,7 +217,7 @@ function restore(files: Bed["files"], left: ReturnType<typeof agentsFromBackup>)
 const AGENTS_LEFT = agentsFromBackup([
   { id: "spotify", name: "Music DJ" },
   { id: "haptic", name: "Haptic Feedback" },
-  { id: "chess", name: "Chess", server: true },
+  { id: "chess", name: "Chess", entrypoints: SERVER },
 ]);
 /** An update of an installed agent, as the server offers it. */
 const update = (id: string, name: string) => ({
@@ -608,7 +613,7 @@ for (const { size, viewport } of [
 test.describe("the saved settings of an agent a phone cannot run", () => {
   const LEFT = agentsFromBackup([
     { id: "haptic", name: "Haptic Feedback" },
-    { id: "poker", name: "Poker", server: true },
+    { id: "poker", name: "Poker", entrypoints: SERVER },
     { id: "chess", name: "Chess" },
   ]);
   /** What the computer had set, none of it what an agent starts with. */
@@ -646,8 +651,8 @@ test.describe("the saved settings of an agent a phone cannot run", () => {
   const openAgents = async (later: (route: Route) => unknown, saved?: Screen["saved"]) => {
     const home = await visit(context, phone, { name: "Home", saved, stays: button("Ask Professor Mari") });
     await home.page.route("**/api/capability-packages/installed", later);
-    // The client takes a list for current for half a minute.
-    await home.page.clock.setFixedTime(Date.now() + 31_000);
+    // The client takes a list for current for half a minute. The pages of a context share one clock.
+    await home.page.clock.setFixedTime((await home.page.evaluate(() => Date.now())) + 31_000);
     await openPanel(home.page, "Agents");
     return home;
   };
@@ -683,12 +688,15 @@ test.describe("the saved settings of an agent a phone cannot run", () => {
 
   test("an update lets the phone run it: it opens with them, and a save keeps them", async () => {
     const before = await stored("chess");
-    const { "/api/capability-packages/installed": old } = agentsFromBackup([
-      { id: "chess", name: "Chess", server: true },
-    ]);
-    const { page } = await openAgents((route) => route.continue(), { "/api/capability-packages/installed": old });
+    const path = "/api/capability-packages/installed";
+    const [old, updated] = [SERVER, { ...SERVER, phoneServer: "phone.js" }].map((entrypoints) => {
+      const chess = agent("chess", "Chess", entrypoints);
+      return LEFT[path].map((item) => (item.id === "chess" ? { ...item, manifest: chess.manifest } : item));
+    });
+    const { page } = await openAgents((route) => route.fulfill({ json: updated }), { [path]: old });
     await rename(page, text("Chess")(page));
-    expect(await stored("chess")).toEqual({ ...before, name: "Renamed" });
+    // A save also writes down what the form shows and the row left out.
+    expect(await stored("chess")).toMatchObject({ ...before, name: "Renamed" });
     await page.close();
   });
 });

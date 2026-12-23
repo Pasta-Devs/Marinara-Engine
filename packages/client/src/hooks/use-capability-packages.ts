@@ -246,11 +246,11 @@ export function useRemoveRuleset() {
 }
 
 /**
- * What a phone cannot run is not offered there (#11270): a package with server code, and Haptic Feedback, whose
- * connection to Intiface is a WebSocket the phone's core cannot open.
+ * What a phone cannot run is not offered there (#11270): a package with server code and no phone version of it, and
+ * Haptic Feedback, whose connection to Intiface is a WebSocket the phone's core cannot open.
  */
 const runsOnPhone = ({ manifest }: { manifest: CapabilityPackageManifest }) =>
-  !manifest.entrypoints.server && manifest.id !== "haptic";
+  (!manifest.entrypoints.server || !!manifest.entrypoints.phoneServer) && manifest.id !== "haptic";
 const phoneCatalog = (catalog: StampedCapabilityCatalog): StampedCapabilityCatalog => ({
   ...catalog,
   packages: catalog.packages.filter(runsOnPhone),
