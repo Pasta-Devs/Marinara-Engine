@@ -309,7 +309,10 @@ type State = {
    * which every answer given meanwhile waits for (settle).
    */
   unsettled: { turns: number; over: Promise<void>; end: () => void } | null;
-  /** Whether storage ever failed to say what a refused change left, so that an exclusive create asks it first. */
+  /**
+   * Whether storage ever failed to say what a refused change left. From then on an exclusive create and an append ask it
+   * first, and so does a later refused change.
+   */
   unsure: boolean;
   /** Files open in handles that wrote to them, by number, with how many such handles; none is read synchronously. */
   writing: Map<number, number>;
@@ -1140,7 +1143,7 @@ export function readSync(path: string, syscall = "open"): Uint8Array {
   if (held && info.error) throw info.error;
   // A file a handle writes may be anything between what was and what will be.
   const writing = current.writing.has(info.ino);
-  if (info.size === 0 && !writing) {
+  if (info.size === 0 && !writing && !info.error) {
     if (held) held.reads += 1;
     return new Uint8Array(0);
   }
@@ -1163,7 +1166,7 @@ export function readRangeSync(path: string, position: number, length: number): U
   const end = Math.min(info.size, position + length);
   // A file a handle writes is not readable synchronously: readSync says so.
   if (!opened().writing.has(info.ino)) {
-    if (end <= position) return new Uint8Array(0);
+    if (end <= position && !info.error) return new Uint8Array(0);
     const head = info.contents?.head;
     if (position === 0 && end === 1 && head !== undefined) return Uint8Array.of(head);
   }
@@ -1359,8 +1362,8 @@ async function isTaken(current: State, backend: DeviceFileBackend, relative: str
 
 /**
  * Storage refused `change`, which it may have made all the same (DeviceFileBackend): asks it, and the confirmed state
- * takes what is there. When storage does not say, the change is taken as not made, and every exclusive create asks
- * storage from then on (isTaken), so that none replaces what the change may have left.
+ * takes what is there. When storage does not say, the change is taken as not made, and every exclusive create and
+ * append asks storage from then on, so that none goes over what the change may have left.
  */
 async function takeWhatIsLeft(current: State, backend: DeviceFileBackend, change: Change) {
   const tree = confirmedState(current);
@@ -1388,6 +1391,11 @@ async function takeWhatIsLeft(current: State, backend: DeviceFileBackend, change
   // Nothing can have been made where its folder or its source is missing.
   if (!made || made === before) return;
   tree.set(path, before ?? null);
+  // The size the layer knew tells nothing once storage did not say what an earlier refused change left.
+  if (current.unsure) {
+    await relist(current, backend, path, made.ino);
+    return;
+  }
   // The size tells the file that was there from the one the change makes: one byte past the shorter is enough. An append
   // may have left any part of what it adds, so all of that is asked for.
   const old = before?.size ?? 0;
@@ -1517,6 +1525,12 @@ export function appendBytes(path: string, added: Uint8Array): Promise<void> {
     current,
     { kind: "append", path: relative, added, stamp },
     async (backend) => {
+      // Storage did not say what an earlier refused change left. An append at the end the layer knew could then go over
+      // bytes, so storage is asked where the file ends, and without an answer nothing is appended.
+      if (current.unsure) {
+        unsettle(current);
+        if (!(await relist(current, backend, relative))) throw fsError("EIO", "write", path);
+      }
       const there = confirmedState(current).get(relative);
       const file = there && !there.folder ? there : undefined;
       // Not durable until the sync works: should it fail, a later sync of the file tries again.
@@ -1942,24 +1956,25 @@ async function listedAt(backend: DeviceFileBackend, relative: string): Promise<D
 /**
  * After storage refused a part write or a size change at `relative`, which may have left any part of it, or did not say
  * what a refused whole-file change left there: the confirmed state takes the file from storage's list, its bytes
- * unknown. When the list fails too, nothing is known of the file but its name (doubt).
+ * unknown. When the list fails too, nothing is known of the file but its name (doubt), and the answer is false.
  * ponytail: storage's whole list is read for one file, since the contract has no call that answers for one; a refusal
  * is rare. A call that lists one path would make this as cheap as the refused call.
  */
-async function relist(current: State, backend: DeviceFileBackend, relative: string, ino?: number) {
+async function relist(current: State, backend: DeviceFileBackend, relative: string, ino?: number): Promise<boolean> {
   const tree = confirmedState(current);
   const before = tree.get(relative);
-  if (before?.folder) return;
+  if (before?.folder) return true;
   let listed: { folder: boolean; size: number; mtimeMs: number } | null;
   try {
     listed = await listedAt(backend, relative);
   } catch {
     current.unsure = true;
-    return doubt(current, backend, relative);
+    await doubt(current, backend, relative);
+    return false;
   }
   if (!listed || listed.folder) {
     tree.set(relative, null);
-    return;
+    return true;
   }
   tree.set(relative, {
     folder: false,
@@ -1969,6 +1984,7 @@ async function relist(current: State, backend: DeviceFileBackend, relative: stri
     ino: before?.ino ?? ino ?? current.nextIno++,
     contents: { heldBy: 0, sending: 0 },
   });
+  return true;
 }
 
 /**

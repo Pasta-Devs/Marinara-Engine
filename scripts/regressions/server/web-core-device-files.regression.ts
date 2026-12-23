@@ -1855,7 +1855,41 @@ async function main() {
           backend.refuseAfter = (what) => what === "write empty.json";
           await assert.rejects(fsp.writeFile(at("empty.json"), "newer rows"), { code: "EIO", syscall: "write" });
           backend.refuse = backend.refuseAfter = null;
+          assert.throws(() => fs.readFileSync(at("empty.json")), { name: "FileNotReadyError" });
+          const opened = fs.openSync(at("empty.json"), "r");
+          assert.throws(() => fs.readSync(opened, Buffer.alloc(4), 0, 4, 0), { name: "FileNotReadyError" });
+          fs.closeSync(opened);
           assert.equal(await fsp.readFile(at("empty.json"), "utf8"), "newer rows");
+          // An append then goes to the file's end as the storage has it, or nowhere, whether the layer knew a shorter
+          // file at the name or none.
+          for (const to of ["shorter.txt", "unseen.txt"]) {
+            if (to === "shorter.txt") await fsp.writeFile(at(to), "old");
+            await fsp.writeFile(at("from.txt"), "first;second;");
+            backend.refuse = (what) => /^(read|list)/u.test(what);
+            backend.refuseAfter = (what) => what.startsWith("rename ");
+            await assert.rejects(fsp.rename(at("from.txt"), at(to)), { code: "EIO", syscall: "rename" });
+            await assert.rejects(fsp.appendFile(at(to), "third;"), { code: "EIO", syscall: "write" });
+            assert.equal(stored(to), "first;second;", to);
+            backend.refuse = backend.refuseAfter = null;
+            await fsp.appendFile(at(to), "third;");
+            assert.equal(stored(to), "first;second;third;", to);
+            assert.equal(fs.statSync(at(to)).size, "first;second;third;".length, to);
+          }
+          // Nor does the size the layer knew say which file a later refused write left.
+          await fsp.writeFile(at("from.txt"), "a longer text");
+          await fsp.writeFile(at("later.txt"), "");
+          const holding = await phone.deviceFiles.makeReadable([at("later.txt")]);
+          backend.refuse = (what) => /^(read|list)/u.test(what);
+          backend.refuseAfter = (what) => what.startsWith("rename ");
+          await assert.rejects(fsp.rename(at("from.txt"), at("later.txt")), { code: "EIO", syscall: "rename" });
+          backend.refuse = (what) => /^(read|write) later\.txt$/u.test(what);
+          await assert.rejects(fsp.writeFile(at("later.txt"), "refused"), { code: "EIO", syscall: "write" });
+          backend.refuse = backend.refuseAfter = null;
+          const again = await phone.deviceFiles.makeReadable([at("later.txt")]);
+          assert.equal(fs.readFileSync(at("later.txt"), "utf8"), "a longer text");
+          assert.equal(fs.statSync(at("later.txt")).size, "a longer text".length);
+          holding.release();
+          again.release();
           // The next append goes after what the refused one left.
           await fsp.appendFile(at("log.txt"), "more;");
           assert.equal(stored("log.txt"), "start;added;more;");
