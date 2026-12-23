@@ -10,12 +10,13 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type ErrorInfo,
   type ReactNode,
 } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Translation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { APP_VERSION, escapeRegExp, escapeXmlAttribute } from "@marinara-engine/shared";
 import { CustomThemeInjector } from "./components/layout/CustomThemeInjector";
 import { TapTimings } from "./components/layout/TapTimings";
@@ -29,6 +30,8 @@ import { useRestartSheetFromOtherTabs } from "./hooks/use-server-restart";
 import { StorageMigrationNoticeModal } from "./components/modals/StorageMigrationNoticeModal";
 import { SeasonalGreetingModal } from "./components/modals/SeasonalGreetingModal";
 import { AppDialogRenderer } from "./components/ui/AppDialogRenderer";
+import { DelayedFallback } from "./components/ui/DelayedFallback";
+import { Spinner } from "./components/ui/Spinner";
 import { ChibiProfessorMariEasterEgg } from "./components/ui/ChibiProfessorMariEasterEgg";
 import { AppBannerHost } from "./components/layout/AppBannerHost";
 import { APP_BANNER_BOTTOM_VARIABLE } from "./components/ui/AppBanner";
@@ -49,7 +52,12 @@ import { normalizeUiStyleOverride } from "./lib/ui-style-overrides";
 import { useSidecarStore } from "./stores/sidecar.store";
 import { useDialogStore } from "./stores/dialog.store";
 import { api, requestTimeoutSignal } from "./lib/api-client";
-import { forceRefreshSpa, reloadBrowser } from "./lib/browser-runtime";
+import {
+  forceRefreshSpa,
+  getMissingScriptRecovery,
+  reloadBrowser,
+  subscribeMissingScriptRecovery,
+} from "./lib/browser-runtime";
 import { recordClientError } from "./lib/client-runtime-diagnostics";
 import { showAppUpdatePrompt } from "./lib/app-update-prompt";
 import { UI_PERSISTENCE_HOST_COPY } from "./lib/ui-persistence";
@@ -204,48 +212,56 @@ export class AppRecoveryBoundary extends Component<{ children: ReactNode }, { er
 
   render() {
     if (!this.state.hasError) return this.props.children;
-    const errorMessage = formatRecoveryError(this.state.error);
-    const recoveryChromeStyle = getRecoveryChromeStyle();
-
-    return (
-      <Translation>
-        {(t) => (
-          <div
-            className="mari-chrome-token-scope flex min-h-screen items-center justify-center bg-[var(--background)] px-4 text-[var(--marinara-chat-chrome-panel-text)]"
-            style={recoveryChromeStyle}
-          >
-            <div className="w-full max-w-lg rounded-xl border border-[var(--marinara-chat-chrome-accent)] bg-[var(--marinara-chat-chrome-panel-bg)] p-5 shadow-2xl ring-1 ring-[var(--marinara-chat-chrome-focus-ring)]">
-              <h1 className="text-lg font-semibold text-[var(--marinara-chat-chrome-panel-title)]">
-                {t("ui.app.recovery.title")}
-              </h1>
-              <p className="mt-2 text-sm text-[var(--marinara-chat-chrome-panel-muted)]">
-                {t("ui.app.recovery.description")}
-              </p>
-              <pre className="mari-chrome-accent-text-muted mari-accent-animated mt-3 max-h-32 overflow-auto rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-highlight-bg)] p-2 text-xs">
-                {errorMessage}
-              </pre>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => reloadBrowser("render-recovery")}
-                  className="mari-chrome-control mari-chrome-control--selected px-3 py-2 text-sm"
-                >
-                  {t("ui.app.recovery.reload")}
-                </button>
-                <button
-                  type="button"
-                  onClick={this.resetLocalUiState}
-                  className="mari-chrome-control px-3 py-2 text-sm"
-                >
-                  {t("ui.app.recovery.reset")}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </Translation>
-    );
+    return <AppRecoveryPage error={this.state.error} onResetLocalUiState={this.resetLocalUiState} />;
   }
+}
+
+function AppRecoveryPage({ error, onResetLocalUiState }: { error: unknown; onResetLocalUiState: () => void }) {
+  const { t } = useTranslation();
+  const missingScript = useSyncExternalStore(subscribeMissingScriptRecovery, () => getMissingScriptRecovery(error));
+  const serverUnreachable = missingScript === "unreachable";
+  return (
+    <div
+      className="mari-chrome-token-scope flex min-h-screen items-center justify-center bg-[var(--background)] px-4 text-[var(--marinara-chat-chrome-panel-text)]"
+      style={getRecoveryChromeStyle()}
+    >
+      {/* The answer decides between a reload and the page below, so neither its text nor the error flashes by first. */}
+      {missingScript === "asking" ? (
+        <DelayedFallback>
+          <Spinner size="lg" label={t("ui.characters.characterlibraryview.loading")} />
+        </DelayedFallback>
+      ) : (
+        <div className="w-full max-w-lg rounded-xl border border-[var(--marinara-chat-chrome-accent)] bg-[var(--marinara-chat-chrome-panel-bg)] p-5 shadow-2xl ring-1 ring-[var(--marinara-chat-chrome-focus-ring)]">
+          <h1 className="text-lg font-semibold text-[var(--marinara-chat-chrome-panel-title)]">
+            {serverUnreachable ? t("ui.app.recovery.serverUnreachable.title") : t("ui.app.recovery.title")}
+          </h1>
+          <p className="mt-2 text-sm text-[var(--marinara-chat-chrome-panel-muted)]">
+            {serverUnreachable ? t("ui.app.recovery.serverUnreachable.description") : t("ui.app.recovery.description")}
+          </p>
+          {!serverUnreachable && (
+            <pre className="mari-chrome-accent-text-muted mari-accent-animated mt-3 max-h-32 overflow-auto rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-highlight-bg)] p-2 text-xs">
+              {formatRecoveryError(error)}
+            </pre>
+          )}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => reloadBrowser("render-recovery")}
+              className="mari-chrome-control mari-chrome-control--selected px-3 py-2 text-sm"
+            >
+              {t("ui.app.recovery.reload")}
+            </button>
+            {/* A reset would throw away drafts and cannot bring the server back. */}
+            {!serverUnreachable && (
+              <button type="button" onClick={onResetLocalUiState} className="mari-chrome-control px-3 py-2 text-sm">
+                {t("ui.app.recovery.reset")}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function customFontFaceKey(family: string, font: CustomFontFace): string {

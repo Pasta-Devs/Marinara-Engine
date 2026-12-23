@@ -10629,6 +10629,8 @@
   "ui.app.recovery.description": "The app shell crashed while rendering. Reload first; reset local UI state only if the same screen keeps returning after restart.",
   "ui.app.recovery.reload": "Reload",
   "ui.app.recovery.reset": "Reset local UI state",
+  "ui.app.recovery.serverUnreachable.description": "Marinara comes back by itself once the server answers again.",
+  "ui.app.recovery.serverUnreachable.title": "The Marinara server can't be reached.",
   "ui.app.recovery.title": "Marinara hit a recoverable UI error.",
   "ui.app.update.available": "A Marinara update is ready.",
   "ui.app.update.description": "Refresh when convenient to load it.",
