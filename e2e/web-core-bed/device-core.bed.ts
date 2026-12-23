@@ -18,8 +18,8 @@
 // - she saves a persona, which is on her Changes page, outlasts a restart of the core and is undone there; in Manual
 //   mode a change waits for Apply or Don't apply; a step that a phone lacks is not offered again;
 // - her `mari` commands run there: she deletes a character, a persona and a lorebook once Delete is chosen, and Put it
-//   back restores each; she reads a wiki page; she makes a picture and gives it to a character, and cannot look at one; a command
-//   mixed with other shell text is refused and changes nothing;
+//   back restores each; she reads a wiki page; she makes a picture and gives it to a character, and cannot look at one;
+//   a command mixed with other shell text is refused and changes nothing;
 // - a web view below the floor is refused with a plain line, and the relay's requests get 503 with it.
 // It records the numbers on the way, the core page's longest main-thread block among them, and attaches them, with
 // everything the pages logged, to the report.
@@ -941,6 +941,7 @@ async function askMari(question: string) {
 
 test("Professor Mari saves a persona: it is on her Changes page, outlasts a restart of the core, and Undo removes it", async () => {
   step = "mari saves";
+  const asked = now();
   expect(await personas()).toEqual([]);
   bed.provider.mariCommands.set("Make me a persona who repairs clocks.", makesPersona("Iris"));
   const mari = await askMari("Make me a persona who repairs clocks.");
@@ -949,6 +950,13 @@ test("Professor Mari saves a persona: it is on her Changes page, outlasts a rest
   await ui.getByRole("tab", { name: /^Changes/u }).click();
   const undo = mari.getByRole("button", { name: "Undo the change to Iris" });
   await expect(undo).toBeVisible();
+  // Her window saves that this run was seen once her answer is whole. The restart below must not cut that save off.
+  const markedSeen = () =>
+    bed.relay.traced.some(
+      ({ method, path, startedAt, ended }) =>
+        method === "PUT" && path.includes("/professor-mari-seen-run:") && startedAt > asked && ended !== null,
+    );
+  await expect.poll(markedSeen, { timeout: 30_000 }).toBe(true);
 
   step = "mari restart";
   const left = now();
