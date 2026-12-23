@@ -6,6 +6,8 @@
 //            server's uncaught exception handler does. "held" exits like "exit", from a timer that ends in the same
 //            moment as the 100 ms after which the JSON format's stream tries a full pipe again.
 //   output   "gone" logs its last lines only. "full" first logs more than a pipe holds and waits until the pipe is full.
+//            "busy" is "full" with the thread pool taken by other work until the reader is back. "long" logs one line
+//            longer than a pipe holds with its last lines.
 //            "ended" keeps the thread pool busy, so the last lines wait for it, and is killed as soon as the logger's own
 //            exit listener has run, the way the development watcher ends a server that asked it to stop.
 //   The child waits for <record file>.go before its last lines, and records its process id, when it is ready, and when
@@ -35,7 +37,7 @@ if (role === "reader") {
   const { armShutdownDeadline } = await import("../../../packages/server/src/platform/shutdown-deadline.js");
   // Answers once the readable format's worker has started.
   await new Promise<void>((done) => logger.flush(() => done()));
-  if (output === "full") {
+  if (output === "full" || output === "busy") {
     for (let line = 0; line < 300; line++) logger.warn("filler %d %s end", line, "x".repeat(1_000));
     await sleep(300);
   }
@@ -52,6 +54,7 @@ if (role === "reader") {
     process.exit(1);
   });
   const lastLines = () => {
+    if (output === "long") logger.warn("filler 0 %s end", "x".repeat(300_000));
     for (const step of ["saves written", "server closed", "stopped"]) logger.warn("[shutdown] %s", step);
   };
   if (exit === "forced") {
@@ -71,6 +74,8 @@ if (role === "reader") {
       lastLines();
       process.exit(0);
     };
+    // About 400 ms of work on a desktop computer.
+    if (output === "busy") pbkdf2("log", "exit", 1_500_000, 64, "sha512", () => undefined);
     if (exit === "held") {
       // Both timers are over when the event loop runs again, and Node runs timers of the same length in turn.
       setTimeout(end, 100);
