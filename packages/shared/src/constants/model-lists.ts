@@ -1,6 +1,7 @@
 // Known Model Lists per Provider
 // Copied from SillyTavern release branch (public/index.html)
 // https://github.com/SillyTavern/SillyTavern/blob/release/public/index.html
+// Ported code: SillyTavern (see scripts/ported-sources.json)
 import type { GenerationParameters } from "../types/prompt.js";
 import type { APIProvider } from "../types/connection.js";
 import { PROVIDERS } from "./providers.js";

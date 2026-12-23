@@ -1,6 +1,7 @@
 // ToAPIs asynchronous media for the existing OpenAI-image and Seedance connections.
 // Contract reference: https://docs.toapis.com/docs/cn/api-reference/tasks/video-status
 // Adapted from ToAPIs-2025/lower-cost-marinara-media-toapis (AGPL-3.0).
+// Ported code: lower-cost-marinara-media-toapis (see scripts/ported-sources.json)
 import {
   base64ToBytes,
   bytesToBase64,

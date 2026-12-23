@@ -7,6 +7,7 @@
 // mesh-avatar 0.1.1 treats any sprites.json as the full set (half-closed and smiling eyes, four mouth
 // shapes) and turns its own eyelids and mouth off, so a partial set leaves faces without eyes or a mouth.
 // The work runs on the server's main thread in short slices, so other requests and Cancel get through.
+// Ported code: mesh-avatar-studio (see scripts/ported-sources.json)
 import { MemoryZip } from "../../../lib/zip-writer.js";
 import { getSharp } from "../../image/sharp-runtime.js";
 import { sha256Hex } from "../../../utils/sha256.js";

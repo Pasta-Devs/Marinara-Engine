@@ -2,14 +2,16 @@
 // The Engine's interface for the phone apps (#11270): copies the client build (packages/client/dist, the very files a
 // computer serves) into the app, from where it answers the interface's own files, marks its index.html so the client
 // leaves out what a phone's core cannot do (phone-client.mjs), and writes the headers the files go out with into a file
-// beside them. It needs the root's client build: `pnpm install`, `pnpm build:shared`, then
-// `pnpm --filter @marinara-engine/client build`.
+// beside them. Also beside them, where no page can ask for it, goes the client build's list of what it is made of, for
+// the app's third-party notices (build-notices.mjs) and the release checks. It needs the root's client build:
+// `pnpm install`, `pnpm build:shared`, then `pnpm --filter @marinara-engine/client build`.
 //
-//   node build-client.mjs android   android/app/src/main/assets/: client/ and client-headers.json (InterfaceFiles.java)
-//   node build-client.mjs ios       ios/App/App/interface/: files/ and headers.json (InterfaceFiles.swift)
+//   node build-client.mjs android   android/app/src/main/assets/: client/, client-headers.json (InterfaceFiles.java)
+//                                   and client-modules.json
+//   node build-client.mjs ios       ios/App/App/interface/: files/, headers.json (InterfaceFiles.swift) and modules.json
 //
 // `pnpm --dir mobile build`, `apk` and `build:ios` run it after the core's build.
-import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { markPhoneClient } from "./phone-client.mjs";
@@ -17,17 +19,20 @@ import { markPhoneClient } from "./phone-client.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 const dist = join(root, "packages/client/dist");
+const modules = join(dist, ".vite/modules.json");
 const app = process.argv[2];
 if (app !== "android" && app !== "ios") {
   console.error("Usage: node build-client.mjs android|ios");
   process.exit(1);
 }
-const [out, headersFile] = {
-  android: ["android/app/src/main/assets/client", "android/app/src/main/assets/client-headers.json"],
-  ios: ["ios/App/App/interface/files", "ios/App/App/interface/headers.json"],
+const [out, headersFile, modulesFile] = {
+  android: ["client", "client-headers.json", "client-modules.json"].map(
+    (name) => `android/app/src/main/assets/${name}`,
+  ),
+  ios: ["files", "headers.json", "modules.json"].map((name) => `ios/App/App/interface/${name}`),
 }[app].map((path) => join(here, path));
 
-if (!existsSync(join(dist, "index.html"))) {
+if (!existsSync(join(dist, "index.html")) || !existsSync(modules)) {
   console.error(
     "The Engine's client is not built. Run `pnpm install`, `pnpm build:shared` and " +
       "`pnpm --filter @marinara-engine/client build` in the repository's root first.",
@@ -52,6 +57,7 @@ cpSync(dist, out, {
   filter: (from) =>
     !LEFT_OUT.test(relative(dist, from).split(sep)[0] ?? "") && !from.endsWith(".br") && !from.endsWith(".gz"),
 });
+copyFileSync(modules, modulesFile);
 writeFileSync(join(out, "index.html"), markPhoneClient(readFileSync(join(dist, "index.html"), "utf8")));
 
 // Android's packager drops these names without a word (aapt's default ignore pattern), and the app would answer 404. The

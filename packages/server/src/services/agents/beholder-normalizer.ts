@@ -11,6 +11,7 @@
 // (AGPL-3.0-only), the same origin as the rest of the Beholder Agent. Keep the
 // steps and their order identical: they are a contract with the model, not a
 // formatting preference.
+// Ported code: Beholder-ME (see scripts/ported-sources.json)
 
 const TONE_ADVERB: Record<string, string> = {
   quiet: "quietly",

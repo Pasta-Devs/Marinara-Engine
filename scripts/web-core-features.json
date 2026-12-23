@@ -89,6 +89,7 @@
       "ios": "10.3",
       "webview": "4.4"
     },
+    "HTMLAnchorElement.prototype.hash": { "mdn": "api.HTMLAnchorElement.hash", "ios": "1", "webview": "4.4" },
     "HTMLAnchorElement.prototype.href": { "mdn": "api.HTMLAnchorElement.href", "ios": "1", "webview": "4.4" },
     "HTMLAnchorElement.prototype.textContent": { "mdn": "api.Node.textContent", "ios": "1", "webview": "4.4" },
     "HTMLButtonElement.prototype.addEventListener": {
@@ -131,6 +132,7 @@
       "webview": "4.4"
     },
     "HTMLInputElement.prototype.value": { "mdn": "api.HTMLInputElement.value", "ios": "1", "webview": "4.4" },
+    "HTMLOrSVGElement.prototype.focus": { "mdn": "api.HTMLElement.focus", "ios": "1", "webview": "4.4" },
     "HTMLTemplateElement.prototype.content": { "mdn": "api.HTMLTemplateElement.content", "ios": "8", "webview": "4.4" },
     "Headers": { "mdn": "api.Headers", "ios": "10.3", "webview": "42" },
     "Headers.prototype.append": { "mdn": "api.Headers.append", "ios": "10.3", "webview": "42" },
@@ -141,6 +143,7 @@
     "Headers.prototype.has": { "mdn": "api.Headers.has", "ios": "10.3", "webview": "42" },
     "Headers.prototype.set": { "mdn": "api.Headers.set", "ios": "10.3", "webview": "42" },
     "Headers.prototype[Symbol.iterator]": { "mdn": "api.Headers.@@iterator", "ios": "10.3", "webview": "42" },
+    "History.prototype.back": { "mdn": "api.History.back", "ios": "1", "webview": "4.4" },
     "ImageBitmap.prototype.close": { "mdn": "api.ImageBitmap.close", "ios": "15", "webview": "52" },
     "ImageBitmap.prototype.height": { "mdn": "api.ImageBitmap.height", "ios": "15", "webview": "50" },
     "ImageBitmap.prototype.width": { "mdn": "api.ImageBitmap.width", "ios": "15", "webview": "50" },
@@ -271,6 +274,7 @@
       "ios": "10.3",
       "webview": "54"
     },
+    "Location.prototype.hash": { "mdn": "api.Location.hash", "ios": "1", "webview": "4.4" },
     "Location.prototype.origin": { "mdn": "api.Location.origin", "ios": "5", "webview": "3" },
     "MessageChannel": { "mdn": "api.MessageChannel", "ios": "4.2", "webview": "4.4" },
     "MessageChannel.prototype.port1": { "mdn": "api.MessageChannel.port1", "ios": "4.2", "webview": "4.4" },
@@ -495,11 +499,13 @@
     "crypto": { "mdn": "api.crypto", "ios": "5", "webview": "37" },
     "document": { "mdn": "api.Window.document", "ios": "1", "webview": "4.4" },
     "fetch": { "mdn": "api.fetch", "ios": "10.3", "webview": "42" },
+    "history": { "mdn": "api.Window.history", "ios": "1", "webview": "4.4" },
     "location": { "mdn": "api.Window.location", "ios": "1", "webview": "4.4" },
     "navigator": { "mdn": "api.Window.navigator", "ios": "1", "webview": "4.4" },
     "performance": { "mdn": "api.performance", "ios": "9", "webview": "4.4" },
     "queueMicrotask": { "mdn": "api.queueMicrotask", "ios": "12.2", "webview": "71" },
     "reportError": { "mdn": "api.reportError", "ios": "15.4", "webview": "95" },
+    "scrollTo": { "mdn": "api.Window.scrollTo", "ios": "1", "webview": "4.4" },
     "setInterval": { "mdn": "api.setInterval", "ios": "1", "webview": "4.4" },
     "setTimeout": { "mdn": "api.setTimeout", "ios": "1", "webview": "4.4" },
     "structuredClone": { "mdn": "api.structuredClone", "ios": "15.4", "webview": "98" },
