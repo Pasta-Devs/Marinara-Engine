@@ -3,7 +3,6 @@
 // files the legacy importer restores. services/backup decides what to write, and routes/backup.routes.ts answers the
 // requests.
 import { Transform } from "node:stream";
-import { randomBytes } from "node:crypto";
 import { join, resolve, sep } from "node:path";
 import { createReadStream, createWriteStream, existsSync, readdirSync, statSync } from "node:fs";
 import { cp, mkdir, writeFile, stat, mkdtemp, readdir, rm } from "node:fs/promises";
@@ -105,7 +104,7 @@ export async function removeUnfinishedBackupFolders(): Promise<void> {
 export async function createBackupFolder(db: DB, backupName: string): Promise<string> {
   const dataDir = getDataDir();
   const backupsRoot = getBackupsRoot();
-  const unfinishedName = `${UNFINISHED_BACKUP_PREFIX}${randomBytes(4).toString("hex")}`;
+  const unfinishedName = `${UNFINISHED_BACKUP_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
   const backupDir = join(backupsRoot, unfinishedName);
 
   backupFoldersBeingWritten.add(unfinishedName);

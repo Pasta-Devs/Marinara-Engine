@@ -1067,13 +1067,14 @@ try {
         assert.deepEqual(opened[0], opened[1]);
 
         // Offered for Undo on both, and Undo puts back what the import wrote, on both alike.
+        const undoUrl = (offer: Any) => `/api/backup/import-profile/undo?copy=${encodeURIComponent(offer.json.copy)}`;
         await startNode();
         const nodeOffer = await askNode("GET", "/api/backup/import-profile/undo");
         await stopNode();
         const nodeImported = treeOnDisk(nodeData);
         await startNode();
         const nodeUndone = lastEvent(
-          await askNode("POST", "/api/backup/import-profile/undo", undefined, { accept: "text/event-stream" }),
+          await askNode("POST", undoUrl(nodeOffer), undefined, { accept: "text/event-stream" }),
         );
         await stopNode();
         // The phone the case above started again.
@@ -1081,13 +1082,14 @@ try {
         await phone!.core.flush();
         const phoneImported = treeOnPhone(backend);
         const phoneUndone = lastEvent(
-          await askPhone("POST", "/api/backup/import-profile/undo", undefined, { accept: "text/event-stream" }),
+          await askPhone("POST", undoUrl(phoneOffer), undefined, { accept: "text/event-stream" }),
         );
         const description = await askPhone("GET", `/api/characters/${made.characterId}`);
         await phone!.core.flush();
         for (const offer of [nodeOffer, phoneOffer]) {
           assert.equal(offer.status, 200, offer.text);
           assert.equal(offer.json.available, true, offer.text);
+          assert.equal(offer.json.unfinished, false, offer.text);
           assert.ok(!Number.isNaN(Date.parse(offer.json.savedAt)), offer.text);
         }
         assert.equal(nodeUndone.event, "done", nodeUndone.text);
