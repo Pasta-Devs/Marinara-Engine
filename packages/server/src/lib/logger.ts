@@ -96,10 +96,16 @@ export function protectTerminalLogger(log: object, prettyStdout = false): void {
  * LOG_EXIT_FLUSH_MS. It takes the place of Pino's own flush at exit, which tries a write that fails for good again
  * without end, waits 10 s for a worker whose output is gone, and drops the lines of a write that was waiting for a full
  * pipe. The event loop has stopped by then, so everything here blocks.
+ *
+ * A caller logs and exits; it does not flush. An exit listener added after this one can still log in the JSON format. In
+ * the readable format the worker has ended by then, and such a line reaches only the in-app console.
  */
 function finishLogAtExit(stream: LogStream, pretty: boolean): void {
   const finish = pretty ? takeOverWorker(stream) : takeOverSonicBoom(stream);
-  process.once("exit", () => finish(performance.now() + LOG_EXIT_FLUSH_MS));
+  let deadline = 0;
+  // Counted from before Pino's own exit listener, which sleeps 100 ms when its worker has not started yet.
+  process.prependOnceListener("exit", () => (deadline = performance.now() + LOG_EXIT_FLUSH_MS));
+  process.once("exit", () => finish(deadline));
 }
 
 function takeOverSonicBoom(stream: LogStream): (deadline: number) => void {

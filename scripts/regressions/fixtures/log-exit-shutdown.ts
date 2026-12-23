@@ -44,8 +44,8 @@ if (role === "reader") {
   process.prependListener("exit", () => note(`exiting ${Date.now()}`));
   if (output === "ended") {
     process.once("exit", () => process.kill(process.pid, "SIGKILL"));
-    // About 10 ms of work on a desktop computer: enough to be in the way, and far from the logger's bound on a busy one.
-    pbkdf2("log", "exit", 20_000, 64, "sha512", () => undefined);
+    // About 5 ms of work on a desktop computer: enough to be in the way, and far from the logger's bound on a busy one.
+    pbkdf2("log", "exit", 10_000, 64, "sha512", () => undefined);
   }
   process.on("uncaughtException", (error) => {
     logger.error(error, "[process] Uncaught exception");
