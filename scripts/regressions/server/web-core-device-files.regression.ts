@@ -1655,6 +1655,23 @@ async function main() {
         },
       },
       {
+        name: "#11270: a flush reports the refusals before it and leaves a later one to the flush after that",
+        run: async () => {
+          const { backend, fs, flush, at } = await refusingPhone();
+          backend.refuse = (call) => /^write (first|later)\.json$/u.test(call);
+          fs.writeFileSync(at("first.json"), "x");
+          const first = assert.rejects(flush(), { code: "EIO", path: at("first.json") }).then(() => {
+            assert.equal(fs.existsSync(at("first.json")), false, "the refused file is no longer shown then");
+          });
+          // Another request saves while the first one's answer waits for the layer to work out what the refusal left.
+          for (let index = 0; index < 40; index += 1)
+            fs.writeFileSync(at(index === 5 ? "later.json" : `${index}`), "x");
+          const later = assert.rejects(flush(), { code: "EIO", path: at("later.json") });
+          await Promise.all([first, later]);
+          await flush();
+        },
+      },
+      {
         name: "#11270: a file a waiting rename moves is read from that file, not from another with the same contents",
         run: async () => {
           const { backend, phone, fs, fsp, flush, at } = await refusingPhone();
@@ -1849,6 +1866,18 @@ async function main() {
               again.release();
             }
           }
+          // Kept readable, it is read once, before the caller has its error.
+          await fsp.writeFile(at("newer.json"), "newer rows");
+          await fsp.writeFile(at("held.json"), "");
+          const kept = await phone.deviceFiles.makeReadable([at("held.json")]);
+          backend.takeReads();
+          backend.refuse = (what) => /^(readPart|list)/u.test(what);
+          backend.refuseAfter = (what) => what.startsWith("rename ");
+          await assert.rejects(fsp.rename(at("newer.json"), at("held.json")), { code: "EIO", syscall: "rename" });
+          assert.equal(fs.readFileSync(at("held.json"), "utf8"), "newer rows");
+          await flush();
+          assert.deepEqual(backend.takeReads(), ["held.json"]);
+          kept.release();
           // An empty file nobody keeps readable is read from the storage too, not taken for empty.
           await fsp.writeFile(at("empty.json"), "");
           backend.refuse = (what) => /^(read|list)/u.test(what);

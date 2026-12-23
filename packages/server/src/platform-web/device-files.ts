@@ -235,6 +235,8 @@ type Entry = Info & {
   contents?: Contents;
   /** What storage gave the last read of this file when it failed, until a read of it works. */
   error?: FsError;
+  /** Set when storage did not say what a refused change left here, until refetch() has tried to read it (doubt). */
+  unread?: true;
   /** The file a waiting copy or append takes its bytes from, until storage answers it. */
   from?: Entry;
 };
@@ -507,9 +509,9 @@ function warn(error: unknown, message: string, ...values: unknown[]) {
 export async function flushDeviceFiles(): Promise<void> {
   const current = opened();
   await current.tail;
-  // Calls made since may still be going out.
-  await current.unsettled?.over;
+  // Taken before the wait below, in which calls made since may be refused: those are for the flush that follows them.
   const failures = current.failures.splice(0);
+  await current.unsettled?.over;
   if (failures.length === 1) throw failures[0];
   if (failures.length > 1) throw new AggregateError(failures, "The phone's storage refused some file changes");
 }
@@ -903,6 +905,7 @@ function learn(current: State, contents: Contents, bytes: Uint8Array) {
 /** Storage holds `bytes` in the file `entry`, as a read of it that worked or a write it took shows: no read error is left. */
 function learnFile(current: State, entry: Entry, bytes: Uint8Array) {
   delete entry.error;
+  delete entry.unread;
   entry.size = bytes.byteLength;
   learn(current, contentsOf(entry), bytes);
 }
@@ -1108,15 +1111,17 @@ function storedAt(current: State, wanted: Entry, contents: Contents, near: strin
 /**
  * After what the core sees was worked out again: the bytes names kept readable need and the layer lost, read from
  * storage in the same turn of the queue, so no flush, fsync or rejection that waits for the queue answers before
- * they are readable. A file with a read error keeps it until a read of it works.
+ * they are readable. A file with a read error keeps it until a read of it works; one in doubt is tried once.
  */
 async function refetch(current: State, backend: DeviceFileBackend) {
   for (const relative of [...current.held.keys()]) {
     const entry = current.entries.get(relative);
-    if (!current.held.has(relative) || !entry || entry.folder || entry.size === 0) continue;
+    if (!current.held.has(relative) || !entry || entry.folder || (entry.size === 0 && !entry.unread)) continue;
     // A file a handle writes is read once the handle closes.
     if (current.writing.has(entry.ino)) continue;
-    if (!contentsOf(entry).bytes && !entry.error) await fetchContents(current, backend, entry, relative);
+    if (!entry.unread && (contentsOf(entry).bytes || entry.error)) continue;
+    delete entry.unread;
+    await fetchContents(current, backend, entry, relative);
   }
 }
 
@@ -1374,7 +1379,7 @@ async function takeWhatIsLeft(current: State, backend: DeviceFileBackend, change
     if (there === "nothing") apply(current, tree, change);
     if (there !== null) return;
     for (const path of [...subtree(tree, from), ...(change.kind === "rename" ? [change.to] : [])]) {
-      await doubt(current, backend, path);
+      doubt(current, path);
     }
     return;
   }
@@ -1420,17 +1425,21 @@ async function takeWhatIsLeft(current: State, backend: DeviceFileBackend, change
 
 /**
  * Storage does not say what a refused change left at `relative`. A file the layer knew there keeps its name, but no
- * read is answered with the size and bytes it had: until a read of it works, which is tried now for a file kept
+ * read is answered with the size and bytes it had: until a read of it works, which refetch() tries for a file kept
  * readable, it has a read error. Its time is now, so the store writes to it again (takeWhatIsLeft).
  */
-async function doubt(current: State, backend: DeviceFileBackend, relative: string) {
+function doubt(current: State, relative: string) {
   const tree = confirmedState(current);
   const known = tree.get(relative);
   if (!known || known.folder) return;
   const error = fsError("EIO", "open", absoluteOf(current, relative));
-  const entry: Entry = { ...known, mtimeMs: Date.now(), contents: { heldBy: 0, sending: 0 }, error };
-  tree.set(relative, entry);
-  if (current.held.has(relative)) await fetchContents(current, backend, entry, relative);
+  tree.set(relative, {
+    ...known,
+    mtimeMs: Date.now(),
+    contents: { heldBy: 0, sending: 0 },
+    error,
+    unread: true,
+  });
 }
 
 /** A change storage answered: the bytes it sent are no longer held for it. */
@@ -1969,7 +1978,7 @@ async function relist(current: State, backend: DeviceFileBackend, relative: stri
     listed = await listedAt(backend, relative);
   } catch {
     current.unsure = true;
-    await doubt(current, backend, relative);
+    doubt(current, relative);
     return false;
   }
   if (!listed || listed.folder) {
