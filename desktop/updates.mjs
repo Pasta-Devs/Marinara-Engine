@@ -56,11 +56,15 @@ export const installerName = (version, extension, platform = process.platform, a
 /**
  * The update channel of this system. macOS has one per processor, because its two builds come from two machines and
  * electron-builder gives both update files the same name otherwise.
+ * @param {string} [platform] @param {string} [arch]
  */
 export const updateChannel = (platform = process.platform, arch = process.arch) =>
   platform === "darwin" ? `latest-${arch}` : "latest";
 
-/** The update file of this system in a release: electron-builder writes it and electron-updater reads it. */
+/**
+ * The update file of a system in a release: electron-builder writes it and electron-updater reads it.
+ * @param {string} [platform] @param {string} [arch]
+ */
 export function updateFileName(platform = process.platform, arch = process.arch) {
   const system = platform === "darwin" ? "-mac" : platform === "linux" ? "-linux" : "";
   return `${updateChannel(platform, arch)}${system}${platform === "linux" && arch !== "x64" ? `-${arch}` : ""}.yml`;
@@ -108,6 +112,12 @@ export function isNewer(/** @type {string} */ found, /** @type {string} */ runni
   return at === undefined ? running.includes("-") : theirs[at] > ours[at];
 }
 
+/** The reason of a request that brought no answer, or one that sent it on to an address it may not go to. */
+function networkError(/** @type {string} */ detail) {
+  if (detail.includes("ERR_BLOCKED_BY_CLIENT")) return new UpdateError("answer", detail);
+  return /net::|ECONN|ETIMEDOUT|aborted by the server/u.test(detail) ? new UpdateError("offline", detail) : null;
+}
+
 /** @param {number} status @param {string} detail */
 const answerError = (status, detail) =>
   new UpdateError(status === 404 ? "no-files" : status === 403 || status === 429 ? "busy" : "answer", detail);
@@ -125,7 +135,8 @@ export async function newestVersion(session, releases) {
     response = await session.fetch(address, { credentials: "omit", signal: AbortSignal.timeout(CHECK_TIMEOUT_MS) });
     file = await response.text();
   } catch (error) {
-    throw new UpdateError("offline", `${address}: ${/** @type {Error} */ (error)?.message ?? error}`);
+    const detail = `${address}: ${/** @type {Error} */ (error)?.message ?? error}`;
+    throw networkError(detail) ?? new UpdateError("offline", detail);
   }
   if (!response.ok) throw answerError(response.status, `${address} answered ${response.status}`);
   const version = /^version: (["']?)(\d+\.\d+\.\d+)\1\r?$/mu.exec(file)?.[2];
@@ -191,12 +202,24 @@ export const downloadsFolder = () =>
     "marinara-engine-desktop-updater",
   );
 
+const BESIDE = ".marinara-update-";
+/** Removes the copies of a new AppImage beside the running one that were never put in place. */
+function removeCopies(/** @type {string} */ folder) {
+  for (const name of readdirSync(folder)) {
+    if (name.startsWith(BESIDE)) rmSync(join(folder, name), { recursive: true, force: true });
+  }
+}
+
 /**
- * Removes what the last update downloaded, once the new version runs. What the next download builds on stays. It tries
- * again for half a minute: on Windows the installer may still run from there.
+ * Removes what the last update left, once this version runs: its download, or its copy beside the AppImage when the app
+ * ended in the middle. What the next download builds on stays. It tries again for half a minute: on Windows the
+ * installer may still run from there.
  */
-export const removeDownload = () =>
-  rm(join(downloadsFolder(), "pending"), { recursive: true, force: true, maxRetries: 5, retryDelay: 2_000 });
+export async function removeDownload() {
+  await rm(join(downloadsFolder(), "pending"), { recursive: true, force: true, maxRetries: 5, retryDelay: 2_000 });
+  const running = appImageFile();
+  if (running) removeCopies(dirname(running));
+}
 
 /**
  * An update that is downloaded and checked. install() puts it in place once the server has stopped; the app then ends.
@@ -221,6 +244,10 @@ export async function downloadUpdate({ releases, version, session, quiet, signal
   const kind = updateKind();
   const { AppImageUpdater, CancellationToken, MacUpdater, NsisUpdater } =
     /** @type {typeof import("electron-updater")} */ (createRequire(import.meta.url)("electron-updater"));
+  if (kind === "squirrel") {
+    // Each MacUpdater goes on listening to Electron's own updater. One from an earlier try is not needed any more.
+    createRequire(import.meta.url)("electron").autoUpdater.removeAllListeners();
+  }
   const Updater = kind === "nsis" ? NsisUpdater : kind === "squirrel" ? MacUpdater : AppImageUpdater;
   // The release of that version by its tag, not the newest: what was offered is what gets installed. The address is set
   // here and not read from app-update.yml.
@@ -272,19 +299,16 @@ export async function downloadUpdate({ releases, version, session, quiet, signal
 
 /** What electron-updater or the system threw, with the reason it stands for. @param {any} error */
 function updaterError(error) {
-  const detail = String(error?.stack ?? error);
-  if (error?.statusCode) return answerError(error.statusCode, detail);
+  const detail = String(error?.message ?? error);
+  // The status of a file's download is only in its message (httpExecutor.js in builder-util-runtime).
+  const status = error?.statusCode ?? /^Cannot download .*, status (\d{3}):/u.exec(detail)?.[1];
+  if (status) return answerError(Number(status), detail);
   const code = String(error?.code ?? "");
   if (code === "ERR_UPDATER_CHANNEL_FILE_NOT_FOUND") return new UpdateError("no-files", detail);
   if (code === "ERR_CHECKSUM_MISMATCH") return new UpdateError("hash", detail);
   if (code === "ERR_UPDATER_INVALID_SIGNATURE") return new UpdateError("publisher", detail);
   if (code.startsWith("ERR_UPDATER_")) return new UpdateError("unreadable", detail);
-  if (/^net::|ECONN|ETIMEDOUT|aborted by the server/u.test(String(error?.message))) {
-    return new UpdateError("offline", detail);
-  }
-  const other = new UpdateError("other", detail);
-  other.cause = error;
-  return other;
+  return networkError(detail) ?? new UpdateError("other", detail);
 }
 
 /**
@@ -346,7 +370,6 @@ const changeWithSquirrel = (updater) =>
     updater.quitAndInstall();
   });
 
-const BESIDE = ".marinara-update-";
 /**
  * Copies a downloaded AppImage into a folder beside the running one and checks the copy, so the change itself is one
  * rename: there is no moment without a whole AppImage under its name. It keeps the old file's name, which menu entries
@@ -356,10 +379,7 @@ const BESIDE = ".marinara-update-";
  */
 async function putBeside(downloaded, running, sha512, signal) {
   const folder = dirname(running);
-  // What a crash left of an earlier copy.
-  for (const name of readdirSync(folder)) {
-    if (name.startsWith(BESIDE)) rmSync(join(folder, name), { recursive: true, force: true });
-  }
+  removeCopies(folder);
   const beside = mkdtempSync(join(folder, BESIDE));
   const discard = () => rmSync(beside, { recursive: true, force: true });
   try {

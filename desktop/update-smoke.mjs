@@ -1,0 +1,742 @@
+// @ts-check
+// Smoke test of the packaged app's updates (updates.mjs, README "Updates"), against a stand-in for the Engine's releases
+// on this computer. It never asks GitHub, and it installs nothing: the round trips are in install-smoke.mjs.
+//
+// Usage: node update-smoke.mjs <packaged executable>
+//
+// Every start loads a stub through the inspector (smoke-app.mjs). It answers the dialogs and records what they say,
+// keeps the windows off the screen while the app takes them for visible, moves the app's clock, and records a page the
+// app opens in the browser. It checks:
+// - what an update may come from, which version counts as newer, and the update file rewritten after signing;
+// - the automatic check: one request with no cookie and no id, nothing on the screen when it fails (no release files,
+//   garbage, an error, a rate limit, a dropped connection), a day between two checks, and none with the switch off;
+// - "Check for updates now", which answers each of those in words;
+// - the notice: the tray entry names the version, one question for each version and only over a visible window, nothing
+//   downloaded before the click, and the download page for a copy that cannot replace itself;
+// - a download that fails or is cancelled: a wrong hash, an update file that names another file, another version or no
+//   hash, a redirect to another server, Cancel. The server keeps running, and nothing is left;
+// - the install, on a copy of the app that is made to look installed: refused while the data folder is being moved or
+//   when the server does not stop cleanly, and after a clean stop handed to the system's own way of changing the app
+//   (on Linux the new AppImage starts; macOS and Windows refuse the test's file, and the app comes back). The chat made
+//   before is there after each of them.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { once } from "node:events";
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { basename, dirname, join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { freePort, launchApp, quitApp } from "./smoke-app.mjs";
+import {
+  DOWNLOAD_PAGE,
+  installerName,
+  isNewer,
+  mayAsk,
+  releasesAddress,
+  RELEASES,
+  updateFileName,
+} from "./updates.mjs";
+
+const packaged = resolve(process.argv[2] ?? "");
+assert.ok(existsSync(packaged), `${packaged} is missing: run node package.mjs first`);
+const desktop = import.meta.dirname;
+const { version: running } = JSON.parse(readFileSync(join(desktop, "../package.json"), "utf8"));
+const scratch = realpathSync(mkdtempSync(join(tmpdir(), "marinara-update-smoke-")));
+const newer = "99.0.0";
+const updateFile = updateFileName();
+/** The file the app downloads on this system. */
+const extension = process.platform === "win32" ? "exe" : process.platform === "darwin" ? "zip" : "AppImage";
+
+// ── What needs no app ──
+{
+  const local = "http://127.0.0.1:7000/";
+  assert.equal(releasesAddress(undefined), RELEASES);
+  assert.equal(releasesAddress("http://127.0.0.1:7000/anything?here"), local);
+  assert.equal(releasesAddress("http://[::1]:7000"), "http://[::1]:7000/");
+  for (const refused of [
+    "http://localhost:7000/",
+    "https://127.0.0.1:7000/",
+    "http://127.0.0.1.example.com/",
+    "http://127.0.0.1@example.com/",
+    "http://0.0.0.0:7000/",
+    "http://192.168.1.2/",
+    "https://example.com/",
+    "file:///tmp/",
+    "nonsense",
+    "",
+  ]) {
+    assert.equal(releasesAddress(refused), RELEASES, `${refused} is no stand-in for the releases`);
+  }
+  for (const [address, may] of /** @type {[string, boolean][]} */ ([
+    [`${RELEASES}latest/download/latest.yml`, true],
+    ["https://release-assets.githubusercontent.com/github-production-release-asset/1", true],
+    ["https://github.com/someone/else/releases/latest/download/latest.yml", false],
+    ["http://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/latest.yml", false],
+    ["http://release-assets.githubusercontent.com/1", false],
+    ["https://githubusercontent.com.example.com/1", false],
+    ["https://evilgithubusercontent.com/1", false],
+    [local, false],
+  ])) {
+    assert.equal(mayAsk(RELEASES, address), may, address);
+  }
+  assert.ok(mayAsk(local, `${local}latest/download/latest.yml`));
+  assert.ok(!mayAsk(local, "http://127.0.0.1:7001/"));
+  assert.ok(!mayAsk(local, "https://release-assets.githubusercontent.com/1"));
+  for (const [found, now, is] of /** @type {[string, string, boolean][]} */ ([
+    ["2.5.5", "2.5.4", true],
+    ["2.10.0", "2.9.9", true],
+    ["2.5.4", "2.5.4", false],
+    ["2.5.3", "2.5.4", false],
+    ["1.9.9", "2.0.0", false],
+    ["2.6.0", "2.6.0-beta.1", true],
+    ["2.5.9", "2.6.0-beta.1", false],
+  ])) {
+    assert.equal(isNewer(found, now), is, `${found} against ${now}`);
+  }
+  assert.deepEqual(
+    [
+      ["win32", "x64"],
+      ["darwin", "arm64"],
+      ["darwin", "x64"],
+      ["linux", "x64"],
+    ].map(([platform, arch]) => updateFileName(platform, arch)),
+    ["latest.yml", "latest-arm64-mac.yml", "latest-x64-mac.yml", "latest-linux.yml"],
+  );
+
+  // The Windows update file after signing: it no longer fits until the script rewrites it.
+  const folder = join(scratch, "signed");
+  mkdirSync(folder);
+  const setup = installerName(running, "exe", "win32", "x64");
+  const unsigned = randomBytes(100_000);
+  writeFileSync(join(folder, "latest.yml"), feedFile(running, setup, unsigned));
+  writeFileSync(join(folder, setup), Buffer.concat([unsigned, randomBytes(9_000)]));
+  const script = (/** @type {string[]} */ ...args) =>
+    spawnSync(process.execPath, [join(desktop, "update-file.mjs"), folder, ...args], { encoding: "utf8" });
+  assert.match(
+    script("--check").stderr,
+    /the size of Marinara-Engine-/u,
+    "the file from before signing fails the check",
+  );
+  const rewritten = script();
+  assert.equal(rewritten.status, 0, rewritten.stderr);
+  assert.equal(script("--check").status, 0, "the rewritten file passes the check");
+  assert.ok(existsSync(join(folder, `${setup}.blockmap`)), "the signed installer has its block map");
+  writeFileSync(join(folder, setup), Buffer.concat([unsigned, randomBytes(9_000)]));
+  assert.match(script("--check").stderr, /the hash of Marinara-Engine-/u, "a changed installer fails the check");
+  console.log(
+    "[update] Only GitHub's releases or this computer count, and the signed installer's update file fits it.",
+  );
+}
+
+/**
+ * An update file as electron-builder writes it.
+ * @param {string} version @param {string} name @param {Buffer} bytes
+ */
+function feedFile(version, name, bytes) {
+  const sha512 = createHash("sha512").update(bytes).digest("base64");
+  return [
+    `version: ${version}`,
+    "files:",
+    `  - url: ${name}`,
+    `    sha512: ${sha512}`,
+    `    size: ${bytes.length}`,
+    `path: ${name}`,
+    `sha512: ${sha512}`,
+    "releaseDate: '2026-12-23T00:00:00.000Z'",
+    "",
+  ].join("\n");
+}
+
+// ── The stand-in for the releases ──
+/** @type {{ path: string, headers: import("node:http").IncomingHttpHeaders }[]} */
+const requests = [];
+/**
+ * What it answers: a body, or a function that answers by itself. Everything else is 404, as in a release without
+ * update files.
+ * @type {Map<string, string | Buffer | ((response: import("node:http").ServerResponse) => void)>}
+ */
+const routes = new Map();
+const feed = createServer((request, response) => {
+  // electron-updater adds ?noCache=<random> to an update file's address, which GitHub ignores.
+  const { pathname: path } = new URL(String(request.url), "http://127.0.0.1");
+  requests.push({ path, headers: request.headers });
+  const answer = routes.get(path);
+  if (typeof answer === "function") return answer(response);
+  response.statusCode = answer === undefined ? 404 : 200;
+  if (answer !== undefined) response.setHeader("content-length", Buffer.byteLength(answer));
+  response.end(answer);
+});
+feed.listen(0, "127.0.0.1");
+await once(feed, "listening");
+const address = /** @type {import("node:net").AddressInfo} */ (feed.address());
+/** The newest release's update file, which is what a check asks for. */
+const newestPage = `/latest/download/${updateFile}`;
+/** The paths asked for since the last call. */
+const asked = () => requests.splice(0).map(({ path }) => path);
+
+/** Puts a release into the stand-in: its update file as the newest one and under its tag, and its installer. */
+function release(/** @type {string} */ version, /** @type {Buffer} */ bytes) {
+  routes.clear();
+  const name = installerName(version, extension);
+  routes.set(newestPage, feedFile(version, name, bytes));
+  routes.set(`/download/v${version}/${updateFile}`, feedFile(version, name, bytes));
+  routes.set(`/download/v${version}/${name}`, bytes);
+  return { tagFile: `/download/v${version}/${updateFile}`, file: `/download/v${version}/${name}`, name };
+}
+
+// ── The app ──
+const profile = join(scratch, "profile");
+const data = join(profile, "data");
+mkdirSync(data, { recursive: true });
+const port = await freePort();
+const origin = `http://127.0.0.1:${port}`;
+writeFileSync(join(data, ".env"), `PORT=${port}\n`);
+/** A stand-in for the running AppImage; the app replaces it. */
+const appImage = join(scratch, "apps", "Marinara Engine.AppImage");
+mkdirSync(dirname(appImage));
+writeFileSync(appImage, "the old version");
+/** What electron-updater downloads into (downloadsFolder in updates.mjs), kept out of this account's own folders. */
+const cache = join(scratch, "cache");
+mkdirSync(cache);
+
+const stub = join(scratch, "update-stub.cjs");
+writeFileSync(
+  stub,
+  `const { app, BrowserWindow, dialog, shell } = require("electron");
+const childProcess = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const smoke = (globalThis.smoke = {
+  answers: [], shown: [], opened: [], visible: true, clock: 0, hourly: null, servers: 0, pick: null, kill: false,
+  unlock: null, cancelAt: null, menuWhileDownloading: null,
+});
+// The app looks at the clock every hour. The test moves the clock and calls it.
+const { setInterval, clearInterval } = globalThis;
+globalThis.setInterval = (run, wait, ...rest) => {
+  const timer = setInterval(run, wait, ...rest);
+  if (wait === 3600000) smoke.hourly = { run, timer };
+  return timer;
+};
+globalThis.clearInterval = (timer) => {
+  if (smoke.hourly && smoke.hourly.timer === timer) smoke.hourly = null;
+  clearInterval(timer);
+};
+const { now } = Date;
+Date.now = () => now() + smoke.clock;
+app.focus = () => {};
+const onScreen = new WeakSet();
+BrowserWindow.prototype.show = function () { onScreen.add(this); if (smoke.visible) this.emit("show"); };
+BrowserWindow.prototype.isVisible = function () { return smoke.visible && onScreen.has(this); };
+dialog.showMessageBox = async (...args) => {
+  const { message, detail, buttons, defaultId, cancelId } = args.at(-1);
+  const answer = smoke.answers.shift();
+  smoke.shown.push({ message, detail, buttons, defaultId, answer });
+  return { response: answer === undefined ? (cancelId ?? 0) : buttons.indexOf(answer), checkboxChecked: false };
+};
+dialog.showOpenDialog = () => new Promise((done) => { smoke.pick = () => done({ canceled: true, filePaths: [] }); });
+dialog.showErrorBox = (message, detail) => smoke.shown.push({ message, detail });
+shell.openExternal = async (url) => void smoke.opened.push(url);
+// The new copy must not wait for a debugger too.
+const { relaunch } = app;
+app.relaunch = (options) =>
+  relaunch.call(app, { ...options, args: (options?.args ?? process.argv.slice(1)).filter((arg) => !arg.startsWith("--inspect")) });
+app.on("browser-window-created", (_event, window) => {
+  const contents = window.webContents;
+  const send = contents.executeJavaScript.bind(contents);
+  contents.executeJavaScript = (code, ...rest) => {
+    if (code.startsWith("window.show") && smoke.cancelAt) {
+      smoke.cancelAt = null;
+      smoke.progress = code;
+      void send("document.getElementById('cancel').click()");
+    }
+    return send(code, ...rest);
+  };
+});
+// The server: how often it started, a stop that kills it (it then says nothing about its saves), and a folder that is
+// writable again before the next one starts.
+const { fork } = childProcess;
+childProcess.fork = (...args) => {
+  if (smoke.unlock) fs.chmodSync(smoke.unlock, 0o755);
+  smoke.unlock = null;
+  smoke.servers += 1;
+  const child = fork(...args);
+  const send = child.send.bind(child);
+  child.send = (message, ...rest) => {
+    if (!smoke.kill || message?.type !== "marinara:stop") return send(message, ...rest);
+    smoke.kill = false;
+    return child.kill("SIGKILL");
+  };
+  return child;
+};
+os.homedir = () => ${JSON.stringify(scratch)};
+if (process.env.SMOKE_INSTALLED) {
+  // Looks installed: a signed macOS app, and the Windows installer's program. An AppImage is told by its variables.
+  const { readFileSync, existsSync } = fs;
+  fs.readFileSync = (path, ...rest) => {
+    const read = readFileSync(path, ...rest);
+    if (path !== require("node:path").join(app.getAppPath(), "package.json")) return read;
+    return JSON.stringify({ ...JSON.parse(String(read)), marinaraSigned: true });
+  };
+  fs.existsSync = (path) => String(path).endsWith("Uninstall Marinara Engine.exe") || existsSync(path);
+}
+require("node:module").syncBuiltinESMExports();
+`,
+);
+
+const {
+  PORT: _port,
+  HOST: _host,
+  DATA_DIR: _dataDir,
+  MARINARA_ENV_FILE: _envFile,
+  APPIMAGE: _appImage,
+  APPDIR: _appDir,
+  ELECTRON_RUN_AS_NODE: _asNode,
+  ...inherited
+} = process.env;
+let app = /** @type {Awaited<ReturnType<typeof launchApp>> | null} */ (null);
+
+/**
+ * Starts the app and waits for its server.
+ * @param {{ args?: string[], installed?: boolean, answers?: string[], profile?: string }} [options]
+ */
+async function start({ args = [], installed = false, answers = [], profile: folder = profile } = {}) {
+  app = await launchApp(packaged, [...args, `--user-data-dir=${folder}`], {
+    ...{ cwd: scratch, stub },
+    env: {
+      ...inherited,
+      HOST: "127.0.0.1",
+      MARINARA_NOTICES_ENABLED: "false",
+      MODEL_CATALOG_REFRESH: "false",
+      CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI: "false",
+      MARINARA_DESKTOP_UPDATE_FEED: `http://127.0.0.1:${address.port}`,
+      XDG_CACHE_HOME: cache,
+      // The home folder macOS's own updater uses for its downloads.
+      CFFIXED_USER_HOME: scratch,
+      LOCALAPPDATA: cache,
+      ...(installed ? { SMOKE_INSTALLED: "1", APPIMAGE: appImage, APPDIR: dirname(packaged) } : {}),
+    },
+  });
+  if (answers.length > 0) await act(`smoke.answers = ${JSON.stringify(answers)}`);
+  await until(serverUp, "the server answers");
+}
+
+async function serverUp() {
+  return fetch(`${origin}/api/health`).then(
+    ({ status }) => status === 200 || status === 503,
+    () => false,
+  );
+}
+
+/** Runs an expression in the app. @param {string} expression @returns {Promise<any>} */
+const act = (expression) => /** @type {NonNullable<typeof app>} */ (app).evaluate(expression);
+/** @param {() => boolean | Promise<boolean>} check @param {string} what */
+async function until(check, what, milliseconds = 60_000) {
+  for (const end = performance.now() + milliseconds; performance.now() < end;) {
+    if (await check()) return;
+    await sleep(50);
+  }
+  const shown = await act("JSON.stringify(smoke.shown)").catch(() => "");
+  assert.fail(`${what}, but it did not. Shown: ${shown}. Requests: ${asked().join(", ")}\n${app?.output()}`);
+}
+
+const trayItem = (/** @type {string} */ id) =>
+  `require(require("node:path").join(require("electron").app.getAppPath(), "main.mjs")).trayMenu.getMenuItemById(${JSON.stringify(id)})`;
+/** Clicks an entry of the tray menu. */
+const click = (/** @type {string} */ id) => act(`void ${trayItem(id)}.click()`);
+/** An entry's label, whether it can be clicked and whether it is checked, or null when it is not there. */
+const entry = (/** @type {string} */ id) =>
+  act(`((item) => item && { label: item.label, enabled: item.enabled, checked: item.checked })(${trayItem(id)})`);
+/** What the dialogs said since the last call. @returns {Promise<{ message: string, detail: string, buttons: string[], defaultId: number, answer?: string }[]>} */
+const shown = async () => JSON.parse(await act("JSON.stringify(smoke.shown.splice(0))"));
+/** Waits for the next dialog and returns it. */
+async function nextDialog() {
+  await until(() => act("smoke.shown.length > 0"), "a dialog shows");
+  const [dialog, ...more] = await shown();
+  assert.deepEqual(more, [], "one dialog shows");
+  return dialog;
+}
+const logged = () => (app?.output().match(/^ {2}\[update\].*$/gmu) ?? []).length;
+/** Moves the app's clock on and lets it look at it, as its hourly timer does. */
+const later = (/** @type {number} */ hours) => act(`(smoke.clock += ${hours} * 3600000, smoke.hourly?.run())`);
+const settings = () => JSON.parse(readFileSync(join(profile, "desktop-settings.json"), "utf8"));
+const quit = async () => {
+  if (app) await quitApp(app);
+  app = null;
+};
+
+const csrf = { "content-type": "application/json", "x-marinara-csrf": "1" };
+/** @param {string} path @param {unknown} [body] @returns {Promise<any>} */
+async function api(path, body) {
+  const response = await fetch(`${origin}/api${path}`, {
+    ...(body === undefined ? {} : { method: "POST", body: JSON.stringify(body) }),
+    // A server that restarted closed the kept-alive connections of the last one.
+    headers: { ...csrf, connection: "close" },
+  });
+  assert.ok(response.ok, `${path} answered ${response.status}: ${await response.clone().text()}`);
+  return response.json();
+}
+const checkFailed = "Marinara Engine could not check for updates";
+const available = `Marinara Engine ${newer} is available`;
+const notUpdated = "Marinara Engine was not updated";
+
+try {
+  // ── The check ──
+  await start({ answers: ["Start fresh"] });
+  await until(() => requests.length > 0, "the app checks once its server is ready");
+  const [first] = requests;
+  assert.equal(first.headers["user-agent"], `MarinaraEngine/${running}`);
+  assert.deepEqual(
+    Object.keys(first.headers).filter((name) => /cookie|id|token|auth/u.test(name)),
+    [],
+    "the request carries no cookie, id or key",
+  );
+  console.log(`[update] The check sent GET ${first.path} with ${JSON.stringify(first.headers)}`);
+  await until(() => logged() >= 2, "the failed check is logged");
+  assert.match(String(app?.output()), /\[update\] Failed \(no-files\)/u);
+  assert.deepEqual(asked(), [newestPage], "one request");
+  assert.equal(
+    (await shown()).length,
+    1,
+    "a release without update files shows nothing after the first run's question",
+  );
+  const chat = await api("/chats", { name: "Kept over an update", mode: "conversation", characterIds: [] });
+  await api(`/chats/${chat.id}/messages`, { role: "user", content: "Written before the update." });
+
+  await later(23);
+  await sleep(500);
+  assert.deepEqual(asked(), [], "no second check within a day");
+  const old = "0.0.1";
+  for (const [what, answer, sentence] of /** @type {const} */ ([
+    ["no update files", undefined, /The newest release has no update file for this app\./u],
+    ["garbage", randomBytes(2_000), /update file could not be read/u],
+    ["a page", "<!doctype html><title>Sign in to this Wi-Fi</title>", /update file could not be read/u],
+    ["a pre-release", feedFile("99.0.0-beta.1", "x", Buffer.from("x")), /update file could not be read/u],
+    ["a rate limit", 429, /GitHub refused the request for now/u],
+    ["a refusal", 403, /GitHub refused the request for now/u],
+    ["an error", 503, /GitHub answered with an error/u],
+    ["a dropped connection", 0, /GitHub could not be reached/u],
+    ["the running version", feedFile(running, "x", Buffer.from("x")), /and the newest release is/u],
+    ["an older version", feedFile(old, "x", Buffer.from("x")), /and the newest release is 0\.0\.1/u],
+  ])) {
+    routes.clear();
+    if (typeof answer === "number") {
+      routes.set(newestPage, (response) => {
+        if (answer === 0) return void response.socket?.destroy();
+        response.writeHead(answer).end();
+      });
+    } else if (answer !== undefined) routes.set(newestPage, /** @type {string | Buffer} */ (answer));
+    let lines = logged();
+    await later(25);
+    await until(() => logged() > lines, `the daily check meets ${what} and logs it`);
+    // Chromium sends a request again on its own when a kept-alive connection closes without an answer.
+    assert.deepEqual([...new Set(asked())], [newestPage], `one check a day later (${what})`);
+    lines = logged();
+    await click("check-now");
+    const dialog = await nextDialog();
+    assert.equal(asked().length > 0, true, "Check for updates now asks at once");
+    const upToDate = /newest release is/u.test(sentence.source);
+    assert.equal(dialog.message, upToDate ? "Marinara Engine is up to date" : checkFailed);
+    assert.match(dialog.detail, sentence, what);
+    assert.equal(await entry("update"), null, `no update is offered (${what})`);
+  }
+  assert.ok(await serverUp());
+  console.log("[update] A check that fails says so only to someone who asked, and an older version is not offered.");
+
+  assert.equal((await entry("check-for-updates")).checked, true, "the automatic check starts on");
+  await click("check-for-updates");
+  assert.equal(settings().checkForUpdates, false, "the switch is saved");
+  assert.equal(await act("smoke.hourly"), null, "no timer runs with the switch off");
+  await quit();
+
+  // ── Off ──
+  release(newer, Buffer.from("not to be asked for"));
+  await start({ installed: true });
+  await until(async () => (await entry("check-now")) !== null, "the tray menu is there");
+  await sleep(5_000);
+  assert.deepEqual(asked(), [], "with the switch off the app asks for nothing");
+  assert.equal(await act("smoke.hourly"), null);
+  await click("check-now");
+  const byHand = await nextDialog();
+  assert.equal(byHand.message, available);
+  assert.deepEqual(byHand.buttons, ["Install and restart", "Later"]);
+  assert.equal((await entry("update")).label, `Update to Marinara Engine ${newer}…`);
+  assert.deepEqual(asked(), [newestPage], "Check for updates now asks, and downloads nothing");
+  await click("check-for-updates");
+  assert.equal(settings().checkForUpdates, true);
+  await quit();
+  console.log("[update] With the switch off the stand-in got no request until Check for updates now.");
+
+  // ── The notice ──
+  rmSync(join(profile, "desktop-settings.json"));
+  asked();
+  await start({ args: ["--hidden"] });
+  await until(async () => (await entry("update")) !== null, "a hidden start puts the new version into the tray menu");
+  await sleep(1_000);
+  assert.deepEqual(await shown(), [], "a hidden start asks nothing");
+  assert.deepEqual(asked(), [newestPage], "and downloads nothing");
+  await quit();
+
+  await start();
+  const question = await nextDialog();
+  assert.equal(question.message, available, "the window's first question is about the new version");
+  assert.deepEqual(question.buttons, ["Open the download page", "Later"], "a copy that cannot replace itself");
+  assert.equal(question.defaultId, 1, "an Enter meant for the page picks Later");
+  assert.match(question.detail, /cannot replace itself/u);
+  await until(() => existsSync(join(profile, "desktop-settings.json")), "the answer is saved");
+  assert.equal(settings().updateAskedFor, newer);
+  const lines = logged();
+  await later(25);
+  await until(() => logged() > lines, "the next daily check");
+  await act("smoke.visible = false");
+  release("99.0.1", Buffer.from("newer still"));
+  const more = logged();
+  await later(25);
+  await until(() => logged() > more, "the daily check after that");
+  await sleep(500);
+  assert.deepEqual(await shown(), [], "the same version is not asked about again, nor a new one without a window");
+  assert.equal((await entry("update")).label, "Update to Marinara Engine 99.0.1…");
+  await act(
+    "((window) => { smoke.visible = true; window.emit('show'); window.emit('show'); })(require('electron').BrowserWindow.getAllWindows()[0])",
+  );
+  assert.equal(
+    (await nextDialog()).message,
+    "Marinara Engine 99.0.1 is available",
+    "one question once the window shows",
+  );
+  await until(() => settings().updateAskedFor === "99.0.1", "the answer is saved");
+  await act('smoke.answers = ["Open the download page"]');
+  await click("update");
+  assert.equal((await nextDialog()).defaultId, 0, "the tray entry asks again");
+  await until(() => act("smoke.opened.length > 0"), "the download page opens");
+  assert.deepEqual(await act("smoke.opened"), [DOWNLOAD_PAGE]);
+  assert.deepEqual([...new Set(asked())], [newestPage], "nothing was downloaded");
+  await quit();
+  console.log(
+    "[update] One question for each version, only over a visible window, and nothing downloaded before a click.",
+  );
+
+  // ── A download that does not become an update ──
+  // On Linux this is the new AppImage: a script that notes how it was started.
+  const startedAs = join(scratch, "new-version-started.txt");
+  const good =
+    process.platform === "linux"
+      ? Buffer.from(
+          `#!/bin/sh\nprintf '%s\\n' "$0" "$@" > '${startedAs}.part'\nmv '${startedAs}.part' '${startedAs}'\n`,
+        )
+      : randomBytes(3_000_000);
+  const { tagFile, file, name } = release(newer, good);
+  await start({ installed: true });
+  assert.equal((await nextDialog()).buttons[0], "Install and restart");
+  const downloads = join(
+    process.platform === "darwin" ? join(scratch, "Library", "Caches") : cache,
+    "marinara-engine-desktop-updater",
+  );
+  const pending = join(downloads, "pending");
+  const beside = () => readdirSync(dirname(appImage)).filter((each) => each.startsWith("."));
+  const install = async () => {
+    await act('smoke.answers = ["Install and restart"]');
+    await click("update");
+    assert.equal((await nextDialog()).message, available);
+  };
+  /** The app is as it was: the same server, the tray entry back, the data folder free to move, no download left. */
+  const untouched = async (/** @type {number} */ servers) => {
+    assert.equal(await act("smoke.servers"), servers, "the server was not stopped");
+    assert.ok(await serverUp());
+    assert.equal((await entry("update")).label, `Update to Marinara Engine ${newer}…`);
+    assert.equal((await entry("move-data-folder")).enabled, true);
+    const left = existsSync(pending) ? readdirSync(pending) : [];
+    assert.deepEqual([...left, ...beside()], [], "no download is left");
+    assert.equal(readFileSync(appImage, "utf8"), "the old version");
+  };
+  const elsewhere = createServer((_request, response) => {
+    elsewhereAsked += 1;
+    response.end(good);
+  });
+  let elsewhereAsked = 0;
+  elsewhere.listen(0, "127.0.0.1");
+  await once(elsewhere, "listening");
+  const other = `http://127.0.0.1:${/** @type {import("node:net").AddressInfo} */ (elsewhere.address()).port}`;
+  for (const [what, set, sentence] of /** @type {[string, () => void, RegExp][]} */ ([
+    ["a wrong hash", () => routes.set(file, randomBytes(good.length)), /did not match the file that was released/u],
+    ["half a file", () => routes.set(file, good.subarray(0, good.length >> 1)), /did not match the file/u],
+    ["no file", () => routes.delete(file), /has no update file for this app/u],
+    ["no update file", () => routes.delete(tagFile), /has no update file for this app/u],
+    ["garbage", () => routes.set(tagFile, "files: [}"), /update file could not be read/u],
+    [
+      "a file on another server",
+      () => routes.set(tagFile, feedFile(newer, `${other}/${name}`, good)),
+      /update file could not be read/u,
+    ],
+    [
+      "another file name",
+      () => routes.set(tagFile, feedFile(newer, name.replace(newer, "99.0.1"), good)),
+      /update file could not be read/u,
+    ],
+    ["another version", () => routes.set(tagFile, feedFile("99.0.1", name, good)), /update file could not be read/u],
+    [
+      "no hash",
+      () => routes.set(tagFile, feedFile(newer, name, good).replaceAll(/sha512: .*/gu, "sha512: ''")),
+      /update file could not be read/u,
+    ],
+    [
+      "a redirect to another server",
+      () => routes.set(file, (response) => void response.writeHead(302, { location: `${other}/${name}` }).end()),
+      /GitHub answered with an error/u,
+    ],
+  ])) {
+    release(newer, good);
+    set();
+    await install();
+    const dialog = await nextDialog();
+    assert.equal(dialog.message, notUpdated, what);
+    assert.match(dialog.detail, sentence, what);
+    assert.match(dialog.detail, /You still have .*, and nothing in it was changed\.$/u);
+    await untouched(1);
+  }
+  assert.equal(elsewhereAsked, 0, "no request reached another server");
+  elsewhere.close();
+
+  // Cancel, once the window shows how much has arrived.
+  release(newer, good);
+  /** @type {import("node:http").ServerResponse | null} */
+  let half = null;
+  routes.set(file, (response) => {
+    half = response;
+    response.writeHead(200, { "content-length": 5_000_000 });
+    response.write(randomBytes(1_000_000));
+    // electron-updater reports the progress once a second, when something arrives.
+    const more = setInterval(() => response.write(randomBytes(1_000)), 200);
+    response.on("close", () => clearInterval(more));
+  });
+  await install();
+  await until(() => half !== null, "the download starts");
+  assert.equal((await entry("update")).label, `Updating to Marinara Engine ${newer}`);
+  for (const id of ["update", "check-now", "move-data-folder"]) {
+    assert.equal((await entry(id)).enabled, false, `${id} waits for the update`);
+  }
+  await act("smoke.cancelAt = 'now'");
+  const cancelled = await nextDialog();
+  assert.equal(cancelled.message, notUpdated);
+  assert.match(cancelled.detail, /^The download was cancelled\./u);
+  assert.match(await act("smoke.progress"), /[\d.]+ [KM]B of 4\.8 MB downloaded/u, "the window showed the progress");
+  await untouched(1);
+  console.log("[update] A bad or cancelled download leaves the running app as it was, with a sentence that says why.");
+
+  // ── The stop before an install ──
+  release(newer, good);
+  await click("move-data-folder");
+  await until(() => act("smoke.pick !== null"), "the picker for the data folder is open");
+  await install();
+  const moving = await nextDialog();
+  assert.equal(moving.message, notUpdated);
+  assert.match(moving.detail, /moving the data folder/u);
+  asked();
+  await act("smoke.pick()");
+  await untouched(1);
+
+  await act("smoke.kill = true");
+  await install();
+  const killed = await nextDialog();
+  assert.equal(killed.message, notUpdated);
+  assert.match(killed.detail, /server did not stop cleanly/u, "a server that was killed");
+  assert.equal(await act("smoke.servers"), 2, "the server runs again");
+  assert.equal(readFileSync(appImage, "utf8"), "the old version");
+  assert.deepEqual(beside(), []);
+  let kept = 1;
+  if (process.platform !== "win32") {
+    // The disk refuses the last save: the server exits as after a clean stop, and only its own record tells.
+    const storage = join(data, "storage");
+    const folders = readdirSync(storage, { recursive: true, encoding: "utf8" });
+    const messages = folders.find((path) => basename(path) === "messages");
+    assert.ok(messages, `the store keeps the messages in a folder: ${folders.join(", ")}`);
+    const locked = join(storage, messages);
+    chmodSync(locked, 0o555);
+    await act(`smoke.unlock = ${JSON.stringify(locked)}`);
+    await api(`/chats/${chat.id}/messages`, { role: "user", content: "The disk refuses this one." });
+    await install();
+    const refused = await nextDialog();
+    assert.match(refused.detail, /server did not stop cleanly/u, "a last save that the disk refused");
+    assert.equal(await act("smoke.servers"), 3);
+    await until(serverUp, "the server runs again");
+    kept = (await api(`/chats/${chat.id}/messages`)).length;
+  }
+  console.log("[update] No install while the data folder moves, or after a stop that did not save everything.");
+
+  // ── The install ──
+  await api(`/chats/${chat.id}/messages`, { role: "user", content: "Saved by the stop before the install." });
+  kept += 1;
+  await install();
+  await afterInstall(kept);
+  await quit();
+
+  // A server that cannot open the data, because a newer version wrote it: the update is what helps.
+  const manifest = join(data, "storage", "manifest.json");
+  const format = readFileSync(manifest, "utf8");
+  writeFileSync(manifest, JSON.stringify({ ...JSON.parse(format), version: 9_999 }));
+  writeFileSync(appImage, "the old version");
+  rmSync(startedAs, { force: true });
+  await start({ installed: true });
+  assert.equal((await fetch(`${origin}/api/health`)).status, 503, "the server explains that it cannot open the data");
+  await until(async () => (await entry("update")) !== null, "the check finds the new version there too");
+  await install();
+  await afterInstall(0);
+  await quit();
+  console.log("[update] The update starts after the server's clean stop, and the chat is there after it.");
+
+  /**
+   * What each system does with the test's file. On Linux it is the new AppImage and starts, and the old app is started
+   * again here. macOS's updater refuses it (the app is not signed), and Windows does not start it: the app says so and
+   * its server comes back.
+   * @param {number} messages What the chat has then; 0 when the server cannot open the data.
+   */
+  async function afterInstall(messages) {
+    if (process.platform === "linux") {
+      const { closed, socket } = /** @type {NonNullable<typeof app>} */ (app);
+      const gone = sleep(60_000, "still running", { ref: false });
+      // The app waits for the inspector's connection before it exits.
+      await until(() => existsSync(appImage) && readFileSync(appImage).equals(good), "the new AppImage is in place");
+      socket.close();
+      assert.notEqual(await Promise.race([closed, gone]), "still running", "the old version ended");
+      app = null;
+      await until(() => existsSync(startedAs), "the new version started");
+      const [started, ...args] = readFileSync(startedAs, "utf8").trim().split("\n");
+      assert.equal(started, appImage, "under the old file's name");
+      assert.ok(args.includes(`--user-data-dir=${profile}`), "with the old version's arguments");
+      assert.deepEqual(beside(), [], "no copy is left beside it");
+      if (messages === 0) return;
+      await start();
+    } else {
+      const dialog = await nextDialog();
+      assert.equal(dialog.message, notUpdated);
+      assert.match(dialog.detail, /^The update failed: /u);
+      console.log(`[update] ${process.platform} refused the test's file: ${dialog.detail}`);
+      if (messages === 0) return;
+      await until(serverUp, "the server runs again");
+    }
+    const contents = (await api(`/chats/${chat.id}/messages`)).map((/** @type {any} */ { content }) => content);
+    assert.equal(contents.length, messages, `the chat has its ${messages} messages: ${contents.join(" | ")}`);
+    assert.equal(contents.at(-1), "Saved by the stop before the install.");
+  }
+  console.log("[update] Update smoke passed.");
+} catch (error) {
+  if (app) process.stderr.write(`${app.output()}\n`);
+  throw error;
+} finally {
+  app?.child.kill("SIGKILL");
+  feed.closeAllConnections();
+  feed.close();
+  rmSync(scratch, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+}

@@ -994,12 +994,15 @@ async function superviseServer() {
     child.stderr?.on("data", (chunk) => process.stderr.write(chunk));
     server = child;
     serverReady = false;
+    // It cannot open the data and only says why: it has nothing to save, and an update may be what it needs.
+    let blocked = false;
     child.on("message", (/** @type {{ type?: unknown, blocked?: unknown } | null} */ message) => {
       if (message?.type !== "marinara:ready") return;
+      blocked = message.blocked === true;
       // A quit during startup can reach the server before it listens for the stop message: ask again.
       if (quitting) return void child.send(STOP_MESSAGE);
       // The first start on a moved data folder: from here on the new folder is in force, or the app goes back.
-      if (move?.placed && !newFolderWorks(move, message.blocked === true)) return askServerToStop();
+      if (move?.placed && !newFolderWorks(move, blocked)) return askServerToStop();
       serverReady = true;
       if (!ready) {
         showWindow();
@@ -1034,7 +1037,8 @@ async function superviseServer() {
       continue;
     }
     if (installing) {
-      if (await installNow(installing, lastCode === 0 && !!dataDir && stoppedCleanly(dataDir, child.pid))) return;
+      const saved = blocked || (lastCode === 0 && !!dataDir && stoppedCleanly(dataDir, child.pid));
+      if (await installNow(installing, saved)) return;
       continue;
     }
     if (lastCode === RESTART_EXIT_CODE || restartAfterOutOfMemory(lastCode, startedAt)) continue;
@@ -2016,7 +2020,8 @@ async function checkForUpdates(/** @type {boolean} */ asked) {
 function updateProblem(error) {
   const reason = error instanceof UpdateError ? error.reason : "other";
   const message = String(/** @type {Error} */ (error)?.message ?? error);
-  logUpdate(`Failed (${reason}): ${message}`);
+  // One line: electron-updater's messages bring the answer's headers and a stack.
+  logUpdate(`Failed (${reason}): ${message.replaceAll(/\s+/gu, " ").slice(0, 400)}`);
   switch (reason) {
     case "offline":
       return text.updateOffline;
@@ -2047,6 +2052,8 @@ async function askAboutUpdate(asked = false) {
     !updating &&
     !quitting &&
     (asked || (!quiet && settings.updateAskedFor !== newVersion && !settlingMove && !move && visibleWindow()));
+  // The question is open already, maybe behind another window.
+  if (askingAboutUpdate && asked) return showWindow();
   if (askingAboutUpdate || !mayAskNow()) return;
   askingAboutUpdate = true;
   try {
@@ -2111,7 +2118,8 @@ async function installUpdate(/** @type {string} */ version) {
       session: updateRequests(),
       signal: cancelled.signal,
       onProgress: (bytes, total) => progress?.show(text.downloaded(size(bytes), size(total)), bytes / total),
-      logger: { info: logUpdate, warn: logUpdate, error: logUpdate },
+      // What it calls an error is thrown too, and updateProblem logs that.
+      logger: { info: logUpdate, warn: logUpdate, error() {} },
     });
   } catch (error) {
     problem = cancelled.signal.aborted ? text.updateCancelled : updateProblem(error);

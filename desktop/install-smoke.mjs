@@ -1,53 +1,59 @@
 // @ts-check
 // Installs the installers that package.mjs --installers built for this system the way a person does, without prompts,
 // and runs smoke.mjs --packaged and the first run's takeover-smoke.mjs on the installed program, so the installed app
-// passes the same checks as the packaged folder. On Windows and Linux it installs and removes the app on this machine: run it on a test machine or in CI.
+// passes the same checks as the packaged folder. On Windows and Linux it installs and removes the app on this machine:
+// run it on a test machine or in CI. Then an older version updates itself to the one in the folder (roundTrip below), on
+// Windows, with the AppImage, and on macOS when the app is signed.
 //
 // Usage: node install-smoke.mjs <folder with the installers> [--appimage]
 // - Windows: runs the NSIS installer silently and finds the program through its Start menu entry. After the smoke
-//   test it runs the quiet uninstall command that Installed apps lists, and checks that the program, the Start menu
+//   tests and the round trip it runs the quiet uninstall command that Installed apps lists, and checks that the program, the Start menu
 //   entry and the uninstall entry are gone while a file put in the data folder (%APPDATA%\Marinara Engine\data)
 //   beforehand is still there.
 // - macOS: mounts the dmg, copies the app out to a temporary folder, unmounts it and smoke-tests the copy. The zip
-//   must unpack to the same app.
+//   must unpack to the same app. The round trip needs a signed app, which uses this account's own data folder.
 // - Linux: installs the deb with apt (through sudo), smoke-tests /opt/Marinara Engine/marinara-engine and removes the
 //   package. Then it starts the AppImage as a person does and reports whether its window got Chromium's sandbox: the
 //   AppImage's launcher adds --no-sandbox where unprivileged user namespaces are blocked, as on a stock Ubuntu 24.04.
-//   With --appimage it smoke-tests the AppImage instead, which needs those namespaces (on Ubuntu 24.04:
-//   sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0).
+//   With --appimage it smoke-tests the AppImage instead and runs its round trip, which needs those namespaces (on
+//   Ubuntu 24.04: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0).
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import {
   appendFileSync,
+  chmodSync,
+  closeSync,
+  createReadStream,
   existsSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
   readdirSync,
   readFileSync,
   readlinkSync,
   rmSync,
   writeFileSync,
+  writeSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { createServer as createHttpServer } from "node:http";
+import { createRequire } from "node:module";
+import { homedir, tmpdir } from "node:os";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { freePort, NO_UPDATES } from "./smoke-app.mjs";
+import { freePort, launchApp, NO_UPDATES } from "./smoke-app.mjs";
+import { downloadsFolder, installerName } from "./updates.mjs";
 
 const desktop = import.meta.dirname;
 const folder = resolve(process.argv[2] ?? "");
 const { version } = JSON.parse(readFileSync(join(desktop, "../package.json"), "utf8"));
 const scratch = mkdtempSync(join(tmpdir(), "marinara-install-smoke-"));
 
-/**
- * An installer, under the name package.mjs gives it.
- * @param {"windows" | "macos" | "linux"} system
- * @param {string} extension
- */
-function installer(system, extension) {
-  const file = join(folder, `Marinara-Engine-${version}-${system}-${process.arch}.${extension}`);
+/** This system's installer, under the name package.mjs gives it. @param {string} extension */
+function installer(extension) {
+  const file = join(folder, installerName(version, extension));
   assert.ok(existsSync(file), `${file} is missing: run node package.mjs --installers --out ${folder} first`);
   return file;
 }
@@ -94,6 +100,200 @@ async function waitFor(check, milliseconds) {
   return check();
 }
 
+// ── The round trip ──
+/** Older than any release, and as long as the real number, so it takes that one's place in the packed app. */
+const older = version.replace(/^\d/u, "0");
+
+/** Gives a copy of the app the older version number. Nothing else in it differs. @param {string} resources */
+function makeOlder(resources) {
+  const file = join(resources, "app.asar");
+  const packed = readFileSync(file);
+  const { name } = JSON.parse(readFileSync(join(desktop, "package.json"), "utf8"));
+  const line = `"version": "${version}"`;
+  const at = packed.indexOf(line, packed.indexOf(`"name": "${name}"`));
+  assert.ok(at > 0, `${file} names its version`);
+  packed.write(line.replace(version, older), at);
+  writeFileSync(file, packed);
+}
+
+/**
+ * A stand-in for the Engine's releases on this computer, with the files in the folder as the newest release. It answers
+ * a request for a part of a file, as GitHub does. The older version's block map is this version's, because its installer
+ * was the same file.
+ */
+async function serveReleases() {
+  const feed = { address: "", bytes: 0, hasOlder: false, close: () => {} };
+  const server = createHttpServer((request, response) => {
+    const { pathname } = new URL(String(request.url), "http://127.0.0.1");
+    const [, tag, name = ""] = /^\/(?:latest\/download|download\/v([^/]+))\/([^/]+)$/u.exec(pathname) ?? [];
+    const file = join(folder, tag === older ? name.replaceAll(older, version) : name);
+    const there = name && [undefined, version, ...(feed.hasOlder ? [older] : [])].includes(tag) && existsSync(file);
+    if (!there) return void response.writeHead(404).end();
+    const { size } = lstatSync(file);
+    const range = /^bytes=(\d+)-(\d*)$/u.exec(String(request.headers.range));
+    const [start, end] = [Number(range?.[1] ?? 0), range?.[2] ? Number(range[2]) : size - 1];
+    feed.bytes += end - start + 1;
+    response.writeHead(range ? 206 : 200, {
+      "content-length": end - start + 1,
+      ...(range ? { "content-range": `bytes ${start}-${end}/${size}` } : {}),
+    });
+    createReadStream(file, { start, end }).pipe(response);
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  feed.address = `http://127.0.0.1:${/** @type {import("node:net").AddressInfo} */ (server.address()).port}`;
+  feed.close = () => {
+    server.closeAllConnections();
+    server.close();
+  };
+  return feed;
+}
+
+/**
+ * An older version updates itself to this one: it asks the stand-in after "Check for updates now", downloads after the
+ * one question, stops its server and installs, and the new version starts by itself with the chat the older one had. The
+ * new version is not started from here, so the automatic check is off for it, and it asks nobody.
+ * @param {object} what
+ * @param {string} what.program What starts the older version.
+ * @param {string[]} [what.args]
+ * @param {string} what.profile Its user-data folder, which must not hold anyone's data.
+ * @param {(update: () => Promise<{ message: string, detail: string }>) => Promise<void>} [what.refused] Runs updates
+ *   that must fail first.
+ * @param {() => void} what.quit Asks the new version to quit.
+ */
+async function roundTrip({ program, args = [], profile, refused, quit }) {
+  const data = join(profile, "data");
+  assert.ok(!existsSync(join(data, "storage")), `${data} holds data already: run this on a test machine`);
+  mkdirSync(data, { recursive: true });
+  const port = await freePort();
+  const origin = `http://127.0.0.1:${port}`;
+  writeFileSync(join(data, ".env"), `HOST=127.0.0.1\nPORT=${port}\nMARINARA_NOTICES_ENABLED=false\n`);
+  const settings = { checkForUpdates: false, keepRunning: false };
+  writeFileSync(join(profile, "desktop-settings.json"), JSON.stringify(settings));
+  const stub = join(scratch, "round-trip-stub.cjs");
+  writeFileSync(
+    stub,
+    `const { app, dialog } = require("electron");
+globalThis.shown = [];
+dialog.showMessageBox = async (...args) => {
+  const { message, detail, buttons } = args.at(-1);
+  const answer = ["Install and restart", "Start fresh"].find((button) => buttons.includes(button));
+  if (!answer) shown.push({ message, detail });
+  return { response: answer ? buttons.indexOf(answer) : 0, checkboxChecked: false };
+};
+// The new version must not wait for a debugger too.
+const { relaunch } = app;
+app.relaunch = (options) =>
+  relaunch.call(app, { ...options, args: options.args.filter((arg) => !arg.startsWith("--inspect")) });
+`,
+  );
+  const feed = await serveReleases();
+  const app = await launchApp(program, args, {
+    ...{ stub, cwd: scratch },
+    env: { ...process.env, MARINARA_DESKTOP_UPDATE_FEED: feed.address },
+  });
+  const answers = () =>
+    fetch(`${origin}/api/health`).then(
+      ({ ok }) => ok,
+      () => false,
+    );
+  /** @param {string} path @param {unknown} [body] @returns {Promise<any>} */
+  const api = async (path, body) => {
+    const response = await fetch(`${origin}/api${path}`, {
+      ...(body === undefined ? {} : { method: "POST", body: JSON.stringify(body) }),
+      headers: { "content-type": "application/json", "x-marinara-csrf": "1", connection: "close" },
+    });
+    assert.ok(response.ok, `${path} answered ${response.status}`);
+    return response.json();
+  };
+  const checkNow = () =>
+    app.evaluate(
+      `void require(require("node:path").join(require("electron").app.getAppPath(), "main.mjs")).trayMenu.getMenuItemById("check-now").click()`,
+    );
+  const log = () => {
+    const file = join(data, "logs", "server.log");
+    return existsSync(file) ? readFileSync(file, "utf8") : "";
+  };
+  try {
+    assert.ok(await waitFor(answers, 120_000), "the older version's server answered");
+    assert.ok(log().includes(`--- Marinara Engine ${older} started at`), "the older version runs");
+    const chat = await api("/chats", { name: "Kept over the update", mode: "conversation", characterIds: [] });
+    const content = "Written with the older version.";
+    await api(`/chats/${chat.id}/messages`, { role: "user", content });
+    await refused?.(async () => {
+      await checkNow();
+      assert.ok(await waitFor(() => app.evaluate("shown.length > 0"), 300_000), "the update that must fail ends");
+      return JSON.parse(await app.evaluate("JSON.stringify(shown.shift())"));
+    });
+    assert.ok(await answers(), "the older version still runs");
+    feed.hasOlder = true;
+    feed.bytes = 0;
+    await checkNow();
+    // An app with an inspector session waits for it to close before it exits.
+    app.socket.close();
+    const started = await waitFor(() => log().includes(`--- Marinara Engine ${version} started at`), 600_000);
+    assert.ok(started, `the new version started by itself. The older one said:\n${app.output()}`);
+    assert.ok(await waitFor(answers, 120_000), "the new version's server answered");
+    const [message] = await api(`/chats/${chat.id}/messages`);
+    assert.equal(message?.content, content, "the chat is there after the update");
+    assert.ok(await waitFor(() => !existsSync(join(downloadsFolder(), "pending")), 60_000), "the download was removed");
+    const size = (/** @type {number} */ bytes) => `${(bytes / 2 ** 20).toFixed(1)} MiB`;
+    const plan = /Full: .*/u.exec(app.output())?.[0] ?? "no block map was used";
+    const finding =
+      `The ${process.platform} app updated itself from ${older} to ${version} and kept its data. It downloaded ` +
+      `${size(feed.bytes)} (${plan}); the two builds differ only in their version number.`;
+    console.log(`[install] ${finding}`);
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${finding}\n\n`);
+    quit();
+    assert.ok(await waitFor(async () => !(await answers()), 60_000), "the new version quit");
+  } catch (error) {
+    console.error(app.output(), log().slice(-5_000));
+    throw error;
+  } finally {
+    app.child.kill("SIGKILL");
+    feed.close();
+  }
+}
+
+/** Asks the app's own process to quit, not its helpers or its server. @param {(command: string) => boolean} isApp */
+function endApp(isApp) {
+  for (const line of run("ps", ["-axww", "-o", "pid=,command="]).split("\n")) {
+    const [, pid, command = ""] = /^\s*(\d+)\s+(.*)$/u.exec(line) ?? [];
+    if (isApp(command) && !/--type=|index\.js/u.test(command)) process.kill(Number(pid), "SIGTERM");
+  }
+}
+
+/** The AppImage of an older version, packed with electron-builder's own tool and options, updates itself. */
+async function updateAppImage() {
+  const builder = createRequire(createRequire(import.meta.url).resolve("electron-builder"));
+  const { getAppImageTools } = builder("app-builder-lib/out/toolsets/linux");
+  const { buildBlockMap } = builder("app-builder-lib/out/targets/blockmap/blockmap");
+  const { Arch } = builder("builder-util");
+  const current = installer("AppImage");
+  const unpacked = join(scratch, "squashfs-root");
+  run(current, ["--appimage-extract"], { cwd: scratch, stdio: "ignore" });
+  makeOlder(join(unpacked, "resources"));
+  const offset = Number(run(current, ["--appimage-offset"]));
+  const program = join(scratch, "apps", "Marinara Engine.AppImage");
+  mkdirSync(dirname(program));
+  const { mksquashfs } = await getAppImageTools("1.0.3", Arch.x64);
+  const options = ["-all-root", "-noappend", "-no-progress", "-quiet", "-no-xattrs", "-no-fragments"];
+  run(mksquashfs, [unpacked, program, "-offset", String(offset), ...options]);
+  const file = openSync(program, "r+");
+  writeSync(file, readFileSync(current).subarray(0, offset), 0, offset, 0);
+  closeSync(file);
+  chmodSync(program, 0o755);
+  await buildBlockMap(program, "deflate");
+  rmSync(unpacked, { recursive: true });
+  const profile = join(scratch, "round-trip");
+  await roundTrip({
+    ...{ program, profile, args: [`--user-data-dir=${profile}`] },
+    quit: () => endApp((command) => command.includes("/marinara-engine ") && command.includes(profile)),
+  });
+  assert.deepEqual(readFileSync(program), readFileSync(current), "the AppImage is the new one, under its old name");
+  assert.deepEqual(readdirSync(dirname(program)), ["Marinara Engine.AppImage"], "and nothing is left beside it");
+}
+
 /** @param {string} script */
 const powershell = (script) => run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script]);
 
@@ -115,7 +315,7 @@ async function windows() {
   const kept = join(appData, "Marinara Engine", "data", "install-smoke.txt");
   mkdirSync(dirname(kept), { recursive: true });
   writeFileSync(kept, "The uninstaller leaves the data folder alone.\n");
-  const setup = installer("windows", "exe");
+  const setup = installer("exe");
   // SignPath signs the installer only when its version resource names the product and the Engine's version
   // (signpath-artifact-configuration.xml).
   const details = JSON.parse(
@@ -142,6 +342,29 @@ async function windows() {
     `[install] Installed ${entry.DisplayName} in ${dirname(program)}; desktop shortcut: ${existsSync(desktopShortcut)}`,
   );
   smoke(program);
+
+  // The installed app, made older. With another publisher named in its app-update.yml it refuses this installer, whether
+  // that is signed or not; with the file it came with it installs it.
+  const resources = join(dirname(program), "resources");
+  const updateSettings = join(resources, "app-update.yml");
+  const ours = readFileSync(updateSettings, "utf8");
+  makeOlder(resources);
+  await roundTrip({
+    program,
+    profile: join(appData, "Marinara Engine"),
+    async refused(update) {
+      const other = { provider: "generic", url: "http://127.0.0.1/", publisherName: ["Someone Else"] };
+      const updaterCacheDirName = basename(downloadsFolder());
+      writeFileSync(updateSettings, JSON.stringify({ ...other, updaterCacheDirName }));
+      const { message, detail } = await update();
+      assert.equal(message, "Marinara Engine was not updated");
+      assert.match(detail, /was not signed by the publisher of Marinara Engine/u);
+      writeFileSync(updateSettings, ours);
+      console.log("[install] An installer that the expected publisher did not sign was refused.");
+    },
+    // The window closes, and with Keep running off the app quits with it.
+    quit: () => spawnSync("taskkill", ["/IM", basename(program)]),
+  });
 
   // For example: "C:\Users\me\AppData\Local\Programs\...\Uninstall Marinara Engine.exe" /currentuser /S
   const [, uninstaller = "", options = ""] = /^"([^"]+)"\s*(.*)$/u.exec(entry.QuietUninstallString) ?? [];
@@ -181,11 +404,11 @@ function contents(top, at = top, entries = {}) {
   return entries;
 }
 
-function macos() {
+async function macos() {
   const volume = join(scratch, "volume");
   const app = join(scratch, "Applications", "Marinara Engine.app");
   mkdirSync(volume);
-  run("hdiutil", ["attach", "-nobrowse", "-readonly", "-noautoopen", "-mountpoint", volume, installer("macos", "dmg")]);
+  run("hdiutil", ["attach", "-nobrowse", "-readonly", "-noautoopen", "-mountpoint", volume, installer("dmg")]);
   try {
     assert.ok(lstatSync(join(volume, "Applications")).isSymbolicLink(), "the dmg offers the Applications folder");
     // A person drags the app to Applications; ditto copies it the same way, with its links and signature.
@@ -193,11 +416,24 @@ function macos() {
   } finally {
     run("hdiutil", ["detach", volume]);
   }
-  smoke(join(app, "Contents", "MacOS", "Marinara Engine"));
+  const program = join(app, "Contents", "MacOS", "Marinara Engine");
+  smoke(program);
+  const whole = contents(app);
   const unzipped = join(scratch, "zip");
-  run("ditto", ["-x", "-k", installer("macos", "zip"), unzipped]);
-  assert.deepEqual(contents(join(unzipped, "Marinara Engine.app")), contents(app), "the zip holds the dmg's app");
+  run("ditto", ["-x", "-k", installer("zip"), unzipped]);
+  assert.deepEqual(contents(join(unzipped, "Marinara Engine.app")), whole, "the zip holds the dmg's app");
   console.log("[install] The zip unpacks to the same app as the dmg.");
+  if (!readFileSync(join(app, "Contents", "Resources", "app.asar")).includes('"marinaraSigned": true')) {
+    return console.log("[install] No round trip: an unsigned macOS app cannot replace itself.");
+  }
+  rmSync(unzipped, { recursive: true });
+  makeOlder(join(app, "Contents", "Resources"));
+  await roundTrip({
+    program,
+    profile: join(homedir(), "Library", "Application Support", "Marinara Engine"),
+    quit: () => endApp((command) => command.startsWith(program)),
+  });
+  assert.deepEqual(contents(app), whole, "the app is the new one, with its signature whole");
 }
 
 /**
@@ -241,8 +477,11 @@ async function startAppImage(appImage) {
 }
 
 async function linux() {
-  if (process.argv.includes("--appimage")) return smoke(installer("linux", "AppImage"));
-  const deb = installer("linux", "deb");
+  if (process.argv.includes("--appimage")) {
+    smoke(installer("AppImage"));
+    return updateAppImage();
+  }
+  const deb = installer("deb");
   const name = run("dpkg-deb", ["--field", deb, "Package"]);
   run("sudo", ["DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", deb], { stdio: "inherit" });
   const program = "/opt/Marinara Engine/marinara-engine";
@@ -253,12 +492,14 @@ async function linux() {
   smoke(program);
   run("sudo", ["DEBIAN_FRONTEND=noninteractive", "apt-get", "remove", "-y", name], { stdio: "inherit" });
   assert.ok(!existsSync(program), "apt removed the program");
-  await startAppImage(installer("linux", "AppImage"));
+  await startAppImage(installer("AppImage"));
 }
 
 try {
+  // The update files beside the installers name them with their size and hash.
+  run(process.execPath, [join(desktop, "update-file.mjs"), folder, "--check"], { stdio: "inherit" });
   if (process.platform === "win32") await windows();
-  else if (process.platform === "darwin") macos();
+  else if (process.platform === "darwin") await macos();
   else await linux();
   console.log("[install] Install smoke passed.");
 } finally {
