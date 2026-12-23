@@ -3,11 +3,13 @@
 // up, and on the router; status, headers and body bytes must match. Then the Engine's whole route table registers on
 // the router, and real requests get the same answers from both hosts.
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import nodeFs, { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
+import { syncBuiltinESMExports } from "node:module";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { Readable } from "node:stream";
+import { fileURLToPath } from "node:url";
 import { makeTempStore } from "../fixtures/temp-store.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
@@ -1080,7 +1082,24 @@ async function routeTable(app: Any) {
   return routes.sort();
 }
 
-const engineFastify = (await buildApp()) as Any;
+/**
+ * app.ts's own app, without the client: it serves packages/client/dist when the checkout has a build there, and then
+ * answers a path no route has with the client's own 404. The router serves no client, so none is found here either.
+ */
+async function buildApiOnlyApp() {
+  const clientIndex = fileURLToPath(new URL("../../../packages/client/dist/index.html", import.meta.url));
+  const findsFile = existsSync;
+  nodeFs.existsSync = (path) => path !== clientIndex && findsFile(path);
+  syncBuiltinESMExports();
+  try {
+    return await buildApp();
+  } finally {
+    nodeFs.existsSync = findsFile;
+    syncBuiltinESMExports();
+  }
+}
+
+const engineFastify = (await buildApiOnlyApp()) as Any;
 await engineFastify.ready();
 const engineRouter = await buildHostApp();
 // x-request-id is a new UUID on every request; both hosts count against one rate limit; @fastify/cors's headers are
@@ -1629,9 +1648,108 @@ async function stalledReaderCases() {
   }
 }
 
+// A reply that never ends by itself: the stand-in counts the requests it got and the ones the Engine let go of.
+const ENDLESS = "[endless]";
+const endless = { asked: 0, letGo: 0 };
+
+/**
+ * A dry run whose client leaves (#11270): the provider is told to stop, streamed or not. A client that left while the
+ * run was still being prepared counts too.
+ */
+async function leavingDryRunCases() {
+  const { RawResponse } = await import("../../../packages/server/src/host-router/raw.js");
+  if (!engineFastify.server.listening) await engineFastify.listen({ host: "127.0.0.1", port: 0 });
+  const origin = `http://127.0.0.1:${(engineFastify.server.address() as AddressInfo).port}`;
+  const db = (await getDB()) as Any;
+  const select = db.select;
+  const connection = await createConnectionsStorage(db).create({
+    name: "Endless fixture",
+    provider: "custom",
+    baseUrl: `${provider.origin}/v1`,
+    model: "fixture",
+    apiKey: "fixture",
+  });
+  // The Engine ends a response once its run is over, also when nobody is there to read it.
+  let ended = 0;
+  const countEnds = (response: Any) => {
+    const end = response.end;
+    response.end = function (...args: unknown[]) {
+      ended += 1;
+      return end.apply(this, args);
+    };
+    return () => (response.end = end);
+  };
+  const seeResponse = (_request: unknown, response: http.ServerResponse) => void countEnds(response);
+  engineFastify.server.on("request", seeResponse);
+  const restoreEnd = countEnds(RawResponse.prototype);
+  const within = async (what: string, condition: () => boolean) => {
+    const deadline = Date.now() + 15_000;
+    while (!condition()) {
+      assert.ok(Date.now() < deadline, `${what} within 15 s: ${JSON.stringify({ ...endless, ended })}`);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+  };
+  try {
+    for (const host of ["fastify", "router"] as const) {
+      const engine = host === "fastify" ? engineFastify : engineRouter;
+      for (const streaming of [true, false]) {
+        for (const leaves of ["while the model writes", "while the run is prepared"] as const) {
+          const label = `${host}, ${streaming ? "streamed" : "not streamed"}, the client leaves ${leaves}`;
+          const made = await engine.inject({
+            method: "POST",
+            url: "/api/chats",
+            payload: { name: label, mode: "roleplay", connectionId: connection.id },
+          });
+          assert.equal(made.statusCode, 200, made.body);
+          Object.assign(endless, { asked: 0, letGo: 0 });
+          const leaving = new AbortController();
+          const request = {
+            method: "POST",
+            headers: JSON_BODY,
+            body: JSON.stringify({ chatId: made.json().id, userMessage: ENDLESS, streaming }),
+            signal: leaving.signal,
+          };
+          if (leaves === "while the run is prepared") {
+            // The route's first look at the store, once it has the request.
+            db.select = (...args: unknown[]) => {
+              db.select = select;
+              leaving.abort();
+              return select.apply(db, args);
+            };
+          }
+          ended = 0;
+          const answer: Promise<Response> =
+            host === "fastify"
+              ? fetch(`${origin}/api/generate/dryRun`, request)
+              : engineRouter.handle(new Request("http://localhost/api/generate/dryRun", request));
+          const left = answer.then((response) => response.text()).catch(() => "left");
+          if (leaves === "while the model writes") {
+            await within(`${label}: the provider is asked`, () => endless.asked === 1);
+            assert.equal(endless.letGo, 0, `${label}: a client that stays keeps its reply coming`);
+            leaving.abort();
+            await within(`${label}: the provider is let go`, () => endless.letGo === 1);
+          }
+          await within(`${label}: the run ends`, () => ended > 0);
+          await within(`${label}: no request is left at the provider`, () => endless.letGo === endless.asked);
+          assert.equal(await left, "left", label);
+        }
+      }
+    }
+  } finally {
+    db.select = select;
+    restoreEnd();
+    engineFastify.server.off("request", seeResponse);
+  }
+}
+
 const provider = await startFakeProvider((_request, response, body) => {
   response.writeHead(200, { "content-type": "text/event-stream" });
   if (body.includes(FLOOD)) return sendFlood(response);
+  if (body.includes(ENDLESS)) {
+    endless.asked += 1;
+    response.on("close", () => (endless.letGo += 1));
+    return response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: "On and on." } }] })}\n\n`);
+  }
   response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: "Streamed reply." } }] })}\n\n`);
   response.end(
     `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
@@ -1849,6 +1967,10 @@ const cases = [
   {
     name: "a reply read slowly waits at the provider and not in the Engine, until it is read, stopped or left",
     run: slowReaderCases,
+  },
+  {
+    name: "a dry run whose client leaves lets go of the provider",
+    run: leavingDryRunCases,
   },
   {
     name: "a reader that takes nothing holds a reply for a limited time",

@@ -2,18 +2,19 @@ name: Mobile App
 
 # The Android app (mobile/): its type-check and Prettier, then a debug APK with the Engine's core inside, uploaded to
 # the run (never to a release), and an unsigned release build that must hold none of the debug build's entry to the
-# core. Then checks on an Android emulator. First the app's native HTTP for the Engine's core, against a test server on
-# the runner. Then the Engine's files in the app's own folder: the contract's cases through the app's channel, timings,
-# who can reach the files, and a write cut short by stopping the app. Then the core itself in its own web view, driven
-# through the app's relay: its start, requests, streams, the app's life and the numbers. Then the client: connect to an
-# Engine started on the runner, relaunch straight into it, sign in through the app's own dialog, save files from a
-# stand-in site into Downloads, then change server and see the Engine's Home. The iPhone and iPad app gets the check of
-# the Engine's files and the same client checks on iOS simulators (ios-simulator, see mobile/README.md). Runs when the
-# app, the core bundle's build or this workflow changes. The check job runs the type-check and Prettier for every such
-# change and works out which app the pull request's files reach, from the lists in its step "Find the apps the change
-# reaches": the Android jobs run only for a change that reaches the Android app and the iPhone job only for one that
-# reaches the iPhone app. A job left out shows as skipped. The manual run runs every job, on the branch picked under
-# "Use workflow from".
+# core. Both APKs must carry the backup rules: the Engine's data folder moves to a new phone, and nothing goes to a
+# cloud backup. Then checks on an Android emulator. First what Android copies off the phone under those rules. Then the
+# app's native HTTP for the Engine's core, against a test server on the runner. Then the Engine's files in the app's own
+# folder: the contract's cases through the app's channel, timings, who can reach the files, and a write cut short by
+# stopping the app. Then the core itself in its own web view, driven through the app's relay: its start, requests,
+# streams, the app's life and the numbers. Then the client: connect to an Engine started on the runner, relaunch
+# straight into it, sign in through the app's own dialog, save files from a stand-in site into Downloads, then change
+# server and see the Engine's Home. The iPhone and iPad app gets the check of the Engine's files and the same client
+# checks on iOS simulators (ios-simulator, see mobile/README.md). Runs when the app, the core bundle's build or this
+# workflow changes. The check job runs the type-check and Prettier for every such change and works out which app the
+# pull request's files reach, from the lists in its step "Find the apps the change reaches": the Android jobs run only
+# for a change that reaches the Android app and the iPhone job only for one that reaches the iPhone app. A job left out
+# shows as skipped. The manual run runs every job, on the branch picked under "Use workflow from".
 on:
   workflow_dispatch:
   pull_request:
@@ -87,6 +88,7 @@ jobs:
                   scripts/build-web-core.mjs | \
                   scripts/web-core-switch.mjs | \
                   mobile/scripts/emulator-* | \
+                  mobile/scripts/check-backup-rules.mjs | \
                   mobile/scripts/http-check-server.mjs | \
                   scripts/perf/setup-android.sh)
                   android=true ;;
@@ -214,6 +216,12 @@ jobs:
           ls -la "$release" "$debug"
           unzip -lv "$debug" | awk 'NR > 3 && $8 ~ /^assets\/core\// { core += $3 } END { printf "The core in the APK: %.1f MB compressed\n", core / 1e6 }'
 
+      # Read out of both APKs: only the Engine's data folder, only in a transfer to another phone.
+      - name: Check what the APKs let Android back up
+        run: |
+          node mobile/scripts/check-backup-rules.mjs mobile/android/app/build/outputs/apk/debug/app-debug.apk \
+            mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
+
       # The APK must carry the Engine's version up to any - or + and the build number that `pnpm version:sync` keeps.
       - name: Name the APK
         id: apk
@@ -301,6 +309,15 @@ jobs:
 
       - name: Boot the emulator
         run: scripts/perf/setup-android.sh --no-smoke
+
+      # Android's own backup service, through the emulator's local test transport. Nothing leaves the emulator.
+      - name: Check what Android copies off the phone
+        timeout-minutes: 10
+        env:
+          APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          node mobile/scripts/emulator-backup.mjs "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Runs before the Engine check, which ends with the emulator gone. The emulator reaches the check's own test server
       # at 10.0.2.2 and at the runner's network address, so one request can be pinned to each.

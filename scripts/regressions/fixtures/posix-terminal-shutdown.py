@@ -27,9 +27,12 @@ with tempfile.TemporaryDirectory(prefix="marinara-terminal-shutdown-") as temp:
     env["LOG_FORMAT"] = "json" if node_env == "production" else "pretty"
     child, master = pty.fork()
     if child == 0:
-        os.chdir(root)
-        os.execve(node, [node, "scripts/run-server.mjs", "--import", loader,
-                         "packages/server/src/index.ts"], env)
+        # Start in packages/server, as start.sh and this regression's other servers do. tsx caches its output by the
+        # tsconfig of the folder it starts in, so from the repository root the first server here was transpiled all
+        # over again: 5 s more on CI's Linux, and 10 to over 30 s in all on macOS Intel, where the next took 4 to 20.
+        os.chdir(Path(root) / "packages/server")
+        os.execve(node, [node, str(Path(root) / "scripts/run-server.mjs"), "--import", loader,
+                         str(Path(root) / "packages/server/src/index.ts")], env)
     output = b""
     server_pid = None
     status = None
@@ -47,9 +50,9 @@ with tempfile.TemporaryDirectory(prefix="marinara-terminal-shutdown-") as temp:
             time.sleep(0.025)
 
     try:
-        # Starting from source takes about 20 s on the slowest CI runner (macOS Intel), so allow 30 (within
-        # the caller's 50 s).
-        deadline = time.monotonic() + 30
+        # The same 60 s the regression gives its other starts of the server from source, within the caller's 90 s. On
+        # the slowest CI runner (macOS Intel) a start takes 4 to 20 s with a warm tsx cache, and once took 30.
+        deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
             pump()
             for line in output.decode(errors="replace").splitlines():
@@ -59,7 +62,7 @@ with tempfile.TemporaryDirectory(prefix="marinara-terminal-shutdown-") as temp:
                     break
             if server_pid:
                 break
-        assert server_pid, output.decode(errors="replace")
+        assert server_pid, "The server did not start within 60 s:\n" + output.decode(errors="replace")
         if node_env == "development":
             assert b"\x1b[" in output, "Development must exercise the real colored pino-pretty worker"
         assert (data / "storage/.writer-lease").exists()
