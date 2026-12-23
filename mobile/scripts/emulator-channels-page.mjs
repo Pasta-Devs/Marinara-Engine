@@ -15,6 +15,7 @@ const EVERY_MS = 20;
 /** How long after a port's last message its answers may still come: longer than any wait measured. */
 const LEAVE_MS = 3_000;
 const FILE = "qc-channels.bin";
+const PIECE = 64 * 1024;
 /** @param {number} ms */
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -120,13 +121,27 @@ if (typeof scope.WorkerGlobalScope === "function" && scope instanceof scope.Work
     await files.write(FILE, new Uint8Array(1024));
     return {
       flush: async () => undefined,
-      /** GET /<ms>: the time every 20 ms for that long, then a line with what was timed meanwhile. */
-      handleRelayed: async (/** @type {{ path: string }} */ { path }) => ({
+      /**
+       * GET /<ms>: the time every 20 ms for that long, then a line with what was timed meanwhile. GET /send/<bytes>: that
+       * many bytes. POST /take: reads its body.
+       */
+      handleRelayed: async (
+        /** @type {{ path: string, body: ReadableStream<Uint8Array> | null }} */ { path, body: upload },
+      ) => ({
         status: 200,
         statusText: "OK",
         headers: [],
         body: new ReadableStream({
           async start(controller) {
+            if (upload) {
+              const reader = upload.getReader();
+              while (!(await reader.read()).done);
+              return controller.close();
+            }
+            if (path.startsWith("/send/")) {
+              for (let left = Number(path.slice(6)); left > 0; left -= PIECE) controller.enqueue(new Uint8Array(PIECE));
+              return controller.close();
+            }
             const until = Date.now() + Number(path.slice(1));
             const ticks = setInterval(() => controller.enqueue(encoder.encode(`${Date.now()};`)), EVERY_MS);
             const timed = Promise.all([timeFiles(files, until), timeHttp(http, String(settings.SERVER), until)]);
