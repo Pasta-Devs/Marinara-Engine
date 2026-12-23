@@ -9,5 +9,7 @@ export type Shape = WebVersionOf<typeof Web, typeof Platform>;
 
 export const isStdoutTerminal: typeof Platform.isStdoutTerminal = () => false;
 export const probeStdoutWrite: typeof Platform.probeStdoutWrite = () => {};
+export const isStdoutNonBlocking: typeof Platform.isStdoutNonBlocking = () => false;
+export const writeStdoutNow: typeof Platform.writeStdoutNow = (bytes) => bytes.subarray(bytes.length);
 export const writeStdoutUntil: typeof Platform.writeStdoutUntil = () => true;
 export const awaitThreadPool: typeof Platform.awaitThreadPool = () => {};
