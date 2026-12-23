@@ -34,7 +34,7 @@ const GATES = {
   "InterfaceServer.<init>": { callers: ["InterfaceServer.open"] },
 };
 /** Text of the debug entry and its driver. */
-const DEBUG_TEXT = ["net.marinaraengine.app.core-driver", "coreFloor", "MarinaraCoreEntry"];
+const DEBUG_TEXT = ["net.marinaraengine.app.core-driver", "coreFloor", "MarinaraCoreEntry", "marinara-socket-probe"];
 const DEBUG_FILE = "assets/core/check.html";
 
 const [debugApk, releaseApk] = process.argv.slice(2);

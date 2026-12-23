@@ -134,7 +134,7 @@ async function exitWithLog(format: LogFormat, exit: LogExit, output: string, rea
         DATA_DIR: dir,
         MARINARA_ENV_FILE: join(dir, "log-exit.env"),
         // One thread, so a write waits its turn behind other work.
-        ...(output === "ended" ? { UV_THREADPOOL_SIZE: "1" } : {}),
+        ...(output === "ended" || output === "busy" ? { UV_THREADPOOL_SIZE: "1" } : {}),
       },
       stdio: ["ignore", "pipe", "pipe"],
       windowsHide: true,
@@ -164,8 +164,11 @@ async function exitWithLog(format: LogFormat, exit: LogExit, output: string, rea
     writeFileSync(`${record}.go`, "", "utf8");
     let startedAt = 0;
     while (!startedAt) {
+      // Asked before the record is read: the "ended" child records its exit and is gone a few milliseconds later, which
+      // on a busy Windows runner fits between the two.
+      const running = isRunning(pid);
       startedAt = Number(recorded(/^exiting (\d+)$/mu) ?? 0);
-      assert.ok(startedAt || isRunning(pid), `${name}: the child ended without an exit:\n${errors}`);
+      assert.ok(startedAt || running, `${name}: the child ended without an exit:\n${errors}`);
       await sleep(5);
     }
     if (reader === "late") {
@@ -207,17 +210,27 @@ for (const format of logFormats) {
       });
     }
   }
-  // An output that takes them: every line arrives whole and in order, in each of these runs.
+  // An output that takes them: every line arrives whole, once and in order, in each of these runs.
   const lastLines = ["saves written", "server closed", "stopped"];
+  const linesArrive = async (exit: LogExit, output: string, reader: LogReader, fillers: number) => {
+    const { name, text } = await exitWithLog(format, exit, output, reader);
+    const line = /filler (\d+) (x+) end|\[shutdown\] ([a-z ]+)/gu;
+    const arrived = [...text.matchAll(line)].map((match) => match[3] ?? `${match[1]}, ${match[2]!.length} long`);
+    const size = output === "long" ? 300_000 : 1_000;
+    const logged = [...Array.from({ length: fillers }, (_, filler) => `${filler}, ${size} long`), ...lastLines];
+    assert.deepEqual(arrived, logged, `${name}: every line arrives, whole, once and in order`);
+  };
+  if (format === "json") {
+    // One line that is longer than a pipe holds goes out in parts, and the process exits after the first of them.
+    logCases.push(() => linesArrive("exit", "long", "reading", 1));
+    // The reader comes back while the thread pool is still busy with other work. A line that waits there too would go
+    // out after the exit began, unseen by the logger. On Windows a write waits in a full pipe, so none is tried again.
+    if (process.platform !== "win32") logCases.push(() => linesArrive("held", "busy", "late", 300));
+  }
   for (let run = 0; run < 12; run++) {
     // The pipe is full when the process exits, and its reader comes back 100 ms later. In every second run the exit falls
     // into the moment in which the stream tries the pipe again.
-    logCases.push(async () => {
-      const { name, text } = await exitWithLog(format, run % 2 ? "held" : "exit", "full", "late");
-      const arrived = [...text.matchAll(/filler (\d+) x{1000} end|\[shutdown\] ([a-z ]+)/gu)].map((m) => m[1] ?? m[2]);
-      const logged = [...Array.from({ length: 300 }, (_, line) => String(line)), ...lastLines];
-      assert.deepEqual(arrived, logged, `${name}: every line arrives, whole and in order`);
-    });
+    logCases.push(() => linesArrive(run % 2 ? "held" : "exit", "full", "late", 300));
     // Something ends the process as soon as the logger's exit listener has run.
     logCases.push(async () => {
       const { name, elapsed, text } = await exitWithLog(format, "exit", "ended", "reading");
