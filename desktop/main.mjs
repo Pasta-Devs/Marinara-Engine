@@ -88,6 +88,7 @@ import {
 import {
   appImageFile,
   DOWNLOAD_PAGE,
+  downloadsFolder,
   downloadUpdate,
   isNewer,
   newestVersion,
@@ -238,6 +239,8 @@ const text = {
     "Choose another folder.",
   inProgram: (/** @type {string} */ folder, /** @type {string} */ program) =>
     `${folder} is inside the app's own program folder, ${program}, which every update replaces. Choose another folder.`,
+  inDownloads: (/** @type {string} */ folder, /** @type {string} */ downloads) =>
+    `${folder} is inside ${downloads}, where the app downloads updates and deletes files. Choose another folder.`,
   cannotRead: (/** @type {string} */ folder, /** @type {string} */ detail) =>
     `Marinara Engine cannot read ${folder}: ${detail}. Choose another folder.`,
   cannotWrite: (/** @type {string} */ folder, /** @type {string} */ detail) =>
@@ -372,6 +375,12 @@ const text = {
   dataInProgram: (/** @type {string} */ path, /** @type {string} */ program) =>
     `${path} is inside the app's own program folder, ${program}, which an update replaces. Quit Marinara Engine, move ` +
     "it to another place, set its full path where the app starts, then try again.",
+  dataInDownloads: (/** @type {string} */ path, /** @type {string} */ downloads) =>
+    `${path} is inside ${downloads}, where the app downloads updates and deletes files. Quit Marinara Engine, move it ` +
+    "to another place, set its full path where the app starts, then try again.",
+  dataNotNamed:
+    "Its server has not said where it keeps your data, so the app cannot tell whether an update would delete it. Wait " +
+    "until Marinara Engine has started, or quit it and start it again, then try again.",
 };
 
 // The shell's own settings, in one file in the user-data folder. They are read before the app is ready, because
@@ -597,8 +606,13 @@ let newVersion = null;
 let updating = null;
 /** @type {import("./updates.mjs").Update | null} The downloaded update the server is being stopped for. */
 let installing = null;
-/** @type {string | undefined} What the running server keeps in the program's own folder, which an update replaces. */
-let inProgramFolder;
+/**
+ * @type {string[] | null} The data folder, the store and the .env that the running server opened, as its ready message
+ * names them. Null until then, and with a server that names none.
+ */
+let opened = null;
+/** @type {ReturnType<typeof lostInUpdate>} What the app's own reading of the .env said when the server started. */
+let lostAtStart = null;
 
 /**
  * Copies everything this process writes to stdout and stderr, its server's output included, into the log file. Once
@@ -1000,7 +1014,7 @@ async function superviseServer() {
   while (true) {
     const startedAt = Date.now();
     if (!loadConnection()) return;
-    inProgramFolder = dataInProgramFolder();
+    lostAtStart = lostInUpdate(readFolders());
     // ponytail: fork with ELECTRON_RUN_AS_NODE, not utilityProcess, because the server speaks Node's IPC (its ready
     // message, the stop message) and starts process.execPath for its own Node helpers. A packaged app must keep
     // Electron's RunAsNode fuse on, or move this to utilityProcess with a parentPort bridge.
@@ -1026,11 +1040,13 @@ async function superviseServer() {
     child.stderr?.on("data", (chunk) => process.stderr.write(chunk));
     server = child;
     serverReady = false;
+    opened = null;
     // It cannot open the data and only says why: it has nothing to save, and an update may be what it needs.
     let blocked = false;
-    child.on("message", (/** @type {{ type?: unknown, blocked?: unknown } | null} */ message) => {
+    child.on("message", (/** @type {{ type?: unknown, blocked?: unknown, folders?: any } | null} */ message) => {
       if (message?.type !== "marinara:ready") return;
       blocked = message.blocked === true;
+      opened = namedFolders(message.folders);
       // A quit during startup can reach the server before it listens for the stop message: ask again.
       if (quitting) return void child.send(STOP_MESSAGE);
       // The first start on a moved data folder: from here on the new folder is in force, or the app goes back.
@@ -1528,6 +1544,8 @@ function placeRefusalText(refusal) {
       return text.samePlace(refusal.folder, refusal.current);
     case "in-program":
       return text.inProgram(refusal.folder, refusal.program);
+    case "in-downloads":
+      return text.inDownloads(refusal.folder, refusal.downloads);
     case "unreadable":
       return text.cannotRead(refusal.folder, refusal.detail);
     case "unwritable":
@@ -1559,7 +1577,13 @@ function moveLines(from, to, { bytes, files, links }) {
 
 /** Checks a chosen folder against the data folder in use. @param {string} picked @param {string} from */
 const checkPlace = (picked, from) =>
-  prepareMove(picked, { dataDir: from, storageDir: storeOf(from), programFolder, env: process.env });
+  prepareMove(picked, {
+    dataDir: from,
+    storageDir: storeOf(from),
+    programFolder,
+    downloads: downloadsFolder(),
+    env: process.env,
+  });
 
 /** The window, when it is on the screen: a message box belongs to it then. */
 const visibleWindow = () => (window?.isVisible() && !window.isMinimized() ? window : null);
@@ -2007,8 +2031,8 @@ function startUpdateChecks() {
   if (!app.isPackaged) return;
   const named = process.env.MARINARA_DESKTOP_UPDATE_FEED;
   if (named) logUpdate(`MARINARA_DESKTOP_UPDATE_FEED is ${named}. Updates come from ${releases}`);
-  // What the update that brought this version left on the disk.
-  void removeDownload().catch(() => undefined);
+  // What the update that brought this version left on the disk. It stays while someone's data may be in there with it.
+  if (!updateRefusal()) void removeDownload().catch(() => undefined);
   scheduleUpdateChecks();
 }
 
@@ -2121,25 +2145,50 @@ async function askAboutUpdate(asked = false) {
   }
 }
 
-/** Data an update would delete: a data folder, store or .env that a relative path puts in the program's own folder. */
-function dataInProgramFolder() {
+/** The folders of a ready message (openedFolders in the server), or null when one is missing. @param {any} folders */
+function namedFolders(folders) {
+  const paths = [folders?.dataDir, folders?.storageDir, folders?.envFile];
+  return paths.every((path) => typeof path === "string" && isAbsolute(path)) ? paths : null;
+}
+
+/** The data folder, the .env and the store that the next server would open, by the app's own reading of the .env. */
+function readFolders() {
   const [named, alias] = storageSettings(envFile);
   const store = resolve(settingsFolder, (named ?? alias)?.trim() || join(dataDir ?? "", "storage"));
-  return [dataDir ?? "", envFile, store].find((path) => placeIn(programFolder, path) !== null);
+  return [dataDir ?? "", envFile, store];
+}
+
+/**
+ * The first of these paths that an update would delete, and what it is in: the program's own folder, which the update
+ * replaces, or the updater's folder for downloads, where the app deletes files.
+ * @param {string[]} paths
+ */
+function lostInUpdate(paths) {
+  for (const within of [programFolder, downloadsFolder()]) {
+    const path = paths.find((path) => placeIn(within, path) !== null);
+    if (path !== undefined) return { path, within };
+  }
+  return null;
 }
 
 /** Why no update may start or be installed now, or null. */
 function updateRefusal() {
   if (moving()) return text.updateDuringMove;
-  // What the running server uses, and what the next one would: the .env may name another place by now.
-  const inProgram = inProgramFolder ?? dataInProgramFolder();
-  return inProgram ? text.dataInProgram(inProgram, programFolder) : null;
+  // Only the server knows what it opened: the .env can have changed between the app's reading of it and the server's.
+  if (!opened) return text.dataNotNamed;
+  // The app's own readings only add reasons: when the server started, and now, for what the next one would open.
+  const lost = lostInUpdate(opened) ?? lostAtStart ?? lostInUpdate(readFolders());
+  return lost && (lost.within === programFolder ? text.dataInProgram : text.dataInDownloads)(lost.path, lost.within);
 }
 
 /** The person's yes: downloads the update and checks it, then stops the server. Until then nothing has changed. */
 async function installUpdate(/** @type {string} */ version) {
   const refusal = updateRefusal();
-  if (refusal) return showOnceReady("warning", text.notUpdated, refusal);
+  // Said at once: a server that is not ready may never be.
+  if (refusal) {
+    const answer = { type: /** @type {const} */ ("warning"), message: text.notUpdated, detail: refusal };
+    return void showMessage({ ...answer, buttons: [text.ok], noLink: true }, visibleWindow());
+  }
   updating = version;
   updateTrayMenu();
   const cancelled = new AbortController();
@@ -2172,7 +2221,7 @@ async function installUpdate(/** @type {string} */ version) {
   // The server may have restarted meanwhile: one that is starting does not hear the stop message yet.
   whenServerReady(() => {
     if (quitting) return;
-    // After a restart of its own the server may keep its data somewhere else.
+    // The server may have restarted meanwhile and opened other folders.
     const late = updateRefusal();
     if (late) {
       ready.discard();

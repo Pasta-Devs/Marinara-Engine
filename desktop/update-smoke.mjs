@@ -18,7 +18,11 @@
 // - the install, on a copy of the app that is made to look installed: refused while the data folder is being moved or
 //   when the server does not stop cleanly, and after a clean stop handed to the system's own way of changing the app
 //   (on Linux the new AppImage starts; macOS and Windows refuse the test's file, and the app comes back). The chat made
-//   before is there after each of them.
+//   before is there after each of them;
+// - data that an update would delete: an update is refused while the data is in the program's folder or in the folder
+//   for downloads, by what the running server said it opened, also when the .env changed between the app's reading of it
+//   and the server's and changed back since; no update either while the server has not said it. A start leaves data in
+//   the folder for downloads alone, and Move data folder does not put any there.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
@@ -27,6 +31,7 @@ import {
   chmodSync,
   copyFileSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -39,6 +44,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { isDeepStrictEqual } from "node:util";
 import { freePort, launchApp, quitApp } from "./smoke-app.mjs";
 import {
   DOWNLOAD_PAGE,
@@ -222,7 +228,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const smoke = (globalThis.smoke = {
   answers: JSON.parse(process.env.SMOKE_ANSWERS), shown: [], opened: [], visible: true, clock: 0, hourly: null, servers: 0, pick: null, kill: false,
-  unlock: null, cancelAt: null, menuWhileDownloading: null,
+  unlock: null, cancelAt: null, menuWhileDownloading: null, envForServer: null, readies: 0, ready: (message) => message,
 });
 // The app looks at the clock every hour. The test moves the clock and calls it.
 const { setInterval, clearInterval } = globalThis;
@@ -266,14 +272,24 @@ app.on("browser-window-created", (_event, window) => {
     return send(code, ...rest);
   };
 });
-// The server: how often it started, a stop that kills it (it then says nothing about its saves), and a folder that is
-// writable again before the next one starts.
+// The server: how often it started and said it is ready, what the app hears then, a stop that kills it (it then says
+// nothing about its saves), a folder that is writable again before the next one starts, and a .env that changes after the
+// app read it and before the server does.
 const { fork } = childProcess;
 childProcess.fork = (...args) => {
   if (smoke.unlock) fs.chmodSync(smoke.unlock, 0o755);
   smoke.unlock = null;
+  if (smoke.envForServer) fs.writeFileSync(...smoke.envForServer);
+  smoke.envForServer = null;
   smoke.servers += 1;
   const child = fork(...args);
+  const emit = child.emit.bind(child);
+  child.emit = (event, message, ...rest) => {
+    if (event !== "message" || message?.type !== "marinara:ready") return emit(event, message, ...rest);
+    const heard = emit(event, smoke.ready(message), ...rest);
+    smoke.readies += 1;
+    return heard;
+  };
   const send = child.send.bind(child);
   child.send = (message, ...rest) => {
     if (!smoke.kill || message?.type !== "marinara:stop") return send(message, ...rest);
@@ -311,9 +327,15 @@ let app = /** @type {Awaited<ReturnType<typeof launchApp>> | null} */ (null);
 
 /**
  * Starts the app and waits for its server.
- * @param {{ args?: string[], installed?: boolean, answers?: string[], profile?: string }} [options]
+ * @param {Parameters<typeof launch>[0]} [options]
  */
-async function start({ args = [], installed = false, answers = [], profile: folder = profile } = {}) {
+async function start(options) {
+  await launch(options);
+  await until(serverUp, "the server answers");
+}
+
+/** @param {{ args?: string[], installed?: boolean, answers?: string[], profile?: string }} [options] */
+async function launch({ args = [], installed = false, answers = [], profile: folder = profile } = {}) {
   app = await launchApp(packaged, [...args, `--user-data-dir=${folder}`], {
     ...{ cwd: scratch, stub },
     env: {
@@ -331,7 +353,7 @@ async function start({ args = [], installed = false, answers = [], profile: fold
       ...(installed ? { SMOKE_INSTALLED: "1", APPIMAGE: appImage, APPDIR: dirname(packaged) } : {}),
     },
   });
-  await until(serverUp, "the server answers");
+  return app;
 }
 
 async function serverUp() {
@@ -721,24 +743,139 @@ try {
   await quit();
   console.log("[update] The update starts after the server's clean stop, and the chat is there after it.");
 
+  // ── Data that an update would delete ──
   // A server that has its store in the program's folder, which an update replaces, though its .env names no place there
   // any more.
+  writeFileSync(manifest, format);
   const inProgram = join(dirname(packaged), "update-smoke-store");
   const env = readFileSync(join(data, ".env"), "utf8");
-  writeFileSync(join(data, ".env"), `${env}FILE_STORAGE_DIR=${inProgram.replaceAll("\\", "/")}\n`);
+  const envNaming = (/** @type {string} */ store) => `${env}FILE_STORAGE_DIR=${store.replaceAll("\\", "/")}\n`;
+  const offered = async () => {
+    await until(async () => (await entry("update")) !== null, "the check finds the new version");
+    asked();
+  };
+  writeFileSync(join(data, ".env"), envNaming(inProgram));
   try {
     await start({ installed: true });
     writeFileSync(join(data, ".env"), env);
-    await until(async () => (await entry("update")) !== null, "the check finds the new version");
-    asked();
+    await offered();
     await install();
-    assert.match((await nextDialog()).detail, /is inside the app's own program folder/u);
-    assert.deepEqual(asked(), [], "nothing is downloaded");
+    await refusedFor(/is inside the app's own program folder/u);
+    await quit();
+
+    // The same, though the app never read a .env that names the folder: that one was there only while the server read it.
+    await start({ installed: true });
+    await offered();
+    await act(`smoke.envForServer = ${JSON.stringify([join(data, ".env"), envNaming(inProgram)])}`);
+    await restartServer();
+    writeFileSync(join(data, ".env"), env);
+    const hidden = await api("/chats", { name: "In the program's folder", mode: "conversation", characterIds: [] });
+    await api(`/chats/${hidden.id}/messages`, { role: "user", content: "Only here." });
+    const before = await settled(inProgram);
+    assert.ok(before.size > 5, `the server has its store in ${inProgram}: ${[...before.keys()].join(", ")}`);
+    await install();
+    const dialog = await refusedFor(/is inside the app's own program folder/u);
+    const store = realpathSync.native(inProgram);
+    assert.ok(dialog.detail.startsWith(`${store} is inside`), `it names the folder ${store}: ${dialog.detail}`);
+    assert.deepEqual(await settled(inProgram), before, "every file of the store is what it was");
+    console.log(
+      `[update] The .env named the folder only while the server read it. ${dialog.message}: ${dialog.detail}`,
+    );
+
+    // A server that does not say what it opened, as an older one, and one that never says it is ready.
+    for (const ready of ["({ folders, ...message }) => message", "() => null"]) {
+      await act(`void (smoke.ready = ${ready})`);
+      await restartServer();
+      await install();
+      await refusedFor(/has not said where it keeps your data/u);
+    }
+
+    // The report of the server that runs now counts: this one has everything outside, so the update goes on.
+    await act("void (smoke.ready = (message) => message)");
+    await restartServer();
+    writeFileSync(appImage, "the old version");
+    rmSync(startedAs, { force: true });
+    await install();
+    await afterInstall(kept);
     await quit();
   } finally {
     rmSync(inProgram, { recursive: true, force: true, maxRetries: 10 });
   }
-  console.log("[update] No update while the server's data is in the program's own folder.");
+  console.log(
+    "[update] No update while the server's data is in the program's own folder, or while it does not say where.",
+  );
+
+  // The store in the folder for downloads, which someone put there by hand.
+  mkdirSync(pending, { recursive: true });
+  const inDownloads = join(pending, "update-smoke-store");
+  writeFileSync(join(data, ".env"), envNaming(inDownloads));
+  await start({ installed: true });
+  await offered();
+  const byHandThere = await settled(inDownloads);
+  assert.ok(byHandThere.size > 5, `a start leaves the store alone: ${[...byHandThere.keys()].join(", ")}`);
+  await install();
+  await refusedFor(/, where the app downloads updates and deletes files\. /u);
+  assert.deepEqual(await settled(inDownloads), byHandThere, "every file of the store is what it was");
+  await quit();
+  rmSync(pending, { recursive: true });
+  writeFileSync(join(data, ".env"), env);
+
+  // Move data folder does not put it there.
+  for (const to of [pending, join(downloads, "Marinara Engine Data")]) {
+    const move = await launch({ args: [`--move-data-to=${to}`] });
+    await until(async () => move.output().includes("[ERROR]") || (await serverUp()), "the app refuses the move");
+    // The app waits for the inspector's connection before it exits.
+    move.socket.close();
+    const ended = await Promise.race([move.closed, sleep(20_000, "still running", { ref: false })]);
+    assert.equal(ended, 2, `a move into ${to} is refused:\n${move.output()}`);
+    assert.match(move.output(), /, where the app downloads updates and deletes files\. /u);
+    assert.equal(existsSync(to), false, "nothing is made there");
+    app = null;
+  }
+  assert.ok(existsSync(manifest), "the data is where it was");
+  console.log(
+    "[update] Data in the folder for downloads stays, stops an update, and Move data folder puts none there.",
+  );
+
+  /** Restarts the server the way Settings → Advanced does, and waits until the app heard that it is ready. */
+  async function restartServer() {
+    const readies = await act("smoke.readies");
+    await api("/admin/restart", { confirm: true });
+    await until(async () => (await act("smoke.readies")) > readies, "the server starts again");
+  }
+
+  /** The next dialog says that there is no update, for this reason, and nothing was downloaded. @param {RegExp} reason */
+  async function refusedFor(reason) {
+    const dialog = await nextDialog();
+    assert.equal(dialog.message, notUpdated);
+    assert.match(dialog.detail, reason);
+    assert.deepEqual(asked(), [], "nothing is downloaded");
+    return dialog;
+  }
+
+  /**
+   * Every file of a store with the hash of its contents, once the server has written what it still had to: twice the
+   * same, over more than the five seconds after which it writes its message index.
+   */
+  async function settled(/** @type {string} */ folder) {
+    const read = () => {
+      /** @type {Map<string, string>} */
+      const files = new Map();
+      for (const name of readdirSync(folder, { recursive: true, encoding: "utf8" }).sort()) {
+        const path = join(folder, name);
+        // A file that goes away meanwhile is one the server is still writing.
+        if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) continue;
+        files.set(name, createHash("sha256").update(readFileSync(path)).digest("hex"));
+      }
+      return files;
+    };
+    for (let last = read(); ;) {
+      await sleep(6_000);
+      const now = read();
+      if (isDeepStrictEqual(now, last)) return now;
+      last = now;
+    }
+  }
 
   /**
    * What each system does with the test's file. On Linux it is the new AppImage and starts, and the old app is started

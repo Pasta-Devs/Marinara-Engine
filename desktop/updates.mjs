@@ -225,7 +225,7 @@ function removeCopy(/** @type {string} */ beside) {
 /**
  * Removes what the last update left, once this version runs: its download, or its copy beside the AppImage when the app
  * ended in the middle. What the next download builds on stays. It tries again for half a minute: on Windows the
- * installer may still run from there.
+ * installer may still run from there. main.mjs leaves it out while someone's data may be in the updater's folder.
  */
 export async function removeDownload() {
   await rm(join(downloadsFolder(), "pending"), { recursive: true, force: true, maxRetries: 5, retryDelay: 2_000 });

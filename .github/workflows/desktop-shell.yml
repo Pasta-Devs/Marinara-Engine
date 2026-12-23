@@ -27,8 +27,9 @@ on:
       - packages/server/src/platform/shutdown-signals.ts
       # What the first run reads of an old install: its store's writer lease and the storage format.
       - packages/server/src/platform/writer-lease.ts
-      # What an update reads of the server's stop: whether everything was saved.
+      # What an update reads of the server: the folders it opened, and whether its stop saved everything.
       - packages/server/src/index.ts
+      - packages/server/src/platform/storage-blocked-server.ts
       - packages/server/src/platform/session-postmortem.ts
       - storage-format.json
       - packages/server/package.json
