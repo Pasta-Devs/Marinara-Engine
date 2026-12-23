@@ -177,12 +177,12 @@ try {
     });
     const reviewId = created.approval!.id!;
     const sidecar = join(dir, "journal", "pending", `${reviewId}.json`);
-    const originalRenameSync = fs.renameSync;
-    fs.renameSync = ((from, to) => {
+    const originalRename = fs.promises.rename;
+    fs.promises.rename = (async (from, to) => {
       if (from === sidecar)
         throw Object.assign(new Error(`EACCES: permission denied, rename '${sidecar}'`), { code: "EACCES" });
-      return originalRenameSync(from, to);
-    }) as typeof fs.renameSync;
+      return originalRename(from, to);
+    }) as typeof fs.promises.rename;
     syncBuiltinESMExports();
     let failure: unknown;
     try {
@@ -190,7 +190,7 @@ try {
     } catch (err) {
       failure = err;
     } finally {
-      fs.renameSync = originalRenameSync;
+      fs.promises.rename = originalRename;
       syncBuiltinESMExports();
     }
     assert.ok(failure, "Keep fails closed when the review file cannot be retired");

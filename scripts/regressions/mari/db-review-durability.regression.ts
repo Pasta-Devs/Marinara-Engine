@@ -51,16 +51,16 @@ function cardView(output: unknown): Record<string, unknown> {
 const sidecarPath = (dir: string, id: string) => join(dir, "journal", "pending", `${id}.json`);
 
 async function withRenameFailure<T>(sourcePath: string, action: () => Promise<T>): Promise<T> {
-  const originalRenameSync = fs.renameSync;
+  const originalRename = fs.promises.rename;
   let restored = false;
   const restore = () => {
     if (restored) return;
-    fs.renameSync = originalRenameSync;
+    fs.promises.rename = originalRename;
     syncBuiltinESMExports();
     restored = true;
   };
 
-  fs.renameSync = ((source, destination) => {
+  fs.promises.rename = (async (source, destination) => {
     if (source === sourcePath) {
       throw Object.assign(new Error(`EBUSY: resource busy or locked, rename '${sourcePath}'`), {
         code: "EBUSY",
@@ -68,8 +68,8 @@ async function withRenameFailure<T>(sourcePath: string, action: () => Promise<T>
         syscall: "rename",
       }) as NodeJS.ErrnoException;
     }
-    return originalRenameSync(source, destination);
-  }) as typeof fs.renameSync;
+    return originalRename(source, destination);
+  }) as typeof fs.promises.rename;
   syncBuiltinESMExports();
 
   try {

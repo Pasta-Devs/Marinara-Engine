@@ -468,9 +468,41 @@ try {
         started = await startPhone(backend);
         assert.deepEqual(await history(), reasons, "the history is read from its file");
         assert.deepEqual(await saved(), changed);
-        const approvals = await ask(started.core, "GET", "/api/professor-mari/workspace/approvals");
-        assert.equal(approvals.json.length, 4, approvals.text);
-        for (const { id } of approvals.json) {
+        const reviews = async () => (await ask(started!.core, "GET", "/api/professor-mari/workspace/approvals")).json;
+        assert.equal((await reviews()).length, 4);
+
+        // Storage that refuses her files for once costs no undo copy: neither one it did not read at the start, nor one
+        // it did not move when the change was kept.
+        const kept = journal.find((path) => path.startsWith("storage/journal/pending/"))!;
+        const refuse = (...calls: Array<"read" | "readPart" | "rename">) => {
+          for (const call of calls) {
+            const real = backend[call].bind(backend) as (path: string, ...rest: Any[]) => Promise<Any>;
+            const refusing = async (path: string, ...rest: Any[]) => {
+              if (path === kept) throw Object.assign(new Error("EIO: i/o error"), { code: "EIO" });
+              return real(path, ...rest);
+            };
+            Object.assign(backend, { [call]: refusing });
+          }
+          // Back to the class's own.
+          return () => calls.forEach((call) => Reflect.deleteProperty(backend, call));
+        };
+        await started.core.close();
+        const readAgain = refuse("read", "readPart");
+        started = await startPhone(backend);
+        assert.equal((await reviews()).length, 3);
+        await started.core.close();
+        readAgain();
+        started = await startPhone(backend);
+        const open = await reviews();
+        assert.equal(open.length, 4, "the undo copy storage did not read is there at the next start");
+        const moveAgain = refuse("rename");
+        const id = kept.slice(kept.lastIndexOf("/") + 1, -".json".length);
+        const refused = await ask(started.core, "POST", `/api/professor-mari/workspace/approvals/${id}/approve`, {});
+        moveAgain();
+        assert.equal(refused.status, 500, refused.text);
+        assert.equal((await reviews()).length, 4, "a change whose undo copy stayed is not reported as kept");
+
+        for (const { id } of open) {
           const undone = await ask(started.core, "POST", `/api/professor-mari/workspace/approvals/${id}/reject`, {});
           assert.equal(undone.json.ok, true, undone.text);
         }

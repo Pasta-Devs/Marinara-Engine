@@ -1,8 +1,8 @@
 // The files Professor Mari's record changes leave under the storage folder's journal/ (#10605): one journal file per
 // change, the history, and one file per change that can still be undone. services/mari-db/mari-db.service.ts decides what
 // goes in them. Plain file work, so a phone runs this module as it is (platform-web/runs-unchanged.txt, #11270).
-import { existsSync, readdirSync, renameSync, rmSync } from "node:fs";
-import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { existsSync, readdirSync, rmSync } from "node:fs";
+import { appendFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { basename, join, resolve, sep } from "node:path";
 import { getFileStorageDir } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
@@ -84,12 +84,13 @@ export function safeRm(path: string): void {
   }
 }
 
-export function retirePendingSidecar(id: string): string | null {
+/** Awaited: a phone tells of a rename its storage refused only to a caller that waits for it. */
+export async function retirePendingSidecar(id: string): Promise<string | null> {
   const finalPath = pendingSidecarPath(id);
   if (!existsSync(finalPath)) return null;
   const retiredPath = `${finalPath}.${process.pid}.${newId()}.done`;
   try {
-    renameSync(finalPath, retiredPath);
+    await rename(finalPath, retiredPath);
     return retiredPath;
   } catch (err) {
     logger.warn(err, "[mari-db] failed to retire pending review %s", id);
@@ -97,9 +98,9 @@ export function retirePendingSidecar(id: string): string | null {
   }
 }
 
-/** Puts a retired review file back under its id. Throws when it cannot. */
-export function reactivatePendingSidecarFile(retiredPath: string, id: string): void {
-  renameSync(retiredPath, pendingSidecarPath(id));
+/** Puts a retired review file back under its id. Rejects when it cannot. */
+export async function reactivatePendingSidecarFile(retiredPath: string, id: string): Promise<void> {
+  await rename(retiredPath, pendingSidecarPath(id));
 }
 
 /** The pending reviews folder's file names, or null when the folder does not exist. */

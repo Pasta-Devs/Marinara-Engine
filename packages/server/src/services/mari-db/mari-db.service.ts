@@ -7345,7 +7345,7 @@ export class MariDbService {
     const record = this.pending.get(id);
     if (!record) return null;
     const approval = this.pendingView(record);
-    const retiredSidecar = retirePendingSidecar(id);
+    const retiredSidecar = await retirePendingSidecar(id);
     try {
       await this.restorePlan(record.plan);
     } catch (err) {
@@ -7509,7 +7509,7 @@ export class MariDbService {
       summary: summaryForChanges(rejectedChanges),
     };
 
-    const retiredSidecar = retirePendingSidecar(id);
+    const retiredSidecar = await retirePendingSidecar(id);
     try {
       await this.restoreChanges(rejectedChanges);
     } catch (err) {
@@ -11452,7 +11452,7 @@ export class MariDbService {
   private async reactivatePendingSidecar(record: PendingRecord, retiredPath: string | null): Promise<void> {
     if (!retiredPath) return;
     try {
-      reactivatePendingSidecarFile(retiredPath, record.id);
+      await reactivatePendingSidecarFile(retiredPath, record.id);
     } catch (renameErr) {
       logger.warn(renameErr, "[mari-db] failed to reactivate pending review %s by rename", record.id);
       try {
@@ -11471,7 +11471,7 @@ export class MariDbService {
   }
 
   private async deletePendingSidecar(id: string): Promise<void> {
-    const retiredPath = retirePendingSidecar(id);
+    const retiredPath = await retirePendingSidecar(id);
     this.discardRetiredPendingSidecar(retiredPath);
   }
 
@@ -11499,8 +11499,16 @@ export class MariDbService {
       for (const file of entries) {
         if (!file.endsWith(".json")) continue;
         const path = pendingSidecarFilePath(file);
+        let text: string;
         try {
-          const record = JSON.parse(await readPendingSidecarFile(path)) as PendingRecord;
+          text = await readPendingSidecarFile(path);
+        } catch (err) {
+          // Storage that did not give the file says nothing about the undo in it: the next start tries again.
+          logger.warn(err, "[mari-db] could not read pending review %s; keeping its file", file);
+          continue;
+        }
+        try {
+          const record = JSON.parse(text) as PendingRecord;
           const expiresMs = Date.parse(record?.expiresAt ?? "");
           const requestedMs = Date.parse(record?.requestedAt ?? "");
           // Reject anything that isn't a well-formed, filename-bound, unexpired review with a usable
@@ -11537,7 +11545,7 @@ export class MariDbService {
       for (const record of loaded) {
         if (!onlyEditsBuiltInMariCard(record)) continue;
         try {
-          const retiredPath = retirePendingSidecar(record.id);
+          const retiredPath = await retirePendingSidecar(record.id);
           this.pending.delete(record.id);
           this.discardRetiredPendingSidecar(retiredPath);
           retiredBuiltIn += 1;
@@ -11553,7 +11561,7 @@ export class MariDbService {
       let dropped = 0;
       for (const record of remaining.slice(0, dropCount)) {
         try {
-          const retiredPath = retirePendingSidecar(record.id);
+          const retiredPath = await retirePendingSidecar(record.id);
           this.pending.delete(record.id);
           this.discardRetiredPendingSidecar(retiredPath);
           dropped += 1;
