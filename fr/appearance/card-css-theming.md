@@ -244,9 +244,10 @@ Le nettoyage retire ces éléments pour des raisons de sécurité.
 | `@font-face` avec des URL externes | Seules les sources de police en `data:` sont conservées. Le nom de la famille est renommé, pour qu'il ne puisse pas remplacer les polices de l'application. |
 | `@import` | Aucun chargement de feuille de style externe. |
 | Sélecteurs `:has()` | Ils ne peuvent pas sonder des éléments hors du chat. |
-| Règles imbriquées et sélecteurs qui commencent par `~` ou `+` | Supprimés, pour que le CSS de fiche ne puisse pas sortir de sa portée. Écris des sélecteurs ordinaires. |
+| Règles imbriquées, `@scope` à l'intérieur d'une règle, déclarations placées directement dans `@scope` et sélecteurs qui commencent par `~` ou `+` | Supprimés, pour que le CSS de fiche ne puisse pas sortir de sa portée. Écris des sélecteurs ordinaires. |
+| Crochets, accolades ou point-virgule dans la condition de `@media`, `@supports` ou `@container`, hors guillemets | Le bloc entier est supprimé, comme avec `@supports selector([data-grouped])`. Les parenthèses sont autorisées. |
 | HTML dans `content:` | Le texte décoratif est autorisé, mais `<` et `>` sont retirés et le texte est limité à 200 caractères. `attr()` et `counter()` sont autorisés. |
-| `position: fixed` | Réécrit en `position: absolute`, donc pas de surcouche plein écran. |
+| `position: fixed`, ou une `position` qui n'est pas une valeur simple | `fixed` devient `absolute`, donc pas de surcouche plein écran. Une variable, une fonction ou un mot-clé comme `inherit` devient `static`. Écris `static`, `relative`, `absolute` ou `sticky`. |
 | `!important` | Retiré, pour que le CSS de fiche ne puisse pas forcer le remplacement des styles de l'application. |
 | Jetons du thème de l'application | Les jetons comme `--primary` et `--background` sont retirés, pour que le CSS de fiche ne puisse pas repeindre l'interface de l'application. |
 
@@ -412,8 +413,9 @@ Technical constraints:
 - Wrap roleplay-only CSS in @chat-mode roleplay { ... }, conversation-only in
   @chat-mode conversation { ... }; CSS outside applies everywhere.
 - Blocked: url(https://...), @import, :has(), !important, app theme tokens
-  (--primary, etc.). position: fixed becomes absolute. Use url(data:...) and
-  rgba() colors.
+  (--primary, etc.). Write position as a plain value: static, relative, absolute
+  or sticky. fixed becomes absolute; a variable, a function or a keyword such as
+  inherit becomes static. Use url(data:...) and rgba() colors.
 - [data-grouped] marks continuation messages, in Conversation mode ONLY
   (roleplay rows never carry it); there, use
   [data-card-css]:not([data-grouped]) for first-in-group.

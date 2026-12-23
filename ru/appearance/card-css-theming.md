@@ -244,9 +244,10 @@ Marinara переписывает ваш код CSS так, чтобы он до
 | `@font-face` с внешними адресами | Сохраняются только источники шрифтов вида `data:`. Название семейства переименовывается, чтобы оно не перебило шрифты приложения. |
 | `@import` | Внешние таблицы стилей не подключаются. |
 | Селекторы `:has()` | Так они не могут прощупывать элементы за пределами чата. |
-| Вложенные правила и селекторы, которые начинаются с `~` или `+` | Удаляются, чтобы Card CSS не мог выйти за пределы своей области. Пишите обычные селекторы. |
+| Вложенные правила, `@scope` внутри правила, объявления прямо в `@scope` и селекторы, которые начинаются с `~` или `+` | Удаляются, чтобы Card CSS не мог выйти за пределы своей области. Пишите обычные селекторы. |
+| Квадратные скобки, фигурные скобки или точка с запятой в условии `@media`, `@supports` или `@container` вне кавычек | Удаляется весь блок, как в случае `@supports selector([data-grouped])`. Круглые скобки разрешены. |
 | Код HTML в `content:` | Декоративный текст разрешен, но символы `<` и `>` вырезаются, а длина текста ограничена 200 символами. `attr()` и `counter()` разрешены. |
-| `position: fixed` | Переписывается в `position: absolute`, поэтому наложений на весь экран не будет. |
+| `position: fixed` или `position`, значение которого не указано напрямую | `fixed` заменяется на `absolute`, поэтому наложений на весь экран не будет. Переменная, функция или ключевое слово вроде `inherit` заменяется на `static`. Пишите `static`, `relative`, `absolute` или `sticky`. |
 | `!important` | Вырезается, поэтому Card CSS не может продавить стили приложения. |
 | Токены темы оформления приложения | Токены вида `--primary` и `--background` вырезаются, поэтому Card CSS не может перекрасить интерфейс приложения. |
 
@@ -412,8 +413,9 @@ Technical constraints:
 - Wrap roleplay-only CSS in @chat-mode roleplay { ... }, conversation-only in
   @chat-mode conversation { ... }; CSS outside applies everywhere.
 - Blocked: url(https://...), @import, :has(), !important, app theme tokens
-  (--primary, etc.). position: fixed becomes absolute. Use url(data:...) and
-  rgba() colors.
+  (--primary, etc.). Write position as a plain value: static, relative, absolute
+  or sticky. fixed becomes absolute; a variable, a function or a keyword such as
+  inherit becomes static. Use url(data:...) and rgba() colors.
 - [data-grouped] marks continuation messages, in Conversation mode ONLY
   (roleplay rows never carry it); there, use
   [data-card-css]:not([data-grouped]) for first-in-group.

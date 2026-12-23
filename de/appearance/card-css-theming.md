@@ -244,9 +244,10 @@ Der Sanitizer, der Card CSS bereinigt, entfernt aus Sicherheitsgründen Folgende
 | `@font-face` mit externen URLs | Erhalten bleiben nur Schriftquellen mit `data:`. Der Familienname wird umbenannt und kann so die App-Schriften nicht überschreiben. |
 | `@import` | Externe Stylesheets werden nicht geladen. |
 | `:has()`-Selektoren | So können sie keine Elemente außerhalb des Chats ausspähen. |
-| Verschachtelte Regeln und Selektoren, die mit `~` oder `+` beginnen | Werden verworfen, damit Card CSS nicht über seinen Geltungsbereich hinausgreift. Schreib gewöhnliche Selektoren. |
+| Verschachtelte Regeln, `@scope` innerhalb einer Regel, Deklarationen direkt in `@scope` und Selektoren, die mit `~` oder `+` beginnen | Werden verworfen, damit Card CSS nicht über seinen Geltungsbereich hinausgreift. Schreib gewöhnliche Selektoren. |
+| Eckige oder geschweifte Klammern oder ein Semikolon in der Bedingung von `@media`, `@supports` oder `@container`, außerhalb von Anführungszeichen | Der ganze Block wird verworfen, zum Beispiel bei `@supports selector([data-grouped])`. Runde Klammern sind erlaubt. |
 | HTML in `content:` | Dekorativer Text ist erlaubt, aber `<` und `>` werden entfernt, und der Text ist auf 200 Zeichen begrenzt. `attr()` und `counter()` sind erlaubt. |
-| `position: fixed` | Wird zu `position: absolute` umgeschrieben, damit keine bildschirmfüllenden Overlays entstehen. |
+| `position: fixed` oder eine `position`, die kein einfacher Wert ist | `fixed` wird zu `absolute`, damit keine bildschirmfüllenden Overlays entstehen. Eine Variable, eine Funktion oder ein Schlüsselwort wie `inherit` wird zu `static`. Schreib `static`, `relative`, `absolute` oder `sticky`. |
 | `!important` | Wird entfernt, damit Card CSS die App-Stile nicht erzwungen überschreibt. |
 | Theme-Tokens der App | Tokens wie `--primary` und `--background` werden entfernt, damit Card CSS die Oberfläche der App nicht umfärbt. |
 
@@ -412,8 +413,9 @@ Technical constraints:
 - Wrap roleplay-only CSS in @chat-mode roleplay { ... }, conversation-only in
   @chat-mode conversation { ... }; CSS outside applies everywhere.
 - Blocked: url(https://...), @import, :has(), !important, app theme tokens
-  (--primary, etc.). position: fixed becomes absolute. Use url(data:...) and
-  rgba() colors.
+  (--primary, etc.). Write position as a plain value: static, relative, absolute
+  or sticky. fixed becomes absolute; a variable, a function or a keyword such as
+  inherit becomes static. Use url(data:...) and rgba() colors.
 - [data-grouped] marks continuation messages, in Conversation mode ONLY
   (roleplay rows never carry it); there, use
   [data-card-css]:not([data-grouped]) for first-in-group.
