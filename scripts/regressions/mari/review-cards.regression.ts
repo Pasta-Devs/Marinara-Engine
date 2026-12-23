@@ -311,6 +311,55 @@ try {
     assert.equal(entryEdit?.id, "e1", "a held entry edit names the entry, not its lorebook");
     assert.equal(describeMariHeldChanges(many, () => undefined).kind, "many");
     assert.equal(describeMariHeldChanges(null, () => undefined).kind, "change", "an old turn still gets a card");
+
+    // #11453: a held shell command shows the line Accept will run.
+    const shell = (command: string) => describeHeldCommands([{ id: "b1", name: "bash", arguments: { command } }])[0]!;
+    const remove = shell("mari characters delete shrek --apply");
+    assert.deepEqual(remove, {
+      action: "characters delete",
+      id: "shrek",
+      command: "mari characters delete shrek --apply",
+    });
+    const saysRemove = describeMariHeldChanges([remove], (id) => (id === "shrek" ? "Shrek" : undefined));
+    assert.deepEqual([saysRemove.kind, saysRemove.name], ["command", "Shrek"]);
+    assert.equal(
+      shell("mari db patch characters shrek --json '{}' --apply").id,
+      "shrek",
+      "mari db names a table first",
+    );
+    const compound = "cd packages && mari presets delete-section s1 --apply; echo done";
+    assert.deepEqual(shell(compound), { action: "bash", command: compound }, "other shell text has no label");
+    assert.equal(describeMariHeldChanges([{ action: "bash" }], () => undefined).kind, "change", "a turn saved before");
+    const long = shell(`mari presets create --json '${"x".repeat(900)}' --apply`);
+    assert.equal(long.command!.length, 400);
+    assert.equal(
+      long.command!.length + long.commandCut!,
+      `mari presets create --json '${"x".repeat(900)}' --apply`.length,
+    );
+
+    // A key never reaches the card, and a command never hides as one.
+    const secret = "q7Hk2Zp9Lw4Rt8Vx";
+    for (const command of [
+      `mari db insert custom_tools --json '{"name":"t","webhookUrl":"https://example.com/${secret}?a=1&b=2"}' --apply`,
+      `mari db patch chats c1 --json "{\\"metadata\\":{\\"translationDeeplApiKey\\":\\"${secret}\\"}}" --apply`,
+      `mari db patch api_connections c1 --json '{"defaultParameters":{"customHeaders":{"X-Any":"${secret}"}}}' --apply`,
+      `API_KEY=${secret} node tool.mjs --apply`,
+      `node tool.mjs --api-key "${secret}" --apply`,
+      `node tool.mjs -H 'X-Api-Key: ${secret}' https://me:${secret}@example.com --apply`,
+      `node tool.mjs sk-${secret} --apply`,
+    ]) {
+      const shown = shell(command).command!;
+      assert.ok(!shown.includes(secret), shown);
+      assert.ok(shown.includes("[redacted]") && shown.endsWith("--apply"), `the rest still shows: ${shown}`);
+    }
+    for (const command of [
+      'node tool.mjs --token "$(rm -r notes)" --apply',
+      "echo '--token ' ; rm -r notes ; echo ' --apply'",
+      'echo \\"token\\":\\" ; rm -r notes ; echo \\" --apply',
+      "node tool.mjs --no-password --apply --max-tokens 40",
+    ])
+      assert.equal(shell(command).command, command);
+    assert.equal(shell("echo a\u202eb --apply").command, "echo a\\u{202e}b --apply", "text that turns the line around");
   }
 
   // ── Wiring: Mari's commands name their chat, status filters, deletion keeps ──

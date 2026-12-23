@@ -387,10 +387,15 @@ export interface MariSuggestionChip {
  * targets, its name when the command carries one, and the fields it sets (values cut short).
  */
 export interface MariHeldChange {
+  /** For a `mari` command sent alone, its group and action ("presets delete-section"). */
   action: string;
   id?: string;
   name?: string;
   fields?: Array<{ key: string; value: string }>;
+  /** A held shell command's line, as Accept runs it: cut short, with keys and tokens hidden. */
+  command?: string;
+  /** How many characters of `command` were cut off its end. */
+  commandCut?: number;
 }
 
 /**

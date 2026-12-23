@@ -525,6 +525,22 @@ try {
           assert.equal(shouldDeferRoundMutations({ permissionsMode, parsedAction, runAskedForApproval }), true, label);
         }
       }
+      // #11453: once it may run, a line with a changing mari command in it is refused before the shell sandbox. There
+      // the change cannot reach the server, and the rest of the line would still end with exit code 0.
+      if (host === "a computer") {
+        floors.activeRunPermissionsMode = "auto";
+        for (const command of [
+          "cd packages && mari presets delete-section nobody --apply; echo done",
+          "mari presets update nobody --apply | cat",
+          "sh -c 'mari theme update nobody --apply'; echo done",
+          "mari chats list ; mari image generate --prompt dusk",
+          "cd packages && mari characters delete nobody --apply",
+        ]) {
+          const { success, output } = await run(command);
+          assert.equal(success, false, command);
+          assert.match(output, /^mari CLI mutations cannot run inside the shell sandbox/u, command);
+        }
+      }
       floors.activeRunPermissionsMode = "plan";
       for (const command of reads) {
         const { output } = await run(command);

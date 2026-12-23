@@ -58,6 +58,8 @@ export const professorMariPromptSchema = z.object({
   replacement: mariReplacementSchema.optional(),
   // Retry keeps the original voice. Edits and regenerations reuse the ID with the current selection.
   retrySavedMessage: z.boolean().optional(),
+  // Accept only: her message whose card the user accepted. Held calls of any other message are not applied.
+  acceptedMessageId: z.string().min(1).max(100).optional(),
   // Send on a held queued message: the server takes it from the queue and uses ITS text, attachments, references
   // and context instead of the ones above.
   pendingMessageId: z.string().min(1).max(100).optional(),

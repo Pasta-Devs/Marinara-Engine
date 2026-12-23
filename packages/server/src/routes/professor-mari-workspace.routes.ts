@@ -432,6 +432,7 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
           existingUserMessageId,
           replacement: existingUserMessageId ? body.replacement : undefined,
           retrySavedMessage: body.retrySavedMessage,
+          acceptedMessageId: body.acceptedMessageId,
           context: message.context,
           mariPresetId: message.mariPresetId ?? body.mariPresetId ?? body.seasonalPackId,
           onUserMessageSaved,
