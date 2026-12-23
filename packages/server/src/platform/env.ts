@@ -40,20 +40,26 @@ let envFileKeys = new Set<string>();
  * line applies at the next start.
  */
 const START_KEYS = ["DATA_DIR", "FILE_STORAGE_DIR", "MARINARA_FILE_STORAGE_DIR", "MARINARA_PACKAGED_APP"];
-/** The .env's lines for them as last read, so a reload logs a changed line once. */
-let startKeyLines: Record<string, string | undefined> = {};
+type StartKeyLines = Record<string, string | undefined>;
+/** The .env's lines for them at the start and as last read. */
+let linesAtStart: StartKeyLines = {};
+let linesLastRead: StartKeyLines = {};
 
-/** Takes the start keys out of a parsed .env and returns the ones whose line changed since it was last read. */
-function takeStartKeys(parsed: Record<string, string>) {
-  const previous = startKeyLines;
-  startKeyLines = Object.fromEntries(START_KEYS.map((key) => [key, parsed[key]]));
+/** Takes the start keys out of a parsed .env and returns their lines. */
+function takeStartKeys(parsed: Record<string, string>): StartKeyLines {
+  const lines = Object.fromEntries(START_KEYS.map((key) => [key, parsed[key]]));
   for (const key of START_KEYS) delete parsed[key];
-  return START_KEYS.filter((key) => startKeyLines[key] !== previous[key]);
+  return lines;
 }
 
-/** The same at a reload, where a changed line needs a restart. Logged without its value: a path can hold a name. */
+/**
+ * The same at a reload, where a changed line needs a restart. It is logged once, unless it is the line of the start
+ * again, and without its value: a path can hold a person's name.
+ */
 function keepStartKeys(parsed: Record<string, string>) {
-  const changed = takeStartKeys(parsed);
+  const lines = takeStartKeys(parsed);
+  const changed = START_KEYS.filter((key) => lines[key] !== linesLastRead[key] && lines[key] !== linesAtStart[key]);
+  linesLastRead = lines;
   if (changed.length === 0) return;
   sharedLogger.warn(
     "[env-watcher] Changed in the .env, but takes effect only after a server restart: %s. Until then the server uses what it started with, so its folders stay the same.",
@@ -183,7 +189,7 @@ export function loadRuntimeEnv() {
       // dotenv never overrides the environment, where the desktop app sets these: they only need to stay out of
       // the keys a reload treats as the file's. So do the start keys, which dotenv has just applied.
       dropDesktopAppKeys(result.parsed, envPath);
-      takeStartKeys(result.parsed);
+      linesAtStart = linesLastRead = takeStartKeys(result.parsed);
       envFileKeys = new Set(Object.keys(result.parsed));
     }
   } else {

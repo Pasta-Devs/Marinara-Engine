@@ -174,7 +174,7 @@ try {
       },
     },
     {
-      name: "a DATA_DIR line in the packaged app's .env does not move its data at a reload",
+      name: "a DATA_DIR line in the packaged app's .env does not move its data at a reload, nor in a checkout",
       run: () => {
         const appData = join(scratch, "app-data");
         const envFile = join(appData, ".env");
@@ -195,6 +195,11 @@ try {
           assert.ok(![...diff.added, ...diff.updated].includes("DATA_DIR"), JSON.stringify(diff));
           reloadRuntimeEnv();
           assert.equal(getDataDir(), appData, "and at the next reload");
+        });
+        withEnv({ ...environment, MARINARA_PACKAGED_APP: undefined }, () => {
+          writeFileSync(envFile, `DATA_DIR=${elsewhere}\n`, "utf8");
+          reloadRuntimeEnv();
+          assert.equal(getDataDir(), appData, "a checkout's line waits for a restart, which opens the store there");
         });
       },
     },

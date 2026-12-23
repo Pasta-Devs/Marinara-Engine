@@ -37,9 +37,10 @@ function restoreEnv(key: string, original: string | undefined) {
   else process.env[key] = original;
 }
 
-const { ENV_WATCH_DEBOUNCE_MS, ENV_WATCH_FALLBACK_POLL_MS, isEnvWatchDisabled, resolveEnvWatchMode } =
+const { ENV_WATCH_DEBOUNCE_MS, ENV_WATCH_FALLBACK_POLL_MS, isEnvWatchDisabled, resolveEnvWatchMode, runEnvReload } =
   await import("../../../packages/server/src/config/env-watcher.js");
 const { startEnvWatcher } = await import("../../../packages/server/src/platform/env-file-watcher.js");
+const { logger } = await import("../../../packages/server/src/lib/logger.js");
 
 // Importing env-watcher pulls in runtime-config, whose import-time load
 // AUTO-CREATES the env file (ensureEnvFileExists writes a header). Remove it
@@ -257,6 +258,29 @@ try {
     return { envFile: join(root, ".env"), data: join(root, "data"), at: (folder: string) => join(root, folder) };
   };
   await runNamedCases([
+    {
+      name: "a changed folder line is logged once, and not when it is what the server started with again",
+      run: () => {
+        const warned: string[] = [];
+        const warn = logger.warn;
+        logger.warn = ((...parts: unknown[]) => void warned.push(parts.join(" "))) as typeof logger.warn;
+        const warningsFor = (text: string) => {
+          writeFileSync(envPath, text, "utf8");
+          warned.length = 0;
+          runEnvReload();
+          return warned.filter((line) => line.includes("FILE_STORAGE_DIR")).length;
+        };
+        try {
+          // This process started without an .env.
+          assert.equal(warningsFor(`FILE_STORAGE_DIR=${join(tempDir, "one")}\n`), 1, "an added line");
+          assert.equal(warningsFor(`FILE_STORAGE_DIR=${join(tempDir, "one")}\n${PROBE_KEY}=1\n`), 0, "another setting");
+          assert.equal(warningsFor(`FILE_STORAGE_DIR=${join(tempDir, "two")}\n`), 1, "a changed line");
+          assert.equal(warningsFor(""), 0, "no line, as at the start");
+        } finally {
+          logger.warn = warn;
+        }
+      },
+    },
     {
       name: "a changed, removed or deleted FILE_STORAGE_DIR line moves nothing until a restart",
       run: () => {
