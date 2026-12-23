@@ -94,7 +94,7 @@ const text = (bytes: Uint8Array | null) => (bytes ? new TextDecoder().decode(byt
 // Folder links work without admin rights on Windows as junctions; elsewhere the type is ignored.
 const linkFolder = (target: string, path: string) => symlinkSync(target, path, "junction");
 /** Runs `run` while the node:fs/promises function `name` is replaced, as the store's own imports see it. */
-async function withFsReplaced<Name extends "open" | "readdir" | "utimes">(
+async function withFsReplaced<Name extends "open" | "readdir" | "rename" | "utimes">(
   name: Name,
   replacement: (original: (typeof fsPromises)[Name], ...args: unknown[]) => unknown,
   run: () => Promise<void>,
@@ -1242,6 +1242,64 @@ try {
           await capabilityModuleRuntime.stop();
           await app.close();
         }
+      },
+    },
+    {
+      name: "a start writes installed.json once for all it changed, at once for a failure, and never when nothing changed",
+      async run() {
+        const registry = join(scratch, "engine", "capability-packages", "installed.json");
+        const states = (packages: { id: string; status: string; readiness?: string }[]) =>
+          packages.map(({ id, status, readiness }) => `${id} ${status} ${readiness}`);
+        // What the last package of a start finds in the file, and what the Engine answers it.
+        const found: { file: string[]; engine: string[] }[] = [];
+        const look = async () => {
+          const file = states(JSON.parse(readFileSync(registry, "utf8")).packages);
+          found.push({ file, engine: states(await capabilityPackageManager.installed()) });
+        };
+        Object.assign(globalThis, { __lookAtRegistry: look });
+        const install = (second: string) =>
+          installPackages([
+            { id: "first", server: "export const activate = () => {};", phoneServer: null },
+            { id: "second", server: second, phoneServer: null },
+            { id: "third", server: "export const activate = () => globalThis.__lookAtRegistry();", phoneServer: null },
+          ]);
+        /** Starts the packages as the Engine's start does, and answers how often that wrote installed.json. */
+        const writesOfStart = async () => {
+          let writes = 0;
+          const app = Fastify();
+          try {
+            await withFsReplaced(
+              "rename",
+              (rename, from, to) => {
+                if (to === registry) writes += 1;
+                return rename(from as string, to as string);
+              },
+              () => capabilityModuleRuntime.start(app),
+            );
+          } finally {
+            await capabilityModuleRuntime.stop();
+            await app.close();
+          }
+          return writes;
+        };
+
+        install("export const activate = () => {};");
+        assert.equal(await writesOfStart(), 1, "three packages that never ran are ready");
+        const ready = readFileSync(registry, "utf8");
+        const allReady = ["first active ready", "second active ready", "third active ready"];
+        assert.deepEqual(states(JSON.parse(ready).packages), allReady);
+        assert.equal(await writesOfStart(), 0, "they are ready again");
+        assert.equal(readFileSync(registry, "utf8"), ready);
+
+        install('export const activate = () => { throw new Error("no luck"); };');
+        found.length = 0;
+        assert.equal(await writesOfStart(), 2, "the failure, then what else changed");
+        const onTheWay = ["first active ready", "second error error", "third active pending"];
+        assert.deepEqual(found, [{ file: onTheWay, engine: onTheWay }], "a crash now would not lose the failure");
+        const { packages } = JSON.parse(readFileSync(registry, "utf8"));
+        assert.deepEqual(states(packages), ["first active ready", "second error error", "third active ready"]);
+        assert.deepEqual([packages[1].error, packages[1].readinessError], ["no luck", "no luck"]);
+        assert.equal(await writesOfStart(), 0, "the failed package is not started again");
       },
     },
     {

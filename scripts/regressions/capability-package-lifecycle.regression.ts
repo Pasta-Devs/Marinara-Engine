@@ -445,7 +445,8 @@ try {
       packages: [validInstalled, unsupportedInstalledRecord, unsupportedTopLevelRecord],
     }),
   );
-  await capabilityPackageManager.markRuntimeReadiness(validInstalled.id, "ready");
+  capabilityPackageManager.markRuntimeReadiness(validInstalled.id, "ready");
+  await capabilityPackageManager.saveRuntimeStates();
   const preservedRegistry = JSON.parse(readFileSync(registryPath, "utf8"));
   assert.equal(
     preservedRegistry.packages.find((item: { id: string }) => item.id === validInstalled.id).readiness,
@@ -491,7 +492,8 @@ try {
     registryPath,
     JSON.stringify({ schemaVersion: 1, packages: [validInstalled, futureInstalled, unsupportedInstalledRecord] }),
   );
-  await capabilityPackageManager.markRuntimeReadiness(futureInstalled.id, "ready");
+  capabilityPackageManager.markRuntimeReadiness(futureInstalled.id, "ready");
+  await capabilityPackageManager.saveRuntimeStates();
   assert.equal(
     JSON.parse(readFileSync(registryPath, "utf8")).packages.filter(
       (item: { id: string }) => item.id === futureInstalled.id,
@@ -509,7 +511,8 @@ try {
   ]) {
     writeFileSync(registryPath, invalidRegistry);
     await assert.rejects(() => capabilityPackageManager.installed(), "Malformed outer registries remain strict");
-    await assert.rejects(() => capabilityPackageManager.markRuntimeReadiness(validInstalled.id, "ready"));
+    capabilityPackageManager.markRuntimeReadiness(validInstalled.id, "ready");
+    await assert.rejects(() => capabilityPackageManager.saveRuntimeStates());
     assert.equal(readFileSync(registryPath, "utf8"), invalidRegistry, "Rejected files must not be rewritten");
   }
   writeRegistry([]);

@@ -271,8 +271,13 @@ class CapabilityModuleRuntime {
     // location and fail to see host-owned models and storage.
     prepareCapabilityRuntimeEnvironment();
     await linkCapabilityRuntimeDependencies();
-    for (const runtimePackage of await capabilityPackageManager.runtimePackages()) {
-      await this.activateOne(app, runtimePackage, true, false);
+    try {
+      for (const runtimePackage of await capabilityPackageManager.runtimePackages()) {
+        await this.activateOne(app, runtimePackage, true, false);
+      }
+    } finally {
+      // One write for all that started, and none when every package ended as installed.json already says.
+      await capabilityPackageManager.saveRuntimeStates();
     }
     await capabilityPackageManager.pruneVersions();
   }
@@ -297,7 +302,7 @@ class CapabilityModuleRuntime {
     // its live tool replaced by the dead runtime's.
     let activationLive = true;
     try {
-      await capabilityPackageManager.markRuntimeReadiness(installed.id, "pending");
+      capabilityPackageManager.markRuntimeReadiness(installed.id, "pending");
       const blockReason = capabilityPackageManager.runtimeBlockReason(installed);
       if (blockReason) throw new Error(blockReason);
       const verified = await capabilityPackageManager.verifiedRuntimeFiles(installed);
@@ -466,10 +471,10 @@ class CapabilityModuleRuntime {
       const activate = module.activate;
       const cleanup = await failInjectFastDuring(() => activate.call(module, context));
       if (typeof cleanup === "function") moduleCleanup = cleanup;
-      await capabilityPackageManager.markRuntimeReadiness(installed.id, "registered");
+      capabilityPackageManager.markRuntimeReadiness(installed.id, "registered");
       await failInjectFastDuring(() => module.selfCheck?.(context));
-      await capabilityPackageManager.markRuntimeStatus(installed.id, "active");
-      await capabilityPackageManager.markRuntimeReadiness(installed.id, "ready");
+      capabilityPackageManager.markRuntimeStatus(installed.id, "active");
+      capabilityPackageManager.markRuntimeReadiness(installed.id, "ready");
       this.cleanups.set(installed.id, async () => {
         // A module cleanup that throws must not strand the host-side registrations. A tool left in
         // the registry would be offered to a model whose package is no longer there to answer it,
@@ -553,16 +558,11 @@ class CapabilityModuleRuntime {
         }
         return;
       }
-      await capabilityPackageManager.markRuntimeStatus(
-        installed.id,
-        "error",
-        error instanceof Error ? error.message : String(error),
-      );
-      await capabilityPackageManager.markRuntimeReadiness(
-        installed.id,
-        "error",
-        error instanceof Error ? error.message : String(error),
-      );
+      const message = error instanceof Error ? error.message : String(error);
+      capabilityPackageManager.markRuntimeStatus(installed.id, "error", message);
+      capabilityPackageManager.markRuntimeReadiness(installed.id, "error", message);
+      // Written now, since the Engine can stop before the rest of the start is done.
+      await capabilityPackageManager.saveRuntimeStates();
       if (throwOnFailure) throw error;
     }
   }
@@ -575,7 +575,11 @@ class CapabilityModuleRuntime {
     );
     if (!runtimePackage) throw new Error(`Installed capability package ${packageId} has no server runtime`);
     await this.deactivatePackage(packageId);
-    await this.activateOne(app, runtimePackage, true, true);
+    try {
+      await this.activateOne(app, runtimePackage, true, true);
+    } finally {
+      await capabilityPackageManager.saveRuntimeStates();
+    }
     await capabilityPackageManager.pruneVersions(packageId);
     const installed = (await capabilityPackageManager.installed()).find((item) => item.id === packageId);
     if (!installed) throw new Error(`Capability package ${packageId} disappeared during activation`);

@@ -34,7 +34,8 @@
 // - a third start whose close() meets a stop step that fails still drains the files and reports both failures;
 // - a fourth start whose stop step saves lorebook counts that the storage refuses as the store closes rejects close();
 // - a package's fetch to the Engine's own address is answered from the start to the end of the core, over a close() that
-//   failed, and refused after it as a port nobody listens on.
+//   failed, and refused after it as a port nobody listens on;
+// - the core keeps none of the bytes it read to check a package's files once its phone file has run.
 // No start may have a read refused because a file was not ready, and none changes a shipped file (no route writes
 // there; web-core-device-files.regression.ts refuses each change). It prints both starts' times, the bytes each wrote
 // to the data folder and what the file layer held (deviceFileStats).
@@ -55,6 +56,8 @@ import type { ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import {
   ASSETS,
   BUILD_META,
@@ -1285,6 +1288,48 @@ try {
           assert.deepEqual([error.message, error.cause.code], ["fetch failed", "ECONNREFUSED"]);
           return true;
         });
+      },
+    },
+    {
+      name: "once a package's phone file has run, the core holds none of the bytes it read to check the package's files",
+      run: async () => {
+        const files = new MemoryBackend();
+        const SIZE = 16 * 1024 * 1024;
+        // A phone checks a computer's server file as well, and never runs it.
+        const server = "//".padEnd(SIZE, " ");
+        const phoneServer = "exports.activate = () => { globalThis.__startedPackage = true; };";
+        for (const [path, bytes] of installedPackageFiles([{ server, phoneServer }])) {
+          const folders = path.split("/").slice(0, -1);
+          folders.forEach((_, index) => files.folders.add(folders.slice(0, index + 1).join("/")));
+          files.files.set(path, new Uint8Array(bytes));
+        }
+        setFlagsFromString("--expose_gc");
+        const gc = runInNewContext("gc") as () => void;
+        const bytesHeld = () => {
+          gc();
+          return process.memoryUsage().arrayBuffers;
+        };
+        let before: number | undefined;
+        const checked = new Set<string>();
+        const read = files.read.bind(files);
+        files.read = (path) => {
+          if (path.startsWith("capability-packages/versions/")) {
+            before ??= bytesHeld();
+            checked.add(path.split("/").at(-1)!);
+          }
+          return read(path);
+        };
+        const { core } = await startPhone(files);
+        try {
+          assert.equal((globalThis as Any).__startedPackage, true);
+          assert.deepEqual([...checked].sort(), ["note.txt", "phone-server.js", "server.mjs"]);
+          await sleep(0);
+          const kept = bytesHeld() - before!;
+          assert.ok(kept < SIZE / 4, `${kept} bytes more than before the package's files were read`);
+          report.push(`A package with a ${SIZE}-byte file left ${kept} bytes in memory after its start`);
+        } finally {
+          await core.close();
+        }
       },
     },
     {
