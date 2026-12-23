@@ -89,7 +89,7 @@ Serwer działa, ale przeglądarka pokazuje pustą stronę albo aplikacja po aktu
 1. Odśwież stronę z pominięciem pamięci podręcznej.
 2. Jeśli to nie pomaga, otwórz **Settings → Advanced → Updates** (ustawienia, zaawansowane, aktualizacje) i kliknij **Refresh App** (odświeżenie aplikacji).
 
-**Refresh App** czyści service worker przeglądarki (skrypt działający w tle, który zapisuje aplikację w pamięci podręcznej) oraz pamięć podręczną, a potem przeładowuje stronę. Nie zmienia danych i nie aktualizuje serwera. Aby zaktualizować samą aplikację, zobacz [Aktualizacja aplikacji Marinara Engine](UPGRADING.md).
+**Refresh App** usuwa service worker przeglądarki (skrypt działający w tle, który pokazuje powiadomienia) oraz wszystko, co starsza wersja aplikacji Marinara Engine zapisała na jej potrzeby, a potem przeładowuje stronę. Nie zmienia danych i nie aktualizuje serwera. Aby zaktualizować samą aplikację, zobacz [Aktualizacja aplikacji Marinara Engine](UPGRADING.md).
 
 <a id="blank-page-or-javascript-served-as-html-after-an-update"></a>
 

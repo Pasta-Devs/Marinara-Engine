@@ -55,7 +55,7 @@ Zum Prüfen ohne Handy öffnest du einen Touch-Viewport mit 874×402 und setzt b
 
 ## So wurde der Fehler gefunden
 
-Der Streifen ließ sich einkreisen, indem jede Ebene eingefärbt und die App neu geöffnet wurde. Füge die Diagnose-Styles in `packages/client/dist/index.html` ein, und zwar in den dortigen Inline-Block `<style>`. Diese Datei landet nicht im Cache des Service Workers und wird immer frisch ausgeliefert. Änderungen sind beim nächsten Öffnen sichtbar, ganz ohne Cache-Leerung.
+Der Streifen ließ sich einkreisen, indem jede Ebene eingefärbt und die App neu geöffnet wurde. Füge die Diagnose-Styles in `packages/client/dist/index.html` ein, und zwar in den dortigen Inline-Block `<style>`. Nach dieser Datei fragt der Browser den Server jedes Mal. Änderungen sind beim nächsten Öffnen sichtbar, ganz ohne Cache-Leerung.
 
 ```
 html, body { background-color: #ff0000 !important; }
@@ -77,7 +77,7 @@ Prüfung 1. Vergewissere dich, dass `apple-mobile-web-app-status-bar-style` in `
 
 Prüfung 2. Vergewissere dich, dass der AppShell-className in `packages/client/src/components/layout/AppShell.tsx` weiterhin `mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden` lautet. Kombiniere `inset-0` niemals mit `h-screen`, `h-dvh` oder `max-h-screen`. Das schnürt die fixierte Shell zu stark ein, und die Tastatur auf dem Handy schiebt die Oberfläche hin und her.
 
-Prüfung 3. Führe die Farbdiagnose von oben aus, um zu sehen, welche Ebene den Chin zeichnet. Beende die App hart und öffne sie neu. Eine Cache-Leerung ist nicht nötig, denn `dist/index.html` liegt nicht im Precache.
+Prüfung 3. Führe die Farbdiagnose von oben aus, um zu sehen, welche Ebene den Chin zeichnet. Beende die App hart und öffne sie neu. Eine Cache-Leerung ist nicht nötig, denn nach `dist/index.html` fragt der Browser jedes Mal.
 
 - Chin rot, Shell sonst blau: Die Box der Shell reicht nicht bis nach unten. Prüfe, ob der Statusleisten-Stil `black` ist.
 - Chin weiterhin rot bei blauer Shell: Die Shell deckt nicht ab. Prüfe, ob `fixed inset-0` unversehrt ist.
@@ -99,9 +99,9 @@ Der Server liefert den gebauten Client aus `packages/client/dist` aus. Jede Quel
 pnpm build:client
 ```
 
-Lösche danach die Website-Daten auf dem Gerät und öffne die PWA neu. Auf dem Handy öffnest du dafür **Settings** (Einstellungen), dann **Safari**, dann **Advanced** (Erweitert), dann **Website Data** (Website-Daten). Der Service Worker cacht JS und CSS nach Inhalts-Hash – bei geändertem Hash laden die neuen Chunks erst nach dem Löschen der Website-Daten.
+Beende danach die PWA hart und öffne sie neu. Die neue `index.html` nennt die neuen JS- und CSS-Dateien, du musst also keine Website-Daten löschen.
 
-`dist/index.html` landet nicht im Cache des Service Workers und wird immer frisch ausgeliefert. Nutze die Datei für schnelle Diagnose-Styles, ohne komplett neu zu bauen.
+Nach `dist/index.html` fragt der Browser jedes Mal. Nutze die Datei für schnelle Diagnose-Styles, ohne komplett neu zu bauen.
 
 ## Die wichtigsten Fakten
 

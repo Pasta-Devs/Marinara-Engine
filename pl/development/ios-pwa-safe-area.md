@@ -55,7 +55,7 @@ Aby sprawdzić to bez telefonu, otwórz dotykowy obszar widoku 874×402 i ustaw 
 
 ## Jak to zdiagnozowano
 
-Pasek namierzono, kolorując kolejne warstwy i otwierając aplikację od nowa. Wstaw style diagnostyczne do `packages/client/dist/index.html`, wewnątrz osadzonego bloku `<style>`. Tego pliku nie zapisuje w pamięci podręcznej service worker, więc zawsze trafia do urządzenia w świeżej wersji. Zmiany widać po ponownym otwarciu, bez czyszczenia pamięci podręcznej.
+Pasek namierzono, kolorując kolejne warstwy i otwierając aplikację od nowa. Wstaw style diagnostyczne do `packages/client/dist/index.html`, wewnątrz osadzonego bloku `<style>`. O ten plik przeglądarka pyta serwer za każdym razem. Zmiany widać po ponownym otwarciu, bez czyszczenia pamięci podręcznej.
 
 ```
 html, body { background-color: #ff0000 !important; }
@@ -77,7 +77,7 @@ Sprawdzenie 1. Potwierdź, że `apple-mobile-web-app-status-bar-style` nadal ma 
 
 Sprawdzenie 2. Potwierdź, że className komponentu AppShell w `packages/client/src/components/layout/AppShell.tsx` nadal brzmi `mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden`. Nie łącz `inset-0` z `h-screen`, `h-dvh` ani `max-h-screen`. Zbyt mocno ogranicza to powłokę fixed i pozwala klawiaturze mobilnej przesuwać interfejs.
 
-Sprawdzenie 3. Uruchom powyższą diagnostykę kolorami, żeby zobaczyć, która warstwa rysuje podbródek. Wymuś zamknięcie aplikacji i otwórz ją ponownie. Czyszczenie pamięci podręcznej nie jest potrzebne, bo `dist/index.html` nie trafia do niej z wyprzedzeniem.
+Sprawdzenie 3. Uruchom powyższą diagnostykę kolorami, żeby zobaczyć, która warstwa rysuje podbródek. Wymuś zamknięcie aplikacji i otwórz ją ponownie. Czyszczenie pamięci podręcznej nie jest potrzebne, bo o `dist/index.html` przeglądarka pyta za każdym razem.
 
 - Czerwony podbródek przy niebieskiej powłoce w pozostałych miejscach oznacza, że pudełko powłoki nie sięga dołu. Potwierdź, że styl paska stanu to `black`.
 - Podbródek wciąż czerwony przy niebieskiej powłoce oznacza, że powłoka nie przykrywa dołu. Potwierdź, że `fixed inset-0` pozostaje nienaruszone.
@@ -99,9 +99,9 @@ Serwer udostępnia skompilowanego klienta z `packages/client/dist`, więc każda
 pnpm build:client
 ```
 
-Potem wyczyść dane witryny na urządzeniu i otwórz aplikację PWA jeszcze raz. Na telefonie otwórz **Settings** (Ustawienia), następnie **Safari**, dalej **Advanced** (Zaawansowane) i **Website Data** (dane witryn). Service worker zapisuje pliki JS i CSS w pamięci podręcznej według skrótu treści, więc po zmianie skrótu trzeba wyczyścić dane witryny, aby wczytały się nowe fragmenty.
+Potem wymuś zamknięcie aplikacji PWA i otwórz ją ponownie. Nowy plik `index.html` wskazuje nowe pliki JS i CSS, więc nie trzeba czyścić danych witryny.
 
-Pliku `dist/index.html` nie zapisuje w pamięci podręcznej service worker, więc zawsze trafia do urządzenia w świeżej wersji. Wykorzystaj to do szybkiego wstawiania stylów diagnostycznych bez pełnej kompilacji.
+O `dist/index.html` przeglądarka pyta za każdym razem. Wykorzystaj to do szybkiego wstawiania stylów diagnostycznych bez pełnej kompilacji.
 
 ## Najważniejsze fakty
 

@@ -55,7 +55,7 @@ Marinara 避开这部分空间的方式与竖屏时的状态栏色带相同：
 
 ## 当初是怎么排查出来的
 
-排查思路是给每一层刷上不同的颜色，然后重新打开应用。把诊断用的样式写进 `packages/client/dist/index.html` 内联的 `<style>` 块里。这个文件不会被 service worker 缓存，每次都是最新的，改完下次重开应用就能看到效果，不用清缓存。
+排查思路是给每一层刷上不同的颜色，然后重新打开应用。把诊断用的样式写进 `packages/client/dist/index.html` 内联的 `<style>` 块里。浏览器每次都会向服务器请求这个文件，改完下次重开应用就能看到效果，不用清缓存。
 
 ```
 html, body { background-color: #ff0000 !important; }
@@ -77,7 +77,7 @@ html, body { background-color: #ff0000 !important; }
 
 检查 2：确认 `packages/client/src/components/layout/AppShell.tsx` 里 AppShell 的 className 仍然是 `mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden`。不要把 `inset-0` 和 `h-screen`、`h-dvh` 或 `max-h-screen` 一起用，那会让这个 fixed 外壳受到过多约束，移动端键盘一弹出就会把界面顶来顶去。
 
-检查 3：运行上面的颜色诊断，看清楚下巴那一块究竟是哪一层画出来的。强制退出再重新打开应用即可，不需要清缓存，因为 `dist/index.html` 没有被预缓存。
+检查 3：运行上面的颜色诊断，看清楚下巴那一块究竟是哪一层画出来的。强制退出再重新打开应用即可，不需要清缓存，因为浏览器每次都会请求 `dist/index.html`。
 
 - 下巴是红色、其他地方是蓝色，说明外壳盒子没铺到底部。确认状态栏样式是不是 `black`。
 - 外壳已经是蓝色、下巴却还是红色，说明外壳没盖过去。确认 `fixed inset-0` 有没有被改掉。
@@ -99,9 +99,9 @@ html, body { background-color: #ff0000 !important; }
 pnpm build:client
 ```
 
-构建完在设备上清除站点数据，再重新打开 PWA。在手机上依次打开 **Settings**(设置)、**Safari**、**Advanced**(高级)、**Website Data**(网站数据)。service worker 按内容哈希缓存 JS 和 CSS，哈希变了就得清一次站点数据才能加载新的分块。
+构建完强制退出 PWA，再重新打开。新的 `index.html` 会指向新的 JS 和 CSS 文件，所以不需要清除站点数据。
 
-`dist/index.html` 不会被 service worker 缓存，每次都是最新的。想快速注入诊断样式又不想完整重新构建时就用它。
+浏览器每次都会请求 `dist/index.html`。想快速注入诊断样式又不想完整重新构建时就用它。
 
 ## 要点速查
 

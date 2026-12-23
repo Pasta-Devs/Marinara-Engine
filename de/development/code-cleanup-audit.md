@@ -130,7 +130,7 @@ Diese direkten Abhängigkeiten haben aktuell keinen Import, keine Registrierung,
 
 Auch `@rollup/wasm-node` im Client hat keine Referenz, könnte aber ein umgebungsspezifischer Rollup-Fallback sein. Einstufung deshalb **mittlere Sicherheit**: erst Packaging- und CI-Historie prüfen und Builds auf allen unterstützten Plattformen nachweisen, dann entfernen.
 
-Abhängigkeiten wie `workbox-window`, `pino-pretty`, `esbuild` im Wurzelverzeichnis, Typ-Pakete oder reine CLI-Werkzeuge dürfen nicht allein anhand des Importtexts als ungenutzt gelten. Sie werden von generierten Modulen, string-basierter Transport-Konfiguration, Build-Skripten oder Package-Skripten verwendet.
+Abhängigkeiten wie `pino-pretty`, `esbuild` im Wurzelverzeichnis, Typ-Pakete oder reine CLI-Werkzeuge dürfen nicht allein anhand des Importtexts als ungenutzt gelten. Sie werden von string-basierter Transport-Konfiguration, Build-Skripten oder Package-Skripten verwendet.
 
 Für den Abhängigkeits-PR gilt: `pnpm-lock.yaml` aktualisieren, aus einem sauberen Zustand installieren und den vollständigen Build- und Prüfweg durchlaufen. Ein Paket aus einem bereits gefüllten `node_modules`-Baum zu entfernen, ist kein ausreichender Nachweis.
 

@@ -89,7 +89,7 @@ Der Server läuft, aber der Browser zeigt eine leere Seite, oder die App sieht n
 1. Lade die Seite vollständig neu, also ohne Cache.
 2. Hilft das nicht, öffne **Settings → Advanced → Updates** und klick auf **Refresh App** (App neu laden).
 
-**Refresh App** löscht den Service Worker des Browsers (ein Hintergrundskript, das die App zwischenspeichert) und den Cache und lädt die Seite dann neu. Deine Daten bleiben unverändert, und der Server wird nicht aktualisiert. Wie du die App selbst aktualisierst, steht unter [Marinara Engine aktualisieren](UPGRADING.md).
+**Refresh App** entfernt den Service Worker des Browsers (ein Hintergrundskript, das Benachrichtigungen anzeigt) und alles, was eine ältere Version von Marinara für die App gespeichert hat, und lädt die Seite dann neu. Deine Daten bleiben unverändert, und der Server wird nicht aktualisiert. Wie du die App selbst aktualisierst, steht unter [Marinara Engine aktualisieren](UPGRADING.md).
 
 <a id="blank-page-or-javascript-served-as-html-after-an-update"></a>
 

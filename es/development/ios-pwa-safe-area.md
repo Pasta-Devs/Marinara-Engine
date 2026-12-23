@@ -55,7 +55,7 @@ Para comprobarlo sin un teléfono, abre un área visible táctil de 874×402 y p
 
 ## Cómo se diagnosticó
 
-La franja se rastreó coloreando cada capa y volviendo a abrir la app. Inyecta los estilos de diagnóstico en `packages/client/dist/index.html`, dentro de su bloque `<style>` en línea. El service worker no guarda ese archivo en caché y siempre se sirve recién generado. Los cambios aparecen la próxima vez que abres la app, sin necesidad de limpiar la caché.
+La franja se rastreó coloreando cada capa y volviendo a abrir la app. Inyecta los estilos de diagnóstico en `packages/client/dist/index.html`, dentro de su bloque `<style>` en línea. El navegador pide ese archivo al servidor cada vez. Los cambios aparecen la próxima vez que abres la app, sin necesidad de limpiar la caché.
 
 ```
 html, body { background-color: #ff0000 !important; }
@@ -77,7 +77,7 @@ Comprobación 1. Confirma que `apple-mobile-web-app-status-bar-style` sigue sien
 
 Comprobación 2. Confirma que el className de AppShell en `packages/client/src/components/layout/AppShell.tsx` sigue diciendo `mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden`. No combines `inset-0` con `h-screen`, `h-dvh` ni `max-h-screen`. Eso restringe en exceso el shell fijo y deja que el teclado móvil mueva la interfaz.
 
-Comprobación 3. Ejecuta el diagnóstico de color anterior para ver qué capa dibuja la barbilla. Fuerza el cierre y vuelve a abrir la app. No hace falta limpiar la caché, porque `dist/index.html` no está precacheado.
+Comprobación 3. Ejecuta el diagnóstico de color anterior para ver qué capa dibuja la barbilla. Fuerza el cierre y vuelve a abrir la app. No hace falta limpiar la caché, porque el navegador pide `dist/index.html` cada vez.
 
 - Barbilla roja con un shell azul en el resto significa que la caja del shell no llega hasta el fondo. Confirma que el estilo de la barra de estado es `black`.
 - Barbilla todavía roja con un shell azul significa que el shell no está cubriendo. Confirma que `fixed inset-0` está intacto.
@@ -99,9 +99,9 @@ El servidor sirve el cliente compilado desde `packages/client/dist`, así que cu
 pnpm build:client
 ```
 
-Luego borra los datos del sitio en el dispositivo y vuelve a abrir la PWA. En el teléfono abre **Settings** (Configuración), luego **Safari**, luego **Advanced** (Avanzado), luego **Website Data** (Datos de sitios web). El service worker guarda en caché el JS y el CSS por hash de contenido, así que un hash cambiado necesita un borrado de datos del sitio para cargar los nuevos fragmentos.
+Luego fuerza el cierre de la PWA y vuelve a abrirla. El nuevo `index.html` nombra los nuevos archivos JS y CSS, así que no hace falta borrar los datos del sitio.
 
-El service worker no guarda `dist/index.html` en caché y siempre se sirve recién generado. Úsalo para inyecciones rápidas de estilos de diagnóstico sin una reconstrucción completa.
+El navegador pide `dist/index.html` cada vez. Úsalo para inyecciones rápidas de estilos de diagnóstico sin una reconstrucción completa.
 
 ## Datos clave
 

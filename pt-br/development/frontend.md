@@ -625,17 +625,20 @@ As ferramentas de memória dos agentes usam `/api/agents/memory/:agentType/:chat
 
 ## Suporte a PWA
 
-O aplicativo é um Progressive Web App configurado com o VitePWA:
+O aplicativo é um Progressive Web App:
 
 - Manifest: `public/manifest.json`, com o nome de aplicativo "Marinara Engine", modo de exibição standalone e tema escuro.
 - Ícones: um favicon de 64px, ícones maskable de 192px e 512px e um logo de splash.
-- Service worker: Workbox com `registerType: "prompt"`, para que uma nova versão espere o usuário aceitar.
-- Cache: os recursos estáticos ficam em cache; as rotas `/api/*` usam NetworkOnly.
+- Service worker: `public/sw.js`, escrito à mão e registrado em `main.tsx`. Ele mostra as notificações de mensagens onde uma página não pode fazer isso (Chrome no Android, um aplicativo instalado no iPhone) e abre o aplicativo quando alguém clica em uma delas. Ele não guarda arquivos e não tem um tratador de `fetch`. Uma nova versão assume sem perguntar e remove os caches do worker do Workbox que as versões até a 2.5.4 tinham no mesmo endereço.
+- Cache: o do próprio navegador, que segue os cabeçalhos de `platform/client-static-config.ts` no servidor. Os arquivos em `assets/` levam uma impressão digital no nome e os pacotes de sprites da Professor Mari levam uma versão no endereço, então ambos ficam por um ano. As outras imagens ficam por um dia: uma imagem substituída aparece em até um dia depois de uma atualização. O navegador pede o `index.html` toda vez.
+- Onde não há worker: os aplicativos de celular não incluem o arquivo, o cliente não o registra no servidor de desenvolvimento do Vite e a janela do aplicativo para computador não tem service workers (`desktop/preload.cjs`).
 - Keep-alive: `lib/keep-alive.ts` usa a Web Locks API mais pings por BroadcastChannel para a aba não hibernar.
 
 ### Detecção de divergência de versão
 
 O arquivo `App.tsx` consulta `/api/health` a cada 5 minutos. Se a versão do servidor for diferente da versão em cache no cliente, o cliente se atualiza usando `forceRefreshSpa` em `lib/browser-runtime.ts`, que cancela o registro do service worker e limpa os caches.
+
+Uma aba que ficou aberta durante uma atualização pode precisar de um script que o novo build não tem mais. O Vite avisa com `vite:preloadError`, e `registerPreloadErrorRecovery`, no mesmo arquivo, recarrega a página uma vez com o novo build.
 
 ## Sistema de agentes
 

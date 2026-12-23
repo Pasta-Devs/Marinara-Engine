@@ -191,7 +191,7 @@ Se não funcionou: quando **Apply Update** não aparece, Marinara mostra o motiv
 
 ## Recarregar o aplicativo no navegador
 
-O botão **Refresh App** (atualizar o aplicativo) fica na mesma seção **Updates**. Ele não atualiza o servidor. Ele remove o service worker (um pequeno script que o navegador usa para carregar o aplicativo rápido) e limpa os caches do navegador, depois recarrega a página. Os seus chats e configurações continuam no lugar.
+O botão **Refresh App** (atualizar o aplicativo) fica na mesma seção **Updates**. Ele não atualiza o servidor. Ele remove o service worker (um pequeno script que o navegador usa para mostrar notificações) e tudo o que uma versão mais antiga do Marinara guardou para o aplicativo, depois carrega a versão atual da página. Os seus chats e configurações continuam no lugar.
 
 Use esse botão quando o aplicativo parecer desatualizado ou ficar em branco depois de o servidor já ter sido atualizado. O botão mostra **Refreshing…** enquanto trabalha.
 

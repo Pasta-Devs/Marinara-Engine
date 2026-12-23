@@ -626,17 +626,20 @@ Personal Extensions는 서버에 저장하고 정확한 해시로 승인하는 �
 
 ## PWA 지원
 
-이 앱은 VitePWA로 구성한 PWA(Progressive Web App)입니다.
+이 앱은 PWA(Progressive Web App)입니다.
 
 - 매니페스트: `public/manifest.json`. 앱 이름은 "Marinara Engine", 표시 모드는 standalone, 테마는 다크입니다.
 - 아이콘: 64px 파비콘, 192px과 512px maskable 아이콘, 스플래시 로고.
-- 서비스 워커: Workbox의 `registerType: "prompt"`를 사용합니다. 새 버전은 사용자가 수락할 때까지 기다립니다.
-- 캐싱: 정적 에셋은 캐시하고 `/api/*` 라우트는 NetworkOnly를 씁니다.
+- 서비스 워커: 직접 작성한 `public/sw.js`이며 `main.tsx`에서 등록합니다. 페이지가 알림을 띄울 수 없는 곳(Android용 Chrome, iPhone에 설치한 앱)에서 메시지 알림을 표시하고, 알림을 클릭하면 앱을 엽니다. 파일을 보관하지 않으며 `fetch` 핸들러도 없습니다. 새 버전은 묻지 않고 바로 넘겨받고, 2.5.4까지의 버전이 같은 주소에 두었던 Workbox 워커의 캐시를 지웁니다.
+- 캐싱: 브라우저 자체 캐시를 쓰며, 서버의 `platform/client-static-config.ts`에 있는 헤더를 따릅니다. `assets/` 아래 파일은 이름에 지문이, Professor Mari의 스프라이트 팩은 주소에 버전이 들어 있어 둘 다 1년 동안 남습니다. 다른 이미지는 하루 동안 남습니다. 교체한 이미지는 업데이트 후 하루 안에 표시됩니다. `index.html`은 브라우저가 매번 요청합니다.
+- 워커가 없는 곳: 휴대폰 앱에는 이 파일이 들어 있지 않고, Vite 개발 서버에서는 클라이언트가 등록하지 않으며, 데스크톱 앱의 창에는 서비스 워커가 없습니다(`desktop/preload.cjs`).
 - 연결 유지: `lib/keep-alive.ts`가 Web Locks API와 BroadcastChannel 핑으로 탭이 잠들지 않게 합니다.
 
 ### 버전 불일치 감지
 
 `App.tsx`는 5분마다 `/api/health`를 폴링합니다. 서버 버전이 클라이언트에 캐시된 버전과 다르면 `lib/browser-runtime.ts`의 `forceRefreshSpa`로 클라이언트를 새로고침합니다. 이 함수는 서비스 워커 등록을 해제하고 캐시를 비웁니다.
+
+업데이트 전부터 열려 있던 탭은 새 빌드에 없는 스크립트가 필요할 수 있습니다. 그러면 Vite가 `vite:preloadError`를 알리고, 같은 파일의 `registerPreloadErrorRecovery`가 페이지를 한 번 다시 불러와 새 빌드로 바꿉니다.
 
 ## 에이전트 시스템
 

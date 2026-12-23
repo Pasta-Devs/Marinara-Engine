@@ -191,7 +191,7 @@ Si ça n'a pas marché : quand le bouton **Apply Update** n'apparaît pas, Marin
 
 ## Rafraîchir l'application dans ton navigateur
 
-Le bouton **Refresh App** (rafraîchir l'application) se trouve dans la même section **Updates**. Il ne met pas le serveur à jour. Il supprime le service worker (un petit script que ton navigateur utilise pour charger l'application vite) et vide les caches du navigateur, puis recharge la page. Tes chats et tes réglages restent.
+Le bouton **Refresh App** (rafraîchir l'application) se trouve dans la même section **Updates**. Il ne met pas le serveur à jour. Il supprime le service worker (un petit script que ton navigateur utilise pour afficher les notifications) et tout ce qu'une ancienne version de Marinara avait stocké pour l'application, puis charge la version actuelle de la page. Tes chats et tes réglages restent.
 
 Utilise-le quand l'application semble ancienne ou reste blanche alors que le serveur est déjà à jour. Le bouton affiche **Refreshing…** pendant le traitement.
 

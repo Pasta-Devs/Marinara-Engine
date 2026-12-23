@@ -130,7 +130,7 @@ Estas dependencias directas no tienen import, registro, configuración ni refere
 
 `@rollup/wasm-node` en el cliente también está sin referencia, pero podría ser un respaldo de Rollup específico del entorno. Trátalo como **confianza media**: inspecciona el historial de empaquetado/CI y prueba los builds en las plataformas compatibles antes de eliminarlo.
 
-No clasifiques dependencias como `workbox-window`, `pino-pretty`, `esbuild` de la raíz, paquetes de tipos o herramientas solo de CLI como sin uso basándote únicamente en el texto de los imports. Las consumen módulos generados, configuración de transporte basada en cadenas, scripts de build o scripts de paquete.
+No clasifiques dependencias como `pino-pretty`, `esbuild` de la raíz, paquetes de tipos o herramientas solo de CLI como sin uso basándote únicamente en el texto de los imports. Las consumen la configuración de transporte basada en cadenas, scripts de build o scripts de paquete.
 
 Para el PR de dependencias, actualiza `pnpm-lock.yaml`, instala desde un estado de dependencias limpio y ejecuta la vía completa de build/check. Eliminar un paquete de un árbol `node_modules` ya poblado no es prueba suficiente.
 

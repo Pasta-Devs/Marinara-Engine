@@ -89,7 +89,7 @@ Le serveur tourne, mais le navigateur affiche une page blanche, ou l'application
 1. Force le rafraîchissement.
 2. Si ça ne suffit pas, ouvre **Settings → Advanced → Updates** (Paramètres → Avancé → Mises à jour) et clique sur **Refresh App** (rafraîchir l'application).
 
-Le bouton **Refresh App** vide le service worker du navigateur (un script d'arrière-plan qui met l'application en cache) et son cache, puis recharge la page. Il ne modifie pas tes données et ne met pas le serveur à jour. Pour mettre l'application elle-même à jour, voir [Mettre à jour Marinara Engine](UPGRADING.md).
+Le bouton **Refresh App** supprime le service worker du navigateur (un script d'arrière-plan qui affiche les notifications) et tout ce qu'une ancienne version de Marinara avait stocké pour l'application, puis recharge la page. Il ne modifie pas tes données et ne met pas le serveur à jour. Pour mettre l'application elle-même à jour, voir [Mettre à jour Marinara Engine](UPGRADING.md).
 
 <a id="blank-page-or-javascript-served-as-html-after-an-update"></a>
 
