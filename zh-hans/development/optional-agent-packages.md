@@ -702,7 +702,7 @@ const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 
 工具会把服务器导入的内容（例如 `zod`）打包进去。发现手机无法运行的内容时它会失败，并列出发现的每一项以及所在的文件：
 
-- 手机上没有对应版本的 Node 模块，例如 `node:net`，或手机版本中缺少的函数，例如 `node:os` 的 `homedir`；
+- 手机上没有对应版本的 Node 模块，例如 `node:net`，或手机版本中缺少的函数，例如 `node:os` 的 `cpus`；
 - 需要 Node 本身的包，例如 `sharp`；
 - 对构建时看不到的内容使用 `import()` 或 `require()`；
 - 函数之外的 `await`。
@@ -712,11 +712,14 @@ const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 #### 服务器在手机上可以使用什么
 
 - `activate(context)` 得到的 `api` 与电脑上相同。`context.app` 是 Engine 自己的路由器，它接受 Engine 自身使用的 Fastify 调用，但不是 Fastify 本身。`context.dataDir` 是应用存储中的路径。
-- `async_hooks`、`crypto`、`fs`、`fs/promises`、`os`、`path`、`stream`、`stream/promises`、`string_decoder`、`url`、`util` 和 `zlib` 提供 Engine 自身使用的函数。`AsyncLocalStorage` 有 `run`、`exit` 和 `getStore`。
+- `async_hooks`、`crypto`、`fs`、`fs/promises`、`os`、`path`、`stream`、`stream/promises`、`string_decoder`、`url`、`util` 和 `zlib` 提供 Engine 在手机上使用的函数，以及少数只有包会调用的函数。`AsyncLocalStorage` 有 `run`、`exit` 和 `getStore`，`AsyncResource` 有 `runInAsyncScope` 和 `bind`，`zlib` 有 `deflateSync` 和 `inflateSync`。
+- `node:os` 的 `homedir()` 返回 `/`。这个文件夹里没有应用的任何文件，也不接受文件：在那里读取会以 `ENOENT` 失败，就像读取电脑上不存在的文件一样，写入则以 `EROFS` 失败。
 - `import.meta.url` 读出的是 `server` 在已安装文件中的地址，所以用它拼出的路径能找到服务器旁边的文件。
 - 服务器为一次调用保留的内容，例如聊天锁或 `AsyncLocalStorage` 的值，在经过 `await`、Promise 和定时器后仍然有效。由网页视图自己调用的回调得不到它，例如 `ReadableStream` 的 `pull` 或事件监听器。不要在那里等待对同一次调用已锁定的聊天所做的工作：两者会互相等待。
 - 用 `node:fs/promises` 或 `api.files` 读取文件。`readFileSync` 会抛出错误，因为手机只能异步读取存储。
-- `fetch` 通过应用访问其他服务器。手机上没有服务器在监听，所以发往 `127.0.0.1` 的请求到不了 Engine。
+- `fetch` 和在电脑上一样能访问 Engine 自己的 API，地址是 `http://127.0.0.1` 或 `http://localhost`，端口取 `process.env.PORT`，未设置时为 7860。应用自己回答这个请求，并像电脑一样检查它，所以要发送相同的请求头。不要从路由收到的请求中取端口：在手机上，那不是 Engine 应答的端口。
+- Engine 只有在启动完成后才会在自己的地址上应答。Engine 启动期间在 `activate` 中发出的请求会在那里失败，和在电脑上一样。
+- `fetch` 通过应用访问其他所有地址。
 - 如果有旧文件夹需要复制，`api.files.adoptLegacyFolder` 在那里会失败。
 
 <a id="compatibility-migration"></a>
