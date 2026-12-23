@@ -108,11 +108,11 @@ const STOPS: Record<string, () => (call: FileCall) => boolean> = {
     let saved = false;
     return (call) => {
       saved ||= call.name === "rename" && call.when === "after" && UNDO_ROW.test(call.to);
-      return saved && call.name === "rm" && call.when === "before";
+      return saved && (call.name === "rm" || call.from.endsWith(".journal")) && call.when === "before";
     };
   },
-  "after the journal is gone": () => (call) =>
-    call.name === "rm" && call.when === "before" && call.from.includes("/.profile-import-"),
+  "after the journal is emptied": () => (call) =>
+    call.name === "rm" && call.when === "before" && /\.journal$|\/\.profile-import-/u.test(call.from),
   "after the Undo record is taken off the disk, later tables not": () => (call) =>
     call.name === "unlink" && call.when === "after" && UNDO_ROW.test(call.from),
   "before the restore notes are written": () => (call) =>
@@ -280,7 +280,7 @@ async function main() {
         "before the Undo record is on disk",
         "after the Undo record is on disk, later tables not",
         "after every table is on disk",
-        "after the journal is gone",
+        "after the journal is emptied",
       ].map((step) => ({ action: "import" as const, step, from: base })),
       ...[
         "after the first file is moved into place",
@@ -383,7 +383,7 @@ async function main() {
           const replaced = JSON.stringify(seen.data) !== JSON.stringify(mine);
           assert.deepEqual(seen.onDisk.staging, [], "no staged files are left");
           assert.equal(seen.offered.available, true, "an Undo is offered");
-          if (step === "after the journal is gone") {
+          if (step === "after the journal is emptied") {
             assert.equal(seen.offered.unfinished, false, "this import finished");
             assert.deepEqual(seen.afterUndo, mine, "and its Undo works");
           } else if (action === "import" && !replaced && !seen.offered.unfinished) {

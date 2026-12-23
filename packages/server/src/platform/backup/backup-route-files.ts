@@ -107,6 +107,7 @@ export async function createBackupFolder(db: DB, backupName: string): Promise<st
   const unfinishedName = `${UNFINISHED_BACKUP_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
   const backupDir = join(backupsRoot, unfinishedName);
 
+  let written = backupDir;
   let name = "";
   backupNamesInUse.add(unfinishedName);
   try {
@@ -146,11 +147,12 @@ export async function createBackupFolder(db: DB, backupName: string): Promise<st
     for (let number = 2; taken(name); number++) name = `${backupName}-${number}`;
     backupNamesInUse.add(name);
     await renameWithRetry(backupDir, join(backupsRoot, name));
-    await flushDirectory(backupsRoot);
+    written = join(backupsRoot, name);
+    await flushDirectory(backupsRoot, true);
     return name;
   } catch (error) {
-    await rm(backupDir, { recursive: true, force: true }).catch((removeError: unknown) =>
-      logger.warn(removeError, "[backup] Could not remove the unfinished backup folder %s", unfinishedName),
+    await rm(written, { recursive: true, force: true }).catch((removeError: unknown) =>
+      logger.warn(removeError, "[backup] Could not remove the failed backup folder %s", written),
     );
     throw error;
   } finally {

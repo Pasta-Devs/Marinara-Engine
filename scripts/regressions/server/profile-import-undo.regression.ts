@@ -55,7 +55,7 @@ Object.assign(fs, {
   },
   statfs: async (path: string) => ({ ...(await originalStatfs(path)), bsize: 1, bavail: freeBytes }),
   rm: async (path: string, options?: Parameters<typeof originalRm>[1]) => {
-    if (path === lockedFile || (copyBusy && /marinara-before-import-.*\.zip$/u.test(String(path)))) {
+    if (path === lockedFile || (copyBusy && /marinara-before-import-.*\.zip(?:\.journal)?$/u.test(String(path)))) {
       throw Object.assign(new Error("resource busy"), { code: "EBUSY" });
     }
     return originalRm(path, options);
@@ -219,8 +219,8 @@ try {
   assert.deepEqual(await backupFiles(), [], "the used safety copy is removed");
   assert.equal((await undo()).statusCode, 404);
 
-  // If the used copy can't be removed, the undo still worked and says so. It isn't offered again,
-  // because its record is gone, but the leftover copy can still be deleted.
+  // If the used copy and its journal can't be removed, the undo still worked and says so. It isn't offered again,
+  // because its record is gone and the journal emptied, but the leftover copy can still be deleted.
   assert.equal((await importProfile(exported.body)).statusCode, 200);
   copyBusy = true;
   const undoneBusy = await undo();
@@ -229,6 +229,8 @@ try {
   assert.equal(await descriptionOf(ada), "newer", "the undo put the rows back");
   const leftover = await undoOffer();
   assert.equal(leftover.available, false, "an undo whose copy stays isn't offered again");
+  assert.equal(leftover.unfinished, false);
+  assert.equal((await backupFiles()).length, 2, "the copy and its journal both stayed");
   assert.ok(!Number.isNaN(Date.parse(leftover.savedAt)), "the leftover copy is still reported");
   assert.equal((await deleteCopy()).statusCode, 200);
   assert.deepEqual(await backupFiles(), [], "Delete removes the leftover copy");

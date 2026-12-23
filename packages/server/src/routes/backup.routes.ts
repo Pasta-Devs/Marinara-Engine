@@ -585,12 +585,14 @@ export async function backupRoutes(app: FastifyInstance) {
   // be deleted to free its space.
   app.get("/import-profile/undo", { config: { rateLimit: BACKUP_RATE_LIMIT } }, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Undo profile import" })) return;
+    // While something runs, what this says can change without the page doing anything, so the page asks again until
+    // nothing does. Read before the files and again after them, for one that ends or starts in between.
+    let running = isProfileImportRunning();
     const newest = (await listPreImportBackups()).at(-1);
     const savedAt = newest ? await preImportBackupSavedAt(newest) : null;
-    // While true, what this says can change without the page doing anything; the page asks again until it isn't.
-    const running = isProfileImportRunning();
+    const record = savedAt ? await readUndoRecord(app.db) : null;
+    running ||= isProfileImportRunning();
     if (!savedAt) return { available: false, running };
-    const record = await readUndoRecord(app.db);
     return {
       available: Boolean(record),
       savedAt: savedAt.toISOString(),

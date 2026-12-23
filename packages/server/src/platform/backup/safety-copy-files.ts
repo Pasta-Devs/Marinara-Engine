@@ -2,8 +2,8 @@
 // the journal kept beside a copy while an import or undo replaces data, and the functions that list and delete those
 // files and check what the data folder already holds. services/backup/safety-copies.ts keeps the Undo record and
 // decides what Undo restores.
-import { existsSync, readdirSync } from "node:fs";
-import { mkdir, mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
@@ -26,7 +26,10 @@ const SAFETY_COPY_FILE = /^(marinara-before-import-[0-9TZ-]+-[0-9a-f]{8}\.zip)(?
 
 /** The copy until its import starts replacing data. No list shows it, and the next start deletes it. */
 const pendingPathOf = (copy: string) => `${preImportBackupPath(copy)}.pending`;
-/** Beside a copy from just before data is replaced until all of it is saved: which rows and files are replaced. */
+/**
+ * Beside a copy from just before data is replaced until all of it is saved: which rows and files are replaced. An empty
+ * one is done with, and only its removal failed.
+ */
 const journalPathOf = (copy: string) => `${preImportBackupPath(copy)}.journal`;
 
 /** Root folder inside the safety copy; it must match the `marinara-backup-*` shape the backup reader accepts. */
@@ -68,7 +71,7 @@ export async function removePreImportBackupFiles(confirmed: string | undefined) 
   let firstError: unknown;
   for (const name of names.sort()) {
     const copy = SAFETY_COPY_FILE.exec(name)?.[1];
-    if (!copy || (copy !== confirmed && names.includes(copy) && names.includes(`${copy}.journal`))) continue;
+    if (!copy || (copy !== confirmed && names.includes(copy) && hasImportJournal(copy))) continue;
     await rm(join(getBackupsRoot(), name), { force: true }).catch((error: unknown) => {
       firstError ??= error;
     });
@@ -81,9 +84,9 @@ export function readImportJournal(copy: string): Promise<string | null> {
   return readFile(journalPathOf(copy), "utf8").catch(() => null);
 }
 
-/** Whether `copy` has a journal, readable or not. */
+/** Whether `copy` has a journal, readable or not: an import or undo with it stopped before it ended. */
 export function hasImportJournal(copy: string): boolean {
-  return existsSync(journalPathOf(copy));
+  return existsSync(journalPathOf(copy)) && statSync(journalPathOf(copy)).size > 0;
 }
 
 /** Saves the journal beside `copy` for good before anything is replaced. */
@@ -92,14 +95,19 @@ export function writeImportJournal(copy: string, journal: string): Promise<void>
 }
 
 /**
- * The import or undo that used `copy` has saved everything, or put everything back. A journal that came back would offer
- * its undo again, so a file another program holds is tried again (`recursive` turns retries on), and the removal flushed.
+ * The import or undo that used `copy` has saved everything, or put everything back. The journal is emptied first and
+ * that is flushed: a removal can fail, or be lost in a power cut, and a journal that came back would offer an undo that
+ * is done, over what the person changed since. A file another program holds is tried again (`recursive` turns retries on).
  */
 export async function removeImportJournal(copy: string) {
-  await rm(journalPathOf(copy), { force: true, recursive: true, maxRetries: 4, retryDelay: 50 }).catch(
-    (error: unknown) => logger.warn(error, "[backup] Could not remove the journal of the safety copy %s", copy),
-  );
-  await flushDirectory(getBackupsRoot());
+  const path = journalPathOf(copy);
+  if (!existsSync(path)) return;
+  const failed = (error: unknown) =>
+    logger.warn(error, "[backup] Could not remove the journal of the safety copy %s", copy);
+  await writeFile(path, "")
+    .then(() => flushFile(path))
+    .catch(failed);
+  await rm(path, { force: true, recursive: true, maxRetries: 4, retryDelay: 50 }).catch(failed);
 }
 
 /**
@@ -124,9 +132,10 @@ export async function clearStoppedPreImportBackups() {
     if (!copy || name === copy) continue;
     const pending = names.has(`${copy}.pending`);
     try {
-      if (name === `${copy}.pending` && names.has(`${copy}.journal`) && !names.has(copy)) {
+      const journal = hasImportJournal(copy);
+      if (name === `${copy}.pending` && journal && !names.has(copy)) {
         await finishPreImportBackup(copy);
-      } else if (name !== `${copy}.journal` || !(names.has(copy) || pending)) {
+      } else if (name !== `${copy}.journal` || !journal || !(names.has(copy) || pending)) {
         await rm(join(backupsRoot, name), { force: true });
       }
     } catch (error) {

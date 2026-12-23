@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, rename, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DB } from "../../db/connection.js";
-import { flushFile } from "../durable-file.js";
+import { flushDirectory, flushFile } from "../durable-file.js";
 import { writeFullBackupArchive } from "./profile-archive.js";
 import { assertBackupFits, getBackupsRoot, hardenPrivateBackupTree, PRIVATE_DIRECTORY_MODE } from "./backups-folder.js";
 import {
@@ -57,6 +57,8 @@ export async function writeAutomaticBackup(db: DB, retentionCount: number) {
       }
       throw error;
     }
+    // Its name too, before older backups are deleted.
+    await flushDirectory(backupsRoot, true);
     return {
       removedBackups: await pruneAutomaticBackupFiles(backupsRoot, retentionCount),
       omittedEntries,
