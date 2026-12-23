@@ -2737,7 +2737,8 @@ export function commandEmbedsMariCliMutation(normalizedCommand: string): boolean
 function bashLooksMutating(command: string): boolean {
   const normalized = command.toLowerCase();
   return (
-    /\b--apply\b/.test(normalized) ||
+    // Not a command that starts with `mari`: mariCommandWrites reads those, and there ` --apply` can be quoted text.
+    /^(?!\s*mari\s)[^]*\s--apply\b/.test(normalized) ||
     /(?:^|[;&|]\s*|\s)(?:cp|install|mkdir|mv|rm|rmdir|touch|truncate)\b/.test(normalized) ||
     /(?:^|\s)(?:sed|perl)\b[^\n;&|]*\s-i(?:\s|$)/.test(normalized) ||
     /(?:^|\s)tee(?:\s|$)/.test(normalized) ||
@@ -2778,11 +2779,13 @@ export function isMutatingWorkspaceCommand(command: WorkspaceCommandCall): boole
   if (command.name !== "bash") return false;
   const rawCommand = command.arguments.command;
   if (typeof rawCommand !== "string") return false;
+  // A lone `mari` command is read as the CLI reads it. The patterns above name only some commands: not `mari presets`,
+  // `mari images clear` or the short names `theme`, `image` and `media` (#11444).
+  if (mariCommandWrites(rawCommand)) return true;
   if (getHostCapabilities().mariWorkspace) return bashLooksMutating(rawCommand);
-  // On a phone the shell runs only a lone `mari` command, so it is read as the CLI reads it. The patterns above miss
-  // `mari presets`, `mari images clear` and the names `theme`, `image` and `media` (`\b--apply\b` matches no
-  // ` --apply`), and take a quoted " > " for a redirection.
-  return commandEmbedsMariCliMutation(rawCommand.toLowerCase()) || mariCommandWrites(rawCommand);
+  // On a phone the shell runs nothing but a lone `mari` command, and bashLooksMutating takes a quoted " > " for a
+  // redirection.
+  return commandEmbedsMariCliMutation(rawCommand.toLowerCase());
 }
 
 /** #8711: a call that tries a change, whatever comes of it: a change, a preview of one, or any shell command. */
