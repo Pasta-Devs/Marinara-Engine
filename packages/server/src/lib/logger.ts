@@ -105,21 +105,21 @@ function finishLogAtExit(stream: LogStream, pretty: boolean): void {
 function takeOverSonicBoom(stream: LogStream): (deadline: number) => void {
   // Pino's own exit listener calls it.
   stream.flushSync = noop;
-  // SonicBoom answers a full pipe with another try 100 ms later. Between the two tries the text is only here; during one,
-  // Node's thread pool has it. This timer starts right before SonicBoom's own, so it ends right before it too.
-  let waitsForRetry = false;
+  // SonicBoom hands its text to Node's thread pool, and tries again every 100 ms when the pipe was full. This is the text
+  // a full pipe refused last.
+  let refused: LogStream["_writingBuf"];
   stream.retryEAGAIN = () => {
-    waitsForRetry = true;
-    setTimeout(() => (waitsForRetry = false), 100);
+    refused = stream._writingBuf;
     return true;
   };
   return (deadline) => {
-    // ponytail: Node cannot say what became of a write that is under way (awaitThreadPool), so its text counts as
-    // written, and it is lost if the pipe was full in that same moment.
-    const underWay = stream._writing && !waitsForRetry;
     // Not all of the time: a pool stuck on other work (a name lookup nobody answers) must not cost the text after it.
-    if (underWay) awaitThreadPool(deadline - LOG_EXIT_FLUSH_MS / 5);
-    const left = [...(underWay || !stream._writingBuf ? [] : [stream._writingBuf]), ...(stream._bufs ?? [])];
+    if (stream._writing) awaitThreadPool(deadline - LOG_EXIT_FLUSH_MS / 5);
+    // ponytail: Node cannot say what became of a write that was under way (awaitThreadPool). A first try counts as
+    // written, and is lost if the pipe became full in that same moment. A text that was refused before counts as refused
+    // again, and arrives twice if its reader came back in that same moment.
+    const written = !stream._writingBuf || (stream._writing && stream._writingBuf !== refused);
+    const left = [...(written ? [] : [stream._writingBuf!]), ...(stream._bufs ?? [])];
     const open = left.every((chunk) => writeStdoutUntil(chunk, deadline));
     // For the exit listeners that run after this one.
     stream.write = open ? (line) => writeStdoutUntil(line, deadline) : noop;

@@ -108,7 +108,8 @@ console.log("A server-like child stopped with the parent that asked for it, once
 type LogFormat = "json" | "pretty";
 type LogReader = "stalled" | "closed" | "killed" | "late" | "reading";
 let logChildren = 0;
-async function exitWithLog(format: LogFormat, exit: "exit" | "forced" | "uncaught", output: string, reader: LogReader) {
+type LogExit = "exit" | "held" | "forced" | "uncaught";
+async function exitWithLog(format: LogFormat, exit: LogExit, output: string, reader: LogReader) {
   const name = `log-exit-${format}-${exit}-${output}-${reader}`;
   const record = join(dir, `${name}-${++logChildren}.txt`);
   const recorded = (pattern: RegExp) =>
@@ -209,9 +210,10 @@ for (const format of logFormats) {
   // An output that takes them: every line arrives whole and in order, in each of these runs.
   const lastLines = ["saves written", "server closed", "stopped"];
   for (let run = 0; run < 12; run++) {
-    // The pipe is full when the process exits, and its reader comes back 100 ms later.
+    // The pipe is full when the process exits, and its reader comes back 100 ms later. In every second run the exit falls
+    // into the moment in which the stream tries the pipe again.
     logCases.push(async () => {
-      const { name, text } = await exitWithLog(format, "exit", "full", "late");
+      const { name, text } = await exitWithLog(format, run % 2 ? "held" : "exit", "full", "late");
       const arrived = [...text.matchAll(/filler (\d+) x{1000} end|\[shutdown\] ([a-z ]+)/gu)].map((m) => m[1] ?? m[2]);
       const logged = [...Array.from({ length: 300 }, (_, line) => String(line)), ...lastLines];
       assert.deepEqual(arrived, logged, `${name}: every line arrives, whole and in order`);

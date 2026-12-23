@@ -3,7 +3,8 @@
 //
 // node --import tsx/esm log-exit-shutdown.ts child <record file> <exit> <output>
 //   exit     how it ends: "exit" as a finished shutdown does, "forced" through the shutdown deadline, "uncaught" as the
-//            server's uncaught exception handler does.
+//            server's uncaught exception handler does. "held" exits like "exit", from a timer that ends in the same
+//            moment as the 100 ms after which the JSON format's stream tries a full pipe again.
 //   output   "gone" logs its last lines only. "full" first logs more than a pipe holds and waits until the pipe is full.
 //            "ended" keeps the thread pool busy, so the last lines wait for it, and is killed as soon as the logger's own
 //            exit listener has run, the way the development watcher ends a server that asked it to stop.
@@ -66,7 +67,14 @@ if (role === "reader") {
       throw new Error("a fatal error");
     });
   } else {
-    lastLines();
-    process.exit(0);
+    const end = () => {
+      lastLines();
+      process.exit(0);
+    };
+    if (exit === "held") {
+      // Both timers are over when the event loop runs again, and Node runs timers of the same length in turn.
+      setTimeout(end, 100);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 150);
+    } else end();
   }
 }
