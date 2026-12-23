@@ -191,7 +191,7 @@ Jeśli to nie zadziałało: gdy przycisku **Apply Update** brakuje, Marinara pok
 
 ## Odświeżenie aplikacji w przeglądarce
 
-Przycisk **Refresh App** (odświeżenie aplikacji) znajduje się w tej samej sekcji **Updates**. Nie aktualizuje serwera. Usuwa service workera (mały skrypt, dzięki któremu przeglądarka szybko wczytuje aplikację) i czyści pamięć podręczną przeglądarki, a potem przeładowuje stronę. Czaty i ustawienia zostają.
+Przycisk **Refresh App** (odświeżenie aplikacji) znajduje się w tej samej sekcji **Updates**. Nie aktualizuje serwera. Usuwa service workera (mały skrypt, dzięki któremu przeglądarka pokazuje powiadomienia) oraz wszystko, co starsza wersja aplikacji Marinara Engine zapisała na jej potrzeby, a potem wczytuje aktualną wersję strony. Czaty i ustawienia zostają.
 
 Użyj go, gdy aplikacja wygląda na starą albo pokazuje pustą stronę, choć serwer jest już zaktualizowany. Na czas pracy przycisk pokazuje **Refreshing…**.
 

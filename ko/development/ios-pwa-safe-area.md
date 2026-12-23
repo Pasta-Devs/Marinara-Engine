@@ -55,7 +55,7 @@ Marinara는 세로 방향의 상태 표시줄 띠와 같은 방식으로 이 공
 
 ## 원인을 찾은 방법
 
-각 레이어에 색을 입히고 앱을 다시 여는 방식으로 띠의 정체를 추적했습니다. 진단용 스타일은 `packages/client/dist/index.html`의 인라인 `<style>` 블록 안에 넣으세요. 이 파일은 서비스 워커가 캐시하지 않고 항상 새로 다운로드합니다. 캐시를 비우지 않아도 다음에 앱을 열면 변경이 반영됩니다.
+각 레이어에 색을 입히고 앱을 다시 여는 방식으로 띠의 정체를 추적했습니다. 진단용 스타일은 `packages/client/dist/index.html`의 인라인 `<style>` 블록 안에 넣으세요. 이 파일은 브라우저가 매번 서버에 요청합니다. 캐시를 비우지 않아도 다음에 앱을 열면 변경이 반영됩니다.
 
 ```
 html, body { background-color: #ff0000 !important; }
@@ -77,7 +77,7 @@ html, body { background-color: #ff0000 !important; }
 
 확인 2. `packages/client/src/components/layout/AppShell.tsx`의 AppShell className이 여전히 `mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden`인지 확인하세요. `inset-0`을 `h-screen`, `h-dvh`, `max-h-screen`과 함께 쓰지 마세요. fixed 셸에 제약이 과하게 걸려서 모바일 키보드가 인터페이스를 밀어내게 됩니다.
 
-확인 3. 위의 색 진단을 실행해서 어느 레이어가 chin을 칠하는지 확인하세요. 앱을 강제 종료한 다음 다시 여세요. `dist/index.html`은 미리 캐시되지 않으므로 캐시를 비울 필요는 없습니다.
+확인 3. 위의 색 진단을 실행해서 어느 레이어가 chin을 칠하는지 확인하세요. 앱을 강제 종료한 다음 다시 여세요. `dist/index.html`은 브라우저가 매번 요청하므로 캐시를 비울 필요는 없습니다.
 
 - 다른 곳은 파란데 chin만 빨갛다면 셸 상자가 아래 끝까지 닿지 않은 것입니다. 상태 표시줄 스타일이 `black`인지 확인하세요.
 - 셸이 파란데도 chin이 계속 빨갛다면 셸이 그 영역을 덮지 못하는 것입니다. `fixed inset-0`이 그대로인지 확인하세요.
@@ -99,9 +99,9 @@ html, body { background-color: #ff0000 !important; }
 pnpm build:client
 ```
 
-그다음 기기에서 사이트 데이터를 지우고 PWA를 다시 여세요. 휴대폰에서 **Settings**(설정)를 연 다음 **Safari**, **Advanced**(고급), **Website Data** 순으로 들어가면 됩니다. 서비스 워커는 JS와 CSS를 콘텐츠 해시 기준으로 캐시하기 때문에, 해시가 바뀐 새 청크를 불러오려면 사이트 데이터를 지워야 합니다.
+그다음 PWA를 강제 종료하고 다시 여세요. 새 `index.html`이 새 JS와 CSS 파일을 가리키므로 사이트 데이터를 지울 필요가 없습니다.
 
-`dist/index.html`은 서비스 워커가 캐시하지 않고 항상 새로 다운로드합니다. 전체를 다시 빌드하지 않고 진단용 스타일을 빠르게 넣어 볼 때 쓰세요.
+`dist/index.html`은 브라우저가 매번 요청합니다. 전체를 다시 빌드하지 않고 진단용 스타일을 빠르게 넣어 볼 때 쓰세요.
 
 ## 핵심 정리
 

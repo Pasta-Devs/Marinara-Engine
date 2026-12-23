@@ -625,17 +625,23 @@ Las herramientas de memoria de los agentes usan `/api/agents/memory/:agentType/:
 
 ## Compatibilidad con PWA
 
-La app es una Progressive Web App configurada con VitePWA:
+La app es una Progressive Web App:
 
 - Manifest: `public/manifest.json` con el nombre de app "Marinara Engine", modo de visualización standalone y tema oscuro.
 - Iconos: un favicon de 64px, iconos maskable de 192px y 512px, y un logo de pantalla de carga.
-- Service worker: Workbox con `registerType: "prompt"`. Una versión nueva espera a que el usuario la acepte.
-- Caché: los recursos estáticos se guardan en caché; las rutas `/api/*` usan NetworkOnly.
+- Service worker: `public/sw.js`, escrito a mano y registrado en `main.tsx`. Muestra las notificaciones de mensajes donde una página no puede hacerlo (Chrome en Android, una app instalada en el iPhone) y abre la app al hacer clic en una. No guarda archivos ni tiene un controlador de `fetch`. Una versión nueva toma el control sin preguntar y borra las cachés del worker de Workbox que las versiones hasta la 2.5.4 tenían en la misma dirección.
+- Caché: la propia del navegador, que sigue las cabeceras de `platform/client-static-config.ts` en el servidor. Los archivos de `assets/` llevan una huella en el nombre y los paquetes de sprites de Professor Mari una versión en la dirección, así que ambos se quedan un año. Las demás imágenes se quedan un día: una imagen reemplazada aparece en el plazo de un día tras una actualización. El navegador pide `index.html` cada vez.
+- Dónde no hay worker: las apps de teléfono no incluyen el archivo, el cliente no lo registra en el servidor de desarrollo de Vite y la ventana de la app de escritorio no tiene service workers (`desktop/preload.cjs`).
 - Keep-alive: `lib/keep-alive.ts` usa la Web Locks API más pings de BroadcastChannel para evitar que la pestaña se duerma.
 
 ### Detección de desfase de versión
 
 `App.tsx` sondea `/api/health` cada 5 minutos. Si la versión del servidor difiere de la versión que el cliente tiene en caché, el cliente se actualiza con `forceRefreshSpa` en `lib/browser-runtime.ts`, que cancela el registro del service worker y borra las cachés.
+
+Una pestaña que queda abierta durante una actualización puede necesitar un script que la nueva compilación ya no tiene, y ningún script se carga mientras no se puede acceder al servidor. Vite avisa de los dos casos con `vite:preloadError`. `registerPreloadErrorRecovery`, en el mismo archivo, consulta entonces `/api/health`:
+
+- Cualquier respuesta, incluso un error, significa que el script ya no existe. La página se recarga una vez con la nueva compilación.
+- Si la petición falla o no hay respuesta en 5 segundos, no se puede acceder al servidor. En ese caso la página no se recarga, porque la página de error del navegador sustituiría a Marinara. `AppRecoveryBoundary`, en `App.tsx`, avisa de que no se puede acceder al servidor. La página vuelve a preguntar cada pocos segundos y se recarga en cuanto el servidor responde.
 
 ## Sistema de agentes
 

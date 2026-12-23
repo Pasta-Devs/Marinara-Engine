@@ -191,7 +191,7 @@ Si no funcionó: cuando falta **Apply Update**, Marinara muestra por qué.
 
 ## Refrescar la app en tu navegador
 
-**Refresh App** (Refrescar app) está en la misma sección **Updates**. No actualiza el servidor. Quita el service worker (un pequeño script que tu navegador usa para cargar la app rápido) y borra las cachés del navegador, y luego vuelve a cargar la página. Tus chats y tu configuración se quedan.
+**Refresh App** (Refrescar app) está en la misma sección **Updates**. No actualiza el servidor. Quita el service worker (un pequeño script que tu navegador usa para mostrar notificaciones) y todo lo que una versión anterior de Marinara guardó para la app, y luego carga la versión actual de la página. Tus chats y tu configuración se quedan.
 
 Úsalo cuando la app se ve antigua o en blanco después de que el servidor ya se actualizó. El botón muestra **Refreshing…** mientras trabaja.
 

@@ -55,7 +55,7 @@ Para verificar sem celular, abra uma área de visualização sensível ao toque 
 
 ## Como o diagnóstico foi feito
 
-A faixa foi rastreada colorindo cada camada e reabrindo o aplicativo. Insira os estilos de diagnóstico no arquivo `packages/client/dist/index.html`, dentro do bloco `<style>` embutido. O service worker não guarda esse arquivo em cache, então ele sempre é servido novo. As mudanças aparecem na próxima abertura, sem precisar limpar o cache.
+A faixa foi rastreada colorindo cada camada e reabrindo o aplicativo. Insira os estilos de diagnóstico no arquivo `packages/client/dist/index.html`, dentro do bloco `<style>` embutido. O navegador pede esse arquivo ao servidor toda vez. As mudanças aparecem na próxima abertura, sem precisar limpar o cache.
 
 ```
 html, body { background-color: #ff0000 !important; }
@@ -77,7 +77,7 @@ Verificação 1. Confirme que `apple-mobile-web-app-status-bar-style` continua c
 
 Verificação 2. Confirme que o className do AppShell, no arquivo `packages/client/src/components/layout/AppShell.tsx`, continua sendo `mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden`. Não combine `inset-0` com `h-screen`, `h-dvh` ou `max-h-screen`. Isso restringe demais o contêiner fixo e permite que o teclado do celular empurre a interface para todo lado.
 
-Verificação 3. Rode o diagnóstico de cores acima para ver qual camada pinta o chin. Force o fechamento do aplicativo e abra de novo. Não é preciso limpar o cache, porque o arquivo `dist/index.html` não entra no precache.
+Verificação 3. Rode o diagnóstico de cores acima para ver qual camada pinta o chin. Force o fechamento do aplicativo e abra de novo. Não é preciso limpar o cache, porque o navegador pede o arquivo `dist/index.html` toda vez.
 
 - Se o chin aparecer vermelho e o resto estiver azul, a caixa do app shell não chega até a base. Confirme se o estilo da barra de status é `black`.
 - Se o chin continuar vermelho com o app shell azul, o app shell não está cobrindo a área. Confirme se `fixed inset-0` está intacto.
@@ -99,9 +99,9 @@ O servidor entrega o cliente já compilado a partir de `packages/client/dist`, e
 pnpm build:client
 ```
 
-Depois, limpe os dados do site no dispositivo e abra o PWA de novo. No celular, abra **Settings** (Configurações), depois **Safari**, depois **Advanced** (avançado) e então **Website Data** (dados de sites). O service worker guarda em cache o JS e o CSS pelo hash do conteúdo, então um hash diferente só carrega os novos chunks depois que você limpa os dados do site.
+Depois, force o fechamento do PWA e abra de novo. O novo `index.html` aponta para os novos arquivos JS e CSS, então não é preciso limpar os dados do site.
 
-O service worker não guarda o arquivo `dist/index.html` em cache, então ele sempre é servido novo. Use esse arquivo para inserir estilos de diagnóstico rapidamente, sem uma recompilação completa.
+O navegador pede o arquivo `dist/index.html` toda vez. Use esse arquivo para inserir estilos de diagnóstico rapidamente, sem uma recompilação completa.
 
 ## Fatos importantes
 

@@ -89,7 +89,7 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 1. 강제로 새로 고치세요.
 2. 그래도 해결되지 않으면 **Settings → Advanced → Updates**(설정 → 고급 → 업데이트)를 열고 **Refresh App**(앱 새로고침)을 클릭하세요.
 
-**Refresh App**은 브라우저의 서비스 워커(앱을 캐시해 두는 백그라운드 스크립트)와 캐시를 지운 뒤 페이지를 다시 불러옵니다. 데이터를 바꾸거나 서버를 업데이트하지는 않습니다. 앱 자체를 업데이트하려면 [Marinara Engine 업데이트](UPGRADING.md)를 참고하세요.
+**Refresh App**은 브라우저의 서비스 워커(알림을 표시하는 백그라운드 스크립트)와 이전 버전의 Marinara가 앱용으로 저장해 둔 것을 지운 뒤 페이지를 다시 불러옵니다. 데이터를 바꾸거나 서버를 업데이트하지는 않습니다. 앱 자체를 업데이트하려면 [Marinara Engine 업데이트](UPGRADING.md)를 참고하세요.
 
 <a id="blank-page-or-javascript-served-as-html-after-an-update"></a>
 

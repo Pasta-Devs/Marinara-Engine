@@ -89,7 +89,7 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 1. ハードリフレッシュします。
 2. それでも直らない場合は、**Settings → Advanced → Updates**(設定 → 詳細設定 → アップデート)を開き、**Refresh App**(アプリの再読み込み)をクリックします。
 
-**Refresh App**は、ブラウザーのサービスワーカー(アプリをキャッシュする、裏側で動くスクリプト)とキャッシュを消去してから、再読み込みします。データは変わらず、サーバーもアップデートされません。アプリ本体をアップデートするには、[Marinara Engineのアップデート](UPGRADING.md)を参照してください。
+**Refresh App**は、ブラウザーのサービスワーカー(通知を表示する、裏側で動くスクリプト)と、以前のバージョンのMarinaraがアプリ用に保存したデータを削除してから、再読み込みします。データは変わらず、サーバーもアップデートされません。アプリ本体をアップデートするには、[Marinara Engineのアップデート](UPGRADING.md)を参照してください。
 
 <a id="blank-page-or-javascript-served-as-html-after-an-update"></a>
 

@@ -89,7 +89,7 @@ O servidor está rodando, mas o navegador mostra uma página em branco, ou o apl
 1. Recarregue a página de forma forçada.
 2. Se isso não resolver, abra **Settings → Advanced → Updates** (Configurações → Avançado → Atualizações) e clique em **Refresh App** (atualizar o aplicativo).
 
-O **Refresh App** limpa o service worker do navegador (um script em segundo plano que guarda o aplicativo em cache) e o cache, e depois recarrega a página. Ele não altera os seus dados nem atualiza o servidor. Para atualizar o próprio aplicativo, veja [Atualizando Marinara Engine](UPGRADING.md).
+O **Refresh App** remove o service worker do navegador (um script em segundo plano que mostra notificações) e tudo o que uma versão mais antiga do Marinara guardou para o aplicativo, e depois recarrega a página. Ele não altera os seus dados nem atualiza o servidor. Para atualizar o próprio aplicativo, veja [Atualizando Marinara Engine](UPGRADING.md).
 
 <a id="blank-page-or-javascript-served-as-html-after-an-update"></a>
 

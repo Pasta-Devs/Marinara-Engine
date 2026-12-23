@@ -55,7 +55,7 @@ Pour vérifier sans téléphone, ouvre une zone d'affichage tactile de 874×402 
 
 ## Comment le diagnostic a été mené
 
-La bande a été identifiée en colorant chaque couche puis en rouvrant l'application. Insère les styles de diagnostic dans `packages/client/dist/index.html`, à l'intérieur de son bloc `<style>` en ligne. Ce fichier n'est pas mis en cache par le service worker et il est toujours servi à jour. Les modifications apparaissent à la réouverture suivante, sans vider le cache.
+La bande a été identifiée en colorant chaque couche puis en rouvrant l'application. Insère les styles de diagnostic dans `packages/client/dist/index.html`, à l'intérieur de son bloc `<style>` en ligne. Le navigateur demande ce fichier au serveur à chaque fois. Les modifications apparaissent à la réouverture suivante, sans vider le cache.
 
 ```
 html, body { background-color: #ff0000 !important; }
@@ -77,7 +77,7 @@ Vérification 1. Confirme que `apple-mobile-web-app-status-bar-style` vaut toujo
 
 Vérification 2. Confirme que le className d'AppShell, dans `packages/client/src/components/layout/AppShell.tsx`, contient toujours `mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden`. Ne combine jamais `inset-0` avec `h-screen`, `h-dvh` ou `max-h-screen`. Cela contraint trop la coque fixed et laisse le clavier mobile déplacer l'interface.
 
-Vérification 3. Lance le diagnostic par couleurs décrit plus haut pour voir quelle couche peint la bande. Force la fermeture de l'application, puis rouvre-la. Inutile de vider le cache, puisque `dist/index.html` n'est pas préchargé en cache.
+Vérification 3. Lance le diagnostic par couleurs décrit plus haut pour voir quelle couche peint la bande. Force la fermeture de l'application, puis rouvre-la. Inutile de vider le cache, puisque le navigateur demande `dist/index.html` à chaque fois.
 
 - Bande rouge alors que le reste est bleu : la boîte de la coque n'atteint pas le bas. Vérifie que le style de la barre d'état est bien `black`.
 - Bande toujours rouge avec une coque bleue : la coque ne recouvre pas. Vérifie que `fixed inset-0` est intact.
@@ -99,9 +99,9 @@ Le serveur sert le client compilé depuis `packages/client/dist` : toute modific
 pnpm build:client
 ```
 
-Efface ensuite les données du site sur l'appareil, puis rouvre la PWA. Sur le téléphone, ouvre **Settings** (Réglages), puis **Safari**, puis **Advanced** (Avancé), puis **Website Data** (données de sites web). Le service worker met en cache le JS et le CSS par hachage de contenu : un hachage modifié impose donc d'effacer les données du site pour charger les nouveaux chunks.
+Force ensuite la fermeture de la PWA, puis rouvre-la. Le nouveau `index.html` nomme les nouveaux fichiers JS et CSS : inutile d'effacer les données du site.
 
-`dist/index.html` n'est pas mis en cache par le service worker et il est toujours servi à jour. Sers-t'en pour injecter rapidement des styles de diagnostic sans reconstruction complète.
+Le navigateur demande `dist/index.html` à chaque fois. Sers-t'en pour injecter rapidement des styles de diagnostic sans reconstruction complète.
 
 ## À retenir
 

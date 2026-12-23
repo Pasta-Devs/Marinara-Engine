@@ -55,7 +55,7 @@ Marinaraは縦向きのステータスバー部分と同じように、この空
 
 ## 切り分けの経緯
 
-帯の正体は、各レイヤーに色を付けてアプリを開き直す方法で突き止めました。診断用のスタイルは`packages/client/dist/index.html`のインラインの`<style>`ブロックに書き込みます。このファイルはservice workerにキャッシュされず、常に最新のものが配信されます。次にアプリを開いた時点で変更が反映され、キャッシュの削除は不要です。
+帯の正体は、各レイヤーに色を付けてアプリを開き直す方法で突き止めました。診断用のスタイルは`packages/client/dist/index.html`のインラインの`<style>`ブロックに書き込みます。このファイルは毎回ブラウザーがサーバーに問い合わせます。次にアプリを開いた時点で変更が反映され、キャッシュの削除は不要です。
 
 ```
 html, body { background-color: #ff0000 !important; }
@@ -77,7 +77,7 @@ html, body { background-color: #ff0000 !important; }
 
 確認2。`packages/client/src/components/layout/AppShell.tsx`のAppShellのclassNameが`mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden`のままか確かめます。`inset-0`を`h-screen`、`h-dvh`、`max-h-screen`と組み合わせないでください。fixedのシェルに制約が掛かりすぎて、モバイルのキーボードでUIが押し動かされます。
 
-確認3。上記の色による診断を実行し、どのレイヤーが帯を描画しているか調べます。アプリを強制終了して開き直してください。`dist/index.html`はプリキャッシュされないため、キャッシュの削除は不要です。
+確認3。上記の色による診断を実行し、どのレイヤーが帯を描画しているか調べます。アプリを強制終了して開き直してください。`dist/index.html`は毎回ブラウザーがサーバーに問い合わせるため、キャッシュの削除は不要です。
 
 - ほかの部分は青いシェルなのに帯が赤い場合は、シェルの領域が下端まで届いていません。ステータスバーのスタイルが`black`か確かめます。
 - 青いシェルのまま帯が赤い場合は、シェルが覆えていません。`fixed inset-0`が壊れていないか確かめます。
@@ -99,9 +99,9 @@ html, body { background-color: #ff0000 !important; }
 pnpm build:client
 ```
 
-そのあとデバイス側でサイトデータを削除し、PWAを開き直します。スマートフォンでは**Settings**(設定)を開き、**Safari**、**Advanced**、**Website Data**と進みます。service workerはJSとCSSを内容のハッシュ単位でキャッシュするので、ハッシュが変わった新しいチャンクを読み込むにはサイトデータの削除が必要です。
+そのあとPWAを強制終了して開き直します。新しい`index.html`が新しいJSとCSSのファイル名を指すので、サイトデータの削除は不要です。
 
-`dist/index.html`はservice workerにキャッシュされず、常に最新のものが配信されます。フルビルドなしで診断用のスタイルを手早く差し込みたいときに使えます。
+`dist/index.html`は毎回ブラウザーがサーバーに問い合わせます。フルビルドなしで診断用のスタイルを手早く差し込みたいときに使えます。
 
 ## 押さえておきたい点
 

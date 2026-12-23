@@ -1,6 +1,6 @@
 {
   "language": "pt-br",
-  "sourceCommit": "722c0f4497c46e07b969b8c5574ba2d011902445",
+  "sourceCommit": "25b5c38afd0bb7091b273b9e65469f4a87b95fa4",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -24,13 +24,13 @@
     },
     {
       "path": "TROUBLESHOOTING.md",
-      "sha256": "e2d4495582c32c97d4b4b161ba6f257a28ea6892439e2fda87557de756437e85",
-      "bytes": 55491
+      "sha256": "9bfd835016e2048c6889f992ca17c77b13c41237b5c0cd63b2094eb815d9bb74",
+      "bytes": 55550
     },
     {
       "path": "UPGRADING.md",
-      "sha256": "2505e443a5b9c85d426ee941c1f013c1becc7fbb161fd17bcb2d317ca650a06c",
-      "bytes": 19314
+      "sha256": "fa787620bb4ef71eb0f927ada8ab2c8a385f20095ec3ce4ed2e323569bde0be2",
+      "bytes": 19366
     },
     {
       "path": "agents/agents-overview.md",
@@ -334,8 +334,8 @@
     },
     {
       "path": "development/code-cleanup-audit.md",
-      "sha256": "5ad8e4f3b212121b07c107bd6a5544c35b7db9ca337481f0ac44da81fca54fbe",
-      "bytes": 28904
+      "sha256": "00dca5fb443598ee8a648fa80b22e865db84045e898e17c622b9bb1700263465",
+      "bytes": 28864
     },
     {
       "path": "development/file-storage.md",
@@ -344,8 +344,8 @@
     },
     {
       "path": "development/frontend.md",
-      "sha256": "acd124d2b4ce34d7b35505e8742763e747469708914c00b0c4ea9dc20afa7cfb",
-      "bytes": 67192
+      "sha256": "a8256de947188cad63fc35afe7244017c49515d10758a0a0d21eb229144b6105",
+      "bytes": 68906
     },
     {
       "path": "development/game-combat-ai.md",
@@ -364,8 +364,8 @@
     },
     {
       "path": "development/ios-pwa-safe-area.md",
-      "sha256": "9b225a3c6b076686e720412f48903796068cd6ac4fd66d4975f8fa275d334d3a",
-      "bytes": 10475
+      "sha256": "de2ab0fd6b0f67835e5a81811314c550f6ac6baf8de2bb72373e9be2b055767e",
+      "bytes": 10178
     },
     {
       "path": "development/localization.md",

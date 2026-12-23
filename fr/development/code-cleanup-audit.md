@@ -130,7 +130,7 @@ Sauf mention contraire, ces dépendances directes n'ont aucun import, enregistre
 
 Le paquet `@rollup/wasm-node` côté client n'est lui non plus jamais référencé, mais il peut servir de repli Rollup propre à certains environnements. Traite-le en **confiance moyenne** : inspecte l'historique de packaging et de CI, et prouve que les builds passent sur les plateformes prises en charge avant de le supprimer.
 
-Ne classe pas comme inutilisées des dépendances telles que `workbox-window`, `pino-pretty`, le paquet `esbuild` racine, les paquets de types ou les outils uniquement en ligne de commande, sur la seule foi du texte des imports. Elles sont consommées par des modules générés, une configuration de transport basée sur des chaînes, des scripts de build ou des scripts de paquet.
+Ne classe pas comme inutilisées des dépendances telles que `pino-pretty`, le paquet `esbuild` racine, les paquets de types ou les outils uniquement en ligne de commande, sur la seule foi du texte des imports. Elles sont consommées par une configuration de transport basée sur des chaînes, des scripts de build ou des scripts de paquet.
 
 Pour la PR de dépendances, mets à jour le fichier `pnpm-lock.yaml`, installe depuis un état de dépendances propre et lance la ligne complète de build et de vérification. Retirer un paquet d'un dossier `node_modules` déjà rempli ne constitue pas une preuve suffisante.
 

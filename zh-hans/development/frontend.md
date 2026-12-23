@@ -626,17 +626,23 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 
 ## PWA 支持
 
-这个应用是用 VitePWA 配置的渐进式 Web 应用：
+这个应用是渐进式 Web 应用：
 
 - Manifest：`public/manifest.json`，应用名为“Marinara Engine”，显示模式为 standalone，暗色主题。
 - 图标：64px 的 favicon、192px 和 512px 的 maskable 图标，以及一张启动画面 logo。
-- Service worker：Workbox 使用 `registerType: "prompt"`，新版本会等待用户确认。
-- 缓存：静态资源会缓存；`/api/*` 路由使用 NetworkOnly。
+- Service worker：手写的 `public/sw.js`，在 `main.tsx` 中注册。在页面不能自己弹出通知的地方（Android 版 Chrome、iPhone 上已安装的应用），由它显示消息通知，并在点击通知时打开应用。它不保存任何文件，也没有 `fetch` 处理函数。新版本不经询问直接接管，并删除 2.5.4 及更早版本在同一地址上的 Workbox worker 留下的缓存。
+- 缓存：使用浏览器自己的缓存，遵循服务器 `platform/client-static-config.ts` 设置的响应头。`assets/` 下的文件名带有指纹，Professor Mari 的立绘包地址带有版本号，因此两者都保留一年。其他图片保留一天：替换后的图片会在更新后一天内显示。`index.html` 每次都会向服务器请求。
+- 没有 worker 的地方：手机应用不包含这个文件，客户端在 Vite 开发服务器上不注册它，桌面应用的窗口没有 service worker(`desktop/preload.cjs`)。
 - 保活：`lib/keep-alive.ts` 用 Web Locks API 加 BroadcastChannel 心跳，防止选项卡休眠。
 
 ### 版本错位检测
 
 `App.tsx` 每 5 分钟轮询一次 `/api/health`。如果服务器版本与客户端缓存的版本不同，客户端会通过 `lib/browser-runtime.ts` 中的 `forceRefreshSpa` 刷新页面。该函数会注销 service worker 并清空缓存。
+
+更新期间一直开着的选项卡，可能会用到新构建里已经没有的脚本；连不上服务器时，任何脚本都无法加载。这两种情况下，Vite 都会触发 `vite:preloadError`。同一文件中的 `registerPreloadErrorRecovery` 随后会请求 `/api/health`：
+
+- 只要有响应，哪怕是错误，就说明脚本已经不存在。页面会重新加载一次，切换到新构建。
+- 请求失败，或 5 秒内没有响应，就说明连不上服务器。这时页面不会重新加载，否则浏览器自己的错误页面会取代 Marinara。`App.tsx` 中的 `AppRecoveryBoundary` 会提示连不上服务器。页面每隔几秒再请求一次，服务器一有响应就重新加载。
 
 ## 智能体系统
 

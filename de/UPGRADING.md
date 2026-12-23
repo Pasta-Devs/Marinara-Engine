@@ -191,7 +191,7 @@ Wenn es nicht funktioniert hat: Fehlt **Apply Update**, zeigt Marinara den Grund
 
 ## Die App im Browser neu laden
 
-**Refresh App** (App neu laden) sitzt im selben Abschnitt **Updates**. Die Schaltfläche aktualisiert nicht den Server. Sie entfernt den Service Worker (ein kleines Skript, mit dem dein Browser die App schnell lädt), leert die Browser-Caches und lädt die Seite dann neu. Deine Chats und Einstellungen bleiben erhalten.
+**Refresh App** (App neu laden) sitzt im selben Abschnitt **Updates**. Die Schaltfläche aktualisiert nicht den Server. Sie entfernt den Service Worker (ein kleines Skript, mit dem dein Browser Benachrichtigungen anzeigt) und alles, was eine ältere Version von Marinara für die App gespeichert hat, und lädt dann die aktuelle Version der Seite. Deine Chats und Einstellungen bleiben erhalten.
 
 Nutz sie, wenn die App veraltet oder leer aussieht, obwohl der Server schon aktualisiert ist. Während der Arbeit zeigt die Schaltfläche **Refreshing…**.
 

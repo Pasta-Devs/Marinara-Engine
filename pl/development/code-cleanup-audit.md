@@ -130,7 +130,7 @@ Te zależności bezpośrednie nie mają obecnie żadnego importu, rejestracji, k
 
 Do `@rollup/wasm-node` po stronie klienta również nic się nie odwołuje, ale może to być zapasowa wersja Rollup dla konkretnych środowisk. Potraktuj to jako **średnią pewność**: przed usunięciem przejrzyj historię pakowania i CI oraz udowodnij, że kompilacje działają na obsługiwanych platformach.
 
-Nie klasyfikuj jako nieużywanych takich zależności jak `workbox-window`, `pino-pretty`, `esbuild` w katalogu głównym, pakiety typów czy narzędzia dostępne tylko z wiersza poleceń, opierając się wyłącznie na tekście importów. Korzystają z nich moduły generowane, konfiguracja transportu oparta na tekście, skrypty budowania lub skrypty pakietów.
+Nie klasyfikuj jako nieużywanych takich zależności jak `pino-pretty`, `esbuild` w katalogu głównym, pakiety typów czy narzędzia dostępne tylko z wiersza poleceń, opierając się wyłącznie na tekście importów. Korzystają z nich konfiguracja transportu oparta na tekście, skrypty budowania lub skrypty pakietów.
 
 W PR z zależnościami zaktualizuj `pnpm-lock.yaml`, zainstaluj wszystko od czystego stanu zależności i uruchom pełną ścieżkę kompilacji oraz kontroli. Usunięcie pakietu z zapełnionego już drzewa `node_modules` to za mało jak na dowód.
 

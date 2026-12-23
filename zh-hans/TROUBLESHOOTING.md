@@ -89,7 +89,7 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 1. 强制刷新。
 2. 如果没用，打开 **Settings → Advanced → Updates**(设置 → 高级 → 更新)，点击 **Refresh App**(刷新应用)。
 
-**Refresh App** 会清掉浏览器的 service worker(在后台缓存应用的脚本) 和缓存，然后重新加载。它不会改动你的数据，也不会更新服务器。要更新应用本身，见[升级 Marinara Engine](UPGRADING.md)。
+**Refresh App** 会移除浏览器的 service worker(在后台显示通知的脚本) 以及旧版本 Marinara 为应用保存的内容，然后重新加载。它不会改动你的数据，也不会更新服务器。要更新应用本身，见[升级 Marinara Engine](UPGRADING.md)。
 
 <a id="blank-page-or-javascript-served-as-html-after-an-update"></a>
 

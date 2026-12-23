@@ -130,7 +130,7 @@ Estas dependências diretas não têm hoje nenhum import, registro, configuraç�
 
 A dependência `@rollup/wasm-node` no cliente também não tem referência, mas pode ser um fallback do Rollup específico de ambiente. Trate como **confiança média**: inspecione o histórico de empacotamento e de CI e comprove os builds nas plataformas com suporte antes de removê-la.
 
-Não classifique como sem uso dependências como `workbox-window`, `pino-pretty`, o `esbuild` da raiz, pacotes de tipos ou ferramentas só de linha de comando com base apenas no texto dos imports. Elas são consumidas por módulos gerados, por configuração de transporte baseada em string, por scripts de build ou por scripts de pacote.
+Não classifique como sem uso dependências como `pino-pretty`, o `esbuild` da raiz, pacotes de tipos ou ferramentas só de linha de comando com base apenas no texto dos imports. Elas são consumidas por configuração de transporte baseada em string, por scripts de build ou por scripts de pacote.
 
 No PR de dependências, atualize `pnpm-lock.yaml`, instale a partir de um estado limpo de dependências e rode a trilha completa de build e verificação. Remover um pacote de uma árvore `node_modules` já populada não é comprovação suficiente.
 
