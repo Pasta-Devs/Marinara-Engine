@@ -11,6 +11,8 @@ import { basename, dirname, join, resolve } from "node:path";
 
 const storage = join(resolve(process.env.DATA_DIR), "storage");
 const tables = join(storage, "tables");
+/** What an earlier start kept of the `messages` files (platform/message-index-cache.ts), read in their place. */
+const keptIndex = join(storage, "message-index-cache.json");
 const { readdirSync, readFileSync } = fs;
 const { parse } = JSON;
 const now = () => performance.now();
@@ -60,11 +62,11 @@ fs.readFileSync = function (path, ...rest) {
     record.listingMs += began - walkBegan;
   }
   const text = readFileSync(path, ...rest);
-  if (dirname(dirname(path)) === tables) {
-    const table = basename(dirname(path));
+  if (path === keptIndex || dirname(dirname(path)) === tables) {
+    const table = path === keptIndex ? "messages" : basename(dirname(path));
     const name = table === "messages" && indexed ? "messages, chats opened" : table;
     const reads = (record.reads[name] ??= { files: 0, readMs: 0, parseMs: 0 });
-    reads.files += 1;
+    if (path !== keptIndex) reads.files += 1;
     reads.readMs += now() - began;
     lastRead = { text, reads };
   }

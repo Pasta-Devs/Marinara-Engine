@@ -173,8 +173,9 @@ How to read it:
 ## Start-up with large chat histories
 
 `startup-history.mjs` measures how long a start takes when the data folder holds years of chats, on a computer and as
-the phone build. The store reads and parses the `messages` file of every chat at each start, to learn which chat each
-message belongs to, and this shows what that costs:
+the phone build. The store needs to know which chat each message belongs to. A start learns it from the `messages` file
+of every chat and keeps it in `storage/message-index-cache.json`, and the next start reads only the files that changed
+since. This shows what both kinds of start cost:
 
 ```sh
 pnpm install
@@ -187,14 +188,16 @@ node scripts/perf/startup-history.mjs --size small --on webkit      # one size i
 It makes three data folders, one after another, with the server's own storage services, so the files are what the Engine
 writes: `small` (20 chats, 4,000 messages, 60 MB), `medium` (150 chats, 60,000 messages, 490 MB) and `large` (600 chats,
 300,000 messages, 2.3 GB). The text is made of a fixed word list and is the same every time. Each folder is deleted
-once it was measured. The whole run takes about five minutes on an Apple M4 and needs 3 GB of free disk space.
+once it was measured. The whole run takes about ten minutes on an Apple M4 and needs 3 GB of free disk space.
 
 - `node` starts the built server and stops the clock when `GET /api/chats` is answered. The clock runs from the start of
   the process.
 - `chromium` and `webkit` start the phone build in the on-device core's test bed (`e2e/web-core-bed/`), each time in a
   new browser. The clock runs from the start of the core's worker. The phone's storage is the data folder on this
   computer's disk, behind the bed's relay.
-- `--runs N` changes the number of starts (default 5). One more start comes first and is not counted.
+- Each of the three is started without the index first, and then as often `with the index`, which one more start in
+  between keeps. That one runs until the Engine has written the file, a few seconds after it answers.
+- `--runs N` changes the number of starts of each kind (default 5). One more start comes first and is not counted.
 - `--folder DIR` makes the data folders in `DIR` and `--keep` leaves them there. A size that is already in `DIR` is
   measured as it is and not deleted, so you can also change one by hand, such as by installing agents in it.
 - `--json FILE` writes every start with all its numbers.
@@ -205,6 +208,7 @@ It prints the files and bytes of each folder, then the time to the first answer 
   table's folder; on a phone it is the storage's one list, and the same walk in memory.
 - **reading**, **parsing** and **indexing** the `messages` files. Reading includes the decoding from UTF-8. A phone also
   reads the `.bak` beside each file. Indexing notes the chat of each message and looks for messages in the wrong file.
+  With the index these are the times of that one file and of comparing every file's size and time.
 - **the rest**: loading the code, the other tables, the seeds and migrations, the routes and the request itself.
 
 A second table has the peak memory of the server's process or of the page's (the physical footprint on macOS, the

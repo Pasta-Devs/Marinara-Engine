@@ -2,8 +2,10 @@
 // bundle's own files use are found with their file and line by the type checker, a feature outside the table fails
 // the check and one inside passes, an Engine method with a built-in's name is not one, a table with problems gets no
 // floor report, a feature above the table's floor fails with every place unless the phone build covers it, the command
-// runs when its path goes through a linked folder and refuses a floor flag without a version, and on the repository
-// the checked-in table is what the scan finds and its floor has every feature or the phone build covers it.
+// runs when its path goes through a linked folder and refuses a floor flag without a version, the apps' own scripts are
+// held to their floors (mobile/core/ to the phone build's, the connect screen to its own, where syntax and older
+// built-ins count, and syntax without a name fails by esbuild's word), and on the repository the checked-in table is
+// what the scan finds and its floors have every feature or the phone build covers it.
 // regression-layout: source-path the fixture tree uses the server's paths, and the last case bundles and type-checks
 // the real phone build (a build check), which is what the checked-in table must match.
 import assert from "node:assert/strict";
@@ -15,7 +17,10 @@ import { fileURLToPath } from "node:url";
 import {
   byFeature,
   checkFloor,
+  checkFloors,
+  checkSyntax,
   checkTable,
+  everyUse,
   findWebFeatures,
   floorReports,
   formatLacking,
@@ -72,6 +77,60 @@ const FOUND = [
   "SharedArrayBuffer",
 ];
 const at = (file) => `${SERVER}${file}`;
+// The apps' own scripts, by their paths in the repository.
+const APP_FILES = {
+  "mobile/core/core-page.mjs": [
+    'import { half } from "../connect/host-half.mjs";',
+    "export const address = (/** @type {string} */ text) => URL.parse(text);",
+    "export const later = (/** @type {Atomics} */ cells, /** @type {Int32Array} */ at) => cells.wait(at, 0, 0, half());",
+    // Partial in iOS before 27, by MDN, though esbuild allows it from iOS 15.
+    "await later;",
+  ],
+  // Both pages load it, so it keeps to both floors.
+  "mobile/core/shared.mjs": ["export const size = (it) => it?.size;"],
+  "mobile/core/relay.mjs": [
+    "export function relay(open) {",
+    "  // The port closes itself.",
+    "  using port = open();",
+    "}",
+  ],
+  // The core's page loads it, not the connect screen, so ??= is not above its floor.
+  "mobile/connect/host-half.mjs": ["let made;", "export const half = () => (made ??= 1);"],
+  "mobile/connect/index.html": [
+    "<head>",
+    '  <script type="module" src="screen.mjs"></script>',
+    '  <SCRIPT TYPE="module"',
+    '    SRC="../core/shared.mjs"></SCRIPT>',
+    "</head>",
+  ],
+  "mobile/connect/screen.mjs": [
+    'import { title } from "./strings.mjs";',
+    "document.title = title;",
+    "export const flat = (/** @type {number[][]} */ rows) => rows.flat();",
+    "export const shared = globalThis;",
+    "export const year = (/** @type {string} */ text) => /(?<year>\\d+)/s.exec(text);",
+    "export async function* steps(from) {",
+    "  for await (const step of from) yield step;",
+    "}",
+    "export class Panel {",
+    "  open = 1_000;",
+    "  #rows = 10n;",
+    "  static {}",
+    "  #read() { return this.#rows; }",
+    "  static owns(it) { return #rows in it && it.#read(); }",
+    "}",
+    "export const said = (it) => it?.text ?? import.meta.url;",
+    "export function keep(it) { it.kept ||= 1; try { return import(it.name); } catch { return null; } }",
+    "await steps([]);",
+    'export const letters = [new RegExp("\\\\p{L}", "u"), new RegExp("\\\\p{L}", "s"), RegExp("(?<letter>x)")];',
+  ],
+  "mobile/connect/strings.mjs": [
+    'export * as more from "./more.json" with { type: "json" };',
+    'export const title = "x";',
+  ],
+  // Nothing loads it, so it keeps to the lower floor; syntaxOf() has no name for an export under a string.
+  "mobile/connect/stray.mjs": ["const stray = 1;", 'export { stray as "a stray" };'],
+};
 const tableOf = (features, packages = {}) => ({
   features: Object.fromEntries(features.map((feature) => [feature, { mdn: "x", ios: "17.4", webview: "116" }])),
   packages,
@@ -79,12 +138,16 @@ const tableOf = (features, packages = {}) => ({
 
 const root = mkdtempSync(join(tmpdir(), "web-features-"));
 try {
-  for (const [file, lines] of Object.entries(FILES)) {
-    const path = join(root, SERVER, file);
+  for (const [file, lines] of [
+    ...Object.entries(FILES).map(([name, code]) => [at(name), code]),
+    ...Object.entries(APP_FILES),
+  ]) {
+    const path = join(root, file);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, `${lines.join("\n")}\n`, "utf8");
   }
-  const { uses, files, packages } = await findWebFeatures(root);
+  const { uses, files, packages, core, connect } = await findWebFeatures(root);
+  const checkedIn = JSON.parse(readFileSync(join(repositoryRoot, TABLE_FILE), "utf8"));
 
   await runNamedCases([
     {
@@ -307,6 +370,132 @@ try {
       },
     },
     {
+      name: "the apps' own scripts are read: what the core's page loads, and the connect screen with any script of its own",
+      run: () => {
+        assert.deepEqual(core.files, [
+          "mobile/connect/host-half.mjs",
+          "mobile/core/core-page.mjs",
+          "mobile/core/relay.mjs",
+          "mobile/core/shared.mjs",
+        ]);
+        assert.deepEqual(connect.files, [
+          "mobile/connect/screen.mjs",
+          "mobile/connect/stray.mjs",
+          "mobile/connect/strings.mjs",
+          "mobile/core/shared.mjs",
+        ]);
+        assert.deepEqual(
+          core.uses.map((use) => `${use.file}:${use.line} ${use.feature}`),
+          [
+            "mobile/core/core-page.mjs:3 Atomics.wait",
+            "mobile/core/core-page.mjs:2 URL",
+            "mobile/core/core-page.mjs:2 URL.parse",
+            "mobile/connect/host-half.mjs:2 logical assignment (??=, ||=, &&=)",
+            "mobile/core/shared.mjs:1 optional chaining (?.)",
+            "mobile/core/core-page.mjs:4 top-level await",
+          ],
+        );
+      },
+    },
+    {
+      name: "a feature above the floor in mobile/core/ fails with its place, though the phone bundle's use is covered",
+      run: async () => {
+        const table = { ...checkedIn, features: { ...checkedIn.features } };
+        table.features["URL.parse"] = { mdn: "x", ios: "18", webview: "126", covered: "globals.ts defines it" };
+        const problems = checkFloor(core.uses, table);
+        assert.deepEqual(
+          problems.map((problem) => problem.split(" is above the phone build's floor, ")[0]),
+          ["Atomics.wait", "URL.parse", "top-level await"],
+        );
+        assert.match(
+          problems[1],
+          /iOS 17\.4 and Android WebView 124 .* 1 place: mobile\/core\/core-page\.mjs:2\. .* nothing lowers or covers/u,
+        );
+        // syntaxOf() has no name for `using`; esbuild knows that no engine at the floor has it.
+        const syntax = await checkSyntax(root, core, table);
+        assert.equal(syntax.length, 1, syntax.join("\n"));
+        assert.match(
+          syntax[0],
+          /^mobile\/core\/relay\.mjs:3: the phone build's floor, .*: esbuild rewrites using port/u,
+        );
+      },
+    },
+    {
+      name: "syntax and older built-ins above the connect screen's floor fail with their places",
+      run: () => {
+        const screen = "mobile/connect/screen.mjs";
+        const found = connect.uses
+          .filter((use) => Object.hasOwn(checkedIn.syntax, use.feature))
+          .map((use) => `${use.feature} ${use.file.replace("mobile/connect/", "")}:${use.line}`);
+        assert.deepEqual(found.sort(), [
+          "#name in screen.mjs:14",
+          "BigInt literal screen.mjs:11",
+          "async generator screen.mjs:6",
+          "catch without a binding screen.mjs:17",
+          "class field screen.mjs:10",
+          "class static block screen.mjs:12",
+          "export * as strings.mjs:1",
+          "for await screen.mjs:7",
+          "import attributes strings.mjs:1",
+          "import() screen.mjs:17",
+          "import.meta screen.mjs:16",
+          "logical assignment (??=, ||=, &&=) screen.mjs:17",
+          "module script index.html:2",
+          "module script index.html:3",
+          "nullish coalescing (??) screen.mjs:16",
+          "numeric separator screen.mjs:10",
+          "optional chaining (?.) mobile/core/shared.mjs:1",
+          "optional chaining (?.) screen.mjs:16",
+          "private class field screen.mjs:11",
+          "private class method screen.mjs:13",
+          "top-level await screen.mjs:18",
+        ]);
+        assert.deepEqual(
+          Object.keys(checkedIn.syntax).filter((name) => !connect.uses.some((use) => use.feature === name)),
+          [],
+          "every syntax the table names is found",
+        );
+        // An engine at the floor runs module scripts and no other of these.
+        const problems = checkFloor(connect.uses, checkedIn, "connectFloor");
+        assert.equal(problems.length, Object.keys(checkedIn.syntax).length - 1, problems.join("\n"));
+        const chaining = problems.find((problem) => problem.startsWith("optional chaining (?.) "));
+        assert.match(
+          chaining,
+          /^optional chaining \(\?\.\) is above the connect screen's floor, iOS 16 and Android WebView 61 \("connectFloor" in .* 2 places: mobile\/connect\/screen\.mjs:16, mobile\/core\/shared\.mjs:1\. /u,
+        );
+        // Built-ins newer than ES2017 and older regular expression syntax are asked about there, not in mobile/core/.
+        assert.deepEqual(
+          checkTable(connect.uses, { syntax: checkedIn.syntax }, new Map())
+            .map((problem) => problem.split(" is not in ")[0])
+            .filter((problem) => !/document|Document/u.test(problem)),
+          [
+            `${screen}:3: Array.prototype.flat`,
+            `${screen}:19: RegExp Unicode property escape`,
+            `${screen}:19: RegExp named group`,
+            `${screen}:5: RegExp named group (literal)`,
+            `${screen}:19: RegExp s flag`,
+            `${screen}:5: RegExp s flag (literal)`,
+            `${screen}:4: globalThis`,
+          ],
+        );
+      },
+    },
+    {
+      name: "syntax the scan has no name for fails by esbuild's word, and a floor that has it all passes",
+      run: async () => {
+        const problems = await checkSyntax(root, connect, checkedIn, "connectFloor");
+        assert.equal(problems.length, 1, problems.join("\n"));
+        assert.match(
+          problems[0],
+          /^mobile\/connect\/stray\.mjs:2: the connect screen's floor, .*: Using the string "a stray" as an export name/u,
+        );
+        const plain = { files: ["mobile/connect/host-half.mjs"], uses: [] };
+        const floors = { ...checkedIn, connectFloor: { ios: "16", webview: "85" } };
+        assert.deepEqual(await checkSyntax(root, plain, floors, "connectFloor"), []);
+        assert.equal((await checkSyntax(root, plain, checkedIn, "connectFloor")).length, 1);
+      },
+    },
+    {
       name: "run by a path through a linked folder, the check still runs instead of passing with nothing checked",
       run: () => {
         // The whole repository is linked, so its packages resolve from the linked path too.
@@ -349,9 +538,18 @@ try {
       name: "the checked-in table is what the scan finds on the repository",
       run: async () => {
         const found = await findWebFeatures(repositoryRoot);
-        const table = JSON.parse(readFileSync(join(repositoryRoot, TABLE_FILE), "utf8"));
-        assert.deepEqual(checkTable(found.uses, table, found.packages), []);
-        assert.deepEqual(checkFloor(found.uses, table), []);
+        const every = everyUse(found);
+        assert.deepEqual(checkTable(every, checkedIn, found.packages), []);
+        assert.deepEqual(await checkFloors(found, checkedIn), []);
+        for (const script of [
+          "mobile/core/core-worker.mjs",
+          "mobile/connect/connect.mjs",
+          "mobile/connect/host-http.mjs",
+        ])
+          assert.ok(
+            every.some((use) => use.file === script),
+            script,
+          );
       },
     },
   ]);

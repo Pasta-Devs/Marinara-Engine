@@ -50,5 +50,5 @@ export const helpUrl = "https://github.com/Pasta-Devs/Marinara-Engine/blob/main/
  * @param {Record<string, string | number | undefined>} values
  */
 export function format(text, values) {
-  return text.replace(/\{(\w+)\}/g, (match, name) => String(values[name] ?? match));
+  return text.replace(/\{(\w+)\}/g, (match, name) => String(values[name] === undefined ? match : values[name]));
 }

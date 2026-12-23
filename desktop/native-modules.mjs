@@ -4,8 +4,8 @@
 // and passes the app's resources folder. Every Node add-on built for this system loads, the packages that use one
 // work through their own entry points, the local models' runtimes run as the server loads them (ONNX Runtime through
 // transformers.js, eSpeak NG and kuromoji's dictionary), sharp makes previews of a photo and converts it with the
-// build this system's package carries, pdf-parse reads a PDF, and Professor Mari's agent runtime loads. Exits non-zero
-// on any failure.
+// build this system's package carries, which must be the only one in it, pdf-parse reads a PDF, QuickJS runs a script,
+// Google's SDK and Professor Mari's agent runtime load. Exits non-zero on any failure.
 import { readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, sep } from "node:path";
@@ -97,6 +97,12 @@ for (const expected of [
   });
 }
 
+// sharp needs one build: its native one, or its WebAssembly one where the native one stays out.
+await verify("the package carries one build of sharp", () => {
+  const builds = readdirSync(join(modules, "@img")).filter((name) => /^sharp-(?!libvips-)/u.test(name));
+  if (builds.length !== 1) throw new Error(`it carries ${builds.join(", ") || "none"}`);
+});
+
 // The server's image work on a picture of ordinary size, as its routes do it: a 2560 × 1440 photo-like JPEG (about
 // 2 MiB) read, turned and resized to its 320 px WebP preview four at once, as the server's preview slots allow, and
 // converted to PNG, as a card export does. On Linux, sharp's native build crashed here on Electron's Node (#11346).
@@ -178,6 +184,19 @@ await verify("kuromoji reads Japanese with its dictionary", async () => {
       .build((/** @type {Error | null} */ error, /** @type {any} */ built) => (error ? fail(error) : done(built))),
   );
   if (tokenizer.tokenize("日本語").length === 0) throw new Error("no words");
+});
+// A custom tool's script runs in QuickJS (packages/server/src/platform/custom-tool-script.worker.ts), on the only one of
+// its WebAssembly builds that the package carries.
+await verify("QuickJS runs a script", async () => {
+  const { getQuickJS } = await importDependency("quickjs-emscripten/dist/index.mjs");
+  const answer = (await getQuickJS()).evalCode("6 * 7");
+  if (answer !== 42) throw new Error(`wrong answer ${answer}`);
+});
+// Google's SDK by its name, so its exports choose the build, and the node-fetch family's Blob, which would load a
+// polyfill the package leaves out if Node had no streams.
+await verify("Google's SDK and fetch-blob load", async () => {
+  if (typeof serverRequire("@google/genai").GoogleGenAI !== "function") throw new Error("no exports");
+  await importDependency("fetch-blob/index.js");
 });
 // Professor Mari's agent runtime, imported as packages/server/src/services/professor-mari/pi-runtime.ts does.
 await verify("Professor Mari's agent runtime loads", async () => {

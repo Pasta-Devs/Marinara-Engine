@@ -10,6 +10,7 @@
 //   each build opens what the other wrote;
 // - start-up asks the backend for the files Node reads at start-up and no lazy chat file but the messages it indexes,
 //   and opening a chat asks for that chat's files only; no synchronous read anywhere finds a file not made readable;
+// - a second start reads the index the first one kept, and of the message files only those that changed since;
 // - recovery from a lone .bak, a leftover temporary file and a malformed file ends as on Node, and so does the shard
 //   migration of a data folder from before it, fresh or stopped halfway;
 // - a flushed write survives the app being dropped, a refused write reaches the store's flush as a full disk does on
@@ -977,6 +978,58 @@ async function main() {
           await tick();
           const stats = phone.deviceFiles.deviceFileStats();
           assert.deepEqual([stats.notReadyReads, stats.readableBytes], [[], 0]);
+        },
+      },
+      {
+        name: "a second start reads neither the message files that did not change nor their .bak",
+        run: async () => {
+          const backend = MemoryBackend.fromFolder(nodeWritten);
+          const hourAgo = Math.floor(Date.now() / 1000) * 1000 - 3_600_000;
+          for (const path of backend.files.keys()) backend.times.set(path, hourAgo);
+          const messageFile = (chatId: string) => `storage/tables/messages/${encodeShardKey(chatId)}.json`;
+          const kept = "storage/message-index-cache.json";
+          /** One start: the message files and the kept index it read, and a chat read afterwards. */
+          const start = async (addTo?: string) => {
+            const phone = await openPhone(backend);
+            const scenario = await phone.loadScenario();
+            backend.takeReads();
+            const db = await scenario.openStore();
+            const wroteAtStart = backend.calls.some((call) => !call.startsWith("read ") && call.includes(kept));
+            const reads = backend
+              .takeReads()
+              .filter((path) => path.startsWith("storage/tables/messages/") || path === kept)
+              .sort();
+            const chat = await scenario.chatMessages(db, "c4");
+            await db._fileStore.saveMessageIndexCache();
+            if (addTo) await scenario.addMessageAndFlush(db, addTo, "added in this run");
+            await db._fileStore.close();
+            await phone.deviceFiles.flushDeviceFiles();
+            await tick();
+            const stats = phone.deviceFiles.deviceFileStats();
+            assert.deepEqual([stats.notReadyReads, stats.readableBytes], [[], 0]);
+            assert.equal(wroteAtStart, false, "the start writes no index");
+            return { reads, chat };
+          };
+          const withBackups = (paths: string[]) =>
+            paths.flatMap((path) => [path, `${path}.bak`]).filter((path) => backend.files.has(path));
+          const allMessageFiles = [...backend.files.keys()].filter((path) =>
+            path.startsWith("storage/tables/messages/"),
+          );
+
+          const first = await start();
+          assert.deepEqual(first.reads, allMessageFiles.sort(), "the first start reads every message file");
+          assert.ok(backend.files.has(kept), "the first start keeps what it learned");
+          assert.deepEqual(
+            [...backend.files.keys()].filter((path) => path.startsWith(`${kept}.`)),
+            [],
+            "the kept index has no .bak and leaves no temporary file",
+          );
+          const second = await start("c1");
+          assert.deepEqual(second.reads, [kept]);
+          assert.deepEqual(second.chat, first.chat);
+          const third = await start();
+          assert.deepEqual(third.reads, [kept, ...withBackups([messageFile("c1")])].sort(), "only the changed chat");
+          assert.deepEqual(third.chat, first.chat);
         },
       },
       {

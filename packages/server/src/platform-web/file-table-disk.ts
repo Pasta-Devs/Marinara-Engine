@@ -3,10 +3,11 @@
 // a file's bytes only while it was made readable, so:
 // - initialize() makes readable, for as long as it runs, every file it reads synchronously: the manifest and its
 //   .bak, the whole-table files and the monoliths a migration still has to split (every .json and .json.bak directly
-//   in tables/), the shard files of the tables that are not lazy, the persona merge marker, and every file it writes
-//   meanwhile (a migration reads back what it wrote). The message shards are read one at a time through the wait
-//   below, except while a message_swipes monolith waits for its migration, which reads every message shard at once;
-//   then they are readable for the whole start;
+//   in tables/), the shard files of the tables that are not lazy, the persona merge marker, the message index an
+//   earlier start kept (message-index-cache.ts), and every file it writes meanwhile (a migration reads back what it
+//   wrote). The message shards that index does not cover are read one at a time through the wait below, except while a
+//   message_swipes monolith waits for its migration, which reads every message shard at once; then they are readable
+//   for the whole start;
 // - waitForShardFiles makes a chat's shard files readable (each primary and its .bak) and lets them go once the
 //   store has read them, in the synchronous stretch after the wait. The next wait fetches only after that, so waits
 //   made one after another hold one wait's files at a time, however fast the storage answers.
@@ -17,6 +18,7 @@ import { LAZY_UNIT_TABLES } from "../db/file-table-store.js";
 import { SHARDED_TABLES } from "../db/file-table-rows.js";
 import type { ShardFileRef } from "../db/shard-file-wait.js";
 import { PERSONA_LIBRARY_MERGE_MARKER } from "../db/persona-library-migration.js";
+import { MESSAGE_INDEX_CACHE_FILENAME } from "../platform/message-index-cache.js";
 import { findInfo, makeReadable, namesIn } from "./device-files.js";
 import { join } from "./node/path.js";
 import type { WebVersionOf } from "./shape.js";
@@ -47,6 +49,7 @@ function startupFiles(rootDir: string): string[] {
     join(rootDir, "manifest.json"),
     join(rootDir, "manifest.json.bak"),
     join(rootDir, PERSONA_LIBRARY_MERGE_MARKER),
+    ...(LAZY_UNIT_TABLES.has("messages") ? [join(rootDir, MESSAGE_INDEX_CACHE_FILENAME)] : []),
     ...jsonFilesIn(tables),
     ...SHARDED_TABLES.filter(
       (table) => !LAZY_UNIT_TABLES.has(table) || (table === "messages" && swipesMigrationPending),

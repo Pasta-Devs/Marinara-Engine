@@ -80,6 +80,7 @@ export function fileNativeDBForStore(
     rootDir,
     flush: () => store.flush(true, true),
     close: () => store.close(),
+    saveMessageIndexCache: () => store.saveMessageIndexCache(),
     getQuarantinedTables: () => store.getQuarantinedTables(),
     getTableWriteGeneration: (table) => store.getTableWriteGeneration(table),
     registerTables: (tables) => store.registerTables(tables),
