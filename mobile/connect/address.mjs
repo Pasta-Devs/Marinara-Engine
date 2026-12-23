@@ -25,7 +25,7 @@ export function normalizeAddress(input) {
   let url;
   try {
     url = new URL(withScheme);
-  } catch {
+  } catch (_error) {
     return { ok: false, reason: "invalid" };
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") return { ok: false, reason: "scheme" };
