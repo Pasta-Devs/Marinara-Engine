@@ -31,6 +31,7 @@
 //   links and paths into the old folder point into the new one, the old folder is gone, what its links pointed to is
 //   not, and the next start uses the new folder;
 // - --move-data-to answered no, with the store outside the data folder: the old folder is unchanged and the store stays;
+// - a store behind a link in the data folder, answered yes: the store stays, and the old folder goes;
 // - the app killed part-way through the copy: the old folder is unchanged and in force, and the next start removes the
 //   copy;
 // - every refusal, with nothing copied;
@@ -1244,6 +1245,24 @@ try {
     );
   }
 
+  // The store behind a link: the new folder's link leads to the same one, which stays when the old folder goes.
+  {
+    const { profile, data, origin } = await profileWithData("move-link");
+    const store = join(profile, "store");
+    renameSync(join(data, "storage"), store);
+    symlinkSync(store, join(data, "storage"), process.platform === "win32" ? "junction" : "dir");
+    const to = join(places, "link");
+    running = await launch(profile, ["--hidden", `--move-data-to=${to}`, "--remove-old-data=yes"]);
+    await serverAnswers(running, origin);
+    await says(/Removed the old folder/u);
+    assert.equal(existsSync(data), false);
+    assert.equal(realpathSync(join(to, "storage")), realpathSync(store));
+    await allThere(origin, seededA.made);
+    await quit(running);
+    running = null;
+    console.log("[move] A store behind a link stayed where it is, and the old folder was removed.");
+  }
+
   // The app killed part-way through the copy, then the next start.
   {
     const { profile, data, origin } = await profileWithData("move-killed", { source: bulk });
@@ -1424,7 +1443,8 @@ try {
     const questions = asks.shown().filter((entry) => entry.message === "Do you want to remove the old folder?");
     assert.equal(questions.length, 2, "each old folder has its question");
     [data, open].forEach((old, at) => assert.ok(questions[at].detail.includes(`The old folder is ${old} (`)));
-    assert.match(questions[0].detail, /A file in it changed after the copy was made/u);
+    const newer = questions.map((entry) => entry.detail.includes("A file in it changed after the copy was made"));
+    assert.deepEqual(newer, [true, false], "only a folder written to since the copy says so");
     assert.equal(asks.shown()[all - 1].message, "The old folder was not removed");
     assert.deepEqual(oldFolders(), [open], "a store that another computer may have open is not removed");
     assert.ok(existsSync(join(open, "storage", "manifest.json")));
@@ -1438,15 +1458,29 @@ try {
     await allThere(origin, seededA.made);
     await quit(asks);
 
-    // The lease folder without its file: an Engine that has just begun to take the store.
+    // The lease folder without its file: an Engine that has just begun to take the store. The app's own store is named
+    // in its environment, which says nothing about that Engine.
     rmSync(join(lease, "owner.json"));
-    const unread = (running = await launchWithDialogs(profile, ["Yes", "OK"]));
+    const unread = (running = await launchWithDialogs(profile, ["Yes", "OK"], {
+      FILE_STORAGE_DIR: join(last, "storage"),
+    }));
     await serverAnswers(unread, origin);
     for (let waited = 0; unread.shown().length < 2 && waited < 60_000; waited += 100) await sleep(100);
     assert.equal(unread.shown()[1].message, "The old folder was not removed");
     assert.deepEqual(oldFolders(), [open], "a lease nobody can read keeps the folder too");
     assert.ok(existsSync(join(open, "storage", "manifest.json")));
+    const { hostId } = JSON.parse(readFileSync(join(last, "storage", ".writer-lease", "owner.json"), "utf8"));
     await quit(unread);
+
+    // The lease that a crash on this computer left does not keep it.
+    writeFileSync(join(lease, "owner.json"), JSON.stringify({ ...elsewhere, hostId }));
+    const removes = (running = await launchWithDialogs(profile, ["Yes"]));
+    await serverAnswers(removes, origin);
+    await says(/Removed the old folder/u);
+    assert.equal(existsSync(open), false);
+    assert.deepEqual(oldFolders(), []);
+    await allThere(origin, seededA.made);
+    await quit(removes);
     running = null;
     console.log("[move] Questions left open came back at the next start, and what could not be removed was named.");
   }

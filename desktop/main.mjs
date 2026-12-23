@@ -60,14 +60,15 @@ import {
   folderProblem,
   isCopyFolder,
   makeCopyFolder,
-  mayBeOpen,
   measure,
   placeIn,
   planMove,
   prepareMove,
   putMoveInPlace,
+  releaseLeases,
   removeFolder,
   roomRefusal,
+  takeLeases,
 } from "./move-data.mjs";
 import {
   copyFolderOf,
@@ -1673,14 +1674,19 @@ async function settleOldFolder({ folder: old, newest }, inUse) {
     return tell("info", text.oldKept, text.oldKeptDetail(old));
   }
   if (nothingToRemove()) return forget();
-  const store = storeOf(old);
-  if (placeIn(old, store) !== null && mayBeOpen(store, storeOf(inUse))) {
-    return tell("warning", text.oldInUse, text.oldInUseDetail(old));
+  let failure;
+  try {
+    // The usual place too: FILE_STORAGE_DIR in this app's environment is not another Engine's.
+    const leases = takeLeases(old, [storeOf(old), join(old, "storage")], storeOf(inUse));
+    if (!leases) return tell("warning", text.oldInUse, text.oldInUseDetail(old));
+    if (!toldNewer && (await measure(old)).newest > newest) {
+      releaseLeases(leases);
+      return tell("warning", text.oldInUse, text.oldChangedDetail(old));
+    }
+    failure = await removeFolder(old, leases);
+  } catch (error) {
+    failure = String(/** @type {Error} */ (error)?.message ?? error);
   }
-  if (!toldNewer && (await measure(old)).newest > newest) {
-    return tell("warning", text.oldInUse, text.oldChangedDetail(old));
-  }
-  const failure = await removeFolder(old).catch((/** @type {Error} */ error) => error.message);
   forget();
   if (!failure) return void process.stdout.write(`  [data folder] Removed the old folder ${old}.\n`);
   const left = await measure(old);
