@@ -28,6 +28,7 @@
 		A1B2C3D40000000000000108 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000008 /* PrivacyInfo.xcprivacy */; };
 		A1B2C3D40000000000000111 /* QCTestCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000011 /* QCTestCase.swift */; };
 		A1B2C3D40000000000000112 /* AppUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000012 /* AppUITests.swift */; };
+		A1B2C3D40000000000000114 /* ThisPhoneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000014 /* ThisPhoneTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -62,6 +63,7 @@
 		A1B2C3D40000000000000008 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A1B2C3D40000000000000011 /* QCTestCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QCTestCase.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000012 /* AppUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUITests.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000014 /* ThisPhoneTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThisPhoneTests.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000013 /* AppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -133,6 +135,7 @@
 			children = (
 				A1B2C3D40000000000000011 /* QCTestCase.swift */,
 				A1B2C3D40000000000000012 /* AppUITests.swift */,
+				A1B2C3D40000000000000014 /* ThisPhoneTests.swift */,
 			);
 			path = AppUITests;
 			sourceTree = "<group>";
@@ -270,6 +273,7 @@
 			files = (
 				A1B2C3D40000000000000111 /* QCTestCase.swift in Sources */,
 				A1B2C3D40000000000000112 /* AppUITests.swift in Sources */,
+				A1B2C3D40000000000000114 /* ThisPhoneTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -430,7 +434,6 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 53;
-				EXCLUDED_SOURCE_FILE_NAMES = "core interface";
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (

@@ -25,6 +25,31 @@ export const sh = (command, args, env = process.env) =>
     );
   });
 
+/**
+ * Starts the installed app with its test driver on `port`, and ends the one that runs. Now and then simctl starts nothing
+ * right after the app was ended while it wrote ("did not return a process handle", "No such process"), and does so the
+ * next time. So that answer alone is tried again. Each failed try is printed, with what the simulator's log says about
+ * the app: an app that started and ended by itself shows there.
+ * @param {string} device @param {number} port
+ */
+export async function launchApp(device, port) {
+  const settings = { ...process.env, SIMCTL_CHILD_MARINARA_DRIVER_PORT: String(port) };
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await sh("xcrun", ["simctl", "launch", "--terminate-running-process", device, BUNDLE], settings);
+    } catch (error) {
+      const text = error instanceof Error ? error.message : String(error);
+      if (!text.includes("No such process")) throw error;
+      console.log(`simctl started no app (try ${attempt} of 4): ${text}`);
+      const about = ["--last", "30s", "--style", "compact", "--predicate", `eventMessage CONTAINS "${BUNDLE}"`];
+      const log = await sh("xcrun", ["simctl", "spawn", device, "log", "show", ...about]).catch(String);
+      for (const line of log.split("\n").slice(-40)) console.log(`  ${line.slice(0, 300)}`);
+      if (attempt === 4) throw error;
+      await sleep(3_000);
+    }
+  }
+}
+
 /** @template T @param {string} what @param {() => T | Promise<T>} test @returns {Promise<NonNullable<T>>} */
 export async function waitFor(what, test, timeoutMs = 60_000) {
   const end = Date.now() + timeoutMs;
@@ -127,8 +152,7 @@ export async function openCoreApp({ device, app, embedder = "", ready = "", env 
   const program = device ? "" : compileForMac(scratch);
   const start = async () => {
     if (device) {
-      const settings = { ...process.env, SIMCTL_CHILD_MARINARA_DRIVER_PORT: String(port) };
-      await sh("xcrun", ["simctl", "launch", "--terminate-running-process", device, BUNDLE], settings);
+      await launchApp(device, port);
     } else {
       stand = spawn(program, {
         env: { ...process.env, ...env, MARINARA_DRIVER_PORT: String(port), MARINARA_FOLDER: data },

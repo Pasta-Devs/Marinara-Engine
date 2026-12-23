@@ -12,9 +12,9 @@ name: Mobile App
 # between the core and the app waits for, in numbers. Then the Engine's own interface on that core: Home, a chat, files
 # in and out, and the guards around its server. Then the client: connect to an Engine started on the runner, relaunch
 # straight into it, sign in through the app's own dialog, save files from a stand-in site into Downloads, then change
-# server and see the Engine's Home. The iPhone and iPad app gets the checks of the Engine's files, of the core's HTTP
-# and of the Engine's interface on its core, and the same client checks, on iOS simulators (ios-simulator, see
-# mobile/README.md). Runs when the app, the core bundle's build or this workflow changes. The check job runs the
+# server and see the Engine's Home. The iPhone and iPad app gets the checks of the Engine's files, of the core's HTTP,
+# of the Engine's interface on its core and of the choice, and the same client checks, on iOS simulators (ios-simulator,
+# see mobile/README.md). Runs when the app, the core bundle's build or this workflow changes. The check job runs the
 # type-check and Prettier for every such change and works out which app the pull request's files reach, from the lists
 # in its step "Find the apps the change reaches": the Android jobs run only for a change that reaches the Android app
 # and the iPhone job only for one that reaches the iPhone app. A job left out shows as skipped. The manual run runs
@@ -449,8 +449,9 @@ jobs:
   # The iPhone and iPad app (mobile/ios/): built for the simulator with signing off, then the checks of the Engine's
   # files (mobile/scripts/ios-device-files.mjs), of the core's HTTP (mobile/scripts/ios-http.mjs) and of the Engine's
   # interface on its core (mobile/scripts/ios-interface.mjs) on an iPhone simulator, then its UI tests
-  # (mobile/ios/App/AppUITests/) on an iPhone and an iPad simulator against an Engine on this runner and the stand-in
-  # sites of mobile/scripts/ios-sites.mjs. Capacitor 9.2.0 needs Xcode 27, which the xcode-27 image has.
+  # (mobile/ios/App/AppUITests/): the choice of the Engine on this phone, in the debug build and in the release build, and
+  # the client on an iPhone and an iPad simulator against an Engine on this runner and the stand-in sites of
+  # mobile/scripts/ios-sites.mjs. Capacitor 9.2.0 needs Xcode 27, which the xcode-27 image has.
   ios:
     name: ios-simulator
     needs: check
@@ -519,10 +520,10 @@ jobs:
           xcodebuild build-for-testing -quiet -project "$PROJECT" -scheme App -configuration Debug \
             -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/debug"
 
-      # The release build, with signing off, is the one uploaded. The test driver (App/DebugDriver.swift, and
-      # CoreDriver.swift in EngineCore) must be in the debug build and nowhere in the release build, and the release
-      # build must carry the Engine's version up to any - or + and the build number that `pnpm version:sync` keeps.
-      - name: Build for release and check it leaves the test driver out
+      # The release build, with signing off, is the one uploaded. It must hold the Engine on this phone, which only the
+      # connect screen's own call may start, and nothing of the debug build's test driver (check-ios-release.sh). It must
+      # carry the Engine's version up to any - or + and the build number that `pnpm version:sync` keeps.
+      - name: Build for release and check what it holds
         run: |
           xcodebuild build -quiet -project "$PROJECT" -scheme App -configuration Release \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/release" CODE_SIGNING_ALLOWED=NO
@@ -543,8 +544,9 @@ jobs:
       - name: Zip the simulator build
         run: |
           mkdir -p "$RUNNER_TEMP/app"
-          ditto -c -k --keepParent "$RUNNER_TEMP/release/Build/Products/Release-iphonesimulator/App.app" \
-            "$RUNNER_TEMP/app/marinara-engine-$VERSION-ios-simulator.zip"
+          zip="$RUNNER_TEMP/app/marinara-engine-$VERSION-ios-simulator.zip"
+          ditto -c -k --keepParent "$RUNNER_TEMP/release/Build/Products/Release-iphonesimulator/App.app" "$zip"
+          echo "The release build for the simulator, zipped: $(stat -f %z "$zip") bytes" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the simulator build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -611,6 +613,35 @@ jobs:
             --app "$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app" --out "$QC_OUT" \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # UI tests on an app that was never opened: the debug build, then the release build, which has no driver and is seen
+      # through the screen alone. Xcode tests a folder of products, so this uses a copy of it, in which the release build,
+      # signed to run on this machine, takes the debug build's place. Pictures of the screen take Xcode less time to put
+      # away than the film it makes otherwise.
+      - name: Choose the Engine on this phone, as a person does
+        if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
+        timeout-minutes: 15
+        env:
+          TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:7860
+        run: |
+          products="$RUNNER_TEMP/this-phone-products"
+          app="$products/Debug-iphonesimulator/App.app"
+          cp -cR "$RUNNER_TEMP/debug/Build/Products" "$products"
+          plutil -convert xml1 "$products"/*.xctestrun
+          sed -i '' 's/screenRecording/screenshots/' "$products"/*.xctestrun
+          failed=0
+          run() {
+            xcrun simctl uninstall "$IPHONE" net.marinaraengine.app || true
+            xcodebuild test-without-building -xctestrun "$products"/*.xctestrun -destination "id=$IPHONE" "${@:2}" \
+              -resultBundlePath "$RUNNER_TEMP/$1.xcresult" || failed=1
+          }
+          run this-phone -only-testing:AppUITests/ThisPhoneTests/testTheChoice
+          rm -r "$app"
+          cp -cR "$RUNNER_TEMP/release/Build/Products/Release-iphonesimulator/App.app" "$app"
+          codesign --force --deep --sign - "$app"
+          run this-phone-release -only-testing:AppUITests/ThisPhoneTests/testTheReleaseBuild
+          xcrun simctl uninstall "$IPHONE" net.marinaraengine.app || true
+          exit "$failed"
+
       # Runs after a failed check above too, so that one run shows all.
       - name: Connect, sign in, save files and check the boundary on the iPhone
         if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
@@ -644,7 +675,7 @@ jobs:
         run: |
           mkdir -p "$QC_OUT"
           cp "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/sites.log" "$QC_OUT/" 2>/dev/null || true
-          for device in iphone ipad; do
+          for device in this-phone this-phone-release iphone ipad; do
             bundle="$RUNNER_TEMP/$device.xcresult"
             [ -d "$bundle" ] || continue
             xcrun xcresulttool export attachments --path "$bundle" --output-path "$QC_OUT/$device" || continue

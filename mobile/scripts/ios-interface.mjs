@@ -25,13 +25,15 @@
 // - the core's process ended in the middle of a reply, the interface's process ended, a save on disk right after its answer,
 //   and the third end of the core in two minutes;
 // - on a simulator: a reply that runs while the app goes to the background and back, the microphone, another site;
-// - at Home with nothing happening: memory, and the processor time of a minute.
+// - at Home with nothing happening: memory, and the processor time of a minute;
+// - on a simulator, last: the way a person starts this phone's Engine, by the connect screen's button and by a later launch,
+//   timed. ThisPhoneTests.swift checks the choice itself.
 //
 // The numbers come from a simulator, or a Mac: they compare runs with each other, not an iPhone's speed. It prints a line
 // a check and writes ios-interface.json, the app's log and screenshots to --out.
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -145,7 +147,8 @@ const connectScreen = async () => {
   await waitFor(
     "the connect screen",
     async () =>
-      (await driver("/js", { target: "connect", script: "return document.activeElement?.id" })).value === "address",
+      (await driver("/js", { target: "connect", script: "return document.querySelector('form').hidden" })).value ===
+      false,
     180_000,
   );
 };
@@ -782,7 +785,7 @@ function framePage(name) {
   setTimeout(() => form(inner.name, "inner"), 200);
   setTimeout(() => form("_blank", "blank"), 400);
   setTimeout(() => quiet(() => open(at + "open")), 500);
-  setTimeout(() => form("_top", "top"), 700);
+  addEventListener("message", ({ data }) => { if (data === "post a form") form("_top", "top"); });
   setTimeout(() => quiet(() => { top.location = at + "top"; }), 900);
   setTimeout(() => add("a", { href: at + "download", download: "x" }).click(), 1100);
   setTimeout(() => parent.postMessage("ran " + ${js(name)}, "*"), 1300);
@@ -801,10 +804,11 @@ const FRAMES = {
   data: { data: true },
   blob: { blob: true },
 };
-/** Puts every kind of frame into the interface and lets each try everything. Answers what reached the core. */
+const REFUSED_NAVIGATION = "Refused a navigation to the interface that a frame asked for";
+/** Puts every kind of frame into the interface and lets each try everything but postForms(). Answers what reached the core. */
 async function attack() {
   const books = (await api(page, "GET", "/api/lorebooks")).json.length;
-  const refusals = await logged("Refused a navigation to the interface that a frame asked for");
+  const refusals = await logged(REFUSED_NAVIGATION);
   await state();
   asked.length = 0;
   const pages = Object.entries(FRAMES).map(([name, how]) => ({ name, ...how, html: framePage(name) }));
@@ -819,6 +823,7 @@ async function attack() {
     let at = 0;
     for (const { name, src, srcdoc, data, blob, sandbox, html } of ${js(pages)}) {
       const frame = document.createElement("iframe");
+      frame.className = "qc-attacker";
       // In sight, as a story's frame is.
       frame.style.cssText = "position:fixed;top:" + (60 + 40 * (at += 1)) + "px;left:0;width:200px;height:40px;z-index:99999";
       if (sandbox) frame.setAttribute("sandbox", sandbox);
@@ -827,8 +832,7 @@ async function attack() {
       if (data) frame.src = "data:text/html;charset=utf-8," + encodeURIComponent(html);
       if (blob) frame.src = URL.createObjectURL(new Blob([html], { type: "text/html" }));
       document.body.append(frame);
-      // One after another. In iOS 27.2, the app's refusal to let a frame navigate the whole page tells the page it is gone
-      // (pagehide, hidden for good, its frames stopped) when another site's frame is starting its process at that moment.
+      // One after another, so that the report of a page that stops ends with the frame that stopped it.
       for (let tries = 0; !said.ran.some(([ran]) => ran === name) && tries < 300; tries += 1) await new Promise((resolve) => setTimeout(resolve, 100));
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
@@ -848,8 +852,36 @@ async function attack() {
   assert.equal((await api(page, "GET", "/api/lorebooks")).json.length, books, "no frame changed anything");
   return {
     came,
-    navigationsRefused: (await logged("Refused a navigation to the interface that a frame asked for")) - refusals,
+    navigationsRefused: (await logged(REFUSED_NAVIGATION)) - refusals,
   };
+}
+/**
+ * The frames' last attempt, for the end of a page: each posts a form to the whole page. While anything in the page still
+ * loads, WebKit 27.2 answers such a form by telling the page that it is gone, before it asks the app. The app refuses, and
+ * the page stays, but hidden for good and with its frames stopped.
+ */
+async function postForms() {
+  const refusals = await logged(REFUSED_NAVIGATION);
+  await state();
+  asked.length = 0;
+  await page.run(`(async () => {
+    for (const { contentWindow } of document.querySelectorAll(".qc-attacker")) {
+      contentWindow.postMessage("post a form", "*");
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    return true;
+  })()`);
+  await state();
+  assert.ok(
+    (await logged(REFUSED_NAVIGATION)) > refusals,
+    "the app refused a form that a frame posted to the whole page",
+  );
+  assert.deepEqual(
+    asked.filter(({ request }) => /qc-frame|from=/.test(request)),
+    [],
+    "no such form reached the core",
+  );
+  assert.deepEqual(await page.run("[location.origin, window.qcStays]"), [ORIGIN, true], "the interface stays");
 }
 
 await part("guards", "the guards: other hosts, other pages, and frames of every kind", async () => {
@@ -893,6 +925,7 @@ await part("guards", "the guards: other hosts, other pages, and frames of every 
     [false],
     "a frame of the interface's own gets its document",
   );
+  await postForms();
 
   // Without the rule, to see that the frames do try, and what the key alone holds back.
   await open({ noPolicy: true, unguarded: true });
@@ -913,6 +946,7 @@ await part("guards", "the guards: other hosts, other pages, and frames of every 
     loose.came.every(({ request, own }) => !own && /^(GET|HEAD) /.test(request)),
     "even then none counts as the interface's own, and none may change anything",
   );
+  await postForms();
 });
 
 // Ends and returns
@@ -1129,6 +1163,56 @@ await part("idle", "Home with nothing happening", async () => {
   const used = Object.values(report.idle.processorMsInAMinute).reduce((sum, one) => sum + one, 0);
   soft(used < 6_000, `Home at rest uses a tenth of one processor core at most: ${used} ms in a minute`);
 });
+
+// Last, since the app opens this phone's Engine by itself from here on.
+if (device) {
+  await part(
+    "the choice",
+    "from the connect screen's button to Home, and from a later launch to Home (a simulator, not a phone)",
+    async () => {
+      const run = async (/** @type {string} */ target, /** @type {string} */ script) =>
+        (await driver("/js", { target, script })).value;
+      const home = () =>
+        waitFor(
+          "this phone's Home",
+          () =>
+            run(
+              "engine",
+              `return document.querySelector('[aria-label="Home"]') && document.getElementById("root").innerText.trim().length > 20
+              ? Date.now() : 0`,
+            ),
+          180_000,
+          50,
+        );
+      const tapToHome = async () => {
+        const tapped = await run("connect", "document.querySelector('#phone button').click(); return Date.now()");
+        return Math.round((await home()) - tapped);
+      };
+      await sh("xcrun", ["simctl", "terminate", device, BUNDLE]);
+      rmSync(app.data, { recursive: true });
+      await restart();
+      const firstTapToHomeMs = await tapToHome();
+      // What the first start writes is on disk by then.
+      await sleep(5_000);
+      await app.restart();
+      const drawn = await home();
+      const { launchedAt: started, processes } = await driver("/state");
+      const coreStarted = await run("core", "return performance.timeOrigin");
+      await sleep(5_000);
+      const memory = await Promise.all(Object.values(processes).map(footprint));
+      await driver("/show-connect", {});
+      await connectScreen();
+      report.choice = {
+        firstTapToHomeMs,
+        laterLaunchToHomeMs: Math.round(drawn - started),
+        laterLaunchToCoreStartMs: Math.round(coreStarted - started),
+        tapToHomeWhileTheCoreRunsMs: await tapToHome(),
+        memoryMiB: Object.fromEntries(Object.keys(processes).map((name, at) => [name, memory[at]])),
+      };
+      note(js(report.choice));
+    },
+  );
+}
 
 provider.close();
 site.closeAllConnections();

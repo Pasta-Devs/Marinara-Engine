@@ -1,44 +1,48 @@
-#if DEBUG
 import Foundation
 import Security
 import WebKit
 
+/// Where the app keeps what the Engine on this phone is made of. A phone too old to run it knows this too.
+public struct EngineFiles {
+    /// The oldest iOS that runs the core: FLOOR in mobile/core/strings.mjs.
+    public static let systemFloor = "17.4"
+
+    let core: URL
+    let interface: URL
+    let cookies: URL
+
+    /// `core` is the core's page with its bundle, `interface` the client with its headers, and `cookies` the file for the
+    /// interface's cookies.
+    public init(core: URL, interface: URL, cookies: URL) {
+        (self.core, self.interface, self.cookies) = (core, interface, cookies)
+    }
+
+    /// The app's own, or nil for an app that was built without the Engine.
+    public static var app: EngineFiles? {
+        guard let core = Bundle.main.url(forResource: "core", withExtension: nil),
+              let interface = Bundle.main.url(forResource: "interface", withExtension: nil)
+        else { return nil }
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return EngineFiles(core: core, interface: interface, cookies: support.appendingPathComponent("interface-cookies.plist"))
+    }
+}
+
 /// The Engine on this phone (#11270): the core's page (CorePage), the relay to it (CoreRelay) and what the interface's
-/// web view needs to show the client on it (InterfaceScheme). This is the only place that makes them, and only a debug
-/// build has it: mobile/scripts/check-ios-release.sh fails when a release build holds this file's text or the core's and
-/// the interface's files. The piece that lets a person choose this phone takes the #if away.
+/// web view needs to show the client on it (InterfaceScheme). This is the only place that makes them. In a release build
+/// only MainViewController.startOnPhone makes one of these, for the connect screen's HostPlugin.startOnPhone; a debug
+/// build's InterfaceDriver is the other way.
 ///
-///   if #available(iOS 17.4, *), let files = LocalEngine.Files.app     the core can run on this phone, in this app
+///   if #available(iOS 17.4, *), let files = EngineFiles.app     the core can run on this phone, in this app
 ///   let engine = LocalEngine(files: files, plugins: [DeviceFilesPlugin.app, HostHttpPlugin.app], note: ...)
 ///   put engine.coreView in the window, under the interface, and leave it there
-///   engine.start()
-///   show `engine` in a view that takes an InterfaceHost
+///   engine.start(), and engine.onState hears "ready"
+///   show `engine` in a view that takes an InterfaceHost; another one may follow when that is gone
 ///   engine.flush { ... } when the app leaves the foreground
 @available(iOS 17.4, macOS 14.4, *)
 @MainActor
 public final class LocalEngine: InterfaceHost {
-    /// Where the app keeps what the Engine is made of.
-    public struct Files {
-        let core: URL
-        let interface: URL
-        let cookies: URL
-
-        /// `core` is the core's page with its bundle, `interface` the client with its headers, and `cookies` the file for
-        /// the interface's cookies.
-        public init(core: URL, interface: URL, cookies: URL) {
-            (self.core, self.interface, self.cookies) = (core, interface, cookies)
-        }
-
-        /// The app's own, or nil for an app that was built without the Engine.
-        public static var app: Files? {
-            guard let core = Bundle.main.url(forResource: "core", withExtension: nil),
-                  let interface = Bundle.main.url(forResource: "interface", withExtension: nil)
-            else { return nil }
-            let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            return Files(core: core, interface: interface, cookies: support.appendingPathComponent("interface-cookies.plist"))
-        }
-    }
-
+    /// The core is ready, or says why it cannot start or go on ("failed", with the reason).
+    public var onState: ((_ state: String, _ reason: String?) -> Void)?
     /// Why the Engine cannot go on: its page's process ended for the third time in two minutes, or the app could not
     /// keep the interface's frames from the core.
     public var onStopped: ((String) -> Void)?
@@ -49,31 +53,41 @@ public final class LocalEngine: InterfaceHost {
 
     let page: CorePage
     let relay = CoreRelay()
-    let scheme: InterfaceScheme
+    private(set) var scheme: InterfaceScheme
     /// mobile/core/ios-interface.js.
     private let script: String
     private let note: (String) -> Void
     private var ends: [Date] = []
     private var starts = 0
+    /// How often the core's page went and started again: what was asked of the one before has failed.
+    public private(set) var restarts = 0
     private var stopped = false
     /// The rule that keeps frames from the core, once it is ready, and the load that waits for it.
     private var rule: WKContentRuleList?
     private var waiting: (() -> Void)?
 
     /// Nil when the folders do not hold the Engine. `plugins` are the core page's own: the files and the HTTP.
-    public init?(files: Files, plugins: [CorePlugin], note: @escaping (String) -> Void) {
-        var bytes = [UInt8](repeating: 0, count: 32)
+    public init?(files: EngineFiles, plugins: [CorePlugin], note: @escaping (String) -> Void) {
         guard let interface = InterfaceFiles(folder: files.interface),
               let script = try? String(contentsOf: files.core.appendingPathComponent("ios-interface.js"), encoding: .utf8),
-              SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess
+              let key = Self.newKey()
         else { return nil }
         (self.note, self.script) = (note, script)
         page = CorePage(folder: files.core, plugins: plugins + [relay], note: note)
         scheme = InterfaceScheme(
-            key: bytes.map { String(format: "%02x", $0) }.joined(), files: interface, relay: relay,
-            cookies: CookieJar(file: files.cookies), note: note)
+            key: key, files: interface, relay: relay, cookies: CookieJar(file: files.cookies), note: note)
         page.onEnded = { [weak self] in self?.restart("its process ended") }
         relay.onBroken = { [weak self] in self?.linkBroke() }
+        relay.onState = { [weak self] in
+            if let self, !stopped { onState?(relay.state, relay.reason) }
+        }
+    }
+
+    /// 32 random bytes, as text.
+    private static func newKey() -> String? {
+        var bytes = [UInt8](repeating: 0, count: 32)
+        guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else { return nil }
+        return bytes.map { String(format: "%02x", $0) }.joined()
     }
 
     // MARK: The core
@@ -137,6 +151,7 @@ public final class LocalEngine: InterfaceHost {
         ends = ends.filter { now.timeIntervalSince($0) < 120 } + [now]
         note("The core's page starts again: \(why) (\(ends.count) in two minutes)")
         guard ends.count < 3 else { return stop("crashed") }
+        restarts += 1
         start()
     }
 
@@ -160,6 +175,7 @@ public final class LocalEngine: InterfaceHost {
     public var origin: String { InterfaceScheme.origin }
 
     public func attach(to configuration: WKWebViewConfiguration) {
+        let scheme = scheme
         configuration.setURLSchemeHandler(scheme, forURLScheme: InterfaceScheme.name)
         let scripts = configuration.userContentController
         for source in ["window.\(InterfaceScheme.keyName) = '\(scheme.key)'", script] {
@@ -173,7 +189,7 @@ public final class LocalEngine: InterfaceHost {
         WKContentRuleListStore.default().compileContentRuleList(
             forIdentifier: "interface", encodedContentRuleList: InterfaceScheme.rule
         ) { [weak self] rule, error in
-            guard let self else { return }
+            guard let self, self.scheme === scheme else { return }
             guard let rule else {
                 note("The rule for the interface's frames was refused: \(error?.localizedDescription ?? "")")
                 return stop("load_failed")
@@ -196,6 +212,13 @@ public final class LocalEngine: InterfaceHost {
     private func ready() {
         waiting?()
         waiting = nil
+    }
+
+    public func detach() {
+        scheme.close()
+        (rule, waiting) = (nil, nil)
+        // The next view's key is its own.
+        if let key = Self.newKey() { scheme = scheme.renewed(key: key) }
     }
 
     public func decide(_ action: WKNavigationAction, byApp: Bool) -> WKNavigationActionPolicy? {
@@ -230,4 +253,3 @@ public final class LocalEngine: InterfaceHost {
     var check = Check()
     #endif
 }
-#endif

@@ -157,7 +157,13 @@ class QCTestCase: XCTestCase {
         (try state()["lines"] as? [String] ?? []).filter { exactly ? $0 == text : $0.contains(text) }.count
     }
 
-    func killEnginePage() throws { _ = try driver("POST", "/kill") }
+    /// Ends the process of a page ("engine" or "core"), as iOS does when memory runs short.
+    func kill(_ target: String) throws { _ = try driver("POST", "/kill", json: ["target": target]) }
+
+    func killEnginePage() throws { try kill("engine") }
+
+    /// Makes the Engine's files fail (/core/files-fault in CoreDriver.swift), or stops that.
+    func setFilesFault(_ fault: [String: Any]) throws { _ = try driver("POST", "/core/files-fault", json: fault) }
 
     /// Downloads an address in the Engine's web view as the app's own download, which only the check of where its
     /// answer came from can stop.

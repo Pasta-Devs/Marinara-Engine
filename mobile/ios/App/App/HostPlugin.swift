@@ -1,10 +1,12 @@
 import Capacitor
+import EngineCore
 import Foundation
 import Network
 import WebKit
 
-/// The connect screen's native half (mobile/connect/connect.mjs calls it): what the screen shows when it opens, and the
-/// check of an address before the app saves and opens it. The rules are the Android app's (HostPlugin.java).
+/// The connect screen's native half (mobile/connect/connect.mjs calls it): what the screen shows when it opens, the check
+/// of an address before the app saves and opens it, and the start of the Engine on this phone. The rules are the Android
+/// app's (HostPlugin.java).
 @objc(HostPlugin)
 final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
     let identifier = "HostPlugin"
@@ -12,6 +14,7 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
     let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "state", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "connect", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "startOnPhone", returnType: CAPPluginReturnPromise),
     ]
 
     private weak var main: MainViewController?
@@ -21,26 +24,40 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
         super.init()
     }
 
-    /// The saved address, whether to open it at once, and why the screen shows. The screen opens the address once.
+    /// The saved address, whether to open it at once, and why the screen shows; and, in "phone", the same for the Engine on
+    /// this phone. An app that was built without the Engine leaves "phone" out, and the screen is the address form alone.
+    /// connect.mjs lists the fields. The screen opens what was chosen last once.
     @objc func state(_ call: CAPPluginCall) {
         DispatchQueue.main.async { [weak self] in
             guard let main = self?.main else { return call.reject("The app has no screen") }
             let saved = main.saved ?? ""
-            var state: [String: Any] = ["address": saved, "autoConnect": main.autoConnect && !saved.isEmpty]
+            var state: [String: Any] = [
+                "address": saved, "autoConnect": main.opensLast && !main.choseThisPhone && !saved.isEmpty,
+            ]
             if let reason = main.reason { state["error"] = reason }
-            main.autoConnect = false
+            if EngineFiles.app != nil {
+                let unsupported = Self.unsupported
+                var phone: [String: Any] = ["autoStart": main.opensLast && main.choseThisPhone && unsupported == nil]
+                if let unsupported { phone["unsupported"] = unsupported }
+                if let failure = main.phoneFailure {
+                    phone["error"] = failure.code
+                    if let detail = failure.detail { phone["detail"] = detail }
+                }
+                state["phone"] = phone
+            }
+            main.opensLast = false
             main.reason = nil
+            main.phoneFailure = nil
             call.resolve(state)
         }
     }
 
     /// Checks that an address answers, then saves and opens it. Resolves with an error code when it does not.
     @objc func connect(_ call: CAPPluginCall) {
-        guard let origin = Address.origin(ofTyped: call.getString("address") ?? "") else {
-            return call.resolve(["error": "invalid"])
-        }
+        let origin = Address.origin(ofTyped: call.getString("address") ?? "")
         Task { @MainActor [weak self] in
-            let screen = self?.main?.connectScreens
+            let pick = self?.main?.pick()
+            guard let origin else { return call.resolve(["error": "invalid"]) }
             let check = await Address.check(origin)
             if let error = check.error {
                 var result: [String: Any] = ["error": error]
@@ -48,9 +65,45 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
                 return call.resolve(result)
             }
             call.resolve([:])
-            guard let main = self?.main, main.connectScreens == screen else { return }
+            guard let main = self?.main, main.picks == pick else { return }
             main.openEngine(check.origin)
         }
+    }
+
+    /// Starts the Engine on this phone, and shows its interface in place of the connect screen once it is ready. Resolves
+    /// then, or with an error code and what the core said when it does not start.
+    ///
+    /// In a release build nothing else starts the core. Capacitor hands the app the calls of its own page's main frame
+    /// alone (WebViewDelegationHandler.swift), and this looks once more where that page is. The pages of an Engine are in
+    /// another web view, which has no Capacitor.
+    @objc func startOnPhone(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let main, let page = webView?.url, let own = bridge?.config.localURL,
+                  page.scheme == own.scheme, page.host == own.host
+            else { return call.reject("Only the connect screen starts the Engine on this phone") }
+            guard #available(iOS 17.4, *), Self.unsupported == nil else {
+                return call.resolve(["error": "start_failed", "detail": "The Engine needs iOS \(EngineFiles.systemFloor)"])
+            }
+            main.startOnPhone { failure in
+                guard let failure else { return call.resolve([:]) }
+                var result: [String: Any] = ["error": failure.code]
+                if let detail = failure.detail { result["detail"] = detail }
+                call.resolve(result)
+            }
+        }
+    }
+
+    /// Why this phone cannot run the Engine, for the connect screen to say, or nil when it can: the system, its version
+    /// and the version it takes.
+    private static var unsupported: [String: Any]? {
+        var tooOld = true
+        if #available(iOS 17.4, *) { tooOld = false }
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["MARINARA_DRIVER_OLD_SYSTEM"] != nil { tooOld = true }
+        #endif
+        guard tooOld else { return nil }
+        let device = UIDevice.current
+        return ["app": device.systemName, "installed": device.systemVersion, "needed": EngineFiles.systemFloor]
     }
 }
 
