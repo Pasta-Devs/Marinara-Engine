@@ -258,6 +258,7 @@ function buildTTSConfigCacheSignature(config: TTSConfig): string {
     config.npcDefaultVoicesEnabled ? "npc-defaults" : "npc-global",
     JSON.stringify(config.npcDefaultMaleVoices ?? []),
     JSON.stringify(config.npcDefaultFemaleVoices ?? []),
+    ...getTTSEmotionCacheKeyParts(config),
   ].join("\n");
 }
 
@@ -492,6 +493,11 @@ export function withGameGmVoice(config: TTSConfigResponse | undefined, choice?: 
     // The server checks this source against its current settings before it accepts the voice.
     campaignNarratorSource: choice.source,
   };
+}
+
+/** What the Send emotion switch adds to a clip's key. Untouched, it adds nothing, so older clips stay valid. */
+export function getTTSEmotionCacheKeyParts(config: Pick<TTSConfig, "sendEmotion">): string[] {
+  return config.sendEmotion == null ? [] : [config.sendEmotion ? "send-emotion" : "no-send-emotion"];
 }
 
 /** What a clip read on the narrator's own source is keyed by: the source, its adapter, address and model, and voices. */

@@ -29,6 +29,7 @@ import { useRenderTimer } from "../../lib/perf-diagnostics";
 import { audioManager } from "../../lib/game-audio";
 import { getOrCreateCachedTTSAudioBlob } from "../../lib/tts-audio-cache";
 import {
+  getTTSEmotionCacheKeyParts,
   getTTSNpcChosenVoice,
   normalizeTTSCharacterName,
   resolveTTSVoiceForSpeaker,
@@ -685,6 +686,7 @@ function buildCombatVoiceConfigSignature(config?: TTSConfig | null): string {
     config.speed,
     config.elevenLabsStability,
     config.elevenLabsLanguageCode,
+    ...getTTSEmotionCacheKeyParts(config),
   ].join("|");
 }
 

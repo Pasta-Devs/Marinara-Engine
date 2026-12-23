@@ -21,7 +21,6 @@ import {
   allowLocalTtsUrl,
   buildElevenLabsTextInput,
   buildOfficialPocketTtsForm,
-  buildSpeechInstructions,
   clampElevenLabsSpeed,
   clampXaiSpeed,
   configuredBaseUrl,
@@ -31,9 +30,9 @@ import {
   isNanoGptElevenLabsModel,
   nanoGptV1BaseUrl,
   normalizeNanoGptTtsModelId,
-  openAiModelSupportsSpeechInstructions,
   pocketTtsV1BaseUrl,
   readProviderErrorDetail,
+  resolveSpeechInstructions,
   resolveTTSPcmFormat,
   resolveTTSRequestVoice,
   wrapTTSPcm16AsWav,
@@ -177,13 +176,10 @@ export async function speakText(
   const providerText =
     cfg.source === "elevenlabs" || nanoGptElevenLabsModel ? buildElevenLabsTextInput(text, tone, model) : text;
   const elevenLabsLanguageCode = cfg.elevenLabsLanguageCode?.trim();
-  const includeSpeakerInstructions = cfg.source !== "elevenlabs";
-  const speechInstructions = useNanoGptSpeech
-    ? !nanoGptElevenLabsModel && openAiModelSupportsSpeechInstructions(model)
-      ? buildSpeechInstructions({ speaker, tone, includeSpeaker: includeSpeakerInstructions })
-      : undefined
-    : cfg.source === "openai" && openAiModelSupportsSpeechInstructions(model)
-      ? buildSpeechInstructions({ speaker, tone })
+  // The switch shows for an own speech server; ElevenLabs models take the tone as a tag in the text instead.
+  const speechInstructions =
+    cfg.source === "openai" && !nanoGptElevenLabsModel
+      ? resolveSpeechInstructions({ sendEmotion: cfg.sendEmotion, model, speaker, tone })
       : undefined;
   const pocketTtsForm = useOfficialPocketTtsSpeech ? buildOfficialPocketTtsForm(providerText, requestVoice) : null;
 

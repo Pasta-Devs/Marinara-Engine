@@ -174,6 +174,7 @@ for (const mode of ["conversation", "roleplay", "game"] as const) {
       const original = await (await request.get("/api/tts/config")).json();
       let enabledForMode = true;
       let assigned = true;
+      let readsOwn = true;
       let cacheEpoch = 0;
       await page.route("**/api/tts/config", (route) =>
         route.fulfill({
@@ -195,6 +196,7 @@ for (const mode of ["conversation", "roleplay", "game"] as const) {
             autoplayRP: mode === "roleplay" && enabledForMode,
             autoplayConvo: mode === "conversation" && enabledForMode,
             autoplayGame: mode === "game" && enabledForMode,
+            autoplayPersona: readsOwn,
             dialogueOnly: false,
             progressivePlayback: false,
             roleplaySpeakerExtractorEnabled: false,
@@ -293,6 +295,19 @@ for (const mode of ["conversation", "roleplay", "game"] as const) {
       await send("This persona has no assigned voice.");
       expect(spoken.some((row) => row.text.includes("This persona has no assigned voice"))).toBe(false);
       expect(spoken.filter((row) => row.text.includes(ownLine))).toHaveLength(1);
+
+      // "My messages" off: the reply is still read, the message before it is not.
+      assigned = true;
+      readsOwn = false;
+      cacheEpoch += 1;
+      await page.reload();
+      const before = spoken.length;
+      await send("Only the reply to this is read.");
+      // This fixture's Conversation reply is not read aloud with the switch on either.
+      if (mode !== "conversation")
+        await expect.poll(() => spoken.slice(before).some((row) => row.text.includes("Companion line."))).toBe(true);
+      expect(spoken.some((row) => row.text.includes("Only the reply to this"))).toBe(false);
+      readsOwn = true;
 
       if (mode === "roleplay") {
         const messages = await (await request.get(`/api/chats/${chat.id}/messages`)).json();

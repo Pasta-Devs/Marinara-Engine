@@ -20,6 +20,7 @@ import {
   filterTTSText,
   findTTSCharacterIdBySpeakerName,
   isTTSSpeakerAmbiguous,
+  getTTSEmotionCacheKeyParts,
   getTTSVoiceSourceKey,
   getCharacterNameVoice,
   withTTSVoiceRequestCacheKeys,
@@ -280,9 +281,10 @@ const combatCacheCode = combatCacheFunctions
   })
   .join("\n");
 const combatCache = new Function(
+  "getTTSEmotionCacheKeyParts",
   `${ts.transpileModule(combatCacheCode, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}
    return { signature: buildCombatVoiceConfigSignature, key: buildCombatVoiceLineKey };`,
-)() as {
+)(getTTSEmotionCacheKeyParts) as {
   signature: (config: typeof filteredConfig) => string;
   key: (
     signature: string,

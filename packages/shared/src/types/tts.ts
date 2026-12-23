@@ -231,6 +231,8 @@ const ttsConfigBaseSchema = z.object({
   autoplayRP: z.boolean().default(false),
   autoplayConvo: z.boolean().default(false),
   autoplayGame: z.boolean().default(false),
+  /** Whether auto-play also reads the user's own messages, for a persona with a voice. Speak on a message always works. */
+  autoplayPersona: z.boolean().default(true),
   progressivePlayback: z.boolean().default(false),
   localPlayback: localTTSPlaybackSchema.prefault({}),
   dialogueOnly: z.boolean().default(false),
@@ -253,6 +255,11 @@ const ttsConfigBaseSchema = z.object({
     .default(TTS_DIALOGUE_PAUSE_DEFAULT_SECONDS * 1000)
     .transform(normalizeDialoguePauseMs),
   audioFormat: ttsAudioFormatSchema.default("mp3"),
+  /**
+   * Own speech server only: send a line's tone as `instructions`. Null goes by the model name, since a strict server may
+   * reject a field it does not know.
+   */
+  sendEmotion: z.boolean().nullable().default(null),
   /** How long a speech request from these settings may take. An audio connection has its own. */
   requestTimeoutMs: z.number().default(TTS_REQUEST_TIMEOUT_MS.default).transform(resolveTtsRequestTimeoutMs),
   /** Global gate for Conversation-mode calls. Individual chats opt in separately. */
@@ -295,6 +302,7 @@ export const ttsSourceProfileSchema = ttsConfigBaseSchema.pick({
   npcDefaultMaleVoices: true,
   npcDefaultFemaleVoices: true,
   audioFormat: true,
+  sendEmotion: true,
 });
 export type TTSSourceProfile = z.infer<typeof ttsSourceProfileSchema>;
 
@@ -348,6 +356,16 @@ export type TTSConfigResponse = TTSConfig & {
   narratorSourceIdentity?: Pick<TTSConfig, "source" | "baseUrl" | "model" | "voice"> | null;
 };
 
+/** OpenAI's own speech models that take `instructions`. */
+export function openAiModelSupportsSpeechInstructions(model: string): boolean {
+  return /^gpt-4o/i.test(model.trim());
+}
+
+/** Whether a line's tone goes to an own speech server: the user's choice, else by the model name. */
+export function ttsSendsEmotion(sendEmotion: boolean | null | undefined, model: string): boolean {
+  return sendEmotion ?? openAiModelSupportsSpeechInstructions(model);
+}
+
 export function ttsConnectionProfileFromConfig(config: TTSConfig): TTSConnectionProfile {
   const {
     baseUrl: _baseUrl,
@@ -381,6 +399,7 @@ export function ttsSourceProfileFromConfig(config: TTSConfig): TTSSourceProfile 
     npcDefaultMaleVoices: config.npcDefaultMaleVoices,
     npcDefaultFemaleVoices: config.npcDefaultFemaleVoices,
     audioFormat: config.audioFormat,
+    sendEmotion: config.sendEmotion,
   };
 }
 

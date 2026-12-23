@@ -3827,6 +3827,7 @@ const LocalChatArea = memo(function LocalChatArea({
       const shouldAutoplay =
         mode === "roleplay" ? cfg.autoplayRP : mode === "game" ? userMessage && cfg.autoplayGame : cfg.autoplayConvo;
       if (!shouldAutoplay) return;
+      if (userMessage && cfg.autoplayPersona === false) return;
       if (userMessage && !getTTSPersonaVoice(cfg, resolveTTSMessagePersona(lastMsg, personaInfo))) return;
 
       const targetRevision = getTTSAutoplayRevision(lastMsg);
@@ -4046,6 +4047,7 @@ const LocalChatArea = memo(function LocalChatArea({
         (userMessage &&
           (!isTTSUserMessageReady(message, mode) ||
             !cfg?.enabled ||
+            cfg.autoplayPersona === false ||
             !(mode === "game" ? cfg.autoplayGame : mode === "roleplay" ? cfg.autoplayRP : cfg.autoplayConvo) ||
             !getTTSPersonaVoice(cfg, resolveTTSMessagePersona(message, personaInfo))))
       )

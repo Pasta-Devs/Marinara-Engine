@@ -38,6 +38,7 @@ import type {
   TTSConversationCallAudioInputMode,
 } from "@marinara-engine/shared";
 import {
+  ttsSendsEmotion,
   ELEVENLABS_TTS_LANGUAGE_OPTIONS,
   elevenLabsModelSupportsSpeed,
   TTS_API_KEY_MASK,
@@ -423,8 +424,18 @@ function TtsSectionTitle({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ToggleRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return <SettingsCheckbox label={label} checked={checked} onChange={onChange} align="between" />;
+function ToggleRow({
+  label,
+  help,
+  checked,
+  onChange,
+}: {
+  label: string;
+  help?: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return <SettingsCheckbox label={label} help={help} checked={checked} onChange={onChange} align="between" />;
 }
 
 type TtsSearchableSelectOption = {
@@ -561,11 +572,14 @@ export function CustomizableVoiceSelect({
     <div className="flex min-w-0 flex-1" data-testid={testId}>
       <TtsSearchableSelect
         value={value}
-        options={options.map((option) => ({
-          id: option.id,
-          label: formatVoiceOptionLabel(option),
-          searchText: readVoiceMetadata(option),
-        }))}
+        // A picked voice the server does not list counts as typed, so it can be changed in the search box.
+        options={options
+          .filter((option) => option.category !== "saved" || option.id !== value)
+          .map((option) => ({
+            id: option.id,
+            label: formatVoiceOptionLabel(option),
+            searchText: readVoiceMetadata(option),
+          }))}
         disabled={false}
         placeholder={placeholder}
         ariaLabel={ariaLabel}
@@ -741,6 +755,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const [autoplayRP, setAutoplayRP] = useState(false);
   const [autoplayConvo, setAutoplayConvo] = useState(false);
   const [autoplayGame, setAutoplayGame] = useState(false);
+  const [autoplayPersona, setAutoplayPersona] = useState(true);
   const [localPlayback, setLocalPlayback] = useState(LOCAL_TTS_PLAYBACK_DEFAULTS);
   const [progressivePlayback, setProgressivePlayback] = useState(false);
   const [dialogueOnly, setDialogueOnly] = useState(false);
@@ -753,6 +768,8 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const [roleplaySpeakerExtractorEmotionsEnabled, setRoleplaySpeakerExtractorEmotionsEnabled] = useState(false);
   const [dialoguePauseSeconds, setDialoguePauseSeconds] = useState(TTS_DIALOGUE_PAUSE_DEFAULT_SECONDS);
   const [audioFormat, setAudioFormat] = useState<TTSAudioFormat>("mp3");
+  /** Null until switched: then the model name decides. */
+  const [sendEmotion, setSendEmotion] = useState<boolean | null>(null);
   const [requestTimeoutMs, setRequestTimeoutMs] = useState<number>(TTS_REQUEST_TIMEOUT_MS.default);
   const [callAudioEnabled, setCallAudioEnabled] = useState(false);
   const [callAudioInputMode, setCallAudioInputMode] = useState<TTSConversationCallAudioInputMode>("local_whisper");
@@ -867,6 +884,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     setAutoplayRP(savedConfig.autoplayRP);
     setAutoplayConvo(savedConfig.autoplayConvo);
     setAutoplayGame(savedConfig.autoplayGame);
+    setAutoplayPersona(savedConfig.autoplayPersona ?? true);
     setLocalPlayback(savedConfig.localPlayback ?? LOCAL_TTS_PLAYBACK_DEFAULTS);
     setProgressivePlayback(savedConfig.progressivePlayback ?? false);
     setDialogueOnly(savedConfig.dialogueOnly ?? false);
@@ -879,6 +897,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     setRoleplaySpeakerExtractorEmotionsEnabled(savedConfig.roleplaySpeakerExtractorEmotionsEnabled ?? false);
     setDialoguePauseSeconds((savedConfig.dialoguePauseMs ?? TTS_DIALOGUE_PAUSE_DEFAULT_SECONDS * 1000) / 1000);
     setAudioFormat(savedConfig.audioFormat ?? "mp3");
+    setSendEmotion(savedConfig.sendEmotion ?? null);
     setRequestTimeoutMs(savedConfig.requestTimeoutMs ?? TTS_REQUEST_TIMEOUT_MS.default);
     setCallAudioEnabled(savedConfig.callAudioEnabled ?? false);
     setCallAudioInputMode(savedConfig.callAudioInputMode ?? "local_whisper");
@@ -963,6 +982,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     autoplayRP,
     autoplayConvo,
     autoplayGame,
+    autoplayPersona,
     progressivePlayback,
     localPlayback,
     dialogueOnly,
@@ -975,6 +995,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     roleplaySpeakerExtractorEmotionsEnabled,
     dialoguePauseMs: dialoguePauseSeconds * 1000,
     audioFormat,
+    sendEmotion,
     requestTimeoutMs,
     callAudioEnabled,
     callSttConnectionId: "",
@@ -1684,6 +1705,17 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
           />
         </FieldRow>
       )}
+      {source === "openai" && (
+        <ToggleRow
+          label={localizeUi("ui.panels.ttsconfigcard.sendEmotion")}
+          help={localizeUi("ui.panels.ttsconfigcard.sendEmotionHelp")}
+          checked={ttsSendsEmotion(sendEmotion, model)}
+          onChange={(v) => {
+            setSendEmotion(v);
+            mark({ sendEmotion: v });
+          }}
+        />
+      )}
       {/* Speed */}
       <FieldRow label={speedLabel} help={speedHelp}>
         <Slider
@@ -1829,6 +1861,15 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
           onChange={(v) => {
             setAutoplayGame(v);
             mark({ autoplayGame: v });
+          }}
+        />
+        <ToggleRow
+          label={localizeUi("ui.panels.ttsconfigcard.myMessages")}
+          help={localizeUi("ui.panels.ttsconfigcard.myMessagesHelp")}
+          checked={autoplayPersona}
+          onChange={(v) => {
+            setAutoplayPersona(v);
+            mark({ autoplayPersona: v });
           }}
         />
         <ToggleRow
