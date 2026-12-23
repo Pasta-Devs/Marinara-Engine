@@ -518,13 +518,20 @@ test("the core's page reloaded on the same files finds the chat, and the interfa
   await expect(ui.locator(".mari-message-content").filter({ hasText: whole })).toHaveCount(2, { timeout: 30_000 });
   expect(await ui.evaluate(() => (window as unknown as { __bedStillHere?: boolean }).__bedStillHere)).toBe(true);
   // The interface polls the core every 30 s, and the relay answers 502 to a poll the page had not answered when it was
-  // reloaded (pageGone in relay.ts). Those reads are expected; a write cut off, or any other 502, is a problem.
-  const cutOff = bed.relay.traced
-    .filter((trace) => trace.ended === "gone" && trace.method === "GET")
-    .map(({ path }) => `502 GET ${path}`);
-  const expected = (entry: { text: string }) =>
-    cutOff.includes(entry.text) || (cutOff.length > 0 && /status of 502/u.test(entry.text));
-  expect(unknownProblems(["reload"]).filter((entry) => !expected(entry))).toEqual([]);
+  // reloaded (pageGone in relay.ts). Each read cut off accounts for one such answer and the browser's line for it; a
+  // write cut off, or any other 502, on the same path too, is a problem.
+  const accounted = bed.relay.traced
+    .filter((trace) => trace.ended === "gone" && trace.method === "GET" && trace.headAt === null)
+    .flatMap(({ path }) => [
+      `502 GET ${path}`,
+      "Failed to load resource: the server responded with a status of 502 (Bad Gateway)",
+    ]);
+  const problems = unknownProblems(["reload"]).filter((entry) => {
+    const at = accounted.indexOf(entry.text);
+    if (at >= 0) accounted.splice(at, 1);
+    return at < 0;
+  });
+  expect(problems).toEqual([]);
 });
 
 test("hiding the core's page writes what was pending into the files at once", async () => {
