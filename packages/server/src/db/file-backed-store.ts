@@ -29,6 +29,8 @@ export {
   SHARDED_TABLES,
 } from "./file-table-rows.js";
 
+export { MESSAGE_INDEX_CACHE_FILENAME } from "../platform/message-index-cache.js";
+
 // The writer-lease code lives in platform/ (#10605); these names stay importable from here.
 export {
   linuxProcessStartTimeMs,
@@ -80,6 +82,7 @@ export function fileNativeDBForStore(
     rootDir,
     flush: () => store.flush(true, true),
     close: () => store.close(),
+    saveMessageIndexCache: () => store.saveMessageIndexCache(),
     getQuarantinedTables: () => store.getQuarantinedTables(),
     getTableWriteGeneration: (table) => store.getTableWriteGeneration(table),
     registerTables: (tables) => store.registerTables(tables),

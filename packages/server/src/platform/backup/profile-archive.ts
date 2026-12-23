@@ -8,7 +8,11 @@ import { chmod, mkdir, copyFile, readFile, readdir, stat, mkdtemp, rm } from "no
 import { tmpdir } from "node:os";
 import { StringDecoder } from "node:string_decoder";
 import { createInflateRaw, inflateRawSync } from "node:zlib";
-import { FILE_BACKED_TABLES, STORAGE_WRITER_LEASE_FILENAME } from "../../db/file-backed-store.js";
+import {
+  FILE_BACKED_TABLES,
+  MESSAGE_INDEX_CACHE_FILENAME,
+  STORAGE_WRITER_LEASE_FILENAME,
+} from "../../db/file-backed-store.js";
 import { isProfileCardTable } from "../../services/backup/profile-card-tables.js";
 import type { ExportEnvelope } from "@marinara-engine/shared";
 import { getDataDir } from "../../utils/data-dir.js";
@@ -919,6 +923,8 @@ async function collectDirectoryZipSources(
         continue;
       }
       if (!entry.isFile()) continue;
+      // The store makes it again from the message files, and it would match none of a restored backup's.
+      if (current === sourceDir && entry.name === MESSAGE_INDEX_CACHE_FILENAME) continue;
       const relativePath = relative(sourceDir, fullPath).split(/[\\/]/g).join("/");
       let fileStat: Awaited<ReturnType<typeof stat>>;
       try {

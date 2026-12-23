@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { pipeline } from "node:stream/promises";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
-import { STORAGE_WRITER_LEASE_FILENAME } from "../../db/file-backed-store.js";
+import { MESSAGE_INDEX_CACHE_FILENAME, STORAGE_WRITER_LEASE_FILENAME } from "../../db/file-backed-store.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { buildBackupRestoreNotes } from "../../services/backup/profile-archive-rules.js";
 import { renameWithRetry } from "../atomic-write.js";
@@ -126,9 +126,13 @@ export async function createBackupFolder(db: DB, backupName: string): Promise<st
       const src = resolveBackupDir(dataDir, dirName);
       if (existsSync(src)) {
         // The writer lease is per-process runtime state (owner.json, plus a live socket on Docker and
-        // Termux that cp cannot copy); a restored copy blocks startup on another host (#6083).
-        const leasePath = dirName === DATA_FOLDERS.storage ? join(src, STORAGE_WRITER_LEASE_FILENAME) : null;
-        await cp(src, join(backupDir, dirName), { recursive: true, filter: (source) => source !== leasePath });
+        // Termux that cp cannot copy); a restored copy blocks startup on another host (#6083). The kept message index
+        // is made again from the message files, and would match none of the restored ones.
+        const leftOut =
+          dirName === DATA_FOLDERS.storage
+            ? [STORAGE_WRITER_LEASE_FILENAME, MESSAGE_INDEX_CACHE_FILENAME].map((name) => join(src, name))
+            : [];
+        await cp(src, join(backupDir, dirName), { recursive: true, filter: (source) => !leftOut.includes(source) });
       }
     }
 

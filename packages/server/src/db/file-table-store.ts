@@ -135,6 +135,12 @@ export type PeekedShardFile = {
 export type FileNativeStoreController = {
   flush: () => Promise<void>;
   close: () => Promise<void>;
+  /**
+   * Writes what this start learned from the message files to the file the next start reads in their place
+   * (platform/message-index-cache.ts), when that file lacks some of it. Once per start, after the server answers. It
+   * never rejects: without the file, the next start reads every message file.
+   */
+  saveMessageIndexCache: () => Promise<void>;
   rootDir: string;
   getQuarantinedTables: () => QuarantinedStorageTable[];
   /** Chat units currently resident under lazy loading (#5592) — diagnostics and regression introspection. */
