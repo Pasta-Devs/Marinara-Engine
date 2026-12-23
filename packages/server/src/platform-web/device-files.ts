@@ -1365,7 +1365,15 @@ async function takeWhatIsLeft(current: State, backend: DeviceFileBackend, change
   const tree = confirmedState(current);
   if (change.kind === "remove" || change.kind === "rename") {
     const from = change.kind === "remove" ? change.path : change.from;
-    if (tree.get(from) && (await storageHas(current, backend, from)) === "nothing") apply(current, tree, change);
+    if (!tree.get(from)) return;
+    const there = await storageHas(current, backend, from);
+    if (there === "nothing") apply(current, tree, change);
+    if (there !== null) return;
+    // The bytes the layer knew may not be at these names any more: they are read again before anyone is shown them.
+    for (const path of [...subtree(tree, from), ...(change.kind === "rename" ? [change.to] : [])]) {
+      const entry = tree.get(path);
+      if (entry && !entry.folder) tree.set(path, { ...entry, contents: { heldBy: 0, sending: 0 } });
+    }
     return;
   }
   if (change.kind === "folders") {
@@ -1397,7 +1405,8 @@ async function takeWhatIsLeft(current: State, backend: DeviceFileBackend, change
   }
   if (between > 0 && size === made.size) tree.set(path, made);
   else if (!before || between === 0 || size !== old) {
-    // Either of two files of one size, or a part of an append: the size is known, the bytes are read when needed.
+    // Either of two files of one size, or a part of an append: the size is known, the bytes are read when needed. The
+    // time is the refused change's: the store skips a write to a file whose size and time are the ones it last saw.
     tree.set(path, { ...made, ino: before?.ino ?? made.ino, size, contents: { heldBy: 0, sending: 0 } });
   }
 }

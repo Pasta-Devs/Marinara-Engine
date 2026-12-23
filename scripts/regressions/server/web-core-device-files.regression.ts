@@ -1657,8 +1657,8 @@ async function main() {
       {
         name: "#11270: a file a waiting rename moves is read from that file, not from another with the same contents",
         run: async () => {
+          const { backend, phone, fs, fsp, flush, at } = await refusingPhone();
           for (const damaged of ["backup.json", "primary.json"]) {
-            const { backend, phone, fs, fsp, flush, at } = await refusingPhone();
             await fsp.writeFile(at("primary.json"), "rows");
             await fsp.copyFile(at("primary.json"), at("backup.json"));
             await fsp.writeFile(at("restored.json"), "old");
@@ -1676,6 +1676,7 @@ async function main() {
               await flush();
             }
             lease.release();
+            backend.refuse = null;
           }
         },
       },
@@ -1712,8 +1713,9 @@ async function main() {
             write: ({ fs }, path) => fs.writeFileSync(path, "replaced", { flag: "wx" }),
             copy: ({ fs }, path) => fs.copyFileSync(`${PHONE_DATA}/source.json`, path, constants.COPYFILE_EXCL),
           };
+          const { backend, phone, fs, fsp, flush, at, stored } = await refusingPhone();
+          await fsp.writeFile(at("source.json"), "source");
           for (const [what, create] of Object.entries(creates)) {
-            const { backend, phone, fs, fsp, flush, at, stored } = await refusingPhone();
             const refusedWith = async (...codes: string[]) => {
               const failure = (await flush().then(
                 () => assert.fail("the flush reports the refusals"),
@@ -1725,37 +1727,40 @@ async function main() {
               const syscall = what === "write" ? "write" : "copyfile";
               assert.deepEqual(given, [...codes, `${syscall} EEXIST`], what);
             };
-            await fsp.writeFile(at("source.json"), "source");
             // A refused remove keeps the file.
-            await fsp.writeFile(at("kept.json"), "a person's chat");
-            backend.refuse = (call) => call === "remove kept.json";
-            fs.rmSync(at("kept.json"));
-            create(phone, at("kept.json"));
+            await fsp.writeFile(at(`kept-${what}.json`), "a person's chat");
+            backend.refuse = (call) => call === `remove kept-${what}.json`;
+            fs.rmSync(at(`kept-${what}.json`));
+            create(phone, at(`kept-${what}.json`));
             await refusedWith("rm EIO");
-            assert.equal(stored("kept.json"), "a person's chat");
+            assert.equal(stored(`kept-${what}.json`), "a person's chat");
             backend.refuse = null;
             // A rename whose last sync failed is made: the file is at its new name when the create gets there.
             backend.refuseAfter = (call) => call.startsWith("rename ");
-            await fsp.writeFile(at("one.json"), "a moved chat");
-            fs.renameSync(at("one.json"), at("two.json"));
-            create(phone, at("three.json"));
+            await fsp.writeFile(at(`one-${what}.json`), "a moved chat");
+            fs.renameSync(at(`one-${what}.json`), at(`two-${what}.json`));
             await assert.rejects(flush(), { code: "EIO", syscall: "rename" });
-            assert.throws(() => create(phone, at("two.json")), { code: "EEXIST" });
+            assert.throws(() => create(phone, at(`two-${what}.json`)), { code: "EEXIST" });
             // The same with the storage failing to say what the rename left, for as long as it does not.
-            await fsp.writeFile(at("four.json"), "another moved chat");
+            await fsp.writeFile(at(`four-${what}.json`), "another moved chat");
             let silent = true;
             backend.refuse = (call) => silent && /^(readPart|list)/u.test(call);
-            fs.renameSync(at("four.json"), at("five.json"));
+            fs.renameSync(at(`four-${what}.json`), at(`five-${what}.json`));
             await assert.rejects(flush(), { code: "EIO", syscall: "rename" });
-            create(phone, at("five.json"));
+            create(phone, at(`five-${what}.json`));
             await assert.rejects(flush(), { code: "EEXIST" });
             silent = false;
-            create(phone, at("five.json"));
+            create(phone, at(`five-${what}.json`));
             await assert.rejects(flush(), { code: "EEXIST" });
-            assert.deepEqual([stored("two.json"), stored("five.json")], ["a moved chat", "another moved chat"], what);
-            create(phone, at("six.json"));
+            assert.deepEqual(
+              [stored(`two-${what}.json`), stored(`five-${what}.json`)],
+              ["a moved chat", "another moved chat"],
+              what,
+            );
+            create(phone, at(`six-${what}.json`));
             await flush();
-            assert.equal(stored("six.json"), what === "write" ? "replaced" : "source");
+            assert.equal(stored(`six-${what}.json`), what === "write" ? "replaced" : "source");
+            backend.refuseAfter = null;
           }
         },
       },
@@ -1822,6 +1827,13 @@ async function main() {
             "start;added;",
             "the source",
           ]);
+          // Storage that does not even say whether it made a rename: the old bytes are not shown at the new name.
+          await fsp.writeFile(at("newer.json"), "newer rows");
+          backend.refuse = (what) => /^(readPart|list)/u.test(what);
+          backend.refuseAfter = (what) => what.startsWith("rename ");
+          await assert.rejects(fsp.rename(at("newer.json"), at("replaced.json")), { code: "EIO", syscall: "rename" });
+          backend.refuse = backend.refuseAfter = null;
+          assert.equal(fs.readFileSync(at("replaced.json"), "utf8"), "newer rows");
           // The next append goes after what the refused one left.
           await fsp.appendFile(at("log.txt"), "more;");
           assert.equal(stored("log.txt"), "start;added;more;");

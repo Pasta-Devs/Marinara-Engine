@@ -40,7 +40,7 @@ type DeviceFiles = typeof import("../../../packages/server/src/platform-web/devi
 type Phone = Kit & {
   deviceFiles: DeviceFiles;
   os: { tmpdir(): string };
-  logger: { warn: (...line: unknown[]) => void };
+  loadLogger(): Promise<{ warn: (...line: unknown[]) => void }>;
 };
 type Outcome = { value: unknown } | { code: string; syscall?: string; message: string };
 type Step = {
@@ -82,7 +82,7 @@ const entry = [
   'export * as fsp from "node:fs/promises";',
   'export * as os from "node:os";',
   'export { pipeline } from "node:stream/promises";',
-  'export { logger } from "./packages/server/src/lib/logger.ts";',
+  'export const loadLogger = async () => (await import("./packages/server/src/lib/logger.ts")).logger;',
 ];
 const { result, found } = await bundleWithSwitch(
   {
@@ -104,7 +104,10 @@ async function openPhone(backend: MemoryBackend, warnings?: string[]): Promise<P
   instances += 1;
   const text = `${bundleText}\n// phone ${instances}\n`;
   const phone = (await import(`data:text/javascript;base64,${Buffer.from(text).toString("base64")}`)) as Phone;
-  if (warnings) phone.logger.warn = (_error: unknown, ...line: unknown[]) => void warnings.push(format(...line));
+  if (warnings) {
+    const logger = await phone.loadLogger();
+    logger.warn = (_error: unknown, ...line: unknown[]) => void warnings.push(format(...line));
+  }
   await phone.deviceFiles.openDeviceFiles(backend, PHONE_DATA);
   return phone;
 }
