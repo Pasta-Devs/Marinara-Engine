@@ -17,8 +17,9 @@ final class IPhoneTests: QCTestCase {
             shot("01-connect-screen")
         }
 
-        try step("the link at its foot shows the third-party notices, and Back returns to the form") {
-            try js("document.getElementById('notices-link').click(); return true", in: "connect")
+        try step("the link at its foot shows the third-party notices, and Back returns to both choices as they were") {
+            let field = "document.getElementById('address').value"
+            try js("\(field) = 'typed before'; document.getElementById('notices-link').click(); return true", in: "connect")
             try waitFor("the notices", timeout: 15) {
                 try js(
                     "return !document.getElementById('notices').hidden && "
@@ -31,6 +32,9 @@ final class IPhoneTests: QCTestCase {
             try waitFor("the form again", timeout: 15) {
                 try js("return !document.querySelector('main').hidden", in: "connect") as? Bool == true
             }
+            XCTAssertTrue(app.webViews.buttons["Use Marinara Engine on this phone"].isEnabled, "the choice of this phone")
+            XCTAssertEqual(try connectField(), "typed before", "the form keeps what was typed")
+            try js("\(field) = ''; return true", in: "connect")
         }
 
         try step("an address where nothing answers, typed with the keyboard, gives a plain error and a way to retry") {

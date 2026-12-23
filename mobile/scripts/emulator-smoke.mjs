@@ -310,8 +310,10 @@ await waitFor("the connect screen", () => connectScreenReady(page));
 assert.equal(await page.run("document.getElementById('address').value"), "");
 screenshot("1-connect-screen");
 
-step("the link at its foot shows the third-party notices, and Back returns to the form");
-await page.run("document.getElementById('notices-link').click(); true");
+step("the link at its foot shows the third-party notices, and Back returns to both choices as they were");
+await page.run(
+  "document.getElementById('address').value = 'typed before'; document.getElementById('notices-link').click(); true",
+);
 await waitFor("the notices", () =>
   page.run("/^@capacitor\\/android \\d/m.test(document.querySelector('#notices:not([hidden]) pre').textContent)"),
 );
@@ -323,6 +325,12 @@ screenshot("1b-third-party-notices");
 adb("shell", "input", "keyevent", "KEYCODE_BACK");
 await waitFor("Back to return", () => page.run("!document.querySelector('main').hidden"), 15_000);
 assert.ok(appInFront(), "the app is still in front after Back");
+assert.ok(await page.run("document.querySelector('#phone button').offsetHeight > 0"), "the choice of this phone shows");
+assert.equal(
+  await page.run("document.getElementById('address').value"),
+  "typed before",
+  "the form keeps what was typed",
+);
 
 step("an address where nothing answers gives a plain error and a way to retry");
 await typeAddress(page, "10.0.2.2:9");

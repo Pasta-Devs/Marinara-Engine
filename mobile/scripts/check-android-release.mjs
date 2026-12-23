@@ -107,14 +107,15 @@ for (const file of ["assets/core/web-core/core-entry.js", "assets/client/index.h
 }
 
 // Last, both builds must carry their third-party notices (mobile/build-notices.mjs), with an entry for Capacitor, for the
-// libraries the app links and for every package that the core's bundle in the APK holds.
+// libraries the app links and for every package that the core or the interface in the APK holds.
 const NOTICES = "assets/public/third-party-notices.txt";
-const CORE_MODULES = "assets/core/web-core/modules.json";
+/** What each bundle is made of: the files of a package by their path in node_modules. */
+const MODULES = ["assets/core/web-core/modules.json", "assets/client-modules.json"];
 for (const [name, apk, { files }] of /** @type {const} */ ([
   ["debug", debugApk, debug],
   ["release", releaseApk, release],
 ])) {
-  const missing = [NOTICES, CORE_MODULES].filter((file) => !files.has(file));
+  const missing = [NOTICES, ...MODULES].filter((file) => !files.has(file));
   if (missing.length) {
     problems.push(`the ${name} build lacks ${missing.join(" and ")}`);
     continue;
@@ -123,12 +124,14 @@ for (const [name, apk, { files }] of /** @type {const} */ ([
   // An entry's first line, under a line of 72 "=", is its name and version.
   const notices = readFile(NOTICES).toString();
   const entries = [...notices.matchAll(/^={72}\n(.+)$/gmu)].map(([, heading]) => String(heading));
-  /** @type {string[]} */
-  const held = JSON.parse(readFile(CORE_MODULES).toString());
-  const inCore = held.flatMap((file) => /.*node_modules\/((?:@[^/]+\/)?[^/]+)\//u.exec(file)?.[1] ?? []);
-  if (!inCore.length)
-    problems.push(`the ${name} build's ${CORE_MODULES} names no package: this check would prove nothing`);
-  const wanted = new Set(["@capacitor/android", "Android libraries", ...inCore]);
+  const wanted = new Set(["@capacitor/android", "Android libraries"]);
+  for (const list of MODULES) {
+    /** @type {string[]} */
+    const held = JSON.parse(readFile(list).toString());
+    const packages = held.flatMap((file) => /.*node_modules\/((?:@[^/]+\/)?[^/]+)\//u.exec(file)?.[1] ?? []);
+    if (!packages.length) problems.push(`the ${name} build's ${list} names no package: this check would prove nothing`);
+    for (const one of packages) wanted.add(one);
+  }
   const without = [...wanted].filter((one) => !entries.some((entry) => entry.startsWith(`${one} `)));
   if (without.length) problems.push(`the ${name} build's third-party notices have no entry for ${without.join(", ")}`);
   console.log(`[release-check] ${name}: ${entries.length} third-party notices`);

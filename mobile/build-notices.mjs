@@ -4,9 +4,12 @@
 //
 //   node build-notices.mjs android   the core's bundle, the interface, Capacitor and the libraries the APK links, which
 //                                    Gradle lists (linkedLibraries in android/app/build.gradle; see gradle.mjs)
-//   node build-notices.mjs ios       the same bundles when the app has them, and Capacitor, all that the Xcode project
-//                                    links beside the app's own code
+//   node build-notices.mjs ios       the same bundles and Capacitor, all that the Xcode project links beside the app's
+//                                    own code
 //
+// Each bundle's list of what it is made of is in the app beside it (build-core.mjs, build-ios-core.mjs,
+// build-client.mjs). A bundle that is not in the app yet, as when `sync:ios` runs first, gets no entries, and the release
+// checks refuse such an app.
 // The repository's own script writes the text (scripts/third-party-notices.mjs) and ends the build with the name of a
 // package whose terms it cannot tell. This project imports nothing from the root's workspace: it only runs the script.
 import { execFileSync } from "node:child_process";
@@ -22,10 +25,10 @@ if (app !== "android" && app !== "ios") {
   process.exit(1);
 }
 
-/** Where each app keeps the connect screen, the core's bundle and the interface. */
+/** Where each app keeps the connect screen, the core's bundle and the interface with its list. */
 const place = {
-  android: { name: "Android", assets: "android/app/src/main/assets", interface: "client" },
-  ios: { name: "iPhone", assets: "ios/App/App", interface: "interface/files" },
+  android: { name: "Android", assets: "android/app/src/main/assets", client: "client", list: "client-modules.json" },
+  ios: { name: "iPhone", assets: "ios/App/App", client: "interface/files", list: "interface/modules.json" },
 }[app];
 const assets = join(here, place.assets);
 const connect = join(assets, "public");
@@ -42,11 +45,7 @@ const bundle = (flag, held, list) => {
   args.push(flag, list);
 };
 bundle("--core", join(assets, "core/web-core/core-entry.js"), join(assets, "core/web-core/modules.json"));
-bundle(
-  "--interface",
-  join(assets, place.interface, "index.html"),
-  join(root, "packages/client/dist/.vite/modules.json"),
-);
+bundle("--interface", join(assets, place.client, "index.html"), join(assets, place.list));
 
 /** The Swift packages the Xcode project links, by the folder of the product's code. @returns {string[]} */
 function swiftProjects() {

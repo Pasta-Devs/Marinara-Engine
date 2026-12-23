@@ -6,8 +6,8 @@
 # driver, so that a renamed string cannot let the check pass by finding nothing. With a debug build as the reference,
 # check-ios-calls.mjs then reads out of both builds who starts the core. The check also compares what the release build
 # imports of the functions Apple wants a reason for with the app's privacy manifest. And the app must carry its
-# third-party notices (mobile/build-notices.mjs), with an entry for Capacitor and for every npm package that the core in
-# it holds. The Mobile App and iPhone TestFlight workflows run it.
+# third-party notices (mobile/build-notices.mjs), with an entry for Capacitor and for every npm package that the core or
+# the interface in it holds. The Mobile App and iPhone TestFlight workflows run it.
 #
 #   check-ios-release.sh <release build's App.app> <debug build's App.app, or the sources>
 set -euo pipefail
@@ -21,7 +21,7 @@ for text in MARINARA_DRIVER _killWebContentProcess "The test driver listens" /co
   grep -r -q -a "$text" "${reference[@]}" || fail "${reference[*]} lacks '$text', so this check proves nothing"
   if grep -r -l -a "$text" "$release"; then fail "The release build holds '$text'"; fi
 done
-for file in core/index.html core/web-core/{core-entry.js,modules.json} interface/{files/index.html,headers.json}; do
+for file in core/index.html core/web-core/{core-entry.js,modules.json} interface/{files/index.html,headers.json,modules.json}; do
   [ -f "$release/$file" ] || fail "The release build lacks $file, a part of the Engine on this phone"
 done
 for key in CFBundleURLTypes CFBundleDocumentTypes NSUserActivityTypes; do
@@ -36,7 +36,7 @@ notices=$release/public/third-party-notices.txt
 entries=$(awk '/^=+$/ && length == 72 { getline; sub(/ [^ ]*$/, ""); print }' "$notices")
 packages=@capacitor/ios
 # Each list names the files of its bundle, those of a package by their path in node_modules.
-for list in core/web-core/modules.json; do
+for list in core/web-core/modules.json interface/modules.json; do
   held=$(sed -n -E 's#.*node_modules/(@[^/]+/[^/]+|[^@/]+)/.*#\1#p' "$release/$list" | sort -u)
   [ -n "$held" ] || fail "The release build's $list names no package, so this check proves nothing"
   packages+=$'\n'$held
