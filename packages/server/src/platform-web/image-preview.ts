@@ -20,6 +20,12 @@ export type Shape = WebVersionOf<typeof Web, typeof Platform>;
 
 export const PREVIEW_TYPES: typeof Platform.PREVIEW_TYPES = ["image/webp", "image/jpeg", "image/png"];
 
+/**
+ * One. WebKit decodes on the worker's thread, so a second gained it no time and held 40 to 106 MiB more at the peak (60
+ * PNGs of 2,048 by 2,048, then 12 of 4,096 by 4,096, in WebKit 17.4).
+ * ponytail: in Chromium two at once took 60 to 73% of the time, for 26 to 228 MiB more. If a gallery opens slowly on
+ * Android phones, let Chromium make two.
+ */
 export const PREVIEWS_AT_ONCE: typeof Platform.PREVIEWS_AT_ONCE = 1;
 
 /** Until this engine answers another type for it. */
@@ -41,18 +47,20 @@ export const makeImagePreview: typeof Platform.makeImagePreview = async (read, w
       : size.width >= size.height
         ? await createImageBitmap(picture, { resizeWidth: width, resizeQuality: "medium" })
         : await createImageBitmap(picture, { resizeHeight: width, resizeQuality: "medium" });
-    const scale = Math.min(1, width / Math.max(bitmap.width, bitmap.height));
-    if (!size && scale === 1) return null;
-    canvas = new OffscreenCanvas(
-      Math.max(1, Math.round(bitmap.width * scale)),
-      Math.max(1, Math.round(bitmap.height * scale)),
-    );
+    // The file's own proportions: an engine rounds up the side it was not given.
+    const { width: across, height: down } = size ?? bitmap;
+    const longer = Math.max(across, down);
+    if (longer <= width) return null;
+    const shorter = Math.max(1, Math.round((Math.min(across, down) * width) / longer));
+    canvas = bitmap.width >= bitmap.height ? new OffscreenCanvas(width, shorter) : new OffscreenCanvas(shorter, width);
     // Drawn in memory rather than on the GPU: its pixels are read back at once.
     const context = canvas.getContext("2d", { willReadFrequently: true });
     if (!context) throw new Error("The web view gave no canvas to draw on");
     context.imageSmoothingQuality = "medium";
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const made = await encode(canvas, context);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    if (isBlank(data)) throw new Error("The web view drew nothing");
+    const made = await encode(canvas, data);
     return { bytes: new Uint8Array(await made.arrayBuffer()), type: made.type };
   } catch (error) {
     logRateLimited(
@@ -84,23 +92,32 @@ function showsOnePicture(bytes: Uint8Array): boolean {
     case "webp":
       return !(text(12, 16) === "VP8X" && bytes[20]! & 0b10);
     case "avif":
-      // The brands of the file's first box; "avis" is an image sequence's.
-      return !text(8, Math.min(256, new DataView(bytes.buffer, bytes.byteOffset).getUint32(0))).includes("avis");
+      // The brands of the file's first box, which is far shorter; "avis" is an image sequence's.
+      return !text(8, 256).includes("avis");
     default:
       return false;
   }
 }
 
+/**
+ * Whether every pixel is clear, or every one black. WebKit gives such a bitmap, and no error, for a picture whose data
+ * it cannot decode; a picture that is all black loses only its preview.
+ */
+function isBlank(data: Uint8ClampedArray): boolean {
+  const pixels = new Uint32Array(data.buffer);
+  const first = pixels[0];
+  return (first === 0 || first === 0xff000000) && pixels.every((pixel) => pixel === first);
+}
+
 /** The canvas as the smallest type this engine encodes that keeps it as it is. The qualities look alike. */
-async function encode(canvas: OffscreenCanvas, context: OffscreenCanvasRenderingContext2D): Promise<Blob> {
+async function encode(canvas: OffscreenCanvas, pixels: Uint8ClampedArray): Promise<Blob> {
   if (encodesWebp) {
     const webp = await canvas.convertToBlob({ type: "image/webp", quality: 0.72 });
     if (webp.type === "image/webp") return webp;
     encodesWebp = false;
   }
-  const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-  for (let alpha = 3; alpha < data.length; alpha += 4) {
-    if (data[alpha] !== 255) return canvas.convertToBlob({ type: "image/png" });
+  for (let alpha = 3; alpha < pixels.length; alpha += 4) {
+    if (pixels[alpha] !== 255) return canvas.convertToBlob({ type: "image/png" });
   }
   return canvas.convertToBlob({ type: "image/jpeg", quality: 0.5 });
 }
