@@ -406,6 +406,8 @@ assert.throws(() => {
 const leftovers = () =>
   existsSync(packagesRoot) ? readdirSync(packagesRoot).filter((name) => name.startsWith(".import-")) : [];
 {
+  // A start of an earlier version can have marked its state and not saved it yet.
+  capabilityPackageManager.markRuntimeStatus("held-autumn-test", "error", "an earlier version's failure");
   const installed = await capabilityPackageManager.installExperienceFile(stream(fileText(experience(files))));
   assert.equal(installed.id, "held-autumn-test");
   assert.equal(installed.status, "active");
@@ -438,6 +440,7 @@ const leftovers = () =>
   }
   const listed = await capabilityPackageManager.installed();
   assert.ok(listed.some((item) => item.id === "held-autumn-test" && item.manifest.kind[0] === "experience"));
+  assert.equal(listed.find((item) => item.id === "held-autumn-test")!.status, "active", "the import's own state");
   // Its files are served as any package's are.
   const served = await capabilityPackageManager.packageAsset("held-autumn-test", "art/portrait.png");
   assert.deepEqual(Buffer.from(served!.data), cleanPng);

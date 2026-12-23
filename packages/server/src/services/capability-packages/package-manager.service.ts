@@ -380,11 +380,23 @@ function assertNotDowngrade(
 const rawRegistrySchema = installedCapabilityRegistrySchema.extend({ packages: z.array(z.unknown()) });
 const installedVersionSchema = installedCapabilityPackageSchema.pick({ id: true, version: true });
 
-async function readRawRegistry() {
+/**
+ * What package starts have changed about their records and installed.json does not hold yet, by package id. Every read
+ * of the registry has it; saveRuntimeStates writes it. Writing each step of each start rewrote and parsed the whole
+ * file four times per package (#11270).
+ */
+const unsavedRuntimeStates = new Map<
+  string,
+  Partial<Pick<InstalledCapabilityPackage, "status" | "error" | "readiness" | "readinessError">>
+>();
+
+/** installed.json's text, null while there is no such file, and the package records in it. */
+async function readRawRegistry(): Promise<{ text: string | null; packages: unknown[] }> {
   try {
-    return rawRegistrySchema.parse(JSON.parse(await readTextFile(REGISTRY)));
+    const text = await readTextFile(REGISTRY);
+    return { text, packages: rawRegistrySchema.parse(JSON.parse(text)).packages };
   } catch (error) {
-    if (!pathExists(REGISTRY)) return { schemaVersion: 1 as const, packages: [] };
+    if (!pathExists(REGISTRY)) return { text: null, packages: [] };
     throw error;
   }
 }
@@ -392,10 +404,9 @@ async function readRawRegistry() {
 async function readRegistry() {
   const raw = await readRawRegistry();
   return {
-    ...raw,
     packages: raw.packages.flatMap((entry) => {
       const parsed = installedCapabilityPackageSchema.strict().safeParse(entry);
-      if (parsed.success) return [parsed.data];
+      if (parsed.success) return [{ ...parsed.data, ...unsavedRuntimeStates.get(parsed.data.id) }];
       logger.warn("[capability] Skipping an unsupported installed package record: %s", parsed.error.message);
       return [];
     }),
@@ -414,16 +425,14 @@ async function writeRegistry(packages: InstalledCapabilityPackage[]) {
   // Operational reads omit unsupported manifests, but writes must retain their raw records.
   // Re-read here so an unrelated readiness/update write cannot erase an unseen sibling.
   const ids = new Set(packages.map((item) => item.id));
-  const unsupported = (await readRawRegistry()).packages.filter(
+  const saved = await readRawRegistry();
+  const unsupported = saved.packages.filter(
     (entry) =>
       !installedCapabilityPackageSchema.strict().safeParse(entry).success &&
       !(entry && typeof entry === "object" && "id" in entry && typeof entry.id === "string" && ids.has(entry.id)),
   );
-  await writeFileAtomic(
-    REGISTRY,
-    JSON.stringify({ schemaVersion: 1, packages: [...packages, ...unsupported] }, null, 2),
-    { mode: 0o600 },
-  );
+  const text = JSON.stringify({ schemaVersion: 1, packages: [...packages, ...unsupported] }, null, 2);
+  if (text !== saved.text) await writeFileAtomic(REGISTRY, text, { mode: 0o600 });
 }
 
 interface CapabilityPackageUpdateDecisions {
@@ -1258,6 +1267,8 @@ async function commitPackageInstall(
       : {}),
   };
   await writeRegistry([...registry.packages.filter((item) => item.id !== manifest.id), installed]);
+  // What an earlier start of this package marked says nothing about the version that replaced it.
+  unsavedRuntimeStates.delete(manifest.id);
   try {
     await clearDeclinedUpdate(manifest.id);
   } catch (error) {
@@ -2372,28 +2383,35 @@ export const capabilityPackageManager = {
     return run;
   },
 
-  async markRuntimeStatus(
-    packageId: string,
-    status: InstalledCapabilityPackage["status"],
-    error: string | null = null,
-  ) {
-    const registry = await readRegistry();
-    const index = registry.packages.findIndex((installed) => installed.id === packageId);
-    if (index < 0) return;
-    registry.packages[index] = { ...registry.packages[index]!, status, error };
-    await writeRegistry(registry.packages);
+  /** Sets a package's status for every later read. installed.json gets it from the next saveRuntimeStates. */
+  markRuntimeStatus(packageId: string, status: InstalledCapabilityPackage["status"], error: string | null = null) {
+    unsavedRuntimeStates.set(packageId, { ...unsavedRuntimeStates.get(packageId), status, error });
   },
 
-  async markRuntimeReadiness(
+  /** Sets a package's readiness for every later read. installed.json gets it from the next saveRuntimeStates. */
+  markRuntimeReadiness(
     packageId: string,
     readiness: InstalledCapabilityPackage["readiness"],
     readinessError: string | null = null,
   ) {
-    const registry = await readRegistry();
-    const index = registry.packages.findIndex((installed) => installed.id === packageId);
-    if (index < 0) return;
-    registry.packages[index] = { ...registry.packages[index]!, readiness, readinessError };
-    await writeRegistry(registry.packages);
+    unsavedRuntimeStates.set(packageId, { ...unsavedRuntimeStates.get(packageId), readiness, readinessError });
+  },
+
+  /**
+   * Writes the marked statuses and readiness to installed.json in one write, or in none when the file already holds
+   * them. When the write fails they are dropped, so later reads answer what the file says.
+   */
+  async saveRuntimeStates() {
+    if (unsavedRuntimeStates.size === 0) return;
+    const saving = [...unsavedRuntimeStates];
+    try {
+      await writeRegistry((await readRegistry()).packages);
+    } finally {
+      // One marked again during the write waits for the next save.
+      for (const [id, state] of saving) {
+        if (unsavedRuntimeStates.get(id) === state) unsavedRuntimeStates.delete(id);
+      }
+    }
   },
 
   async rollbackRuntime(packageId: string) {

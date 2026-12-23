@@ -93,6 +93,15 @@ export const packageServerIssue: typeof Platform.packageServerIssue = ({ name, v
     ? `${name} ${version} has no phone version yet, so it can't be installed on this device.`
     : null;
 
+/**
+ * A snapshot's cleanup. The package runtime keeps it while the package runs, so it is made out here: made inside
+ * createVerifiedRuntimeSnapshot, whose await the phone build lowers to nested functions, it would keep that call's
+ * verified files in memory too.
+ */
+const forgetWaiting = (entrypoint: string) => async () => {
+  waiting.delete(entrypoint);
+};
+
 export const createVerifiedRuntimeSnapshot: typeof Platform.createVerifiedRuntimeSnapshot = async (
   installed: InstalledCapabilityPackage,
   verified: { entrypoint: string; files: ReadonlyMap<string, Uint8Array> },
@@ -110,12 +119,7 @@ export const createVerifiedRuntimeSnapshot: typeof Platform.createVerifiedRuntim
   const entrypoint = encodeURI(`marinara-package/${id}@${version}/${phoneServer}?${loads}`);
   const server = packagePathInside(capabilityPackagesPath("versions"), id, version, verified.entrypoint);
   waiting.set(entrypoint, { name: `${id}@${version}`, packageUrl: url.pathToFileURL(server).href, bytes });
-  return {
-    entrypoint,
-    cleanup: async () => {
-      waiting.delete(entrypoint);
-    },
-  };
+  return { entrypoint, cleanup: forgetWaiting(entrypoint) };
 };
 
 /** Runs the phone file `createVerifiedRuntimeSnapshot` answered `entrypoint` for, once, and answers its exports. */
