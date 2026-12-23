@@ -10,7 +10,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { buildCoreBundle, CORE_BUNDLE, now, startBed } from "../../e2e/web-core-bed/bed.ts";
@@ -35,16 +35,23 @@ const MB = 1e6;
 /**
  * The phone's storage as a folder on this computer: the test bed's own keeps every file in memory, which a large
  * history does not fit. It counts the time its reads of `messages` files take, so the rest of the wait is the relay's.
- * Nothing is synced to disk; a start writes next to nothing.
+ * Nothing is synced to disk and a write is not all or nothing: the folders are made up, and a start writes next to
+ * nothing. Any program on this computer can reach the bed's socket, so no path leads out of the folder.
  */
 export class FolderBackend {
   messages = { files: 0, bytes: 0, ms: 0 };
   #root;
   constructor(root) {
-    this.#root = root;
+    this.#root = fs.realpathSync(root);
   }
   #at(path) {
-    return join(this.#root, ...path.split("/"));
+    const asked = resolve(this.#root, path);
+    const found = join(fs.realpathSync(dirname(asked)), basename(asked));
+    const link = fs.lstatSync(found, { throwIfNoEntry: false })?.isSymbolicLink();
+    if (link || !found.startsWith(this.#root + sep)) {
+      throw Object.assign(new Error(`EACCES: ${path} is not in the data folder`), { code: "EACCES" });
+    }
+    return found;
   }
   async list() {
     const entries = [];
@@ -81,7 +88,11 @@ export class FolderBackend {
   }
   async writePart(path, position, bytes) {
     const { O_RDWR, O_CREAT } = fs.constants;
-    this.#opened(path, O_RDWR | O_CREAT, (file) => fs.writeSync(file, bytes, 0, bytes.byteLength, position));
+    this.#opened(path, O_RDWR | O_CREAT, (file) => {
+      for (let done = 0; done < bytes.byteLength;) {
+        done += fs.writeSync(file, bytes, done, bytes.byteLength - done, position + done);
+      }
+    });
   }
   async setSize(path, size) {
     fs.truncateSync(this.#at(path), size);
@@ -196,11 +207,12 @@ async function startOnNode({ dataDir, chats, messageFiles, tempDir, own }) {
   const totalMs = performance.now() - started;
   check();
   const peakBytes = peakMemory([pid], tempDir);
-  const answered = new Promise((done) =>
-    child.on("message", (message) => message?.type === "startup-history" && done(message.record)),
-  );
-  child.send({ type: "startup-history" });
-  const { listingMs, loads, reads } = await answered;
+  const { listingMs, loads, reads } = await new Promise((done, fail) => {
+    child.on("message", (message) => message?.type === "startup-history" && done(message.record));
+    child.once("exit", (code) => fail(new Error(`The server exited (code ${code}) before it told its timings`)));
+    // Fails too when the server had exited before this.
+    child.send({ type: "startup-history" }, (error) => error && fail(error));
+  });
   await stop();
   allFilesTimed(reads.messages?.files, messageFiles);
   const { readMs, parseMs } = reads.messages;
@@ -224,10 +236,13 @@ async function startOnPhoneBuild({ engine, dataDir, chats, messageFiles, tempDir
       "/web-core/core-entry-built.js": CORE_BUNDLE,
     },
   });
+  let closed;
+  const closeBed = () => (closed ??= bed.close());
+  own(closeBed);
   const others = new Set(pageProcesses());
   const browser = await playwright[engine].launch({ handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
   let stopped;
-  const stop = () => (stopped ??= browser.close().then(() => bed.close()));
+  const stop = () => (stopped ??= browser.close().finally(closeBed));
   own(stop);
   const page = await browser.newPage();
   const said = [];
@@ -251,6 +266,7 @@ async function startOnPhoneBuild({ engine, dataDir, chats, messageFiles, tempDir
       readMs: record.harvestMs - parseMs - indexMs,
       parseMs,
       indexMs,
+      // Sent before the core was ready, it waited in the relay until then: that wait is the start's, not the request's.
       requestMs: answeredAt - workerBegan - record.readyMs,
       peakBytes,
       // What `reading` is made of. The rest of it is the turn the store waits for between two files.
