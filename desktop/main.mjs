@@ -1676,17 +1676,20 @@ async function settleOldFolder({ folder: old, newest }, inUse) {
   }
   if (nothingToRemove()) return forget();
   let failure;
+  /** @type {string[] | null} */
+  let leases = null;
   try {
     // Every place another Engine could have it: FILE_STORAGE_DIR in this app's environment is not that Engine's.
-    const leases = takeLeases(old, [storeOf(old), storeOf(old, {}), join(old, "storage")], storeOf(inUse));
+    leases = takeLeases(old, [storeOf(old), storeOf(old, {}), join(old, "storage")], storeOf(inUse));
     if (!leases) return tell("warning", text.oldInUse, text.oldInUseDetail(old));
     if (!toldNewer && (await measure(old)).newest > newest) {
-      releaseLeases(leases);
       return tell("warning", text.oldInUse, text.oldChangedDetail(old));
     }
     failure = await removeFolder(old, leases);
   } catch (error) {
     failure = String(/** @type {Error} */ (error)?.message ?? error);
+  } finally {
+    releaseLeases(leases ?? []);
   }
   forget();
   if (!failure) return void process.stdout.write(`  [data folder] Removed the old folder ${old}.\n`);

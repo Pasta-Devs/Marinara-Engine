@@ -1475,8 +1475,11 @@ try {
     const { hostId } = JSON.parse(readFileSync(join(last, "storage", ".writer-lease", "owner.json"), "utf8"));
     await quit(unread);
 
-    // The lease that a crash on this computer left does not keep it.
-    writeFileSync(join(ownLease, "owner.json"), JSON.stringify({ ...elsewhere, hostId }));
+    // The lease that a crash on this computer left does not keep it, nor does a store with two names.
+    symlinkSync(join(open, "storage"), join(open, "alias"), process.platform === "win32" ? "junction" : "dir");
+    appendFileSync(join(open, ".env"), "FILE_STORAGE_DIR=alias\n");
+    mkdirSync(lease);
+    writeFileSync(join(lease, "owner.json"), JSON.stringify({ ...elsewhere, hostId }));
     const removes = (running = await launchWithDialogs(profile, ["Yes"]));
     await serverAnswers(removes, origin);
     await says(/Removed the old folder/u);

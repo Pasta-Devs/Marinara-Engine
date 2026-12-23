@@ -5,7 +5,7 @@
 // the person says that it may go, which main.mjs asks once the server runs on the new folder. removeFolder is the only
 // thing here that deletes, and it never follows a link. This file has no Electron imports: main.mjs asks the questions,
 // has the words, and stops and starts the server.
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import {
   existsSync,
   lstatSync,
@@ -19,6 +19,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { lstat, readdir, readlink, realpath, rmdir, stat, symlink, unlink } from "node:fs/promises";
+import { hostname } from "node:os";
 import { basename, dirname, isAbsolute, join, normalize, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
@@ -66,6 +67,9 @@ const PATHS = new Set([...FROM_ROOT, ...FROM_SERVER, "FILE_STORAGE_DIR", "MARINA
 
 /** The program pip makes for the optional background remover (packages/server/src/platform/background-remover.ts). */
 const LAUNCHER = /^background-remover\/\.venv\/(?:bin|Scripts)\/backgroundremover(?:\.exe)?$/u;
+
+/** A path with its links resolved, and its case where that does not count, to compare with another. @param {string} path */
+const real = (path) => withoutCase(withLinksResolved(path));
 
 const messageOf = (/** @type {unknown} */ error) => String(/** @type {Error} */ (error)?.message ?? error);
 
@@ -265,16 +269,18 @@ function mayBeOpen(store, storeInUse) {
 
 /**
  * Takes the writer leases of the stores in an old data folder, so no Engine can open one while the folder is removed.
- * Returns the leases, or null when an Engine may have a store open. The record names this process, so after a crash the
- * next start can tell that nobody holds it; no server takes it for a lease of its own kind.
+ * Returns the leases, or null when an Engine may have a store open. The record is one the server reads
+ * (packages/server/src/platform/writer-lease.ts, version 2: a process of this computer), so after a crash both the next
+ * start and a server can tell that nobody holds it.
  * @param {string} folder
  * @param {string[]} stores where the old folder's store can be; one that is elsewhere or not there needs no lease
  * @param {string} storeInUse
  */
 export function takeLeases(folder, stores, storeInUse) {
   // With links resolved: a store behind a link stays, and the new folder's link may lead to the same one.
-  const real = (/** @type {string} */ path) => withoutCase(withLinksResolved(path));
-  const inside = [...new Set(stores)].filter((store) => existsSync(store) && isInside(real(store), real(folder)));
+  const there = stores.filter((store) => existsSync(store) && isInside(real(store), real(folder)));
+  // One store can have two names, by a link or by case.
+  const inside = [...new Map(there.map((store) => [real(store), store])).values()];
   // Only the link goes when the data folder is one, so nothing is written behind it.
   if (lstatSync(folder).isSymbolicLink()) return inside.some((store) => mayBeOpen(store, storeInUse)) ? null : [];
   /** @type {string[]} */
@@ -295,7 +301,14 @@ export function takeLeases(folder, stores, storeInUse) {
         mkdirSync(lease);
       }
       taken.push(lease);
-      const owner = { pid: process.pid, hostId: leaseOwner(storeInUse)?.hostId, acquiredAt: new Date().toISOString() };
+      const owner = {
+        version: 2,
+        pid: process.pid,
+        hostId: leaseOwner(storeInUse)?.hostId ?? null,
+        hostname: hostname(),
+        token: randomUUID(),
+        acquiredAt: new Date().toISOString(),
+      };
       writeFileSync(join(lease, "owner.json"), JSON.stringify(owner));
     }
     return taken;
@@ -305,9 +318,15 @@ export function takeLeases(folder, stores, storeInUse) {
   }
 }
 
-/** @param {string[]} leases */
+/** Gives back the leases that are still there. @param {string[]} leases */
 export function releaseLeases(leases) {
-  for (const lease of leases) rmSync(lease, { recursive: true, force: true });
+  for (const lease of leases) {
+    try {
+      rmSync(lease, { recursive: true, force: true });
+    } catch {
+      // Once this process is gone, a server takes the lease over.
+    }
+  }
 }
 
 /**
@@ -485,22 +504,25 @@ export async function removeFolder(folder, leases = []) {
   /** @type {string | null} */
   let failure = null;
   const { dev } = await lstat(folder);
-  const remove = async (/** @type {string} */ path) => {
+  const last = leases.map(real);
+  /** @param {string} path @param {string} at the same path as `real` gives it: no link is followed below the folder */
+  const remove = async (path, at) => {
     try {
       const stats = await lstat(path);
       if (!stats.isDirectory()) return await trying(() => unlink(path));
       if (stats.dev !== dev) throw new Error(`${path} is on another drive`);
-      const holdsOne = (/** @type {string} */ name) => leases.some((lease) => isInside(lease, join(path, name)));
+      const holdsOne = (/** @type {string} */ name) =>
+        last.some((lease) => isInside(lease, join(at, withoutCase(name))));
       const names = await readdir(path);
       for (const name of [...names.filter((name) => !holdsOne(name)), ...names.filter(holdsOne)]) {
-        await remove(join(path, name));
+        await remove(join(path, name), join(at, withoutCase(name)));
       }
       await trying(() => rmdir(path));
     } catch (error) {
       failure ??= messageOf(error);
     }
   };
-  await remove(folder);
+  await remove(folder, real(folder));
   return failure;
 }
 
