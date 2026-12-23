@@ -103,6 +103,34 @@ for (const file of ["assets/core/web-core/core-entry.js", "assets/client/index.h
   if (!release.files.has(file)) problems.push(`the release build lacks ${file}`);
 }
 
+// Last, both builds must carry their third-party notices (mobile/build-notices.mjs), with an entry for Capacitor, for the
+// libraries the app links and for every package that the core's bundle in the APK holds.
+const NOTICES = "assets/public/third-party-notices.txt";
+const CORE_MODULES = "assets/core/web-core/modules.json";
+for (const [name, apk, { files }] of /** @type {const} */ ([
+  ["debug", debugApk, debug],
+  ["release", releaseApk, release],
+])) {
+  const missing = [NOTICES, CORE_MODULES].filter((file) => !files.has(file));
+  if (missing.length) {
+    problems.push(`the ${name} build lacks ${missing.join(" and ")}`);
+    continue;
+  }
+  const readFile = (/** @type {string} */ file) => execFileSync("unzip", ["-p", apk, file], { maxBuffer: 1 << 26 });
+  // An entry's first line, under a line of 72 "=", is its name and version.
+  const notices = readFile(NOTICES).toString();
+  const entries = [...notices.matchAll(/^={72}\n(.+)$/gmu)].map(([, heading]) => String(heading));
+  /** @type {string[]} */
+  const held = JSON.parse(readFile(CORE_MODULES).toString());
+  const inCore = held.flatMap((file) => /.*node_modules\/((?:@[^/]+\/)?[^/]+)\//u.exec(file)?.[1] ?? []);
+  if (!inCore.length)
+    problems.push(`the ${name} build's ${CORE_MODULES} names no package: this check would prove nothing`);
+  const wanted = new Set(["@capacitor/android", "Android libraries", ...inCore]);
+  const without = [...wanted].filter((one) => !entries.some((entry) => entry.startsWith(`${one} `)));
+  if (without.length) problems.push(`the ${name} build's third-party notices have no entry for ${without.join(", ")}`);
+  console.log(`[release-check] ${name}: ${entries.length} third-party notices`);
+}
+
 for (const problem of problems) console.error(`::error::${problem}`);
 if (problems.length) process.exit(1);
 console.log("[release-check] nothing in the release build starts the core or its server");

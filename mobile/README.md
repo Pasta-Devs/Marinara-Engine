@@ -479,3 +479,13 @@ Still open before the app goes on the App Store:
 
 - **Detached windows** (`window.open`).
 - **A login on another site**, such as a single sign-on page at another address, opens in the system browser, which does not share the app's cookies.
+
+## Third-party notices
+
+The connect screen's last link, **Third-party notices**, shows the licences of other people's code in the app. The last step of each app's build (`build-notices.mjs`) writes that text to `third-party-notices.txt` beside the connect screen's files in the app, and git ignores it. `scripts/third-party-notices.mjs` at the root makes it from what the app holds:
+
+- the files in the core's bundle, which `scripts/build-web-core.mjs` lists in `modules.json` beside the bundle, and those in the interface, which the client's build lists in `packages/client/dist/.vite/modules.json`
+- Capacitor, the libraries that Gradle resolves for the release APK (so `pnpm --dir mobile build` needs the JDK and the Android SDK too), and the packages the Xcode project links
+- `scripts/ported-sources.json`, which lists code that is no package of its own, such as Node's streams. A file that holds such code says so in a comment: `Ported code: <name> (see scripts/ported-sources.json)`.
+
+The build stops, and names the package, when a package has no licence file and no standard text fits it (`scripts/licence-texts.json`, for a package that names one of those licences and a copyright holder). Read its terms then. If the app may carry it, add its licence's text to that file; if not, the app has to do without the package. A `Ported code` comment that names a source missing from the list stops the build too. `check-android-release.mjs` and `check-ios-release.sh` fail when an app has no notices, or none for a package in its core.

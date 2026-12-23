@@ -331,7 +331,7 @@ export function noticesText(entries, app) {
       .join("\n\n");
   });
   const intro =
-    `Third-party notices\n\nThe ${app} app of Marinara Engine holds work by other people. Each part below names one ` +
+    `The ${app} app of Marinara Engine holds work by other people. Each part below names one ` +
     "piece of it, with its version, its licence and the notice that the licence asks to keep. The app's build wrote " +
     "this file from what is in the app.";
   return `${[intro, ...blocks].join(`\n\n${line}\n`)}\n`;

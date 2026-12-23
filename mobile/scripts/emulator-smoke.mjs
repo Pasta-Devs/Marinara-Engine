@@ -310,6 +310,20 @@ await waitFor("the connect screen", () => connectScreenReady(page));
 assert.equal(await page.run("document.getElementById('address').value"), "");
 screenshot("1-connect-screen");
 
+step("the link at its foot shows the third-party notices, and Back returns to the form");
+await page.run("document.getElementById('notices-link').click(); true");
+await waitFor("the notices", () =>
+  page.run("/^@capacitor\\/android \\d/m.test(document.querySelector('#notices:not([hidden]) pre').textContent)"),
+);
+assert.equal(await page.run("document.documentElement.scrollWidth - innerWidth"), 0, "the page scrolls sideways");
+// Back would close the address field's keyboard first.
+await waitFor("the keyboard to close", () => !keyboardShown(), 15_000);
+await sleep(1000);
+screenshot("1b-third-party-notices");
+adb("shell", "input", "keyevent", "KEYCODE_BACK");
+await waitFor("Back to return", () => page.run("!document.querySelector('main').hidden"), 15_000);
+assert.ok(appInFront(), "the app is still in front after Back");
+
 step("an address where nothing answers gives a plain error and a way to retry");
 await typeAddress(page, "10.0.2.2:9");
 await waitFor("the error", () => page.run("document.getElementById('error').textContent"), 30_000);

@@ -17,6 +17,22 @@ final class IPhoneTests: QCTestCase {
             shot("01-connect-screen")
         }
 
+        try step("the link at its foot shows the third-party notices, and Back returns to the form") {
+            try js("document.getElementById('notices-link').click(); return true", in: "connect")
+            try waitFor("the notices", timeout: 15) {
+                try js(
+                    "return !document.getElementById('notices').hidden && "
+                        + "document.querySelector('#notices pre').textContent.includes('\\n@capacitor/ios ')",
+                    in: "connect"
+                ) as? Bool == true
+            }
+            shot("01b-third-party-notices")
+            app.webViews.buttons["Back"].tap()
+            try waitFor("the form again", timeout: 15) {
+                try js("return !document.querySelector('main').hidden", in: "connect") as? Bool == true
+            }
+        }
+
         try step("an address where nothing answers, typed with the keyboard, gives a plain error and a way to retry") {
             let field = app.webViews.textFields.firstMatch
             XCTAssertTrue(field.waitForExistence(timeout: 15), "the address field")
