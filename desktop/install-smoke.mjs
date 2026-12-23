@@ -31,10 +31,10 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { freePort, NO_UPDATES } from "./smoke-app.mjs";
 
 const desktop = import.meta.dirname;
 const folder = resolve(process.argv[2] ?? "");
@@ -200,15 +200,6 @@ function macos() {
   console.log("[install] The zip unpacks to the same app as the dmg.");
 }
 
-/** @returns {Promise<number>} */
-async function freePort() {
-  const probe = createServer().listen(0, "127.0.0.1");
-  await once(probe, "listening");
-  const address = probe.address();
-  probe.close();
-  return typeof address === "object" && address ? address.port : 0;
-}
-
 /**
  * Starts the AppImage the way a person does and reports whether its window got Chromium's sandbox. The AppImage's
  * launcher (AppRun, from electron-builder) adds --no-sandbox when `unshare -Ur true` fails, that is, where unprivileged
@@ -218,7 +209,7 @@ async function freePort() {
 async function startAppImage(appImage) {
   const port = await freePort();
   const app = spawn(appImage, ["--hidden", `--user-data-dir=${join(scratch, "appimage-profile")}`], {
-    env: { ...process.env, HOST: "127.0.0.1", PORT: String(port), MARINARA_NOTICES_ENABLED: "false" },
+    env: { ...process.env, HOST: "127.0.0.1", PORT: String(port), MARINARA_NOTICES_ENABLED: "false", ...NO_UPDATES },
     stdio: "inherit",
   });
   const exited = once(app, "exit");

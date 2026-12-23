@@ -11,6 +11,9 @@
 // Engine already on this computer (take-over.mjs) before the server starts. Its tray menu can move the data folder to
 // another place later (move-data.mjs), and it says so when the folder it remembers is not there.
 //
+// The installed app looks for a new version at start and once a day, unless that is turned off in the tray menu, and
+// downloads and installs one only when the person says so (updates.mjs).
+//
 // Flags: --devtools opens the DevTools; --hidden never shows the window or a dialog (the smoke test);
 // --take-over-from=<folder> copies an old install's data on the first start without a dialog;
 // --move-data-to=<folder> moves the data folder before the server starts without a dialog, and
@@ -82,6 +85,19 @@ import {
   syncRenames,
   TakeOverError,
 } from "./take-over.mjs";
+import {
+  appImageFile,
+  DOWNLOAD_PAGE,
+  downloadUpdate,
+  isNewer,
+  newestVersion,
+  releasesAddress,
+  removeDownload,
+  stoppedCleanly,
+  UpdateError,
+  updateKind,
+  updateSession,
+} from "./updates.mjs";
 
 // The checkout, or in a packaged app its resources folder, which holds the Engine in the checkout's layout.
 const root = join(import.meta.dirname, "..");
@@ -114,7 +130,8 @@ const choosesOwnData = remembersDataFolder && !process.env.MARINARA_ENV_FILE?.tr
 
 // The words the shell shows: its tray menu, the notice the first time the window closes and the app stays, the
 // restart question, the message when a setting cannot be saved, the first run's questions, messages and progress, in
-// the order a person meets them, and those of moving the data folder and of a data folder that is not there.
+// the order a person meets them, those of moving the data folder and of a data folder that is not there, and those of
+// updates.
 // ponytail: English only, because the shell has no translations yet. The upgrade path is the client's locale catalogs
 // (packages/client/src/localization/locales), read here for app.getPreferredSystemLanguages().
 const text = {
@@ -313,6 +330,48 @@ const text = {
     "MARINARA_ENV_FILE where it starts.",
   moveNoFolder: "--move-data-to needs a folder: --move-data-to=<folder>",
   removeOldValues: "--remove-old-data takes yes or no",
+  checkForUpdates: "Check for updates automatically",
+  checkNow: "Check for updates now",
+  updateTo: (/** @type {string} */ version) => `Update to Marinara Engine ${version}…`,
+  updatingTo: (/** @type {string} */ version) => `Updating to Marinara Engine ${version}`,
+  updateAvailable: (/** @type {string} */ version) => `Marinara Engine ${version} is available`,
+  updateDetail: (/** @type {string} */ running) =>
+    `You have ${running}. The app downloads the new version while Marinara Engine keeps running. Then Marinara Engine ` +
+    "stops, which cuts off a reply it is writing, and starts again on the new version. Your data stays where it is.",
+  updateByHand: (/** @type {string} */ running) =>
+    `You have ${running}. This copy of the app cannot replace itself. Download the new version from the download page, ` +
+    "quit Marinara Engine and install it over this one. Your data stays where it is.",
+  installAndRestart: "Install and restart",
+  openDownloadPage: "Open the download page",
+  upToDate: "Marinara Engine is up to date",
+  upToDateDetail: (/** @type {string} */ running, /** @type {string} */ newest) =>
+    `You have ${running}, and the newest release is ${newest}.`,
+  checkFailed: "Marinara Engine could not check for updates",
+  downloadingUpdate: (/** @type {string} */ version) => `Downloading Marinara Engine ${version}`,
+  downloadStarts: "The download is starting.",
+  downloaded: (/** @type {string} */ bytes, /** @type {string} */ total) => `${bytes} of ${total} downloaded`,
+  downloadNote: "Marinara Engine keeps running while it downloads.",
+  installingUpdate: (/** @type {string} */ version) => `Installing Marinara Engine ${version}`,
+  installingNote: "Marinara Engine starts again when it is done.",
+  notUpdated: "Marinara Engine was not updated",
+  notUpdatedDetail: (/** @type {string} */ reason, /** @type {string} */ running) =>
+    `${reason} You still have ${running}, and nothing in it was changed.`,
+  updateCancelled: "The download was cancelled.",
+  updateOffline: "GitHub could not be reached. Check the internet connection, then try again.",
+  updateMissing: "The newest release has no update file for this app. Try again later.",
+  updateBusy: "GitHub refused the request for now, as it does after too many from one address. Try again in an hour.",
+  updateAnswer: "GitHub answered with an error. Try again later.",
+  updateUnreadable: "The release's update file could not be read. Try again later.",
+  updateHash: "The download did not match the file that was released, so the app removed it. Try again later.",
+  updatePublisher: "The download was not signed by the publisher of Marinara Engine, so the app removed it.",
+  updateFailed: (/** @type {string} */ detail) => `The update failed: ${detail}.`,
+  serverNotStopped:
+    "Its server did not stop cleanly, and an update waits until everything is saved. Wait a minute, then try again.",
+  updateDuringMove:
+    "The app is moving the data folder, or waits for your answer about it. Finish that, then start the update again.",
+  dataInProgram: (/** @type {string} */ path, /** @type {string} */ program) =>
+    `${path} is inside the app's own program folder, ${program}, which an update replaces. Quit Marinara Engine, move ` +
+    "it to another place, set its full path where the app starts, then try again.",
 };
 
 // The shell's own settings, in one file in the user-data folder. They are read before the app is ready, because
@@ -321,14 +380,20 @@ const text = {
 // nobody can see or quit is worse than its memory. The switch is in the tray menu, so only someone with a tray turns
 // it on. The file also remembers the data folder once it was moved (see useDataFolder and "Moving the data folder").
 const settingsFile = join(app.getPath("userData"), "desktop-settings.json");
-const defaultSettings = { keepRunning: process.platform !== "linux", hardwareAcceleration: true, noticeShown: false };
+const defaultSettings = {
+  keepRunning: process.platform !== "linux",
+  hardwareAcceleration: true,
+  checkForUpdates: true,
+  noticeShown: false,
+};
 /**
- * @typedef {object} DataFolderSettings
+ * @typedef {object} RememberedSettings
  * @property {string} [dataDir] The data folder in force, when it is not the default one.
  * @property {{ to: string, copy: string }} [move] A move that has not finished: its new place, and the folder beside it
  *   that the copy goes into. The old folder is still in force.
  * @property {{ folder: string, newest: number }[]} [oldDataDirs] The folders that moves left, each until the person says
  *   whether to remove it, with when a file in it was last written to before its copy.
+ * @property {string} [updateAskedFor] The new version the app has asked about, which it does once for each.
  */
 
 function readSettings() {
@@ -339,7 +404,7 @@ function readSettings() {
   } catch {
     // No file yet, or one that cannot be read or parsed: the defaults.
   }
-  /** @type {typeof defaultSettings & DataFolderSettings} */
+  /** @type {typeof defaultSettings & RememberedSettings} */
   const settings = { ...defaultSettings };
   for (const key of /** @type {(keyof typeof defaultSettings)[]} */ (Object.keys(defaultSettings))) {
     if (typeof saved?.[key] === "boolean") settings[key] = saved[key];
@@ -352,6 +417,7 @@ function readSettings() {
     );
   }
   if (isFolder(saved?.move?.to) && isFolder(saved.move.copy)) settings.move = saved.move;
+  if (typeof saved?.updateAskedFor === "string") settings.updateAskedFor = saved.updateAskedFor;
   return settings;
 }
 const settings = readSettings();
@@ -522,6 +588,12 @@ let settlingMove = false;
 let askedAboutOldFolder = false;
 /** @type {string | null} The folder this run of the app moved the data from. */
 let movedFrom = null;
+/** @type {string | null} The newest release, when it is newer than this app: the tray menu names it. */
+let newVersion = null;
+/** @type {string | null} The version being downloaded or installed, from the person's yes until that failed. */
+let updating = null;
+/** @type {import("./updates.mjs").Update | null} The downloaded update the server is being stopped for. */
+let installing = null;
 
 /**
  * Copies everything this process writes to stdout and stderr, its server's output included, into the log file. Once
@@ -570,7 +642,7 @@ function keepLog() {
       return write(chunk, ...rest);
     };
   }
-  append(`\n--- Marinara Engine started at ${new Date().toISOString()} ---\n`);
+  append(`\n--- Marinara Engine ${app.getVersion()} started at ${new Date().toISOString()} ---\n`);
   return () => {
     if (fd === undefined) return;
     const open = fd;
@@ -664,11 +736,14 @@ function createWindow() {
   window.webContents.on("will-navigate", stayOnOrigin);
   window.webContents.on("will-redirect", stayOnOrigin);
   if (!hidden) window.once("ready-to-show", () => window?.show());
+  // A new version that was found while the window was closed or minimized is asked about now.
+  window.on("show", () => void askAboutUpdate());
+  window.on("restore", () => void askAboutUpdate());
   if (devTools) window.webContents.openDevTools({ mode: "detach" });
   window.on("closed", () => {
     window = null;
-    // The move closes the window and opens it again when the server is back.
-    if (quitting || move) return;
+    // The move and an update close the window, and it opens again when the server is back.
+    if (quitting || move || installing) return;
     // Keep running: the window and its page are gone, so their renderer process exits; the server and the tray stay.
     // Without a tray (it could not be made) nobody could reach the app, so it quits.
     if (settings.keepRunning && tray) tellStillRunningOnce();
@@ -722,6 +797,7 @@ function updateTrayMenu() {
     { id: "open", label: text.open, click: openWindow },
     { id: "open-in-browser", label: text.openInBrowser, click: openInBrowser },
     { type: "separator" },
+    ...(app.isPackaged ? updateItems() : []),
     {
       id: "keep-running",
       label: text.keepRunning,
@@ -741,6 +817,7 @@ function updateTrayMenu() {
           {
             id: "move-data-folder",
             label: text.moveData,
+            enabled: !updating,
             click: () => whenServerReady(() => void chooseNewPlace()),
           },
         ]
@@ -749,6 +826,38 @@ function updateTrayMenu() {
     { id: "quit", label: text.quit, click: () => app.quit() },
   ]);
   tray?.setContextMenu(trayMenu);
+}
+
+/**
+ * The tray menu's entries for updates: the new version once there is one, the check and its switch.
+ * @returns {Electron.MenuItemConstructorOptions[]}
+ */
+function updateItems() {
+  const version = updating ?? newVersion;
+  return [
+    ...(version
+      ? [
+          {
+            id: "update",
+            label: (updating ? text.updatingTo : text.updateTo)(version),
+            enabled: !updating,
+            click: () => void askAboutUpdate(true),
+          },
+        ]
+      : []),
+    { id: "check-now", label: text.checkNow, enabled: !updating, click: () => void checkForUpdates(true) },
+    {
+      id: "check-for-updates",
+      label: text.checkForUpdates,
+      type: "checkbox",
+      checked: settings.checkForUpdates,
+      click: (item) => {
+        changeSetting("checkForUpdates", item.checked);
+        scheduleUpdateChecks();
+      },
+    },
+    { type: "separator" },
+  ];
 }
 
 /**
@@ -765,7 +874,7 @@ function showMessage(options, parent = null) {
 /**
  * Sets a switch from the tray menu and saves it. One that cannot be saved is set back with a message, because the next
  * start would not have it. Returns whether it was saved.
- * @param {"keepRunning" | "hardwareAcceleration"} key
+ * @param {"keepRunning" | "hardwareAcceleration" | "checkForUpdates"} key
  * @param {boolean} on
  */
 function changeSetting(key, on) {
@@ -800,8 +909,7 @@ async function changeHardwareAcceleration(/** @type {boolean} */ on) {
  */
 function restart() {
   // An AppImage runs from a mount that goes away with it, so the new copy starts from the AppImage file.
-  const { APPIMAGE, APPDIR } = process.env;
-  const appImage = APPIMAGE && APPDIR && process.execPath.startsWith(APPDIR) ? APPIMAGE : null;
+  const appImage = appImageFile();
   app.relaunch(appImage ? { execPath: appImage, args: process.argv.slice(1) } : undefined);
   app.quit();
 }
@@ -896,6 +1004,7 @@ async function superviseServer() {
       if (!ready) {
         showWindow();
         tellTakenOverOnce();
+        startUpdateChecks();
       }
       // With the window closed there is nothing to move or reload: the next window opens the server's new address.
       else if (window) {
@@ -922,6 +1031,10 @@ async function superviseServer() {
       if (move.placed) goBack(move);
       else await moveDataFolder(move);
       if (quitting) return;
+      continue;
+    }
+    if (installing) {
+      if (await installNow(installing, lastCode === 0 && !!dataDir && stoppedCleanly(dataDir, child.pid))) return;
       continue;
     }
     if (lastCode === RESTART_EXIT_CODE || restartAfterOutOfMemory(lastCode, startedAt)) continue;
@@ -1236,11 +1349,12 @@ function tellTakenOverOnce() {
 }
 
 /**
- * Copies with a small window that shows the progress and has Cancel; closing the window cancels too.
- * @param {{ title: string, note: string, plan: import("./take-over.mjs").CopyPlan, tag: string }} what
- * @param {(onProgress: (copied: { bytes: number, files: number }) => void) => Promise<string>} copy
+ * A small window that shows how far something is. With onCancel it has Cancel, and closing it cancels too. Without a
+ * share of the work done, its bar shows that something goes on. Resolves to null when it was closed before its page and
+ * its Cancel were there.
+ * @param {{ title: string, line: string, note: string, onCancel?: () => void }} what
  */
-async function copyWithProgress({ title, note, plan, tag }, copy) {
+async function progressWindow({ title, line, note, onCancel }) {
   const progress = new BrowserWindow({
     width: 480,
     height: 190,
@@ -1258,9 +1372,9 @@ async function copyWithProgress({ title, note, plan, tag }, copy) {
   // The page's Cancel sets its title, which needs no bridge into the page.
   progress.on("page-title-updated", (event, now) => {
     event.preventDefault();
-    if (now === "cancel") copying?.abort();
+    if (now === "cancel") onCancel?.();
   });
-  progress.on("close", () => copying?.abort());
+  progress.on("close", () => onCancel?.());
   if (!hidden) progress.once("ready-to-show", () => progress.show());
   const html = (/** @type {string} */ words) => words.replace(/[&<>"]/gu, (mark) => `&#${mark.charCodeAt(0)};`);
   const page = `<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -1268,27 +1382,46 @@ async function copyWithProgress({ title, note, plan, tag }, copy) {
 <title>${html(title)}</title><style>
 body{margin:0;padding:20px 24px;display:flex;flex-direction:column;gap:12px;font:14px system-ui,sans-serif;background:#121114;color:#eee}
 p{margin:0}progress{width:100%;height:10px}.note{color:#aaa;font-size:13px}button{align-self:flex-end;padding:6px 16px;font:inherit}
-</style></head><body><p id="what">${html(progressText(plan, 0, 0))}</p><progress id="bar" max="1" value="0"></progress>
-<p class="note">${html(note)}</p><button id="cancel">${html(text.cancel)}</button><script>
+</style></head><body><p id="what">${html(line)}</p><progress id="bar" max="1"></progress>
+<p class="note">${html(note)}</p><button id="cancel"${onCancel ? "" : " hidden"}>${html(text.cancel)}</button><script>
 const what = document.getElementById("what"), bar = document.getElementById("bar"), cancel = document.getElementById("cancel");
 window.show = (line, done) => { what.textContent = line; bar.value = done; };
 cancel.addEventListener("click", () => { cancel.disabled = true; document.title = "cancel"; });
 </script></body></html>`;
-  // The copy starts once the page and its Cancel are there; a window closed before that cancels it.
   await progress.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(page)}`).catch(() => undefined);
-  if (progress.isDestroyed()) return "cancelled";
+  if (progress.isDestroyed()) return null;
   let shownAt = 0;
+  return {
+    /** @param {string} line @param {number} done The share of the work that is done, from 0 to 1. */
+    show(line, done) {
+      if (Date.now() - shownAt < 100 || progress.isDestroyed()) return;
+      shownAt = Date.now();
+      progress.setProgressBar(done);
+      const call = `window.show?.(${JSON.stringify(line)}, ${done})`;
+      void progress.webContents.executeJavaScript(call).catch(() => undefined);
+    },
+    close() {
+      if (!progress.isDestroyed()) progress.destroy();
+    },
+  };
+}
+
+/**
+ * Copies with a progress window, whose Cancel stops the copy.
+ * @param {{ title: string, note: string, plan: import("./take-over.mjs").CopyPlan, tag: string }} what
+ * @param {(onProgress: (copied: { bytes: number, files: number }) => void) => Promise<string>} copy
+ */
+async function copyWithProgress({ title, note, plan, tag }, copy) {
+  const line = progressText(plan, 0, 0);
+  // The copy starts once the page and its Cancel are there; a window closed before that cancels it.
+  const progress = await progressWindow({ title, line, note, onCancel: () => copying?.abort() });
+  if (!progress) return "cancelled";
   const toStdout = tenthsToStdout(plan, tag);
   const outcome = await copy(({ bytes, files }) => {
     toStdout({ bytes, files });
-    if (Date.now() - shownAt < 100 || progress.isDestroyed()) return;
-    shownAt = Date.now();
-    const done = plan.bytes > 0 ? bytes / plan.bytes : 1;
-    progress.setProgressBar(done);
-    const line = JSON.stringify(progressText(plan, bytes, files));
-    void progress.webContents.executeJavaScript(`window.show?.(${line}, ${done})`).catch(() => undefined);
+    progress.show(progressText(plan, bytes, files), plan.bytes > 0 ? bytes / plan.bytes : 1);
   });
-  if (!progress.isDestroyed()) progress.destroy();
+  progress.close();
   return outcome;
 }
 
@@ -1409,7 +1542,7 @@ async function pickFolder(title, message) {
 
 /** The tray's Move data folder: the picker, what the app would do or why it cannot, then the server's stop. */
 async function chooseNewPlace() {
-  if (settlingMove || move || quitting || !dataDir) return;
+  if (settlingMove || move || updating || quitting || !dataDir) return;
   settlingMove = true;
   try {
     const from = dataDir;
@@ -1607,7 +1740,11 @@ function windowLoaded() {
  */
 function tell(type, message, detail) {
   process.stdout.write(`  [data folder] ${message}. ${detail}\n`);
-  if (quiet) return;
+  if (!quiet) showOnceReady(type, message, detail);
+}
+
+/** A message once the server is ready and the window has its page. @type {typeof tell} */
+function showOnceReady(type, message, detail) {
   whenServerReady(async () => {
     await windowLoaded();
     void showMessage({ type, message, detail, buttons: [text.ok], noLink: true }, visibleWindow());
@@ -1803,6 +1940,240 @@ async function moveWithoutDialogs(/** @type {string} */ folder) {
   if (outcome === "done") return true;
   move = null;
   return refuse(`${text.notMoved}. ${outcome === "cancelled" ? "" : text.notMovedDetail(outcome, from)}`, 1);
+}
+
+// ── Updates (README, "Updates") ──
+// newVersion is what the last check found. `updating` runs from the person's yes to the end of the app or the failure,
+// and keeps the data folder from being moved meanwhile. `installing` is set once the download is checked: the server is
+// then stopped the way Quit stops it, and superviseServer installs once it is gone.
+
+const running = app.getVersion();
+/** The Engine's releases, or a test's stand-in for them on this computer. */
+const releases = releasesAddress(process.env.MARINARA_DESKTOP_UPDATE_FEED);
+/** @type {Electron.Session | null} */
+let requests = null;
+const updateRequests = () => (requests ??= updateSession(session, releases, running));
+const UPDATE_CHECK_MS = 24 * 60 * 60 * 1000;
+let checkedAt = 0;
+/** @type {NodeJS.Timeout | undefined} */
+let checkTimer;
+let checking = false;
+/** Someone asked for the check that runs now: it answers in words. */
+let checkAsked = false;
+let askingAboutUpdate = false;
+
+const logUpdate = (/** @type {unknown} */ line) => void process.stdout.write(`  [update] ${line}\n`);
+
+/** The server is ready for the first time: from here on the app may look for a new version. */
+function startUpdateChecks() {
+  if (!app.isPackaged) return;
+  const named = process.env.MARINARA_DESKTOP_UPDATE_FEED;
+  if (named) logUpdate(`MARINARA_DESKTOP_UPDATE_FEED is ${named}. Updates come from ${releases}`);
+  // What the update that brought this version left on the disk.
+  void removeDownload().catch(() => undefined);
+  scheduleUpdateChecks();
+}
+
+/** While the switch is on: a check when the last one is a day old. Off, no request is made and no timer runs. */
+function scheduleUpdateChecks() {
+  clearInterval(checkTimer);
+  if (!settings.checkForUpdates) return;
+  const checkWhenDue = () => {
+    if (Math.abs(Date.now() - checkedAt) >= UPDATE_CHECK_MS) void checkForUpdates(false);
+  };
+  checkWhenDue();
+  // It looks at the clock every hour: a timer of one day would not count the time the computer sleeps.
+  checkTimer = setInterval(checkWhenDue, 60 * 60 * 1000);
+}
+
+/** One check: by itself it only logs what went wrong, and from the tray menu it answers in words. */
+async function checkForUpdates(/** @type {boolean} */ asked) {
+  checkAsked ||= asked;
+  if (checking || updating) return;
+  checking = true;
+  checkedAt = Date.now();
+  /** @type {Electron.MessageBoxOptions | null} */
+  let answer = null;
+  try {
+    const newest = await newestVersion(updateRequests(), releases);
+    newVersion = isNewer(newest, running) ? newest : null;
+    logUpdate(`The newest release is ${newest}, and this is ${running}.`);
+    if (!newVersion) answer = { type: "info", message: text.upToDate, detail: text.upToDateDetail(running, newest) };
+  } catch (error) {
+    answer = { type: "warning", message: text.checkFailed, detail: updateProblem(error) };
+  } finally {
+    checking = false;
+  }
+  const inWords = checkAsked;
+  checkAsked = false;
+  if (quitting) return;
+  updateTrayMenu();
+  if (!answer) return askAboutUpdate(inWords);
+  if (inWords) void showMessage({ ...answer, buttons: [text.ok], noLink: true }, visibleWindow());
+}
+
+/** The sentence for what stopped a check or an update. The details go to the log. @param {unknown} error */
+function updateProblem(error) {
+  const reason = error instanceof UpdateError ? error.reason : "other";
+  const message = String(/** @type {Error} */ (error)?.message ?? error);
+  logUpdate(`Failed (${reason}): ${message}`);
+  switch (reason) {
+    case "offline":
+      return text.updateOffline;
+    case "no-files":
+      return text.updateMissing;
+    case "busy":
+      return text.updateBusy;
+    case "answer":
+      return text.updateAnswer;
+    case "unreadable":
+      return text.updateUnreadable;
+    case "hash":
+      return text.updateHash;
+    case "publisher":
+      return text.updatePublisher;
+    default:
+      return text.updateFailed(message.split("\n")[0].replace(/\.$/u, ""));
+  }
+}
+
+/**
+ * Asks whether to install the new version. By itself it asks once for each version, and only over a window that is on
+ * the screen; the tray menu asks every time.
+ */
+async function askAboutUpdate(asked = false) {
+  const mayAskNow = () =>
+    newVersion &&
+    !updating &&
+    !quitting &&
+    (asked || (!quiet && settings.updateAskedFor !== newVersion && !settlingMove && !move && visibleWindow()));
+  if (askingAboutUpdate || !mayAskNow()) return;
+  askingAboutUpdate = true;
+  try {
+    if (!asked) await windowLoaded();
+    const version = newVersion;
+    if (!version || !mayAskNow()) return;
+    const byHand = updateKind() === "page";
+    const { response } = await showMessage(
+      {
+        type: "question",
+        message: text.updateAvailable(version),
+        detail: (byHand ? text.updateByHand : text.updateDetail)(running),
+        buttons: [byHand ? text.openDownloadPage : text.installAndRestart, text.restartLater],
+        // One that comes by itself could take an Enter meant for the page.
+        defaultId: asked ? 0 : 1,
+        cancelId: 1,
+        noLink: true,
+      },
+      visibleWindow(),
+    );
+    if (settings.updateAskedFor !== version) {
+      settings.updateAskedFor = version;
+      saveSettings();
+    }
+    if (response !== 0 || quitting) return;
+    if (byHand) openOutside(DOWNLOAD_PAGE);
+    else void installUpdate(version);
+  } finally {
+    askingAboutUpdate = false;
+  }
+}
+
+/** Data an update would delete: a data folder, store or .env that a relative path puts in the program's own folder. */
+function dataInProgramFolder() {
+  const [named, alias] = storageSettings(envFile);
+  const store = resolve(settingsFolder, (named ?? alias)?.trim() || join(dataDir ?? "", "storage"));
+  return [dataDir ?? "", envFile, store].find((path) => placeIn(programFolder, path) !== null);
+}
+
+/** The person's yes: downloads the update and checks it, then stops the server. Until then nothing has changed. */
+async function installUpdate(/** @type {string} */ version) {
+  const inProgram = dataInProgramFolder();
+  const refusal =
+    settlingMove || move ? text.updateDuringMove : inProgram ? text.dataInProgram(inProgram, programFolder) : null;
+  if (refusal) return showOnceReady("warning", text.notUpdated, refusal);
+  updating = version;
+  updateTrayMenu();
+  const cancelled = new AbortController();
+  /** @type {import("./updates.mjs").Update | null} */
+  let update = null;
+  let problem = "";
+  const progress = await progressWindow({
+    title: text.downloadingUpdate(version),
+    line: text.downloadStarts,
+    note: text.downloadNote,
+    onCancel: () => cancelled.abort(),
+  });
+  try {
+    if (!progress) cancelled.abort();
+    update = await downloadUpdate({
+      ...{ releases, version, quiet: hidden },
+      session: updateRequests(),
+      signal: cancelled.signal,
+      onProgress: (bytes, total) => progress?.show(text.downloaded(size(bytes), size(total)), bytes / total),
+      logger: { info: logUpdate, warn: logUpdate, error: logUpdate },
+    });
+  } catch (error) {
+    problem = cancelled.signal.aborted ? text.updateCancelled : updateProblem(error);
+  }
+  progress?.close();
+  if (!update) return updateStopped(problem);
+  logUpdate(`${version} is downloaded and checked.`);
+  const ready = update;
+  // The server may have restarted meanwhile: one that is starting does not hear the stop message yet.
+  whenServerReady(() => {
+    if (quitting) return;
+    installing = ready;
+    if (window) waitingForServer.add(showWindow);
+    window?.destroy();
+    // The rest happens once the server has stopped (superviseServer).
+    askServerToStop();
+  });
+}
+
+/**
+ * The server has stopped for an update: installs it, which ends the app. Returns false when it did not, and the server
+ * then starts again. A server that did not save everything keeps its version.
+ * @param {import("./updates.mjs").Update} update
+ * @param {boolean} saved
+ */
+async function installNow(update, saved) {
+  const version = updating ?? "";
+  // macOS's updater unpacks and checks the new app without a window of its own. The Windows installer has one.
+  const progress =
+    saved && process.platform === "darwin"
+      ? await progressWindow({
+          title: text.installingUpdate(version),
+          line: text.installingUpdate(version),
+          note: text.installingNote,
+        })
+      : null;
+  let problem = text.serverNotStopped;
+  try {
+    if (saved) {
+      logUpdate(`The server has stopped. Installing ${version}.`);
+      await update.install();
+      // The Windows installer starts the new version. An AppImage does it like any restart.
+      if (appImageFile()) restart();
+      else exitSoon(0);
+      return true;
+    }
+  } catch (error) {
+    problem = updateProblem(error);
+  }
+  progress?.close();
+  update.discard();
+  installing = null;
+  updateStopped(problem);
+  return false;
+}
+
+/** No update after all: everything is as it was, and the person hears why. */
+function updateStopped(/** @type {string} */ problem) {
+  updating = null;
+  updateTrayMenu();
+  logUpdate(`${text.notUpdated}. ${problem}`);
+  showOnceReady("warning", text.notUpdated, text.notUpdatedDetail(problem, running));
 }
 
 async function start() {

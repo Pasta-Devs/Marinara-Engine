@@ -41,12 +41,12 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
-import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { _electron as electron } from "playwright-core";
 import { STOP_TIMEOUT_MS } from "../scripts/server-supervisor.mjs";
+import { freePort, NO_UPDATES } from "./smoke-app.mjs";
 import { photo } from "./test-pictures.mjs";
 
 const desktop = import.meta.dirname;
@@ -81,17 +81,6 @@ for (const file of ["packages/server/dist/index.js", "packages/client/dist/index
     process.exit(1);
   }
 }
-
-/** @returns {Promise<number>} */
-const freePort = () =>
-  new Promise((done, fail) => {
-    const probe = createServer();
-    probe.once("error", fail);
-    probe.listen(0, "127.0.0.1", () => {
-      const address = probe.address();
-      probe.close(() => done(typeof address === "object" && address ? address.port : 0));
-    });
-  });
 
 const scratch = mkdtempSync(join(tmpdir(), "marinara-desktop-smoke-"));
 const profile = join(scratch, "profile");
@@ -132,6 +121,7 @@ const env = {
   // A notices lookup still waiting on DNS holds the server's exit (#8947).
   MARINARA_NOTICES_ENABLED: "false",
   UPDATES_APPLY_DISABLED: "true",
+  ...NO_UPDATES,
 };
 
 const appArgs = [...(packaged ? [] : [desktop]), "--hidden", `--user-data-dir=${profile}`];
