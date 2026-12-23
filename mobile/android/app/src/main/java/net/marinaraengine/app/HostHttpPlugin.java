@@ -25,11 +25,13 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
@@ -72,6 +74,10 @@ import org.json.JSONObject;
  * <p>What it never does: follow a redirect, keep or send a cookie of its own, cache, add authentication, use a proxy,
  * read a name again when it was given an address, set a read time limit (the core keeps its own), or log anything about
  * a request.
+ *
+ * <p>The home network. On Android 17 the first request to an address that needs the local network permission asks the
+ * person for it (CoreView.Owner) and waits for the answer. Without a yes it fails with EPERM and a message that says
+ * what to allow, and so does every later one, without a question.
  */
 final class HostHttpPlugin {
 
@@ -90,6 +96,8 @@ final class HostHttpPlugin {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Context context;
+    /** Asks the person for the local network permission and answers whether the app has it. Called on the UI thread. */
+    private final Consumer<Consumer<Boolean>> askForLocalNetwork;
     /** One thread per request or lookup while it runs: OkHttp's calls block. */
     private final ExecutorService network = Executors.newCachedThreadPool();
     private final Map<Integer, Exchange> exchanges = new ConcurrentHashMap<>();
@@ -153,8 +161,17 @@ final class HostHttpPlugin {
         }
     }
 
-    HostHttpPlugin(Context context) {
+    /** The person has not let the app reach the local network. */
+    private static final class LocalNetworkRefused extends IOException {
+
+        LocalNetworkRefused(String message) {
+            super(message);
+        }
+    }
+
+    HostHttpPlugin(Context context, Consumer<Consumer<Boolean>> askForLocalNetwork) {
         this.context = context.getApplicationContext();
+        this.askForLocalNetwork = askForLocalNetwork;
         client = newClient(this::onNetwork);
     }
 
@@ -319,7 +336,12 @@ final class HostHttpPlugin {
     private void run(Exchange exchange) {
         boolean answered = false;
         try {
-            Call call = clientFor(exchange).newCall(build(exchange));
+            Request request = build(exchange);
+            boolean blocked = exchange.connectTo != null
+                ? LocalNetwork.blocks(context, exchange.connectTo)
+                : LocalNetwork.blocks(context, request.url().host());
+            if (blocked) waitForLocalNetwork();
+            Call call = clientFor(exchange).newCall(request);
             exchange.call = call;
             if (exchange.cancelled) call.cancel();
             try (Response response = call.execute()) {
@@ -345,6 +367,13 @@ final class HostHttpPlugin {
         } finally {
             exchanges.remove(exchange.id, exchange);
         }
+    }
+
+    /** Has the person asked for the local network permission, waits for the answer, and throws when it is no. */
+    private void waitForLocalNetwork() throws LocalNetworkRefused {
+        CompletableFuture<Boolean> allowed = new CompletableFuture<>();
+        main.post(() -> askForLocalNetwork.accept(allowed::complete));
+        if (!allowed.join()) throw new LocalNetworkRefused(context.getString(R.string.local_network_refused));
     }
 
     /**
@@ -491,6 +520,7 @@ final class HostHttpPlugin {
         network.execute(() -> {
             JSONObject answer;
             try {
+                if (LocalNetwork.isLocalName(name) && LocalNetwork.blocks(context, name)) waitForLocalNetwork();
                 JSONArray addresses = new JSONArray();
                 // An empty name would answer the device's loopback address.
                 if (!name.isEmpty()) {
@@ -499,6 +529,8 @@ final class HostHttpPlugin {
                     }
                 }
                 answer = json("addresses").put("id", id).put("addresses", addresses);
+            } catch (LocalNetworkRefused e) {
+                answer = failure(id, codeOf(e, false), messageOf(e));
             } catch (UnknownHostException e) {
                 answer = couldNotAnswer(e) ? failure(id, "EAI_AGAIN", messageOf(e)) : json("addresses").put("id", id).put("addresses", new JSONArray());
             } catch (RuntimeException e) {
@@ -536,6 +568,7 @@ final class HostHttpPlugin {
     /** The code Node's fetch gives a failure, where the contract lists one. A reply that fails mid-way always has one. */
     private String codeOf(IOException failure, boolean answered) {
         if (failure instanceof WrongAddress) return null;
+        if (failure instanceof LocalNetworkRefused) return "EPERM";
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
             if (cause instanceof UnknownHostException) return couldNotAnswer((UnknownHostException) cause) ? "EAI_AGAIN" : "ENOTFOUND";
             if (cause instanceof SocketTimeoutException && !answered) return "UND_ERR_CONNECT_TIMEOUT";

@@ -48,7 +48,8 @@
 // A request that gets no answer rejects with an Error, its `code` one the core already reads where it has one:
 // ECONNREFUSED, ECONNRESET, ENETUNREACH, EHOSTUNREACH, UND_ERR_CONNECT_TIMEOUT (the app's own connect time limit),
 // ENOTFOUND or EAI_AGAIN (`connectTo` null and the name did not resolve), UND_ERR_SOCKET; a TLS failure or anything
-// else has a message and may have no code.
+// else has a message and may have no code. EPERM, which resolve() may reject with too, says that the phone does not let
+// the app send this request (Android 17's local network permission): its message tells the person what to allow.
 //
 // Stopping and the time limits. `signal` aborts when the core no longer wants the request: the caller gave up, a time
 // limit passed, the core refused the answer or stopped reading the body. The app then cancels the native call and
@@ -161,8 +162,14 @@ const NODE_FETCH_HEADERS: Array<[string, string]> = [
 ];
 const NULL_BODY_STATUSES = new Set([101, 103, 204, 205, 304]);
 
-/** Node's fetch's errors: a TypeError with the reason as its cause. */
-const fetchFailed = (cause: unknown) => new TypeError("fetch failed", { cause });
+/**
+ * Node's fetch's errors: a TypeError with the reason as its cause. With EPERM the reason is the message, because many
+ * callers show the message alone.
+ */
+const fetchFailed = (cause: unknown) =>
+  (cause as { code?: unknown } | null)?.code === "EPERM"
+    ? new TypeError((cause as Error).message)
+    : new TypeError("fetch failed", { cause });
 const terminated = (cause: unknown) => new TypeError("terminated", { cause });
 const timedOut = (code: string, message: string) => Object.assign(new Error(message), { name: "TimeoutError", code });
 

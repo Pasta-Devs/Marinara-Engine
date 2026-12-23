@@ -34,8 +34,8 @@ const capacitor = /** @type {any} */ (window).Capacitor;
 
 /**
  * Calls HostPlugin.
- * @param {"state" | "connect" | "startOnPhone"} method
- * @param {Record<string, string>} [options]
+ * @param {"state" | "connect" | "startOnPhone" | "openSettings"} method
+ * @param {Record<string, string | boolean>} [options]
  * @returns {Promise<any>}
  */
 async function callHost(method, options = {}) {
@@ -45,6 +45,7 @@ async function callHost(method, options = {}) {
 const form = /** @type {HTMLFormElement} */ (document.querySelector("form"));
 const input = /** @type {HTMLInputElement} */ (document.getElementById("address"));
 const button = /** @type {HTMLButtonElement} */ (form.querySelector("button"));
+const settingsButton = /** @type {HTMLButtonElement} */ (document.getElementById("settings"));
 const errorText = /** @type {HTMLElement} */ (document.getElementById("error"));
 const status = /** @type {HTMLElement} */ (document.getElementById("status"));
 const heading = /** @type {HTMLElement} */ (document.getElementById("heading"));
@@ -60,6 +61,7 @@ help.textContent = strings.hintLink;
 help.href = helpUrl;
 input.placeholder = strings.addressPlaceholder;
 button.textContent = strings.connect;
+settingsButton.textContent = strings.openSettings;
 
 /**
  * Shows the reason the last try failed (an error code) and offers to try again, or clears it.
@@ -71,6 +73,7 @@ function showError(code, httpStatus) {
   const errors = strings.errors;
   errorText.textContent = code ? format(errors[code] || errors.load_failed, { status: httpStatus }) : "";
   button.textContent = code ? strings.retry : strings.connect;
+  settingsButton.hidden = code !== "nearby_devices";
 }
 
 /** @param {string} message what is happening, or "" when the screen waits for the user */
@@ -187,8 +190,8 @@ function showChoices() {
   heading.textContent = strings.phone.heading;
 }
 
-/** @param {string} typed */
-async function connect(typed) {
+/** @param {string} typed @param {boolean} [launch] whether the screen connects by itself, without a tap */
+async function connect(typed, launch = false) {
   const address = normalizeAddress(typed);
   if (!address.ok) {
     showChoices();
@@ -200,7 +203,7 @@ async function connect(typed) {
   showError();
   setBusy(format(strings.connecting, { address: address.origin }));
   /** @type {ConnectResult} */
-  const result = await callHost("connect", { address: address.origin }).catch(() => ({
+  const result = await callHost("connect", { address: address.origin, launch }).catch(() => ({
     error: capacitor ? "unreachable" : "webview",
   }));
   // On success the app replaces this page with the Engine.
@@ -215,6 +218,7 @@ form.addEventListener("submit", (event) => {
   void connect(input.value);
 });
 input.addEventListener("input", () => showError());
+settingsButton.addEventListener("click", () => void callHost("openSettings"));
 
 /** Asks the app what to show, and shows it. */
 async function start() {
@@ -227,7 +231,7 @@ async function start() {
   input.value = state.address;
   if (state.phone) phone = offerPhone(state.phone);
   if (state.autoConnect) {
-    await connect(state.address);
+    await connect(state.address, true);
   } else if (phone && state.phone && state.phone.autoStart) {
     heading.hidden = true;
     await phone.start();
