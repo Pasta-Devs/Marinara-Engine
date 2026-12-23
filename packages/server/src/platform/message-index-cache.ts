@@ -5,7 +5,6 @@
 // The message files stay the only truth. This file can be deleted at any time and costs the next start one full read;
 // one that is damaged, or of another format or storage version, is ignored whole. An Engine without this code neither
 // reads nor removes it, and backups leave it out.
-import { readFileSync } from "node:fs";
 import { logger } from "../lib/logger.js";
 import { isRecord } from "../utils/large-json.js";
 import { atomicWriteFile } from "./durable-file.js";
@@ -55,12 +54,15 @@ function isHarvestedShard(value: unknown): value is HarvestedShard {
   });
 }
 
-/** The files the last start kept, by name. Empty when there is no such file or any part of it cannot be trusted. */
-export function readMessageIndexCache(path: string, storageVersion: number): Map<string, HarvestedShard> {
+/**
+ * The files the last start kept, by name. `read` gives the file's text or throws, as when there is none. Empty then, and
+ * when any part of the text cannot be trusted.
+ */
+export function readMessageIndexCache(read: () => string, storageVersion: number): Map<string, HarvestedShard> {
   const none = new Map<string, HarvestedShard>();
   let value: unknown;
   try {
-    value = JSON.parse(readFileSync(path, "utf8"));
+    value = JSON.parse(read());
   } catch (err) {
     if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") {
       logger.debug(err, "[file-storage] The kept message index cannot be read; reading every message file");

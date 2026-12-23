@@ -1456,7 +1456,10 @@ export class FileTableDiskStore extends FileTableStore {
           // are dropped right after the ids are read. A file with the size and
           // time it had when an earlier start read it is not read again: what
           // that start learned is kept in the message index cache (#11270).
-          const kept = readMessageIndexCache(join(this.rootDir, MESSAGE_INDEX_CACHE_FILENAME), this.storageVersion);
+          const kept = readMessageIndexCache(
+            () => readFileSync(join(this.rootDir, MESSAGE_INDEX_CACHE_FILENAME), "utf8"),
+            this.storageVersion,
+          );
           const settledBefore = Date.now() - SETTLED_FILE_MS;
           const toKeep: HarvestedShard[] = [];
           let filesRead = 0;
