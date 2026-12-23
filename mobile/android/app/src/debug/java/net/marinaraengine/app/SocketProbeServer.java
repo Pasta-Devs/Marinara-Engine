@@ -114,7 +114,7 @@ final class SocketProbeServer {
                 for (;;) {
                     Socket socket = server.accept();
                     if (open.size() >= CONNECTIONS) {
-                        socket.close();
+                        refuse(socket);
                         continue;
                     }
                     open.add(socket);
@@ -125,6 +125,15 @@ final class SocketProbeServer {
             }
         });
         return server;
+    }
+
+    /** Closes one connection too many. A failure to close it must not end the loop that accepts. */
+    private static void refuse(Socket socket) {
+        try {
+            socket.close();
+        } catch (IOException e) {
+            // Gone already.
+        }
     }
 
     private static byte[] now() {
