@@ -2,9 +2,10 @@
 // ELECTRON_RUN_AS_NODE, an OS sandbox must let that child read Electron's own program files and nothing of the Engine,
 // and a Windows server must see a live writer on the app's Electron. In the packaged app, whose folder each update
 // replaces, relative path settings start at the folder that holds its .env; a checkout keeps the checkout root. The
-// packaged app chooses its data folder and .env itself, so a DATA_DIR or MARINARA_ENV_FILE line in that .env does not
-// move them when the settings reload; in a checkout the line still applies. Its ready message tells the app the folders
-// the server opened, which the app asks about before an update; any other parent gets the message without them.
+// packaged app chooses its data folder and .env itself and says that it is the packaged app, so a DATA_DIR,
+// MARINARA_ENV_FILE or MARINARA_PACKAGED_APP line in that .env changes none of it when the settings reload. Its ready
+// message tells the app the folders the server opened, which the app asks about before an update; any other parent gets
+// the message without them.
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,9 +15,11 @@ import {
   getFileStorageDir,
   getImportAllowedRoots,
   getMonorepoRoot,
+  isPackagedDesktopApp,
   loadTlsOptions,
   reloadRuntimeEnv,
 } from "../../../packages/server/src/config/runtime-config.js";
+import { getHostCapabilities } from "../../../packages/server/src/platform/host.js";
 import { nodeProgram, nodeProgramFiles } from "../../../packages/server/src/platform/process.js";
 import { openedFolders } from "../../../packages/server/src/platform/shutdown-signals.js";
 import { isWindowsWriterProgram } from "../../../packages/server/src/platform/writer-lease.js";
@@ -171,7 +174,7 @@ try {
       },
     },
     {
-      name: "a DATA_DIR line in the packaged app's .env does not move its data at a reload; in a checkout it does",
+      name: "a DATA_DIR line in the packaged app's .env does not move its data at a reload",
       run: () => {
         const appData = join(scratch, "app-data");
         const envFile = join(appData, ".env");
@@ -193,9 +196,39 @@ try {
           reloadRuntimeEnv();
           assert.equal(getDataDir(), appData, "and at the next reload");
         });
-        withEnv({ ...environment, MARINARA_PACKAGED_APP: undefined }, () => {
+      },
+    },
+    {
+      name: "a MARINARA_PACKAGED_APP line in the packaged app's .env does not make its server a checkout's, nor the reverse",
+      run: () => {
+        const appData = join(scratch, "still-the-app");
+        const envFile = join(appData, ".env");
+        const elsewhere = join(scratch, "data-of-a-checkout");
+        mkdirSync(appData, { recursive: true });
+        const environment = { DATA_DIR: appData, MARINARA_ENV_FILE: envFile, DESKTOP_RELOAD_PROBE: undefined };
+        withEnv({ ...environment, MARINARA_PACKAGED_APP: "true" }, () => {
+          writeFileSync(envFile, "", "utf8");
           reloadRuntimeEnv();
-          assert.equal(getDataDir(), elsewhere, "a checkout's .env still moves its data folder at a reload");
+          for (const line of ["MARINARA_PACKAGED_APP=false", "MARINARA_PACKAGED_APP=", ""]) {
+            writeFileSync(envFile, `${line}\nDATA_DIR=${elsewhere}\nDESKTOP_RELOAD_PROBE=${line}\n`, "utf8");
+            // The line's own reload, and the next one, which reads the .env as the kind of install the first one left.
+            for (const reload of ["first", "second"]) {
+              reloadRuntimeEnv();
+              const where = `${line || "no line"}, ${reload} reload`;
+              assert.equal(process.env.DESKTOP_RELOAD_PROBE, line, `${where}: the rest of the .env still applies`);
+              assert.equal(isPackagedDesktopApp(), true, `${where}: still the installed app`);
+              assert.equal(getHostCapabilities().sourceCheckout, false, `${where}: its folder is no checkout`);
+              assert.equal(getDataDir(), appData, `${where}: the DATA_DIR line stays ignored`);
+              assert.ok(openedFolders(appData).folders, `${where}: the app is still told the folders`);
+            }
+          }
+        });
+        // Nor the other way: a relative folder starts elsewhere in the packaged app, so the line would move the data.
+        withEnv({ ...environment, DATA_DIR: "data", MARINARA_PACKAGED_APP: undefined }, () => {
+          writeFileSync(envFile, "MARINARA_PACKAGED_APP=true\n", "utf8");
+          reloadRuntimeEnv();
+          assert.equal(isPackagedDesktopApp(), false, "a running checkout does not become the installed app");
+          assert.equal(getDataDir(), join(getMonorepoRoot(), "packages", "server", "data"));
         });
       },
     },
@@ -208,7 +241,7 @@ try {
         // A junction on Windows, which needs no administrator.
         symlinkSync(real, link, "junction");
         const storage = join(link, "storage");
-        // As after a reload of a changed .env: the store that is open is the one that counts.
+        // The store that is open is the one that counts, whatever the settings say.
         const environment = { MARINARA_ENV_FILE: join(link, ".env"), FILE_STORAGE_DIR: join(scratch, "changed") };
         withEnv({ ...environment, MARINARA_PACKAGED_APP: undefined }, () => {
           assert.deepEqual(openedFolders(storage), {}, "a launcher or a checkout's desktop app gets no paths");

@@ -201,7 +201,7 @@ export function onStopMessage(stop: () => void, parentGone: () => void = stop): 
  * The other way on that channel: the folders this server opened, which its ready message tells the packaged desktop app.
  * The app refuses an update that would delete one of them (updateRefusal in desktop/main.mjs), and its own reading of
  * the .env can differ from what the server read. Any other parent's ready message stays without them, and no route has
- * them. `storageDir` is the store's folder as it was opened: a reload of the .env can change FILE_STORAGE_DIR after that.
+ * them. `storageDir` is the store's folder as it was opened.
  */
 export function openedFolders(storageDir: string) {
   if (!isPackagedDesktopApp()) return {};
