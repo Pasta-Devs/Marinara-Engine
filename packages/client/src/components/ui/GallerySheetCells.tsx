@@ -8,6 +8,7 @@ import { Spinner } from "./Spinner";
 import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { api } from "../../lib/api-client";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { cn } from "../../lib/utils";
 import {
   cropGallerySheetBox,
@@ -101,7 +102,7 @@ export function useGallerySheetCells(kind: GallerySheetKind) {
         // only a sheet whose backdrop wasn't flat goes to the server's remover (which keys colour everywhere,
         // so it would also eat a sticker's own green), and the edge key then tidies what that left.
         let keyed = await keyOutGallerySheetBackground(source.sheet);
-        if (!keyed.clean) {
+        if (!keyed.clean && !RUNS_ON_PHONE) {
           try {
             const [removed] = await removeBackgrounds([source.sheet]);
             if (removed && removed !== source.sheet) keyed = await keyOutGallerySheetBackground(removed);

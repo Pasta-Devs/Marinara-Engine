@@ -27,6 +27,7 @@ import {
   type TTSSource,
   isRetiredBuiltInAgentId,
   type ConnectionAccountListItem,
+  type FeatureModelConnections,
 } from "@marinara-engine/shared";
 import {
   useConnections,
@@ -135,6 +136,12 @@ export type DefaultsTile = {
 
 /** Professor Mari needs an explicit choice. Quick answers can use the built-in model, except on a phone. */
 const needsOwnModel = (job: Job) => job.key === "mari" || (RUNS_ON_PHONE && job.follows === "sidecar");
+
+/** A feature's saved model. Quick answers starts on the built-in model, which counts as no choice on a phone. */
+const savedModel = (models: FeatureModelConnections | undefined, feature: NonNullable<Job["feature"]>) => {
+  const id = models?.[feature] ?? null;
+  return RUNS_ON_PHONE && id === LOCAL_SIDECAR_CONNECTION_ID ? null : id;
+};
 
 /** Every job's tile, the Main summary for the list row, and the problems. */
 export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
@@ -422,7 +429,7 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
   // Features name a Model, the sidecar, or a value of their own; unset ones follow their default. They stay out of
   // the problem count, as before.
   const features: DefaultsTile[] = JOBS.filter((job) => job.feature).map((job) => {
-    const value = featureModels.data?.[job.feature!] ?? null;
+    const value = savedModel(featureModels.data, job.feature!);
     const extra = FEATURE_EXTRA_OPTIONS[job.key]?.find((option) => option.value === value);
     const row = value ? connectionsList.find((entry) => entry.id === value) : undefined;
     const fallbackId = job.fallbackFeature ? featureModels.data?.[job.fallbackFeature] : null;
@@ -589,7 +596,7 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
       const fallbackKey = job.fallbackFeature;
       return {
         kind: job.kind ?? "chat",
-        value: featureModels.data?.[feature] ?? null,
+        value: savedModel(featureModels.data, feature),
         onChange: (id: string | null) =>
           setFeatureModels.mutateAsync({ [feature]: id }).then(
             () => true,

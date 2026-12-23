@@ -312,7 +312,7 @@ const TABS = [
     labelKey: "settings.tabs.advanced.label",
     icon: Terminal,
     description: "Admin access, updates, tools, backups, and danger zone.",
-    descriptionKey: "settings.tabs.advanced.description",
+    descriptionKey: RUNS_ON_PHONE ? "settings.tabs.advanced.phoneDescription" : "settings.tabs.advanced.description",
   },
 ] as const satisfies readonly { id: SettingsTabId; [key: string]: unknown }[];
 // `satisfies` above rejects an unknown tab id; this rejects a missing one.
@@ -6389,10 +6389,12 @@ function ImportSettings() {
         {...getSettingsSectionAnchorProps("sillytavern-import")}
       >
         <div className="flex flex-col gap-2.5">
-          <SettingsPrimaryButton onClick={() => openModal("st-bulk-import")} className="w-full">
-            <Download size="0.8125rem" />
-            {localizeUi("ui.panels.importsettings.importFromSillytavernFolder")}
-          </SettingsPrimaryButton>
+          {!RUNS_ON_PHONE && (
+            <SettingsPrimaryButton onClick={() => openModal("st-bulk-import")} className="w-full">
+              <Download size="0.8125rem" />
+              {localizeUi("ui.panels.importsettings.importFromSillytavernFolder")}
+            </SettingsPrimaryButton>
+          )}
 
           <div className="flex flex-col gap-2">
             {/* Character, preset and lorebook open the same windows as their own Import buttons, with the same
@@ -6769,7 +6771,13 @@ function BackupRestoreSettings() {
               )}
               <div className="mt-2 flex items-start gap-1.5 rounded-md bg-[var(--background)]/45 px-2 py-1.5 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]/60">
                 <FolderOpen size="0.75rem" className="mt-0.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
-                <p>{localizeUi("settings.transfer.automaticBackup.location")}</p>
+                <p>
+                  {localizeUi(
+                    RUNS_ON_PHONE
+                      ? "settings.transfer.automaticBackup.phoneLocation"
+                      : "settings.transfer.automaticBackup.location",
+                  )}
+                </p>
               </div>
             </div>
           )}

@@ -10,6 +10,7 @@ import {
   isMariReviewWaiting,
   countBlockingReviews,
 } from "../../../lib/professor-mari-presentation";
+import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 import { ProfessorMariWorkspaceDestination } from "../../../lib/professor-mari-workspace-navigation";
 import { revealWaitingField } from "../../layout/omnibar/use-mari-companion";
 import { useUIStore } from "../../../stores/ui.store";
@@ -119,6 +120,10 @@ export function MariOmnibarHeaderChrome({
     shortLabel?: string;
     count: number;
   }>;
+  // On a phone's own core she changes nothing, so there is no Changes page to open.
+  const shownDestinations = RUNS_ON_PHONE
+    ? headerDestinations.filter(({ id }) => id !== "approvals")
+    : headerDestinations;
 
   const selectHeaderDestination = (destination: Exclude<ProfessorMariWorkspaceDestination, "chat">) => {
     setWorkspaceDestination(workspaceDestination === destination ? "chat" : destination);
@@ -169,7 +174,7 @@ export function MariOmnibarHeaderChrome({
                 aria-label={localizeUi("ui.chat.homeprofessormarichat.workspaceDestinations")}
                 onKeyDown={onTabKeyDown}
               >
-                {headerDestinations.map(({ id, Icon, label, shortLabel, count }) => (
+                {shownDestinations.map(({ id, Icon, label, shortLabel, count }) => (
                   <button
                     key={id}
                     ref={(element) => {
@@ -238,7 +243,7 @@ export function MariOmnibarHeaderChrome({
                 className="mari-menu mari-omnibar-header-menu__popover"
                 onKeyDown={onHeaderMenuKeyDown}
               >
-                {headerDestinations.map(({ id, Icon, label, count }) => (
+                {shownDestinations.map(({ id, Icon, label, count }) => (
                   <button
                     key={id}
                     type="button"

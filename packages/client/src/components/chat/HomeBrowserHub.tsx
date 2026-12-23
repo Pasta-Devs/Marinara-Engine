@@ -2728,7 +2728,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                             {t(
                               [
                                 `home.professorMari.${mariPackId}.widgetDescription`,
-                                "home.professorMari.widgetDescription",
+                                RUNS_ON_PHONE
+                                  ? "home.professorMari.widgetPhoneDescription"
+                                  : "home.professorMari.widgetDescription",
                               ],
                               {
                                 mod:

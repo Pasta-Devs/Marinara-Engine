@@ -26,7 +26,6 @@ import {
   MARI_AUTHORIZATION_DECLINE_CHIP,
   isMariHeldChangeApprovalChip,
   withHeldChangeDeclineChip,
-  MARI_STARTER_CHIPS,
   mariReceiptReviewIds,
   sanitizeMariQuestions,
   sanitizeMariSuggestionChips,
@@ -167,7 +166,9 @@ import {
   type MariArrival,
   type MariArrivalAction,
   type MariThreadContext,
+  MARI_STARTER_CHIPS,
 } from "../../lib/mari-arrival";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { mariReferenceTarget, type MariReferencedResource } from "../../lib/mari-referenced-resources";
 import { getOmnibarSettingsDestinations } from "../../lib/omnibar-settings";
 import { MariNextStepCards } from "./MariSuggestionChips";
@@ -2257,7 +2258,11 @@ export function HomeProfessorMariChat({
   const suggestionQuestion =
     chipRowChips.length > 0
       ? messages.length === 0
-        ? localizeUi("ui.chat.homeprofessormarichat.suggestions.start")
+        ? localizeUi(
+            RUNS_ON_PHONE
+              ? "ui.chat.homeprofessormarichat.suggestions.startPhone"
+              : "ui.chat.homeprofessormarichat.suggestions.start",
+          )
         : latestActionResults.length > 0
           ? localizeUi("ui.chat.homeprofessormarichat.suggestions.afterChange")
           : localizeUi("ui.chat.homeprofessormarichat.suggestions.next")

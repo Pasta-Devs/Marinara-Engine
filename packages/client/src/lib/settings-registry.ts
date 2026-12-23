@@ -52,7 +52,7 @@ const PHONE_UPDATES_SECTION: SettingsSectionMeta = {
   label: "App Version",
   description: "Which version this app runs, and a refresh of the app.",
   descriptionKey: "settings.sections.updates.phoneDescription",
-  aliases: ["version", "release", "refresh app"],
+  aliases: ["version", "release", "updates", "refresh app"],
 };
 const onPhone = (section: SettingsSectionMeta): SettingsSectionMeta[] =>
   NOT_ON_PHONE.has(section.id) ? [] : [section.id === "updates" ? PHONE_UPDATES_SECTION : section];

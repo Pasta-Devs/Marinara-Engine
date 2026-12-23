@@ -257,6 +257,11 @@ const phoneCatalog = (catalog: StampedCapabilityCatalog): StampedCapabilityCatal
 });
 const phoneInstalled = (installed: InstalledCapabilityPackage[]) => installed.filter(runsOnPhone);
 
+const installedPackagesQuery = {
+  queryKey: capabilityPackageKeys.installed(),
+  queryFn: () => api.get<InstalledCapabilityPackage[]>("/capability-packages/installed"),
+};
+
 export function useCapabilityCatalog(enabled = true) {
   return useQuery({
     queryKey: capabilityPackageKeys.catalog(),
@@ -281,10 +286,18 @@ export function useCapabilityPackageReleaseNotes(packageId: string | null, enabl
 }
 
 export function useCapabilityAgentRegistry(enabled = true) {
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: capabilityPackageKeys.agents(),
     queryFn: async () => {
-      const agents = await api.get<BuiltInAgentManifest[]>("/capability-packages/agents");
+      let agents = await api.get<BuiltInAgentManifest[]>("/capability-packages/agents");
+      if (RUNS_ON_PHONE) {
+        // A computer's backup can bring a package the phone cannot run; its agents stay out of every list, as before
+        // the package was installed.
+        const installed = await queryClient.fetchQuery(installedPackagesQuery);
+        const off = new Set(installed.filter((item) => !runsOnPhone(item)).map((item) => item.id));
+        agents = agents.filter((agent) => !off.has(agent.packageId ?? agent.id));
+      }
       // Keep the shared registry current before React Query publishes the new
       // result. Updating it in an effect leaves mounted consumers one render
       // behind because the registry itself is mutable, non-React state.
@@ -442,8 +455,7 @@ export function selectHomeWidgetPackages(
 /** `every` also lists, on a phone, a package it cannot run (from a computer's backup), so it can be uninstalled. */
 export function useInstalledCapabilityPackages(enabled = true, every = false) {
   return useQuery({
-    queryKey: capabilityPackageKeys.installed(),
-    queryFn: () => api.get<InstalledCapabilityPackage[]>("/capability-packages/installed"),
+    ...installedPackagesQuery,
     select: RUNS_ON_PHONE && !every ? phoneInstalled : undefined,
     enabled,
   });

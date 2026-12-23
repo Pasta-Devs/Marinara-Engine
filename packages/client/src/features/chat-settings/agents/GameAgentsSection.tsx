@@ -42,7 +42,7 @@ import {
   useMusicProviderChoices,
   NoAgentsDownloaded,
 } from "./agents-section-parts";
-import { HAS_LOCAL_MODELS } from "../../../lib/build-flags";
+import { HAS_LOCAL_MODELS, RUNS_ON_PHONE } from "../../../lib/build-flags";
 
 type GameAgentsSectionProps = Pick<
   UseChatAgentsOptions,
@@ -207,7 +207,9 @@ export function GameAgentsSection({
                     : null;
                   const connectionLabel = sceneConn
                     ? `${sceneConn.name}${sceneConn.model ? ` — ${sceneConn.model}` : ""}`
-                    : "Local sidecar (Gemma)";
+                    : RUNS_ON_PHONE
+                      ? t("connections.select.default")
+                      : "Local sidecar (Gemma)";
                   return <span className="mt-0.5 block text-[var(--primary)]/70">{connectionLabel}</span>;
                 })()}
             </>
