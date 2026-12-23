@@ -204,6 +204,7 @@ export class FandomMediaWikiClient {
   private readonly siteInfoCache: TtlCache<FandomWikiRef>;
   private readonly queues = new Map<string, HostQueue>();
   private readonly maxConcurrentPerHost: number;
+  private readonly signal: AbortSignal | undefined;
 
   constructor(options: FandomMediaWikiClientOptions = {}) {
     this.requestTimeoutMs =
@@ -216,6 +217,7 @@ export class FandomMediaWikiClient {
     this.jsonCache = new TtlCache<unknown>(cacheTtlMs);
     this.siteInfoCache = new TtlCache<FandomWikiRef>(this.siteInfoCacheTtlMs);
     this.maxConcurrentPerHost = options.maxConcurrentPerHost ?? DEFAULT_MAX_CONCURRENT_PER_HOST;
+    this.signal = options.signal;
   }
 
   async findWikis(args: {
@@ -780,11 +782,13 @@ export class FandomMediaWikiClient {
   private async fetchJson(url: URL, redirects = 0): Promise<unknown> {
     if (redirects > 5) throw new WikiClientError("upstream_failure", "Too many Fandom API redirects.");
     return this.queueFor(url.hostname).run(async () => {
+      this.signal?.throwIfAborted();
+      const timeout = AbortSignal.timeout(this.requestTimeoutMs);
       let response: Response;
       try {
         response = await fetch(url, {
           redirect: "manual",
-          signal: AbortSignal.timeout(this.requestTimeoutMs),
+          signal: this.signal ? AbortSignal.any([this.signal, timeout]) : timeout,
           headers: {
             accept: "application/json",
             "user-agent": "Marinara-Engine Professor-Mari Fandom-MediaWiki-CLI",
@@ -836,6 +840,8 @@ export class FandomMediaWikiClient {
     try {
       return await task();
     } catch (err) {
+      // Every read goes through here, so a stopped one is never a page that is missing or a wiki that failed.
+      this.signal?.throwIfAborted();
       if (err instanceof WikiClientError) {
         return {
           ok: false,
