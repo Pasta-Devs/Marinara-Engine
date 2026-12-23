@@ -185,7 +185,7 @@ pre {
     12px/1.5 ui-monospace,
     monospace;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .status {
