@@ -353,8 +353,8 @@
       "mdn": "api.Request.Request.options_parameter.duplex",
       "ios": null,
       "webview": null,
-      "note": "MDN lists no Android WebView or Safari with duplex, which a ReadableStream request body needs; neither place has built its Request in the core's page yet, which waits for the on-device test bed (#11332)",
-      "covered": "services/capability-packages/capability-route-registration.service.ts builds its Request only for a package's server code, which never runs on a phone (#11319; the phone case in scripts/regressions/capability-packages/package-files-and-web-routes.regression.ts), and platform-web/host-http.ts passes on only a caller's duplex, which no code in the phone bundle gives fetch"
+      "note": "MDN lists no Android WebView or Safari with duplex, which a ReadableStream request body needs",
+      "covered": "services/capability-packages/capability-route-registration.service.ts builds a package route's Request with it, and platform-web/host-http.ts passes on only a caller's duplex, which no code in the phone bundle gives fetch. A web view that knows no duplex ignores the option, so a body of text or bytes needs nothing more; e2e/web-core-bed/package-server.bed.ts sends a package route both kinds in Chromium and WebKit"
     },
     "RequestInit.headers": { "mdn": "api.Request.Request.options_parameter", "ios": "10.3", "webview": "40" },
     "RequestInit.method": { "mdn": "api.Request.Request.options_parameter", "ios": "10.3", "webview": "40" },

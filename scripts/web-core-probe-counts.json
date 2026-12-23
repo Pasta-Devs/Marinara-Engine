@@ -4,7 +4,7 @@
     "platformModulesWithoutWebVersion": 1,
     "leftOutOfPhoneBuild": 1,
     "unclassifiedPlatformModules": 0,
-    "codeLoadingFirstParty": 0,
+    "codeLoadingFirstParty": 1,
     "codeLoadingPackages": 2,
     "nodeBuiltinsWithoutStandIn": 0,
     "nodeImportsWithoutStandIn": 0,
