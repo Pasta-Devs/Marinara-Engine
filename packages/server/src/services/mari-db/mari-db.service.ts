@@ -317,6 +317,8 @@ type MariCliEnvelope = {
   sessionId?: string;
   // Set by Professor Mari's direct runtime (never by the HTTP route): checks a file path before mari images reads it.
   resolveReadPath?: (path: string) => string;
+  // Set by the same runtime: her run's Stop. Only mari images generate and edit watch it (#11446).
+  signal?: AbortSignal;
 };
 
 type MariAppDataActionEnvelope = Row & {
@@ -3839,6 +3841,7 @@ export class MariDbService {
           sessionId,
           cwd: envelope.cwd,
           resolveReadPath: envelope.resolveReadPath,
+          signal: envelope.signal,
         });
       }
       if (group === "wiki" || group === "fandom") {
