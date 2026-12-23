@@ -1064,6 +1064,24 @@ if (process.platform !== "win32") {
               delete service[name];
             }
           }
+          // A save waits its turn while another one is open. Stop can arrive during that wait too.
+          const stop = new AbortController();
+          const save = db.transaction;
+          let endOtherSave = () => {};
+          const otherSave = save(() => new Promise<void>((resolve) => (endOtherSave = resolve)));
+          db.transaction = (rowsToSave) => {
+            const waiting = save(rowsToSave);
+            stop.abort();
+            endOtherSave();
+            return waiting;
+          };
+          try {
+            await assertStopped(stop, await transform(quickScript, stop.signal));
+          } finally {
+            db.transaction = save;
+            endOtherSave();
+            await otherSave;
+          }
         },
       },
       {

@@ -11209,42 +11209,43 @@ export class MariDbService {
   private async applyPlan(plan: Plan, signal?: AbortSignal): Promise<string> {
     const operationId = newId();
     const journalPath = await this.writeJournal(operationId, plan);
-    // The last moment for Stop: from here on the plan's rows are saved together (#11456).
-    if (signal?.aborted) {
-      safeRm(journalPath);
-      throw signal.reason;
-    }
     const homeWidgetChange = singleHomeWidgetCatalogChange(plan);
-    if (homeWidgetChange) {
-      const before = homeWidgetCatalogFromPlanRow(homeWidgetChange.beforeRaw);
-      const after = homeWidgetCatalogFromPlanRow(homeWidgetChange.afterRaw);
-      await replaceHomeWidgetCatalog(this.db, before.revision, after.widgets);
-    } else {
-      await this.db.transaction(async (tx) => {
-        const characterStorage = createCharactersStorage(tx as unknown as DB);
-        for (const change of plan.changes) {
-          if (!change.apply) continue;
-          const meta = getMeta(change.table);
-          const pk = getPrimary(meta);
-          if ((change.action === "update" || change.action === "replace") && change.table === "characters") {
-            await characterStorage.createVersionSnapshot(change.id, {
-              source: "professor-mari-workspace",
-              reason: plan.reason ?? "Professor Mari database change",
-            });
-          }
-          if (change.action === "insert") {
-            await tx.insert(meta.table as any).values(knownColumnPatch(meta, change.afterRaw ?? {}));
-          } else if (change.action === "update" || change.action === "replace") {
-            await tx
-              .update(meta.table as any)
-              .set(knownColumnPatch(meta, change.afterRaw ?? {}))
-              .where(eq(meta.byKey.get(pk)!.column as any, change.id));
-          } else if (change.action === "delete") {
-            await tx.delete(meta.table as any).where(eq(meta.byKey.get(pk)!.column as any, change.id));
-          }
+    await this.db.transaction(async (tx) => {
+      // The last moment for Stop. A save first waits for one that is open and for a write to disk; this one has its turn
+      // now, and from here on the plan's rows are saved together (#11456).
+      if (signal?.aborted) {
+        safeRm(journalPath);
+        throw signal.reason;
+      }
+      if (homeWidgetChange) {
+        const before = homeWidgetCatalogFromPlanRow(homeWidgetChange.beforeRaw);
+        const after = homeWidgetCatalogFromPlanRow(homeWidgetChange.afterRaw);
+        await replaceHomeWidgetCatalog(tx as unknown as DB, before.revision, after.widgets);
+        return;
+      }
+      const characterStorage = createCharactersStorage(tx as unknown as DB);
+      for (const change of plan.changes) {
+        if (!change.apply) continue;
+        const meta = getMeta(change.table);
+        const pk = getPrimary(meta);
+        if ((change.action === "update" || change.action === "replace") && change.table === "characters") {
+          await characterStorage.createVersionSnapshot(change.id, {
+            source: "professor-mari-workspace",
+            reason: plan.reason ?? "Professor Mari database change",
+          });
         }
-      });
-    }
+        if (change.action === "insert") {
+          await tx.insert(meta.table as any).values(knownColumnPatch(meta, change.afterRaw ?? {}));
+        } else if (change.action === "update" || change.action === "replace") {
+          await tx
+            .update(meta.table as any)
+            .set(knownColumnPatch(meta, change.afterRaw ?? {}))
+            .where(eq(meta.byKey.get(pk)!.column as any, change.id));
+        } else if (change.action === "delete") {
+          await tx.delete(meta.table as any).where(eq(meta.byKey.get(pk)!.column as any, change.id));
+        }
+      }
+    });
     const validation = await this.validateStoredRows(
       [...new Set(plan.changes.map((change) => change.table))],
       plan.changes,
