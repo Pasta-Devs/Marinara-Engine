@@ -6,6 +6,7 @@ import ts from "typescript";
 import { ttsConfigSchema } from "../../../packages/shared/src/types/tts.js";
 import {
   buildTTSVoiceRequests,
+  getTTSEmotionCacheKeyParts,
   getTTSNarratorSourceCacheKeyParts,
   withTTSVoiceRequestCacheKeys,
 } from "../../../packages/client/src/lib/tts-dialogue.js";
@@ -403,8 +404,9 @@ try {
     const compiled = ts.transpileModule(code.join("\n"), { compilerOptions: { target: ts.ScriptTarget.ES2022 } });
     const api = new Function(
       "getTTSNarratorSourceCacheKeyParts",
+      "getTTSEmotionCacheKeyParts",
       `${compiled.outputText};return {signature:${signature}${file === "GameNarration.tsx" ? ",textKey:buildVoiceLineTextCacheKey" : ""}};`,
-    )(getTTSNarratorSourceCacheKeyParts) as {
+    )(getTTSNarratorSourceCacheKeyParts, getTTSEmotionCacheKeyParts) as {
       signature: (value: typeof config) => string;
       textKey?: (value: typeof config, job: { chunk: string; voice: string }) => string;
     };
