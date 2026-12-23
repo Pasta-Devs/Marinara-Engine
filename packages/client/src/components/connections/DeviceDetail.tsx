@@ -45,7 +45,7 @@ export { preloadConnectionEditor } from "./ConnectionDefaults";
 import { Modal } from "../ui/Modal";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
-import { IS_LITE_BUILD } from "../../lib/build-flags";
+import { HAS_LOCAL_MODELS } from "../../lib/build-flags";
 import { Button, IconButton } from "../ui/Button";
 
 export const SMALL_ACTION = "mari-chrome-control px-2.5";
@@ -812,10 +812,10 @@ export function DeviceDetail({ item }: { item: DeviceItem }) {
   const callsInstalled = (installedPackages ?? []).some(
     (entry) => entry.status !== "error" && entry.manifest.kind.includes("conversation-calls"),
   );
-  if (item === "local-model") return IS_LITE_BUILD ? null : <LocalModelDetail />;
+  if (item === "local-model") return HAS_LOCAL_MODELS ? <LocalModelDetail /> : null;
   if (item === "builtin-tts") return <BuiltinTtsDetail />;
   if (item === "emotions") return <BuiltinEmotionDetail />;
-  if (item === "stt" && callsInstalled && !IS_LITE_BUILD) return <BuiltinDictationDetail engine={engine} />;
+  if (item === "stt" && callsInstalled && HAS_LOCAL_MODELS) return <BuiltinDictationDetail engine={engine} />;
   const job = item === "tts" ? "voice" : "stt";
   const inUse = engine?.tone === "ok";
   // The same frame as the other models on this device: hero, one row of actions, then the facts card.
@@ -864,7 +864,7 @@ export function DeviceDetailWindow({ onClose }: { onClose: () => void }) {
   return (
     <Modal open onClose={onClose} title={t("connections.add.device.local_model")} width="max-w-xl">
       {/* Lite has no built-in model, but the decision model still installs here. */}
-      {IS_LITE_BUILD ? <DecisionModelModal /> : <DeviceDetail item="local-model" />}
+      {HAS_LOCAL_MODELS ? <DeviceDetail item="local-model" /> : <DecisionModelModal />}
     </Modal>
   );
 }

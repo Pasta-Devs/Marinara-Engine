@@ -17,6 +17,7 @@ import {
   type PackageDocumentationRead,
 } from "@marinara-engine/shared";
 import { api, ApiError } from "../lib/api-client";
+import { RUNS_ON_PHONE } from "../lib/build-flags";
 import { agentKeys } from "./use-agents";
 import { invalidateChatRecords } from "../lib/chat-keys";
 import { i18n } from "../localization/i18n";
@@ -244,10 +245,23 @@ export function useRemoveRuleset() {
   });
 }
 
+/**
+ * What a phone cannot run is not offered there (#11270): a package with server code, and Haptic Feedback, whose
+ * connection to Intiface is a WebSocket the phone's core cannot open.
+ */
+const runsOnPhone = ({ manifest }: { manifest: CapabilityPackageManifest }) =>
+  !manifest.entrypoints.server && manifest.id !== "haptic";
+const phoneCatalog = (catalog: StampedCapabilityCatalog): StampedCapabilityCatalog => ({
+  ...catalog,
+  packages: catalog.packages.filter(runsOnPhone),
+});
+const phoneInstalled = (installed: InstalledCapabilityPackage[]) => installed.filter(runsOnPhone);
+
 export function useCapabilityCatalog(enabled = true) {
   return useQuery({
     queryKey: capabilityPackageKeys.catalog(),
     queryFn: () => api.get<StampedCapabilityCatalog>("/capability-packages/catalog"),
+    select: RUNS_ON_PHONE ? phoneCatalog : undefined,
     enabled,
     staleTime: 5 * 60_000,
     retry: 1,
@@ -425,10 +439,12 @@ export function selectHomeWidgetPackages(
     );
 }
 
-export function useInstalledCapabilityPackages(enabled = true) {
+/** `every` also lists, on a phone, a package it cannot run (from a computer's backup), so it can be uninstalled. */
+export function useInstalledCapabilityPackages(enabled = true, every = false) {
   return useQuery({
     queryKey: capabilityPackageKeys.installed(),
     queryFn: () => api.get<InstalledCapabilityPackage[]>("/capability-packages/installed"),
+    select: RUNS_ON_PHONE && !every ? phoneInstalled : undefined,
     enabled,
   });
 }

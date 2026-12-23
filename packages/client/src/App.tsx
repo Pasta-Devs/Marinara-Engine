@@ -84,7 +84,7 @@ import { setCustomNotificationSoundUrl } from "./lib/notification-sound";
 import { PHONE_TOAST_TOP_VARIABLE, watchPhoneToastTop } from "./lib/phone-toast-top";
 import { useCombatScreenStore } from "./stores/combat-screen.store";
 import { REDUCED_MOTION_QUERY } from "./hooks/use-match-media";
-import { BUILD_COMMIT, IS_LITE_BUILD } from "./lib/build-flags";
+import { BUILD_COMMIT, HAS_LOCAL_MODELS } from "./lib/build-flags";
 import { customFontKeys } from "./lib/query-keys";
 
 const VERSION_CHECK_INTERVAL_MS = 5 * 60_000;
@@ -687,7 +687,7 @@ export function App() {
 
   // Fetch sidecar status on mount so the Local AI card is populated when opened later.
   useEffect(() => {
-    if (!IS_LITE_BUILD) void fetchSidecarStatus();
+    if (HAS_LOCAL_MODELS) void fetchSidecarStatus();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The address names the open chat as `/?chat=<id>` (#10436), the link a tapped push notification opens (#9752).
@@ -1388,13 +1388,13 @@ export function App() {
             agentUpdatesResolved &&
             !agentUpdateOpen &&
             !seasonalGreetingOpen &&
-            (IS_LITE_BUILD || !showDownloadModal)
+            (!HAS_LOCAL_MODELS || !showDownloadModal)
           }
           onChatWindowIntroOpenChange={setChatWindowIntroOpen}
         />
       </Suspense>
       <WhatsNewModal
-        presentationAllowed={!hasModalOpen && !hasAppDialogOpen && (IS_LITE_BUILD || !showDownloadModal)}
+        presentationAllowed={!hasModalOpen && !hasAppDialogOpen && (!HAS_LOCAL_MODELS || !showDownloadModal)}
         onOpenChange={setWhatsNewOpen}
         onResolved={handleWhatsNewResolved}
       />
@@ -1404,7 +1404,7 @@ export function App() {
           !hasModalOpen &&
           !hasAppDialogOpen &&
           !whatsNewOpen &&
-          (IS_LITE_BUILD || !showDownloadModal)
+          (!HAS_LOCAL_MODELS || !showDownloadModal)
         }
       />
       <AgentUpdatePrompter
@@ -1419,7 +1419,7 @@ export function App() {
           !migrationNotice &&
           !chatWindowIntroOpen &&
           !seasonalGreetingOpen &&
-          (IS_LITE_BUILD || !showDownloadModal)
+          (!HAS_LOCAL_MODELS || !showDownloadModal)
         }
       />
       <SeasonalGreetingModal
@@ -1438,10 +1438,10 @@ export function App() {
           agentUpdatesResolved &&
           !agentUpdateOpen &&
           !chatWindowIntroOpen &&
-          (IS_LITE_BUILD || !showDownloadModal)
+          (!HAS_LOCAL_MODELS || !showDownloadModal)
         }
       />
-      {!IS_LITE_BUILD && <ModelDownloadModal open={showDownloadModal} onClose={() => setShowDownloadModal(false)} />}
+      {HAS_LOCAL_MODELS && <ModelDownloadModal open={showDownloadModal} onClose={() => setShowDownloadModal(false)} />}
       {/* Not in the lazy ModalRenderer: the server goes down right after this sheet opens. */}
       {restartModal ? (
         <ServerRestartModal open beforeBootId={restartModal.props?.beforeBootId as string | undefined} />

@@ -7,6 +7,7 @@ import type {
 } from "@marinara-engine/shared";
 import { DEFAULT_DECISION_CALIBRATION } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
+import { RUNS_ON_PHONE } from "../lib/build-flags";
 import { connectionKeys } from "./use-connections";
 
 export const decisionKeys = {
@@ -17,6 +18,11 @@ export const decisionKeys = {
   promptQuestionLimit: () => [...decisionKeys.all, "prompt-question-limit"] as const,
 };
 
+const connectionOptionsOnly = (data: DecisionModelOptions): DecisionModelOptions => ({
+  ...data,
+  options: data.options.filter((option) => option.group !== "local"),
+});
+
 /**
  * Every entry the Decision model dropdown offers, including the ones that cannot
  * serve. The server decides what is offerable so the list and the stored choice
@@ -26,6 +32,8 @@ export function useDecisionOptions(enabled = true) {
   return useQuery({
     queryKey: decisionKeys.options(),
     queryFn: () => api.get<DecisionModelOptions>("/decision/options"),
+    // The entries that run on this machine can never serve on a phone (#11270), so they are not listed there.
+    select: RUNS_ON_PHONE ? connectionOptionsOnly : undefined,
     staleTime: 15_000,
     enabled,
   });

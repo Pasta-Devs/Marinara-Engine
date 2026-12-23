@@ -213,7 +213,7 @@ import { useSidecarStore } from "../../stores/sidecar.store";
 import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 import { LorebookListField, LorebookPickerField } from "../ui/LibraryPickers";
 import { Spinner } from "../ui/Spinner";
-import { IS_DEV_BUILD, IS_LITE_BUILD } from "../../lib/build-flags";
+import { IS_DEV_BUILD, HAS_LOCAL_MODELS, RUNS_ON_PHONE } from "../../lib/build-flags";
 import { pickFiles } from "../../lib/pick-files";
 import { formatNumber } from "../../lib/format";
 
@@ -985,7 +985,7 @@ export function AgentEditor() {
   const normalizeTextConnectionOverride = useCallback((connectionId: unknown): string => {
     if (typeof connectionId !== "string" || !connectionId.trim()) return "";
     if (connectionId === LOCAL_SIDECAR_CONNECTION_ID || connectionId === UTILITY_SIDECAR_CONNECTION_ID) {
-      return IS_LITE_BUILD ? "" : connectionId;
+      return HAS_LOCAL_MODELS ? connectionId : "";
     }
     const index = connectionIndexRef.current;
     if (!index.loaded) return connectionId;
@@ -1849,7 +1849,7 @@ export function AgentEditor() {
   const [utilitySlotServesThisAgent, setUtilitySlotServesThisAgent] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    if (!utilityAgentType || IS_LITE_BUILD) {
+    if (!utilityAgentType || !HAS_LOCAL_MODELS) {
       setUtilitySlotServesThisAgent(false);
       return;
     }
@@ -3870,19 +3870,21 @@ export function AgentEditor() {
                 help={localizeUi("ui.agents.agenteditor.chooseWhereTheCustomMusicDjLooksForLocal")}
               >
                 <div className="space-y-3">
-                  <EditorSwitchRow
-                    label={localizeUi("ui.agents.agenteditor.useGameAssetsMusicFolder")}
-                    checked={localCustomMusicSource === "game-assets"}
-                    onChange={(checked) => {
-                      setLocalCustomMusicSource(checked ? "game-assets" : "folder");
-                      markDirty();
-                    }}
-                    description={
-                      localCustomMusicSource === "game-assets"
-                        ? localizeUi("ui.agents.agenteditor.customModeWillSearchAudioUploadedToGameAssets")
-                        : localizeUi("ui.agents.agenteditor.customModeWillSearchTheFolderSelectedFromThis")
-                    }
-                  />
+                  {(!RUNS_ON_PHONE || localCustomMusicSource === "folder") && (
+                    <EditorSwitchRow
+                      label={localizeUi("ui.agents.agenteditor.useGameAssetsMusicFolder")}
+                      checked={localCustomMusicSource === "game-assets"}
+                      onChange={(checked) => {
+                        setLocalCustomMusicSource(checked ? "game-assets" : "folder");
+                        markDirty();
+                      }}
+                      description={
+                        localCustomMusicSource === "game-assets"
+                          ? localizeUi("ui.agents.agenteditor.customModeWillSearchAudioUploadedToGameAssets")
+                          : localizeUi("ui.agents.agenteditor.customModeWillSearchTheFolderSelectedFromThis")
+                      }
+                    />
+                  )}
 
                   {localCustomMusicSource === "game-assets" ? (
                     <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
@@ -3903,14 +3905,16 @@ export function AgentEditor() {
                           placeholder={localizeUi("ui.agents.agenteditor.music")}
                           className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 font-mono text-xs text-white outline-none placeholder-white/30 focus:border-[var(--primary)]/50 focus:ring-1 focus:ring-[var(--primary)]/20"
                         />
-                        <button
-                          type="button"
-                          onClick={handleOpenCustomMusicFolder}
-                          className="mari-editor-action mari-editor-action--secondary inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold"
-                        >
-                          <ExternalLink size="0.8rem" />
-                          {localizeUi("ui.agents.agenteditor.openFolder")}
-                        </button>
+                        {!RUNS_ON_PHONE && (
+                          <button
+                            type="button"
+                            onClick={handleOpenCustomMusicFolder}
+                            className="mari-editor-action mari-editor-action--secondary inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold"
+                          >
+                            <ExternalLink size="0.8rem" />
+                            {localizeUi("ui.agents.agenteditor.openFolder")}
+                          </button>
+                        )}
                       </div>
                       <p className="mt-2 text-[0.625rem] leading-relaxed text-white/40">
                         <Trans
@@ -3922,7 +3926,7 @@ export function AgentEditor() {
                         />
                       </p>
                     </div>
-                  ) : (
+                  ) : RUNS_ON_PHONE ? null : (
                     <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
                       <label className="mb-1 block text-[0.6875rem] font-medium text-white/60">
                         {localizeUi("ui.agents.agenteditor.defaultMusicFolderOnThisDevice")}
@@ -5775,9 +5779,9 @@ export function AgentEditor() {
                         ? localizeUi("ui.agents.agenteditor.agentDefaultValue1", { value1: defaultAgentConn.name })
                         : localizeUi("ui.agents.agenteditor.useChatConnection")
                   }
-                  includeLocalSidecar={!IS_LITE_BUILD}
+                  includeLocalSidecar={HAS_LOCAL_MODELS}
                   extraOptions={
-                    !IS_LITE_BUILD &&
+                    HAS_LOCAL_MODELS &&
                     (utilitySlotServesThisAgent || localConnectionId === UTILITY_SIDECAR_CONNECTION_ID)
                       ? [
                           {

@@ -46,6 +46,7 @@ import {
 } from "./use-chat-agents";
 import { normalizePositiveInteger, type AvailableAgent } from "./agent-add-preview";
 import { formatNumber } from "../../../lib/format";
+import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 
 export const StoryboardChatSettingsPanel = lazy(() => import("./StoryboardChatSettingsPanel"));
 const BeholderChatSettingsPanel = lazy(() => import("./BeholderChatSettingsPanel"));
@@ -408,7 +409,8 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
     <div className="space-y-2">
       <MusicFolderScope
         target={musicFolderTarget}
-        character={musicFolderCharacter}
+        // A phone plays Game Assets only: a character's folder is offered there just to unlink one a backup brought.
+        character={RUNS_ON_PHONE && !characterMusicFolder ? null : musicFolderCharacter}
         inUse={musicFolderInUse}
         showInUse={effectiveCustomMusicSource === "folder"}
         canUseDefault={!!chatMusicFolder}
@@ -417,7 +419,7 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
         onUseDefault={() => void saveCustomMusicExternalFolder("chat", "")}
         onUnlink={() => void saveCustomMusicExternalFolder("character", "")}
       />
-      {musicFolderTarget === "default" && (
+      {musicFolderTarget === "default" && (!RUNS_ON_PHONE || customMusicSource === "folder") && (
         <div className="flex flex-col gap-1">
           <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.chat.chatsettingsdrawer.customMusicSource")}
@@ -435,7 +437,7 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
         </div>
       )}
 
-      {musicFolderTarget !== "default" || customMusicSource === "folder" ? (
+      {!RUNS_ON_PHONE && (musicFolderTarget !== "default" || customMusicSource === "folder") ? (
         <div className="flex flex-col gap-1">
           <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.agents.agenteditor.musicFolderOnThisDevice")}
@@ -464,7 +466,7 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
             {localizeUi("ui.chat.musicdjsetupfields.musicDjWillChooseFromAudioFilesInThis")}
           </span>
         </div>
-      ) : (
+      ) : musicFolderTarget !== "default" ? null : (
         <label className="flex flex-col gap-1">
           <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.agents.agenteditor.gameAssetsMusicFolder")}

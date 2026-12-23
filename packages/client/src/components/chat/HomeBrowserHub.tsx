@@ -13,6 +13,7 @@ import {
 } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Popover, handleMenuKeyDown } from "../ui/Popover";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { fitHomeTabs } from "../../lib/home-tab-overflow";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { getTouchReorderDropIndex } from "../../lib/touch-reorder";
@@ -917,6 +918,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   const installedChannel = useQuery<{ channel: "stable" | "staging" }>({
     queryKey: appUpdateKeys.channel,
     queryFn: () => api.get("/updates/channel"),
+    enabled: !RUNS_ON_PHONE, // The app has no release channel; its store or its APK updates it.
     staleTime: 30_000,
   });
   const versionLabel = t(

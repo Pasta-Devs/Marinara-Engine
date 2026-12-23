@@ -9409,6 +9409,8 @@
   "settings.sections.themeLibrary.title": "Theme Library",
   "settings.sections.updates.componentDescription": "Check this install, apply supported updates, or force-refresh the web shell.",
   "settings.sections.updates.description": "Version and update controls.",
+  "settings.sections.updates.phoneDescription": "Which version this app runs, and a refresh of the app.",
+  "settings.sections.updates.phoneTitle": "App Version",
   "settings.sections.updates.searchDescription": "Admin access, server restart, updates, and browser refresh.",
   "settings.sections.updates.title": "Server & Updates",
   "settings.sections.videoGeneration.componentDescription": "Set default clip lengths and edit reusable video prompts for Game, Gallery, and Calls.",

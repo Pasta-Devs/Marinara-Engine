@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { professorMariWorkspaceStatusKeys } from "../../../hooks/use-professor-mari-workspace-status";
 import { api } from "../../../lib/api-client";
+import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 import { enqueueMariPermissionsModeWrite } from "../../../lib/mari-permissions-write-chain";
 
 /** Switching changes the next run only. Never automatically resend a request that may have saved changes. */
@@ -31,6 +32,8 @@ export function MariRuntimeRecovery({
   });
   if (!status) return null;
   const classic = status.runtimeSelected === "classic";
+  // Pi is not in the phone's core, so there is no going back to it there.
+  if (classic && RUNS_ON_PHONE) return null;
   if (!classic && (status.runtimeActive !== "pi" || (status.piConsecutiveFailures ?? 0) < 3)) return null;
   return (
     <div className="mb-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted-foreground)]">

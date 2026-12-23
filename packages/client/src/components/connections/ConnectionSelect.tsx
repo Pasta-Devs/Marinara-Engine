@@ -11,6 +11,7 @@ import { isConnectionFlagTrue } from "../../lib/connection-filters";
 import { FLAG_JOBS, matchesKind } from "../../lib/connection-jobs";
 import type { JobKey } from "../../lib/connection-jobs";
 import { cn } from "../../lib/utils";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { useSidecarStore } from "../../stores/sidecar.store";
 import { ModelTile } from "./ModelRow";
 
@@ -148,7 +149,7 @@ export function useConnectionChoices({
           : t("connections.select.default")));
 
   // The on-device Local Model answers chat-shaped helper calls only.
-  const local = includeLocalSidecar && kind === "chat";
+  const local = includeLocalSidecar && kind === "chat" && !RUNS_ON_PHONE;
   const loading = connections.isLoading || accountsQuery.isLoading;
   const accountsKnown = accounts !== undefined;
 
