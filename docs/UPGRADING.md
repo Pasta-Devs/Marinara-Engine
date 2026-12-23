@@ -181,7 +181,7 @@ If it did not work: when **Apply Update** is missing, Marinara shows why.
 
 ## Refresh the app in your browser
 
-**Refresh App** is in the same **Server & Updates** topic. It does not update the server. It removes the service worker (a small script your browser uses to load the app fast) and clears the browser caches, then reloads the page. Your chats and settings stay.
+**Refresh App** is in the same **Server & Updates** topic. It does not update the server. It removes the service worker (a small script your browser uses to show notifications) and anything an older version of Marinara stored for the app, then loads the current version of the page. Your chats and settings stay.
 
 Use it when the app looks old or blank after the server already updated. The button shows **Refreshing…** while it works.
 

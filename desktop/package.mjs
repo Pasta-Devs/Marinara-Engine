@@ -294,6 +294,7 @@ try {
         "language.mjs",
         "main.mjs",
         "move-data.mjs",
+        "preload.cjs",
         "take-over.mjs",
         "updates.mjs",
         process.platform === "darwin" ? "icons/menu-bar.png" : "icons/icon.png",

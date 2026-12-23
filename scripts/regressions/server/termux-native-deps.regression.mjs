@@ -52,7 +52,7 @@ const runsOnAndroidArm64 = (key) => {
   return allows(listField(metadata, "os"), "android") && allows(listField(metadata, "cpu"), "arm64");
 };
 
-for (const loader of ["esbuild", "rollup", "lightningcss", "@tailwindcss/oxide", "@napi-rs/canvas"]) {
+for (const loader of ["esbuild", "rolldown", "lightningcss", "@tailwindcss/oxide", "@napi-rs/canvas"]) {
   const versions = [...snapshots].filter(([key]) => key.startsWith(`${loader}@`));
   assert.ok(versions.length > 0, `${loader} must be in the lockfile`);
   for (const [key, body] of versions) {
