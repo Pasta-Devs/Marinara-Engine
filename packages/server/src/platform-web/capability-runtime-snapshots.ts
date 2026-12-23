@@ -87,6 +87,12 @@ export const sweepCapabilityRuntimeSnapshots: typeof Platform.sweepCapabilityRun
 /** The package runtime links at start-up, and the computer's version never throws. There is nothing to link. */
 export const linkCapabilityRuntimeDependencies: typeof Platform.linkCapabilityRuntimeDependencies = async () => {};
 
+/** The package manager asks before it installs a version: one that could never start here is not accepted. */
+export const packageServerIssue: typeof Platform.packageServerIssue = ({ name, version, entrypoints }) =>
+  entrypoints.server && !entrypoints.phoneServer
+    ? `${name} ${version} has no phone version yet, so it can't be installed on this device.`
+    : null;
+
 export const createVerifiedRuntimeSnapshot: typeof Platform.createVerifiedRuntimeSnapshot = async (
   installed: InstalledCapabilityPackage,
   verified: { entrypoint: string; files: ReadonlyMap<string, Uint8Array> },

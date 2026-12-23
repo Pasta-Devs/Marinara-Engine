@@ -8,6 +8,7 @@ import { AgentArtwork } from "../AgentArtwork";
 import {
   hasUpdate,
   iconOf,
+  offReasonKey,
   taglineOf,
   typeLabelKey,
   typeOf,
@@ -64,7 +65,7 @@ export function AgentIcon({ entry, className }: { entry: OrganizerEntry; classNa
   );
 }
 
-/** Get, Update or Open; nothing for an installed non-app that is current. */
+/** Get, Update or Open; nothing for an installed non-app that is current, nor for what this phone cannot run. */
 // White pill for buttons that sit on store artwork, like the featured cards.
 const LIGHT_ACTION =
   "inline-flex items-center justify-center rounded-full bg-white text-black shadow-sm transition-colors hover:bg-white/85 disabled:opacity-60";
@@ -81,6 +82,7 @@ export function AgentAction({
   const { installedById, busyId, pending, install, open } = useOrganizer();
   const { t: localizeUi } = useUiTranslation();
   const installed = installedById.get(entry.manifest.id);
+  const off = offReasonKey(entry, installed) !== null;
   const sizing = size === "lg" ? "h-10 px-5 text-sm" : "h-8 px-3 text-xs [@media(pointer:coarse)]:h-11";
   const stop = (event: MouseEvent) => event.stopPropagation();
   if (busyId === entry.manifest.id) {
@@ -91,6 +93,7 @@ export function AgentAction({
       </span>
     );
   }
+  if (!installed && off) return null;
   if (!installed || hasUpdate(entry, installed)) {
     return (
       <button
@@ -115,7 +118,7 @@ export function AgentAction({
       </button>
     );
   }
-  if (typeOf(entry) === "app") {
+  if (typeOf(entry) === "app" && !off) {
     return (
       <button
         type="button"
@@ -188,9 +191,10 @@ export function AgentRow({
   action?: ReactNode;
   children?: ReactNode;
 }) {
-  const { go } = useOrganizer();
+  const { go, installedById } = useOrganizer();
   const { t: localizeUi } = useUiTranslation();
   const shown = useShownEntry(entry);
+  const offReason = offReasonKey(entry, installedById.get(entry.manifest.id));
   return (
     <li className="border-b border-[var(--border)] last:border-b-0">
       <div className="flex items-center gap-3 py-3">
@@ -208,6 +212,11 @@ export function AgentRow({
             <span className="mt-0.5 block truncate text-[0.6875rem] text-[var(--muted-foreground)]/80">
               {meta ?? localizeUi(typeLabelKey(typeOf(entry)))}
             </span>
+            {offReason && (
+              <span className="mt-0.5 block text-[0.6875rem] font-semibold text-[var(--muted-foreground)]">
+                {localizeUi(offReason)}
+              </span>
+            )}
           </span>
           {side && <span className="hidden shrink-0 text-xs text-[var(--muted-foreground)] lg:block">{side}</span>}
         </button>

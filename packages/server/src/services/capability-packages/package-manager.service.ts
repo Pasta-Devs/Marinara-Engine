@@ -65,6 +65,7 @@ import {
   type StagedPackageFileWriter,
   type VerifiedInstalledPackageFile,
 } from "../../platform/capability-package-folders.js";
+import { packageServerIssue } from "../../platform/capability-runtime-snapshots.js";
 import {
   freeDiskBytes,
   linkInfo,
@@ -1087,6 +1088,8 @@ async function installCatalogPackage(
       `Package requires Marinara Engine ${manifest.engine.min} to below ${manifest.engine.maxExclusive}`,
     );
   }
+  const serverIssue = packageServerIssue(manifest);
+  if (serverIssue) throw new CapabilityPackageCompatibilityError(serverIssue);
   const archive = await download(artifact.url, Math.min(artifact.bytes + 1, MAX_ARTIFACT_BYTES));
   if (archive.byteLength !== artifact.bytes) throw new Error("Downloaded package size does not match the catalog");
   const digest = sha256Hex(archive);
