@@ -28,7 +28,9 @@ const record = {
   /** Every storage call by name, and the reads of each table's files. */
   calls: {},
   reads: {},
+  /** The core's own ready line, and when it came. */
   timeline: null,
+  readyMs: 0,
 };
 globalThis.startupHistory = record;
 
@@ -87,7 +89,10 @@ JSON.parse = function (text, reviver) {
 // The start-up timeline (lib/startup-timeline.ts), as the core logs it once it is ready.
 const { info } = console;
 console.info = (...args) => {
-  record.timeline ??= args.find((value) => value?.event === "startup.ready") ?? null;
+  if (!record.timeline) {
+    record.timeline = args.find((value) => value?.event === "startup.ready") ?? null;
+    record.readyMs = now();
+  }
   info.apply(console, args);
 };
 
@@ -114,9 +119,7 @@ export async function openDeviceFiles(files, folder) {
         record.files = answer.length;
         record.listMs = ms;
         record.listingMs += ms;
-        shards = answer.filter(
-          (entry) => MESSAGES.exec(entry.path)?.[1] === undefined && MESSAGES.test(entry.path),
-        ).length;
+        shards = answer.filter(({ path }) => MESSAGES.test(path) && !path.endsWith(".bak")).length;
         listed = ended;
       }
       if (op !== "read") return answer;

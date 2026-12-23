@@ -174,10 +174,19 @@ async function chatsAnswered(origin, chats) {
   };
 }
 
+/** The probes tell the parts of a start by its file calls, so a store that reads its files another way breaks them. */
+function allFilesTimed(timed, messageFiles) {
+  if (timed !== messageFiles) {
+    throw new Error(
+      `The timings saw ${timed} of the ${messageFiles} messages files: the store starts in another way now`,
+    );
+  }
+}
+
 /** One start of the built server: its process from its start. */
-async function startOnNode({ dataDir, chats, tempDir, own }) {
+async function startOnNode({ dataDir, chats, messageFiles, tempDir, own }) {
   let stop;
-  const { child, pid, port, started, timeline } = await startServer(
+  const { child, pid, port, started, readyMs, timeline } = await startServer(
     dataDir,
     join(tempDir, ".env"),
     (stopServer) => own((stop = stopServer)),
@@ -193,16 +202,18 @@ async function startOnNode({ dataDir, chats, tempDir, own }) {
   child.send({ type: "startup-history" });
   const { listingMs, loads, reads } = await answered;
   await stop();
+  allFilesTimed(reads.messages?.files, messageFiles);
   const { readMs, parseMs } = reads.messages;
   const indexMs = loads.messages - readMs - parseMs;
   const otherTables = Object.entries(loads)
     .filter(([name]) => name !== "messages")
     .map(([name, ms]) => ({ name, ms }));
-  return { totalMs, listingMs, readMs, parseMs, indexMs, peakBytes, otherTables, timeline: timeline() };
+  const requestMs = totalMs - readyMs;
+  return { totalMs, listingMs, readMs, parseMs, indexMs, requestMs, peakBytes, otherTables, timeline: timeline() };
 }
 
 /** One start of the phone build: the core's worker from its start, in a browser of its own. */
-async function startOnPhoneBuild({ engine, dataDir, chats, tempDir, own }) {
+async function startOnPhoneBuild({ engine, dataDir, chats, messageFiles, tempDir, own }) {
   const { default: playwright } = await import("@playwright/test");
   const storage = new FolderBackend(dataDir);
   const bed = await startBed({
@@ -232,6 +243,7 @@ async function startOnPhoneBuild({ engine, dataDir, chats, tempDir, own }) {
       tempDir,
     );
     const record = await page.workers()[0].evaluate(() => globalThis.startupHistory);
+    allFilesTimed(record.parsed, messageFiles);
     const { workerBegan, listingMs, parseMs, indexMs, relayMs, backupRelayMs, decodeMs, timeline } = record;
     return {
       totalMs: answeredAt - workerBegan,
@@ -239,6 +251,7 @@ async function startOnPhoneBuild({ engine, dataDir, chats, tempDir, own }) {
       readMs: record.harvestMs - parseMs - indexMs,
       parseMs,
       indexMs,
+      requestMs: answeredAt - workerBegan - record.readyMs,
       peakBytes,
       // What `reading` is made of. The rest of it is the turn the store waits for between two files.
       reading: { relayMs, backupRelayMs, decodeMs, diskMs: storage.messages.ms },
@@ -333,6 +346,7 @@ export function formatReport({ machine: host, version, commit: at, runs, sizes }
     lines.push(
       "",
       `${size}, ${target}, in the run with the median total, in ms:`,
+      `  GET /api/chats itself: ${count(middle.requestMs)}`,
       `  the start's own slowest steps: ${steps.join(", ") || "n/a"}`,
       `  other tables ${target === "node" ? "loaded" : "read"}: ${tables.map(({ name, ms }) => `${name} ${count(ms)}`).join(", ")}`,
     );
@@ -411,12 +425,14 @@ async function main(argv) {
         if (!values.keep) made.add(dataDir);
       }
       const { chats, messages } = SIZES[size];
-      const measured = (report.sizes[size] = { chats, messages, folder: await survey(dataDir), targets: {} });
+      const folder = await survey(dataDir);
+      const messageFiles = folder.tables.messages.files;
+      const measured = (report.sizes[size] = { chats, messages, folder, targets: {} });
       for (const target of targets) {
         const starts = [];
         // One start more, first and not counted: it copies the Engine's own files into the folder.
         for (let run = 0; run <= runs; run += 1) {
-          const options = { engine: target, dataDir, chats, tempDir, own };
+          const options = { engine: target, dataDir, chats, messageFiles, tempDir, own };
           const start = await (target === "node" ? startOnNode(options) : startOnPhoneBuild(options));
           start.restMs = start.totalMs - start.listingMs - start.readMs - start.parseMs - start.indexMs;
           say(`${size}, ${target}, ${run ? `run ${run} of ${runs}` : "first start"}: ${count(start.totalMs)} ms`);
