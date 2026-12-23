@@ -86,7 +86,11 @@ export async function readUndoRecord(db: DB): Promise<ProfileImportUndoRecord | 
 export async function clearStoppedImports(db: DB): Promise<void> {
   try {
     await clearStoppedPreImportBackups();
-    const record = await readUndoRecord(db);
+    // Unreadable is the same as no Undo here: only staging folders that hold no original are removed.
+    const record = await readUndoRecord(db).catch((error: unknown) => {
+      logger.warn(error, "[backup] Could not read the record of the last profile import");
+      return null;
+    });
     await removeLeftoverStagedAssets(getDataDir(), record !== null);
     if (record?.unfinished) {
       logger.warn(

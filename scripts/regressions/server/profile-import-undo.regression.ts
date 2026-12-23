@@ -437,6 +437,17 @@ try {
   assert.deepEqual(await backupFiles(), [basename(stuck)]);
   await assert.rejects(fs.stat(stagedFolder), "the staged files are gone too");
   await fs.stat(onlyOriginals);
+  // The same when the Undo record can't be read.
+  const finishedCopy = stuck.replace(/\.pending$/u, "");
+  await fs.writeFile(finishedCopy, "a copy");
+  await fs.mkdir(join(stagedFolder, "staged"), { recursive: true });
+  const unreadable = () => {
+    throw new Error("the settings can't be read");
+  };
+  await clearStoppedImports({ select: unreadable, query: unreadable } as any);
+  await assert.rejects(fs.stat(stagedFolder), "staged files go when the Undo record can't be read");
+  await fs.stat(onlyOriginals);
+  await fs.rm(finishedCopy);
   await fs.rm(onlyOriginals, { recursive: true });
   await clearStoppedImports(app.db);
   assert.deepEqual(await backupFiles(), []);
