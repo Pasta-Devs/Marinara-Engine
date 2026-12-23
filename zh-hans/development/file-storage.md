@@ -9,6 +9,7 @@ Marinara 把应用数据行以 JSON 快照的形式保存在 `DATA_DIR/storage` 
 ```text
 storage/
 ├── manifest.json
+├── message-index-cache.json
 └── tables/
     ├── chats/
     │   ├── <encoded-chat-id>.json
@@ -25,6 +26,8 @@ storage/
 ```
 
 `FILE_STORAGE_DIR` 可以覆盖 `storage` 目录的位置。每个表文件里是一个 JSON 数组。`manifest.json` 记录存储格式版本、保存时间、后端标识，以及每张已注册表的行数。
+
+`message-index-cache.json` 是用来缩短启动时间的缓存。存储需要知道每条消息属于哪个聊天，这一信息来自 `messages` 里的文件。服务器启动几秒后，会把结果保存到这个文件里，下次启动时只读取大小或修改时间有变化的 `messages` 文件。唯一数据源仍然是 `messages` 里的文件。你可以随时删除这份缓存：之后的一次启动会读取全部 `messages` 文件，并重新写入缓存。备份不包含它。
 
 ### 分片表
 

@@ -9,6 +9,7 @@ Marinara zapisuje wiersze aplikacji jako migawki JSON w folderze `DATA_DIR/stora
 ```text
 storage/
 ├── manifest.json
+├── message-index-cache.json
 └── tables/
     ├── chats/
     │   ├── <encoded-chat-id>.json
@@ -25,6 +26,8 @@ storage/
 ```
 
 Zmienna `FILE_STORAGE_DIR` może wskazać inny folder niż `storage`. Każdy plik tabeli zawiera tablicę JSON. Plik `manifest.json` przechowuje wersję formatu zapisu, czas zapisu, identyfikator backendu oraz liczbę wierszy dla każdej zarejestrowanej tabeli.
+
+Plik `message-index-cache.json` to pamięć podręczna, która skraca uruchamianie. Magazyn musi wiedzieć, do którego czatu należy każda wiadomość, i odczytuje to z plików w folderze `messages`. Kilka sekund po starcie serwer zapisuje wynik w tym pliku, a przy następnym starcie czyta tylko te pliki z folderu `messages`, których rozmiar lub czas modyfikacji się zmienił. Źródłem prawdy pozostają pliki w folderze `messages`. Tę pamięć podręczną możesz usunąć w dowolnej chwili: serwer przy jednym starcie przeczyta wtedy wszystkie pliki z folderu `messages` i zapisze ją od nowa. Kopie zapasowe jej nie zawierają.
 
 ### Tabele podzielone na fragmenty
 

@@ -1,6 +1,6 @@
 {
   "language": "hi",
-  "sourceCommit": "93311e6135e593be75cc2a5152928322e758f17e",
+  "sourceCommit": "2c4c8d6ce37763ff1b455081f456da08902be129",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -339,8 +339,8 @@
     },
     {
       "path": "development/file-storage.md",
-      "sha256": "42be15015f6abf4c1128fb160c7a6c00af45b78121158beb08e955bdd32111ba",
-      "bytes": 26664
+      "sha256": "0c80316983ea2a4ee9a4c00932ec92f2481032075202f1e0281cc86ae965c875",
+      "bytes": 27925
     },
     {
       "path": "development/frontend.md",

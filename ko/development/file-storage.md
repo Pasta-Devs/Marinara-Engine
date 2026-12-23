@@ -9,6 +9,7 @@ Marinara는 앱의 데이터 행을 JSON 스냅샷 형태로 `DATA_DIR/storage` 
 ```text
 storage/
 ├── manifest.json
+├── message-index-cache.json
 └── tables/
     ├── chats/
     │   ├── <encoded-chat-id>.json
@@ -25,6 +26,8 @@ storage/
 ```
 
 `FILE_STORAGE_DIR`로 `storage` 폴더 위치를 바꿀 수 있습니다. 테이블 파일 하나에는 JSON 배열 하나가 들어갑니다. `manifest.json`에는 저장 형식 버전, 저장 시각, 백엔드 식별자, 그리고 등록된 모든 테이블의 행 수가 기록됩니다.
+
+`message-index-cache.json`은 시작 시간을 줄이는 캐시입니다. 저장소는 각 메시지가 어느 채팅에 속하는지 알아야 하며, 이를 `messages`의 파일에서 읽어 옵니다. 서버는 시작하고 몇 초 뒤에 그 결과를 이 파일에 저장하고, 다음 시작에서는 크기나 수정 시각이 바뀐 `messages` 파일만 읽습니다. 원본 데이터의 기준은 여전히 `messages`의 파일입니다. 캐시는 언제든지 삭제할 수 있습니다. 그러면 다음 시작에서 `messages`의 모든 파일을 읽고 캐시를 다시 씁니다. 백업에는 포함되지 않습니다.
 
 ### 샤딩된 테이블
 
