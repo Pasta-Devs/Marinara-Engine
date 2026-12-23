@@ -5,6 +5,21 @@ import type { ValidatedImageFile, ValidatedVideoFile } from "../platform/media-f
 import { notFound } from "./not-found.js";
 import { isAllowedImageBuffer, resolveInside } from "./security.js";
 
+export class UploadTooLargeError extends Error {
+  readonly statusCode = 413;
+}
+
+// Multipart ends the stream normally at the limit. Check before the atomic writer renames the temporary file.
+// Both multipart readers report the effective limit as bytesRead on a truncated stream.
+export async function* completeUpload(file: AsyncIterable<Uint8Array> & { truncated?: boolean; bytesRead: number }) {
+  yield* file;
+  if (file.truncated) {
+    const mib = file.bytesRead / (1024 * 1024);
+    const limit = Number.isInteger(mib) ? `${mib} MiB` : `${file.bytesRead} bytes`;
+    throw new UploadTooLargeError(`File exceeds the ${limit} upload limit.`);
+  }
+}
+
 const RASTER_IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 export const SVG_EXTENSION = ".svg";
 
