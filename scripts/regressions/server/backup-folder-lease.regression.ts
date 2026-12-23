@@ -32,6 +32,8 @@ try {
   await mkdir(join(storageDir, "tables", ".writer-lease"), { recursive: true });
   await writeFile(join(storageDir, "tables", ".writer-lease", "keep.json"), "{}");
   await writeFile(join(storageDir, "message-index-cache.json"), "{}");
+  // What a write of it leaves there until the file takes its name.
+  await writeFile(join(storageDir, "message-index-cache.json.tmp-1-1"), "{");
   if (process.platform !== "win32") {
     // Docker and Termux keep a liveness socket here; Node's cp refuses to copy sockets.
     await new Promise<void>((resolve, reject) => {
@@ -45,7 +47,11 @@ try {
   const backupDir = join(process.env.DATA_DIR!, "backups", response.json().backupName);
   assert.ok(existsSync(join(backupDir, "storage")), "storage is still copied");
   assert.equal(existsSync(join(backupDir, "storage", ".writer-lease")), false, "the writer lease is left out");
-  assert.equal(existsSync(join(backupDir, "storage", "message-index-cache.json")), false, "so is the message index");
+  assert.deepEqual(
+    readdirSync(join(backupDir, "storage")).filter((name) => name.startsWith("message-index")),
+    [],
+    "so is the message index",
+  );
   assert.ok(
     existsSync(join(backupDir, "storage", "tables", ".writer-lease", "keep.json")),
     "only the top-level lease is skipped",

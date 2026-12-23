@@ -21,8 +21,9 @@ const EAGER_CHILD = "--eager-start";
 const temp = makeTempStore("message-index-cache");
 process.env.LOG_LEVEL = "silent";
 const { eq } = await import("../../../packages/server/src/db/file-query.ts");
-const { encodeShardKey, fileNativeDBForStore, MESSAGE_INDEX_CACHE_FILENAME, STORAGE_VERSION } =
+const { encodeShardKey, fileNativeDBForStore, STORAGE_VERSION } =
   await import("../../../packages/server/src/db/file-backed-store.ts");
+const { MESSAGE_INDEX_CACHE_FILENAME } = await import("../../../packages/server/src/platform/message-index-cache.ts");
 const { UNASSIGNED_SHARD_KEY } = await import("../../../packages/server/src/db/file-table-rows.ts");
 const { messages, messageSwipes } = await import("../../../packages/server/src/db/schema/index.ts");
 const { FileTableDiskStore } = await import("../../../packages/server/src/platform/file-table-disk.ts");
@@ -520,10 +521,13 @@ async function main() {
           assert.equal(new Set(ids).size, ids.length, `${what}: no row is there twice`);
           const added = done.flatMap(([, id]) => id ?? []);
           assert.deepEqual(ids.sort(), [...contents.map(({ id }) => id), ...added].sort(), what);
+          // Only the message a step edits may read otherwise, and only when the edit found it.
+          const edited = done.some(([name]) => name === "edits the moved message") ? "moved" : null;
           for (const content of contents) {
             const stored = rows.find(({ id }) => id === content.id) as { content: string };
             const expected = (content as { content?: string }).content;
-            if (stored.content !== "edited") assert.equal(stored.content, expected, `${what}: ${content.id}`);
+            if (content.id === edited && stored.content === "edited") continue;
+            assert.equal(stored.content, expected, `${what}: ${content.id}`);
           }
           await stop(reopened);
         }

@@ -8,11 +8,7 @@ import { chmod, mkdir, copyFile, readFile, readdir, stat, mkdtemp, rm } from "no
 import { tmpdir } from "node:os";
 import { StringDecoder } from "node:string_decoder";
 import { createInflateRaw, inflateRawSync } from "node:zlib";
-import {
-  FILE_BACKED_TABLES,
-  MESSAGE_INDEX_CACHE_FILENAME,
-  STORAGE_WRITER_LEASE_FILENAME,
-} from "../../db/file-backed-store.js";
+import { FILE_BACKED_TABLES, STORAGE_WRITER_LEASE_FILENAME } from "../../db/file-backed-store.js";
 import { isProfileCardTable } from "../../services/backup/profile-card-tables.js";
 import type { ExportEnvelope } from "@marinara-engine/shared";
 import { getDataDir } from "../../utils/data-dir.js";
@@ -23,6 +19,7 @@ import { resolveInside } from "../../utils/security.js";
 import { logger } from "../../lib/logger.js";
 import { crc32Buffer, finishCrc32, updateCrc32State } from "../../utils/crc32.js";
 import { ProfileImportAssetValidationError } from "../../services/import/profile-import-assets.js";
+import { isMessageIndexCacheFile } from "../message-index-cache.js";
 import type { ProfileImportAssetStream } from "../profile-import-staging.js";
 import { ProfileImportRequestError } from "../../services/import/profile-import-errors.js";
 import { getCapabilityService } from "../../services/capability-packages/capability-service-registry.service.js";
@@ -896,7 +893,12 @@ export async function copyPersistedEncryptionKey(dataDir: string, backupDir: str
 async function collectDirectoryZipSources(
   sourceDir: string,
   entryRoot: string,
-  options: { skipUnreadableFiles?: boolean; onSkippedEntry?: (entryName: string) => void } = {},
+  options: {
+    skipUnreadableFiles?: boolean;
+    onSkippedEntry?: (entryName: string) => void;
+    /** Files directly in `sourceDir` that do not belong in the archive, by name. */
+    leaveOut?: (name: string) => boolean;
+  } = {},
 ) {
   const sources: StoredZipEntrySource[] = [];
   if (!existsSync(sourceDir)) return sources;
@@ -923,8 +925,7 @@ async function collectDirectoryZipSources(
         continue;
       }
       if (!entry.isFile()) continue;
-      // The store makes it again from the message files, and it would match none of a restored backup's.
-      if (current === sourceDir && entry.name === MESSAGE_INDEX_CACHE_FILENAME) continue;
+      if (current === sourceDir && options.leaveOut?.(entry.name)) continue;
       const relativePath = relative(sourceDir, fullPath).split(/[\\/]/g).join("/");
       let fileStat: Awaited<ReturnType<typeof stat>>;
       try {
@@ -973,6 +974,7 @@ export async function writeFullBackupArchive(
       ...(await collectDirectoryZipSources(sourceDir, `${backupName}/${dirName}`, {
         skipUnreadableFiles: true,
         onSkippedEntry: (entryName) => omittedEntries.add(entryName),
+        leaveOut: dirName === DATA_FOLDERS.storage ? isMessageIndexCacheFile : undefined,
       })),
     );
   }

@@ -29,8 +29,6 @@ export {
   SHARDED_TABLES,
 } from "./file-table-rows.js";
 
-export { MESSAGE_INDEX_CACHE_FILENAME } from "../platform/message-index-cache.js";
-
 // The writer-lease code lives in platform/ (#10605); these names stay importable from here.
 export {
   linuxProcessStartTimeMs,

@@ -12,6 +12,13 @@ import { atomicWriteFile } from "./durable-file.js";
 /** Beside manifest.json in the storage folder, never under tables/, whose names are tables and shards. */
 export const MESSAGE_INDEX_CACHE_FILENAME = "message-index-cache.json";
 
+/**
+ * Whether a file directly in the storage folder is this one, or the temporary one a write of it leaves there until it
+ * takes the name. Backups leave both out: the store makes the file again from the message files, and it would match none
+ * of a restored backup's.
+ */
+export const isMessageIndexCacheFile = (name: string) => name.startsWith(MESSAGE_INDEX_CACHE_FILENAME);
+
 /** Raise it when the fields below, or what the start reads out of a message file, change. */
 const FORMAT = 1;
 

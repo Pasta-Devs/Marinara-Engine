@@ -206,6 +206,13 @@ async function indexKept(dataDir) {
   }
 }
 
+/** A start keeps nothing of a message file written less than 3 s before it (SETTLED_FILE_MS in file-table-disk.ts). */
+async function messagesSettled(dataDir) {
+  const folder = join(dataDir, "storage/tables/messages");
+  const newest = Math.max(...fs.readdirSync(folder).map((name) => fs.statSync(join(folder, name)).mtimeMs));
+  await sleep(Math.max(0, newest + 4_000 - Date.now()));
+}
+
 /** One start of the built server: its process from its start. */
 async function startOnNode({ dataDir, chats, filesToRead, keepIndex, tempDir, own }) {
   let stop;
@@ -482,6 +489,7 @@ async function main(argv) {
           if (run) starts.push(start);
         }
         fs.rmSync(keptIndex, { force: true });
+        await messagesSettled(dataDir);
         await startOnce("a start that keeps the index", messageFiles, true);
         measured.indexBytes = fs.statSync(keptIndex).size;
         const indexed = (measured.targets[target + WITH_INDEX] = []);

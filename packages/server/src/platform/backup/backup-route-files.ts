@@ -3,17 +3,18 @@
 // files the legacy importer restores. services/backup decides what to write, and routes/backup.routes.ts answers the
 // requests.
 import { Transform } from "node:stream";
-import { join, resolve, sep } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 import { createReadStream, createWriteStream, existsSync, readdirSync, statSync } from "node:fs";
 import { cp, mkdir, writeFile, stat, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { pipeline } from "node:stream/promises";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
-import { MESSAGE_INDEX_CACHE_FILENAME, STORAGE_WRITER_LEASE_FILENAME } from "../../db/file-backed-store.js";
+import { STORAGE_WRITER_LEASE_FILENAME } from "../../db/file-backed-store.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { buildBackupRestoreNotes } from "../../services/backup/profile-archive-rules.js";
 import { renameWithRetry } from "../atomic-write.js";
+import { isMessageIndexCacheFile } from "../message-index-cache.js";
 import { DATA_FOLDERS } from "../data-layout.js";
 import { flushDirectory, flushFile } from "../durable-file.js";
 import { getBackupsRoot, hardenPrivateBackupTree, PRIVATE_DIRECTORY_MODE } from "./backups-folder.js";
@@ -126,13 +127,12 @@ export async function createBackupFolder(db: DB, backupName: string): Promise<st
       const src = resolveBackupDir(dataDir, dirName);
       if (existsSync(src)) {
         // The writer lease is per-process runtime state (owner.json, plus a live socket on Docker and
-        // Termux that cp cannot copy); a restored copy blocks startup on another host (#6083). The kept message index
-        // is made again from the message files, and would match none of the restored ones.
-        const leftOut =
-          dirName === DATA_FOLDERS.storage
-            ? [STORAGE_WRITER_LEASE_FILENAME, MESSAGE_INDEX_CACHE_FILENAME].map((name) => join(src, name))
-            : [];
-        await cp(src, join(backupDir, dirName), { recursive: true, filter: (source) => !leftOut.includes(source) });
+        // Termux that cp cannot copy); a restored copy blocks startup on another host (#6083).
+        const belongs = (path: string) => path !== STORAGE_WRITER_LEASE_FILENAME && !isMessageIndexCacheFile(path);
+        await cp(src, join(backupDir, dirName), {
+          recursive: true,
+          filter: (source) => dirName !== DATA_FOLDERS.storage || belongs(relative(src, source)),
+        });
       }
     }
 
