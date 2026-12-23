@@ -239,6 +239,20 @@ if (app.isPackaged) {
   if (!named && settings.dataDir && folderProblem(settings.dataDir)) logFile = null;
 }
 
+/**
+ * The settings as the server takes them, by name: the environment comes first, then the .env file the server loads
+ * (MARINARA_ENV_FILE, or the checkout's .env), as in packages/server/src/platform/env.ts.
+ */
+function readEnv() {
+  let envText = "";
+  try {
+    envText = readFileSync(envFile, "utf8");
+  } catch {
+    // No .env yet: the server creates it.
+  }
+  return (/** @type {string} */ key) => (process.env[key] ?? readLauncherEnvValue(envText, key) ?? "").trim();
+}
+
 // ── The language of the app's own text (README, "Language") ──
 // The language is the one the window's page is in: the client says it on <html> each time it takes one
 // (followPageLanguage). The settings keep it, so what the app says before its window has loaded is in it too. The words
@@ -252,15 +266,15 @@ let languageRead = "";
 /** Speaks the settings' language, or English when its pack cannot be used. Returns whether the words changed. */
 function readLanguage() {
   const { language } = settings;
-  // The server's own word for its data folder where there is one: a checkout's shell does not know it before.
-  const folder = opened?.[0] ?? dataDir;
-  const pack = folder && !folderProblem(folder) ? join(folder, "ui-packs", `${language}.json`) : null;
-  const file = pack ?? languageCopy;
   const before = spoken;
   let words = ENGLISH;
   let read = "";
+  let file = languageCopy;
   try {
     if (language) {
+      // A checkout's data folder is where its server finds it (packages/server/src/platform/env.ts).
+      const folder = dataDir ?? resolve(root, "packages/server", readEnv()("DATA_DIR") || "data");
+      if (!folderProblem(folder)) file = join(folder, "ui-packs", `${language}.json`);
       const { size, mtimeMs } = statSync(file);
       read = `${file} ${size} ${mtimeMs}`;
       if (read === languageRead) return false;
@@ -272,7 +286,7 @@ function readLanguage() {
   }
   languageRead = read;
   speak(words);
-  if (pack && words !== ENGLISH) {
+  if (file !== languageCopy && words !== ENGLISH) {
     const { text, ...metadata } = words;
     try {
       writeFileSync(languageCopy, JSON.stringify({ _meta: metadata, ...text }));
@@ -346,18 +360,10 @@ if (!hardwareAcceleration) app.disableHardwareAcceleration();
 
 /**
  * The server's address and certificate, read before each start of the server: an in-app restart applies a changed
- * HOST, PORT or TLS setting. The environment comes first, then the .env file the server loads (MARINARA_ENV_FILE, or
- * the checkout's .env), as in packages/server/src/platform/env.ts.
+ * HOST, PORT or TLS setting.
  */
 function readConnection() {
-  let envText = "";
-  try {
-    envText = readFileSync(envFile, "utf8");
-  } catch {
-    // No .env yet: the server creates it.
-  }
-  /** @param {string} key */
-  const setting = (key) => (process.env[key] ?? readLauncherEnvValue(envText, key) ?? "").trim();
+  const setting = readEnv();
   const host = setting("HOST") || "127.0.0.1";
   const parsedPort = Number.parseInt(setting("PORT"), 10);
   const port = Number.isFinite(parsedPort) ? parsedPort : 7860;
@@ -456,9 +462,6 @@ let installing = null;
 let opened = null;
 /** @type {ReturnType<typeof lostInUpdate>} What the app's own reading of the .env said when the server started. */
 let lostAtStart = null;
-
-// Before anything is said, and after `opened` above, which it reads.
-readLanguage();
 
 /**
  * Copies everything this process writes to stdout and stderr, its server's output included, into the log file. Once
@@ -2300,6 +2303,8 @@ if (!app.requestSingleInstanceLock()) {
     callback(trusted);
   });
   if (dataDir) closeLogFile = keepLog();
+  // Before the app says anything, and once the log can hear that a pack cannot be read.
+  readLanguage();
   if (hidden) app.dock?.hide();
   // The id the installer gives its shortcuts (appId in package.mjs), so Windows groups the window with them.
   if (process.platform === "win32" && app.isPackaged) app.setAppUserModelId("net.marinaraengine.desktop");

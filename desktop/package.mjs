@@ -291,7 +291,6 @@ try {
       electronLanguages,
       // main.mjs shows one of the two icons: the menu bar's on macOS, the app's in the tray and on Linux's window.
       files: [
-        { from: stage, to: ".", filter: ["text.json"] },
         "language.mjs",
         "main.mjs",
         "move-data.mjs",
@@ -300,6 +299,8 @@ try {
         process.platform === "darwin" ? "icons/menu-bar.png" : "icons/icon.png",
         // Of electron-updater and its packages, which electron-builder adds, only what runs.
         "!**/*.{map,ts}",
+        // The shell's English text. Last: electron-builder adds package.json to the first folder it is given.
+        { from: stage, to: ".", filter: ["text.json"] },
       ],
       extraResources,
       // The shell has no dependencies of its own to rebuild, and the server's native packages are N-API builds.
