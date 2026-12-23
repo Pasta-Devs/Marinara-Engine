@@ -421,7 +421,10 @@ await runNamedCases([
     run: async () => {
       // The same numbers each time (a linear congruential generator), so a failure can be run again.
       let state = 11270;
-      const below = (limit: number) => (state = (state * 1103515245 + 12345) % 2 ** 31) % limit;
+      const below = (limit: number) => {
+        state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff;
+        return (state >>> 8) % limit;
+      };
       const delimiter = Buffer.from(`\r\n--${BOUNDARY}`);
       const chunks: Buffer[] = [];
       for (let size = 0; size < 2 * 1024 * 1024; size += chunks.at(-1)!.length) {
