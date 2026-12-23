@@ -26,9 +26,9 @@ function repositoryRelative(file) {
 // Files that need longer than FILE_TIMEOUT_MS, by path from the repository root. When a file moves, move its entry too:
 // regression-timeout-policy fails on a path that names no regression, which would otherwise drop to the default.
 export const REGRESSION_TIMEOUTS_MS = new Map([
-  // Seven servers started, stopped and checked in turn: 60 s on CI, 88 s at most. A start that hangs fails at its own
-  // 60 s first.
-  ['scripts/regressions/server/server-signal-shutdown.regression.ts', 270_000],
+  // The checks before the terminal ones, then six terminal servers in turn, each allowed 60 s to start and 12 s to exit
+  // by its fixture, so a slow one fails there with its output: 60 s in all on CI, 88 s at most.
+  ['scripts/regressions/server/server-signal-shutdown.regression.ts', 480_000],
   ['scripts/regressions/launcher/restart-supervisor.regression.ts', 90_000],
   // Two provider deadlines (8 s each): a silent getContext and a claim that answers late.
   ['scripts/regressions/scene-package-origin.regression.ts', 60_000],
