@@ -27,7 +27,8 @@ export function PromptCacheTimer({ className }: { className?: string }) {
     staleTime: 0,
     refetchInterval: ({ state }) => {
       const remaining = state.data?.status?.remainingMs ?? 0;
-      return remaining === 0 ? false : remaining < 120_000 ? 20_000 : 60_000;
+      // Also with nothing cached yet: a reply can come from another device.
+      return remaining > 0 && remaining < 120_000 ? 20_000 : 60_000;
     },
     // Reading or writing in another window is when a cache runs out.
     refetchIntervalInBackground: true,
@@ -62,6 +63,8 @@ export function PromptCacheTimer({ className }: { className?: string }) {
     : localizeUi("ui.chat.promptCacheTimer.over");
   const kept =
     status.refreshes > 0 ? ` ${localizeUi("ui.chat.promptCacheTimer.kept", { count: status.refreshes })}` : "";
+  // No warning while the server is about to save it.
+  const willBeKept = status.refreshLimit === -1 || status.refreshes < status.refreshLimit;
   const Icon = running ? Timer : Snowflake;
   return (
     <span
@@ -71,7 +74,7 @@ export function PromptCacheTimer({ className }: { className?: string }) {
       title={label + kept}
       className={cn(
         "flex shrink-0 items-center gap-0.5 text-[0.6875rem] tabular-nums max-sm:mr-1 max-sm:flex-col max-sm:text-[0.625rem] max-sm:leading-none",
-        running && nearlyOver(remainingMs, status.lifetimeMs)
+        running && !willBeKept && nearlyOver(remainingMs, status.lifetimeMs)
           ? "font-semibold text-[var(--warning)]"
           : "text-foreground/50",
         className,

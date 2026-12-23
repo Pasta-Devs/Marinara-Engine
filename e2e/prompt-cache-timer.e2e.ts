@@ -48,6 +48,13 @@ for (const [mode, theme] of [
       expect(await timer.evaluate((element) => getComputedStyle(element).color)).not.toBe(calm);
       await shot("ending");
 
+      await open({ remainingMs: 50_000, lifetimeMs: 5 * MINUTE, refreshes: 1, refreshLimit: 3 });
+      await expect(timer).toHaveText(/^(?:50|4\d)s$/u);
+      expect(
+        await timer.evaluate((element) => getComputedStyle(element).color),
+        "no warning while the server is about to keep it warm",
+      ).toBe(calm);
+
       await open({ remainingMs: 0, lifetimeMs: 5 * MINUTE, refreshes: 0, refreshLimit: 0 });
       await expect(timer).toHaveText("");
       await expect(timer).toHaveAccessibleName(/ran out/u);
