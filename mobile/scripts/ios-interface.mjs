@@ -37,7 +37,7 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
+import { cpus, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -1204,6 +1204,37 @@ if (device) {
     await screenshot("5-back-from-the-background");
   });
 
+  /** The share of this machine's processors that nothing used for `ms`, from 0 to 1. @param {number} ms */
+  async function idleShare(ms) {
+    const read = () => {
+      const times = cpus().map((one) => one.times);
+      const sum = (/** @type {number[]} */ all) => all.reduce((total, one) => total + one, 0);
+      return { idle: sum(times.map((one) => one.idle)), all: sum(times.flatMap((one) => Object.values(one))) };
+    };
+    const before = read();
+    await sleep(ms);
+    const after = read();
+    return round((after.idle - before.idle) / (after.all - before.all), 2);
+  }
+  /**
+   * What this machine does while the app is away: iOS gives an app off the screen only the processor time that nobody else
+   * wants, so a simulator on a busy machine may stand still where a phone goes on.
+   */
+  async function machine() {
+    const [idle, busiest] = await Promise.all([
+      idleShare(20_000),
+      sleep(10_000).then(() => sh("ps", ["-Aceo", "%cpu=,comm=", "-r"])),
+    ]);
+    return {
+      idleShare: idle,
+      busiest: busiest
+        .trim()
+        .split("\n", 5)
+        .map((line) => line.trim()),
+    };
+  }
+
+  let aways = 0;
   /**
    * Runs `begin`, leaves the app for Settings, runs `away` and comes back, while the pages stop as a phone's do. No script
    * may run in a page meanwhile: WebKit keeps a page going for as long as the app waits for one.
@@ -1218,9 +1249,14 @@ if (device) {
     let [leftAt, backAt] = [0, 0];
     /** @type {Record<string, number | null>} */
     let stoppedAfterMs = {};
+    let here;
     try {
+      await waitFor("this machine to be calm", async () => (await idleShare(2000)) > 0.5, 90_000).catch(
+        () => undefined,
+      );
       await begin();
       leftAt = Date.now();
+      const looked = machine();
       await sh("xcrun", ["simctl", "launch", String(device), "com.apple.Preferences"]);
       const stopped = () =>
         Object.fromEntries(
@@ -1228,13 +1264,21 @@ if (device) {
         );
       await away(stopped, leftAt);
       [stoppedAfterMs, backAt] = [stopped(), Date.now()];
+      here = await looked;
     } finally {
       await toFront().finally(phone.end);
+      // What the app said meanwhile, and what iOS and WebKit decided about it.
+      const ofTheApp = `(process == "App" AND category IN {"app", "ProcessSuspension"}) OR (process == "runningboardd" AND eventMessage CONTAINS ":${before.app}")`;
+      const said = ["log", "show", "--style", "compact", "--start", `@${Math.floor(leftAt / 1000)}`];
+      const log = await sh("xcrun", ["simctl", "spawn", String(device), ...said, "--predicate", ofTheApp]).catch(
+        String,
+      );
+      writeFileSync(join(out, `ios-interface-away-${(aways += 1)}.txt`), `${log}\n`);
     }
     assert.equal(await page.run("window.qcStays"), true, "the interface did not load again");
     const after = await state();
     assert.deepEqual([after.core, after.interface], [before.core, before.interface], "both pages lived on");
-    return { leftAt, backAt, stoppedAfterMs };
+    return { leftAt, backAt, stoppedAfterMs, here };
   }
   /** Notes when each reply is in the storage's files, until all are or `untilMs` have passed. @param {number[]} lengths @param {number} leftAt @param {number} untilMs */
   async function watchSaves(lengths, leftAt, untilMs) {
@@ -1279,7 +1323,7 @@ if (device) {
       };
       /** @type {Record<string, number | null>} */
       let savedAfterMs = {};
-      const { leftAt, backAt, stoppedAfterMs } = await whileAway(begin, async (_, left) => {
+      const { leftAt, backAt, stoppedAfterMs, here } = await whileAway(begin, async (_, left) => {
         savedAfterMs = await watchSaves(lengths, left, 183_000);
       });
       const runs = await waitFor("the replies to end in the page", () =>
@@ -1287,6 +1331,7 @@ if (device) {
       );
       report.repliesAway = {
         stoppedAfterMs,
+        here,
         awayMs: backAt - leftAt,
         replies: lengths.map((seconds) => {
           const { pieces, ended, broke, interrupted } = runs[seconds];
@@ -1335,21 +1380,22 @@ if (device) {
     };
     /** @type {Record<string, number | null>} */
     let savedAfterMs = {};
-    const { stoppedAfterMs } = await whileAway(begin, async (stopped, leftAt) => {
+    const { stoppedAfterMs, here } = await whileAway(begin, async (stopped, leftAt) => {
       savedAfterMs = await watchSaves(lengths, leftAt, 40_000);
-      await waitFor("iOS to stop the app after the last", () => stopped().app, 45_000);
+      await waitFor("iOS to stop the app after the last", () => stopped().app, 45_000).catch(note);
     });
-    report.chapterAway = { savedAfterMs, stoppedAfterMs };
+    report.chapterAway = { savedAfterMs, stoppedAfterMs, here };
     note(js(report.chapterAway));
     soft(!Object.values(savedAfterMs).includes(null), "all three replies are saved while the app is off the screen");
+    soft(stoppedAfterMs.app !== null, "iOS stops the app when the last one is written");
   });
 
   await part("idle away", "the app leaves the screen with nothing in hand", async () => {
-    const { stoppedAfterMs } = await whileAway(
+    const { stoppedAfterMs, here } = await whileAway(
       () => sleep(10_000),
       () => sleep(15_000),
     );
-    report.idleAway = { stoppedAfterMs };
+    report.idleAway = { stoppedAfterMs, here };
     note(js(report.idleAway));
     soft(
       Object.values(stoppedAfterMs).every((ms) => ms !== null && ms < 10_000),
