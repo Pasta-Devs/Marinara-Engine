@@ -27,10 +27,21 @@ export interface HostCapabilities {
    * or Docker may run where nobody sits, so its people sign in with a command there instead.
    */
   readonly browserSignIn: boolean;
+  /**
+   * The build holds the packages of Professor Mari's Pi runtime. Every computer's does. The phone build leaves them out
+   * (NODE_ONLY_PACKAGES in scripts/web-core-switch.mjs), so she answers on Classic there.
+   */
+  readonly piRuntime: boolean;
 }
 
 /** Read on every call, as isLiteBuild() is, so a module that reads it at import still does so then. */
 export function getHostCapabilities(): HostCapabilities {
   const packaged = isPackagedDesktopApp();
-  return { childProcesses: true, localModels: !isLiteBuild(), sourceCheckout: !packaged, browserSignIn: packaged };
+  return {
+    childProcesses: true,
+    localModels: !isLiteBuild(),
+    sourceCheckout: !packaged,
+    browserSignIn: packaged,
+    piRuntime: true,
+  };
 }
