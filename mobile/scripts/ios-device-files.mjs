@@ -788,9 +788,36 @@ if (!values.mac) {
   );
   say(`  simctl openurl marinara-core://app/files/list: ${opened}`);
   assert.notEqual(opened, "opened");
-  await simctl("openurl", String(values.device), `${siteOrigin}/?who=safari`);
-  const safari = await waitFor("a page in Safari", () => told.get("safari"), 120_000);
-  say(`  a page in Safari: ${JSON.stringify(safari)}`);
+  // Now and then simctl opens the address without an error, and no page tells its results in two minutes. So the
+  // address is sent again every 20 s until Safari has asked for the page. The counts say whether it ever did.
+  let sends = 0;
+  let sentAt = 0;
+  let refused = "";
+  const send = () => {
+    sends += 1;
+    sentAt = Date.now();
+    return simctl("openurl", String(values.device), `${siteOrigin}/?who=safari`);
+  };
+  const counts = () =>
+    `the address sent ${sends} times${refused}, the page asked for ${asked.filter((address) => address === "/?who=safari").length} times`;
+  await send();
+  /** @type {Promise<unknown>} */
+  let sending = Promise.resolve();
+  const safari = await waitFor(
+    "a page in Safari",
+    () => {
+      // Not waited for: a send that hangs or fails must not hold up the results of an earlier one.
+      if (!asked.includes("/?who=safari") && Date.now() - sentAt >= 20_000)
+        sending = Promise.all([sending, send().catch((error) => (refused = ` (the last error: ${error.message})`))]);
+      const results = told.get("safari");
+      if (!results) throw new Error(counts());
+      return results;
+    },
+    120_000,
+  );
+  // A send that is still under way would open Safari again, over the app of the next check.
+  await sending;
+  say(`  a page in Safari (${counts()}): ${JSON.stringify(safari)}`);
   noAnswer(safari, "Safari");
   reached.safari = safari;
   untouched("Safari");

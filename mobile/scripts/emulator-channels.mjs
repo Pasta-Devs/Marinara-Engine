@@ -15,6 +15,9 @@
 // - while a script on the connect screen runs for 2 seconds, three times: the app's web views share one renderer
 //   process, and pages in it share its main thread;
 // - while something turns on the connect screen, which makes Android draw frame after frame.
+// Beside them, at the same time, it times a socket on 127.0.0.1 between the app and a worker of a web view of its own
+// (emulator-sockets.mjs), then 20 MiB over it, what opening it costs, what becomes of it while the app is away, and who
+// may reach it.
 // emulator-interface.mjs times a request to the real core with something turning on Home.
 // It reports. It fails only when it could not measure: how long is too long is for the change that shortens a wait.
 // The numbers come from an emulator on a PC processor, drawn as in emulator-interface.mjs: they compare the ways with
@@ -44,6 +47,7 @@ import {
   waitFor,
   whileDrawing,
 } from "./emulator-kit.mjs";
+import { openSockets, SOCKET_WAYS, socketLines } from "./emulator-sockets.mjs";
 
 const CORE_ORIGIN = "https://marinara-core.invalid";
 const APP_ORIGIN = "https://localhost";
@@ -51,6 +55,7 @@ const APP_ORIGIN = "https://localhost";
 const PART_MS = 14_000;
 const HOLD_MS = 2_000;
 const HOLDS = 3;
+const TWENTY_MIB = 20 << 20;
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -89,6 +94,7 @@ const WAYS = {
   portAppToPage: "Port on the page's main thread: app to page",
   portWorkerToApp: "Port in the core's worker: worker to app",
   portAppToWorker: "Port in the core's worker: app to worker",
+  ...SOCKET_WAYS,
 };
 /** @typedef {Record<string, Array<[number, number]>>} Waits when each message was sent, on the device's clock, and how long it took */
 
@@ -101,6 +107,7 @@ async function measure(work) {
   const offset = (await clockOffset()).offset;
   report.portFeatures = await driver({ cmd: "ports", ms: PART_MS });
   await sleep(300);
+  const overSockets = sockets.time(PART_MS);
   const answering = request({ path: `/${PART_MS}` });
   await sleep(2_000);
   const result = await work();
@@ -132,6 +139,7 @@ async function measure(work) {
     portAppToPage: between(onPage.pushes),
     portWorkerToApp: between(inWorker.echoes),
     portAppToWorker: between(inWorker.pushes),
+    ...(await overSockets),
   };
   for (const [way, list] of Object.entries(waits)) assert.ok(list.length > 20, `${way} was timed (${list.length})`);
   return { waits, result };
@@ -175,6 +183,9 @@ await core.run(`(async () => {
   return (await import(address)).openChannels(address, "http://${HOST}:${serverPort}/", ${PART_MS});
 })()`);
 await waitFor("the stand-in core", async () => (await state()).state === "ready", 30_000);
+// However this ends, the app and with it the socket probe's server end too.
+process.on("exit", () => adb("shell", "am", "force-stop", PACKAGE));
+const sockets = await openSockets();
 
 say("nothing else going on");
 {
@@ -227,12 +238,39 @@ say("something turning on the connect screen");
   report.turning = { frameMs: result.frameMs, ...spreads(waits) };
   note(JSON.stringify(report.turning));
 }
+
+const socketsStarted = Date.now();
+say("20 MiB each way, nothing else going on");
+{
+  const relay = (/** @type {object} */ ask) => driver({ cmd: "bench", count: 3, ...ask });
+  const up = await relay({ method: "POST", path: "/take", bytes: TWENTY_MIB });
+  const down = await relay({ path: `/send/${TWENTY_MIB}` });
+  report.twentyMiB = {
+    relayUp: Math.round(up.medianMs),
+    relayDown: Math.round(down.medianMs),
+    ...(await sockets.throughput()),
+  };
+  note(JSON.stringify(report.twentyMiB));
+}
+
+say("a socket on 127.0.0.1: opening it, leaving the app, and who may reach it");
+report.sockets = {
+  // Android picks the ports of outgoing connections from this range, so nothing here may count on one in it.
+  outgoingPorts: adb("shell", "cat /proc/sys/net/ipv4/ip_local_port_range 2>&1 || true").replace(/\s+/g, " to "),
+  opening: await sockets.opening(HOLD_MS),
+  away: await sockets.away(),
+  strangers: await sockets.strangers(),
+  reach: await sockets.reach(),
+};
+await sockets.close();
+report.sockets.seconds = Math.round((Date.now() - socketsStarted) / 1000);
+note(`the ports Android gives to outgoing connections: ${report.sockets.outgoingPorts}`);
+note(`the parts about the socket alone took ${report.sockets.seconds} s`);
 core.close();
 app.close();
 
 startApp("--es", "core", "stop");
 await sleep(1_000);
-adb("shell", "am", "force-stop", PACKAGE);
 server.closeAllConnections();
 server.close();
 report.finished = new Date().toISOString();
@@ -250,5 +288,11 @@ for (const [way, name] of Object.entries(WAYS)) {
   );
   console.log(`| ${name} | ${pair(report.still[way])} | ${held} | ${script} | ${pair(report.turning[way])} |`);
 }
+const { twentyMiB } = report;
+console.log("\n| 20 MiB in 64 KiB pieces, in ms (median of three) | To the app | From the app |\n| --- | --- | --- |");
+console.log(`| Through the relay, to a stand-in core | ${twentyMiB.relayDown} | ${twentyMiB.relayUp} |`);
+console.log(`| WebSocket in a worker | ${twentyMiB.socketUp} | ${twentyMiB.socketDown} |`);
+console.log(`| fetch in a worker | ${twentyMiB.fetchUp} | ${twentyMiB.fetchDown} |\n`);
+for (const line of socketLines(report.sockets)) console.log(line.startsWith("|") || !line ? line : `- ${line.trim()}`);
 say("measured");
 process.exit(0);

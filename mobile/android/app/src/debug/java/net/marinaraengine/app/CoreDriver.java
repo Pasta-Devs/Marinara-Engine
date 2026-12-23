@@ -11,6 +11,7 @@ import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -44,9 +45,11 @@ import org.json.JSONObject;
  *     followed by `length` bytes of body. Answers the head as a line of JSON ({"error"} when it failed), then, unless
  *     "discard", the body as frames (a 4-byte big-endian length, then the bytes; 0 ends it, 0xFFFFFFFF says it broke,
  *     with a line of JSON after), then a line of JSON with the hashes, times, reads and what the relay held.
- * {"cmd":"bench", "method", "path", "count", "parallel"}   requests timed here, with no adb between
+ * {"cmd":"bench", "method", "path", "count", "parallel", "bytes"}   requests timed here, with no adb between, each
+ *                                                                    with a body of `bytes` zeros when given
  * {"cmd":"flush"}  {"cmd":"stats"}  {"cmd":"killRenderer"}  {"cmd":"clock"}
  * {"cmd":"hold", "ms"}  {"cmd":"ports", "ms"}  {"cmd":"posts", "ms"}   ChannelProbe's, to measure waits with
+ * {"cmd":"sockets", "do"}   SocketProbe's, to measure a socket on 127.0.0.1 with
  * </pre>
  *
  * Every request goes through CoreRelay, as the interface's will.
@@ -133,6 +136,9 @@ final class CoreDriver {
                     break;
                 case "posts":
                     writeLine(out, ChannelProbe.posts(command.getLong("ms")));
+                    break;
+                case "sockets":
+                    writeLine(out, onMain(() -> SocketProbe.command(CoreEntry.activity, command)));
                     break;
                 default:
                     writeLine(out, new JSONObject().put("error", "no command " + command.optString("cmd")));
@@ -342,9 +348,10 @@ final class CoreDriver {
         int count = command.getInt("count");
         int parallel = Math.max(1, command.optInt("parallel", 1));
         List<String[]> headers = headersOf(command);
+        byte[] upload = command.has("bytes") ? new byte[command.getInt("bytes")] : null;
         Callable<Double> one = () -> {
             long started = System.nanoTime();
-            CoreRelay.Exchange exchange = relay.request(method, path, headers, null);
+            CoreRelay.Exchange exchange = relay.request(method, path, headers, upload == null ? null : new ByteArrayInputStream(upload));
             // Closed however it ends: an answer left unread (an error status) is cancelled or dropped, not held.
             try (InputStream body = exchange.body()) {
                 CoreRelay.Head head = exchange.awaitHead();
