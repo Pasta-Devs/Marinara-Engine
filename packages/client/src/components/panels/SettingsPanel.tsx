@@ -239,6 +239,7 @@ import {
   HOST_DEVICE_FILE_MANAGER_MESSAGE,
   HostDeviceFileManagerError,
   isHostDeviceBrowser,
+  isPrivateConnection,
 } from "../../lib/host-device";
 import { setTapTimingsEnabled, useTapTimingsEnabled } from "../layout/TapTimings";
 import { Spinner } from "@/components/ui/Spinner";
@@ -5907,8 +5908,7 @@ function ProfileImportSettings() {
       elapsedSeconds: 0,
     });
     try {
-      const isLoopbackHost = /^(?:localhost|127\.0\.0\.1|\[::1\])$/i.test(window.location.hostname);
-      if (window.location.protocol !== "https:" && !isLoopbackHost) {
+      if (!isPrivateConnection()) {
         throw new Error(localizeUi("ui.panels.importsettings.profileImportRequiresHttps"));
       }
       const isZip = await isZipFile(file);

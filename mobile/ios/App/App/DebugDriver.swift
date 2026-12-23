@@ -3,8 +3,8 @@ import EngineCore
 import UIKit
 import WebKit
 
-/// A test hook for the checks (AppUITests, mobile/scripts/ios-device-files.mjs and ios-http.mjs), in debug builds only:
-/// release builds compile none of this file, and the Mobile App workflow checks that a release build holds none of its
+/// A test hook for the checks (AppUITests, mobile/scripts/ios-device-files.mjs, ios-http.mjs and ios-interface.mjs), in
+/// debug builds only: release builds compile none of this file, and the Mobile App workflow checks that a release build holds none of its
 /// text. It starts only when the app is launched with MARINARA_DRIVER_PORT in its environment, and then answers HTTP on
 /// that port on the loopback interface (DriverServer in EngineCore):
 ///
@@ -16,6 +16,7 @@ import WebKit
 ///   POST /download {"url": "..."}  downloads that address in the Engine's web view as the app's own download, past
 ///                the check of who offered it, so that only the check of where its answer came from applies
 ///   /core/...    the core's page (CoreDriver in EngineCore)
+///   /interface/...  the Engine on this phone, with its interface (InterfaceDriver in EngineCore)
 ///
 /// The UI test taps, types and reads the screen itself; this is for what it cannot see: the pages' scripts and the
 /// app's own state.
@@ -24,6 +25,8 @@ enum DebugDriver {
     private static var server: DriverServer?
     /// The driver of the core's page, a CoreDriver, from the first request for it: making it opens the Engine's files.
     private static var core: Any?
+    /// The driver of the Engine on this phone, an InterfaceDriver, from the first request for it.
+    private static var interface: Any?
 
     static func startIfAsked(main: MainViewController) {
         guard let port = ProcessInfo.processInfo.environment["MARINARA_DRIVER_PORT"] else { return }
@@ -41,9 +44,22 @@ enum DebugDriver {
             guard #available(iOS 17.4, *) else { return reply(404, ["error": "The core needs iOS 17.4"]) }
             let core = core as? CoreDriver ?? CoreDriver(
                 files: .app, http: .app, own: Bundle.main.url(forResource: "core", withExtension: nil), note: Trace.note,
-                show: { [weak main] page in main?.holdCore(page) })
+                show: { [weak main] page in main?.holdCore(page.webView) })
             self.core = core
             return core.answer(method, path, input, reply)
+        }
+        if path.hasPrefix("/interface/") {
+            guard #available(iOS 17.4, *) else { return reply(404, ["error": "The core needs iOS 17.4"]) }
+            let interface = interface as? InterfaceDriver ?? InterfaceDriver(
+                make: {
+                    LocalEngine.Files.app.flatMap {
+                        LocalEngine(files: $0, plugins: [DeviceFilesPlugin.app, HostHttpPlugin.app], note: Trace.note)
+                    }
+                },
+                show: { [weak main] engine in main?.openThisPhone(engine) },
+                view: { [weak main] in main?.engine?.webView })
+            self.interface = interface
+            return interface.answer(method, path, input, reply)
         }
         switch (method, path) {
         case ("GET", "/state"):

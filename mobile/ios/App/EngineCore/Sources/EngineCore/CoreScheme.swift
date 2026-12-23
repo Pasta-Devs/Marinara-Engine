@@ -70,9 +70,15 @@ public final class CoreReply: @unchecked Sendable {
     // Both on the main thread only.
     private var task: (any WKURLSchemeTask)?
     private let closed: () -> Void
+    private let defaults: [String: String]
 
-    init(_ task: any WKURLSchemeTask, closed: @escaping () -> Void) {
+    /// `defaults` are headers of every answer that sets no other value for them.
+    init(
+        _ task: any WKURLSchemeTask, defaults: [String: String] = ["Cache-Control": "no-store"],
+        closed: @escaping () -> Void
+    ) {
         self.task = task
+        self.defaults = defaults
         self.closed = closed
     }
 
@@ -83,12 +89,15 @@ public final class CoreReply: @unchecked Sendable {
     }
 
     public func head(_ status: Int, _ headers: [String: String] = [:]) {
-        step { task in
+        step { [self] task in
             guard let url = task.request.url,
                   let response = HTTPURLResponse(
                       url: url, statusCode: status, httpVersion: "HTTP/1.1",
-                      headerFields: headers.merging(["Cache-Control": "no-store"]) { given, _ in given })
-            else { return }
+                      headerFields: headers.merging(defaults) { given, _ in given })
+            else {
+                finished()
+                return task.didFailWithError(URLError(.badServerResponse))
+            }
             task.didReceive(response)
         }
     }

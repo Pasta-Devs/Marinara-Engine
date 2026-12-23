@@ -115,8 +115,9 @@ jobs:
       - name: Install the app's packages
         run: pnpm --dir mobile install --frozen-lockfile
 
+      # Not build:ios, which adds the Engine's core and interface: a release build leaves both out.
       - name: Copy the connect screen into the iOS project
-        run: pnpm --dir mobile build:ios
+        run: pnpm --dir mobile sync:ios
 
       # The repository's build number (pnpm version:sync), then this workflow's run number and attempt: every upload
       # gets a new, higher number, a re-run included, and no tracked file changes. Apple takes up to three numbers.
@@ -144,7 +145,7 @@ jobs:
         run: |
           app="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
           mobile/scripts/check-ios-release.sh "$app" mobile/ios/App/App/DebugDriver.swift \
-            mobile/ios/App/EngineCore/Sources/EngineCore/CoreDriver.swift
+            mobile/ios/App/EngineCore/Sources/EngineCore/{CoreDriver,InterfaceDriver,LocalEngine}.swift
           version=$(node --input-type=module -e 'import { phoneAppVersion, readCanonicalVersion } from "./scripts/versioning.mjs"; console.log(phoneAppVersion(await readCanonicalVersion()))')
           id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
           shown=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
@@ -236,7 +237,7 @@ jobs:
           ditto -x -k "$ipa" "$RUNNER_TEMP/ipa"
           app="$RUNNER_TEMP/ipa/Payload/App.app"
           mobile/scripts/check-ios-release.sh "$app" mobile/ios/App/App/DebugDriver.swift \
-            mobile/ios/App/EngineCore/Sources/EngineCore/CoreDriver.swift
+            mobile/ios/App/EngineCore/Sources/EngineCore/{CoreDriver,InterfaceDriver,LocalEngine}.swift
           id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
           shown=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
           shown_build=$(plutil -extract CFBundleVersion raw "$app/Info.plist")

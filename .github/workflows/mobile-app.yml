@@ -12,13 +12,13 @@ name: Mobile App
 # between the core and the app waits for, in numbers. Then the Engine's own interface on that core: Home, a chat, files
 # in and out, and the guards around its server. Then the client: connect to an Engine started on the runner, relaunch
 # straight into it, sign in through the app's own dialog, save files from a stand-in site into Downloads, then change
-# server and see the Engine's Home. The iPhone and iPad app gets the checks of the Engine's files and of the core's
-# HTTP, and the same client checks, on iOS simulators (ios-simulator, see mobile/README.md). Runs when the app, the core
-# bundle's build or this workflow changes. The check job runs the type-check and Prettier for every such change and
-# works out which app the pull request's files reach, from the lists in its step "Find the apps the change reaches": the
-# Android jobs run only for a change that reaches the Android app and the iPhone job only for one that reaches the
-# iPhone app. A job left out shows as skipped. The manual run runs every job, on the branch picked under "Use workflow
-# from".
+# server and see the Engine's Home. The iPhone and iPad app gets the checks of the Engine's files, of the core's HTTP
+# and of the Engine's interface on its core, and the same client checks, on iOS simulators (ios-simulator, see
+# mobile/README.md). Runs when the app, the core bundle's build or this workflow changes. The check job runs the
+# type-check and Prettier for every such change and works out which app the pull request's files reach, from the lists
+# in its step "Find the apps the change reaches": the Android jobs run only for a change that reaches the Android app
+# and the iPhone job only for one that reaches the iPhone app. A job left out shows as skipped. The manual run runs
+# every job, on the branch picked under "Use workflow from".
 on:
   workflow_dispatch:
   pull_request:
@@ -93,24 +93,26 @@ jobs:
                 mobile/android/* | \
                   mobile/build-apk.mjs | \
                   mobile/build-core.mjs | \
-                  mobile/build-client.mjs | \
                   mobile/core/android-* | \
-                  scripts/build-web-core.mjs | \
-                  scripts/web-core-switch.mjs | \
-                  packages/server/src/core-entry.ts | \
-                  packages/server/src/middleware/security-headers.ts | \
                   mobile/scripts/emulator-* | \
                   mobile/scripts/check-android-release.mjs | \
                   mobile/scripts/check-backup-rules.mjs | \
                   scripts/perf/setup-android.sh)
                   android=true ;;
-                # Both: the connect screen both apps copy in, the core's page, the cases both files' checks run, the
-                # test server of both HTTP checks, Capacitor's config, the app's packages, the version checks and
-                # this workflow. Then any other file under mobile/.
+                # Both: the connect screen both apps copy in, the core's page, its bundle and the interface with what
+                # they are built from, the cases both files' checks run, the test server of both HTTP checks, the cases
+                # of both interface checks, Capacitor's config, the app's packages, the version checks and this
+                # workflow. Then any other file under mobile/.
                 mobile/connect/* | \
                   mobile/core/* | \
+                  mobile/build-client.mjs | \
+                  scripts/build-web-core.mjs | \
+                  scripts/web-core-switch.mjs | \
+                  packages/server/src/core-entry.ts | \
+                  packages/server/src/middleware/security-headers.ts | \
                   mobile/scripts/device-files-cases.mjs | \
                   mobile/scripts/http-check-server.mjs | \
+                  mobile/scripts/interface-cases.mjs | \
                   mobile/capacitor.config.json | \
                   mobile/package.json | \
                   mobile/pnpm-lock.yaml | \
@@ -445,16 +447,16 @@ jobs:
           retention-days: 7
 
   # The iPhone and iPad app (mobile/ios/): built for the simulator with signing off, then the checks of the Engine's
-  # files (mobile/scripts/ios-device-files.mjs) and of the core's HTTP (mobile/scripts/ios-http.mjs) on an iPhone
-  # simulator, then its UI tests (mobile/ios/App/AppUITests/) on an iPhone and an iPad simulator against an Engine on
-  # this runner and the stand-in sites of mobile/scripts/ios-sites.mjs. Capacitor 9.2.0 needs Xcode 27, which the
-  # xcode-27 image has.
+  # files (mobile/scripts/ios-device-files.mjs), of the core's HTTP (mobile/scripts/ios-http.mjs) and of the Engine's
+  # interface on its core (mobile/scripts/ios-interface.mjs) on an iPhone simulator, then its UI tests
+  # (mobile/ios/App/AppUITests/) on an iPhone and an iPad simulator against an Engine on this runner and the stand-in
+  # sites of mobile/scripts/ios-sites.mjs. Capacitor 9.2.0 needs Xcode 27, which the xcode-27 image has.
   ios:
     name: ios-simulator
     needs: check
     if: needs.check.outputs.ios == 'true'
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 95
     env:
       ONNXRUNTIME_NODE_INSTALL: skip
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
@@ -484,7 +486,13 @@ jobs:
       - name: Install the app's packages
         run: pnpm --dir mobile install --frozen-lockfile
 
-      - name: Copy the connect screen and the core's page into the iOS project
+      - name: Build Marinara Engine
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      # The core's bundle and the interface are made from the Engine's packages, so they come after its build.
+      - name: Copy the connect screen, the core and the interface into the iOS project
         run: pnpm --dir mobile build:ios
 
       - name: Find the simulators
@@ -546,11 +554,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Build Marinara Engine
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm build
-
       # A throwaway login for this run's server. The simulator shares this machine's network: at 127.0.0.1 the Engine
       # counts it as this computer (no login), and at the runner's network address as another device (the login).
       - name: Start the Engine with a login and the stand-in sites
@@ -599,7 +602,16 @@ jobs:
           node mobile/scripts/ios-http.mjs --device "$IPHONE" \
             --app "$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Runs after a failed check of the files or the HTTP too, so that one run shows all.
+      # Like the two above, it deletes the app at its end. Its stand-in provider runs on this machine.
+      - name: Show the Engine's interface on the iPhone's own core
+        if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
+        timeout-minutes: 25
+        run: |
+          node mobile/scripts/ios-interface.mjs --device "$IPHONE" \
+            --app "$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app" --out "$QC_OUT" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Runs after a failed check above too, so that one run shows all.
       - name: Connect, sign in, save files and check the boundary on the iPhone
         if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
         timeout-minutes: 35
