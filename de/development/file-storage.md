@@ -9,6 +9,7 @@ Marinara legt die Datensätze der Anwendung als JSON-Abbilder unter `DATA_DIR/st
 ```text
 storage/
 ├── manifest.json
+├── message-index-cache.json
 └── tables/
     ├── chats/
     │   ├── <encoded-chat-id>.json
@@ -25,6 +26,8 @@ storage/
 ```
 
 Mit `FILE_STORAGE_DIR` lässt sich das Verzeichnis `storage` überschreiben. Jede Tabellendatei enthält ein JSON-Array. In `manifest.json` stehen die Version des Speicherformats, der Speicherzeitpunkt, die Backend-Kennung und die Anzahl der Datensätze jeder registrierten Tabelle.
+
+`message-index-cache.json` ist ein Cache, der das Starten verkürzt. Der Store muss wissen, zu welchem Chat jede Nachricht gehört, und erfährt das aus den Dateien in `messages`. Ein paar Sekunden nach dem Start legt der Server das Ergebnis in dieser Datei ab, und der nächste Start liest nur die Dateien in `messages`, deren Größe oder Änderungszeit sich geändert hat. Verbindliche Datenquelle bleiben die Dateien in `messages`. Du kannst den Cache jederzeit löschen: Ein Start liest dann alle Dateien in `messages` und schreibt ihn neu. In Backups ist er nicht enthalten.
 
 ### Aufgeteilte Tabellen
 

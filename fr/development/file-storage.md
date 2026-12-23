@@ -9,6 +9,7 @@ Marinara enregistre les lignes de l'application sous forme d'instantanés JSON d
 ```text
 storage/
 ├── manifest.json
+├── message-index-cache.json
 └── tables/
     ├── chats/
     │   ├── <encoded-chat-id>.json
@@ -25,6 +26,8 @@ storage/
 ```
 
 La variable `FILE_STORAGE_DIR` permet de remplacer le dossier `storage`. Chaque fichier de table contient un tableau JSON. Le fichier `manifest.json` conserve la version du format de stockage, l'heure d'enregistrement, l'identifiant du backend et le nombre de lignes de chaque table enregistrée.
+
+`message-index-cache.json` est un cache qui raccourcit les démarrages. Le store doit savoir à quel chat appartient chaque message, et il l'apprend dans les fichiers de `messages`. Quelques secondes après son démarrage, le serveur conserve le résultat dans ce fichier, et le démarrage suivant ne lit que les fichiers de `messages` dont la taille ou la date de modification a changé. Les fichiers de `messages` restent la source de vérité. Tu peux supprimer le cache à tout moment : un démarrage lit alors tous les fichiers de `messages` et l'écrit à nouveau. Les sauvegardes ne l'incluent pas.
 
 ### Tables fragmentées
 
