@@ -16,6 +16,7 @@ import {
   profileImportAssetCheck,
   safeRelativeAssetParts,
 } from "../services/import/profile-import-assets.js";
+import { parseChatBackgroundIndex, restoreChatBackgroundIndex } from "../services/game/chat-background-indexes.js";
 import { parseManifest, restoreManifest } from "../services/mari-db/mari-preview-list.js";
 
 export type ProfileImportAssetStream = {
@@ -90,6 +91,12 @@ async function validateProfileImportAsset(path: string, stagedPath: string, stag
       throw new ProfileImportAssetValidationError(
         `Profile asset ${path} is not a valid list of Professor Mari's pictures.`,
       );
+    }
+    return;
+  }
+  if (check.kind === "background-index") {
+    if (!parseChatBackgroundIndex(await readFile(stagedPath, "utf8"))) {
+      throw new ProfileImportAssetValidationError(`Profile asset ${path} is not a valid index of the backgrounds.`);
     }
     return;
   }
@@ -289,10 +296,13 @@ export async function promoteStagedProfileAssets(
   keepExisting = false,
 ): Promise<void> {
   await prepareImportedAdoptions(dirname(stage.rootDir), stage.assets, undo);
-  // Joined with the list here rather than moved over it, and last: it names the pictures that are in place.
-  const mariList = stage.assets.find((asset) => profileImportAssetCheck(asset.path).kind === "mari-picture-list");
-  const others = stage.assets.filter((asset) => asset !== mariList);
-  for (const asset of mariList ? [...others, mariList] : others) {
+  // Joined with what is here rather than moved over it, and last: each names pictures that are in place.
+  const isJoined = ({ path }: StagedProfileImportAsset) =>
+    ["mari-picture-list", "background-index"].includes(profileImportAssetCheck(path).kind);
+  const moved = stage.assets.filter((asset) => !isJoined(asset));
+  /** The pictures in place, each with the copy of the one it replaced. */
+  const pictures = new Map<string, string | null>();
+  for (const asset of [...moved, ...stage.assets.filter(isJoined)]) {
     await mkdir(dirname(asset.outputPath), { recursive: true });
     asset.hadExistingOutput = existsSync(asset.outputPath);
     if (asset.hadExistingOutput) {
@@ -301,9 +311,14 @@ export async function promoteStagedProfileAssets(
     }
 
     asset.promotionAttempted = true;
-    if (asset === mariList) {
+    const check = profileImportAssetCheck(asset.path);
+    if (check.kind === "mari-picture-list") {
       const first = undo ? "restored" : keepExisting ? "current" : "newest";
       await restoreManifest(await readFile(asset.stagedPath, "utf8"), first);
+      continue;
+    }
+    if (check.kind === "background-index") {
+      await restoreChatBackgroundIndex(check.index, await readFile(asset.stagedPath, "utf8"), pictures);
       continue;
     }
     try {
@@ -314,6 +329,7 @@ export async function promoteStagedProfileAssets(
       await rm(asset.outputPath, { force: true });
       await rename(asset.stagedPath, asset.outputPath);
     }
+    if (check.kind === "image") pictures.set(asset.path, asset.hadExistingOutput ? asset.backupPath : null);
   }
 }
 

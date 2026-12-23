@@ -1,5 +1,6 @@
 // Which asset paths a profile import may restore, and the check each file must pass first. Staging, promoting and
 // rolling back the files lives in platform/profile-import-staging.ts.
+import type { ChatBackgroundIndexPath } from "../game/chat-background-indexes.js";
 
 export class ProfileImportAssetValidationError extends Error {}
 
@@ -50,6 +51,7 @@ function isProfileVideoAssetPath(path: string): boolean {
 export type ProfileImportAssetCheck =
   | { kind: "sprite-catalog" }
   | { kind: "mari-picture-list" }
+  | { kind: "background-index"; index: ChatBackgroundIndexPath }
   | { kind: "empty-marker" }
   | { kind: "video" }
   | { kind: "image"; policy: { allowSvg?: boolean } }
@@ -61,6 +63,14 @@ export function profileImportAssetCheck(path: string): ProfileImportAssetCheck {
   if (/^sprites\/[^/]+\/catalog\.json$/u.test(normalized)) return { kind: "sprite-catalog" };
   // The list of Professor Mari's pictures (mari-preview-list.ts): the Engine shows one only while this names it.
   if (normalized === "gallery/mari-images/manifest.json") return { kind: "mari-picture-list" };
+  // What the Engine records about the background library's pictures (chat-background-indexes.ts).
+  if (
+    normalized === "backgrounds/scenes.json" ||
+    normalized === "backgrounds/gallery-links.json" ||
+    normalized === "backgrounds/weather-masks/masks.json"
+  ) {
+    return { kind: "background-index", index: normalized };
+  }
   // The game-asset seeder drops an empty `.native` marker into every bundled
   // asset directory and profile exports archive those directories verbatim.
   // Tolerate exactly that marker — empty, dot-prefixed, never served as

@@ -16,7 +16,7 @@ import { isStockMarinaraUniversalPreset, type ExportEnvelope } from "@marinara-e
 import { getDataDir } from "../../utils/data-dir.js";
 import { flushDB, type DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
-import { ProfileImportAssetValidationError } from "../import/profile-import-assets.js";
+import { ProfileImportAssetValidationError, profileImportAssetCheck } from "../import/profile-import-assets.js";
 import {
   cleanupStagedProfileAssets,
   compareOriginalsWithCopy,
@@ -620,7 +620,15 @@ export async function readUndoImportInput(undoRecord: ProfileImportUndoRecord): 
   if (!safetyData || !isProfileStorageSnapshot(safetyData.fileStorage)) {
     throw new ProfileImportRequestError("The safety copy from before the last import could not be read.");
   }
-  safetyData.fileStorage = onlyRowsAndFilesWritten(safetyData.fileStorage, undoRecord);
+  const restored = onlyRowsAndFilesWritten(safetyData.fileStorage, undoRecord);
+  // An index of the background library that the import made: there was none before, which reads as an empty one. Put
+  // back as that, it takes out what the import recorded about the pictures this undo puts back.
+  for (const path of undoRecord.files) {
+    if (profileImportAssetCheck(path).kind !== "background-index") continue;
+    if (restored.files.some((file) => file.path === path)) continue;
+    restored.files.push({ path, size: 2, data: Buffer.from("{}").toString("base64") });
+  }
+  safetyData.fileStorage = restored;
   // The copy's asset check covered every file; only the ones being put back matter here.
   const filesWritten = new Set(undoRecord.files);
   importInput.warnings = importInput.warnings?.filter(

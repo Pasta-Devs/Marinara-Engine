@@ -28,6 +28,10 @@ import {
   movedProfileAssetPaths,
   type MovedPackageFolder,
 } from "./moved-package-folders.js";
+
+/** A picture the background library's indexes can name (chat-background-indexes.ts). */
+const BACKGROUND_PICTURE_PATH = /^(?:backgrounds|gallery\/(?:characters|personas))\/.+\.(?:avif|gif|jpe?g|png|webp)$/iu;
+
 /** What one import wrote: row keys by table, and file paths. Undo restores only these from the safety copy. */
 export type ProfileImportWrites = { rows: Record<string, string[]>; files: string[] };
 
@@ -181,11 +185,19 @@ export async function withoutWhatAlreadyExists(
     const path = normalizeProfileAssetPath(file?.path);
     return path?.startsWith(mariFolder) && !isMariList(path) && !listedHere.has(path.slice(mariFolder.length));
   });
+  // The background library's indexes are joined with those here too (restoreChatBackgroundIndex). They bring what the
+  // Engine knew about the pictures the import adds, so they count as missing while the profile has a picture of the
+  // library, or of a card's gallery, that isn't here.
+  const bringsBackgrounds = profileFiles.some((file) => {
+    const path = normalizeProfileAssetPath(file?.path);
+    return !!path && BACKGROUND_PICTURE_PATH.test(path) && !profileAssetExists(dataDir, path);
+  });
   const files = profileFiles.filter((file) => {
     const path = normalizeProfileAssetPath(file?.path);
     if (!path) return true;
     if (hasMemoryVault && isLongTermMemoryAssetPath(path)) return false;
     if (isMariList(path)) return bringsMariPictures;
+    if (profileImportAssetCheck(path).kind === "background-index") return bringsBackgrounds;
     return !profileAssetExists(dataDir, restoreAt.get(path) ?? path);
   });
   return { ...snapshot, tables, files };
