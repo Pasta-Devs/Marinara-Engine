@@ -53,8 +53,12 @@ test("the worker shows a notification where the page may not, and a click brings
       return { title: notification.title, tag: notification.tag, actions };
       /* eslint-enable @typescript-eslint/no-explicit-any */
     });
+  const stillShown = () =>
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as above
+    worker!.evaluate(async () => (await (globalThis as any).registration.getNotifications()).length);
   const alice = { title: "New message from Alice", tag: "chat-1" };
   expect(await click()).toEqual({ ...alice, actions: ["focus /"] });
+  await expect.poll(stillShown, "a clicked notification goes away").toBe(0);
 
   // The next reply arrives, and the person closes Marinara before clicking.
   await page.evaluate(async () => {
@@ -63,6 +67,7 @@ test("the worker shows a notification where the page may not, and a click brings
   });
   await page.close();
   expect(await click()).toEqual({ ...alice, actions: ["open /"] });
+  await expect.poll(stillShown, "a clicked notification goes away").toBe(0);
   await browser.close();
 });
 

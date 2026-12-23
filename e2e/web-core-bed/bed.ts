@@ -168,7 +168,8 @@ function sendFile(request: IncomingMessage, response: ServerResponse, file: stri
 
 /** The client's build, as the Node server serves it beside its routes, with what `clientPage` gives as its index.html. */
 function serveClient(request: IncomingMessage, response: ServerResponse, dist: string, clientPage: () => string) {
-  const pathname = decodeURIComponent(new URL(request.url ?? "/", "http://relay").pathname);
+  const url = new URL(request.url ?? "/", "http://relay");
+  const pathname = decodeURIComponent(url.pathname);
   // A folder's address serves its index.html, as @fastify/static's "/" does.
   const file = resolve(dist, `.${pathname}${pathname.endsWith("/") ? "index.html" : ""}`);
   const isFile =
@@ -184,7 +185,7 @@ function serveClient(request: IncomingMessage, response: ServerResponse, dist: s
       name === "manifest.json"
         ? { "cache-control": "no-store, no-cache, must-revalidate", pragma: "no-cache", expires: "0" }
         : file.startsWith(`${dist}${sep}assets${sep}`) ||
-            (file.startsWith(join(dist, "sprites/mari", sep)) && request.url?.includes("?v="))
+            (file.startsWith(join(dist, "sprites/mari", sep)) && url.searchParams.has("v"))
           ? { "cache-control": "public, max-age=31536000, immutable" }
           : /\.(?:avif|gif|ico|jpe?g|png|svg|webp)$/u.test(name)
             ? { "cache-control": "public, max-age=86400" }
