@@ -584,6 +584,9 @@ let closeLogFile = () => {};
 let move = null;
 /** The move's dialogs or the question about the old folder are open, or it is being removed: no other move starts. */
 let settlingMove = false;
+/** A move the person said yes to waits for the server to be ready. */
+let moveWaiting = false;
+const moving = () => settlingMove || moveWaiting || move !== null;
 /** The question about the old folder was asked in this run of the app. */
 let askedAboutOldFolder = false;
 /** @type {string | null} The folder this run of the app moved the data from. */
@@ -594,6 +597,8 @@ let newVersion = null;
 let updating = null;
 /** @type {import("./updates.mjs").Update | null} The downloaded update the server is being stopped for. */
 let installing = null;
+/** @type {string | undefined} What the running server keeps in the program's own folder, which an update replaces. */
+let inProgramFolder;
 
 /**
  * Copies everything this process writes to stdout and stderr, its server's output included, into the log file. Once
@@ -931,11 +936,13 @@ function startAppImageLater(appImage) {
   const script =
     'for fd in /proc/self/fd/*; do fd=${fd##*/}; [ "$fd" -le 2 ] || eval "exec $fd>&-"; done; ' +
     'read -r _; exec "$0" "$@" </dev/null';
-  spawn("bash", ["-c", script, appImage, ...process.argv.slice(1)], {
+  const starter = spawn("bash", ["-c", script, appImage, ...process.argv.slice(1)], {
     detached: true,
     stdio: ["pipe", "ignore", "ignore"],
     env: Object.fromEntries(env),
-  }).unref();
+  });
+  starter.on("error", (error) => process.stderr.write(`The app cannot start itself again: ${error}\n`));
+  starter.unref();
 }
 
 /**
@@ -993,6 +1000,7 @@ async function superviseServer() {
   while (true) {
     const startedAt = Date.now();
     if (!loadConnection()) return;
+    inProgramFolder = dataInProgramFolder();
     // ponytail: fork with ELECTRON_RUN_AS_NODE, not utilityProcess, because the server speaks Node's IPC (its ready
     // message, the stop message) and starts process.execPath for its own Node helpers. A packaged app must keep
     // Electron's RunAsNode fuse on, or move this to utilityProcess with a parentPort bridge.
@@ -1570,7 +1578,7 @@ async function pickFolder(title, message) {
 
 /** The tray's Move data folder: the picker, what the app would do or why it cannot, then the server's stop. */
 async function chooseNewPlace() {
-  if (settlingMove || move || updating || quitting || !dataDir) return;
+  if (moving() || updating || quitting || !dataDir) return;
   settlingMove = true;
   try {
     const from = dataDir;
@@ -1609,7 +1617,9 @@ async function chooseNewPlace() {
       if (answer !== text.move || !("to" in place)) continue;
       const { to } = place;
       // The server may have restarted meanwhile: one that is starting does not hear the stop message yet.
+      moveWaiting = true;
       return whenServerReady(() => {
+        moveWaiting = false;
         if (quitting) return;
         move = { from, to, placed: false };
         if (window) waitingForServer.add(showWindow);
@@ -2076,7 +2086,7 @@ async function askAboutUpdate(asked = false) {
     newVersion &&
     !updating &&
     !quitting &&
-    (asked || (!quiet && settings.updateAskedFor !== newVersion && !settlingMove && !move && visibleWindow()));
+    (asked || (!quiet && settings.updateAskedFor !== newVersion && !moving() && visibleWindow()));
   // The question is open already, maybe behind another window.
   if (askingAboutUpdate && asked) return showWindow();
   if (askingAboutUpdate || !mayAskNow()) return;
@@ -2118,11 +2128,15 @@ function dataInProgramFolder() {
   return [dataDir ?? "", envFile, store].find((path) => placeIn(programFolder, path) !== null);
 }
 
+/** Why no update may start or be installed now, or null. */
+function updateRefusal() {
+  if (moving()) return text.updateDuringMove;
+  return inProgramFolder ? text.dataInProgram(inProgramFolder, programFolder) : null;
+}
+
 /** The person's yes: downloads the update and checks it, then stops the server. Until then nothing has changed. */
 async function installUpdate(/** @type {string} */ version) {
-  const inProgram = dataInProgramFolder();
-  const refusal =
-    settlingMove || move ? text.updateDuringMove : inProgram ? text.dataInProgram(inProgram, programFolder) : null;
+  const refusal = updateRefusal();
   if (refusal) return showOnceReady("warning", text.notUpdated, refusal);
   updating = version;
   updateTrayMenu();
@@ -2156,6 +2170,12 @@ async function installUpdate(/** @type {string} */ version) {
   // The server may have restarted meanwhile: one that is starting does not hear the stop message yet.
   whenServerReady(() => {
     if (quitting) return;
+    // After a restart of its own the server may keep its data somewhere else.
+    const late = updateRefusal();
+    if (late) {
+      ready.discard();
+      return updateStopped(late);
+    }
     installing = ready;
     if (window) waitingForServer.add(showWindow);
     window?.destroy();

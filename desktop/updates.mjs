@@ -16,11 +16,11 @@ import {
   lstatSync,
   mkdtempSync,
 } from "node:fs";
-import { chmodSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { chmodSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { syncRenames } from "./take-over.mjs";
@@ -203,10 +203,22 @@ export const downloadsFolder = () =>
   );
 
 const BESIDE = ".marinara-update-";
-/** Removes the copies of a new AppImage beside the running one that were never put in place. */
+const COPY = "new.AppImage";
+/**
+ * Removes the copies of a new AppImage beside the running one that were never put in place: only the file the app puts
+ * into such a folder, and the folder only when nothing else is in it. The folder beside belongs to the person.
+ */
 function removeCopies(/** @type {string} */ folder) {
-  for (const name of readdirSync(folder)) {
-    if (name.startsWith(BESIDE)) rmSync(join(folder, name), { recursive: true, force: true });
+  for (const entry of readdirSync(folder, { withFileTypes: true })) {
+    if (entry.isDirectory() && entry.name.startsWith(BESIDE)) removeCopy(join(folder, entry.name));
+  }
+}
+function removeCopy(/** @type {string} */ beside) {
+  try {
+    rmSync(join(beside, COPY), { force: true });
+    rmdirSync(beside);
+  } catch {
+    // Something else is in it, or this account may not remove it: it stays.
   }
 }
 
@@ -271,12 +283,24 @@ export async function downloadUpdate({ releases, version, session, quiet, signal
     updater.verifyUpdateCodeSignature = (publishers, file) => publisherProblem(file, publishers, version);
   }
   const cancellation = new CancellationToken();
-  const cancel = () => cancellation.cancel();
-  signal.addEventListener("abort", cancel);
+  /** @type {Promise<never>} */
+  const cancelled = new Promise((_done, fail) => {
+    signal.addEventListener("abort", () => {
+      cancellation.cancel();
+      fail(signal.reason);
+    });
+  });
+  cancelled.catch(() => undefined);
+  // MacUpdater hands the zip over through a server on this computer, which would go on listening.
+  const discard = () => {
+    if (updater instanceof MacUpdater) updater["closeServerIfExists"]();
+  };
   updater.on("download-progress", ({ transferred, total }) => onProgress(transferred, total));
   try {
     const name = installerName(version, kind === "nsis" ? "exe" : kind === "squirrel" ? "zip" : "AppImage");
-    const info = (await updater.checkForUpdates())?.updateInfo;
+    signal.throwIfAborted();
+    // electron-updater has no way to cancel this request, so Cancel stops waiting for its answer.
+    const info = (await Promise.race([updater.checkForUpdates(), cancelled]))?.updateInfo;
     const file = info?.files?.find(({ url }) => url === name);
     if (info?.version !== version || !file || Buffer.from(String(file.sha512), "base64").length !== 64) {
       throw new UpdateError("unreadable", `The update file of ${version} does not name ${name} with its hash`);
@@ -286,14 +310,13 @@ export async function downloadUpdate({ releases, version, session, quiet, signal
     signal.throwIfAborted();
     const [downloaded] = await updater.downloadUpdate(cancellation);
     signal.throwIfAborted();
-    if (kind === "nsis") return { install: () => startInstaller(downloaded, quiet), discard() {} };
+    if (kind === "nsis") return { install: () => startInstaller(downloaded, quiet), discard };
     if (kind === "appimage")
       return await putBeside(downloaded, /** @type {string} */ (appImageFile()), file.sha512, signal);
-    return { install: () => changeWithSquirrel(updater), discard() {} };
+    return { install: () => changeWithSquirrel(updater), discard };
   } catch (error) {
+    discard();
     throw error instanceof UpdateError ? error : updaterError(/** @type {any} */ (error));
-  } finally {
-    signal.removeEventListener("abort", cancel);
   }
 }
 
@@ -381,9 +404,9 @@ async function putBeside(downloaded, running, sha512, signal) {
   const folder = dirname(running);
   removeCopies(folder);
   const beside = mkdtempSync(join(folder, BESIDE));
-  const discard = () => rmSync(beside, { recursive: true, force: true });
+  const discard = () => removeCopy(beside);
   try {
-    const copy = join(beside, basename(running));
+    const copy = join(beside, COPY);
     const hash = createHash("sha512");
     const hashed = new Transform({
       transform(chunk, _encoding, next) {

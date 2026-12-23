@@ -870,7 +870,9 @@ try {
     shell.relaunch = recorded;
     // An AppImage starts its next copy through a shell.
     const childProcess = process.getBuiltinModule("node:child_process");
-    childProcess.spawn = /** @type {any} */ ((/** @type {unknown[]} */ ...args) => (recorded(...args), { unref() {} }));
+    childProcess.spawn = /** @type {any} */ (
+      (/** @type {unknown[]} */ ...args) => (recorded(...args), { on() {}, unref() {} })
+    );
     process.getBuiltinModule("node:module").syncBuiltinESMExports();
   });
   // A switch that cannot be saved (a folder in the way of the new file) is set back and says so, with no restart.

@@ -538,7 +538,18 @@ try {
         )
       : randomBytes(3_000_000);
   const { tagFile, file, name } = release(newer, good);
+  const [leftover, own] = ["abc123", "notes"].map((end) => join(dirname(appImage), `.marinara-update-${end}`));
+  for (const [folder, content] of [
+    [leftover, "new.AppImage"],
+    [own, "notes.txt"],
+  ]) {
+    mkdirSync(folder);
+    writeFileSync(join(folder, content), "");
+  }
   await start({ installed: true });
+  await until(() => !existsSync(leftover), "a copy that an update left beside the AppImage is removed");
+  assert.deepEqual(readdirSync(own), ["notes.txt"], "a folder with something else in it stays");
+  rmSync(own, { recursive: true });
   assert.equal((await nextDialog()).buttons[0], "Install and restart");
   const downloads = join(
     process.platform === "darwin" ? join(scratch, "Library", "Caches") : cache,
@@ -610,6 +621,17 @@ try {
   assert.equal(elsewhereAsked, 0, "no request reached another server");
   elsewhere.close();
 
+  // Cancel, while GitHub does not answer.
+  release(newer, good);
+  let silent = false;
+  routes.set(tagFile, () => void (silent = true));
+  await install();
+  await until(() => silent, "the update file is asked for");
+  await act(`void require("electron").BrowserWindow.getAllWindows().forEach((window) =>
+    window.webContents.executeJavaScript("document.getElementById('cancel')?.click()"))`);
+  assert.match((await nextDialog()).detail, /^The download was cancelled\./u);
+  await untouched(1);
+
   // Cancel, once the window shows how much has arrived.
   release(newer, good);
   /** @type {import("node:http").ServerResponse | null} */
@@ -672,7 +694,9 @@ try {
     assert.match(refused.detail, /server did not stop cleanly/u, "a last save that the disk refused");
     assert.equal(await act("smoke.servers"), 3);
     await until(serverUp, "the server runs again");
-    kept = (await api(`/chats/${chat.id}/messages`)).length;
+    const left = (await api(`/chats/${chat.id}/messages`)).map((/** @type {any} */ { content }) => content);
+    assert.equal(left[0], "Written before the update.", "what was saved before is there");
+    kept = left.length;
   }
   console.log("[update] No install while the data folder moves, or after a stop that did not save everything.");
 
@@ -696,6 +720,25 @@ try {
   await afterInstall(0);
   await quit();
   console.log("[update] The update starts after the server's clean stop, and the chat is there after it.");
+
+  // A server that has its store in the program's folder, which an update replaces, though its .env names no place there
+  // any more.
+  const inProgram = join(dirname(packaged), "update-smoke-store");
+  const env = readFileSync(join(data, ".env"), "utf8");
+  writeFileSync(join(data, ".env"), `${env}FILE_STORAGE_DIR=${inProgram.replaceAll("\\", "/")}\n`);
+  try {
+    await start({ installed: true });
+    writeFileSync(join(data, ".env"), env);
+    await until(async () => (await entry("update")) !== null, "the check finds the new version");
+    asked();
+    await install();
+    assert.match((await nextDialog()).detail, /is inside the app's own program folder/u);
+    assert.deepEqual(asked(), [], "nothing is downloaded");
+    await quit();
+  } finally {
+    rmSync(inProgram, { recursive: true, force: true, maxRetries: 10 });
+  }
+  console.log("[update] No update while the server's data is in the program's own folder.");
 
   /**
    * What each system does with the test's file. On Linux it is the new AppImage and starts, and the old app is started
@@ -729,6 +772,7 @@ try {
     }
     const contents = (await api(`/chats/${chat.id}/messages`)).map((/** @type {any} */ { content }) => content);
     assert.equal(contents.length, messages, `the chat has its ${messages} messages: ${contents.join(" | ")}`);
+    assert.equal(contents[0], "Written before the update.");
     assert.equal(contents.at(-1), "Saved by the stop before the install.");
   }
   console.log("[update] Update smoke passed.");
