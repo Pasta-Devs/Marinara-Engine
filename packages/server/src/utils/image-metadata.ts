@@ -63,7 +63,9 @@ export function pngOrientation(bytes: Uint8Array): number {
     // "II" is little-endian, "MM" big-endian. The first list of fields holds the picture's own.
     const little = exif[0] === 0x49;
     const list = data.getUint32(4, little);
-    for (let field = list + 2; field + 12 <= exif.length; field += 12) {
+    if (list + 2 > exif.length) continue;
+    const end = Math.min(exif.length, list + 2 + data.getUint16(list, little) * 12);
+    for (let field = list + 2; field + 12 <= end; field += 12) {
       if (data.getUint16(field, little) === 0x0112) return data.getUint16(field + 8, little);
     }
   }

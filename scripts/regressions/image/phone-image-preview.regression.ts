@@ -2,7 +2,8 @@
 // services/image/image-thumbnail.ts bundled as the phone build bundles it, with platform-web/image-preview.ts as the
 // maker, over an in-memory store for the phone's files. The web view's decoder and canvas are stood in for by sharp,
 // once as an engine that encodes WebP and once as one that answers PNG when asked for it, as WebKit does. Checked:
-// - the size, type, name, transparency and orientation of a preview in both engines, and that none is made twice;
+// - the size, type, name, transparency and orientation of a preview in both engines, that none is decoded at its full
+//   size and that none is made twice;
 // - which pictures keep their original, that no animated one is decoded, and that a failure is logged once;
 // - that one picture at a time is decoded, however many are asked for.
 // e2e/web-core-bed/image-previews.bed.ts checks the same in Chromium and WebKit themselves, and
@@ -14,7 +15,7 @@ import { bundleWithSwitch } from "../../web-core-switch.mjs";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
 import { loadPhoneBundle } from "../fixtures/phone-bundle.ts";
-import { previewPictures, sharp } from "../fixtures/preview-pictures.ts";
+import { pngChunk, previewPictures, sharp } from "../fixtures/preview-pictures.ts";
 
 type Phone = Pick<typeof import("../../../packages/server/src/platform-web/device-files.ts"), "openDeviceFiles"> &
   Pick<typeof import("../../../packages/server/src/platform-web/host-settings.ts"), "provideHostSettings"> & {
@@ -59,14 +60,15 @@ assert.deepEqual(found.missing, []);
 // ── The web view ──
 
 type Pixels = { width: number; height: number; data: Uint8ClampedArray };
-/** What the web view was asked since the last reset: decodes, the most open at once, and the types encoded. */
-const asked = { decodes: 0, open: 0, mostOpen: 0, types: [] as string[] };
-const resetAsked = () => Object.assign(asked, { decodes: 0, open: 0, mostOpen: 0, types: [] });
+/** What the web view was asked since the last reset: decodes, at full size and the most open at once, and types. */
+const asked = { decodes: 0, atFullSize: 0, open: 0, mostOpen: 0, types: [] as string[] };
+const resetAsked = () => Object.assign(asked, { decodes: 0, atFullSize: 0, open: 0, mostOpen: 0, types: [] });
 
 /** The picture functions of an engine that encodes `types`, and answers PNG when asked for another. */
 function standInForWebView(types: string[]) {
   const createImageBitmap = async (blob: Blob, options: { resizeWidth?: number; resizeHeight?: number } = {}) => {
     asked.decodes += 1;
+    if (!options.resizeWidth && !options.resizeHeight) asked.atFullSize += 1;
     asked.open += 1;
     asked.mostOpen = Math.max(asked.mostOpen, asked.open);
     const bytes = Buffer.from(await blob.arrayBuffer());
@@ -151,7 +153,14 @@ const files: Record<string, Uint8Array> = {
   "photo.png": pictures.photo,
   "avatar.png": pictures.avatar,
   "turned.jpg": pictures.turned,
+  "turned.avif": pictures.turnedAvif,
   "turned.png": pictures.turnedPng,
+  // An EXIF block with one field, a width, and then what would read as a turn if the block's own count were ignored.
+  "upright.png": Buffer.concat([
+    pictures.photo.subarray(0, 33),
+    pngChunk("eXIf", Buffer.from("49492a00080000000100000103000100000040060000120100000000000006000000", "hex")),
+    pictures.photo.subarray(33),
+  ]),
   "animated.png": pictures.animatedPng,
   "animated.webp": pictures.animatedWebp,
   // An AVIF's first box, of an image sequence whose first brand is a picture's.
@@ -206,7 +215,9 @@ try {
           for (const { file, extension, shown } of [
             { file: "photo.png", extension: opaque, shown: [1600, 1200] },
             { file: "avatar.png", extension: clear, shown: [1200, 1200] },
+            { file: "upright.png", extension: opaque, shown: [1600, 1200] },
             { file: "turned.jpg", extension: opaque, shown: [800, 1600] },
+            { file: "turned.avif", extension: opaque, shown: [800, 1600] },
           ]) {
             const path = await phone.previewOf(file, width);
             assert.equal(path, nameOf(file, width, extension));
@@ -222,14 +233,14 @@ try {
               assert.equal((await pixelAt(bytes, 0.02, 0.02))[3], 0, "transparent around the disc");
               assert.equal((await pixelAt(bytes, 0.5, 0.5))[3], 255);
             }
-            if (file === "turned.jpg") {
+            if (file.startsWith("turned")) {
               const [red, , blue] = await pixelAt(bytes, 0.9, 0.1);
               assert.ok(red! > 200 && blue! < 60, "the red corner is at the top right, as the metadata turns it");
             }
           }
         }
-        assert.equal(asked.decodes, 6);
-        assert.equal(asked.types.filter((type) => type === "image/webp").length, opaque === "webp" ? 6 : 1);
+        assert.deepEqual([asked.decodes, asked.atFullSize], [10, 0]);
+        assert.equal(asked.types.filter((type) => type === "image/webp").length, opaque === "webp" ? 10 : 1);
         assert.deepEqual(phone.warnings, []);
 
         // The kept file answers from now on, and after the app starts again.
@@ -240,7 +251,7 @@ try {
           assert.equal(await at.previewOf("avatar.png", 1024), nameOf("avatar.png", 1024, clear));
         }
         assert.equal(asked.decodes, 0);
-        assert.equal(previewsKept(backend).length, 6);
+        assert.equal(previewsKept(backend).length, 10);
       },
     })),
     {

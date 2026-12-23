@@ -11,7 +11,7 @@ export const sharp: any = requireFromServer("sharp");
 const drawn = (width: number, height: number, shapes: string) =>
   sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${shapes}</svg>`));
 
-function pngChunk(type: string, data: Buffer) {
+export function pngChunk(type: string, data: Buffer) {
   const chunk = Buffer.alloc(data.length + 12);
   chunk.writeUInt32BE(data.length);
   chunk.write(type, 4, "ascii");
@@ -53,6 +53,11 @@ export async function previewPictures() {
     turned: (await drawn(1600, 800, corner)
       .withMetadata({ orientation: 6 })
       .jpeg({ quality: 92 })
+      .toBuffer()) as Buffer,
+    /** The same picture and turn as an AVIF, whose size is in no place the server reads. */
+    turnedAvif: (await drawn(1600, 800, corner)
+      .withMetadata({ orientation: 6 })
+      .avif({ effort: 0 })
       .toBuffer()) as Buffer,
     /** The same turn, in a PNG's EXIF block. */
     turnedPng: (await drawn(1600, 800, corner).withMetadata({ orientation: 6 }).png().toBuffer()) as Buffer,

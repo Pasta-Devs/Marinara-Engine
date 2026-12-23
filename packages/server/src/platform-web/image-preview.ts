@@ -11,7 +11,12 @@
 // WebKit decodes on the worker's thread, so the core answers nothing else meanwhile; Chromium encodes there.
 import type * as Platform from "../platform/image-preview.js";
 import { logRateLimited } from "../lib/log-rate-limit.js";
-import { isStillPng, pngOrientation, readImageDimensionsFromBuffer } from "../utils/image-metadata.js";
+import {
+  isStillPng,
+  pngOrientation,
+  readImageDimensionsFromBuffer,
+  type ImageDimensions,
+} from "../utils/image-metadata.js";
 import { isAllowedImageBuffer } from "../utils/image-sniffing.js";
 import type { WebVersionOf } from "./shape.js";
 import type * as Web from "./image-preview.js";
@@ -37,21 +42,18 @@ export const makeImagePreview: typeof Platform.makeImagePreview = async (read, w
   let canvas: OffscreenCanvas | undefined;
   try {
     const bytes = await read();
-    if (!showsOnePicture(bytes)) return null;
-    // An AVIF's header is not read, so it is decoded at its full size.
-    const size = readImageDimensionsFromBuffer(bytes);
-    if (size && Math.max(size.width, size.height) <= width) return null;
-    const picture = new Blob([bytes]);
-    bitmap = !size
-      ? await createImageBitmap(picture)
-      : size.width >= size.height
-        ? await createImageBitmap(picture, { resizeWidth: width, resizeQuality: "medium" })
-        : await createImageBitmap(picture, { resizeHeight: width, resizeQuality: "medium" });
-    // The file's own proportions: an engine rounds up the side it was not given.
-    const { width: across, height: down } = size ?? bitmap;
-    const longer = Math.max(across, down);
+    const size = stillPictureSize(bytes);
+    if (!size) return null;
+    const longer = Math.max(size.width, size.height);
     if (longer <= width) return null;
-    const shorter = Math.max(1, Math.round((Math.min(across, down) * width) / longer));
+    const wide = size.width >= size.height;
+    bitmap = await createImageBitmap(new Blob([bytes]), {
+      resizeWidth: wide ? width : undefined,
+      resizeHeight: wide ? undefined : width,
+      resizeQuality: "medium",
+    });
+    // The file's own proportions: an engine rounds up the side it was not given.
+    const shorter = Math.max(1, Math.round((Math.min(size.width, size.height) * width) / longer));
     canvas = bitmap.width >= bitmap.height ? new OffscreenCanvas(width, shorter) : new OffscreenCanvas(shorter, width);
     // Drawn in memory rather than on the GPU: its pixels are read back at once.
     const context = canvas.getContext("2d", { willReadFrequently: true });
@@ -78,25 +80,49 @@ export const makeImagePreview: typeof Platform.makeImagePreview = async (read, w
 };
 
 /**
- * Whether the bytes are one still picture that the web view shows as it shows the original, from the file's own header.
- * False when that cannot be told: a GIF, and a WebP or AVIF marked as animated, whatever number of frames it holds.
+ * The size of the picture as it is stored, from the file's own header, when that is one still picture the web view
+ * shows here as it shows the original. Null when that cannot be told: a GIF, and a WebP or AVIF marked as animated,
+ * whatever number of frames it holds.
  */
-function showsOnePicture(bytes: Uint8Array): boolean {
-  const text = (start: number, end: number) => String.fromCharCode(...bytes.subarray(start, end));
+function stillPictureSize(bytes: Uint8Array): ImageDimensions | null {
   switch (isAllowedImageBuffer(bytes)?.ext) {
     case "jpg":
-      return true;
+      return readImageDimensionsFromBuffer(bytes);
     case "png":
       // Chromium 124 turns a PNG by its EXIF block in a page but not here, so a preview would lie on its side.
-      return isStillPng(bytes) && pngOrientation(bytes) === 1;
+      return isStillPng(bytes) && pngOrientation(bytes) === 1 ? readImageDimensionsFromBuffer(bytes) : null;
     case "webp":
-      return !(text(12, 16) === "VP8X" && bytes[20]! & 0b10);
+      return nameAt(bytes, 12) === "VP8X" && bytes[20]! & 0b10 ? null : readImageDimensionsFromBuffer(bytes);
     case "avif":
-      // The brands of the file's first box, which is far shorter; "avis" is an image sequence's.
-      return !text(8, 256).includes("avis");
+      return stillAvifSize(bytes);
     default:
-      return false;
+      return null;
   }
+}
+
+const nameAt = (bytes: Uint8Array, at: number) => String.fromCharCode(...bytes.subarray(at, at + 4));
+
+/**
+ * An AVIF is boxes, each its length and its name. The first lists the file's brands, "avis" for an image sequence.
+ * "meta" describes its pictures, with an "ispe" for the size of each: a grid's tiles, the transparency, and the largest,
+ * the whole picture. One cropped by a "clap" is not told.
+ */
+function stillAvifSize(bytes: Uint8Array): ImageDimensions | null {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const endOf = (box: number) => Math.min(bytes.length, box + Math.max(8, view.getUint32(box)));
+  for (let brand = 8; brand + 4 <= endOf(0); brand += 4) if (nameAt(bytes, brand) === "avis") return null;
+  let meta = endOf(0);
+  while (meta + 8 <= bytes.length && nameAt(bytes, meta + 4) !== "meta") meta = endOf(meta);
+  if (meta + 8 > bytes.length) return null;
+  let size: ImageDimensions | null = null;
+  for (let at = meta + 8; at + 16 <= endOf(meta); at += 1) {
+    const name = nameAt(bytes, at);
+    if (name === "clap") return null;
+    if (name !== "ispe") continue;
+    const [width, height] = [view.getUint32(at + 8), view.getUint32(at + 12)];
+    if (!size || width * height > size.width * size.height) size = { width, height };
+  }
+  return size;
 }
 
 /**
