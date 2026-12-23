@@ -518,6 +518,8 @@ await runNamedCases([
     name: "a file the route has gone past, or closed, is never taken for a whole one",
     run: async () => {
       const seen: string[] = [];
+      // The first file's 12 pieces, with the second's head in the last, then the second's ten letters and the end.
+      const source = arriving([text(fileHead), ...letters, text(fileEnd + fileHead), ...letters, text(fileEnd + END)]);
       const read = async (file: Any) => {
         try {
           let size = 0;
@@ -527,7 +529,7 @@ await runNamedCases([
           }
           seen.push(`read ${size}`);
         } catch (error) {
-          seen.push((error as Error).message);
+          seen.push(`${(error as Error).message}, after ${source.given} pieces of the body`);
         }
       };
       watched.set("late", async (request) => {
@@ -539,9 +541,11 @@ await runNamedCases([
         await read(files[0]);
         return {};
       });
-      const pieces = [text(fileHead), ...letters, text(fileEnd + fileHead), ...letters, text(fileEnd + END)];
-      assert.equal((await router.handle(post("/watched/late", arriving(pieces).stream))).status, 200);
-      assert.deepEqual(seen, ["Premature close", "A multipart file must be read before the next part is asked for"]);
+      assert.equal((await router.handle(post("/watched/late", source.stream))).status, 200);
+      assert.deepEqual(seen, [
+        "Premature close, after 14 pieces of the body",
+        "A multipart file must be read before the next part is asked for, after 23 pieces of the body",
+      ]);
     },
   },
   {

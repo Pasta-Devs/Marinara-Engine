@@ -207,8 +207,10 @@ export class MultipartFileStream implements AsyncIterable<Uint8Array> {
     let stopped = () => {};
     this.#reading = new Promise((resolve) => (stopped = resolve));
     try {
-      for (let bytes = await this.#next(); bytes; bytes = await this.#next()) {
+      for (;;) {
+        const bytes = this.destroyed ? null : await this.#next();
         if (this.destroyed) throw Object.assign(new Error("Premature close"), { code: "ERR_STREAM_PREMATURE_CLOSE" });
+        if (!bytes) return;
         yield hostBytes(bytes);
       }
     } finally {
@@ -228,7 +230,11 @@ export class MultipartFileStream implements AsyncIterable<Uint8Array> {
     return this;
   }
 
-  /** For the router, before it reads the next part: waits for whoever reads the file, then passes over what is left. */
+  /**
+   * For the router, before it reads the next part: waits for whoever reads the file, then passes over what is left. An
+   * iterator that was dropped without its return() is waited for too, as on Fastify: ending it here would also end a
+   * writer still at work, which would take what it has for the whole file.
+   */
   async passOver(): Promise<void> {
     this.#passedOver = this.#reading === null;
     await this.#reading;
