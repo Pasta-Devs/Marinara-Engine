@@ -634,12 +634,11 @@ jobs:
             xcodebuild test-without-building -xctestrun "$products"/*.xctestrun -destination "id=$IPHONE" "${@:2}" \
               -resultBundlePath "$RUNNER_TEMP/$1.xcresult" || failed=1
           }
-          tests=AppUITests/ThisPhoneTests
-          run this-phone -only-testing:"$tests" -skip-testing:"$tests/testTheReleaseBuild"
+          run this-phone -only-testing:AppUITests/ThisPhoneTests/testTheChoice
           rm -r "$app"
           cp -cR "$RUNNER_TEMP/release/Build/Products/Release-iphonesimulator/App.app" "$app"
           codesign --force --deep --sign - "$app"
-          run this-phone-release -only-testing:"$tests/testTheReleaseBuild"
+          run this-phone-release -only-testing:AppUITests/ThisPhoneTests/testTheReleaseBuild
           xcrun simctl uninstall "$IPHONE" net.marinaraengine.app || true
           exit "$failed"
 

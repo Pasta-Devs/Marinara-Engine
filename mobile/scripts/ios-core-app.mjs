@@ -128,7 +128,15 @@ export async function openCoreApp({ device, app, embedder = "", ready = "", env 
   const start = async () => {
     if (device) {
       const settings = { ...process.env, SIMCTL_CHILD_MARINARA_DRIVER_PORT: String(port) };
-      await sh("xcrun", ["simctl", "launch", "--terminate-running-process", device, BUNDLE], settings);
+      const launch = () => sh("xcrun", ["simctl", "launch", "--terminate-running-process", device, BUNDLE], settings);
+      // Now and then simctl starts nothing right after the app before it ended ("No such process"), and does so the next
+      // time. An app that ends by itself is not that: its launch succeeds.
+      await launch().catch(async (error) => {
+        if (!/No such process/.test(error.message)) throw error;
+        console.log(`simctl started no app, so it is asked once more: ${error.message}`);
+        await sleep(2_000);
+        await launch();
+      });
     } else {
       stand = spawn(program, {
         env: { ...process.env, ...env, MARINARA_DRIVER_PORT: String(port), MARINARA_FOLDER: data },

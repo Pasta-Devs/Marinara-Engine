@@ -2,9 +2,8 @@ import Foundation
 import XCTest
 
 /// The choice between the Engine on this phone and one on another device, made on the screen as a person makes it, which
-/// mobile/scripts/emulator-this-phone.mjs checks on Android. The workflow runs the numbered tests on a debug build that
-/// was never opened, where the second goes on from the first, and then testTheReleaseBuild on a release build that was
-/// never opened and has no driver to ask. How long a start takes is timed in mobile/scripts/ios-interface.mjs: a UI test
+/// mobile/scripts/emulator-this-phone.mjs checks on Android. The workflow runs each test on an app that was never opened:
+/// the first on a debug build, the second on the release build, which has no driver to ask. How long a start takes is timed in mobile/scripts/ios-interface.mjs: a UI test
 /// reads the screen through the system's accessibility, and a start takes several times longer while one runs.
 final class ThisPhoneTests: QCTestCase {
     private let folder = "From the couch"
@@ -19,7 +18,7 @@ final class ThisPhoneTests: QCTestCase {
         app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
-    func test1TheChoice() throws {
+    func testTheChoice() throws {
         let engine = try setting("ENGINE_LOCAL")
         app.launch()
 
@@ -78,11 +77,6 @@ final class ThisPhoneTests: QCTestCase {
             try waitForPhoneHome()
             XCTAssertEqual(try logged(started), 1, "Change server leaves the core running")
         }
-    }
-
-    func test2EndsAndFailures() throws {
-        app.launch()
-        try waitForPhoneHome()
 
         try step("when iOS ends the core's page three times in a row, the screen says so and waits for a tap") {
             for ends in 1...3 {
