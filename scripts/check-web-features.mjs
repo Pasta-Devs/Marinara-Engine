@@ -566,7 +566,7 @@ export function appScripts(root) {
   const modules = [];
   const html = existsSync(join(root, page)) ? readFileSync(join(root, page), "utf8") : "";
   // The page's policy lets no script run that is written in it.
-  for (const { 0: tag, index } of html.matchAll(/<script\b[^>]*>/gu)) {
+  for (const { 0: tag, index } of html.matchAll(/<script\b[^>]*>/giu)) {
     const src = /\ssrc="([^"]+)"/u.exec(tag)?.[1];
     if (src) loaded.push(posix.join(CONNECT, src));
     const line = html.slice(0, index).split("\n").length;
