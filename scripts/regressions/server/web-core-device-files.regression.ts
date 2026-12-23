@@ -1658,14 +1658,19 @@ async function main() {
         name: "#11270: a flush reports the refusals before it and leaves a later one to the flush after that",
         run: async () => {
           const { backend, fs, flush, at } = await refusingPhone();
-          backend.refuse = (call) => /^write (first|later)\.json$/u.test(call);
+          let sent = 0;
+          backend.refuse = (call) => {
+            sent += 1;
+            return /^write (first|later)\.json$/u.test(call);
+          };
           fs.writeFileSync(at("first.json"), "x");
           const first = assert.rejects(flush(), { code: "EIO", path: at("first.json") }).then(() => {
             assert.equal(fs.existsSync(at("first.json")), false, "the refused file is no longer shown then");
+            assert.ok(sent < 10, `the flush answers after ${sent} calls, without the 40 saves made since`);
           });
           // Another request saves while the first one's answer waits for the layer to work out what the refusal left.
           for (let index = 0; index < 40; index += 1)
-            fs.writeFileSync(at(index === 5 ? "later.json" : `${index}`), "x");
+            fs.writeFileSync(at(index === 0 ? "later.json" : `${index}`), "x");
           const later = assert.rejects(flush(), { code: "EIO", path: at("later.json") });
           await Promise.all([first, later]);
           await flush();
@@ -1844,8 +1849,19 @@ async function main() {
             "start;added;",
             "the source",
           ]);
-          // Storage that does not even say whether it made the change: what the file held before is not shown, whether it
-          // had bytes or none, and once a read works, its bytes and size are.
+          // The next append goes after what the refused one left.
+          await fsp.appendFile(at("log.txt"), "more;");
+          assert.equal(stored("log.txt"), "start;added;more;");
+          lease.release();
+          await flush();
+        },
+      },
+      {
+        name: "#11270: while the storage does not say what a refused change left, no old bytes are shown and none are written over, and then its list is read again",
+        run: async () => {
+          const { backend, phone, fs, fsp, flush, at, stored } = await refusingPhone();
+          // What the file held before is not shown, whether it had bytes or none. Once a read works, its bytes and size
+          // are.
           for (const [index, old] of ["old", ""].entries()) {
             for (const how of ["rename", "write"]) {
               const [from, to] = [at(`from-${how}-${index}.json`), `${how}-${index}.json`];
@@ -1866,12 +1882,13 @@ async function main() {
               again.release();
             }
           }
-          // Kept readable, it is read once, before the caller has its error.
+          // Storage that says so when asked again: the caller has its error once the file is read, and it is read once.
           await fsp.writeFile(at("newer.json"), "newer rows");
           await fsp.writeFile(at("held.json"), "");
           const kept = await phone.deviceFiles.makeReadable([at("held.json")]);
           backend.takeReads();
-          backend.refuse = (what) => /^(readPart|list)/u.test(what);
+          let lists = 0;
+          backend.refuse = (what) => what.startsWith("readPart") || (what === "list" && (lists += 1) === 1);
           backend.refuseAfter = (what) => what.startsWith("rename ");
           await assert.rejects(fsp.rename(at("newer.json"), at("held.json")), { code: "EIO", syscall: "rename" });
           assert.equal(fs.readFileSync(at("held.json"), "utf8"), "newer rows");
@@ -1904,6 +1921,50 @@ async function main() {
             assert.equal(stored(to), "first;second;third;", to);
             assert.equal(fs.statSync(at(to)).size, "first;second;third;".length, to);
           }
+          // Its list still refused, a file that was empty reads what a lease's own read of it gives.
+          await fsp.writeFile(at("from.txt"), "moved over nothing");
+          await fsp.writeFile(at("was-empty.txt"), "");
+          backend.refuse = (what) => /^(readPart|list)/u.test(what);
+          backend.refuseAfter = (what) => what.startsWith("rename ");
+          await assert.rejects(fsp.rename(at("from.txt"), at("was-empty.txt")), { code: "EIO", syscall: "rename" });
+          const reading = await phone.deviceFiles.makeReadable([at("was-empty.txt")]);
+          assert.equal(fs.readFileSync(at("was-empty.txt"), "utf8"), "moved over nothing");
+          reading.release();
+          backend.refuse = backend.refuseAfter = null;
+          // A file moved to a name the layer knew nothing at is found by the first request that asks for it.
+          for (const how of ["lease", "read"]) {
+            await fsp.writeFile(at("from.txt"), "moved");
+            backend.refuse = (what) => /^(read|list)/u.test(what);
+            backend.refuseAfter = (what) => what.startsWith("rename ");
+            await assert.rejects(fsp.rename(at("from.txt"), at(`by-${how}.txt`)), { code: "EIO", syscall: "rename" });
+            backend.refuse = backend.refuseAfter = null;
+            if (how === "read") assert.equal(await fsp.readFile(at("by-read.txt"), "utf8"), "moved");
+            else {
+              const asking = await phone.deviceFiles.makeReadable([at("by-lease.txt")]);
+              assert.equal(fs.readFileSync(at("by-lease.txt"), "utf8"), "moved");
+              asking.release();
+            }
+          }
+          // So is a folder with what is in it, and a handle opened at such a name before the storage answers reads the
+          // file.
+          await fsp.writeFile(at("from.txt"), "moved;");
+          await fsp.mkdir(at("from"));
+          await fsp.writeFile(at("from/in.txt"), "inside");
+          backend.refuse = (what) => /^(read|list)/u.test(what);
+          backend.refuseAfter = (what) => what.startsWith("rename ");
+          await assert.rejects(fsp.rename(at("from.txt"), at("to.txt")), { code: "EIO", syscall: "rename" });
+          await assert.rejects(fsp.rename(at("from"), at("to")), { code: "EIO", syscall: "rename" });
+          backend.refuse = backend.refuseAfter = null;
+          const appending = fsp.appendFile(at("to.txt"), "added;");
+          for (let ticks = 0; ticks < 5 && !fs.existsSync(at("to.txt")); ticks += 1) await null;
+          const handle = await fsp.open(at("to.txt"), "r");
+          await appending;
+          assert.equal((await handle.readFile()).toString("utf8"), "moved;added;");
+          await handle.close();
+          const inside = await phone.deviceFiles.makeReadable([at("to/in.txt")]);
+          assert.equal(fs.readFileSync(at("to/in.txt"), "utf8"), "inside");
+          assert.deepEqual([fs.existsSync(at("from")), fs.existsSync(at("from.txt"))], [false, false]);
+          inside.release();
           // Nor does the size the layer knew say which file a later refused write left.
           await fsp.writeFile(at("from.txt"), "a longer text");
           await fsp.writeFile(at("later.txt"), "");
@@ -1911,19 +1972,14 @@ async function main() {
           backend.refuse = (what) => /^(read|list)/u.test(what);
           backend.refuseAfter = (what) => what.startsWith("rename ");
           await assert.rejects(fsp.rename(at("from.txt"), at("later.txt")), { code: "EIO", syscall: "rename" });
-          backend.refuse = (what) => /^(read|write) later\.txt$/u.test(what);
-          await assert.rejects(fsp.writeFile(at("later.txt"), "refused"), { code: "EIO", syscall: "write" });
+          backend.refuse = (what) => /^((read|write) later\.txt|list)$/u.test(what);
+          await assert.rejects(fsp.writeFile(at("later.txt"), "of one length"), { code: "EIO", syscall: "write" });
           backend.refuse = backend.refuseAfter = null;
           const again = await phone.deviceFiles.makeReadable([at("later.txt")]);
           assert.equal(fs.readFileSync(at("later.txt"), "utf8"), "a longer text");
           assert.equal(fs.statSync(at("later.txt")).size, "a longer text".length);
           holding.release();
           again.release();
-          // The next append goes after what the refused one left.
-          await fsp.appendFile(at("log.txt"), "more;");
-          assert.equal(stored("log.txt"), "start;added;more;");
-          lease.release();
-          await flush();
         },
       },
       {
