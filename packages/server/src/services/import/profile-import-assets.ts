@@ -49,6 +49,7 @@ function isProfileVideoAssetPath(path: string): boolean {
 /** What a staged asset must pass before it may stay: "none" keeps it as it is, "refused-image" always skips it. */
 export type ProfileImportAssetCheck =
   | { kind: "sprite-catalog" }
+  | { kind: "mari-picture-list" }
   | { kind: "empty-marker" }
   | { kind: "video" }
   | { kind: "image"; policy: { allowSvg?: boolean } }
@@ -58,6 +59,8 @@ export type ProfileImportAssetCheck =
 export function profileImportAssetCheck(path: string): ProfileImportAssetCheck {
   const normalized = path.replace(/\\/g, "/");
   if (/^sprites\/[^/]+\/catalog\.json$/u.test(normalized)) return { kind: "sprite-catalog" };
+  // The list of Professor Mari's pictures (mari-preview-list.ts): the Engine shows one only while this names it.
+  if (normalized === "gallery/mari-images/manifest.json") return { kind: "mari-picture-list" };
   // The game-asset seeder drops an empty `.native` marker into every bundled
   // asset directory and profile exports archive those directories verbatim.
   // Tolerate exactly that marker — empty, dot-prefixed, never served as

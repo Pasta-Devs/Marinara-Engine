@@ -817,6 +817,127 @@ try {
   await fs.mkdir(join(root, "package-data", "records-only", ".marinara"), { recursive: true });
   assert.equal(dataFolderHasFiles(root, "package-data/records-only"), false, "a store's records folder is not content");
   releaseVault();
+
+  // Professor Mari's pictures (#11455). The Engine answers one only while gallery/mari-images/manifest.json names it, so
+  // that list comes along, joined with the list here: an import leaves the pictures this install has and adds its own.
+  const { findMariPreviewFile } = await import("../../../packages/server/src/services/mari-db/mari-images.service.js");
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+XxY4WQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  const mariFolder = join(root, "gallery", "mari-images");
+  const mariList = join(mariFolder, "manifest.json");
+  type Picture = { id: string; filename: string } & Record<string, unknown>;
+  const picture = (id: string, createdAt: string): Picture => ({
+    id,
+    filename: `mari-${id}.png`,
+    filePath: `mari-images/mari-${id}.png`,
+    url: `/api/gallery/file/mari-images/mari-${id}.png`,
+    prompt: `the prompt of ${id}`,
+    createdAt,
+  });
+  const listed = async (): Promise<Picture[]> => JSON.parse(await fs.readFile(mariList, "utf8"));
+  const idsOf = (pictures: Picture[]) => pictures.map((entry) => entry.id);
+  const addPictures = async (pictures: Picture[], list: Picture[]) => {
+    await fs.mkdir(mariFolder, { recursive: true });
+    for (const { filename } of pictures) await fs.writeFile(join(mariFolder, filename), png);
+    await fs.writeFile(mariList, JSON.stringify(list, null, 2));
+  };
+  /** This install's pictures of hers from here on: these files and the list `list`. */
+  const setPictures = async (pictures: Picture[], list = pictures) => {
+    await fs.rm(mariFolder, { recursive: true, force: true });
+    await addPictures(pictures, list);
+  };
+  /** The list holds exactly these, every one of them loads, and no other picture is in the folder. */
+  const assertPictures = async (expected: Picture[], message: string) => {
+    for (const { filename } of expected) {
+      assert.equal((await findMariPreviewFile(filename))?.filename, filename, `${message}: ${filename} loads`);
+    }
+    assert.deepEqual(await listed(), expected, message);
+    const files = (await fs.readdir(mariFolder)).filter((name) => name !== "manifest.json");
+    assert.deepEqual(files.sort(), expected.map((entry) => entry.filename).sort(), `${message}: the files`);
+  };
+  const early = picture("early", "2026-12-01T10:00:00.000Z");
+  const recent = picture("recent", "2026-12-03T10:00:00.000Z");
+  await setPictures([recent, early]);
+  const withPictures = await app.inject({ method: "GET", url: "/api/backup/export-profile" });
+  assert.equal(withPictures.statusCode, 200, withPictures.body);
+  await fs.rm(mariFolder, { recursive: true });
+  const ontoNone = await importProfile(withPictures.body);
+  assert.equal(ontoNone.statusCode, 200, ontoNone.body);
+  await assertPictures([recent, early], "an install without pictures of hers gets them with their prompts");
+
+  // This install has one of the two, one of its own, and an entry whose file is gone.
+  const mine = picture("mine", "2026-12-02T10:00:00.000Z");
+  const lost = picture("lost", "2026-12-02T09:00:00.000Z");
+  await setPictures([mine, early], [mine, lost, early]);
+  assert.equal((await importProfile(withPictures.body)).statusCode, 200);
+  await assertPictures([recent, mine, early], "both sides' pictures are listed, newest first");
+  // Before the undo she makes one more, and one the import replaced is deleted: the undo brings that one back and
+  // leaves the others, as it leaves every file the import added.
+  const later = picture("later", "2026-12-04T10:00:00.000Z");
+  await fs.rm(join(mariFolder, early.filename));
+  await addPictures([later], [later, recent, mine]);
+  assert.equal((await undo()).statusCode, 200);
+  await assertPictures([later, recent, mine, early], "every picture is listed after an undo");
+
+  // "Keep my current versions" leaves the pictures here and adds the missing one, and its entry with it.
+  const mineEarly = { ...early, prompt: "this install's entry" };
+  await setPictures([mine, mineEarly]);
+  assert.equal((await importProfile(withPictures.body, true)).statusCode, 200);
+  await assertPictures([recent, mine, mineEarly], "a missing picture is added to the list here");
+  assert.equal((await importProfile(withPictures.body, true)).statusCode, 200);
+  assert.equal(lastPreview.imported.files, 0, "with none missing, the list isn't counted as missing either");
+
+  // The list keeps 200. An import keeps the newest; its undo puts back the ones it pushed out. With "Keep my current
+  // versions" there is no undo, so the ones here stay.
+  const ownList = Array.from({ length: 200 }, (_, index) =>
+    picture(`own-${index}`, new Date(Date.UTC(2026, 10, 1) - index * 1000).toISOString()),
+  );
+  await setPictures(ownList);
+  assert.equal((await importProfile(withPictures.body)).statusCode, 200);
+  assert.deepEqual(idsOf(await listed()), ["recent", "early", ...idsOf(ownList.slice(0, 198))]);
+  assert.equal((await undo()).statusCode, 200);
+  assert.deepEqual(await listed(), ownList, "undo puts the pushed-out pictures back");
+  await setPictures(ownList);
+  assert.equal((await importProfile(withPictures.body, true)).statusCode, 200);
+  assert.deepEqual(await listed(), ownList, "a kept list loses none of its pictures");
+
+  // A profile is someone else's input: the list takes only pictures that are there, by a plain file name, and an
+  // address that isn't the file's own is made again. A list that can't be read is skipped and stops nothing.
+  await fs.writeFile(join(root, "gallery", "outside.png"), png);
+  const foreign = [
+    { ...recent, url: "https://example.com/other.png", filePath: "../outside.png" },
+    { ...early, filename: "../outside.png" },
+    { ...early, filename: "manifest.json" },
+    { ...early, filename: "not-in-the-profile.png" },
+    { ...early, filename: 7 },
+  ];
+  const profileOfHers = (list: string) =>
+    profileWith({
+      "gallery/mari-images/manifest.json": list,
+      [`gallery/${recent.filePath}`]: png,
+    });
+  await fs.rm(mariFolder, { recursive: true });
+  assert.equal((await importProfile(profileOfHers(JSON.stringify(foreign)))).statusCode, 200);
+  await assertPictures([recent], "only the picture that is there is listed, at its own address");
+  await setPictures([mine]);
+  const unreadableList = await importProfile(profileOfHers("{broken"));
+  assert.equal(unreadableList.statusCode, 200, unreadableList.body);
+  assert.deepEqual(
+    unreadableList.json().warnings.map((warning: any) => [warning.type, warning.path]),
+    [["skipped_asset", "gallery/mari-images/manifest.json"]],
+  );
+  assert.deepEqual(await listed(), [mine], "the list here stays as it was");
+
+  // The Engine refuses a folder of hers that is a link, so nothing can join its list there. The import still finishes.
+  const linkedTo = join(root, "linked-pictures");
+  await fs.mkdir(linkedTo);
+  await fs.rm(mariFolder, { recursive: true });
+  await fs.symlink(linkedTo, mariFolder, "junction");
+  const throughLink = await importProfile(withPictures.body);
+  assert.equal(throughLink.statusCode, 200, throughLink.body);
+  await assert.rejects(fs.stat(join(linkedTo, "manifest.json")));
 } finally {
   Object.assign(fs, {
     statfs: originalStatfs,

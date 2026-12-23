@@ -523,7 +523,7 @@ async function importProfileStorageSnapshot(
 
         if (writes) writes.files = stagedAssets.assets.map((asset) => asset.path);
         await steps.beforeReplacing?.(stagedAssets);
-        await promoteStagedProfileAssets(stagedAssets, undo);
+        await promoteStagedProfileAssets(stagedAssets, undo, keepExisting);
         for (const asset of stagedAssets.assets) {
           files++;
           completedItems++;

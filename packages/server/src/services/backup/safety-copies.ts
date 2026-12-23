@@ -3,6 +3,7 @@
 import type { DB } from "../../db/connection.js";
 import { isLazyUnitTable } from "../../db/file-backed-store.js";
 import { logger } from "../../lib/logger.js";
+import { DATA_FOLDERS } from "../../platform/data-layout.js";
 import { removeLeftoverStagedAssets } from "../../platform/profile-import-staging.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
@@ -15,6 +16,8 @@ import {
   readImportJournal,
   removePreImportBackupFiles,
 } from "../../platform/backup/safety-copy-files.js";
+import { profileImportAssetCheck } from "../import/profile-import-assets.js";
+import { MARI_PREVIEW_CHAT_ID, readManifest } from "../mari-db/mari-preview-list.js";
 import { normalizeProfileAssetPath } from "./profile-archive-rules.js";
 import type { ProfileStorageSnapshot } from "./profile-archive-rules.js";
 import { profileTableObjects, PROFILE_IMPORT_UNDO_SETTING, schemaPrimaryKeyColumn } from "./profile-rows.js";
@@ -168,10 +171,21 @@ export async function withoutWhatAlreadyExists(
   // The long-term memory vault is one set of files: keep the current one whole, or add the file's whole. Since
   // Long-Term Memory 1.8.0 it may be in the old folder or in the package's own, so both count.
   const hasMemoryVault = LONG_TERM_MEMORY_FOLDERS.some((folder) => dataFolderHasFiles(dataDir, folder));
-  const files = (Array.isArray(snapshot.files) ? snapshot.files : []).filter((file) => {
+  const profileFiles = Array.isArray(snapshot.files) ? snapshot.files : [];
+  // The list of Professor Mari's pictures is joined with the one here, never written over it (restoreManifest), so it
+  // counts as missing while the profile has a picture this install's list doesn't name.
+  const isMariList = (path: string) => profileImportAssetCheck(path).kind === "mari-picture-list";
+  const mariFolder = `${DATA_FOLDERS.gallery}/${MARI_PREVIEW_CHAT_ID}/`;
+  const listedHere = new Set((await readManifest().catch(() => [])).map((asset) => asset.filename));
+  const bringsMariPictures = profileFiles.some((file) => {
+    const path = normalizeProfileAssetPath(file?.path);
+    return path?.startsWith(mariFolder) && !isMariList(path) && !listedHere.has(path.slice(mariFolder.length));
+  });
+  const files = profileFiles.filter((file) => {
     const path = normalizeProfileAssetPath(file?.path);
     if (!path) return true;
     if (hasMemoryVault && isLongTermMemoryAssetPath(path)) return false;
+    if (isMariList(path)) return bringsMariPictures;
     return !profileAssetExists(dataDir, restoreAt.get(path) ?? path);
   });
   return { ...snapshot, tables, files };
