@@ -301,7 +301,10 @@ const CASES = [
       let since = Date.now();
       await ask("abort", "nowhere");
       const { error } = await ask("outcome", "nowhere");
-      say(`abort while connecting: the request failed with ${error.name} ${Date.now() - since} ms later`);
+      const connecting = Date.now() - since;
+      say(`abort while connecting: the request failed with ${error.name} ${connecting} ms later`);
+      // The driver's own time is in it. A request that goes on past the abort fails after the 10 seconds for connecting.
+      assert.ok(connecting < 5000, `stopping a request that connects took ${connecting} ms`);
 
       await ask("start", "hang", { url: `${origin}/hang` }, false);
       const hanging = await connectionOf("/hang");

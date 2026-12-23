@@ -140,7 +140,8 @@ struct HttpReply {
             framing = .chunkSize
         case .trailers:
             guard let line = try line(Self.lineLimit) else { return false }
-            if line.isEmpty { framing = .done }
+            // The headers after the last chunk are checked like the ones before the body, and dropped.
+            if line.isEmpty { framing = .done } else { _ = try Self.header(of: line) }
         }
         return true
     }

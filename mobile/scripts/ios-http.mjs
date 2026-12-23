@@ -214,6 +214,7 @@ const BROKEN = {
   "a chunk size line without an end": ["", `${CHUNKED}${"0".repeat(200_000)}`],
   "a chunk longer than its size": ["hello", `${CHUNKED}5\r\nhello!\r\n0\r\n\r\n`],
   "100 KiB of trailers": ["hello", `${CHUNKED}5\r\nhello\r\n0\r\n${`X-Some: ${long(1)}\r\n`.repeat(100)}\r\n`],
+  "a trailer without a colon": ["hello", `${CHUNKED}5\r\nhello\r\n0\r\nX-One\r\n\r\n`],
   "a close before the length is there": ["hello", `${OK}Content-Length: 10\r\n\r\nhello`, "end"],
   "a close inside a chunk": ["hello", `${CHUNKED}10\r\nhello`, "end"],
   "a close before the last chunk": ["hello", `${CHUNKED}5\r\nhello\r\n`, "end"],
