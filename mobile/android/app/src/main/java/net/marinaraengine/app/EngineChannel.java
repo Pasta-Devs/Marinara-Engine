@@ -26,7 +26,9 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
+import java.net.Proxy;
 import java.net.URL;
+import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashMap;
@@ -463,7 +465,10 @@ final class EngineChannel {
 
     /** A GET to the Engine with the web view's cookies and sign-in. It follows no redirect, which could take them elsewhere. */
     private HttpURLConnection request(String url, Map<String, String> headers, String userAgent) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        URL address = new URL(url);
+        // The interface's own server is on this phone and its cookie is a secret: no proxy of the network's sees either.
+        URLConnection opened = host.onThisPhone() ? address.openConnection(Proxy.NO_PROXY) : address.openConnection();
+        HttpURLConnection connection = (HttpURLConnection) opened;
         connection.setInstanceFollowRedirects(false);
         connection.setConnectTimeout(15_000);
         connection.setReadTimeout(60_000);

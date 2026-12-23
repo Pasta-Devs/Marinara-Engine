@@ -15,6 +15,8 @@ import android.view.Window;
 import android.webkit.CookieManager;
 import android.webkit.HttpAuthHandler;
 import android.webkit.PermissionRequest;
+import android.webkit.ServiceWorkerClient;
+import android.webkit.ServiceWorkerController;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -63,6 +65,11 @@ import javax.net.ssl.SSLException;
  * bridge. The web view's pages stay on those two origins: any other page opens in the system browser. The Engine's page
  * gets one narrow channel of its own instead (EngineChannel): saving the files it downloads, and its colors for the
  * system bars. Its microphone requests over https go to Android's permission dialog when they come.
+ *
+ * <p>The Engine can also be the one on this phone (openInterface()): its interface at InterfaceServer's address on
+ * 127.0.0.1, with its files from the APK (InterfaceFiles). Everything above then holds for that origin in place of the
+ * saved Engine's, with the microphone too, and the web view reaches no other address on this device. Only a debug build
+ * calls it yet.
  */
 @CapacitorPlugin(name = "Host")
 public class HostPlugin extends Plugin {
@@ -83,6 +90,9 @@ public class HostPlugin extends Plugin {
     private volatile String reason;
     /** Whether the web view shows, or is loading, the Engine rather than the connect screen. */
     private volatile boolean onHost;
+    /** The interface's files and its origin while the web view shows the Engine on this phone's own core, or null. */
+    private volatile InterfaceFiles files;
+    private volatile String device;
     /** Set when the web view switches between the connect screen and the Engine: that page starts a new history. */
     private volatile boolean resetHistory;
 
@@ -177,11 +187,51 @@ public class HostPlugin extends Plugin {
         getBridge()
             .executeOnMainThread(() -> {
                 saved = check.origin;
-                channel.attach(check.origin);
-                onHost = true;
-                resetHistory = true;
-                getBridge().getWebView().loadUrl(check.origin + "/");
+                // The interface on this phone's core opened while the check waited for the network.
+                if (device != null) return;
+                // An activity that ended while it showed the interface left the secret in the cookie store.
+                withoutSecret(() -> {
+                    if (device != null) return;
+                    channel.attach(check.origin);
+                    onHost = true;
+                    resetHistory = true;
+                    getBridge().getWebView().loadUrl(check.origin + "/");
+                });
             });
+    }
+
+    /**
+     * Shows the Engine's interface on this phone's own core, in place of the connect screen or another Engine. Throws
+     * when the interface cannot be shown: a WebView without what the channel needs, or no port to serve it at. UI
+     * thread.
+     */
+    void openInterface() throws IOException {
+        if (!bridgeStaysHome()) throw new IOException("The installed WebView is too old for the Engine's interface");
+        InterfaceServer server = InterfaceServer.open();
+        InterfaceFiles own = new InterfaceFiles(getContext(), server.origin);
+        reason = null;
+        autoConnect = false;
+        onHost = true;
+        resetHistory = true;
+        files = own;
+        device = server.origin;
+        channel.attach(server.origin);
+        // Service workers ask the web view's process-wide client, not this one's: the same refusals, then Capacitor's.
+        ServiceWorkerController.getInstance().setServiceWorkerClient(
+            new ServiceWorkerClient() {
+                @Override
+                public WebResourceResponse shouldInterceptRequest(WebResourceRequest request) {
+                    WebResourceResponse answer = files == null ? null : own.answer(request);
+                    return answer != null ? answer : getBridge().getLocalServer().shouldInterceptRequest(request);
+                }
+            }
+        );
+        // The secret is in the web view's store before the first request that needs it.
+        CookieManager.getInstance().setCookie(server.origin + "/", server.cookie(), kept -> {
+            if (!server.origin.equals(device) || !onHost) return;
+            if (kept) getBridge().getWebView().loadUrl(server.origin + "/");
+            else showConnectScreen("load_failed");
+        });
     }
 
     /** Shows the connect screen, with the reason it is showing (an error code) or null when the user asked for it. */
@@ -193,7 +243,36 @@ public class HostPlugin extends Plugin {
         channel.leave();
         // The connect screen is dark.
         setLightBars(false);
-        getBridge().getWebView().loadUrl(getBridge().getLocalUrl() + "/");
+        String local = getBridge().getLocalUrl() + "/";
+        // The refusals of InterfaceFiles hold until the secret has gone.
+        withoutSecret(() -> {
+            if (onHost) return;
+            files = null;
+            device = null;
+            getBridge().getWebView().loadUrl(local);
+        });
+    }
+
+    /**
+     * Runs `then` once the interface's secret is out of the web view's cookie store, or at once when this process never
+     * opened the interface. The next Engine may be at another port of 127.0.0.1 (Termux), and a cookie does not know
+     * ports. UI thread.
+     */
+    private static void withoutSecret(Runnable then) {
+        String origin = InterfaceServer.openedAt();
+        if (origin == null) then.run();
+        else CookieManager.getInstance().setCookie(origin + "/", InterfaceServer.NO_COOKIE, gone -> then.run());
+    }
+
+    /** Whether the Engine the web view shows is the one on this phone. */
+    boolean onThisPhone() {
+        return device != null;
+    }
+
+    /** The origin of the Engine the web view shows or opens: the one on this phone while it is open, else the saved one. */
+    private String engine() {
+        String own = device;
+        return own != null ? own : saved;
     }
 
     /**
@@ -292,7 +371,10 @@ public class HostPlugin extends Plugin {
         }
     }
 
-    /** Capacitor's chrome client, which also lets the Engine's page use the microphone over https. */
+    /**
+     * Capacitor's chrome client, which also lets the Engine's page use the microphone: over https, or on this phone's own
+     * core, whose page is at 127.0.0.1.
+     */
     private class HostChromeClient extends BridgeWebChromeClient {
 
         HostChromeClient(Bridge bridge) {
@@ -308,8 +390,8 @@ public class HostPlugin extends Plugin {
                 resources.length == 1 &&
                 PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resources[0]) &&
                 from != null &&
-                "https".equalsIgnoreCase(from.getScheme()) &&
-                sameOrigin(from, saved);
+                ("https".equalsIgnoreCase(from.getScheme()) || device != null) &&
+                sameOrigin(from, engine());
             if (!engineMicrophone) {
                 // Capacitor's rules, unchanged: the camera and the microphone for the app's own origin only.
                 super.onPermissionRequest(request);
@@ -438,7 +520,7 @@ public class HostPlugin extends Plugin {
 
     private void askForSignIn(HttpAuthHandler handler, String host, String realm) {
         // Only the chosen Engine may ask; another site's challenge is refused without a dialog.
-        String engineHost = saved == null ? null : Uri.parse(saved).getHost();
+        String engineHost = saved == null || device != null ? null : Uri.parse(saved).getHost();
         if (host == null || !host.equalsIgnoreCase(engineHost)) {
             handler.cancel();
             return;
@@ -502,7 +584,7 @@ public class HostPlugin extends Plugin {
             String scheme = url.getScheme();
             boolean web = "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
             // Frames inside a page load as in a browser (they never get the bridge); so does the Engine itself.
-            if (web && (!request.isForMainFrame() || sameOrigin(url, saved))) return false;
+            if (web && (!request.isForMainFrame() || sameOrigin(url, engine()))) return false;
             // Capacitor's own rules for its origin and for other schemes: data: and blob: stay, mailto: and the
             // like go to the app that handles them.
             if (!web || sameOrigin(url, getBridge().getLocalUrl())) return super.shouldOverrideUrlLoading(view, request);
@@ -512,6 +594,11 @@ public class HostPlugin extends Plugin {
 
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            // The interface on this phone's core: its files, and no other address on this device but the app's own page.
+            InterfaceFiles own = files;
+            boolean appPage = request.isForMainFrame() && sameOrigin(request.getUrl(), getBridge().getLocalUrl());
+            WebResourceResponse answer = own == null || appPage ? null : own.answer(request);
+            if (answer != null) return answer;
             // Page loads under /api/ in the main frame, which may answer with a file that works once (EngineChannel).
             WebResourceResponse engine = onHost ? channel.intercept(request) : null;
             return engine != null ? engine : super.shouldInterceptRequest(view, request);
@@ -523,7 +610,7 @@ public class HostPlugin extends Plugin {
             // The Engine's page did not load: the connect screen explains why, never the web view's error page.
             // ERR_ABORTED is a load that another navigation replaced, not a failure.
             boolean aborted = String.valueOf(error.getDescription()).contains("ERR_ABORTED");
-            if (request.isForMainFrame() && onHost && !aborted && sameOrigin(request.getUrl(), saved)) {
+            if (request.isForMainFrame() && onHost && !aborted && sameOrigin(request.getUrl(), engine())) {
                 showConnectScreen(reasonFor(error.getErrorCode()));
             }
         }
@@ -532,7 +619,7 @@ public class HostPlugin extends Plugin {
         public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
             // The app never loads past a certificate the system does not trust, and has no way to accept one.
             handler.cancel();
-            if (onHost && sameOrigin(Uri.parse(error.getUrl()), saved)) showConnectScreen("certificate");
+            if (onHost && sameOrigin(Uri.parse(error.getUrl()), engine())) showConnectScreen("certificate");
         }
 
         @Override
@@ -543,7 +630,7 @@ public class HostPlugin extends Plugin {
         @Override
         public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
             super.doUpdateVisitedHistory(view, url, isReload);
-            if (resetHistory && sameOrigin(Uri.parse(url), onHost ? saved : getBridge().getLocalUrl())) {
+            if (resetHistory && sameOrigin(Uri.parse(url), onHost ? engine() : getBridge().getLocalUrl())) {
                 // The first page after a switch starts the history, so Back from it leaves the app.
                 resetHistory = false;
                 view.clearHistory();
