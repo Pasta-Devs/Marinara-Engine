@@ -830,7 +830,10 @@ async function restartTexts(context: BrowserContext, started: Started, device: k
     await page.getByRole("menuitem", { name: item, exact: true }).click();
   };
   const toasts = async (words: string) => {
-    await expect(toast(page).filter({ hasText: words })).toHaveText(words);
+    const said = toast(page).filter({ hasText: words });
+    await expect(said).toHaveText(words);
+    // It lies over the buttons in the header until it goes.
+    await said.getByRole("button", { name: "Close toast" }).click();
   };
   await page.getByRole("button", { name: "Get Cooking", exact: true }).click();
   await toasts(says.installed);
