@@ -183,6 +183,8 @@ await core.run(`(async () => {
   return (await import(address)).openChannels(address, "http://${HOST}:${serverPort}/", ${PART_MS});
 })()`);
 await waitFor("the stand-in core", async () => (await state()).state === "ready", 30_000);
+// However this ends, the app and with it the socket probe's server end too.
+process.on("exit", () => adb("shell", "am", "force-stop", PACKAGE));
 const sockets = await openSockets();
 
 say("nothing else going on");
@@ -269,7 +271,6 @@ app.close();
 
 startApp("--es", "core", "stop");
 await sleep(1_000);
-adb("shell", "am", "force-stop", PACKAGE);
 server.closeAllConnections();
 server.close();
 report.finished = new Date().toISOString();

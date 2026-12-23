@@ -101,7 +101,7 @@ const answered = (socket) =>
 
 /** The sockets that stay open from one part of the measurement to the next. @type {Map<string, WebSocket>} */
 const kept = new Map();
-/** What a socket did that was left running (`leave`). @type {ReturnType<typeof timeSocket> | null} */
+/** The socket that was left running (`leave`). @type {(ReturnType<typeof timeSocket> & { socket: WebSocket }) | null} */
 let left = null;
 
 const jobs = {
@@ -188,9 +188,9 @@ const jobs = {
   /** Leaves a socket running with a message each way every half second. @param {Server} server */
   async leave({ ws }) {
     const socket = await opened(ws);
-    left = timeSocket(socket, SMALL, 600_000, 500);
+    left = { ...timeSocket(socket, SMALL, 600_000, 500), socket };
   },
-  /** What that socket did, with whether it still answers. */
+  /** What that socket did, with whether it still answers. Closes it. */
   async found() {
     if (!left) throw new Error("No socket was left running");
     const before = left.times.up.length;
@@ -198,7 +198,9 @@ const jobs = {
     const answers = left.times.up.length > before;
     left.stop();
     await sleep(500);
-    return { ...left.times, answers };
+    const found = { ...left.times, answers };
+    left.socket.close();
+    return found;
   },
 
   /** Tries each request and says what became of it, or what in the content security policy refused it. @param {Try[]} tries */

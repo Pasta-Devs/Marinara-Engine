@@ -76,6 +76,10 @@ final class SocketProbe {
     private static void stop() throws IOException {
         if (server != null) server.close();
         server = null;
+        release();
+    }
+
+    private static void release() {
         if (view == null) return;
         if (view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).removeView(view);
         view.destroy();
@@ -136,6 +140,7 @@ final class SocketProbe {
 
         @Override
         public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+            release();
             return activity.rendererGone(view);
         }
     }

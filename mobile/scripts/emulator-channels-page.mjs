@@ -18,6 +18,15 @@ const FILE = "qc-channels.bin";
 const PIECE = 64 * 1024;
 /** @param {number} ms */
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/** `left` zeros, 64 KiB each time more are asked for. @param {number} left */
+const zeros = (left) =>
+  new ReadableStream({
+    pull(controller) {
+      if (left <= 0) return controller.close();
+      controller.enqueue(new Uint8Array(Math.min(PIECE, left)));
+      left -= PIECE;
+    },
+  });
 
 /**
  * The page half. `address` is this module's own, `server` a stream of times on the runner. Ports that the app posts
@@ -131,28 +140,26 @@ if (typeof scope.WorkerGlobalScope === "function" && scope instanceof scope.Work
         status: 200,
         statusText: "OK",
         headers: [],
-        body: new ReadableStream({
-          async start(controller) {
-            if (upload) {
-              const reader = upload.getReader();
-              while (!(await reader.read()).done);
-              return controller.close();
-            }
-            if (path.startsWith("/send/")) {
-              for (let left = Number(path.slice(6)); left > 0; left -= PIECE) controller.enqueue(new Uint8Array(PIECE));
-              return controller.close();
-            }
-            const until = Date.now() + Number(path.slice(1));
-            const ticks = setInterval(() => controller.enqueue(encoder.encode(`${Date.now()};`)), EVERY_MS);
-            const timed = Promise.all([timeFiles(files, until), timeHttp(http, String(settings.SERVER), until)]);
-            await sleep(until - Date.now());
-            clearInterval(ticks);
-            const [fileCalls, httpPieces] = await timed;
-            controller.enqueue(encoder.encode(`\n${JSON.stringify({ fileCalls, httpPieces, port: await port })}`));
-            port = null;
-            controller.close();
-          },
-        }),
+        body: path.startsWith("/send/")
+          ? zeros(Number(path.slice(6)))
+          : new ReadableStream({
+              async start(controller) {
+                if (upload) {
+                  const reader = upload.getReader();
+                  while (!(await reader.read()).done);
+                  return controller.close();
+                }
+                const until = Date.now() + Number(path.slice(1));
+                const ticks = setInterval(() => controller.enqueue(encoder.encode(`${Date.now()};`)), EVERY_MS);
+                const timed = Promise.all([timeFiles(files, until), timeHttp(http, String(settings.SERVER), until)]);
+                await sleep(until - Date.now());
+                clearInterval(ticks);
+                const [fileCalls, httpPieces] = await timed;
+                controller.enqueue(encoder.encode(`\n${JSON.stringify({ fileCalls, httpPieces, port: await port })}`));
+                port = null;
+                controller.close();
+              },
+            }),
       }),
     };
   });

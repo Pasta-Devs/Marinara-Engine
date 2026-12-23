@@ -54,6 +54,9 @@ final class SocketProbeServer {
     private static final int EVERY_MS = 20;
     /** The most bytes of one message or one body in memory. */
     private static final int MOST = 1 << 20;
+    /** The most connections at once, and how long one may wait with what it says before it has shown the secret. */
+    private static final int CONNECTIONS = 64;
+    private static final int STRANGER_MS = 10_000;
     /** What a WebSocket server adds to the browser's key to prove that it is one (RFC 6455). */
     private static final String PROOF = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
     private static final int TEXT = 1;
@@ -110,6 +113,10 @@ final class SocketProbeServer {
             try {
                 for (;;) {
                     Socket socket = server.accept();
+                    if (open.size() >= CONNECTIONS) {
+                        socket.close();
+                        continue;
+                    }
                     open.add(socket);
                     threads.execute(new Connection(socket, server));
                 }
@@ -143,6 +150,7 @@ final class SocketProbeServer {
         public void run() {
             try (Socket closing = socket) {
                 socket.setTcpNoDelay(true);
+                socket.setSoTimeout(STRANGER_MS);
                 in = new DataInputStream(new BufferedInputStream(socket.getInputStream(), PIECE));
                 out = socket.getOutputStream();
                 for (String line; !(line = line()).isEmpty();) if (!answer(line)) return;
@@ -167,7 +175,8 @@ final class SocketProbeServer {
             boolean here = on == listener && (HOST + ":" + port).equals(headers.get("host")) && origin.equals(headers.get("origin"));
             boolean shown = target.startsWith("/" + secret + "/");
             String path = shown ? target.substring(secret.length() + 1) : target;
-            boolean allowed = here && (shown || path.startsWith("/first"));
+            String key = headers.get("sec-websocket-key");
+            boolean allowed = here && (shown || (key != null && path.startsWith("/first")));
             if (!allowed || path.contains("as=")) {
                 String who = " Host " + headers.get("host") + " Origin " + headers.get("origin");
                 synchronized (asked) {
@@ -178,13 +187,14 @@ final class SocketProbeServer {
                 write("HTTP/1.1 403 Refused\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
                 return false;
             }
-            String key = headers.get("sec-websocket-key");
             if (key != null) {
                 write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + proof(key) + "\r\n\r\n");
                 if (!shown && (read() != TEXT || !secret.equals(text()))) return false;
+                socket.setSoTimeout(0);
                 talk();
                 return false;
             }
+            socket.setSoTimeout(0);
             long left = Long.parseLong(headers.getOrDefault("content-length", "0"));
             long came = left;
             while (left > 0) {
