@@ -71,6 +71,8 @@ final class MainViewController: UIViewController {
     @available(iOS 17.4, *)
     func openThisPhone(_ phone: LocalEngine) {
         closeEngine()
+        // The connect screen's address field may have the keyboard, which would stay over the interface.
+        view.endEditing(true)
         self.phone = phone
         phone.onStopped = { [weak self] reason in self?.showConnectScreen(reason: reason) }
         holdCore(phone.coreView)

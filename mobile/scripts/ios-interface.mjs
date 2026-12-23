@@ -139,6 +139,21 @@ const state = async () => {
 /** How many of the app's log lines hold a text. @param {string} text */
 const logged = async (text) => (await app.lines()).filter((line) => line.includes(text)).length;
 
+/** Waits for the connect screen, as a person would: with no saved address its field takes the keyboard. */
+const connectScreen = async () => {
+  if (!device) return;
+  await waitFor(
+    "the connect screen",
+    async () =>
+      (await driver("/js", { target: "connect", script: "return document.activeElement?.id" })).value === "address",
+    180_000,
+  );
+};
+const restart = async () => {
+  await app.restart();
+  await connectScreen();
+};
+
 /** Opens the interface on the core, new, and waits for its Home. @param {object} [check] see InterfaceDriver.swift */
 async function open(check = {}) {
   const openedAt = Date.now();
@@ -160,7 +175,10 @@ async function startRequests() {
   };
 }
 
-/** Closes what the client shows a person once: the tutorial, then a note about the version or the season. */
+/**
+ * Closes what the client shows a person once, the tutorial and then a note about the version or the season, and what it
+ * opened again: a panel and the list of chats cover the whole page on a phone.
+ */
 async function closeWelcomes() {
   for (let tries = 0; tries < 3; tries += 1) {
     for (const name of ["Skip Tutorial", "Got it"]) await click(page, name);
@@ -169,6 +187,7 @@ async function closeWelcomes() {
   await page.run(
     `document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }))`,
   );
+  for (const name of ["Close panel", "Close chats"]) await click(page, name);
 }
 
 /** One part of the check. A part that fails lets the others run, and the run fails at its end. @param {string} name @param {string} title @param {() => Promise<unknown>} run */
@@ -225,6 +244,7 @@ const SITE = `http://127.0.0.1:${/** @type {import("node:net").AddressInfo} */ (
 // The run
 
 await part("first start", "the first start, on empty files", async () => {
+  await connectScreen();
   const { openedAt, drawn } = await open();
   const ready = await waitFor("the core to be ready", async () => {
     const now = await state();
@@ -277,7 +297,7 @@ await part("data", "a connection to the stand-in provider, a character and a cha
 
 await part("cold start", "a cold start with data: the app anew", async () => {
   const started = Date.now();
-  await app.restart();
+  await restart();
   const { openedAt, drawn } = await open();
   const requests = await startRequests();
   const now = await state();
@@ -1016,7 +1036,7 @@ if (device) {
     await waitFor("dark text over a light page", async () => (await driver("/state")).statusBarText === "dark", 15_000);
     // The system may end an app whose permission changes.
     await sh("xcrun", ["simctl", "privacy", device, "grant", "microphone", BUNDLE]);
-    await app.restart();
+    await restart();
     await reopen();
     const microphone = await page.run(`Promise.race([
       navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => (stream.getTracks().forEach((one) => one.stop()), "allowed"), (error) => error.name),
@@ -1046,10 +1066,10 @@ async function processorMs(pid) {
   return Math.round((hours * 3600 + minutes * 60 + seconds) * 1000);
 }
 await part("idle", "Home with nothing happening", async () => {
-  await app.restart();
+  await restart();
   await open();
   await closeWelcomes();
-  await click(page, "Close chats");
+  await click(page, "Home");
   await sleep(1_000);
   await screenshot("6-home-idle");
   const animations =
