@@ -497,16 +497,9 @@ function scopeCardCss(css: string, scopeSelector: string): string {
   });
   if (fontFamilyMap.size > 0) {
     sanitized = sanitized.replace(
-      /(?<![\w\u0080-\uffff])font(?:-family)?[ \t]*:[ \t]*([^;{}]+)/gi,
-      (decl: string, value: string) => {
-        // A family without quotes stands alone between commas.
-        const next = renameFontFamilies(
-          value,
-          fontFamilyMap,
-          (name) => new RegExp(`(^|,|[ \\t])${name}(?=[ \\t]*(?:,|$))`, "gi"),
-        );
-        return decl.slice(0, decl.length - value.length) + next;
-      },
+      /(?<![\w\u0080-\uffff])font(-family)?[ \t]*:[ \t]*([^;{}]+)/gi,
+      (decl: string, familyOnly: string | undefined, value: string) =>
+        decl.slice(0, decl.length - value.length) + renameFontFamilies(value, fontFamilyMap, !familyOnly),
     );
   }
 

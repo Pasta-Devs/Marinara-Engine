@@ -503,16 +503,42 @@ for (const css of [
 ]) {
   assert.equal(scopeChatMessageCss(css.replaceAll("SCOPE ", ""), SCOPE), css.replaceAll("SCOPE", SCOPE), "valid CSS");
 }
-const namedFont = scopeChatMessageCss(
-  `@font-face { font-family: Inter; src: url("https://e.example/a.woff2") }
-   .a { font-family: "Inter Tight", inter, 'Inter', serif }`,
-  SCOPE,
-);
-assert.match(
-  namedFont,
-  /font-family: "Inter Tight", ("mari-msg-font-[\w-]+"), \1, serif/u,
-  "a renamed font is renamed only where the whole name stands",
-);
+// An embedded font gets a new name, and so does every place that names it. Without quotes, the words of a name run on to
+// the next comma, so `Inter Tight` and `Slab Inter` are other fonts than `Inter`. FIRST and SECOND are the new names.
+const FACES = ["Inter", "Inter Mono"]
+  .map((family) => `@font-face { font-family: ${family}; src: url(data:font/woff2,x) }`)
+  .join(" ");
+for (const [declaration, expected] of [
+  [`font-family: "Inter Tight", inter, 'Inter', serif`, `font-family: "Inter Tight", FIRST, FIRST, serif`],
+  ["font-family: Inter Tight, Slab Inter, Inter , Inter Mono", "font-family: Inter Tight, Slab Inter, FIRST , SECOND"],
+  ["font-family: Medium Inter, Inter", "font-family: Medium Inter, FIRST"],
+  ["font-family: var(--f, Inter), var(--g, Inter Tight)", "font-family: var(--f, FIRST), var(--g, Inter Tight)"],
+  // In the shorthand the names come after the size and the line height.
+  ["font: 16px Inter Tight, Inter", "font: 16px Inter Tight, FIRST"],
+  ["font: 16px Slab Inter, Inter Mono", "font: 16px Slab Inter, SECOND"],
+  ["font: 16px Medium Inter, serif", "font: 16px Medium Inter, serif"],
+  ["font: italic 700 1.2em/1.5 Inter, serif", "font: italic 700 1.2em/1.5 FIRST, serif"],
+  ["font: 16px / normal Inter", "font: 16px / normal FIRST"],
+  ["font: bold large Inter", "font: bold large FIRST"],
+  ["font: x-large/normal Inter Mono", "font: x-large/normal SECOND"],
+  ["font: 700 .9em Inter", "font: 700 .9em FIRST"],
+  ["font: clamp(12px, 2vw, 16px) Inter", "font: clamp(12px, 2vw, 16px) FIRST"],
+  ["--my-font: 16px Inter, Inter Tight", "--my-font: 16px FIRST, Inter Tight"],
+] as const) {
+  for (const scopeCss of [scopeChatMessageCss, scopeChatCss]) {
+    const css = scopeCss(`${FACES} .a { ${declaration} }`, SCOPE);
+    const [first, second] = [...css.matchAll(/@font-face \{ ?font-family: ("m(?:ari-msg|c)-font-[-\w]+")/gu)];
+    assert.ok(first && second && first[1] !== second[1], `both fonts are renamed: ${css}`);
+    assert.equal(
+      css
+        .slice(css.indexOf(`${SCOPE} .a`))
+        .replaceAll(first[1]!, "FIRST")
+        .replaceAll(second[1]!, "SECOND"),
+      `${SCOPE} .a { ${expected} }`,
+      "a renamed font is renamed only where the whole name stands",
+    );
+  }
+}
 
 const chatMessageSource = readFileSync(
   new URL("../../packages/client/src/components/chat/ChatMessage.tsx", import.meta.url),

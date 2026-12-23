@@ -306,23 +306,32 @@ function replaceCssIdentifier(input: string, identifier: string, replacement: st
 /** A font name that CSS also accepts without quotes. Any other name could open or close something where it stands. */
 const UNQUOTED_FAMILY = /^(?:[-\w \t\u0080-\uffff]|\\[^"'\\])+$/;
 
+/** Where a font name without quotes may start: not after another word, which would be part of the name. */
+const FAMILY_START = String.raw`^|[,()]|(?<![-\w.\\\u0080-\uffff])\.?\d[\w.%]*[ \t]`;
+const FONT_SIZE_WORD = String.raw`(?:(?:xx?-)?small|medium|(?:x{1,3}-)?large|smaller|larger|math)`;
+/** The same in the `font` shorthand, where the size and the line height before the names can be words too. */
+const FAMILY_START_IN_SHORTHAND = [
+  FAMILY_START,
+  String.raw`/[ \t]*normal[ \t]`,
+  // Only the first size is one. In `16px Medium Inter` the word belongs to the name.
+  String.raw`^[ \t]*(?:(?![^ \t,]*\d[a-z%]|${FONT_SIZE_WORD}[ \t/])[^ \t,]+[ \t]+)*${FONT_SIZE_WORD}[ \t]`,
+].join("|");
+
 /**
- * Put the new names of renamed font families into a value. Only a whole string or, outside strings, a name that needs
- * no quotes counts as a family: a font can be called `'`, and renaming each `'` would open and close strings.
- * `unquoted` builds the pattern for a name without quotes from its escaped text, with the text before it as group 1.
+ * Put the new names of renamed font families into a value. Only a whole string or, outside strings, a whole name that
+ * needs no quotes counts as a family: a font can be called `'`, and renaming each `'` would open and close strings.
+ * `shorthand` is for a value that may hold more than font names, as that of `font` does.
  */
-export function renameFontFamilies(
-  value: string,
-  families: ReadonlyMap<string, string>,
-  unquoted: (escapedName: string) => RegExp,
-): string {
+export function renameFontFamilies(value: string, families: ReadonlyMap<string, string>, shorthand: boolean): string {
   let renamed = replaceInCss(value, /"([^"]*)"|'([^']*)'/g, (match, double, single) => {
     const family = families.get((double || single || "").toLowerCase());
     return family ? `"${family}"` : match;
   });
-  for (const [name, family] of [...families].sort(([left], [right]) => right.length - left.length)) {
+  const start = shorthand ? FAMILY_START_IN_SHORTHAND : FAMILY_START;
+  for (const [name, family] of families) {
     if (!UNQUOTED_FAMILY.test(name)) continue;
-    const pattern = unquoted(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pattern = new RegExp(`((?:${start})[ \\t]*)${escapedName}(?=[ \\t]*(?:[,)]|$))`, "gi");
     renamed = replaceInCss(renamed, pattern, (_match, before) => `${before}"${family}"`);
   }
   return renamed;
@@ -414,11 +423,7 @@ function namespaceMessageCssGlobals(css: string, salt: string): string {
         for (const [name, replacement] of animationNames) value = replaceCssIdentifier(value, name, replacement);
       }
       if (property === "font" || property === "font-family" || property.startsWith("--")) {
-        value = renameFontFamilies(
-          value,
-          fontNames,
-          (name) => new RegExp(`(^|[^-_A-Za-z0-9\\\\])${name}(?=$|[^-_A-Za-z0-9])`, "gi"),
-        );
+        value = renameFontFamilies(value, fontNames, property !== "font-family");
       }
       for (const [name, replacement] of propertyNames) value = replaceCssIdentifier(value, name, replacement);
       declaration.value = value;
