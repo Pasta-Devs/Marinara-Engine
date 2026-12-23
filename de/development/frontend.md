@@ -636,7 +636,10 @@ Die App ist eine Progressive Web App:
 
 `App.tsx` fragt alle 5 Minuten `/api/health` ab. Weicht die Server-Version von der zwischengespeicherten Client-Version ab, aktualisiert sich der Client über `forceRefreshSpa` in `lib/browser-runtime.ts`. Die Funktion meldet den Service Worker ab und leert die Caches.
 
-Ein Tab, der über ein Update hinweg offen bleibt, braucht womöglich ein Skript, das es im neuen Build nicht mehr gibt. Vite meldet dann `vite:preloadError`, und `registerPreloadErrorRecovery` in derselben Datei lädt die Seite einmal mit dem neuen Build neu.
+Ein Tab, der über ein Update hinweg offen bleibt, braucht womöglich ein Skript, das es im neuen Build nicht mehr gibt, und solange der Server nicht erreichbar ist, lädt gar kein Skript. Vite meldet beides als `vite:preloadError`. `registerPreloadErrorRecovery` in derselben Datei fragt dann `/api/health` ab:
+
+- Jede Antwort, auch ein Fehler, bedeutet, dass es das Skript nicht mehr gibt. Die Seite lädt einmal mit dem neuen Build neu.
+- Schlägt die Anfrage fehl oder kommt innerhalb von 5 Sekunden keine Antwort, ist der Server nicht erreichbar. Die Seite lädt dann nicht neu, weil sonst die Fehlerseite des Browsers Marinara ersetzen würde. `AppRecoveryBoundary` in `App.tsx` zeigt an, dass der Server nicht erreichbar ist. Die Seite fragt alle paar Sekunden erneut und lädt neu, sobald der Server antwortet.
 
 ## Agenten-System
 

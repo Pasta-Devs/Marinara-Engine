@@ -639,7 +639,10 @@ Personal Extensions(个人扩展) 是存在服务器上、按精确哈希审批�
 
 `App.tsx` 每 5 分钟轮询一次 `/api/health`。如果服务器版本与客户端缓存的版本不同，客户端会通过 `lib/browser-runtime.ts` 中的 `forceRefreshSpa` 刷新页面。该函数会注销 service worker 并清空缓存。
 
-更新期间一直开着的选项卡，可能会用到新构建里已经没有的脚本。这时 Vite 会触发 `vite:preloadError`，同一文件中的 `registerPreloadErrorRecovery` 会重新加载一次页面，切换到新构建。
+更新期间一直开着的选项卡，可能会用到新构建里已经没有的脚本；连不上服务器时，任何脚本都无法加载。这两种情况下，Vite 都会触发 `vite:preloadError`。同一文件中的 `registerPreloadErrorRecovery` 随后会请求 `/api/health`：
+
+- 只要有响应，哪怕是错误，就说明脚本已经不存在。页面会重新加载一次，切换到新构建。
+- 请求失败，或 5 秒内没有响应，就说明连不上服务器。这时页面不会重新加载，否则浏览器自己的错误页面会取代 Marinara。`App.tsx` 中的 `AppRecoveryBoundary` 会提示连不上服务器。页面每隔几秒再请求一次，服务器一有响应就重新加载。
 
 ## 智能体系统
 

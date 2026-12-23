@@ -638,7 +638,10 @@ Aplikacja jest aplikacją progresywną (PWA):
 
 `App.tsx` odpytuje `/api/health` co 5 minut. Jeśli wersja serwera różni się od wersji zapisanej w cache'u klienta, klient odświeża się przez `forceRefreshSpa` z `lib/browser-runtime.ts`. Ta funkcja wyrejestrowuje service worker i czyści cache.
 
-Karta otwarta w czasie aktualizacji może potrzebować skryptu, którego w nowej wersji już nie ma. Vite zgłasza wtedy `vite:preloadError`, a `registerPreloadErrorRecovery` z tego samego pliku jeden raz przeładowuje stronę z nową wersją.
+Karta otwarta w czasie aktualizacji może potrzebować skryptu, którego w nowej wersji już nie ma, a gdy serwer jest niedostępny, nie ładuje się żaden skrypt. Vite zgłasza oba przypadki jako `vite:preloadError`. `registerPreloadErrorRecovery` z tego samego pliku odpytuje wtedy `/api/health`:
+
+- Każda odpowiedź, także błąd, oznacza, że skryptu już nie ma. Strona jeden raz przeładowuje się z nową wersją.
+- Nieudane żądanie albo brak odpowiedzi w ciągu 5 sekund oznacza, że serwer jest niedostępny. Strona się wtedy nie przeładowuje, bo zamiast Marinara pojawiłaby się strona błędu przeglądarki. `AppRecoveryBoundary` z pliku `App.tsx` informuje, że serwer jest niedostępny. Strona pyta ponownie co kilka sekund i przeładowuje się, gdy tylko serwer odpowie.
 
 ## System agentów
 
