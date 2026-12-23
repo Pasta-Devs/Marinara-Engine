@@ -115,7 +115,9 @@ After building the shared package, `pnpm check` also runs `pnpm web-features:che
 - **A feature the floor lacks.** The message gives the first versions that have it. Rewrite each place with what the floor has, as `utils/parse-url.ts` stands in for `URL.parse`. If only the phone build needs the feature, cover it in `packages/server/src/platform-web/node/globals.ts`, which only the phone build loads. A place that tests for the feature and works without it is covered too. Either way, add a `covered` to the entry that says how, with the test that proves it.
 - **An entry that no file uses any more.** Remove it.
 
-The check takes about 16 s on a Mac. `node scripts/check-web-features.mjs --list` prints every use, with how the phone build covers it, and `--ios 16.4 --webview 116` lists what other versions lack.
+The check also reads the scripts that the apps carry as they are, without a build step. `mobile/core/`, which loads the phone bundle, keeps to the same floor. The connect screen in `mobile/connect/` also has to work on phones too old for the core, so it has a lower floor, `connectFloor` in the same file: iOS 16 and Android System WebView 61. There the check also counts built-ins newer than ES2017, and syntax such as `?.`, `??` and top-level `await`. Write the older form when it names one of those. A `covered` does not count for a place in `mobile/`.
+
+The check takes about 17 s on a Mac. `node scripts/check-web-features.mjs --list` prints every use, with how the phone build covers it, and `--ios 16.4 --webview 116` lists what other versions lack.
 
 **Windows note:** the repo checks out with LF line endings on every platform (`.gitattributes` sets `* text=auto eol=lf`, which overrides Git for Windows' `core.autocrlf=true` default), so `pnpm check` behaves identically to CI. A clone made before this rule existed still has CRLF in its working tree and will fail Prettier on every file until you refresh it once — commit or stash any work first, then run:
 
