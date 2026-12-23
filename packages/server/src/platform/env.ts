@@ -56,7 +56,7 @@ function keepStartKeys(parsed: Record<string, string>) {
   const changed = takeStartKeys(parsed);
   if (changed.length === 0) return;
   sharedLogger.warn(
-    "[env-watcher] Changed in the .env, but takes effect only after a server restart: %s. Until then the server keeps using the folders it started with.",
+    "[env-watcher] Changed in the .env, but takes effect only after a server restart: %s. Until then the server uses what it started with, so its folders stay the same.",
     changed.join(", "),
   );
 }

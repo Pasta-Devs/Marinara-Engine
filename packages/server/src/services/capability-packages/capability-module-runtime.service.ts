@@ -223,11 +223,12 @@ export function prepareCapabilityRuntimeEnvironment(dataDir = DATA_DIR, envFile 
   // a relative DATA_DIR would resolve beside the nested server.mjs, and without
   // MARINARA_ENV_FILE their runtime-config looks for (and creates) .env two
   // folders above the data folder, "/" for a short DATA_DIR (Pasta-Devs/Marinara-Agents#2036). A bundle also loads that
-  // .env into this process's environment, where it adds what is not set, so a FILE_STORAGE_DIR line written since the
-  // start would move this server's folder too (#11270).
+  // .env into this process's environment, where it adds what is not set, so what a server keeps from its start
+  // (START_KEYS in platform/env.ts) has to be set, or a line written since would change it here too (#11270).
   process.env.DATA_DIR = dataDir;
   process.env.MARINARA_ENV_FILE = envFile;
   process.env.FILE_STORAGE_DIR = getFileStorageDir();
+  process.env.MARINARA_PACKAGED_APP ??= "false";
 }
 
 async function runCleanups(cleanups: Cleanup[]): Promise<void> {
