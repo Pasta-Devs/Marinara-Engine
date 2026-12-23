@@ -330,12 +330,12 @@ try {
 
   await check("the restart question is in Polish, with its buttons in their places", async () => {
     const question = await box(() => clickTray("hardware-acceleration"));
+    // Back on: what this run started with, so nothing is asked.
+    await clickTray("hardware-acceleration");
     assert.equal(question.message, POLISH["desktop.restart.questionOff"]);
     assert.equal(question.detail, POLISH["desktop.restart.detail"]);
     assert.deepEqual(question.buttons, ["Restart now", "Później"], "the pack lacks the first button: English");
     assert.deepEqual([question.defaultId, question.cancelId], [0, 1]);
-    // Back on: what this run started with, so nothing is asked.
-    await clickTray("hardware-acceleration");
   });
 
   await check("a page of another origin does not set the language", async () => {
@@ -349,13 +349,15 @@ try {
     const load = (/** @type {string} */ to) =>
       app().evaluate(`require("electron").BrowserWindow.getAllWindows()[0].loadURL(${JSON.stringify(to)})`, true);
     await load(url);
-    assert.equal(await inPage(() => document.documentElement.lang), "de");
+    const lang = await inPage(() => document.documentElement.lang);
     await sleep(1_000);
-    assert.equal(tray().open ?? POLISH["desktop.tray.open"], POLISH["desktop.tray.open"]);
-    assert.equal(settings().language, "pl");
+    const [{ open }, { language }] = [tray(), settings()];
     await load(origin);
     other.close();
     await pageRendered();
+    assert.equal(lang, "de");
+    assert.equal(open ?? POLISH["desktop.tray.open"], POLISH["desktop.tray.open"]);
+    assert.equal(language, "pl");
   });
 
   await check("texts of a pack that do not fit their place show in English, and buttons keep their work", async () => {
@@ -365,11 +367,11 @@ try {
     assert.equal(tray().quit, "Quit Marinara Engine", "a button word of the system is refused");
     await answer(1);
     const question = await box(() => clickTray("hardware-acceleration"));
-    assert.equal(question.message, "Restart Marinara Engine to turn hardware acceleration off?");
-    assert.deepEqual(question.buttons, ["Später", "Später"]);
     await sleep(1_000);
     assert.equal(running?.child.exitCode, null, "the second button is still Later: the app did not restart");
     await clickTray("hardware-acceleration");
+    assert.equal(question.message, "Restart Marinara Engine to turn hardware acceleration off?");
+    assert.deepEqual(question.buttons, ["Später", "Später"]);
   });
 
   await check("a right-to-left language: the tray menu is in Arabic", async () => {
@@ -397,15 +399,15 @@ try {
       mkdirSync(moved);
       await answer(moved, 0);
       const question = await box(() => clickTray("move-data-folder"));
+      const { progress } = await until(() => shown().find((entry) => entry.progress), "the progress window opens");
+      await until(() => settings().dataDir === moved, "the data folder is the new one", 90_000);
+      await pageRendered();
       assert.ok(question.message.includes(ARABIC["desktop.move.question"]), question.message);
       assert.ok(question.detail.includes(moved), question.detail);
-      const { progress } = await until(() => shown().find((entry) => entry.progress), "the progress window opens");
       assert.deepEqual([progress.lang, progress.dir], ["ar", "rtl"]);
       assert.equal(progress.title, english["desktop.move.moving"], "a button word of the system is refused");
       assert.ok(progress.texts[1].includes("&lt;img src=x&gt;"), `shown as it is: ${progress.texts[1]}`);
       assert.deepEqual([progress.images, progress.hacked], [0, "undefined"]);
-      await until(() => settings().dataDir === moved, "the data folder is the new one", 90_000);
-      await pageRendered();
     });
   }
 
