@@ -34,6 +34,14 @@ import {
   unlinkIgnoringMissing,
 } from "./durable-file.js";
 import { acquireWriterLease, releaseWriterLease, type ActiveStorageWriterLease } from "./writer-lease.js";
+import {
+  MESSAGE_INDEX_CACHE_FILENAME,
+  readMessageIndexCache,
+  writeMessageIndexCache,
+  type FileStamp,
+  type HarvestedRows,
+  type HarvestedShard,
+} from "./message-index-cache.js";
 import { decodeShardKey, encodeShardKey } from "./shard-file-names.js";
 import {
   fileBackedRowNeedsMigration,
@@ -228,16 +236,56 @@ function contentFingerprint(content: string): string {
  * fingerprint plus the file's size and mtime right after the rename, so a
  * file changed or removed behind the store's back is never treated as current.
  */
-type WrittenFileFingerprint = { fingerprint: string; size: number; mtimeMs: number };
+type WrittenFileFingerprint = FileStamp & { fingerprint: string };
 
-function fileStillMatches(path: string, written: WrittenFileFingerprint): boolean {
+function fileStillMatches(path: string, stamp: FileStamp): boolean {
   try {
     const stats = statSync(path);
-    return stats.isFile() && stats.size === written.size && stats.mtimeMs === written.mtimeMs;
+    return stats.isFile() && stats.size === stamp.size && stats.mtimeMs === stamp.mtimeMs;
   } catch {
     // Missing or unreadable: not a match, so the flush writes it again.
     return false;
   }
+}
+
+/** A file's size and time now, or null when it is missing or its storage reports no time for it. */
+function fileStamp(path: string): FileStamp | null {
+  try {
+    const { size, mtimeMs } = statSync(path);
+    return mtimeMs > 0 ? { size, mtimeMs } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * How long a message file must have been left alone before the start keeps what it read from it for the next one. A
+ * file written again within one step of the file system's clock can keep its time, and its size can come out the same.
+ * The coarsest clock in use is FAT's, with steps of 2 s; every later write then lands in a later step.
+ */
+const SETTLED_FILE_MS = 3_000;
+
+/** The ids in a `messages` file's rows, with the chat that owns each. */
+function harvestMessageRows(rows: readonly Row[]): HarvestedRows {
+  const ids: string[] = [];
+  const owners: Array<[number, string]> = [];
+  let lastKey: string | null = null;
+  for (const row of rows) {
+    if (typeof row.id !== "string") continue;
+    // The eager loader normalized rows before indexing, which also
+    // accepted the column's dbName form — a hand-edited or
+    // externally produced shard may carry `chat_id`. A row whose
+    // chatId is unusable still gets an index entry (its owning unit
+    // is the unassigned shard, same rule as shardKeyForRow), so the
+    // index is total over every string-id row on disk and an
+    // id-scope miss EXACTLY means "no such message anywhere".
+    const chatId = typeof row.chatId === "string" ? row.chatId : row.chat_id;
+    const owningKey = typeof chatId === "string" && chatId ? chatId : UNASSIGNED_SHARD_KEY;
+    if (owningKey !== lastKey) owners.push([ids.length, owningKey]);
+    lastKey = owningKey;
+    ids.push(row.id);
+  }
+  return { ids, owners };
 }
 
 export class FileTableDiskStore extends FileTableStore {
@@ -261,6 +309,9 @@ export class FileTableDiskStore extends FileTableStore {
   private safetyTimer: ReturnType<typeof setTimeout> | null = null;
   private beforeExitHandler: (() => void) | null = null;
   private writerLease: ActiveStorageWriterLease | null = null;
+  /** What this start read or found unchanged in the `messages` files, while the kept message index lacks some of it. */
+  private messageIndexToKeep: HarvestedShard[] | null = null;
+  private messageIndexSave: Promise<void> | null = null;
 
   constructor(
     private readonly rootDir: string,
@@ -275,6 +326,8 @@ export class FileTableDiskStore extends FileTableStore {
   }
 
   private async releaseWriterLease() {
+    // Another process may own the folder once the lease is gone.
+    await this.messageIndexSave;
     await releaseWriterLease(this.writerLease);
     this.writerLease = null;
   }
@@ -1400,13 +1453,36 @@ export class FileTableDiskStore extends FileTableStore {
           // resolution and query scoping consult it for messages in unloaded
           // chats, so it must cover every shard even though no rows stay
           // resident. Same precedent as buildMigrationIndexFromShards; rows
-          // are dropped right after the ids are read.
+          // are dropped right after the ids are read. A file with the size and
+          // time it had when an earlier start read it is not read again: what
+          // that start learned is kept in the message index cache (#11270).
+          const kept = readMessageIndexCache(
+            () => readFileSync(join(this.rootDir, MESSAGE_INDEX_CACHE_FILENAME), "utf8"),
+            this.storageVersion,
+          );
+          const settledBefore = Date.now() - SETTLED_FILE_MS;
+          const toKeep: HarvestedShard[] = [];
+          let filesRead = 0;
+          let learned = false;
           for (const fileName of dataFiles) {
             const encoded = fileName.slice(0, -".json".length);
             const path = join(dir, fileName);
+            // Taken before the read and compared after it, so content is never kept under an older file's stamp.
+            const stamp = fileStamp(path);
+            const keptShard = kept.get(encoded);
+            if (stamp && keptShard && stamp.size === keptShard.size && stamp.mtimeMs === keptShard.mtimeMs) {
+              this.indexHarvestedRows(encoded, keptShard);
+              toKeep.push(keptShard);
+              continue;
+            }
+            filesRead += 1;
             // A host whose reads are asynchronous makes each shard readable first (#11270); Node never waits here.
             if (this.waitForShardFiles) await this.waitForShardFiles([{ table, name: encoded }]);
-            const { value, recoveredFromFallback, unreadablePaths } = parseJsonFile<Row[]>(path, [], Array.isArray);
+            const { value, recoveredFromBackup, recoveredFromFallback, unreadablePaths } = parseJsonFile<Row[]>(
+              path,
+              [],
+              Array.isArray,
+            );
             const parsedRows = Array.isArray(value) ? value : [];
             const usableRows = parsedRows.filter(isRecord);
             if (parsedRows.length > 0 && usableRows.length === 0) {
@@ -1434,27 +1510,19 @@ export class FileTableDiskStore extends FileTableStore {
                 if (!existsSync(path) && !existsSync(`${path}.bak`)) discovered.delete(encoded);
               }
             }
-            for (const row of usableRows) {
-              if (typeof row.id !== "string") continue;
-              // The eager loader normalized rows before indexing, which also
-              // accepted the column's dbName form — a hand-edited or
-              // externally produced shard may carry `chat_id`. A row whose
-              // chatId is unusable still gets an index entry (its owning unit
-              // is the unassigned shard, same rule as shardKeyForRow), so the
-              // index is total over every string-id row on disk and an
-              // id-scope miss EXACTLY means "no such message anywhere".
-              const chatId = typeof row.chatId === "string" ? row.chatId : row.chat_id;
-              const owningKey = typeof chatId === "string" && chatId ? chatId : UNASSIGNED_SHARD_KEY;
-              this.messageShardIndex.set(row.id, owningKey);
-              // A row filed in another unit's shard would be invisible to its
-              // owning unit's loads — record where it physically lives.
-              if (encodeShardKey(owningKey) !== encoded) {
-                const strayFiles = this.messageStrayFilesByUnit.get(owningKey) ?? new Set<string>();
-                strayFiles.add(encoded);
-                this.messageStrayFilesByUnit.set(owningKey, strayFiles);
-              }
+            const harvested = harvestMessageRows(usableRows);
+            this.indexHarvestedRows(encoded, harvested);
+            // Kept only when nothing about the file needed repair, so a file that does is read, and repaired, at
+            // every start until it is sound.
+            const sound = !recoveredFromBackup && !recoveredFromFallback && usableRows.length === parsedRows.length;
+            if (sound && stamp && stamp.mtimeMs < settledBefore && fileStillMatches(path, stamp)) {
+              toKeep.push({ name: encoded, ...stamp, ...harvested });
+              learned = true;
             }
           }
+          // Also when a kept file is gone or changed: its entry goes.
+          if (learned || toKeep.length !== kept.size) this.messageIndexToKeep = toKeep;
+          logger.debug("[file-storage] Read %d of %d message files at start", filesRead, dataFiles.length);
           counts[table] = this.messageShardIndex.size;
         }
         this.tables.set(table, []);
@@ -1665,6 +1733,53 @@ export class FileTableDiskStore extends FileTableStore {
       else this.ensureUnitsLoaded([UNASSIGNED_SHARD_KEY]);
     }
     logger.info({ tables: counts }, `[file-storage] Loaded file-native data from ${this.rootDir}`);
+  }
+
+  /**
+   * Files one `messages` file's ids in the message index, whether they were just read or kept from an earlier start,
+   * and notes the chats whose rows sit in it although they are another chat's.
+   */
+  private indexHarvestedRows(encoded: string, { ids, owners }: HarvestedRows) {
+    for (const [position, [first, owningKey]] of owners.entries()) {
+      const end = owners[position + 1]?.[0] ?? ids.length;
+      for (let index = first; index < end; index += 1) this.messageShardIndex.set(ids[index]!, owningKey);
+      // A row filed in another unit's shard would be invisible to its
+      // owning unit's loads — record where it physically lives.
+      if (encodeShardKey(owningKey) !== encoded) {
+        const strayFiles = this.messageStrayFilesByUnit.get(owningKey) ?? new Set<string>();
+        strayFiles.add(encoded);
+        this.messageStrayFilesByUnit.set(owningKey, strayFiles);
+      }
+    }
+  }
+
+  /**
+   * Keeps what this start learned from the message files for the next one, when the kept file lacks some of it. The
+   * host calls it once the server answers (startCoreBackgroundWork), never during the start or a save. It writes the
+   * start's own snapshot, not the live index, which changes as people chat. A failed write costs the next start time.
+   */
+  async saveMessageIndexCache(): Promise<void> {
+    const files = this.messageIndexToKeep;
+    this.messageIndexToKeep = null;
+    if (!files || this.writesClosed) return;
+    const startedAt = performance.now();
+    this.messageIndexSave = writeMessageIndexCache(
+      join(this.rootDir, MESSAGE_INDEX_CACHE_FILENAME),
+      this.storageVersion,
+      files,
+    ).then(
+      () => {
+        logger.debug(
+          "[file-storage] Kept the message index of %d files for the next start in %d ms",
+          files.length,
+          Math.round(performance.now() - startedAt),
+        );
+      },
+      (err: unknown) => {
+        logger.warn(err, "[file-storage] Could not keep the message index; the next start reads every message file");
+      },
+    );
+    await this.messageIndexSave;
   }
 
   /**

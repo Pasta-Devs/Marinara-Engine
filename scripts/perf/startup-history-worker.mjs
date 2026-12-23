@@ -6,9 +6,12 @@
 // How the store's start-up shows in them (platform-web/file-table-disk.ts, platform/file-table-disk.ts): the file layer
 // lists the data folder once; the store has every file of the tables it keeps in memory read, walks the storage
 // folder in memory, decodes manifest.json, and then has each `messages` file and its .bak read, decodes and parses the
-// first of the two, and files its ids before it asks for the next.
+// first of the two, and files its ids before it asks for the next. With the index an earlier start kept
+// (platform/message-index-cache.ts), which it has read beside the first files, it decodes and parses that instead and
+// files every id at once.
 const now = () => performance.now();
 const MESSAGES = /^storage\/tables\/messages\/[^./][^/]*\.json(\.bak)?$/u;
+const KEPT_INDEX = "storage/message-index-cache.json";
 const TABLE = /^storage\/tables\/([^/]+)\//u;
 
 const record = {
@@ -21,6 +24,7 @@ const record = {
   harvestMs: 0,
   relayMs: 0,
   backupRelayMs: 0,
+  keptIndexRelayMs: 0,
   decodeMs: 0,
   parseMs: 0,
   indexMs: 0,
@@ -37,6 +41,8 @@ globalThis.startupHistory = record;
 let shards = 0;
 let decoded = 0;
 let harvestBegan = 0;
+/** The kept index's size once it is read, until it is decoded. */
+let keptIndexBytes = 0;
 let shardText = null;
 /** When the listing's or the walk's own work began, until something else ends it. */
 let listed = 0;
@@ -65,7 +71,14 @@ TextDecoder.prototype.decode = function (...args) {
     record.listingMs += began - tablesRead;
   }
   const text = decode.apply(this, args);
-  if (harvestBegan && decoded < shards) {
+  if (keptIndexBytes && args[0]?.byteLength === keptIndexBytes) {
+    keptIndexBytes = 0;
+    // From here on a `messages` file that is read is a chat's that was opened.
+    shards = 0;
+    harvestBegan = began;
+    record.decodeMs = now() - began;
+    shardText = text;
+  } else if (harvestBegan && decoded < shards) {
     decoded += 1;
     record.decodeMs += now() - began;
     shardText = text;
@@ -80,7 +93,7 @@ JSON.parse = function (text, reviver) {
   const value = parse(text, reviver);
   indexBegan = now();
   record.parseMs += indexBegan - began;
-  record.parsed += 1;
+  if (shards) record.parsed += 1;
   // The store files the ids in the same stretch and then waits for the next file, which lets this run. After the last
   // file it goes on to the next table's, whose decoding ends the stretch.
   queueMicrotask(endIndex);
@@ -123,6 +136,10 @@ export async function openDeviceFiles(files, folder) {
         listed = ended;
       }
       if (op !== "read") return answer;
+      if (path === KEPT_INDEX) {
+        keptIndexBytes = answer.byteLength;
+        record.keptIndexRelayMs = ms;
+      }
       if (message && record.parsed < shards) record[message[1] ? "backupRelayMs" : "relayMs"] += ms;
       const table = TABLE.exec(path)?.[1];
       if (table && !(message && record.parsed < shards)) {
