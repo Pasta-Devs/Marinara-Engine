@@ -717,7 +717,7 @@ const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 - `import.meta.url` 读出的是 `server` 在已安装文件中的地址，所以用它拼出的路径能找到服务器旁边的文件。
 - 服务器为一次调用保留的内容，例如聊天锁或 `AsyncLocalStorage` 的值，在经过 `await`、Promise 和定时器后仍然有效。由网页视图自己调用的回调得不到它，例如 `ReadableStream` 的 `pull` 或事件监听器。不要在那里等待对同一次调用已锁定的聊天所做的工作：两者会互相等待。
 - 用 `node:fs/promises` 或 `api.files` 读取文件。`readFileSync` 会抛出错误，因为手机只能异步读取存储。
-- `fetch` 和在电脑上一样能访问 Engine 自己的 API，地址是 `http://127.0.0.1` 或 `http://localhost`，端口取 `process.env.PORT`，未设置时为 7860。应用自己回答这个请求，并像电脑一样检查它，所以要发送相同的请求头。不要从路由收到的请求中取端口：在手机上，那是应用自己页面的端口。
+- `fetch` 和在电脑上一样能访问 Engine 自己的 API，地址是 `http://127.0.0.1` 或 `http://localhost`，端口取 `process.env.PORT`，未设置时为 7860。应用自己回答这个请求，并像电脑一样检查它，所以要发送相同的请求头。不要从路由收到的请求中取端口：在手机上，那不是 Engine 应答的端口。
 - Engine 只有在启动完成后才会在自己的地址上应答。Engine 启动期间在 `activate` 中发出的请求会在那里失败，和在电脑上一样。
 - `fetch` 通过应用访问其他所有地址。
 - 如果有旧文件夹需要复制，`api.files.adoptLegacyFolder` 在那里会失败。
