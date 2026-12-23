@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// The third-party notices of a phone app (#11270): one text file that names every package in the app, with its version,
-// its licence and the text the licence asks to keep. The app's builds minify that text away. mobile/build-notices.mjs
-// runs this script at the end of each app's build, so the file is written from what the app holds, never by hand:
+// The third-party notices of a phone app (#11270): one text file with the Engine's own licence, the address of its source
+// and the commit, then every package in the app, with its version, its licence and the text the licence asks to keep.
+// The app's builds minify that text away. mobile/build-notices.mjs runs this script at the end of each app's build, so
+// the file is written from what the app holds, never by hand:
 //   node scripts/third-party-notices.mjs --app <Android|iPhone> --out <file> [--core <list>] [--interface <list>]
 //     [--native <file>]
 // - a list is JSON: the files a bundle holds, relative to the repository. scripts/build-web-core.mjs writes the core's
@@ -18,6 +19,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFil
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { resolveCommit } from "../packages/server/scripts/write-build-meta.mjs";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
@@ -27,6 +29,10 @@ export const PORTED_SOURCES = readJson(join(repositoryRoot, "scripts/ported-sour
 /** The build fails when a file under this folder names a source in this comment that PORTED_SOURCES does not have. */
 const PORTED_COMMENT = /Ported code: (.+?) \(see scripts\/ported-sources\.json\)/gu;
 const PORTED_FOLDER = "packages/server/src/platform-web";
+/** The Engine's own licence is in the file once, in the Engine's entry, and others under the same one point to it. */
+const ENGINE_LICENCE_FILE = "LICENSE";
+const AS_THE_ENGINE =
+  "Its licence is the GNU Affero General Public License, version 3, whose text is in the entry for Marinara Engine.";
 
 const LICENCE_FILE = /^(?:licen[sc]e|copying)(?:[-_. ][^/]*)?$/iu;
 const NOTICE_FILE = /^(?:notice|third[-_ ]?party[-_ ]?(?:notices?|licen[sc]es?))(?:[-_. ][^/]*)?$/iu;
@@ -215,11 +221,9 @@ function sourceEntry(source, root) {
     return { ...entry, about: source.about, copyright: [...(source.copyright ?? []), ...entry.copyright] };
   }
   const { name, version, licence, about, source: from, copyright = [], licenceFile, notice } = source;
-  const text = licenceFile
-    ? tidy(readText(join(root, licenceFile)))
-    : notice
-      ? notice.join("\n")
-      : standardText(licence, copyright);
+  let text;
+  if (licenceFile) text = licenceFile === ENGINE_LICENCE_FILE ? AS_THE_ENGINE : tidy(readText(join(root, licenceFile)));
+  else text = notice ? notice.join("\n") : standardText(licence, copyright);
   const lines = copyright.length > 0 ? copyright : copyrightLines(text);
   return {
     name,
@@ -310,10 +314,11 @@ export function collectNotices({ root, parts = [], projects = [], libraries = []
 /** The heading of an entry, which mobile/scripts/ looks for in a release build. */
 const heading = ({ name, version }) => (version ? `${name} ${version}` : name);
 
-/** The file's text. */
-export function noticesText(entries, app) {
+/** The file's text: the Engine's own terms first, then `entries`. */
+export function noticesText(entries, app, commit = resolveCommit()) {
   const line = "=".repeat(72);
-  const blocks = entries.map((entry) => {
+  const engine = { ...packageNotice(packageAt(repositoryRoot)), name: "Marinara Engine", parts: ["the whole app"] };
+  const blocks = [engine, ...entries].map((entry) => {
     const head = [
       heading(entry),
       `Licence: ${entry.licence}`,
@@ -331,9 +336,12 @@ export function noticesText(entries, app) {
       .join("\n\n");
   });
   const intro =
-    `The ${app} app of Marinara Engine holds work by other people. Each part below names one ` +
-    "piece of it, with its version, its licence and the notice that the licence asks to keep. The app's build wrote " +
-    "this file from what is in the app.";
+    `This is the ${app} app of Marinara Engine. Marinara Engine is licensed under the GNU Affero General Public ` +
+    "License, version 3. Its source is at https://github.com/Pasta-Devs/Marinara-Engine" +
+    `${commit ? `, and this app was built from commit ${commit}` : ""}.\n\n` +
+    "The app also holds work by other people. After the Engine's own licence, each part below names one piece of it, " +
+    "with its version, its licence and the notice that the licence asks to keep. The app's build wrote this file from " +
+    "what is in the app.";
   return `${[intro, ...blocks].join(`\n\n${line}\n`)}\n`;
 }
 

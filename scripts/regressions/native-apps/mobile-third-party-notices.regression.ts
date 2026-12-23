@@ -1,5 +1,6 @@
-// The phone apps' third-party notices (scripts/third-party-notices.mjs): every package a bundle holds gets an entry with
-// its licence, nothing else does, and a package or ported file whose terms are not known ends the build with its name.
+// The phone apps' third-party notices (scripts/third-party-notices.mjs): the Engine's own terms come first, every package
+// a bundle holds gets an entry with its licence, nothing else does, and a package or ported file whose terms are not
+// known ends the build with its name.
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -73,6 +74,25 @@ try {
         assert.ok(text.includes(mit("Zoe").trim()), "the licence file's whole text is there");
         assert.ok(text.includes("Copyright (c) 2019 Someone Else"), "and a notice in a bundled source file");
         assert.ok(!text.includes("Nobody"));
+      },
+    },
+    {
+      name: "the file opens with the Engine's own licence, its source and the commit, and holds that licence once",
+      run() {
+        const ported = { name: "Kin", licence: "AGPL-3.0", licenceFile: "LICENSE", covers: ["src/own.ts"] };
+        const text = noticesText(collect(bundled, [ported]), "Android", "abc123def456");
+        const [opening, engine, ...others] = text.split(`\n${"=".repeat(72)}\n`);
+        assert.match(opening!, /licensed under the GNU Affero General Public License, version 3\./u);
+        assert.ok(opening!.includes("https://github.com/Pasta-Devs/Marinara-Engine, and"));
+        assert.ok(opening!.includes("built from commit abc123def456."));
+        assert.match(engine!, /^Marinara Engine \d+\.\d+\.\d+\S*\nLicence: AGPL-3\.0\n/u);
+        assert.ok(engine!.includes("GNU AFFERO GENERAL PUBLIC LICENSE") && engine!.includes("END OF TERMS"));
+        assert.ok(!others.join().includes("GNU AFFERO GENERAL PUBLIC LICENSE"), "a part under it points to that entry");
+        assert.match(
+          others[0]!,
+          /^Kin\nLicence: AGPL-3\.0\nIn: the core\n\nIts licence is .* entry for Marinara Engine\./u,
+        );
+        assert.ok(!noticesText([], "iPhone", null).includes("built from"), "a build that knows no commit names none");
       },
     },
     {

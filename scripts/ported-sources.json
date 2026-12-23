@@ -1,5 +1,13 @@
 [
   {
+    "name": "AI Horde",
+    "about": "Its logo, on the connections that use it.",
+    "source": "https://github.com/Haidra-Org/AI-Horde",
+    "licence": "AGPL-3.0",
+    "licenceFile": "LICENSE",
+    "covers": ["packages/client/src/assets/provider-icons/horde.png"]
+  },
+  {
     "name": "Babel helpers (@oxc-project/runtime)",
     "about": "Helper functions Vite's compiler adds to the interface.",
     "source": "https://github.com/oxc-project/oxc",
@@ -83,6 +91,14 @@
     "covers": ["packages/client/src/components/ui/TrackerPanelIcon.tsx"]
   },
   {
+    "name": "KoboldCpp",
+    "about": "Its logo, on the connections that use it.",
+    "source": "https://github.com/LostRuins/koboldcpp",
+    "licence": "AGPL-3.0",
+    "licenceFile": "LICENSE",
+    "covers": ["packages/client/src/assets/provider-icons/koboldcpp.png"]
+  },
+  {
     "name": "llama.cpp",
     "about": "Its logo, on the llama.cpp connection.",
     "source": "https://github.com/ggml-org/llama.cpp",
@@ -97,6 +113,14 @@
     "licence": "MIT",
     "licenceFile": "packages/client/src/assets/provider-icons/LICENSE",
     "covers": ["packages/client/src/assets/provider-icons/*"]
+  },
+  {
+    "name": "lower-cost-marinara-media-toapis",
+    "about": "The client for ToAPIs pictures and videos.",
+    "source": "https://github.com/ToAPIs-2025/lower-cost-marinara-media-toapis",
+    "licence": "AGPL-3.0",
+    "licenceFile": "LICENSE",
+    "covers": ["packages/server/src/services/media/toapis-media.ts"]
   },
   {
     "name": "mesh-avatar-studio",
@@ -155,6 +179,14 @@
     "covers": ["packages/shared/src/constants/model-lists.ts"]
   },
   {
+    "name": "SwarmUI",
+    "about": "Its logo, on the connections that use it.",
+    "source": "https://github.com/mcmonkeyprojects/SwarmUI",
+    "licence": "MIT",
+    "copyright": ["Copyright (c) 2024-2025 Alex \"mcmonkey\" Goodwin"],
+    "covers": ["packages/client/src/assets/provider-icons/swarmui.png"]
+  },
+  {
     "name": "ThreeTen backport",
     "about": "Kotlin's standard library derives its date and time code from it.",
     "source": "https://github.com/ThreeTen/threetenbp",
@@ -191,14 +223,6 @@
       "SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
     ],
     "covers": ["org.jetbrains.kotlin:kotlin-stdlib"]
-  },
-  {
-    "name": "lower-cost-marinara-media-toapis",
-    "about": "The client for ToAPIs pictures and videos.",
-    "source": "https://github.com/ToAPIs-2025/lower-cost-marinara-media-toapis",
-    "licence": "AGPL-3.0",
-    "licenceFile": "LICENSE",
-    "covers": ["packages/server/src/services/media/toapis-media.ts"]
   },
   {
     "name": "Vite",
