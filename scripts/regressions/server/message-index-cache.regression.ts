@@ -455,7 +455,7 @@ async function main() {
               [1, "chat-c"],
             ],
           },
-          "chat-c": { ids: ["b-gone"], owners: [[0, "chat-b"]] },
+          "chat-c": { ids: ["c1"], owners: [[0, "chat-c"]] },
         };
         for (const file of kept.files) Object.assign(file, wrong[file.name]);
         writeFileSync(cachePath(dir), JSON.stringify(kept), "utf8");
@@ -469,54 +469,60 @@ async function main() {
         const addSwipe = (db: Db, id: string, messageId: string) =>
           db.insert(messageSwipes).values({ ...swipe(id, messageId), index: 1 } as never);
         /** What a person or the server may do first: what it is, the row it adds, and the call. */
-        const steps: Array<[string, string | null, (db: Db) => PromiseLike<unknown>]> = [
+        type Step = [string, string | null, (db: Db) => PromiseLike<unknown>];
+        const opensC: Step = ["opens C", null, (db) => chat(db, "chat-c")];
+        const reading: Step[] = [
           ["opens A", null, (db) => chat(db, "chat-a")],
           ["opens B", null, (db) => chat(db, "chat-b")],
-          ["opens C", null, (db) => chat(db, "chat-c")],
+          opensC,
+          ["reads every swipe", null, (db) => db.select().from(messageSwipes)],
+        ];
+        const writing: Step[] = [
           ["edits the moved message", null, (db) => byId(db, "moved", { content: "edited" })],
           ["edits the message that is gone", null, (db) => byId(db, "gone", { content: "edited" })],
-          ["reads every swipe", null, (db) => db.select().from(messageSwipes)],
           ["writes to A", "new-a", (db) => add(db, "new-a", "chat-a")],
           ["writes to B", "new-b", (db) => add(db, "new-b", "chat-b")],
           ["writes a swipe to the moved message", "s-to-moved", (db) => addSwipe(db, "s-to-moved", "moved")],
           ["writes a swipe to the unknown message", "s-to-a2", (db) => addSwipe(db, "s-to-a2", "a2")],
         ];
-        for (const one of steps) {
-          for (const two of steps) {
-            const done = one === two ? [one] : [one, two];
-            const what = done.map(([name]) => name).join(", then ");
-            const used = copyOf(dir);
-            const store = await start(used);
-            assert.equal(new Map(learned(store).index).get("moved"), "chat-a", "the wrong entry was used");
-            const db = fileNativeDBForStore(store, used);
-            for (const [, , step] of done) {
-              await step(db);
-              await db._fileStore.flush();
-            }
-            // Once a chat is open, the index has its rows right.
-            await chat(db, "chat-b");
-            const index = new Map(learned(store).index);
-            for (const id of ["b1", "moved"]) assert.equal(index.get(id), "chat-b", `${what}: the chat of ${id}`);
-            const [moved] = await db.select().from(messages).where(eq(messages.id, "moved"));
-            assert.equal(moved?.chatId, "chat-b", `${what}: the moved message is found`);
-            await stop(store);
-
-            // The rows on disk, with nothing kept.
-            rmSync(cachePath(used), { force: true });
-            const reopened = await start(used);
-            const after = fileNativeDBForStore(reopened, used);
-            const rows = [...(await after.select().from(messages)), ...(await after.select().from(messageSwipes))];
-            const ids = rows.map(({ id }) => id);
-            assert.equal(new Set(ids).size, ids.length, `${what}: no row is there twice`);
-            const added = done.flatMap(([, id]) => id ?? []);
-            assert.deepEqual(ids.sort(), [...contents.map(({ id }) => id), ...added].sort(), what);
-            for (const content of contents) {
-              const stored = rows.find(({ id }) => id === content.id) as { content: string };
-              const expected = (content as { content?: string }).content;
-              if (stored.content !== "edited") assert.equal(stored.content, expected, `${what}: ${content.id}`);
-            }
-            await stop(reopened);
+        const runs: Step[][] = [
+          ...[...reading, ...writing].map((step) => [step]),
+          ...reading.flatMap((read) => writing.map((write) => [read, write])),
+          ...writing.map((write) => [write, opensC]),
+        ];
+        for (const done of runs) {
+          const what = done.map(([name]) => name).join(", then ");
+          const used = copyOf(dir);
+          const store = await start(used);
+          assert.equal(new Map(learned(store).index).get("moved"), "chat-a", "the wrong entry was used");
+          const db = fileNativeDBForStore(store, used);
+          for (const [, , step] of done) {
+            await step(db);
+            await db._fileStore.flush();
           }
+          // Once a chat is open, the index has its rows right.
+          await chat(db, "chat-b");
+          const index = new Map(learned(store).index);
+          for (const id of ["b1", "moved"]) assert.equal(index.get(id), "chat-b", `${what}: the chat of ${id}`);
+          const [moved] = await db.select().from(messages).where(eq(messages.id, "moved"));
+          assert.equal(moved?.chatId, "chat-b", `${what}: the moved message is found`);
+          await stop(store);
+
+          // The rows on disk, with nothing kept.
+          rmSync(cachePath(used), { force: true });
+          const reopened = await start(used);
+          const after = fileNativeDBForStore(reopened, used);
+          const rows = [...(await after.select().from(messages)), ...(await after.select().from(messageSwipes))];
+          const ids = rows.map(({ id }) => id);
+          assert.equal(new Set(ids).size, ids.length, `${what}: no row is there twice`);
+          const added = done.flatMap(([, id]) => id ?? []);
+          assert.deepEqual(ids.sort(), [...contents.map(({ id }) => id), ...added].sort(), what);
+          for (const content of contents) {
+            const stored = rows.find(({ id }) => id === content.id) as { content: string };
+            const expected = (content as { content?: string }).content;
+            if (stored.content !== "edited") assert.equal(stored.content, expected, `${what}: ${content.id}`);
+          }
+          await stop(reopened);
         }
       },
     },

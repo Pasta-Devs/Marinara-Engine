@@ -632,13 +632,14 @@ try {
   await writeFile(join(storageFixtureRoot, ".writer-lease", "owner.json"), "{}", "utf8");
   await writeFile(join(storageFixtureRoot, "tables", ".writer-lease", "keep.json"), "{}", "utf8");
   await writeFile(join(storageFixtureRoot, "tables", "settings.json"), "{}", "utf8");
+  await writeFile(join(storageFixtureRoot, "message-index-cache.json"), "{}", "utf8");
   assert.deepEqual(
     (await collectBackupDirectorySourcesForRegression(storageFixtureRoot, "marinara-automatic-backup/storage")).sort(),
     [
       "marinara-automatic-backup/storage/tables/.writer-lease/keep.json",
       "marinara-automatic-backup/storage/tables/settings.json",
     ],
-    "full backups must leave out the top-level storage writer lease and nothing else",
+    "full backups must leave out the top-level storage writer lease, the kept message index and nothing else",
   );
 } finally {
   await rm(storageFixtureRoot, { recursive: true, force: true });

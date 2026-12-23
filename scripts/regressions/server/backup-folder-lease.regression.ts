@@ -1,5 +1,6 @@
 // POST /api/backup copies the data folders. It must leave out the live writer lease: its owner.json blocks
-// startup when restored on another host (#6083), and on Docker/Termux its live socket made cp fail outright.
+// startup when restored on another host (#6083), and on Docker/Termux its live socket made cp fail outright. The
+// message index a start keeps is left out too: the store makes it again from the message files.
 // Deleting a backup folder removes only a folder inside the backups folder. A backup that fails midway leaves nothing,
 // what a stopped one left is removed by the next, and its own files are on disk before the folder gets its name.
 import assert from "node:assert/strict";
@@ -30,6 +31,7 @@ try {
   assert.ok(existsSync(join(lease, "owner.json")), "the running store holds its writer lease");
   await mkdir(join(storageDir, "tables", ".writer-lease"), { recursive: true });
   await writeFile(join(storageDir, "tables", ".writer-lease", "keep.json"), "{}");
+  await writeFile(join(storageDir, "message-index-cache.json"), "{}");
   if (process.platform !== "win32") {
     // Docker and Termux keep a liveness socket here; Node's cp refuses to copy sockets.
     await new Promise<void>((resolve, reject) => {
@@ -43,6 +45,7 @@ try {
   const backupDir = join(process.env.DATA_DIR!, "backups", response.json().backupName);
   assert.ok(existsSync(join(backupDir, "storage")), "storage is still copied");
   assert.equal(existsSync(join(backupDir, "storage", ".writer-lease")), false, "the writer lease is left out");
+  assert.equal(existsSync(join(backupDir, "storage", "message-index-cache.json")), false, "so is the message index");
   assert.ok(
     existsSync(join(backupDir, "storage", "tables", ".writer-lease", "keep.json")),
     "only the top-level lease is skipped",
