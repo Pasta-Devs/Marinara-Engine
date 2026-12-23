@@ -124,7 +124,9 @@ jobs:
           {"os":"macos-15-intel","system":"macos","arch":"x64"}
           ]' || '[
           {"os":"ubuntu-latest","system":"linux","arch":"x64"},
-          {"os":"windows-latest","system":"windows","arch":"x64"}
+          {"os":"windows-latest","system":"windows","arch":"x64"},
+          {"os":"macos-15","system":"macos","arch":"arm64"},
+          {"os":"macos-15-intel","system":"macos","arch":"x64"}
           ]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 75

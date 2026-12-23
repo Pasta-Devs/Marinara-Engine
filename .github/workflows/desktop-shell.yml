@@ -49,8 +49,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - os: ubuntu-latest
+            app: linux-unpacked/marinara-engine
           - os: windows-latest
             app: win-unpacked/Marinara Engine.exe
+          - os: macos-15
+            app: mac-arm64/Marinara Engine.app/Contents/MacOS/Marinara Engine
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     defaults:

@@ -306,16 +306,6 @@ async function updateAppImage() {
   assert.deepEqual(readdirSync(dirname(program)), ["Marinara Engine.AppImage"], "and nothing is left beside it");
 }
 
-/** Shows a check that fails and goes on to the next one. @param {() => void} check */
-const soft = (check) => {
-  try {
-    check();
-  } catch (error) {
-    process.exitCode = 1;
-    console.error(`[install] CHECK FAILED: ${error instanceof Error ? error.message : error}`);
-  }
-};
-
 /** @param {string} script */
 const powershell = (script) => run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script]);
 
@@ -393,7 +383,7 @@ async function windows() {
     profile: join(appData, "Marinara Engine"),
     async refused(update, appId) {
       // Windows groups the window with its shortcuts, and names its notifications, by this id.
-      soft(() => assert.equal(appId, shortcutId, "the app and its Start menu entry have the same app id"));
+      assert.equal(appId, shortcutId, "the app and its Start menu entry have the same app id");
       console.log(`[install] The app and its Start menu entry have the app id ${appId}.`);
       const other = { provider: "generic", url: "http://127.0.0.1/", publisherName: ["Someone Else"] };
       const updaterCacheDirName = basename(downloadsFolder());
@@ -438,14 +428,9 @@ async function windows() {
   const removed = await waitFor(() => !existsSync(dirname(program)) && uninstallEntry() === null, 120_000);
   assert.ok(removed, `the uninstaller removed ${dirname(program)} and its entry in Installed apps`);
   assert.ok(!existsSync(startMenuEntry), "the uninstaller removed the Start menu entry");
-  soft(() =>
-    assert.deepEqual(contents(dirname(kept)), data, `the uninstaller left the data folder alone (${dirname(kept)})`),
-  );
-  soft(() => assert.deepEqual(contents(dirname(kept)), data));
-  soft(() =>
-    assert.equal(readFileSync(settingsFile, "utf8"), settings, "the uninstaller left the app's settings alone"),
-  );
-  soft(() => assert.ok(!existsSync(downloads), `the uninstaller removed the updater's folder (${downloads})`));
+  assert.deepEqual(contents(dirname(kept)), data, `the uninstaller left the data folder alone (${dirname(kept)})`);
+  assert.equal(readFileSync(settingsFile, "utf8"), settings, "the uninstaller left the app's settings alone");
+  assert.ok(!existsSync(downloads), `the uninstaller removed the updater's folder (${downloads})`);
 
   // A data folder that a move put into the updater's folder. The copy runs as an installer runs the old version's
   // uninstaller: with the program's folder as the last argument, which is an empty one here, and it returns when it is done.
@@ -457,12 +442,10 @@ async function windows() {
   const noProgram = join(scratch, "no-program");
   mkdirSync(noProgram);
   run(uninstallerCopy, [...quiet, `_?=${noProgram}`]);
-  soft(() =>
-    assert.deepEqual(contents(movedData), moved, "the uninstaller left a data folder in the updater's folder alone"),
-  );
-  soft(() => assert.deepEqual(readdirSync(downloads), [basename(movedData)], "and removed the rest of that folder"));
+  assert.deepEqual(contents(movedData), moved, "the uninstaller left a data folder in the updater's folder alone");
+  assert.deepEqual(readdirSync(downloads), [basename(movedData)], "and removed the rest of that folder");
   rmSync(downloads, { recursive: true });
-  rmSync(kept, { force: true });
+  rmSync(kept);
   console.log(
     `[install] The uninstaller removed the updater's folder, and not a data folder in it. The ${Object.keys(data).length} ` +
       "entries of the data folder and the app's settings are as they were.",
@@ -580,7 +563,7 @@ async function linux() {
   const program = "/opt/Marinara Engine/marinara-engine";
   assert.ok(existsSync("/usr/share/applications/marinara-engine.desktop"), "the deb adds the menu entry");
   const summary = run("dpkg-query", ["--show", "--showformat=${binary:Synopsis}", name]);
-  soft(() => assert.equal(summary, description, "the package's summary"));
+  assert.equal(summary, description, "the package's summary");
   const sandboxHelper = (lstatSync(join(dirname(program), "chrome-sandbox")).mode & 0o7777).toString(8);
   const profile = existsSync("/etc/apparmor.d/marinara-engine") ? "installed" : "not installed";
   console.log(`[install] Installed ${name}: AppArmor profile ${profile}, chrome-sandbox mode ${sandboxHelper}`);

@@ -333,6 +333,7 @@ try {
         executableName: "marinara-engine",
         // The deb's summary, which apt and software centers show. electron-builder leaves it empty otherwise and puts
         // the description only in the longer text below it.
+        synopsis: description,
         // The folder, not icon.png in it: from a folder with an icon.png electron-builder makes the sizes from 16 to 512
         // px. It would install a single file as it is, at 1024 px, a size Linux's hicolor icon theme does not list.
         icon: join(desktop, "icons"),

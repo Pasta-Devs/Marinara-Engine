@@ -321,7 +321,7 @@ async function endApp() {
   if ((await Promise.race([closing, sleep(20_000, "still running")])) !== "still running") return;
   // On Windows the process Playwright started is the shell around the app. Killing that one alone leaves the app, its
   // helpers and its server running, and keeps Playwright from ending them at its exit.
-  if (process.platform === "win32" && process.env.GITHUB_WORKFLOW !== "Desktop Shell")
+  if (process.platform === "win32")
     spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "inherit" });
   else child.kill("SIGKILL");
 }

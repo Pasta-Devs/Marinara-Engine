@@ -11,8 +11,14 @@
 !macro customUnInstall
   # An installer runs the old version's uninstaller first, with --updated. An update's installer runs from this folder.
   ${ifNot} ${isUpdated}
-    Delete "$APPDATA\Marinara Engine\data\install-smoke.txt"
-    Delete "$APPDATA\Marinara Engine\desktop-settings.json"
-    RMDir /r "$LOCALAPPDATA\${UPDATER_FOLDER}\Marinara Engine Data"
+    Delete "$LOCALAPPDATA\${UPDATER_FOLDER}\installer.exe"
+    Delete "$LOCALAPPDATA\${UPDATER_FOLDER}\current.blockmap"
+    # A download that was not installed yet: <name>.exe, or temp-<name>.exe while it was still coming.
+    Delete "$LOCALAPPDATA\${UPDATER_FOLDER}\pending\*Marinara-Engine-*.exe"
+    Delete "$LOCALAPPDATA\${UPDATER_FOLDER}\pending\current.blockmap"
+    Delete "$LOCALAPPDATA\${UPDATER_FOLDER}\pending\update-info.json"
+    # Without /r, so a folder that still holds something stays.
+    RMDir "$LOCALAPPDATA\${UPDATER_FOLDER}\pending"
+    RMDir "$LOCALAPPDATA\${UPDATER_FOLDER}"
   ${endIf}
 !macroend
