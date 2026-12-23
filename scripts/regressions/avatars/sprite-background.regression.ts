@@ -429,6 +429,58 @@ for (const [matte, subject] of [
   assert.deepEqual([edge.red, edge.green, edge.blue], subject, "other chroma mattes still despill true edges");
 }
 
+// A subject can share the backdrop's dominant channels without being a blend of the backdrop and an edge.
+for (const [matte, subject] of [
+  [
+    [0, 255, 255, 255],
+    [42, 157, 152, 255],
+  ],
+  [
+    [0, 255, 0, 255],
+    [90, 155, 100, 255],
+  ],
+  [
+    [255, 0, 255, 255],
+    [149, 58, 150, 255],
+  ],
+] as const) {
+  const pixels = solidImage(width, height, [...matte]);
+  for (let y = 10; y < 30; y++) {
+    for (let x = 10; x < 30; x++) setPixel(pixels, width, x, y, [...subject]);
+  }
+  const blend = (channel: 0 | 1 | 2) => Math.round((matte[channel] + subject[channel]) / 2);
+  setPixel(pixels, width, 9, 20, [blend(0), blend(1), blend(2), 255]);
+  const { data } = await decodeRaw(
+    (await removeUniformSpriteBackgroundPng(await encodeRaw(pixels, width, height))).buffer,
+  );
+  assert.equal(pixelAt(data, width, 8, 20).alpha, 0);
+  const edge = pixelAt(data, width, 9, 20);
+  assert.ok(edge.alpha >= 120 && edge.alpha <= 136, `keep the blended edge of ${subject} on ${matte}`);
+  assert.deepEqual([edge.red, edge.green, edge.blue], subject.slice(0, 3));
+  for (let y = 10; y < 30; y++) {
+    for (let x = 10; x < 30; x++) {
+      assert.deepEqual(
+        pixelAt(data, width, x, y),
+        pixelAt(pixels, width, x, y),
+        `keep ${subject} on ${matte} at ${x},${y}`,
+      );
+    }
+  }
+}
+
+// A gray shade can look like a blend of dark ink and white. It must not extend cleanup into the interior.
+const stripedPixels = solidImage(width, height, [255, 255, 255, 255]);
+for (let y = 8; y < 32; y++) {
+  for (let x = 8; x < 32; x++) {
+    setPixel(stripedPixels, width, x, y, x % 9 === 6 ? [29, 28, 30, 255] : [159, 157, 154, 255]);
+  }
+}
+const stripedOutput = await decodeRaw(
+  (await removeUniformSpriteBackgroundPng(await encodeRaw(stripedPixels, width, height))).buffer,
+);
+assert.equal(pixelAt(stripedOutput.data, width, 7, 20).alpha, 0);
+assert.deepEqual(pixelAt(stripedOutput.data, width, 20, 20), pixelAt(stripedPixels, width, 20, 20));
+
 // Optional metadata is additive: existing cleanup requests/cells still work and advertise the corrected host.
 const cleanupApp = requireFromServer("fastify")();
 await cleanupApp.register(spritesRoutes);
