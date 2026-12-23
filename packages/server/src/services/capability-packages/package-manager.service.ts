@@ -1263,6 +1263,8 @@ async function commitPackageInstall(
       : {}),
   };
   await writeRegistry([...registry.packages.filter((item) => item.id !== manifest.id), installed]);
+  // What an earlier start of this package marked says nothing about the version that replaced it.
+  unsavedRuntimeStates.delete(manifest.id);
   try {
     await clearDeclinedUpdate(manifest.id);
   } catch (error) {

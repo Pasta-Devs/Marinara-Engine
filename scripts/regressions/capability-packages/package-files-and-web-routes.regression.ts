@@ -1303,6 +1303,35 @@ try {
       },
     },
     {
+      name: "a package whose state cannot be written after it started alone does not keep running",
+      async run() {
+        const id = "unsaved";
+        installPackages([{ id, server: "export const activate = () => {};", phoneServer: null }]);
+        const registry = join(scratch, "engine", "capability-packages", "installed.json");
+        const before = readFileSync(registry, "utf8");
+        const app = Fastify();
+        const running = () => capabilityModuleRuntime.runtimeState().live.includes(id);
+        try {
+          await withFsReplaced(
+            "rename",
+            (rename, from, to) => {
+              if (to === registry) throw Object.assign(new Error("no space left"), { code: "ENOSPC" });
+              return rename(from as string, to as string);
+            },
+            () => assert.rejects(capabilityModuleRuntime.activatePackage(app, id), { code: "ENOSPC" }),
+          );
+          assert.equal(running(), false);
+          assert.equal(readFileSync(registry, "utf8"), before);
+          assert.equal((await capabilityPackageManager.installed())[0]!.readiness, "pending", "as the file says");
+          assert.equal((await capabilityModuleRuntime.activatePackage(app, id)).readiness, "ready", "with space again");
+          assert.equal(running(), true);
+        } finally {
+          await capabilityModuleRuntime.stop();
+          await app.close();
+        }
+      },
+    },
+    {
       name: "a manifest names a phone server only beside a server, from capability API 1.877 on",
       run() {
         const manifest = (minor: number, entrypoints: Record<string, string>, schemaVersion = 2) => {
