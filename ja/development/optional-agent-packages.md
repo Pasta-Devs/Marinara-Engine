@@ -729,7 +729,7 @@ const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 
 ツールは、`zod`など、サーバーがインポートするものをファイルにバンドルします。スマートフォンで実行できないものが見つかると失敗し、見つかったものをそれぞれ含むファイルとともに一覧で示します:
 
-- `node:net`のように、スマートフォンに対応するものがないNodeのモジュール、または`node:os`の`homedir`のように、スマートフォン側にない関数
+- `node:net`のように、スマートフォンに対応するものがないNodeのモジュール、または`node:os`の`cpus`のように、スマートフォン側にない関数
 - `sharp`のように、Nodeそのものを必要とするパッケージ
 - ビルドから見えないものの`import()`や`require()`
 - 関数の外にある`await`
@@ -739,11 +739,14 @@ const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 #### スマートフォンでサーバーが使えるもの
 
 - `activate(context)`には、コンピューターと同じ`api`が渡されます。`context.app`はEngine自身のルーターで、Engineが使うFastifyの呼び出しを受け付けますが、Fastifyそのものではありません。`context.dataDir`はアプリのストレージ内のパスです。
-- `async_hooks`、`crypto`、`fs`、`fs/promises`、`os`、`path`、`stream`、`stream/promises`、`string_decoder`、`url`、`util`、`zlib`には、Engine自身が使う関数があります。`AsyncLocalStorage`には`run`、`exit`、`getStore`があります。
+- `async_hooks`、`crypto`、`fs`、`fs/promises`、`os`、`path`、`stream`、`stream/promises`、`string_decoder`、`url`、`util`、`zlib`には、Engineがスマートフォンで使う関数と、パッケージだけが呼び出すいくつかの関数があります。`AsyncLocalStorage`には`run`、`exit`、`getStore`、`AsyncResource`には`runInAsyncScope`と`bind`、`zlib`には`deflateSync`と`inflateSync`があります。
+- `node:os`の`homedir()`は`/`を返します。このフォルダーにはアプリのファイルがなく、ファイルを置くこともできません。そこでの読み取りは、コンピューターにないファイルと同じように`ENOENT`で失敗し、書き込みは`EROFS`で失敗します。
 - `import.meta.url`は、インストールされたファイルの中の`server`のアドレスになります。そこから組み立てたパスで、サーバーの隣にあるファイルが見つかります。
 - チャットのロックや`AsyncLocalStorage`の値など、サーバーが1回の呼び出しのために保持するものは、`await`、Promise、タイマーをまたいで残ります。`ReadableStream`の`pull`やイベントリスナーのように、Webビュー自身が呼び出すコールバックには渡されません。そこで、同じ呼び出しがロックしたチャットの処理を待たないでください。互いに待ち続けてしまいます。
 - ファイルは`node:fs/promises`か`api.files`で読み取ってください。スマートフォンはストレージを非同期でしか読めないので、`readFileSync`はエラーを投げます。
-- `fetch`はアプリを通してほかのサーバーに届きます。スマートフォンでは待ち受けているサーバーがないので、`127.0.0.1`へのリクエストはEngineに届きません。
+- `fetch`は、コンピューターと同じように、`http://127.0.0.1`または`http://localhost`でEngine自身のAPIに届きます。ポートは`process.env.PORT`の値で、設定されていないときは7860です。リクエストにはアプリ自身が応答し、コンピューターと同じように確認するので、同じヘッダーを送ってください。ルートが受け取ったリクエストからポートを取らないでください。スマートフォンでは、それはアプリ自身のページのポートです。
+- Engineが自身のアドレスで応答するのは、起動が終わってからです。Engineの起動中に`activate`で送ったリクエストは、コンピューターと同じようにそこで失敗します。
+- そのほかのアドレスには、`fetch`はアプリを通して届きます。
 - コピーする古いフォルダーがある場合、`api.files.adoptLegacyFolder`はそこでは失敗します。
 
 <a id="compatibility-migration"></a>
