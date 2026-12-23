@@ -123,7 +123,23 @@ The Engine's core runs inside the Android app (#11270): its page (`core/`) in a 
 
 ### What a message waits for
 
-`scripts/emulator-channels.mjs` measures how long a file call, a piece of a provider's reply and a piece of an answer to the interface wait for the app's UI thread, and how long the same messages would wait on web message ports. It runs a stand-in core in the core page's worker, over the page's real modules, and sends something every 20 ms while nothing else goes on, while the app's UI thread is held for a known time, while a script of the other web view runs, and while something turns on the screen. Only a debug build has what it holds and times (`ChannelProbe.java`). It reports its numbers in the step's summary and in `channels.json`, and fails only when it could not measure. Run it as the core's check above, with its own name.
+Every message between the core and the app crosses the app's UI thread, which also draws the interface, and waits there while that thread is busy. `scripts/emulator-channels.mjs` measures for how long. It runs a stand-in core in the core page's worker, over the page's real modules, and sends something every 20 ms on each of the three channels. Beside them it times two other ways between the page and the app: web message ports, whose end in the app has its callback on a thread of its own and is posted to from there, and a `fetch` of one of the page's own files, which `shouldInterceptRequest` answers. Two runs on CI's emulator on 2026-12-23, with WebView 124, agree:
+
+| Wait in ms (second run)                         | Nothing else going on, median | UI thread held for 2 s, longest | A script of the other web view running for 2 s, longest | Something turning on the screen, median / longest |
+| ----------------------------------------------- | ----------------------------- | ------------------------------- | ------------------------------------------------------- | ------------------------------------------------- |
+| A file call, there and back                     | 1                             | 2,027                           | 2,011                                                   | 131 / 203                                         |
+| A piece of a provider's reply                   | 2                             | 2,012                           | 1,998                                                   | 77 / 749                                          |
+| A piece of an answer to the interface           | 1                             | 2,015                           | 2,000                                                   | 81 / 169                                          |
+| A port in the core's worker, either way         | 0                             | 2,003                           | 2                                                       | 26 / 101                                          |
+| A file of the page's own, fetched by the worker | 2                             | 1,998                           | 10                                                      | 38 / 103                                          |
+
+- **Ports do not leave the UI thread.** `WebMessagePortCompat` is marked `@AnyThread` and takes a `Handler`, but that covers the caller's side only. The web view takes each message to or from a port over the UI thread itself (`AppWebMessagePort.java` in Chromium, the same in version 124 and in the source of version 162). The fetch waits as long.
+- **While something turns, a port's message waits about a third as long.** The web view hands a listener's message to the UI thread and then posts it to that thread once more (`WebMessageListenerHolder.java`), and the app posts its answers there too. An asynchronous `Handler` message waits as long as an ordinary one, so that is no way around it.
+- **The web views of the app share one renderer process and its main thread.** A script that runs in the interface holds up the core's page, which passes every message on to the core's worker. A port handed to the worker skips that page.
+
+On a Home that draws nothing, `GET /api/health` takes the core 3 ms, and with something turning on it 177 ms (`scripts/emulator-interface.mjs`). The emulator drew a frame every 35 to 50 ms meanwhile. Nobody has measured a phone yet, which should draw one in far less.
+
+Only a debug build has what the script holds and times (`ChannelProbe.java`). It reports its numbers in the step's summary and in `channels.json`, and fails only when it could not measure. Run it as the core's check above, with its own name.
 
 ## The interface on the phone's own core
 
