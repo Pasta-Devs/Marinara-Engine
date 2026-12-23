@@ -2778,9 +2778,11 @@ export function isMutatingWorkspaceCommand(command: WorkspaceCommandCall): boole
   if (command.name !== "bash") return false;
   const rawCommand = command.arguments.command;
   if (typeof rawCommand !== "string") return false;
-  // The patterns miss some writes: `mari presets`, `mari images clear`, the names `theme`, `image` and `media`, since
-  // `\b--apply\b` matches no ` --apply`. On a phone the shell runs only a lone `mari` command, so it is read as the CLI does.
-  return bashLooksMutating(rawCommand) || (!getHostCapabilities().mariWorkspace && mariCommandWrites(rawCommand));
+  if (getHostCapabilities().mariWorkspace) return bashLooksMutating(rawCommand);
+  // On a phone the shell runs only a lone `mari` command, so it is read as the CLI reads it. The patterns above miss
+  // `mari presets`, `mari images clear` and the names `theme`, `image` and `media` (`\b--apply\b` matches no
+  // ` --apply`), and take a quoted " > " for a redirection.
+  return commandEmbedsMariCliMutation(rawCommand.toLowerCase()) || mariCommandWrites(rawCommand);
 }
 
 /** #8711: a call that tries a change, whatever comes of it: a change, a preview of one, or any shell command. */

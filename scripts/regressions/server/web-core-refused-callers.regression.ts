@@ -480,7 +480,12 @@ try {
               service.activeRoundManualSilentMutationBlocked = false;
             }
             service.activeRunPermissionsMode = "plan";
-            for (const command of ["mari themes active", "mari presets list", "mari image styles"]) {
+            for (const command of [
+              "mari themes active",
+              "mari presets list",
+              "mari image styles",
+              "mari characters search 'body > p'",
+            ]) {
               const read = await mariStep("bash", { command });
               assert.equal(read.result.success, true, `${command}\n${read.result.output}`);
             }
@@ -525,7 +530,11 @@ try {
             assert.equal(ended.notOnDevice, true, `${what}: the live step`);
           }
           // A mari command mixed with other shell text gets the same words, and is one she may send again alone.
-          for (const command of ["mari db tables | head", "mari themes get 'a > b' > \"theme.css\""]) {
+          for (const command of [
+            "mari db tables | head",
+            "mari themes get 'a > b' > \"theme.css\"",
+            "mari characters search 'a > b'; mari themes list",
+          ]) {
             const mixed = await run("bash", { command });
             assert.equal(mixed.result.success, false, command);
             assert.equal(mixed.result.output, INSTALLED_APP_COMMAND_REFUSAL, command);

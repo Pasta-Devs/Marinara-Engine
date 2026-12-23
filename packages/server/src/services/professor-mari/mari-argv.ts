@@ -56,10 +56,11 @@ function shellLikeSplit(command: string): string[] | null {
 const QUOTED_TEXT = /\\.|'[^']*'|"(?:\\.|[^"\\])*"/gsu;
 
 function commandHasShellOperators(command: string): boolean {
+  // ponytail: a computer counts a quoted " > " as shell text and misses the ";" of "list; ls", as it always has.
+  if (getHostCapabilities().mariWorkspace) return /(^|\s)(?:&&|\|\||[|;<>])/.test(command);
   // A phone reads no files, so CSS and JSON come in the command itself, and an operator inside quotes is text there.
-  // ponytail: a computer still counts a quoted " > " as shell text, as it always has.
-  const shellText = getHostCapabilities().mariWorkspace ? command : command.replace(QUOTED_TEXT, "_");
-  return /(^|\s)(?:&&|\|\||[|;<>])/.test(shellText);
+  // One with text on both sides is part of a word: the ";" of data:image/png;base64.
+  return /(?:^|\s)(?:&&|[|;<>])|(?:&&|[|;<>])(?:\s|$)/.test(command.replace(QUOTED_TEXT, "_"));
 }
 
 function normalizeMariPathFlagArgs(argv: string[], cwd: string): string[] {
