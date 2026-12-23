@@ -895,6 +895,24 @@ test("a knowledge file delete that finishes after another agent opens leaves tha
   }
 });
 
+test("the agent editor shows the knowledge upload limit and keeps the draft clean", async ({ page, request }) => {
+  const id = await createAgent(request, "knowledge-retrieval");
+  try {
+    const { status } = await openAgent(page, id);
+    const error = "File exceeds the 256 MiB upload limit.";
+    await page.route("**/api/knowledge-sources/upload", (route) => route.fulfill({ status: 413, json: { error } }));
+    await chooseFiles(page.getByRole("button", { name: "Upload File", exact: true }), {
+      name: "notes.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("Notes"),
+    });
+    await expect(page.getByText(error, { exact: true })).toBeVisible();
+    await expect(status).toHaveAttribute("data-state", "clean");
+  } finally {
+    await request.delete(`/api/agents/${id}`);
+  }
+});
+
 // An upload that finishes after Revert stays in the library but does not select itself in the reverted draft.
 test("a knowledge file upload that finishes after Revert leaves the agent clean", async ({ page, request }) => {
   const stamp = Date.now();
