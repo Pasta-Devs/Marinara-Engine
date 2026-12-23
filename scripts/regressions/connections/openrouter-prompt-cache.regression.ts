@@ -253,6 +253,45 @@ try {
       assert.equal(body.session_id, undefined, kind);
     }
   });
+
+  await test("NanoGPT: Claude is marked and asks for caching only with the switch on", async () => {
+    const provider = new OpenAIProvider(base, "test", undefined, null, null, "nanogpt");
+    const claude = { model: "anthropic/claude-opus-5.5:thinking", cachingAtDepth: 2 };
+    for (const streaming of [false, true]) {
+      for (const extended of [false, true]) {
+        const lifetime = extended ? oneHour : fiveMinutes;
+        const options = { ...claude, enableCaching: true, anthropicExtendedCacheTtl: extended };
+        const body = await send(roleplay, options, { provider, streaming });
+        assert.deepEqual(body.promptCaching, {
+          enabled: true,
+          ttl: extended ? "1h" : "5m",
+          explicitCacheControl: true,
+        });
+        assert.equal(body.cache_control, undefined, "NanoGPT reads a top-level cache_control as its helper");
+        assert.deepEqual(body.messages[1].content, [text("Character card", lifetime)]);
+        assert.deepEqual(body.messages[3].content, [text("a1", lifetime)]);
+        assert.equal(marks(body), 2);
+      }
+      // Asking for caching bills outside the subscription, so nothing may ask unless the switch is on.
+      for (const options of [
+        { ...claude, enableCaching: false },
+        { model: "deepseek/deepseek-v4.1-flash", enableCaching: true },
+        { model: "google/gemini-3.5-flash", enableCaching: true },
+        { model: "Gemma-4-31B-Claude-4.6-Opus-Reasoning-Distilled", enableCaching: true },
+      ]) {
+        const body = await send(roleplay, options, { provider, streaming });
+        assert.equal(JSON.stringify(body).includes("cache_control"), false, options.model);
+        assert.equal(body.promptCaching, undefined, options.model);
+      }
+    }
+    // A history split by Recent History is marked at the end of its older part, not at the cache depth.
+    const split = roleplay.map((message) =>
+      message.content === "u1" ? { ...message, historyCacheBreakpoint: true } : message,
+    );
+    const body = await send(split, { ...claude, enableCaching: true }, { provider });
+    assert.deepEqual(body.messages[2].content, [text("u1", fiveMinutes)]);
+    assert.equal(marks(body), 2);
+  });
 } finally {
   await server.close();
 }

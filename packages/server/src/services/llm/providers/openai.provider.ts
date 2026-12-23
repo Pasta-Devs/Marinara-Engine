@@ -20,6 +20,7 @@ import {
 import { parseTextualToolCalls, stripTextualToolCalls } from "../textual-tool-call-parser.js";
 import {
   capabilityModelId,
+  isNanoGptClaudeModel,
   bareCapabilityModelId,
   isOpenAIAlwaysNoSamplingModel,
   hasFixedCompatibleSampling,
@@ -92,6 +93,9 @@ type ChatCompletionsUsagePayload = {
     cached_tokens?: number;
     cache_write_tokens?: number;
   };
+  /** NanoGPT reports Claude's cache in Anthropic's own fields too. */
+  cache_read_input_tokens?: number;
+  cache_creation_input_tokens?: number;
   completion_tokens_details?: {
     reasoning_tokens?: number;
     audio_tokens?: number;
@@ -380,14 +384,14 @@ function alternateWireMessageRoles(messages: ChatCompletionsWireMessage[]): Chat
   return result;
 }
 
-/** The most of a retold call's arguments `anthropicSafeWireMessages` repeats. */
-const RETOLD_ARGUMENTS_MAX = 300;
-
 /** Claude by its id, also behind a proxy alias that drops the "claude" (`opus-5-5`, `anthropic/sonnet-5`). */
 function looksLikeClaudeModel(model: string | undefined): boolean {
   const id = model ? capabilityModelId(model) : "";
   return id.includes("claude") || /(?:^|[/:._-])(?:opus|sonnet|haiku|fable|mythos)(?:$|[-_.\d])/.test(id);
 }
+
+/** The most of a retold call's arguments `anthropicSafeWireMessages` repeats. */
+const RETOLD_ARGUMENTS_MAX = 300;
 
 /**
  * Reshape Chat Completions messages for an endpoint that hands them to Anthropic's Messages API. Anthropic takes a
@@ -2099,13 +2103,47 @@ export class OpenAIProvider extends BaseLLMProvider {
         body.messages as ChatCompletionsWireMessage[],
         family,
         cacheControl,
-        // A history split by Recent History caches up to the end of its older part, counted on the messages sent.
-        wireHistoryCacheBreakpointDepth(body.messages as ChatCompletionsWireMessage[]) ??
-          historyCacheBreakpointDepth(messages) ??
-          normalizeCachingAtDepth(options.cachingAtDepth),
+        this.historyCacheDepth(body.messages as ChatCompletionsWireMessage[], options, messages),
       );
     }
     logger.debug("[OpenAI] Enabling OpenRouter prompt caching (%s) for model=%s", family, options.model);
+  }
+
+  /** A history split by Recent History caches up to the end of its older part, counted on the messages sent. */
+  private historyCacheDepth(wire: ChatCompletionsWireMessage[], options: ChatOptions, messages: ChatMessage[]): number {
+    return (
+      wireHistoryCacheBreakpointDepth(wire) ??
+      historyCacheBreakpointDepth(messages) ??
+      normalizeCachingAtDepth(options.cachingAtDepth)
+    );
+  }
+
+  /**
+   * NanoGPT caches Claude only when a request asks for it; its other models cache on their own. The helper sets the
+   * lifetime, and `explicitCacheControl` keeps NanoGPT from adding marks to ours. Asking bills the request
+   * pay-as-you-go, outside a NanoGPT subscription, so it follows the Model's switch, which starts off.
+   * https://docs.nano-gpt.com/api-reference/miscellaneous/prompt-caching
+   */
+  private applyNanoGptPromptCaching(
+    body: Record<string, unknown>,
+    options: ChatOptions,
+    messages: ChatMessage[],
+  ): void {
+    if (this.providerKind !== "nanogpt" || !options.enableCaching || !isNanoGptClaudeModel(options.model)) return;
+    if (!Array.isArray(body.messages)) return;
+    const wire = body.messages as ChatCompletionsWireMessage[];
+    body.messages = withOpenRouterCacheBreakpoints(
+      wire,
+      "claude",
+      options.anthropicExtendedCacheTtl ? { type: "ephemeral", ttl: "1h" } : { type: "ephemeral" },
+      this.historyCacheDepth(wire, options, messages),
+    );
+    body.promptCaching = {
+      enabled: true,
+      ttl: options.anthropicExtendedCacheTtl ? "1h" : "5m",
+      explicitCacheControl: true,
+    };
+    logger.debug("[OpenAI] Enabling NanoGPT prompt caching for model=%s", options.model);
   }
 
   private supportsGpt5Verbosity(model: string): boolean {
@@ -2173,8 +2211,8 @@ export class OpenAIProvider extends BaseLLMProvider {
       promptTokens: usage.prompt_tokens ?? 0,
       completionTokens: usage.completion_tokens ?? 0,
       totalTokens: usage.total_tokens ?? (usage.prompt_tokens ?? 0) + (usage.completion_tokens ?? 0),
-      cachedPromptTokens: usage.prompt_tokens_details?.cached_tokens,
-      cacheWritePromptTokens: usage.prompt_tokens_details?.cache_write_tokens,
+      cachedPromptTokens: usage.prompt_tokens_details?.cached_tokens ?? usage.cache_read_input_tokens,
+      cacheWritePromptTokens: usage.prompt_tokens_details?.cache_write_tokens ?? usage.cache_creation_input_tokens,
       completionReasoningTokens: usage.completion_tokens_details?.reasoning_tokens,
       completionAudioTokens: usage.completion_tokens_details?.audio_tokens,
       acceptedPredictionTokens: usage.completion_tokens_details?.accepted_prediction_tokens,
@@ -2431,6 +2469,7 @@ export class OpenAIProvider extends BaseLLMProvider {
     }
 
     this.applyOpenRouterPromptCaching(body, options, messages);
+    this.applyNanoGptPromptCaching(body, options, messages);
     this.applyServiceTier(body, options);
     this.applyCustomParameters(body, options);
     // Local chat templates may ignore reasoning_effort. Apply this after custom
@@ -2723,6 +2762,7 @@ export class OpenAIProvider extends BaseLLMProvider {
     }
 
     this.applyOpenRouterPromptCaching(body, options, messages);
+    this.applyNanoGptPromptCaching(body, options, messages);
     this.applyServiceTier(body, options);
     this.applyCustomParameters(body, options);
     this.enforceLocalInferenceThinkingDisable(body, options, suppressModelParameters);

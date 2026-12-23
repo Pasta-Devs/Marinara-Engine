@@ -61,6 +61,8 @@ Prompt caching lets Claude reuse the start of your prompt, so repeated requests 
 
 When it is off, Claude uses its own default for your account. See [Claude Code prompt caching](https://code.claude.com/docs/en/prompt-caching).
 
+With a preset that [splits the history with Recent History](../prompts/presets.md#split-the-history-with-recent-history), Marinara sets the cache point at the end of the older messages. When this setting is off, that cache lasts one hour on a Claude plan and 5 minutes with an API key.
+
 ### Fast mode
 
 **Fast mode → Use Claude Code fast-mode routing** is off by default. Leave it off. It asks Claude Code for a faster model tier, but the app says current models no longer offer one, so turning it on does nothing useful and can add overhead. If you try to turn it on, a dialog titled **Turn on fast mode?** appears. Click **Keep it off**.

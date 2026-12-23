@@ -14738,6 +14738,7 @@
   "ui.connections.connectioneditor.modelSelfIdentifiesAs": "Model self-identifies as",
   "ui.connections.connectioneditor.mostUsersShouldLeaveThisOff": "99% of users should leave this off.",
   "ui.connections.connectioneditor.multiplierBadge": "{{multiplier}}x",
+  "ui.connections.connectioneditor.nanogptCachesClaudeOnlyWhenAsked": "Marks the system prompt and the chat history up to the cache depth, so Claude can reuse them. Requests that ask for caching are always pay-as-you-go on NanoGPT, outside a subscription. Cache writes cost more than regular input, and reads cost much less.",
   "ui.connections.connectioneditor.noImageReturned": "No image returned",
   "ui.connections.connectioneditor.noneReported": "None reported",
   "ui.connections.connectioneditor.noOverride": "No override",

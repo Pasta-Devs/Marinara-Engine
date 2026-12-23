@@ -114,6 +114,14 @@ Caching saves the most when the start of the prompt stays the same between messa
 | **Paid** | Not included. Usage bills to your paid balance. |
 | No pill | NanoGPT had no subscription data for it. |
 
+#### Prompt caching for Claude
+
+NanoGPT caches Claude only when a request asks for it. In the model editor of a Claude model, turn on **Enable prompt caching**. It is off by default.
+
+NanoGPT always bills requests that ask for caching as pay-as-you-go, outside a subscription. Cache writes cost more than regular input, and reads cost much less. See NanoGPT's [prompt caching guide](https://docs.nano-gpt.com/api-reference/miscellaneous/prompt-caching).
+
+Marinara marks the system prompt and the chat history up to **Cache depth**. The cache lasts 5 minutes, or 1 hour with **Extended token caching (1 hour)**. Other models on NanoGPT cache on their own where the service supports it, so they have no switch.
+
 #### Subscription usage
 
 With a NanoGPT subscription, the account can show your live quota.

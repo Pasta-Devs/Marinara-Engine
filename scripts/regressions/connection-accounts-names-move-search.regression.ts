@@ -679,6 +679,27 @@ try {
   const addedToCopy = await json("POST", `/accounts/${reviewCopy.data.account.id}/for-model`, { model: "gpt-new" });
   assert.equal(addedToCopy.status, 201, addedToCopy.body);
   assert.equal(await connections.getWithKey(addedToCopy.data.connectionId), null, "its new Model cannot send yet");
+  // OpenRouter Models start with caching on. On NanoGPT it bills outside the subscription, so it is off after a move.
+  const nano = await addAccount({ provider: "nanogpt", apiKey: "fixture-nano-key-7777" });
+  const nanoModel = "anthropic/claude-opus-5.5";
+  assert(await connections.saveModelListIfUnchanged(await rowOf(nano.row), [{ id: nanoModel, name: "Opus" }]));
+  const cached = (await connections.create({
+    name: "Cached",
+    provider: "openrouter",
+    model: "anthropic/claude-sonnet-4.5",
+    accountId: router.id,
+    enableCaching: true,
+    anthropicExtendedCacheTtl: true,
+  } as never))!;
+  assert.equal((await rowOf(cached.id)).enableCaching, "true");
+  const toNano = await json("POST", `/connections/${cached.id}/move`, { accountId: nano.id, model: nanoModel });
+  assert.equal(toNano.status, 200, toNano.body);
+  const onNano = await rowOf(cached.id);
+  assert.deepEqual(
+    [onNano.provider, onNano.enableCaching, onNano.anthropicExtendedCacheTtl],
+    ["nanogpt", "false", "false"],
+  );
+
   console.log("connection-accounts-names-move-search: ok");
 } finally {
   await app.close();

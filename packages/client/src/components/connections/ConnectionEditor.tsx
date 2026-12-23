@@ -8,6 +8,7 @@ import {
   TTS_REQUEST_TIMEOUT_MS,
   type DecisionSource,
   isChatProvider,
+  isNanoGptClaudeModel,
 } from "@marinara-engine/shared";
 import { isConnectionFlagFalse, isLanguageGenerationConnection } from "../../lib/connection-filters";
 import { voiceForEditedModel } from "../../lib/media-source";
@@ -1174,7 +1175,7 @@ export function ConnectionEditor({
       maxRequestsPerMinute: localMaxRequestsPerMinute,
       enableCaching: localEnableCaching,
       anthropicExtendedCacheTtl:
-        ((localProvider === "anthropic" || localProvider === "openrouter") && localEnableCaching) ||
+        (["anthropic", "openrouter", "nanogpt"].includes(localProvider) && localEnableCaching) ||
         localProvider === "claude_subscription"
           ? localAnthropicExtendedCacheTtl
           : false,
@@ -1543,7 +1544,7 @@ export function ConnectionEditor({
       defaultParameters,
       enableCaching: localEnableCaching,
       anthropicExtendedCacheTtl:
-        ((localProvider === "anthropic" || localProvider === "openrouter") && localEnableCaching) ||
+        (["anthropic", "openrouter", "nanogpt"].includes(localProvider) && localEnableCaching) ||
         localProvider === "claude_subscription"
           ? localAnthropicExtendedCacheTtl
           : false,
@@ -3058,6 +3059,8 @@ export function ConnectionEditor({
                       if (key === localProvider) return;
                       const defaultModel = MODEL_LISTS[key]?.[0];
                       setLocalProvider(key);
+                      // On NanoGPT caching bills outside the subscription, so it never carries over.
+                      if (key === "nanogpt") setLocalEnableCaching(false);
                       // Auto-fill base URL
                       setLocalBaseUrl(info.defaultBaseUrl);
                       // The base URL and model are reset, so the old image service must be picked again;
@@ -4233,8 +4236,10 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* Prompt Caching (Anthropic, and Claude, Gemini and Qwen on OpenRouter) */}
-          {(localProvider === "anthropic" || localProvider === "openrouter") && (
+          {/* Prompt Caching (Anthropic, Claude, Gemini and Qwen on OpenRouter, and Claude on NanoGPT) */}
+          {(localProvider === "anthropic" ||
+            localProvider === "openrouter" ||
+            (isNanoGptProvider && isNanoGptClaudeModel(localModel))) && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.promptCaching")}>
               <SettingsSwitch
                 label={localizeUi("ui.connections.connectioneditor.enablePromptCaching")}
@@ -4248,9 +4253,11 @@ export function ConnectionEditor({
               <p className="text-[0.625rem] text-[var(--muted-foreground)] px-2">
                 {localProvider === "anthropic"
                   ? localizeUi("ui.connections.connectioneditor.cachesTheSystemPromptExplicitlyAndUsesAutomaticCaching")
-                  : localizeUi(
-                      "ui.connections.connectioneditor.onOpenrouterAddsCacheControlForModelsThatSupportExplicitCaching",
-                    )}
+                  : isNanoGptProvider
+                    ? localizeUi("ui.connections.connectioneditor.nanogptCachesClaudeOnlyWhenAsked")
+                    : localizeUi(
+                        "ui.connections.connectioneditor.onOpenrouterAddsCacheControlForModelsThatSupportExplicitCaching",
+                      )}
               </p>
               {localEnableCaching && (
                 <div className="mt-2 space-y-2">

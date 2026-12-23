@@ -62,6 +62,14 @@ export function bareCapabilityModelId(model: string): string {
   return capabilityModelId(model).replace(/^.*\//u, "");
 }
 
+/**
+ * Anthropic's own models on NanoGPT, the only ones there that cache on request. A fine-tune that names Claude
+ * (`Gemma-4-31B-Claude-4.6-…-Distilled`) is not one: asking for caching would take it out of a NanoGPT subscription.
+ */
+export function isNanoGptClaudeModel(model: string): boolean {
+  return /^(?:anthropic\/)?claude-/u.test(capabilityModelId(model));
+}
+
 /** Final assistant turns are rejected independently of sampling/thinking support.
  * https://platform.claude.com/docs/en/build-with-claude/thinking */
 export function rejectsClaudeAssistantPrefill(model: string): boolean {

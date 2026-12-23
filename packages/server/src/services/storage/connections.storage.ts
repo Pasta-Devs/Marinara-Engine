@@ -283,6 +283,9 @@ function moveKind(row: ConnectionRow, account: ConnectionAccountRow, linked: Con
 
 export type MoveKind = "same" | "cross" | "mismatch";
 
+/** Services whose Models have the **Enable prompt caching** switch (NanoGPT: Claude Models only). */
+const CACHING_SWITCH_PROVIDERS = new Set(["anthropic", "openrouter", "nanogpt"]);
+
 /** Default parameters without the settings the target provider and model never send. */
 function clampDefaultParameters(raw: string | null, context: GenerationParameterContext): string | null {
   const params = parseJson(raw);
@@ -359,8 +362,10 @@ async function moveAcrossServices(
       // Service-only settings: OpenRouter routing, Anthropic flags, the old host's embeddings, media fields.
       openrouterProvider: null,
       ...(provider === "anthropic" ? {} : { claudeFastMode: "false" }),
-      // Claude on OpenRouter takes the 1-hour cache too.
-      ...(provider === "anthropic" || provider === "openrouter" ? {} : { anthropicExtendedCacheTtl: "false" }),
+      // Claude on OpenRouter and NanoGPT takes the 1-hour cache too.
+      ...(CACHING_SWITCH_PROVIDERS.has(provider) ? {} : { anthropicExtendedCacheTtl: "false" }),
+      // On NanoGPT the switch moves requests out of the subscription, so a Model never arrives with it on.
+      ...(provider === "nanogpt" ? { enableCaching: "false", anthropicExtendedCacheTtl: "false" } : {}),
       embeddingModel: null,
       embeddingBaseUrl: null,
       comfyuiWorkflow: null,
@@ -501,7 +506,7 @@ export function hasOwnModelSettings(
   // Caching is a setting of the Model's own only where it differs from its service's default.
   if (set(row.enableCaching) && on(row.enableCaching) !== cachesByDefault(row.provider)) return true;
   // The cache lifetime and depth count where caching applies to the Model, and only away from their defaults.
-  const cachingApplies = on(row.enableCaching) && (row.provider === "anthropic" || row.provider === "openrouter");
+  const cachingApplies = on(row.enableCaching) && CACHING_SWITCH_PROVIDERS.has(String(row.provider));
   if ((cachingApplies || row.provider === "claude_subscription") && on(row.anthropicExtendedCacheTtl)) return true;
   if (cachingApplies && typeof row.cachingAtDepth === "number" && row.cachingAtDepth !== 5) return true;
   if (on(row.claudeFastMode)) return true;
