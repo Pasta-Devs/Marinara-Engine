@@ -36,8 +36,9 @@ final class MainViewController: UIViewController {
         var detail: String?
     }
 
-    /// Whether the connect screen opens the Engine chosen last without waiting for a tap: once, at launch.
-    var opensLast = true
+    /// Whether the connect screen opens the Engine chosen last without waiting for a tap: once, at launch, unless WebKit
+    /// refused the interface's rule since an Engine last opened.
+    lazy var opensLast = !ruleRefused
     /// Why the connect screen shows: an error code of connect/strings.mjs, or nil when the user asked for it.
     var reason: String?
     /// The same for the Engine on this phone.
@@ -50,7 +51,16 @@ final class MainViewController: UIViewController {
     /// Whether the Engine chosen last, which had answered, is the one on this phone. The address stays beside it.
     var choseThisPhone: Bool {
         get { UserDefaults.standard.bool(forKey: "phone") }
-        set { UserDefaults.standard.set(newValue, forKey: "phone") }
+        set {
+            UserDefaults.standard.set(newValue, forKey: "phone")
+            ruleRefused = false
+        }
+    }
+    /// Whether WebKit refused the rule that keeps the interface's frames from the core, which it may do each time: the next
+    /// launch waits for a tap then.
+    private var ruleRefused: Bool {
+        get { UserDefaults.standard.bool(forKey: "ruleRefused") }
+        set { UserDefaults.standard.set(newValue, forKey: "ruleRefused") }
     }
 
     /// Counts what the person picked, a new connect screen included, so that an address that is still being checked then
@@ -126,7 +136,6 @@ final class MainViewController: UIViewController {
         starting = (done, interface, phone.restarts)
         add(interface, below: connect.view)
         interface.view.accessibilityElementsHidden = true
-        if phone.state.name == "ready" { openOnPhone() }
     }
 
     /// Loads the core's page below everything else, and hears how that goes.
@@ -137,18 +146,21 @@ final class MainViewController: UIViewController {
             guard let self, let phone, phone === self.phone else { return }
             if state == "ready" { openOnPhone() } else { phoneStopped(PhoneFailure(code: "stopped", detail: reason)) }
         }
+        phone.onGuarded = { [weak self] in self?.openOnPhone() }
         phone.onStopped = { [weak self, weak phone] reason in
             guard let self, let phone, phone === self.phone else { return }
+            if reason == "load_failed" { ruleRefused = true }
             phoneStopped(PhoneFailure(code: reason == "crashed" ? reason : "stopped"))
         }
         holdCore(phone.coreView)
         phone.start()
     }
 
-    /// The core is ready: shows its interface when the connect screen still waits for it.
+    /// The core is ready, or the interface's frames are kept from it: shows the interface once both are so, when the connect
+    /// screen still waits for it. The choice is saved only then: a rule that WebKit refuses stops the Engine (onStopped).
     @available(iOS 17.4, *)
     private func openOnPhone() {
-        guard let phone, let (done, interface, restarts) = starting else { return }
+        guard let phone, phone.state.name == "ready", phone.isGuarded, let (done, interface, restarts) = starting else { return }
         starting = nil
         // What the interface had asked of a page of the core that ended meanwhile has failed.
         if restarts != phone.restarts { interface.load() }

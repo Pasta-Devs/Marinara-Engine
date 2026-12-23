@@ -30,6 +30,8 @@ final class RequestBody {
     fileprivate var onBreak: (() -> Void)?
     private var bytes = Data()
     private var taken: (() -> Void)?
+    /// Told once that no more pieces are taken: whether the body is whole, or its exchange was over first.
+    private var onOver: ((_ whole: Bool) -> Void)?
     private(set) var ended = false
     private(set) var broken = false
 
@@ -46,7 +48,20 @@ final class RequestBody {
         bytes = piece
         ended = last
         if piece.isEmpty { taken() } else { self.taken = taken }
+        if last { over() }
         onMore?()
+    }
+
+    /// Calls back once the body is whole (true) or its exchange is over without it (false), which a sender that has no
+    /// piece for now learns no other way.
+    func whenOver(_ told: @escaping (_ whole: Bool) -> Void) {
+        onOver = told
+        if ended || broken { over() }
+    }
+
+    private func over() {
+        onOver?(ended)
+        onOver = nil
     }
 
     /// The sender will send no more, though the body has not ended.
@@ -57,6 +72,9 @@ final class RequestBody {
     }
 
     fileprivate var isEmpty: Bool { bytes.isEmpty }
+
+    /// Whether its request is here, which reads it.
+    var isRead: Bool { onMore != nil }
 
     /// Whether add() may be called.
     var takesMore: Bool { !ended && !broken && bytes.isEmpty }
@@ -80,6 +98,7 @@ final class RequestBody {
         bytes = Data()
         taken?()
         taken = nil
+        over()
     }
 }
 
@@ -178,9 +197,10 @@ final class CoreRelay: CorePlugin {
         return exchange
     }
 
-    /// Asks the page to write every pending save, and says what the storage refused, or nil once all is written.
-    func flush(_ done: @escaping (String?) -> Void) {
-        ask("flush") { answer in
+    /// Asks the page to write every pending save, and says what the storage refused, or nil once all is written. With
+    /// `closing` the core then closes, which also writes what it keeps for a moment on its own, and answers nothing more.
+    func flush(closing: Bool = false, _ done: @escaping (String?) -> Void) {
+        ask("flush", closing ? ["close": true] : [:]) { answer in
             done(answer == nil ? "The Engine's core page went away" : answer?["error"] as? String)
         }
     }
@@ -354,11 +374,11 @@ final class CoreRelay: CorePlugin {
         ])
     }
 
-    private func ask(_ type: String, _ done: @escaping ([String: Any]?) -> Void) {
+    private func ask(_ type: String, _ more: [String: Any] = [:], _ done: @escaping ([String: Any]?) -> Void) {
         guard open, mismatch == nil else { return done(nil) }
         let id = nextId()
         asked[id] = done
-        post(["t": type, "id": Int(id)])
+        post(["t": type, "id": Int(id)].merging(more) { $1 })
     }
 
     /// An id from 1 to 2^32 - 1 that nothing in flight has.

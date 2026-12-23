@@ -32,7 +32,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { freePort, launchApp, NO_UPDATES, quitApp } from "./smoke-app.mjs";
+import { freePort, launchApp, NO_UPDATES, ownFolders, quitApp } from "./smoke-app.mjs";
 
 const desktop = import.meta.dirname;
 const packaged = process.argv[2] ? resolve(process.argv[2]) : null;
@@ -59,8 +59,10 @@ const {
   MARINARA_FILE_STORAGE_DIR: _storageDirAlias,
   ...inherited
 } = process.env;
+const own = ownFolders(scratch);
 const env = {
   ...inherited,
+  ...own.env,
   ...(packaged ? {} : { DATA_DIR: dataDir, MARINARA_ENV_FILE: envFile }),
   HOST: "127.0.0.1",
   AUTO_CREATE_DEFAULT_CONNECTION: "false",
@@ -518,6 +520,7 @@ try {
       assert.equal(existsSync(join(other, "data", "storage")), false, "nothing was copied");
       running = null;
     });
+    await check("the app kept to the run's own folder for downloads", async () => own.used());
   }
 } catch (error) {
   failed += 1;

@@ -16,6 +16,7 @@ import {
   profileImportAssetCheck,
   safeRelativeAssetParts,
 } from "../services/import/profile-import-assets.js";
+import { parseManifest, restoreManifest } from "../services/mari-db/mari-preview-list.js";
 
 export type ProfileImportAssetStream = {
   stream: Readable;
@@ -81,6 +82,14 @@ async function validateProfileImportAsset(path: string, stagedPath: string, stag
       spriteCatalogSchema.parse(JSON.parse(await readFile(stagedPath, "utf8")));
     } catch {
       throw new ProfileImportAssetValidationError(`Profile asset ${path} is not a valid sprite catalog.`);
+    }
+    return;
+  }
+  if (check.kind === "mari-picture-list") {
+    if (!parseManifest(await readFile(stagedPath, "utf8"))) {
+      throw new ProfileImportAssetValidationError(
+        `Profile asset ${path} is not a valid list of Professor Mari's pictures.`,
+      );
     }
     return;
   }
@@ -273,9 +282,17 @@ export async function compareOriginalsWithCopy(
   return { missing, otherNames };
 }
 
-export async function promoteStagedProfileAssets(stage: StagedProfileImportAssets, undo = false): Promise<void> {
+export async function promoteStagedProfileAssets(
+  stage: StagedProfileImportAssets,
+  undo = false,
+  /** "Keep my current versions": the staged files are only those missing here. */
+  keepExisting = false,
+): Promise<void> {
   await prepareImportedAdoptions(dirname(stage.rootDir), stage.assets, undo);
-  for (const asset of stage.assets) {
+  // Joined with the list here rather than moved over it, and last: it names the pictures that are in place.
+  const mariList = stage.assets.find((asset) => profileImportAssetCheck(asset.path).kind === "mari-picture-list");
+  const others = stage.assets.filter((asset) => asset !== mariList);
+  for (const asset of mariList ? [...others, mariList] : others) {
     await mkdir(dirname(asset.outputPath), { recursive: true });
     asset.hadExistingOutput = existsSync(asset.outputPath);
     if (asset.hadExistingOutput) {
@@ -284,6 +301,11 @@ export async function promoteStagedProfileAssets(stage: StagedProfileImportAsset
     }
 
     asset.promotionAttempted = true;
+    if (asset === mariList) {
+      const first = undo ? "restored" : keepExisting ? "current" : "newest";
+      await restoreManifest(await readFile(asset.stagedPath, "utf8"), first);
+      continue;
+    }
     try {
       await rename(asset.stagedPath, asset.outputPath);
     } catch (error) {

@@ -130,6 +130,7 @@ if (typeof scope.WorkerGlobalScope === "function" && scope instanceof scope.Work
     await files.write(FILE, new Uint8Array(1024));
     return {
       flush: async () => undefined,
+      close: async () => undefined,
       /**
        * GET /<ms>: the time every 20 ms for that long, then a line with what was timed meanwhile. GET /send/<bytes>: that
        * many bytes. POST /take: reads its body.

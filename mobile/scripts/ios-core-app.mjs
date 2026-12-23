@@ -161,7 +161,8 @@ export async function openCoreApp({ device, app, embedder = "", ready = "", env 
       });
       stand.stdout?.on("data", (chunk) => printed.push(...String(chunk).trim().split("\n")));
     }
-    await waitFor("the app's test driver", () => fetch(`http://127.0.0.1:${port}/core/state`).then(() => true));
+    // Not /core/state, whose first request opens the Engine's files: a start that is timed must do that itself.
+    await waitFor("the app's test driver", () => fetch(`http://127.0.0.1:${port}/state`).then(() => true));
   };
   if (device) {
     await sh("xcrun", ["simctl", "uninstall", device, BUNDLE]).catch(() => "");

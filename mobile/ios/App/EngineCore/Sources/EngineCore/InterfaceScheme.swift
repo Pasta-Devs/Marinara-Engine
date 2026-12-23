@@ -235,13 +235,18 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
             body.breakOff()
             return reply.send(204)
         }
+        guard parts.last != "over" else {
+            // It may be here before the body's request and its first piece.
+            bodies[id] = body
+            return body.whenOver { whole in reply.send(whole ? 204 : 410) }
+        }
         guard body.takesMore else {
             bodies[id] = nil
             return reply.send(410)
         }
         let last = parts.last == "end"
         // An empty body may end before its request is here, which takes it then.
-        bodies[id] = last && bodies[id] != nil ? nil : body
+        bodies[id] = last && body.isRead ? nil : body
         body.add(bytes, last: last) { reply.send(204) }
     }
 
@@ -343,7 +348,11 @@ private final class StreamAnswer: AnswerSink {
         waiting?.send(204)
         waiting = nil
         over()
+        let unread = taken
+        (bytes, taken) = (Data(), [])
         if ended == nil { onLeave?() }
+        // The relay counts what the page has not read as held until now. The exchange is over, so nothing more is asked for.
+        unread.forEach { $0() }
     }
 
     func head(_ head: AnswerHead) {}

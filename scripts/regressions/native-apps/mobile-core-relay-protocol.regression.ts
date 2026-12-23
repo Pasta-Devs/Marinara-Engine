@@ -15,6 +15,8 @@
 //   goes on answering a relay that sends only what was asked for;
 // - a core that fails to start answers every waiting and later request 503 with why;
 // - a flush the relay asks for, and one the page makes itself, report what the storage refused;
+// - a flush with `close` closes the core once its saves are written, with the requests in flight ended first, and not
+//   when the storage refused them;
 // - a relay that cannot send ArrayBuffers gets and sends base64 pieces;
 // - the core's page opens the data folder where the core reads DATA_DIR, a blank or relative one included;
 // - what the core has already written goes out joined, at most 64 KiB a piece, one piece a credit and in order, and a
@@ -159,19 +161,28 @@ function openRelay() {
   return relay;
 }
 
-/** A stand-in core whose answers come from `answer`; flush() counts its calls and refuses when told to. */
+/** A stand-in core whose answers come from `answer`; flush() counts its calls and refuses when told to, close() counts. */
 function fakeCore(answer: (request: Relayed) => Promise<Answer>) {
   const core = {
     seen: [] as Relayed[],
     flushes: 0,
+    closes: 0,
     refuseFlush: undefined as string | undefined,
+    // Held back by a case that asks what comes first.
+    flushing: Promise.resolve(),
+    closing: Promise.resolve(),
     async handleRelayed(request: Relayed) {
       core.seen.push(request);
       return answer(request);
     },
     async flush() {
       core.flushes += 1;
+      await core.flushing;
       if (core.refuseFlush) throw new Error(core.refuseFlush);
+    },
+    async close() {
+      core.closes += 1;
+      await core.closing;
     },
   };
   return core;
@@ -710,6 +721,40 @@ await runNamedCases([
         error: "The disk is full",
       });
       assert.equal(core.flushes, 3);
+    },
+  },
+  {
+    name: "a flush with close closes the core after its saves, the requests in flight ended first",
+    run: async () => {
+      const inFlight = deferred<string>();
+      const { relay, core } = await readyPage(async (request) => {
+        request.signal.addEventListener("abort", () => inFlight.resolve(`ended with ${core.closes} closes`));
+        return new Promise(() => undefined);
+      });
+      const flushed = (message: FromPage) => message.t === "flushed";
+      relay.send({ t: "request", id: 1, method: "GET", path: "/api/slow", headers: [], body: false });
+      relay.send({ t: "flush", id: 2 });
+      assert.deepEqual(await relay.take(flushed, "flushed"), { t: "flushed", id: 2 });
+      assert.deepEqual([core.flushes, core.closes], [1, 0], "a flush alone leaves the core open");
+      core.refuseFlush = "The disk is full";
+      relay.send({ t: "flush", id: 3, close: true });
+      assert.deepEqual(await relay.take(flushed, "flushed"), { t: "flushed", id: 3, error: "The disk is full" });
+      assert.equal(core.closes, 0, "a core whose saves were refused stays open");
+      core.refuseFlush = undefined;
+      const written = deferred<void>();
+      const closed = deferred<void>();
+      [core.flushing, core.closing] = [written.promise, closed.promise];
+      relay.send({ t: "flush", id: 4, close: true });
+      await pause();
+      assert.deepEqual([core.flushes, core.closes], [3, 0], "the core closes after its saves are written");
+      written.resolve();
+      await pause();
+      assert.equal(core.closes, 1);
+      assert.deepEqual(relay.of(4), [], "the app hears of it once the core has closed");
+      closed.resolve();
+      assert.deepEqual(await relay.take(flushed, "flushed"), { t: "flushed", id: 4 });
+      assert.deepEqual([core.flushes, core.closes], [3, 1]);
+      assert.equal(await inFlight.promise, "ended with 0 closes");
     },
   },
   {

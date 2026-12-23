@@ -21,8 +21,9 @@
 //   before is there after each of them;
 // - data that an update would delete: an update is refused while the data is in the program's folder or in the folder
 //   for downloads, by what the running server said it opened, also when the .env changed between the app's reading of it
-//   and the server's and changed back since; no update either while the server has not said it. A start leaves data in
-//   the folder for downloads alone, and Move data folder does not put any there.
+//   and the server's and changed back since; no update either while the server has not said it. The same for a folder of
+//   the data or of the store that is a link into one of those folders. A start leaves data in the folder for downloads
+//   alone, and Move data folder does not put any there.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
@@ -30,6 +31,7 @@ import { once } from "node:events";
 import {
   chmodSync,
   copyFileSync,
+  cpSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -38,6 +40,8 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { createServer } from "node:http";
@@ -45,7 +49,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
-import { freePort, launchApp, quitApp } from "./smoke-app.mjs";
+import { freePort, launchApp, ownFolders, quitApp } from "./smoke-app.mjs";
 import {
   DOWNLOAD_PAGE,
   installerName,
@@ -215,9 +219,7 @@ writeFileSync(join(data, ".env"), `PORT=${port}\n`);
 const appImage = join(scratch, "apps", "Marinara Engine.AppImage");
 mkdirSync(dirname(appImage));
 writeFileSync(appImage, "the old version");
-/** What electron-updater downloads into (downloadsFolder in updates.mjs), kept out of this account's own folders. */
-const cache = join(scratch, "cache");
-mkdirSync(cache);
+const ownHome = ownFolders(scratch);
 
 const stub = join(scratch, "update-stub.cjs");
 writeFileSync(
@@ -225,7 +227,6 @@ writeFileSync(
   `const { app, BrowserWindow, dialog, shell } = require("electron");
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
-const os = require("node:os");
 const smoke = (globalThis.smoke = {
   answers: JSON.parse(process.env.SMOKE_ANSWERS), shown: [], opened: [], visible: true, clock: 0, hourly: null, servers: 0, pick: null, kill: false,
   unlock: null, cancelAt: null, menuWhileDownloading: null, envForServer: null, readies: 0, ready: (message) => message,
@@ -298,7 +299,6 @@ childProcess.fork = (...args) => {
   };
   return child;
 };
-os.homedir = () => ${JSON.stringify(scratch)};
 if (process.env.SMOKE_INSTALLED) {
   // Looks installed: a signed macOS app, and the Windows installer's program. An AppImage is told by its variables.
   const { readFileSync, existsSync } = fs;
@@ -345,11 +345,8 @@ async function launch({ args = [], installed = false, answers = [], profile: fol
       MODEL_CATALOG_REFRESH: "false",
       CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI: "false",
       MARINARA_DESKTOP_UPDATE_FEED: `http://127.0.0.1:${address.port}`,
-      XDG_CACHE_HOME: cache,
-      // The home folder macOS's own updater uses for its downloads.
-      CFFIXED_USER_HOME: scratch,
+      ...ownHome.env,
       SMOKE_ANSWERS: JSON.stringify(answers),
-      LOCALAPPDATA: cache,
       ...(installed ? { SMOKE_INSTALLED: "1", APPIMAGE: appImage, APPDIR: dirname(packaged) } : {}),
     },
   });
@@ -573,10 +570,7 @@ try {
   assert.deepEqual(readdirSync(own), ["notes.txt"], "a folder with something else in it stays");
   rmSync(own, { recursive: true });
   assert.equal((await nextDialog()).buttons[0], "Install and restart");
-  const downloads = join(
-    process.platform === "darwin" ? join(scratch, "Library", "Caches") : cache,
-    "marinara-engine-desktop-updater",
-  );
+  const { downloads } = ownHome;
   const pending = join(downloads, "pending");
   const beside = () => readdirSync(dirname(appImage)).filter((each) => each.startsWith("."));
   const install = async () => {
@@ -790,9 +784,41 @@ try {
       await refusedFor(/has not said where it keeps your data/u);
     }
 
-    // The report of the server that runs now counts: this one has everything outside, so the update goes on.
     await act("void (smoke.ready = (message) => message)");
     await restartServer();
+
+    // A link that leads nowhere counts by the place it names, where the server could still make something. One that
+    // cannot be followed stops an update too, because the app cannot tell what is behind it.
+    const byHandMade = join(data, "pictures");
+    link(join(inProgram, "gone"), byHandMade);
+    await install();
+    const broken = await refusedFor(/is inside the app's own program folder/u);
+    assert.ok(broken.detail.startsWith(`${byHandMade} is a link to ${join(inProgram, "gone")}, which`), broken.detail);
+    unlinkSync(byHandMade);
+    if (process.platform !== "win32") {
+      const locked = join(scratch, "locked");
+      mkdirSync(join(locked, "pictures"), { recursive: true });
+      link(join(locked, "pictures"), byHandMade);
+      chmodSync(locked, 0);
+      try {
+        // Also as the server starts: the reason goes away with the link, and the update below goes on in this same run.
+        await restartServer();
+        await install();
+        const unread = await refusedFor(/could not see where every link in your data leads/u);
+        assert.ok(unread.detail.includes(byHandMade), `it names the link: ${unread.detail}`);
+        console.log(`[update] A link that cannot be followed. ${unread.message}: ${unread.detail}`);
+      } finally {
+        chmodSync(locked, 0o700);
+      }
+      unlinkSync(byHandMade);
+    }
+
+    // The report of the server that runs now counts: this one has everything outside, so the update goes on. So do links
+    // to another disk, connected or not.
+    const otherDisk = join(scratch, "other disk");
+    mkdirSync(otherDisk);
+    link(otherDisk, byHandMade);
+    link(join(scratch, "not connected"), join(data, "videos"));
     writeFileSync(appImage, "the old version");
     rmSync(startedAs, { force: true });
     await install();
@@ -801,9 +827,47 @@ try {
   } finally {
     rmSync(inProgram, { recursive: true, force: true, maxRetries: 10 });
   }
+  for (const name of ["pictures", "videos"]) unlinkSync(join(data, name));
   console.log(
     "[update] No update while the server's data is in the program's own folder, or while it does not say where.",
   );
+
+  // Links from the data into those folders. First one to the program's folder: from the store on Windows, with the chats
+  // behind it. On macOS and Linux the server opens no store that has a link in it (hardenPrivateStorageTree).
+  const backgrounds = join(data, "backgrounds");
+  const linked = process.platform === "win32" ? join(data, "storage", "tables") : backgrounds;
+  try {
+    moveBehindLink(linked, inProgram);
+    await start({ installed: true });
+    await offered();
+    const before = await settled(inProgram);
+    assert.ok(before.size > 0, "there are files behind the link");
+    await install();
+    const { message, detail } = await refusedFor(/is inside the app's own program folder/u);
+    assert.ok(detail.startsWith(`${linked} is a link to ${realpathSync.native(inProgram)}, which`), detail);
+    assert.deepEqual(await settled(inProgram), before, "every file behind the link is what it was");
+    await quit();
+    unlinkSync(linked);
+    cpSync(inProgram, linked, { recursive: true });
+    console.log(`[update] The data has a link into the program's folder. ${message}: ${detail}`);
+  } finally {
+    rmSync(inProgram, { recursive: true, force: true, maxRetries: 10 });
+  }
+  // Then pictures, behind a link to the folder that the updater empties, and the app too once it has started.
+  moveBehindLink(backgrounds, pending);
+  const pictures = await settled(pending);
+  assert.ok(pictures.size > 0, "there are pictures behind the link");
+  await start({ installed: true });
+  await offered();
+  assert.deepEqual(await settled(pending), pictures, "a start leaves the pictures behind the link alone");
+  await install();
+  const { detail } = await refusedFor(/, where the app downloads updates and deletes files\. /u);
+  assert.ok(detail.startsWith(`${backgrounds} is a link to ${realpathSync.native(pending)}, which`), detail);
+  assert.deepEqual(await settled(pending), pictures, "every picture is what it was");
+  await quit();
+  unlinkSync(backgrounds);
+  rmSync(pending, { recursive: true });
+  console.log(`[update] The data has a link into the folder for downloads. ${detail}`);
 
   // The store in the folder for downloads, which someone put there by hand.
   mkdirSync(pending, { recursive: true });
@@ -844,6 +908,18 @@ try {
   console.log(
     "[update] Data in the folder for downloads stays, stops an update, and Move data folder puts none there.",
   );
+
+  /** Makes a link to a folder: a junction on Windows, which needs no administrator. */
+  function link(/** @type {string} */ to, /** @type {string} */ at) {
+    symlinkSync(to, at, "junction");
+  }
+
+  /** Moves a folder of the data to another place and leaves a link to it, as someone short of room does. */
+  function moveBehindLink(/** @type {string} */ folder, /** @type {string} */ to) {
+    cpSync(folder, to, { recursive: true });
+    rmSync(folder, { recursive: true, maxRetries: 10 });
+    link(to, folder);
+  }
 
   /** Restarts the server the way Settings → Advanced does, and waits until the app heard that it is ready. */
   async function restartServer() {

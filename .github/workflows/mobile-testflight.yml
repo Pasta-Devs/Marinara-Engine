@@ -18,6 +18,8 @@ on:
     branches: [staging, main]
     paths:
       - .github/workflows/mobile-testflight.yml
+      - mobile/build-client.mjs
+      - mobile/build-ios-core.mjs
       - mobile/ios/App/App.xcodeproj/project.pbxproj
       - mobile/scripts/check-ios-release.sh
       - scripts/versioning.mjs
