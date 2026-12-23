@@ -422,9 +422,10 @@ try {
           for (const command of [
             "mari --help",
             "mari themes list",
-            "mari themes create --name Inline --css 'body { color: teal; }'",
+            // An operator inside quotes is text.
+            "mari themes create --name Inline --css 'body > p { color: teal; }'",
             "mari characters list",
-            `mari characters create --json '{"name":"Inline card"}'`,
+            `mari characters create --json '{"name":"Inline card","description":"Tea | cake ; it\\"s < both"}'`,
             "mari personas list",
             "mari lorebooks list",
             "mari presets list",
@@ -450,6 +451,43 @@ try {
           // The one command no host has.
           const storage = await mariStep("bash", { command: "mari storage tx" });
           assert.match(storage.result.output, /reserved for a later hot-reload repair phase/u);
+        }),
+    },
+    {
+      name: "a mari command that changes something waits for Plan and Manual mode on a phone, whatever name it uses",
+      run: () =>
+        quietly(async () => {
+          const service = phone.workspace.getProfessorMariWorkspaceService(app);
+          const usual = service.activeRunPermissionsMode;
+          try {
+            for (const command of [
+              "mari characters delete some-id --apply",
+              "mari theme set-active none --apply",
+              "mari lorebooks delete-entry some-id --apply",
+              "mari preset delete-section some-id '--apply'",
+              "mari presets update some-id --json '{}' --apply=true",
+              "mari images clear --target background --apply",
+              "mari media generate --prompt dusk",
+              "mari image edit --prompt dusk",
+            ]) {
+              service.activeRunPermissionsMode = "plan";
+              const plan = await mariStep("bash", { command });
+              assert.match(plan.result.output, /^Plan mode is active/u, command);
+              service.activeRunPermissionsMode = "manual";
+              service.activeRoundManualSilentMutationBlocked = true;
+              const manual = await mariStep("bash", { command });
+              assert.match(manual.result.output, /^Manual mode is active/u, command);
+              service.activeRoundManualSilentMutationBlocked = false;
+            }
+            service.activeRunPermissionsMode = "plan";
+            for (const command of ["mari themes active", "mari presets list", "mari image styles"]) {
+              const read = await mariStep("bash", { command });
+              assert.equal(read.result.success, true, `${command}\n${read.result.output}`);
+            }
+          } finally {
+            service.activeRunPermissionsMode = usual;
+            service.activeRoundManualSilentMutationBlocked = false;
+          }
         }),
     },
     {
@@ -487,10 +525,12 @@ try {
             assert.equal(ended.notOnDevice, true, `${what}: the live step`);
           }
           // A mari command mixed with other shell text gets the same words, and is one she may send again alone.
-          const mixed = await run("bash", { command: "mari db tables | head" });
-          assert.equal(mixed.result.success, false);
-          assert.equal(mixed.result.output, INSTALLED_APP_COMMAND_REFUSAL);
-          assert.equal("notOnDevice" in mixed.step, false);
+          for (const command of ["mari db tables | head", "mari themes get 'a > b' > \"theme.css\""]) {
+            const mixed = await run("bash", { command });
+            assert.equal(mixed.result.success, false, command);
+            assert.equal(mixed.result.output, INSTALLED_APP_COMMAND_REFUSAL, command);
+            assert.equal("notOnDevice" in mixed.step, false, command);
+          }
           assert.equal((await storage.list()).length, before, "no draft that could never run");
           // Another failure is one she may try again.
           const missing = await run("docs_read", { path: "docs/none.md" });

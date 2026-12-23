@@ -1,6 +1,7 @@
 // A `mari` command typed on its own, split into the arguments the CLI takes. One parser for every host: the shell tool
 // runs what it returns inside the Engine's own process, on a computer, in the installed app and on a phone.
 import { pathExists } from "../../platform/files.js";
+import { getHostCapabilities } from "../../platform/host.js";
 import { resolve } from "../../platform/host-path.js";
 
 const DIRECT_MARI_PATH_FLAGS = new Set([
@@ -51,8 +52,14 @@ function shellLikeSplit(command: string): string[] | null {
   return tokens;
 }
 
+/** An escaped character or a quoted piece, as shellLikeSplit reads them. */
+const QUOTED_TEXT = /\\.|'[^']*'|"(?:\\.|[^"\\])*"/gsu;
+
 function commandHasShellOperators(command: string): boolean {
-  return /(^|\s)(?:&&|\|\||[|;<>])/.test(command);
+  // A phone reads no files, so CSS and JSON come in the command itself, and an operator inside quotes is text there.
+  // ponytail: a computer still counts a quoted " > " as shell text, as it always has.
+  const shellText = getHostCapabilities().mariWorkspace ? command : command.replace(QUOTED_TEXT, "_");
+  return /(^|\s)(?:&&|\|\||[|;<>])/.test(shellText);
 }
 
 function normalizeMariPathFlagArgs(argv: string[], cwd: string): string[] {
@@ -100,4 +107,14 @@ export function parseDirectMariArgv(command: string, cwd: string): string[] | nu
   const tokens = shellLikeSplit(trimmed);
   if (!tokens || tokens[0] !== "mari") return null;
   return normalizeMariPathFlagArgs(tokens.slice(1), cwd);
+}
+
+/** Whether a `mari` command changes something: `--apply` saves it, and making a picture asks a provider without it. */
+export function mariCommandWrites(command: string): boolean {
+  const [program, group = "", sub = "", ...rest] = shellLikeSplit(command.trim()) ?? [];
+  if (program !== "mari") return false;
+  return (
+    [group, sub, ...rest].some((token) => token === "--apply" || token.startsWith("--apply=")) ||
+    (/^(?:images?|media)$/.test(group) && (sub === "generate" || sub === "edit"))
+  );
 }
