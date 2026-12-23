@@ -808,7 +808,7 @@ if (!values.mac) {
     () => {
       // Not waited for: a send that hangs or fails must not hold up the results of an earlier one.
       if (!asked.includes("/?who=safari") && Date.now() - sentAt >= 20_000)
-        sending = send().catch((error) => (refused = ` (the last error: ${error.message})`));
+        sending = Promise.all([sending, send().catch((error) => (refused = ` (the last error: ${error.message})`))]);
       const results = told.get("safari");
       if (!results) throw new Error(counts());
       return results;
