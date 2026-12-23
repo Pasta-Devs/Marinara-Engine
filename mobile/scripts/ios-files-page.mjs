@@ -192,11 +192,17 @@ function check() {
       return { codes, kept: same(await files.read("sync/old"), contract.pattern(200_000, 1)), left: await snapshot() };
     },
 
-    /** Writes `versions` of a 20 MiB file, one after another: every byte of a version is its number. @param {number} versions */
-    stream(versions) {
-      for (let version = 1; version <= versions; version++) {
-        files.write("crash/big.bin", new Uint8Array(20 * 2 ** 20).fill(version)).catch(() => {});
+    /**
+     * Writes versions of a 20 MiB file, one after another, until the app is stopped. Every byte of a version is its
+     * number, from 1 to 255 and round again. After a minute without a stop, answers how many it wrote.
+     */
+    async stream() {
+      const end = performance.now() + 60_000;
+      let written = 0;
+      for (; performance.now() < end; written++) {
+        await files.write("crash/big.bin", new Uint8Array(20 * 2 ** 20).fill((written % 255) + 1));
       }
+      return `${written} versions written`;
     },
 
     /** Which version the 20 MiB file holds, whole: 0 for the old one (`seed`), null for none of them. @param {number} seed */

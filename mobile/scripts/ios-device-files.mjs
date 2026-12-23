@@ -586,8 +586,10 @@ for (const [stop, nth] of [1, 2, 3, 2].entries()) {
   ]);
   const ended = new Promise((resolve) => watcher.on("exit", resolve));
   await new Promise((resolve) => watcher.stdout.once("data", resolve));
-  await qc("stream", 6).catch(() => {});
-  assert.equal(await ended, 0, "the app was stopped while it wrote");
+  // The page writes until the stop, so a watcher that a busy runner holds up still gets its file. The call stays open
+  // meanwhile: a Mac's WebKit suspends a page off the screen that nothing talks to.
+  const wrote = await qc("stream").catch(String);
+  if ((await ended) !== 0) assert.fail(`The app was not stopped while it wrote: ${wrote}`);
   await waitFor("the app's process to end", async () => (await sh("ps", ["-p", String(pid)]).catch(() => "")) === "");
   const left = temporaryFiles();
   const size = left.length ? Number(await sh("stat", ["-f", "%z", join(writing(), left[0])])) : 0;
