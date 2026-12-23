@@ -732,7 +732,7 @@ const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 
 이 도구는 `zod`처럼 서버가 가져오는 것을 파일에 묶습니다. 휴대폰에서 실행할 수 없는 것을 찾으면 실패하며, 찾은 것을 그것이 들어 있는 파일과 함께 나열합니다:
 
-- `node:net`처럼 휴대폰에 해당 버전이 없는 Node 모듈, 또는 `node:os`의 `homedir`처럼 휴대폰 버전에 없는 함수;
+- `node:net`처럼 휴대폰에 해당 버전이 없는 Node 모듈, 또는 `node:os`의 `cpus`처럼 휴대폰 버전에 없는 함수;
 - `sharp`처럼 Node 자체가 필요한 패키지;
 - 빌드가 볼 수 없는 것의 `import()`나 `require()`;
 - 함수 밖의 `await`.
@@ -742,11 +742,14 @@ const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 #### 휴대폰에서 서버가 쓸 수 있는 것
 
 - `activate(context)`는 컴퓨터에서와 같은 `api`를 받습니다. `context.app`은 Engine 자체 라우터로, Engine이 쓰는 Fastify 호출을 받아들이지만 Fastify 자체는 아닙니다. `context.dataDir`은 앱 저장소 안의 경로입니다.
-- `async_hooks`, `crypto`, `fs`, `fs/promises`, `os`, `path`, `stream`, `stream/promises`, `string_decoder`, `url`, `util`, `zlib`에는 Engine이 직접 쓰는 함수가 들어 있습니다. `AsyncLocalStorage`에는 `run`, `exit`, `getStore`가 있습니다.
+- `async_hooks`, `crypto`, `fs`, `fs/promises`, `os`, `path`, `stream`, `stream/promises`, `string_decoder`, `url`, `util`, `zlib`에는 Engine이 휴대폰에서 쓰는 함수와 패키지만 부르는 몇 가지 함수가 들어 있습니다. `AsyncLocalStorage`에는 `run`, `exit`, `getStore`가, `AsyncResource`에는 `runInAsyncScope`와 `bind`가, `zlib`에는 `deflateSync`와 `inflateSync`가 있습니다.
+- `node:os`의 `homedir()`은 `/`를 돌려줍니다. 이 폴더에는 앱의 파일이 없고 파일을 둘 수도 없습니다. 그곳에서 읽으면 컴퓨터에 없는 파일처럼 `ENOENT`로 실패하고, 쓰면 `EROFS`로 실패합니다.
 - `import.meta.url`은 설치된 파일 중 `server`의 주소로 읽히므로, 여기서 만든 경로로 서버 옆의 파일을 찾을 수 있습니다.
 - 채팅 잠금이나 `AsyncLocalStorage` 값처럼 서버가 한 번의 호출 동안 유지하는 것은 `await`, 프로미스, 타이머를 거쳐도 남아 있습니다. `ReadableStream`의 `pull`이나 이벤트 리스너처럼 웹 뷰가 직접 부르는 콜백에는 전달되지 않습니다. 그곳에서 같은 호출이 잠근 채팅의 작업을 기다리지 마세요. 둘이 서로를 계속 기다리게 됩니다.
 - 파일은 `node:fs/promises`나 `api.files`로 읽으세요. 휴대폰은 저장소를 비동기로만 읽으므로 `readFileSync`는 오류를 던집니다.
-- `fetch`는 앱을 통해 다른 서버에 연결됩니다. 휴대폰에서는 수신 대기하는 서버가 없으므로 `127.0.0.1`로 보낸 요청은 Engine에 닿지 않습니다.
+- `fetch`는 컴퓨터에서처럼 `http://127.0.0.1`이나 `http://localhost`로 Engine 자체 API에 연결됩니다. 포트는 `process.env.PORT`의 값이고, 설정되어 있지 않으면 7860입니다. 앱이 요청에 직접 응답하고 컴퓨터와 똑같이 확인하므로 같은 헤더를 보내세요. 라우트가 받은 요청에서 포트를 가져오지 마세요. 휴대폰에서는 그것이 Engine이 응답하는 포트가 아닙니다.
+- Engine은 시작을 마친 뒤에만 자기 주소에서 응답합니다. Engine이 시작하는 동안 `activate`에서 보낸 요청은 컴퓨터에서처럼 그곳에서 실패합니다.
+- `fetch`는 그 밖의 모든 주소에 앱을 통해 연결됩니다.
 - 복사할 이전 폴더가 있으면 `api.files.adoptLegacyFolder`는 그곳에서 실패합니다.
 
 <a id="compatibility-migration"></a>
