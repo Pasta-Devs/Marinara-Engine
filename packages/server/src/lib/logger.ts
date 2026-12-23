@@ -115,32 +115,37 @@ class StdoutPipe {
   private lines: string[] = [];
   /** The wait before the pipe is tried again: 0 while nothing is left, short while its reader reads, then longer. */
   private retryMs = 0;
+  private flushing: Array<() => void> = [];
 
   write(line: string): void {
     this.lines.push(line);
     if (this.retryMs === 0) this.flushLines();
   }
 
+  /** For logger.flush(): calls back once no line is left, because all are out or because nobody reads them any more. */
+  flush(done: () => void): void {
+    if (this.retryMs === 0) done();
+    else this.flushing.push(done);
+  }
+
   private flushLines(): void {
     try {
-      while (this.rest.length > 0 || this.lines.length > 0) {
-        if (this.rest.length === 0) this.rest = Buffer.from(this.lines.splice(0, 1_000).join(""));
-        const left = writeStdoutNow(this.rest);
-        const took = left.length < this.rest.length;
-        this.rest = left;
-        if (left.length > 0) {
-          this.retryMs = took ? 1 : Math.min(Math.max(1, this.retryMs * 2), 100);
-          setTimeout(() => this.flushLines(), this.retryMs);
-          return;
-        }
-      }
-      this.retryMs = 0;
+      if (this.rest.length === 0) this.rest = Buffer.from(this.lines.splice(0, 1_000).join(""));
+      const left = writeStdoutNow(this.rest);
+      const took = left.length < this.rest.length;
+      this.rest = left;
+      const waiting = left.length > 0 || this.lines.length > 0;
+      this.retryMs = !waiting ? 0 : took ? 1 : Math.min(this.retryMs * 2 || 1, 100);
+      // One write a turn, so that many waiting lines do not hold up the server when their reader comes back.
+      if (waiting) return void setTimeout(() => this.flushLines(), this.retryMs);
     } catch {
       // Whoever read the log is gone, so there is nobody left to write for. Pino stops at a broken pipe in the same way.
       this.write = noop;
       this.rest = new Uint8Array();
       this.lines = [];
+      this.retryMs = 0;
     }
+    for (const done of this.flushing.splice(0)) done();
   }
 
   finish(deadline: number): void {

@@ -39,7 +39,11 @@ if (role === "reader") {
   await new Promise<void>((done) => logger.flush(() => done()));
   if (output === "full" || output === "busy") {
     for (let line = 0; line < 300; line++) logger.warn("filler %d %s end", line, "x".repeat(1_000));
+    let flushed = false;
+    logger.flush(() => (flushed = true));
     await sleep(300);
+    // The readable format's worker answers once it has the lines, not once they are out.
+    if (flushed && process.env.LOG_FORMAT === "json") throw new Error("flush() called back before the lines were out");
   }
   note("ready");
   while (!existsSync(`${record}.go`)) await sleep(10);
