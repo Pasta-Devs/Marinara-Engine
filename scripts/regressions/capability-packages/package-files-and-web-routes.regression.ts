@@ -1592,6 +1592,46 @@ try {
       },
     },
     {
+      name: "a removal names the agents of the version it removed, when that one changed while it waited",
+      async run() {
+        installPackages([{ id: "updated", server: quiet, phoneServer: null }]);
+        const folder = join(versionsFolder, "updated");
+        for (const version of ["1.0.0", "2.0.0"]) {
+          const agent = {
+            id: `agent-of-${version[0]}`,
+            name: "Agent",
+            description: "",
+            phase: "parallel",
+            enabledByDefault: false,
+            category: "misc",
+            defaultPromptTemplate: "",
+          };
+          const agents = Buffer.from(JSON.stringify([agent]));
+          const sha256 = createHash("sha256").update(agents).digest("hex");
+          rewriteRecord("updated", (record) => {
+            const manifest = {
+              ...record.manifest,
+              version,
+              entrypoints: { agents: "agents.json" },
+              files: [{ path: "agents.json", bytes: agents.byteLength, sha256 }],
+            };
+            mkdirSync(join(folder, version), { recursive: true });
+            writeFileSync(join(folder, version, "agents.json"), agents);
+            writeFileSync(join(folder, version, "manifest.json"), JSON.stringify(manifest));
+            return { ...record, version, manifest, ...(version === "2.0.0" ? { previousVersion: "1.0.0" } : {}) };
+          });
+        }
+        let removed: Awaited<ReturnType<typeof capabilityPackageManager.uninstall>> = false;
+        await meeting(
+          () => capabilityPackageManager.rollbackRuntime("updated"),
+          async () => (removed = await capabilityPackageManager.uninstall("updated")),
+        );
+        assert.partialDeepStrictEqual(removed, { version: "1.0.0", agentIds: ["updated", "agent-of-1"] });
+        assert.deepEqual(listed(), []);
+        assert.equal(existsSync(folder), false);
+      },
+    },
+    {
       name: "a manifest names a phone server only beside a server, from capability API 1.877 on",
       run() {
         const manifest = (minor: number, entrypoints: Record<string, string>, schemaVersion = 2) => {

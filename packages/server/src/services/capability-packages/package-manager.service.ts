@@ -2715,17 +2715,24 @@ export const capabilityPackageManager = {
     return installExperienceFile(source, options);
   },
 
-  async uninstall(packageId: string) {
+  async uninstall(packageId: string): Promise<(InstalledCapabilityPackage & { agentIds: string[] }) | false> {
     const existing = (await readRegistry()).packages.find((item) => item.id === packageId);
     if (!existing) return false;
     const agentIds = await readInstalledAgentIds(existing);
     if (existing.manifest.kind.includes("conversation-calls")) {
       await sidecarSpeechService.deleteAllModels();
     }
-    await inRegistryTurn(async () => {
-      await writeRegistry((await readRegistry()).packages.filter((item) => item.id !== packageId));
+    const replaced = await inRegistryTurn(async () => {
+      const { packages } = await readRegistry();
+      const current = packages.find((item) => item.id === packageId);
+      if (current && (current.version !== existing.version || current.installedAt !== existing.installedAt))
+        return true;
+      await writeRegistry(packages.filter((item) => item.id !== packageId));
       await removeFolder(capabilityPackagesPath("versions", packageId));
+      return false;
     });
+    // An install or a rollback had its turn first. That version can have other agents, so start again from its record.
+    if (replaced) return this.uninstall(packageId);
     try {
       await clearDeclinedUpdate(packageId);
     } catch (error) {
