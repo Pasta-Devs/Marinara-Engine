@@ -9,6 +9,7 @@ Marinara stores application rows as JSON snapshots under `DATA_DIR/storage`:
 ```text
 storage/
 ├── manifest.json
+├── message-index-cache.json
 └── tables/
     ├── chats/
     │   ├── <encoded-chat-id>.json
@@ -25,6 +26,8 @@ storage/
 ```
 
 `FILE_STORAGE_DIR` can override the `storage` directory. Each table file contains a JSON array. `manifest.json` records the storage format version, save time, backend identifier, and row count for every registered table.
+
+`message-index-cache.json` is a cache that makes starts shorter. The store must know which chat each message belongs to, and learns it from the `messages` files. A few seconds after it starts, the server keeps the result in this file, and the next start reads only the `messages` files whose size or modification time changed. The `messages` files stay the source of truth. You can delete the cache at any time: one start then reads every `messages` file and writes it again. Backups leave it out.
 
 ### Sharded tables
 

@@ -1,11 +1,12 @@
 // Downloading a backup: the server prepares the archive as a job, the Settings panel polls its status and hands the
 // browser a one-time link, and the file downloads once. Closing the server while a job is still preparing waits for
-// it, then removes its temporary files. A backup made right after a write holds that row in its storage files. The
-// Settings panel side and the HEAD rule read source.
+// it, then removes its temporary files. A backup made right after a write holds that row in its storage files, and
+// leaves out the message index a start keeps in the storage folder. The Settings panel side and the HEAD rule read
+// source.
 import assert from "node:assert/strict";
 import AdmZip from "adm-zip";
 import { readdirSync, readFileSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +17,8 @@ import {
   isPreparedBackupDownloadTokenValid,
 } from "../../../packages/server/src/routes/backup.routes.js";
 import { writeFullBackupArchive } from "../../../packages/server/src/platform/backup/profile-archive.js";
+import { getFileStorageDir } from "../../../packages/server/src/config/runtime-config.js";
+import { getDataDir } from "../../../packages/server/src/utils/data-dir.js";
 import { createAppSettingsStorage } from "../../../packages/server/src/services/storage/app-settings.storage.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -65,11 +68,22 @@ try {
     await flushDB();
     const marker = `backup-flush-probe-${Date.now()}`;
     await settings.set(marker, "written just before the backup");
+    const index = "message-index-cache.json";
+    const backgrounds = join(getDataDir(), "backgrounds");
+    await mkdir(backgrounds, { recursive: true });
+    for (const path of [join(getFileStorageDir(), index), join(getFileStorageDir(), `${index}.tmp-1-1`)]) {
+      await writeFile(path, "{}");
+    }
+    await writeFile(join(backgrounds, index), "{}");
     const probeArchive = join(probeDir, "probe.zip");
     await writeFullBackupArchive(db, probeArchive, "probe", probeDir);
-    const storageEntries = new AdmZip(probeArchive)
-      .getEntries()
-      .filter((entry) => entry.entryName.startsWith("probe/storage/"));
+    const entries = new AdmZip(probeArchive).getEntries();
+    assert.deepEqual(
+      entries.map(({ entryName }) => entryName).filter((name) => name.includes(index)),
+      [`probe/backgrounds/${index}`],
+      "the message index is left out, and only in the storage folder",
+    );
+    const storageEntries = entries.filter((entry) => entry.entryName.startsWith("probe/storage/"));
     assert.ok(storageEntries.length > 0, "a full backup copies the storage folder");
     assert.ok(
       storageEntries.some((entry) => entry.getData().toString("utf8").includes(marker)),

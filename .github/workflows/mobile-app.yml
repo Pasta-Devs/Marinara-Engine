@@ -1,21 +1,24 @@
 name: Mobile App
 
 # The Android app (mobile/): its type-check and Prettier, then a debug APK with the Engine's core and interface inside,
-# uploaded to the run (never to a release), and an unsigned release build in which nothing may start the core or its
-# server. Both APKs must carry the backup rules: the Engine's data folder moves to a new phone, and nothing goes to a
-# cloud backup. Then checks on an Android emulator. First what Android copies off the phone under those rules. Then the
-# app's native HTTP for the Engine's core, against a test server on the runner. Then the Engine's files in the app's own
-# folder: the contract's cases through the app's channel, timings, who can reach the files, and a write cut short by
-# stopping the app. Then the core itself in its own web view, driven through the app's relay: its start, requests,
-# streams, the app's life and the numbers. Then the Engine's own interface on that core: Home, a chat, files in and out,
-# and the guards around its server. Then the client: connect to an Engine started on the runner, relaunch straight into
-# it, sign in through the app's own dialog, save files from a stand-in site into Downloads, then change server and see
-# the Engine's Home. The iPhone and iPad app gets the check of the Engine's files and the same client checks on iOS
-# simulators (ios-simulator, see mobile/README.md). Runs when the app, the core bundle's build or this workflow changes.
-# The check job runs the type-check and Prettier for every such change and works out which app the pull request's files
-# reach, from the lists in its step "Find the apps the change reaches": the Android jobs run only for a change that
-# reaches the Android app and the iPhone job only for one that reaches the iPhone app. A job left out shows as skipped.
-# The manual run runs every job, on the branch picked under "Use workflow from".
+# uploaded to the run (never to a release), and a release build in which only the connect screen's own call may start
+# the core or its server. Both APKs must carry the backup rules: the Engine's data folder moves to a new phone, and
+# nothing goes to a cloud backup. Then checks on an Android emulator. First what Android copies off the phone under
+# those rules. Then the app's native HTTP for the Engine's core, against a test server on the runner. Then the Engine's
+# files in the app's own folder: the contract's cases through the app's channel, timings, who can reach the files, and a
+# write cut short by stopping the app. Then the choice between the Engine on this phone and one on another device, made
+# on the screen as a person does, in the debug build and in the release build. Then the core itself in its own web view,
+# driven through the app's relay: its start, requests, streams, the app's life and the numbers. Then what a message
+# between the core and the app waits for, in numbers. Then the Engine's own interface on that core: Home, a chat, files
+# in and out, and the guards around its server. Then the client: connect to an Engine started on the runner, relaunch
+# straight into it, sign in through the app's own dialog, save files from a stand-in site into Downloads, then change
+# server and see the Engine's Home. The iPhone and iPad app gets the checks of the Engine's files and of the core's
+# HTTP, and the same client checks, on iOS simulators (ios-simulator, see mobile/README.md). Runs when the app, the core
+# bundle's build or this workflow changes. The check job runs the type-check and Prettier for every such change and
+# works out which app the pull request's files reach, from the lists in its step "Find the apps the change reaches": the
+# Android jobs run only for a change that reaches the Android app and the iPhone job only for one that reaches the
+# iPhone app. A job left out shows as skipped. The manual run runs every job, on the branch picked under "Use workflow
+# from".
 on:
   workflow_dispatch:
   pull_request:
@@ -76,11 +79,14 @@ jobs:
               case "$file" in
                 # Neither: read only by the type-check and Prettier, which run for every change.
                 mobile/*.md | mobile/tsconfig.json) ;;
-                # The iPhone app: its build, its own files of the core's page, and the simulator's checks.
+                # The iPhone app: its build, its own files of the core's page, and the simulator's checks with what they
+                # load.
                 mobile/ios/* | \
                   mobile/build-ios-* | \
                   mobile/core/ios-* | \
-                  mobile/scripts/ios-*)
+                  mobile/scripts/ios-* | \
+                  mobile/scripts/http-check-cases.mjs | \
+                  mobile/scripts/http-check-page.mjs)
                   ios=true ;;
                 # The Android app: its build, its own files of the core's page, and the emulator's checks with what they
                 # load.
@@ -96,15 +102,15 @@ jobs:
                   mobile/scripts/emulator-* | \
                   mobile/scripts/check-android-release.mjs | \
                   mobile/scripts/check-backup-rules.mjs | \
-                  mobile/scripts/http-check-server.mjs | \
                   scripts/perf/setup-android.sh)
                   android=true ;;
-                # Both: the connect screen both apps copy in, the core's page, the cases both files' checks run,
-                # Capacitor's config, the app's packages, the version checks and this workflow. Then any other file
-                # under mobile/.
+                # Both: the connect screen both apps copy in, the core's page, the cases both files' checks run, the
+                # test server of both HTTP checks, Capacitor's config, the app's packages, the version checks and
+                # this workflow. Then any other file under mobile/.
                 mobile/connect/* | \
                   mobile/core/* | \
                   mobile/scripts/device-files-cases.mjs | \
+                  mobile/scripts/http-check-server.mjs | \
                   mobile/capacitor.config.json | \
                   mobile/package.json | \
                   mobile/pnpm-lock.yaml | \
@@ -203,9 +209,9 @@ jobs:
       - name: Build the debug APK
         run: pnpm --dir mobile apk
 
-      # Unsigned, never uploaded: built to show that nothing in it can start the core or its server, and that the debug
+      # Built to show that only the connect screen's own call starts the core and its server in it, and that the debug
       # build's entry and driver (android/app/src/debug/) are not in it.
-      - name: Build for release and check that nothing in it starts the core
+      - name: Build for release and check what starts the core in it
         run: |
           (cd mobile/android && ./gradlew assembleRelease --no-daemon -q)
           release=mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
@@ -247,6 +253,24 @@ jobs:
           path: ${{ steps.apk.outputs.file }}
           if-no-files-found: error
           retention-days: 7
+
+      # For the emulator job alone. Android installs no unsigned app, so this copy is signed with a key made here and
+      # thrown away with the runner. The checks above read the build as it came out.
+      - name: Sign a copy of the release build for the emulator
+        run: |
+          key="$RUNNER_TEMP/emulator.keystore"
+          keytool -genkeypair -keystore "$key" -storepass android -alias emulator -keyalg RSA -keysize 2048 \
+            -validity 2 -dname CN=emulator
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$key" --ks-pass pass:android \
+            --out release-for-the-emulator.apk mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Hand the release build to the emulator job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-release-for-the-emulator
+          path: release-for-the-emulator.apk
+          if-no-files-found: error
+          retention-days: 1
 
   emulator:
     name: android-emulator
@@ -308,6 +332,12 @@ jobs:
           name: ${{ needs.apk.outputs.artifact }}
           path: ${{ runner.temp }}/apk
 
+      - name: Download the release build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-release-for-the-emulator
+          path: ${{ runner.temp }}/release
+
       - name: Boot the emulator
         run: scripts/perf/setup-android.sh --no-smoke
 
@@ -341,6 +371,18 @@ jobs:
           node mobile/scripts/emulator-device-files.mjs "$APK" --remote "$QC_REMOTE" --out "$RUNNER_TEMP/mobile-qc" \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # Starts the app from the launcher and taps, with no adb extra. It draws the Engine's Home with settings that the
+      # emulator outlives (lightenDrawing() in emulator-kit.mjs), and removes the app at its end.
+      - name: Choose the Engine on this phone, and one on another device, on the emulator
+        timeout-minutes: 20
+        env:
+          APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          node mobile/scripts/emulator-this-phone.mjs "$APK" --engine http://10.0.2.2:7860 \
+            --release "$RUNNER_TEMP/release/release-for-the-emulator.apk" --out "$RUNNER_TEMP/mobile-qc" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
       # Before the client check, which ends with the emulator gone. The core's provider stand-in runs on this runner.
       - name: Run the Engine's core in the app on the emulator
         timeout-minutes: 25
@@ -349,6 +391,16 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           node mobile/scripts/emulator-core.mjs "$APK" --out "$RUNNER_TEMP/mobile-qc" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Numbers only: how long a message between the core and the app waits for the app's UI thread, and what web message
+      # ports would change.
+      - name: Measure what the core's channels wait for on the emulator
+        timeout-minutes: 10
+        env:
+          APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          node mobile/scripts/emulator-channels.mjs "$APK" --out "$RUNNER_TEMP/mobile-qc" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Before the client check, which ends with the emulator gone. This one draws the Engine's Home too, with settings
       # that the emulator outlives (see the script).
@@ -392,10 +444,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The iPhone and iPad app (mobile/ios/): built for the simulator with signing off, then the check of the Engine's
-  # files (mobile/scripts/ios-device-files.mjs) on an iPhone simulator, then its UI tests (mobile/ios/App/AppUITests/)
-  # on an iPhone and an iPad simulator against an Engine on this runner and the stand-in sites of
-  # mobile/scripts/ios-sites.mjs. Capacitor 9.2.0 needs Xcode 27, which the xcode-27 image has.
+  # The iPhone and iPad app (mobile/ios/): built for the simulator with signing off, then the checks of the Engine's
+  # files (mobile/scripts/ios-device-files.mjs) and of the core's HTTP (mobile/scripts/ios-http.mjs) on an iPhone
+  # simulator, then its UI tests (mobile/ios/App/AppUITests/) on an iPhone and an iPad simulator against an Engine on
+  # this runner and the stand-in sites of mobile/scripts/ios-sites.mjs. Capacitor 9.2.0 needs Xcode 27, which the
+  # xcode-27 image has.
   ios:
     name: ios-simulator
     needs: check
@@ -537,7 +590,16 @@ jobs:
             --app "$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app" --out "$QC_OUT" \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Runs after a failed check of the files too, so that one run shows both.
+      # Runs after a failed check of the files too, so that one run shows both. Like that one, it deletes the app at its
+      # end. Its test servers run on this machine, whose network the simulator shares.
+      - name: Send the core's requests from the iPhone
+        if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
+        timeout-minutes: 12
+        run: |
+          node mobile/scripts/ios-http.mjs --device "$IPHONE" \
+            --app "$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Runs after a failed check of the files or the HTTP too, so that one run shows all.
       - name: Connect, sign in, save files and check the boundary on the iPhone
         if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
         timeout-minutes: 35

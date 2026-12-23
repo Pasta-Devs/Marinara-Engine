@@ -3,11 +3,12 @@
 // and a Windows server must see a live writer on the app's Electron. In the packaged app, whose folder each update
 // replaces, relative path settings start at the folder that holds its .env; a checkout keeps the checkout root. The
 // packaged app chooses its data folder and .env itself, so a DATA_DIR or MARINARA_ENV_FILE line in that .env does not
-// move them when the settings reload; in a checkout the line still applies.
+// move them when the settings reload; in a checkout the line still applies. Its ready message tells the app the folders
+// the server opened, which the app asks about before an update; any other parent gets the message without them.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import {
   getDataDir,
   getFileStorageDir,
@@ -17,6 +18,7 @@ import {
   reloadRuntimeEnv,
 } from "../../../packages/server/src/config/runtime-config.js";
 import { nodeProgram, nodeProgramFiles } from "../../../packages/server/src/platform/process.js";
+import { openedFolders } from "../../../packages/server/src/platform/shutdown-signals.js";
 import { isWindowsWriterProgram } from "../../../packages/server/src/platform/writer-lease.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
@@ -194,6 +196,30 @@ try {
         withEnv({ ...environment, MARINARA_PACKAGED_APP: undefined }, () => {
           reloadRuntimeEnv();
           assert.equal(getDataDir(), elsewhere, "a checkout's .env still moves its data folder at a reload");
+        });
+      },
+    },
+    {
+      name: "only the packaged app's ready message names the folders the server opened, with their links resolved",
+      run: () => {
+        const real = join(scratch, "real-data");
+        const link = join(scratch, "linked-data");
+        layout(real, ["storage/", ".env"]);
+        // A junction on Windows, which needs no administrator.
+        symlinkSync(real, link, "junction");
+        const storage = join(link, "storage");
+        // As after a reload of a changed .env: the store that is open is the one that counts.
+        const environment = { MARINARA_ENV_FILE: join(link, ".env"), FILE_STORAGE_DIR: join(scratch, "changed") };
+        withEnv({ ...environment, MARINARA_PACKAGED_APP: undefined }, () => {
+          assert.deepEqual(openedFolders(storage), {}, "a launcher or a checkout's desktop app gets no paths");
+        });
+        withEnv({ ...environment, MARINARA_PACKAGED_APP: "true" }, () => {
+          const { folders } = openedFolders(storage);
+          assert.equal(folders?.storageDir, realpathSync(join(real, "storage")));
+          assert.equal(folders?.envFile, realpathSync(join(real, ".env")));
+          assert.ok(isAbsolute(String(folders?.dataDir)));
+          const missing = join(scratch, "not-there");
+          assert.equal(openedFolders(missing).folders?.storageDir, missing, "a path that is not there goes as it is");
         });
       },
     },

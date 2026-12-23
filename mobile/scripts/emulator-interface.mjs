@@ -11,6 +11,7 @@
 //   drawn, and how long the client's first API requests waited for a connection;
 // - leaving for the connect screen takes the secret out of the web view, and a new process makes a new one;
 // - at Home with nothing happening: memory, then the processor time of a minute and what used it;
+// - the same Home still, then with something turning on it: how long a request to the core takes;
 // - in the client: a chat whose reply streams in from the provider, a picture that goes up and comes back, a backup
 //   (the link that works once) and a profile saved to Downloads, the system bars' colours, the microphone, a link to
 //   another site, Back;
@@ -40,7 +41,11 @@ import {
   clockOffset,
   driver,
   forwardDriver,
+  frames,
+  homeWatch,
   HOST,
+  INTERFACE,
+  lightenDrawing,
   memory,
   openPage,
   PACKAGE,
@@ -48,25 +53,24 @@ import {
   ready,
   renderers,
   round,
+  SECRET,
   sleep,
   spread,
   startApp,
   startProvider,
   state,
   TICKER,
+  turn,
   waitFor,
+  whileDrawing,
 } from "./emulator-kit.mjs";
 
 const APP_ORIGIN = "https://localhost";
-/** Where the interface is unless another app holds the port (InterfaceServer.PORTS). */
-const INTERFACE = "http://127.0.0.1:27860";
-const SECRET = "marinara_app_interface";
 const DEVTOOLS_PORT = 9344;
 /** This machine's end of the interface's server, for requests written by hand. */
 const RAW_PORT = 9345;
 /** A port of the emulator's 127.0.0.1 behind which this machine listens, as another app on the phone would. */
 const OTHER_PORT = 46300;
-const WEBVIEW_FLAGS = "/data/local/tmp/webview-command-line";
 const MIB = 1 << 20;
 
 const { values, positionals } = parseArgs({
@@ -109,21 +113,7 @@ const screenshot = (name) =>
 /** @param {unknown} value */
 const js = (value) => JSON.stringify(value);
 
-/**
- * In the interface's page from its start: keeps every request's timing, and when the client's Home was drawn (its Home
- * button and text are there, and two frames have gone by).
- */
-const WATCH = `(() => {
-  if (window !== top || location.origin !== ${js(INTERFACE)} || "qcHome" in window) return;
-  performance.setResourceTimingBufferSize(5000);
-  window.qcHome = null;
-  const look = () => {
-    const home = document.querySelector('[aria-label="Home"]');
-    if (!home || (document.getElementById("root")?.innerText.trim().length ?? 0) <= 20) return setTimeout(look, 50);
-    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { window.qcHome = Date.now(); })));
-  };
-  look();
-})()`;
+const WATCH = homeWatch(INTERFACE);
 
 /** In the interface's page: a reply asked for as the client asks, with when each of its pieces reached the page. */
 const STREAM = `window.qcStream = async (chatId, userMessage) => {
@@ -330,9 +320,6 @@ const raw = (text, quietMs = 5_000) =>
     socket.on("close", () => resolve(answer));
   });
 
-/** How many frames the app has drawn. */
-const frames = () => Number(/Total frames rendered: (\d+)/.exec(adb("shell", "dumpsys", "gfxinfo", PACKAGE))?.[1]);
-
 /** Processor time a process has used, by thread name, in ms. @param {string} pid */
 function processorTime(pid) {
   /** @type {Map<string, number>} */
@@ -412,25 +399,7 @@ adb("shell", "pm", "clear", PACKAGE);
 // Asked for by the app's own dialog on a phone; the smoke check goes through that dialog.
 adb("shell", "pm", "grant", PACKAGE, "android.permission.RECORD_AUDIO");
 adb("logcat", "-c");
-process.on("exit", () => {
-  try {
-    const settings = `wm size reset; wm density reset; rm -f ${WEBVIEW_FLAGS}`;
-    execFileSync(ADB, ["shell", settings], { timeout: 15_000, stdio: "ignore" });
-  } catch {
-    // The emulator has gone, and its settings with it.
-  }
-});
-for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(1));
-{
-  const [width, height] = (/(\d+)x(\d+)/.exec(adb("shell", "wm", "size")) ?? []).slice(1).map(Number);
-  const density = Number(/(\d+)/.exec(adb("shell", "wm", "density"))?.[1]);
-  assert.ok(width && height && density);
-  adb("shell", "wm", "size", `${width / 2}x${height / 2}`);
-  adb("shell", "wm", "density", String(density / 2));
-  // Read by every web view of an Android made for testing. The app has no such switch.
-  adb("shell", `echo 'webview --disable-gpu-rasterization' > ${WEBVIEW_FLAGS}; chmod 644 ${WEBVIEW_FLAGS}`);
-  report.screen = `${width / 2}x${height / 2}, density ${density / 2}, no GPU rasterization`;
-}
+report.screen = lightenDrawing();
 
 startApp();
 forwardDriver();
@@ -582,6 +551,23 @@ await part("idle", "Home with nothing happening", async () => {
   };
   note(JSON.stringify(report.idle));
   page = await attach(`${INTERFACE}/`);
+});
+
+// Every message between the core and the app crosses the UI thread, which draws the page (emulator-channels.mjs).
+await part("turning", "the same Home still, then with something turning on it: a request to the core", async () => {
+  const sample = async () => {
+    const { result, frameMs } = await whileDrawing(async () => ({
+      health: await driver({ cmd: "bench", path: "/api/health", count: 20, headers: [["accept", "application/json"]] }),
+      posts: await driver({ cmd: "posts", ms: 3_000 }),
+    }));
+    return { frameMs, requestMs: spread(result.health.times), messageToUiThreadMs: spread(result.posts.waits) };
+  };
+  const still = await sample();
+  await turn(page, true);
+  const turning = await sample();
+  await turn(page, false);
+  report.turning = { still, turning };
+  note(JSON.stringify(report.turning));
 });
 
 await part("chat", "in the client: a chat whose reply streams in from the provider", async () => {

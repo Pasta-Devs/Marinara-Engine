@@ -12,6 +12,7 @@ import type { InstalledCapabilityPackage } from "@marinara-engine/shared";
 import { DEFAULT_API_RATE_LIMIT } from "../../middleware/rate-limit.js";
 import { requirePrivilegedAccess } from "../../middleware/privileged-gate.js";
 import { notFound } from "../../utils/not-found.js";
+import { readableStreamFrom } from "../../utils/readable-stream-from.js";
 import { safeCompareString } from "../../platform/safe-compare.js";
 
 type Cleanup = () => void;
@@ -362,11 +363,6 @@ export function acceptAnyBodyOnWebRoutes(app: FastifyInstance) {
 const isStream = (body: unknown): body is AsyncIterable<Uint8Array> =>
   !!body && typeof (body as AsyncIterable<Uint8Array>)[Symbol.asyncIterator] === "function";
 
-// ponytail: the DOM typings the root type check loads do not declare ReadableStream.from, which Node 24 has.
-// Drop the cast once TypeScript's DOM lib declares it.
-const streamFrom = (source: AsyncIterable<Uint8Array>): ReadableStream<Uint8Array> =>
-  (ReadableStream as unknown as { from(source: AsyncIterable<Uint8Array>): ReadableStream<Uint8Array> }).from(source);
-
 /**
  * The body Fastify already read, or the stream within `limit` when its parser reads nothing: multipart, and a type
  * only acceptAnyBodyOnWebRoutes takes.
@@ -377,7 +373,7 @@ function webRequestBody(request: FastifyRequest, limit: number): string | Uint8A
   const multipart = body === undefined && !!(request as { isMultipart?: () => boolean }).isMultipart?.();
   if (multipart || isStream(body)) {
     let received = 0;
-    return streamFrom(multipart ? request.raw : (body as AsyncIterable<Uint8Array>)).pipeThrough(
+    return readableStreamFrom(multipart ? request.raw : (body as AsyncIterable<Uint8Array>)).pipeThrough(
       new TransformStream<Uint8Array, Uint8Array>({
         transform(chunk, controller) {
           received += chunk.byteLength;

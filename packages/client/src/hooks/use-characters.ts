@@ -931,7 +931,10 @@ export function useChatGalleryFilenameIndex(characterIds: string[] | undefined):
 
 /** Some of a gallery upload's files failed; the ones that uploaded stay. The UI translates `failedCount`. */
 export class CardGalleryUploadError extends Error {
-  constructor(readonly failedCount: number) {
+  constructor(
+    readonly failedCount: number,
+    readonly limitMessage?: string,
+  ) {
     super(failedCount === 1 ? "One image failed to upload." : `${failedCount} images failed to upload.`);
     this.name = "CardGalleryUploadError";
   }
@@ -1002,6 +1005,12 @@ export function useUploadCardGalleryImage<T extends CardGalleryImage = CardGalle
 
       if (successfulUploads.length !== uploads.length) {
         const failedCount = uploads.length - successfulUploads.length;
+        for (const result of uploads) {
+          if (result.status === "rejected" && result.reason instanceof ApiError && result.reason.status === 413) {
+            if (uploads.length === 1) throw result.reason;
+            throw new CardGalleryUploadError(failedCount, result.reason.message);
+          }
+        }
         throw new CardGalleryUploadError(failedCount);
       }
 

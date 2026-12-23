@@ -28,7 +28,7 @@ import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mar
 import { rebaseAgentSettings } from "../../lib/agent-settings-rebase";
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
 import { showConfirmDialog } from "../../lib/app-dialogs";
-import { api, getPrivilegedActionErrorMessage } from "../../lib/api-client";
+import { api, ApiError, getPrivilegedActionErrorMessage } from "../../lib/api-client";
 import { HostDeviceFileManagerError } from "../../lib/host-device";
 import {
   agentKeys,
@@ -5013,8 +5013,10 @@ export function AgentEditor() {
                                   setLocalSourceFileIds((prev) => [...prev, uploaded.id]);
                                   markDirty();
                                 }
-                              } catch {
-                                /* error handled by mutation */
+                              } catch (error) {
+                                if (error instanceof ApiError && error.status === 413) {
+                                  toastError(error, localizeUi("ui.chat.knowledgesourcefields.uploadFailedMessage"));
+                                }
                               }
                             },
                           })
