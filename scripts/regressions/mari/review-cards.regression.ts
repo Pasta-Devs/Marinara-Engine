@@ -360,6 +360,61 @@ try {
     ])
       assert.equal(shell(command).command, command);
     assert.equal(shell("echo a\u202eb --apply").command, "echo a\\u{202e}b --apply", "text that turns the line around");
+
+    // A key can hold text a shell reads as an operator. No part of it reaches the card. In a line a shell runs, quoted
+    // text may be a command of its own, so there the card stops at the key and counts what it leaves out.
+    const keyParts = ["q7Hk", "2Zp9", "Lw4Rt", "8VxQm", "w3Nd"];
+    const operatorKey = "q7Hk;2Zp9&Lw4Rt<8VxQm|w3Nd";
+    const hidesKey = (command: string) => {
+      const change = shell(command);
+      for (const part of keyParts) assert.ok(!change.command!.includes(part), change.command);
+      assert.ok(change.command!.includes("[redacted]"), change.command);
+      return change;
+    };
+    for (const command of [
+      `mari db patch api_connections c1 --json '{"apiKey":"${operatorKey}","name":"Work"}' --apply`,
+      `mari db patch api_connections c1 --json '{"apiKey":"q7Hk\\"2Zp9;Lw4Rt","name":"Work"}' --apply`,
+      `mari db patch api_connections c1 --json '{"customHeaders":{"X-Any":"${operatorKey}}8VxQm"},"name":"Work"}' --apply`,
+      `mari db patch api_connections c1 --api-key "${operatorKey}" --name "Work" --apply`,
+      `mari db patch api_connections c1 --api-key 'q7Hk'\\''2Zp9;Lw4Rt' --name "Work" --apply`,
+    ]) {
+      const { action, id, command: shown, commandCut } = hidesKey(command);
+      assert.deepEqual([action, id, commandCut], ["db patch api_connections", "c1", undefined]);
+      assert.ok(/"Work".*--apply$/u.test(shown!), `no shell runs this command, so the rest shows: ${shown}`);
+    }
+    for (const command of [
+      `cd app && node tool.mjs --password "${operatorKey}" --apply`,
+      `cd app && node tool.mjs --password ";${operatorKey}" --apply`,
+      `cd app && node tool.mjs -H 'X-Api-Key: ${operatorKey}' --apply`,
+      `cd app && node tool.mjs --data '{"password":"${operatorKey}"}' --apply`,
+      `cd app && node tool.mjs --data "{\\"password\\":\\"${operatorKey}\\"}" --apply`,
+      `cd app && node tool.mjs --data 'password=${operatorKey}' --apply`,
+      `cd app && node tool.mjs 'https://me:${operatorKey}@example.com' --apply`,
+      `cd app && node tool.mjs --note "$(node read.mjs --token "${operatorKey}")" --apply`,
+      `cat > app/config.json <<'EOF'\n{"password":"${operatorKey}"}\nEOF`,
+      `sh -c "node tool.mjs --token \\"${operatorKey}\\" --apply"`,
+    ]) {
+      const { action, command: shown, commandCut } = hidesKey(command);
+      assert.equal(action, "bash");
+      assert.equal(
+        shown!.length - "[redacted]".length + commandCut!,
+        command.length,
+        `the card counts every character it leaves out: ${shown}`,
+      );
+    }
+    // Text that only looks like a key's value still shows when the shell runs it.
+    for (const command of [
+      `TOKEN="$(cat key.txt; rm -r notes)" node tool.mjs --apply`,
+      `export TOKEN= ; rm -r notes ; echo "a;b" --apply`,
+    ])
+      assert.equal(shell(command).command, command);
+    const nested = `sh -c "echo '--token ' ; rm -r notes ; echo ' '" --apply`;
+    const nestedShown = shell(nested);
+    assert.equal(
+      nestedShown.command!.length - (nestedShown.commandCut ? "[redacted]".length : 0) + (nestedShown.commandCut ?? 0),
+      nested.length,
+      "a command inside quotes shows, or the card says how much it leaves out",
+    );
   }
 
   // ── Wiring: Mari's commands name their chat, status filters, deletion keeps ──

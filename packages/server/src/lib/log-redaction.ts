@@ -49,47 +49,6 @@ export function scrubSecretText(text: string): string {
   return out;
 }
 
-// scrubSecretText knows a key by its shape. In a command line the name beside a value can also say what it is.
-const CREDENTIAL_NAME = "(?:api[_-]?key|token|secret|password|passwd|authorization|webhook[_-]?url)";
-const COMMAND_SECRET_PATTERNS: Array<[RegExp, string]> = [
-  // A JSON field, its quotes escaped or not: "apiKey":"..." and \"apiKey\":\"...\".
-  [new RegExp(String.raw`(${CREDENTIAL_NAME}\\*["']\s*:\s*(\\*["']))(?!\2).+?\2`, "gisu"), "$1[redacted]$2"],
-  // Every custom header value: a connection can keep its key in any of them.
-  [/(customHeaders\\*["']\s*:\s*)\{[^}]+\}/giu, "$1{[redacted]}"],
-  // A flag (--api-key ...) or an assignment (API_KEY=..., --token=...).
-  [
-    new RegExp(
-      String.raw`(--[\w-]{0,40}${CREDENTIAL_NAME}\s+|${CREDENTIAL_NAME}=)(?!-)(?:"[^"]*"|'[^']*'|[^\s"';&|]+)`,
-      "giu",
-    ),
-    "$1[redacted]",
-  ],
-  // A quoted request header (-H "X-Api-Key: ...") and the password in a web address.
-  [new RegExp(String.raw`((["'])[\w-]{0,40}${CREDENTIAL_NAME}\s*:\s*)(?!\2)[^"']+`, "giu"), "$1[redacted]"],
-  [/(:\/\/[^\s/:@"']*:)[^\s/@"']+@/gu, "$1[redacted]@"],
-];
-
-/** Shell text that can start another command. An `&` inside a web address in quotes does not. */
-const COMMAND_BREAK = /([;|<>\n`]|\$\(|&(?![\w.%-]+=[^\s"']*["']))/u;
-
-/**
- * `scrubSecretText` for a command line that is shown to the user: also hides a value whose name says it is a key.
- * Each piece between two breaks is read alone, so a command can never be hidden as part of a "key".
- */
-export function scrubCommandSecrets(command: string): string {
-  return command
-    .split(COMMAND_BREAK)
-    .map((piece, index) =>
-      index % 2 === 1
-        ? piece
-        : COMMAND_SECRET_PATTERNS.reduce(
-            (text, [pattern, replacement]) => text.replace(pattern, replacement),
-            scrubSecretText(piece),
-          ),
-    )
-    .join("");
-}
-
 // Inline media (images, PDFs, audio sent as base64) can run to several MB per value, and debug mode prints every
 // prompt that carries one, so a single Mari round could bury the console. The log copy keeps what identifies the
 // file: its type, its size and the two ends of the encoded text. LOG_INLINE_MEDIA=full prints it whole again.

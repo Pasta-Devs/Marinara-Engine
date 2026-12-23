@@ -1735,6 +1735,12 @@ try {
       assert.equal(exists(`card-old-${runtime}.txt`), false, `${runtime}: the older change is not applied`);
       assert.equal(exists(`card-new-${runtime}.txt`), false, `${runtime}: nor the newer one nobody accepted`);
       assert.match(JSON.stringify(stale.extra.mariHeldChanges), /card-new/u, `${runtime}: its card shows again`);
+      const moved = (await rows(old.chatId)).filter((row) => /card-new/u.test(JSON.stringify(row.extra)));
+      assert.deepEqual(
+        moved.map((row) => /"mariHeldCallsUsed\\?":true/u.test(JSON.stringify(row.extra))),
+        [true, false],
+        `${runtime}: only the new card can run it`,
+      );
       const now = await accept(old.chatId, { acceptedMessageId: (await rows(old.chatId)).at(-1)!.id });
       assert.equal(now.content, "Done. I applied the change you accepted.");
       assert.equal(exists(`card-new-${runtime}.txt`), true);
@@ -1743,6 +1749,35 @@ try {
       assert.match(answered.content, /^Nothing was applied\./u, `${runtime}: a card already answered elsewhere`);
       assert.equal(answered.extra.mariDeferredMutations, undefined, `${runtime}: nothing waits, so no card`);
     }
+
+    // The waiting change leaves its old card only once the new one is saved, so a failed save cannot lose it.
+    const older = await holdFile("classic", "card-unsaved-old.txt");
+    const newer = await holdFile("classic", "card-unsaved-new.txt", older.chatId);
+    const insert = Object.getOwnPropertyDescriptor(db, "insert");
+    try {
+      await assert.rejects(
+        accept(older.chatId, {
+          acceptedMessageId: older.id,
+          onEvent: (event: { type: string }) => {
+            if (event.type !== "token") return;
+            Object.defineProperty(db, "insert", {
+              configurable: true,
+              value: () => {
+                throw new Error("The disk is full.");
+              },
+            });
+          },
+        }),
+        /The disk is full/u,
+      );
+    } finally {
+      if (insert) Object.defineProperty(db, "insert", insert);
+      else Reflect.deleteProperty(db, "insert");
+    }
+    const kept = await accept(older.chatId, { acceptedMessageId: newer.id });
+    assert.equal(kept.content, "Done. I applied the change you accepted.");
+    assert.equal(exists("card-unsaved-new.txt"), true);
+    assert.equal(exists("card-unsaved-old.txt"), false);
 
     // A held command that only previews saves nothing, so Accept does not say it was applied.
     for (const command of [

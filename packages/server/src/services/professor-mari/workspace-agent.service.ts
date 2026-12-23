@@ -33,6 +33,7 @@ import { renderMariSkillsPrompt } from "./mari-skills-prompt.js";
 import { singleSpeakerTools, singleSpeakerPrompt } from "./mari-single-speaker.js";
 import { hasMariPreset, mariHistoryReply, mariSpeech, quickMariSpeech } from "./mari-voice.js";
 import { mariGuideAnswer, type MariVoiceDecision } from "./mari-work-result.js";
+import { scrubCommandSecrets } from "./command-secrets.js";
 import { mariCommandWrites, parseDirectMariArgv, QUOTED_TEXT, splitShellCommands } from "./mari-argv.js";
 import { createMariWorkspaceContextStorage } from "../storage/mari-workspace-context.storage.js";
 import { renderMariWorkspaceContextPrompt } from "./mari-workspace-context-prompt.js";
@@ -60,7 +61,6 @@ import {
   type MariPromptOutcome,
 } from "./workspace-pending-store.js";
 import { debugJson, logger, logDebugOverride } from "../../lib/logger.js";
-import { scrubCommandSecrets } from "../../lib/log-redaction.js";
 import { notifyGenerationFallback } from "../generation/fallback-notification.js";
 import { readJobFallback, visionCaptionSettings } from "../generation/job-fallback.js";
 import { withConnectionFallbackProvider } from "../llm/connection-fallback-provider.js";
@@ -2743,16 +2743,23 @@ function shellCommandApplies(command: string): boolean {
   return /\s--apply\b|\bmari\s+(?:image|media)\s+(?:generate|edit)\b/i.test(command);
 }
 
+/** A shell, `eval` or `xargs`, or a program that takes its script as an argument: each can run quoted text. */
+const RUNS_QUOTED_TEXT = /\b(?:(?:ba|da|k|z)?sh|eval|xargs)\b|\s-\w*[ce]\b|\s--eval\b/i;
+
 /**
  * Whether shell text holds a changing `mari` command, read as the hold reads it (#11453). Such a command only works
  * alone, through the direct runtime: the sandbox denies the network the CLI needs, and the rest of the line can still
- * end with exit code 0.
+ * end with exit code 0. In quotes, `mari ... --apply` is only text unless something in the line can run it.
  */
 export function shellEmbedsMariWrite(command: string): boolean {
+  const unquoted = (text: string) => text.replace(QUOTED_TEXT, "_");
+  const runsQuotedText = /[$<]\(|`/.test(command) || RUNS_QUOTED_TEXT.test(unquoted(command));
   return (
     commandEmbedsMariCliMutation(command.toLowerCase()) ||
     splitShellCommands(command).some(
-      (part) => mariCommandWrites(part) || (/\bmari\s/i.test(part) && shellCommandApplies(part)),
+      (part) =>
+        mariCommandWrites(part) ||
+        (/\bmari\s/i.test(runsQuotedText ? part : unquoted(part)) && shellCommandApplies(part)),
     )
   );
 }
@@ -2826,12 +2833,15 @@ const UNSEEN_CHARACTERS = /(?![\n\t])[\p{Cc}\u061c\u200e\u200f\u202a-\u202e\u206
 
 /** A held shell command: its line with keys hidden and, for a `mari` command sent alone, what the CLI reads in it. */
 function describeHeldShellCommand(line: string): MariHeldChange {
-  const shown = scrubCommandSecrets(line.trim()).replace(
-    UNSEEN_CHARACTERS,
-    (character) => `\\u{${character.codePointAt(0)!.toString(16)}}`,
-  );
+  // No shell runs a `mari` command sent alone.
+  const alone = parseDirectMariArgv(line, "") !== null;
+  const { text, hidden } = scrubCommandSecrets(line.trim(), !alone);
+  const shown = text.replace(UNSEEN_CHARACTERS, (character) => `\\u{${character.codePointAt(0)!.toString(16)}}`);
+  const cut = Math.max(0, shown.length - HELD_VALUE_LIMIT) + hidden;
   // Parsed after hiding, so a key never gets into the label either. `mari db` names a table before the id.
-  const words = (parseDirectMariArgv(shown, "") ?? []).map((word) => (/^\w[\w.:-]{0,79}$/u.test(word) ? word : ""));
+  const words = ((alone && parseDirectMariArgv(shown, "")) || []).map((word) =>
+    /^\w[\w.:-]{0,79}$/u.test(word) ? word : "",
+  );
   const length = words[0] === "db" ? 3 : 2;
   const action = words.slice(0, length);
   const named = action.length === length && action.every(Boolean);
@@ -2839,7 +2849,7 @@ function describeHeldShellCommand(line: string): MariHeldChange {
     action: named ? action.join(" ") : "bash",
     ...(named && words[length] ? { id: words[length] } : {}),
     command: shown.slice(0, HELD_VALUE_LIMIT),
-    ...(shown.length > HELD_VALUE_LIMIT ? { commandCut: shown.length - HELD_VALUE_LIMIT } : {}),
+    ...(cut > 0 ? { commandCut: cut } : {}),
   };
 }
 
@@ -4214,6 +4224,8 @@ export class ProfessorMariWorkspaceService {
     // What the deferred commands would change, saved beside the flag for the "Needs you" card.
     let runHeldChanges: MariHeldChange[] = [];
     let runHeldCalls: WorkspaceCommandCall[] = [];
+    /** Her message whose waiting change this run puts on a newer card. */
+    let movedFromMessageId: string | null = null;
     // #5748: latched true on any round that asks the user for apply-approval
     // (awaitingAuthorization or ask-shaped visible text). Once set, later
     // rounds of THIS run defer their mutating commands behind the Accept
@@ -4715,7 +4727,7 @@ export class ProfessorMariWorkspaceService {
         // The change that waits now moves to this reply, because only her last message shows a card.
         const waiting = manualApprovalArmed && !heldCallsUsed && heldMessageId !== null && heldCalls.length > 0;
         if (waiting) {
-          await markHeldCallsUsed(heldMessageId);
+          movedFromMessageId = heldMessageId;
           runEndedWithDeferral = true;
           runHeldChanges = describeHeldCommands(heldCalls);
           runHeldCalls = heldCalls;
@@ -5439,6 +5451,12 @@ export class ProfessorMariWorkspaceService {
         throw err;
       }
     } finally {
+      // Only now is the change on its new card. Marked earlier, a failed save would leave it on neither.
+      if (movedFromMessageId !== null && assistantMessagePersisted) {
+        await chatStorage
+          .updateMessageExtra(movedFromMessageId, { mariHeldCallsUsed: true })
+          .catch((err) => logger.error(err, "[Professor Mari] Could not mark a held change as moved to a newer card"));
+      }
       // A retry reuses the user message id, so the start time tells this run apart from the newer one.
       if (
         this.latestRun?.id === userMessage.id &&

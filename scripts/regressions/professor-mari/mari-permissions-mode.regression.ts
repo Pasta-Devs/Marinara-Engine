@@ -16,6 +16,7 @@ import {
   isMutatingWorkspaceCommand,
   mariPermissionsModePrompt,
   readStoredMariPermissionsMode,
+  shellEmbedsMariWrite,
 } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
 import { shouldDeferRoundMutations } from "../../../packages/server/src/services/professor-mari/workspace-round-review.js";
 import {
@@ -535,10 +536,23 @@ try {
           "sh -c 'mari theme update nobody --apply'; echo done",
           "mari chats list ; mari image generate --prompt dusk",
           "cd packages && mari characters delete nobody --apply",
+          "NOTE='a b' mari presets update nobody --apply; echo done",
+          'bash -lc "cd packages && mari presets update nobody --apply"; echo done',
+          "echo 'mari presets update nobody --apply' | sh; echo done",
+          'echo "$(mari presets update nobody --apply)"; echo done',
         ]) {
           const { success, output } = await run(command);
           assert.equal(success, false, command);
           assert.match(output, /^mari CLI mutations cannot run inside the shell sandbox/u, command);
+        }
+        // A quoted mention is text: nothing in these lines runs the CLI.
+        for (const command of [
+          'echo "mari --apply"; true',
+          "printf '%s' 'mari presets update nobody --apply'",
+          'git commit -m "document mari presets update --apply"',
+          "node notes.mjs --title 'mari --apply' && echo done",
+        ]) {
+          assert.equal(shellEmbedsMariWrite(command), false, command);
         }
       }
       floors.activeRunPermissionsMode = "plan";
