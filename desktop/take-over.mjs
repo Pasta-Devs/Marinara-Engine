@@ -282,7 +282,9 @@ export async function oldEngineRunning(old) {
 }
 
 /** What a store's writer lease says about the server that took it, or null. @param {string} storageDir */
-export const leaseOwner = (storageDir) => readJson(join(storageDir, ".writer-lease", "owner.json"));
+export const leaseOwner = (storageDir) => leaseRecord(join(storageDir, ".writer-lease"));
+/** @param {string} lease */
+export const leaseRecord = (lease) => readJson(join(lease, "owner.json"));
 
 /** Whether a running server holds this store's writer lease. @param {{ storageDir: string }} store */
 export function holdsLease({ storageDir }) {

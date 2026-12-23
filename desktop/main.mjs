@@ -1676,7 +1676,7 @@ async function settleOldFolder({ folder: old, newest }, inUse) {
   }
   if (nothingToRemove()) return forget();
   let failure;
-  /** @type {string[] | null} */
+  /** @type {import("./move-data.mjs").Lease[] | null} */
   let leases = null;
   try {
     // Every place another Engine could have it: FILE_STORAGE_DIR in this app's environment is not that Engine's.

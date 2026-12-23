@@ -14,6 +14,7 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
+  renameSync,
   rmdirSync,
   rmSync,
   writeFileSync,
@@ -32,6 +33,7 @@ import {
   holdsLease,
   isInside,
   leaseOwner,
+  leaseRecord,
   overlap,
   PROGRAMS,
   renameTrying,
@@ -56,6 +58,7 @@ import {
  *   | { reason: "environment", key: string, value: string }
  *   | { reason: "no-room", needed: number, free: number }
  *   | { reason: "room-unknown", detail: string }} PlaceRefusal
+ * @typedef {{ path: string, token: unknown }} Lease A store's .writer-lease folder, and the token of who took it.
  * @typedef {{ folder: string, offer: string, empty: boolean }} PlaceOffer A new folder in the chosen one, which cannot
  *   hold the data itself: it is not empty, or it is empty but nothing can be renamed onto it (the top of a drive).
  */
@@ -275,15 +278,16 @@ function mayBeOpen(store, storeInUse) {
  * @param {string} folder
  * @param {string[]} stores where the old folder's store can be; one that is elsewhere or not there needs no lease
  * @param {string} storeInUse
+ * @returns {Lease[] | null}
  */
 export function takeLeases(folder, stores, storeInUse) {
   // With links resolved: a store behind a link stays, and the new folder's link may lead to the same one.
   const there = stores.filter((store) => existsSync(store) && isInside(real(store), real(folder)));
   // One store can have two names, by a link or by case.
-  const inside = [...new Map(there.map((store) => [real(store), store])).values()];
+  const inside = [...new Map(there.map((store) => [withLinksResolved(store), store])).values()];
   // Only the link goes when the data folder is one, so nothing is written behind it.
   if (lstatSync(folder).isSymbolicLink()) return inside.some((store) => mayBeOpen(store, storeInUse)) ? null : [];
-  /** @type {string[]} */
+  /** @type {Lease[]} */
   const taken = [];
   try {
     for (const store of inside) {
@@ -292,21 +296,22 @@ export function takeLeases(folder, stores, storeInUse) {
         mkdirSync(lease);
       } catch (error) {
         if (/** @type {NodeJS.ErrnoException} */ (error).code !== "EEXIST") throw error;
-        if (mayBeOpen(store, storeInUse)) {
+        const token = leaseOwner(store)?.token;
+        // One that a crash left is removed.
+        if (mayBeOpen(store, storeInUse) || !removeLease({ path: lease, token })) {
           releaseLeases(taken);
           return null;
         }
-        // A crash left it.
-        rmSync(lease, { recursive: true });
         mkdirSync(lease);
       }
-      taken.push(lease);
+      const token = randomUUID();
+      taken.push({ path: lease, token });
       const owner = {
         version: 2,
         pid: process.pid,
         hostId: leaseOwner(storeInUse)?.hostId ?? null,
         hostname: hostname(),
-        token: randomUUID(),
+        token,
         acquiredAt: new Date().toISOString(),
       };
       writeFileSync(join(lease, "owner.json"), JSON.stringify(owner));
@@ -318,13 +323,29 @@ export function takeLeases(folder, stores, storeInUse) {
   }
 }
 
-/** Gives back the leases that are still there. @param {string[]} leases */
+/**
+ * Removes a lease, unless another Engine has taken the store meanwhile. As the server does, it moves the lease aside
+ * first and then looks whose it is, so a new one is never removed. Returns whether it was still this one.
+ * @param {Lease} lease
+ */
+function removeLease({ path, token }) {
+  const aside = `${path}.released-${randomUUID()}`;
+  renameSync(path, aside);
+  if (leaseRecord(aside)?.token !== token) {
+    if (!existsSync(path)) renameSync(aside, path);
+    return false;
+  }
+  rmSync(aside, { recursive: true });
+  return true;
+}
+
+/** Gives back the leases that are still there. @param {Lease[]} leases */
 export function releaseLeases(leases) {
   for (const lease of leases) {
     try {
-      rmSync(lease, { recursive: true, force: true });
+      removeLease(lease);
     } catch {
-      // Once this process is gone, a server takes the lease over.
+      // Gone with the folder. One that cannot be removed is taken over by a server once this process is gone.
     }
   }
 }
@@ -497,14 +518,14 @@ export function putMoveInPlace(copy, to) {
  * The leases go after everything else, so no Engine opens a store that is half gone. Returns null when the folder is
  * gone, or the first thing that could not be removed.
  * @param {string} folder
- * @param {string[]} [leases]
+ * @param {Lease[]} [leases]
  * @returns {Promise<string | null>}
  */
 export async function removeFolder(folder, leases = []) {
   /** @type {string | null} */
   let failure = null;
   const { dev } = await lstat(folder);
-  const last = leases.map(real);
+  const last = leases.map(({ path }) => real(path));
   /** @param {string} path @param {string} at the same path as `real` gives it: no link is followed below the folder */
   const remove = async (path, at) => {
     try {
