@@ -1,12 +1,13 @@
 // @ts-check
-// Whether anything in the Android app's release build can start the Engine's core or its loopback server (#11270).
-// Until the screen that offers the Engine on this phone exists, only a debug build may (android/app/src/debug/). The
-// workflow runs it on both builds:
+// Whether the connect screen's own plugin call is the one way in which the Android app's release build starts the
+// Engine's core and its loopback server (#11270). A debug build has one more, for the checks (android/app/src/debug/).
+// The workflow runs it on both builds:
 //   node mobile/scripts/check-android-release.mjs <debug.apk> <release.apk>
 // It reads who calls whom out of each APK's bytecode with the Android SDK's dexdump (ANDROID_HOME, or Android Studio's
-// default folder; the newest build-tools). The gates below are the only ways in, each with the callers it may have. The
-// debug build must show the call that opens the first ones, so a gate that was renamed fails the check rather than
-// passing it unseen. It also looks for what belongs to the debug entry alone.
+// default folder; the newest build-tools). The gates below are the steps from that call to the core, the server and the
+// interface, each with the methods that may call it: exactly those, so a second caller fails the check, and so does a
+// gate that was renamed. The first gate has no caller in the code: Capacitor calls a @PluginMethod by its name, for a
+// message from the app's own origin's main frame. The check also looks for what belongs to the debug entry alone.
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
@@ -14,18 +15,23 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 
 const APP = "net.marinaraengine.app.";
+/** The connect screen's plugin call. */
+const PLUGIN_CALL = "HostPlugin.startOnPhone";
 /**
- * Each gate, and the only classes whose code may call it: in the debug build, and in the release build.
- * @type {Record<string, { debug: string[], release: string[] }>}
+ * Each gate and the only methods that may call it, their lambdas included: in the release build, and those that a debug
+ * build has besides.
+ * @type {Record<string, { callers: string[], debug?: string[] }>}
  */
 const GATES = {
-  "MainActivity.startCore": { debug: ["CoreEntry"], release: [] },
-  "MainActivity.openInterface": { debug: ["CoreEntry"], release: [] },
-  "HostPlugin.openInterface": { debug: ["MainActivity"], release: ["MainActivity"] },
-  "CoreView.<init>": { debug: ["MainActivity"], release: ["MainActivity"] },
+  [PLUGIN_CALL]: { callers: [] },
+  "MainActivity.startCore": { callers: [PLUGIN_CALL], debug: ["CoreEntry.start", "CoreEntry.onIntent"] },
+  "HostPlugin.openOnPhone": { callers: [PLUGIN_CALL] },
+  "MainActivity.openInterface": { callers: ["HostPlugin.openOnPhone"], debug: ["CoreEntry.open"] },
+  "HostPlugin.openInterface": { callers: ["MainActivity.openInterface"] },
+  "CoreView.<init>": { callers: ["MainActivity.startCore"] },
   // The debug build's driver reads the open server's address.
-  "InterfaceServer.open": { debug: ["HostPlugin", "CoreDriver"], release: ["HostPlugin"] },
-  "InterfaceServer.<init>": { debug: ["InterfaceServer"], release: ["InterfaceServer"] },
+  "InterfaceServer.open": { callers: ["HostPlugin.openInterface"], debug: ["CoreDriver.state"] },
+  "InterfaceServer.<init>": { callers: ["InterfaceServer.open"] },
 };
 /** Text of the debug entry and its driver. */
 const DEBUG_TEXT = ["net.marinaraengine.app.core-driver", "coreFloor", "MarinaraCoreEntry"];
@@ -70,27 +76,24 @@ async function read(apk) {
   return { callers, defined, texts, files: new Set(files) };
 }
 
-/** The class of a caller, its lambdas and inner classes counted as its own. @param {string} method */
-const classOf = (method) => (method.split(".")[0] ?? "").split("$")[0] ?? "";
+/** The method whose code a caller is: javac names a lambda after it. @param {string} method */
+const methodOf = (method) => method.replace(/\.lambda\$(\w+)\$\d+$/u, ".$1");
 
 const problems = [];
 const debug = await read(debugApk);
 const release = await read(releaseApk);
 for (const [gate, allowed] of Object.entries(GATES)) {
-  for (const [name, build, classes] of /** @type {const} */ ([
-    ["debug", debug, allowed.debug],
-    ["release", release, allowed.release],
+  for (const [name, build, callers] of /** @type {const} */ ([
+    ["debug", debug, [...allowed.callers, ...(allowed.debug ?? [])]],
+    ["release", release, allowed.callers],
   ])) {
-    const found = [...(build.callers.get(gate) ?? [])];
+    const found = [...new Set([...(build.callers.get(gate) ?? [])].map(methodOf))];
     console.log(`[release-check] ${name}: ${gate} is called by ${found.join(", ") || "nothing"}`);
     if (!build.defined.has(gate)) problems.push(`the ${name} build has no ${gate}: this check would prove nothing`);
-    const others = found.filter((caller) => !classes.includes(classOf(caller)));
+    const others = found.filter((caller) => !callers.includes(caller));
     if (others.length) problems.push(`the ${name} build calls ${gate} from ${others.join(", ")}`);
-    for (const wanted of classes) {
-      if (!found.some((caller) => classOf(caller) === wanted)) {
-        problems.push(`the ${name} build does not call ${gate} from ${wanted}, as this check expects`);
-      }
-    }
+    const missing = callers.filter((caller) => !found.includes(caller));
+    if (missing.length) problems.push(`the ${name} build does not call ${gate} from ${missing.join(", ")}`);
   }
 }
 for (const text of DEBUG_TEXT) {
@@ -105,4 +108,4 @@ for (const file of ["assets/core/web-core/core-entry.js", "assets/client/index.h
 
 for (const problem of problems) console.error(`::error::${problem}`);
 if (problems.length) process.exit(1);
-console.log("[release-check] nothing in the release build starts the core or its server");
+console.log(`[release-check] in the release build ${PLUGIN_CALL}() alone starts the core and its server`);

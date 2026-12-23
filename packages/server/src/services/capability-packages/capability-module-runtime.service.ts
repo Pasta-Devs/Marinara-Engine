@@ -486,8 +486,8 @@ class CapabilityModuleRuntime {
       logger.info("Activated and verified capability package %s@%s", installed.id, installed.version);
     } catch (error) {
       const hostLifecycleError = isHostLifecycleActivationError(error);
-      // A device that runs no package server code (a phone, #11270) refuses it: the host lacks it, as it can lack a
-      // dependency, and the package keeps its version.
+      // A phone (#11270) refuses a package that brings no server file for phones, and a feature it does not have. The
+      // host lacks it, as it can lack a dependency, and the package keeps its version.
       const refusedOnDevice = error instanceof NotAvailableOnDeviceError;
       const hostDependencyError = refusedOnDevice || error instanceof CapabilityHostDependencyError;
       if (refusedOnDevice) {

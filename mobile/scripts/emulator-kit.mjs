@@ -1,12 +1,13 @@
 // @ts-check
 // What the emulator checks that drive the Engine's core in the Android app share (emulator-core.mjs,
-// emulator-channels.mjs and emulator-interface.mjs): adb, the debug build's driver (CoreDriver.java), the app's pages
-// through Chrome DevTools, and memory. What the iPhone's checks use too is in interface-cases.mjs. No npm dependencies.
+// emulator-channels.mjs, emulator-interface.mjs and emulator-this-phone.mjs): adb, the debug build's driver
+// (CoreDriver.java), the app's pages through Chrome DevTools, and memory. What the iPhone's checks use too is in
+// interface-cases.mjs. No npm dependencies.
 import { execFileSync } from "node:child_process";
 import { connect } from "node:net";
-import { round, sleep, spread, startProvider, TICKER, waitFor } from "./interface-cases.mjs";
+import { homeWatch, round, sleep, spread, startProvider, TICKER, waitFor } from "./interface-cases.mjs";
 
-export { round, sleep, spread, startProvider, TICKER, waitFor };
+export { homeWatch, round, sleep, spread, startProvider, TICKER, waitFor };
 
 export const PACKAGE = "net.marinaraengine.app";
 export const ACTIVITY = `${PACKAGE}/.MainActivity`;
@@ -15,6 +16,10 @@ export const DRIVER_PORT = 9341;
 export const ADB = process.env.ADB ?? "adb";
 /** The emulator's name for this machine. */
 export const HOST = "10.0.2.2";
+/** Where the interface on the phone's core is, unless another app holds the port (InterfaceServer.PORTS). */
+export const INTERFACE = "http://127.0.0.1:27860";
+/** The cookie that holds the secret of the interface's server (InterfaceServer.java). */
+export const SECRET = "marinara_app_interface";
 
 /** @param {string[]} args */
 export const adb = (...args) => execFileSync(ADB, args, { encoding: "utf8", timeout: 120_000, maxBuffer: 64e6 }).trim();

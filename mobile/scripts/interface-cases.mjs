@@ -159,11 +159,12 @@ export const TICKER = `window.qcTicker = (() => {
 })(), true`;
 
 /**
- * In the interface's page from its start: keeps every request's timing, and when the client's Home was drawn (its Home
- * button and text are there, and two frames have gone by).
+ * In an Engine's page from its start: keeps every request's timing, and in `window.qcHome` when the client's Home was
+ * drawn (its Home button and text are there, and two frames have gone by).
+ * @param {string} origin
  */
-export const WATCH = (/** @type {string} */ origin) => `(() => {
-  if (window !== top || location.origin !== ${js(origin)} || "qcHome" in window) return;
+export const homeWatch = (origin) => `(() => {
+  if (window !== top || location.origin !== ${JSON.stringify(origin)} || "qcHome" in window) return;
   performance.setResourceTimingBufferSize(5000);
   window.qcHome = null;
   const look = () => {

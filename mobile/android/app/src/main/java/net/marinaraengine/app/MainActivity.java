@@ -75,10 +75,11 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
     }
 
     /**
-     * Starts the Engine's core in its own web view under Capacitor's, replacing one already running. Nothing in a
-     * release build calls it yet: a debug build's CoreEntry (src/debug/) is its only caller. Returns why the core cannot
-     * run in the installed WebView, without starting it, or null once it is starting. A core that is stopping first
-     * writes its pending saves, and the new one starts after it has gone, so two never share the files. UI thread.
+     * Starts the Engine's core in its own web view under Capacitor's, replacing one already running. The connect
+     * screen's HostPlugin.startOnPhone() calls it, and in a debug build CoreEntry (src/debug/);
+     * check-android-release.mjs fails when a release build has another caller. Returns why the core cannot run in the
+     * installed WebView, without starting it, or null once it is starting. A core that is stopping first writes its
+     * pending saves, and the new one starts after it has gone, so two never share the files. UI thread.
      *
      * @param page  the page in assets/core/: CoreView.PAGE, or a debug build's check page; null only stops the core
      * @param text  base64 text in place of ArrayBuffers on every channel, as a WebView without WEB_MESSAGE_ARRAY_BUFFER
@@ -100,7 +101,7 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
     }
 
     /** Asks the running core to write its saves and stop, and counts it until its web view has gone. UI thread. */
-    private void stopCore() {
+    void stopCore() {
         afterStopping = null;
         if (core == null) return;
         CoreView stopped = core;
@@ -121,8 +122,7 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
      * Shows the Engine's interface on this phone's core in Capacitor's web view, in place of the connect screen or
      * another Engine. Call it once startCore()'s listener hears "ready": the interface's requests would wait for the
      * core, but every file the core reads as it starts goes through the threads that load and draw the interface, which
-     * slows both. As with startCore(), only a debug build's CoreEntry calls it yet. The CHANGE_SERVER shortcut leads
-     * back to the connect screen. UI thread.
+     * slows both. The same two call it as startCore(). The CHANGE_SERVER shortcut leads back to the connect screen. UI thread.
      */
     void openInterface() throws IOException {
         host().openInterface();
@@ -146,10 +146,11 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
      * Every web view of the app shares one renderer process, so when it ends, the connect screen or the Engine's page
      * ends with the core's page. Without the core nothing changes: the answer is false and Android ends the app, as it
      * always did. With the core, both web views are dead and Capacitor's cannot be replaced in place, so both leave the
-     * window at once and the activity is made again: the connect screen opens the saved Engine again, and the core
-     * starts again as it did (a debug build's CoreEntry). The third death in two minutes is left to Android, which ends
-     * the app: a page that ends its renderer at every load does not loop. UI thread; each web view calls it, and the
-     * first call decides for all.
+     * window at once and the activity is made again: the connect screen opens the Engine it showed again, and a core
+     * that a debug build's CoreEntry started starts again as it did. A page that ends its renderer at every load must
+     * not loop, so the third death in two minutes is different: after an Engine that the connect screen started on this
+     * phone, the screen comes back, says why and waits for a tap, and otherwise Android ends the app. UI thread; each
+     * web view calls it, and the first call decides for all.
      */
     @Override
     public boolean rendererGone(WebView view) {
@@ -159,6 +160,7 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
         while (!rendererDeaths.isEmpty() && now - rendererDeaths.peekFirst() > RENDERER_WINDOW_MS) rendererDeaths.pollFirst();
         rendererDeaths.addLast(now);
         rendererAnswer = rendererDeaths.size() <= RENDERER_RESTARTS;
+        if (host().rendererGone(rendererAnswer)) rendererAnswer = true;
         core.rendererGone();
         if (!rendererAnswer) return false;
         // A dead web view must not be drawn or used again. Capacitor destroys its own once it is out of the window.

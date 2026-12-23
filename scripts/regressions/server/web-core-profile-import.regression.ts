@@ -903,13 +903,14 @@ try {
       },
     },
     {
-      name: "adoptLegacyFolder is reached only through a package's server code, so a phone's start copies nothing",
+      name: "adoptLegacyFolder is reached only through a package's server code, so a start without it copies nothing",
       run: async () => {
         if (built instanceof Error) throw built;
         // Who can reach it in the bundle: the store's importers, and capability-package-files.ts's. Only
         // createCapabilityPackageFiles opens a store, only a package's activation (capability-module-runtime) calls
-        // it, and it does so after it loads the package's server code through capability-runtime-snapshots, which
-        // the phone build swaps for its web version. moved-package-folders.ts takes only legacyDataFolderRefusal.
+        // it, and it does so after it loads the package's server code through capability-runtime-snapshots, whose web
+        // version refuses a package that has no phone server file. moved-package-folders.ts takes only
+        // legacyDataFolderRefusal.
         const storeImporters = [
           ...new Set(
             built.found.unchanged
@@ -935,7 +936,7 @@ try {
                 "packages/server/src/services/capability-packages/capability-module-runtime.service.ts" &&
               use.webVersion === "packages/server/src/platform-web/capability-runtime-snapshots.ts",
           ),
-          "the phone build loads no package's server code",
+          "the phone build loads package code through its web version",
         );
 
         // The data folder from before the import with Slurp 2 installed and its old folder not copied yet: on Node, the
@@ -953,7 +954,10 @@ try {
         await stopPhone();
         const slurp = diagnostics.json?.capabilityPackages?.packages?.find((item: Any) => item.id === "slurp2");
         assert.equal(slurp?.state, "failed", diagnostics.text);
-        assert.equal(slurp?.error, "Running a package's server code is not available on this device.");
+        assert.equal(
+          slurp?.error,
+          "Slurp 2 (test) has no phone version yet, so its server code is not available on this device.",
+        );
         assert.equal((globalThis as Any).__packageStoresOpened, undefined, "no package file store was opened");
         // A start rewrites the store's manifest, the game assets' list and the package's readiness, and nothing else.
         const { changed, ...made_ } = changes(before, treeOnPhone(backend));

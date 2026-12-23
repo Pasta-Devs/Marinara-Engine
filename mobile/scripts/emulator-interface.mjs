@@ -41,7 +41,9 @@ import {
   driver,
   forwardDriver,
   frames,
+  homeWatch,
   HOST,
+  INTERFACE,
   lightenDrawing,
   memory,
   openPage,
@@ -50,6 +52,7 @@ import {
   ready,
   renderers,
   round,
+  SECRET,
   sleep,
   spread,
   startApp,
@@ -73,13 +76,9 @@ import {
   STREAM,
   twentyMiB,
   twoStreams,
-  WATCH,
 } from "./interface-cases.mjs";
 
 const APP_ORIGIN = "https://localhost";
-/** Where the interface is unless another app holds the port (InterfaceServer.PORTS). */
-const INTERFACE = "http://127.0.0.1:27860";
-const SECRET = "marinara_app_interface";
 const DEVTOOLS_PORT = 9344;
 /** This machine's end of the interface's server, for requests written by hand. */
 const RAW_PORT = 9345;
@@ -143,8 +142,8 @@ async function attach(origin) {
   });
   await page.send("Network.enable");
   await page.send("Page.enable");
-  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: WATCH(INTERFACE) });
-  await page.run(`${WATCH(INTERFACE)}, true`);
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: homeWatch(INTERFACE) });
+  await page.run(`${homeWatch(INTERFACE)}, true`);
   return page;
 }
 

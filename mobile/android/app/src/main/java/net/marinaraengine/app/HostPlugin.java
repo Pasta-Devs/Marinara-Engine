@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.net.Uri;
@@ -34,6 +35,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeWebChromeClient;
@@ -68,8 +70,9 @@ import javax.net.ssl.SSLException;
  *
  * <p>The Engine can also be the one on this phone (openInterface()): its interface at InterfaceServer's address on
  * 127.0.0.1, with its files from the APK (InterfaceFiles). Everything above then holds for that origin in place of the
- * saved Engine's, with the microphone too, and the web view reaches no other address on this device. Only a debug build
- * calls it yet.
+ * saved Engine's, with the microphone too, and the web view reaches no other address on this device. The connect
+ * screen's startOnPhone() is the one way a release build starts it (scripts/check-android-release.mjs reads that out of
+ * the build); a debug build's CoreEntry is another.
  */
 @CapacitorPlugin(name = "Host")
 public class HostPlugin extends Plugin {
@@ -79,6 +82,8 @@ public class HostPlugin extends Plugin {
 
     private static final String PREFERENCES = "host";
     private static final String ADDRESS = "address";
+    /** Whether the Engine chosen last, which had answered, is the one on this phone. The address stays beside it. */
+    private static final String PHONE = "phone";
     private static final int TIMEOUT_MS = 8000;
     private static final int MAX_REDIRECTS = 3;
 
@@ -88,6 +93,10 @@ public class HostPlugin extends Plugin {
     private volatile boolean autoConnect;
     /** Why the connect screen is showing: an error code that mobile/connect/strings.mjs explains, or null. */
     private volatile String reason;
+    /** The same for the Engine on this phone: whether the screen starts it by itself, and why it is not running. */
+    private volatile boolean autoStart;
+    private volatile String phoneReason;
+    private volatile String phoneDetail;
     /** Whether the web view shows, or is loading, the Engine rather than the connect screen. */
     private volatile boolean onHost;
     /** The interface's files and its origin while the web view shows the Engine on this phone's own core, or null. */
@@ -95,6 +104,23 @@ public class HostPlugin extends Plugin {
     private volatile String device;
     /** Set when the web view switches between the connect screen and the Engine: that page starts a new history. */
     private volatile boolean resetHistory;
+
+    /** The connect screen's call that waits for the Engine on this phone to start, or null. UI thread. */
+    private PluginCall starting;
+    /**
+     * The core that startOnPhone() started: "starting", "ready", or "failed" while its web view is still there. Null
+     * when there is none. UI thread.
+     */
+    private String phoneCore;
+    /** Which start of the core is the last, so that an earlier one's words are not taken for its. UI thread. */
+    private int starts;
+    /** Counts what the person picked on the connect screen: an address still being checked gives way. UI thread. */
+    private int picked;
+    /**
+     * What the connect screen of the next activity does after the web views' renderer ended while this phone's Engine
+     * ran: true starts it again, false says that it stopped, and null is for every other new activity. UI thread.
+     */
+    private static Boolean startAgain;
 
     private OnBackPressedCallback back;
     private EngineChannel channel;
@@ -108,7 +134,11 @@ public class HostPlugin extends Plugin {
     @Override
     public void load() {
         saved = preferences().getString(ADDRESS, null);
-        autoConnect = saved != null;
+        boolean onPhone = preferences().getBoolean(PHONE, false);
+        autoConnect = saved != null && !onPhone && startAgain == null;
+        autoStart = startAgain == null ? onPhone : startAgain;
+        if (Boolean.FALSE.equals(startAgain)) phoneReason = "crashed";
+        startAgain = null;
         getBridge().setWebViewClient(new HostWebViewClient(getBridge()));
         // Permission launchers must be registered while the activity is created, which is when plugins load.
         microphone = new Ask(getActivity(), Manifest.permission.RECORD_AUDIO);
@@ -143,6 +173,13 @@ public class HostPlugin extends Plugin {
     }
 
     @Override
+    protected void handleOnDestroy() {
+        // The core stops with the activity, and what it still says is for nobody.
+        starting = null;
+        starts += 1;
+    }
+
+    @Override
     protected void handleOnConfigurationChanged(Configuration newConfig) {
         // After a rotation or a switch to dark mode the SystemBars plugin sets its configured style again, in a post on
         // the decor view. Posting twice puts the page's own style back after it.
@@ -150,16 +187,29 @@ public class HostPlugin extends Plugin {
         decor.post(() -> decor.post(this::applyBars));
     }
 
-    /** What the connect screen shows when it opens: the saved address, whether to open it, and why it is showing. */
+    /**
+     * What the connect screen shows when it opens: the saved address, whether to open it, and why it is showing; and, in
+     * "phone", the same for the Engine on this phone. connect.mjs lists the fields.
+     */
     @PluginMethod
     public void state(PluginCall call) {
         JSObject state = new JSObject();
         state.put("address", saved == null ? "" : saved);
         state.put("autoConnect", autoConnect);
         if (reason != null) state.put("error", reason);
+        JSObject phone = new JSObject();
+        JSObject unsupported = unsupported();
+        phone.put("autoStart", autoStart && unsupported == null);
+        if (unsupported != null) phone.put("unsupported", unsupported);
+        if (phoneReason != null) phone.put("error", phoneReason);
+        if (phoneDetail != null) phone.put("detail", phoneDetail);
+        state.put("phone", phone);
         // Once: when the screen opens again (Change server, a reload) it waits for a tap.
         autoConnect = false;
         reason = null;
+        autoStart = false;
+        phoneReason = null;
+        phoneDetail = null;
         // This is the first call a new connect screen makes. Capacitor's MessageHandler hands it to this thread before
         // it keeps the new page's reply channel, so an answer sent from here at once can go to the page before, which
         // is gone, and the screen waits forever. The main thread runs this after the handler has kept the channel.
@@ -169,6 +219,12 @@ public class HostPlugin extends Plugin {
     /** Checks that an address answers, then saves and opens it. Resolves with an error code when it does not. */
     @PluginMethod
     public void connect(PluginCall call) {
+        int[] pick = new int[1];
+        getBridge()
+            .executeOnMainThread(() -> {
+                leaveStart();
+                pick[0] = ++picked;
+            });
         // Capacitor runs plugin methods on its own thread, so the check can wait for the network here.
         String origin = toOrigin(call.getString("address", ""));
         Check check;
@@ -182,13 +238,21 @@ public class HostPlugin extends Plugin {
             call.resolve(result);
             return;
         }
-        preferences().edit().putString(ADDRESS, check.origin).apply();
         call.resolve(result);
         getBridge()
             .executeOnMainThread(() -> {
+                // The person picked something else while the check waited for the network.
+                if (pick[0] != picked) return;
+                preferences().edit().putString(ADDRESS, check.origin).remove(PHONE).apply();
                 saved = check.origin;
-                // The interface on this phone's core opened while the check waited for the network.
+                // A debug build's CoreEntry opened the interface on this phone's core meanwhile.
                 if (device != null) return;
+                // The Engine on this phone has no interface from here on: it writes its saves and stops.
+                if (phoneCore != null) {
+                    phoneCore = null;
+                    starts += 1;
+                    ((MainActivity) getActivity()).stopCore();
+                }
                 // An activity that ended while it showed the interface left the secret in the cookie store.
                 withoutSecret(gone -> {
                     if (device != null) return;
@@ -205,6 +269,122 @@ public class HostPlugin extends Plugin {
     }
 
     /**
+     * Starts the Engine on this phone, and shows its interface in place of the connect screen once it is ready. Resolves
+     * then, or with an error code and what the core said when it does not start. A core that still runs from before
+     * (Change server leaves it running) is used again. A second call while the first waits is the person's "Try again"
+     * after a long wait, and starts the core anew.
+     *
+     * <p>In a release build nothing else starts the core or opens its server. Capacitor hands this method the calls of
+     * its own origin's main frame alone, where the connect screen is.
+     */
+    @PluginMethod
+    public void startOnPhone(PluginCall call) {
+        getBridge()
+            .executeOnMainThread(() -> {
+                String page = getBridge().getWebView().getUrl();
+                if (page == null || !sameOrigin(Uri.parse(page), getBridge().getLocalUrl())) {
+                    call.reject("Only the connect screen starts the Engine on this phone");
+                    return;
+                }
+                boolean anew = starting != null;
+                leaveStart();
+                picked += 1;
+                starting = call;
+                if (phoneCore != null && !phoneCore.equals("failed") && !anew) {
+                    if (phoneCore.equals("ready")) openOnPhone();
+                    return;
+                }
+                phoneCore = "starting";
+                int start = ++starts;
+                CoreView.Unsupported unsupported = ((MainActivity) getActivity()).startCore(
+                    CoreView.PAGE,
+                    false,
+                    CoreEntry.floor(),
+                    (state, why) -> {
+                        if (start != starts) return;
+                        // "closed" follows a stop that the app asked for, or the renderer's end (rendererGone()).
+                        phoneCore = state.equals("closed") ? null : state;
+                        if (state.equals("ready")) openOnPhone();
+                        else if (state.equals("failed")) failedOnPhone(why);
+                    }
+                );
+                if (unsupported != null) {
+                    phoneCore = null;
+                    failedOnPhone(unsupported.toString());
+                }
+            });
+    }
+
+    /** The core is ready: shows its interface when the connect screen still waits for it. UI thread. */
+    private void openOnPhone() {
+        PluginCall waiting = starting;
+        if (waiting == null) return;
+        try {
+            ((MainActivity) getActivity()).openInterface();
+        } catch (IOException e) {
+            failedOnPhone(e.getMessage());
+            return;
+        }
+        starting = null;
+        preferences().edit().putBoolean(PHONE, true).apply();
+        waiting.resolve(new JSObject());
+    }
+
+    /** The Engine on this phone did not start, or stopped while its interface was open. UI thread. */
+    private void failedOnPhone(String why) {
+        PluginCall waiting = starting;
+        starting = null;
+        if (waiting != null) {
+            JSObject result = new JSObject();
+            result.put("error", storageFull() ? "storage_full" : "start_failed");
+            if (why != null) result.put("detail", why);
+            waiting.resolve(result);
+        } else if (onThisPhone()) {
+            showConnectScreen("load_failed");
+            phoneDetail = why;
+        }
+    }
+
+    /** Whether the phone's storage holds too little for a first start, which writes about 30 MB. */
+    private boolean storageFull() {
+        return getContext().getFilesDir().getUsableSpace() < 40L << 20;
+    }
+
+    /** The connect screen no longer waits for the Engine on this phone, which goes on starting. UI thread. */
+    private void leaveStart() {
+        if (starting != null) starting.resolve(new JSObject());
+        starting = null;
+    }
+
+    /**
+     * The web views' renderer ended and the activity is about to be made again (MainActivity). When the connect screen
+     * started the Engine on this phone, the next activity's does so again, or with `again` false says that it stopped
+     * and waits for a tap. Returns false when it did not, and nothing changes. UI thread.
+     */
+    boolean rendererGone(boolean again) {
+        if (starting == null && (phoneCore == null || !onThisPhone())) return false;
+        startAgain = again;
+        // The new activity gets this one's intent. A Change server that was answered long ago would show the screen.
+        getActivity().getIntent().setAction(Intent.ACTION_MAIN);
+        return true;
+    }
+
+    /**
+     * Why the installed WebView cannot run the Engine on this phone, for the connect screen to say, or null when it can:
+     * the app that provides it (Chrome on some phones with Android 8 and 9), its version, and the version it takes.
+     */
+    private JSObject unsupported() {
+        CoreView.Unsupported unsupported = CoreView.unsupported(getContext(), CoreEntry.floor());
+        if (unsupported == null && bridgeStaysHome()) return null;
+        JSObject what = new JSObject();
+        PackageInfo webView = WebViewCompat.getCurrentWebViewPackage(getContext());
+        what.put("app", webView == null ? "" : webView.packageName);
+        if (webView != null && webView.versionName != null) what.put("installed", webView.versionName);
+        what.put("needed", String.valueOf(unsupported == null ? CoreView.WEBVIEW_FLOOR : unsupported.floor));
+        return what;
+    }
+
+    /**
      * Shows the Engine's interface on this phone's own core, in place of the connect screen or another Engine. Throws
      * when the interface cannot be shown: a WebView without what the channel needs, or no port to serve it at. UI
      * thread.
@@ -215,6 +395,7 @@ public class HostPlugin extends Plugin {
         InterfaceFiles own = new InterfaceFiles(getContext(), server.origin);
         reason = null;
         autoConnect = false;
+        autoStart = false;
         onHost = true;
         resetHistory = true;
         files = own;
@@ -238,10 +419,18 @@ public class HostPlugin extends Plugin {
         });
     }
 
-    /** Shows the connect screen, with the reason it is showing (an error code) or null when the user asked for it. */
+    /**
+     * Shows the connect screen, with the reason it is showing (an error code) or null when the user asked for it. While
+     * the Engine on this phone shows, any reason is that it stopped.
+     */
     void showConnectScreen(String why) {
-        reason = why;
+        leaveStart();
+        boolean onPhone = onThisPhone();
+        reason = onPhone ? null : why;
+        phoneReason = !onPhone || why == null ? null : storageFull() ? "storage_full" : "stopped";
+        phoneDetail = null;
         autoConnect = false;
+        autoStart = false;
         onHost = false;
         resetHistory = true;
         channel.leave();

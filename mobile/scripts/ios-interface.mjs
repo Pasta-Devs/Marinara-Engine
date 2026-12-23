@@ -46,6 +46,7 @@ import {
   clickThrough,
   delays,
   gaps,
+  homeWatch,
   js,
   MESSAGE_BOX,
   replyOnScreen,
@@ -57,7 +58,6 @@ import {
   twentyMiB,
   twoStreams,
   waitFor,
-  WATCH,
 } from "./interface-cases.mjs";
 import { footprint, openCoreApp, sh } from "./ios-core-app.mjs";
 
@@ -160,7 +160,7 @@ async function open(check = {}) {
   const [starts, unsaved] = [await logged(STARTS), await logged(LAST_SAVE)];
   const openedAt = Date.now();
   asked.length = 0;
-  await driver("/interface/open", { script: WATCH(ORIGIN), ...check });
+  await driver("/interface/open", { script: homeWatch(ORIGIN), ...check });
   const drawn = await homeDrawn();
   // The core before this one writes its last changes before this one starts.
   if (before?.state === "ready") {

@@ -13,6 +13,7 @@ import { armShutdownDeadline } from "./platform/shutdown-deadline.js";
 import {
   createShutdownSignalController,
   installShutdownSignalHandlers,
+  openedFolders,
   runtimeStopBudgetFor,
   shutdownDeadlinesFor,
 } from "./platform/shutdown-signals.js";
@@ -215,7 +216,7 @@ async function main() {
     // The platform launcher opens its browser only after this child has finished
     // loading configuration, registering routes and binding the listener.
     if (process.connected) {
-      process.send?.({ type: "marinara:ready" }, (error: Error | null) => {
+      process.send?.({ type: "marinara:ready", ...openedFolders(app.db._fileStore.rootDir) }, (error: Error | null) => {
         if (error) logger.warn(error, "[startup] Could not notify the launcher of readiness");
       });
     }

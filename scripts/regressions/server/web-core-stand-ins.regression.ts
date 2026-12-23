@@ -5,6 +5,7 @@
 // the other way round.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import * as nodeAsyncHooks from "node:async_hooks";
 import * as nodeCrypto from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -27,6 +28,7 @@ const crypto = await import(`${SERVER_SRC}platform-web/node/crypto.js`);
 const path = await import(`${SERVER_SRC}platform-web/node/path.js`);
 const url = await import(`${SERVER_SRC}platform-web/node/url.js`);
 const util = await import(`${SERVER_SRC}platform-web/node/util.js`);
+const asyncHooks = await import(`${SERVER_SRC}platform-web/node/async_hooks.js`);
 const globals = await import(`${SERVER_SRC}platform-web/node/globals.js`);
 const {
   Buffer: WebBuffer,
@@ -673,6 +675,38 @@ try {
           await Promise.all(web.twice.map((promisified) => promisified())),
           await Promise.all(node.twice.map((promisified) => promisified())),
         );
+      },
+    },
+    {
+      name: "node:async_hooks: AsyncLocalStorage's run, exit and getStore answer as Node's, and the rest is refused",
+      run() {
+        // Only its own calls: values across awaits need code built for a phone, which fixtures/async-context-battery.ts
+        // and e2e/web-core-bed/package-server.bed.ts run.
+        const steps = ({ AsyncLocalStorage }: typeof nodeAsyncHooks) => {
+          const [one, two] = [new AsyncLocalStorage<unknown>(), new AsyncLocalStorage<string>()];
+          const both = () => [one.getStore(), two.getStore()];
+          const thrown = () => {
+            throw new Error("thrown inside run()");
+          };
+          return [
+            both(),
+            one.run("a", (...args) => [...args, both(), two.run("b", both), one.run(undefined, both), both()], 1, 2),
+            one.run("a", () => [one.exit((...args) => [...args, both(), one.run("c", both)], 3), both()]),
+            outcome(() => one.run("a", thrown)),
+            outcome(() => one.exit(thrown)),
+            both(),
+          ];
+        };
+        assert.deepEqual(steps(asyncHooks), steps(nodeAsyncHooks));
+        const { AsyncLocalStorage } = asyncHooks;
+        const lacking: [() => unknown, RegExp][] = [
+          [() => new AsyncLocalStorage().enterWith("a"), /AsyncLocalStorage has no enterWith\(\) in the phone build/u],
+          [() => new AsyncLocalStorage().disable(), /no disable\(\)/u],
+          [() => new AsyncLocalStorage({ defaultValue: "a" }), /no defaultValue/u],
+          [() => AsyncLocalStorage.bind(() => undefined), /no static bind\(\)/u],
+          [() => AsyncLocalStorage.snapshot(), /no static snapshot\(\)/u],
+        ];
+        for (const [call, message] of lacking) assert.throws(call, message);
       },
     },
     {
