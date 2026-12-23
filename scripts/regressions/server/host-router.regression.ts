@@ -1731,6 +1731,14 @@ async function leavingDryRunCases() {
             await within(`${label}: the provider is let go`, () => endless.letGo === 1);
           }
           await within(`${label}: the run ends`, () => ended > 0);
+          // On Node the provider can be asked before the Engine hears that the client left. The Engine then takes that
+          // request back and ends the run, and the stand-in may read it only after that. A request of the test's own on
+          // a new connection is answered after it, so from here on `asked` counts all this run sent.
+          await new Promise((resolve, reject) => {
+            http
+              .get(provider.origin, { agent: false }, (answer) => answer.resume().on("end", resolve))
+              .on("error", reject);
+          });
           await within(`${label}: no request is left at the provider`, () => endless.letGo === endless.asked);
           assert.equal(await left, "left", label);
         }
