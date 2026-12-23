@@ -1843,15 +1843,18 @@ export function readFileParts(ref: FileRef, position: number | Cursor, target?: 
 }
 
 /**
- * Writes `bytes` into `ref`'s file at `position` in parts of PART_BYTES, in one turn of the queue. The core sees the
- * new size once storage took every part; a refusal rejects with Node's error, and the file's size is then storage's.
+ * Writes `bytes` into `ref`'s file at `position`, or at the end of the file as storage holds it then, in parts of
+ * PART_BYTES, in one turn of the queue. The core sees the new size once storage took every part; a refusal rejects with
+ * Node's error, and the file's size is then storage's.
  */
-export function writeFilePart(ref: FileRef, position: number | Cursor, bytes: Uint8Array): Promise<void> {
+export function writeFilePart(ref: FileRef, position: number | Cursor | "end", bytes: Uint8Array): Promise<void> {
   const current = opened();
   return enqueue(current, async (backend) => {
     const at = storedFile(current, ref, "write");
-    const from = positionOf(position);
+    // An end that may be wrong could go over bytes (change).
+    if (position === "end" && inDoubt(current, at)) throw fsError("EIO", "write");
     const before = confirmedState(current).get(at)!;
+    const from = position === "end" ? before.size : positionOf(position);
     current.unsynced.add(ref.ino);
     try {
       for (let done = 0; done < bytes.byteLength; done += PART_BYTES) {
@@ -1863,8 +1866,10 @@ export function writeFilePart(ref: FileRef, position: number | Cursor, bytes: Ui
     }
     // A part past the end of an empty file leaves zeros before it.
     const head = from === 0 ? bytes[0] : before.size === 0 ? 0 : before.contents?.head;
-    changedInPlace(current, at, before, Math.max(before.size, from + bytes.byteLength), head);
-    if (typeof position !== "number") position.at += bytes.byteLength;
+    // A size in doubt stays so: these bytes do not tell where the file ends.
+    const error = inDoubt(current, at) ? before.error : undefined;
+    changedInPlace(current, at, before, Math.max(before.size, from + bytes.byteLength), head, error);
+    if (typeof position === "object") position.at += bytes.byteLength;
   });
 }
 
@@ -1926,7 +1931,14 @@ export function stopWriting(ref: FileRef): Promise<void> {
 }
 
 /** Storage took a change of the file at `at` in place: its confirmed entry has the new size, bytes not yet seen. */
-function changedInPlace(current: State, at: string, before: Entry, size: number, head: number | undefined) {
+function changedInPlace(
+  current: State,
+  at: string,
+  before: Entry,
+  size: number,
+  head: number | undefined,
+  error?: FsError,
+) {
   const entry: Entry = {
     folder: false,
     size,
@@ -1934,6 +1946,7 @@ function changedInPlace(current: State, at: string, before: Entry, size: number,
     birthtimeMs: before.birthtimeMs,
     ino: before.ino,
     contents: { heldBy: 0, sending: 0, head },
+    error,
   };
   // Nothing waits, so what the core sees is the confirmed state.
   if (current.waiting.size === 0) show(current, at, entry, false);

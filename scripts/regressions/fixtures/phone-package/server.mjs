@@ -1,7 +1,7 @@
 // The server of a package made for the phone tests (#11270). A computer loads this file as it is, and
 // scripts/build-package-phone-server.mjs makes the phone's from it (../phone-package.ts installs both). Between them its
 // routes use what a real package's server uses: Node's built-ins, a file beside the server, zod and nanoid, values kept
-// across awaits, the Engine's chat lock and the Engine's own API.
+// across awaits, the Engine's chat lock, the package's own files and the Engine's own API.
 import { AsyncLocalStorage, AsyncResource } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
@@ -81,6 +81,14 @@ export async function activate({ api, app, package: installed }) {
         },
       },
       { method: "GET", path: "/events", handler: () => events },
+      {
+        method: "POST",
+        path: "/journal",
+        handler: async (request) => {
+          await api.files.append("journal.txt", `${(await request.json()).line}\n`, { private: true });
+          return (await api.files.readText("journal.txt")).split("\n").slice(0, -1);
+        },
+      },
       {
         // Asks an address with fetch, or the Engine through the app it was activated with, as real packages do.
         method: "POST",

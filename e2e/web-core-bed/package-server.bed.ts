@@ -9,7 +9,8 @@
 // - its fetch to the Engine's own address, http://127.0.0.1:7860, is answered inside the core with a local caller's
 //   trust, and to any other address by the app's HTTP;
 // - a queued job runs with the values of the caller that queued it, zlib data goes both ways between it and Node, and
-//   the home folder holds no file.
+//   the home folder holds no file;
+// - it adds to a file of its own, and starts again with that file once the app was closed and opened.
 // scripts/regressions/capability-packages/package-files-and-web-routes.regression.ts has the cases that need no browser.
 import { createHash } from "node:crypto";
 import { deflateSync, inflateSync } from "node:zlib";
@@ -215,4 +216,14 @@ test("a queued job keeps its caller's values, zlib data opens on both sides, and
   });
   expect(facts).toEqual({ inflated: text, home: "/", secret: "ENOENT" });
   expect(inflateSync(Buffer.from(deflated, "base64")).toString("utf8")).toBe(text);
+});
+
+test("it adds to a file of its own, and starts again with that file once the app was closed and opened", async () => {
+  expect(await askPackage("POST", "/journal", { line: "first" })).toEqual(["first"]);
+  await bed.relay.flush();
+  await core.close();
+  core = await context.newPage();
+  await core.goto(bed.coreUrl);
+  await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready /u);
+  expect(await askPackage("POST", "/journal", { line: "second" })).toEqual(["first", "second"]);
 });
