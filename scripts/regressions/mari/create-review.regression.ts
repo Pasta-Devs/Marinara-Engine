@@ -23,11 +23,11 @@ try {
   // #4813 (PR 1): every Professor Mari `*.create` now applies through the same Keep/Restore
   // review as edits and deletes — so a creation Mari made without being asked stays undoable in
   // chat — and a create may never overwrite an existing row.
-  const pendingReviewIds = () => new Set(mariDb.getPendingApprovals().map((approval) => approval.id));
-  const newestReviewSince = (baseline: Set<string>) =>
-    mariDb.getPendingApprovals().find((approval) => !baseline.has(approval.id));
+  const pendingReviewIds = async () => new Set((await mariDb.getPendingApprovals()).map((approval) => approval.id));
+  const newestReviewSince = async (baseline: Set<string>) =>
+    (await mariDb.getPendingApprovals()).find((approval) => !baseline.has(approval.id));
   // (1) A create routes through review and is applied-but-undoable.
-  const beforeReviewableCreate = pendingReviewIds();
+  const beforeReviewableCreate = await pendingReviewIds();
   const reviewableCharacter = await mariDb.executeAction({
     action: "character.create",
     characterId: "mari-reviewable-character",
@@ -40,7 +40,7 @@ try {
     "pending",
     "character.create must apply through the Keep/Restore review, not silently",
   );
-  const reviewableApproval = newestReviewSince(beforeReviewableCreate);
+  const reviewableApproval = await newestReviewSince(beforeReviewableCreate);
   assert.ok(reviewableApproval, "character.create must register a pending review");
   assert.equal(
     (await mariDb.executeAction({ action: "character.get", id: "mari-reviewable-character" })).ok,
@@ -55,19 +55,19 @@ try {
     "Restoring a create must delete the row Mari added",
   );
   assert.equal(
-    mariDb.getPendingApprovals().some((approval) => approval.id === reviewableApproval.id),
+    (await mariDb.getPendingApprovals()).some((approval) => approval.id === reviewableApproval.id),
     false,
     "a restored review leaves the pending list",
   );
   // (3) Keep persists the created row and clears the review.
-  const beforeKeptCreate = pendingReviewIds();
+  const beforeKeptCreate = await pendingReviewIds();
   await mariDb.executeAction({
     action: "character.create",
     characterId: "mari-kept-character",
     data: { name: "Kept Character" },
     apply: true,
   });
-  const keptApproval = newestReviewSince(beforeKeptCreate);
+  const keptApproval = await newestReviewSince(beforeKeptCreate);
   assert.ok(keptApproval);
   await mariDb.keepAppliedReview(keptApproval.id);
   assert.equal(
@@ -76,12 +76,12 @@ try {
     "Keeping a create leaves the row in place",
   );
   assert.equal(
-    mariDb.getPendingApprovals().some((approval) => approval.id === keptApproval.id),
+    (await mariDb.getPendingApprovals()).some((approval) => approval.id === keptApproval.id),
     false,
     "a kept review leaves the pending list",
   );
   // (4) A create may not overwrite an existing row (the planInsert clobber guard).
-  const beforeClobber = pendingReviewIds();
+  const beforeClobber = await pendingReviewIds();
   const clobberAttempt = await mariDb.executeAction({
     action: "character.create",
     characterId: "mari-kept-character",
@@ -90,14 +90,14 @@ try {
   });
   assert.equal(clobberAttempt.ok, false, "creating over an existing id must be refused, not overwrite it");
   assert.match(String(clobberAttempt.error ?? ""), /already exists/iu);
-  assert.equal(newestReviewSince(beforeClobber), undefined, "a refused create must not leave a dangling review");
+  assert.equal(await newestReviewSince(beforeClobber), undefined, "a refused create must not leave a dangling review");
   assert.equal(
     (await mariDb.executeAction({ action: "character.get", id: "mari-kept-character" })).ok,
     true,
     "the pre-existing row survives a refused create",
   );
   // (5) A multi-row create (lorebook + entry) restores every row in FK-safe order.
-  const beforeReviewableLorebook = pendingReviewIds();
+  const beforeReviewableLorebook = await pendingReviewIds();
   await mariDb.executeAction({
     action: "lorebook.create",
     lorebookId: "mari-reviewable-lorebook",
@@ -107,7 +107,7 @@ try {
     },
     apply: true,
   });
-  const reviewableLorebookApproval = newestReviewSince(beforeReviewableLorebook);
+  const reviewableLorebookApproval = await newestReviewSince(beforeReviewableLorebook);
   assert.ok(reviewableLorebookApproval, "lorebook.create must register a pending review");
   assert.equal((await lorebookStorage.listEntries("mari-reviewable-lorebook")).length, 1);
   await mariDb.restoreAppliedReview(reviewableLorebookApproval.id);
@@ -121,7 +121,7 @@ try {
     "Restoring a lorebook create also removes its entries",
   );
   // (6) A non-activating theme.create routes through review too, and Restore removes it.
-  const beforeReviewableTheme = pendingReviewIds();
+  const beforeReviewableTheme = await pendingReviewIds();
   const reviewableTheme = await mariDb.executeAction({
     action: "theme.create",
     themeId: "mari-reviewable-theme",
@@ -133,7 +133,7 @@ try {
     "pending",
     "a non-activating theme.create must also route through review",
   );
-  const reviewableThemeApproval = newestReviewSince(beforeReviewableTheme);
+  const reviewableThemeApproval = await newestReviewSince(beforeReviewableTheme);
   assert.ok(reviewableThemeApproval);
   await mariDb.restoreAppliedReview(reviewableThemeApproval.id);
   assert.equal(
@@ -141,7 +141,7 @@ try {
     false,
     "Restoring a theme create removes the theme",
   );
-  for (const approval of mariDb.getPendingApprovals()) {
+  for (const approval of await mariDb.getPendingApprovals()) {
     await mariDb.keepAppliedReview(approval.id);
   }
 } finally {

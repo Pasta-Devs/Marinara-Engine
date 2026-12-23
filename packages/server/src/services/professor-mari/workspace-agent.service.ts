@@ -3658,7 +3658,7 @@ export class ProfessorMariWorkspaceService {
       // #6842: a chat shows its own review cards, plus ones no chat owns - file and
       // install reviews too, which used to show in every chat.
       pendingApprovals: [
-        ...getMariDbService(this.app.db).getPendingApprovals(),
+        ...(await getMariDbService(this.app.db).getPendingApprovals()),
         ...this.commands.workspaceChangeReviews.getPendingApprovals(),
       ].filter((approval) => isMariReviewVisibleInChat(approval.sessionId, chatId)),
       history: await getMariDbService(this.app.db).getHistory(),
@@ -3762,8 +3762,8 @@ export class ProfessorMariWorkspaceService {
         sessionId: "professor-mari-quick",
       });
     });
-    // Any failure but a conflict hands the proposal back for a retry: a full disk, or a device that keeps no change
-    // journal (a phone, #11270). A retry after a write that did land finds the field changed and is refused as stale.
+    // Any failure but a conflict, such as a full disk, hands the proposal back for a retry. A retry after a write that
+    // did land finds the field changed and is refused as stale.
     const result = await applying.catch((error: unknown) => {
       if (!(error instanceof QuickEditConflictError)) this.quickEditProposals.set(id, proposal);
       throw error;

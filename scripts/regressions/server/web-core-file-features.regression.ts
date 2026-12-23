@@ -160,6 +160,7 @@ try {
           "backup/profile-archive.ts",
           "backup/stored-zip.ts",
           "card-media-files.ts",
+          "mari-journal-files.ts",
         ]) {
           assert.ok(unchanged.has(module), `${module} runs unchanged`);
         }

@@ -40,7 +40,7 @@ const source = (path: string) => readFileSync(new URL(`../../../packages/server/
 try {
   await seedProfessorMari(db);
   const mari = new MariDbService(db);
-  const pendingIds = () => new Set(mari.getPendingApprovals().map((review) => review.id));
+  const pendingIds = async () => new Set((await mari.getPendingApprovals()).map((review) => review.id));
   const character = async (id: string) =>
     (await mari.executeAction({ action: "character.get", id })).output as Record<string, unknown> | undefined;
 
@@ -65,7 +65,7 @@ try {
     const viaDelete = await mari.executeCli({ argv: ["db", "delete", "characters", PROFESSOR_MARI_ID, "--apply"] });
     assert.equal(viaDelete.ok, false, "and so is deleting it");
     assert.equal(JSON.stringify(await character(PROFESSOR_MARI_ID)), before, "the card is untouched");
-    assert.equal(mari.getPendingApprovals().length, 0, "and no card was made");
+    assert.equal((await mari.getPendingApprovals()).length, 0, "and no card was made");
   }
 
   // ── A write that changes nothing is not applied and makes no card ──
@@ -89,7 +89,7 @@ try {
     assert.equal(same.ok, true, "an unchanged update is not an error");
     assert.equal(same.approval?.status, "not_required", "and needs no review");
     assert.match(String(same.output), /^No changes/u, "Mari is told nothing changed");
-    assert.equal(mari.getPendingApprovals().length, 0, "no empty card");
+    assert.equal((await mari.getPendingApprovals()).length, 0, "no empty card");
     assert.equal((await character("plain-character"))?.updatedAt, stampBefore, "nothing was written");
 
     const rawSame = await mari.executeCli({
@@ -124,19 +124,18 @@ try {
     const inA = await make("made-in-a", mariWorkspaceSessionId("chat-a"));
     const inB = await make("made-in-b", mariWorkspaceSessionId("chat-b"));
     const fromCli = await make("made-in-cli", "cli:1234");
-    const visibleIn = (chatId: string) =>
+    const visibleIn = async (chatId: string) =>
       new Set(
-        mari
-          .getPendingApprovals()
+        (await mari.getPendingApprovals())
           .filter((review) => isMariReviewVisibleInChat(review.sessionId, chatId))
           .map((review) => review.id),
       );
-    assert.deepEqual(visibleIn("chat-a"), new Set([inA, fromCli]), "chat A shows its card and the CLI one");
-    assert.deepEqual(visibleIn("chat-b"), new Set([inB, fromCli]), "chat B shows its card and the CLI one");
-    assert.deepEqual(visibleIn("chat-new"), new Set([fromCli]), "a new chat starts without other chats' cards");
+    assert.deepEqual(await visibleIn("chat-a"), new Set([inA, fromCli]), "chat A shows its card and the CLI one");
+    assert.deepEqual(await visibleIn("chat-b"), new Set([inB, fromCli]), "chat B shows its card and the CLI one");
+    assert.deepEqual(await visibleIn("chat-new"), new Set([fromCli]), "a new chat starts without other chats' cards");
 
     assert.equal(await mari.keepReviewsForChat("chat-a"), 1, "deleting chat A keeps its one review");
-    assert.deepEqual(pendingIds(), new Set([inB, fromCli]), "only chat A's card went");
+    assert.deepEqual(await pendingIds(), new Set([inB, fromCli]), "only chat A's card went");
     assert.ok(await character("made-in-a"), "and its change stays applied");
     assert.equal(
       (await mari.getHistory()).find((entry) => entry.status === "kept" && entry.command.includes("made-in-a"))?.status,
@@ -163,9 +162,9 @@ try {
     const refused = await mari.restoreAppliedReview(reviewId);
     assert.ok(refused && "outcome" in refused && refused.outcome === "state_changed", "Restore is refused");
     assert.match(refused.error, /Press Keep to dismiss this card/u, "and points at Keep");
-    assert.ok(pendingIds().has(reviewId), "the card stays until the user chooses");
+    assert.ok((await pendingIds()).has(reviewId), "the card stays until the user chooses");
     assert.ok(await mari.keepAppliedReview(reviewId), "Keep dismisses it");
-    assert.equal(pendingIds().has(reviewId), false);
+    assert.equal((await pendingIds()).has(reviewId), false);
   }
 
   // ── A failed Keep reports why ──
@@ -195,7 +194,7 @@ try {
       syncBuiltinESMExports();
     }
     assert.ok(failure, "Keep fails closed when the review file cannot be retired");
-    assert.ok(pendingIds().has(reviewId), "the card stays");
+    assert.ok((await pendingIds()).has(reviewId), "the card stays");
     const message = reviewActionFailure(failure, "keep");
     assert.match(message, /EACCES/u);
     assert.match(message, /data folder/u, "the user is told where to look");
@@ -230,7 +229,7 @@ try {
     writeFileSync(join(pendingDir, `${legacyId}.json`), JSON.stringify(record));
 
     const restarted = new MariDbService(db);
-    const loadedIds = new Set(restarted.getPendingApprovals().map((review) => review.id));
+    const loadedIds = new Set((await restarted.getPendingApprovals()).map((review) => review.id));
     assert.equal(loadedIds.has(legacyId), false, "an old review of Mari's own card is retired on load");
     assert.equal(existsSync(join(pendingDir, `${legacyId}.json`)), false, "its file is gone");
     assert.ok(loadedIds.has(ordinaryId), "an ordinary review is still there to Keep or Restore");
@@ -249,12 +248,12 @@ try {
         reason: null,
         sessionId: mariWorkspaceSessionId("chat-a"),
       });
-      const fileVisibleIn = (chatId: string) =>
-        [...mari.getPendingApprovals(), ...reviews.getPendingApprovals()]
+      const fileVisibleIn = async (chatId: string) =>
+        [...(await mari.getPendingApprovals()), ...reviews.getPendingApprovals()]
           .filter((review) => isMariReviewVisibleInChat(review.sessionId, chatId))
           .some((review) => review.id === staged.id);
-      assert.equal(fileVisibleIn("chat-a"), true, "the file review shows in the chat that made it");
-      assert.equal(fileVisibleIn("chat-new"), false, "and not in a new chat");
+      assert.equal(await fileVisibleIn("chat-a"), true, "the file review shows in the chat that made it");
+      assert.equal(await fileVisibleIn("chat-new"), false, "and not in a new chat");
       reviews.clear();
     } finally {
       rmSync(workspace, { recursive: true, force: true });

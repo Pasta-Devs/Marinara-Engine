@@ -324,14 +324,14 @@ try {
         }),
     },
     {
-      name: "Professor Mari's help answers without the journal, and a history entry whose write is refused is not kept",
+      name: "Professor Mari's help answers, a command of hers that runs git refuses, and a dry run is in her history",
       run: () =>
         quietly(async () => {
           const help = await ask("POST", "/api/professor-mari/workspace/db/command", { argv: ["db", "help"] });
           assert.equal(help.status, 200);
           assert.equal(help.json.ok, true, JSON.stringify(help.json));
           assert.match(help.json.output, /^Usage: mari db <command>/u);
-          assert.doesNotMatch(help.json.output, /Journal directory/u);
+          assert.match(help.json.output, /Journal directory: /u);
           // A command that runs git answers with the refusal, not as a failed command.
           assertRefused(
             await ask("POST", "/api/professor-mari/workspace/db/command", { argv: ["code", "status"] }),
@@ -351,11 +351,15 @@ try {
             sessionId: "phone",
           });
           assert.equal(dryRun.ok, true, JSON.stringify(dryRun));
-          assert.deepEqual(await mari.getHistory(), []);
+          const [entry, ...others] = await mari.getHistory();
+          assert.equal(entry.reason, "A dry run records history");
+          assert.deepEqual(others, []);
+          const kept = await phone.characters.createCharactersStorage(db).getById(character.id);
+          assert.equal(JSON.parse(kept.data).description, "As saved.");
         }),
     },
     {
-      name: "a Quick Prof. Mari apply refused on a phone answers 501 and keeps the proposal for a retry",
+      name: "a Quick Prof. Mari apply saves on a phone and leaves a review to undo",
       run: () =>
         quietly(async () => {
           const character = await phone.characters
@@ -374,12 +378,18 @@ try {
             fingerprint: phone.quickEdit.quickEditFingerprint("Before."),
             expiresAt: new Date(Date.now() + 60_000).toISOString(),
           });
-          const url = `/api/professor-mari/quick/proposals/${id}/apply`;
-          assertRefused(await ask("POST", url), "Professor Mari's workspace");
-          assert.ok(proposals.has(id), "the proposal is handed back");
-          assertRefused(await ask("POST", url), "Professor Mari's workspace");
-          const saved = await phone.characters.createCharactersStorage(db).getById(character.id);
-          assert.equal(JSON.parse(saved.data).description, "Before.");
+          const applied = await ask("POST", `/api/professor-mari/quick/proposals/${id}/apply`);
+          assert.equal(applied.status, 200, JSON.stringify(applied.json));
+          const description = async () => {
+            const saved = await phone.characters.createCharactersStorage(db).getById(character.id);
+            return JSON.parse(saved.data).description;
+          };
+          assert.equal(await description(), "After.");
+          const mari = phone.mariDb.getMariDbService(db);
+          const reviews = await mari.getPendingApprovals();
+          assert.equal(reviews.length, 1);
+          await mari.restoreAppliedReview(reviews[0].id);
+          assert.equal(await description(), "Before.");
         }),
     },
     {

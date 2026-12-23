@@ -243,10 +243,17 @@ export const PLATFORM_NEEDS = [
   {
     group: "Docs and Professor Mari's files",
     need: "web",
-    modules: ["docs-files.ts", "mari-documentation-files.ts", "mari-pending-files.ts", "mari-skill-files.ts"],
+    modules: [
+      "docs-files.ts",
+      "mari-documentation-files.ts",
+      "mari-journal-files.ts",
+      "mari-pending-files.ts",
+      "mari-skill-files.ts",
+    ],
     reason:
-      "The guides, downloaded language packs, Professor Mari's skills and her message queue. The app ships the English " +
-      "guides and the built-in skills in its assets; the packs and the queue go to device storage.",
+      "The guides, downloaded language packs, Professor Mari's skills, her message queue and the journal of her changes. " +
+      "The app ships the English guides and the built-in skills in its assets; the packs, the queue and the journal go " +
+      "to device storage.",
     unsure: true,
   },
   {
@@ -280,9 +287,7 @@ export const PLATFORM_NEEDS = [
       "workspace-paths.ts",
       "workspace-shell-sandbox.ts",
     ],
-    reason:
-      "Her shell, git, pnpm and her data transforms run as sandboxed child processes. mari-db-files.ts also keeps her " +
-      "change journal, which a phone could keep in storage if her database tools stay on.",
+    reason: "Her shell, git, pnpm and her data transforms run as sandboxed child processes.",
   },
   {
     group: "Personal extensions' server code",

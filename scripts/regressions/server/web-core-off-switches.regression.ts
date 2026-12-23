@@ -126,8 +126,6 @@ const sentinels = {
   grokPrompt: join(store.dir, "grok-prompt.txt"),
   music: join(store.dir, "music", "song.mp3"),
   claudeCode: join(store.dir, "claude-code", "claude-agent-sdk-darwin-arm64-1.0.0", "package.json"),
-  mariDbHistory: join(store.dir, "storage", "journal", "mari-db-history.jsonl"),
-  mariPendingReview: join(store.dir, "storage", "journal", "pending", "review1.json"),
   runtimeSnapshot: join(dataPath(store.dir, "capabilityRuntimeSnapshots"), "pkg-1.0.0-copy", "server.mjs"),
   workspaceFile: join(store.dir, "workspace", "notes.txt"),
 };
@@ -356,8 +354,8 @@ const CHECKS: Record<string, Record<string, Check>> = {
     openUnchangedMusicFile: asks(null, sentinels.music, async (path: string) => path),
   },
   "mari-db-files": {
-    // The repository has git, a package.json with a version and a file to read; the data folder has a history and a
-    // pending review, which the computer's version would read, empty, rename or remove.
+    // The repository has git, a package.json with a version and a file to read. The journal, history and review files
+    // are platform/mari-journal-files.ts's, which a phone runs unchanged (web-core-file-features.regression.ts).
     runProcess: acts(process.execPath, ["--version"], { cwd: ROOT, timeoutMs: 1_000 }),
     runGit: acts(["--version"], ROOT),
     readPackageVersion: asks(null, ROOT),
@@ -365,22 +363,6 @@ const CHECKS: Record<string, Record<string, Check>> = {
     mariCommandCwd: acts(),
     resolveMariCommandPath: acts(ROOT, "package.json"),
     readMariCommandFile: acts(ROOT, "package.json"),
-    mariDbJournalDir: acts(),
-    mariDbStorageFolderName: acts(),
-    mariDbHistoryExists: asks(false),
-    readMariDbHistory: acts(),
-    clearMariDbHistory: quiet(),
-    appendMariDbHistory: acts("{}\n"),
-    writeMariDbJournal: acts("operation.jsonl", "{}\n"),
-    pendingSidecarPath: acts("review1"),
-    writePendingSidecarFile: acts(join(sentinels.mariPendingReview, "..", "review2.json"), "{}"),
-    safeRm: quiet(sentinels.mariPendingReview),
-    retirePendingSidecar: asks(null, "review1"),
-    reactivatePendingSidecarFile: acts(`${sentinels.mariPendingReview}.done`, "review1"),
-    listPendingSidecarFiles: asks(null),
-    pendingSidecarFilePath: acts("review1.json"),
-    pendingSidecarFileId: acts("review1.json"),
-    readPendingSidecarFile: acts(sentinels.mariPendingReview),
   },
   "mari-transform-sandbox": {
     runMariTransformSandbox: acts({
