@@ -145,7 +145,8 @@ final class MainViewController: UIViewController {
         #if DEBUG
         if #available(iOS 17.4, *), let phone = phone as? LocalEngine {
             self.phone = nil
-            // In the window until its last changes are written.
+            // In the window until its last changes are written, also when this phone's Engine opens again meanwhile.
+            core = nil
             phone.close { phone.coreView.removeFromSuperview() }
         }
         #endif

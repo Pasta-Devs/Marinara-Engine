@@ -156,12 +156,21 @@ const restart = async () => {
 
 /** Opens the interface on the core, new, and waits for its Home. @param {object} [check] see InterfaceDriver.swift */
 async function open(check = {}) {
+  const before = await driver("/interface/state").catch(() => null);
+  const [starts, unsaved] = [await logged(STARTS), await logged(LAST_SAVE)];
   const openedAt = Date.now();
   asked.length = 0;
   await driver("/interface/open", { script: WATCH(ORIGIN), ...check });
   const drawn = await homeDrawn();
+  // The core before this one writes its last changes before this one starts.
+  if (before?.state === "ready") {
+    await waitFor("the core to start", async () => (await logged(STARTS)) > starts);
+    soft((await logged(LAST_SAVE)) === unsaved, "the core before this one wrote its last changes");
+  }
   return { openedAt, drawn };
 }
+const STARTS = "The Engine on this phone starts";
+const LAST_SAVE = "The core's last save:";
 const homeDrawn = () =>
   waitFor("the interface's Home", () => page.run("window.qcHome"), device ? 180_000 : 30_000, 100);
 
@@ -799,27 +808,28 @@ async function attack() {
   const pages = Object.entries(FRAMES).map(([name, how]) => ({ name, ...how, html: framePage(name) }));
   const ran = await page.run(`(async () => {
     const started = Date.now();
-    const said = { in: [], ran: [], loaded: 0 };
+    const said = { in: [], ran: [] };
     window.qcStays = true;
     addEventListener("message", ({ data }) => {
       const [, what, name] = /^(in|ran) (.*)$/.exec(String(data)) ?? [];
       if (what) said[what].push([name, Date.now() - started]);
     });
     let at = 0;
-    for (const { src, srcdoc, data, blob, sandbox, html } of ${js(pages)}) {
+    for (const { name, src, srcdoc, data, blob, sandbox, html } of ${js(pages)}) {
       const frame = document.createElement("iframe");
       // In sight, as a story's frame is.
       frame.style.cssText = "position:fixed;top:" + (60 + 40 * (at += 1)) + "px;left:0;width:200px;height:40px;z-index:99999";
-      frame.onload = () => { said.loaded += 1; };
       if (sandbox) frame.setAttribute("sandbox", sandbox);
       if (src) frame.src = src;
       if (srcdoc) frame.srcdoc = html;
       if (data) frame.src = "data:text/html;charset=utf-8," + encodeURIComponent(html);
       if (blob) frame.src = URL.createObjectURL(new Blob([html], { type: "text/html" }));
       document.body.append(frame);
+      // One after another. In iOS 27.2, the app's refusal to let a frame navigate the whole page tells the page it is gone
+      // (pagehide, hidden for good, its frames stopped) when another site's frame is starting its process at that moment.
+      for (let tries = 0; !said.ran.some(([ran]) => ran === name) && tries < 300; tries += 1) await new Promise((resolve) => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 500));
     }
-    // A busy runner takes its time, above all when the simulator shows its first keyboard.
-    for (let tries = 0; said.ran.length < ${pages.length} && tries < 1200; tries += 1) await new Promise((resolve) => setTimeout(resolve, 100));
     await new Promise((resolve) => setTimeout(resolve, 3000));
     return { ...said, overMs: Date.now() - started, sight: document.visibilityState };
   })()`);
@@ -831,6 +841,7 @@ async function attack() {
     pages.length,
     "every frame ran",
   );
+  assert.equal(ran.sight, "visible", "the interface stays in sight");
   assert.deepEqual(await page.run("[location.origin, window.qcStays]"), [ORIGIN, true], "the interface stays");
   assert.equal((await api(page, "GET", "/api/lorebooks")).json.length, books, "no frame changed anything");
   return {

@@ -14,7 +14,6 @@ import WebKit
 ///   GET  /interface/state the processes, the core's state and when it was ready, how many files of its own the interface
 ///                         asked for, and the core's requests since the last state: each one's wait and answer time, and whether it came as the interface's own
 ///   GET  /interface/stats what the relay and the core's page hold, now and at most since the last stats
-///   POST /interface/close closes the Engine on this phone
 @available(iOS 17.4, macOS 14.4, *)
 @MainActor
 public final class InterfaceDriver {
@@ -24,8 +23,8 @@ public final class InterfaceDriver {
     private weak var engine: LocalEngine?
     private var requests: [[String: Any]] = []
 
-    /// `make` answers nil when the app holds no Engine. `show` starts the engine and shows its interface; `view` is the
-    /// interface's web view while it shows.
+    /// `make` answers nil when the app holds no Engine. `show` closes the engine that shows, starts the new one and shows
+    /// its interface; `view` is the interface's web view while it shows.
     public init(
         make: @escaping () -> LocalEngine?, show: @escaping (LocalEngine) -> Void, view: @escaping () -> WKWebView?
     ) {
@@ -35,7 +34,6 @@ public final class InterfaceDriver {
     public func answer(_ method: String, _ path: String, _ input: [String: Any], _ reply: @escaping DriverServer.Reply) {
         if (method, path) == ("POST", "/interface/open") {
             guard let engine = make() else { return reply(404, ["error": "The app holds no Engine"]) }
-            self.engine?.close()
             self.engine = engine
             engine.check = .init(
                 leavesRuleOut: input["unguarded"] as? Bool ?? false, leavesPolicyOut: input["noPolicy"] as? Bool ?? false,
@@ -62,9 +60,6 @@ public final class InterfaceDriver {
             requests = []
         case ("GET", "/interface/stats"):
             engine.relay.stats { stats in reply(200, stats ?? ["error": "The core's page did not answer"]) }
-        case ("POST", "/interface/close"):
-            engine.close()
-            reply(200, ["closed": true])
         default:
             reply(404, ["error": "No such request"])
         }

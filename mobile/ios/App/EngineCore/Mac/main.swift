@@ -37,6 +37,7 @@ enum Host {
                 plugins: [files, http], note: note)
         },
         show: { engine in
+            shown?.engine.close()
             engine.onStopped = { note("STOPPED \($0)") }
             let view = InterfaceView(engine)
             shown = view
@@ -82,7 +83,7 @@ final class InterfaceView: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
     /// Each file that was saved: its name, size, SHA-256 and place, as SavedFiles keeps them.
     static var reached: [[String: Any]] = []
     let webView: WKWebView
-    private let engine: LocalEngine
+    let engine: LocalEngine
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ios-interface-\(UUID().uuidString)")
     private var own = true
     private var files: [ObjectIdentifier: URL] = [:]
