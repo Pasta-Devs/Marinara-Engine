@@ -56,10 +56,10 @@ export function securityHeadersHook(_request: FastifyRequest, reply: FastifyRepl
 }
 
 /**
- * What the Android app sends in their place, with its core's answers (core-entry.ts) and with the interface's own files
- * (mobile/build-client.mjs): the interface opens no http: or ws: connection but to its own server. The web view sends a
- * cookie for 127.0.0.1, and with it the secret that guards that server, to every port there. The app refuses such a
- * request itself, but sees neither a WebSocket nor where a redirect leads, and the browser checks this policy for both.
+ * What the phone apps send in their place, with their core's answers (core-entry.ts) and with the interface's own files
+ * (mobile/build-client.mjs): the interface opens no http: or ws: connection but to its own server. Android's web view
+ * sends a cookie for 127.0.0.1, and with it the secret that guards that server, to every port there. The app refuses such
+ * a request itself, but sees neither a WebSocket nor where a redirect leads, and the browser checks this policy for both.
  * The client asks the Engine for everything else.
  */
 export function phoneSecurityHeadersHook(request: FastifyRequest, reply: FastifyReply, done: () => void) {

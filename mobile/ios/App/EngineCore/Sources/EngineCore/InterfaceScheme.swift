@@ -45,13 +45,14 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
         """
     /// Where the page's main frame finds the key, and its first script takes it.
     static let keyName = "marinaraInterfaceKey"
-    /// mobile/core/ios-interface.js describes both headers and what it asks under `app`.
+    /// mobile/core/ios-interface.js describes the headers and what it asks under `app`.
     private static let keyHeader = "x-marinara-interface"
     private static let bodyHeader = "x-marinara-body"
+    nonisolated fileprivate static let streamHeader = "x-marinara-stream"
     private static let app = "/.app/"
     /// What the core is not told: what this class says itself, and what a page cannot know.
     private static let dropped: Set<String> = [
-        keyHeader, bodyHeader, "host", "origin", "referer", "cookie", "content-length", "connection", "transfer-encoding",
+        keyHeader, bodyHeader, streamHeader, "host", "origin", "referer", "cookie", "content-length", "connection", "transfer-encoding",
         "sec-fetch-site", "sec-fetch-mode", "sec-fetch-dest", "sec-fetch-user",
     ]
 
@@ -59,16 +60,20 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
     weak var saves: InterfaceSaves?
     /// The address the main frame goes to, once LocalEngine.decide() let it. Its answer may be a file to save.
     var going: URL?
-    private let files: InterfaceFiles
+    let files: InterfaceFiles
     private let relay: CoreRelay
     private let cookies: CookieJar
     private let note: (String) -> Void
     private var replies: [ObjectIdentifier: CoreReply] = [:]
     /// Bodies whose pieces are on their way, by the id the page's script gave them.
     private var bodies: [String: RequestBody] = [:]
+    /// Event streams the page reads, by the id its script gave them.
+    private var streams: [String: StreamAnswer] = [:]
     /// The names that links gave to what they save, by address.
     private var names: [String: String] = [:]
     private var saving: [ObjectIdentifier: CoreRelay.Exchange] = [:]
+    /// For the checks: how many of the interface's own files were asked for.
+    private(set) var filesAsked = 0
 
     init(key: String, files: InterfaceFiles, relay: CoreRelay, cookies: CookieJar, note: @escaping (String) -> Void) {
         (self.key, self.files, self.relay, self.cookies, self.note) = (key, files, relay, cookies, note)
@@ -96,10 +101,17 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
         if path.hasPrefix(Self.app) { return own ? answerScript(String(path.dropFirst(Self.app.count)), request, reply) : refuse(reply) }
         // The main frame's own load, which alone may end as a saved file.
         let isPage = url == going && request.mainDocumentURL == url
-        if isPage { going = nil }
+        if isPage {
+            going = nil
+            // What the page before this one still read or sent goes with it.
+            streams.values.forEach { $0.leave() }
+            streams = [:]
+            bodies = [:]
+        }
         let bare = String(path.prefix { $0 != "?" })
         guard bare == "/api" || bare.hasPrefix("/api/") else {
             guard reads else { return reply.send(404) }
+            filesAsked += 1
             return files.answer(bare, isPage: isPage, headOnly: method == "HEAD", range: request.value(forHTTPHeaderField: "Range"), reply)
         }
         var headers = self.headers(of: request, path: path, own: own)
@@ -117,7 +129,16 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
         let answer = PageAnswer(reply)
         if own { answer.onCookies = { [weak self] in self?.cookies.take($0, from: path) } }
         if isPage { answer.saveAs = { [weak self] head in self?.file(for: url, head) } }
+        let stream = own ? request.value(forHTTPHeaderField: Self.streamHeader) : nil
+        if let stream {
+            answer.streamAs = { [weak self] in
+                let answer = StreamAnswer { self?.streams[stream] = nil }
+                self?.streams[stream] = answer
+                return answer
+            }
+        }
         let exchange = relay.request(method, path, headers: headers, body: body, to: answer)
+        answer.onLeave = { exchange.cancel() }
         reply.onStop = { exchange.cancel() }
     }
 
@@ -142,10 +163,11 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
         saving[id] = relay.request("GET", path, headers: headers(of: URLRequest(url: url), path: path, own: true), body: nil, to: answer)
     }
 
-    /// The interface goes: what it was saving stops.
+    /// The interface goes: what it was saving or reading stops.
     func close() {
         saving.values.forEach { $0.cancel() }
-        saving = [:]
+        streams.values.forEach { $0.leave() }
+        (saving, streams) = ([:], [:])
     }
 
     /// The file an answer is saved in, named as WebKit names a download: by the link, the answer or the address.
@@ -191,6 +213,12 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
             return reply.send(204)
         }
         let parts = call.split(separator: "?")
+        if parts[0].hasPrefix("stream/") {
+            guard let stream = streams[String(parts[0].dropFirst("stream/".count))] else { return reply.send(410) }
+            guard parts.last == "stop" else { return stream.next(reply) }
+            stream.leave()
+            return reply.send(204)
+        }
         guard parts[0].hasPrefix("body/") else { return reply.send(404) }
         let id = String(parts[0].dropFirst("body/".count))
         let body = take(id)
@@ -220,9 +248,14 @@ private final class PageAnswer: AnswerSink {
     var onCookies: (([String]) -> Void)?
     /// The file to save the answer in, for a load of the main frame.
     var saveAs: ((AnswerHead) -> FileAnswer?)?
+    /// Where an event stream goes, for a request whose sender reads it by calls of its own.
+    var streamAs: (() -> StreamAnswer)?
+    /// Ends the request, once the page has left the stream.
+    var onLeave: (() -> Void)?
     private let reply: CoreReply
     private var headed = false
-    private var file: FileAnswer?
+    /// What takes the rest of the answer in the page's place.
+    private var rest: AnswerSink?
 
     init(_ reply: CoreReply) {
         self.reply = reply
@@ -233,7 +266,7 @@ private final class PageAnswer: AnswerSink {
         // A load of the page that answers with a file, such as the Engine's backup link (which works for one request),
         // is saved from this same answer, and the page stays where it was: WebKit starts no download from this scheme.
         if head.isFile, let file = saveAs?(head) {
-            self.file = file
+            rest = file
             reply.fail(URLError(.cancelled))
             return file.head(head)
         }
@@ -242,24 +275,103 @@ private final class PageAnswer: AnswerSink {
         for (name, value) in head.headers where !["set-cookie", "connection", "transfer-encoding", "keep-alive"].contains(name.lowercased()) {
             headers[name] = headers[name].map { "\($0), \(value)" } ?? value
         }
+        if head.value("content-type")?.hasPrefix("text/event-stream") == true, let stream = streamAs?() {
+            rest = stream
+            stream.onLeave = onLeave
+            headers[InterfaceScheme.streamHeader] = "1"
+            return reply.send(head.status, headers)
+        }
         reply.head(head.status, headers)
     }
 
     func piece(_ bytes: Data, taken: @escaping () -> Void) {
-        if let file { return file.piece(bytes, taken: taken) }
+        if let rest { return rest.piece(bytes, taken: taken) }
         reply.piece(bytes)
         taken()
     }
 
     func end() {
-        if let file { file.end() } else { reply.end() }
+        if let rest { rest.end() } else { reply.end() }
     }
 
     func fail(_ why: String) {
-        if let file { return file.fail(why) }
+        if let rest { return rest.fail(why) }
         guard !headed else { return reply.fail(URLError(.networkConnectionLost)) }
         let json = (try? JSONSerialization.data(withJSONObject: ["error": why])) ?? Data()
         reply.send(502, ["Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store"], json)
+    }
+}
+
+/// An event stream on its way to the page's script, which asks for what has come with one call after another
+/// (stream/<id>). Each call's answer ends: WebKit keeps a piece that reaches the page between two of its reads until the
+/// next piece comes, or the answer's end, so of a reply that streams as one open answer the last words before a pause
+/// came late, now and then or, from a page that reads slowly, most of the time. It also holds a stream back that the page
+/// does not read: the core is asked for more only when the page has taken what there is.
+private final class StreamAnswer: AnswerSink {
+    var onLeave: (() -> Void)?
+    private let over: () -> Void
+    private var waiting: CoreReply?
+    private var bytes = Data()
+    private var taken: [() -> Void] = []
+    private var delivering = false
+    /// 204 once the stream has ended, 502 when it broke off.
+    private var ended: Int?
+
+    init(_ over: @escaping () -> Void) {
+        self.over = over
+    }
+
+    /// The page's call for what comes next, one at a time: 200 with bytes, or the end.
+    func next(_ reply: CoreReply) {
+        waiting = reply
+        // The page itself went.
+        reply.onStop = { [weak self] in self?.leave() }
+        deliver()
+    }
+
+    /// The page reads no more.
+    func leave() {
+        waiting?.send(204)
+        waiting = nil
+        over()
+        if ended == nil { onLeave?() }
+    }
+
+    func head(_ head: AnswerHead) {}
+
+    func piece(_ bytes: Data, taken: @escaping () -> Void) {
+        self.bytes.append(bytes)
+        self.taken.append(taken)
+        deliver()
+    }
+
+    func end() {
+        ended = 204
+        deliver()
+    }
+
+    func fail(_ why: String) {
+        ended = 502
+        deliver()
+    }
+
+    /// Answers the page's call with everything there is: the pieces of one turn of the main thread go together.
+    private func deliver() {
+        guard !delivering, waiting != nil, !bytes.isEmpty || ended != nil else { return }
+        delivering = true
+        DispatchQueue.main.async { [self] in
+            delivering = false
+            guard let reply = waiting else { return }
+            waiting = nil
+            guard bytes.isEmpty else {
+                reply.send(200, ["Cache-Control": "no-store"], bytes)
+                let taken = taken
+                (bytes, self.taken) = (Data(), [])
+                return taken.forEach { $0() }
+            }
+            reply.send(ended ?? 204)
+            over()
+        }
     }
 }
 

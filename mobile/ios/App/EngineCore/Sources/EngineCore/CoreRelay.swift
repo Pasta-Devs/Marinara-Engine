@@ -149,10 +149,12 @@ final class CoreRelay: CorePlugin {
     private var outbox: [Data] = []
     private var delivering = false
 
-    // For the checks: what is held on its way to a sink or to the page, now and at most, and how long each request took.
+    // For the checks: what is held on its way to a sink or to the page, now and at most, when the core was ready, and how
+    // long each request took and whether it was the interface's own.
     private(set) var held = 0
     private(set) var peakHeld = 0
-    var onTimed: ((_ path: String, _ waited: TimeInterval, _ headed: TimeInterval) -> Void)?
+    private(set) var readyAt: Date?
+    var onTimed: ((_ request: String, _ own: Bool, _ waited: TimeInterval, _ headed: TimeInterval) -> Void)?
 
     // MARK: What the rest of the app calls
 
@@ -286,6 +288,7 @@ final class CoreRelay: CorePlugin {
         switch type {
         case "state":
             (state, reason) = (data["state"] as? String ?? "starting", data["reason"] as? String)
+            if state == "ready" { readyAt = Date() }
             return
         case "flushed", "stats":
             // A flush the page made on its own (hidden, unloaded) has no id.
@@ -333,7 +336,7 @@ final class CoreRelay: CorePlugin {
             return
         }
         exchange.sent = true
-        exchange.sentAt = ProcessInfo.processInfo.systemUptime
+        exchange.sentAt = Date().timeIntervalSince1970
         post([
             "t": "request", "id": Int(exchange.id), "method": exchange.method, "path": exchange.path,
             "headers": exchange.headers.map { [$0.0, $0.1.trimmingCharacters(in: CharacterSet(charactersIn: " \t"))] },
@@ -393,7 +396,7 @@ final class CoreRelay: CorePlugin {
         fileprivate private(set) var done = false
 
         private static var made: UInt64 = 0
-        private let madeAt = ProcessInfo.processInfo.systemUptime
+        private let madeAt = Date().timeIntervalSince1970
         private let sink: AnswerSink
         private unowned let relay: CoreRelay
         /// Whether the request can change something, and whether a flush after it was asked for.
@@ -439,8 +442,8 @@ final class CoreRelay: CorePlugin {
         fileprivate func head(_ data: [String: Any]) {
             guard !done, !headed else { return leave("The Engine's core page sent a second head for one request") }
             headed = true
-            let now = ProcessInfo.processInfo.systemUptime
-            relay.onTimed?(path, sentAt - madeAt, now - sentAt)
+            let now = Date().timeIntervalSince1970
+            relay.onTimed?("\(method) \(path)", headers.contains { $0.0 == "Sec-Fetch-Site" }, sentAt - madeAt, now - sentAt)
             let pairs = (data["headers"] as? [[String]] ?? []).filter { $0.count == 2 }.map { (name: $0[0], value: $0[1]) }
             sink.head(AnswerHead(status: (data["status"] as? NSNumber)?.intValue ?? 502, headers: pairs))
             guard !done else { return }

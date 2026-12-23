@@ -6,8 +6,8 @@ import Foundation
 /// that is no file, and a 404 for a script that is gone.
 final class InterfaceFiles {
     private let folder: URL
-    /// What the Engine sends with every answer.
-    private let common: [String: String]
+    /// What the Engine sends with every answer. Only a check changes it, before the page loads.
+    var common: [String: String]
     /// Reads the files, off the main thread, several at a time: the client's start asks for 300.
     private let reader = DispatchQueue(label: "net.marinaraengine.app.interface-files", qos: .userInitiated, attributes: .concurrent)
 

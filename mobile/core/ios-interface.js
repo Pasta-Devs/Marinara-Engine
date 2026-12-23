@@ -9,6 +9,9 @@
 // - It carries bodies. WebKit drops a Blob, a FormData and a stream on the way to the app (#11342), so they go as bytes:
 //   whole in the request when they are small, and else a piece at a time, each read from its file only when the core has
 //   taken the one before. A long text or buffer goes in pieces too, so the app never holds a large body.
+// - It reads event streams, the Engine's replies above all, by one call after another. WebKit holds a piece of an open
+//   answer that comes between two reads back until the next one (InterfaceScheme.swift, StreamAnswer), so a reply would
+//   stop short of its last words at every pause.
 // - It tells the app the name a link with a download attribute gives its file, which WebKit keeps to itself.
 //
 // Nothing here gives the page a way to anything but its own server's answers.
@@ -21,6 +24,8 @@
   const KEY = "X-Marinara-Interface";
   /** On a request whose body comes in pieces: its id and its length, "<id> <bytes>", or "<id>" when nobody knows it. */
   const BODY = "X-Marinara-Body";
+  /** On a request of fetch: the id its answer is read by if it is an event stream; the answer has the header too then. */
+  const STREAM = "X-Marinara-Stream";
   /** The app's own addresses, which the Engine has none under. */
   const APP = "/.app/";
   /** The most bytes of a body in one request: what the app hands the core's page at a time. */
@@ -126,6 +131,45 @@
   /** @param {Carried} carried */
   const bodyHeader = ({ id, length }) => (typeof length === "number" ? `${id} ${length}` : String(id));
 
+  /**
+   * An event stream's answer, whose body comes by calls that each end with what has come.
+   * @param {Response} answer its head, with no body @param {string} id @param {AbortSignal | null} [signal]
+   */
+  const streamed = (answer, id, signal) => {
+    let over = false;
+    const leave = () => {
+      if (over) return;
+      over = true;
+      void tell(`stream/${id}?stop`, "").catch(() => {});
+    };
+    const body = new ReadableStream({
+      start(controller) {
+        const left = () => {
+          leave();
+          controller.error(signal?.reason);
+        };
+        if (signal?.aborted) left();
+        else signal?.addEventListener("abort", left, { once: true });
+      },
+      async pull(controller) {
+        const piece = await tell(`stream/${id}`, "").catch(() => null);
+        const bytes = piece?.status === 200 ? new Uint8Array(await piece.arrayBuffer()) : null;
+        if (over) return;
+        if (bytes) return controller.enqueue(bytes);
+        over = true;
+        if (piece?.status === 204) controller.close();
+        // As WebKit's own fetch ends when a connection drops.
+        else controller.error(new TypeError("Load failed"));
+      },
+      cancel: leave,
+    });
+    const headers = new Headers(answer.headers);
+    headers.delete(STREAM);
+    const whole = new Response(body, { status: answer.status, statusText: answer.statusText, headers });
+    Object.defineProperty(whole, "url", { value: answer.url });
+    return whole;
+  };
+
   /** @param {RequestInfo | URL} input @param {RequestInit} [init] */
   window.fetch = async function fetch(input, init) {
     const request = input instanceof Request ? input : null;
@@ -133,11 +177,15 @@
     const method = (init?.method ?? request?.method ?? "GET").toUpperCase();
     const headers = new Headers(init?.headers ?? request?.headers);
     headers.set(KEY, key);
+    const id = crypto.randomUUID();
+    headers.set(STREAM, id);
+    const read = (/** @type {Response} */ answer) =>
+      answer.headers.has(STREAM) ? streamed(answer, id, init?.signal ?? request?.signal) : answer;
     // The caller's init goes on as it is, its signal above all: WebKit loses the aborts of a signal that is handed on
     // through another Request (#9968).
     /** @type {RequestInit} */
     const sent = { ...init, headers };
-    if (method === "GET" || method === "HEAD") return nativeFetch(input, sent);
+    if (method === "GET" || method === "HEAD") return nativeFetch(input, sent).then(read);
     // A Request's own body is a stream here, whatever it was made from.
     const carried = await carry(init && "body" in init ? init.body : request?.body);
     if (carried.type && !headers.has("Content-Type")) headers.set("Content-Type", carried.type);
@@ -148,7 +196,7 @@
       answer.catch(/** @type {() => void} */ (carried.drop));
       void carried.send();
     }
-    return answer;
+    return answer.then(read);
   };
 
   const { open, send, abort } = XMLHttpRequest.prototype;

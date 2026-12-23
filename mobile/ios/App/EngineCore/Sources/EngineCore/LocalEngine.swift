@@ -8,7 +8,8 @@ import WebKit
 /// build has it: mobile/scripts/check-ios-release.sh fails when a release build holds this file's text or the core's and
 /// the interface's files. The piece that lets a person choose this phone takes the #if away.
 ///
-///   let engine = LocalEngine(files: .init(core: ..., interface: ..., cookies: ...), plugins: [...], note: ...)
+///   if #available(iOS 17.4, *), let files = LocalEngine.Files.app     the core can run on this phone, in this app
+///   let engine = LocalEngine(files: files, plugins: [DeviceFilesPlugin.app, HostHttpPlugin.app], note: ...)
 ///   put engine.coreView in the window, under the interface, and leave it there
 ///   engine.start()
 ///   show `engine` in a view that takes an InterfaceHost
@@ -27,6 +28,15 @@ public final class LocalEngine: InterfaceHost {
         public init(core: URL, interface: URL, cookies: URL) {
             (self.core, self.interface, self.cookies) = (core, interface, cookies)
         }
+
+        /// The app's own, or nil for an app that was built without the Engine.
+        public static var app: Files? {
+            guard let core = Bundle.main.url(forResource: "core", withExtension: nil),
+                  let interface = Bundle.main.url(forResource: "interface", withExtension: nil)
+            else { return nil }
+            let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            return Files(core: core, interface: interface, cookies: support.appendingPathComponent("interface-cookies.plist"))
+        }
     }
 
     /// Why the Engine cannot go on: its page's process ended for the third time in two minutes, or the app could not
@@ -41,7 +51,7 @@ public final class LocalEngine: InterfaceHost {
     let relay = CoreRelay()
     let scheme: InterfaceScheme
     /// mobile/core/ios-interface.js.
-    private let script: String?
+    private let script: String
     private let note: (String) -> Void
     private var ends: [Date] = []
     private var starts = 0
@@ -50,18 +60,18 @@ public final class LocalEngine: InterfaceHost {
     private var rule: WKContentRuleList?
     private var waiting: (() -> Void)?
 
-    /// Nil when the app does not hold the interface. `plugins` are the core page's own: the files and the HTTP.
+    /// Nil when the folders do not hold the Engine. `plugins` are the core page's own: the files and the HTTP.
     public init?(files: Files, plugins: [CorePlugin], note: @escaping (String) -> Void) {
         var bytes = [UInt8](repeating: 0, count: 32)
         guard let interface = InterfaceFiles(folder: files.interface),
+              let script = try? String(contentsOf: files.core.appendingPathComponent("ios-interface.js"), encoding: .utf8),
               SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess
         else { return nil }
-        self.note = note
+        (self.note, self.script) = (note, script)
         page = CorePage(folder: files.core, plugins: plugins + [relay], note: note)
         scheme = InterfaceScheme(
             key: bytes.map { String(format: "%02x", $0) }.joined(), files: interface, relay: relay,
             cookies: CookieJar(file: files.cookies), note: note)
-        script = try? String(contentsOf: files.core.appendingPathComponent("ios-interface.js"), encoding: .utf8)
         page.onEnded = { [weak self] in self?.restart("its process ended") }
         relay.onBroken = { [weak self] in self?.linkBroke() }
     }
@@ -73,7 +83,19 @@ public final class LocalEngine: InterfaceHost {
     /// The core's state (starting, ready or failed) and why it failed.
     public var state: (name: String, reason: String?) { (relay.state, relay.reason) }
 
+    /// How many Engines still write their last changes, and what starts the one after them: two cores never share the
+    /// files.
+    private static var closing = 0
+    private static var next: (() -> Void)?
+    /// Ends this one, with what its last flush said; set while it closes.
+    private var leave: ((String?) -> Void)?
+
     public func start() {
+        guard !stopped else { return }
+        guard Self.closing == 0 else {
+            Self.next = { [weak self] in self?.start() }
+            return
+        }
         note("The Engine on this phone starts")
         starts += 1
         page.load()
@@ -84,16 +106,26 @@ public final class LocalEngine: InterfaceHost {
         relay.flush(done)
     }
 
-    /// The person leaves this phone's Engine: its saves are written, and then its page goes.
-    public func close() {
-        guard !stopped else { return }
-        stopped = true
+    /// The person leaves this phone's Engine: its saves are written, and then its page goes and `done` is called. A page
+    /// that does not answer goes after five seconds.
+    public func close(_ done: @escaping () -> Void = {}) {
         scheme.close()
-        relay.flush { [self] error in
+        guard !stopped else { return done() }
+        stopped = true
+        Self.closing += 1
+        leave = { [self] error in
+            leave = nil
             if let error { note("The core's last save: \(error)") }
             relay.close("The Engine on this phone was closed")
             page.unload()
+            done()
+            Self.closing -= 1
+            guard Self.closing == 0, let next = Self.next else { return }
+            Self.next = nil
+            next()
         }
+        relay.flush { [self] in leave?($0) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.leave?("its page did not answer") }
     }
 
     /// The core's page is gone: what was in flight fails, and the page loads again and says hello, after which the
@@ -130,9 +162,13 @@ public final class LocalEngine: InterfaceHost {
     public func attach(to configuration: WKWebViewConfiguration) {
         configuration.setURLSchemeHandler(scheme, forURLScheme: InterfaceScheme.name)
         let scripts = configuration.userContentController
-        for source in ["window.\(InterfaceScheme.keyName) = '\(scheme.key)'", script ?? ""] {
+        for source in ["window.\(InterfaceScheme.keyName) = '\(scheme.key)'", script] {
             scripts.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
+        #if DEBUG
+        if check.leavesPolicyOut { scheme.files.common["Content-Security-Policy"] = nil }
+        scripts.addUserScript(WKUserScript(source: check.script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        #endif
         // Made anew each time: a rule kept from another version of the app would be another rule.
         WKContentRuleListStore.default().compileContentRuleList(
             forIdentifier: "interface", encodedContentRuleList: InterfaceScheme.rule
@@ -143,7 +179,11 @@ public final class LocalEngine: InterfaceHost {
                 return stop("load_failed")
             }
             self.rule = rule
-            if !leavesRuleOut { scripts.add(rule) }
+            #if DEBUG
+            if !check.leavesRuleOut { scripts.add(rule) }
+            #else
+            scripts.add(rule)
+            #endif
             ready()
         }
     }
@@ -177,8 +217,17 @@ public final class LocalEngine: InterfaceHost {
         return .allow
     }
 
-    /// For the checks: leaves the rule out, so that only the key and decide() stand between a frame and the core. Set it
-    /// before attach().
-    var leavesRuleOut = false
+    #if DEBUG
+    /// What a check changes, before attach().
+    struct Check {
+        /// Leaves the rule out, so that only the key and decide() stand between a frame and the core.
+        var leavesRuleOut = false
+        /// Leaves the client's content security policy out, which lets no other site's frame load.
+        var leavesPolicyOut = false
+        /// Runs in the interface's main frame before its own scripts.
+        var script = ""
+    }
+    var check = Check()
+    #endif
 }
 #endif

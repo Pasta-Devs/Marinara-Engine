@@ -1,11 +1,12 @@
 // @ts-check
 // What the emulator checks that drive the Engine's core in the Android app share (emulator-core.mjs and
 // emulator-interface.mjs): adb, the debug build's driver (CoreDriver.java), the app's pages through Chrome DevTools,
-// memory, and a stand-in provider for the core's model calls. No npm dependencies.
+// and memory. What the iPhone's checks use too is in interface-cases.mjs. No npm dependencies.
 import { execFileSync } from "node:child_process";
-import { once } from "node:events";
-import { createServer } from "node:http";
 import { connect } from "node:net";
+import { round, sleep, spread, startProvider, TICKER, waitFor } from "./interface-cases.mjs";
+
+export { round, sleep, spread, startProvider, TICKER, waitFor };
 
 export const PACKAGE = "net.marinaraengine.app";
 export const ACTIVITY = `${PACKAGE}/.MainActivity`;
@@ -15,32 +16,8 @@ export const ADB = process.env.ADB ?? "adb";
 /** The emulator's name for this machine. */
 export const HOST = "10.0.2.2";
 
-/** @param {number} ms */
-export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /** @param {string[]} args */
 export const adb = (...args) => execFileSync(ADB, args, { encoding: "utf8", timeout: 120_000, maxBuffer: 64e6 }).trim();
-/** @param {number} value */
-export const round = (value, places = 1) => Math.round(value * 10 ** places) / 10 ** places;
-
-/**
- * @template T
- * @param {string} what @param {() => T | Promise<T>} test
- * @returns {Promise<NonNullable<T>>}
- */
-export async function waitFor(what, test, timeoutMs = 90_000, everyMs = 250) {
-  const end = Date.now() + timeoutMs;
-  let lastError;
-  while (Date.now() < end) {
-    try {
-      const value = await test();
-      if (value) return /** @type {NonNullable<T>} */ (value);
-    } catch (error) {
-      lastError = error;
-    }
-    await sleep(everyMs);
-  }
-  throw new Error(`Timed out waiting for ${what}${lastError instanceof Error ? ` (${lastError.message})` : ""}`);
-}
 
 // The driver
 
@@ -265,21 +242,6 @@ export async function hasPage(origin, port) {
   );
 }
 
-/** A 10 ms timer on a page that keeps its longest pause since the last reset. */
-export const TICKER = `window.qcTicker = (() => {
-  let last = performance.now(), worst = 0, count = 0;
-  setInterval(() => {
-    const now = performance.now();
-    worst = Math.max(worst, now - last);
-    last = now;
-    count += 1;
-  }, 10);
-  return {
-    reset() { worst = 0; count = 0; last = performance.now(); return true; },
-    read() { return { worst: Math.round(worst), count }; },
-  };
-})(), true`;
-
 // Memory
 
 /** A process's total PSS in MiB. @param {string} which a package or a pid */
@@ -305,88 +267,3 @@ export function memory() {
   const renderer = found.reduce((sum, process) => sum + pssMiB(process.pid), 0);
   return { app, renderer, total: app + renderer, renderers: found.length };
 }
-
-// The stand-in provider
-
-/**
- * An OpenAI-compatible provider on this machine. The tag that comes last in the last user message decides the reply
- * (the Engine joins the user messages that got no reply, so a chat's cancelled turns come before the new one).
- * "[pieces]": 20 pieces 200 ms apart, each " p<index>@<ms since 1970>;". "[endless]": a piece every 150 ms until the
- * core leaves. Anything else: "ok".
- */
-export async function startProvider() {
-  /** @type {Array<{ prompt: string, startedAt: number, sent: number[], closedAt: number | null, finished: boolean }>} */
-  const calls = [];
-  const server = createServer(async (request, response) => {
-    const path = new URL(request.url ?? "/", "http://provider").pathname;
-    let raw = "";
-    for await (const part of request) raw += part;
-    const call = {
-      prompt: "",
-      startedAt: Date.now(),
-      sent: /** @type {number[]} */ ([]),
-      closedAt: /** @type {number | null} */ (null),
-      finished: false,
-    };
-    response.on("close", () => {
-      call.closedAt = Date.now();
-      call.finished = response.writableFinished;
-    });
-    if (path.endsWith("/models")) {
-      response.writeHead(200, { "content-type": "application/json" });
-      return response.end(JSON.stringify({ data: [{ id: "qc-model", context_length: 32_768 }] }));
-    }
-    if (!path.endsWith("/chat/completions")) return response.writeHead(404).end();
-    const body = raw ? JSON.parse(raw) : {};
-    const last = [...(body.messages ?? [])]
-      .reverse()
-      .find((/** @type {{ role?: string }} */ message) => message.role === "user");
-    call.prompt = JSON.stringify(last?.content ?? "");
-    calls.push(call);
-    if (!body.stream) {
-      response.writeHead(200, { "content-type": "application/json" });
-      return response.end(
-        JSON.stringify({
-          choices: [{ index: 0, message: { role: "assistant", content: "ok" }, finish_reason: "stop" }],
-        }),
-      );
-    }
-    const event = (/** @type {string} */ content, finish = false) =>
-      `data: ${JSON.stringify({ choices: [{ index: 0, delta: finish ? {} : { content }, finish_reason: finish ? "stop" : null }] })}\n\n`;
-    response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
-    response.flushHeaders();
-    const endless = call.prompt.lastIndexOf("[endless]");
-    const pieces = call.prompt.lastIndexOf("[pieces]");
-    if (endless > pieces) {
-      for (let index = 0; !response.destroyed; index += 1) {
-        const at = Date.now();
-        call.sent.push(at);
-        response.write(event(` e${index}@${at};`));
-        await sleep(150);
-      }
-      return;
-    }
-    if (pieces > endless) {
-      for (let index = 0; index < 20 && !response.destroyed; index += 1) {
-        await sleep(200);
-        const at = Date.now();
-        call.sent.push(at);
-        response.write(event(` p${index}@${at};`));
-      }
-    } else {
-      response.write(event("ok"));
-    }
-    response.write(event("", true));
-    response.end("data: [DONE]\n\n");
-  });
-  server.listen(0, "0.0.0.0");
-  await once(server, "listening");
-  const { port } = /** @type {import("node:net").AddressInfo} */ (server.address());
-  return { port, calls, close: () => (server.closeAllConnections(), server.close()) };
-}
-
-/** The median and worst of some numbers. @param {number[]} times */
-export const spread = (times) => {
-  const sorted = [...times].sort((a, b) => a - b);
-  return { median: round(sorted[Math.floor(sorted.length / 2)] ?? NaN), worst: round(sorted.at(-1) ?? NaN) };
-};

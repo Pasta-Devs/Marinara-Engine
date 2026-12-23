@@ -5,45 +5,45 @@ import WebKit
 /// What mobile/scripts/ios-interface.mjs asks of the Engine on this phone, through the driver (DriverServer), in debug
 /// builds only:
 ///
-///   POST /interface/open  {"unguarded": bool}  starts the core and shows the interface on it, in the place of one before.
-///                         With "unguarded" the content rule for frames is left out, so that a check sees what the rest
-///                         holds back on its own
-///   POST /interface/js    {"script": "<a function body>", "given": "<a text for it>"}  runs it in the interface
-///   GET  /interface/state the processes, the core's state, and each request's wait and answer time since the last state
+///   POST /interface/open  {"unguarded": bool, "noPolicy": bool, "script": "..."}  starts the core and shows the interface
+///                         on it, in the place of one before. "unguarded" leaves the content rule for frames out, so that a
+///                         check sees what the rest holds back on its own, and "noPolicy" the client's content security
+///                         policy, which lets no other site's frame load. "script" runs in the page before its own
+///   POST /interface/js    {"script": "<a function body>", "given": "<a text for it>", "page": "core"}  runs it in the
+///                         interface, or with "page" in the core's page
+///   GET  /interface/state the processes, the core's state and when it was ready, how many files of its own the interface
+///                         asked for, and the core's requests since the last state: each one's wait and answer time, and whether it came as the interface's own
 ///   GET  /interface/stats what the relay and the core's page hold, now and at most since the last stats
-///   POST /interface/kill  {"page": "core" | "interface"}  ends that page's process, as iOS does when memory runs short
 ///   POST /interface/close closes the Engine on this phone
 @available(iOS 17.4, macOS 14.4, *)
 @MainActor
 public final class InterfaceDriver {
-    private let files: LocalEngine.Files?
-    private let plugins: [CorePlugin]
-    private let note: (String) -> Void
+    private let make: () -> LocalEngine?
     private let show: (LocalEngine) -> Void
     private let view: () -> WKWebView?
     private weak var engine: LocalEngine?
     private var requests: [[String: Any]] = []
 
-    /// `files` are nil when the app holds no Engine. `show` starts the engine and shows its interface; `view` is the
+    /// `make` answers nil when the app holds no Engine. `show` starts the engine and shows its interface; `view` is the
     /// interface's web view while it shows.
     public init(
-        files: LocalEngine.Files?, plugins: [CorePlugin], note: @escaping (String) -> Void,
-        show: @escaping (LocalEngine) -> Void, view: @escaping () -> WKWebView?
+        make: @escaping () -> LocalEngine?, show: @escaping (LocalEngine) -> Void, view: @escaping () -> WKWebView?
     ) {
-        (self.files, self.plugins, self.note, self.show, self.view) = (files, plugins, note, show, view)
+        (self.make, self.show, self.view) = (make, show, view)
     }
 
     public func answer(_ method: String, _ path: String, _ input: [String: Any], _ reply: @escaping DriverServer.Reply) {
         if (method, path) == ("POST", "/interface/open") {
-            guard let files, let engine = LocalEngine(files: files, plugins: plugins, note: note) else {
-                return reply(404, ["error": "The app holds no Engine"])
-            }
+            guard let engine = make() else { return reply(404, ["error": "The app holds no Engine"]) }
             self.engine?.close()
             self.engine = engine
-            engine.leavesRuleOut = input["unguarded"] as? Bool ?? false
-            engine.relay.onTimed = { [weak self] path, waited, headed in
+            engine.check = .init(
+                leavesRuleOut: input["unguarded"] as? Bool ?? false, leavesPolicyOut: input["noPolicy"] as? Bool ?? false,
+                script: input["script"] as? String ?? "")
+            requests = []
+            engine.relay.onTimed = { [weak self] request, own, waited, headed in
                 guard let self, requests.count < 2000 else { return }
-                requests.append(["path": path, "waitedMs": waited * 1000, "headedMs": headed * 1000])
+                requests.append(["request": request, "own": own, "waitedMs": waited * 1000, "headedMs": headed * 1000])
             }
             show(engine)
             return reply(200, ["opened": true])
@@ -51,20 +51,17 @@ public final class InterfaceDriver {
         guard let engine, let view = view() else { return reply(404, ["error": "The interface is not open"]) }
         switch (method, path) {
         case ("POST", "/interface/js"):
-            DriverServer.run(input, in: view, reply)
+            DriverServer.run(input, in: input["page"] as? String == "core" ? engine.coreView : view, reply)
         case ("GET", "/interface/state"):
             reply(200, [
                 "app": Int(getpid()), "core": Self.process(of: engine.coreView), "interface": Self.process(of: view),
                 "state": engine.state.name, "reason": engine.state.reason ?? "", "address": view.url?.absoluteString ?? "",
+                "readyAt": (engine.relay.readyAt?.timeIntervalSince1970 ?? 0) * 1000, "filesAsked": engine.scheme.filesAsked,
                 "requests": requests,
             ])
             requests = []
         case ("GET", "/interface/stats"):
             engine.relay.stats { stats in reply(200, stats ?? ["error": "The core's page did not answer"]) }
-        case ("POST", "/interface/kill"):
-            let kill = NSSelectorFromString("_killWebContentProcess")
-            (input["page"] as? String == "core" ? engine.coreView : view).perform(kill)
-            reply(200, ["killed": true])
         case ("POST", "/interface/close"):
             engine.close()
             reply(200, ["closed": true])
