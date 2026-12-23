@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
   EXPERIENCE_FILE_CONTENT_TYPE,
   isInstalledCapabilityReady,
@@ -261,6 +261,11 @@ const installedPackagesQuery = {
   queryKey: capabilityPackageKeys.installed(),
   queryFn: () => api.get<InstalledCapabilityPackage[]>("/capability-packages/installed"),
 };
+/** The installed packages a phone cannot run, which a computer's backup brought. None if the list cannot be read. */
+const packagesOffOnPhone = async (queryClient: QueryClient) => {
+  const installed = await queryClient.fetchQuery(installedPackagesQuery).catch(() => []);
+  return new Set(installed.filter((item) => !runsOnPhone(item)).map((item) => item.id));
+};
 
 export function useCapabilityCatalog(enabled = true) {
   return useQuery({
@@ -292,10 +297,8 @@ export function useCapabilityAgentRegistry(enabled = true) {
     queryFn: async () => {
       let agents = await api.get<BuiltInAgentManifest[]>("/capability-packages/agents");
       if (RUNS_ON_PHONE) {
-        // A computer's backup can bring a package the phone cannot run; its agents stay out of every list, as before
-        // the package was installed. Without the list of packages, every agent stays.
-        const installed = await queryClient.fetchQuery(installedPackagesQuery).catch(() => []);
-        const off = new Set(installed.filter((item) => !runsOnPhone(item)).map((item) => item.id));
+        // The agents of a package the phone cannot run stay out of every list, as before the package was installed.
+        const off = await packagesOffOnPhone(queryClient);
         const isOff = (agent: BuiltInAgentManifest) => off.has(agent.packageId ?? agent.id);
         agentsOffOnPhone.clear();
         for (const { id } of agents.filter(isOff)) agentsOffOnPhone.add(id);
@@ -472,9 +475,15 @@ export function useInstalledCapabilityPackages(enabled = true, every = false) {
 }
 
 export function usePendingCapabilityPackageUpdates(enabled = true) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: capabilityPackageKeys.pendingUpdates(),
-    queryFn: () => api.get<CapabilityPackageUpdate[]>("/capability-packages/updates/pending"),
+    queryFn: async () => {
+      const updates = await api.get<CapabilityPackageUpdate[]>("/capability-packages/updates/pending");
+      if (!RUNS_ON_PHONE || updates.length === 0) return updates;
+      const off = await packagesOffOnPhone(queryClient);
+      return updates.filter(({ id }) => !off.has(id));
+    },
     enabled,
     staleTime: 5 * 60_000,
     retry: 1,

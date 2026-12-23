@@ -186,6 +186,22 @@ const agentsFromBackup = (agents: Array<{ id: string; name: string; settings?: u
   ),
 });
 
+/** What a computer's backup brought: an agent a phone runs, and two it does not. */
+const AGENTS_LEFT = agentsFromBackup([
+  { id: "spotify", name: "Music DJ" },
+  { id: "haptic", name: "Haptic Feedback" },
+  { id: "chess", name: "Chess", server: true },
+]);
+/** An update of an installed agent, as the server offers it. */
+const update = (id: string, name: string) => ({
+  id,
+  name,
+  installedVersion: "1.0.0",
+  version: "1.1.0",
+  artifactSha256: "0".repeat(64),
+  restartRequired: false,
+});
+
 const SCREENS: Screen[] = [
   {
     name: "Home",
@@ -300,13 +316,22 @@ const SCREENS: Screen[] = [
   },
   {
     name: "the agents a computer left",
-    saved: agentsFromBackup([
-      { id: "spotify", name: "Music DJ" },
-      { id: "haptic", name: "Haptic Feedback" },
-      { id: "chess", name: "Chess", server: true },
-    ]),
+    saved: AGENTS_LEFT,
     open: (page) => openPanel(page, "Agents"),
     stays: text("Lantern Keeper"),
+    hidden: [text("Haptic Feedback"), text("Chess")],
+  },
+  {
+    name: "the updates of the agents a computer left",
+    saved: {
+      ...AGENTS_LEFT,
+      "/api/capability-packages/updates/pending": [
+        update("spotify", "Music DJ"),
+        update("haptic", "Haptic Feedback"),
+        update("chess", "Chess"),
+      ],
+    },
+    stays: text("Music DJ"),
     hidden: [text("Haptic Feedback"), text("Chess")],
   },
   {
