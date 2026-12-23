@@ -184,6 +184,34 @@ export function lightenDrawing() {
 export const frames = () =>
   Number(/Total frames rendered: (\d+)/.exec(adb("shell", "dumpsys", "gfxinfo", PACKAGE))?.[1]);
 
+/**
+ * Runs `work`, and answers how often the app drew a frame meanwhile, in ms, or null when it drew none.
+ * @template T
+ * @param {() => Promise<T>} work
+ */
+export async function whileDrawing(work) {
+  const [before, started] = [frames(), Date.now()];
+  const result = await work();
+  const drawn = frames() - before;
+  return { result, frameMs: drawn ? round((Date.now() - started) / drawn) : null };
+}
+
+/** Puts something small on a page that turns without end, as a button's spinner does, or takes it away. @param {{ run: (code: string) => Promise<any> }} page @param {boolean} on */
+export async function turn(page, on) {
+  await page.run(`(() => {
+    document.getElementById("qc-turning")?.remove();
+    if (!${on}) return true;
+    const one = document.createElement("div");
+    one.id = "qc-turning";
+    Object.assign(one.style, { position: "fixed", top: "50%", left: "50%", width: "24px", height: "24px", zIndex: 9999,
+      border: "3px solid #fff", borderTopColor: "transparent", borderRadius: "50%" });
+    document.body.append(one);
+    one.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 1000, iterations: Infinity });
+    return true;
+  })()`);
+  await sleep(1_000);
+}
+
 /** @param {string[]} extras */
 export const startApp = (...extras) => adb("shell", "am", "start", "-W", "-n", ACTIVITY, ...extras);
 export const pidOf = () => {

@@ -14,8 +14,8 @@
 // - while a script on the connect screen runs for 2 seconds, three times: the app's web views share one renderer
 //   process, and pages in it share its main thread;
 // - while something turns on the connect screen, which makes Android draw frame after frame.
-// Then it opens the Engine's interface on the real core, and times a request through the relay and messages to the UI
-// thread with something turning on Home and with nothing.
+// One more way is timed beside them: the worker fetches a small file of the page's own, which the app answers through
+// shouldInterceptRequest. emulator-interface.mjs times a request to the real core with something turning on Home.
 // It reports. It fails only when it could not measure: how long is too long is for the change that shortens a wait.
 // The numbers come from an emulator on a PC processor, drawn as in emulator-interface.mjs: they compare the ways with
 // each other. It prints a table and writes channels.json to --out.
@@ -28,27 +28,25 @@ import { parseArgs } from "node:util";
 import {
   adb,
   clockOffset,
-  deviceNow,
   driver,
   forwardDriver,
-  frames,
   HOST,
   lightenDrawing,
   openPage,
   PACKAGE,
-  ready,
   request,
   round,
   sleep,
   spread,
   startApp,
   state,
+  turn,
   waitFor,
+  whileDrawing,
 } from "./emulator-kit.mjs";
 
 const CORE_ORIGIN = "https://marinara-core.invalid";
 const APP_ORIGIN = "https://localhost";
-const INTERFACE = "http://127.0.0.1:27860";
 /** How long each part measures, and how long the UI thread or a script is held. */
 const PART_MS = 14_000;
 const HOLD_MS = 2_000;
@@ -91,6 +89,7 @@ const WAYS = {
   portAppToPage: "Port on the page's main thread: app to page",
   portWorkerToApp: "Port in the core's worker: worker to app",
   portAppToWorker: "Port in the core's worker: app to worker",
+  ownFile: "A file of the core's page, fetched by its worker",
 };
 /** @typedef {Record<string, Array<[number, number]>>} Waits when each message was sent, on the device's clock, and how long it took */
 
@@ -111,7 +110,7 @@ async function measure(work) {
   assert.equal(trailer.error, null, trailer.error);
   const text = body.toString("latin1");
   const line = text.indexOf("\n");
-  const { fileCalls, httpPieces, port: inWorker } = JSON.parse(text.slice(line + 1));
+  const { fileCalls, httpPieces, ownFiles, port: inWorker } = JSON.parse(text.slice(line + 1));
   const onPage = await core.run("globalThis.qcPort");
   // Each time in the answer reached the app with the read that held its last byte.
   /** @type {Array<[number, number]>} */
@@ -134,6 +133,7 @@ async function measure(work) {
     portAppToPage: between(onPage.pushes),
     portWorkerToApp: between(inWorker.echoes),
     portAppToWorker: between(inWorker.pushes),
+    ownFile: between(ownFiles),
   };
   for (const [way, list] of Object.entries(waits)) assert.ok(list.length > 20, `${way} was timed (${list.length})`);
   return { waits, result };
@@ -156,26 +156,6 @@ const duringHolds = (waits, holds) =>
       }),
     ]),
   );
-
-/** Runs `work`, and answers how often the app drew a frame meanwhile, in ms, or null when it drew none. @param {() => Promise<any>} work */
-async function whileDrawing(work) {
-  const [before, started] = [frames(), Date.now()];
-  const result = await work();
-  const drawn = frames() - before;
-  return { result, frameMs: drawn ? round((Date.now() - started) / drawn) : null };
-}
-
-/** Something small that turns on a page without end, as a button's spinner does, and what stops it. */
-const TURN = `(() => {
-  const one = document.createElement("div");
-  one.id = "qc-turning";
-  Object.assign(one.style, { position: "fixed", top: "50%", left: "50%", width: "24px", height: "24px", zIndex: 9999,
-    border: "3px solid #fff", borderTopColor: "transparent", borderRadius: "50%" });
-  document.body.append(one);
-  one.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 1000, iterations: Infinity });
-  return true;
-})()`;
-const STILL = `document.getElementById("qc-turning").remove(), true`;
 
 say(`installing ${apk}`);
 adb("install", "-r", apk);
@@ -243,10 +223,9 @@ say(`a script on the connect screen running for ${HOLD_MS} ms, ${HOLDS} times`);
 
 say("something turning on the connect screen");
 {
-  await app.run(TURN);
-  await sleep(1_000);
+  await turn(app, true);
   const { waits, result } = await measure(() => whileDrawing(() => driver({ cmd: "posts", ms: 6_000 })));
-  await app.run(STILL);
+  await turn(app, false);
   report.turning = { frameMs: result.frameMs, ...spreads(waits) };
   report.turning.ordinaryPost = spread(result.result.ordinary);
   report.turning.asynchronousPost = spread(result.result.asynchronous);
@@ -254,54 +233,6 @@ say("something turning on the connect screen");
 }
 core.close();
 app.close();
-
-say("the Engine's interface on the real core: Home still, then with something turning on it");
-{
-  const after = await deviceNow();
-  startApp("--es", "core", "interface");
-  await ready(after);
-  const home = await openPage(`${INTERFACE}/`, 9346);
-  await waitFor(
-    "the interface's Home",
-    () =>
-      home.run(
-        `Boolean(document.querySelector('[aria-label="Home"]')) && (document.getElementById("root")?.innerText.trim().length ?? 0) > 20`,
-      ),
-    120_000,
-  );
-  await sleep(5_000);
-  const sample = async () => {
-    const { result: posts, frameMs } = await whileDrawing(() => driver({ cmd: "posts", ms: 6_000 }));
-    const health = await driver({
-      cmd: "bench",
-      path: "/api/health",
-      count: 20,
-      headers: [["accept", "application/json"]],
-    });
-    return {
-      frameMs,
-      ordinaryPost: spread(posts.ordinary),
-      asynchronousPost: spread(posts.asynchronous),
-      request: spread(health.times),
-    };
-  };
-  // Home's own decorations move until 30 seconds without input: stopped here, so that "still" is still.
-  await home.run(`(() => {
-    const one = document.createElement("style");
-    one.textContent = "* { animation: none !important; transition: none !important; }";
-    document.head.append(one);
-    return true;
-  })()`);
-  await sleep(1_000);
-  report.homeStill = await sample();
-  await home.run(TURN);
-  await sleep(1_000);
-  report.homeTurning = await sample();
-  await home.run(STILL);
-  note(`still: ${JSON.stringify(report.homeStill)}`);
-  note(`turning: ${JSON.stringify(report.homeTurning)}`);
-  home.close();
-}
 
 startApp("--es", "core", "stop");
 await sleep(1_000);
@@ -323,14 +254,9 @@ for (const [way, name] of Object.entries(WAYS)) {
   );
   console.log(`| ${name} | ${pair(report.still[way])} | ${held} | ${script} | ${pair(report.turning[way])} |`);
 }
-console.log("\n| Home on the real core, in ms: median / longest | Still | Something turning |\n| --- | --- | --- |");
-console.log(`| A frame every | ${report.homeStill.frameMs ?? "none drawn"} | ${report.homeTurning.frameMs} |`);
-for (const [key, name] of [
-  ["request", "GET /api/health through the relay"],
-  ["ordinaryPost", "An ordinary message to the UI thread"],
-  ["asynchronousPost", "An asynchronous message to the UI thread"],
-]) {
-  console.log(`| ${name} | ${pair(report.homeStill[key])} | ${pair(report.homeTurning[key])} |`);
-}
+console.log(
+  `| An ordinary / an asynchronous message to the UI thread | | | | ` +
+    `${pair(report.turning.ordinaryPost)}, ${pair(report.turning.asynchronousPost)} |`,
+);
 say("measured");
 process.exit(0);

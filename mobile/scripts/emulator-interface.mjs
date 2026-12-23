@@ -11,6 +11,7 @@
 //   drawn, and how long the client's first API requests waited for a connection;
 // - leaving for the connect screen takes the secret out of the web view, and a new process makes a new one;
 // - at Home with nothing happening: memory, then the processor time of a minute and what used it;
+// - the same Home still, then with something turning on it: how long a request to the core takes;
 // - in the client: a chat whose reply streams in from the provider, a picture that goes up and comes back, a backup
 //   (the link that works once) and a profile saved to Downloads, the system bars' colours, the microphone, a link to
 //   another site, Back;
@@ -56,7 +57,9 @@ import {
   startProvider,
   state,
   TICKER,
+  turn,
   waitFor,
+  whileDrawing,
 } from "./emulator-kit.mjs";
 
 const APP_ORIGIN = "https://localhost";
@@ -562,6 +565,23 @@ await part("idle", "Home with nothing happening", async () => {
   };
   note(JSON.stringify(report.idle));
   page = await attach(`${INTERFACE}/`);
+});
+
+// Every message between the core and the app crosses the UI thread, which draws the page (emulator-channels.mjs).
+await part("turning", "the same Home still, then with something turning on it: a request to the core", async () => {
+  const sample = async () => {
+    const { result, frameMs } = await whileDrawing(async () => ({
+      health: await driver({ cmd: "bench", path: "/api/health", count: 20, headers: [["accept", "application/json"]] }),
+      posts: await driver({ cmd: "posts", ms: 3_000 }),
+    }));
+    return { frameMs, requestMs: spread(result.health.times), messageToUiThreadMs: spread(result.posts.ordinary) };
+  };
+  const still = await sample();
+  await turn(page, true);
+  const turning = await sample();
+  await turn(page, false);
+  report.turning = { still, turning };
+  note(JSON.stringify(report.turning));
 });
 
 await part("chat", "in the client: a chat whose reply streams in from the provider", async () => {
