@@ -1122,10 +1122,16 @@ await runNamedCases([
       backend.refuseWrite = null;
       await assert.rejects(handle.write(B("2;")), { code: "EIO", syscall: "write" });
       assert.equal(stored(), "old;fir");
+      // A write elsewhere in the file does not tell where it ends.
+      const other = await phone.fsp.open(path, "r+");
+      await other.write(B("O"), 0, 1, 0);
+      await assert.rejects(handle.write(B("2;")), { code: "EIO", syscall: "write" });
+      assert.equal(stored(), "Old;fir");
       backend.refuse = null;
       await handle.write(B("3;"));
+      await other.close();
       await handle.close();
-      assert.equal(stored(), "old;fir3;");
+      assert.equal(stored(), "Old;fir3;");
       await assertLayerShowsStorage(phone, backend);
     },
   },

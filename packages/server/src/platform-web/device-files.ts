@@ -1866,7 +1866,9 @@ export function writeFilePart(ref: FileRef, position: number | Cursor | "end", b
     }
     // A part past the end of an empty file leaves zeros before it.
     const head = from === 0 ? bytes[0] : before.size === 0 ? 0 : before.contents?.head;
-    changedInPlace(current, at, before, Math.max(before.size, from + bytes.byteLength), head);
+    // A size in doubt stays so: these bytes do not tell where the file ends.
+    const error = inDoubt(current, at) ? before.error : undefined;
+    changedInPlace(current, at, before, Math.max(before.size, from + bytes.byteLength), head, error);
     if (typeof position === "object") position.at += bytes.byteLength;
   });
 }
@@ -1929,7 +1931,14 @@ export function stopWriting(ref: FileRef): Promise<void> {
 }
 
 /** Storage took a change of the file at `at` in place: its confirmed entry has the new size, bytes not yet seen. */
-function changedInPlace(current: State, at: string, before: Entry, size: number, head: number | undefined) {
+function changedInPlace(
+  current: State,
+  at: string,
+  before: Entry,
+  size: number,
+  head: number | undefined,
+  error?: FsError,
+) {
   const entry: Entry = {
     folder: false,
     size,
@@ -1937,6 +1946,7 @@ function changedInPlace(current: State, at: string, before: Entry, size: number,
     birthtimeMs: before.birthtimeMs,
     ino: before.ino,
     contents: { heldBy: 0, sending: 0, head },
+    error,
   };
   // Nothing waits, so what the core sees is the confirmed state.
   if (current.waiting.size === 0) show(current, at, entry, false);
