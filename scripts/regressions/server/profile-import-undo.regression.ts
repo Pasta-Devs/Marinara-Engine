@@ -889,6 +889,12 @@ try {
   assert.equal((await importProfile(withPictures.body, true)).statusCode, 200);
   assert.equal(lastPreview.imported.files, 0, "with none missing, the list isn't counted as missing either");
 
+  // An import before #11455 left the pictures without a list: the same profile again puts their entries back.
+  await setPictures([recent, early]);
+  await fs.rm(mariList);
+  assert.equal((await importProfile(withPictures.body, true)).statusCode, 200);
+  await assertPictures([recent, early], "pictures already here are listed again");
+
   // The list keeps 200. An import keeps the newest; its undo puts back the ones it pushed out. With "Keep my current
   // versions" there is no undo, so the ones here stay.
   const ownList = Array.from({ length: 200 }, (_, index) =>
