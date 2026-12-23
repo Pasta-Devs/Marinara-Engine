@@ -196,36 +196,23 @@ interface PromptSelection {
   ownCacheMarker?: boolean;
 }
 
-const CACHE_REFRESH_PROMPT = "Reply with a single dot and nothing else.";
-
-/**
- * The turns that only restart the cache's time. Claude Code cannot ask for no reply, so a short throwaway turn goes
- * after the cached part and what follows that part, which would be paid in full, stays out. Two filler turns keep the
- * marked message where it was: not the last of the history, with a change of sides after it.
- */
-function cutToCachedTurns(messages: ChatMessage[]): ChatMessage[] {
-  const ask: ChatMessage = { role: "user", content: CACHE_REFRESH_PROMPT };
-  const anchor = historyCacheAnchorIndex(messages);
-  if (anchor < 0 || messages.slice(anchor).some((message) => message.role === "system")) {
-    // Claude Code's own marker sits on the turn before the last one.
-    return messages.at(-1)?.role === "user" ? [...messages.slice(0, -1), ask] : [...messages, ask];
-  }
-  const filler: ChatMessage[] = [
-    ...(messages[anchor]!.role === "user" ? [] : [{ role: "user", content: "." } satisfies ChatMessage]),
-    { role: "assistant", content: "." },
-  ];
-  return [...messages.slice(0, anchor + 1), ...filler, ask];
-}
+/** Claude Code cannot be asked for no reply, so restarting the cache's time takes this short throwaway turn. */
+const CACHE_REFRESH_TURN: ChatMessage = { role: "user", content: "Reply with a single dot and nothing else." };
 
 /**
  * Pick the resume path or the fold path for this request, and produce
  * everything the SDK call needs. Resolved per-call so env-var changes take
  * effect on the next request without a restart.
  */
-function selectPromptPath(messages: ChatMessage[], model: string, cacheTtl: CacheControl["ttl"]): PromptSelection {
+function selectPromptPath(
+  messages: ChatMessage[],
+  model: string,
+  cacheTtl: CacheControl["ttl"],
+  keepCacheWarm = false,
+): PromptSelection {
   if (isClaudeSubscriptionResumeEnabled()) {
     try {
-      return buildResumeSelection(messages, model, cacheTtl);
+      return buildResumeSelection(messages, model, cacheTtl, keepCacheWarm);
     } catch (err) {
       // The only realistic failure is creating the scratch working directory
       // on a read-only / permission-locked data dir. Degrade to the fold path
@@ -233,11 +220,18 @@ function selectPromptPath(messages: ChatMessage[], model: string, cacheTtl: Cach
       logger.warn(err, "[claude-subscription] resume path setup failed; using transcript fold for this request");
     }
   }
+  if (keepCacheWarm) throw new Error("The prompt cache can only be kept warm while Claude Code resumes the chat");
   return buildFoldSelection(messages);
 }
 
-function buildResumeSelection(messages: ChatMessage[], model: string, cacheTtl: CacheControl["ttl"]): PromptSelection {
+function buildResumeSelection(
+  messages: ChatMessage[],
+  model: string,
+  cacheTtl: CacheControl["ttl"],
+  keepCacheWarm: boolean,
+): PromptSelection {
   const split = splitHistoryForResume(messages);
+  if (keepCacheWarm) split.current = CACHE_REFRESH_TURN;
   const systemPrompt = extractSystemPrompt(messages);
   if (split.shape === "trailing-assistant-continue") {
     logger.warn(
@@ -263,6 +257,24 @@ function buildResumeSelection(messages: ChatMessage[], model: string, cacheTtl: 
     };
   }
 
+  // The history has no system messages, so its entries line up with it. A host that turned Claude Code's caching off
+  // gets no marker from Marinara either.
+  const hostCachingOff = /^(?:1|true|yes|on)$/iu.test(process.env.DISABLE_PROMPT_CACHING?.trim() ?? "");
+  // With role formatting off, a changing system section after the split goes into the system prompt, ahead of the
+  // marker. Nothing older can be reused then, so Claude Code's own markers stay, which at least serve a swipe.
+  const anchor = historyCacheAnchorIndex(messages);
+  const systemAfterSplit = anchor >= 0 && messages.slice(anchor).some((message) => message.role === "system");
+  const cacheIndex = hostCachingOff || systemAfterSplit ? -1 : splitHistoryCacheIndex(split.history);
+  if (keepCacheWarm && cacheIndex >= 0) {
+    // What follows the marker would be paid in full. Two filler turns keep a change of sides after the marked entry.
+    const marked = split.history[cacheIndex]!;
+    split.history = [
+      ...split.history.slice(0, cacheIndex + 1),
+      ...(marked.role === "assistant" ? [{ role: "user", content: "." } satisfies ChatMessage] : []),
+      { role: "assistant", content: "." },
+    ];
+  }
+
   // Mint a fresh sessionId per request; it keys the in-process SessionStore
   // and is what the SDK resumes by. The SDK calls `sessionStore.load()` once
   // before subprocess spawn, materializes the entries to its own temp JSONL,
@@ -274,14 +286,6 @@ function buildResumeSelection(messages: ChatMessage[], model: string, cacheTtl: 
     { sessionId, cwd, version: SDK_VERSION, gitBranch: "main", permissionMode: "bypassPermissions" },
     model,
   );
-  // The history has no system messages, so its entries line up with it. A host that turned Claude Code's caching off
-  // gets no marker from Marinara either.
-  const hostCachingOff = /^(?:1|true|yes|on)$/iu.test(process.env.DISABLE_PROMPT_CACHING?.trim() ?? "");
-  // With role formatting off, a changing system section after the split goes into the system prompt, ahead of the
-  // marker. Nothing older can be reused then, so Claude Code's own markers stay, which at least serve a swipe.
-  const anchor = historyCacheAnchorIndex(messages);
-  const systemAfterSplit = anchor >= 0 && messages.slice(anchor).some((message) => message.role === "system");
-  const cacheIndex = hostCachingOff || systemAfterSplit ? -1 : splitHistoryCacheIndex(split.history);
   if (cacheIndex >= 0) markHistoryCacheEntry(entries[cacheIndex]!, { type: "ephemeral", ttl: cacheTtl });
   logger.debug(
     "[claude-subscription] resume path: shape=%s sessionId=%s historyLen=%d cacheIndex=%d",
@@ -356,10 +360,11 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
     // Claude Code's defaults: an hour on a plan, 5 minutes on a key.
     const defaultTtl = this.apiKey || process.env.ANTHROPIC_API_KEY ? "5m" : "1h";
     const { promptArg, systemPrompt, resumeSessionId, resumeCwd, sessionStore, ownCacheMarker } = selectPromptPath(
-      options.keepCacheWarm ? cutToCachedTurns(contextFit.messages) : contextFit.messages,
+      contextFit.messages,
       options.model,
       // Marinara's own marker has to name a time.
       promptCacheTtl ?? defaultTtl,
+      options.keepCacheWarm,
     );
 
     const { query } = await loadSdk();
@@ -699,6 +704,7 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
                   : (promptCacheTtl ?? defaultTtl) === "1h";
               options.onPromptCached?.({
                 startedAt,
+                lifetimeAssumed: !cacheWrite5mTokens && !cacheWrite1hTokens && !promptCacheTtl,
                 lifetimeMs: oneHour ? PROMPT_CACHE_HOUR_MS : PROMPT_CACHE_5_MINUTES_MS,
                 refresh: (signal) => sendCacheRefresh(this, messages, options, signal),
               });

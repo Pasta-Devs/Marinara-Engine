@@ -54,7 +54,10 @@ export function PromptCacheTimer({ className }: { className?: string }) {
   const time = seconds >= 60 ? `${Math.ceil(seconds / 60)}m` : `${seconds}s`;
   const label = running
     ? localizeUi("ui.chat.promptCacheTimer.running", {
-        time: new Date(now + remainingMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        time: new Date(dataUpdatedAt + status.remainingMs).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
       })
     : localizeUi("ui.chat.promptCacheTimer.over");
   const kept =

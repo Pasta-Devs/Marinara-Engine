@@ -203,6 +203,8 @@ export interface PromptCacheReport {
   /** When the request went out. The cache's time runs from here, not from the end of the reply. */
   startedAt: number;
   lifetimeMs: number;
+  /** The service did not say how long it lasts, so `lifetimeMs` is only the usual time. */
+  lifetimeAssumed?: boolean;
   /** Set when a fallback connection answered instead of the chat's own. */
   connectionId?: string;
   /** Sends the cached part again without asking for a reply, which restarts its time. */

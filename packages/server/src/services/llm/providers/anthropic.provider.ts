@@ -91,7 +91,20 @@ function cutToCachedPart(body: Record<string, unknown>): void {
   const marked = (content: unknown) => Array.isArray(content) && content.some((block) => !!block?.cache_control);
   while (end > 0 && !marked(messages[end - 1]!.content)) end--;
   const cached = messages.slice(0, end);
-  if (cached.at(-1)?.role !== "user") cached.push({ role: "user", content: "." });
+  const last = cached.at(-1);
+  if (last) {
+    // Later turns of the same side were joined to the marked one. A tool result has to stay with its call.
+    const blocks = last.content as AnthropicContentBlock[];
+    const markedCount =
+      blocks.findIndex((_, index) => !blocks.slice(index + 1).some((block) => block.cache_control)) + 1;
+    if (!blocks.slice(markedCount).some((block) => block.type === "tool_result"))
+      last.content = blocks.slice(0, markedCount);
+  }
+  const callsTool =
+    last?.role === "assistant" && (last.content as AnthropicContentBlock[]).some((block) => block.type === "tool_use");
+  // A system turn may come last, but not before a user turn.
+  if (callsTool && end < messages.length) cached.push(messages[end]!);
+  else if (!last || last.role === "assistant") cached.push({ role: "user", content: "." });
   body.messages = cached;
   body.max_tokens = 0;
   body.stream = false;

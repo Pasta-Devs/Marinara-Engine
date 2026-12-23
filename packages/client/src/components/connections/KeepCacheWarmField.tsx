@@ -46,6 +46,7 @@ export function KeepCacheWarmField({
             placeholder={localizeUi("ui.connections.connectioneditor.keepCacheWarmNoLimit")}
             className="mari-chrome-field mari-chrome-field--compact h-8 w-20 px-2 text-right text-xs"
             selectOnFocus
+            commitOnValidChange
           />
         </label>
       )}

@@ -52,7 +52,7 @@ const drain = async (reply: AsyncGenerator<string, LLMUsage | void, unknown>) =>
         return usage;
       },
     };
-    recordPromptCache(chatId, report, { readLimit: async () => limit, isBusy: busy });
+    recordPromptCache(chatId, report, { connectionId: "c1", readLimit: async () => limit, isBusy: busy });
     return { sent, report };
   };
 
@@ -65,7 +65,7 @@ const drain = async (reply: AsyncGenerator<string, LLMUsage | void, unknown>) =>
   recordPromptCache(
     "capped",
     { ...capped.report, startedAt: Date.now() },
-    { readLimit: async () => 3, isBusy: () => false },
+    { connectionId: "c1", readLimit: async () => 3, isBusy: () => false },
   );
   assert.equal((await readPromptCacheStatus("capped"))?.refreshes, 0, "a new reply starts the count over");
 
@@ -96,6 +96,15 @@ const drain = async (reply: AsyncGenerator<string, LLMUsage | void, unknown>) =>
   busy = false;
   await pass(0.5, "writing");
   assert.equal(writing.sent.length, 1, "it failed, so there was still time to save the cache");
+
+  // A full hit names no lifetime, so the one from when the cache was written still counts.
+  const { report } = start("assumed");
+  const options = { connectionId: "c1", readLimit: async () => 0, isBusy: () => false };
+  const fullHit = { ...report, lifetimeMs: 60 * MINUTE, lifetimeAssumed: true };
+  recordPromptCache("assumed", fullHit, options);
+  assert.equal((await readPromptCacheStatus("assumed"))?.lifetimeMs, 5 * MINUTE);
+  recordPromptCache("assumed", fullHit, { ...options, connectionId: "c2" });
+  assert.equal((await readPromptCacheStatus("assumed"))?.lifetimeMs, 60 * MINUTE);
   mock.timers.reset();
 }
 
@@ -164,6 +173,40 @@ const split = (count: number): ChatMessage[] => {
       for (const key of ["model", "system", "thinking", "output_config"])
         assert.deepEqual(refreshed![key], sent![key], `${key} must match, or the cache misses`);
     }
+
+    // A marked reply that calls a tool keeps its result, or Anthropic refuses the request.
+    bodies.length = 0;
+    let report: PromptCacheReport | undefined;
+    await provider.chatComplete(
+      [
+        { role: "user", content: "Roll" },
+        {
+          role: "assistant",
+          content: "Rolling",
+          tool_calls: [{ id: "t1", type: "function", function: { name: "roll", arguments: "{}" } }],
+        },
+        { role: "tool", tool_call_id: "t1", content: "4" },
+        { role: "assistant", content: "Changing reply" },
+        { role: "user", content: "Newest words" },
+      ],
+      {
+        model: "claude-opus-5-6",
+        enableCaching: true,
+        cachingAtDepth: 3,
+        tools: [{ type: "function", function: { name: "roll", description: "Rolls", parameters: { type: "object" } } }],
+        onPromptCached: (value) => (report = value),
+      },
+    );
+    await report!.refresh();
+    const [sent, refreshed] = bodies;
+    assert.deepEqual(refreshed!.tools, sent!.tools);
+    const cached = refreshed!.messages as Array<{ content: Array<{ type: string }> }>;
+    console.info(
+      "tool turns kept:",
+      cached.map(({ content }) => content.map?.((block) => block.type).join("+") ?? "text"),
+    );
+    if (cached.some(({ content }) => content.some?.((block) => block.type === "tool_use")))
+      assert.ok(cached.at(-1)!.content.some((block) => block.type === "tool_result"));
   } finally {
     server.close();
   }
@@ -171,16 +214,30 @@ const split = (count: number): ChatMessage[] => {
 
 // ── Claude Subscription: the cached part plus one throwaway turn ──
 {
-  const requests: Array<{ prompt: string; history: string; settings: unknown; effort: unknown }> = [];
+  const requests: Array<{ prompt: string; history: string; settings: unknown; effort: unknown; system: string }> = [];
+  /** The turns up to the marked one; without a marker of ours, all of them. Ids and times differ per request. */
+  const marked = (history: string) => {
+    const entries = (JSON.parse(history) as Array<{ message?: { role: string; content: unknown } }>).flatMap((entry) =>
+      entry.message ? [JSON.stringify([entry.message.role, entry.message.content])] : [],
+    );
+    const last = entries.findIndex((entry) => entry.includes("cache_control"));
+    return last < 0 ? entries : entries.slice(0, last + 1);
+  };
   __setSdkForTesting({
     query: ((args: { prompt: AsyncIterable<unknown>; options: Record<string, any> }) =>
       (async function* () {
         const prompts: unknown[] = [];
         if (typeof args.prompt === "string") prompts.push(args.prompt);
         else for await (const message of args.prompt) prompts.push(message);
-        const { sessionStore, resume, settings, effort } = args.options;
+        const { sessionStore, resume, settings, effort, systemPrompt } = args.options;
         const entries = resume && sessionStore ? await sessionStore.load({ sessionId: resume }) : [];
-        requests.push({ prompt: JSON.stringify(prompts), history: JSON.stringify(entries), settings, effort });
+        requests.push({
+          prompt: JSON.stringify(prompts),
+          history: JSON.stringify(entries),
+          settings,
+          effort,
+          system: JSON.stringify(systemPrompt),
+        });
         yield {
           type: "result",
           subtype: "success",
@@ -195,6 +252,25 @@ const split = (count: number): ChatMessage[] => {
     [split(7), true],
     [
       [{ role: "system", content: "Rules" }, ...turns(6), { role: "user", content: "Changing words" }] as ChatMessage[],
+      false,
+    ],
+    // A note after the newest message goes into the system prompt, so the newest message is still the last turn.
+    [
+      [
+        ...turns(6),
+        { role: "user", content: "Changing words" },
+        { role: "system", content: "Author's note" },
+      ] as ChatMessage[],
+      false,
+    ],
+    // Another reply follows the marked one, so the marker goes one turn further back.
+    [
+      [
+        ...turns(5),
+        { role: "assistant", content: "Message 5", historyCacheBreakpoint: true },
+        { role: "assistant", content: "Changing reply" },
+        { role: "user", content: "Newest words" },
+      ] as ChatMessage[],
       false,
     ],
   ] as const) {
@@ -214,6 +290,8 @@ const split = (count: number): ChatMessage[] => {
     assert.match(refreshed!.prompt, /single dot/u);
     assert.equal(/Changing|Newest/u.test(refreshed!.prompt + refreshed!.history), false);
     assert.equal(refreshed!.effort, sent!.effort);
+    assert.equal(refreshed!.system, sent!.system);
+    assert.deepEqual(marked(refreshed!.history), marked(sent!.history), "the marker stays on the same turn");
     assert.deepEqual(refreshed!.settings, sent!.settings);
   }
 }

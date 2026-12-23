@@ -69,7 +69,7 @@ With a preset that [splits the history with Recent History](../prompts/presets.m
 
 Claude Code can't send a request without a reply, so Marinara sends the cached part of the prompt and asks for a single dot. The dot never appears in the chat. Each time uses a little of your limit.
 
-**Times in a row** sets how often this happens after one reply. It starts at 3, and an empty field means no limit. Every new reply starts the count over. Marinara stops early when the cache turns out to be gone, and restarting Marinara stops it too.
+**Times in a row** sets how often this happens after one reply. It starts at 3, and an empty field means no limit. Every new reply starts the count over. After you turn the setting on, it starts with the next reply. Marinara stops early when the cache turns out to be gone, and restarting Marinara stops it too.
 
 To see how long the cache still lasts, turn on **Show cache timer** in **Settings → Advanced → Message Tools**.
 

@@ -10,7 +10,9 @@ interface ChatCache {
   lifetimeMs: number;
   /** Dropped once the cache ended: it holds the whole request. */
   refresh: PromptCacheReport["refresh"] | null;
-  /** How often the connection that answered may be kept warm: 0 = off, -1 = no limit. Read again every time. */
+  /** The connection that answered. */
+  connectionId: string | null;
+  /** How often it may be kept warm: 0 = off, -1 = no limit. Read again every time. */
   readLimit: () => Promise<number>;
   isBusy: () => boolean;
   refreshes: number;
@@ -75,13 +77,16 @@ async function tick(chatId: string, cache: ChatCache): Promise<void> {
 export function recordPromptCache(
   chatId: string,
   report: PromptCacheReport,
-  options: Pick<ChatCache, "readLimit" | "isBusy">,
+  options: Pick<ChatCache, "connectionId" | "readLimit" | "isBusy">,
 ): void {
   const previous = caches.get(chatId);
   if (previous?.timer) clearTimeout(previous.timer);
+  // A full hit names no time, so the one named when this cache was written still counts.
+  const known =
+    report.lifetimeAssumed && previous?.connectionId === options.connectionId && report.startedAt < endsAt(previous);
   const cache: ChatCache = {
     startedAt: report.startedAt,
-    lifetimeMs: report.lifetimeMs,
+    lifetimeMs: known ? previous.lifetimeMs : report.lifetimeMs,
     refresh: report.refresh,
     ...options,
     refreshes: 0,
@@ -89,6 +94,11 @@ export function recordPromptCache(
     timer: null,
   };
   caches.set(chatId, cache);
+  // Not kept warm: let go of the request, which can carry images.
+  void cache.readLimit().then(
+    (limit) => limit === 0 && (cache.refresh = null),
+    () => undefined,
+  );
   schedule(chatId, cache, endsAt(cache) - leadMs(cache.lifetimeMs));
 }
 
