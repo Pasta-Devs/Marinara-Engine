@@ -36,6 +36,8 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     /// Answers the page's open alert, confirm or prompt as cancelled.
     private var closePanel: (() -> Void)?
     private(set) var closed = false
+    /// Whether the Engine is the one on this phone.
+    var isOnThisPhone: Bool { phone != nil }
 
     convenience init(phone: InterfaceHost, main: MainViewController) {
         self.init(origin: phone.origin, phone: phone, main: main)
@@ -102,7 +104,8 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         load()
     }
 
-    private func load() {
+    /// Loads the Engine's first page, or loads it anew.
+    func load() {
         guard let url = URL(string: origin + "/") else { return }
         guard let phone else {
             ownLoad = webView.load(URLRequest(url: url))
@@ -118,6 +121,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         closed = true
         observations = []
         webView.stopLoading()
+        phone?.detach()
         files.close()
         let waiting = signIns
         signIns = []

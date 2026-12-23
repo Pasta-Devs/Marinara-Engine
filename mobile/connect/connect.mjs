@@ -1,8 +1,7 @@
 // @ts-check
 // The connect screen: one address field and, in an app that can run it, the Engine on this phone above it. The app's
 // native half (android/.../HostPlugin.java, ios/App/App/HostPlugin.swift) checks the address, saves it and opens the
-// Engine: in this web view on Android, in a web view of its own on iOS. It also starts the Engine on this phone, on
-// Android alone for now.
+// Engine: in this web view on Android, in a web view of its own on iOS. It also starts the Engine on this phone.
 //
 // Every phone the app installs on shows this screen, those too old to run the Engine too, and no build step lowers its
 // scripts. So they keep to iOS 16 and Android WebView 61 ("connectFloor" in scripts/web-core-features.json), which
@@ -18,7 +17,7 @@ import { format, helpUrl, strings } from "./strings.mjs";
  * @typedef {object} PhoneState
  * @property {boolean} autoStart whether the screen starts it without a tap: the person chose it last
  * @property {{ app: string, installed?: string, needed: string }} [unsupported] why this phone cannot run it: the
- *   package that provides its web view, the version of that, and the lowest version that will do
+ *   package that provides Android's web view, or iOS or iPadOS, the version of that, and the lowest version that will do
  * @property {string} [error] why it is not running, one of strings.phone.errors
  * @property {string} [detail] what it said then
  */
@@ -102,9 +101,11 @@ function offerPhone({ unsupported, error, detail }) {
     /** @type {Record<string, string>} */
     const apps = text.apps;
     const { app, installed = "", needed } = unsupported;
-    const version = parseInt(installed, 10);
+    const isSystem = app === "iOS" || app === "iPadOS";
+    // Of a web view's version the first number says enough. That of iOS counts to the second.
+    const version = isSystem ? installed : parseInt(installed, 10);
     byId("phone-text").textContent =
-      format(text.needsUpdate, { app: apps[app] || apps[""], needed }) +
+      format(isSystem ? text.needsSystem : text.needsUpdate, { app: isSystem ? app : apps[app] || apps[""], needed }) +
       (version ? ` ${format(text.installed, { installed: version })}` : "");
     startButton.disabled = true;
   } else {

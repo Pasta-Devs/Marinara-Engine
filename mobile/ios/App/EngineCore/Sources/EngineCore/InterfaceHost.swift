@@ -10,6 +10,8 @@ public protocol InterfaceHost: AnyObject {
     var saves: InterfaceSaves? { get set }
     /// Puts the interface's scheme and script into a web view's configuration, before the web view is made.
     func attach(to configuration: WKWebViewConfiguration)
+    /// The web view is gone: what it was saving or reading stops, and another one may be attached.
+    func detach()
     /// Calls back once the web view may load the interface: from then on its frames cannot reach the core.
     func whenGuarded(_ load: @escaping () -> Void)
     /// Whether a navigation may happen, for an address of the interface's scheme; nil for any other address, which the

@@ -79,6 +79,11 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
         (self.key, self.files, self.relay, self.cookies, self.note) = (key, files, relay, cookies, note)
     }
 
+    /// The same for the next web view, with a key of its own.
+    func renewed(key: String) -> InterfaceScheme {
+        InterfaceScheme(key: key, files: files, relay: relay, cookies: cookies, note: note)
+    }
+
     func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
         let request = task.request
         let id = ObjectIdentifier(task)

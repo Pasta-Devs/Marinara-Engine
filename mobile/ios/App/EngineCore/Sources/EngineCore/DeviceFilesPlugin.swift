@@ -20,26 +20,50 @@ public final class DeviceFilesPlugin: CorePlugin {
     /// Calls take effect one at a time in the order they arrive, from every page the app loads.
     private let queue = DispatchQueue(label: "net.marinaraengine.app.files", qos: .userInitiated, autoreleaseFrequency: .workItem)
     private let files: DeviceFiles
-    private var openFailure: Error?
+    private var opened = false
+    /// Whether the storage had no room for the last change. The app says so when the Engine does not run. Main thread.
+    public private(set) var isFull = false
+    /// The same on the plugin's queue.
+    private var full = false {
+        didSet {
+            guard full != oldValue else { return }
+            DispatchQueue.main.async { [full] in self.isFull = full }
+        }
+    }
 
-    /// Opens the storage in `folder`, on the plugin's queue: every call waits for it.
+    /// Opens the storage in `folder`, on the plugin's queue: every call waits for it, and tries again when it failed.
     public init(folder: URL) {
         files = DeviceFiles(folder: folder)
-        queue.async { [self] in
-            do {
-                try files.open()
-            } catch {
-                openFailure = error
-            }
+        queue.async { [self] in try? open() }
+    }
+
+    private func open() throws {
+        guard !opened else { return }
+        do {
+            #if DEBUG
+            if let openFails { throw DeviceFiles.Failure(code: openFails, message: "a check said so") }
+            #endif
+            try files.open()
+            opened = true
+        } catch {
+            let failure = error as? DeviceFiles.Failure
+            let code = failure?.code ?? ((error as? CocoaError)?.code == .fileWriteOutOfSpace ? "ENOSPC" : "EIO")
+            full = code == "ENOSPC"
+            throw DeviceFiles.Failure(
+                code: code, message: "The app's data folder could not be opened: \(failure?.message ?? error.localizedDescription)")
         }
     }
 
     public func answer(_ request: CoreRequest, _ reply: CoreReply) {
         queue.async { [self] in
+            let reads = ["list", "read", "readPart"].contains(request.call)
             do {
-                reply.send(200, ["Content-Type": "application/octet-stream"], try run(request))
+                let answer = try run(request)
+                if !reads { full = false }
+                reply.send(200, ["Content-Type": "application/octet-stream"], answer)
             } catch {
                 let failure = error as? DeviceFiles.Failure ?? DeviceFiles.Failure(code: "EIO", message: "\(error)")
+                if !reads { full = failure.code == "ENOSPC" }
                 let message = failure.message.replacingOccurrences(of: files.root + "/", with: "")
                 let body = (try? JSONEncoder().encode(["error": failure.code, "message": message])) ?? Data()
                 reply.send(400, ["Content-Type": "application/json"], body)
@@ -48,9 +72,7 @@ public final class DeviceFilesPlugin: CorePlugin {
     }
 
     private func run(_ request: CoreRequest) throws -> Data {
-        if let openFailure {
-            throw DeviceFiles.Failure(code: "EIO", message: "The app's data folder could not be opened: \(openFailure)")
-        }
+        try open()
         func whole(_ name: String) throws -> Int64 {
             guard let number = request.whole(name) else {
                 throw DeviceFiles.Failure(code: "EINVAL", message: "The \(name) is not a whole number from 0 to 2^53 - 1")
@@ -85,11 +107,17 @@ public final class DeviceFilesPlugin: CorePlugin {
     /// For the check: where the data is.
     var folder: String { files.root }
 
-    /// For the check: whether a folder's sync fails and whether a write pauses in the middle, from the next call on.
-    func misbehave(folderSyncFails: Bool, pausesWrites: Bool, done: @escaping () -> Void) {
+    /// The code every call answers with for the check, as when the data folder cannot be opened.
+    private var openFails: String?
+
+    /// For the check: whether a folder's sync fails, whether a write pauses in the middle, and the code with which the
+    /// data folder cannot be opened, from the next call on.
+    func misbehave(folderSyncFails: Bool, pausesWrites: Bool, openFails: String?, done: @escaping () -> Void) {
         queue.async { [self] in
             files.folderSyncFails = folderSyncFails
             files.pausesWrites = pausesWrites
+            self.openFails = openFails
+            if openFails != nil { opened = false }
             DispatchQueue.main.async(execute: done)
         }
     }

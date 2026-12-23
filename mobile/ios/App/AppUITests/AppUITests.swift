@@ -23,14 +23,14 @@ final class IPhoneTests: QCTestCase {
             field.tap()
             field.typeText("127.0.0.1:9\n")
             try waitFor("the error", timeout: 30) { try !connectError().isEmpty }
-            let button = try js("return document.querySelector('button').textContent", in: "connect") as? String
+            let button = try js("return document.querySelector('form button').textContent", in: "connect") as? String
             XCTAssertEqual(button, "Try again")
             shot("02-unreachable")
             try checkConnectScreenFits("after the first try")
         }
 
-        // At the first launch the page gives the field the focus from its script. The simulator does not zoom the page
-        // for that, nor for a tap on a field that already has the focus, so this tap is on a field without it.
+        // The simulator does not zoom the page for a tap on a field that already has the focus, so this tap is on a field
+        // without it.
         try step("a tap on the address field, and typing, leave the page as wide as the screen") {
             let field = app.webViews.textFields.firstMatch
             try js("document.getElementById('address').blur(); return true", in: "connect")
@@ -181,21 +181,7 @@ final class IPhoneTests: QCTestCase {
         }
 
         try step("Change server, the Home Screen quick action, shows the connect screen with the saved address") {
-            XCUIDevice.shared.press(.home)
-            let icon = springboard.icons["Marinara Engine"]
-            XCTAssertTrue(icon.waitForExistence(timeout: 15), "the app's icon")
-            var swipes = 0
-            while !icon.isHittable, swipes < 4 {
-                springboard.swipeLeft()
-                swipes += 1
-            }
-            icon.press(forDuration: 1.5)
-            let action = springboard.buttons["Change server"]
-            XCTAssertTrue(action.waitForExistence(timeout: 10), "the quick action")
-            shot("09-quick-action")
-            action.tap()
-            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
-            try waitFor("the connect screen") { try connectScreenReady() }
+            try changeServer(shotName: "09-quick-action")
             XCTAssertEqual(try connectField(), remote)
             shot("10-change-server")
         }

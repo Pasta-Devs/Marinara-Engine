@@ -128,6 +128,8 @@ final class CoreRelay: CorePlugin {
     /// The core's state as the page last said it: starting, ready or failed, with the reason.
     private(set) var state = "starting"
     private(set) var reason: String?
+    /// The page said that the core is ready, or that it failed.
+    var onState: (() -> Void)?
     /// The page can no longer be reached though its process may live: its link broke.
     var onBroken: (() -> Void)?
 
@@ -289,6 +291,7 @@ final class CoreRelay: CorePlugin {
         case "state":
             (state, reason) = (data["state"] as? String ?? "starting", data["reason"] as? String)
             if state == "ready" { readyAt = Date() }
+            if state != "starting" { onState?() }
             return
         case "flushed", "stats":
             // A flush the page made on its own (hidden, unloaded) has no id.
@@ -317,7 +320,9 @@ final class CoreRelay: CorePlugin {
                 + "\(Self.version): the app and its core page come from different builds"
             mismatch = why
             (state, reason) = ("failed", why)
-            return exchanges.values.forEach { $0.fail(why) }
+            exchanges.values.forEach { $0.fail(why) }
+            onState?()
+            return
         }
         // Requests that waited for a page go to this one, in the order they came.
         exchanges.values.sorted { $0.order < $1.order }.forEach(send)

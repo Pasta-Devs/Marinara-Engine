@@ -145,7 +145,8 @@ const connectScreen = async () => {
   await waitFor(
     "the connect screen",
     async () =>
-      (await driver("/js", { target: "connect", script: "return document.activeElement?.id" })).value === "address",
+      (await driver("/js", { target: "connect", script: "return document.querySelector('form').hidden" })).value ===
+      false,
     180_000,
   );
 };

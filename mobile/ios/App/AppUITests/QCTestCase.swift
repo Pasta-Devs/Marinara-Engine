@@ -157,7 +157,13 @@ class QCTestCase: XCTestCase {
         (try state()["lines"] as? [String] ?? []).filter { exactly ? $0 == text : $0.contains(text) }.count
     }
 
-    func killEnginePage() throws { _ = try driver("POST", "/kill") }
+    /// Ends the process of a page ("engine" or "core"), as iOS does when memory runs short.
+    func kill(_ target: String) throws { _ = try driver("POST", "/kill", json: ["target": target]) }
+
+    func killEnginePage() throws { try kill("engine") }
+
+    /// Makes the Engine's files fail (/core/files-fault in CoreDriver.swift), or stops that.
+    func setFilesFault(_ fault: [String: Any]) throws { _ = try driver("POST", "/core/files-fault", json: fault) }
 
     /// Downloads an address in the Engine's web view as the app's own download, which only the check of where its
     /// answer came from can stop.
@@ -170,6 +176,25 @@ class QCTestCase: XCTestCase {
             try state()["front"] as? String == "engine" || connectScreenReady()
         }
         _ = try driver("POST", "/show-connect")
+        try waitFor("the connect screen") { try connectScreenReady() }
+    }
+
+    /// Change server, the Home Screen quick action, as a person picks it.
+    func changeServer(shotName: String? = nil) throws {
+        XCUIDevice.shared.press(.home)
+        let icon = springboard.icons["Marinara Engine"]
+        XCTAssertTrue(icon.waitForExistence(timeout: 15), "the app's icon")
+        var swipes = 0
+        while !icon.isHittable, swipes < 4 {
+            springboard.swipeLeft()
+            swipes += 1
+        }
+        icon.press(forDuration: 1.5)
+        let action = springboard.buttons["Change server"]
+        XCTAssertTrue(action.waitForExistence(timeout: 10), "the quick action")
+        if let shotName { shot(shotName) }
+        action.tap()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
         try waitFor("the connect screen") { try connectScreenReady() }
     }
 
