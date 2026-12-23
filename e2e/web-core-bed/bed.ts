@@ -12,7 +12,7 @@
 //   there for notifications, which a web view shows none of. Its index.html carries the mark the app puts in
 //   (mobile/phone-client.mjs), by which the client leaves out what a phone's core cannot do; startBed({ marked: false })
 //   serves the page a computer does.
-// - A fake OpenAI-compatible provider, the only address the core's HTTP reaches.
+// - A fake OpenAI-compatible provider, the only address the core's HTTP reaches. It also answers for one wiki (WIKI).
 // node e2e/web-core-bed/start.ts runs it on its own. The checks (the *.bed.ts files, run with
 // playwright.web-core.config.ts) start one for each browser; their global setup (global-setup.ts) builds the core bundle.
 import { spawnSync } from "node:child_process";
@@ -237,13 +237,20 @@ export const PACED_PAUSE_MS = 100;
 /** The text of a flood, sent as fast as the socket takes it. The core sends it on as 6-character token events. */
 export const FLOOD_TEXT_BYTES = 512 * 1024;
 
+/** The one site besides the provider the core can reach: a wiki, whose every page says WIKI_TEXT. */
+export const WIKI = "https://clockwork.fandom.com";
+export const WIKI_TEXT = "The tower chimes thirteen times at noon.";
+/** The picture the provider makes, whatever it is asked for: one pixel. */
+export const PAINTED =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
 async function startProvider() {
   const calls: ProviderCall[] = [];
   /** What Professor Mari does when the last message holds these words: her commands, by the words. */
   const mariCommands = new Map<string, object[]>();
   const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
   const provider = await startFakeProvider(async (request, response, raw) => {
-    const path = new URL(request.url ?? "/", "http://provider").pathname;
+    const { pathname: path, searchParams } = new URL(request.url ?? "/", "http://provider");
     const body = raw ? (JSON.parse(raw) as { stream?: boolean; messages?: Array<{ role?: string }> }) : {};
     // The words that pick the answer count in the last message the user sent, not in the history before it.
     const lastAsked = [...(body.messages ?? [])].reverse().find((message) => message.role === "user");
@@ -262,6 +269,20 @@ async function startProvider() {
     if (path.endsWith("/models")) {
       response.writeHead(200, { "content-type": "application/json" });
       return response.end(JSON.stringify({ data: [{ id: "bed-model", name: "Bed model", context_length: 32_768 }] }));
+    }
+    if (path.endsWith("/images/generations")) {
+      response.writeHead(200, { "content-type": "application/json" });
+      return response.end(JSON.stringify({ data: [{ b64_json: PAINTED }] }));
+    }
+    if (path === "/api.php") {
+      const title = searchParams.get("page") ?? "";
+      const parse = { title, displaytitle: title, pageid: 1, text: `<p>${WIKI_TEXT}</p>`, sections: [], links: [] };
+      response.writeHead(200, { "content-type": "application/json" });
+      return response.end(
+        JSON.stringify(
+          searchParams.get("action") === "parse" ? { parse } : { query: { general: { sitename: "Clockwork" } } },
+        ),
+      );
     }
     if (!path.endsWith("/chat/completions")) {
       response.writeHead(404, { "content-type": "application/json" });
@@ -436,7 +457,7 @@ export async function startBed({
     link.onClose(() => links.delete(link));
     if (path === "/bed/relay") relay.attach(link);
     else if (path === "/bed/files") serveDeviceFiles(link, storage ?? files);
-    else if (path === "/bed/http") serveHostHttp(link, provider.origin);
+    else if (path === "/bed/http") serveHostHttp(link, provider.origin, [WIKI]);
     else if (path === "/bed/measure") {
       measure = link;
       link.onMessage((data) => {
