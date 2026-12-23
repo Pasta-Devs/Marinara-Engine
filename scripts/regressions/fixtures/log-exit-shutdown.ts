@@ -1,0 +1,71 @@
+// A server-like process that logs through the server's logger and exits, with its output going to a pipe, for
+// server/server-signal-shutdown.regression.ts.
+//
+// node --import tsx/esm log-exit-shutdown.ts child <record file> <exit> <output>
+//   exit     how it ends: "exit" as a finished shutdown does, "forced" through the shutdown deadline, "uncaught" as the
+//            server's uncaught exception handler does.
+//   output   "gone" logs its last lines only. "full" first logs more than a pipe holds and waits until the pipe is full.
+//            "ended" keeps the thread pool busy, so the last lines wait for it, and is killed as soon as the logger's own
+//            exit listener has run, the way the development watcher ends a server that asked it to stop.
+//   The child waits for <record file>.go before its last lines, and records its process id, when it is ready, and when
+//   its exit begins.
+// node --import tsx/esm log-exit-shutdown.ts reader <record file> <exit> <output>
+//   A process that starts that child and holds its pipe without reading it, until the test kills it.
+import { spawn } from "node:child_process";
+import { pbkdf2 } from "node:crypto";
+import { appendFileSync, existsSync } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
+
+const [role, record = "", exit, output] = process.argv.slice(2);
+const note = (text: string) => appendFileSync(record, `${text}\n`, "utf8");
+
+if (role === "reader") {
+  spawn(process.execPath, [...process.execArgv, import.meta.filename, "child", record, exit!, output!], {
+    stdio: ["ignore", "pipe", "ignore"],
+    // Windows ends the children in a parent's job object together with the parent.
+    detached: process.platform === "win32",
+  });
+  setInterval(() => undefined, 60_000);
+} else {
+  note(`pid ${process.pid}`);
+  // Like a listening server, it runs until its exit.
+  setInterval(() => undefined, 60_000);
+  const { logger } = await import("../../../packages/server/src/lib/logger.js");
+  const { armShutdownDeadline } = await import("../../../packages/server/src/platform/shutdown-deadline.js");
+  // Answers once the readable format's worker has started.
+  await new Promise<void>((done) => logger.flush(() => done()));
+  if (output === "full") {
+    for (let line = 0; line < 300; line++) logger.warn("filler %d %s end", line, "x".repeat(1_000));
+    await sleep(300);
+  }
+  note("ready");
+  while (!existsSync(`${record}.go`)) await sleep(10);
+  process.prependListener("exit", () => note(`exiting ${Date.now()}`));
+  if (output === "ended") {
+    process.once("exit", () => process.kill(process.pid, "SIGKILL"));
+    pbkdf2("log", "exit", 100_000, 64, "sha512", () => undefined);
+  }
+  process.on("uncaughtException", (error) => {
+    logger.error(error, "[process] Uncaught exception");
+    process.exit(1);
+  });
+  const lastLines = () => {
+    for (const step of ["saves written", "server closed", "stopped"]) logger.warn("[shutdown] %s", step);
+  };
+  if (exit === "forced") {
+    // The deadline logs its own line and exits; these come from the close it cuts short.
+    setTimeout(lastLines, 20);
+    armShutdownDeadline({ server: { closeAllConnections: () => undefined } }, "SIGTERM", {
+      connectionDeadlineMs: 5,
+      forceExitDeadlineMs: 20,
+    });
+  } else if (exit === "uncaught") {
+    setImmediate(() => {
+      lastLines();
+      throw new Error("a fatal error");
+    });
+  } else {
+    lastLines();
+    process.exit(0);
+  }
+}

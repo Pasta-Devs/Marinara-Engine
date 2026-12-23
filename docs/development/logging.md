@@ -109,6 +109,18 @@ Print prompt text as it is, with `%s`. For a structured value (a message array, 
 
 Inline media never reaches the log whole. `debugJson` replaces each base64 payload with a marker such as `[image/png base64, ~1.2 MB: iVBORw0KGgoAAAA...ElFTkSuQmCC]`: its type, its size, and the first and last 16 characters. That covers `data:` URLs (whole strings or inside text) and the bare `data` fields of Anthropic and Google media parts, also when the base64 is wrapped across lines. The `msg` serializer does the same for `data:` URLs in plain `%s` and `%j` lines; a bare `data` field is shortened only through `debugJson`. Only the printed copy changes; the value passed in is never edited. `LOG_INLINE_MEDIA=full` in `.env` prints the payloads whole again. The `log-inline-media` regression covers this.
 
+## The last lines at exit
+
+`logger.ts` writes the log's last lines itself when the process exits, whatever ends it: a finished shutdown, the forced exit of `shutdown-deadline.ts`, an uncaught exception or a plain `process.exit()`. A caller logs and exits. It does not flush.
+
+- The log gets `LOG_EXIT_FLUSH_MS` (500 ms) at most. An output that takes the lines costs a few milliseconds. A JSON log gives up as soon as a write fails. An output that is still open but takes nothing costs the 500 ms, and so does a readable log whose output is gone, because the worker that writes it does not report a broken pipe.
+- The value has to fit after the forced exit in every stop window. The tightest is a closed Windows console: about 5 s, with the exit forced at 4 s.
+- Pino's own flush at exit is switched off for this stream. It repeats a write that fails for good without end, and it drops the lines of a write that was waiting for a full pipe.
+- The exit listener is registered when `logger.ts` loads, so listeners added later run after it. They can still log in the JSON format. In the readable format the worker has ended by then, and such a line reaches only the in-app console. Code that gets this process ended by another one, as `index.ts` does with the development watcher, does it from an exit listener, when the lines are out.
+- On Windows a write to a full pipe that is still held open waits for its reader, and Node waits for that write before it ends the process. The logger cannot end that wait.
+
+`server-signal-shutdown` covers this with real processes and pipes, and `storage-writer-lock` covers the development watcher.
+
 ## In-app console
 
 Settings → Advanced → **Open Console** shows recent server lines in the app, for installs whose terminal is out of reach (a NAS, a VPS, Docker, Termux).
