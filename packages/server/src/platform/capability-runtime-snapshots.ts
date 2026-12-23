@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { chmod, lstat, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import type { InstalledCapabilityPackage } from "@marinara-engine/shared";
+import type { CapabilityPackageManifest, InstalledCapabilityPackage } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
 import { normalizeArchivePath } from "../services/capability-packages/package-install-gate.js";
 import { DATA_DIR } from "../utils/data-dir.js";
@@ -95,6 +95,9 @@ export async function linkCapabilityRuntimeDependencies(): Promise<void> {
     resolve(dirname(fileURLToPath(import.meta.url)), "../../node_modules"),
   );
 }
+
+/** Why this device cannot run the package's server code, or null. A computer runs every package's. */
+export const packageServerIssue = (_manifest: CapabilityPackageManifest): string | null => null;
 
 /** Writes a read-only copy of the verified files and returns its server entrypoint and the cleanup that removes it. */
 export async function createVerifiedRuntimeSnapshot(

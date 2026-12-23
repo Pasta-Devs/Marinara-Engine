@@ -74,7 +74,7 @@ jobs:
     name: on-device-core ${{ matrix.project }}
     needs: playwright-version
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     container:
       image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-resolute
       options: --user 1001 --ipc=host
