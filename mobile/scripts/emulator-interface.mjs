@@ -69,8 +69,11 @@ const APP_ORIGIN = "https://localhost";
 const DEVTOOLS_PORT = 9344;
 /** This machine's end of the interface's server, for requests written by hand. */
 const RAW_PORT = 9345;
-/** A port of the emulator's 127.0.0.1 behind which this machine listens, as another app on the phone would. */
-const OTHER_PORT = 46300;
+/**
+ * A port of the emulator's 127.0.0.1 behind which this machine listens, as another app on the phone would. Below the
+ * range Android gives to outgoing connections (32768 up; emulator-channels.mjs prints it), where one may hold it.
+ */
+const OTHER_PORT = 26300;
 const MIB = 1 << 20;
 
 const { values, positionals } = parseArgs({
