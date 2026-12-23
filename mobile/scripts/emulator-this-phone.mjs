@@ -13,7 +13,8 @@
 // - a tap on the phone's button: the Engine's Home, and Home again after the app was killed, without the choices;
 // - Change server, then the Engine on this machine: the phone's Engine stops, and neither that Engine's page nor a
 //   frame of the app's own page inside it can start it again; the next launch opens that Engine;
-// - back to the phone; the renderer ended three times in a row; a start that fails; a WebView that is too old;
+// - back to the phone; the renderer ended three times in a row; a start that fails, then the other Engine and back; a
+//   WebView that is too old;
 // - the release build: an adb extra starts nothing, the button reaches Home, and so does the next launch. It has no
 //   driver. The emulator's Android opens every app's web views to DevTools; a phone's keeps a release build's shut.
 // The times come from an emulator on a PC processor: they compare runs with each other, not a phone's speed.
@@ -216,19 +217,27 @@ async function tap(name) {
  * its Engine does not run yet.
  */
 async function tapToHome({ button = text.start, release = false } = {}) {
-  await shown().run(`addEventListener("pointerdown", () => { window.qcTap = Date.now(); }, true), true`);
+  /**
+   * The tap's time and what the screen said then. The page tells them itself: it may be gone soon after the tap.
+   * @type {[number, string] | undefined}
+   */
+  let tapped;
+  shown().on(({ method, params }) => {
+    if (method === "Runtime.bindingCalled" && params.name === "qcTapped") tapped = JSON.parse(params.payload);
+  });
+  await shown().send("Runtime.addBinding", { name: "qcTapped" });
+  await shown().run(`(() => {
+    let down = 0;
+    addEventListener("pointerdown", () => { down = Date.now(); }, true);
+    addEventListener("click", () => qcTapped(JSON.stringify([down, document.getElementById("phone-status").textContent])));
+  })(), true`);
   const running = !release && (await state()).core;
   await tap(button);
-  const [tapped, said] = await waitFor(
-    "the tap",
-    () => shown().run(`window.qcTap ? [window.qcTap, document.getElementById("phone-status").textContent] : null`),
-    10_000,
-    50,
-  );
+  const [down, said] = await waitFor("the tap", () => tapped, 10_000, 50);
   if (!running) assert.equal(said, text.starting, "the screen says that the Engine is starting");
   const drawn = await home(INTERFACE);
   if (!release) await waitFor("the choice to be saved", phoneSaved, 5_000);
-  return drawn - tapped;
+  return drawn - down;
 }
 
 /** One part of the check. When it fails the run goes on from the choices, and fails at its end. @param {string} title @param {() => Promise<void>} run */
@@ -462,7 +471,7 @@ await part("this phone again while its Engine still runs, then the Engine on the
   assert.equal((await state()).core, false, "a frame starts nothing");
   await shown().send("Page.setBypassCSP", { enabled: false });
   // The page leads the web view to the connect screen itself, which waits for a tap.
-  await shown().run(`setTimeout(() => { location.href = ${js(`${APP_ORIGIN}/`)}; }), true`);
+  await shown().run(`location.assign("${APP_ORIGIN}/"), true`);
   await choices();
   await sleep(3_000);
   assert.equal((await state()).core, false, "the connect screen starts nothing without a tap");
@@ -516,6 +525,15 @@ await part("a start that fails says why, and Try again starts it", async () => {
     assert.ok(failed.detail.length > format(text.detail, { detail: "" }).length, "with what the Engine said");
     assert.equal(failed.button, strings.retry);
     assert.ok(!failed.off && !failed.formOff, "both choices can be used");
+    // The other choice, and back while the folder still cannot be made.
+    await shown().run(`document.querySelector("form button").scrollIntoView({ block: "center" }), true`);
+    await tap(strings.connect);
+    await home(ENGINE);
+    await waitFor("the core that failed to go", async () => !(await state()).core, 20_000);
+    changeServer();
+    await choices();
+    await tap(text.start);
+    await waitFor("the reason again", async () => (await choices()).error === text.errors.start_failed, 30_000);
   } finally {
     files("if [ -f files/engine ]; then rm files/engine; fi; mv files/engine-away files/engine");
   }

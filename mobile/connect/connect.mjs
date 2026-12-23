@@ -12,7 +12,7 @@ import { format, helpUrl, strings } from "./strings.mjs";
  * The Engine on this phone, as state() tells it. An app that cannot run one leaves `phone` out, and the screen is the
  * address form alone.
  * @typedef {object} PhoneState
- * @property {boolean} autoStart whether the screen starts it without a tap: it was the last Engine that opened
+ * @property {boolean} autoStart whether the screen starts it without a tap: the person chose it last
  * @property {{ app: string, installed?: string, needed: string }} [unsupported] why this phone cannot run it: the
  *   package that provides its web view, the version of that, and the lowest version that will do
  * @property {string} [error] why it is not running, one of strings.phone.errors

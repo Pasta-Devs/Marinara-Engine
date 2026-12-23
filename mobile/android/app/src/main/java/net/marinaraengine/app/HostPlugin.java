@@ -82,7 +82,7 @@ public class HostPlugin extends Plugin {
 
     private static final String PREFERENCES = "host";
     private static final String ADDRESS = "address";
-    /** Whether the last Engine that opened was the one on this phone. The saved address stays beside it. */
+    /** Whether the Engine chosen last, which had answered, is the one on this phone. The address stays beside it. */
     private static final String PHONE = "phone";
     private static final int TIMEOUT_MS = 8000;
     private static final int MAX_REDIRECTS = 3;
@@ -107,7 +107,10 @@ public class HostPlugin extends Plugin {
 
     /** The connect screen's call that waits for the Engine on this phone to start, or null. UI thread. */
     private PluginCall starting;
-    /** The core that startOnPhone() started: "starting" or "ready", or null when none runs. UI thread. */
+    /**
+     * The core that startOnPhone() started: "starting", "ready", or "failed" while its web view is still there. Null
+     * when there is none. UI thread.
+     */
     private String phoneCore;
     /** Which start of the core is the last, so that an earlier one's words are not taken for its. UI thread. */
     private int starts;
@@ -287,7 +290,7 @@ public class HostPlugin extends Plugin {
                 leaveStart();
                 picked += 1;
                 starting = call;
-                if (phoneCore != null && !anew) {
+                if (phoneCore != null && !phoneCore.equals("failed") && !anew) {
                     if (phoneCore.equals("ready")) openOnPhone();
                     return;
                 }
@@ -300,7 +303,7 @@ public class HostPlugin extends Plugin {
                     (state, why) -> {
                         if (start != starts) return;
                         // "closed" follows a stop that the app asked for, or the renderer's end (rendererGone()).
-                        phoneCore = state.equals("failed") || state.equals("closed") ? null : state;
+                        phoneCore = state.equals("closed") ? null : state;
                         if (state.equals("ready")) openOnPhone();
                         else if (state.equals("failed")) failedOnPhone(why);
                     }
