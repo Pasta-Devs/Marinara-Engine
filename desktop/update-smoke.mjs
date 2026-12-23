@@ -345,11 +345,12 @@ async function serverUp() {
 const act = (expression) => /** @type {NonNullable<typeof app>} */ (app).evaluate(expression);
 /** @param {() => boolean | Promise<boolean>} check @param {string} what */
 async function until(check, what, milliseconds = 60_000) {
-  for (const end = performance.now() + milliseconds; performance.now() < end && app?.child.exitCode === null;) {
+  const ended = () => app !== null && app.child.exitCode !== null;
+  for (const end = performance.now() + milliseconds; performance.now() < end && !ended();) {
     if (await check()) return;
     await sleep(50);
   }
-  const shown = await act("JSON.stringify(smoke.shown)").catch(() => "");
+  const shown = await app?.evaluate("JSON.stringify(smoke.shown)").catch(() => "");
   assert.fail(`${what}, but it did not. Shown: ${shown}. Requests: ${asked().join(", ")}\n${app?.output()}`);
 }
 
