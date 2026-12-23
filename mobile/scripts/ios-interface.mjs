@@ -1095,15 +1095,17 @@ if (device) {
   });
 
   /**
-   * Leaves the app for Settings, runs `away` and comes back, while the pages stop as a phone's do. No script may run in a
-   * page meanwhile: WebKit keeps a page going for as long as the app waits for one.
+   * Runs `begin`, leaves the app for Settings, runs `away` and comes back, while the pages stop as a phone's do. No script
+   * may run in a page meanwhile: WebKit keeps a page going for as long as the app waits for one.
+   * @param {() => Promise<unknown>} begin
    * @param {(stopped: () => Record<string, number | null>, leftAt: number) => Promise<unknown>} away `stopped` says after
    *   how many ms iOS stopped the app and its two pages, with null for one that still runs
    */
-  async function whileAway(away) {
+  async function whileAway(begin, away) {
     const before = await state();
     await page.run("window.qcStays = true");
     const phone = await stopPagesLikeAPhone(device ?? "");
+    await begin();
     const leftAt = Date.now();
     await sh("xcrun", ["simctl", "launch", String(device), "com.apple.Preferences"]);
     const stopped = () =>
@@ -1129,6 +1131,13 @@ if (device) {
     }
     return savedAfterMs;
   }
+  /** A chat for each reply, with the reply's length. @param {number[]} lengths */
+  async function chatsFor(lengths) {
+    /** @type {[number, string][]} */
+    const chats = [];
+    for (const seconds of lengths) chats.push([seconds, await makeChat(`QC ${seconds} s`)]);
+    return chats;
+  }
   /** @param {number} seconds */
   const begun = (seconds) =>
     provider.calls.some(({ prompt, sent }) => prompt.includes(`[for ${seconds}]`) && sent.length);
@@ -1139,16 +1148,21 @@ if (device) {
     async () => {
       await page.run(STREAM);
       const lengths = [10, 45, 180];
-      const chats = [];
-      for (const seconds of lengths) chats.push([seconds, await makeChat(`QC away ${seconds}`)]);
-      await page.run(`(window.qcRuns = {}, ${js(chats)}.forEach(([seconds, chat]) => {
-      qcStream(chat, "[for " + seconds + "]").catch((error) => ({ broke: String(error), pieces: [], ended: Date.now() }))
-        .then((run) => (qcRuns[seconds] = run));
-    }), true)`);
-      await waitFor("the replies to begin", () => lengths.every(begun));
+      const chats = await chatsFor(lengths);
+      // The Engine sends a provider on this machine two requests at a time by itself.
+      const [account] = (await api(page, "GET", "/api/connection-accounts")).json;
+      const three = await api(page, "PATCH", `/api/connection-accounts/${account.id}`, { maxParallelJobs: 3 });
+      assert.equal(three.status, 200, js(three.json));
+      const begin = async () => {
+        await page.run(`(window.qcRuns = {}, ${js(chats)}.forEach(([seconds, chat]) => {
+          qcStream(chat, "[for " + seconds + "]").catch((error) => ({ broke: String(error), pieces: [], ended: Date.now() }))
+            .then((run) => (qcRuns[seconds] = run));
+        }), true)`);
+        await waitFor("the replies to begin", () => lengths.every(begun));
+      };
       /** @type {Record<string, number | null>} */
       let savedAfterMs = {};
-      const { leftAt, backAt, stoppedAfterMs } = await whileAway(async (_, left) => {
+      const { leftAt, backAt, stoppedAfterMs } = await whileAway(begin, async (_, left) => {
         savedAfterMs = await watchSaves(lengths, left, 183_000);
       });
       const runs = await waitFor("the replies to end in the page", () =>
@@ -1172,6 +1186,7 @@ if (device) {
       };
       note(js(report.repliesAway));
       soft(savedAfterMs[10] !== null, "a reply of 10 seconds is saved while the app is off the screen");
+      soft(!runs[10].broke && runs[10].ended < backAt, "and the page has read it to its end by the return");
       // Where BGTaskScheduler is not available, as in a simulator, iOS gives the app about half a minute.
       soft(
         Object.values(stoppedAfterMs).every((ms) => ms === null || ms > 20_000),
@@ -1190,18 +1205,19 @@ if (device) {
   await part("chapter away", "three replies in a row, 3 seconds apart, and the app leaves the screen", async () => {
     await page.run(STREAM);
     const lengths = [4, 5, 6];
-    const chats = [];
-    for (const seconds of lengths) chats.push([seconds, await makeChat(`QC chapter ${seconds}`)]);
-    await page.run(`((async () => {
-      for (const [seconds, chat] of ${js(chats)}) {
-        await qcStream(chat, "[for " + seconds + "]");
-        await new Promise((resolve) => setTimeout(resolve, 3000));
-      }
-    })(), true)`);
-    await waitFor("the first reply to begin", () => begun(4));
+    const chats = await chatsFor(lengths);
+    const begin = async () => {
+      await page.run(`((async () => {
+        for (const [seconds, chat] of ${js(chats)}) {
+          await qcStream(chat, "[for " + seconds + "]");
+          await new Promise((resolve) => setTimeout(resolve, 3000));
+        }
+      })(), true)`);
+      await waitFor("the first reply to begin", () => begun(4));
+    };
     /** @type {Record<string, number | null>} */
     let savedAfterMs = {};
-    const { stoppedAfterMs } = await whileAway(async (stopped, leftAt) => {
+    const { stoppedAfterMs } = await whileAway(begin, async (stopped, leftAt) => {
       savedAfterMs = await watchSaves(lengths, leftAt, 40_000);
       await waitFor("iOS to stop the app after the last", () => stopped().app, 45_000);
     });
@@ -1211,8 +1227,10 @@ if (device) {
   });
 
   await part("idle away", "the app leaves the screen with nothing in hand", async () => {
-    await sleep(10_000);
-    const { stoppedAfterMs } = await whileAway(() => sleep(15_000));
+    const { stoppedAfterMs } = await whileAway(
+      () => sleep(10_000),
+      () => sleep(15_000),
+    );
     report.idleAway = { stoppedAfterMs };
     note(js(report.idleAway));
     soft(

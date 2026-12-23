@@ -129,6 +129,9 @@ final class BackgroundWork {
         clock = nil
         if isAsked { BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: Self.identifier) }
         isAsked = false
+        if #available(iOS 26, *), done, let progress = (continued as? BGContinuedProcessingTask)?.progress {
+            progress.completedUnitCount = progress.totalUnitCount
+        }
         continued?.setTaskCompleted(success: done)
         continued = nil
         endHalfMinute()
