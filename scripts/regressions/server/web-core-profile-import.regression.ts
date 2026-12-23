@@ -1423,10 +1423,7 @@ try {
           assert.ok(held.safetyCopy <= HELD_BOUND, `the safety copy held ${held.safetyCopy} bytes`);
           assert.ok(held.staging <= HELD_BOUND, `staging held ${held.staging} bytes`);
           assert.ok(stagingKept <= HELD_BOUND, `staging kept ${stagingKept} bytes of its parts halfway`);
-          // The host router reads a multipart body whole before it hands out the file (its ponytail in
-          // host-router/multipart.ts), so the upload is held once, as for every upload on the phone.
-          const archive = exported.bytes.byteLength;
-          assert.ok(held.upload <= archive + HELD_BOUND, `the upload held ${held.upload} of ${archive} bytes`);
+          assert.ok(held.upload <= HELD_BOUND, `the upload held ${held.upload} bytes`);
         } finally {
           backend.readPart = readPart;
           backend.writePart = writePart;

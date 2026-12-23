@@ -304,9 +304,10 @@ final class IPhoneTests: QCTestCase {
             XCTAssertTrue(named(name), "the name \(name)")
             XCTAssertEqual(file["size"] as? Int, bytes.count)
             XCTAssertEqual(file["sha256"] as? String, Self.sha256(bytes))
-            // The dialog draws its contents in another process, after its buttons show.
+            // Another process draws the dialog, its buttons first and its contents after them. On CI's simulator the
+            // buttons took 8 to 15 s, and longer than that on a busy runner.
             let cancel = app.buttons["Cancel"]
-            XCTAssertTrue(cancel.waitForExistence(timeout: 15), "the save dialog's Cancel")
+            XCTAssertTrue(cancel.waitForExistence(timeout: 60), "the save dialog's Cancel")
             pause(2)
             if let shotName { shot(shotName) }
             if save {
@@ -419,7 +420,7 @@ final class IPhoneTests: QCTestCase {
             try waitFor("the first save dialog", timeout: 60) { try dialogUp() }
             try startDownload(site + "/files/link.bin")
             try waitFor("the second file downloaded", timeout: 60) { try reached().count == before + 2 }
-            XCTAssertTrue(cancel.waitForExistence(timeout: 15), "the first save dialog's Cancel")
+            XCTAssertTrue(cancel.waitForExistence(timeout: 60), "the first save dialog's Cancel")
             pause(2)
             cancel.tap()
             try waitFor("the second file's save dialog", timeout: 60) {
@@ -427,7 +428,7 @@ final class IPhoneTests: QCTestCase {
                     && dialogUp()
             }
             print("[mobile-qc] the save dialog was shown again \(try logged("Showed the save dialog again")) times")
-            XCTAssertTrue(cancel.waitForExistence(timeout: 15), "the second save dialog's Cancel")
+            XCTAssertTrue(cancel.waitForExistence(timeout: 60), "the second save dialog's Cancel")
             pause(2)
             cancel.tap()
             try waitFor("the second dialog cancelled", timeout: 30) { try logged("Cancelled saving") == cancelled + 2 }
