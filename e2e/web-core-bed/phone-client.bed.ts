@@ -3,6 +3,8 @@
 // - With the mark the app puts in the page (mobile/phone-client.mjs), at a phone's and at a tablet's size, none of
 //   those entries is drawn, nothing is asked that only they need, and no request fails.
 // - The same build without the mark, as a computer serves it, draws every one of them and asks for it.
+// - Some screens open on what a computer's backup can leave in the core (`saved`): a job on the built-in model, a music
+//   folder on the computer's disk, an agent the phone cannot run.
 import {
   expect,
   test,
@@ -12,24 +14,36 @@ import {
   type Page,
   type Request,
 } from "@playwright/test";
+import {
+  BUILTIN_EMBEDDING_CONNECTION_ID,
+  DECISION_LOCAL_SLOT_IDS,
+  DEFAULT_DECISION_CALIBRATION,
+  LOCAL_SIDECAR_CONNECTION_ID,
+} from "@marinara-engine/shared";
 import { prepareApp, type UIStateSeed } from "../ui-state-fixture.ts";
 import { startBed, type Bed } from "./bed.ts";
 
 const PHONE = { width: 390, height: 844 };
 const TABLET = { width: 820, height: 1180 };
 
-type Made = { characterId: string; connectionId: string; chats: Record<"conversation" | "roleplay" | "game", string> };
+/** The chats a bed holds, by their mode; `music` is a roleplay with Music DJ switched on. */
+type Chats = Record<"conversation" | "roleplay" | "game" | "music", string>;
+type Made = { characterId: string; connectionId: string; chats: Chats };
 type Find = (page: Page) => Locator;
 type Screen = {
   name: string;
   /** The saved state the page starts with, and the chat it opens. */
   ui?: (made: Made) => UIStateSeed;
   chat?: keyof Made["chats"];
+  /** What a computer's backup left in the core: the answers it gives then, by path. */
+  saved?: Record<string, unknown>;
   open?: (page: Page) => Promise<unknown>;
   /** Drawn on both, which shows that the screen is open. */
   stays: Find;
   /** Drawn on a computer and gone on a phone. */
   hidden?: Find[];
+  /** Drawn on neither. */
+  absent?: Find[];
   /** What a computer's client asks the server here, and a phone's never. */
   asks?: string[];
 };
@@ -78,6 +92,99 @@ const omnibar = (query: string) => async (page: Page) => {
   await page.locator('input[aria-label="Search Marinara"]').fill(query);
 };
 const settingsSearch: Find = (page) => page.getByRole("searchbox", { name: "Search all settings" });
+
+/** An agent as the catalogue on GitHub lists it, which the bed does not reach. */
+const agent = (id: string, name: string, entrypoints: Record<string, string>) => ({
+  manifest: {
+    schemaVersion: 1,
+    id,
+    name,
+    version: "1.0.0",
+    description: `${name}, for the test.`,
+    engine: { min: "2.3.0", maxExclusive: "4.0.0" },
+    kind: ["agent"],
+    entrypoints: { agents: "agents.json", ...entrypoints },
+    files: [],
+    permissions: ["agent-runtime"],
+    restartRequired: false,
+  },
+  category: "misc",
+  artifact: { url: `https://agents.test/${id}.zip`, sha256: "0".repeat(64), bytes: 1 },
+});
+/** One that is text alone, and one with code for the Engine, which a phone's core does not run. */
+const CATALOG = {
+  schemaVersion: 1,
+  generatedAt: "2026-12-01T00:00:00.000Z",
+  packages: [agent("combat", "Combat", {}), agent("chess", "Chess", { server: "server.mjs" })],
+};
+
+/** Jobs a computer left on the models it runs itself, none of them downloaded here. */
+const JOBS_ON_BUILT_IN = {
+  "/api/app-settings/feature-model-connections": {
+    omnibarAsideConnectionId: LOCAL_SIDECAR_CONNECTION_ID,
+    impersonateConnectionId: LOCAL_SIDECAR_CONNECTION_ID,
+  },
+  "/api/app-settings/default-embedding-connection": { connectionId: BUILTIN_EMBEDDING_CONNECTION_ID },
+};
+const DECISION_ON_BUILT_IN = {
+  "/api/decision/options": {
+    selected: DECISION_LOCAL_SLOT_IDS.primary,
+    options: [
+      {
+        id: DECISION_LOCAL_SLOT_IDS.primary,
+        label: "Built-in model",
+        group: "local",
+        slot: "primary",
+        selected: true,
+        unavailable: "no_model",
+      },
+    ],
+    calibration: DEFAULT_DECISION_CALIBRATION,
+    reads: ["text"],
+  },
+};
+
+/** Installed agents, as the three routes that know them answer: the package, the agent in it and its saved settings. */
+const agentsFromBackup = (agents: Array<{ id: string; name: string; settings?: unknown; server?: true }>) => ({
+  "/api/capability-packages/installed": agents.map(({ id, name, server }) => ({
+    id,
+    version: "1.0.0",
+    manifest: agent(id, name, server ? { server: "server.mjs" } : {}).manifest,
+    installedAt: "2026-12-01T00:00:00.000Z",
+    status: "active",
+    error: null,
+    legacy: false,
+  })),
+  "/api/capability-packages/agents": agents.map(({ id, name }) => ({
+    id,
+    packageId: id,
+    name,
+    description: `${name}, for the test.`,
+    author: "Pasta Devs",
+    category: "misc",
+    phase: "post_processing",
+    execution: "host",
+    enabledByDefault: false,
+    modeAllowlist: ["roleplay", "game"],
+    defaultPromptTemplate: "For the test.",
+  })),
+  "/api/agents": [...agents, { id: "custom-lantern", name: "Lantern Keeper", settings: {} }].map(
+    ({ id, name, settings = {} }) => ({
+      id: `saved-${id}`,
+      type: id,
+      name,
+      description: "",
+      phase: "post_processing",
+      enabled: "true",
+      connectionId: null,
+      imagePath: null,
+      promptTemplate: "For the test.",
+      settings: JSON.stringify(settings),
+      createdAt: "2026-12-01T00:00:00.000Z",
+      updatedAt: "2026-12-01T00:00:00.000Z",
+    }),
+  ),
+});
 
 const SCREENS: Screen[] = [
   {
@@ -129,6 +236,13 @@ const SCREENS: Screen[] = [
     hidden: [button(/^Quick answers: Built-in model/u), button("Set up")],
   },
   {
+    name: "the jobs a computer left on its built-in models",
+    saved: { ...JOBS_ON_BUILT_IN, ...DECISION_ON_BUILT_IN },
+    open: connections("Jobs"),
+    stays: button(/^Impersonate: Built-in model/u),
+    hidden: [button(/^Quick answers: Built-in model/u), button(/^Decision: Built-in model/u), button("Set up")],
+  },
+  {
     name: "a connection",
     ui: (made) => ({ connectionDetailId: made.connectionId }),
     stays: text("Max context window"),
@@ -176,6 +290,47 @@ const SCREENS: Screen[] = [
     name: "a new agent",
     ui: () => ({ agentDetailId: "__new__" }),
     stays: text("Pipeline Phase"),
+  },
+  {
+    name: "a new agent, with the Decision model a computer left on its built-in one",
+    ui: () => ({ agentDetailId: "__new__" }),
+    saved: DECISION_ON_BUILT_IN,
+    stays: text("Pipeline Phase"),
+    hidden: [(page) => page.getByRole("textbox", { name: "Question", disabled: false })],
+  },
+  {
+    name: "the agents a computer left",
+    saved: agentsFromBackup([
+      { id: "spotify", name: "Music DJ" },
+      { id: "haptic", name: "Haptic Feedback" },
+      { id: "chess", name: "Chess", server: true },
+    ]),
+    open: (page) => openPanel(page, "Agents"),
+    stays: text("Lantern Keeper"),
+    hidden: [text("Haptic Feedback"), text("Chess")],
+  },
+  {
+    name: "Music DJ on a folder of the computer",
+    ui: () => ({ musicPlayerSource: "custom" }),
+    chat: "music",
+    saved: agentsFromBackup([
+      {
+        id: "spotify",
+        name: "Music DJ",
+        settings: {
+          musicProvider: "custom",
+          customMusicSource: "folder",
+          customMusicExternalFolder: "/home/ada/music",
+        },
+      },
+    ]),
+    open: async (page) => {
+      await chatSettings(page);
+      await chatSettingsWindow(page).getByRole("button", { name: "Agents", exact: true }).click();
+    },
+    stays: (page) => page.getByRole("combobox", { name: "Custom music source" }),
+    hidden: [button("Choose Folder")],
+    absent: [text("Game Assets music folder")],
   },
   {
     name: "the agents to install",
@@ -253,31 +408,6 @@ const SCREENS: Screen[] = [
   },
 ];
 
-/** An agent as the catalogue on GitHub lists it, which the bed does not reach. */
-const agent = (id: string, name: string, entrypoints: Record<string, string>) => ({
-  manifest: {
-    schemaVersion: 1,
-    id,
-    name,
-    version: "1.0.0",
-    description: `${name}, for the test.`,
-    engine: { min: "2.3.0", maxExclusive: "4.0.0" },
-    kind: ["agent"],
-    entrypoints: { agents: "agents.json", ...entrypoints },
-    files: [],
-    permissions: ["agent-runtime"],
-    restartRequired: false,
-  },
-  category: "misc",
-  artifact: { url: `https://agents.test/${id}.zip`, sha256: "0".repeat(64), bytes: 1 },
-});
-/** One that is text alone, and one with code for the Engine, which a phone's core does not run. */
-const CATALOG = {
-  schemaVersion: 1,
-  generatedAt: "2026-12-01T00:00:00.000Z",
-  packages: [agent("combat", "Combat", {}), agent("chess", "Chess", { server: "server.mjs" })],
-};
-
 async function send(bed: Bed, method: string, path: string, body: unknown) {
   const response = await fetch(new URL(`/api${path}`, bed.interfaceUrl), {
     method,
@@ -307,16 +437,18 @@ async function start(browser: Browser, marked: boolean) {
   const character = await send(bed, "POST", "/characters", {
     data: { name: "Ada", description: "Keeps the lighthouse." },
   });
-  const chats = { conversation: "", roleplay: "", game: "" };
-  for (const mode of Object.keys(chats) as Array<keyof typeof chats>) {
-    const chat = { name: `Ada - ${mode}`, mode, characterIds: [character.id], connectionId: connection.id };
-    chats[mode] = (await send(bed, "POST", "/chats", chat)).id;
+  const chats: Chats = { conversation: "", roleplay: "", game: "", music: "" };
+  for (const kind of Object.keys(chats) as Array<keyof Chats>) {
+    const mode = kind === "music" ? "roleplay" : kind;
+    const chat = { name: `Ada - ${kind}`, mode, characterIds: [character.id], connectionId: connection.id };
+    chats[kind] = (await send(bed, "POST", "/chats", chat)).id;
     const message = { role: "assistant", content: "Hello from the phone.", characterId: character.id };
-    await send(bed, "POST", `/chats/${chats[mode]}/messages`, message);
+    await send(bed, "POST", `/chats/${chats[kind]}/messages`, message);
   }
   // A game that is under way, past its introduction.
   const game = { gameId: "game", gameSessionStatus: "active", gameSessionNumber: 1, gameIntroPresented: true };
   await send(bed, "PATCH", `/chats/${chats.game}/metadata`, game);
+  await send(bed, "PATCH", `/chats/${chats.music}/metadata`, { enableAgents: true, activeAgentIds: ["spotify"] });
   const made: Made = { characterId: character.id, connectionId: connection.id, chats };
   return { bed, made, close: () => context.close().finally(() => bed.close()) };
 }
@@ -340,7 +472,8 @@ async function visit(context: BrowserContext, { bed, made }: Started, screen: Sc
   });
   page.on("pageerror", (error) => failed.push(error.message));
   await prepareApp(page, { chatId: screen.chat ? made.chats[screen.chat] : null, ui: screen.ui?.(made) });
-  await page.route("**/api/capability-packages/catalog", (route) => route.fulfill({ json: CATALOG }));
+  const answers = { "/api/capability-packages/catalog": CATALOG, ...screen.saved };
+  for (const [path, json] of Object.entries(answers)) await page.route(`**${path}`, (route) => route.fulfill({ json }));
   await page.goto(bed.interfaceUrl);
   await screen.open?.(page);
   await expect(screen.stays(page).first(), "the screen is open").toBeVisible();
@@ -371,13 +504,32 @@ for (const { size, viewport } of [
     for (const screen of SCREENS) {
       test(`${screen.name}: nothing a phone cannot do`, async () => {
         const { page, asked, failed } = await visit(context, phone, screen);
-        for (const find of screen.hidden ?? []) await expect.soft(find(page)).toHaveCount(0);
+        for (const find of [...(screen.hidden ?? []), ...(screen.absent ?? [])]) {
+          await expect.soft(find(page)).toHaveCount(0);
+        }
         const useless = SCREENS.flatMap(({ asks = [] }) => asks);
         expect.soft(asked.filter((path) => useless.includes(path))).toEqual([]);
         expect.soft(failed).toEqual([]);
         await page.close();
       });
     }
+
+    test("Professor Mari's tabs: the arrow keys go from each to the next", async () => {
+      const { page } = await visit(
+        context,
+        phone,
+        SCREENS.find(({ name }) => name === "Professor Mari")!,
+      );
+      const tabs = page.getByRole("tablist", { name: "Professor Mari", exact: true }).getByRole("tab");
+      const count = await tabs.count();
+      expect(count).toBeGreaterThan(1);
+      await tabs.first().focus();
+      for (let next = 1; next <= count; next++) {
+        await page.keyboard.press("ArrowRight");
+        await expect(tabs.nth(next % count)).toBeFocused();
+      }
+      await page.close();
+    });
   });
 }
 
@@ -397,6 +549,7 @@ test.describe("the same build as a computer serves it", () => {
     test(`${screen.name}: everything the app leaves out`, async () => {
       const { page, asked } = await visit(context, computer, screen);
       for (const find of screen.hidden ?? []) await expect.soft(find(page).first()).toBeVisible();
+      for (const find of screen.absent ?? []) await expect.soft(find(page)).toHaveCount(0);
       for (const path of screen.asks ?? []) expect.soft(asked).toContain(path);
       await page.close();
     });
