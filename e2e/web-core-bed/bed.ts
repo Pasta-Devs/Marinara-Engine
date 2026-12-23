@@ -20,6 +20,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { DeviceFileBackend } from "../../packages/server/src/platform-web/device-files.ts";
 import { MemoryBackend } from "../../scripts/regressions/fixtures/device-files-backend.ts";
 import { startFakeProvider } from "../../scripts/regressions/fixtures/fake-provider.ts";
 import { markPhoneClient } from "../../mobile/phone-client.mjs";
@@ -327,11 +328,28 @@ async function startProvider() {
 
 export type Bed = Awaited<ReturnType<typeof startBed>>;
 
+type BedOptions = {
+  coreBundle?: string;
+  clientDist?: string;
+  /** Serves the client as the app does, with the phone's mark; false serves it as a computer does. */
+  marked?: boolean;
+  /** The phone's storage in place of the bed's own `files`, such as a folder on this computer's disk. */
+  storage?: DeviceFileBackend;
+  /** Files on this computer to serve the core's page, by the path it asks for, before the bed's own. */
+  corePageFiles?: Record<string, string>;
+};
+
 /**
- * Starts the bed: the provider, the core's server, the relay. `files` outlasts the core's page. `marked` serves the
- * client as the app does, with the phone's mark; false serves it as a computer does.
+ * Starts the bed: the provider, the core's server, the relay. `files` outlasts the core's page. The last two options
+ * are for scripts/perf/startup-history.mjs, which times a start-up on a folder too large for memory.
  */
-export async function startBed({ coreBundle = CORE_BUNDLE, clientDist = CLIENT_DIST, marked = true } = {}) {
+export async function startBed({
+  coreBundle = CORE_BUNDLE,
+  clientDist = CLIENT_DIST,
+  marked = true,
+  storage,
+  corePageFiles = {},
+}: BedOptions = {}) {
   if (!existsSync(join(clientDist, "index.html"))) {
     throw new Error(`No client build at ${clientDist}: run pnpm build:client first`);
   }
@@ -357,6 +375,16 @@ export async function startBed({ coreBundle = CORE_BUNDLE, clientDist = CLIENT_D
   const coreServer = createServer((request, response) => {
     const path = new URL(request.url ?? "/", "http://core").pathname;
     const headers = { "cache-control": "no-store" };
+    const given = corePageFiles[path];
+    if (given) {
+      const bytes = readFileSync(given);
+      response.writeHead(200, {
+        ...headers,
+        "content-type": typeOf(given),
+        "content-length": String(bytes.byteLength),
+      });
+      return void response.end(bytes);
+    }
     if (path === "/web-core/core-entry.js") {
       response.writeHead(200, {
         ...headers,
@@ -396,7 +424,7 @@ export async function startBed({ coreBundle = CORE_BUNDLE, clientDist = CLIENT_D
     links.add(link);
     link.onClose(() => links.delete(link));
     if (path === "/bed/relay") relay.attach(link);
-    else if (path === "/bed/files") serveDeviceFiles(link, files);
+    else if (path === "/bed/files") serveDeviceFiles(link, storage ?? files);
     else if (path === "/bed/http") serveHostHttp(link, provider.origin);
     else if (path === "/bed/measure") {
       measure = link;
