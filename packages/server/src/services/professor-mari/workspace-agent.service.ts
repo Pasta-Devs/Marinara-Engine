@@ -2743,23 +2743,24 @@ function shellCommandApplies(command: string): boolean {
   return /\s--apply\b|\bmari\s+(?:image|media)\s+(?:generate|edit)\b/i.test(command);
 }
 
-/** A shell, `eval` or `xargs`, or a program that takes its script as an argument: each can run quoted text. */
-const RUNS_QUOTED_TEXT = /\b(?:(?:ba|da|k|z)?sh|eval|xargs)\b|\s-\w*[ce]\b|\s--eval\b/i;
+/** Programs that print or record their words. Any other program may run a word it gets, as `awk` and `sh -c` do. */
+const ONLY_CARRIES_TEXT = /^\s*(?:echo|printf|git\s+(?:commit|grep|log|tag))\s/i;
+/** A pipe, a shell or `eval`: what one command prints or writes, another in the same line can run. */
+const RUNS_CARRIED_TEXT = /(?<!\|)\|(?!\|)|\b(?:(?:ba|da|k|z)?sh|eval)\b/i;
 
 /**
  * Whether shell text holds a changing `mari` command, read as the hold reads it (#11453). Such a command only works
  * alone, through the direct runtime: the sandbox denies the network the CLI needs, and the rest of the line can still
- * end with exit code 0. In quotes, `mari ... --apply` is only text unless something in the line can run it.
+ * end with exit code 0. One that is only printed or put in a commit message does not count.
  */
 export function shellEmbedsMariWrite(command: string): boolean {
-  const unquoted = (text: string) => text.replace(QUOTED_TEXT, "_");
-  const runsQuotedText = /[$<]\(|`/.test(command) || RUNS_QUOTED_TEXT.test(unquoted(command));
+  const mayRunText = /[$<>]\(|`/.test(command) || RUNS_CARRIED_TEXT.test(command.replace(QUOTED_TEXT, "_"));
   return (
     commandEmbedsMariCliMutation(command.toLowerCase()) ||
     splitShellCommands(command).some(
       (part) =>
         mariCommandWrites(part) ||
-        (/\bmari\s/i.test(runsQuotedText ? part : unquoted(part)) && shellCommandApplies(part)),
+        (/\bmari\s/i.test(part) && shellCommandApplies(part) && (mayRunText || !ONLY_CARRIES_TEXT.test(part))),
     )
   );
 }
