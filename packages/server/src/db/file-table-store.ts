@@ -249,7 +249,12 @@ export type FileNativeDB = {
     (): SelectFromBuilder<undefined>;
     <TProjection extends Projection>(projection: TProjection): SelectFromBuilder<TProjection>;
   };
-  count: (table: Table, condition?: Condition) => number;
+  /**
+   * How many rows match. Read it with `await`, never `.then()`: with waitForShardFiles it is a promise that waits for
+   * the files, and on Node, which counts at once, it is the number itself. Typed as a promise on both hosts, so using
+   * a count as a number without `await` does not compile, instead of going wrong on the phone alone.
+   */
+  count: (table: Table, condition?: Condition) => PromiseLike<number>;
   insert: (table: Table) => InsertBuilder;
   update: (table: Table) => UpdateSetBuilder;
   delete: (table: Table) => DeleteBuilder;
@@ -920,12 +925,13 @@ export abstract class FileTableStore {
   }
 
   count(table: Table, condition?: Condition) {
-    // Synchronous, so it cannot wait: with waitForShardFiles it throws ShardFilesNotReadyError for a chat or table
-    // whose files are not read yet (#11270), before reading or marking anything.
     const meta = getMeta(table);
-    let count = 0;
-    for (const _row of this.matchingRows(meta, condition)) count += 1;
-    return count;
+    // Without waitForShardFiles this counts at once and returns the number (#11389).
+    return this.runWithShardFiles(() => {
+      let count = 0;
+      for (const _row of this.matchingRows(meta, condition)) count += 1;
+      return count;
+    });
   }
 
   insert(table: Table): InsertBuilder {
