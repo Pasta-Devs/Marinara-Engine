@@ -150,6 +150,8 @@ class StreamProgress(unittest.TestCase):
         # Each empty reply still billed its 19248 prompt tokens, so the cost limit and telemetry count every reply.
         one = reviewer.call_cost_usd("claude-sonnet-5-5", {"prompt_tokens": 19248})
         written = reviewer.call_cost_usd("claude-sonnet-5-5", {"completion_tokens": 50})
+        # Sonnet 5.6 costs what Sonnet 5.5 does; a model without a row counts at the dearest rates instead.
+        self.assertAlmostEqual(reviewer.call_cost_usd("claude-sonnet-5-6", {"prompt_tokens": 19248, "completion_tokens": 50}), one + written)
         self.assertEqual((reviewer.RETRY_DELAYS, reviewer.EMPTY_REPLY_DELAYS), ((15, 45), (15, 45, 90, 120)))
         # This request's spread lengthens the 15, 45, 90 and 120 s waits by up to a third, to these.
         waits = [19, 55, 117, 132]
