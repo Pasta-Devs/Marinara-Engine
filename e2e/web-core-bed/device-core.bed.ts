@@ -222,6 +222,15 @@ async function openCharacters(page: Page) {
   await create.waitFor();
 }
 
+/**
+ * The chat's card under Recent chats on Home. It is looked for there alone: the closed Chats sidebar keeps a hidden row
+ * with the same name in the page. Until Home's list is drawn that row is the first match on the page, and a click that
+ * begins then waits for the hidden row until its time runs out, with the card on screen.
+ */
+function recentChatCard(page: Page) {
+  return page.locator('[data-component="RecentChats"]').getByText("Ada - Roleplay", { exact: true });
+}
+
 /** Sends a message in the open chat through its message box. */
 async function send(page: Page, text: string) {
   await page.locator("textarea.mari-chat-input-textarea").fill(text);
@@ -438,8 +447,7 @@ test("through the interface: a connection, a character, a chat and a message who
   await closeChatHelp(ui);
   await ui.getByRole("button", { name: "Home", exact: true }).first().click();
   await expect(ui.getByRole("button", { name: "Start a new conversation" })).toBeVisible();
-  // The chat's card under Recent chats.
-  await ui.getByText("Ada - Roleplay", { exact: true }).first().click();
+  await recentChatCard(ui).click();
   await expect(ui.locator(".mari-message-content").filter({ hasText: whole })).toBeVisible();
   await expect(ui.locator(".mari-message-content").filter({ hasText: "Hi Ada" })).toBeVisible();
   expect(unknownProblems(["chat"])).toEqual([]);
@@ -503,14 +511,20 @@ test("the core's page reloaded on the same files finds the chat, and the interfa
   numbers.coreReloadReadyMs = Date.now() - opened;
   await closeChatHelp(ui);
   await ui.getByRole("button", { name: "Home", exact: true }).first().click();
-  // The chat's card under Recent chats.
-  await ui.getByText("Ada - Roleplay", { exact: true }).first().click();
+  await recentChatCard(ui).click();
   const whole = REPLY_PIECES.join("");
   await expect(ui.locator(".mari-message-content").filter({ hasText: whole }).first()).toBeVisible();
   await send(ui, "Still there?");
   await expect(ui.locator(".mari-message-content").filter({ hasText: whole })).toHaveCount(2, { timeout: 30_000 });
   expect(await ui.evaluate(() => (window as unknown as { __bedStillHere?: boolean }).__bedStillHere)).toBe(true);
-  expect(unknownProblems(["reload"])).toEqual([]);
+  // The interface polls the core every 30 s, and the relay answers 502 to a poll the page had not answered when it was
+  // reloaded (pageGone in relay.ts). Those reads are expected; a write cut off, or any other 502, is a problem.
+  const cutOff = bed.relay.traced
+    .filter((trace) => trace.ended === "gone" && trace.method === "GET")
+    .map(({ path }) => `502 GET ${path}`);
+  const expected = (entry: { text: string }) =>
+    cutOff.includes(entry.text) || (cutOff.length > 0 && /status of 502/u.test(entry.text));
+  expect(unknownProblems(["reload"]).filter((entry) => !expected(entry))).toEqual([]);
 });
 
 test("hiding the core's page writes what was pending into the files at once", async () => {
