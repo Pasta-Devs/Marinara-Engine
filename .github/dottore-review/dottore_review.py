@@ -4827,11 +4827,30 @@ def git_out(args):
     return result.stdout.strip() if result.returncode == 0 else ""
 
 
+def base_side_merge(now, base):
+    """The tree of `base` with `now`, the base branch, merged in and the base branch's side taken inside each conflict,
+    and how many paths that settled. ("", 0) when a conflict is not between lines of text (a file changed on one side
+    and deleted on the other, a rename to two names, a binary file, a submodule) or when git fails."""
+    merge = ["git", "merge-tree", "--write-tree", "-z", "--name-only"]
+    try:
+        # `now` comes first, so it is "ours". The option also settles a binary file, so the kinds come from a merge without it.
+        settled = run([*merge, "-X", "ours", now, base])
+        fields = run([*merge, now, base]).stdout.split("\0") if settled.returncode == 0 else []
+    except (subprocess.SubprocessError, UnicodeDecodeError):  # a timeout, or a path that is not UTF-8
+        return "", 0
+    # The tree, the conflicted paths, an empty field, then each message with its kind as a field of its own.
+    kinds = {field for field in fields if field.startswith("CONFLICT (") and field.endswith(")")}
+    if kinds != {"CONFLICT (contents)"}:
+        return "", 0
+    return settled.stdout.split("\0", 1)[0], fields.index("") - 1
+
+
 def review_base_commit(base, base_ref, mode):
     """The commit the diff runs from, and the mode. A full review diffs from where the PR left its base branch. An
     incremental one diffs from the last reviewed head; when the base branch was merged into the PR since, it diffs
-    from that head with the same base merged into it, so only the PR's own changes show. If that merge conflicts,
-    the review is full."""
+    from that head with the same base merged into it, so only the PR's own changes show. Where that merge conflicts
+    it takes the base branch's side, so inside a conflict the diff shows what the head has that the base branch does
+    not. The review is full when a conflict cannot be settled that way."""
     target = f"origin/{base_ref}"
     if mode != "incremental":
         return git_out(["merge-base", target, "HEAD"]) or base, mode
@@ -4839,13 +4858,16 @@ def review_base_commit(base, base_ref, mode):
     if not now or not then or now == then:
         return base, mode
     merged = run(["git", "merge-tree", "--write-tree", "--no-messages", now, base])
-    tree = merged.stdout.split("\n", 1)[0].strip()
-    if merged.returncode == 0 and tree:
+    tree, settled = merged.stdout.split("\n", 1)[0].strip() if merged.returncode == 0 else "", 0
+    if merged.returncode == 1:  # 1 is a conflict; anything higher is a failure
+        tree, settled = base_side_merge(now, base)
+    if tree:
         commit = git_out(
             ["-c", "user.name=Dottore", "-c", "user.email=dottore@localhost", "commit-tree", tree, "-p", base, "-p", now, "-m", "Dottore review base"]
         )
         if commit:
-            print(f"Dottore review base: {base[:12]} with {target} at {now[:12]} merged in", flush=True)
+            sides = f"; {plural(settled, 'conflicted path')} took {target}'s side" if settled else ""
+            print(f"Dottore review base: {base[:12]} with {target} at {now[:12]} merged in{sides}", flush=True)
             return commit, mode
     print(f"Dottore review base: the base branch merged since {base[:12]} conflicts; reviewing in full", flush=True)
     return git_out(["merge-base", target, "HEAD"]) or target, "full"
