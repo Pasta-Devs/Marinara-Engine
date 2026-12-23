@@ -83,7 +83,11 @@ const APP_FILES = {
     'import { half } from "../connect/host-half.mjs";',
     "export const address = (/** @type {string} */ text) => URL.parse(text);",
     "export const later = (/** @type {Atomics} */ cells, /** @type {Int32Array} */ at) => cells.wait(at, 0, 0, half());",
+    // Partial in iOS before 27, by MDN, though esbuild allows it from iOS 15.
+    "await later;",
   ],
+  // Both pages load it, so it keeps to both floors.
+  "mobile/core/shared.mjs": ["export const size = (it) => it?.size;"],
   "mobile/core/relay.mjs": [
     "export function relay(open) {",
     "  // The port closes itself.",
@@ -92,7 +96,13 @@ const APP_FILES = {
   ],
   // The core's page loads it, not the connect screen, so ??= is not above its floor.
   "mobile/connect/host-half.mjs": ["let made;", "export const half = () => (made ??= 1);"],
-  "mobile/connect/index.html": ["<head>", '  <script type="module" src="screen.mjs"></script>', "</head>"],
+  "mobile/connect/index.html": [
+    "<head>",
+    '  <script type="module" src="screen.mjs"></script>',
+    '  <SCRIPT TYPE="module"',
+    '    SRC="../core/shared.mjs"></SCRIPT>',
+    "</head>",
+  ],
   "mobile/connect/screen.mjs": [
     'import { title } from "./strings.mjs";',
     "document.title = title;",
@@ -112,6 +122,7 @@ const APP_FILES = {
     "export const said = (it) => it?.text ?? import.meta.url;",
     "export function keep(it) { it.kept ||= 1; try { return import(it.name); } catch { return null; } }",
     "await steps([]);",
+    'export const letters = [new RegExp("\\\\p{L}", "u"), new RegExp("\\\\p{L}", "s"), RegExp("(?<letter>x)")];',
   ],
   "mobile/connect/strings.mjs": [
     'export * as more from "./more.json" with { type: "json" };',
@@ -365,11 +376,13 @@ try {
           "mobile/connect/host-half.mjs",
           "mobile/core/core-page.mjs",
           "mobile/core/relay.mjs",
+          "mobile/core/shared.mjs",
         ]);
         assert.deepEqual(connect.files, [
           "mobile/connect/screen.mjs",
           "mobile/connect/stray.mjs",
           "mobile/connect/strings.mjs",
+          "mobile/core/shared.mjs",
         ]);
         assert.deepEqual(
           core.uses.map((use) => `${use.file}:${use.line} ${use.feature}`),
@@ -377,6 +390,9 @@ try {
             "mobile/core/core-page.mjs:3 Atomics.wait",
             "mobile/core/core-page.mjs:2 URL",
             "mobile/core/core-page.mjs:2 URL.parse",
+            "mobile/connect/host-half.mjs:2 logical assignment (??=, ||=, &&=)",
+            "mobile/core/shared.mjs:1 optional chaining (?.)",
+            "mobile/core/core-page.mjs:4 top-level await",
           ],
         );
       },
@@ -389,13 +405,13 @@ try {
         const problems = checkFloor(core.uses, table);
         assert.deepEqual(
           problems.map((problem) => problem.split(" is above the phone build's floor, ")[0]),
-          ["Atomics.wait", "URL.parse"],
+          ["Atomics.wait", "URL.parse", "top-level await"],
         );
         assert.match(
           problems[1],
           /iOS 17\.4 and Android WebView 124 .* 1 place: mobile\/core\/core-page\.mjs:2\. .* nothing lowers or covers/u,
         );
-        // The scan names no syntax there; esbuild knows that no engine at the floor has `using`.
+        // syntaxOf() has no name for `using`; esbuild knows that no engine at the floor has it.
         const syntax = await checkSyntax(root, core, table);
         assert.equal(syntax.length, 1, syntax.join("\n"));
         assert.match(
@@ -425,8 +441,10 @@ try {
           "import.meta screen.mjs:16",
           "logical assignment (??=, ||=, &&=) screen.mjs:17",
           "module script index.html:2",
+          "module script index.html:3",
           "nullish coalescing (??) screen.mjs:16",
           "numeric separator screen.mjs:10",
+          "optional chaining (?.) mobile/core/shared.mjs:1",
           "optional chaining (?.) screen.mjs:16",
           "private class field screen.mjs:11",
           "private class method screen.mjs:13",
@@ -443,7 +461,7 @@ try {
         const chaining = problems.find((problem) => problem.startsWith("optional chaining (?.) "));
         assert.match(
           chaining,
-          /^optional chaining \(\?\.\) is above the connect screen's floor, iOS 16 and Android WebView 61 \("connectFloor" in .* 1 place: mobile\/connect\/screen\.mjs:16\. /u,
+          /^optional chaining \(\?\.\) is above the connect screen's floor, iOS 16 and Android WebView 61 \("connectFloor" in .* 2 places: mobile\/connect\/screen\.mjs:16, mobile\/core\/shared\.mjs:1\. /u,
         );
         // Built-ins newer than ES2017 and older regular expression syntax are asked about there, not in mobile/core/.
         assert.deepEqual(
@@ -452,7 +470,10 @@ try {
             .filter((problem) => !/document|Document/u.test(problem)),
           [
             `${screen}:3: Array.prototype.flat`,
+            `${screen}:19: RegExp Unicode property escape`,
+            `${screen}:19: RegExp named group`,
             `${screen}:5: RegExp named group (literal)`,
+            `${screen}:19: RegExp s flag`,
             `${screen}:5: RegExp s flag (literal)`,
             `${screen}:4: globalThis`,
           ],

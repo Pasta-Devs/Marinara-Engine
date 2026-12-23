@@ -29,12 +29,12 @@
 // - mobile/core/, with what it imports: the page and the worker that load the bundle, held to the same floor and the same
 //   table. They run outside the bundle, so no stand-in there covers a place in them.
 // - the connect screen, mobile/connect/, which every phone the app installs on shows, so it has a lower floor of its
-//   own, the table's "connectFloor". There the check also counts built-ins newer than ES2017, globalThis, and syntax:
-//   "syntax" in the table lists what syntaxOf() names, which is what an engine with module scripts can still lack.
-// esbuild, which knows the first engines of each syntax, reads the apps' scripts a second time (checkSyntax()), so syntax
-// above a floor that syntaxOf() has no name for still fails. Neither sees a template literal with an escape that is not
-// valid, U+2028 written in a string, or a #! line, and only syntaxOf() sees a numeric separator. Style sheets and
-// attributes of index.html are not read.
+//   own, the table's "connectFloor". There the check also counts globalThis and built-ins newer than ES2017.
+// No build lowers these scripts, so their syntax counts: "syntax" in the table lists what syntaxOf() names, which is what
+// an engine with module scripts can still lack. esbuild, which knows the first engines of each syntax, reads them a
+// second time (checkSyntax()), so syntax above a floor that syntaxOf() has no name for still fails. Neither sees a
+// template literal with an escape that is not valid, U+2028 written in a string, or a #! line, and only syntaxOf() sees a
+// numeric separator. Style sheets and attributes of index.html are not read.
 // ponytail: what the type checker cannot see is missed: a member read on an `any` value, a name looked up by a key the
 // code computes, an object iterated by a call (Array.from, new Map) rather than by for-of or spread, a member the
 // library does not declare under any name, read from a value rather than from a global's name, a member of import.meta,
@@ -241,9 +241,9 @@ function syntaxOf(node, source) {
  * Every use of a web feature in `files` (repository paths under `root`, as the bundle has them), read with the type
  * checker: { feature, file, line }, sorted. `imports` maps each file to what its imports resolved to in the bundle, so
  * the checker follows the phone build's switch; `supplied` names the globals the phone build supplies itself. JavaScript
- * built-ins newer than the year `since` count, and for an engine that old, syntax does too.
+ * built-ins newer than the year `since` count, and with `syntax`, so does the syntax of files no build lowers.
  */
-export function scanWebFeatures({ root, files, imports = new Map(), supplied = [], since = 2022 }) {
+export function scanWebFeatures({ root, files, imports = new Map(), supplied = [], since = 2022, syntax = false }) {
   const older = since < 2022;
   const counts = (library) => {
     const year = LIBRARY_YEAR.exec(library)?.[1];
@@ -450,8 +450,8 @@ export function scanWebFeatures({ root, files, imports = new Map(), supplied = [
     };
 
     const visit = (node) => {
-      const syntax = older && syntaxOf(node, source);
-      if (syntax) record(syntax, node);
+      const named = syntax && syntaxOf(node, source);
+      if (named) record(named, node);
       // Types are gone at run time, and so is what `declare` and `import type` name.
       if (ts.isTypeNode(node) && !ts.isExpressionWithTypeArguments(node)) return;
       if (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node) || ts.isImportDeclaration(node)) return;
@@ -459,7 +459,7 @@ export function scanWebFeatures({ root, files, imports = new Map(), supplied = [
       if (ts.canHaveModifiers(node) && ts.getModifiers(node)?.some((m) => m.kind === ts.SyntaxKind.DeclareKeyword))
         return;
       // The switch writes import.meta.url in the bundle.
-      if (!older && ts.isPropertyAccessExpression(node) && ts.isMetaProperty(node.expression)) return;
+      if (!syntax && ts.isPropertyAccessExpression(node) && ts.isMetaProperty(node.expression)) return;
       // A name the library declares nowhere is asked about only when read, by a dot or a written key, from a global's
       // own name.
       const key = ts.isPropertyAccessExpression(node)
@@ -518,16 +518,17 @@ export function scanWebFeatures({ root, files, imports = new Map(), supplied = [
       ) {
         // Text a RegExp is built from at run time: throws where it runs.
         const text = literalText(node);
-        if (text.includes("(?")) for (const feature of regexFeatures(text, "", older)) record(feature, node);
         const call = node.parent;
-        if (
+        const [pattern, flags] =
           (ts.isNewExpression(call) || ts.isCallExpression(call)) &&
-          call.arguments?.[1] === node &&
           ts.isIdentifier(call.expression) &&
           call.expression.text === "RegExp"
-        ) {
-          for (const feature of regexFeatures("", text, older)) record(feature, node);
-        }
+            ? (call.arguments ?? [])
+            : [];
+        // \p is a property escape only beside the u or v flag, which is the other argument.
+        const unicode = node === pattern && flags && /[uv]/u.test(literalText(flags) ?? "") ? "u" : "";
+        const found = node === flags ? regexFeatures("", text, older) : regexFeatures(text, unicode, older);
+        for (const feature of found) record(feature, node);
       }
       ts.forEachChild(node, visit);
     };
@@ -567,10 +568,10 @@ export function appScripts(root) {
   const html = existsSync(join(root, page)) ? readFileSync(join(root, page), "utf8") : "";
   // The page's policy lets no script run that is written in it.
   for (const { 0: tag, index } of html.matchAll(/<script\b[^>]*>/giu)) {
-    const src = /\ssrc="([^"]+)"/u.exec(tag)?.[1];
+    const src = /\ssrc="([^"]+)"/iu.exec(tag)?.[1];
     if (src) loaded.push(posix.join(CONNECT, src));
     const line = html.slice(0, index).split("\n").length;
-    if (tag.includes('type="module"')) modules.push({ feature: "module script", file: page, line });
+    if (/\stype="module"/iu.test(tag)) modules.push({ feature: "module script", file: page, line });
   }
   const core = withImports(scriptsIn("mobile/core"));
   const unclaimed = scriptsIn(CONNECT).filter((file) => !core.includes(file));
@@ -591,8 +592,11 @@ export async function findWebFeatures(givenRoot = repositoryRoot) {
     packages,
     supplied,
     uses: scanWebFeatures({ root, files, imports, supplied }),
-    core: { files: core, uses: scanWebFeatures({ root, files: core }) },
-    connect: { files: connect, uses: [...modules, ...scanWebFeatures({ root, files: connect, since: 2017 })] },
+    core: { files: core, uses: scanWebFeatures({ root, files: core, syntax: true }) },
+    connect: {
+      files: connect,
+      uses: [...modules, ...scanWebFeatures({ root, files: connect, since: 2017, syntax: true })],
+    },
   };
 }
 
