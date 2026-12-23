@@ -74,6 +74,11 @@ export function readImportJournal(copy: string): Promise<string | null> {
   return readFile(journalPathOf(copy), "utf8").catch(() => null);
 }
 
+/** Whether `copy` has a journal, readable or not. */
+export function hasImportJournal(copy: string): boolean {
+  return existsSync(journalPathOf(copy));
+}
+
 /** Saves the journal beside `copy` for good before anything is replaced. */
 export function writeImportJournal(copy: string, journal: string): Promise<void> {
   return atomicWriteFile(journalPathOf(copy), journal, { refreshBackup: false });
@@ -96,9 +101,9 @@ export async function finishPreImportBackup(copy: string) {
 }
 
 /**
- * At start, before any import can run: deletes the copies whose import had replaced nothing when the Engine stopped, and
+ * While no import or undo runs: deletes the copies whose import had replaced nothing when the Engine stopped, and
  * journals without a copy. A pending copy with a journal is kept under its own name, since a power cut can lose the
- * rename and keep what came after it.
+ * rename and keep what came after it. A file that can't be cleared now is left for the next time.
  */
 export async function clearStoppedPreImportBackups() {
   const backupsRoot = getBackupsRoot();
@@ -107,10 +112,14 @@ export async function clearStoppedPreImportBackups() {
     const copy = SAFETY_COPY_FILE.exec(name)?.[1];
     if (!copy || name === copy) continue;
     const pending = names.has(`${copy}.pending`);
-    if (name === `${copy}.pending` && names.has(`${copy}.journal`) && !names.has(copy)) {
-      await finishPreImportBackup(copy);
-    } else if (name !== `${copy}.journal` || !(names.has(copy) || pending)) {
-      await rm(join(backupsRoot, name), { force: true });
+    try {
+      if (name === `${copy}.pending` && names.has(`${copy}.journal`) && !names.has(copy)) {
+        await finishPreImportBackup(copy);
+      } else if (name !== `${copy}.journal` || !(names.has(copy) || pending)) {
+        await rm(join(backupsRoot, name), { force: true });
+      }
+    } catch (error) {
+      logger.warn(error, "[backup] Could not clear %s, which a stopped profile import left", name);
     }
   }
 }
@@ -142,10 +151,8 @@ export async function writePreImportBackup(db: DB): Promise<{ copy: string; file
   try {
     await mkdir(backupsRoot, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
     await hardenPrivateBackupTree(backupsRoot);
-    // Callers hold the backup lock, so a half-written copy found now was left by a stop mid-write.
-    for (const name of await readdir(backupsRoot)) {
-      if (name.endsWith(".pending") && SAFETY_COPY_FILE.test(name)) await rm(join(backupsRoot, name), { force: true });
-    }
+    // Imports run one at a time and Delete holds the backup lock too, so what is unfinished now was left by a stop.
+    await clearStoppedPreImportBackups();
     const { profileFiles } = await writeFullBackupArchive(
       db,
       pendingPath,

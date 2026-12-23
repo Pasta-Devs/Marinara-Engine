@@ -16,6 +16,7 @@ import { buildBackupRestoreNotes } from "../../services/backup/profile-archive-r
 import { renameWithRetry } from "../atomic-write.js";
 import { DATA_FOLDERS } from "../data-layout.js";
 import { flushDirectory, flushFile } from "../durable-file.js";
+import { listFilesRecursive } from "../import-files.js";
 import { getBackupsRoot, hardenPrivateBackupTree, PRIVATE_DIRECTORY_MODE } from "./backups-folder.js";
 import { BACKUP_DIRS, copyPersistedEncryptionKey, resolveBackupDir, writeNativeProfileZip } from "./profile-archive.js";
 import { PRIVATE_FILE_MODE } from "./stored-zip.js";
@@ -132,7 +133,8 @@ export async function createBackupFolder(db: DB, backupName: string): Promise<st
     }
 
     await hardenPrivateBackupTree(backupDir);
-    await flushFile(join(backupDir, "marinara-profile.zip"));
+    // On disk for good before the folder is listed as a backup.
+    for (const file of await listFilesRecursive(backupDir)) await flushFile(file);
 
     // Checked and reserved in one step, so two backups that end together can't both see the name as free.
     const taken = (candidate: string) => backupNamesInUse.has(candidate) || existsSync(join(backupsRoot, candidate));

@@ -41,8 +41,8 @@ import {
 } from "./safety-copies.js";
 import {
   finishPreImportBackup,
+  hasImportJournal,
   preImportBackupPath,
-  readImportJournal,
   removeImportJournal,
   removePreImportBackup,
   writeImportJournal,
@@ -818,7 +818,7 @@ export async function importProfile(
                 if (safetyCopy) await removeImportJournal(safetyCopy.copy);
                 // Nor is the one this import's record replaced, unless its import never finished: that copy holds what
                 // was here before both, and is offered again once this import is undone.
-                if (replacedCopy && (await readImportJournal(replacedCopy)) === null) {
+                if (replacedCopy && !hasImportJournal(replacedCopy)) {
                   await removePreImportBackup(replacedCopy);
                 }
               },

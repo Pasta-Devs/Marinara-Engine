@@ -6,6 +6,7 @@ import { spriteCatalogSchema } from "@marinara-engine/shared";
 import { dirname, join } from "node:path";
 import { Transform, type Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { logger } from "../lib/logger.js";
 import { finishCrc32, updateCrc32State } from "../utils/crc32.js";
 import { resolveInside } from "../utils/security.js";
 import { validateImageAssetFile, validateVideoAssetFile } from "../utils/media-file-security.js";
@@ -56,7 +57,10 @@ const STAGING_PREFIX = ".profile-import-staging-";
 /** At start, before any import can run: deletes what an import or undo that was stopped had staged. */
 export async function removeLeftoverStagedAssets(dataDir: string): Promise<void> {
   for (const name of await readdir(dataDir).catch(() => [] as string[])) {
-    if (name.startsWith(STAGING_PREFIX)) await rm(join(dataDir, name), { recursive: true, force: true });
+    if (!name.startsWith(STAGING_PREFIX)) continue;
+    await rm(join(dataDir, name), { recursive: true, force: true }).catch((error: unknown) =>
+      logger.warn(error, "[backup] Could not remove the staged files of a stopped import in %s", name),
+    );
   }
 }
 
@@ -237,13 +241,17 @@ export async function compareOriginalsWithCopy(
   const missing: string[] = [];
   const otherNames: string[] = [];
   for (const asset of stage.assets) {
-    if (copied.has(asset.path) || !existsSync(asset.outputPath)) continue;
+    if (copied.has(asset.path)) continue;
+    const original = await stat(asset.outputPath).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") return null;
+      throw error;
+    });
+    if (!original) continue;
     if (!copiedByFoldedName) {
       copiedByFoldedName = new Map();
       for (const path of copied)
         copiedByFoldedName.set(fold(path), [...(copiedByFoldedName.get(fold(path)) ?? []), path]);
     }
-    const original = await stat(asset.outputPath);
     let copiedAs: string | undefined;
     for (const name of copiedByFoldedName.get(fold(asset.path)) ?? []) {
       const named = await stat(join(dataDir, name)).catch(() => null);

@@ -1,7 +1,7 @@
 // POST /api/backup copies the data folders. It must leave out the live writer lease: its owner.json blocks
 // startup when restored on another host (#6083), and on Docker/Termux its live socket made cp fail outright.
 // Deleting a backup folder removes only a folder inside the backups folder. A backup that fails midway leaves nothing,
-// and what a stopped one left is removed by the next.
+// what a stopped one left is removed by the next, and every file is on disk before a folder gets its name.
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import fs, { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -89,12 +89,22 @@ try {
   // backups asked for at once both finish, each under its own name, also when both get to naming at the same moment.
   await mkdir(join(backups, ".unfinished-marinara-backup-0a1b2c3d", "storage"), { recursive: true });
   const originalRename = fs.rename;
+  const originalOpen = fs.open;
+  const flushed = new Set<string>();
   let naming = 0;
   let bothNaming = () => {};
   const bothAreNaming = new Promise<void>((resolve) => (bothNaming = resolve));
   Object.assign(fs, {
+    // The Engine opens a finished file again only to flush it.
+    open: (path: string, flags?: string, mode?: number) => {
+      if (flags === "r+") flushed.add(path);
+      return originalOpen(path, flags, mode);
+    },
     rename: async (from: string, to: string) => {
       if (from.includes(".unfinished-marinara-backup-")) {
+        const files = readdirSync(from, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
+        const waiting = files.map((entry) => join(entry.parentPath, entry.name)).filter((file) => !flushed.has(file));
+        assert.deepEqual(waiting, [], "every file is on disk before the backup is listed");
         if (++naming === 2) bothNaming();
         await bothAreNaming;
       }
@@ -103,7 +113,7 @@ try {
   });
   syncBuiltinESMExports();
   const made = await Promise.all([1, 2].map(() => app.inject({ method: "POST", url: "/api/backup" })));
-  Object.assign(fs, { rename: originalRename });
+  Object.assign(fs, { open: originalOpen, rename: originalRename });
   syncBuiltinESMExports();
   for (const reply of made) assert.equal(reply.statusCode, 200, reply.body);
   const names = made.map((reply) => reply.json().backupName as string);

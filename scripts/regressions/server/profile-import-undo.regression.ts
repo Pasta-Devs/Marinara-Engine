@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
-import { join, sep } from "node:path";
+import { basename, join, sep } from "node:path";
 import { setTimeout } from "node:timers/promises";
 
 const root = await fs.mkdtemp(join(tmpdir(), "marinara-profile-import-undo-"));
@@ -25,6 +25,7 @@ let copyBusy = false;
 // Set by the cases below: a file another program keeps locked, a pause before files are moved into place, and a disk
 // that is full once the store has written one characters file.
 const originalOpen = fs.open;
+const originalReadFile = fs.readFile;
 const originalRename = fs.rename;
 let lockedFile: string | null = null;
 let beforeMove: (() => Promise<void>) | null = null;
@@ -34,6 +35,10 @@ Object.assign(fs, {
   open: async (path: string, ...rest: any[]) => {
     if (lockedFile !== null && path === lockedFile) throw Object.assign(new Error("resource busy"), { code: "EBUSY" });
     return (originalOpen as any)(path, ...rest);
+  },
+  readFile: async (path: any, ...rest: any[]) => {
+    if (lockedFile !== null && path === lockedFile) throw Object.assign(new Error("resource busy"), { code: "EBUSY" });
+    return (originalReadFile as any)(path, ...rest);
   },
   rename: async (from: string, to: string) => {
     if (beforeMove && from.includes(`${sep}staged${sep}`)) await beforeMove();
@@ -45,7 +50,7 @@ Object.assign(fs, {
   },
   statfs: async (path: string) => ({ ...(await originalStatfs(path)), bsize: 1, bavail: freeBytes }),
   rm: async (path: string, options?: Parameters<typeof originalRm>[1]) => {
-    if (copyBusy && /marinara-before-import-.*\.zip$/u.test(String(path))) {
+    if (path === lockedFile || (copyBusy && /marinara-before-import-.*\.zip$/u.test(String(path)))) {
       throw Object.assign(new Error("resource busy"), { code: "EBUSY" });
     }
     return originalRm(path, options);
@@ -55,6 +60,7 @@ syncBuiltinESMExports();
 
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { backupRoutes } = await import("../../../packages/server/src/routes/backup.routes.js");
+const { clearStoppedImports } = await import("../../../packages/server/src/services/backup/safety-copies.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
@@ -354,6 +360,43 @@ try {
   assert.equal(await readSource("notes.txt"), "before the running import");
   assert.deepEqual(await undoOffer(), { available: false });
   assert.deepEqual(await backupFiles(), [], "no copy or journal is left");
+
+  // A stopped import's copy that never got its own name, because a power cut lost that rename and the next start could
+  // not repeat it. It holds the only originals, so the next import keeps it, also while its journal can't be read.
+  await setDescription(ada, "before the stop");
+  assert.equal((await importProfile(exported.body)).statusCode, 200);
+  const unnamed = (await undoOffer()).copy as string;
+  const unnamedJournal = join(backups, `${unnamed}.journal`);
+  await fs.writeFile(unnamedJournal, JSON.stringify(await undoRecord()));
+  await originalRename(join(backups, unnamed), join(backups, `${unnamed}.pending`));
+  await setDescription(ada, "after the stop");
+  lockedFile = unnamedJournal;
+  assert.equal((await importProfile(exported.body)).statusCode, 200);
+  lockedFile = null;
+  assert.equal((await undoOffer()).unfinished, false, "the import that finished comes first");
+  assert.equal((await undo()).statusCode, 200);
+  assert.equal(await descriptionOf(ada), "after the stop");
+  const offeredNext = await undoOffer();
+  assert.deepEqual([offeredNext.copy, offeredNext.unfinished], [unnamed, true], "then the one that was stopped");
+  assert.equal((await undo()).statusCode, 200);
+  assert.equal(await descriptionOf(ada), "before the stop");
+  assert.deepEqual(await backupFiles(), []);
+
+  // One leftover that can't be deleted at start does not keep the others.
+  const [stuck, next] = ["01", "02"].map((day) =>
+    join(backups, `marinara-before-import-2026-01-${day}T00-00-00-000Z-0a1b2c3d.zip.pending`),
+  ) as [string, string];
+  const stagedFolder = join(root, ".profile-import-staging-a1b2c3");
+  await fs.writeFile(stuck, "half");
+  await fs.writeFile(next, "half");
+  await fs.mkdir(join(stagedFolder, "staged"), { recursive: true });
+  lockedFile = stuck;
+  await clearStoppedImports(app.db);
+  lockedFile = null;
+  assert.deepEqual(await backupFiles(), [basename(stuck)]);
+  await assert.rejects(fs.stat(stagedFolder), "the staged files are gone too");
+  await clearStoppedImports(app.db);
+  assert.deepEqual(await backupFiles(), []);
 
   // "Keep my current versions, only add what's missing": the full profile has Ada, notes.txt, Cy,
   // gone.txt and a chat with two messages. Since then Ada, notes.txt and the first message were
@@ -712,7 +755,13 @@ try {
   assert.equal(dataFolderHasFiles(root, "package-data/records-only"), false, "a store's records folder is not content");
   releaseVault();
 } finally {
-  Object.assign(fs, { statfs: originalStatfs, rm: originalRm, open: originalOpen, rename: originalRename });
+  Object.assign(fs, {
+    statfs: originalStatfs,
+    rm: originalRm,
+    open: originalOpen,
+    readFile: originalReadFile,
+    rename: originalRename,
+  });
   syncBuiltinESMExports();
   await app.close();
   await closeDB();
