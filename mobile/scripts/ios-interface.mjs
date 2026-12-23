@@ -1308,30 +1308,9 @@ if (device) {
         const tapped = await tap();
         return Math.round((await home()) - tapped);
       };
-      const emptied = async () => {
-        await sh("xcrun", ["simctl", "terminate", device, BUNDLE]);
-        rmSync(app.data, { recursive: true });
-        await restart();
-      };
-      // WebKit refuses the rule that keeps frames from the core, and the core is ready by then.
-      await emptied();
-      await driver("/interface/refuse-rule", {});
-      await tap();
-      const reason = await waitFor(
-        "the connect screen's reason",
-        () => run("connect", "return document.getElementById('phone-error').textContent"),
-        120_000,
-      );
-      assert.match(reason, /could not start on this phone/u);
-      assert.equal((await driver("/state")).processes.core, 0, "the core stopped");
-      await app.restart();
-      const launch = await waitFor("the next launch to show or open something", async () => {
-        if (await logged(STARTS)) return "opens this phone's Engine";
-        return (await run("connect", "return document.querySelector('form').hidden")) === false && "waits for a tap";
-      });
-      assert.equal(launch, "waits for a tap", "a choice whose start failed is not saved");
-
-      await emptied();
+      await sh("xcrun", ["simctl", "terminate", device, BUNDLE]);
+      rmSync(app.data, { recursive: true });
+      await restart();
       const firstTapToHomeMs = await tapToHome();
       // What the first start writes is on disk by then.
       await sleep(5_000);
@@ -1351,6 +1330,23 @@ if (device) {
         memoryMiB: Object.fromEntries(Object.keys(processes).map((name, at) => [name, memory[at]])),
       };
       note(js(report.choice));
+
+      // The core runs, and WebKit refuses the rule that keeps the interface's frames from it.
+      await driver("/show-connect", {});
+      await connectScreen();
+      await driver("/interface/refuse-rule", {});
+      await tap();
+      const reason = await waitFor("the connect screen's reason", () =>
+        run("connect", "return document.getElementById('phone-error').textContent"),
+      );
+      assert.match(reason, /could not start on this phone/u);
+      assert.equal((await driver("/state")).processes.core, 0, "the core stopped");
+      await app.restart();
+      const launch = await waitFor("the next launch to show or open something", async () => {
+        if (await logged(STARTS)) return "opens this phone's Engine";
+        return (await run("connect", "return document.querySelector('form').hidden")) === false && "waits for a tap";
+      });
+      assert.equal(launch, "waits for a tap", "the launch after a refused rule does not try this phone by itself");
     },
   );
 }

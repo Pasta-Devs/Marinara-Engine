@@ -197,7 +197,7 @@ The iPhone app copies the same screen, and `HostPlugin.swift` tells it the same 
 
 `MainViewController.swift` holds the rest: the choice is kept in the app's own preferences (`address`, and `phone` once this phone's Engine showed its interface), the next launch opens it, and **Change server** shows both choices and leaves the phone's Engine running until another Engine opens. Where the iPhone does it another way:
 
-- **The interface loads while the core starts,** behind the connect screen, which stays in front until the core is ready and WebKit has the rule that keeps the interface's frames away from it. On Android the interface waits for the core, because the two pages share a thread there. A start that fails takes the hidden interface away again.
+- **The interface loads while the core starts,** behind the connect screen, which stays in front until the core is ready and WebKit has the rule that keeps the interface's frames away from it. On Android the interface waits for the core, because the two pages share a thread there. A start that fails takes the hidden interface away again. When WebKit refuses the rule, the next launch waits for a tap, whatever was chosen before.
 - **A full storage** is known from the app's own writes: when the last one found no room, a start that fails and an Engine that stops say `storage_full`. Android asks how much room is free. iOS wants a declared reason for that question.
 - **After the third end** of a page's process in two minutes the app stops the core too, which gives its memory back until the person tries again. On Android the core is in the process that ended.
 - **The core writes its last changes** when the app leaves the screen, and when iOS takes the app's window away.

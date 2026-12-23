@@ -205,7 +205,10 @@ public final class LocalEngine: InterfaceHost {
             ready()
         }
         #if DEBUG
-        if Self.refusesRule { return refuse { compiled(nil, nil) } }
+        if Self.refusesRule {
+            Self.refusesRule = false
+            return DispatchQueue.main.asyncAfter(deadline: .now() + 1) { compiled(nil, nil) }
+        }
         #endif
         // Made anew each time: a rule kept from another version of the app would be another rule.
         WKContentRuleListStore.default().compileContentRuleList(
@@ -262,14 +265,7 @@ public final class LocalEngine: InterfaceHost {
     }
     var check = Check()
 
-    /// For a check of the connect screen's own start: WebKit refuses the rule, and later than the core is ready.
+    /// For a check: the next web view's rule is refused, a second after WebKit is asked for it.
     static var refusesRule = false
-
-    private func refuse(_ compiled: @escaping () -> Void) {
-        let ready = state.name == "ready"
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-            if ready { compiled() } else { self?.refuse(compiled) }
-        }
-    }
     #endif
 }

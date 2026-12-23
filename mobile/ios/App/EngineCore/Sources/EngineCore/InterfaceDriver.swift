@@ -13,8 +13,7 @@ import WebKit
 ///                         interface, or with "page" in the core's page
 ///   GET  /interface/state the processes, the core's state and when it was ready, how many files of its own the interface
 ///                         asked for, and the core's requests since the last state: each one's wait and answer time, and whether it came as the interface's own
-///   POST /interface/refuse-rule  makes WebKit refuse the content rule, a second after the core is ready, in the Engine that
-///                         the connect screen starts next
+///   POST /interface/refuse-rule  has the content rule refused for the web view that asks for it next, a second later
 ///   GET  /interface/stats what the relay and the core's page hold, now and at most since the last stats
 @available(iOS 17.4, macOS 14.4, *)
 @MainActor

@@ -168,16 +168,21 @@ function fakeCore(answer: (request: Relayed) => Promise<Answer>) {
     flushes: 0,
     closes: 0,
     refuseFlush: undefined as string | undefined,
+    // Held back by a case that asks what comes first.
+    flushing: Promise.resolve(),
+    closing: Promise.resolve(),
     async handleRelayed(request: Relayed) {
       core.seen.push(request);
       return answer(request);
     },
     async flush() {
       core.flushes += 1;
+      await core.flushing;
       if (core.refuseFlush) throw new Error(core.refuseFlush);
     },
     async close() {
       core.closes += 1;
+      await core.closing;
     },
   };
   return core;
@@ -736,7 +741,17 @@ await runNamedCases([
       assert.deepEqual(await relay.take(flushed, "flushed"), { t: "flushed", id: 3, error: "The disk is full" });
       assert.equal(core.closes, 0, "a core whose saves were refused stays open");
       core.refuseFlush = undefined;
+      const written = deferred<void>();
+      const closed = deferred<void>();
+      [core.flushing, core.closing] = [written.promise, closed.promise];
       relay.send({ t: "flush", id: 4, close: true });
+      await pause();
+      assert.deepEqual([core.flushes, core.closes], [3, 0], "the core closes after its saves are written");
+      written.resolve();
+      await pause();
+      assert.equal(core.closes, 1);
+      assert.deepEqual(relay.of(4), [], "the app hears of it once the core has closed");
+      closed.resolve();
       assert.deepEqual(await relay.take(flushed, "flushed"), { t: "flushed", id: 4 });
       assert.deepEqual([core.flushes, core.closes], [3, 1]);
       assert.equal(await inFlight.promise, "ended with 0 closes");
