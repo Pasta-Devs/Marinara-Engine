@@ -20,7 +20,7 @@ for (const [mode, theme] of [
       messages: [{ role: "assistant", content: "The kettle is still warm." }],
     });
     let status: unknown = null;
-    await page.route(`**/api/chats/${chat.id}/prompt-cache`, (route) => route.fulfill({ json: { status } }));
+    await page.route(`**/api/chats/${chat.id}/prompt-cache*`, (route) => route.fulfill({ json: { status } }));
     const timer = page.locator('[data-component="PromptCacheTimer"]');
     const open = async (next: unknown) => {
       status = next;
@@ -54,6 +54,12 @@ for (const [mode, theme] of [
         await timer.evaluate((element) => getComputedStyle(element).color),
         "no warning while the server is about to keep it warm",
       ).toBe(calm);
+
+      await open({ remainingMs: 50_000, lifetimeMs: 5 * MINUTE, refreshes: 0, refreshLimit: 0, changed: true });
+      await expect(timer).toHaveText("");
+      await expect(timer).toHaveAccessibleName(/^The prompt changed/u);
+      expect(await timer.evaluate((element) => getComputedStyle(element).color)).toBe(calm);
+      await shot("changed");
 
       await open({ remainingMs: 0, lifetimeMs: 5 * MINUTE, refreshes: 0, refreshLimit: 0 });
       await expect(timer).toHaveText("");

@@ -13829,6 +13829,7 @@
   "ui.chat.professormariskillsmenu.professorMariSkills": "Professor Mari skills",
   "ui.chat.professormariskillsmenu.searchPlaceholder": "Search skills",
   "ui.chat.professormariskillsmenu.total": "total",
+  "ui.chat.promptCacheTimer.changed": "The prompt changed since the last reply, for example through an edited message, another preset or a new summary. The next message writes most of the prompt cache again.",
   "ui.chat.promptCacheTimer.kept_one": "Kept warm once.",
   "ui.chat.promptCacheTimer.kept_other": "Kept warm {{count}} times.",
   "ui.chat.promptCacheTimer.over": "The prompt cache ran out. The next message writes it again.",

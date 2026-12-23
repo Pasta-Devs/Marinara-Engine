@@ -914,6 +914,7 @@ import {
   secretPlotArcIsCompleted,
   shouldRunDirectorSecretPlotMaintenance,
 } from "./director-secret-plot-runtime.js";
+import { buildPromptForCacheCheck } from "./prompt-cache-check.js";
 import { recordPromptCache } from "./prompt-cache-warmth.js";
 import { applyPromptPatchOperations } from "./prompt-patch-runtime.js";
 import {
@@ -10523,6 +10524,9 @@ export function createGenerationRunner(
                     return connection.cacheKeepWarm ?? 0;
                   },
                   isBusy: () => activeGenerations.has(input.chatId),
+                  // The other modes send the time of day or their own turn text, which a built prompt does not repeat.
+                  buildPrompt:
+                    chatMode === "roleplay" ? () => buildPromptForCacheCheck(db, chats, input.chatId) : undefined,
                 });
               };
           const textChatOptions: ChatOptions = {

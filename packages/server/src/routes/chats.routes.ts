@@ -1611,8 +1611,8 @@ export async function chatsRoutes(app: FastifyInstance) {
   });
 
   // How long the chat's prompt cache still lasts. Asking also says the chat is open.
-  app.get<{ Params: { id: string } }>("/:id/prompt-cache", async (req) => ({
-    status: await readPromptCacheStatus(req.params.id),
+  app.get<{ Params: { id: string }; Querystring: { shown?: string } }>("/:id/prompt-cache", async (req) => ({
+    status: await readPromptCacheStatus(req.params.id, req.query.shown === "1"),
   }));
 
   // List pending OOC influences for a chat

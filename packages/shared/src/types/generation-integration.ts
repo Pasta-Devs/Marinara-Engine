@@ -207,6 +207,8 @@ export interface PromptCacheReport {
   lifetimeAssumed?: boolean;
   /** Set when a fallback connection answered instead of the chat's own. */
   connectionId?: string;
+  /** The text of the cached part, or its end: enough to find the same place in the chat's next prompt. */
+  cachedText?: string;
   /** Sends the cached part again without asking for a reply, which restarts its time. */
   refresh: (signal?: AbortSignal) => Promise<LLMUsage | undefined>;
 }
@@ -219,6 +221,8 @@ export interface PromptCacheStatus {
   refreshes: number;
   /** How often it may be: 0 = not at all (or it stopped), -1 = no limit. */
   refreshLimit: number;
+  /** The chat's prompt no longer starts with what was cached, so the next message cannot reuse all of it. */
+  changed: boolean;
 }
 
 /** Token usage statistics returned by the model */

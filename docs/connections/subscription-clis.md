@@ -73,6 +73,8 @@ Claude Code can't send a request without a reply, so Marinara sends the cached p
 
 To see how long the cache still lasts, turn on **Show cache timer** in **Settings → Advanced → Message Tools**.
 
+A crossed-out timer means the prompt changed since the last reply, for example through an edited message, another preset or a new summary. The next message then writes most of the cache again, and Marinara stops keeping it warm. Undo the change and the time comes back. Marinara checks about once a minute while the chat is open, without asking the model. It checks Roleplay chats only, and not those with Advanced Memory or with random text early in the prompt.
+
 ### Fast mode
 
 **Fast mode → Use Claude Code fast-mode routing** is off by default. Leave it off. It asks Claude Code for a faster model tier, but the app says current models no longer offer one, so turning it on does nothing useful and can add overhead. If you try to turn it on, a dialog titled **Turn on fast mode?** appears. Click **Keep it off**.

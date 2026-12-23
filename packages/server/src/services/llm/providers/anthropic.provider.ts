@@ -110,6 +110,18 @@ function cutToCachedPart(body: Record<string, unknown>): void {
   body.stream = false;
 }
 
+/** The text up to the request's last cache marker: its end, which is all that finding the place again needs. */
+function cachedText(body: Record<string, unknown>): string {
+  const blocks = [body.system, ...(body.messages as Array<{ content: unknown }>).map((message) => message.content)]
+    .flatMap((content) => (Array.isArray(content) ? content : [{ text: content }]))
+    .map((block: { text?: unknown; cache_control?: unknown }) => block);
+  while (blocks.length > 0 && !blocks.at(-1)!.cache_control) blocks.pop();
+  return blocks
+    .map((block) => (typeof block.text === "string" ? block.text : ""))
+    .join("\n")
+    .slice(-2_000);
+}
+
 function resolveCacheControlMessageIndex(messages: ArrayLike<unknown>, cachingAtDepth: number): number {
   if (messages.length === 0) return -1;
   return Math.max(0, messages.length - 1 - cachingAtDepth);
@@ -578,6 +590,7 @@ export class AnthropicProvider extends BaseLLMProvider {
   private reportPromptCache(
     messages: ChatMessage[],
     options: ChatOptions,
+    body: Record<string, unknown>,
     startedAt: number,
     usage: AnthropicUsage | undefined,
   ): void {
@@ -590,6 +603,7 @@ export class AnthropicProvider extends BaseLLMProvider {
     options.onPromptCached({
       startedAt,
       lifetimeMs: oneHour ? PROMPT_CACHE_HOUR_MS : PROMPT_CACHE_5_MINUTES_MS,
+      cachedText: cachedText(body),
       refresh: cacheRefresher(this, messages, options),
     });
   }
@@ -737,7 +751,7 @@ export class AnthropicProvider extends BaseLLMProvider {
 
     if (!useStream) {
       const json = (await response.json()) as AnthropicMessageResponse;
-      this.reportPromptCache(requestMessages, options, startedAt, json.usage);
+      this.reportPromptCache(requestMessages, options, body, startedAt, json.usage);
       const blocks = Array.isArray(json.content) ? json.content : [];
       const text = blocks
         .filter((block) => block.type === "text" && typeof block.text === "string")
@@ -829,7 +843,7 @@ export class AnthropicProvider extends BaseLLMProvider {
         outputTokens = event.message.usage.output_tokens ?? 0;
         cachedTokens = event.message.usage.cache_read_input_tokens ?? 0;
         cacheWriteTokens = event.message.usage.cache_creation_input_tokens ?? 0;
-        this.reportPromptCache(requestMessages, options, startedAt, event.message.usage);
+        this.reportPromptCache(requestMessages, options, body, startedAt, event.message.usage);
       }
       if (event.type === "message_delta" && event.usage?.output_tokens != null) {
         outputTokens = event.usage.output_tokens;
@@ -1103,7 +1117,7 @@ export class AnthropicProvider extends BaseLLMProvider {
         stop_reason?: string | null;
         usage?: AnthropicUsage;
       };
-      this.reportPromptCache(requestMessages, options, startedAt, json.usage);
+      this.reportPromptCache(requestMessages, options, body, startedAt, json.usage);
       // Extract thinking content if present
       for (const block of json.content) {
         if (block.type === "thinking" && block.thinking && options.onThinking) {
@@ -1169,7 +1183,7 @@ export class AnthropicProvider extends BaseLLMProvider {
         outputTokens = event.message.usage.output_tokens ?? 0;
         cachedTokens = event.message.usage.cache_read_input_tokens ?? 0;
         cacheWriteTokens = event.message.usage.cache_creation_input_tokens ?? 0;
-        this.reportPromptCache(requestMessages, options, startedAt, event.message.usage);
+        this.reportPromptCache(requestMessages, options, body, startedAt, event.message.usage);
       }
       // Capture final output token count from message_delta
       if (event.type === "message_delta" && event.usage?.output_tokens != null) {

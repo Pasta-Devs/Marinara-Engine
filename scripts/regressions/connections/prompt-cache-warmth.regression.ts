@@ -7,6 +7,7 @@ import {
   readPromptCacheStatus,
   recordPromptCache,
 } from "../../../packages/server/src/services/generation/prompt-cache-warmth.js";
+import { createPromptCacheCheck } from "../../../packages/server/src/services/generation/prompt-cache-check.js";
 import { AnthropicProvider } from "../../../packages/server/src/services/llm/providers/anthropic.provider.js";
 import {
   __setSdkForTesting,
@@ -19,11 +20,37 @@ const drain = async (reply: AsyncGenerator<string, LLMUsage | void, unknown>) =>
   while (!(await reply.next()).done);
 };
 
+// ── A changed prompt ──
+{
+  const older = Array.from({ length: 30 }, (_, i) => `Turn ${i} about the lighthouse and the fog.`);
+  const prompt = { system: "You are Odile.", history: older, end: "The tide is in." };
+  const build = async () => [prompt.system, ...prompt.history, prompt.end].join("\n");
+  // As sent: neighbouring turns joined, and something in front that only a real reply has.
+  const sent = ["<agent notes>", prompt.system, older.join("\n\n")].join("\n");
+  const check = await createPromptCacheCheck(sent, build);
+  assert.ok(check);
+  assert.equal(await check(), false);
+  prompt.end = "The tide is out.";
+  prompt.history = [...older, "A new turn."];
+  assert.equal(await check(), false, "what follows the cached part may change");
+  prompt.history = older.with(3, "Turn 3, edited.");
+  assert.equal(await check(), true, "an edited old message");
+  prompt.history = older;
+  assert.equal(await check(), false, "changed back");
+  prompt.system = "You are Mara.";
+  assert.equal(await check(), true, "another preset");
+
+  assert.equal(await createPromptCacheCheck("Something the built prompt never has.", build), null);
+  assert.equal(await createPromptCacheCheck("", build), null);
+  let roll = 0;
+  assert.equal(await createPromptCacheCheck(sent, async () => `${++roll}${await build()}`), null, "a random macro");
+}
+
 // ── The clock: when it sends, and when it stops ──
 {
   mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
   const settle = async () => {
-    for (let i = 0; i < 20; i++) await Promise.resolve();
+    for (let i = 0; i < 40; i++) await Promise.resolve();
   };
   /** Moves on in small steps. An open chat asks every minute. */
   const pass = async (minutes: number, chatId: string | null) => {
@@ -55,6 +82,48 @@ const drain = async (reply: AsyncGenerator<string, LLMUsage | void, unknown>) =>
     recordPromptCache(chatId, report, { connectionId: "c1", readLimit: async () => limit, isBusy: busy });
     return { sent, report };
   };
+
+  // The prompt changes before the cache is due, and back again just in time.
+  let text = "The cached story.";
+  const sentFor: number[] = [];
+  const began = Date.now();
+  recordPromptCache(
+    "edited",
+    {
+      startedAt: began,
+      lifetimeMs: 5 * MINUTE,
+      cachedText: text,
+      refresh: async () => (sentFor.push((Date.now() - began) / 1_000), HIT),
+    },
+    { connectionId: "c1", readLimit: async () => 1, isBusy: () => false, buildPrompt: async () => text },
+  );
+  await pass(1, "edited");
+  assert.equal((await readPromptCacheStatus("edited", true))?.changed, false);
+  text = "Another story.";
+  assert.equal((await readPromptCacheStatus("edited", true))?.changed, true);
+  await pass(3.5, "edited");
+  assert.deepEqual(sentFor, [], "a cache the next message can't use is not paid for");
+  text = "The cached story.";
+  assert.equal((await readPromptCacheStatus("edited", true))?.changed, false);
+  await pass(1, "edited");
+  assert.deepEqual(sentFor.length, 1, "kept warm again after the change was undone");
+
+  let builds = 0;
+  const unseen = { ...start("unseen", { limit: 0 }).report, cachedText: "x" };
+  const watch = (limit: number) => ({
+    connectionId: "c1",
+    readLimit: async () => limit,
+    isBusy: () => false,
+    buildPrompt: async () => (builds++, "x"),
+  });
+  recordPromptCache("unseen", unseen, watch(0));
+  await readPromptCacheStatus("unseen");
+  await settle();
+  assert.equal(builds, 0, "nobody sees the timer and nothing is kept warm: no work");
+  await readPromptCacheStatus("unseen", true);
+  recordPromptCache("unseen", unseen, watch(0));
+  await readPromptCacheStatus("unseen", true);
+  assert.equal(builds, 3, "twice to start with, once to look");
 
   const capped = start("capped");
   await pass(30, "capped");

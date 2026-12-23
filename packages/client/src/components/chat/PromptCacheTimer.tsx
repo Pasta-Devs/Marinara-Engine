@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Snowflake, Timer } from "lucide-react";
+import { Snowflake, Timer, TimerOff } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { PromptCacheStatus } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
@@ -21,8 +21,9 @@ export function PromptCacheTimer({ className }: { className?: string }) {
   const chatId = useChatStore((state) => state.activeChatId);
   const visible = useUIStore((state) => state.showCacheTimer);
   const { data, dataUpdatedAt, refetch } = useQuery({
-    queryKey: chatKeys.promptCache(chatId ?? ""),
-    queryFn: () => api.get<{ status: PromptCacheStatus | null }>(`/chats/${chatId}/prompt-cache`),
+    queryKey: [...chatKeys.promptCache(chatId ?? ""), visible],
+    queryFn: () =>
+      api.get<{ status: PromptCacheStatus | null }>(`/chats/${chatId}/prompt-cache${visible ? "?shown=1" : ""}`),
     enabled: !!chatId,
     staleTime: 0,
     refetchInterval: ({ state }) => {
@@ -53,19 +54,22 @@ export function PromptCacheTimer({ className }: { className?: string }) {
   if (!visible || !status) return null;
   const seconds = Math.ceil(remainingMs / 1_000);
   const time = seconds >= 60 ? `${Math.ceil(seconds / 60)}m` : `${seconds}s`;
-  const label = running
-    ? localizeUi("ui.chat.promptCacheTimer.running", {
-        time: new Date(dataUpdatedAt + status.remainingMs).toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-      })
-    : localizeUi("ui.chat.promptCacheTimer.over");
+  const changed = running && status.changed;
+  const label = changed
+    ? localizeUi("ui.chat.promptCacheTimer.changed")
+    : running
+      ? localizeUi("ui.chat.promptCacheTimer.running", {
+          time: new Date(dataUpdatedAt + status.remainingMs).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        })
+      : localizeUi("ui.chat.promptCacheTimer.over");
   const kept =
     status.refreshes > 0 ? ` ${localizeUi("ui.chat.promptCacheTimer.kept", { count: status.refreshes })}` : "";
   // No warning while the server is about to save it.
   const willBeKept = status.refreshLimit === -1 || status.refreshes < status.refreshLimit;
-  const Icon = running ? Timer : Snowflake;
+  const Icon = changed ? TimerOff : running ? Timer : Snowflake;
   return (
     <span
       data-component="PromptCacheTimer"
@@ -74,14 +78,14 @@ export function PromptCacheTimer({ className }: { className?: string }) {
       title={label + kept}
       className={cn(
         "flex shrink-0 items-center gap-0.5 text-[0.6875rem] tabular-nums max-sm:mr-1 max-sm:flex-col max-sm:text-[0.625rem] max-sm:leading-none",
-        running && !willBeKept && nearlyOver(remainingMs, status.lifetimeMs)
+        running && !changed && !willBeKept && nearlyOver(remainingMs, status.lifetimeMs)
           ? "font-semibold text-[var(--warning)]"
           : "text-foreground/50",
         className,
       )}
     >
       <Icon size="0.75rem" aria-hidden />
-      {running && time}
+      {running && !changed && time}
     </span>
   );
 }

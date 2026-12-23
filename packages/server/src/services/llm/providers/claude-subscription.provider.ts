@@ -194,6 +194,8 @@ interface PromptSelection {
   sessionStore: ResumeSessionStore | null;
   /** The history carries Marinara's own cache marker, so Claude Code's must be off for this request. */
   ownCacheMarker?: boolean;
+  /** The messages up to Marinara's own marker. Without one, Claude Code caches the whole prompt. */
+  cached?: ChatMessage[];
 }
 
 /** Claude Code cannot be asked for no reply, so restarting the cache's time takes this short throwaway turn. */
@@ -301,6 +303,7 @@ function buildResumeSelection(
     resumeCwd: cwd,
     sessionStore: new ResumeSessionStore(sessionId, entries),
     ownCacheMarker: cacheIndex >= 0,
+    ...(cacheIndex >= 0 ? { cached: split.history.slice(0, cacheIndex + 1) } : {}),
   };
 }
 
@@ -359,13 +362,14 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
     const promptCacheTtl = options.anthropicExtendedCacheTtl ? "1h" : options.promptCacheTtl;
     // Claude Code's defaults: an hour on a plan, 5 minutes on a key.
     const defaultTtl = this.apiKey || process.env.ANTHROPIC_API_KEY ? "5m" : "1h";
-    const { promptArg, systemPrompt, resumeSessionId, resumeCwd, sessionStore, ownCacheMarker } = selectPromptPath(
-      contextFit.messages,
-      options.model,
-      // Marinara's own marker has to name a time.
-      promptCacheTtl ?? defaultTtl,
-      options.keepCacheWarm,
-    );
+    const { promptArg, systemPrompt, resumeSessionId, resumeCwd, sessionStore, ownCacheMarker, cached } =
+      selectPromptPath(
+        contextFit.messages,
+        options.model,
+        // Marinara's own marker has to name a time.
+        promptCacheTtl ?? defaultTtl,
+        options.keepCacheWarm,
+      );
 
     const { query } = await loadSdk();
     const startedAt = Date.now();
@@ -706,6 +710,10 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
                 startedAt,
                 lifetimeAssumed: !cacheWrite5mTokens && !cacheWrite1hTokens && !promptCacheTtl,
                 lifetimeMs: oneHour ? PROMPT_CACHE_HOUR_MS : PROMPT_CACHE_5_MINUTES_MS,
+                cachedText: (cached ?? contextFit.messages)
+                  .map((message) => message.content)
+                  .join("\n")
+                  .slice(-2_000),
                 refresh: cacheRefresher(this, messages, options),
               });
             }
