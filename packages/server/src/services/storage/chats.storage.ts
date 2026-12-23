@@ -2834,15 +2834,15 @@ export function createChatsStorage(db: DB) {
           : undefined;
         if (
           cursor &&
-          db.count(
+          (await db.count(
             messages,
             and(chatCondition, eq(messages.createdAt, cursor.createdAt), eq(messages.id, cursor.id)),
-          ) !== 1
+          )) !== 1
         ) {
           throw new InvalidMessageCursorError();
         }
         const pageCondition = cursorBoundary ? and(chatCondition, cursorBoundary) : chatCondition;
-        const upperRowid = cursorBoundary ? db.count(messages, pageCondition) : db.count(messages, chatCondition);
+        const upperRowid = await db.count(messages, pageCondition);
         const rowsDescending = await db
           .select()
           .from(messages)

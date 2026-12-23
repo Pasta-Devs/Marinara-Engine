@@ -9,21 +9,17 @@
 // The platform modules these files reach without a web version (the writer lease, runtime settings, the HTTP client)
 // stay Node's own: the bundle imports them from their files.
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import ts from "typescript";
 import { bundleWithSwitch, carryPromiseCalls } from "../../web-core-switch.mjs";
 import { runNamedCases } from "../fixtures/named-cases.ts";
+import { loadPhoneBundle } from "../fixtures/phone-bundle.ts";
 import { makeTempStore } from "../fixtures/temp-store.ts";
 
 const store = makeTempStore("web-core-async-context");
-// The bundles are imported from files, so a failure names a file and not megabytes of data: URL. The first build
-// makes their folder, inside the try below, so the finally removes it whatever fails.
-let bundles: string | undefined;
-let bundleCount = 0;
 process.env.LOG_LEVEL = "silent";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const { z } = await import(pathToFileURL(join(root, "packages/server/node_modules/zod/index.js")).href);
@@ -167,10 +163,7 @@ async function buildForPhone(broken?: Plugin): Promise<Phone> {
   const linked = text.replace(/"platform:([^"]+)"/gu, (_whole, module: string) =>
     JSON.stringify(pathToFileURL(posix.join(root.split("\\").join("/"), module)).href),
   );
-  bundles ??= mkdtempSync(join(tmpdir(), "marinara-web-core-async-context-bundles-"));
-  const file = join(bundles, `phone-${(bundleCount += 1)}.mjs`);
-  writeFileSync(file, linked);
-  const module = await import(pathToFileURL(file).href);
+  const module = await loadPhoneBundle<Phone>(linked);
   return { ...module, nativeAsync: countNativeAsync(text) };
 }
 
@@ -376,6 +369,5 @@ try {
     },
   ]);
 } finally {
-  if (bundles) rmSync(bundles, { recursive: true, force: true });
   await store.remove();
 }

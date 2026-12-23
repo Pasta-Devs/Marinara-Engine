@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 9 to 11 (android:fullBackupContent in the manifest): the Engine's data folder, only while the phone says the
+  copy goes to another phone (requireFlags, new in Android 9), and nothing else ever. A phone maker's transfer that does
+  not say so gets nothing, as a cloud backup does. See data_extraction_rules.xml, which Android 12 and later read.
+-->
+<full-backup-content>
+    <include domain="file" path="engine/data" requireFlags="deviceToDeviceTransfer" />
+</full-backup-content>

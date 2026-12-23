@@ -330,7 +330,7 @@ export function takeLeases(folder, stores, storeInUse) {
 }
 
 /**
- * Removes a lease, unless another Engine has taken the store meanwhile. As the server does (releaseStorageWriterLease),
+ * Removes a lease, unless another Engine has taken the store meanwhile. As the server does (releaseWriterLease),
  * it looks whose the lease is, moves it aside and looks again, so a new one is never removed. Returns whether it was
  * still this one.
  * @param {Lease} lease
