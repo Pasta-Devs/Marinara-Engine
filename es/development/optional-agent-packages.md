@@ -461,7 +461,7 @@ Los paquetes de juegos por turnos son recargables en caliente: la instalación r
 
 El servidor de un paquete no se ejecuta desde `DATA_DIR/capability-packages/versions/<id>/<version>`. Cada activación verifica los archivos instalados, los copia en una carpeta nueva dentro de `DATA_DIR/capability-runtime-snapshots` e importa la copia. La copia se elimina cuando se detiene ese tiempo de ejecución.
 
-- **Copias de ejecución.** Una copia contiene todos los archivos verificados del manifiesto excepto el punto de entrada del cliente. El servidor nunca lo carga, y el navegador lo obtiene de `versions/`. Los recursos se mantienen, así que un servidor puede leer archivos junto a su `server.mjs`, como hace Quartermaster con `icons/`. Los archivos copiados son de solo lectura.
+- **Copias de ejecución.** Una copia contiene todos los archivos verificados del manifiesto excepto el punto de entrada del cliente y el archivo de servidor para teléfonos (Capability API 1.877). El servidor no carga ninguno de los dos, y el navegador obtiene el punto de entrada del cliente de `versions/`. Los recursos se mantienen, así que un servidor puede leer archivos junto a su `server.mjs`, como hace Quartermaster con `icons/`. Los archivos copiados son de solo lectura.
 - **Limpieza al arrancar.** Una caída o una detención forzada se salta la limpieza de una copia. En cada arranque, antes de que se active ningún paquete, el Engine elimina todas las entradas de `capability-runtime-snapshots` excepto los enlaces compartidos de `node_modules`, porque ninguna de ellas puede estar en uso por el nuevo proceso. Antes hace que los archivos de solo lectura se puedan escribir, algo que Windows necesita, y nunca sigue los enlaces. Solo el proceso que tiene la concesión de escritura del almacenamiento llega a este paso, así que un segundo Engine iniciado sobre la misma carpeta de datos se detiene al abrir el almacenamiento y nunca elimina las copias de un Engine en ejecución.
 - **Versiones conservadas.** `versions/<id>` conserva la versión actual y `previousVersion`, que la reversión restaura cuando un nuevo tiempo de ejecución del servidor no consigue arrancar. Las versiones más antiguas, y una versión desde la que se revirtió una actualización fallida, se eliminan después de una activación o una actualización correctas y en el arranque. Un paquete cuya actualización espera un reinicio (`restart-required`), o cuyo tiempo de ejecución todavía no ha arrancado (`readiness: "pending"`), conserva todas las versiones hasta que arranque.
 - **Nunca se elimina:** los datos de los paquetes (carpetas como `DATA_DIR/package-data/<id>` y `DATA_DIR/long-term-memory`, y las tablas del paquete en `storage`), los chats, los ajustes, `installed.json`, las decisiones de actualización, las carpetas `.install-*` y las carpetas de `versions/` de ids que no están en el registro. La desinstalación sigue quitando el código del paquete y conservando sus datos.
@@ -701,6 +701,57 @@ await api.registerRoutes(
 - `media: true` en una ruta de cualquier otro método hace que `registerRoutes` lance un error.
 - Una ruta que el paquete registró primero con `registerPrivilegedRoutes` en la misma ejecución del Engine mantiene la comprobación de administrador hasta que el Engine se reinicia, porque Fastify conserva los hooks del primer registro de una ruta.
 - Un paquete puede ponerlo en cualquier Engine. Un Engine anterior a 1.869 ignora `media` y mantiene la comprobación de administrador, así que el archivo solo carga donde funcionan las demás rutas del paquete.
+
+### Capability API 1.877: un archivo de servidor para teléfonos
+
+La app para teléfonos (#11270) ejecuta el Engine dentro de su vista web, sin Node. Allí no puede cargar el `server.mjs` de un paquete: la vista web no tiene `node_modules`, y el código que usa el `await` propio de la vista web pierde los bloqueos de chat y las transacciones de almacenamiento que el Engine sigue. Por eso un paquete trae una segunda compilación del mismo servidor para teléfonos y la nombra en `entrypoints.phoneServer`:
+
+```json
+{
+  "schemaVersion": 2,
+  "capabilityApi": { "major": 1, "minor": 877 },
+  "entrypoints": { "server": "server.mjs", "phoneServer": "phone-server.js" }
+}
+```
+
+- El archivo para teléfonos aparece en `files` con su tamaño y su SHA-256, como cualquier otro archivo, y necesita `entrypoints.server` a su lado.
+- Un Engine sobre Node, en un equipo o en Termux, comprueba el archivo y nunca lo carga. La app para teléfonos también comprueba todos los archivos, y ejecuta el archivo para teléfonos en lugar de `server`.
+- En la app para teléfonos, un paquete que tiene `server` y no tiene `phoneServer` sigue instalado y apagado. Sus datos y su versión se conservan.
+- Un paquete no puede poner la clave en cualquier Engine. Un Engine anterior a 1.877 rechaza un manifiesto con la clave, así que un paquete que la tiene declara 1.877.
+
+#### Compilar el archivo para teléfonos
+
+Compílalo con la herramienta propia del Engine, desde un checkout del Engine con sus paquetes instalados (`pnpm install`). Como comando:
+
+```bash
+node scripts/build-package-phone-server.mjs path/to/server.mjs --out path/to/phone-server.js
+```
+
+O desde el script de compilación del paquete, donde todas las opciones menos `entry` van a esbuild:
+
+```js
+const { buildPackagePhoneServer } = await import(`${engineRoot}/scripts/build-package-phone-server.mjs`);
+const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
+```
+
+La herramienta incluye en el archivo lo que importa el servidor, como `zod`. Falla cuando encuentra algo que un teléfono no puede ejecutar, y enumera cada caso con el archivo que lo tiene:
+
+- un módulo de Node del que el teléfono no tiene versión, como `node:net`, o una función que le falta a su versión, como `homedir` de `node:os`;
+- un paquete que necesita el propio Node, como `sharp`;
+- un `import()` o `require()` de algo que la compilación no puede ver;
+- `await` fuera de una función.
+
+No comprueba una función leída de lo que devuelve `require()`, ni un nombre que solo tiene un archivo CommonJS, como `__dirname`. Ambos fallan cuando se ejecuta el paquete.
+
+#### Lo que el servidor puede usar en un teléfono
+
+- `activate(context)` recibe la misma `api` que en un equipo. `context.app` es el enrutador propio del Engine, que acepta las llamadas de Fastify que hace el Engine y no es Fastify. `context.dataDir` es una ruta en el almacenamiento de la app.
+- `async_hooks`, `crypto`, `fs`, `fs/promises`, `os`, `path`, `stream`, `stream/promises`, `string_decoder`, `url`, `util` y `zlib` contienen las funciones que usa el propio Engine. `AsyncLocalStorage` tiene `run`, `exit` y `getStore`.
+- `import.meta.url` devuelve la dirección de `server` entre los archivos instalados, así que una ruta construida a partir de ella encuentra los archivos junto al servidor.
+- Lo que el servidor guarda para una llamada, como un bloqueo de chat o un valor de `AsyncLocalStorage`, se mantiene a través de `await`, promesas y temporizadores. Un callback que llama la propia vista web no lo recibe, como el `pull` de un `ReadableStream` o un detector de eventos. No esperes allí un trabajo sobre un chat que la misma llamada ha bloqueado: los dos se esperarían el uno al otro.
+- Lee los archivos con `node:fs/promises` o `api.files`. `readFileSync` lanza un error, porque un teléfono solo lee su almacenamiento de forma asíncrona.
+- `fetch` llega a otros servidores a través de la app. En el teléfono no escucha ningún servidor, así que una solicitud a `127.0.0.1` no llega al Engine.
+- `api.files.adoptLegacyFolder` falla allí cuando hay una carpeta antigua que copiar.
 
 <a id="compatibility-migration"></a>
 

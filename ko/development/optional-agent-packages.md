@@ -457,7 +457,7 @@ Engine 전투는 일반 적의 행동을 자체 결정합니다. GM 쪽의 보�
 
 패키지 서버는 `DATA_DIR/capability-packages/versions/<id>/<version>`에서 직접 실행되지 않습니다. 활성화할 때마다 설치된 파일을 검증하고, `DATA_DIR/capability-runtime-snapshots` 아래의 새 폴더로 복사한 다음 그 사본을 가져옵니다. 사본은 해당 런타임이 멈출 때 삭제됩니다.
 
-- **런타임 사본.** 사본에는 클라이언트 진입점을 제외한, 검증된 매니페스트 파일이 모두 들어 있습니다. 서버는 클라이언트 진입점을 불러오지 않으며, 브라우저는 `versions/`에서 받아 갑니다. 자산은 남겨 두므로, Quartermaster가 `icons/`를 읽듯이 서버는 자기 `server.mjs` 옆의 파일을 읽을 수 있습니다. 복사한 파일은 읽기 전용입니다.
+- **런타임 사본.** 사본에는 클라이언트 진입점과 휴대폰용 서버 파일(Capability API 1.877)을 제외한, 검증된 매니페스트 파일이 모두 들어 있습니다. 서버는 둘 다 불러오지 않으며, 브라우저는 클라이언트 진입점을 `versions/`에서 받아 갑니다. 자산은 남겨 두므로, Quartermaster가 `icons/`를 읽듯이 서버는 자기 `server.mjs` 옆의 파일을 읽을 수 있습니다. 복사한 파일은 읽기 전용입니다.
 - **시작 시 정리.** 크래시나 강제 종료가 일어나면 사본 정리를 건너뜁니다. Engine은 시작할 때마다, 어떤 패키지도 활성화하기 전에 공유 `node_modules` 링크를 제외한 `capability-runtime-snapshots`의 모든 항목을 삭제합니다. 그중 어느 것도 새 프로세스가 쓰고 있을 수 없기 때문입니다. 먼저 읽기 전용 파일을 쓰기 가능하게 바꾸며(Windows에서 필요합니다), 링크는 절대 따라가지 않습니다. 저장소 쓰기 임대(writer lease)를 가진 프로세스만 이 단계에 도달하므로, 같은 데이터 폴더로 시작한 두 번째 Engine은 저장소를 열 때 멈추고 실행 중인 Engine의 사본을 절대 삭제하지 않습니다.
 - **보관 버전.** `versions/<id>`는 현재 버전과, 새 서버 런타임이 시작에 실패할 때 롤백으로 복원하는 `previousVersion`을 보관합니다. 그보다 오래된 버전과, 업데이트에 실패해 롤백된 새 버전은 활성화나 업데이트가 성공한 뒤와 시작할 때 삭제됩니다. 업데이트가 다시 시작을 기다리는 패키지(`restart-required`)나 런타임이 아직 시작되지 않은 패키지(`readiness: "pending"`)는 시작될 때까지 모든 버전을 보관합니다.
 - **절대 삭제하지 않는 것:** 패키지 데이터(`DATA_DIR/package-data/<id>`, `DATA_DIR/long-term-memory` 같은 폴더와 `storage` 안의 패키지 테이블), 채팅, 설정, `installed.json`, 업데이트 결정, `.install-*` 폴더, 레지스트리에 없는 ID의 `versions/` 폴더. 제거할 때도 여전히 패키지 코드만 지우고 데이터는 유지합니다.
@@ -697,6 +697,57 @@ await api.registerRoutes(
 - 다른 메서드의 라우트에 `media: true`를 설정하면 `registerRoutes`가 오류를 던집니다.
 - 같은 Engine 실행 중에 패키지가 처음 `registerPrivilegedRoutes`로 등록한 경로는 Fastify가 라우트의 첫 등록에 있던 훅을 유지하므로, Engine이 다시 시작될 때까지 관리자 확인이 유지됩니다.
 - 패키지는 어떤 Engine에서든 이 값을 설정할 수 있습니다. 1.869 이전의 Engine은 `media`를 무시하고 관리자 확인을 유지하므로, 파일은 패키지의 다른 라우트가 동작하는 곳에서만 로드됩니다.
+
+### Capability API 1.877: 휴대폰용 서버 파일
+
+휴대폰 앱(#11270)은 Node 없이 자체 웹 뷰 안에서 Engine을 실행합니다. 그곳에서는 패키지의 `server.mjs`를 불러올 수 없습니다. 웹 뷰에는 `node_modules`가 없고, 웹 뷰 자체의 `await`를 쓰는 코드는 Engine이 추적하는 채팅 잠금과 저장소 트랜잭션을 잃기 때문입니다. 그래서 패키지는 같은 서버를 휴대폰용으로 한 번 더 빌드해 함께 담고, `entrypoints.phoneServer`에 그 이름을 적습니다:
+
+```json
+{
+  "schemaVersion": 2,
+  "capabilityApi": { "major": 1, "minor": 877 },
+  "entrypoints": { "server": "server.mjs", "phoneServer": "phone-server.js" }
+}
+```
+
+- 휴대폰용 파일은 다른 파일과 마찬가지로 크기와 SHA-256과 함께 `files`에 적으며, `entrypoints.server`도 있어야 합니다.
+- 컴퓨터나 Termux의 Node에서 실행되는 Engine은 이 파일을 검증하지만 불러오지는 않습니다. 휴대폰 앱도 모든 파일을 검증하고, `server` 대신 휴대폰용 파일을 실행합니다.
+- 휴대폰 앱에서 `server`가 있고 `phoneServer`가 없는 패키지는 설치된 채로 꺼져 있습니다. 데이터와 버전은 그대로 유지됩니다.
+- 이 키는 아무 Engine에서나 설정할 수 있는 것이 아닙니다. 1.877 이전의 Engine은 이 키가 있는 매니페스트를 거부하므로, 이 키가 있는 패키지는 1.877을 선언합니다.
+
+#### 휴대폰용 파일 빌드하기
+
+Engine 자체 도구로, 패키지가 설치된(`pnpm install`) Engine 체크아웃에서 빌드하세요. 명령으로 쓸 때:
+
+```bash
+node scripts/build-package-phone-server.mjs path/to/server.mjs --out path/to/phone-server.js
+```
+
+패키지의 빌드 스크립트에서 쓸 때는 `entry`를 제외한 모든 옵션이 esbuild로 전달됩니다:
+
+```js
+const { buildPackagePhoneServer } = await import(`${engineRoot}/scripts/build-package-phone-server.mjs`);
+const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
+```
+
+이 도구는 `zod`처럼 서버가 가져오는 것을 파일에 묶습니다. 휴대폰에서 실행할 수 없는 것을 찾으면 실패하며, 찾은 것을 그것이 들어 있는 파일과 함께 나열합니다:
+
+- `node:net`처럼 휴대폰에 해당 버전이 없는 Node 모듈, 또는 `node:os`의 `homedir`처럼 휴대폰 버전에 없는 함수;
+- `sharp`처럼 Node 자체가 필요한 패키지;
+- 빌드가 볼 수 없는 것의 `import()`나 `require()`;
+- 함수 밖의 `await`.
+
+`require()`가 돌려주는 값에서 읽은 함수나, `__dirname`처럼 CommonJS 파일에만 있는 이름은 확인하지 않습니다. 이런 것은 패키지가 실행될 때 실패합니다.
+
+#### 휴대폰에서 서버가 쓸 수 있는 것
+
+- `activate(context)`는 컴퓨터에서와 같은 `api`를 받습니다. `context.app`은 Engine 자체 라우터로, Engine이 쓰는 Fastify 호출을 받아들이지만 Fastify 자체는 아닙니다. `context.dataDir`은 앱 저장소 안의 경로입니다.
+- `async_hooks`, `crypto`, `fs`, `fs/promises`, `os`, `path`, `stream`, `stream/promises`, `string_decoder`, `url`, `util`, `zlib`에는 Engine이 직접 쓰는 함수가 들어 있습니다. `AsyncLocalStorage`에는 `run`, `exit`, `getStore`가 있습니다.
+- `import.meta.url`은 설치된 파일 중 `server`의 주소로 읽히므로, 여기서 만든 경로로 서버 옆의 파일을 찾을 수 있습니다.
+- 채팅 잠금이나 `AsyncLocalStorage` 값처럼 서버가 한 번의 호출 동안 유지하는 것은 `await`, 프로미스, 타이머를 거쳐도 남아 있습니다. `ReadableStream`의 `pull`이나 이벤트 리스너처럼 웹 뷰가 직접 부르는 콜백에는 전달되지 않습니다. 그곳에서 같은 호출이 잠근 채팅의 작업을 기다리지 마세요. 둘이 서로를 계속 기다리게 됩니다.
+- 파일은 `node:fs/promises`나 `api.files`로 읽으세요. 휴대폰은 저장소를 비동기로만 읽으므로 `readFileSync`는 오류를 던집니다.
+- `fetch`는 앱을 통해 다른 서버에 연결됩니다. 휴대폰에서는 수신 대기하는 서버가 없으므로 `127.0.0.1`로 보낸 요청은 Engine에 닿지 않습니다.
+- 복사할 이전 폴더가 있으면 `api.files.adoptLegacyFolder`는 그곳에서 실패합니다.
 
 <a id="compatibility-migration"></a>
 
