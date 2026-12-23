@@ -187,7 +187,7 @@ node scripts/perf/startup-history.mjs --size small --on webkit      # one size i
 It makes three data folders, one after another, with the server's own storage services, so the files are what the Engine
 writes: `small` (20 chats, 4,000 messages, 60 MB), `medium` (150 chats, 60,000 messages, 490 MB) and `large` (600 chats,
 300,000 messages, 2.3 GB). The text is made of a fixed word list and is the same every time. Each folder is deleted
-once it was measured. The whole run takes about eight minutes and needs 3 GB of free disk space.
+once it was measured. The whole run takes about five minutes on an Apple M4 and needs 3 GB of free disk space.
 
 - `node` starts the built server and stops the clock when `GET /api/chats` is answered. The clock runs from the start of
   the process.
