@@ -33,7 +33,8 @@ import { renderMariSkillsPrompt } from "./mari-skills-prompt.js";
 import { singleSpeakerTools, singleSpeakerPrompt } from "./mari-single-speaker.js";
 import { hasMariPreset, mariHistoryReply, mariSpeech, quickMariSpeech } from "./mari-voice.js";
 import { mariGuideAnswer, type MariVoiceDecision } from "./mari-work-result.js";
-import { mariCommandWrites, QUOTED_TEXT, splitShellCommands } from "./mari-argv.js";
+import { scrubCommandSecrets } from "./command-secrets.js";
+import { mariCommandWrites, parseDirectMariArgv, QUOTED_TEXT, splitShellCommands } from "./mari-argv.js";
 import { createMariWorkspaceContextStorage } from "../storage/mari-workspace-context.storage.js";
 import { renderMariWorkspaceContextPrompt } from "./mari-workspace-context-prompt.js";
 import { isMemoryRecallVectorizerAvailable } from "../memory-recall-embedding.js";
@@ -2720,10 +2721,8 @@ export function visibleTextRequestsUserApproval(text: string): boolean {
 }
 
 // #5776: shared between bashLooksMutating and the sandbox refusal in
-// commandBash - a mari CLI mutation can only work through the direct runtime
-// (the sandbox denies the network the CLI needs), so embedding one in a
-// sandbox-bound compound is always a silent no-op.
-export function commandEmbedsMariCliMutation(normalizedCommand: string): boolean {
+// commandBash (shellEmbedsMariWrite).
+function commandEmbedsMariCliMutation(normalizedCommand: string): boolean {
   return (
     /\bmari\s+db\s+(insert|patch|replace|delete|transform)\b/.test(normalizedCommand) ||
     /\bmari\s+(characters?|personas?|lorebooks?)\s+(create|update|delete|add-entry|link-character|unlink-character)\b/.test(
@@ -2742,6 +2741,33 @@ function shellCommandApplies(command: string): boolean {
   // A search only looks for its text, unless the shell runs part of it first.
   if (/^\s*(?:rg|grep)\s/.test(command) && !/[$<]\(|`/.test(command)) return false;
   return /\s--apply\b|\bmari\s+(?:image|media)\s+(?:generate|edit)\b/i.test(command);
+}
+
+/** Programs that print or record their words. Any other program may run a word it gets, as `awk` and `sh -c` do. */
+const ONLY_CARRIES_TEXT = /^\s*(?:echo|printf|git\s+(?:-C\s+\S+\s+|--no-pager\s+)*(?:commit|grep|log|tag))\s/;
+/** A pipe, a shell or `eval`: what one command prints or writes, another in the same line can run. */
+const RUNS_CARRIED_TEXT = /(?<!\|)\|(?!\|)|\b(?:(?:ba|da|k|z)?sh|eval)\b/i;
+/** `mari` as a word of its own, not in a path: the line can run it under another name, as in `M=mari; $M ...`. */
+const MARI_WORD = /(?<![\w./-])mari(?![\w./-])/i;
+/** The words after `mari`, or after its other name, that make or edit a picture. They save without `--apply`. */
+const PICTURE_WRITE = /\b(?:images?|media)\s+(generate|edit)\b/;
+
+/**
+ * Whether shell text holds a changing `mari` command, read as the hold reads it (#11453). Such a command only works
+ * alone, through the direct runtime: the sandbox denies the network the CLI needs, and the rest of the line can still
+ * end with exit code 0. One that is only printed or put in a commit message does not count.
+ */
+export function shellEmbedsMariWrite(command: string): boolean {
+  const mayRunText = /[$<>]\(|`/.test(command) || RUNS_CARRIED_TEXT.test(command.replace(QUOTED_TEXT, "_"));
+  const parts = splitShellCommands(command).filter((part) => mayRunText || !ONLY_CARRIES_TEXT.test(part));
+  const namesMari = parts.some((part) => MARI_WORD.test(part));
+  return parts.some(
+    (part) =>
+      commandEmbedsMariCliMutation(part.toLowerCase()) ||
+      ((namesMari || /\bmari\s/i.test(part)) && shellCommandApplies(part)) ||
+      // Read as if `mari` stood before the words, so a search or a `mari` read that only looks for them still runs.
+      (namesMari && shellCommandApplies(part.replace(PICTURE_WRITE, "mari image $1"))),
+  );
 }
 
 function bashLooksMutating(command: string): boolean {
@@ -2803,16 +2829,44 @@ export function isChangeAttemptCommand(command: WorkspaceCommandCall): boolean {
 
 /** The "Needs you" card lists this many held changes; Accept applies stored calls only when it showed them all. */
 const MAX_HELD_CHANGES_SHOWN = 8;
+const HELD_CALLS_USED =
+  "This change was already accepted, so it did not run again. If that run was cut off, check what it changed and ask for the rest.";
 const HELD_ID_ARGS = ["characterId", "entryId", "lorebookId", "personaId", "presetId", "id"] as const;
+/** The card shows this much of a field's new value or of a command line. */
+const HELD_VALUE_LIMIT = 400;
+/** Characters that draw nothing or turn the text around them: written out, so the card reads as the command runs. */
+const UNSEEN_CHARACTERS = /(?![\n\t])[\p{Cc}\p{Cf}]/gu;
+
+/** A held shell command: its line with keys hidden and, for a `mari` command sent alone, what the CLI reads in it. */
+function describeHeldShellCommand(line: string): MariHeldChange {
+  // No shell runs a `mari` command sent alone.
+  const alone = parseDirectMariArgv(line, "") !== null;
+  const { text, hidden } = scrubCommandSecrets(line.trim(), !alone);
+  const shown = text.replace(UNSEEN_CHARACTERS, (character) => `\\u{${character.codePointAt(0)!.toString(16)}}`);
+  const cut = Math.max(0, shown.length - HELD_VALUE_LIMIT) + hidden;
+  // Taken from what is shown, so a key never gets into the label either. `mari db` names a table before the id.
+  const words = (alone ? shown.split(/\s+/u).slice(1, 5) : []).map(
+    (word) => /^(["']?)(\w[\w.:-]{0,79})\1$/u.exec(word)?.[2] ?? "",
+  );
+  const length = words[0] === "db" ? 3 : 2;
+  const action = words.slice(0, length);
+  const named = action.length === length && action.every(Boolean);
+  return {
+    action: named ? action.join(" ") : "bash",
+    ...(named && words[length] ? { id: words[length] } : {}),
+    command: shown.slice(0, HELD_VALUE_LIMIT),
+    ...(cut > 0 ? { commandCut: cut } : {}),
+  };
+}
 
 /**
- * What held commands would change, for the "Needs you" card: the action, the record, its name
- * when the command carries one, and the fields it sets (values cut to 400 characters). Never secrets:
- * only the arguments Mari already showed in her turn.
+ * What held commands would change, for the "Needs you" card: the action, the record, its name when the command
+ * carries one, and the fields it sets or the shell line it runs (each cut to HELD_VALUE_LIMIT characters).
  */
 export function describeHeldCommands(commands: WorkspaceCommandCall[]): MariHeldChange[] {
   return commands.slice(0, MAX_HELD_CHANGES_SHOWN).map((command) => {
     const args = command.arguments;
+    if (command.name === "bash") return describeHeldShellCommand(stringArg(args, "command"));
     if (command.name !== "app_data") {
       const target = stringArg(args, "path") || stringArg(args, "packageName") || stringArg(args, "package");
       const name = target.split(/[\\/]/u).at(-1);
@@ -2827,7 +2881,7 @@ export function describeHeldCommands(commands: WorkspaceCommandCall[]): MariHeld
           .slice(0, 12)
           .map(([key, value]) => ({
             key,
-            value: (typeof value === "string" ? value : (JSON.stringify(value) ?? "")).slice(0, 400),
+            value: (typeof value === "string" ? value : (JSON.stringify(value) ?? "")).slice(0, HELD_VALUE_LIMIT),
           }))
       : [];
     return {
@@ -3570,7 +3624,6 @@ export class ProfessorMariWorkspaceService {
     context: ProfessorMariAskContext | null;
   } | null = null;
   private activeRunPermissionsMode: MariPermissionsMode = DEFAULT_MARI_PERMISSIONS_MODE;
-  private readonly acceptedHeldMessageIds = new Set<string>();
   private activeRoundManualSilentMutationBlocked = false;
   // #5748: round-scoped mirror of the Manual silent floor for runs where an
   // EARLIER round asked the user for apply-permission - a silent mutating
@@ -4020,6 +4073,8 @@ export class ProfessorMariWorkspaceService {
     existingUserMessageId?: string;
     replacement?: MariReplyReplacement;
     retrySavedMessage?: boolean;
+    /** Accept only: her message whose card the user accepted. */
+    acceptedMessageId?: string;
     context?: ProfessorMariAskContext;
     /** The selected appearance and reply voice, captured when this request was sent. */
     mariPresetId?: string;
@@ -4175,6 +4230,8 @@ export class ProfessorMariWorkspaceService {
     // What the deferred commands would change, saved beside the flag for the "Needs you" card.
     let runHeldChanges: MariHeldChange[] = [];
     let runHeldCalls: WorkspaceCommandCall[] = [];
+    /** Her message whose waiting change this run puts on a newer card. */
+    let movedFromMessageId: string | null = null;
     // #5748: latched true on any round that asks the user for apply-approval
     // (awaitingAuthorization or ask-shaped visible text). Once set, later
     // rounds of THIS run defer their mutating commands behind the Accept
@@ -4552,7 +4609,9 @@ export class ProfessorMariWorkspaceService {
         messages,
         manualApprovalArmed,
         heldCalls,
+        heldCallsUsed,
         heldMessageId,
+        endsOnUserMessage,
         linkedHandbookIds: linkedIds,
       } = await this.buildPromptMessages(
         args.chatId,
@@ -4644,24 +4703,74 @@ export class ProfessorMariWorkspaceService {
       // The Accept button sends the chip prompt verbatim: apply the stored held calls here, no model request.
       // More calls than the card showed go to the model as before: the user never saw them all.
       const declinedFields = args.context?.declinedFields ?? [];
+      const acceptText = promptText.trim() === MARI_AUTHORIZATION_ACCEPT_CHIP.prompt;
+      // #11453: Accept answers the card it was pressed on. That card can be out of date: another window went on with
+      // this chat, or the change was answered there. Nothing is applied then. A Retry after a partial reply is not that.
+      const staleAccept =
+        acceptText &&
+        endsOnUserMessage &&
+        args.acceptedMessageId !== undefined &&
+        (args.acceptedMessageId !== heldMessageId || !manualApprovalArmed);
+      // Single use: the mark on her message says these calls started before (or moved to a newer card).
+      if (acceptText && manualApprovalArmed && heldCallsUsed && !staleAccept) throw new Error(HELD_CALLS_USED);
+      const markHeldCallsUsed = async (messageId: string) => {
+        await chatStorage.updateMessageExtra(messageId, (extra) => {
+          if (extra.mariHeldCallsUsed === true) throw new Error(HELD_CALLS_USED);
+          return { mariHeldCallsUsed: true };
+        });
+        try {
+          // On disk before a call starts, or a crash right after it could run the call twice.
+          await this.app.db._fileStore.flush();
+          controller.signal.throwIfAborted();
+        } catch (err) {
+          // Not saved, or stopped during the save: no call started, so the change can still be accepted. Saved at once,
+          // or a crash before the store's next save would leave the mark on disk.
+          try {
+            await chatStorage.updateMessageExtra(messageId, { mariHeldCallsUsed: null });
+            await this.app.db._fileStore.flush();
+          } catch (undoErr) {
+            logger.error(undoErr, "[Professor Mari] Could not save that an accepted change did not start");
+          }
+          throw err;
+        }
+      };
       const acceptedCalls =
+        !staleAccept &&
         manualApprovalArmed &&
         heldMessageId !== null &&
         heldCalls.length > 0 &&
         // Fields the user declined were reviewed in the editor, so the call count no longer matters.
         (heldCalls.length <= MAX_HELD_CHANGES_SHOWN || declinedFields.length > 0) &&
-        promptText.trim() === MARI_AUTHORIZATION_ACCEPT_CHIP.prompt
+        acceptText
           ? withoutDeclinedMariFields(heldCalls, declinedFields)
           : null;
-      if (acceptedCalls && acceptedCalls.length === 0) {
+      if (staleAccept) {
+        // The change that waits now moves to this reply, because only her last message shows a card.
+        const waiting = manualApprovalArmed && !heldCallsUsed && heldMessageId !== null && heldCalls.length > 0;
+        if (waiting) {
+          movedFromMessageId = heldMessageId;
+          runEndedWithDeferral = true;
+          runHeldChanges = describeHeldCommands(heldCalls);
+          runHeldCalls = heldCalls;
+          args.onEvent({ type: "suggestions", data: [MARI_AUTHORIZATION_ACCEPT_CHIP] });
+        }
+        assistantText = `Nothing was applied. The card you accepted is out of date, because this chat went on after it.${
+          waiting ? " The change that waits for you now is below." : ""
+        }`;
+        appendTraceStatus(workspaceTrace, assistantText);
+        for (const chunk of chunkText(assistantText)) args.onEvent({ type: "token", data: chunk });
+      } else if (acceptedCalls && acceptedCalls.length === 0) {
         assistantText = "Nothing was applied: you declined every field of this change.";
         appendTraceStatus(workspaceTrace, assistantText);
         for (const chunk of chunkText(assistantText)) args.onEvent({ type: "token", data: chunk });
       } else if (acceptedCalls && heldMessageId !== null) {
-        // Single use: a second Accept for the same held message (two tabs) must not apply the calls again.
-        // ponytail: in-memory set, one id per Accept, lost on restart. Upgrade path: a flag on the message extra.
-        if (this.acceptedHeldMessageIds.has(heldMessageId)) throw new Error("This change was already accepted.");
-        this.acceptedHeldMessageIds.add(heldMessageId);
+        // The mark is set when the first call starts, not before: an Accept that was stopped or refused earlier ran
+        // nothing, so it can be sent again. One that was cut off later is never run twice.
+        let marked = false;
+        const beforeRun = async () => {
+          if (!marked) await markHeldCallsUsed(heldMessageId);
+          marked = true;
+        };
         // The user approved these exact calls; the executor's Permissions Mode floor and sensitive staging still hold.
         controller.signal.throwIfAborted();
         this.activeRoundManualSilentMutationBlocked = false;
@@ -4674,12 +4783,16 @@ export class ProfessorMariWorkspaceService {
           workspaceTrace,
           args.onEvent,
           workspaceActionResults,
+          beforeRun,
         ).finally(() => {
           this.activeRoundAcceptedHeldCalls = false;
         });
         commandResultsForContinuity.push(...acceptedResults);
         if (controller.signal.aborted) throw new Error("aborted");
-        const failed = acceptedResults.filter((result) => !result.success || appliedMutationReadBackMismatched(result));
+        // A `mari` command that only previews exits 0 too: no --apply, or a word the CLI does not know such as "--apply;".
+        const failed = acceptedResults.filter(
+          (result) => !result.success || isDryRunResult(result) || appliedMutationReadBackMismatched(result),
+        );
         const staged = acceptedResults.some(isStagedSensitiveMutation);
         const plural = acceptedCalls.length > 1 ? "changes" : "change";
         assistantText =
@@ -4732,7 +4845,8 @@ export class ProfessorMariWorkspaceService {
         delivery.workerCalls++;
         return this.chatCompleteWorkspace(...args);
       };
-      if (usePi && !acceptedCalls) {
+      const answeredHere = staleAccept || acceptedCalls !== null;
+      if (usePi && !answeredHere) {
         const piState = {
           assistantText,
           endedWithDeferral: runEndedWithDeferral,
@@ -4848,7 +4962,7 @@ export class ProfessorMariWorkspaceService {
       };
       for (let round = 0; round < MAX_COMMAND_ROUNDS; round += 1) {
         // The pi runtime already ran above; classic owns this loop.
-        if (usePi || acceptedCalls) break;
+        if (usePi || answeredHere) break;
         if (controller.signal.aborted) throw new Error("aborted");
         let result: ChatCompletionResult;
         // Character fields she writes show in the open editor as she writes them; provisional like the draft.
@@ -5358,6 +5472,12 @@ export class ProfessorMariWorkspaceService {
         throw err;
       }
     } finally {
+      // Only now is the change on its new card. Marked earlier, a failed save would leave it on neither.
+      if (movedFromMessageId !== null && assistantMessagePersisted) {
+        await chatStorage
+          .updateMessageExtra(movedFromMessageId, { mariHeldCallsUsed: true })
+          .catch((err) => logger.error(err, "[Professor Mari] Could not mark a held change as moved to a newer card"));
+      }
       // A retry reuses the user message id, so the start time tells this run apart from the newer one.
       if (
         this.latestRun?.id === userMessage.id &&
@@ -5401,7 +5521,10 @@ export class ProfessorMariWorkspaceService {
     messages: ChatMessage[];
     manualApprovalArmed: boolean;
     heldCalls: WorkspaceCommandCall[];
+    heldCallsUsed: boolean;
     heldMessageId: string | null;
+    /** False when a Retry follows a partial reply of hers. */
+    endsOnUserMessage: boolean;
     linkedHandbookIds: string[];
   }> {
     const chatStorage = createChatsStorage(this.app.db);
@@ -5618,7 +5741,9 @@ export class ProfessorMariWorkspaceService {
       messages,
       manualApprovalArmed,
       heldCalls: heldCalls.filter(isMutatingWorkspaceCommand),
+      heldCallsUsed: lastExtra.mariHeldCallsUsed === true,
       heldMessageId: lastAssistant?.id ?? null,
+      endsOnUserMessage: lastRow?.role === "user",
       linkedHandbookIds,
     };
   }
