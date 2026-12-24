@@ -683,7 +683,7 @@ async function outcome(run: () => unknown, root: string): Promise<Any> {
       .join("<root>")
       .split("\\")
       .join("/")
-      .replace(/[0-9a-f-]{36}\.tmp/gu, "<random>.tmp");
+      .replace(/[0-9a-f]{12}\.tmp/gu, "<random>.tmp");
   try {
     const value = await run();
     return { value: value === undefined ? "undefined" : JSON.parse(clean(JSON.stringify(value))) };

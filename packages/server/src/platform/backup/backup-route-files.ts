@@ -3,9 +3,9 @@
 // files the legacy importer restores. services/backup decides what to write, and routes/backup.routes.ts answers the
 // requests.
 import { Transform } from "node:stream";
-import { join, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { createReadStream, createWriteStream, existsSync, readdirSync, statSync } from "node:fs";
-import { cp, mkdir, writeFile, stat, mkdtemp, readdir, rm } from "node:fs/promises";
+import { chmod, copyFile, cp, lstat, mkdir, writeFile, stat, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { pipeline } from "node:stream/promises";
 import type { DB } from "../../db/connection.js";
@@ -13,10 +13,11 @@ import { logger } from "../../lib/logger.js";
 import { STORAGE_WRITER_LEASE_FILENAME } from "../../db/file-backed-store.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { buildBackupRestoreNotes } from "../../services/backup/profile-archive-rules.js";
-import { renameWithRetry } from "../atomic-write.js";
+import { isTemporaryFile, renameWithRetry } from "../atomic-write.js";
 import { isMessageIndexCacheFile } from "../message-index-cache.js";
 import { DATA_FOLDERS } from "../data-layout.js";
 import { flushDirectory, flushFile } from "../durable-file.js";
+import { isMissing } from "../folder-file-store.js";
 import { getBackupsRoot, hardenPrivateBackupTree, PRIVATE_DIRECTORY_MODE } from "./backups-folder.js";
 import { BACKUP_DIRS, copyPersistedEncryptionKey, resolveBackupDir, writeNativeProfileZip } from "./profile-archive.js";
 import { PRIVATE_FILE_MODE } from "./stored-zip.js";
@@ -97,6 +98,57 @@ export async function removeUnfinishedBackupFolders(): Promise<void> {
   }
 }
 
+/** Whether `path` is no longer there: the folder it was in lists it no more, or is gone itself. */
+async function isGone(path: string): Promise<boolean> {
+  try {
+    return !(await readdir(dirname(path))).includes(basename(path));
+  } catch (error) {
+    if (isMissing(error)) return true;
+    throw error;
+  }
+}
+
+/** One entry of copyDataFolder: a folder with what is in it, a file, or a link as a link. */
+async function copyEntry(source: string, destination: string, leaveOut: (path: string) => boolean, again = true) {
+  if (leaveOut(source)) return;
+  let names: string[];
+  try {
+    const stats = await lstat(source);
+    if (stats.isFile()) return await copyFile(source, destination);
+    if (!stats.isDirectory()) return await cp(source, destination);
+    names = await readdir(source);
+  } catch (error) {
+    // A backup folder that was removed gives the same error, and so does a name that is listed and can't be opened,
+    // as one that is not UTF-8. Those files are missing from the backup, so only a source that is gone is let go.
+    if (!isMissing(error)) throw error;
+    if (await isGone(source)) {
+      logger.debug("[backup] %s was gone before it could be copied", source);
+      return;
+    }
+    // Once more, for a file that was moved away and replaced, as an updated Google font is.
+    if (!again) throw error;
+    return copyEntry(source, destination, leaveOut, false);
+  }
+  await mkdir(destination);
+  for (const name of names) await copyEntry(join(source, name), join(destination, name), leaveOut);
+}
+
+/**
+ * Copies `folder` as cp does, but goes on when a file or folder in it is gone by the time its turn comes: the Engine and
+ * the person work on while it is copied. cp ends there with ENOENT, and its filter, the only say a caller has, comes
+ * before it looks (#11479). cp still makes the folder, with its own refusals: one that holds the backup, for example.
+ */
+async function copyDataFolder(folder: string, destination: string, leaveOut: (path: string) => boolean) {
+  await cp(folder, destination, { recursive: true, filter: (path) => path === folder });
+  // A folder that is a link to another place is copied as that link.
+  if (!(await lstat(destination)).isDirectory()) return;
+  // cp gives it the original's mode, which may refuse new files. It ends with this one (hardenPrivateBackupTree).
+  await chmod(destination, PRIVATE_DIRECTORY_MODE);
+  for (const name of await readdir(folder)) await copyEntry(join(folder, name), join(destination, name), leaveOut);
+  // Throws when the folder itself is gone, as with a drive that was unplugged: every file in it looked deleted then.
+  await stat(folder);
+}
+
 /**
  * Create Backup: a folder in the backups folder with the profile ZIP, the restore notes and the data. It is written
  * under a hidden name and gets `backupName` once it is complete, or that name with a number when a backup made in the
@@ -128,11 +180,13 @@ export async function createBackupFolder(db: DB, backupName: string): Promise<st
       if (existsSync(src)) {
         // The writer lease is per-process runtime state (owner.json, plus a live socket on Docker and
         // Termux that cp cannot copy); a restored copy blocks startup on another host (#6083).
-        const belongs = (path: string) => path !== STORAGE_WRITER_LEASE_FILENAME && !isMessageIndexCacheFile(path);
-        await cp(src, join(backupDir, dirName), {
-          recursive: true,
-          filter: (source) => dirName !== DATA_FOLDERS.storage || belongs(relative(src, source)),
-        });
+        const ofThisProcess = (path: string) => path === STORAGE_WRITER_LEASE_FILENAME || isMessageIndexCacheFile(path);
+        await copyDataFolder(
+          src,
+          join(backupDir, dirName),
+          (path) =>
+            isTemporaryFile(basename(path)) || (dirName === DATA_FOLDERS.storage && ofThisProcess(relative(src, path))),
+        );
       }
     }
 

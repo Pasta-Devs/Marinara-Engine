@@ -19,6 +19,7 @@ import { resolveInside } from "../../utils/security.js";
 import { logger } from "../../lib/logger.js";
 import { crc32Buffer, finishCrc32, updateCrc32State } from "../../utils/crc32.js";
 import { ProfileImportAssetValidationError } from "../../services/import/profile-import-assets.js";
+import { isTemporaryFile } from "../atomic-write.js";
 import { isMessageIndexCacheFile } from "../message-index-cache.js";
 import type { ProfileImportAssetStream } from "../profile-import-staging.js";
 import { ProfileImportRequestError } from "../../services/import/profile-import-errors.js";
@@ -161,7 +162,7 @@ async function collectProfileAssetFiles(
           stack.push(full);
           continue;
         }
-        if (!entry.isFile()) continue;
+        if (!entry.isFile() || isTemporaryFile(entry.name)) continue;
         const relPath = [dirName, relative(src, full)].filter(Boolean).join("/").split(/[\\/]/g).join("/");
         const safePath = normalizeProfileAssetPath(relPath);
         if (!safePath) continue;
@@ -924,7 +925,7 @@ async function collectDirectoryZipSources(
         stack.push(fullPath);
         continue;
       }
-      if (!entry.isFile()) continue;
+      if (!entry.isFile() || isTemporaryFile(entry.name)) continue;
       if (current === sourceDir && options.leaveOut?.(entry.name)) continue;
       const relativePath = relative(sourceDir, fullPath).split(/[\\/]/g).join("/");
       let fileStat: Awaited<ReturnType<typeof stat>>;
