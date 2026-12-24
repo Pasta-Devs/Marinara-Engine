@@ -332,7 +332,7 @@ export function MariOmnibarHeaderChrome({
       {omnibarStatusChrome}
       {omnibarMenuChrome}
       {/* A card leaves the focus where you type (#11482), so this is how a screen reader hears that one came. The top
-          bar says it too, but up to 30 s later and from behind her window, which is a modal dialog. */}
+          bar has a line for it too, but behind her window, a modal dialog, and the same one for a second card. */}
       <span role="status" className="sr-only" data-component="HomeProfessorMariChat.NeedsYouAnnouncement">
         {isBusy ? "" : needsYouText}
       </span>
