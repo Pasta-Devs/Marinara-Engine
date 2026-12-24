@@ -43,6 +43,7 @@ import {
   type HarvestedShard,
 } from "./message-index-cache.js";
 import { decodeShardKey, encodeShardKey } from "./shard-file-names.js";
+import type { ShardFileRef } from "../db/shard-file-wait.js";
 import {
   fileBackedRowNeedsMigration,
   FileTableStore,
@@ -286,6 +287,15 @@ function harvestMessageRows(rows: readonly Row[]): HarvestedRows {
     ids.push(row.id);
   }
   return { ids, owners };
+}
+
+/** Whether a shard file's text is a list, as parseJsonFile asks of it before it turns to the file's .bak. */
+function holdsRows(text: string): boolean {
+  try {
+    return Array.isArray(JSON.parse(text));
+  } catch {
+    return false;
+  }
 }
 
 export class FileTableDiskStore extends FileTableStore {
@@ -791,27 +801,52 @@ export class FileTableDiskStore extends FileTableStore {
     await this.releaseWriterLease();
   }
 
+  /** The names in a sharded table's folder, none before its first shard. */
+  private shardDirEntries(table: string): string[] {
+    try {
+      return readdirSync(shardDirPath(this.rootDir, table));
+    } catch {
+      return [];
+    }
+  }
+
+  protected packageTableFiles(table: string): ShardFileRef[] {
+    return discoverShardPrimaries(this.shardDirEntries(table)).map((fileName) => ({
+      table,
+      name: fileName.slice(0, -".json".length),
+    }));
+  }
+
   /**
-   * Reads a newly registered table's existing shards. Deliberately thinner than
+   * Reads a package table's existing shards, before the table is registered. Deliberately thinner than
    * the boot loader: the self-heal machinery there (re-home detection, duplicate
    * arbitration, malformed-row quarantine) exists to repair histories of format
    * migrations and interrupted flushes that a table the Engine has never written
    * cannot have. Corrupt-file recovery still applies, because that comes from
    * parseJsonFile and applies to any file on disk.
+   *
+   * With waitForShardFiles, a file the host's storage refuses to read, or a damaged file's .bak it refuses, throws out
+   * of here before anything is moved or marked. Without the step such a file is recovered from its .bak or moved aside,
+   * as a damaged one is with or without it: on a phone the refusal may be over by the next start, and nobody there can
+   * put a moved file back.
    */
   protected loadRegisteredTableRows(meta: TableMeta): Row[] {
     const dir = shardDirPath(this.rootDir, meta.name);
-    let entries: string[] = [];
-    try {
-      entries = readdirSync(dir);
-    } catch {
-      return []; // no shard dir yet — first run with this package installed
+    const entries = this.shardDirEntries(meta.name);
+    const primaries = discoverShardPrimaries(entries);
+    if (this.waitForShardFiles) {
+      for (const fileName of primaries) {
+        const path = join(dir, fileName);
+        const damaged = !existsSync(path) || !holdsRows(readFileSync(path, "utf8"));
+        // What parseJsonFile recovers from: refused there, it would move both files aside.
+        if (damaged && existsSync(`${path}.bak`)) readFileSync(`${path}.bak`);
+      }
     }
     const known = new Set<string>();
     const rows: Row[] = [];
     const recoveredKeys = new Set<string>();
     const staleFiles = new Set<string>();
-    for (const fileName of discoverShardPrimaries(entries)) {
+    for (const fileName of primaries) {
       const encoded = fileName.slice(0, -".json".length);
       const path = join(dir, fileName);
       const { value, recoveredFromBackup, recoveredFromFallback, unreadablePaths } = parseJsonFile<Row[]>(
@@ -847,7 +882,11 @@ export class FileTableDiskStore extends FileTableStore {
         this.backupRecoveredPaths.add(path);
         this.dirty = true;
         this.dirtyTables.add(meta.name);
-        for (const row of normalized) recoveredKeys.add(this.shardKeyForRow(meta.name, row));
+        for (const row of normalized) {
+          // shardKeyForRow knows only registered tables; a package table's shard key is its primary key.
+          const key = row[meta.primaryKey!];
+          recoveredKeys.add(typeof key === "string" && key ? key : UNASSIGNED_SHARD_KEY);
+        }
         // A shard that recovered to NO usable rows yields no key to dirty, and a
         // flush only visits shards by key — so the corrupt pair would survive
         // every boot, be re-recovered, and re-log forever. Mark the physical
