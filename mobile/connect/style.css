@@ -122,6 +122,9 @@ h1 {
 }
 
 #title {
+  /* The colours end with the box, and at a line height of 1 the tail of the "g" hangs out of it. */
+  margin-bottom: -0.15em;
+  padding-bottom: 0.15em;
   color: var(--pink);
   background-image: linear-gradient(90deg, var(--pink) 12%, var(--orange) 88%);
   -webkit-background-clip: text;

@@ -7369,14 +7369,14 @@ function AdvancedSettings() {
           icon={<Smartphone size="0.875rem" />}
           {...getSettingsSectionAnchorProps("app-engine")}
         >
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col">
             <p className={SETTINGS_HINT_CLASS}>
               {localizeUi(
                 RUNS_ON_PHONE ? "settings.sections.appEngine.onPhone" : "settings.sections.appEngine.elsewhere",
               )}
             </p>
             {/* The app takes this link and shows its first screen (lib/phone-app.ts). */}
-            <a href={APP_CHANGE_ENGINE_URL} className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}>
+            <a href={APP_CHANGE_ENGINE_URL} className={cn(SETTINGS_PRIMARY_FULL_BUTTON_CLASS, "mt-2.5")}>
               {localizeUi(RUNS_ON_PHONE ? "settings.sections.appEngine.connect" : "settings.sections.appEngine.switch")}
             </a>
           </div>
