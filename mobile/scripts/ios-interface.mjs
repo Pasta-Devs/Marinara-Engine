@@ -1138,36 +1138,48 @@ await part("saved", "a save is on disk when its answer has come", async () => {
   assert.deepEqual([gone, onDisk(name)], [204, false], "a delete was written before its answer came");
 });
 
-await part("refused save", "a save that the storage refuses: the change that is open says so at its end", async () => {
-  // Only a flush that the core's page makes on its own hears of it, and every later flush goes through.
-  const chat = await makeChat("QC refused");
+await part("refused save", "a save that the storage refuses: every open change says so at its end", async () => {
+  // Only the first flush after it hears of it, and every later flush goes through.
   await page.run(STREAM);
   const inTheCore = async (/** @type {string} */ script) =>
     (await driver("/interface/js", { page: "core", script })).value;
   const tables = join(app.data, "data/storage/tables");
-  const folders = readdirSync(tables, { recursive: true, withFileTypes: true }).filter((one) => one.isDirectory());
-  const allow = (/** @type {number} */ mode) =>
-    [tables, ...folders.map((one) => join(one.parentPath, one.name))].forEach((folder) => chmodSync(folder, mode));
-  allow(0o555);
-  try {
-    await page.run(
-      `(qcStream(${js(chat)}, "[for 8]").then(() => "saved", String).then((end) => (window.qcRefused = end)), true)`,
-    );
-    await waitFor("the reply to begin", () =>
-      provider.calls.some(({ prompt, sent }) => prompt.includes("[for 8]") && sent.length),
-    );
+  /** Has the storage refuse writes in the middle of a reply, until a flush has heard of it. @param {string} whose @param {() => Promise<unknown>} heard */
+  const refusedInAReply = async (whose, heard) => {
+    const chat = await makeChat("QC refused");
+    const folders = readdirSync(tables, { recursive: true, withFileTypes: true }).filter((one) => one.isDirectory());
+    const allow = (/** @type {number} */ mode) =>
+      [tables, ...folders.map((one) => join(one.parentPath, one.name))].forEach((folder) => chmodSync(folder, mode));
+    const before = provider.calls.length;
+    allow(0o555);
+    try {
+      await page.run(
+        `(window.qcRefused = null, qcStream(${js(chat)}, "[for 8]").then(() => "saved", String).then((end) => (window.qcRefused = end)), true)`,
+      );
+      await waitFor("the reply to begin", () => provider.calls.slice(before).some(({ sent }) => sent.length));
+      await heard();
+    } finally {
+      allow(0o755);
+    }
+    const later = await api(page, "PATCH", `/api/chats/${chatId}`, { name: "QC later" });
+    assert.equal(later.status, 200, "a change that began after it is saved");
+    const end = await waitFor("the reply to end", () => page.run("window.qcRefused"));
+    note(`${whose} heard of it, and the reply ended: ${end}`);
+    assert.notEqual(end, "saved", `the reply is not told that it was saved when ${whose} heard of the refusal`);
+    await api(page, "DELETE", `/api/chats/${chat}`);
+  };
+  await refusedInAReply("a flush of the page's own", async () => {
     await inTheCore(`dispatchEvent(new Event("pagehide"))`);
     await waitFor("the core's page to hear of the refusal", async () =>
       (await inTheCore(`return document.getElementById("state").textContent`)).includes("unloaded failed"),
     );
-  } finally {
-    allow(0o755);
-  }
-  const later = await api(page, "PATCH", `/api/chats/${chatId}`, { name: "QC later" });
-  assert.equal(later.status, 200, "a change that began after it is saved");
-  const end = await waitFor("the reply to end", () => page.run("window.qcRefused"));
-  assert.notEqual(end, "saved", "the reply whose save was refused is not told that it was saved");
-  await api(page, "DELETE", `/api/chats/${chat}`);
+  });
+  await refusedInAReply("the flush after another change", () =>
+    assert.rejects(
+      api(page, "PATCH", `/api/chats/${chatId}`, { name: "QC refused" }),
+      "that change is not saved either",
+    ),
+  );
 });
 
 await part("last counts", "a lorebook entry's use, counted just before the core closes, is kept", async () => {

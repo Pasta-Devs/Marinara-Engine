@@ -31,7 +31,7 @@
 // - a second start; base64 text in place of ArrayBuffers: the same bodies and the streamed reply;
 // - the checks' page (check.html): a hello with another version refused with both named; the injected object takes a
 //   "close" listener; the network block; frames that get no answer; a 300 MiB answer read slowly while the relay
-//   holds at most its window; then the core stopped.
+//   holds at most its window; a write that the storage refuses while a change is open; then the core stopped.
 // With `adb shell setprop debug.marinara.sockets off` it runs on the listeners alone and leaves out the sockets' parts.
 // The numbers come from an emulator on a PC processor: they compare runs with each other, not a phone's speed. It
 // prints a line per check and a table, and writes core.json to --out.
@@ -1250,8 +1250,9 @@ async function startNetProbe() {
 }
 
 /**
- * Serves a fake core on the checks' page whose /big answers `size` bytes, made as the relay asks for them, over a socket
- * where the app has a server for one.
+ * Serves a fake core on the checks' page, over a socket where the app has a server for one. Its /big answers `size`
+ * bytes, made as the relay asks for them. Its /short answers one byte, and so does its /held, whose answer ends when the
+ * check runs what it put in qcEnds. Its next flush says what the check put in qcRefused, once, as the core's does.
  */
 const FAKE_CORE = (/** @type {number} */ size) => `(async () => {
   const { askForSockets, openSockets } = await import("/android-sockets.mjs");
@@ -1259,8 +1260,20 @@ const FAKE_CORE = (/** @type {number} */ size) => `(async () => {
   const port = (invitation && (await openSockets(invitation)).relay) ?? marinaraCoreRelay;
   const { serveCore } = await import("/relay-protocol.mjs");
   const piece = new Uint8Array(256 * 1024).map((_, index) => (index * 7 + 3) & 255);
+  window.qcEnds = [];
+  window.qcRefused = null;
   const core = {
     async handleRelayed(request) {
+      if (request.path !== "/big") {
+        const body = new ReadableStream({
+          start(controller) {
+            controller.enqueue(new Uint8Array(1));
+            if (request.path === "/held") qcEnds.push(() => controller.close());
+            else controller.close();
+          },
+        });
+        return { status: 200, statusText: "OK", headers: [], body };
+      }
       let sent = 0;
       return {
         status: 200,
@@ -1276,7 +1289,11 @@ const FAKE_CORE = (/** @type {number} */ size) => `(async () => {
         }, { highWaterMark: 0 }),
       };
     },
-    async flush() {},
+    async flush() {
+      const refused = qcRefused;
+      qcRefused = null;
+      if (refused) throw new Error(refused);
+    },
   };
   window.qcServed = serveCore(port, { core: Promise.resolve(core) });
   return true;
@@ -1339,10 +1356,51 @@ async function slowBig(/** @type {string} */ label, /** @type {number} */ size, 
   return result;
 }
 
+/**
+ * A write that the storage refuses while a change and a read are open, on the fake core's page: the change ends as not
+ * saved, whichever flush heard of it. The read does not, nor a change that starts later.
+ */
+async function refusedWrites() {
+  const short = (/** @type {string} */ method) => request({ method, path: "/short" });
+  const NO_ROOM = "No space left on the phone";
+  /** @type {Record<string, () => Promise<unknown>>} */
+  const flushes = {
+    "the flush after another change": async () =>
+      assert.equal((await short("POST")).broke?.error, `The Engine's core could not write the change: ${NO_ROOM}`),
+    "a flush of the page's own": async () => {
+      await core.run(`qcServed.flush("hidden").catch(() => true)`);
+      // The page's messages come in order: with this answer the app has that flush's too.
+      await short("GET");
+    },
+    "a flush the app asks for": async () => assert.equal((await driver({ cmd: "flush" })).error, NO_ROOM),
+  };
+  /** @type {Record<string, any>} */
+  const found = {};
+  for (const [whose, flush] of Object.entries(flushes)) {
+    const open = ["POST", "GET"].map((method) => request({ method, path: "/held" }));
+    await waitFor("both requests to reach the core", () => core.run("qcEnds.length === 2"), 15_000, 50);
+    await core.run(`(qcRefused = ${JSON.stringify(NO_ROOM)}, true)`);
+    await flush();
+    const later = await short("POST");
+    await core.run("(qcEnds.splice(0).forEach((end) => end()), true)");
+    const answers = [...(await Promise.all(open)), later];
+    const [change, read, after] = answers.map(({ head, broke }) => head.error ?? broke?.error ?? "whole");
+    found[whose] = { change, read, later: after };
+    note(`${whose} heard of it: ${JSON.stringify(found[whose])}`);
+    soft(/could not write the change/.test(change), `the open change is not called saved when ${whose} hears of it`);
+    soft(read === "whole" && after === "whole", `a read, and a later change, end well when ${whose} hears of it`);
+  }
+  return found;
+}
+
 say("300 MiB read slowly through the relay, ArrayBuffers");
 await reloadCheckPage();
 report.slowRead = await slowBig("ArrayBuffers", 300 * MIB, 5);
 assert.equal((await state()).roads.relay, ROAD, "the road that answer took");
+saveReport();
+
+say("a write that the storage refuses while a change is open");
+report.refusedWrites = await refusedWrites();
 saveReport();
 
 say("64 MiB read slowly through the relay, base64 text");
