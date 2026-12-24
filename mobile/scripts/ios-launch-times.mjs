@@ -137,7 +137,7 @@ async function measure(way, onPhone, choose) {
   await sh("xcrun", ["simctl", "install", String(device), String(app)]);
   await start();
   const shown = await waitFor("the connect screen", () =>
-    run("connect", "return document.readyState === 'complete' && !document.querySelector('form').hidden && Date.now()"),
+    run("connect", "return document.readyState === 'complete' && document.documentElement.dataset.view && Date.now()"),
   );
   const connectScreen = Math.round(shown - (await launchedAt()));
   const tappedAt = await run("connect", `${choose}; return Date.now()`);
@@ -178,7 +178,7 @@ try {
     `document.getElementById("address").value = ${JSON.stringify(engine)};
      document.querySelector("form").requestSubmit()`,
   );
-  const phone = await measure("the Engine on this phone", true, `document.querySelector("#phone button").click()`);
+  const phone = await measure("the Engine on this phone", true, `document.getElementById("start").click()`);
   const slowest = Math.round(Math.max(other, phone));
   console.log(`\n[ios-launch-times] the slowest start took ${slowest} ms, and the most it may take is ${LIMIT_MS}`);
   if (slowest > LIMIT_MS) process.exitCode = 1;

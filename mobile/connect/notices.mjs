@@ -26,7 +26,7 @@ async function show() {
   const open = location.hash === link.hash;
   notices.hidden = !open;
   screen.hidden = open;
-  if (open) scrollTo(0, 0);
+  if (open) /** @type {HTMLElement} */ (text.parentElement).scrollTop = 0;
   (open ? back : link).focus();
   if (open && !text.textContent) text.textContent = await readNotices().catch(() => strings.notices.failed);
 }

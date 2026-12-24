@@ -1,7 +1,8 @@
 // @ts-check
-// The connect screen: one address field and, in an app that can run it, the Engine on this phone above it. The app's
-// native half (android/.../HostPlugin.java, ios/App/App/HostPlugin.swift) checks the address, saves it and opens the
-// Engine: in this web view on Android, in a web view of its own on iOS. It also starts the Engine on this phone.
+// The first screen: one button that starts the Engine on this phone, or the connect box, which asks for the address of
+// an Engine on another device. The app's native half (android/.../HostPlugin.java, ios/App/App/HostPlugin.swift)
+// starts the Engine on this phone; it checks an address, saves it and opens the Engine there: in this web view on
+// Android, in a web view of its own on iOS.
 //
 // Every phone the app installs on shows this screen, those too old to run the Engine too, and no build step lowers its
 // scripts. So they keep to iOS 16 and Android WebView 61 ("connectFloor" in scripts/web-core-features.json), which
@@ -9,11 +10,15 @@
 import { normalizeAddress } from "./address.mjs";
 import { format, helpUrl, strings } from "./strings.mjs";
 
-/** @typedef {{ address: string, autoConnect: boolean, error?: string, phone?: PhoneState }} HostState */
+/**
+ * What state() answers. `change`: the person asked for another Engine while the one on this phone was theirs, so the
+ * connect box opens.
+ * @typedef {{ address: string, autoConnect: boolean, change?: boolean, error?: string, phone?: PhoneState }} HostState
+ */
 /** @typedef {{ error?: string, status?: number }} ConnectResult */
 /**
  * The Engine on this phone, as state() tells it. An app that cannot run one leaves `phone` out, and the screen is the
- * address form alone.
+ * connect box alone.
  * @typedef {object} PhoneState
  * @property {boolean} autoStart whether the screen starts it without a tap: the person chose it last
  * @property {{ app: string, installed?: string, needed: string }} [unsupported] why this phone cannot run it: the
@@ -42,26 +47,203 @@ async function callHost(method, options = {}) {
   return capacitor.nativePromise("Host", method, options);
 }
 
-const form = /** @type {HTMLFormElement} */ (document.querySelector("form"));
-const input = /** @type {HTMLInputElement} */ (document.getElementById("address"));
-const button = /** @type {HTMLButtonElement} */ (form.querySelector("button"));
-const settingsButton = /** @type {HTMLButtonElement} */ (document.getElementById("settings"));
-const errorText = /** @type {HTMLElement} */ (document.getElementById("error"));
-const status = /** @type {HTMLElement} */ (document.getElementById("status"));
-const heading = /** @type {HTMLElement} */ (document.getElementById("heading"));
-const hint = /** @type {HTMLElement} */ (document.getElementById("hint"));
-const help = /** @type {HTMLAnchorElement} */ (hint.querySelector("a"));
+/** @template {HTMLElement} [T=HTMLElement] @param {string} selector */
+const find = (selector) => /** @type {T} */ (document.querySelector(selector));
+
+const logo = find("#logo");
+const tagline = find("#tagline");
+const status = find("#status");
+const startView = find("#phone");
+const startButton = find("#start");
+const elsewhere = find("#elsewhere");
+/** @type {HTMLFormElement} */
+const box = find("form");
+const backButton = find("#back");
+/** @type {HTMLInputElement} */
+const input = find("#address");
+const errorText = find("#error");
+const connectButton = find("form [type=submit]");
+const settingsButton = find("#settings");
+/** @type {HTMLAnchorElement} */
+const help = find("#hint a");
 
 document.title = strings.title;
-/** @type {HTMLElement} */ (document.getElementById("title")).textContent = strings.title;
-heading.textContent = strings.heading;
-/** @type {HTMLElement} */ (document.getElementById("address-label")).textContent = strings.addressLabel;
-/** @type {HTMLElement} */ (hint.querySelector("span")).textContent = strings.hint;
+find("#title").textContent = strings.title;
+tagline.textContent = strings.tagline;
+find("#elsewhere span").textContent = strings.phone.elsewhere;
+find("#open-box").textContent = strings.phone.connect;
+backButton.setAttribute("aria-label", strings.back);
+find("#box-title").textContent = strings.heading;
+input.setAttribute("aria-label", strings.addressLabel);
+input.placeholder = strings.addressPlaceholder;
+settingsButton.textContent = strings.openSettings;
+find("#hint span").textContent = strings.hint;
 help.textContent = strings.hintLink;
 help.href = helpUrl;
-input.placeholder = strings.addressPlaceholder;
-button.textContent = strings.connect;
-settingsButton.textContent = strings.openSettings;
+
+/** Whether the start button lies behind the connect box: the app and the phone can run the Engine. */
+let canStart = false;
+/** Counts what the person picked, so that a start or an address they have left says nothing more. */
+let picks = 0;
+
+// The room there is, which style.css lays the screen out for. The keyboard makes the web view smaller on Android, and on
+// iOS only covers it, which the page hears of from its visual viewport alone.
+function fit() {
+  const page = document.documentElement;
+  const seen = window.visualViewport;
+  // A page pinched larger shows less of itself, and its room stays.
+  const height = seen ? Math.round(seen.height * seen.scale) : window.innerHeight;
+  page.style.setProperty("--height", `${height}px`);
+  const rooms =
+    height < 230
+      ? ["row"]
+      : height < 480 && page.clientWidth >= 480
+        ? ["columns"]
+        : height < 400
+          ? ["short"]
+          : ["whole"];
+  // Over a keyboard an error may need the room of what nobody reads while typing.
+  if (rooms[0] === "whole" && document.activeElement === input) rooms.push("typing", "short");
+  // The phone's own text size may ask for more than any of these has. Then everything stands in one column that scrolls.
+  const room = rooms.find((one) => {
+    page.dataset.room = one;
+    return find("main").scrollHeight <= height;
+  });
+  if (!room) page.dataset.room = "scroll";
+  stay();
+  // The logo has what everything else leaves, which may be next to nothing.
+  logo.classList.toggle("tiny", logo.clientHeight < 64);
+}
+/**
+ * iOS pushes the page up to show a field that its keyboard covers, before or after it tells the page of the keyboard. By
+ * then the page fits above the keyboard, and the push would take the field off the screen.
+ */
+function stay() {
+  const seen = window.visualViewport;
+  // Whoever has pinched the page larger moves it about.
+  if (!seen || !seen.pageTop || seen.scale > 1.01) return;
+  if (document.documentElement.dataset.room !== "scroll") scrollTo(0, 0);
+}
+addEventListener("resize", fit);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", fit);
+  window.visualViewport.addEventListener("scroll", stay);
+}
+// WebKit may run this script before style.css is there, and nothing has its size then.
+addEventListener("load", fit);
+// Over its keyboard iOS lets a finger push the whole page up, however little there is on it, and heeds neither `overflow`
+// nor `touch-action` there. In the field the finger moves the cursor.
+find("main").addEventListener("touchmove", (event) => {
+  if (document.activeElement !== input || event.target === input) return;
+  if (document.documentElement.dataset.room !== "scroll") event.preventDefault();
+});
+new MutationObserver(fit).observe(find("main"), { attributeFilter: ["hidden"], childList: true, subtree: true });
+fit();
+
+/** What the app is doing, or "" while it waits for the person. Home's line has the place when nothing is to be said. */
+function say(/** @type {string} */ message) {
+  status.textContent = message;
+  tagline.hidden = message !== "" || startView.hidden || find("#phone-error").textContent !== "";
+}
+
+/** Shows the start button, or the connect box in its place. */
+function show(/** @type {"start" | "box"} */ view) {
+  // An entry of its own in the page's history: Android's Back then closes the box before it leaves the app.
+  if (view === "box" && box.hidden && canStart) history.pushState("box", "");
+  reveal(view);
+}
+
+function reveal(/** @type {"start" | "box"} */ view) {
+  document.documentElement.dataset.view = view;
+  startView.hidden = view !== "start";
+  box.hidden = view !== "box";
+  find("#foot").hidden = false;
+  say(status.textContent || "");
+}
+
+// The way back, by the box's own button or by Android's.
+backButton.addEventListener("click", () => history.back());
+addEventListener("popstate", () => {
+  // The notices are an entry too (notices.mjs), over whichever of the two showed. On a phone that cannot run the Engine
+  // the box is all there is.
+  if (location.hash || !canStart || (history.state === "box") === !box.hidden) return;
+  reveal(history.state === "box" ? "box" : "start");
+  startButton.focus();
+});
+
+// The Engine on this phone
+
+/**
+ * Shows why the Engine on this phone is not running, or clears it.
+ * @param {string} [code]
+ * @param {string} [said] what the Engine said
+ */
+function showStartError(code, said) {
+  /** @type {Record<string, string>} */
+  const errors = strings.phone.errors;
+  find("#phone-error").textContent = code ? errors[code] || errors.start_failed : "";
+  find("#phone-detail").textContent = code && said ? format(strings.phone.detail, { detail: said }) : "";
+  find("#phone-failure").classList.toggle("error", Boolean(code));
+  startButton.textContent = code ? strings.retry : strings.phone.start;
+}
+
+/** Nothing moves while it starts, not even a spinner: each file call of the core would wait for a frame to be drawn. */
+function setStarting(/** @type {boolean} */ starting) {
+  // Not `disabled`, which would take TalkBack's focus off the button.
+  if (starting) startButton.setAttribute("aria-disabled", "true");
+  else startButton.removeAttribute("aria-disabled");
+  elsewhere.classList.toggle("away", starting);
+  if (starting) startButton.textContent = strings.phone.startingButton;
+  say(starting ? strings.phone.starting : "");
+}
+
+async function startOnPhone() {
+  const mine = ++picks;
+  setConnecting("");
+  showStartError();
+  setStarting(true);
+  const slow = setTimeout(() => {
+    if (mine !== picks) return;
+    setStarting(false);
+    show("start");
+    startButton.textContent = strings.retry;
+    say(strings.phone.slow);
+  }, SLOW_START_MS);
+  /** @type {StartResult} */
+  const result = await callHost("startOnPhone").catch(() => ({ error: "start_failed" }));
+  clearTimeout(slow);
+  // On success the app replaces this page with the Engine.
+  if (mine !== picks || !result.error) return;
+  setStarting(false);
+  showStartError(result.error, result.detail);
+  // A slow start leaves time to open the box: who types an address there stays there.
+  if (box.hidden) show("start");
+}
+
+startButton.addEventListener("click", () => {
+  if (!startButton.hasAttribute("aria-disabled")) void startOnPhone();
+});
+find("#open-box").addEventListener("click", () => {
+  show("box");
+  // In the tap itself: iOS opens the keyboard for no other focus.
+  input.focus();
+});
+
+/** What this phone has to update before it can run the Engine. */
+function needs(/** @type {NonNullable<PhoneState["unsupported"]>} */ { app, installed = "", needed }) {
+  const text = strings.phone;
+  /** @type {Record<string, string>} */
+  const apps = text.apps;
+  const isSystem = app === "iOS" || app === "iPadOS";
+  // Of a web view's version the first number says enough. That of iOS counts to the second.
+  const version = isSystem ? installed : parseInt(installed, 10);
+  return (
+    format(isSystem ? text.needsSystem : text.needsUpdate, { app: isSystem ? app : apps[app] || apps[""], needed }) +
+    (version ? ` ${format(text.installed, { installed: version })}` : "")
+  );
+}
+
+// An Engine on another device
 
 /**
  * Shows the reason the last try failed (an error code) and offers to try again, or clears it.
@@ -72,150 +254,49 @@ function showError(code, httpStatus) {
   /** @type {Record<string, string>} */
   const errors = strings.errors;
   errorText.textContent = code ? format(errors[code] || errors.load_failed, { status: httpStatus }) : "";
-  button.textContent = code ? strings.retry : strings.connect;
+  connectButton.textContent = code ? strings.retry : strings.connect;
   settingsButton.hidden = code !== "nearby_devices";
 }
 
-/** @param {string} message what is happening, or "" when the screen waits for the user */
-function setBusy(message) {
-  input.disabled = button.disabled = message !== "";
-  if (phone) phone.setConnecting(message !== "");
-  status.textContent = message;
-}
-
-/**
- * Puts the Engine on this phone above the form, as the first of two choices.
- * @param {PhoneState} state
- */
-function offerPhone({ unsupported, error, detail }) {
-  const text = strings.phone;
-  form.before(/** @type {HTMLTemplateElement} */ (document.querySelector("template")).content);
-  const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
-  const panel = byId("phone");
-  const startButton = /** @type {HTMLButtonElement} */ (panel.querySelector("button"));
-  /** Counts the starts, so that one the person has left says nothing more. */
-  let starts = 0;
-
-  byId("phone-title").textContent = text.title;
-  byId("other-title").textContent = text.otherTitle;
-  form.prepend(byId("other-title"));
-  form.setAttribute("aria-labelledby", "other-title");
-  if (unsupported) {
-    /** @type {Record<string, string>} */
-    const apps = text.apps;
-    const { app, installed = "", needed } = unsupported;
-    const isSystem = app === "iOS" || app === "iPadOS";
-    // Of a web view's version the first number says enough. That of iOS counts to the second.
-    const version = isSystem ? installed : parseInt(installed, 10);
-    byId("phone-text").textContent =
-      format(isSystem ? text.needsSystem : text.needsUpdate, { app: isSystem ? app : apps[app] || apps[""], needed }) +
-      (version ? ` ${format(text.installed, { installed: version })}` : "");
-    startButton.disabled = true;
-  } else {
-    byId("phone-text").textContent = text.text;
-    byId("phone-hint").textContent = text.hint;
-    form.classList.add("second");
-  }
-
-  /**
-   * Shows why the Engine on this phone is not running, or clears it.
-   * @param {string} [code]
-   * @param {string} [said] what the Engine said
-   */
-  function showPhoneError(code, said) {
-    /** @type {Record<string, string>} */
-    const errors = text.errors;
-    byId("phone-error").textContent = code ? errors[code] || errors.start_failed : "";
-    byId("phone-detail").textContent = code && said ? format(text.detail, { detail: said }) : "";
-    startButton.textContent = code ? strings.retry : text.start;
-  }
-
-  /** @param {string} message what is happening, or "" when the button waits for a tap */
-  function setStarting(message) {
-    // Not `disabled`, which would take TalkBack's focus off the button.
-    if (message) startButton.setAttribute("aria-disabled", "true");
-    else startButton.removeAttribute("aria-disabled");
-    // While the app opens the Engine by itself the choices are hidden, and the line under them says it.
-    byId("phone-status").textContent = panel.hidden ? "" : message;
-    if (panel.hidden) status.textContent = message;
-  }
-
-  async function startOnPhone() {
-    const mine = ++starts;
-    showPhoneError();
-    setStarting(text.starting);
-    // The form stays usable meanwhile. A start that takes long, or never ends, can be tried again.
-    const slow = setTimeout(() => {
-      if (mine !== starts) return;
-      setStarting("");
-      showChoices();
-      byId("phone-status").textContent = text.slow;
-      startButton.textContent = strings.retry;
-    }, SLOW_START_MS);
-    /** @type {StartResult} */
-    const result = await callHost("startOnPhone").catch(() => ({ error: "start_failed" }));
-    clearTimeout(slow);
-    // On success the app replaces this page with the Engine.
-    if (mine !== starts || !result.error) return;
-    setStarting("");
-    showChoices();
-    showPhoneError(result.error, result.detail);
-  }
-
-  startButton.addEventListener("click", () => {
-    if (!startButton.hasAttribute("aria-disabled")) void startOnPhone();
-  });
-  showPhoneError(error, detail);
-
-  return {
-    panel,
-    start: startOnPhone,
-    /** While an address is being checked the person has picked it: a start under way is left, and none begins. */
-    setConnecting(/** @type {boolean} */ connecting) {
-      starts += 1;
-      setStarting("");
-      startButton.disabled = connecting || Boolean(unsupported);
-    },
-  };
-}
-
-/** The Engine on this phone, once state() has said that the app can run it. @type {ReturnType<typeof offerPhone> | undefined} */
-let phone;
-
-/** Shows what the person can choose from. */
-function showChoices() {
-  form.hidden = false;
-  if (!phone) return;
-  phone.panel.hidden = heading.hidden = false;
-  heading.textContent = strings.phone.heading;
+/** @param {string} address the one being checked, or "" when the box waits for the person */
+function setConnecting(address) {
+  const busy = address !== "";
+  input.readOnly = busy;
+  if (busy) connectButton.setAttribute("aria-disabled", "true");
+  else connectButton.removeAttribute("aria-disabled");
+  say(busy ? format(strings.connecting, { address }) : "");
 }
 
 /** @param {string} typed @param {boolean} [launch] whether the screen connects by itself, without a tap */
 async function connect(typed, launch = false) {
   const address = normalizeAddress(typed);
   if (!address.ok) {
-    showChoices();
+    show("box");
     showError(address.reason);
-    input.focus();
+    if (!launch) input.focus();
     return;
   }
+  const mine = ++picks;
   input.value = address.origin;
+  // The keyboard goes: it would lie over the Engine, and over the reason when there is none.
+  if (!launch) connectButton.focus();
+  setStarting(false);
   showError();
-  setBusy(format(strings.connecting, { address: address.origin }));
+  setConnecting(address.origin);
   /** @type {ConnectResult} */
   const result = await callHost("connect", { address: address.origin, launch }).catch(() => ({
     error: capacitor ? "unreachable" : "webview",
   }));
   // On success the app replaces this page with the Engine.
-  if (!result.error) return;
-  setBusy("");
-  showChoices();
+  if (mine !== picks || !result.error) return;
+  setConnecting("");
+  show("box");
   showError(result.error, result.status);
 }
 
-form.addEventListener("submit", (event) => {
+box.addEventListener("submit", (event) => {
   event.preventDefault();
-  void connect(input.value);
+  if (!connectButton.hasAttribute("aria-disabled")) void connect(input.value);
 });
 input.addEventListener("input", () => showError());
 settingsButton.addEventListener("click", () => void callHost("openSettings"));
@@ -228,19 +309,16 @@ async function start() {
     autoConnect: false,
     error: capacitor ? undefined : "webview",
   }));
+  const { phone } = state;
   input.value = state.address;
-  if (state.phone) phone = offerPhone(state.phone);
-  if (state.autoConnect) {
-    await connect(state.address, true);
-  } else if (phone && state.phone && state.phone.autoStart) {
-    heading.hidden = true;
-    await phone.start();
-  } else {
-    showChoices();
-    showError(state.error);
-    // With two choices the first is this phone: the keyboard would cover it.
-    if (!state.address && !phone) input.focus();
-  }
+  canStart = Boolean(phone && !phone.unsupported);
+  backButton.hidden = !canStart;
+  if (phone && phone.unsupported) find("#needs").textContent = needs(phone.unsupported);
+  showStartError(phone && phone.error, phone && phone.detail);
+  showError(state.error);
+  if (state.autoConnect) await connect(state.address, true);
+  else if (canStart && phone && phone.autoStart) await startOnPhone();
+  else show(canStart && !state.error && !state.change ? "start" : "box");
 }
 
 void start();

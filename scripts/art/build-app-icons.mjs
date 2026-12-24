@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // ──────────────────────────────────────────────
-// The installed apps' icons: the white logo on the gradient square, in the form each system asks for.
+// The installed apps' icons: the white logo on the gradient square, in the form each system asks for; and the logo in the
+// app's colours on nothing, for the phone apps' first screen (mobile/connect/).
 //
 //   pnpm art:app-icons   (node scripts/art/build-app-icons.mjs, after pnpm install)
 //
@@ -80,9 +81,9 @@ async function square(side, radius) {
     .toBuffer();
 }
 
-async function write(file, image) {
+async function write(file, image, options = {}) {
   mkdirSync(dirname(join(root, file)), { recursive: true });
-  await image.png({ compressionLevel: 9 }).toFile(join(root, file));
+  await image.png({ compressionLevel: 9, ...options }).toFile(join(root, file));
   console.log(file);
 }
 
@@ -124,3 +125,25 @@ for (const [density, pixels] of Object.entries({ mdpi: 108, hdpi: 162, xhdpi: 21
     await write(file, sharp(picture).resize(pixels));
   }
 }
+
+// The phone apps' first screen: the logo from cyan over orange to pink, Home's three accents (styles/globals.css,
+// --marinara-app-accent-gradient), as wide as the screen shows it on a phone with three pixels to a point. A palette
+// keeps it at a third of the size, and nobody sees the difference.
+const screen = await sharp(join(import.meta.dirname, "app-icon/logo.png"))
+  .resize({ width: 600 })
+  .png()
+  .toBuffer();
+const { height } = await sharp(screen).metadata();
+const colours = `<svg width="600" height="${height}"><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0.2" stop-color="#36cdde"/><stop offset="0.55" stop-color="#f29744"/><stop offset="0.9" stop-color="#ec4b97"/>
+  </linearGradient><rect width="600" height="${height}" fill="url(#g)"/></svg>`;
+await write(
+  "mobile/connect/logo.png",
+  sharp(
+    await sharp(Buffer.from(colours))
+      .composite([{ input: screen, blend: "dest-in" }])
+      .png()
+      .toBuffer(),
+  ),
+  { palette: true, effort: 10 },
+);

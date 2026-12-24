@@ -292,6 +292,18 @@ function getFromRelay(path: string) {
   });
 }
 
+/**
+ * Loads the core's page again on the same files, and says how long it took to be ready. The apps end the answer to a
+ * change only once it is on disk. The bed's relay does not, so what is still to be written is written first.
+ */
+async function reloadCore() {
+  await bed.relay.flush();
+  const opened = Date.now();
+  await core.reload();
+  await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready/u);
+  return Date.now() - opened;
+}
+
 function attach(testInfo: TestInfo) {
   return Promise.all([
     testInfo.attach("numbers", { body: JSON.stringify(numbers, null, 2), contentType: "application/json" }),
@@ -521,10 +533,7 @@ test("the core's page reloaded on the same files finds the chat, and the interfa
   step = "reload";
   await ui.evaluate(() => Object.assign(window, { __bedStillHere: true }));
   const left = now();
-  const opened = Date.now();
-  await core.reload();
-  await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready/u);
-  numbers.coreReloadReadyMs = Date.now() - opened;
+  numbers.coreReloadReadyMs = await reloadCore();
   await closeChatHelp(ui);
   await ui.getByRole("button", { name: "Home", exact: true }).first().click();
   await recentChatCard(ui).click();
@@ -562,8 +571,7 @@ test("a request time limit changed in Settings is saved, and is there after the 
 
   step = "limits restart";
   const left = now();
-  await core.reload();
-  await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready/u);
+  await reloadCore();
   // Loaded again, so that the limit comes from the core and not from what the page remembers.
   await ui.reload();
   await openLimits();
@@ -1045,8 +1053,7 @@ test("Professor Mari saves a persona: it is on her Changes page, outlasts a rest
   const history = async () =>
     ((await answerOf("professor-mari/workspace/history")) as Array<{ reason: string }>).map(({ reason }) => reason);
   expect(await history()).toEqual(["Iris"]);
-  await core.reload();
-  await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready/u);
+  await reloadCore();
   expect(await history()).toEqual(["Iris"]);
   expect(await personas()).toEqual(["Iris"]);
   await undo.click();

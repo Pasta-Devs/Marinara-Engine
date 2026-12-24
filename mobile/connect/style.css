@@ -1,15 +1,31 @@
-/* The look of the Engine's own sign-in page (packages/server/src/lib/standalone-page-theme.ts), dark only like the
-   app's window. */
+/* The look of the Engine's Home (HomeBrowserHub.tsx in packages/client), dark only like the app's window. The colours
+   are the dark theme's in packages/client/src/styles/globals.css, by the names in the comments. They are written out,
+   because the web views this screen has to run in (down to Android WebView 61) know neither color-mix() nor oklch(). */
 :root {
   color-scheme: dark;
+  /* --background, and the app's window on both systems: the page keeps it at every edge, so nothing flashes. */
   --bg: #121114;
-  --text: #eee;
-  --muted: #bbb;
-  --accent: #f4a35d;
-  --accent-soft: rgba(244, 163, 93, 0.12);
-  --error: #f8a5a5;
-  --panel: #1b1a1e;
-  --border: #77737b;
+  /* --card over it */
+  --card: #161518;
+  /* --foreground, --muted-foreground, --primary-foreground */
+  --text: #d4d4d4;
+  --muted: #a1a1aa;
+  --on-accent: #0a0a0a;
+  /* --marinara-app-accent-gradient: Home's three colours, for Game, Roleplay and Conversation */
+  --pink: #ec4b97;
+  --orange: #f29744;
+  --cyan: #36cdde;
+  /* Home's tint on a control: 35 % of its colour in the border and 7 % in the fill */
+  --cyan-line: rgba(54, 205, 222, 0.35);
+  --cyan-fill: rgba(54, 205, 222, 0.07);
+  --pink-line: rgba(236, 75, 151, 0.35);
+  --pink-fill: rgba(236, 75, 151, 0.1);
+  /* --marinara-editor-danger-line and -soft: a red that nobody takes for the pink */
+  --danger-line: rgba(255, 106, 85, 0.45);
+  --danger-fill: rgba(255, 106, 85, 0.14);
+  /* .mari-chrome-control, and rounded-2xl on Home's cards */
+  --round: 12px;
+  --rounder: 16px;
 }
 
 * {
@@ -27,217 +43,570 @@ body {
   color: var(--text);
 }
 
+/* The client's own font is Inter, whose files are not this page's: the system's comes next in its list as well. */
 body {
   font:
-    15px/1.55 system-ui,
-    -apple-system,
+    15px/1.45 -apple-system,
+    system-ui,
     "Segoe UI",
     Roboto,
-    "Helvetica Neue",
-    Arial,
     sans-serif;
-  min-height: 100dvh;
-  display: flex;
-  justify-content: center;
-  padding: calc(32px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
-    calc(32px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
 }
 
+p,
+h1,
+h2 {
+  margin: 0;
+}
+
+/* The screen is as high as the room there is (connect.mjs, fit()) and does not scroll. The logo gives way first, down
+   to nothing. Only text that the phone's own setting made larger than the screen scrolls (the last room below). */
 main {
+  display: grid;
+  grid-template-columns: minmax(0, 400px);
+  grid-template-rows: 1fr minmax(0, 176px) auto auto minmax(12px, 1.4fr) auto;
+  grid-template-areas: "." "logo" "head" "view" ".." "foot";
+  justify-content: center;
+  height: 100vh;
+  height: var(--height, 100vh);
+  padding: 12px 20px 0;
+  padding: calc(12px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 0
+    calc(20px + env(safe-area-inset-left));
+  text-align: center;
+  /* Home's stars, standing still, and its three glows, behind the logo and the button. */
+  background-image:
+    radial-gradient(circle at 14% 11%, var(--cyan) 0, transparent 1.5px),
+    radial-gradient(circle at 81% 8%, var(--pink) 0, transparent 1.5px),
+    radial-gradient(circle at 91% 31%, #e9e3f2 0, transparent 1.2px),
+    radial-gradient(circle at 7% 38%, var(--orange) 0, transparent 1.5px),
+    radial-gradient(circle at 23% 70%, #e9e3f2 0, transparent 1px),
+    radial-gradient(circle at 78% 76%, var(--cyan) 0, transparent 1.5px),
+    radial-gradient(circle at 11% 88%, var(--pink) 0, transparent 1.2px),
+    radial-gradient(circle at 62% 90%, var(--orange) 0, transparent 1.2px),
+    radial-gradient(ellipse var(--cyan-glow, 60%) 26% at 34% 26%, rgba(54, 205, 222, 0.16), transparent),
+    radial-gradient(ellipse var(--pink-glow, 60%) 28% at 68% 30%, rgba(236, 75, 151, 0.18), transparent),
+    radial-gradient(ellipse var(--orange-glow, 70%) 22% at 50% 56%, rgba(242, 151, 68, 0.12), transparent);
+}
+
+/* On its side an Android phone keeps the page beside its camera. The glows end where the page does, so no edge shows. */
+@media (orientation: landscape) and (max-height: 480px) {
+  main {
+    --cyan-glow: 34%;
+    --pink-glow: 32%;
+    --orange-glow: 50%;
+  }
+}
+
+/* Until connect.mjs has said how much room there is, and what the page says. */
+html:not([data-room]) main {
+  visibility: hidden;
+}
+
+#logo {
+  grid-area: logo;
   width: 100%;
-  max-width: 400px;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
 }
 
-.badge {
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+/* Too small to know it by (connect.mjs, fit()): its place stays empty. */
+#logo.tiny {
+  visibility: hidden;
 }
 
+header {
+  grid-area: head;
+}
+
+/* Home's wordmark (.mari-logo-gradient-text), standing still. */
 h1 {
-  font-size: 26px;
-  line-height: 1.25;
-  margin: 12px 0 24px;
-  font-weight: 600;
+  margin-top: 12px;
+  font-size: 38px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
 }
 
-.panel {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 20px 22px;
+#title {
+  /* The colours end with the box, and at a line height of 1 the tail of the "g" hangs out of it. */
+  margin-bottom: -0.15em;
+  padding-bottom: 0.15em;
+  color: var(--pink);
+  background-image: linear-gradient(90deg, var(--pink) 12%, var(--orange) 88%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
-label {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 14px;
+#tagline {
+  margin-top: 6px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+#status {
+  margin-top: 6px;
   color: var(--muted);
+  overflow-wrap: break-word;
 }
 
+#status:empty {
+  display: none;
+}
+
+#phone,
+form {
+  grid-area: view;
+  align-self: center;
+  margin-top: 24px;
+}
+
+button,
 input {
   width: 100%;
-  padding: 10px 12px;
+  min-height: 48px;
+  margin: 0;
+  padding: 8px 14px;
   font: inherit;
   /* At least 16px on every field: iOS zooms the page when a field with smaller text gets the focus, and does not zoom
      back, so the page scrolls sideways. */
   font-size: 16px;
   color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-
-input:focus-visible,
-button:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--round);
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 button {
-  margin-top: 16px;
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
-  font: inherit;
-  font-weight: 600;
-  color: var(--bg);
-  background: var(--accent);
-  border: 0;
-  border-radius: 8px;
+  font-weight: 700;
 }
 
-button:disabled,
-input:disabled {
-  opacity: 0.6;
+button:focus-visible,
+input:focus-visible,
+a:focus-visible,
+#phone-detail:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+/* The one thing to press. */
+#start,
+form [type="submit"] {
+  color: var(--on-accent);
+  background: var(--pink) linear-gradient(90deg, var(--pink), var(--orange)) border-box;
+}
+
+#start {
+  min-height: 62px;
+  font-size: 19px;
+  font-weight: 800;
+  border-radius: var(--rounder);
+  box-shadow: 0 14px 34px -12px rgba(236, 75, 151, 0.7);
+}
+
+/* Pressed, and until the app is done with it: the same button gone quiet. Nothing on this screen moves meanwhile. */
+#start[aria-disabled="true"],
+form [aria-disabled="true"] {
+  color: var(--text);
+  background: var(--pink-fill);
+  border-color: var(--pink-line);
+  box-shadow: none;
+}
+
+#elsewhere {
+  margin-top: 18px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+#elsewhere.away {
+  visibility: hidden;
+}
+
+/* Words in a sentence, with room for a finger around them. */
+#open-box {
+  display: inline-block;
+  width: auto;
+  min-height: 0;
+  margin: -10px -8px;
+  padding: 10px 8px;
+  font-size: 14px;
+  line-height: inherit;
+  color: var(--cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The connect box: a card of Home's, in the cyan of its first one. */
+form {
+  position: relative;
+  padding: 14px;
+  background: var(--card) linear-gradient(var(--cyan-fill), var(--cyan-fill));
+  border: 1px solid var(--cyan-line);
+  border-radius: var(--rounder);
+}
+
+h2 {
+  padding: 0 24px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+/* The chevron is drawn from the button's own corner. */
+#back {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  width: 44px;
+}
+
+#back::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 11px;
+  height: 11px;
+  margin: -6px 0 0 -3px;
+  border: solid var(--cyan);
+  border-width: 2px 0 0 2px;
+  transform: rotate(-45deg);
+}
+
+input {
+  margin-top: 12px;
+  text-align: center;
+  background: var(--bg);
+  border-color: var(--cyan-line);
+}
+
+input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+form [type="submit"],
+#settings {
+  margin-top: 10px;
+}
+
+#settings {
+  border-color: var(--cyan-line);
+}
+
+#hint,
+#needs {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+#needs:empty {
+  display: none;
+}
+
+#hint a {
+  display: inline-block;
+  color: var(--cyan);
+  text-underline-offset: 3px;
 }
 
 .error {
-  margin: 8px 0 0;
-  color: var(--error);
+  padding: 9px 12px;
+  font-size: 14px;
+  line-height: 1.35;
+  background: var(--danger-fill);
+  border: 1px solid var(--danger-line);
+  border-radius: var(--round);
 }
 
-.error:empty {
+.error:empty,
+#phone-error:empty,
+#phone-detail:empty {
   display: none;
 }
 
-.hint {
-  margin: 16px 0 0;
-  font-size: 14px;
+#phone-failure.error {
+  margin-bottom: 14px;
+}
+
+#error {
+  margin-top: 10px;
+}
+
+/* What the Engine said may be long, or hold a long path: beyond four lines it scrolls in its own place. */
+#phone-detail {
+  max-height: 5.4em;
+  margin-top: 6px;
+  overflow: auto;
+  word-break: break-word;
   color: var(--muted);
 }
 
-a {
-  color: var(--accent);
+/* The last line of the screen. */
+#foot {
+  grid-area: foot;
+  margin-bottom: 4px;
+  margin-bottom: calc(4px + env(safe-area-inset-bottom));
+  font-size: 13px;
 }
 
-/* The link to the third-party notices shows once the form does. */
-.foot {
-  margin: 16px 0 0;
-  font-size: 14px;
-  text-align: center;
-}
-
-form[hidden] ~ .foot {
-  display: none;
-}
-
-.foot a {
+#foot a {
   display: inline-block;
   padding: 12px;
   color: var(--muted);
+  text-decoration: none;
 }
 
-#notices {
-  width: 100%;
-  max-width: 720px;
+/* A phone on its side: the logo and the name stand beside the controls. */
+[data-room="columns"] main {
+  grid-template-columns: minmax(0, 190px) minmax(0, 420px);
+  grid-template-rows: 1fr minmax(0, 150px) auto 1fr auto;
+  grid-template-areas: ". view" "logo view" "head view" ".. view" "foot view";
+  grid-column-gap: 24px;
+  padding-top: 6px;
+  padding-top: calc(6px + env(safe-area-inset-top));
 }
 
-/* In reach however far the text is scrolled. It starts at the page's top edge, over the body's padding. */
-.bar {
-  position: sticky;
+/* There are no controls while the app opens the Engine chosen last. */
+[data-room="columns"]:not([data-view]) main {
+  grid-template-columns: minmax(0, 400px);
+  grid-template-areas: "." "logo" "head" ".." "foot";
+}
+
+[data-room="columns"] h1 {
+  margin-top: 8px;
+  font-size: 30px;
+  line-height: 1;
+}
+
+[data-room="columns"] #tagline {
+  font-size: 13px;
+}
+
+[data-room="columns"] #phone,
+[data-room="columns"] form {
+  margin-top: 0;
+  margin-bottom: 6px;
+  margin-bottom: calc(6px + env(safe-area-inset-bottom));
+}
+
+[data-room="columns"] form {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+}
+
+/* The Back button ends above the field. */
+[data-room="columns"] #back {
   top: 0;
-  margin-top: calc(-32px - env(safe-area-inset-top));
-  padding: calc(12px + env(safe-area-inset-top)) 0 4px;
-  background: var(--bg);
+  min-height: 44px;
 }
 
-.bar button {
+[data-room="columns"] input {
+  margin-top: 12px;
+}
+
+[data-room="columns"] h2,
+[data-room="columns"] #error,
+[data-room="columns"] #hint,
+[data-room="columns"] #needs {
+  flex: 0 0 100%;
+}
+
+[data-room="columns"] form [type="submit"],
+[data-room="columns"] #settings {
+  flex: 1 1 auto;
+  width: auto;
+  padding: 8px;
+}
+
+[data-room="columns"] #settings {
+  margin-left: 10px;
+  font-size: 14px;
+}
+
+[data-room="columns"] #hint,
+[data-room="columns"] #needs,
+[data-room="columns"] .error {
+  font-size: 13px;
+}
+
+[data-room="columns"] .error {
+  padding: 7px 12px;
+}
+
+[data-room="columns"] #error,
+[data-room="columns"] #error ~ * {
+  margin-top: 8px;
+}
+
+/* The keyboard is up, and with the last line there would be too little room. */
+[data-room="typing"] #foot {
+  display: none;
+}
+
+/* The keyboard is up: what the typing needs is left. The name goes as well when the box shows. */
+[data-room="short"] main {
+  grid-template-rows: 1fr 0 auto auto 1fr 0;
+  padding-top: 8px;
+  padding-top: calc(8px + env(safe-area-inset-top));
+}
+
+[data-room="short"] form {
+  margin-top: 0;
+  margin-bottom: 8px;
+  padding: 10px 14px;
+}
+
+[data-room="short"] #back {
+  top: 0;
+  min-height: 42px;
+}
+
+[data-room="short"] input,
+[data-room="short"] #error,
+[data-room="short"] form [type="submit"] {
+  margin-top: 8px;
+}
+
+[data-room="short"] .error {
+  padding: 7px 10px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+[data-room="short"] #logo,
+[data-room="short"] #foot,
+[data-room="short"][data-view="box"] header,
+[data-room="row"] #logo,
+[data-room="row"] #foot,
+[data-room="row"] header,
+[data-room="row"] h2,
+[data-room="short"] form #settings,
+[data-room="short"] #hint,
+[data-room="short"] #needs,
+[data-room="row"] #settings,
+[data-room="row"] #hint,
+[data-room="row"] #needs {
+  display: none;
+}
+
+/* The keyboard on a phone on its side: one row, with the error under it. */
+[data-room="row"] main {
+  grid-template-columns: minmax(0, 640px);
+  grid-template-rows: 1fr;
+  grid-template-areas: "view";
+  padding-top: 4px;
+  padding-top: calc(4px + env(safe-area-inset-top));
+}
+
+[data-room="row"] form {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 4px;
+  padding: 4px;
+}
+
+[data-room="row"] #back {
+  position: relative;
+  top: 0;
+  left: 0;
+}
+
+[data-room="row"] input {
+  flex: 1 1 0;
   width: auto;
   margin: 0;
-  padding: 10px 16px;
-  color: var(--accent);
-  background: transparent;
-  border: 1px solid var(--border);
 }
 
-/* The text wraps, so the page stays as wide as the screen. */
+[data-room="row"] form [type="submit"] {
+  order: 1;
+  width: auto;
+  margin: 0 0 0 8px;
+}
+
+[data-room="row"] #error {
+  order: 2;
+  flex: 0 0 100%;
+  margin-top: 4px;
+  padding: 3px 10px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+/* Text larger than any of the above has room for: one column that scrolls. */
+[data-room="scroll"] main {
+  display: block;
+  height: auto;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+[data-room="scroll"] #logo {
+  height: 96px;
+}
+
+[data-room="scroll"] h2 {
+  padding: 0 40px;
+}
+
+[data-room="scroll"] #foot {
+  margin-top: 16px;
+}
+
+/* The notices stand in the screen's place and scroll under their Back button. */
+#notices {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: var(--height, 100vh);
+}
+
+#notices .bar {
+  padding: 10px 20px;
+  padding: calc(10px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 10px
+    calc(20px + env(safe-area-inset-left));
+  border-bottom: 1px solid var(--cyan-line);
+}
+
+#notices button {
+  width: auto;
+  color: var(--cyan);
+  background: var(--cyan-fill);
+  border-color: var(--cyan-line);
+}
+
+#notices .text {
+  flex: 1 1 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 20px;
+  padding: 16px calc(20px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom))
+    calc(20px + env(safe-area-inset-left));
+}
+
+#notices h1 {
+  margin: 0 0 12px;
+  font-size: 22px;
+  letter-spacing: normal;
+}
+
 pre {
   margin: 0;
   font:
     12px/1.5 ui-monospace,
     monospace;
+  color: var(--muted);
   white-space: pre-wrap;
   overflow-wrap: break-word;
-}
-
-.status {
-  margin: 16px 0 0;
-  color: var(--muted);
-}
-
-/* The two choices, in an app that can run the Engine on this phone. Nothing here moves while the Engine starts: each of
-   its file calls would wait for a frame to be drawn (mobile/README.md, "Speed"). */
-h2 {
-  margin: 0 0 8px;
-  font-size: 18px;
-  line-height: 1.35;
-  font-weight: 600;
-}
-
-.panel + .panel {
-  margin-top: 16px;
-}
-
-.text {
-  margin: 0;
-}
-
-/* What the Engine said may hold a long path. */
-#phone {
-  overflow-wrap: anywhere;
-}
-
-#phone-detail:empty,
-#phone-hint:empty {
-  display: none;
-}
-
-/* Kept in place while it is empty, so TalkBack hears its first words. */
-#phone-status:empty {
-  margin: 0;
-}
-
-/* The form as the second choice, under the one this phone can take. */
-.second button {
-  color: var(--accent);
-  background: transparent;
-  border: 1px solid var(--accent);
-}
-
-#settings {
-  color: var(--accent);
-  background: transparent;
-  border: 1px solid var(--border);
-}
-
-button[aria-disabled="true"] {
-  opacity: 0.6;
 }

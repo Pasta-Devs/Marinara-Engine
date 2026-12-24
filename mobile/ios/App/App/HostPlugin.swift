@@ -25,7 +25,7 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
     }
 
     /// The saved address, whether to open it at once, and why the screen shows; and, in "phone", the same for the Engine on
-    /// this phone. An app that was built without the Engine leaves "phone" out, and the screen is the address form alone.
+    /// this phone. An app that was built without the Engine leaves "phone" out, and the screen is the connect box alone.
     /// connect.mjs lists the fields. The screen opens what was chosen last once.
     @objc func state(_ call: CAPPluginCall) {
         DispatchQueue.main.async { [weak self] in
@@ -36,6 +36,7 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
                 "address": saved, "autoConnect": main.opensLast && !main.choseThisPhone && !saved.isEmpty,
             ]
             if let reason = main.reason { state["error"] = reason }
+            state["change"] = main.change
             if EngineFiles.app != nil {
                 let unsupported = Self.unsupported
                 var phone: [String: Any] = ["autoStart": main.opensLast && main.choseThisPhone && unsupported == nil]
@@ -48,6 +49,7 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
             }
             main.opensLast = false
             main.reason = nil
+            main.change = false
             main.phoneFailure = nil
             // The page takes the keyboard's focus only when it waits for a person (ConnectViewController).
             if !opens { self?.webView?.becomeFirstResponder() }

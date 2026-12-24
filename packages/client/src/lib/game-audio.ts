@@ -5,6 +5,7 @@
 // for smooth transitions.
 
 import { worldFamilySound } from "@marinara-engine/shared";
+import { setAmbientAudioSession } from "./audio-session";
 import { gameAssetFileUrl } from "./game-asset-urls";
 import { SILENT_AUDIO_DATA_URI } from "./silent-audio";
 
@@ -26,12 +27,6 @@ export interface AudioPlayer {
   setMuted(muted: boolean): void;
   dispose(): void;
 }
-type AudioSessionType = "auto" | "ambient" | "playback" | "transient" | "transient-solo" | "play-and-record";
-type NavigatorWithAudioSession = Navigator & {
-  audioSession?: {
-    type: AudioSessionType;
-  };
-};
 
 interface LoopingAudioLayer {
   ready: Promise<void>;
@@ -58,21 +53,6 @@ function assetTagToPath(tag: string): string {
 
 function clampUnit(value: number): number {
   return Math.max(0, Math.min(1, value));
-}
-
-function setAmbientAudioSession(): void {
-  if (typeof navigator === "undefined") return;
-  const audioSession = (navigator as NavigatorWithAudioSession).audioSession;
-  if (!audioSession) return;
-
-  try {
-    if (audioSession.type !== "ambient") {
-      audioSession.type = "ambient";
-    }
-  } catch {
-    // Audio Session API support is platform-specific. Unsupported browsers can
-    // still play normally; they just cannot request mix-with-others behavior.
-  }
 }
 
 /** Playback implementation shared by Game and independently owned package players. */

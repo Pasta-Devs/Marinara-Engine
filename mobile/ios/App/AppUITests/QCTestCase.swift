@@ -194,27 +194,39 @@ class QCTestCase: XCTestCase {
 
     // MARK: The connect screen and the Engine's page
 
+    var startButton: XCUIElement { app.webViews.buttons["Start Marinara Engine"] }
+    /// The small text under the start button that opens the connect box.
+    var elsewhereButton: XCUIElement { app.webViews.buttons["Click here to connect to it"] }
+    /// The way from the connect box to the start button.
+    var backToStart: XCUIElement { app.webViews.buttons["Back to the start"] }
+    var addressField: XCUIElement { app.webViews.textFields.firstMatch }
+
+    /// Whether the connect screen is in front and waits for the person, with the start button or the connect box.
     func connectScreenReady() throws -> Bool {
-        try state()["front"] as? String == "connect"
-            && js(
-                "return document.readyState === 'complete' && !document.querySelector('form').hidden && !window.qcBefore",
-                in: "connect"
-            ) as? Bool == true
+        try state()["front"] as? String == "connect" && !connectView().isEmpty
+    }
+
+    /// What the connect screen shows: "start" (the button), "box", or "" while it opens the Engine chosen last.
+    func connectView() throws -> String {
+        try js(
+            "return document.readyState === 'complete' && !window.qcBefore && document.documentElement.dataset.view || ''",
+            in: "connect"
+        ) as? String ?? ""
     }
 
     /// Marks the connect screen's page before Change server, so that connectScreenReady() waits for the new one that it
-    /// loads. Until then the page from before still answers, and behind an Engine that the launch opened that one offers
-    /// both choices too.
+    /// loads. Until then the page from before still answers.
     func markConnectPage() throws {
         try waitFor("the connect screen's page") {
             try js("return !!document.querySelector('form') && (window.qcBefore = true)", in: "connect") as? Bool == true
         }
     }
 
-    /// Types an address into the connect screen and connects, as the Android check does through DevTools.
+    /// Types an address into the connect box, which this opens, and connects, as the Android check does through DevTools.
     func typeAddress(_ address: String) throws {
         try js(
-            "const field = document.getElementById('address'); field.value = \(quote(address)); "
+            "if (document.querySelector('form').hidden) document.getElementById('open-box').click(); "
+                + "const field = document.getElementById('address'); field.value = \(quote(address)); "
                 + "document.querySelector('form').requestSubmit(); return true",
             in: "connect"
         )
@@ -228,12 +240,29 @@ class QCTestCase: XCTestCase {
         try js("return document.getElementById('address').value", in: "connect") as? String ?? ""
     }
 
+    /// Checks that nothing of the connect screen lies outside the phone's screen, and that a finger moves nothing: over its
+    /// keyboard iOS moves a page however short it is. Not with scrollTo, whose effect there the page hears of too late.
+    func checkNothingScrolls(_ when: String) throws {
+        let point = { (down: Double) in self.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: down)) }
+        point(0.45).press(forDuration: 0.05, thenDragTo: point(0.1))
+        pause(1)
+        let page = try js(
+            "const seen = visualViewport; return { room: document.documentElement.dataset.room, height: seen.height, "
+                + "content: document.querySelector('main').scrollHeight, moved: Math.abs(seen.pageTop) + Math.abs(seen.pageLeft) }",
+            in: "connect"
+        ) as? [String: Any] ?? [:]
+        print("[mobile-qc] \(when) the connect screen is laid out for \(page)")
+        let number = { (name: String) in (page[name] as? NSNumber)?.doubleValue ?? .infinity }
+        XCTAssertLessThanOrEqual(number("content"), number("height") + 0.5, "the page is longer than the screen \(when)")
+        XCTAssertEqual(number("moved"), 0, accuracy: 0.5, "a finger moves the page \(when)")
+    }
+
     /// Checks that the connect screen is as wide as the phone's screen. iOS zooms a page when a field whose text is
     /// smaller than 16 px gets the focus, and does not zoom back, so the page then scrolls sideways
     /// (connect/style.css). While the page is not zoomed, the address field is as many points wide on the screen as it
     /// is CSS pixels wide in the page. With 15 px text iOS zooms by 16/15, which adds about 22 points here.
     func checkConnectScreenFits(_ when: String) throws {
-        let shown = Double(app.webViews.textFields.firstMatch.frame.width)
+        let shown = Double(addressField.frame.width)
         let page = try js(
             "return { field: document.getElementById('address').offsetWidth, "
                 + "sideways: document.documentElement.scrollWidth - visualViewport.width }",
@@ -285,6 +314,32 @@ class QCTestCase: XCTestCase {
                 "return !!document.querySelector('[aria-label=\"Home\"]') && "
                     + "(document.getElementById('root')?.innerText.trim().length ?? 0) > 20"
             ) as? Bool == true
+    }
+
+    /// The app's name in the page's User-Agent, by which the Engine's client knows it (packages/client/src/lib/phone-app.ts).
+    func checkUserAgent() throws {
+        let agent = try js("return navigator.userAgent") as? String ?? ""
+        print("[mobile-qc] the page's User-Agent: \(agent)")
+        XCTAssertTrue(agent.hasSuffix(" MarinaraEngineApp"), agent)
+    }
+
+    // MARK: The Engine on this phone
+
+    /// Something of the page by its whole label, of whatever kind: a button that is on or off is a switch to iOS, and one
+    /// that opens a menu is no button.
+    func named(_ label: String) -> XCUIElement {
+        app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    /// The first start shows the client's tutorial over Home.
+    func skipTutorial() {
+        let skip = app.webViews.buttons["Skip Tutorial"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 30), "the tutorial of a first start")
+        skip.tap()
+    }
+
+    func waitForPhoneHome() throws {
+        try waitFor("the Home of this phone's Engine", timeout: 180) { try engineHomeLoaded("marinara-ui://app") }
     }
 
     func relaunch() {

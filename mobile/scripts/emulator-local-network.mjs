@@ -117,7 +117,7 @@ async function asksNothing(what) {
 async function openScreen() {
   startApp();
   const screen = await openPage(APP_ORIGIN, DEVTOOLS_PORT);
-  await waitFor("the connect screen", () => screen.run("document.querySelector('form')?.hidden === false"));
+  await waitFor("the connect screen", () => screen.run("Boolean(document.documentElement.dataset.view)"));
   return screen;
 }
 const connect = () =>

@@ -50,6 +50,7 @@ import {
   type SettingsTabId,
 } from "../../lib/settings-registry";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
+import { APP_CHANGE_ENGINE_URL } from "../../lib/phone-app";
 import { pickFiles } from "../../lib/pick-files";
 import { cn, copyToClipboard } from "../../lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -158,6 +159,7 @@ import {
   RotateCcw,
   ExternalLink,
   ScrollText,
+  Smartphone,
   UserCheck,
   WandSparkles,
   Terminal,
@@ -198,6 +200,7 @@ import { TrackerSizeTierIcon } from "../ui/TrackerSizeTierIcon";
 import {
   ConversationSoundSetting,
   SETTINGS_BUTTON_CLASS,
+  SETTINGS_HINT_CLASS,
   SETTINGS_PRIMARY_FULL_BUTTON_CLASS,
   SettingsFocusContext,
   SettingsTopic,
@@ -235,7 +238,7 @@ import {
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { describeChatImportNotes, type STChatImportNote } from "../../lib/st-import-report";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
-import { saveExportFile } from "../../lib/file-download";
+import { exportRequestHeaders, savedByApp, saveExportFile } from "../../lib/file-download";
 import {
   HOST_DEVICE_FILE_MANAGER_MESSAGE,
   HostDeviceFileManagerError,
@@ -6538,7 +6541,9 @@ function BackupRestoreSettings() {
     setExportingProfile(true);
     setExportProfileDialogOpen(false);
     try {
-      const res = await api.raw(`/backup/export-profile?format=${format}`);
+      const res = await api.raw(`/backup/export-profile?format=${format}`, {
+        headers: exportRequestHeaders(profileExportFallbackNames[format]),
+      });
       if (!res.ok) {
         const failure = await readProfileExportFailure(
           res,
@@ -6562,6 +6567,7 @@ function BackupRestoreSettings() {
         }
         throw new Error(failure.message);
       }
+      if (await savedByApp(res)) return;
       const saveStatus = await saveExportFile(
         await res.blob(),
         getDownloadFilename(res, profileExportFallbackNames[format]),
@@ -7357,6 +7363,26 @@ function AdvancedSettings() {
 
   return (
     <div className="flex flex-col gap-3">
+      {hasSetting("app-engine") && (
+        <SettingsSection
+          title={localizeUi("settings.sections.appEngine.title")}
+          icon={<Smartphone size="0.875rem" />}
+          {...getSettingsSectionAnchorProps("app-engine")}
+        >
+          <div className="flex flex-col">
+            <p className={SETTINGS_HINT_CLASS}>
+              {localizeUi(
+                RUNS_ON_PHONE ? "settings.sections.appEngine.onPhone" : "settings.sections.appEngine.elsewhere",
+              )}
+            </p>
+            {/* The app takes this link and shows its first screen (lib/phone-app.ts). */}
+            <a href={APP_CHANGE_ENGINE_URL} className={cn(SETTINGS_PRIMARY_FULL_BUTTON_CLASS, "mt-2.5")}>
+              {localizeUi(RUNS_ON_PHONE ? "settings.sections.appEngine.connect" : "settings.sections.appEngine.switch")}
+            </a>
+          </div>
+        </SettingsSection>
+      )}
+
       {hasSetting("multiplayer") && <MultiplayerSettings />}
 
       {hasSetting("access-status") && <AccessStatusSettings {...getSettingsSectionAnchorProps("access-status")} />}

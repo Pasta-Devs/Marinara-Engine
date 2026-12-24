@@ -14,6 +14,12 @@ const controlIds = (results: SettingsSearchResult[]) =>
 assert.deepEqual(search("   "), []);
 const party = search("party")[0];
 assert.ok(party?.type === "section" && party.section.id === "multiplayer", "party finds Multiplayer settings");
+for (const query of ["phone", "tablet", "qr", "QR code", "address"]) {
+  assert.ok(
+    search(query).some((result) => result.type === "section" && result.section.id === "access-status"),
+    `${query} finds the address and QR code in Access`,
+  );
+}
 assert.ok(!search("wip").some((result) => result.type === "section" && result.section.id === "multiplayer"));
 const font = search("Chat Font Size")[0];
 assert.equal(font?.type, "control");

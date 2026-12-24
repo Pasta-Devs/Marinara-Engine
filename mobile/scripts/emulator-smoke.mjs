@@ -172,12 +172,13 @@ async function openWebView() {
 
 /** @param {Page} page */
 const connectScreenReady = (page) =>
-  page.run("location.origin === 'https://localhost' && !document.querySelector('form').hidden");
+  page.run("location.origin === 'https://localhost' && Boolean(document.documentElement.dataset.view)");
 
 /** @param {Page} page @param {string} address */
 async function typeAddress(page, address) {
   await page.run(
-    "(() => { const field = document.getElementById('address'); field.value = ''; field.focus(); })(), true",
+    "(() => { const field = document.getElementById('address'); field.value = ''; " +
+      "if (document.querySelector('form').hidden) document.getElementById('open-box').click(); field.focus(); })(), true",
   );
   await page.type(address);
   await page.run("document.querySelector('form').requestSubmit(); true");
@@ -310,7 +311,7 @@ await waitFor("the connect screen", () => connectScreenReady(page));
 assert.equal(await page.run("document.getElementById('address').value"), "");
 screenshot("1-connect-screen");
 
-step("the link at its foot shows the third-party notices, and Back returns to both choices as they were");
+step("the link at its foot shows the third-party notices, and Back returns to the start button as it was");
 await page.run(
   "document.getElementById('address').value = 'typed before'; document.getElementById('notices-link').click(); true",
 );
@@ -325,7 +326,7 @@ screenshot("1b-third-party-notices");
 adb("shell", "input", "keyevent", "KEYCODE_BACK");
 await waitFor("Back to return", () => page.run("!document.querySelector('main').hidden"), 15_000);
 assert.ok(appInFront(), "the app is still in front after Back");
-assert.ok(await page.run("document.querySelector('#phone button').offsetHeight > 0"), "the choice of this phone shows");
+assert.ok(await page.run("document.getElementById('start').offsetHeight > 0"), "the start button shows");
 assert.equal(
   await page.run("document.getElementById('address').value"),
   "typed before",
@@ -335,7 +336,7 @@ assert.equal(
 step("an address where nothing answers gives a plain error and a way to retry");
 await typeAddress(page, "10.0.2.2:9");
 await waitFor("the error", () => page.run("document.getElementById('error').textContent"), 30_000);
-assert.match(await page.run("document.querySelector('form button').textContent"), /Try again/);
+assert.match(await page.run("document.querySelector('form [type=submit]').textContent"), /Try again/);
 screenshot("2-unreachable");
 
 step("an address that redirects to another site gives an error, and the app stays on the connect screen");

@@ -10,6 +10,8 @@
 // - The settings such a backup saved for an agent stay as they are while the installed agents cannot be read, and once an
 //   update lets the phone run it, and Agent Organizer uninstalls such an agent. This runs on the core's own copy of the
 //   agents (`restore`).
+// - The section of Settings that leads to another Engine is there on a phone, and in the phone app on a computer's
+//   Engine (by the app's name in the User-Agent), and nowhere else.
 // - Every text about a restart for a package tells a phone to close the app and open it again, and a computer to
 //   restart (RESTART_TEXTS), after each action in Agent Organizer and in the update window.
 import { createHash } from "node:crypto";
@@ -29,6 +31,7 @@ import {
   DEFAULT_DECISION_CALIBRATION,
   LOCAL_SIDECAR_CONNECTION_ID,
 } from "@marinara-engine/shared";
+import { APP_CHANGE_ENGINE_URL } from "../../packages/client/src/lib/phone-app.ts";
 import { prepareApp, type UIStateSeed } from "../ui-state-fixture.ts";
 import { startBed, type Bed } from "./bed.ts";
 
@@ -63,6 +66,11 @@ type Screen = {
 
 const button = (name: string | RegExp): Find => {
   return (page) => page.getByRole("button", { name, exact: typeof name === "string" });
+};
+/** The link of Settings > Advanced that the app shows its first screen for. */
+const changeEngine = (name: string): Find => {
+  return (page) =>
+    page.getByRole("link", { name, exact: true }).and(page.locator(`a[href="${APP_CHANGE_ENGINE_URL}"]`));
 };
 const tab = (name: string): Find => {
   return (page) => page.getByRole("tab", { name, exact: true });
@@ -631,7 +639,12 @@ const SCREENS: Screen[] = [
       text(/^Restart to apply media/u),
       text("Allow third-party extension imports"),
     ],
-    says: [text(/^Close the app and open it again to apply media/u)],
+    says: [
+      text(/^Close the app and open it again to apply media/u),
+      text("This phone runs its own Engine."),
+      changeEngine("Connect to another device"),
+    ],
+    absent: [changeEngine("Switch Engine")],
     asks: ["/api/multiplayer/status"],
   },
   {
@@ -1131,6 +1144,25 @@ test.describe("the same build as a computer serves it", () => {
       await leave(page);
     });
   }
+
+  test("in the phone app: a way to another Engine in Settings, and in their search", async ({ browser }) => {
+    const [plain] = context.pages();
+    const page = plain ?? (await context.newPage());
+    const userAgent = `${await page.evaluate(() => navigator.userAgent)} MarinaraEngineApp`;
+    await page.close();
+    const app = await browser.newContext({ viewport: PHONE, userAgent });
+    const advanced = SCREENS.find(({ name }) => name === "Settings, Advanced")!;
+    const { page: shown } = await visit(app, computer, advanced);
+    // It is a computer's Engine all the same.
+    for (const find of advanced.hidden!) await expect.soft(find(shown).first()).toBeVisible();
+    await expect.soft(text("You are connected to an Engine on another device.")(shown)).toBeVisible();
+    await expect.soft(changeEngine("Switch Engine")(shown)).toBeVisible();
+    await expect.soft(changeEngine("Connect to another device")(shown)).toHaveCount(0);
+    await settingsSearch(shown).fill("change server");
+    await shown.getByRole("button", { name: /Engine in This App/u }).click();
+    await expect.soft(changeEngine("Switch Engine")(shown)).toBeInViewport();
+    await app.close();
+  });
 
   test("what it says about a restart for a package: to restart Marinara Engine", async () => {
     await restartTexts(context, computer, "computer");

@@ -744,7 +744,7 @@ jobs:
       - name: Choose the Engine on this phone, as a person does
         id: check-this-phone
         if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
-        timeout-minutes: 15
+        timeout-minutes: 30
         env:
           TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:${{ env.QC_PORT }}
         run: |
@@ -760,6 +760,7 @@ jobs:
               -derivedDataPath "$RUNNER_TEMP/this-phone" -resultBundlePath "$RUNNER_TEMP/$1.xcresult" || failed=1
           }
           run this-phone -only-testing:AppUITests/ThisPhoneTests/testTheChoice
+          run files -only-testing:AppUITests/FilesTests
           rm -r "$app"
           cp -cR "$RUNNER_TEMP/release/Build/Products/Release-iphonesimulator/App.app" "$app"
           codesign --force --deep --sign - "$app"
@@ -789,12 +790,19 @@ jobs:
         env:
           TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:${{ env.QC_PORT }}
         run: |
+          failed=0
           xcrun simctl shutdown "$IPHONE" || true
           xcrun simctl boot "$IPAD"
           xcrun simctl bootstatus "$IPAD" -b
           xcodebuild test-without-building -project "$PROJECT" -scheme App -destination "id=$IPAD" \
             -derivedDataPath "$RUNNER_TEMP/debug" -only-testing:AppUITests/IPadTests \
-            -resultBundlePath "$RUNNER_TEMP/ipad.xcresult"
+            -resultBundlePath "$RUNNER_TEMP/ipad.xcresult" || failed=1
+          # The test of this phone's own Engine starts with an app that was never opened. A share sheet is a popover here.
+          xcrun simctl uninstall "$IPAD" net.marinaraengine.app || true
+          xcodebuild test-without-building -project "$PROJECT" -scheme App -destination "id=$IPAD" \
+            -derivedDataPath "$RUNNER_TEMP/debug" -only-testing:AppUITests/FilesTests/testPictures \
+            -resultBundlePath "$RUNNER_TEMP/files-ipad.xcresult" || failed=1
+          exit "$failed"
 
       - name: Collect the screenshots and logs
         if: always()
@@ -802,7 +810,7 @@ jobs:
         run: |
           mkdir -p "$QC_OUT"
           cp "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/sites.log" "$QC_OUT/" 2>/dev/null || true
-          for device in this-phone this-phone-release iphone ipad; do
+          for device in this-phone files this-phone-release iphone ipad files-ipad; do
             bundle="$RUNNER_TEMP/$device.xcresult"
             [ -d "$bundle" ] || continue
             xcrun xcresulttool export attachments --path "$bundle" --output-path "$QC_OUT/$device" || continue

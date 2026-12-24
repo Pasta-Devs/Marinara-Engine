@@ -37,6 +37,8 @@ export type SettingsSectionId =
   | "theme-library"
   | "profile-marinara"
   | "sillytavern-import"
+  /** In the phone apps alone, so not in the lists below: the client adds it there (its lib/settings-registry.ts). */
+  | "app-engine"
   | "access-status"
   | "admin-access"
   | "multiplayer"
@@ -335,7 +337,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     tab: "advanced",
     label: "Access",
     description: "Who can open Marinara without a password.",
-    aliases: ["password", "login", "remote", "network", "security", "exposed"],
+    aliases: ["password", "login", "remote", "network", "security", "exposed", "phone", "tablet", "qr code", "address"],
   },
   {
     id: "multiplayer",

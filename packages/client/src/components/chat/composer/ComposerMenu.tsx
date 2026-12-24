@@ -23,6 +23,7 @@ import {
 } from "react";
 import { ChevronLeft, GripVertical, MoreHorizontal, Paperclip, Pin, Plus, WandSparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { fileInputAccept } from "../../../lib/pick-files";
 import { cn } from "../../../lib/utils";
 import {
   reorderComposerMenuPins,
@@ -432,7 +433,9 @@ export function ComposerMenu({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*,application/pdf,.pdf,.txt,.md,.markdown,.json,.jsonl,.csv,.log,.xml,.yaml,.yml"
+        accept={fileInputAccept(
+          "image/*,application/pdf,.pdf,.txt,.md,.markdown,.json,.jsonl,.csv,.log,.xml,.yaml,.yml",
+        )}
         multiple
         className="hidden"
         onChange={onFileChange}
