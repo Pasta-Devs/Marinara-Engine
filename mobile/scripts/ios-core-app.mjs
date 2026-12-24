@@ -234,7 +234,7 @@ export async function stopPagesLikeAPhone(device, app) {
   const held = new Set();
   const goOn = () => held.forEach((pid) => send(pid, "SIGCONT"));
   const ofTheApp = new RegExp(`:${app}[)\\]]`);
-  createInterface({ input: log.stdout }).on("line", (line) => {
+  const lines = createInterface({ input: log.stdout }).on("line", (line) => {
     const [, pid, what] = /:(\d+)\] (Suspending|Resuming) task\.$/.exec(line) ?? [];
     if (!pid || !ofTheApp.test(line)) return;
     changes.push({ pid: Number(pid), runs: what === "Resuming", at: Date.parse(line.slice(0, 23).replace(" ", "T")) });
@@ -244,13 +244,19 @@ export async function stopPagesLikeAPhone(device, app) {
     else held.add(Number(pid));
   });
   process.once("exit", goOn);
+  const end = () => {
+    // First, as a line that is here already would stop a page again.
+    lines.close();
+    log.kill();
+    goOn();
+  };
   await Promise.race([
     once(log.stdout, "data", { signal: AbortSignal.timeout(60_000) }),
     once(log, "exit").then(([code]) => {
       throw new Error(`The simulator's log ended at once (${code})`);
     }),
   ]).catch((error) => {
-    log.kill();
+    end();
     throw error;
   });
   return {
@@ -259,10 +265,7 @@ export async function stopPagesLikeAPhone(device, app) {
       const stop = changes.find((one) => one.pid === pid && !one.runs && one.at >= since);
       return stop ? stop.at - since : null;
     },
-    end() {
-      log.kill();
-      goOn();
-    },
+    end,
   };
 }
 

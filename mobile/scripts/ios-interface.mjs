@@ -24,7 +24,7 @@
 // - cookies across a restart;
 // - the guards: other hosts, one by one, and frames of every kind, with the app's rule for them and without it;
 // - the core's process ended in the middle of a reply, the interface's process ended, a save on disk right after its answer,
-//   a lorebook entry's use right before the core closes, and the third end of the core in two minutes;
+//   a save that the storage refuses, a lorebook entry's use right before the core closes, and the third end of the core in two minutes;
 // - on a simulator: a reply that runs while the app goes to the background and back, replies of 10 seconds to 3 minutes and
 //   three in a row that go on there, an idle app that iOS stops there, the microphone, another site;
 // - at Home with nothing happening: memory, and the processor time of a minute;
@@ -35,7 +35,7 @@
 // a check and writes ios-interface.json, the app's log and screenshots to --out.
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -1122,6 +1122,38 @@ await part("saved", "a save is on disk when its answer has come", async () => {
     `fetch(${js(`/api/lorebooks/${id}`)}, { method: "DELETE", headers: { "x-marinara-csrf": "1" } }).then((answer) => answer.status)`,
   );
   assert.deepEqual([gone, onDisk(name)], [204, false], "a delete was written before its answer came");
+});
+
+await part("refused save", "a save that the storage refuses: the change that is open says so at its end", async () => {
+  // Only a flush that the core's page makes on its own hears of it, and every later flush goes through.
+  const chat = await makeChat("QC refused");
+  await page.run(STREAM);
+  const inTheCore = async (/** @type {string} */ script) =>
+    (await driver("/interface/js", { page: "core", script })).value;
+  const tables = join(app.data, "data/storage/tables");
+  const folders = readdirSync(tables, { recursive: true, withFileTypes: true }).filter((one) => one.isDirectory());
+  const allow = (/** @type {number} */ mode) =>
+    [tables, ...folders.map((one) => join(one.parentPath, one.name))].forEach((folder) => chmodSync(folder, mode));
+  allow(0o555);
+  try {
+    await page.run(
+      `(qcStream(${js(chat)}, "[for 8]").then(() => "saved", String).then((end) => (window.qcRefused = end)), true)`,
+    );
+    await waitFor("the reply to begin", () =>
+      provider.calls.some(({ prompt, sent }) => prompt.includes("[for 8]") && sent.length),
+    );
+    await inTheCore(`dispatchEvent(new Event("pagehide"))`);
+    await waitFor("the core's page to hear of the refusal", async () =>
+      (await inTheCore(`return document.getElementById("state").textContent`)).includes("unloaded failed"),
+    );
+  } finally {
+    allow(0o755);
+  }
+  const later = await api(page, "PATCH", `/api/chats/${chatId}`, { name: "QC later" });
+  assert.equal(later.status, 200, "a change that began after it is saved");
+  const end = await waitFor("the reply to end", () => page.run("window.qcRefused"));
+  assert.notEqual(end, "saved", "the reply whose save was refused is not told that it was saved");
+  await api(page, "DELETE", `/api/chats/${chat}`);
 });
 
 await part("last counts", "a lorebook entry's use, counted just before the core closes, is kept", async () => {
