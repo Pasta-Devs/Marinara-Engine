@@ -2106,7 +2106,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS = RUNS_ON_PHONE
   : ALL_SETTINGS_CONTROLS;
 
 /** Whether this device has the setting at all; the panel leaves out a control or a section that it does not. */
-export const hasSetting = (id: string) => !(RUNS_ON_PHONE && NOT_ON_PHONE.has(id));
+export const hasSetting = (id: string) =>
+  id === APP_ENGINE_SECTION.id ? IN_PHONE_APP : !(RUNS_ON_PHONE && NOT_ON_PHONE.has(id));
 
 export function searchSettings(
   query: string,

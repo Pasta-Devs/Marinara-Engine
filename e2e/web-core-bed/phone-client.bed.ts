@@ -1159,7 +1159,7 @@ test.describe("the same build as a computer serves it", () => {
     await expect.soft(changeEngine("Switch Engine")(shown)).toBeVisible();
     await expect.soft(changeEngine("Connect to another device")(shown)).toHaveCount(0);
     await settingsSearch(shown).fill("change server");
-    await shown.getByRole("button", { name: /^Engine in This App/u }).click();
+    await shown.getByRole("button", { name: /Engine in This App/u }).click();
     await expect.soft(changeEngine("Switch Engine")(shown)).toBeInViewport();
     await app.close();
   });
