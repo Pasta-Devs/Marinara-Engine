@@ -13594,6 +13594,103 @@ test("Professor Mari introduces Characters and Personas in topbar order without 
   await expect(page.locator("h3").filter({ hasText: /^Personas$/ })).toBeVisible();
 });
 
+/** What is wrong with the tour's one highlight, or "" once it rings one of these controls and the card is clear of it. */
+function tourHighlightProblem(page: Page, targets: string[]) {
+  return page.evaluate((targets) => {
+    const card = document.querySelector('[data-component="OnboardingTutorial.Card"]')?.getBoundingClientRect();
+    const rings = Array.from(document.querySelectorAll<HTMLElement>('[data-component="OnboardingTutorial.Spotlight"]'));
+    if (!card || rings.length !== 1) return `${rings.length} highlights`;
+    const target = rings[0]!.dataset.tourTarget ?? "";
+    if (!targets.includes(target)) return `highlights ${target}`;
+    const ring = rings[0]!.getBoundingClientRect();
+    const control = document.querySelector(`[data-tour="${target}"]`)!.getBoundingClientRect();
+    const around = [
+      control.left - ring.left,
+      control.top - ring.top,
+      ring.right - control.right,
+      ring.bottom - control.bottom,
+    ];
+    if (around.some((edge) => edge < -1 || edge > 9)) return `ring ${around.map(Math.round)} off ${target}`;
+    if (ring.left < -1 || ring.top < -1 || ring.right > innerWidth + 1) return "ring past the screen";
+    const covers =
+      card.left < control.right && card.right > control.left && card.top < control.bottom && card.bottom > control.top;
+    return covers ? `card covers ${target}` : "";
+  }, targets);
+}
+
+for (const sidebarSide of ["right", "left"] as const) {
+  test(`the phone tour opens over Home and shows the menu button with Sidebar side ${sidebarSide}`, async ({
+    page,
+  }, testInfo) => {
+    test.skip(!testInfo.project.name.includes("mobile"), "A computer has every panel button in the bar.");
+    // A fresh start: Chats is open by default, and on a phone that is a sheet over Home.
+    await seedUIState(page, { hasCompletedOnboarding: false, sidebarOpen: true, rightPanelOpen: false, sidebarSide });
+    await page.addInitScript(() => {
+      const seen = window as typeof window & { __tourSheetSeen?: boolean };
+      const look = () => {
+        const sheet = document.querySelector(
+          '[data-component="ChatSidebarPanel"], [data-component="RightPanelMobile"]',
+        );
+        if (sheet && sheet.getBoundingClientRect().left < innerWidth - 1) seen.__tourSheetSeen = true;
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await page.goto("/");
+    const card = page.locator('[data-component="OnboardingTutorial.Card"]');
+    const sheet = page.locator('[data-component="ChatSidebarPanel"], [data-component="RightPanelMobile"]');
+    const more = page.locator("[data-topbar-more]");
+    await expect(card).toHaveAccessibleName("Welcome to Marinara Engine!");
+    await expect(page.locator('[data-tour="home-hub"]')).toBeVisible();
+    await expect(sheet).toHaveCount(0);
+    expect(
+      await page.evaluate(() => (window as typeof window & { __tourSheetSeen?: boolean }).__tourSheetSeen ?? false),
+      "the Chats sheet never shows before or behind the first card",
+    ).toBe(false);
+
+    const nextTo = async (title: string) => {
+      await card.getByRole("button", { name: "Next", exact: true }).click();
+      await expect(card).toHaveAccessibleName(title);
+    };
+    await nextTo("Chats");
+    await expect.poll(() => tourHighlightProblem(page, ["topbar-more"])).toBe("");
+    await expect(card).toContainText("Tap it to open Chats, Characters, Personas, Lorebooks, Presets");
+    const button = (await more.boundingBox())!;
+    expect(button.x + button.width / 2 > page.viewportSize()!.width / 2).toBe(sidebarSide === "right");
+    // The highlight only shows the button: its name stays, and the menu opens over the card.
+    await expect(more).toHaveAccessibleName("More");
+    await more.click();
+    await page.getByRole("menuitem", { name: "Settings", exact: true }).click({ trial: true });
+    await more.click();
+
+    await nextTo("Conversation Mode");
+    await expect.poll(() => tourHighlightProblem(page, ["chat-mode-conversation"])).toBe("");
+    await nextTo("Roleplay Mode");
+    const upright = page.viewportSize()!;
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect.poll(() => tourHighlightProblem(page, ["chat-mode-roleplay"])).toBe("");
+    await page.setViewportSize(upright);
+    await expect.poll(() => tourHighlightProblem(page, ["chat-mode-roleplay"])).toBe("");
+    await nextTo("Game Mode");
+    await nextTo("Floating Windows");
+    await expect(page.locator('[data-component="OnboardingTutorial.Spotlight"]')).toHaveCount(0);
+
+    // The panels open under the card, and the highlight stays on the button without explaining it again.
+    await nextTo("Characters");
+    await expect(page.locator('[data-component="RightPanelMobile"]')).toBeVisible();
+    await expect.poll(() => tourHighlightProblem(page, ["topbar-more"])).toBe("");
+    await expect(card).not.toContainText("Tap it to open");
+    for (const title of ["Personas", "Lorebooks", "Presets", "Connections", "Agents", "Settings"]) await nextTo(title);
+    // Home's top area where the card fits under it, Home's button on a shorter screen.
+    await nextTo("Home: Your Story Hub");
+    await expect(sheet).toHaveCount(0);
+    await expect.poll(() => tourHighlightProblem(page, ["home-hub", "topbar-home"])).toBe("");
+    await card.getByRole("button", { name: "Skip", exact: true }).click();
+    await expect(card).toHaveCount(0);
+    await expect(page.locator('[data-tour="home-hub"]')).toBeVisible();
+  });
+}
+
 test("Professor Mari replaces the Noodle tour with highlighted Home guidance", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name.includes("mobile"), "Desktop verifies the individual Home spotlight anchors.");
 

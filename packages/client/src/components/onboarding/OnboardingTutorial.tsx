@@ -1,4 +1,12 @@
-import { useState, useEffect, useCallback, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+  useMemo,
+  useRef,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   isMobileShellViewport,
@@ -24,6 +32,7 @@ import { useMatchMedia } from "../../hooks/use-match-media";
 import { useMariAppearancePack } from "../../hooks/use-mari-appearance-pack";
 import { MARI_ASSET_TIER, mariImgLoading, type MariPose } from "../../lib/mari-work-animations";
 import { formatShortcutKey } from "../../lib/keyboard-shortcuts";
+import { cn } from "../../lib/utils";
 import { rememberAnnouncementWasShown } from "../modals/WhatsNewModal";
 import { LanguagePicker } from "../ui/LanguagePicker";
 import { usePanelFloatAvailable } from "../layout/PanelFloatHost";
@@ -61,7 +70,7 @@ interface TourStep {
   docsLanguagePicker?: boolean;
   /** Professor Mari sprite to display */
   sprite?: { pose: MariPose; flip?: boolean };
-  /** Body used instead of bodyKey when this step's control is not on screen (a phone-width screen; for Float, also a narrow window or Chats already floating) */
+  /** Body used instead of bodyKey when this step's control is not on screen (a phone-width screen; for Float, also a narrow window or Chats already floating; for a top-bar button, when it is in the bar's menu) */
   phoneBodyKey?: string;
 }
 
@@ -80,6 +89,8 @@ const STEPS: TourStep[] = [
     target: "sidebar-toggle",
     title: "Chats",
     body: "Let's start with Chats. This is where your Conversations, Roleplays, and Games live. You can create new chats, switch between them, and manage them here. Chats and the panels I'll show you next all open in the same sidebar, and on a computer you can dock it on the left in Settings, under Appearance.",
+    // Once, on the first step whose button is in the menu: where the menu is.
+    phoneBodyKey: "onboarding.chats.phoneBody",
     side: "bottom",
     openSidebar: true,
     sprite: { pose: "point-up", flip: true },
@@ -241,6 +252,7 @@ interface Rect {
 }
 
 interface SpotlightRect extends Rect {
+  /** data-tour value of the element highlighted: the step's target, or the button standing in for it */
   target: string;
 }
 
@@ -249,6 +261,14 @@ const MOBILE_BREAKPOINT = 640;
 const TOPBAR_FALLBACK_HEIGHT = 48;
 const TUTORIAL_TOP_GAP = 12;
 const TUTORIAL_DESKTOP_WIDTH = 340;
+/** Below this height a touch screen is a phone turned sideways. */
+const SIDEWAYS_PHONE_HEIGHT = 480;
+/** The height a phone's card takes with its text and buttons in view. */
+const PHONE_CARD_ROOM = 400;
+const PHONE_CARD_GAP = 8;
+/** After this many frames without a move, a phone looks for one less often. */
+const PHONE_STILL_FRAMES = 30;
+const PHONE_STILL_CHECK_MS = 250;
 const TUTORIAL_CARD_CLASS =
   "mari-chrome-token-scope pointer-events-auto overflow-x-hidden overflow-y-auto rounded-2xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-5 shadow-2xl ring-1 ring-[var(--marinara-chat-chrome-focus-ring)]";
 const TUTORIAL_SECONDARY_BUTTON_CLASS =
@@ -262,7 +282,37 @@ function getTargetRect(target: string): SpotlightRect | null {
   const el = document.querySelector(`[data-tour="${target}"]`);
   if (!el) return null;
   const r = el.getBoundingClientRect();
+  // Hidden by CSS, as a phone's panel buttons are.
+  if (r.width === 0 || r.height === 0) return null;
   return { target, top: r.top, left: r.left, width: r.width, height: r.height };
+}
+
+/** The top-bar button to highlight when a step's own control is not on screen, or leaves the card no room. */
+function getStandInTarget(target: string | null): string | null {
+  if (isTopbarTourTarget(target)) return "topbar-more";
+  return target === "home-hub" ? "topbar-home" : null;
+}
+
+/** What to highlight for a target, by what is on screen now: the control itself, or the button that leads to it. */
+function getSpotlightRect(target: string): SpotlightRect | null {
+  const own = getTargetRect(target);
+  // Home's top area is as wide as a phone: where the card cannot stand above or below it, Home's button shows the way.
+  const cardCoversIt = own && target === "home-hub" && isMobileShellViewport() && getRoomBeside(own) < PHONE_CARD_ROOM;
+  if (own && !cardCoversIt) return own;
+  const standIn = getStandInTarget(target);
+  return (standIn && getTargetRect(standIn)) || own;
+}
+
+/** The ring around a highlighted element. On a phone or tablet it ends where the top bar does, clear of the notch. */
+function getRingRect(rect: Rect): Rect {
+  const bar = isMobileShellViewport()
+    ? document.querySelector('[data-component="TopBar"]')?.getBoundingClientRect()
+    : undefined;
+  const limits = bar && bar.width > 0 ? bar : { top: -Infinity, left: -Infinity, right: Infinity };
+  const top = Math.max(limits.top, rect.top - PAD);
+  const left = Math.max(limits.left, rect.left - PAD);
+  const right = Math.min(limits.right, rect.left + rect.width + PAD);
+  return { top, left, width: right - left, height: rect.top + rect.height + PAD - top };
 }
 
 function spotlightRectsMatch(previous: readonly SpotlightRect[], next: readonly SpotlightRect[]): boolean {
@@ -297,6 +347,35 @@ function getTopbarBottom(): number {
 
 function getTutorialTopOffset(): number {
   return getTopbarBottom() + TUTORIAL_TOP_GAP;
+}
+
+/** A phone, upright (or a window that narrow) or turned sideways: the card is centered below the top bar. */
+function getPhoneLayout(): "upright" | "sideways" | null {
+  if (isMobileShellViewport() && getViewportHeight() < SIDEWAYS_PHONE_HEIGHT) return "sideways";
+  return getViewportWidth() < MOBILE_BREAKPOINT ? "upright" : null;
+}
+
+/** The larger of the heights free above and below an element, between the top bar and the screen's end. */
+function getRoomBeside(rect: Rect): number {
+  const edge = PAD + PHONE_CARD_GAP;
+  return Math.max(
+    rect.top - edge - getTutorialTopOffset(),
+    getViewportHeight() - TUTORIAL_TOP_GAP - (rect.top + rect.height + edge),
+  );
+}
+
+/** Keeps a phone's centered card off what the step highlights: the margin takes that side out of the card's room. */
+function getPhoneCardMargin(rects: readonly Rect[]): { marginTop: number; marginBottom: number } {
+  const edge = PAD + PHONE_CARD_GAP;
+  const stageTop = getTutorialTopOffset();
+  const stageBottom = getViewportHeight() - TUTORIAL_TOP_GAP;
+  const top = Math.min(...rects.map((rect) => rect.top)) - edge;
+  const bottom = Math.max(...rects.map((rect) => rect.top + rect.height)) + edge;
+  // Nothing highlighted, or a button in the top bar, which the card is below already.
+  if (rects.length === 0 || bottom <= stageTop + edge) return { marginTop: 0, marginBottom: 0 };
+  return stageBottom - bottom >= top - stageTop
+    ? { marginTop: bottom - stageTop, marginBottom: 0 }
+    : { marginTop: 0, marginBottom: stageBottom - top };
 }
 
 function clampNumber(value: number, min: number, max: number): number {
@@ -495,6 +574,8 @@ function TourCardContent({
   onSkip,
   pickerSlot,
   flipSprite,
+  menuHighlighted,
+  sideways,
 }: {
   step: number;
   currentStep: TourStep;
@@ -503,6 +584,10 @@ function TourCardContent({
   onSkip: () => void;
   /** Mari faces what the step shows (spriteFlipFor). */
   flipSprite: boolean;
+  /** The step's button is in the top bar's menu, whose button is highlighted instead. */
+  menuHighlighted: boolean;
+  /** A phone turned sideways: Mari stands beside the text, not above it, so the card fits. */
+  sideways: boolean;
   /** Extra interactive content rendered between the body and the progress dots */
   pickerSlot?: React.ReactNode;
 }) {
@@ -514,7 +599,9 @@ function TourCardContent({
   // #10224: the Float button is only in the docked Chats header, on a screen where panels can float.
   const floatAvailable = usePanelFloatAvailable();
   const chatsFloating = useUIStore((s) => selectPanelFloat(s, "chats").presentation === "float");
-  const controlMissing = mobileShell || (currentStep.target === "sidebar-float" && (!floatAvailable || chatsFloating));
+  const controlMissing = isTopbarTourTarget(currentStep.target)
+    ? menuHighlighted
+    : mobileShell || (currentStep.target === "sidebar-float" && (!floatAvailable || chatsFloating));
   const bodyKey = currentStep.phoneBodyKey && controlMissing ? currentStep.phoneBodyKey : currentStep.bodyKey;
   const localizedBody = bodyKey
     ? localizeUi(bodyKey, { mod: formatShortcutKey("Mod") })
@@ -524,7 +611,7 @@ function TourCardContent({
     <>
       {/* Professor Mari sprite */}
       {currentStep.sprite && (
-        <div className="mb-2 flex justify-center">
+        <div className={sideways ? "float-left mr-4" : "mb-2 flex justify-center"}>
           <img
             src={poses[currentStep.sprite.pose]}
             {...mariImgLoading(MARI_ASSET_TIER.poses[currentStep.sprite.pose])}
@@ -616,8 +703,10 @@ function OnboardingTutorialInner() {
 
   const [step, setStep] = useState(0);
   const [spotlightRects, setSpotlightRects] = useState<SpotlightRect[]>([]);
-  const [isMobileViewport, setIsMobileViewport] = useState(() => getViewportWidth() < MOBILE_BREAKPOINT);
+  const [phoneLayout, setPhoneLayout] = useState(getPhoneLayout);
   const rafRef = useRef<number>(0);
+  const stillTimerRef = useRef<number>(0);
+  const stillFramesRef = useRef(0);
   const cardRef = useRef<HTMLDivElement>(null);
 
   const currentStep = STEPS[step];
@@ -627,7 +716,10 @@ function OnboardingTutorialInner() {
   const tourSidebar: TourSidebar | null = isMobileShellViewport()
     ? null
     : { side: sidebarSide, width: sharedSidebarWidth };
-  const targetRect = spotlightRects.find((rect) => rect.target === currentStep.target) ?? null;
+  const targetRect =
+    spotlightRects.find(
+      (rect) => rect.target === currentStep.target || rect.target === getStandInTarget(currentStep.target),
+    ) ?? null;
 
   // Documentation-language picker (final step)
   const { data: docsLanguageStatus } = useDocsLanguage();
@@ -686,19 +778,31 @@ function OnboardingTutorialInner() {
   }, [activeDocsLanguage, docsLanguageOptions, effectiveDocsLanguagePick, localizeUi, queryClient]);
 
   useEffect(() => {
-    const updateViewportMode = () => setIsMobileViewport(getViewportWidth() < MOBILE_BREAKPOINT);
+    const updateViewportMode = () => setPhoneLayout(getPhoneLayout());
     updateViewportMode();
     window.addEventListener("resize", updateViewportMode);
     return () => window.removeEventListener("resize", updateViewportMode);
   }, []);
 
+  const openHome = useCallback(() => {
+    closeAllDetails();
+    setActiveChatId(null);
+    closeRightPanel();
+    setSidebarOpen(false);
+  }, [closeAllDetails, closeRightPanel, setActiveChatId, setSidebarOpen]);
+
+  // On a phone or tablet Chats and the panels are a sheet over Home, so the first card opens Home before it paints, and
+  // again when the saved settings, which hold the open sheet of an earlier visit, arrive after it.
+  const settingsSyncReady = useUIStore((s) => s.settingsSyncReady);
+  const sheetBeforeSync = useUIStore((s) => !s.settingsSyncReady && (s.sidebarOpen || s.rightPanelOpen));
+  useLayoutEffect(() => {
+    if (step === 0 && isMobileShellViewport()) openHome();
+  }, [openHome, settingsSyncReady, sheetBeforeSync, step]);
+
   // Side-effects when step changes
   useEffect(() => {
     if (currentStep.openHome) {
-      closeAllDetails();
-      setActiveChatId(null);
-      closeRightPanel();
-      setSidebarOpen(false);
+      openHome();
       return;
     }
 
@@ -721,21 +825,12 @@ function OnboardingTutorialInner() {
         setSettingsTab(currentStep.settingsTab);
       }
     }
-  }, [
-    closeAllDetails,
-    closeRightPanel,
-    currentStep,
-    openRightPanel,
-    requestChatModeShortcut,
-    setActiveChatId,
-    setSettingsTab,
-    setSidebarOpen,
-  ]);
+  }, [closeRightPanel, currentStep, openHome, openRightPanel, requestChatModeShortcut, setSettingsTab, setSidebarOpen]);
 
   // Track the target element position (handles resize/scroll)
   const lastSpotlightRectsRef = useRef<SpotlightRect[]>([]);
   const updateRect = useCallback(() => {
-    if (isMobileViewport || !currentStep?.target) {
+    if (!currentStep?.target) {
       if (lastSpotlightRectsRef.current.length > 0) {
         lastSpotlightRectsRef.current = [];
         setSpotlightRects([]);
@@ -743,18 +838,29 @@ function OnboardingTutorialInner() {
       return;
     }
     const nextRects = [currentStep.target, ...(currentStep.highlightTargets ?? [])]
-      .map(getTargetRect)
+      .map(getSpotlightRect)
       .filter((rect): rect is SpotlightRect => rect !== null);
+    stillFramesRef.current += 1;
     if (!spotlightRectsMatch(lastSpotlightRectsRef.current, nextRects)) {
       lastSpotlightRectsRef.current = nextRects;
       setSpotlightRects(nextRects);
+      stillFramesRef.current = 0;
     }
-    rafRef.current = requestAnimationFrame(updateRect);
-  }, [currentStep?.highlightTargets, currentStep?.target, isMobileViewport]);
+    // A phone follows every frame only while something moves, to save its battery.
+    if (phoneLayout && stillFramesRef.current > PHONE_STILL_FRAMES) {
+      stillTimerRef.current = window.setTimeout(updateRect, PHONE_STILL_CHECK_MS);
+    } else {
+      rafRef.current = requestAnimationFrame(updateRect);
+    }
+  }, [currentStep?.highlightTargets, currentStep?.target, phoneLayout]);
 
   useEffect(() => {
+    stillFramesRef.current = 0;
     updateRect();
-    return () => cancelAnimationFrame(rafRef.current);
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+      window.clearTimeout(stillTimerRef.current);
+    };
   }, [updateRect]);
 
   const finish = useCallback(() => {
@@ -785,9 +891,11 @@ function OnboardingTutorialInner() {
     }
   }, [isLast, commitDocsLanguage, finish]);
 
-  const isCentered = isMobileViewport || currentStep.centerCard || !currentStep.target || !targetRect;
+  const isCentered = phoneLayout !== null || currentStep.centerCard || !currentStep.target || !targetRect;
   const centeredTopOffset = getTutorialTopOffset();
   const centeredCardMaxHeight = Math.max(0, getViewportHeight() - centeredTopOffset - 16);
+  const cardMargin = getPhoneCardMargin(phoneLayout ? spotlightRects : []);
+  const menuHighlighted = targetRect?.target === "topbar-more";
   const dialogLabel = resolveTourStepTitle(currentStep, localizeUi, localize);
 
   const pickerSlot = currentStep.docsLanguagePicker ? (
@@ -820,28 +928,28 @@ function OnboardingTutorialInner() {
   return (
     <div className="mari-chrome-token-scope pointer-events-none fixed inset-0 z-(--mari-layer-popup)">
       {/* Pulsing highlight rings around the current target elements */}
-      {!isMobileViewport &&
-        spotlightRects.map((rect) => (
-          <div
-            key={rect.target}
-            data-component="OnboardingTutorial.Spotlight"
-            data-tour-target={rect.target}
-            className="pointer-events-none fixed animate-pulse rounded-xl ring-2 ring-[var(--marinara-chat-chrome-focus-ring)]"
-            style={{
-              top: rect.top - PAD,
-              left: rect.left - PAD,
-              width: rect.width + PAD * 2,
-              height: rect.height + PAD * 2,
-              boxShadow: "0 0 16px 4px color-mix(in srgb, var(--marinara-chat-chrome-focus-ring) 40%, transparent)",
-            }}
-          />
-        ))}
+      {spotlightRects.map((rect) => (
+        <div
+          key={rect.target}
+          data-component="OnboardingTutorial.Spotlight"
+          data-tour-target={rect.target}
+          className={cn(
+            "pointer-events-none fixed animate-pulse rounded-xl ring-2 ring-[var(--marinara-chat-chrome-focus-ring)]",
+            // The pulse rests on a touch screen, and the glow alone is too faint to find there.
+            phoneLayout && "outline-2 -outline-offset-2 outline-[var(--marinara-chat-chrome-button-text-active)]",
+          )}
+          style={{
+            ...getRingRect(rect),
+            boxShadow: "0 0 16px 4px color-mix(in srgb, var(--marinara-chat-chrome-focus-ring) 40%, transparent)",
+          }}
+        />
+      ))}
 
       {/* Centered steps use a flex wrapper so Framer Motion transforms don't override CSS centering */}
       {isCentered ? (
         <div
           data-component="OnboardingTutorial.CenteredStage"
-          className="pointer-events-none fixed inset-x-0 bottom-3 flex items-center justify-center px-3"
+          className="pointer-events-none fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-(--mari-shell-inset-left) right-(--mari-shell-inset-right) flex items-center justify-center px-3"
           style={{ top: centeredTopOffset }}
         >
           <AnimatePresence mode="wait">
@@ -857,7 +965,11 @@ function OnboardingTutorialInner() {
               onKeyDown={handleTutorialKeyDown}
               aria-label={dialogLabel}
               data-component="OnboardingTutorial.Card"
-              style={{ width: Math.min(380, getViewportWidth() - 32), maxHeight: centeredCardMaxHeight }}
+              style={{
+                ...cardMargin,
+                width: Math.min(phoneLayout === "sideways" ? 560 : 380, getViewportWidth() - 32),
+                maxHeight: `min(${centeredCardMaxHeight}px, calc(100% - ${cardMargin.marginTop + cardMargin.marginBottom}px))`,
+              }}
             >
               <TourCardContent
                 step={step}
@@ -867,6 +979,8 @@ function OnboardingTutorialInner() {
                 onSkip={finish}
                 pickerSlot={pickerSlot}
                 flipSprite={spriteFlipFor(currentStep, tourSidebar, sidebarSide)}
+                menuHighlighted={menuHighlighted}
+                sideways={phoneLayout === "sideways"}
               />
             </motion.div>
           </AnimatePresence>
@@ -895,6 +1009,8 @@ function OnboardingTutorialInner() {
               onSkip={finish}
               pickerSlot={pickerSlot}
               flipSprite={spriteFlipFor(currentStep, tourSidebar, sidebarSide)}
+              menuHighlighted={menuHighlighted}
+              sideways={phoneLayout === "sideways"}
             />
           </motion.div>
         </AnimatePresence>

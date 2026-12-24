@@ -8041,6 +8041,7 @@
   "onboarding.cardBrowser.body": "The Browser lets you find and import downloadable character cards. Start here when you want new characters to add to your library.",
   "onboarding.characters.body": "Characters are who your AI is going to play or speak as. Create them, edit their descriptions, dialogue examples, organize them into folders, or make them pretty (I can also create those for you).",
   "onboarding.chats.body": "Let's start with Chats. This is where your Conversations, Roleplays, and Games live. You can create new chats, switch between them, and manage them here. Chats and the panels I'll show you next all open in the same sidebar, and on a computer you can dock it on the left in Settings, under Appearance.",
+  "onboarding.chats.phoneBody": "Let's start with Chats. This is where your Conversations, Roleplays, and Games live. You can create new chats, switch between them, and manage them here. See the three lines at the top? That's the **More** button. Tap it to open Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents, or Settings.",
   "onboarding.connections.body": "Providers are the first thing to set up before chatting. Add a provider with your API key or account, then pick the models you want to chat with.",
   "onboarding.conversation.body": "Conversation mode is like chatting via DMs or groups on Discord. Use it for general texting with your characters. Mind that they have their lives, can trade selfies with you and even message you on their own!",
   "onboarding.conversation.title": "Conversation Mode",
