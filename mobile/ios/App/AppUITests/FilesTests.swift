@@ -96,10 +96,12 @@ final class FilesTests: QCTestCase {
                     return Boolean(one);
                     """) as? Bool == true
             }
+            let asked = Date()
             try waitFor("the profile in", timeout: 600) {
                 try js("return document.body.innerText.includes('Profile import complete')") as? Bool == true
             }
-            print("[mobile-qc] the profile came in after \(Date().timeIntervalSince(started)) s")
+            print("[mobile-qc] the core had the profile after \(asked.timeIntervalSince(started)) s "
+                + "and imported it in \(Date().timeIntervalSince(asked)) s")
         }
     }
 
@@ -136,6 +138,7 @@ final class FilesTests: QCTestCase {
         try clickFirst("[data-drag-kind=\"character\"]", with: ada)
 
         let avatar = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'upload avatar'")).firstMatch
+        try waitToTap(avatar, "Upload avatar")
         try step("the camera opens from an avatar's menu and closes again") {
             try tapInPage(avatar, "Upload avatar")
             app.collectionViews.buttons["Take Photo"].firstMatch.tap()
@@ -214,10 +217,7 @@ final class FilesTests: QCTestCase {
             return true;
             """)
         let mic = named("Dictate message")
-        try waitFor("the button that dictates") {
-            try uncover()
-            return mic.isHittable
-        }
+        try waitToTap(mic, "Dictate message")
         try step("dictation gets the microphone while the page plays game sounds, and they get their session back") {
             try tapInPage(mic, "Dictate message")
             try allowPrompt(reason: "when you dictate a message")
@@ -261,8 +261,20 @@ final class FilesTests: QCTestCase {
         try waitForInterface()
     }
 
-    /// The client covers a chat with a note and then with its help, each once, until a tap closes it.
-    private func uncover() throws { _ = try clickOne("Got it") || clickOne("Tap a section you want") }
+    /// The client covers a chat with a note and then with its help, each once, until a tap closes it: on a phone a tap on
+    /// the help's own button, and on an iPad one anywhere.
+    private func uncover() throws {
+        _ = try clickOne("Got it") || clickOne("Tap a section you want")
+        try js("document.querySelector('[data-chat-help-overlay]')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return true")
+    }
+
+    /// Waits until something of the page can be tapped, also when an earlier test left a chat open, whose help comes late.
+    private func waitToTap(_ target: XCUIElement, _ name: String) throws {
+        try waitFor("the client's \(name)") {
+            try uncover()
+            return target.isHittable
+        }
+    }
 
     private func waitForInterface() throws {
         try waitFor("the interface", timeout: 90) {
@@ -323,10 +335,11 @@ final class FilesTests: QCTestCase {
         try click("Export (1)", format)
     }
 
-    /// Clicks a link with a download name, as the client's own are.
+    /// Clicks a link with a download name, as the client does for a background or a sound (clickDownloadLink in
+    /// lib/file-download.ts).
     private func saveLink(_ address: String, as name: String) throws {
         try js("""
-            const link = Object.assign(document.createElement("a"), { href: \(quote(address)), download: \(quote(name)) });
+            const link = Object.assign(document.createElement("a"), { href: \(quote(address)), download: \(quote(name)), target: "_blank", rel: "noopener" });
             document.body.append(link);
             link.click();
             link.remove();
