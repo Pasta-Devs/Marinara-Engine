@@ -29,7 +29,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { join } from "node:path";
 import { Readable } from "node:stream";
-import { expect, test, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import {
   CLIENT_DIST,
   CORE_BUNDLE,
@@ -963,6 +963,27 @@ async function askMari(question: string) {
   return mari;
 }
 
+/**
+ * Types into her field from before `card` arrives until a third of a second after it, as a person who writes the next
+ * question while she works, and checks that the field kept every letter and the focus (#11482).
+ */
+async function typeWhileItArrives(mari: Locator, card: Locator) {
+  const composer = mari.getByPlaceholder("Ask Professor Mari… @ to link, / for commands");
+  await composer.fill("");
+  let typed = "";
+  let shown = 0;
+  const until = Date.now() + 30_000;
+  while (shown < 10 && Date.now() < until) {
+    const letter = String.fromCharCode(97 + (typed.length % 26));
+    typed += letter;
+    await ui.keyboard.type(letter, { delay: 30 });
+    if (shown > 0 || (await card.isVisible())) shown += 1;
+  }
+  await expect(card).toBeVisible();
+  await expect(composer).toHaveValue(typed);
+  await expect(composer).toBeFocused();
+}
+
 test("Professor Mari saves a persona: it is on her Changes page, outlasts a restart of the core, and Undo removes it", async () => {
   step = "mari saves";
   const asked = now();
@@ -1085,7 +1106,7 @@ test("Professor Mari deletes a character, a persona and a lorebook with a mari c
     await apply.click();
     // Each message has a Delete too, an icon with no text.
     const remove = mari.getByRole("button", { name: "Delete", exact: true }).filter({ hasText: "Delete" });
-    await expect(remove).toBeVisible({ timeout: 30_000 });
+    await typeWhileItArrives(mari, remove);
     await remove.click();
     await expect(remove).toHaveCount(0);
     expect(await there(path), `${name} is deleted`).toBe(false);

@@ -438,14 +438,17 @@ test("a change that waits on you is brought into view in a chat you switched to"
     // A package install that waits on you arrives with a later poll: focus moves into its card.
     pendingApprovals = [waitingInstall("e2e-switch-review")];
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-    await expect(page.locator("#mari-workspace-review-e2e-switch-review")).toBeVisible();
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () => !!document.getElementById("mari-workspace-review-e2e-switch-review")?.contains(document.activeElement),
-        ),
-      )
-      .toBe(true);
+    const card = page.locator("#mari-workspace-review-e2e-switch-review");
+    await expect(card).toBeVisible();
+    const focusInCard = () => card.evaluate((element) => element.contains(document.activeElement));
+    await expect.poll(focusInCard).toBe(true);
+
+    // #11482: a card that arrives leaves the focus in her field (device-core.bed.ts). Opened by hand, from Search here,
+    // it takes the focus, though her field got it as her window came back.
+    await page.keyboard.press("Control+k");
+    const omnibar = page.locator('[data-component="GlobalOmnibar"]');
+    await omnibar.getByText("Professor Mari is waiting for your review.").click();
+    await expect.poll(focusInCard).toBe(true);
   } finally {
     await Promise.all(
       chats.map((id) => request.delete(`/api/chats/internal/professor-mari/chats/${id}`).catch(() => undefined)),
