@@ -50,13 +50,16 @@ assert.equal(health?.status, "ok", "The compiled API must become healthy");
 // On a new volume the entrypoint (PID 1) repairs data ownership as root before it drops privileges and starts the
 // server, so the users are read only once the API answers. Every uid (real, effective, saved, filesystem) counts.
 const uids = (pid) => readFileSync("/proc/" + pid + "/status", "utf8").match(/^Uid:\s+(.+)$/m)?.[1].trim().split(/\s+/).map(Number);
-const servers = readdirSync("/proc").filter((pid) => {
-  try { return /^\d+$/.test(pid) && readFileSync("/proc/" + pid + "/cmdline", "utf8").split("\0")[1]?.endsWith("packages/server/dist/index.js"); }
-  catch { return false; /* The process exited while the list was read. */ }
+// A program the server starts has the server's command line until it runs, so both files are read in one step.
+const servers = readdirSync("/proc").flatMap((pid) => {
+  try {
+    if (!/^\d+$/.test(pid) || !readFileSync("/proc/" + pid + "/cmdline", "utf8").split("\0")[1]?.endsWith("packages/server/dist/index.js")) return [];
+    return [uids(pid)];
+  } catch { return []; /* The process exited while the list was read. */ }
 });
 assert.ok(servers.length > 0, "The server process must be running");
-for (const pid of [...servers, "1"]) {
-  assert.deepEqual(uids(pid), Array(4).fill(process.getuid()), "The entrypoint must drop privileges before starting the server");
+for (const users of [...servers, uids("1")]) {
+  assert.deepEqual(users, Array(4).fill(process.getuid()), "The entrypoint must drop privileges before starting the server");
 }
 assert.equal(health.version, JSON.parse(readFileSync("/app/package.json", "utf8")).version);
 assert.ok(health.commit, "The image must report its baked build commit");
