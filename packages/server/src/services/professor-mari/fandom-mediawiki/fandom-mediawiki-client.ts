@@ -204,6 +204,7 @@ export class FandomMediaWikiClient {
   private readonly siteInfoCache: TtlCache<FandomWikiRef>;
   private readonly queues = new Map<string, HostQueue>();
   private readonly maxConcurrentPerHost: number;
+  private readonly signal: AbortSignal | undefined;
 
   constructor(options: FandomMediaWikiClientOptions = {}) {
     this.requestTimeoutMs =
@@ -216,6 +217,7 @@ export class FandomMediaWikiClient {
     this.jsonCache = new TtlCache<unknown>(cacheTtlMs);
     this.siteInfoCache = new TtlCache<FandomWikiRef>(this.siteInfoCacheTtlMs);
     this.maxConcurrentPerHost = options.maxConcurrentPerHost ?? DEFAULT_MAX_CONCURRENT_PER_HOST;
+    this.signal = options.signal;
   }
 
   async findWikis(args: {
@@ -779,12 +781,14 @@ export class FandomMediaWikiClient {
 
   private async fetchJson(url: URL, redirects = 0): Promise<unknown> {
     if (redirects > 5) throw new WikiClientError("upstream_failure", "Too many Fandom API redirects.");
-    return this.queueFor(url.hostname).run(async () => {
+    const answer = await this.queueFor(url.hostname).run(async (): Promise<{ next: URL } | { json: unknown }> => {
+      this.signal?.throwIfAborted();
+      const timeout = AbortSignal.timeout(this.requestTimeoutMs);
       let response: Response;
       try {
         response = await fetch(url, {
           redirect: "manual",
-          signal: AbortSignal.timeout(this.requestTimeoutMs),
+          signal: this.signal ? AbortSignal.any([this.signal, timeout]) : timeout,
           headers: {
             accept: "application/json",
             "user-agent": "Marinara-Engine Professor-Mari Fandom-MediaWiki-CLI",
@@ -803,7 +807,7 @@ export class FandomMediaWikiClient {
           throw new WikiClientError("upstream_failure", "Fandom API redirected without a Location header.");
         const next = new URL(location, url);
         assertSafeRedirect(url, next);
-        return this.fetchJson(next, redirects + 1);
+        return { next };
       }
 
       if (response.status === 401 || response.status === 403) {
@@ -822,11 +826,14 @@ export class FandomMediaWikiClient {
 
       const text = await response.text();
       try {
-        return JSON.parse(text) as unknown;
+        return { json: JSON.parse(text) as unknown };
       } catch {
         throw new WikiClientError("upstream_failure", "Fandom returned non-JSON content.");
       }
     });
+    // Followed after its place in the queue is free: redirects that each kept one waited for each other for good, and
+    // Stop could not end that.
+    return "next" in answer ? this.fetchJson(answer.next, redirects + 1) : answer.json;
   }
 
   private async wrap<T>(
@@ -854,6 +861,9 @@ export class FandomMediaWikiClient {
         message: err instanceof Error ? err.message : String(err),
         wiki,
       };
+    } finally {
+      // Every read ends here. A stopped one throws, so it is never a missing page, a failed wiki or a cached page.
+      this.signal?.throwIfAborted();
     }
   }
 }

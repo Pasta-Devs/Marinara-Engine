@@ -317,7 +317,8 @@ type MariCliEnvelope = {
   sessionId?: string;
   // Set by Professor Mari's direct runtime (never by the HTTP route): checks a file path before mari images reads it.
   resolveReadPath?: (path: string) => string;
-  // Set by the same runtime: her run's Stop. Only mari images generate and edit watch it (#11446).
+  // Set by the same runtime: her run's Stop. mari images generate and edit (#11446), mari db transform and the wiki
+  // reads (#11456) watch it.
   signal?: AbortSignal;
 };
 
@@ -3845,7 +3846,7 @@ export class MariDbService {
         });
       }
       if (group === "wiki" || group === "fandom") {
-        return await executeWikiCli(argv.slice(1), { command });
+        return await executeWikiCli(argv.slice(1), { command, signal: envelope.signal });
       }
       if (group === "character" || group === "characters") {
         return await this.executeCharactersCommand(argv.slice(1), { command, sessionId, cwd: envelope.cwd });
@@ -3874,7 +3875,12 @@ export class MariDbService {
         }
         return { ok: false, mode: "read", command, error: this.topLevelHelpText() };
       }
-      return await this.executeDbCommand(argv.slice(1), { command, sessionId, cwd: envelope.cwd });
+      return await this.executeDbCommand(argv.slice(1), {
+        command,
+        sessionId,
+        cwd: envelope.cwd,
+        signal: envelope.signal,
+      });
     } catch (err) {
       // A command that is off on this device (#11270) is no failure: its caller answers with the refusal.
       if (err instanceof NotAvailableOnDeviceError) throw err;
@@ -9682,7 +9688,7 @@ export class MariDbService {
 
   private async executeDbCommand(
     args: string[],
-    context: { command: string; sessionId: string; cwd?: string },
+    context: { command: string; sessionId: string; cwd?: string; signal?: AbortSignal },
   ): Promise<MariDbCommandResult> {
     const sub = args[0];
     const rest = args.slice(1);
@@ -9758,7 +9764,7 @@ export class MariDbService {
       case "delete":
       case "transform": {
         const request = await this.parseMutation(sub, parsed.positionals, parsed.flags, context.cwd);
-        return this.executeMutation(request, context.command, context.sessionId);
+        return this.executeMutation(request, context.command, context.sessionId, context.signal);
       }
       default:
         return { ok: false, mode: "read", command: context.command, error: this.helpText() };
@@ -9937,10 +9943,12 @@ export class MariDbService {
     request: ParsedMutationRequest,
     command: string,
     sessionId: string,
+    signal?: AbortSignal,
   ): Promise<MariDbCommandResult> {
     const planTimestamp = now();
     const storedCommand = commandForStorage(request, command);
-    const plan = await this.planMutation(request, storedCommand, planTimestamp);
+    const plan = await this.planMutation(request, storedCommand, planTimestamp, signal);
+    signal?.throwIfAborted();
     if (plan.validation.status === "blocked") {
       await this.recordHistory({ plan, command: storedCommand, sessionId, status: "blocked", journalPath: null });
       return {
@@ -9982,7 +9990,7 @@ export class MariDbService {
     try {
       await guardMariDecisionWrites(plan.changes);
       await this.captureDeletedLorebookEmbeddings(plan.changes);
-      const journalPath = await this.applyPlan(plan);
+      const journalPath = await this.applyPlan(plan, signal);
       const syncOutcomes = await this.syncAffectedCharacterBooks(plan.changes);
       const readBack = await this.buildReadBack(plan, syncOutcomes);
       const history = await this.recordHistory({
@@ -10004,6 +10012,8 @@ export class MariDbService {
         journalPath,
       };
     } catch (err) {
+      // Stopped before anything was saved, which is no failed apply.
+      if (signal?.aborted && err === signal.reason) throw err;
       logger.error(err, "[mari-db] apply failed");
       await this.recordHistory({ plan, command: storedCommand, sessionId, status: "failed", journalPath: null });
       return {
@@ -10022,6 +10032,7 @@ export class MariDbService {
     request: ParsedMutationRequest,
     command: string,
     timestamp: string = now(),
+    signal?: AbortSignal,
   ): Promise<Plan> {
     const issues: MariDbValidationIssue[] = [];
     const allocateId = createRequestIdAllocator(request);
@@ -10036,7 +10047,7 @@ export class MariDbService {
     else if (request.kind === "character-move-folder") changes = await this.planCharacterMoveFolder(request, timestamp);
     else if (request.kind === "preset-section-delete") changes = await this.planPresetSectionDelete(request, timestamp);
     else if (request.kind === "preset-group-delete") changes = await this.planPresetGroupDelete(request, timestamp);
-    else changes = await this.planTransform(request, timestamp, allocateId);
+    else changes = await this.planTransform(request, timestamp, allocateId, signal);
 
     // systemKey identifies Engine-owned presets. Apply this after every planner so raw writes and
     // transforms cannot bypass the structured preset-action boundary.
@@ -10778,6 +10789,7 @@ export class MariDbService {
     request: ParsedMutationRequest,
     timestamp: string,
     allocateId: () => string,
+    signal?: AbortSignal,
   ): Promise<PlanChange[]> {
     const cwd = mariCommandCwd(request.cwd);
     const scriptPath = resolveMariCommandPath(cwd, String(request.scriptPath));
@@ -10802,6 +10814,7 @@ export class MariDbService {
         rows: allRaw.get(table) ?? [],
         jsonColumns: [...(JSON_COLUMNS[table] ?? [])],
       })),
+      signal,
     });
     const resultsByTable = new Map(sandboxResults.map((result) => [result.table, result.results]));
     const changes: PlanChange[] = [];
@@ -11193,40 +11206,50 @@ export class MariDbService {
     return validationFromIssues(issues);
   }
 
-  private async applyPlan(plan: Plan): Promise<string> {
+  private async applyPlan(plan: Plan, signal?: AbortSignal): Promise<string> {
     const operationId = newId();
     const journalPath = await this.writeJournal(operationId, plan);
+    const endIfStopped = () => {
+      if (!signal?.aborted) return;
+      safeRm(journalPath);
+      throw signal.reason;
+    };
     const homeWidgetChange = singleHomeWidgetCatalogChange(plan);
-    if (homeWidgetChange) {
-      const before = homeWidgetCatalogFromPlanRow(homeWidgetChange.beforeRaw);
-      const after = homeWidgetCatalogFromPlanRow(homeWidgetChange.afterRaw);
-      await replaceHomeWidgetCatalog(this.db, before.revision, after.widgets);
-    } else {
-      await this.db.transaction(async (tx) => {
-        const characterStorage = createCharactersStorage(tx as unknown as DB);
-        for (const change of plan.changes) {
-          if (!change.apply) continue;
-          const meta = getMeta(change.table);
-          const pk = getPrimary(meta);
-          if ((change.action === "update" || change.action === "replace") && change.table === "characters") {
-            await characterStorage.createVersionSnapshot(change.id, {
-              source: "professor-mari-workspace",
-              reason: plan.reason ?? "Professor Mari database change",
-            });
-          }
-          if (change.action === "insert") {
-            await tx.insert(meta.table as any).values(knownColumnPatch(meta, change.afterRaw ?? {}));
-          } else if (change.action === "update" || change.action === "replace") {
-            await tx
-              .update(meta.table as any)
-              .set(knownColumnPatch(meta, change.afterRaw ?? {}))
-              .where(eq(meta.byKey.get(pk)!.column as any, change.id));
-          } else if (change.action === "delete") {
-            await tx.delete(meta.table as any).where(eq(meta.byKey.get(pk)!.column as any, change.id));
-          }
+    // Before the save is asked for, since storage that is closing refuses it, which would read as a failed change.
+    endIfStopped();
+    await this.db.transaction(async (tx) => {
+      // The last moment for Stop. A save first waits for one that is open and for a write to disk; this one has its turn
+      // now, and from here on the plan's rows are saved together (#11456).
+      endIfStopped();
+      if (homeWidgetChange) {
+        const before = homeWidgetCatalogFromPlanRow(homeWidgetChange.beforeRaw);
+        const after = homeWidgetCatalogFromPlanRow(homeWidgetChange.afterRaw);
+        await replaceHomeWidgetCatalog(tx as unknown as DB, before.revision, after.widgets);
+        return;
+      }
+      const characterStorage = createCharactersStorage(tx as unknown as DB);
+      for (const change of plan.changes) {
+        if (!change.apply) continue;
+        const meta = getMeta(change.table);
+        const pk = getPrimary(meta);
+        if ((change.action === "update" || change.action === "replace") && change.table === "characters") {
+          await characterStorage.createVersionSnapshot(change.id, {
+            source: "professor-mari-workspace",
+            reason: plan.reason ?? "Professor Mari database change",
+          });
         }
-      });
-    }
+        if (change.action === "insert") {
+          await tx.insert(meta.table as any).values(knownColumnPatch(meta, change.afterRaw ?? {}));
+        } else if (change.action === "update" || change.action === "replace") {
+          await tx
+            .update(meta.table as any)
+            .set(knownColumnPatch(meta, change.afterRaw ?? {}))
+            .where(eq(meta.byKey.get(pk)!.column as any, change.id));
+        } else if (change.action === "delete") {
+          await tx.delete(meta.table as any).where(eq(meta.byKey.get(pk)!.column as any, change.id));
+        }
+      }
+    });
     const validation = await this.validateStoredRows(
       [...new Set(plan.changes.map((change) => change.table))],
       plan.changes,

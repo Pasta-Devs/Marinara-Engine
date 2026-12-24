@@ -5,6 +5,8 @@ import type { ProfessorMariWikiPayload, WikiPageContentMode } from "./types.js";
 
 type CliContext = {
   command: string;
+  // Professor Mari's run: Stop ends the read, which then throws the signal's reason (#11456).
+  signal?: AbortSignal;
 };
 
 const BOOLEAN_FLAGS = new Set(["case-sensitive", "help", "include-statistics", "metadata", "no-metadata", "regex"]);
@@ -177,7 +179,7 @@ export async function executeWikiCli(args: string[], context: CliContext): Promi
     };
   }
 
-  const client = new FandomMediaWikiClient();
+  const client = new FandomMediaWikiClient({ signal: context.signal });
   try {
     switch (command) {
       case "find":
@@ -341,6 +343,7 @@ export async function executeWikiCli(args: string[], context: CliContext): Promi
         };
     }
   } catch (err) {
+    context.signal?.throwIfAborted();
     return {
       ok: false,
       mode: "read",

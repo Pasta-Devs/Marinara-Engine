@@ -226,7 +226,7 @@ final class ThisPhoneTests: QCTestCase {
 
     /// What this machine sees of the app and the simulator does not (mobile/scripts/ios-sites.mjs).
     private func host(_ path: String) throws -> [String: Any] {
-        let (status, data) = try http(7861, "GET", path)
+        let (status, data) = try http(Self.sitePort, "GET", path)
         guard status == 200 else { throw QCError("\(path) answered \(status)") }
         return try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
     }

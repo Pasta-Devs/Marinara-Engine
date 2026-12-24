@@ -11,6 +11,7 @@
     "build": "cap sync android && node build-core.mjs && node build-client.mjs android && node build-notices.mjs android",
     "build:ios": "cap sync ios && node build-ios-core.mjs && node build-client.mjs ios && node build-notices.mjs ios",
     "sync:ios": "cap sync ios && node build-notices.mjs ios",
+    "check:ios": "node scripts/ios-checks.mjs",
     "apk": "node build-apk.mjs"
   },
   "dependencies": {
