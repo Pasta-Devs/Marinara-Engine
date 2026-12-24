@@ -14,6 +14,7 @@
 // - the request time limits saved in Settings (platform-web/env.ts) apply at once and outlast a restart, no archive
 //   above holds them, and a profile import and a data clear leave them; a file of them that is damaged, that storage
 //   cannot read or that names anything else starts the core on the defaults, and the log says so;
+// - a connection test and a model list that the app's HTTP could not send give the app's reason (utils/error-reason.ts);
 // - with a 200 MiB file in the data folder, a backup download is built and read back with the most bytes the page held
 //   asserted.
 import assert from "node:assert/strict";
