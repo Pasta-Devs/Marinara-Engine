@@ -13685,9 +13685,102 @@ for (const sidebarSide of ["right", "left"] as const) {
     await nextTo("Home: Your Story Hub");
     await expect(sheet).toHaveCount(0);
     await expect.poll(() => tourHighlightProblem(page, ["home-hub", "topbar-home"])).toBe("");
+    // The page still scrolls behind the card: once that area leaves the screen, Home's button shows the way.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(() => tourHighlightProblem(page, ["home-hub"])).toBe("");
+    const scrollHome = (top: number) =>
+      page.locator('[data-component="HomeBrowserHub.Content"]').evaluate((home, top) => home.scrollTo({ top }), top);
+    for (const top of [100, 10_000]) {
+      await scrollHome(top);
+      await expect.poll(() => tourHighlightProblem(page, ["topbar-home"]), `scrolled by ${top}`).toBe("");
+    }
+    expect((await page.locator('[data-tour="home-hub"]').boundingBox())!.y).toBeLessThan(0);
+    await scrollHome(0);
+    await expect.poll(() => tourHighlightProblem(page, ["home-hub"])).toBe("");
+    await page.setViewportSize(upright);
+
+    // The bookmarks are behind their button on a phone, so that is what the two steps about them show.
+    await nextTo("Ask Me Where Things Are");
+    await nextTo("Guides and Home Controls");
+    await expect.poll(() => tourHighlightProblem(page, ["home-bookmarks"])).toBe("");
+    await expect(page.locator('[data-tour="home-bookmarks"]')).toHaveAccessibleName("Open bookmarks");
+    await expect(card).toContainText("Tap the bookmark button at the top");
+    // Tapping it shows the bookmarks, not the card on top of them, and the card is back once they close.
+    const bookmarks = page.locator('[data-component="HomeBrowserHub.MobileBookmarksMenu"]');
+    await page.locator('[data-tour="home-bookmarks"]').click();
+    await expect(card).toBeHidden();
+    for (const name of ["Documentation", "Tutorial", "FAQ", "Widgets"]) {
+      await bookmarks.getByRole("button", { name, exact: true }).click({ trial: true });
+    }
+    await page.locator('[data-tour="home-bookmarks"]').click();
+    await expect(bookmarks).toHaveCount(0);
+    await expect(card).toBeVisible();
+    await nextTo("Migrating from SillyTavern?");
+    await nextTo("You're All Set!");
+    await nextTo("One Last Thing: Guide Language");
+    await expect.poll(() => tourHighlightProblem(page, ["home-bookmarks"])).toBe("");
+    await expect(card).not.toContainText("highlighted Documentation button");
     await card.getByRole("button", { name: "Skip", exact: true }).click();
     await expect(card).toHaveCount(0);
     await expect(page.locator('[data-tour="home-hub"]')).toBeVisible();
+  });
+}
+
+for (const [saved, reply] of [
+  ["say it is done", { hasCompletedOnboarding: true }],
+  ["say it is due", { hasCompletedOnboarding: false, sidebarOpen: true }],
+  ["do not load", null],
+] as const) {
+  test(`the phone tour waits over an open chat for the saved settings, which ${saved}`, async ({ page }, testInfo) => {
+    test.skip(!testInfo.project.name.includes("mobile"), "Only a phone's tour opens Home first.");
+    const response = await page.request.post("/api/chats", {
+      data: { name: "Tour Saved Chat", mode: "roleplay", characterIds: [] },
+    });
+    expect(response.ok()).toBeTruthy();
+    const chat = (await response.json()) as { id: string };
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    try {
+      await seedUIState(page, { hasCompletedOnboarding: false, sidebarOpen: true, rightPanelOpen: false });
+      await page.addInitScript((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), chat.id);
+      await page.route("**/api/app-settings/ui", async (route) => {
+        if (route.request().method() !== "GET") return route.fulfill({ json: { value: "" } });
+        await answered;
+        if (!reply) return route.abort();
+        await route.fulfill({ json: { value: JSON.stringify({ ...reply, __updatedAt: Date.now() }) } });
+      });
+      const tourLoaded = page.waitForResponse((loaded) => loaded.url().includes("/OnboardingTutorial.tsx"));
+      await page.goto("/");
+      await (await tourLoaded).finished();
+      const card = page.locator('[data-component="OnboardingTutorial.Card"]');
+      const openChat = page.locator("[data-chat-scroll]");
+      const savedChat = () => page.evaluate(() => localStorage.getItem("marinara-active-chat-id"));
+      await expect(openChat).toBeVisible();
+      // Until the settings answer, the chat stays open and the tour does not cover it.
+      await page.waitForTimeout(500);
+      await expect(card).toHaveCount(0);
+      expect(await savedChat()).toBe(chat.id);
+
+      answer();
+      if (reply?.hasCompletedOnboarding) {
+        await expect
+          .poll(() =>
+            page.evaluate(() => JSON.parse(localStorage.getItem("marinara-engine-ui")!).state.hasCompletedOnboarding),
+          )
+          .toBe(true);
+        await expect(card).toHaveCount(0);
+        await expect(openChat).toBeVisible();
+        expect(await savedChat()).toBe(chat.id);
+      } else {
+        await expect(card).toHaveAccessibleName("Welcome to Marinara Engine!");
+        await expect(page.locator('[data-tour="home-hub"]')).toBeVisible();
+        await expect(page.locator('[data-component="ChatSidebarPanel"]')).toHaveCount(0);
+        expect(await savedChat()).toBeNull();
+      }
+    } finally {
+      answer();
+      await bestEffortDelete(page.request, `/api/chats/${chat.id}`);
+    }
   });
 }
 

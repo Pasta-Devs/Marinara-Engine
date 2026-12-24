@@ -210,6 +210,7 @@ const STEPS: TourStep[] = [
     highlightTargets: ["home-tutorial", "home-faq", "home-widgets"],
     titleKey: "onboarding.homeTools.title",
     bodyKey: "onboarding.homeTools.body",
+    phoneBodyKey: "onboarding.homeTools.phoneBody",
     side: "bottom",
     openHome: true,
     sprite: { pose: "point-up", flip: true },
@@ -235,6 +236,7 @@ const STEPS: TourStep[] = [
     target: "home-documentation",
     title: "One Last Thing: Guide Language",
     body: "The highlighted Documentation button on Home opens Marinara's built-in guides. Pick a language below, and I'll use it whenever you open them. You can change this anytime in Settings under General. Guides that are not translated yet will show in English.",
+    phoneBodyKey: "onboarding.docsLanguage.phoneBody",
     side: "top",
     openHome: true,
     docsLanguagePicker: true,
@@ -254,6 +256,8 @@ interface Rect {
 interface SpotlightRect extends Rect {
   /** data-tour value of the element highlighted: the step's target, or the button standing in for it */
   target: string;
+  /** The element is a button and its menu is open */
+  expanded: boolean;
 }
 
 const PAD = 8; // px padding around the spotlight cutout
@@ -287,21 +291,32 @@ function getTargetRect(target: string): SpotlightRect | null {
   const r = el.getBoundingClientRect();
   // Hidden by CSS, as a phone's panel buttons are.
   if (r.width === 0 || r.height === 0) return null;
-  return { target, top: r.top, left: r.left, width: r.width, height: r.height };
+  const expanded = el.getAttribute("aria-expanded") === "true";
+  return { target, expanded, top: r.top, left: r.left, width: r.width, height: r.height };
 }
 
-/** The top-bar button to highlight when a step's own control is not on screen, or leaves the card no room. */
+/** The button to highlight when a step's own control is not on screen, or leaves the card no room. */
 function getStandInTarget(target: string | null): string | null {
   if (isTopbarTourTarget(target)) return "topbar-more";
+  // A phone keeps Home's bookmarks behind one button. The step's other bookmarks need no second ring on it.
+  if (target === "home-documentation") return "home-bookmarks";
   return target === "home-hub" ? "topbar-home" : null;
+}
+
+/**
+ * Home's top area is as wide as a phone, so Home's button is highlighted instead where the card cannot stand above or
+ * below the area, and once the page is scrolled and the area is under Home's tabs or gone.
+ */
+function isHomeAreaOutOfReach(rect: Rect): boolean {
+  if (!isMobileShellViewport()) return false;
+  const page = document.querySelector('[data-component="HomeBrowserHub.Content"]')?.getBoundingClientRect();
+  return (page !== undefined && rect.top < page.top) || getRoomBeside(rect) < PHONE_CARD_ROOM;
 }
 
 /** What to highlight for a target, by what is on screen now: the control itself, or the button that leads to it. */
 function getSpotlightRect(target: string): SpotlightRect | null {
   const own = getTargetRect(target);
-  // Home's top area is as wide as a phone: where the card cannot stand above or below it, Home's button shows the way.
-  const cardCoversIt = own && target === "home-hub" && isMobileShellViewport() && getRoomBeside(own) < PHONE_CARD_ROOM;
-  if (own && !cardCoversIt) return own;
+  if (own && !(target === "home-hub" && isHomeAreaOutOfReach(own))) return own;
   const standIn = getStandInTarget(target);
   return (standIn && getTargetRect(standIn)) || own;
 }
@@ -325,6 +340,7 @@ function spotlightRectsMatch(previous: readonly SpotlightRect[], next: readonly 
       const candidate = next[index];
       return (
         candidate?.target === rect.target &&
+        candidate.expanded === rect.expanded &&
         candidate.top === rect.top &&
         candidate.left === rect.left &&
         candidate.width === rect.width &&
@@ -685,7 +701,11 @@ function TourCardContent({
 
 export function OnboardingTutorial() {
   const hasCompleted = useUIStore((s) => s.hasCompletedOnboarding);
-  if (hasCompleted) return null;
+  const settingsSyncReady = useUIStore((s) => s.settingsSyncReady);
+  // On a phone or tablet the tour starts on Home, and going there closes the chat of the last visit for good. The saved
+  // settings can still say that the tour is done, so over an open chat it waits until they arrive or fail to.
+  const [openedOnChat] = useState(() => isMobileShellViewport() && useChatStore.getState().activeChatId !== null);
+  if (hasCompleted || (openedOnChat && !settingsSyncReady)) return null;
   return <OnboardingTutorialInner />;
 }
 
@@ -799,8 +819,14 @@ function OnboardingTutorialInner() {
   const settingsSyncReady = useUIStore((s) => s.settingsSyncReady);
   const sheetBeforeSync = useUIStore((s) => !s.settingsSyncReady && (s.sidebarOpen || s.rightPanelOpen));
   useLayoutEffect(() => {
-    if (step === 0 && isMobileShellViewport()) openHome();
-  }, [openHome, settingsSyncReady, sheetBeforeSync, step]);
+    if (step !== 0 || !isMobileShellViewport()) return;
+    if (settingsSyncReady) {
+      openHome();
+    } else {
+      closeRightPanel();
+      setSidebarOpen(false);
+    }
+  }, [closeRightPanel, openHome, setSidebarOpen, settingsSyncReady, sheetBeforeSync, step]);
 
   // Side-effects when step changes
   useEffect(() => {
@@ -899,6 +925,9 @@ function OnboardingTutorialInner() {
   const centeredCardMaxHeight = Math.max(0, getViewportHeight() - centeredTopOffset - 16);
   const cardMargin = getPhoneCardMargin(phoneLayout ? spotlightRects : []);
   const menuHighlighted = targetRect?.target === "topbar-more";
+  const bookmarksHighlighted = targetRect?.target === "home-bookmarks";
+  // The phone's bookmark button is at the left of Home's tabs, where an unflipped Mari points.
+  const flipSprite = !bookmarksHighlighted && spriteFlipFor(currentStep, tourSidebar, sidebarSide);
   const dialogLabel = resolveTourStepTitle(currentStep, localizeUi, localize);
 
   const pickerSlot = currentStep.docsLanguagePicker ? (
@@ -934,6 +963,8 @@ function OnboardingTutorialInner() {
         "mari-chrome-token-scope pointer-events-none fixed inset-0",
         // The menu the tour says to tap opens over the card. On iOS both stack on the page itself, by these layers.
         phoneLayout || menuHighlighted ? "z-[calc(var(--mari-layer-shell-overlay)-1)]" : "z-(--mari-layer-popup)",
+        // The bookmarks open inside Home, under the card, so the card steps aside until they close.
+        bookmarksHighlighted && targetRect.expanded && "invisible",
       )}
     >
       {/* Pulsing highlight rings around the current target elements */}
@@ -943,7 +974,7 @@ function OnboardingTutorialInner() {
           data-component="OnboardingTutorial.Spotlight"
           data-tour-target={rect.target}
           className={cn(
-            "pointer-events-none fixed animate-pulse rounded-xl ring-2 ring-[var(--marinara-chat-chrome-focus-ring)]",
+            "pointer-events-none visible fixed animate-pulse rounded-xl ring-2 ring-[var(--marinara-chat-chrome-focus-ring)]",
             // The pulse rests on a touch screen, and the glow alone is too faint to find there.
             phoneLayout && "outline-2 -outline-offset-2 outline-[var(--marinara-chat-chrome-button-text-active)]",
           )}
@@ -987,7 +1018,7 @@ function OnboardingTutorialInner() {
                 onNext={next}
                 onSkip={finish}
                 pickerSlot={pickerSlot}
-                flipSprite={spriteFlipFor(currentStep, tourSidebar, sidebarSide)}
+                flipSprite={flipSprite}
                 menuHighlighted={menuHighlighted}
                 sideways={phoneLayout === "sideways"}
               />
@@ -1017,7 +1048,7 @@ function OnboardingTutorialInner() {
               onNext={next}
               onSkip={finish}
               pickerSlot={pickerSlot}
-              flipSprite={spriteFlipFor(currentStep, tourSidebar, sidebarSide)}
+              flipSprite={flipSprite}
               menuHighlighted={menuHighlighted}
               sideways={phoneLayout === "sideways"}
             />
