@@ -111,6 +111,8 @@ function png(seed = 0x80) {
   ]);
 }
 const PNG = png();
+const RAINY_INN = { prompt: "An inn.", weather: "rain", time: "night" };
+const LOFT = { prompt: "A loft.", weather: "" };
 const PNG_URL = `data:image/png;base64,${PNG.toString("base64")}`;
 /** The start of an MP4 file, which the core's video check reads as one. */
 const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom", "latin1"), Buffer.alloc(500, 7)]);
@@ -555,6 +557,7 @@ async function answersFor(ask: (method: string, path: string) => Promise<Answer>
     made.mariUrl!,
     made.mariUrlHere!,
     "/api/backgrounds/",
+    "/api/backgrounds/weather-mask/inn--wx-rain.png",
     "/api/knowledge-sources/",
   ];
   const answers: Record<string, { status: number; body: unknown }> = {};
@@ -660,7 +663,12 @@ async function importFailing(name: string, onPhone: (backend: MemoryBackend) => 
 
 /** The list of Professor Mari's pictures, which an import joins with the one here instead of moving it into place. */
 const MARI_LIST = "gallery/mari-images/manifest.json";
-/** How many files Node's profile holds: an import of it moves each but her list into place. */
+/** What the Engine records about the background library's pictures, which an import joins in the same way (#11460). */
+const SCENES = "backgrounds/scenes.json";
+const GALLERY_LINKS = "backgrounds/gallery-links.json";
+const MASKS = "backgrounds/weather-masks/masks.json";
+const JOINED = [SCENES, GALLERY_LINKS, MASKS, MARI_LIST];
+/** How many files Node's profile holds: an import of it moves each but the joined ones into place. */
 let assetsInProfile: number | undefined;
 const assetCount = () =>
   (assetsInProfile ??= JSON.parse(zipFiles(profileFromNode).get("marinara-profile.json")!.toString("utf8")).data
@@ -880,6 +888,21 @@ try {
           return url;
         };
         made.mariUrl = mariPicture("first", "2026-12-01T10:00:00.000Z", 0x78);
+        // A generated background with its weather version and window stencil, a version of the gallery picture, and the
+        // three indexes that tell the Engine so.
+        const galleryFile = decodeURIComponent(made.pictureUrl!.split("/").pop()!);
+        const galleryStem = `gallery-${sha(Buffer.from(`characters/${made.characterId}/${galleryFile}`)).slice(0, 12)}`;
+        made.galleryVersion = `${galleryStem}--wx-snow.png`;
+        write("backgrounds/inn.png", png(0x21));
+        write("backgrounds/inn--wx-rain.png", png(0x22));
+        write(`backgrounds/${made.galleryVersion}`, png(0x23));
+        write("backgrounds/weather-masks/inn-1.png", png(0x24));
+        write(
+          SCENES,
+          JSON.stringify({ "inn.png": { prompt: "An inn.", weather: "" }, "inn--wx-rain.png": RAINY_INN }, null, 2),
+        );
+        write(GALLERY_LINKS, JSON.stringify({ [galleryStem]: made.pictureUrl }, null, 2));
+        write(MASKS, JSON.stringify({ "inn.png": "inn-1.png" }, null, 2));
         const exported = await askNode("GET", "/api/backup/export-profile?format=zip");
         assert.equal(exported.status, 200, exported.text);
         profileFromNode = exported.bytes;
@@ -912,6 +935,22 @@ try {
         await made_("DELETE", `/api/lorebooks/${made.lorebookId}`);
         await made_("PUT", "/api/app-settings/ui", { value: JSON.stringify({ theme: "changed" }) });
         made.mariUrlHere = mariPicture("second", "2026-12-02T10:00:00.000Z", 0x7c);
+        // Another inn since, without a version, and a loft: the indexes here are about those.
+        for (const path of [
+          "inn--wx-rain.png",
+          made.galleryVersion!,
+          "gallery-links.json",
+          "weather-masks/inn-1.png",
+        ]) {
+          rmSync(join(nodeData, "backgrounds", path));
+        }
+        write("backgrounds/inn.png", png(0x25));
+        write("backgrounds/loft.png", png(0x26));
+        write(
+          SCENES,
+          JSON.stringify({ "inn.png": { prompt: "Another inn.", weather: "" }, "loft.png": LOFT }, null, 2),
+        );
+        write(MASKS, JSON.stringify({ "inn.png": "none", "loft.png": "none" }, null, 2));
         rmSync(join(nodeData, "package-data/slurp2/media/m2.png"));
         rmSync(join(nodeData, "package-data/quartermaster"), { recursive: true });
         await stopNode();
@@ -1032,6 +1071,17 @@ try {
         // Professor Mari's pictures: the profile's and the one here, both on her list (#11455).
         assert.equal(phoneAnswers[made.mariUrl!]!.body, sha(png(0x78)));
         assert.equal(phoneAnswers[made.mariUrlHere!]!.body, sha(png(0x7c)));
+        // What is known about the backgrounds: the profile's of the pictures it brought, this install's of the loft.
+        assert.deepEqual(JSON.parse(readOnPhone(phoneBackend, SCENES)), {
+          "inn.png": { prompt: "An inn.", weather: "" },
+          "loft.png": LOFT,
+          "inn--wx-rain.png": RAINY_INN,
+        });
+        assert.deepEqual(JSON.parse(readOnPhone(phoneBackend, MASKS)), { "inn.png": "inn-1.png", "loft.png": "none" });
+        const backgrounds = phoneAnswers["/api/backgrounds/"]!.body as Any[];
+        const versionOf = (filename: string) => backgrounds.find((item) => item.filename === filename)?.versionOf;
+        assert.equal(versionOf("inn--wx-rain.png"), "inn.png");
+        assert.equal(versionOf(made.galleryVersion!), made.pictureUrl);
         assert.equal(phoneAfter.files.get("package-data/slurp2/media/m2.png"), sha(png(0x70)));
         assert.equal(
           phoneAfter.files.get("gallery/slurp2-media/m2.png"),
@@ -1202,11 +1252,12 @@ try {
         importFailing(
           "refused in the middle",
           (backend) => {
-            // Professor Mari's list, which the import writes last, once it has moved every other file into place.
+            // Professor Mari's list, which the import writes last, once every other file is in place and the background
+            // indexes are written.
             let moved = 0;
             backend.refuse = (call) => {
               if (call.startsWith("rename .profile-import-") && call.includes("/staged/")) moved += 1;
-              return call.startsWith("rename ") && call.endsWith(MARI_LIST) && moved === assetCount() - 1;
+              return call.startsWith("rename ") && call.endsWith(MARI_LIST) && moved === assetCount() - JOINED.length;
             };
           },
           () => {
@@ -1215,7 +1266,7 @@ try {
             Object.assign(fsPromises, {
               rename: (from: string, to: string) => {
                 if (isStaged(from)) moved += 1;
-                return to === join(nodeData, ...MARI_LIST.split("/")) && moved === assetCount() - 1
+                return to === join(nodeData, ...MARI_LIST.split("/")) && moved === assetCount() - JOINED.length
                   ? Promise.reject(errnoError("EIO", "i/o error", "rename", from, to))
                   : original(from, to);
               },

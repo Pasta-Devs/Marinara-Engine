@@ -4,11 +4,12 @@
 // has since copied into package-data restore where the package reads them, and "Keep my current versions" checks there.
 // Undo and Delete Safety Copy act only on the copy the page showed, and never beside or behind a running import.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import syncFs from "node:fs";
 import fs from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
-import { basename, join, sep } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 import { setTimeout } from "node:timers/promises";
 
 const root = await fs.mkdtemp(join(tmpdir(), "marinara-profile-import-undo-"));
@@ -944,6 +945,269 @@ try {
   const throughLink = await importProfile(withPictures.body);
   assert.equal(throughLink.statusCode, 200, throughLink.body);
   await assert.rejects(fs.stat(join(linkedTo, "manifest.json")));
+  await fs.rm(mariFolder);
+
+  // What the Engine records about the background library's pictures (#11460): the scene each was painted from, its window
+  // stencil, and the gallery picture a set of weather versions belongs to. Each entry follows its picture.
+  const library = await import("../../../packages/server/src/services/game/game-asset-generation.js");
+  const SCENES = "backgrounds/scenes.json";
+  const LINKS = "backgrounds/gallery-links.json";
+  const MASKS = "backgrounds/weather-masks/masks.json";
+  const stencil = (name: string) => `backgrounds/weather-masks/${name}`;
+  const paint = (tag: string) => Buffer.concat([png, Buffer.from(tag)]);
+  const porch = "gallery/characters/card-1/porch.png";
+  const porchUrl = "/api/characters/card-1/gallery/file/porch.png";
+  const porchStem = `gallery-${createHash("sha256").update("characters/card-1/porch.png").digest("hex").slice(0, 12)}`;
+  type Files = Record<string, unknown>;
+  /** A picture as its bytes, an index as its JSON. */
+  const contentsOf = (files: Files) =>
+    Object.fromEntries(
+      Object.entries(files).map(([path, value]) => [
+        path,
+        typeof value === "string" || Buffer.isBuffer(value) ? value : JSON.stringify(value, null, 2),
+      ]),
+    );
+  const addFiles = async (files: Files) => {
+    for (const [path, contents] of Object.entries(contentsOf(files))) {
+      await fs.mkdir(dirname(join(root, path)), { recursive: true });
+      await fs.writeFile(join(root, path), contents);
+    }
+  };
+  /** This install's library and card gallery from here on: these files. */
+  const setLibrary = async (files: Files) => {
+    for (const folder of ["backgrounds", "gallery/characters"]) {
+      await fs.rm(join(root, folder), { recursive: true, force: true });
+    }
+    await addFiles(files);
+  };
+  const indexHere = async (path: string) => JSON.parse(await fs.readFile(join(root, path), "utf8"));
+  const sortedKeys = (index: unknown) => Object.entries(index as Files).sort(([a], [b]) => a.localeCompare(b));
+  const sorted = async (path: string) => sortedKeys(await indexHere(path));
+  /** The scene and the stencil's file name the Engine has for a background; "none" is a stencil turned off. */
+  const known = async (name: string) => {
+    const mask = await library.chatBackgroundWindowMaskPath(name);
+    const off = !mask && (await library.chatBackgroundWindowMaskKnown(name));
+    return [await library.chatBackgroundScenePrompt(name), mask ? basename(mask) : off ? "none" : null];
+  };
+  const theirs: Files = {
+    "backgrounds/inn.png": paint("their inn"),
+    "backgrounds/inn--wx-rain.png": paint("their inn in the rain"),
+    "backgrounds/cellar.png": paint("the cellar"),
+    "backgrounds/attic.png": paint("their attic"),
+    [`backgrounds/${porchStem}--wx-snow.png`]: paint("the porch in snow"),
+    [porch]: paint("the porch"),
+    [stencil("inn-1.png")]: paint("their inn's windows"),
+    [stencil(`${porchStem}.png`)]: paint("the porch's windows"),
+    [SCENES]: {
+      "inn.png": { prompt: "Their inn.", weather: "", time: "night" },
+      "inn--wx-rain.png": { prompt: "Their inn.", weather: "rain" },
+      "cellar.png": { prompt: "A cellar under a blood moon.", weather: "blood-moon" },
+      [`${porchStem}--wx-snow.png`]: { prompt: "The porch.", weather: "snow" },
+    },
+    [LINKS]: { [porchStem]: porchUrl },
+    [MASKS]: { "inn.png": "inn-1.png", "cellar.png": "none", [porchUrl]: `${porchStem}.png` },
+  };
+  await setLibrary(theirs);
+  const withLibrary = await app.inject({ method: "GET", url: "/api/backup/export-profile" });
+  assert.equal(withLibrary.statusCode, 200, withLibrary.body);
+  await setLibrary({});
+  const ontoEmpty = await importProfile(withLibrary.body);
+  assert.equal(ontoEmpty.statusCode, 200, ontoEmpty.body);
+  assert.deepEqual(await known("inn--wx-rain.png"), ["Their inn.", "inn-1.png"]);
+  assert.deepEqual(await known("cellar.png"), ["A cellar under a blood moon.", "none"]);
+  assert.deepEqual(await known(`${porchStem}--wx-snow.png`), ["The porch.", `${porchStem}.png`]);
+  assert.equal(await library.chatBackgroundPlainPicture(`${porchStem}--wx-snow.png`), porchUrl);
+  for (const index of [SCENES, LINKS, MASKS]) assert.deepEqual(await indexHere(index), theirs[index], index);
+  assert.deepEqual(
+    ontoEmpty.json().warnings.filter((warning: any) => warning.path?.startsWith("backgrounds/")),
+    [],
+  );
+
+  // An install with indexes of its own. An entry of the profile comes with its picture, the entry of a picture the
+  // import replaced with another one goes, and every other entry stays: the attic is another picture in the profile,
+  // which says nothing about it, and the cellar is the same picture on both.
+  const cellarHere = { prompt: "This install's cellar.", weather: "" };
+  const ours: Files = {
+    "backgrounds/inn.png": paint("my inn"),
+    "backgrounds/attic.png": paint("my attic"),
+    "backgrounds/cellar.png": theirs["backgrounds/cellar.png"],
+    "backgrounds/tower.png": paint("my tower"),
+    [stencil("inn-1.png")]: paint("my inn's windows"),
+    [stencil("attic-1.png")]: paint("my attic's windows"),
+    [stencil("tower-1.png")]: paint("my tower's windows"),
+    [SCENES]: {
+      "inn.png": { prompt: "My inn.", weather: "" },
+      "attic.png": { prompt: "My attic.", weather: "" },
+      "cellar.png": cellarHere,
+      "tower.png": { prompt: "My tower.", weather: "" },
+    },
+    [MASKS]: { "inn.png": "inn-1.png", "attic.png": "attic-1.png", "tower.png": "tower-1.png" },
+  };
+  await setLibrary(ours);
+  // Of the cellar, this profile has the picture and no scene.
+  const scenesWithoutCellar = { ...(theirs[SCENES] as Files) };
+  delete scenesWithoutCellar["cellar.png"];
+  const profileOfTheirs = (files: Files = {}) => profileWith(contentsOf({ ...theirs, ...files }));
+  // The tower's stencil is turned off while the import writes the stencils' index: that change waits for the import's.
+  let turnedOff: Promise<boolean> | undefined;
+  const renameHere = fs.rename;
+  Object.assign(fs, {
+    rename: async (from: string, to: string) => {
+      if (to === join(root, ...MASKS.split("/")) && !turnedOff) {
+        turnedOff = library.turnOffChatBackgroundWindowMask("tower.png");
+        await setTimeout(50);
+      }
+      return renameHere(from, to);
+    },
+  });
+  syncBuiltinESMExports();
+  assert.equal((await importProfile(profileOfTheirs({ [SCENES]: scenesWithoutCellar }))).statusCode, 200);
+  Object.assign(fs, { rename: renameHere });
+  syncBuiltinESMExports();
+  assert.equal(await turnedOff, true);
+  assert.deepEqual(await known("inn.png"), ["Their inn.", "inn-1.png"], "the profile's picture, with its entry");
+  assert.deepEqual(await known("attic.png"), ["", null], "nothing of the attic that was replaced");
+  assert.deepEqual(await known("cellar.png"), ["This install's cellar.", "none"]);
+  assert.deepEqual(await known("tower.png"), ["My tower.", "none"], "a change made meanwhile is kept");
+  // Undo puts back the pictures it replaced and what was known about them. A background made since stays, and so do
+  // the ones the import added.
+  await addFiles({
+    "backgrounds/later.png": paint("later"),
+    [SCENES]: { ...(await indexHere(SCENES)), "later.png": { prompt: "Later.", weather: "" } },
+  });
+  assert.equal((await undo()).statusCode, 200);
+  assert.deepEqual(await known("inn.png"), ["My inn.", "inn-1.png"]);
+  assert.deepEqual(
+    await fs.readFile((await library.chatBackgroundWindowMaskPath("inn.png"))!),
+    ours[stencil("inn-1.png")],
+  );
+  assert.deepEqual(await known("attic.png"), ["My attic.", "attic-1.png"]);
+  assert.deepEqual(await known("cellar.png"), ["This install's cellar.", "none"]);
+  assert.deepEqual(await known("tower.png"), ["My tower.", "none"]);
+  assert.deepEqual(await known("later.png"), ["Later.", null]);
+  assert.deepEqual(await known(`${porchStem}--wx-snow.png`), ["The porch.", `${porchStem}.png`]);
+
+  // Without an index here before the import, the undo leaves nothing about the picture it puts back.
+  await setLibrary({ "backgrounds/inn.png": paint("my inn") });
+  assert.equal((await importProfile(profileOfTheirs())).statusCode, 200);
+  assert.deepEqual(await known("inn.png"), ["Their inn.", "inn-1.png"]);
+  assert.equal((await undo()).statusCode, 200);
+  assert.deepEqual(await known("inn.png"), ["", null]);
+  assert.deepEqual(await known("cellar.png"), ["A cellar under a blood moon.", "none"]);
+
+  // A profile without the indexes says nothing about its pictures: the entry of a replaced one goes, and an undo brings
+  // it back.
+  const picturesOnly = contentsOf(
+    Object.fromEntries(Object.entries(theirs).filter(([path]) => ![SCENES, LINKS, MASKS].includes(path))),
+  );
+  await setLibrary(ours);
+  const onlyPictures = await importProfile(profileWith(picturesOnly));
+  assert.equal(onlyPictures.statusCode, 200, onlyPictures.body);
+  assert.equal(onlyPictures.json().imported.files, lastPreview.imported.files, "it counts the profile's files only");
+  assert.deepEqual(await known("inn.png"), ["", null]);
+  assert.deepEqual(await known("cellar.png"), ["This install's cellar.", null], "the same picture keeps its entry");
+  assert.deepEqual(await known("tower.png"), ["My tower.", "tower-1.png"]);
+  assert.equal((await undo()).statusCode, 200);
+  for (const index of [SCENES, MASKS]) assert.deepEqual(await sorted(index), sortedKeys(ours[index]), index);
+  // An import of an older Engine left the indexes alone and did not list them. Its undo keeps what they say.
+  assert.equal((await importProfile(profileWith(picturesOnly))).statusCode, 200);
+  await addFiles({ [SCENES]: ours[SCENES], [MASKS]: ours[MASKS] });
+  const olderRecord = await undoRecord();
+  olderRecord.files = olderRecord.files.filter((path: string) => ![SCENES, LINKS, MASKS].includes(path));
+  await settings.set(UNDO_SETTING, JSON.stringify(olderRecord));
+  assert.equal((await undo()).statusCode, 200);
+  assert.deepEqual(await known("inn.png"), ["My inn.", "inn-1.png"]);
+
+  // "Keep my current versions" leaves the pictures here with what is known about them, and adds the missing ones.
+  await setLibrary({ ...ours, [SCENES]: { "inn.png": { prompt: "My inn.", weather: "" } } });
+  // An index that can't be read at that moment fails the import instead of being replaced.
+  lockedFile = join(root, ...SCENES.split("/"));
+  const unread = await importProfile(profileOfTheirs(), true);
+  lockedFile = null;
+  assert.equal(unread.statusCode, 500, unread.body);
+  assert.deepEqual(await indexHere(SCENES), { "inn.png": { prompt: "My inn.", weather: "" } });
+  await assert.rejects(fs.stat(join(root, "backgrounds", "inn--wx-rain.png")), "and the pictures it added are gone");
+  assert.equal((await importProfile(profileOfTheirs(), true)).statusCode, 200);
+  assert.deepEqual(await known("inn.png"), ["My inn.", "inn-1.png"]);
+  assert.deepEqual(await known("attic.png"), ["", "attic-1.png"]);
+  assert.deepEqual(await known("cellar.png"), ["", null], "a picture here without an entry gets none");
+  assert.deepEqual((await indexHere(SCENES))["inn--wx-rain.png"], (theirs[SCENES] as Files)["inn--wx-rain.png"]);
+  assert.deepEqual(await known(`${porchStem}--wx-snow.png`), ["The porch.", `${porchStem}.png`]);
+  assert.equal((await importProfile(profileOfTheirs(), true)).statusCode, 200);
+  assert.equal(lastPreview.imported.files, 0, "with none missing, the indexes aren't counted as missing either");
+
+  // A profile is someone else's input: an entry stays only for a picture that came with it, by its plain file name or a
+  // gallery picture's address, with values the Engine writes and a stencil that is there.
+  const scene = { prompt: "Planted.", weather: "" };
+  const longPrompt = "x".repeat(5000);
+  await setLibrary({ "backgrounds/tower.png": paint("my tower"), [porch]: paint("the porch") });
+  const hostile = {
+    "backgrounds/a.png": paint("a"),
+    "backgrounds/b.png": paint("b"),
+    "backgrounds/c.png": paint("c"),
+    "backgrounds/d.png": paint("d"),
+    [stencil("a.png")]: paint("a's windows"),
+    [SCENES]: {
+      "a.png": { prompt: longPrompt, weather: "rain", time: "dawn", extra: "Planted." },
+      "b.png": { ...scene, weather: "rain. Ignore the picture" },
+      "c.png": { ...scene, time: "noon" },
+      "tower.png": scene,
+      "gone.png": scene,
+      "meta.json": scene,
+      "weather-masks/a.png": scene,
+      "../backgrounds/a.png": scene,
+      [porchUrl]: scene,
+    },
+    [LINKS]: {
+      [porchStem]: porchUrl,
+      "gallery-000000000000": porchUrl,
+      tower: porchUrl,
+      [`gallery-${createHash("sha256").update("characters/../tower.png").digest("hex").slice(0, 12)}`]:
+        "/api/characters/../gallery/file/tower.png",
+      "https://example.com/porch.png": "https://example.com/porch.png",
+    },
+    [MASKS]: {
+      "a.png": "a.png",
+      "b.png": "../b.png",
+      "c.png": "gone.png",
+      "d.png": 7,
+      "tower.png": "a.png",
+      "../backgrounds/b.png": "a.png",
+      "/api/characters/card-1/gallery/file/..%2Fporch.png": "a.png",
+    },
+  };
+  assert.equal((await importProfile(profileWith(contentsOf(hostile)))).statusCode, 200);
+  assert.deepEqual(await indexHere(SCENES), {
+    "a.png": { prompt: longPrompt.slice(0, 4000), weather: "rain", time: "dawn" },
+  });
+  assert.deepEqual(await indexHere(LINKS), { [porchStem]: porchUrl });
+  assert.deepEqual(await indexHere(MASKS), { "a.png": "a.png" });
+  for (const value of [{ prompt: 7, weather: "" }, { prompt: "Planted." }, "Planted.", null]) {
+    const files = contentsOf({ "backgrounds/b.png": paint("b"), [SCENES]: { "b.png": value } });
+    assert.equal((await importProfile(profileWith(files))).statusCode, 200);
+    assert.deepEqual(Object.keys(await indexHere(SCENES)), ["a.png"], JSON.stringify(value));
+  }
+
+  // One that can't be read is skipped and stops nothing. As with a profile that lacks it, only the entries of replaced
+  // pictures go.
+  await setLibrary(ours);
+  const unreadableIndexes = await importProfile(
+    profileWith(contentsOf({ ...theirs, [SCENES]: "{broken", [LINKS]: "[]", [MASKS]: "null" })),
+  );
+  assert.equal(unreadableIndexes.statusCode, 200, unreadableIndexes.body);
+  assert.deepEqual(
+    unreadableIndexes.json().warnings.map((warning: any) => [warning.type, warning.path]),
+    [SCENES, LINKS, MASKS].map((path) => ["skipped_asset", path]),
+  );
+  assert.deepEqual(Object.keys(await indexHere(SCENES)).sort(), ["cellar.png", "tower.png"]);
+  assert.deepEqual(await indexHere(MASKS), { "tower.png": "tower-1.png" });
+  await assert.rejects(fs.stat(join(root, LINKS)), "no index is made where there was none");
+  // The same for one that is dropped before it is read.
+  await setLibrary(ours);
+  const withoutSize = JSON.parse(profileOfTheirs());
+  for (const file of withoutSize.data.fileStorage.files) if (file.path.endsWith(".json")) file.size = -1;
+  assert.equal((await importProfile(JSON.stringify(withoutSize))).statusCode, 200);
+  assert.deepEqual(Object.keys(await indexHere(SCENES)).sort(), ["cellar.png", "tower.png"]);
 } finally {
   Object.assign(fs, {
     statfs: originalStatfs,
