@@ -24,7 +24,7 @@ Some steps also open the matching panel or tab for you. For example, the **Conne
 
 Click **Next** to go to the next card. On the last step, the button reads **Get Started**.
 
-On a phone or other narrow screen, each card shows centered below the top bar. There is no pulsing ring. Panels still open, as full-screen overlays.
+On a phone or other narrow screen, each card shows centered below the top bar. A ring marks the button here too. For **Chats** and the panels, that is the **More** button (three lines) in the top bar, because its menu opens them there. Panels still open, as full-screen overlays.
 
 ## Reference: the 19 steps
 
