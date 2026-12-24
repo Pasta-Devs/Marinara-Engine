@@ -902,8 +902,10 @@ screenshot("1-app-page");
 step("a lookup that outlives its page's hello is answered to nobody, though the next page's ids start at 1 again");
 {
   // The page says hello twice over the web view's object, which looks to the app like a page loaded again that got the
-  // same reply proxy. The lookup is still going at the second hello: it needs the network, and the hello does not.
-  const [first, second] = [`nx-a-${Date.now()}.example.com`, `nx-b-${Date.now()}.example.com`];
+  // same reply proxy. The lookup is still going at the second hello: it needs the network, and the hello does not. Both
+  // pages ask for one name: Android's resolver keeps the second question until the first has its answer, so the second
+  // answer says that the first lookup has ended, and a second later its own answer would have come.
+  const name = JSON.stringify(`nx-twice-${Date.now()}.example.com`);
   const heard = await page.run(`new Promise((resolve) => {
     const heard = [];
     const say = (message) => marinaraHostHttp.postMessage(JSON.stringify(message));
@@ -911,17 +913,21 @@ step("a lookup that outlives its page's hello is answered to nobody, though the 
       const { t, id } = JSON.parse(data);
       heard.push(id === undefined ? t : t + " " + id);
       if (id !== 2) return;
-      marinaraHostHttp.removeEventListener("message", listen);
-      resolve(heard);
+      setTimeout(() => {
+        marinaraHostHttp.removeEventListener("message", listen);
+        resolve(heard);
+      }, 1000);
     };
     marinaraHostHttp.addEventListener("message", listen);
     say({ t: "hello" });
-    say({ t: "resolve", id: 1, name: ${JSON.stringify(first)} });
+    say({ t: "resolve", id: 1, name: ${name} });
     say({ t: "hello" });
-    setTimeout(() => say({ t: "resolve", id: 2, name: ${JSON.stringify(second)} }), 3000);
+    say({ t: "resolve", id: 2, name: ${name} });
   })`);
   note(`the page heard: ${heard.join(", ")}`);
-  assert.deepEqual(heard, ["ready", "ready", "addresses 2"], "only the second page's question was answered");
+  // An answer from before the second hello went to the page that asked.
+  const second = heard.slice(heard.lastIndexOf("ready"));
+  assert.deepEqual(second, ["ready", "addresses 2"], "the second page was answered its own question alone");
 }
 
 // 18. Who can reach it
