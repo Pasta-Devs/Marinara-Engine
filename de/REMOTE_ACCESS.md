@@ -372,9 +372,11 @@ So öffnest du Marinara vom Handy oder Tablet im selben Netzwerk:
 
 1. Achte darauf, dass der Server mit `HOST=0.0.0.0` in der `.env` auf allen Schnittstellen lauscht.
 2. Richte eine Anmeldung ein (Option 1 oben). Vom Handy aus kannst du das auf der Seite tun, die dich blockiert, mit dem Einrichtungscode aus dem Server-Log.
-3. Ermittle die lokale IP-Adresse des Server-Rechners (zum Beispiel `192.168.1.50`).
-4. Öffne auf dem Handy `http://192.168.1.50:7860` im Browser. Der Standard-Port ist `7860`.
+3. Gehe auf dem Rechner, auf dem Marinara läuft, zu **Settings → Advanced → Access**. Unter **Open on a phone or tablet** (auf dem Handy oder Tablet öffnen) siehst du die Adresse und einen QR-Code dazu, zum Beispiel `http://192.168.1.50:7860`. Werden mehrere Adressen angezeigt, wähle die für das Netzwerk, in dem dein Handy ist.
+4. Scanne den QR-Code auf dem Handy mit der Kamera oder öffne die Adresse im Browser.
 5. Melde dich mit Benutzername und Passwort an.
+
+In Docker kann Marinara die Adresse des Rechners nicht sehen, deshalb zeigt **Access** weder Adresse noch QR-Code. Veröffentliche zuerst den Port (siehe [Marinara von einem anderen Gerät öffnen](installation/containers.md#open-marinara-from-another-device)). Suche dann in den Netzwerkeinstellungen des Rechners seine lokale IP-Adresse, zum Beispiel `192.168.1.50`. Öffne auf dem Handy `http://192.168.1.50:7860` im Browser. Der Standard-Port ist `7860`.
 
 Lädt die Seite gar nicht, ist der Server vermutlich nicht erreichbar. Prüfe `HOST=0.0.0.0` und den Wert von `PORT`. Kommt stattdessen ein 403, ist dein Gerät zwar erreichbar, aber noch nicht zugelassen. Sieh die gewählte Option oben noch einmal durch.
 

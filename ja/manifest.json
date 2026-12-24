@@ -1,6 +1,6 @@
 {
   "language": "ja",
-  "sourceCommit": "81c80850a44f1ef6fe8f0083149f9d6a80688703",
+  "sourceCommit": "d0200f438772294a94c514104ef228c464160b75",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -19,8 +19,8 @@
     },
     {
       "path": "REMOTE_ACCESS.md",
-      "sha256": "be603a74563aacf8059283d6963c9b772ccc0c0eb5509e4554e6c9d36a52965f",
-      "bytes": 49442
+      "sha256": "df64c6ac68194248ac474b9e778e08fa02513bdd6d1c66b5f2f97c81013220fd",
+      "bytes": 50293
     },
     {
       "path": "TROUBLESHOOTING.md",
