@@ -3,10 +3,11 @@
 // Request, Response), so a native build can keep the same calls over its own storage.
 import { createHash } from "node:crypto";
 import { createReadStream, type Stats } from "node:fs";
-import { link, mkdir, readdir, rm, utimes, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { safeRelativeAssetParts } from "../services/import/profile-import-assets.js";
 import { ProfileImportRequestError } from "../services/import/profile-import-errors.js";
+import { keepFileTimes, publishFile } from "./adopted-file.js";
 import { temporaryPathFor, writeFileAtomic } from "./atomic-write.js";
 import { resolveInside } from "../utils/security.js";
 import { sha256Hex } from "../utils/sha256.js";
@@ -341,12 +342,12 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
         const staged = restored ? temporaryPathFor(join(dirname(adoptionsPath), "adopted")) : target;
         try {
           await writeFile(staged, data, { flag: "wx" });
-          await utimes(staged, source.stats.atime, source.stats.mtime);
+          await keepFileTimes(staged, source.stats);
           const copy = await readFileBytes(staged);
           if (copy.byteLength !== data.byteLength || sha256Hex(copy) !== hash) {
             throw new Error(`The copy of ${folder}/${source.path} does not match the original`);
           }
-          if (restored) await link(staged, target);
+          if (restored) await publishFile(staged, target);
           added.push(target);
         } finally {
           if (restored) await rm(staged, { force: true });
