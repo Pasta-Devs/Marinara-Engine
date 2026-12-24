@@ -522,14 +522,18 @@ test("the core's page reloaded on the same files finds the chat, and the interfa
 
 test("a request time limit changed in Settings is saved, and is there after the core starts again", async () => {
   step = "limits";
+  // The button opens Settings and closes it again.
+  const settings = ui.getByRole("button", { name: /^Settings/u }).first();
+  const search = ui.getByRole("searchbox", { name: "Search all settings", exact: true });
   const limit = ui.getByRole("textbox", { name: "Text generation", exact: true });
   const openLimits = async () => {
-    await ui
-      .getByRole("button", { name: /^Settings/u })
-      .first()
-      .click();
-    await ui.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("request timeouts");
+    await settings.click();
+    await search.fill("request timeouts");
     await ui.getByRole("button", { name: /Advanced › Request timeouts/u }).click();
+  };
+  const closeSettings = async () => {
+    await settings.click();
+    await expect(limit).toBeHidden();
   };
   await openLimits();
   await expect(limit).toHaveValue("300");
@@ -537,17 +541,18 @@ test("a request time limit changed in Settings is saved, and is there after the 
   await limit.blur();
   await ui.getByRole("button", { name: "Save timeouts", exact: true }).click();
   await expect(ui.getByText(/^Timeouts saved\. Close the app and open it again/u)).toBeVisible();
+  await closeSettings();
   expect(unknownProblems(["limits"])).toEqual([]);
 
   step = "limits restart";
   const left = now();
   await core.reload();
   await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready/u);
-  // Read from the core again, not from what the page remembers.
+  // Loaded again, so that the limit comes from the core and not from what the page remembers.
   await ui.reload();
   await openLimits();
   await expect(limit).toHaveValue("1234");
-  await ui.getByRole("button", { name: "Home", exact: true }).first().click();
+  await closeSettings();
   expect(problemsButReadsCutOff("limits restart", left)).toEqual([]);
 });
 
