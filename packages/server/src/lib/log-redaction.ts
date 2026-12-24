@@ -27,6 +27,9 @@ export const LOG_REDACT_PATHS = CREDENTIAL_FIELDS.flatMap((name) => {
 });
 
 const SECRET_TEXT_PATTERNS: Array<[RegExp, string]> = [
+  // A header value that Node's fetch or Safari refuses, quoted whole. It holds a line break, where the shapes below stop.
+  [/(Headers\.\w+: ").*(" is an invalid header value)/gsu, "$1[redacted]$2"],
+  [/(Header '[^']*' has invalid value: ').*'/gsu, "$1[redacted]'"],
   // Bearer / Basic credentials in a header echoed into text.
   [/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{12,}/gu, "$1 [redacted]"],
   // Common provider key shapes: OpenAI/Anthropic/OpenRouter (sk-...), Google (AIza...), xAI, Groq, Hugging Face.

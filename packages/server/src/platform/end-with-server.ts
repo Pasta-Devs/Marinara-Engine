@@ -6,13 +6,36 @@ const END_PROCESS = 'kill -KILL "$1"';
 // is left to take it. The limit is for a process that the system cannot end.
 const END_GROUP = 'n=0; while kill -KILL "$1" && [ $n -lt 100 ]; do n=$((n+1)); /bin/sleep 0.01; done';
 
-function groupRuns(leader: number) {
+/** Whether a process still runs in the group that `leader` started. */
+export function groupRuns(leader: number) {
   try {
     process.kill(-leader, 0);
     return true;
   } catch {
     return false;
   }
+}
+
+/**
+ * END_GROUP for a server that still runs: on macOS, ends the group that `leader` started and resolves to true once none
+ * of its processes runs, or to false when one still does after 100 tries, which take about a second. It does not block
+ * between tries: the leader can be a child of this process, which then has to collect it.
+ *
+ * The system refuses the signal when the group is empty or holds only processes that have ended, and that try is the
+ * last. While anything is in the group, nobody else gets its number. So only the last try can come after the group is
+ * gone, by 10 ms or so, and it reaches a stranger only if the system's process counter comes round to this very number
+ * in that time.
+ */
+export async function endGroup(leader: number): Promise<boolean> {
+  for (let tries = 0; tries <= 100; tries++) {
+    try {
+      process.kill(-leader, "SIGKILL");
+    } catch {
+      return true;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  return false;
 }
 
 /**

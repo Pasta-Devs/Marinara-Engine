@@ -801,6 +801,21 @@ function processesNaming(mark: string) {
   });
 }
 
+/** Ends what `ps` shows with one of `marks`, and the `group` such a process was started in. */
+function endProcesses(marks: string[], group?: number) {
+  const left = () => marks.flatMap((mark) => processesNaming(mark).map(({ pid }) => pid));
+  // Repeated, because one that forks can start another before it ends.
+  for (let pids = left(); pids.length > 0; pids = left()) {
+    for (const pid of group ? [-group, ...pids] : pids) {
+      try {
+        process.kill(pid, "SIGKILL");
+      } catch {
+        /* ended since ps ran */
+      }
+    }
+  }
+}
+
 /**
  * Starts `source` in a stand-in server, waits until each mark's processes are as `started` says, kills the server and
  * expects every one of them to be gone soon after.
@@ -828,17 +843,7 @@ async function assertEndsWithServer(
       console.log(`   gone at most ${Date.now() - killedAt} ms after the server`);
     });
   } finally {
-    // Repeated, because one that forks can start another before it ends.
-    const left = () => marks.flatMap(({ mark }) => processesNaming(mark));
-    for (let processes = left(); processes.length > 0; processes = left()) {
-      for (const { pid } of processes) {
-        try {
-          process.kill(pid, "SIGKILL");
-        } catch {
-          /* ended since ps ran */
-        }
-      }
-    }
+    endProcesses(marks.map(({ mark }) => mark));
   }
 }
 
@@ -923,6 +928,56 @@ try {
           void runTransform();`,
           [{ mark: transform, started: (processes) => processes.length > 0 }],
         );
+      },
+    },
+    {
+      name: "a background job that keeps starting processes ends with the clean-up after its command (#11491)",
+      run: async () => {
+        if (!status.available || status.backend !== "macos-seatbelt") {
+          console.log("   skipped: only macOS ends a command's group with signals, which can miss one being started");
+          return;
+        }
+        const run = async (command: string) => {
+          const sandboxed = await spawnWorkspaceSandboxedShell({
+            command,
+            workspaceRoot: guardWorkspace,
+            env: process.env,
+          });
+          await new Promise((resolve) => sandboxed.child.once("close", resolve));
+          return { cleanup: sandboxed.cleanup, group: sandboxed.child.pid! };
+        };
+
+        // Each process is ended before the next one starts, so there is one at a time and the job is nearly always in
+        // the middle of starting one.
+        const mark = `sleep 120.4${process.pid}${Date.now()}`;
+        const left: string[][] = [];
+        for (let round = 0; round < 10; round++) {
+          const { cleanup, group } = await run(
+            `(while [ $SECONDS -lt 20 ]; do ${mark} & kill $!; done) >/dev/null 2>&1 & true`,
+          );
+          try {
+            assert.notEqual(processesNaming(mark).length, 0, "the job outlives its command");
+            await cleanup();
+            left.push(processesNaming(mark).map(({ args }) => args.slice(-120)));
+          } finally {
+            endProcesses([mark], group);
+          }
+        }
+        assert.deepEqual(left, Array(10).fill([]), "nothing of the job is left after the clean-up, in 10 runs");
+
+        // The number of a group that has ended can go to a new process, which must not get a signal.
+        const { cleanup, group } = await run("true");
+        const kill = mock.method(process, "kill");
+        try {
+          await cleanup();
+          assert.deepEqual(
+            kill.mock.calls.map((call) => call.arguments).filter(([pid]) => pid === -group),
+            [],
+            "the clean-up signals no group that ended with its command",
+          );
+        } finally {
+          kill.mock.restore();
+        }
       },
     },
     {

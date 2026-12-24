@@ -52,7 +52,7 @@ import { getCssBackgroundStyle } from "../../lib/css-colors";
 import { resolveFeatureAgentPackage } from "../../lib/feature-agent-package";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { isIosWebKitBrowser } from "../../lib/generation-stream-policy";
-import { isTypingTarget } from "../../lib/keyboard-shortcuts";
+import { deepActiveElement, isTypingTarget } from "../../lib/keyboard-shortcuts";
 import { cn } from "../../lib/utils";
 import { floatDockInsets, floatDockOrder, type FloatDocks } from "../../lib/snap-dock-layout";
 import { MARI_DOCK_ID } from "../../lib/mari-float-layout";
@@ -248,13 +248,6 @@ function readVisibleElementRect(element: HTMLElement) {
   const rect = element.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0 || window.getComputedStyle(element).display === "none") return null;
   return rect;
-}
-
-/** The focused element, looking inside open shadow roots (a field in one leaves its host as document.activeElement). */
-function deepActiveElement(): Element | null {
-  let active = document.activeElement;
-  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
-  return active;
 }
 
 function getViewportWidth() {

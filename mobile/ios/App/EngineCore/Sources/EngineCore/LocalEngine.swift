@@ -37,7 +37,7 @@ public struct EngineFiles {
 ///   put engine.coreView in the window, under the interface, and leave it there
 ///   engine.start(), and engine.onState hears "ready"
 ///   show `engine` in a view that takes an InterfaceHost; another one may follow when that is gone
-///   engine.flush { ... } when the app leaves the foreground
+///   engine.flush { ... } when the app leaves the foreground, and stays with it while engine.sinceWork is small
 @available(iOS 17.4, macOS 14.4, *)
 @MainActor
 public final class LocalEngine: InterfaceHost {
@@ -57,6 +57,7 @@ public final class LocalEngine: InterfaceHost {
     /// mobile/core/ios-interface.js.
     private let script: String
     private let note: (String) -> Void
+    private let plugins: [CorePlugin]
     private var ends: [Date] = []
     private var starts = 0
     /// How often the core's page went and started again: what was asked of the one before has failed.
@@ -77,8 +78,8 @@ public final class LocalEngine: InterfaceHost {
               let script = try? String(contentsOf: files.core.appendingPathComponent("ios-interface.js"), encoding: .utf8),
               let key = Self.newKey()
         else { return nil }
-        (self.note, self.script) = (note, script)
-        page = CorePage(folder: files.core, plugins: plugins + [relay], note: note)
+        (self.note, self.script, self.plugins) = (note, script, plugins + [relay])
+        page = CorePage(folder: files.core, plugins: self.plugins, note: note)
         scheme = InterfaceScheme(
             key: key, files: interface, relay: relay, cookies: CookieJar(file: files.cookies), note: note)
         page.onEnded = { [weak self] in self?.restart("its process ended") }
@@ -118,6 +119,12 @@ public final class LocalEngine: InterfaceHost {
         note("The Engine on this phone starts")
         starts += 1
         page.load()
+    }
+
+    /// The seconds since the core last had something in hand that breaks off when iOS stops the app: a request of its own to
+    /// a provider or another site, or one of the interface's that can change something. 0 while it has.
+    public var sinceWork: TimeInterval {
+        max(0, -(plugins.map(\.workedAt).max() ?? .distantPast).timeIntervalSinceNow)
     }
 
     /// Writes every pending save, and says what the storage refused, or nil.
@@ -182,6 +189,8 @@ public final class LocalEngine: InterfaceHost {
     public func attach(to configuration: WKWebViewConfiguration) {
         let detached = detached
         configuration.setURLSchemeHandler(scheme, forURLScheme: InterfaceScheme.name)
+        // Its script asks for the next reply of a chapter.
+        CorePage.runOn(configuration)
         let scripts = configuration.userContentController
         for source in ["window.\(InterfaceScheme.keyName) = '\(scheme.key)'", script] {
             scripts.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))

@@ -33,6 +33,7 @@ public final class CorePage: NSObject, WKNavigationDelegate {
         scheme = CoreScheme(folder: folder, plugins: plugins, note: note)
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
+        Self.runOn(configuration)
         configuration.setURLSchemeHandler(scheme, forURLScheme: CoreScheme.name)
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init()
@@ -84,6 +85,14 @@ public final class CorePage: NSObject, WKNavigationDelegate {
     public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         note("The core page's process ended")
         if let onEnded { onEnded() } else { load() }
+    }
+
+    /// Lets a page with this configuration run as long as the app does. Otherwise WebKit has iOS stop its process two seconds
+    /// after the app left the screen, whatever time the app was given, and with it the reply the core waits for
+    /// (BackgroundWork in the app). Once the app stops, its pages stop too. WebKit reads this only when it makes the web
+    /// view.
+    static func runOn(_ configuration: WKWebViewConfiguration) {
+        configuration.preferences.inactiveSchedulingPolicy = .none
     }
 
     /// Ends the page for good: nothing it still asks for is answered.

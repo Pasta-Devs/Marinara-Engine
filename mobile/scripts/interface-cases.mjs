@@ -57,8 +57,9 @@ export const spread = (times) => {
  * An OpenAI-compatible provider on this machine. The tag that comes last in the last user message decides the reply
  * (the Engine joins the user messages that got no reply, so a chat's cancelled turns come before the new one).
  * "[pieces]": 20 pieces 200 ms apart, each " p<index>@<ms since 1970>;". "[endless]": a piece every 150 ms until the
- * core leaves. "[late]": a piece, and 150 ms later "the last piece" alone. "[long]": 2,048 pieces of 2 KiB as fast as
- * the core takes them, whose SHA-256 the call keeps. Anything else: "ok".
+ * core leaves. "[for 45]": a piece every 250 ms for 45 seconds, as "[pieces]" has them, then "the end of 45 s". "[late]": a
+ * piece, and 150 ms later "the last piece" alone. "[long]": 2,048 pieces of 2 KiB as fast as the core takes them, whose
+ * SHA-256 the call keeps. Anything else: "ok".
  */
 export async function startProvider() {
   /** @typedef {{ prompt: string, startedAt: number, sent: number[], closedAt: number | null, finished: boolean, sha256?: string }} Call */
@@ -97,7 +98,8 @@ export async function startProvider() {
       `data: ${JSON.stringify({ choices: [{ index: 0, delta: finish ? {} : { content }, finish_reason: finish ? "stop" : null }] })}\n\n`;
     response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
     response.flushHeaders();
-    const tag = ["[endless]", "[pieces]", "[late]", "[long]"]
+    const seconds = Number(/.*\[for (\d+)\]/su.exec(call.prompt)?.[1]);
+    const tag = ["[endless]", "[pieces]", "[late]", "[long]", `[for ${seconds}]`]
       .map((one) => ({ one, at: call.prompt.lastIndexOf(one) }))
       .reduce((last, next) => (next.at > last.at ? next : last), { one: "", at: -1 }).one;
     if (tag === "[endless]") {
@@ -116,6 +118,15 @@ export async function startProvider() {
         call.sent.push(at);
         response.write(event(` p${index}@${at};`));
       }
+    } else if (tag === `[for ${seconds}]`) {
+      const started = Date.now();
+      for (let index = 0; index < seconds * 4 && !response.destroyed; index += 1) {
+        await sleep(started + 250 * index - Date.now());
+        const at = Date.now();
+        call.sent.push(at);
+        response.write(event(` p${index}@${at};`));
+      }
+      response.write(event(` the end of ${seconds} s`));
     } else if (tag === "[late]") {
       response.write(event("a piece, then "));
       await sleep(150);
@@ -185,7 +196,7 @@ export const STREAM = `window.qcStream = async (chatId, userMessage) => {
   });
   const reader = answer.body.getReader();
   const decoder = new TextDecoder();
-  let left = "", text = "";
+  let left = "", text = "", interrupted = false;
   const pieces = [];
   for (;;) {
     const { done, value } = await reader.read();
@@ -197,11 +208,12 @@ export const STREAM = `window.qcStream = async (chatId, userMessage) => {
       try {
         const event = JSON.parse(data);
         if (event.type === "token") text += event.data;
+        if (event.type === "reply_interrupted") interrupted = true;
       } catch {}
     }
     for (const [, index, sent] of text.matchAll(/p(\\d+)@(\\d+);/g)) pieces[index] ??= { sent: Number(sent), at };
   }
-  return { status: answer.status, started, ended: Date.now(), pieces };
+  return { status: answer.status, started, ended: Date.now(), pieces, interrupted, last: text.slice(-40) };
 }, true`;
 
 /** A request of the page's own to the Engine, as JSON. @param {Page} page @param {string} method @param {string} path @param {unknown} [body] */

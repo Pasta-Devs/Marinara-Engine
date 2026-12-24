@@ -21,9 +21,21 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         #endif
     }
 
-    func sceneDidEnterBackground(_ scene: UIScene) {
-        (window?.rootViewController as? MainViewController)?.enteredBackground()
+    // The Engine on this phone finishes what it has in hand while the app is off the screen (BackgroundWork).
+
+    func sceneWillResignActive(_ scene: UIScene) {
+        if #available(iOS 17.4, *) { backgroundWork?.willLeave() }
     }
+
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        if #available(iOS 17.4, *) { backgroundWork?.left() }
+    }
+
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        if #available(iOS 17.4, *) { backgroundWork?.cameBack() }
+    }
+
+    private var backgroundWork: BackgroundWork? { (window?.rootViewController as? MainViewController)?.backgroundWork }
 
     /// iOS takes the window away when the person closes the app, and may do so in the background and make another one later.
     /// The core on this phone writes its saves and stops: the next one's files are the same.

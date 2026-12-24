@@ -140,10 +140,12 @@ final class MainViewController: UIViewController {
     // MARK: The Engine on this phone
 
     @available(iOS 17.4, *)
-    private var phone: LocalEngine? {
+    private(set) var phone: LocalEngine? {
         get { running as? LocalEngine }
         set { running = newValue }
     }
+    /// What lets it finish a reply while the app is off the screen.
+    private(set) lazy var backgroundWork = BackgroundWork(main: self)
 
     /// Starts the Engine on this phone, and shows its interface in place of the connect screen once it is ready. `done`
     /// hears nil then, or why it did not start. One that still runs from before (Change server leaves it running) is used
@@ -252,21 +254,6 @@ final class MainViewController: UIViewController {
         show(interface)
     }
     #endif
-
-    /// The app is in the background, where iOS stops it seconds later: the core on this phone writes its last changes.
-    func enteredBackground() {
-        guard #available(iOS 17.4, *), let phone else { return }
-        var task = UIBackgroundTaskIdentifier.invalid
-        let end = {
-            UIApplication.shared.endBackgroundTask(task)
-            task = .invalid
-        }
-        task = UIApplication.shared.beginBackgroundTask(expirationHandler: end)
-        phone.flush { error in
-            if let error { Trace.note("The core could not write its last changes: \(error)") }
-            end()
-        }
-    }
 
     /// Puts the core's page in the window, below the interface, in the place of one before it. WebKit freezes the timers
     /// of a page that is in no window. Nobody sees it, touches it or hears it from VoiceOver.
