@@ -383,7 +383,7 @@ test("a change that waits on you is brought into view in a chat you switched to"
   request,
 }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "The status handling is the same on mobile.");
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   // #10139: an idle status poll keeps the status object it has. The first poll after a chat switch must still give
   // the review list a new identity, or the switched-to chat's first waiting review is read as one it already had.
   const chats: string[] = [];
@@ -461,24 +461,34 @@ test("a change that waits on you is brought into view in a chat you switched to"
     await expect.poll(focusInCard).toBe(true);
 
     // The card asked for takes it, not a newer one. While she works her cards are hidden, so the one opened from
-    // Changes is not there yet, and the newer one comes up with it when she is done.
-    latestRun = { id: "e2e-run", chatId: otherId, startedAt: Date.now(), finishedAt: null, outcome: "running" };
-    await expect(card).toBeHidden({ timeout: 20_000 });
-    let endRun = () => {};
-    topBarAnswers = new Promise((resolve) => (endRun = resolve));
-    await page.waitForRequest((sent) => sent.url().endsWith("/api/professor-mari/workspace/status"));
-    latestRun = null;
-    pendingApprovals = [...pendingApprovals, waitingInstall("e2e-newer-review")];
-    await omnibar.getByRole("tab", { name: /^Changes/ }).click();
-    const listed = page.waitForResponse((response) => response.url().includes("/professor-mari/workspace/status?"));
-    await mariPane.getByRole("button", { name: "Answer in chat" }).last().click();
+    // Changes is not there yet, and a newer one comes up with it when she is done, after the jump's three seconds too.
+    // Asked for and gone by then (answered elsewhere): the newer one has its turn.
+    const firstButton = (id: string) => page.locator(`#mari-workspace-review-${id}`).getByRole("button").first();
+    for (const gone of [false, true]) {
+      latestRun = { id: "e2e-run", chatId: otherId, startedAt: Date.now(), finishedAt: null, outcome: "running" };
+      await expect(card).toBeHidden({ timeout: 20_000 });
+      let endRun = () => {};
+      topBarAnswers = new Promise((resolve) => (endRun = resolve));
+      await page.waitForRequest((sent) => sent.url().endsWith("/api/professor-mari/workspace/status"));
+      latestRun = null;
+      await omnibar.getByRole("tab", { name: /^Changes/ }).click();
+      await mariPane.getByRole("button", { name: "Answer in chat" }).last().click();
+      const newer = gone ? "e2e-newest-review" : "e2e-newer-review";
+      pendingApprovals = [...pendingApprovals.slice(gone ? 1 : 0), waitingInstall(newer)];
+      await expect(async () => {
+        const listed = page.waitForResponse(
+          async (response) => response.url().includes("/workspace/status?") && (await response.text()).includes(newer),
+          { timeout: 1_000 },
+        );
+        await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+        await listed;
+      }).toPass({ timeout: 5_000 });
+      if (!gone) await page.waitForTimeout(3_100);
+      endRun();
+      await expect(firstButton(newer)).toBeVisible();
+      await expect(firstButton(gone ? newer : "e2e-switch-review")).toBeFocused();
+    }
     const composer = mariPane.locator(".mari-workspace-composer textarea").first();
-    await composer.click();
-    await listed;
-    endRun();
-    await expect(page.locator("#mari-workspace-review-e2e-newer-review")).toBeVisible();
-    await expect.poll(focusInCard).toBe(true);
-    await expect(card).toBeInViewport();
 
     // Opened from Search before her window has the card: the first to come is the one asked for, unless you type first.
     for (const typed of ["", "a question"]) {
@@ -503,7 +513,7 @@ test("a change that waits on you is brought into view in a chat you switched to"
       if (typed) {
         await page.keyboard.type(" goes on");
         await expect(composer).toHaveValue(`${typed} goes on`);
-      } else await expect(lateCard.getByRole("button").first()).toBeFocused();
+      } else await expect(firstButton(lateId)).toBeFocused();
     }
   } finally {
     await Promise.all(

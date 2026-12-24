@@ -3723,10 +3723,9 @@ export function HomeProfessorMariChat({
     for (const approval of visiblePendingChangeReviews) seen.add(approval.id);
     const waiting = newestReview(fresh.filter(isMariReviewWaiting));
     if (!waiting) return;
-    // One opened by hand whose card is only now coming up (hidden while she worked) goes first.
-    const opened = reviewOpenedRef.current;
-    if (opened?.id && Date.now() - opened.at < REVIEW_JUMP_MS) return;
-    setRequestedReviewId(waiting.id);
+    // One opened by hand whose card is only now coming up (hidden while she worked) goes first, while it is still open.
+    const openedId = reviewOpenedRef.current?.id;
+    setRequestedReviewId(visiblePendingChangeReviews.find(({ id }) => id === openedId)?.id ?? waiting.id);
     // Back to the chat closes the side panel. Not under a field someone types in there (a memory, a search):
     // the review comes into view once they are back in the chat.
     const field = deepActiveElement();
@@ -3811,7 +3810,9 @@ export function HomeProfessorMariChat({
       }
       setRequestedReviewId(null);
       // #11482: a card that arrived by itself leaves the focus in the field someone types in, wherever that is. Its
-      // first button is the one that says no, so a Space or Enter meant for the text answered it unread.
+      // first button is the one that says no, so a Space or Enter meant for the text answered it unread. One they
+      // opened takes it from the field, where her window puts the focus as it opens; after three seconds they put it
+      // there themselves, and it stays.
       const opened = reviewOpenedRef.current;
       reviewOpenedRef.current = null;
       const openedByHand =
