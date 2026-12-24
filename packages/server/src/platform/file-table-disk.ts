@@ -289,6 +289,15 @@ function harvestMessageRows(rows: readonly Row[]): HarvestedRows {
   return { ids, owners };
 }
 
+/** Whether a shard file's text is a list, as parseJsonFile asks of it before it turns to the file's .bak. */
+function holdsRows(text: string): boolean {
+  try {
+    return Array.isArray(JSON.parse(text));
+  } catch {
+    return false;
+  }
+}
+
 export class FileTableDiskStore extends FileTableStore {
   /** ENCODED shard filenames known on disk, so the flush never stats clean shards. */
   private knownShardFiles = new Map<string, Set<string>>();
@@ -816,9 +825,10 @@ export class FileTableDiskStore extends FileTableStore {
    * cannot have. Corrupt-file recovery still applies, because that comes from
    * parseJsonFile and applies to any file on disk.
    *
-   * With waitForShardFiles, a file the host's storage refuses to read throws out of here, before anything is moved or
-   * marked. Without the step such a file is recovered from its .bak or moved aside, as a damaged one is with or
-   * without it: on a phone the refusal may be over by the next start, and nobody there can put a moved file back.
+   * With waitForShardFiles, a file the host's storage refuses to read, or a damaged file's .bak it refuses, throws out
+   * of here before anything is moved or marked. Without the step such a file is recovered from its .bak or moved aside,
+   * as a damaged one is with or without it: on a phone the refusal may be over by the next start, and nobody there can
+   * put a moved file back.
    */
   protected loadRegisteredTableRows(meta: TableMeta): Row[] {
     const dir = shardDirPath(this.rootDir, meta.name);
@@ -827,7 +837,9 @@ export class FileTableDiskStore extends FileTableStore {
     if (this.waitForShardFiles) {
       for (const fileName of primaries) {
         const path = join(dir, fileName);
-        readFileSync(existsSync(path) ? path : `${path}.bak`);
+        const damaged = !existsSync(path) || !holdsRows(readFileSync(path, "utf8"));
+        // What parseJsonFile recovers from: refused there, it would move both files aside.
+        if (damaged && existsSync(`${path}.bak`)) readFileSync(`${path}.bak`);
       }
     }
     const known = new Set<string>();

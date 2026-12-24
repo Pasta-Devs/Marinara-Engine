@@ -1082,6 +1082,36 @@ await runNamedCases([
     },
   })),
   {
+    name: "a damaged package table file whose backup the host's storage refuses to read stays, and is recovered later",
+    run: () => {
+      const name = "package_wait_backup";
+      const { table, seedMore } = packageTable(name);
+      const seedDamaged = (dir: string) => {
+        seedMore(dir);
+        writeFileSync(shardPath(dir, name, "two"), "{not json", "utf8");
+        writeFileSync(`${shardPath(dir, name, "two")}.bak`, JSON.stringify([{ id: "two", body: "older" }]), "utf8");
+        // A sound file needs no backup, so a refused one does not keep the table out.
+        writeFileSync(`${shardPath(dir, name, "one")}.bak`, "[]", "utf8");
+        guard.refused.add(`${shardPath(dir, name, "one")}.bak`);
+      };
+      return withWaitingStore("package-backup", { seedMore: seedDamaged }, async ({ db, dir }) => {
+        const before = tableFiles(dir, name);
+        const backup = `${shardPath(dir, name, "two")}.bak`;
+        guard.refused.add(backup);
+        await assert.rejects(async () => db._fileStore.registerTables([table]), /EIO/u);
+        assert.ok(!FILE_BACKED_TABLES.includes(name), "the name is in no registry");
+        await db._fileStore.flush();
+        assert.deepEqual(tableFiles(dir, name), before, "no file was moved, written or removed");
+        guard.refused.delete(backup);
+        await db._fileStore.registerTables([table]);
+        assert.deepEqual(await db.select().from(table).where(eq(table.id, "two")), [{ id: "two", body: "older" }]);
+        assert.deepEqual(ids(await db.select().from(table)), ["one", "two"]);
+        assert.deepEqual(db._fileStore.getQuarantinedTables(), []);
+        guard.refused.clear();
+      });
+    },
+  },
+  {
     name: "a package's table is checked before anything is waited for",
     run: () =>
       withWaitingStore("package-names", {}, async ({ db, dir, store }) => {
