@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import fsPromises from "node:fs/promises";
+import { createRequire, syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
@@ -16,7 +17,10 @@ import {
   getPersonalExtensionPolicy,
   setExternalExtensionsEnabled,
 } from "../../../packages/server/src/services/extensions/personal-extension-policy.service.js";
-import { getPersonalExtensionSandboxStatus } from "../../../packages/server/src/platform/personal-extension-sandbox.js";
+import {
+  getPersonalExtensionSandboxStatus,
+  spawnSandboxedPersonalExtension,
+} from "../../../packages/server/src/platform/personal-extension-sandbox.js";
 import { createPersonalExtensionSettingsStorage } from "../../../packages/server/src/services/extensions/personal-extension-settings.service.js";
 import { createPersonalExtensionsStorage } from "../../../packages/server/src/services/extensions/personal-extension-storage.service.js";
 import { PersonalServerExtensionRuntime } from "../../../packages/server/src/services/extensions/personal-server-extension-runtime.js";
@@ -514,6 +518,27 @@ try {
       networkBlocked: true,
     });
     console.log(`Server extension sandbox runtime proof passed with ${sandbox.backend}.`);
+
+    // A sandbox whose files cannot be written (a full disk) leaves no folder behind: its caller gets no cleanup handle.
+    const sandboxTemp = join(storageDir, "sandbox-temp");
+    mkdirSync(sandboxTemp);
+    const previousTmpdir = process.env.TMPDIR;
+    const writeFile = fsPromises.writeFile;
+    process.env.TMPDIR = sandboxTemp;
+    fsPromises.writeFile = async (path, ...rest) => {
+      if (String(path).includes("marinara-extension-sandbox-")) throw new Error("no space left");
+      return writeFile(path, ...rest);
+    };
+    syncBuiltinESMExports();
+    try {
+      await assert.rejects(spawnSandboxedPersonalExtension(), /no space left/u);
+      assert.deepEqual(readdirSync(sandboxTemp), [], "a sandbox that could not be set up leaves no folder behind");
+    } finally {
+      fsPromises.writeFile = writeFile;
+      syncBuiltinESMExports();
+      if (previousTmpdir === undefined) delete process.env.TMPDIR;
+      else process.env.TMPDIR = previousTmpdir;
+    }
   }
 
   await setExternalExtensionsEnabled(db, false);
