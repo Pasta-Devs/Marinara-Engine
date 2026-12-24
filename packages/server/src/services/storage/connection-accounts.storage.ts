@@ -15,7 +15,7 @@ import { eq, and, ne } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { apiConnections, connectionAccounts } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
-import { encryptApiKey, decryptApiKey } from "../../utils/crypto.js";
+import { cleanApiKey, decryptConnectionKey, encryptApiKey, withCleanKeys } from "../../utils/crypto.js";
 import { allowsDefaultChatModel } from "../llm/local-context-limit.js";
 import {
   DECISION_SOURCE_BASE_URLS,
@@ -272,7 +272,7 @@ function providerRequiresApiKey(provider: string): boolean {
  */
 export function accountNeedsKey(account: GateAccount): boolean {
   if (!providerRequiresApiKey(account.provider) || account.treatAsLocalEndpoint === "true") return false;
-  if (decryptApiKey(account.apiKeyEncrypted)) return false;
+  if (decryptConnectionKey(account.apiKeyEncrypted)) return false;
   const vendorDefault = PROVIDERS[account.provider as keyof typeof PROVIDERS]?.defaultBaseUrl ?? "";
   return !account.baseUrl.trim() || originOfUrl(trimUrl(account.baseUrl)) === originOfUrl(trimUrl(vendorDefault));
 }
@@ -397,7 +397,7 @@ export function accountAllowsLoadedModel(
 }
 
 export function toAccountListItem(account: ConnectionAccountRow, modelCount: number): ConnectionAccountListItem {
-  const key = decryptApiKey(account.apiKeyEncrypted);
+  const key = decryptConnectionKey(account.apiKeyEncrypted);
   const review = account.profileImportReviewRequired === "true";
   const enabled = account.enabled !== "false";
   return {
@@ -408,7 +408,7 @@ export function toAccountListItem(account: ConnectionAccountRow, modelCount: num
     hasApiKey: !!key,
     // Short keys would be mostly revealed by their last characters.
     apiKeyLast4: key.length >= 8 ? key.slice(-4) : "",
-    hasManagementToken: !!decryptApiKey(account.managementTokenEncrypted),
+    hasManagementToken: !!decryptConnectionKey(account.managementTokenEncrypted),
     balanceUserId: account.balanceUserId ?? "",
     showUsageWidget: account.showUsageWidget === "true",
     showUsageFiveHour: account.showUsageFiveHour !== "false",
@@ -518,7 +518,7 @@ export async function linkConnectionAccounts(db: DB): Promise<{ created: number;
     const accounts = await tx.select().from(connectionAccounts);
     const rows = (await tx.select().from(apiConnections)).map((row: ConnectionRow) => ({ ...row }));
     const accountById = new Map(accounts.map((account: ConnectionAccountRow) => [account.id, account]));
-    const keys = new Map(rows.map((row: ConnectionRow) => [row.id, decryptApiKey(row.apiKeyEncrypted)]));
+    const keys = new Map(rows.map((row: ConnectionRow) => [row.id, decryptConnectionKey(row.apiKeyEncrypted)]));
     let created = 0;
     let linked = 0;
     let detached = 0;
@@ -532,7 +532,7 @@ export async function linkConnectionAccounts(db: DB): Promise<{ created: number;
       const consistent =
         !!account &&
         !row.credentialsFromConnectionId &&
-        keys.get(row.id) === decryptApiKey(account.apiKeyEncrypted) &&
+        keys.get(row.id) === decryptConnectionKey(account.apiKeyEncrypted) &&
         credentialOrigin(row) === credentialOrigin(account);
       if (consistent) continue;
       if (row.profileImportReviewRequired === "true") importedAccount.set(row.id, row.accountId);
@@ -556,7 +556,7 @@ export async function linkConnectionAccounts(db: DB): Promise<{ created: number;
     )) {
       // An account without rows can only be matched by its own provider (chat accounts).
       if (rows.some((row) => row.accountId === account.id) || !isChatProvider(account.provider)) continue;
-      const key = groupKeyOf(account, decryptApiKey(account.apiKeyEncrypted), account.id);
+      const key = groupKeyOf(account, decryptConnectionKey(account.apiKeyEncrypted), account.id);
       if (!accountForGroup.has(key)) accountForGroup.set(key, account.id);
     }
 
@@ -575,7 +575,7 @@ export async function linkConnectionAccounts(db: DB): Promise<{ created: number;
     const groupSiblingKey = (members: ConnectionRow[]) =>
       accountSiblingKey(anchorOf(members), !keys.get(members[0]!.id));
     for (const account of accounts as ConnectionAccountRow[]) {
-      count(accountSiblingKey(account, !decryptApiKey(account.apiKeyEncrypted)));
+      count(accountSiblingKey(account, !decryptConnectionKey(account.apiKeyEncrypted)));
     }
     for (const [groupKey, members] of groups) if (!accountForGroup.has(groupKey)) count(groupSiblingKey(members));
 
@@ -658,6 +658,7 @@ export function createConnectionAccountsStorage(db: DB) {
 
     /** Insert an account only. The first Model is created through the connections storage. */
     async create(input: CreateConnectionAccountInput): Promise<ConnectionAccountRow> {
+      input = withCleanKeys(input);
       const timestamp = now();
       const values = {
         id: newId(),
@@ -690,11 +691,12 @@ export function createConnectionAccountsStorage(db: DB) {
 
     /** Update the account and write the safe fields through to every linked row, in one transaction. */
     async update(id: string, input: UpdateConnectionAccountInput): Promise<ConnectionAccountRow | null> {
+      input = withCleanKeys(input);
       return db.transaction(async (tx) => {
         const [account] = await tx.select().from(connectionAccounts).where(eq(connectionAccounts.id, id));
         if (!account) return null;
 
-        const plainOldKey = decryptApiKey(account.apiKeyEncrypted);
+        const plainOldKey = decryptConnectionKey(account.apiKeyEncrypted);
         const credentialsTouched = input.apiKey !== undefined || input.baseUrl !== undefined;
         const set: Partial<ConnectionAccountRow> = { updatedAt: now() };
         if (input.name !== undefined) set.name = input.name;
@@ -832,7 +834,7 @@ export function createConnectionAccountsStorage(db: DB) {
         if (!value) delete keys[upstream];
         else
           keys[upstream] =
-            "key" in value ? { tokenEncrypted: encryptApiKey(value.key) } : { accountId: value.accountId };
+            "key" in value ? { tokenEncrypted: encryptApiKey(cleanApiKey(value.key)) } : { accountId: value.accountId };
         const set = { usageKeys: Object.keys(keys).length ? JSON.stringify(keys) : null, updatedAt: now() };
         await tx.update(connectionAccounts).set(set).where(eq(connectionAccounts.id, id));
         return { ...account, ...set };
