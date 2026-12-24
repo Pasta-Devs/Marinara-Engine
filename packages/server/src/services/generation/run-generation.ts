@@ -10672,6 +10672,7 @@ export function createGenerationRunner(
             return fit.messages;
           };
 
+          const savedMessageIds = new Set(allChatMessages.map((message) => message.id));
           const initialProviderMessages = advancedPreparedProviderMessages
             ? await fitPromptForSend(advancedPreparedProviderMessages)
             : prepareProviderMessages(
@@ -10680,7 +10681,14 @@ export function createGenerationRunner(
                     withHistoryGapMarkers(
                       preparedMessagesForGen,
                       chatMode === "roleplay" && includeSummaryHeaders
-                        ? { allMessages: allChatMessages, summaryEntries: chatMeta.summaryEntries }
+                        ? {
+                            // Replies saved earlier in this turn follow the chat as it was read.
+                            allMessages: [
+                              ...allChatMessages,
+                              ...roleplayTimeline.filter((message) => !savedMessageIds.has(message.id)),
+                            ],
+                            summaryEntries: chatMeta.summaryEntries,
+                          }
                         : null,
                     ),
                   ),

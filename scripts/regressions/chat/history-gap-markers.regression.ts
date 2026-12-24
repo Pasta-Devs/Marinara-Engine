@@ -166,11 +166,11 @@ try {
     return { id: chat.id, ids };
   };
   const paths = {
-    dryRun: async (chatId: string): Promise<Turn[]> => {
+    dryRun: async (chatId: string, userMessage?: string): Promise<Turn[]> => {
       const response = await app.inject({
         method: "POST",
         url: "/api/generate/dryRun",
-        payload: { chatId, returnPrompt: true, injectChatSummary: true, injectTrackers: true },
+        payload: { chatId, userMessage, returnPrompt: true, injectChatSummary: true, injectTrackers: true },
       });
       assert.equal(response.statusCode, 200, response.body);
       return response.json().prompt.messages;
@@ -185,9 +185,11 @@ try {
       return response.json().messages;
     },
     reply: async (chatId: string): Promise<Turn[]> => {
+      const requests = sent.length;
       const response = await app.inject({ method: "POST", url: "/api/generate/", payload: { chatId } });
       assert.equal(response.statusCode, 200, response.body);
       assert(!response.body.includes('"type":"error"'), response.body);
+      assert(sent.length > requests, "the reply reached the provider");
       return sent.at(-1)!;
     },
   };
@@ -236,6 +238,32 @@ try {
     assert.equal(after[index + 1]!.role, "assistant", name);
     assert(after.at(-1)!.role === "user" && after.at(-1)!.content.includes("Text 10."), name);
   }
+
+  // The chat's last message is hidden, and the next one isn't in the saved chat yet: an unsent message in a dry run,
+  // or the first character's reply when a second one answers in the same turn.
+  const unsent = await makeChat(preset.id, { summaryEntries: [], summary: null });
+  await chats.updateMessageExtra(unsent.ids[9]!, { hiddenFromAI: true });
+  const unsentText = (await paths.dryRun(unsent.id, "Unsent words.")).map((turn) => turn.content).join("\n");
+  assert.match(unsentText, /Text 9\.[^]*\[Message #10 is left out here\][^]*Unsent words\./u);
+
+  const tabby = await createCharactersStorage(db).create(characterDataSchema.parse({ name: "Tabby" }));
+  assert(tabby);
+  const group = await makeChat(preset.id, {
+    summaryEntries: [],
+    summary: null,
+    groupChatMode: "individual",
+    groupResponseOrder: "sequential",
+  });
+  await chats.update(group.id, { characterIds: [maukie.id, tabby.id] });
+  await chats.updateMessageExtra(group.ids[9]!, { hiddenFromAI: true });
+  const groupStart = sent.length;
+  await paths.reply(group.id);
+  const [firstPrompt, secondPrompt] = sent
+    .slice(groupStart)
+    .map((turns) => turns.map((turn) => turn.content).join("\n"));
+  assert(firstPrompt && secondPrompt, "both characters answered");
+  assert(!firstPrompt.includes("left out here"), firstPrompt);
+  assert.match(secondPrompt, /Text 9\.[^]*\[Message #10 is left out here\]/u);
 
   // Hidden by hand, with no summary at all: the line stands without a time.
   const byHand = await makeChat(preset.id, { summaryEntries: [], summary: null });

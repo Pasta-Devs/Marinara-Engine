@@ -1944,8 +1944,12 @@ export async function prepareDryRun(
   // As in a real send: the lines for hidden messages go in last (Advanced Memory prepares its own history).
   const messagesWithGaps = withHistoryGapMarkers(
     finalMessages,
-    chatMode === "roleplay" && includeSummaryHeaders
-      ? { allMessages: allChatMessages, summaryEntries: chatMeta.summaryEntries }
+    chatMode === "roleplay" && includeSummaryHeaders && !advancedMemoryEnabled
+      ? {
+          // The unsaved message is the chat's next one.
+          allMessages: [...allChatMessages, ...chatMessages.filter((message: any) => message.id === "__dryrun_user__")],
+          summaryEntries: chatMeta.summaryEntries,
+        }
       : null,
   );
   const fitPreview = () =>
