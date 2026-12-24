@@ -14,12 +14,13 @@ import {
   statSync,
 } from "node:fs";
 import { chmod, copyFile, open, rename, unlink, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { isStorageYieldingSerializeEnabled } from "../config/runtime-config.js";
 import { ShardFilesNotReadyError } from "../db/shard-file-wait.js";
 import { logger } from "../lib/logger.js";
 import { storeTemporaryPathFor } from "./atomic-write.js";
-import { writerLeaseLivenessPath, writerLeasePath } from "./writer-lease.js";
+import { isWriterLeaseFolder } from "./data-layout.js";
+import { writerLeaseLivenessPath } from "./writer-lease.js";
 
 const PRIVATE_DIRECTORY_MODE = 0o700;
 const PRIVATE_FILE_MODE = 0o600;
@@ -54,7 +55,13 @@ function hardenPrivateStorageTree(rootDir: string) {
     for (const entry of entries) {
       const path = join(current, entry.name);
       if (entry.isDirectory()) pending.push(path);
-      else if (entry.isFile() || (entry.isSocket() && path === writerLeaseLivenessPath(writerLeasePath(rootDir)))) {
+      // The one socket the storage folder may hold is a lease's, also in a lease folder a killed process left (#11486).
+      else if (
+        entry.isFile() ||
+        (entry.isSocket() &&
+          path === writerLeaseLivenessPath(current) &&
+          isWriterLeaseFolder(relative(rootDir, current)))
+      ) {
         applyPrivateMode(path, PRIVATE_FILE_MODE);
       } else failures.push(new Error(`Storage contains an unsupported filesystem entry: ${path}`));
     }

@@ -1,6 +1,7 @@
 // POST /api/backup copies the data folders. It must leave out the live writer lease: its owner.json blocks
-// startup when restored on another host (#6083), and on Docker/Termux its live socket made cp fail outright. The
-// message index a start keeps is left out too: the store makes it again from the message files.
+// startup when restored on another host (#6083), and on Docker/Termux its live socket made cp fail outright. So must
+// the lease folders that a killed Engine renamed and did not get to delete, which don't stop a start either (#11486).
+// The message index a start keeps is left out too: the store makes it again from the message files.
 // Files that are being written while a backup runs are in no backup, and one that is deleted meanwhile ends none (#11479).
 // Deleting a backup folder removes only a folder inside the backups folder. A backup that fails midway leaves nothing,
 // what a stopped one left is removed by the next, and its own files are on disk before the folder gets its name.
@@ -8,7 +9,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import fs, { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
-import { createServer } from "node:net";
+import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
@@ -18,9 +19,29 @@ const storageRoot = await mkdtemp(join(process.platform === "win32" ? tmpdir() :
 const storageDir = join(storageRoot, "storage");
 process.env.FILE_STORAGE_DIR = storageDir;
 const app = Fastify();
-const socketServer = createServer();
+const socketServers: Server[] = [];
+/** Docker and Termux keep a liveness socket in the lease folder; Node's cp refuses to copy sockets. */
+async function addLiveSocket(leaseFolder: string) {
+  if (process.platform === "win32") return;
+  const server = createServer();
+  socketServers.push(server);
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(join(leaseFolder, "live.sock"), resolve);
+  });
+}
 let closeDb: (() => Promise<void>) | undefined;
 try {
+  // What a kill leaves between the lease's rename and its delete. The store starts with these in its folder.
+  const leftoverLeases = ["stale", "released"].map((how) => `.writer-lease.${how}-${crypto.randomUUID()}`);
+  for (const name of leftoverLeases) {
+    await mkdir(join(storageDir, name), { recursive: true });
+    await writeFile(join(storageDir, name, "owner.json"), "{}");
+    await addLiveSocket(join(storageDir, name));
+  }
+  const ownNotes = [".writer-lease-notes.txt", ".writer-lease.stale-notes.txt"];
+  for (const name of ownNotes) await writeFile(join(storageDir, name), "notes");
+
   const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
   closeDb = closeDB;
   app.decorate("db", await getDB());
@@ -35,13 +56,7 @@ try {
   await writeFile(join(storageDir, "message-index-cache.json"), "{}");
   // What a write of it leaves there until the file takes its name.
   await writeFile(join(storageDir, "message-index-cache.json.tmp-1-1"), "{");
-  if (process.platform !== "win32") {
-    // Docker and Termux keep a liveness socket here; Node's cp refuses to copy sockets.
-    await new Promise<void>((resolve, reject) => {
-      socketServer.once("error", reject);
-      socketServer.listen(join(lease, "live.sock"), resolve);
-    });
-  }
+  await addLiveSocket(lease);
 
   // Files being written, by the functions the Engine writes them with, each stopped just before the rename that gives
   // it its name: a table, the .bak of another table and a picture. A person's own notes.tmp is not one of them.
@@ -90,14 +105,24 @@ try {
   const copied = readdirSync(backupDir, { recursive: true }).map((path) => basename(String(path)));
   // The archives store their files' names as they are.
   const archives = [join(backupDir, "marinara-profile.zip"), archive].map((path) => readFileSync(path));
-  for (const name of beingWritten) {
+  for (const name of [...beingWritten, ...leftoverLeases]) {
     assert.ok(!copied.includes(name), `${name} is not copied`);
     assert.ok(!archives.some((bytes) => bytes.includes(name)), `${name} is in no archive`);
   }
   assert.ok(copied.includes("ui.json"), "the table that is being replaced is there");
   assert.ok(copied.includes("notes.tmp"), "a person's own .tmp file is there");
   assert.ok(existsSync(join(backupDir, "storage")), "storage is still copied");
-  assert.equal(existsSync(join(backupDir, "storage", ".writer-lease")), false, "the writer lease is left out");
+  assert.deepEqual(
+    readdirSync(join(backupDir, "storage"))
+      .filter((name) => name.startsWith(".writer-lease"))
+      .sort(),
+    ownNotes,
+    "the writer lease and its leftovers are left out, and a person's own files with such a name are not",
+  );
+  for (const name of ownNotes) {
+    assert.ok(readFileSync(archive).includes(`marinara-backup-probe/storage/${name}`), `${name} is in the archive`);
+  }
+  for (const name of leftoverLeases) assert.ok(existsSync(join(storageDir, name)), "a backup deletes no lease folder");
   assert.deepEqual(
     readdirSync(join(backupDir, "storage")).filter((name) => name.startsWith("message-index")),
     [],
@@ -242,7 +267,9 @@ try {
   }
   console.info("Backup folder writer-lease regression passed");
 } finally {
-  if (socketServer.listening) await new Promise((resolve) => socketServer.close(resolve));
+  for (const server of socketServers) {
+    if (server.listening) await new Promise((resolve) => server.close(resolve));
+  }
   await app.close();
   await closeDb?.();
   await rm(storageRoot, { recursive: true, force: true });
