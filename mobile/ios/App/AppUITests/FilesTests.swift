@@ -13,7 +13,7 @@ final class FilesTests: QCTestCase {
         try openThisPhone()
         let adaId = try make("/api/characters", ["data": ["name": ada, "description": "Counts things."]])
         let bookId = try make("/api/lorebooks", ["name": "\(ada) book"])
-        let chatId = try make("/api/chats", ["name": "\(ada) chat", "mode": "roleplay", "characterIds": [adaId]])
+        let chatId = try makeChat(with: adaId)
         try make("/api/chats/\(chatId)/messages", ["role": "user", "content": "One, two"])
         try reload()
 
@@ -139,20 +139,26 @@ final class FilesTests: QCTestCase {
 
         let avatar = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'upload avatar'")).firstMatch
         try waitToTap(avatar, "Upload avatar")
-        try step("the camera opens from an avatar's menu and closes again") {
+        let photoLibrary = app.collectionViews.buttons["Photo Library"].firstMatch
+        try step("an avatar's menu opens, and its camera closes again where there is one") {
             try tapInPage(avatar, "Upload avatar")
-            app.collectionViews.buttons["Take Photo"].firstMatch.tap()
-            // The simulator has no camera: iOS shows its camera without a picture, and asks for nothing.
+            XCTAssertTrue(photoLibrary.waitForExistence(timeout: 30), "the avatar's menu")
+            let takePhoto = app.collectionViews.buttons["Take Photo"].firstMatch
+            // iOS leaves the entry out on a Mac without a camera, such as GitHub's.
+            guard takePhoto.exists else { return print("[mobile-qc] no camera on this Mac, so none in the menu") }
+            takePhoto.tap()
+            // The simulator's camera has no picture, and iOS asks for nothing.
             let dismiss = app.buttons["DismissButton"].firstMatch
             XCTAssertTrue(dismiss.waitForExistence(timeout: 30), "the camera's way back")
             shot("files-3-camera")
             dismiss.tap()
             try waitFor("the camera to close", timeout: 15) { try dialog() == "" && !dismiss.exists }
+            try tapInPage(avatar, "Upload avatar")
+            XCTAssertTrue(photoLibrary.waitForExistence(timeout: 30), "the avatar's menu again")
         }
 
         try step("an avatar comes from Photos") {
-            try tapInPage(avatar, "Upload avatar")
-            app.collectionViews.buttons["Photo Library"].firstMatch.tap()
+            photoLibrary.tap()
             let photo = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
             XCTAssertTrue(photo.waitForExistence(timeout: 60), "a photo of the simulator's library")
             photo.tap()
@@ -186,7 +192,7 @@ final class FilesTests: QCTestCase {
     func testDictation() throws {
         try openThisPhone()
         let adaId = try make("/api/characters", ["data": ["name": ada, "description": "Counts things."]])
-        let chatId = try make("/api/chats", ["name": "\(ada) chat", "mode": "roleplay", "characterIds": [adaId]])
+        let chatId = try makeChat(with: adaId)
         try openPanel("Settings")
         try click("General")
         try waitFor("the switch for dictation") {
@@ -268,10 +274,13 @@ final class FilesTests: QCTestCase {
         try js("document.querySelector('[data-chat-help-overlay]')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return true")
     }
 
-    /// Waits until something of the page can be tapped, also when an earlier test left a chat open, whose help comes late.
+    /// Waits until something of the page can be tapped and still can a second later: the client's note and its help come a
+    /// moment after a chat does.
     private func waitToTap(_ target: XCUIElement, _ name: String) throws {
         try waitFor("the client's \(name)") {
             try uncover()
+            guard target.isHittable else { return false }
+            pause(1)
             return target.isHittable
         }
     }
@@ -350,6 +359,12 @@ final class FilesTests: QCTestCase {
     @discardableResult
     private func make(_ path: String, _ body: [String: Any]) throws -> String {
         try XCTUnwrap((api("POST", path, body) as? [String: Any])?["id"] as? String)
+    }
+
+    /// A chat, and one more beside it: over a person's only chat the client opens its help.
+    private func makeChat(with characterId: String) throws -> String {
+        try make("/api/chats", ["name": "Another chat", "mode": "roleplay", "characterIds": [characterId]])
+        return try make("/api/chats", ["name": "\(ada) chat", "mode": "roleplay", "characterIds": [characterId]])
     }
 
     /// Waits until something of this run's name is in a list of the Engine's.
