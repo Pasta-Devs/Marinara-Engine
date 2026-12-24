@@ -316,6 +316,7 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
     // Keep the imported record until the merge finishes. A retry must never clear a restored destination.
     if (!restored) await writeAdoptions({ ...remaining, [folder]: { state: "copying", into } });
     const added: { path: string; hash: string }[] = [];
+    let recording = false;
     try {
       const skipped: string[] = [];
       const sources = await walkFiles(join(dataDir, ...sourceSegments), "", skipped);
@@ -354,9 +355,19 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
         }
         bytes += data.byteLength;
       }
+      recording = true;
       await finish(added.length, bytes, skipped);
       return { status: "copied", files: added.length, bytes, skipped };
     } catch (error) {
+      // A phone's storage may put the finished record in place and still refuse the rename. The next call believes that
+      // record and copies nothing, so its files stay. They also stay when the record cannot be read.
+      if (recording) {
+        const finished = await readAdoptionRecords(adoptionsPath).then(
+          (now) => now[folder]?.state === "done",
+          () => true,
+        );
+        if (finished) throw error;
+      }
       if (restored) {
         // The package may have written one of these files since: remove only what still holds the bytes this merge copied.
         // ponytail: a write between the check and the removal is still lost. api.files.write would have to take the

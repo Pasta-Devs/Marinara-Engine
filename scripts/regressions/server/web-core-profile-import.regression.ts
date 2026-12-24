@@ -15,8 +15,8 @@
 // - a 200 MiB profile is exported and imported with the most bytes the page held asserted;
 // - on the phone, utimes and link answer as Node does where a file system cannot set times or link;
 // - adoptLegacyFolder over the phone's files, for a first copy and for a merge after an import: it copies and checks
-//   every file as on Node, but with the time of the copy, never replaces a file written meanwhile, and starts again
-//   without loss after a stop before any of its changes.
+//   every file as on Node, but with the time of the copy, never replaces a file written meanwhile, keeps its copies when
+//   storage refused the finished record but made it, and starts again without loss after a stop before any of its changes.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -1757,6 +1757,57 @@ try {
         assert.deepEqual({ status, files, skipped }, { status: "copied", files: 1, skipped: ["a.png", "sub/c.png"] });
         await small.deviceFiles.flushDeviceFiles();
         assert.equal(sha(backend.files.get(theirs)!), sha(png(7)), "the package's file is still there");
+      },
+    },
+    {
+      name: "adoptLegacyFolder on the phone keeps its copies unless storage certainly refused the finished record",
+      run: async () => {
+        const copy = "package-data/slurp2/media/sub/c.png";
+        for (const [name, files] of Object.entries({ restored: RESTORED, firstCopy: FIRST_COPY })) {
+          for (const how of ["refused", "made, then refused", "made, then refused and unreadable"]) {
+            const when = `${name}, the record ${how}`;
+            const backend = phoneStorage(files);
+            const before = treeOnPhone(backend);
+            const small = await smallPhone();
+            await small.deviceFiles.openDeviceFiles(backend, "/data");
+            const store = (await small.loadStore()).openPackageFileStore("/data", "slurp2");
+            // The record's one rename while the copies are there is the one that says they are finished.
+            let refusals = 0;
+            const refused = (call: string) => {
+              if (!call.startsWith("rename ") || !call.endsWith(` ${RECORD}`) || !backend.files.has(copy)) return false;
+              refusals += 1;
+              return true;
+            };
+            if (how === "refused") backend.refuse = refused;
+            else backend.refuseAfter = refused;
+            if (how.endsWith("unreadable")) {
+              backend.refuse = (call) => refusals > 0 && /^read(Part)? /u.test(call) && call.includes(RECORD);
+            }
+            await assert.rejects(() => store.adoptLegacyFolder("gallery/slurp2-media", "media"), undefined, when);
+            await small.deviceFiles.flushDeviceFiles();
+            backend.refuse = null;
+            backend.refuseAfter = null;
+            assert.ok(refusals > 0, `${when}: storage refused it`);
+            if (how === "refused") assert.deepEqual(treeOnPhone(backend).files, before.files, `${when}: as it was`);
+            // The next start opens what storage held then.
+            const next = await smallPhone();
+            await next.deviceFiles.openDeviceFiles(backend, "/data");
+            const again = await (
+              await next.loadStore()
+            )
+              .openPackageFileStore("/data", "slurp2")
+              .adoptLegacyFolder("gallery/slurp2-media", "media");
+            await next.deviceFiles.flushDeviceFiles();
+            assert.equal(again.status, how === "refused" ? "copied" : "already-done", when);
+            for (const [path, bytes] of Object.entries(OLD_FOLDER)) {
+              const copied = path.replace("gallery/slurp2-media", "package-data/slurp2/media");
+              const expected = name === "restored" && path.endsWith("/a.png") ? png(9) : bytes;
+              assert.ok(backend.files.has(copied), `${when}: ${copied} is there`);
+              assert.equal(sha(backend.files.get(copied)!), sha(expected), `${when}: ${copied}`);
+              assert.equal(sha(backend.files.get(path)!), sha(bytes), `${when}: the old ${path}`);
+            }
+          }
+        }
       },
     },
     {
