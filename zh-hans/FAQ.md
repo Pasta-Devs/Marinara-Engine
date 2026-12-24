@@ -9,7 +9,7 @@
 Marinara 以服务器的形式跑在一台电脑上，用浏览器打开使用。启动脚本让其他设备能连到服务器，但在主机电脑上设置登录（一个用户名和密码）之前，访问控制会把它们挡在外面。在那之前，远程设备只会看到一个 **Access blocked** 页面。
 
 1. 让 Marinara 在主机电脑上保持运行。
-2. 在主机电脑的 Marinara 里，打开 **Settings → Advanced → Access**(设置 → 高级 → 访问)。在 **Open on a phone or tablet**(在手机或平板上打开) 下面，可以看到地址和它的二维码。如果那里没有地址（在 Docker 里，或者 Marinara 只响应主机电脑时），就按照[从手机或平板访问](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)操作。
+2. 在主机电脑的 Marinara 里，打开 **Settings → Advanced → Access**(设置 → 高级 → 访问)。在 **Open on a phone or tablet**(在手机或平板上打开) 下面，可以看到地址和它的二维码。如果有多个地址，选另一台设备所在网络的那一个。如果那里没有地址（在 Docker 里，或者 Marinara 只响应主机电脑时），就按照[从手机或平板访问](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)操作。
 3. 在另一台设备上用相机扫描二维码，或者在浏览器里打开这个地址，例如 `http://192.168.1.42:7860`。
 4. 设置登录。在另一台设备上打开 Marinara：被拦截的页面上有一个 **Setup code**(设置码) 表单。在主机电脑的服务器日志里找到一次性设置码（Docker 里运行 `docker logs <container> 2>&1 | grep "setup code"`），然后连同新的用户名和密码一起输入。或者，在主机上已经登录的浏览器里打开 **Settings → Advanced → Access**。
 5. 登录。想添加更多设备又不想输入密码，就用 **Settings → Advanced → Access** 里的 **Add a device**(添加设备)。

@@ -39,7 +39,7 @@ Jeśli to nie zadziałało: sprawdź, czy serwer nadal działa i czy oba urządz
 
 Zrób to, gdy sekcja **Access** nie pokazuje adresu, na przykład w kontenerze Docker, albo gdy na serwerze nie ma przeglądarki. Jeśli sekcja **Access** informuje, że aplikacja Marinara odpowiada tylko temu komputerowi, wykonaj zamiast tego kroki z sekcji [Dostęp z telefonu lub tabletu](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet). W kontenerze Docker najpierw opublikuj port: zobacz [Otwieranie aplikacji Marinara na innym urządzeniu](containers.md#open-marinara-from-another-device).
 
-1. Na komputerze z serwerem uruchom jedno polecenie w terminalu (oknie, w którym wpisuje się polecenia) i odczytaj adres, który wygląda jak `192.168.1.42`. W aplikacji Termux polecenie nie jest potrzebne: program uruchamiający wyświetla cały adres po `LAN access:`.
+1. Na komputerze z serwerem uruchom jedno polecenie w terminalu (oknie, w którym wpisuje się polecenia) i odczytaj adres, który wygląda jak `192.168.1.42`. W aplikacji Termux polecenie nie jest potrzebne: program uruchamiający wyświetla cały adres po `LAN access:`. Otwórz ten adres w przeglądarce **Safari** i pomiń krok 2.
 
    - Windows (wiersz polecenia): `ipconfig`. Odczytaj wartość **IPv4 Address** (adres IPv4).
    - Linux: `hostname -I`.

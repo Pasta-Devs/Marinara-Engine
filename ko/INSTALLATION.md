@@ -42,7 +42,7 @@ http://127.0.0.1:7860
 1. 컴퓨터, 홈 서버 또는 Android 휴대폰에 Marinara를 설치하고 시작하세요.
    Docker나 Podman이라면 먼저 [다른 기기에서 Marinara 열기](installation/containers.md#open-marinara-from-another-device)를 따라 하세요.
 2. 그 기기에서 로그인을 설정하세요. [원격 접근](REMOTE_ACCESS.md#option-1-login-recommended)을 참고하세요.
-3. 그 기기의 Marinara에서 **Settings → Advanced → Access**(설정 → 고급 → 접근)로 이동하세요. **Open on a phone or tablet**(휴대폰이나 태블릿에서 열기)에 주소와 그 주소의 QR 코드가 표시됩니다. 주소가 표시되지 않으면 [휴대폰이나 태블릿에서 접근하기](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)를 따라 하세요.
+3. 그 기기의 Marinara에서 **Settings → Advanced → Access**(설정 → 고급 → 접근)로 이동하세요. **Open on a phone or tablet**(휴대폰이나 태블릿에서 열기)에 주소와 그 주소의 QR 코드가 표시됩니다. 주소가 여러 개면 휴대폰이 쓰는 네트워크의 주소를 고르세요. 주소가 표시되지 않으면 [휴대폰이나 태블릿에서 접근하기](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)를 따라 하세요.
 4. 휴대폰 카메라로 QR 코드를 스캔하거나 브라우저에서 그 주소를 여세요.
 
 iPhone이라면 [iOS / iPadOS](installation/ios-pwa.md)를 참고하세요.

@@ -42,7 +42,7 @@ http://127.0.0.1:7860
 1. Instala e inicia Marinara en una computadora, un servidor doméstico o un teléfono Android.
    Con Docker o Podman, sigue primero [Abrir Marinara desde otro dispositivo](installation/containers.md#open-marinara-from-another-device).
 2. Define allí un inicio de sesión. Consulta [Acceso remoto](REMOTE_ACCESS.md#option-1-login-recommended).
-3. Allí, en Marinara, ve a **Settings → Advanced → Access** (Configuración → Avanzado → Acceso). En **Open on a phone or tablet** (abrir en un teléfono o una tableta) verás la dirección y un código QR con ella. Si no muestra ninguna dirección, sigue [Acceso desde un teléfono o una tableta](REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
+3. Allí, en Marinara, ve a **Settings → Advanced → Access** (Configuración → Avanzado → Acceso). En **Open on a phone or tablet** (abrir en un teléfono o una tableta) verás la dirección y un código QR con ella. Si hay varias direcciones, elige la de la red que usa tu teléfono. Si no muestra ninguna dirección, sigue [Acceso desde un teléfono o una tableta](REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 4. En tu teléfono, escanea el código QR con la cámara o abre la dirección en un navegador.
 
 Para un iPhone, consulta [iOS e iPadOS](installation/ios-pwa.md).

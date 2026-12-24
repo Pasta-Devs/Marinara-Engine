@@ -42,7 +42,7 @@ http://127.0.0.1:7860
 1. 在电脑、家用服务器或 Android 手机上安装并启动 Marinara。
    用 Docker 或 Podman 时，先按照[从其他设备打开 Marinara](installation/containers.md#open-marinara-from-another-device) 操作。
 2. 在那台设备上设置登录。参见[远程访问](REMOTE_ACCESS.md#option-1-login-recommended)。
-3. 在那台设备的 Marinara 里，打开 **Settings → Advanced → Access**(设置 → 高级 → 访问)。在 **Open on a phone or tablet**(在手机或平板上打开) 下面，可以看到地址和它的二维码。如果那里没有地址，就按照[从手机或平板访问](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)操作。
+3. 在那台设备的 Marinara 里，打开 **Settings → Advanced → Access**(设置 → 高级 → 访问)。在 **Open on a phone or tablet**(在手机或平板上打开) 下面，可以看到地址和它的二维码。如果有多个地址，选手机所在网络的那一个。如果那里没有地址，就按照[从手机或平板访问](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)操作。
 4. 在手机上用相机扫描二维码，或者在浏览器里打开这个地址。
 
 iPhone 的做法见 [iOS / iPadOS](installation/ios-pwa.md)。

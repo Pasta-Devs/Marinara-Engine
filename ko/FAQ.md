@@ -9,7 +9,7 @@
 Marinara는 컴퓨터 한 대에서 서버로 실행되고, 브라우저로 열어서 씁니다. 시작 스크립트는 다른 기기도 서버에 닿을 수 있게 해 두지만, 호스트 컴퓨터에서 로그인(사용자 이름과 비밀번호)을 설정하기 전까지는 접근 제어가 이를 차단합니다. 그때까지 원격 기기에는 **Access blocked** 페이지만 표시됩니다.
 
 1. 호스트 컴퓨터에서 Marinara를 계속 실행해 두세요.
-2. 호스트 컴퓨터의 Marinara에서 **Settings → Advanced → Access**(설정 → 고급 → 접근)로 이동하세요. **Open on a phone or tablet**(휴대폰이나 태블릿에서 열기)에 주소와 그 주소의 QR 코드가 표시됩니다. 주소가 표시되지 않으면(Docker를 쓰거나 Marinara가 호스트 컴퓨터에만 응답하는 경우) [휴대폰이나 태블릿에서 접근하기](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)를 따라 하세요.
+2. 호스트 컴퓨터의 Marinara에서 **Settings → Advanced → Access**(설정 → 고급 → 접근)로 이동하세요. **Open on a phone or tablet**(휴대폰이나 태블릿에서 열기)에 주소와 그 주소의 QR 코드가 표시됩니다. 주소가 여러 개면 다른 기기가 쓰는 네트워크의 주소를 고르세요. 주소가 표시되지 않으면(Docker를 쓰거나 Marinara가 호스트 컴퓨터에만 응답하는 경우) [휴대폰이나 태블릿에서 접근하기](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)를 따라 하세요.
 3. 다른 기기의 카메라로 QR 코드를 스캔하거나 브라우저에서 그 주소(예: `http://192.168.1.42:7860`)를 여세요.
 4. 로그인을 설정하세요. 다른 기기에서 Marinara를 열면 차단 페이지에 **Setup code**(설정 코드) 입력 양식이 있습니다. 호스트 컴퓨터의 서버 로그에서 1회용 코드를 찾은 다음(Docker에서는 `docker logs <container> 2>&1 | grep "setup code"` 실행), 새 사용자 이름, 비밀번호와 함께 입력하세요. 또는 호스트에서 이미 로그인된 브라우저로 **Settings → Advanced → Access**를 여세요.
 5. 로그인하세요. 비밀번호를 입력하지 않고 기기를 더 추가하려면 **Settings → Advanced → Access**의 **Add a device**(기기 추가)를 쓰세요.

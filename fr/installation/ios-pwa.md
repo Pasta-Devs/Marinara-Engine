@@ -39,7 +39,7 @@ Si ça n'a pas marché : vérifie que le serveur tourne toujours et que les deux
 
 Cette méthode sert quand **Access** n'affiche pas d'adresse, par exemple dans Docker, ou quand le serveur n'a pas de navigateur. Si **Access** indique que Marinara ne répond qu'à cet ordinateur, suis plutôt [Accès depuis un téléphone ou une tablette](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet). Dans Docker, publie d'abord le port : voir [Ouvrir Marinara depuis un autre appareil](containers.md#open-marinara-from-another-device).
 
-1. Sur l'ordinateur serveur, lance une commande dans un terminal (une fenêtre dans laquelle tu tapes des commandes) et lis l'adresse, qui ressemble à `192.168.1.42`. Dans Termux, aucune commande n'est nécessaire : le lanceur affiche l'adresse complète après `LAN access:`.
+1. Sur l'ordinateur serveur, lance une commande dans un terminal (une fenêtre dans laquelle tu tapes des commandes) et lis l'adresse, qui ressemble à `192.168.1.42`. Dans Termux, aucune commande n'est nécessaire : le lanceur affiche l'adresse complète après `LAN access:`. Ouvre cette adresse dans **Safari** et saute l'étape 2.
 
    - Windows (invite de commandes) : `ipconfig`. Lis la valeur **IPv4 Address** (adresse IPv4).
    - Linux : `hostname -I`.
