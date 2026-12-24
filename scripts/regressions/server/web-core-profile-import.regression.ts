@@ -119,6 +119,12 @@ const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom", "
 
 // ── Data folders as trees ──
 
+/**
+ * What a start keeps of the message files for the next one. It is written five seconds after a start, so a slow case has
+ * it and a quick one does not, and no profile holds it: the trees leave it out.
+ */
+const isKeptIndex = (path: string) => path.startsWith(`storage/${MESSAGE_INDEX_CACHE_FILENAME}`);
+
 /** The files and folders under `dir` on this computer's disk, links left out: the phone's storage holds none. */
 function treeOnDisk(dir: string): Tree {
   const tree: Tree = { files: new Map(), folders: new Set() };
@@ -130,7 +136,7 @@ function treeOnDisk(dir: string): Tree {
       if (entry.isDirectory()) {
         tree.folders.add(path);
         walk(absolute, path);
-      } else if (entry.isFile()) {
+      } else if (entry.isFile() && !isKeptIndex(path)) {
         tree.files.set(path, contentOf(path, readFileSync(absolute)));
       }
     }
@@ -141,7 +147,7 @@ function treeOnDisk(dir: string): Tree {
 
 /** The phone's data folder as a tree, its temporary folder left out. */
 function treeOnPhone(backend: MemoryBackend): Tree {
-  const kept = (path: string) => path !== TEMPORARY && !path.startsWith(`${TEMPORARY}/`);
+  const kept = (path: string) => path !== TEMPORARY && !path.startsWith(`${TEMPORARY}/`) && !isKeptIndex(path);
   return {
     files: new Map(
       [...backend.files].filter(([path]) => kept(path)).map(([path, bytes]) => [path, contentOf(path, bytes)]),
@@ -201,6 +207,7 @@ const { capabilityModuleRuntime } =
 const { inspectStoredBackupArchiveForRegression, readProfileImportArchive } =
   await import("../../../packages/server/src/platform/backup/profile-archive.ts");
 const { BACKUP_FOLDERS } = await import("../../../packages/server/src/platform/data-layout.ts");
+const { MESSAGE_INDEX_CACHE_FILENAME } = await import("../../../packages/server/src/platform/message-index-cache.ts");
 const { PROFILE_ASSET_DIRS } = await import("../../../packages/server/src/services/backup/profile-archive-rules.ts");
 type App = Awaited<ReturnType<typeof buildApp>>;
 let nodeApp: App | undefined;
