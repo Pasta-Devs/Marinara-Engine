@@ -498,6 +498,7 @@
       "webview": "1"
     },
     "VisualViewport.prototype.height": { "mdn": "api.VisualViewport.height", "ios": "13", "webview": "61" },
+    "VisualViewport.prototype.pageTop": { "mdn": "api.VisualViewport.pageTop", "ios": "13", "webview": "61" },
     "VisualViewport.prototype.scale": { "mdn": "api.VisualViewport.scale", "ios": "13", "webview": "61" },
     "Window.prototype.innerHeight": { "mdn": "api.Window.innerHeight", "ios": "1", "webview": "4.4" },
     "Window.prototype.top": { "mdn": "api.Window.top", "ios": "1", "webview": "4.4" },

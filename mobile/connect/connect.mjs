@@ -110,13 +110,25 @@ function fit() {
     return find("main").scrollHeight <= height;
   });
   if (!room) page.dataset.room = "scroll";
-  // iOS moves the page to show the field before it hears that the field has moved.
-  else if (page.clientHeight > height) scrollTo(0, 0);
+  stay();
   // The logo has what everything else leaves, which may be next to nothing.
   logo.classList.toggle("tiny", logo.clientHeight < 64);
 }
+/**
+ * iOS pushes the page up to show a field that its keyboard covers, before or after it tells the page of the keyboard. By
+ * then the page fits above the keyboard, and the push would take the field off the screen.
+ */
+function stay() {
+  const seen = window.visualViewport;
+  // Whoever has pinched the page larger moves it about.
+  if (!seen || !seen.pageTop || seen.scale > 1.01) return;
+  if (document.documentElement.dataset.room !== "scroll") scrollTo(0, 0);
+}
 addEventListener("resize", fit);
-if (window.visualViewport) window.visualViewport.addEventListener("resize", fit);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", fit);
+  window.visualViewport.addEventListener("scroll", stay);
+}
 // WebKit may run this script before style.css is there, and nothing has its size then.
 addEventListener("load", fit);
 // Over its keyboard iOS lets a finger push the whole page up, however little there is on it, and heeds neither `overflow`

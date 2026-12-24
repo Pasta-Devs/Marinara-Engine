@@ -88,8 +88,8 @@ const SCREENS: Record<string, Screen> = {
   "ipad-1024x768": { width: 1024, height: 768, top: 24, right: 0, bottom: 20, keyboard: 410 },
 };
 
-/** What open() leaves in the page: the calls it made to the app, and an iPhone's keyboard. */
-type Stand = { calls: unknown[]; cover: (height: number) => void };
+/** What open() leaves in the page: the calls it made to the app, and an iPhone's keyboard, which says how far up the page is. */
+type Stand = { calls: unknown[]; cover: (height: number) => number };
 type Answer = Record<string, unknown>;
 type State = {
   /** What the app answers to state(). */
@@ -270,13 +270,25 @@ async function open(page: Page, state: State, size: string, text = 1) {
       if (!covering) return;
       // An iPhone's keyboard: the page keeps its size, and its visual viewport tells what is left of it.
       const real = window.visualViewport!;
-      const stand = Object.assign(new EventTarget(), { width: real.width, height: real.height, scale: 1, keyboard: 0 });
+      const at = { width: real.width, height: real.height, scale: 1, pageTop: 0, keyboard: 0 };
+      const stand = Object.assign(new EventTarget(), at);
       Object.defineProperty(stand, "height", { get: () => real.height - stand.keyboard });
       Object.defineProperty(window, "visualViewport", { value: stand });
       page.cover = (height: number) => {
         stand.keyboard = height;
         stand.dispatchEvent(new Event("resize"));
+        // iOS pushes the page up for the field, and at times only now.
+        stand.pageTop = height;
+        stand.dispatchEvent(new Event("scroll"));
+        return stand.pageTop;
       };
+      const scroll = window.scrollTo.bind(window) as (left: number, top: number) => void;
+      Object.defineProperty(window, "scrollTo", {
+        value: (left: number, top: number) => {
+          if (!top) stand.pageTop = 0;
+          scroll(left, top);
+        },
+      });
     },
     { state: state.state as HostState, answers: state.answers ?? {}, covering: covers(size) },
   );
@@ -386,7 +398,8 @@ for (const [size, screen] of Object.entries(SCREENS)) {
       if (state.box) {
         await page.locator("#address").focus();
         if (covers(size)) {
-          await page.evaluate((height) => (window as unknown as Stand).cover(height), screen.keyboard);
+          const up = await page.evaluate((height) => (window as unknown as Stand).cover(height), screen.keyboard);
+          expect.soft(up, `${name} on ${size}: how far up iOS has pushed the page`).toBe(0);
         } else {
           await page.setViewportSize({ width: screen.width, height: screen.height - screen.keyboard });
         }
