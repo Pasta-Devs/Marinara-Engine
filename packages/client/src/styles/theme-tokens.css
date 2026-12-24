@@ -392,6 +392,11 @@
 :root[data-mari-large-text] .mari-home-professor-widget [data-home-professor-content] {
   overflow: visible;
 }
+/* Her card measures itself for its picture and small sizes, so its text could not make the row taller and ran over
+   the cards above and below on an upright tablet. With large text the text counts. */
+:root[data-mari-large-text] .mari-home-widget > .mari-home-professor-widget {
+  container-type: inline-size;
+}
 :root[data-mari-large-text] [data-mari-part="home-widget"] > header {
   flex-wrap: wrap;
 }
