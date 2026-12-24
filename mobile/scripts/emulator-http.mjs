@@ -898,7 +898,33 @@ step("base64 over the web view's object, where a web view cannot send ArrayBuffe
 
 screenshot("1-app-page");
 
-// 17. Who can reach it
+// 17. Two pages with one reply proxy
+step("a lookup that outlives its page's hello is answered to nobody, though the next page's ids start at 1 again");
+{
+  // The page says hello twice over the web view's object, which looks to the app like a page loaded again that got the
+  // same reply proxy. The lookup is still going at the second hello: it needs the network, and the hello does not.
+  const [first, second] = [`nx-a-${Date.now()}.example.com`, `nx-b-${Date.now()}.example.com`];
+  const heard = await page.run(`new Promise((resolve) => {
+    const heard = [];
+    const say = (message) => marinaraHostHttp.postMessage(JSON.stringify(message));
+    const listen = ({ data }) => {
+      const { t, id } = JSON.parse(data);
+      heard.push(id === undefined ? t : t + " " + id);
+      if (id !== 2) return;
+      marinaraHostHttp.removeEventListener("message", listen);
+      resolve(heard);
+    };
+    marinaraHostHttp.addEventListener("message", listen);
+    say({ t: "hello" });
+    say({ t: "resolve", id: 1, name: ${JSON.stringify(first)} });
+    say({ t: "hello" });
+    setTimeout(() => say({ t: "resolve", id: 2, name: ${JSON.stringify(second)} }), 3000);
+  })`);
+  note(`the page heard: ${heard.join(", ")}`);
+  assert.deepEqual(heard, ["ready", "ready", "addresses 2"], "only the second page's question was answered");
+}
+
+// 18. Who can reach it
 step("the connect screen and the Engine's page have no way to the plugin, nor frames inside the Engine's page");
 {
   const ui = await openWebView(APP_ORIGIN, 9335);
