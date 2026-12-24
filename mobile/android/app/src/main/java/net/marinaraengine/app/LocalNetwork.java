@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
+import android.net.Network;
 import android.net.RouteInfo;
 import android.os.Build;
 import android.system.ErrnoException;
@@ -66,7 +67,11 @@ final class LocalNetwork {
         );
     }
 
-    /** Whether an address is private or link-local, or on the network the phone is on, where IPv6 ones are often public. */
+    /**
+     * Whether an address is private or link-local, or on a network the phone is on, where IPv6 ones are often public. All
+     * networks count, because behind a VPN the active one is the VPN's.
+     */
+    @SuppressWarnings("deprecation") // getAllNetworks: only a callback, which answers later, would list them otherwise.
     private static boolean mayBeLocal(Context context, InetAddress address) {
         if (address.isLoopbackAddress()) return false;
         if (address.isSiteLocalAddress() || address.isLinkLocalAddress()) return true;
@@ -74,10 +79,12 @@ final class LocalNetwork {
         // 100.64.0.0/10, a provider's private addresses, which Android's documentation counts too.
         if (bytes.length == 4 && bytes[0] == 100 && (bytes[1] & 0xc0) == 64) return true;
         ConnectivityManager connectivity = context.getSystemService(ConnectivityManager.class);
-        LinkProperties link = connectivity.getLinkProperties(connectivity.getActiveNetwork());
-        if (link == null) return false;
-        for (RouteInfo route : link.getRoutes()) {
-            if (!route.hasGateway() && !route.isDefaultRoute() && route.matches(address)) return true;
+        for (Network network : connectivity.getAllNetworks()) {
+            LinkProperties link = connectivity.getLinkProperties(network);
+            if (link == null) continue;
+            for (RouteInfo route : link.getRoutes()) {
+                if (!route.hasGateway() && !route.isDefaultRoute() && route.matches(address)) return true;
+            }
         }
         return false;
     }

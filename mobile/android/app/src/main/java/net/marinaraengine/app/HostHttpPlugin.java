@@ -126,6 +126,8 @@ final class HostHttpPlugin {
         int received;
         /** Pieces of the reply the page asked for and has not been sent. */
         final Semaphore credits = new Semaphore(0);
+        /** The person's answer about the local network, when the request waits for it. A cancelled request waits no more. */
+        final CompletableFuture<Boolean> localNetwork = new CompletableFuture<>();
         volatile Call call;
         volatile boolean cancelled;
         /** Whether the core sent a User-Agent. */
@@ -148,8 +150,9 @@ final class HostHttpPlugin {
             cancelled = true;
             Call running = call;
             if (running != null) running.cancel();
-            // Wakes the thread if it waits for the page to ask for a piece.
+            // Wakes the thread if it waits for the page to ask for a piece, or for the person.
             credits.release();
+            localNetwork.complete(false);
         }
     }
 
@@ -340,7 +343,7 @@ final class HostHttpPlugin {
             boolean blocked = exchange.connectTo != null
                 ? LocalNetwork.blocks(context, exchange.connectTo)
                 : LocalNetwork.blocks(context, request.url().host());
-            if (blocked) waitForLocalNetwork();
+            if (blocked) waitForLocalNetwork(exchange.localNetwork);
             Call call = clientFor(exchange).newCall(request);
             exchange.call = call;
             if (exchange.cancelled) call.cancel();
@@ -369,10 +372,14 @@ final class HostHttpPlugin {
         }
     }
 
-    /** Has the person asked for the local network permission, waits for the answer, and throws when it is no. */
-    private void waitForLocalNetwork() throws LocalNetworkRefused {
-        CompletableFuture<Boolean> allowed = new CompletableFuture<>();
-        main.post(() -> askForLocalNetwork.accept(allowed::complete));
+    /**
+     * Has the person asked for the local network permission, unless `allowed` has its answer already, waits for the
+     * answer, and throws when it is no.
+     */
+    private void waitForLocalNetwork(CompletableFuture<Boolean> allowed) throws LocalNetworkRefused {
+        main.post(() -> {
+            if (!allowed.isDone()) askForLocalNetwork.accept(allowed::complete);
+        });
         if (!allowed.join()) throw new LocalNetworkRefused(context.getString(R.string.local_network_refused));
     }
 
@@ -520,7 +527,7 @@ final class HostHttpPlugin {
         network.execute(() -> {
             JSONObject answer;
             try {
-                if (LocalNetwork.isLocalName(name) && LocalNetwork.blocks(context, name)) waitForLocalNetwork();
+                if (LocalNetwork.isLocalName(name) && LocalNetwork.blocks(context, name)) waitForLocalNetwork(new CompletableFuture<>());
                 JSONArray addresses = new JSONArray();
                 // An empty name would answer the device's loopback address.
                 if (!name.isEmpty()) {
