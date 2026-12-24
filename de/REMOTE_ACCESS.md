@@ -366,6 +366,8 @@ Loopback, normale LAN-Adressen, Tailscale (`100.64.0.0/10`) und die Docker-Bridg
 
 Angenommen, du verbindest Marinara mit einem lokalen KI-Anbieter, der etwa auf dem eigenen Rechner läuft. Dann wird die Anfrage womöglich abgelehnt, mit einem Hinweis auf einen „private, loopback, metadata, or reserved IP range“. Dahinter steckt eine andere Sicherheitsprüfung namens SSRF-Schutz. SSRF steht für Server-Side Request Forgery und verhindert, dass der Server private Adressen aufruft, solange du es nicht erlaubst. Die Fehlermeldung nennt die genaue `.env`-Variable, die du setzen musst, zum Beispiel `PROVIDER_LOCAL_URLS_ENABLED`. Die vollständige Liste findest du in der [Referenz zur Server-Konfiguration](CONFIGURATION.md).
 
+<a id="access-from-a-phone-or-tablet"></a>
+
 ## Zugriff vom Handy oder Tablet
 
 So öffnest du Marinara vom Handy oder Tablet im selben Netzwerk:

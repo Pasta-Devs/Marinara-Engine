@@ -368,6 +368,8 @@ TRUSTED_HOSTS=chat.example.com
 
 假设把 Marinara 连到本地的 AI 服务商，比如跑在自己机器上的那种。请求可能被拒绝，提示里提到“private, loopback, metadata, or reserved IP range”。这是另一套安全检查，叫 SSRF 防护。SSRF 指服务器端请求伪造，作用是阻止服务器在未获许可的情况下访问私有地址。错误提示会写明该设置哪个 `.env` 变量，比如 `PROVIDER_LOCAL_URLS_ENABLED`。完整清单见[服务器配置参考](CONFIGURATION.md)。
 
+<a id="access-from-a-phone-or-tablet"></a>
+
 ## 从手机或平板访问
 
 要在同一网络下用手机或平板打开 Marinara：

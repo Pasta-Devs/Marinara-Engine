@@ -1,6 +1,6 @@
 {
   "language": "fr",
-  "sourceCommit": "d0200f438772294a94c514104ef228c464160b75",
+  "sourceCommit": "0d10ebcf67f689493d5b21a5adf449a20aefe42b",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -9,18 +9,18 @@
     },
     {
       "path": "FAQ.md",
-      "sha256": "8bd9948640b4abd2ddc063d18798720e313819c1aea39438592d8b15779239ff",
-      "bytes": 14644
+      "sha256": "b25fdd454aa5027f81abad844cb8010b2d97955c8e97cb1ddc2cf464defe8077",
+      "bytes": 14979
     },
     {
       "path": "INSTALLATION.md",
-      "sha256": "d6730e7f01f291bfbcfda8724f593ff149d693a718a5f2a225f3f66dc151c0b6",
-      "bytes": 4357
+      "sha256": "75b23ae98f583c1ddbc300e0fbd6e0908103f3df9b3a774542d5af1fa61f25c4",
+      "bytes": 4688
     },
     {
       "path": "REMOTE_ACCESS.md",
-      "sha256": "272a5ac60439f86dec4fd8deb6b3d7ccc99a7c52bcbd1a0a2c0ce351d8c9edbe",
-      "bytes": 40616
+      "sha256": "0d3840b89dcba504ddecfaa49c526817e8dfcbf88c7aef61bb40bb8cbfb009b4",
+      "bytes": 40660
     },
     {
       "path": "TROUBLESHOOTING.md",
@@ -584,8 +584,8 @@
     },
     {
       "path": "installation/ios-pwa.md",
-      "sha256": "1543e783e70360520bcc3b6066a0f8ef16fe7f8867e603b82e89e6071dbf7f51",
-      "bytes": 8117
+      "sha256": "fe4bb9bf90fa1562ffa3b872a505518080f85e4acd2756a6bb6321b1edd06f7b",
+      "bytes": 9783
     },
     {
       "path": "installation/macos-linux.md",

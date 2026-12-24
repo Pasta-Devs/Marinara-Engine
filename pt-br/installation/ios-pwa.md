@@ -6,8 +6,8 @@ Use Marinara Engine no iPhone ou no iPad. A Apple não deixa o servidor do Marin
 
 1. Instale e inicie Marinara em um computador, em um servidor doméstico ou em um celular Android (veja a lista abaixo). Deixe-o rodando.
 2. Defina um login nesse computador. Veja [Acesso remoto](../REMOTE_ACCESS.md#option-1-login-recommended).
-3. Descubra o endereço IP do computador (veja abaixo).
-4. No iPhone ou no iPad, abra o **Safari** e vá para `http://` seguido desse endereço IP e de `:7860`.
+3. Em Marinara, nesse computador, vá em **Settings → Advanced → Access** (Configurações → Avançado → Acesso). Em **Open on a phone or tablet** (abrir no celular ou no tablet), você vê o endereço e um QR code dele. Se não aparecer nenhum endereço, veja [Encontrar o endereço por conta própria](#find-the-address-yourself) abaixo.
+4. No iPhone ou no iPad, escaneie o QR code com a câmera, ou abra o **Safari** e vá para o endereço.
 
 Não use `127.0.0.1` no iPhone ou no iPad. Esse endereço significa o próprio iPhone.
 
@@ -25,23 +25,31 @@ O servidor pode rodar em:
 Antes de começar: o servidor precisa estar rodando e deixar o seu dispositivo entrar, normalmente com um login. Veja [Acesso remoto](../REMOTE_ACCESS.md).
 
 1. Coloque o dispositivo servidor e o iPhone ou iPad na mesma rede, como o Wi-Fi de casa. Para se conectar de outro lugar, use o Tailscale, uma ferramenta gratuita que liga os seus dispositivos em uma rede privada pela internet.
-2. Descubra o endereço IP do dispositivo servidor. No computador servidor, execute um comando em um terminal (uma janela onde você digita comandos) e leia o endereço, que se parece com `192.168.1.42`.
-
-   - Windows (Prompt de Comando): `ipconfig`. Leia o **IPv4 Address** (endereço IPv4).
-   - Linux: `hostname -I`.
-   - macOS: `ipconfig getifaddr en0`.
-
-3. Abra o **Safari** e vá para este endereço. Troque `<host-ip>` por esse endereço IP. A porta padrão é `7860`.
-
-```text
-http://<host-ip>:7860
-```
-
+2. Em Marinara, no dispositivo servidor, vá em **Settings → Advanced → Access**. Em **Open on a phone or tablet**, você vê o endereço, por exemplo `http://192.168.1.42:7860`, e um QR code dele. Se houver vários endereços, escolha o da rede que o iPhone ou iPad usa. Se não aparecer nenhum endereço, veja [Encontrar o endereço por conta própria](#find-the-address-yourself) abaixo.
+3. No iPhone ou no iPad, escaneie o QR code com a câmera, ou abra o **Safari** e vá para o endereço.
 4. A tela inicial do Marinara carrega.
 
 Se aparecer uma página de login, entre com o nome de usuário e a senha do servidor. Se aparecer uma página de configuração, digite o código de configuração de uso único do log do servidor e escolha um nome de usuário e uma senha. Veja [Acesso remoto](../REMOTE_ACCESS.md).
 
 Se não funcionou: confira se o servidor continua rodando e se os dois dispositivos estão na mesma rede ou no mesmo Tailscale. Confira o endereço IP e a porta. Veja [Solução de problemas do Marinara Engine](../TROUBLESHOOTING.md).
+
+<a id="find-the-address-yourself"></a>
+
+### Encontrar o endereço por conta própria
+
+Faça isto quando **Access** não mostrar nenhum endereço, por exemplo no Docker, ou quando o servidor não tiver navegador. Se **Access** disser que Marinara só responde a este computador, siga [Acesso pelo celular ou tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet) em vez disso. No Docker, publique a porta primeiro: veja [Abrir Marinara em outro dispositivo](containers.md#open-marinara-from-another-device).
+
+1. No computador servidor, execute um comando em um terminal (uma janela onde você digita comandos) e leia o endereço, que se parece com `192.168.1.42`. No Termux, nenhum comando é necessário: o inicializador mostra o endereço completo depois de `LAN access:`. Abra esse endereço no **Safari** e pule o passo 2. Esses endereços funcionam na mesma rede. De outra rede, use no passo 2 o endereço do servidor no Tailscale: veja [Conectar de qualquer lugar com o Tailscale](../REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale).
+
+   - Windows (Prompt de Comando): `ipconfig`. Leia o **IPv4 Address** (endereço IPv4).
+   - Linux: `hostname -I`.
+   - macOS: `ipconfig getifaddr en0`.
+
+2. No iPhone ou no iPad, abra o **Safari** e vá para este endereço. Troque `<host-ip>` por esse endereço IP. A porta padrão é `7860`.
+
+```text
+http://<host-ip>:7860
+```
 
 ## Adicionar à Tela de Início
 
@@ -81,7 +89,7 @@ O Tailscale sozinho não transforma um endereço em HTTPS. Use uma configuraçã
 
 - Entre em `/login` com o nome de usuário e a senha do servidor.
 - Se não houver login, digite na página de configuração o código de configuração de uso único do log do servidor.
-- Se o servidor não mostrar nenhum código, defina o login no dispositivo servidor em **Settings → Advanced → Access** (Configurações → Avançado → Acesso).
+- Se o servidor não mostrar nenhum código, defina o login no dispositivo servidor em **Settings → Advanced → Access**.
 - Um **403** pode significar que o seu iPhone não está em `IP_ALLOWLIST`. Quem altera essa lista é o dono do servidor.
 - O PWA não consegue redefinir o login do servidor. O dono do servidor executa `node scripts/reset-login.mjs` na pasta do Marinara, no servidor (no Docker: `docker exec <container> node scripts/reset-login.mjs`), ou altera um login definido no `.env`.
 

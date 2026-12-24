@@ -42,8 +42,8 @@ http://127.0.0.1:7860
 1. Zainstaluj i uruchom aplikację Marinara Engine na komputerze, domowym serwerze albo telefonie z systemem Android.
    W przypadku kontenera Docker lub Podman najpierw wykonaj kroki z sekcji [Otwieranie aplikacji Marinara Engine z innego urządzenia](installation/containers.md#open-marinara-from-another-device).
 2. Ustaw tam logowanie. Zobacz [Dostęp zdalny](REMOTE_ACCESS.md#option-1-login-recommended).
-3. Znajdź adres IP tego urządzenia. Jak to zrobić, pokazuje dokument [Najczęściej zadawane pytania](FAQ.md#how-do-i-access-marinara-engine-from-my-phone-or-another-device).
-4. Na telefonie otwórz `http://`, a po nim adres IP i `:7860`.
+3. Przejdź tam w aplikacji Marinara Engine do **Settings → Advanced → Access** (ustawienia, zaawansowane, dostęp). W sekcji **Open on a phone or tablet** (otwórz na telefonie lub tablecie) zobaczysz adres i jego kod QR. Jeśli adresów jest kilka, wybierz ten z sieci, której używa telefon. Jeśli nie ma tam adresu, wykonaj kroki z sekcji [Dostęp z telefonu lub tabletu](REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
+4. Zeskanuj kod QR aparatem telefonu albo otwórz ten adres w przeglądarce na telefonie.
 
 Jeśli masz iPhone'a, zobacz [Przewodnik po PWA na iOS / iPadOS](installation/ios-pwa.md).
 
