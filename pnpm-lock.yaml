@@ -383,8 +383,8 @@ importers:
         specifier: ^4.3.1
         version: 4.3.1(@types/node@24.19.4)
       '@img/sharp-wasm32':
-        specifier: 0.35.5
-        version: 0.35.5
+        specifier: 0.35.6
+        version: 0.35.6
       '@marinara-engine/shared':
         specifier: workspace:*
         version: link:../shared
@@ -1232,6 +1232,10 @@ packages:
 
   '@img/sharp-wasm32@0.35.5':
     resolution: {integrity: sha512-Ptsga1su4tQx+LLF1ECS9U6nz5kmrXKo6XVbtR48Ke3ZRxxgaWBu7IDtEe1quo8hiupwm6WFqxVlXaSf7IINGQ==}
+    engines: {node: '>=20.9.0'}
+
+  '@img/sharp-wasm32@0.35.6':
+    resolution: {integrity: sha512-rHnklXQRJbyqcbSXK6mKSep9M9XM70xtiYQfwmlgzlWDgXutzvDXRL8Si2lYleuypW1VENqZoupsiKJEaS0kjg==}
     engines: {node: '>=20.9.0'}
 
   '@img/sharp-webcontainers-wasm32@0.35.5':
@@ -4329,6 +4333,11 @@ snapshots:
     optional: true
 
   '@img/sharp-wasm32@0.35.5':
+    dependencies:
+      '@emnapi/runtime': 1.11.3
+    optional: true
+
+  '@img/sharp-wasm32@0.35.6':
     dependencies:
       '@emnapi/runtime': 1.11.3
 
