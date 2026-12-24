@@ -374,8 +374,9 @@ const KEPT_READABLE = (root: string) => [
 /**
  * The request time limits saved in Settings (platform-web/env.ts), relative to the data folder: where the packaged
  * desktop app keeps them too, whose .env is in its data folder. A profile, a backup and a data clear each name what
- * they take, and none names this file, so it stays on this phone and outlasts them. Read at open with the files above,
- * but one storage cannot read does not stop the start: the core then runs on the default limits.
+ * they take, and none names this file, so it outlasts them and is in no archive. Only the phone's own backup or transfer
+ * to a new phone takes it along, with the whole data folder. Read at open with the files above, but one storage cannot
+ * read does not stop the start: the core then runs on the default limits.
  */
 export const REQUEST_TIMEOUTS_FILE = ".env.timeouts.json";
 

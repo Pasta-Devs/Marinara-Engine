@@ -9665,7 +9665,7 @@
   "settings.timeouts.restart": "Restart to apply media and installed agent package limits. Other limits apply to new requests. Backends may time out sooner.",
   "settings.timeouts.save": "Save timeouts",
   "settings.timeouts.saved": "Timeouts saved. Restart the server to apply media and installed-package changes.",
-  "settings.timeouts.savedReopenApp": "Timeouts saved. Close the app and open it again to apply media and installed-package changes.",
+  "settings.timeouts.savedReopenApp": "Timeouts saved. Close the app and open it again to apply media and installed agent package limits.",
   "settings.timeouts.saveFailed": "Could not save request timeouts.",
   "settings.timeouts.searchDescription": "Adjust how long text, agents and media wait for a slow backend.",
   "settings.timeouts.title": "Request timeouts",

@@ -619,7 +619,8 @@ const SCREENS: Screen[] = [
     name: "Settings, Advanced",
     open: settings("Advanced"),
     stays: text("Danger Zone"),
-    both: [text("Request timeouts")],
+    // The field comes with the limits, so it shows that the core answered with them.
+    both: [text("Request timeouts"), (page) => page.getByRole("textbox", { name: "Text generation", exact: true })],
     hidden: [
       text("Multiplayer"),
       text("Access"),

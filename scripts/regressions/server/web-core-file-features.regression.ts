@@ -62,6 +62,8 @@ const loadBundle = () => loadPhoneBundle<Entry>(text);
 
 /** What the model at http://model.test/v1 answers next, one JSON frame per request; "All done." once they are used. */
 const frames: object[] = [];
+/** How long the core let the app wait for each of that model's answers. */
+const modelWaits: Array<{ headers: number; idle: number }> = [];
 const MODEL = { host: "model.test", address: "192.0.2.1" };
 /** The app's HTTP: no internet but that model. */
 const http = {
@@ -71,6 +73,7 @@ const http = {
   },
   async request(request: Any) {
     if (new URL(request.url).host === MODEL.host) {
+      modelWaits.push({ headers: request.headersTimeoutMs, idle: request.idleTimeoutMs });
       const content = JSON.stringify(frames.shift() ?? { say: "All done.", commands: [], stop: true });
       const piece = (delta: object, finish_reason: string | null) =>
         `data: ${JSON.stringify({ choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
@@ -233,7 +236,24 @@ try {
       run: async () => {
         const save = (limits: object) => ask(started!.core, "PUT", LIMITS_ROUTE, limits);
         const chosen = { ...DEFAULT_LIMITS, chat: 1234, comfyui: 3000 };
+        const connection = await ask(started!.core, "POST", "/api/connections/", {
+          name: "Slow model",
+          provider: "custom",
+          baseUrl: `http://${MODEL.host}/v1`,
+          model: "phone-model",
+        });
+        assert.equal(connection.status, 200, connection.text);
+        /** The seconds a request to that model may take, as the app's HTTP is told them. */
+        const modelWait = async () => {
+          modelWaits.length = 0;
+          const tested = await ask(started!.core, "POST", `/api/connections/${connection.json.id}/test-message`, {});
+          assert.equal(tested.json?.success, true, tested.text);
+          assert.equal(modelWaits.length, 1);
+          assert.equal(modelWaits[0]!.idle, modelWaits[0]!.headers);
+          return modelWaits[0]!.headers / 1000;
+        };
         assert.deepEqual(await limitsOf(started!.core), DEFAULT_LIMITS);
+        assert.equal(await modelWait(), DEFAULT_LIMITS.chat);
         for (const refused of [{ ...chosen, chat: 5 }, { chat: 1234 }, { ...chosen, DATA_DIR: "/elsewhere" }]) {
           assert.equal((await save(refused)).status, 400, JSON.stringify(refused));
         }
@@ -250,10 +270,14 @@ try {
           assert.deepEqual(saved.json, limits);
           assert.deepEqual(limitsStored(backend), limits, "storage has them when the answer comes, with no flush");
           assert.deepEqual(await limitsOf(started!.core), limits);
+          assert.equal(await modelWait(), limits.chat, "the next request has the new limit");
         }
         await started!.core.close();
         started = await startPhone(backend);
         assert.deepEqual(await limitsOf(started.core), chosen);
+        assert.equal(await modelWait(), chosen.chat);
+        const removed = await ask(started.core, "DELETE", `/api/connections/${connection.json.id}`);
+        assert.ok(removed.status < 300, removed.text);
       },
     },
     {
