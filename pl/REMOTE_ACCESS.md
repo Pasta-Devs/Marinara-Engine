@@ -374,9 +374,11 @@ Załóżmy, że łączysz aplikację Marinara z lokalnym dostawcą AI, na przyk�
 
 1. Sprawdź, czy serwer nasłuchuje na wszystkich interfejsach – w pliku `.env` musi być `HOST=0.0.0.0`.
 2. Ustaw logowanie (opcja 1 powyżej). Z telefonu możesz to zrobić na stronie, która cię blokuje, za pomocą kodu konfiguracji z logu serwera.
-3. Ustal lokalny adres IP komputera z serwerem (na przykład `192.168.1.50`).
-4. Otwórz na telefonie adres `http://192.168.1.50:7860` w przeglądarce. Domyślny port to `7860`.
+3. Na komputerze z uruchomioną aplikacją Marinara przejdź do **Settings → Advanced → Access**. W sekcji **Open on a phone or tablet** (otwórz na telefonie lub tablecie) zobaczysz adres, na przykład `http://192.168.1.50:7860`, i jego kod QR. Jeśli adresów jest kilka, wybierz ten z sieci, której używa telefon.
+4. Zeskanuj kod QR aparatem telefonu albo otwórz ten adres w przeglądarce na telefonie.
 5. Zaloguj się swoją nazwą użytkownika i hasłem.
+
+W kontenerze Docker aplikacja Marinara nie widzi adresu komputera, więc sekcja **Access** nie pokazuje ani adresu, ani kodu QR. Najpierw opublikuj port (zobacz [Otwieranie aplikacji Marinara na innym urządzeniu](installation/containers.md#open-marinara-from-another-device)). Potem znajdź lokalny adres IP komputera w jego ustawieniach sieci, na przykład `192.168.1.50`. Otwórz na telefonie adres `http://192.168.1.50:7860` w przeglądarce. Domyślny port to `7860`.
 
 Jeśli strona w ogóle się nie wczytuje, serwer prawdopodobnie jest nieosiągalny. Sprawdź `HOST=0.0.0.0` i wartość `PORT`. Błąd 403 oznacza co innego: urządzenie dociera do serwera, ale nie ma jeszcze wstępu. Wróć do wybranej wyżej opcji i sprawdź ją jeszcze raz.
 

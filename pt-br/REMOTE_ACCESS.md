@@ -374,9 +374,11 @@ Para abrir Marinara no celular ou no tablet dentro da mesma rede:
 
 1. Verifique se o servidor escuta em todas as interfaces, com `HOST=0.0.0.0` no arquivo `.env`.
 2. Defina um login (Opção 1 acima). No celular, você pode fazê-lo na página que bloqueia o dispositivo, com o código de configuração do log do servidor.
-3. Descubra o endereço IP local da máquina do servidor (por exemplo `192.168.1.50`).
-4. No celular, abra `http://192.168.1.50:7860` em um navegador. A porta padrão é `7860`.
+3. No computador que roda Marinara, vá em **Settings → Advanced → Access**. Em **Open on a phone or tablet** (abrir no celular ou no tablet), você vê o endereço e um QR code dele, por exemplo `http://192.168.1.50:7860`. Se houver vários endereços, escolha o da rede que o seu celular usa.
+4. No celular, escaneie o QR code com a câmera ou abra o endereço em um navegador.
 5. Entre com o seu nome de usuário e a sua senha.
+
+No Docker, Marinara não consegue ver o endereço do computador, então **Access** não mostra endereço nem QR code. Publique a porta primeiro (veja [Abrir Marinara em outro dispositivo](installation/containers.md#open-marinara-from-another-device)). Depois, encontre o endereço IP local do computador nas configurações de rede dele, por exemplo `192.168.1.50`. No celular, abra `http://192.168.1.50:7860` em um navegador. A porta padrão é `7860`.
 
 Se a página não carregar de jeito nenhum, talvez o servidor não esteja acessível. Confira `HOST=0.0.0.0` e o valor da variável `PORT`. Se aparecer um 403, o dispositivo alcança o servidor, mas ainda não tem permissão. Revise a opção que você escolheu acima.
 
