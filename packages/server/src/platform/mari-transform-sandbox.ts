@@ -10,6 +10,7 @@ import {
 } from "./workspace-shell-sandbox.js";
 import { readEnvFlagOverride } from "../config/runtime-config.js";
 import { getHostCapabilities } from "./host.js";
+import { nodeProgram } from "./process.js";
 import { INSTALLED_APP_TRANSFORM_REFUSAL } from "../services/professor-mari/workspace-change-policy.js";
 
 type Row = Record<string, unknown>;
@@ -142,6 +143,13 @@ for (const table of payload.tables) {
 emit("\n" + payload.marker + encode(output) + "\n");
 `;
 
+// On Electron's Node (#11270) a script would also find two things of Electron's that Node's permission flags do not
+// stop: its own bindings, which open addresses and programs, move files to the trash and read the clipboard, and its
+// archive support, which writes temporary files. This runs before the script is loaded.
+const ELECTRON_LOCKDOWN_SOURCE = `delete process._linkedBinding;
+Object.defineProperty(process, "noAsar", { value: true });
+`;
+
 function transformFailure(stderr: string, fallback: string) {
   const detail = stderr.trim();
   return new Error(detail ? `${fallback}: ${detail.slice(-4_000)}` : fallback);
@@ -151,11 +159,22 @@ function unsafeFallbackEnabled() {
   return readEnvFlagOverride(UNSAFE_TRANSFORM_FALLBACK_ENV) === true;
 }
 
-async function spawnTransformProcess(workspaceRoot: string, args: string[]): Promise<WorkspaceSandboxedShell> {
+async function spawnTransformProcess(workspaceRoot: string): Promise<WorkspaceSandboxedShell> {
+  const program = nodeProgram();
+  const args = [
+    "--permission",
+    // Seatbelt/bubblewrap owns the read boundary. Node's permission layer is
+    // added to deny child processes, workers, native addons, and all writes.
+    "--allow-fs-read=*",
+    "--disable-proto=throw",
+    "--input-type=module",
+    "--eval",
+    program.electron ? ELECTRON_LOCKDOWN_SOURCE + TRANSFORM_RUNNER_SOURCE : TRANSFORM_RUNNER_SOURCE,
+  ];
   const status = getWorkspaceShellSandboxStatus();
   if (status.available) {
     return spawnWorkspaceSandboxedProcess({
-      executable: process.execPath,
+      executable: program.executable,
       args,
       workspaceRoot,
       env: process.env,
@@ -174,7 +193,7 @@ async function spawnTransformProcess(workspaceRoot: string, args: string[]): Pro
     UNSAFE_TRANSFORM_FALLBACK_ENV,
   );
   const safeEnv = sanitizeWorkspaceShellEnv(process.env);
-  const child = spawn(process.execPath, args, {
+  const child = spawn(program.executable, args, {
     cwd: workspaceRoot,
     env: {
       ...safeEnv,
@@ -185,6 +204,7 @@ async function spawnTransformProcess(workspaceRoot: string, args: string[]): Pro
       XDG_CACHE_HOME: workspaceRoot,
       XDG_CONFIG_HOME: workspaceRoot,
       XDG_DATA_HOME: workspaceRoot,
+      ...program.env,
     },
     windowsHide: true,
     stdio: ["pipe", "pipe", "pipe"],
@@ -193,22 +213,13 @@ async function spawnTransformProcess(workspaceRoot: string, args: string[]): Pro
 }
 
 export async function runMariTransformSandbox(input: RunMariTransformInput): Promise<MariTransformOutput[]> {
-  // #11270: the installed app has no program files and no folder for her scripts, and process.execPath is Electron.
+  // #11270: the installed app has no program files and no folder for her scripts.
   if (!getHostCapabilities().sourceCheckout) throw new Error(INSTALLED_APP_TRANSFORM_REFUSAL);
   const { signal } = input;
   signal?.throwIfAborted();
   const workspaceRoot = resolve(input.workspaceRoot);
   const marker = `MARINARA_TRANSFORM_${crypto.randomUUID()}:`;
-  const sandboxed = await spawnTransformProcess(workspaceRoot, [
-    "--permission",
-    // Seatbelt/bubblewrap owns the read boundary. Node's permission layer is
-    // added to deny child processes, workers, native addons, and all writes.
-    "--allow-fs-read=*",
-    "--disable-proto=throw",
-    "--input-type=module",
-    "--eval",
-    TRANSFORM_RUNNER_SOURCE,
-  ]);
+  const sandboxed = await spawnTransformProcess(workspaceRoot);
   const payload = JSON.stringify({
     marker,
     scriptPath: resolve(workspaceRoot, input.scriptPath),
