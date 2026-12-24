@@ -24,7 +24,7 @@ Certaines étapes ouvrent aussi pour toi le panneau ou l'onglet correspondant. P
 
 Clique sur **Next** (suivant) pour passer à la carte suivante. À la dernière étape, le bouton affiche **Get Started**.
 
-Sur un téléphone ou un autre écran étroit, chaque carte s'affiche centrée sous la barre supérieure. Il n'y a pas d'anneau pulsant. Les panneaux s'ouvrent quand même, en plein écran par-dessus l'application.
+Sur un téléphone ou un autre écran étroit, chaque carte s'affiche centrée sous la barre supérieure. Là aussi, un anneau signale le bouton. Pour **Chats** et les panneaux, c'est le bouton **More** (plus, trois traits) de la barre supérieure, car c'est son menu qui les ouvre. Les panneaux s'ouvrent quand même, en plein écran par-dessus l'application.
 
 ## Référence : les 19 étapes
 

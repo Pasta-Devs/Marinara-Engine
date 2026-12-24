@@ -24,7 +24,7 @@ Manche Schritte öffnen außerdem gleich das passende Panel oder den passenden T
 
 Klick auf **Next** (Weiter), um zur nächsten Karte zu kommen. Im letzten Schritt heißt die Schaltfläche **Get Started**.
 
-Auf dem Handy oder einem anderen schmalen Bildschirm erscheint jede Karte mittig unter der oberen Leiste. Einen pulsierenden Ring gibt es dort nicht. Panels öffnen sich trotzdem und legen sich dann bildschirmfüllend über die Oberfläche.
+Auf dem Handy oder einem anderen schmalen Bildschirm erscheint jede Karte mittig unter der oberen Leiste. Auch hier markiert ein Ring die Schaltfläche. Bei **Chats** und den Panels ist das die Schaltfläche **More** (Mehr, drei Striche) in der oberen Leiste, weil sie dort über deren Menü geöffnet werden. Panels öffnen sich trotzdem und legen sich dann bildschirmfüllend über die Oberfläche.
 
 ## Referenz: die 19 Schritte
 
