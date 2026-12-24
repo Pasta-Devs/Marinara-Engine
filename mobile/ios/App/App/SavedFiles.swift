@@ -19,6 +19,7 @@ final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate, 
     private var whole: [URL] = []
     private var showing: URL?
     private var closed = false
+    private static let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Saves", isDirectory: true)
     #if DEBUG
     /// Each file that reached the save dialog, for the checks: its name, size, SHA-256 and place.
     static var reached: [[String: Any]] = []
@@ -26,6 +27,16 @@ final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate, 
 
     init(engine: EngineViewController) {
         self.engine = engine
+    }
+
+    /// Deletes what an app that ended with a save dialog or a share sheet open left behind: a picture shared from the page
+    /// lies in a folder that WebKit makes beside the app's own. Call it at launch, before there is a page.
+    static func deleteLeftovers() {
+        let temporary = FileManager.default.temporaryDirectory
+        let shared = (try? FileManager.default.contentsOfDirectory(atPath: temporary.path)) ?? []
+        for name in shared where name == folder.lastPathComponent || name.hasPrefix("WKFileShare") {
+            try? FileManager.default.removeItem(at: temporary.appendingPathComponent(name))
+        }
     }
 
     func track(_ download: WKDownload) {
@@ -52,9 +63,7 @@ final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate, 
 
     /// A place for a new file of its own, or nil when there can be none.
     private func place(for name: String) -> URL? {
-        let folder = FileManager.default.temporaryDirectory
-            .appendingPathComponent("Saves", isDirectory: true)
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let folder = Self.folder.appendingPathComponent(UUID().uuidString, isDirectory: true)
         guard (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil
         else { return nil }
         return folder.appendingPathComponent(Self.safeName(name))
@@ -223,7 +232,7 @@ final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate, 
 
     #if DEBUG
     private func record(_ file: URL) {
-        guard let data = try? Data(contentsOf: file) else { return }
+        guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) else { return }
         let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         Self.reached.append(["name": file.lastPathComponent, "size": data.count, "sha256": hash, "path": file.path])
     }
