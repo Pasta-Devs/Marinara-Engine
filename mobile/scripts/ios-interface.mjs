@@ -215,8 +215,7 @@ async function part(name, title, run) {
   } catch (error) {
     if (error instanceof NoTime) {
       note(`not shown: ${error.message}`);
-      await restart();
-      await reopen();
+      await restart().then(reopen, fail);
       return save();
     }
     failures.push(`${name}: ${error instanceof Error ? error.message : error}`);
