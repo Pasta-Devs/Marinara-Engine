@@ -460,8 +460,8 @@ test("a change that waits on you is brought into view in a chat you switched to"
     await omnibar.getByText("Professor Mari is waiting for your review.").click();
     await expect.poll(focusInCard).toBe(true);
 
-    // Only the card asked for takes it. While she works her cards are hidden, so the one opened from Changes is not
-    // there yet, and a newer one comes up with it when she is done.
+    // The card asked for takes it, not a newer one. While she works her cards are hidden, so the one opened from
+    // Changes is not there yet, and the newer one comes up with it when she is done.
     latestRun = { id: "e2e-run", chatId: otherId, startedAt: Date.now(), finishedAt: null, outcome: "running" };
     await expect(card).toBeHidden({ timeout: 20_000 });
     let endRun = () => {};
@@ -470,14 +470,15 @@ test("a change that waits on you is brought into view in a chat you switched to"
     latestRun = null;
     pendingApprovals = [...pendingApprovals, waitingInstall("e2e-newer-review")];
     await omnibar.getByRole("tab", { name: /^Changes/ }).click();
+    const listed = page.waitForResponse((response) => response.url().includes("/professor-mari/workspace/status?"));
     await mariPane.getByRole("button", { name: "Answer in chat" }).last().click();
     const composer = mariPane.locator(".mari-workspace-composer textarea").first();
     await composer.click();
+    await listed;
     endRun();
-    await expect(page.locator("#mari-workspace-review-e2e-newer-review")).toBeInViewport();
-    await page.keyboard.type("still typing");
-    await expect(composer).toHaveValue("still typing");
-    await composer.fill("");
+    await expect(page.locator("#mari-workspace-review-e2e-newer-review")).toBeVisible();
+    await expect.poll(focusInCard).toBe(true);
+    await expect(card).toBeInViewport();
 
     // Opened from Search before her window has the card: the first to come is the one asked for, unless you type first.
     for (const typed of ["", "a question"]) {

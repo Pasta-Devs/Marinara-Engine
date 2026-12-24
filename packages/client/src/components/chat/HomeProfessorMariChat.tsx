@@ -3723,6 +3723,9 @@ export function HomeProfessorMariChat({
     for (const approval of visiblePendingChangeReviews) seen.add(approval.id);
     const waiting = newestReview(fresh.filter(isMariReviewWaiting));
     if (!waiting) return;
+    // One opened by hand whose card is only now coming up (hidden while she worked) goes first.
+    const opened = reviewOpenedRef.current;
+    if (opened?.id && Date.now() - opened.at < REVIEW_JUMP_MS) return;
     setRequestedReviewId(waiting.id);
     // Back to the chat closes the side panel. Not under a field someone types in there (a memory, a search):
     // the review comes into view once they are back in the chat.
