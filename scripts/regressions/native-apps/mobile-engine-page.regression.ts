@@ -60,6 +60,7 @@ function loadPage({ frame = false, navigationApi = true } = {}) {
   }
   const window: Record<string, unknown> = {
     marinaraAppChannel: channel,
+    showSaveFilePicker: () => {},
     URL: { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL },
     Blob,
     File,
@@ -130,6 +131,10 @@ await runNamedCases([
       assert.equal("marinaraAppChannel" in window, false);
       assert.deepEqual(sent, [{ type: "page" }]);
     },
+  },
+  {
+    name: "takes the web view's save dialog away, which has no name for the file, so an export goes to Downloads",
+    run: () => assert.equal("showSaveFilePicker" in loadPage().window, false),
   },
   {
     name: "does nothing in a frame",

@@ -21,6 +21,9 @@
   // Scripts of the page run after this one, so they never see the object and cannot post to the app.
   delete page[CHANNEL];
   if (!channel || window !== window.top) return;
+  // A newer web view (145 has it, 124 does not) offers pages a save dialog, and the Engine's client uses it for exports.
+  // In an app the dialog comes up without the file's name. Without it the client starts a download, which goes to Downloads.
+  delete page.showSaveFilePicker;
 
   /** @param {Record<string, unknown>} message */
   const tell = (message) => channel.postMessage(JSON.stringify(message));
