@@ -24,7 +24,7 @@ Algunos pasos también abren por ti el panel o la pestaña correspondiente. Por 
 
 Haz clic en **Next** (Siguiente) para pasar a la siguiente tarjeta. En el último paso, el botón dice **Get Started**.
 
-En un teléfono u otra pantalla estrecha, cada tarjeta se muestra centrada debajo de la barra superior. No aparece el anillo que pulsa. Los paneles se siguen abriendo, como superposiciones a pantalla completa.
+En un teléfono u otra pantalla estrecha, cada tarjeta se muestra centrada debajo de la barra superior. Aquí también un anillo marca el botón. Para **Chats** y los paneles, es el botón **More** (Más, tres líneas) de la barra superior, porque ahí se abren desde su menú. Los paneles se siguen abriendo, como superposiciones a pantalla completa.
 
 ## Referencia: los 19 pasos
 

@@ -1,6 +1,6 @@
 {
   "language": "ru",
-  "sourceCommit": "5cd1bae4e479725c1288b04b0087b7675452399d",
+  "sourceCommit": "f49ea4a41202dea63aad60505531a8fed96469ef",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -564,8 +564,8 @@
     },
     {
       "path": "home/tutorial.md",
-      "sha256": "73376a7665dec151d395240ccb5cfe963a7bfe080db45004479aa03dc9cb4fdb",
-      "bytes": 7717
+      "sha256": "fb237505182685d153e779d9d43a17a38592f92e67698191949568cf72675ae0",
+      "bytes": 7954
     },
     {
       "path": "home/welcome.md",

@@ -24,7 +24,7 @@ Algumas etapas também abrem para você o painel ou a aba correspondente. A etap
 
 Clique em **Next** (avançar) para ir ao próximo cartão. Na última etapa, o botão mostra **Get Started**.
 
-No celular ou em outra tela estreita, cada cartão aparece centralizado abaixo da barra superior. Não há anel pulsante. Os painéis continuam abrindo, como sobreposições em tela cheia.
+No celular ou em outra tela estreita, cada cartão aparece centralizado abaixo da barra superior. Aqui também um anel marca o botão. Para **Chats** e os painéis, é o botão **More** (mais, três linhas) da barra superior, porque ali eles abrem pelo menu dele. Os painéis continuam abrindo, como sobreposições em tela cheia.
 
 ## Referência: as 19 etapas
 

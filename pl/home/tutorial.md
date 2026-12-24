@@ -24,7 +24,7 @@ Niektóre kroki otwierają też za ciebie odpowiedni panel lub zakładkę. Na pr
 
 Kliknij **Next** (dalej), żeby przejść do następnej karty. Na ostatnim kroku ten przycisk nosi nazwę **Get Started**.
 
-Na telefonie i innych wąskich ekranach każda karta pojawia się na środku, pod górnym paskiem. Pulsująca obwódka się nie pojawia. Panele nadal się otwierają, jako nakładki na pełnym ekranie.
+Na telefonie i innych wąskich ekranach każda karta pojawia się na środku, pod górnym paskiem. Tutaj też obwódka zaznacza przycisk. W przypadku sekcji **Czaty** i paneli jest to przycisk **More** (więcej, trzy kreski) na górnym pasku, bo tam otwiera się je z jego menu. Panele nadal się otwierają, jako nakładki na pełnym ekranie.
 
 ## Zestawienie: 19 kroków
 
