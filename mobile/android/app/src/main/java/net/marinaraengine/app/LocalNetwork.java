@@ -50,7 +50,7 @@ final class LocalNetwork {
     }
 
     /** Whether a name is looked up on the local network itself: Android documents that this needs the permission too. */
-    static boolean isLocalName(String host) {
+    private static boolean isLocalName(String host) {
         String name = host.toLowerCase(Locale.ROOT);
         return name.endsWith(".local") || name.endsWith(".local.");
     }

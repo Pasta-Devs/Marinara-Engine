@@ -343,7 +343,7 @@ final class HostHttpPlugin {
             boolean blocked = exchange.connectTo != null
                 ? LocalNetwork.blocks(context, exchange.connectTo)
                 : LocalNetwork.blocks(context, request.url().host());
-            if (blocked) waitForLocalNetwork(exchange.localNetwork);
+            if (blocked) waitForLocalNetwork(exchange);
             Call call = clientFor(exchange).newCall(request);
             exchange.call = call;
             if (exchange.cancelled) call.cancel();
@@ -373,14 +373,14 @@ final class HostHttpPlugin {
     }
 
     /**
-     * Has the person asked for the local network permission, unless `allowed` has its answer already, waits for the
+     * Has the person asked for the local network permission, unless the core has cancelled the request, waits for the
      * answer, and throws when it is no.
      */
-    private void waitForLocalNetwork(CompletableFuture<Boolean> allowed) throws LocalNetworkRefused {
+    private void waitForLocalNetwork(Exchange exchange) throws LocalNetworkRefused {
         main.post(() -> {
-            if (!allowed.isDone()) askForLocalNetwork.accept(allowed::complete);
+            if (!exchange.cancelled) askForLocalNetwork.accept(exchange.localNetwork::complete);
         });
-        if (!allowed.join()) throw new LocalNetworkRefused(context.getString(R.string.local_network_refused));
+        if (!exchange.localNetwork.join()) throw new LocalNetworkRefused(context.getString(R.string.local_network_refused));
     }
 
     /**
@@ -527,7 +527,6 @@ final class HostHttpPlugin {
         network.execute(() -> {
             JSONObject answer;
             try {
-                if (LocalNetwork.isLocalName(name) && LocalNetwork.blocks(context, name)) waitForLocalNetwork(new CompletableFuture<>());
                 JSONArray addresses = new JSONArray();
                 // An empty name would answer the device's loopback address.
                 if (!name.isEmpty()) {
@@ -536,8 +535,6 @@ final class HostHttpPlugin {
                     }
                 }
                 answer = json("addresses").put("id", id).put("addresses", addresses);
-            } catch (LocalNetworkRefused e) {
-                answer = failure(id, codeOf(e, false), messageOf(e));
             } catch (UnknownHostException e) {
                 answer = couldNotAnswer(e) ? failure(id, "EAI_AGAIN", messageOf(e)) : json("addresses").put("id", id).put("addresses", new JSONArray());
             } catch (RuntimeException e) {

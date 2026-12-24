@@ -48,8 +48,8 @@
 // A request that gets no answer rejects with an Error, its `code` one the core already reads where it has one:
 // ECONNREFUSED, ECONNRESET, ENETUNREACH, EHOSTUNREACH, UND_ERR_CONNECT_TIMEOUT (the app's own connect time limit),
 // ENOTFOUND or EAI_AGAIN (`connectTo` null and the name did not resolve), UND_ERR_SOCKET; a TLS failure or anything
-// else has a message and may have no code. EPERM, which resolve() may reject with too, says that the phone does not let
-// the app send this request (Android 17's local network permission): its message tells the person what to allow.
+// else has a message and may have no code. EPERM says that the phone does not let the app send this request (Android
+// 17's local network permission): its message tells the person what to allow.
 //
 // Stopping and the time limits. `signal` aborts when the core no longer wants the request: the caller gave up, a time
 // limit passed, the core refused the answer or stopped reading the body. The app then cancels the native call and
