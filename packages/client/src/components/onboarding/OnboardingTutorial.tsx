@@ -829,7 +829,8 @@ function OnboardingTutorialInner() {
   useLayoutEffect(() => {
     if (step !== 0 || !isMobileShellViewport()) return;
     if (settingsSyncReady) {
-      openHome();
+      // Unsaved changes in an editor opened from Home before the settings arrived stay there, under the card.
+      if (!useUIStore.getState().editorDirty) openHome();
     } else {
       closeRightPanel();
       setSidebarOpen(false);
