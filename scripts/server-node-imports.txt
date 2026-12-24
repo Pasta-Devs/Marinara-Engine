@@ -43,6 +43,7 @@ packages/server/src/platform/deep-equal.ts
 packages/server/src/platform/docs-files.ts
 packages/server/src/platform/durable-file.ts
 packages/server/src/platform/encryption-key-file.ts
+packages/server/src/platform/end-with-server.ts
 packages/server/src/platform/env-file-watcher.ts
 packages/server/src/platform/env.ts
 packages/server/src/platform/ffmpeg-gif.ts

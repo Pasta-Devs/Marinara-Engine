@@ -18,10 +18,9 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { appendFile, readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import {
   estimateTextTokens,
   getSerializedTextTokenEstimator,
@@ -40,6 +39,7 @@ import {
 } from "../../../packages/server/src/services/extensions/sandbox-protocol.js";
 import { getPersonalExtensionSandboxStatus } from "../../../packages/server/src/platform/personal-extension-sandbox.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
+import { serverModule, withStandInServer } from "../fixtures/stand-in-server.js";
 
 const REPOSITORY_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const CAP = 64;
@@ -404,57 +404,41 @@ await runNamedCases([
         console.log(`   skipped: ${status.reason}`);
         return;
       }
-      // A stand-in server: it starts a runner the way the real one does, says where, and lives until it is killed.
-      const server = spawn(
-        process.execPath,
-        [
-          "--import",
-          pathToFileURL(createRequire(join(REPOSITORY_ROOT, "packages/server/package.json")).resolve("tsx/esm")).href,
-          "--input-type=module",
-          "-",
-        ],
-        { stdio: ["pipe", "pipe", "inherit"] },
-      );
-      const serverClosed = new Promise<void>((resolveClosed) => server.once("close", () => resolveClosed()));
-      const sandboxModule = pathToFileURL(
-        join(REPOSITORY_ROOT, "packages/server/src/platform/personal-extension-sandbox.ts"),
-      ).href;
-      server.stdin.end(`
-        const { spawnSandboxedPersonalExtension } = await import(${JSON.stringify(sandboxModule)});
+      let sandboxed: { pid: number; inputPath: string; outputPath: string } | undefined;
+      // The stand-in starts a runner the way the real server does and says where.
+      const source = `
+        const { spawnSandboxedPersonalExtension } = await import(${JSON.stringify(serverModule("platform/personal-extension-sandbox.ts"))});
         const { child, protocol } = await spawnSandboxedPersonalExtension();
         process.stdout.write(JSON.stringify({ pid: child.pid, ...protocol }) + "\\n");
-        setInterval(() => {}, 60_000);
-      `);
-      let sandboxed: { pid: number; inputPath: string; outputPath: string } | undefined;
+      `;
       try {
-        sandboxed = await Promise.race([
-          new Promise<NonNullable<typeof sandboxed>>((resolveLine) => {
-            let text = "";
-            server.stdout.on("data", (chunk: Buffer) => {
-              text += chunk.toString("utf8");
-              if (text.includes("\n")) resolveLine(JSON.parse(text.slice(0, text.indexOf("\n"))));
-            });
-          }),
-          serverClosed.then(() => undefined),
-        ]);
-        assert.ok(sandboxed, "the stand-in server starts a runner");
-        // From its first timer on the extension holds the runner's only thread, so nothing inside it gets a turn.
-        const source = `marinara.setTimeout(() => { for (;;) {} }, 200);`;
-        await appendFile(
-          sandboxed.inputPath,
-          `${JSON.stringify({ type: "start", id: "ends", name: "Ends", source })}\n`,
-        );
-        assert.ok(await waitForLine(sandboxed.outputPath, (line) => line.includes('"ready"'), 10_000));
-        await sleep(400);
-        assert.ok(runs(sandboxed.pid), "the runner lives while its server does");
-        server.kill("SIGKILL");
-        await serverClosed;
-        const killedAt = Date.now();
-        while (runs(sandboxed.pid) && Date.now() - killedAt < EXIT_SLACK_MS) await sleep(50);
-        assert.ok(!runs(sandboxed.pid), `the runner ends within ${EXIT_SLACK_MS} ms of its server`);
+        await withStandInServer(source, async ({ stdout, closed, kill }) => {
+          sandboxed = await Promise.race([
+            new Promise<NonNullable<typeof sandboxed>>((resolveLine) => {
+              let text = "";
+              stdout.on("data", (chunk: Buffer) => {
+                text += chunk.toString("utf8");
+                if (text.includes("\n")) resolveLine(JSON.parse(text.slice(0, text.indexOf("\n"))));
+              });
+            }),
+            closed.then(() => undefined),
+          ]);
+          assert.ok(sandboxed, "the stand-in server starts a runner");
+          // From its first timer on the extension holds the runner's only thread, so nothing inside it gets a turn.
+          const extension = `marinara.setTimeout(() => { for (;;) {} }, 200);`;
+          await appendFile(
+            sandboxed.inputPath,
+            `${JSON.stringify({ type: "start", id: "ends", name: "Ends", source: extension })}\n`,
+          );
+          assert.ok(await waitForLine(sandboxed.outputPath, (line) => line.includes('"ready"'), 10_000));
+          await sleep(400);
+          assert.ok(runs(sandboxed.pid), "the runner lives while its server does");
+          await kill();
+          const killedAt = Date.now();
+          while (runs(sandboxed.pid) && Date.now() - killedAt < EXIT_SLACK_MS) await sleep(50);
+          assert.ok(!runs(sandboxed.pid), `the runner ends within ${EXIT_SLACK_MS} ms of its server`);
+        });
       } finally {
-        server.kill("SIGKILL");
-        await serverClosed;
         if (sandboxed) {
           if (runs(sandboxed.pid)) process.kill(sandboxed.pid, "SIGKILL");
           rmSync(dirname(sandboxed.inputPath), { recursive: true, force: true });
