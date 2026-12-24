@@ -85,9 +85,18 @@ main {
     radial-gradient(circle at 78% 76%, var(--cyan) 0, transparent 1.5px),
     radial-gradient(circle at 11% 88%, var(--pink) 0, transparent 1.2px),
     radial-gradient(circle at 62% 90%, var(--orange) 0, transparent 1.2px),
-    radial-gradient(ellipse 60% 26% at 34% 26%, rgba(54, 205, 222, 0.16), transparent),
-    radial-gradient(ellipse 60% 28% at 68% 30%, rgba(236, 75, 151, 0.18), transparent),
-    radial-gradient(ellipse 70% 22% at 50% 56%, rgba(242, 151, 68, 0.12), transparent);
+    radial-gradient(ellipse var(--cyan-glow, 60%) 26% at 34% 26%, rgba(54, 205, 222, 0.16), transparent),
+    radial-gradient(ellipse var(--pink-glow, 60%) 28% at 68% 30%, rgba(236, 75, 151, 0.18), transparent),
+    radial-gradient(ellipse var(--orange-glow, 70%) 22% at 50% 56%, rgba(242, 151, 68, 0.12), transparent);
+}
+
+/* On its side an Android phone keeps the page beside its camera. The glows end where the page does, so no edge shows. */
+@media (orientation: landscape) and (max-height: 480px) {
+  main {
+    --cyan-glow: 34%;
+    --pink-glow: 32%;
+    --orange-glow: 50%;
+  }
 }
 
 /* Until connect.mjs has said how much room there is, and what the page says. */
