@@ -124,7 +124,6 @@ final class MainViewController: UIViewController {
         picks += 1
         begun = nil
         leaveStart(nil)
-        closeLeaving()
         return picks
     }
 
@@ -135,6 +134,7 @@ final class MainViewController: UIViewController {
         choseThisPhone = false
         opensLast = false
         begun = nil
+        closeLeaving()
         closeEngine()
         stopPhone()
         let engine = if let made, made.origin == origin { made } else { EngineViewController(origin: origin, main: self) }
@@ -161,6 +161,7 @@ final class MainViewController: UIViewController {
     func startOnPhone(_ done: @escaping (PhoneFailure?) -> Void) {
         let anew = starting != nil
         pick()
+        closeLeaving()
         if anew { stopPhone() }
         if phone == nil {
             guard let files = EngineFiles.app,
@@ -250,6 +251,7 @@ final class MainViewController: UIViewController {
     @available(iOS 17.4, *)
     func openThisPhone(_ phone: LocalEngine) {
         pick()
+        closeLeaving()
         closeEngine()
         stopPhone()
         view.endEditing(true)
@@ -333,6 +335,7 @@ final class MainViewController: UIViewController {
     /// The Engine gives way to the connect screen: its page leaves below the screen.
     private func leaveEngine() {
         guard let engine else { return }
+        closeLeaving()
         self.engine = nil
         leaving = engine
         view.insertSubview(engine.view, belowSubview: connect.view)
@@ -343,7 +346,8 @@ final class MainViewController: UIViewController {
         }
     }
 
-    /// Before anything else opens: two views of this phone's Engine would share its scheme.
+    /// Before another Engine opens: two views of this phone's own would share its scheme. The check of an address does not
+    /// cut the page's last second short.
     private func closeLeaving() {
         if let leaving { remove(leaving) }
         leaving = nil

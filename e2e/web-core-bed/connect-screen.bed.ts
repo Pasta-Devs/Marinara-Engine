@@ -523,3 +523,12 @@ test("the notices scroll in their own place", async ({ page }) => {
   await expect(page.locator("#start")).toBeVisible();
   await expect(page.getByRole("link", { name: strings.notices.title })).toBeFocused();
 });
+
+test("on a phone that cannot run the Engine the notices lead back to the connect box", async ({ page }) => {
+  await open(page, STATES["box-phone-too-old"]!, PHONE);
+  await page.getByRole("link", { name: strings.notices.title }).click();
+  await expect(page.locator("main")).toBeHidden();
+  await page.goBack();
+  await expect(page.locator("#address")).toBeVisible();
+  await expect(page.locator("#start")).toBeHidden();
+});

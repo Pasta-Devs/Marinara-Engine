@@ -164,8 +164,9 @@ function reveal(/** @type {"start" | "box"} */ view) {
 // The way back, by the box's own button or by Android's.
 backButton.addEventListener("click", () => history.back());
 addEventListener("popstate", () => {
-  // The notices are an entry too (notices.mjs), over whichever of the two showed.
-  if (location.hash || (history.state === "box") === !box.hidden) return;
+  // The notices are an entry too (notices.mjs), over whichever of the two showed. On a phone that cannot run the Engine
+  // the box is all there is.
+  if (location.hash || !canStart || (history.state === "box") === !box.hidden) return;
   reveal(history.state === "box" ? "box" : "start");
   startButton.focus();
 });
