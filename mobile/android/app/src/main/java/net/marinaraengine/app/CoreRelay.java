@@ -494,7 +494,8 @@ final class CoreRelay implements CoreLink.Receiver {
             return;
         }
         if (page == null || mismatch != null) {
-            question.answer.completeExceptionally(new IOException(mismatch != null ? mismatch : "No Engine core page is open"));
+            String why = mismatch != null ? mismatch : closed ? reason : "No Engine core page is open";
+            question.answer.completeExceptionally(new IOException(why));
             return;
         }
         int id = nextId();
