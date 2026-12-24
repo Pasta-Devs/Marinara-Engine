@@ -9,14 +9,7 @@ final class ThisPhoneTests: QCTestCase {
     private let folder = "From the couch"
     private let started = "The Engine on this phone starts"
 
-    private var phoneButton: XCUIElement { app.webViews.buttons["Use Marinara Engine on this phone"] }
     private var connectButton: XCUIElement { app.webViews.buttons["Connect"] }
-
-    /// Something of the page by its whole label, of whatever kind: a button that is on or off is a switch to iOS, and one
-    /// that opens a menu is no button.
-    private func named(_ label: String) -> XCUIElement {
-        app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
-    }
 
     func testTheChoice() throws {
         let engine = try setting("ENGINE_LOCAL")
@@ -161,13 +154,6 @@ final class ThisPhoneTests: QCTestCase {
         shot("this-phone-\(name)")
     }
 
-    /// The first start shows the client's tutorial over Home.
-    private func skipTutorial() {
-        let skip = app.webViews.buttons["Skip Tutorial"]
-        XCTAssertTrue(skip.waitForExistence(timeout: 30), "the tutorial of a first start")
-        skip.tap()
-    }
-
     /// Makes a folder for characters, as something small that the phone's Engine keeps.
     private func makeFolder() throws {
         let newFolder = app.webViews.buttons["New Folder"].firstMatch
@@ -206,10 +192,6 @@ final class ThisPhoneTests: QCTestCase {
     }
 
     // MARK: Through the driver
-
-    private func waitForPhoneHome() throws {
-        try waitFor("the Home of this phone's Engine", timeout: 180) { try engineHomeLoaded("marinara-ui://app") }
-    }
 
     private func process(_ name: String) throws -> Int {
         (try state()["processes"] as? [String: Int])?[name] ?? 0
