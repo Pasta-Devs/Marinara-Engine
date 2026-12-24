@@ -958,7 +958,7 @@ function OnboardingTutorialInner() {
       {isCentered ? (
         <div
           data-component="OnboardingTutorial.CenteredStage"
-          className="pointer-events-none fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-(--mari-shell-inset-left) right-(--mari-shell-inset-right) flex items-center justify-center px-3"
+          className="pointer-events-none fixed bottom-[max(0.75rem,var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))] left-(--mari-shell-inset-left) right-(--mari-shell-inset-right) flex items-center justify-center px-3"
           style={{ top: centeredTopOffset }}
         >
           <AnimatePresence mode="wait">
