@@ -59,10 +59,25 @@ function pauseSync(ms: number): void {
   }
 }
 
-// A hidden, unique name beside the target ("wx" refuses a clash): same filesystem
-// for the rename, and listings that skip dotfiles or `.tmp` never show a half-written file.
-function tempPathFor(path: string): string {
+// The names of temporary files (#11479). Whatever writes one in a folder that backups copy takes its name from one of the
+// next two functions. Backups leave such files out by isTemporaryFile, so change the three together.
+
+/**
+ * A hidden, unique name beside the target ("wx" refuses a clash): same filesystem for the rename, and listings that
+ * skip dotfiles or `.tmp` never show a half-written file.
+ */
+export function temporaryPathFor(path: string): string {
   return join(dirname(path), `.${basename(path)}.${randomBytes(6).toString("hex")}.tmp`);
+}
+
+/** The table store's, for a table's file and its .bak (durable-file.ts). */
+export function storeTemporaryPathFor(path: string): string {
+  return `${path}.tmp-${process.pid}-${Date.now()}`;
+}
+
+/** Whether a file of this name is still being written, or was when its writer stopped. */
+export function isTemporaryFile(name: string): boolean {
+  return /^\..+\.[0-9a-f]{12}\.tmp$|\.tmp-\d+-\d+$/u.test(name);
 }
 
 /**
@@ -76,7 +91,7 @@ export async function writeFileAtomic(
   data: string | Uint8Array | AsyncIterable<Uint8Array>,
   options: AtomicWriteOptions = {},
 ): Promise<void> {
-  const temp = tempPathFor(path);
+  const temp = temporaryPathFor(path);
   try {
     await writeFile(temp, data, { flag: "wx", mode: options.mode });
     await renameWithRetry(temp, path);
@@ -87,7 +102,7 @@ export async function writeFileAtomic(
 }
 
 export function writeFileAtomicSync(path: string, data: string | Uint8Array, options: AtomicWriteOptions = {}): void {
-  const temp = tempPathFor(path);
+  const temp = temporaryPathFor(path);
   try {
     writeFileSync(temp, data, { flag: "wx", mode: options.mode });
     renameWithRetrySync(temp, path);

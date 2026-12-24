@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { RESOURCE_LIST_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { logger } from "../lib/logger.js";
 import { NotAvailableOnDeviceError } from "../lib/app-error.js";
+import { temporaryPathFor } from "../platform/atomic-write.js";
 import { join, extname, basename, dirname, relative, resolve, sep } from "../platform/host-path.js";
 import { z } from "zod";
 import { assetTagNeedsMatch, base64ToBytes, utf8ByteLength } from "@marinara-engine/shared";
@@ -301,7 +302,7 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
 
       const { assets } = target;
       // A short hidden name beside the target: the store's write streams to a temporary name of its own first.
-      const tempPath = join(dirname(target.targetPath), `.upload-${crypto.randomUUID()}.tmp`);
+      const tempPath = temporaryPathFor(join(dirname(target.targetPath), "upload"));
       try {
         await assets.write(tempPath, file.file);
       } catch (error) {
