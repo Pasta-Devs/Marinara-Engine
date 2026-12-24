@@ -959,6 +959,8 @@ if (SOCKETS) {
   for (let round = 0; round < 3; round += 1) {
     const marker = `QC stopped ${round} ${Date.now()}`;
     core.close();
+    // Before the request, so that the app's whole wait for the flush counts.
+    const askedAt = Date.now();
     const made = await request({
       method: "POST",
       path,
@@ -967,10 +969,9 @@ if (SOCKETS) {
       discard: true,
       stopAtHead: true,
     });
-    const stoppedAt = Date.now();
     assert.equal(made.head.status, 200, JSON.stringify(made.head));
     await waitFor("the core's page to go", async () => !(await hasPage(CORE_ORIGIN, CORE_DEVTOOLS_PORT)), 15_000, 50);
-    const goneMs = Date.now() - stoppedAt;
+    const goneMs = Date.now() - askedAt;
     assert.equal((await state()).core, false, "the core has stopped");
     const onDisk = adb("shell", `run-as ${PACKAGE} sh -c 'grep -rl "${marker}" files/engine/data | head -1'`);
     const after = await deviceNow();
@@ -982,7 +983,7 @@ if (SOCKETS) {
     core = await openPage(CORE_ORIGIN, CORE_DEVTOOLS_PORT);
     stops.push({ goneMs, onDisk, found });
     note(
-      `stop ${round + 1}: the core's page went ${goneMs} ms after; the change is ${found === 1 ? "there" : `there ${found} times`}, in ${onDisk || "no file"}`,
+      `stop ${round + 1}: the core's page went ${goneMs} ms after the change was sent; it is ${found === 1 ? "there" : `there ${found} times`}, in ${onDisk || "no file"}`,
     );
     assert.ok(onDisk, "the change is on disk once the core has gone");
     assert.equal(found, 1, "the next start reads it, once");

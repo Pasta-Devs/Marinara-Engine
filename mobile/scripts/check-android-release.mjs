@@ -34,11 +34,12 @@ const GATES = {
   "InterfaceServer.open": { callers: ["HostPlugin.openInterface"], debug: ["CoreDriver.state"] },
   "InterfaceServer.<init>": { callers: ["InterfaceServer.open"] },
   // The core's sockets: the server comes and goes with the core's web view, and the secret that lets a socket in goes
-  // to the files' channel alone. The debug build's driver asks for a new secret to end the sockets there are.
+  // to the files' channel alone. The debug build's driver asks for a new secret to end the sockets there are, on its own
+  // command and as it stops the core in the middle of a request.
   "CoreView.openSockets": { callers: ["CoreView.<init>"] },
   "CoreSockets.<init>": { callers: ["CoreView.openSockets"] },
   "CoreSockets.invite": { callers: ["CoreView.invite"] },
-  "CoreView.invite": { callers: ["CoreView.lambda"], debug: ["CoreDriver.serve"] },
+  "CoreView.invite": { callers: ["CoreView.lambda"], debug: ["CoreDriver.serve", "CoreDriver.request"] },
 };
 /** What aapt2 says of each permission, the AndroidX library's own for the app's broadcasts last. */
 const PERMISSIONS = [
