@@ -747,7 +747,8 @@ const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 - `fetch`は、コンピューターと同じように、`http://127.0.0.1`または`http://localhost`でEngine自身のAPIに届きます。ポートは`process.env.PORT`の値で、設定されていないときは7860です。リクエストにはアプリ自身が応答し、コンピューターと同じように確認するので、同じヘッダーを送ってください。ルートが受け取ったリクエストからポートを取らないでください。スマートフォンでは、それはEngineが応答するポートではありません。
 - Engineが自身のアドレスで応答するのは、起動が終わってからです。Engineの起動中に`activate`で送ったリクエストは、コンピューターと同じようにそこで失敗します。
 - そのほかのアドレスには、`fetch`はアプリを通して届きます。
-- コピーする古いフォルダーがある場合、`api.files.adoptLegacyFolder`はそこでは失敗します。
+- `context.app.db._fileStore.registerTables(tables)`は`await`で待ってください。スマートフォンではPromiseを返し、先にテーブルのファイルを読み取るため、Promiseが解決するまでそのテーブルへのクエリーは失敗します。コンピューターでは、呼び出しから戻る前にテーブルを登録します。
+- `api.files.adoptLegacyFolder`は、コンピューターのプロファイルやバックアップと一緒に届いた古いフォルダーをコピーします。スマートフォンのストレージはファイルの日時を自分で設定するので、各コピーの日時は元のファイルのものではなく、コピーした時刻になります。
 
 <a id="compatibility-migration"></a>
 
