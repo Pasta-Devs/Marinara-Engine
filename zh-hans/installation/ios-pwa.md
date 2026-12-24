@@ -39,7 +39,7 @@
 
 如果 **Access** 里没有地址（例如在 Docker 里），或者服务器上没有浏览器，就用这个方法。如果 **Access** 里提示 Marinara 只响应这台电脑，就改为按照[从手机或平板访问](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet)操作。用 Docker 时先发布端口：见[从另一台设备打开 Marinara](containers.md#open-marinara-from-another-device)。
 
-1. 在服务器电脑的终端（输入命令的窗口）里运行一条命令，读出地址，它看起来像 `192.168.1.42`。在 Termux 里不需要命令：启动脚本会在 `LAN access:` 后面显示完整地址。在 **Safari** 里打开这个地址，跳过第 2 步。
+1. 在服务器电脑的终端（输入命令的窗口）里运行一条命令，读出地址，它看起来像 `192.168.1.42`。在 Termux 里不需要命令：启动脚本会在 `LAN access:` 后面显示完整地址。在 **Safari** 里打开这个地址，跳过第 2 步。这些地址在同一网络内有效。从其他网络连接时，请在第 2 步使用服务器的 Tailscale 地址：见[用 Tailscale 从任何地方连接](../REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale)。
 
    - Windows(命令提示符)：`ipconfig`。读 **IPv4 Address**(IPv4 地址)。
    - Linux：`hostname -I`。

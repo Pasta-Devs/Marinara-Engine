@@ -39,7 +39,7 @@ iPhone이나 iPad에서는 `127.0.0.1`을 쓰지 마세요. 이 주소는 iPhone
 
 **Access**에 주소가 표시되지 않거나(예: Docker) 서버에 브라우저가 없을 때 쓰는 방법입니다. **Access**에 Marinara가 이 컴퓨터에만 응답한다고 나오면 대신 [휴대폰이나 태블릿에서 접근하기](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet)를 따라 하세요. Docker에서는 먼저 포트를 공개하세요. [다른 기기에서 Marinara 열기](containers.md#open-marinara-from-another-device)를 참고하세요.
 
-1. 서버 컴퓨터의 터미널(명령을 입력하는 창)에서 명령 하나를 실행하고, `192.168.1.42`와 같은 형태의 주소를 읽으세요. Termux에서는 명령이 필요 없습니다. 런처가 `LAN access:` 뒤에 전체 주소를 표시합니다. 그 주소를 **Safari**에서 열고 2단계는 건너뛰세요.
+1. 서버 컴퓨터의 터미널(명령을 입력하는 창)에서 명령 하나를 실행하고, `192.168.1.42`와 같은 형태의 주소를 읽으세요. Termux에서는 명령이 필요 없습니다. 런처가 `LAN access:` 뒤에 전체 주소를 표시합니다. 그 주소를 **Safari**에서 열고 2단계는 건너뛰세요. 이 주소들은 같은 네트워크에서 작동합니다. 다른 네트워크에서는 2단계에서 서버의 Tailscale 주소를 사용하세요. [Tailscale로 어디서나 접속하기](../REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale)를 참고하세요.
 
    - Windows(Command Prompt): `ipconfig`. **IPv4 Address**(IPv4 주소)를 읽으세요.
    - Linux: `hostname -I`.

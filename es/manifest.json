@@ -1,6 +1,6 @@
 {
   "language": "es",
-  "sourceCommit": "65972fdd9f1f2d29de9ff1b5f008f03f6081288c",
+  "sourceCommit": "0d10ebcf67f689493d5b21a5adf449a20aefe42b",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -584,8 +584,8 @@
     },
     {
       "path": "installation/ios-pwa.md",
-      "sha256": "d128be25132c63e9a54c8169d6ad43a723057d9d6d4485b5470826d4e55f8c75",
-      "bytes": 9341
+      "sha256": "5774b000ea2cd44baff368cfc249185c4af7fb9592b8e8df7b6e70fe13797db0",
+      "bytes": 9577
     },
     {
       "path": "installation/macos-linux.md",

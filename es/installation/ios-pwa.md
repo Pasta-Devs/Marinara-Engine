@@ -39,7 +39,7 @@ Si no funcionó: verifica que el servidor siga corriendo y que ambos dispositivo
 
 Haz esto cuando **Access** no muestre ninguna dirección, por ejemplo en Docker, o cuando el servidor no tenga navegador. Si **Access** dice que Marinara solo responde a esta computadora, sigue en su lugar [Acceso desde un teléfono o una tableta](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet). En Docker, publica primero el puerto: consulta [Abrir Marinara desde otro dispositivo](containers.md#open-marinara-from-another-device).
 
-1. En la computadora del servidor, ejecuta un comando en una terminal (una ventana donde escribes comandos) y lee la dirección, que se ve como `192.168.1.42`. En Termux no necesitas ningún comando: el lanzador muestra la dirección completa después de `LAN access:`. Abre esa dirección en **Safari** y sáltate el paso 2.
+1. En la computadora del servidor, ejecuta un comando en una terminal (una ventana donde escribes comandos) y lee la dirección, que se ve como `192.168.1.42`. En Termux no necesitas ningún comando: el lanzador muestra la dirección completa después de `LAN access:`. Abre esa dirección en **Safari** y sáltate el paso 2. Estas direcciones funcionan en la misma red. Desde otra red, usa en el paso 2 la dirección de Tailscale del servidor: consulta [Conectarse desde cualquier lugar con Tailscale](../REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale).
 
    - Windows (Símbolo del sistema): `ipconfig`. Lee la **IPv4 Address** (Dirección IPv4).
    - Linux: `hostname -I`.
