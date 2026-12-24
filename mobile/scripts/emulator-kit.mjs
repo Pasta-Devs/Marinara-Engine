@@ -102,7 +102,7 @@ export async function clockOffset() {
  * A request through the app's relay. Answers the head, the body (unless `discard`) and the driver's trailer.
  * @param {{ method?: string, path: string, headers?: Array<[string, string]>, body?: Buffer | null, discard?: boolean,
  *   readSize?: number, readDelayMs?: number, cancelAfterReads?: number, statsEveryBytes?: number,
- *   timeoutMs?: number }} ask
+ *   stopAtHead?: boolean, timeoutMs?: number }} ask
  * @returns {Promise<{ head: any, body: Buffer, trailer: any, broke: any }>}
  */
 export async function request(ask) {

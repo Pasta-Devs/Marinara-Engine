@@ -948,6 +948,48 @@ if (SOCKETS) {
     [],
     "every change is in the files",
   );
+
+  say(
+    "the app stops the core while a change is unsaved, and the sockets end under that last flush: the change is there",
+  );
+  const chat = await api("POST", "/api/chats", { name: "Stopped", mode: "roleplay", characterIds: [characterId] });
+  assert.equal(chat.status, 200, JSON.stringify(chat.json));
+  const path = `/api/chats/${chat.json.id}/messages`;
+  const stops = [];
+  for (let round = 0; round < 3; round += 1) {
+    const marker = `QC stopped ${round} ${Date.now()}`;
+    core.close();
+    const made = await request({
+      method: "POST",
+      path,
+      headers: [["content-type", "application/json"]],
+      body: Buffer.from(JSON.stringify({ role: "user", content: `${marker} ${"x".repeat(2 * MIB)}` })),
+      discard: true,
+      stopAtHead: true,
+    });
+    const stoppedAt = Date.now();
+    assert.equal(made.head.status, 200, JSON.stringify(made.head));
+    await waitFor("the core's page to go", async () => !(await hasPage(CORE_ORIGIN, CORE_DEVTOOLS_PORT)), 15_000, 50);
+    const goneMs = Date.now() - stoppedAt;
+    assert.equal((await state()).core, false, "the core has stopped");
+    const onDisk = adb("shell", `run-as ${PACKAGE} sh -c 'grep -rl "${marker}" files/engine/data | head -1'`);
+    const after = await deviceNow();
+    startApp("--es", "core", "start");
+    await ready(after);
+    await onRoad(`the start after stop ${round + 1}`);
+    const messages = (await api("GET", path)).json;
+    const found = messages.filter((/** @type {{ content: string }} */ one) => one.content.startsWith(marker)).length;
+    core = await openPage(CORE_ORIGIN, CORE_DEVTOOLS_PORT);
+    stops.push({ goneMs, onDisk, found });
+    note(
+      `stop ${round + 1}: the core's page went ${goneMs} ms after; the change is ${found === 1 ? "there" : `there ${found} times`}, in ${onDisk || "no file"}`,
+    );
+    assert.ok(onDisk, "the change is on disk once the core has gone");
+    assert.equal(found, 1, "the next start reads it, once");
+    // CoreView's FLUSH_MS: the flush was answered over the listener, not given up on.
+    assert.ok(goneMs < 5_000, `the core went when its saves were written (${goneMs} ms)`);
+  }
+  report.socketsEndedAtStop = stops;
 }
 saveReport();
 
