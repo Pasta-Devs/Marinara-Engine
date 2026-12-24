@@ -8103,6 +8103,8 @@
   "lorebook.editor.stats.neverFired": "Never fired ({{count}})",
   "lorebook.editor.stats.neverFiredHint": "Show only entries that have not fired in a generation since activation statistics started.",
   "lorebook.images.addWardrobeKey": "Add wardrobe key",
+  "lorebook.images.imageReference": "Image reference",
+  "lorebook.images.imageReferenceHelp": "Send this picture to the image model too. The narrator sees it either way.",
   "lorebook.images.openReference": "Open reference image {{number}}",
   "lorebook.images.reference": "Reference image {{number}}",
   "lorebook.images.retrySave": "Retry save",
