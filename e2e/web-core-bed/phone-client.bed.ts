@@ -696,6 +696,16 @@ async function start(browser: Browser, marked: boolean, left?: ReturnType<typeof
 }
 type Started = Awaited<ReturnType<typeof start>>;
 
+/**
+ * Closes a page of the client, with its last save done. The client saves what is open on its screen as its page goes away,
+ * and a closed page still does so after `page.close()` returned: over what the context's next page was seeded with, which
+ * then drew the window the page before had open. A page that goes to an empty one saves before that page is there.
+ */
+async function leave(page: Page) {
+  await page.goto("about:blank");
+  await page.close();
+}
+
 /** How Chromium and WebKit name a request the page cancelled itself, as for a query it replaced: that is no failure. */
 const CANCELLED = /^net::ERR_ABORTED$|cancelled/u;
 
@@ -852,7 +862,7 @@ async function restartTexts(context: BrowserContext, started: Started, device: k
   await more("Uninstall All");
   await page.getByRole("dialog").getByRole("button", { name: "Uninstall All", exact: true }).click();
   await toasts(says.severalUninstalled);
-  await page.close();
+  await leave(page);
 
   const updates = [update("combat", "Combat", true), update("weather", "Weather", true)];
   const home = await visit(context, started, {
@@ -865,7 +875,7 @@ async function restartTexts(context: BrowserContext, started: Started, device: k
   await expect(window.getByRole("status").first()).toHaveText(says.window);
   await window.getByRole("button", { name: "Close", exact: true }).last().click();
   await expect(toast(home.page)).toHaveText(says.severalUpdated);
-  await home.page.close();
+  await leave(home.page);
 }
 
 for (const { size, viewport } of [
@@ -896,7 +906,7 @@ for (const { size, viewport } of [
         const useless = SCREENS.flatMap(({ asks = [] }) => asks);
         expect.soft(asked.filter((path) => useless.includes(path))).toEqual([]);
         expect.soft(failed).toEqual([]);
-        await page.close();
+        await leave(page);
       });
     }
 
@@ -908,7 +918,7 @@ for (const { size, viewport } of [
       );
       const rows = page.getByRole("listitem").getByRole("button", { name: /for the test/u });
       await expect(rows).toHaveText([/^Combat/u, /^Chess.*No phone version yet$/u]);
-      await page.close();
+      await leave(page);
     });
 
     test("what it says about a restart for a package: to close the app and open it again", async () => {
@@ -929,7 +939,7 @@ for (const { size, viewport } of [
         await page.keyboard.press("ArrowRight");
         await expect(tabs.nth(next % count)).toBeFocused();
       }
-      await page.close();
+      await leave(page);
     });
 
     test("the updates, while the catalogue cannot be read: none a phone cannot run", async () => {
@@ -948,7 +958,7 @@ for (const { size, viewport } of [
       };
       const { page } = await visit(context, phone, { name: "Home", saved, stays: text("Music DJ") });
       for (const name of ["Haptic Feedback", "Chess"]) await expect.soft(text(name)(page)).toHaveCount(0);
-      await page.close();
+      await leave(page);
     });
 
     test("the updates that came out after Home read the catalogue: those a phone can run", async () => {
@@ -969,7 +979,7 @@ for (const { size, viewport } of [
       };
       const { page } = await visit(context, phone, { name: "Home", saved, stays: text("UNO") });
       for (const name of ["Haptic Feedback", "Chess"]) await expect.soft(text(name)(page)).toHaveCount(0);
-      await page.close();
+      await leave(page);
     });
   });
 }
@@ -1048,7 +1058,7 @@ test.describe("an agent a phone cannot run, in the phone's own storage", () => {
     // A client that lists it opens it on what it starts with, and saving that is what loses them.
     if (await haptic.count()) await rename(page, haptic);
     expect(await stored("haptic")).toEqual(before);
-    await page.close();
+    await leave(page);
   });
 
   test("an update lets the phone run it: it opens with its settings, and a save keeps them", async () => {
@@ -1062,7 +1072,7 @@ test.describe("an agent a phone cannot run, in the phone's own storage", () => {
     await rename(page, text("Chess")(page));
     // A save also writes down what the form shows and the row left out.
     expect(await stored("chess")).toMatchObject({ ...before, name: "Renamed" });
-    await page.close();
+    await leave(page);
   });
 
   for (const { size, viewport, id, name } of [
@@ -1115,7 +1125,7 @@ test.describe("the same build as a computer serves it", () => {
         await expect.soft(find(page)).toHaveCount(0);
       }
       for (const path of screen.asks ?? []) expect.soft(asked).toContain(path);
-      await page.close();
+      await leave(page);
     });
   }
 
