@@ -42,8 +42,8 @@ http://127.0.0.1:7860
 1. コンピューター、家庭内のサーバー、AndroidスマートフォンのいずれかにMarinaraをインストールして起動します。
    DockerまたはPodmanの場合は、先に[別のデバイスからMarinaraを開く](installation/containers.md#open-marinara-from-another-device)の手順に従ってください。
 2. そのデバイスでログインを設定します。[リモートアクセス](REMOTE_ACCESS.md#option-1-login-recommended)を参照してください。
-3. そのデバイスのIPアドレスを調べます。方法は[よくある質問](FAQ.md#how-do-i-access-marinara-engine-from-my-phone-or-another-device)で説明しています。
-4. スマートフォンで、`http://`の後にIPアドレスと`:7860`を続けたアドレスを開きます。
+3. そのデバイスのMarinaraで**Settings → Advanced → Access**(設定 → 詳細設定 → アクセス)を開きます。**Open on a phone or tablet**(スマートフォンやタブレットで開く)に、アドレスとそのQRコードが表示されます。アドレスが表示されない場合は、[スマートフォンやタブレットからのアクセス](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)の手順に従ってください。
+4. スマートフォンのカメラでQRコードを読み取るか、ブラウザーでそのアドレスを開きます。
 
 iPhoneの場合は、[iOS / iPadOS](installation/ios-pwa.md)を参照してください。
 

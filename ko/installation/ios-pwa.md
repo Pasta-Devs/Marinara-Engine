@@ -6,8 +6,8 @@
 
 1. 컴퓨터, 홈 서버, Android 휴대폰 중 하나에 Marinara를 설치하고 시작하세요(아래 목록 참고). 계속 실행해 두세요.
 2. 그 컴퓨터에서 로그인을 설정하세요. [원격 접근](../REMOTE_ACCESS.md#option-1-login-recommended)을 참고하세요.
-3. 그 컴퓨터의 IP 주소를 확인하세요(아래 참고).
-4. iPhone이나 iPad에서 **Safari**를 열고, `http://` 뒤에 그 IP 주소와 `:7860`을 붙인 주소로 이동하세요.
+3. 그 컴퓨터의 Marinara에서 **Settings → Advanced → Access**(설정 → 고급 → 접근)로 이동하세요. **Open on a phone or tablet**(휴대폰이나 태블릿에서 열기)에 주소와 그 주소의 QR 코드가 표시됩니다. 주소가 표시되지 않으면 아래 [주소 직접 찾기](#find-the-address-yourself)를 참고하세요.
+4. iPhone이나 iPad의 카메라로 QR 코드를 스캔하거나, **Safari**를 열고 그 주소로 이동하세요.
 
 iPhone이나 iPad에서는 `127.0.0.1`을 쓰지 마세요. 이 주소는 iPhone 자신을 가리킵니다.
 
@@ -25,23 +25,31 @@ iPhone이나 iPad에서는 `127.0.0.1`을 쓰지 마세요. 이 주소는 iPhone
 시작하기 전에: 서버가 실행 중이어야 하고, 내 기기의 접속을 허용해야 합니다. 보통은 로그인으로 허용합니다. [원격 접근](../REMOTE_ACCESS.md)을 참고하세요.
 
 1. 서버 기기와 iPhone 또는 iPad를 집의 Wi-Fi처럼 같은 네트워크에 연결하세요. 다른 곳에서 접속하려면 Tailscale을 쓰세요. Tailscale은 인터넷을 통해 기기들을 하나의 사설 네트워크로 묶어 주는 무료 도구입니다.
-2. 서버 기기의 IP 주소를 확인하세요. 서버 컴퓨터의 터미널(명령을 입력하는 창)에서 명령 하나를 실행하고, `192.168.1.42`와 같은 형태의 주소를 읽으세요.
-
-   - Windows(Command Prompt): `ipconfig`. **IPv4 Address**(IPv4 주소)를 읽으세요.
-   - Linux: `hostname -I`.
-   - macOS: `ipconfig getifaddr en0`.
-
-3. **Safari**를 열고 다음 주소로 이동하세요. `<host-ip>`는 그 IP 주소로 바꾸세요. 기본 포트는 `7860`입니다.
-
-```text
-http://<host-ip>:7860
-```
-
+2. 서버 기기의 Marinara에서 **Settings → Advanced → Access**로 이동하세요. **Open on a phone or tablet**에 주소(예: `http://192.168.1.42:7860`)와 그 주소의 QR 코드가 표시됩니다. 주소가 여러 개면 iPhone이나 iPad가 쓰는 네트워크의 주소를 고르세요. 주소가 표시되지 않으면 아래 [주소 직접 찾기](#find-the-address-yourself)를 참고하세요.
+3. iPhone이나 iPad의 카메라로 QR 코드를 스캔하거나, **Safari**를 열고 그 주소로 이동하세요.
 4. Marinara 홈 화면이 나타납니다.
 
 로그인 페이지가 보이면 서버의 사용자 이름과 비밀번호로 로그인하세요. 설정 페이지가 보이면 서버 로그에 나온 1회용 설정 코드를 입력하고 사용자 이름과 비밀번호를 정하세요. [원격 접근](../REMOTE_ACCESS.md)을 참고하세요.
 
 작동하지 않는 경우: 서버가 아직 실행 중인지, 두 기기가 같은 네트워크나 Tailscale에 연결되어 있는지 확인하세요. IP 주소와 포트도 확인하세요. [Marinara Engine 문제 해결](../TROUBLESHOOTING.md)을 참고하세요.
+
+<a id="find-the-address-yourself"></a>
+
+### 주소 직접 찾기
+
+**Access**에 주소가 표시되지 않거나(예: Docker) 서버에 브라우저가 없을 때 쓰는 방법입니다. **Access**에 Marinara가 이 컴퓨터에만 응답한다고 나오면 대신 [휴대폰이나 태블릿에서 접근하기](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet)를 따라 하세요. Docker에서는 먼저 포트를 공개하세요. [다른 기기에서 Marinara 열기](containers.md#open-marinara-from-another-device)를 참고하세요.
+
+1. 서버 컴퓨터의 터미널(명령을 입력하는 창)에서 명령 하나를 실행하고, `192.168.1.42`와 같은 형태의 주소를 읽으세요. Termux에서는 명령이 필요 없습니다. 런처가 `LAN access:` 뒤에 전체 주소를 표시합니다.
+
+   - Windows(Command Prompt): `ipconfig`. **IPv4 Address**(IPv4 주소)를 읽으세요.
+   - Linux: `hostname -I`.
+   - macOS: `ipconfig getifaddr en0`.
+
+2. iPhone이나 iPad에서 **Safari**를 열고 다음 주소로 이동하세요. `<host-ip>`는 그 IP 주소로 바꾸세요. 기본 포트는 `7860`입니다.
+
+```text
+http://<host-ip>:7860
+```
 
 ## 홈 화면에 추가하기
 
@@ -81,7 +89,7 @@ Safari가 예전 버전의 앱을 계속 보여 주거나, 저장해 둔 앱이 
 
 - `/login`에서 서버의 사용자 이름과 비밀번호로 로그인하세요.
 - 로그인이 없다면 서버 로그에 나온 1회용 설정 코드를 설정 페이지에 입력하세요.
-- 서버가 코드를 출력하지 않는다면 서버 기기의 **Settings → Advanced → Access**(설정 → 고급 → 접근)에서 로그인을 설정하세요.
+- 서버가 코드를 출력하지 않는다면 서버 기기의 **Settings → Advanced → Access**에서 로그인을 설정하세요.
 - **403**은 iPhone이 `IP_ALLOWLIST`에 없다는 뜻일 수 있습니다. 그 목록은 서버 운영자가 바꿉니다.
 - PWA에서는 서버 로그인을 초기화할 수 없습니다. 서버 운영자가 서버의 Marinara 폴더에서 `node scripts/reset-login.mjs`를 실행하거나(Docker에서는 `docker exec <container> node scripts/reset-login.mjs`), `.env`로 설정한 로그인을 바꿔야 합니다.
 

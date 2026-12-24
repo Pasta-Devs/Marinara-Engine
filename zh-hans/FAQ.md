@@ -9,9 +9,9 @@
 Marinara 以服务器的形式跑在一台电脑上，用浏览器打开使用。启动脚本让其他设备能连到服务器，但在主机电脑上设置登录（一个用户名和密码）之前，访问控制会把它们挡在外面。在那之前，远程设备只会看到一个 **Access blocked** 页面。
 
 1. 让 Marinara 在主机电脑上保持运行。
-2. 查出主机的局域网 IP 地址。Windows 上运行 `ipconfig`，看 **IPv4 Address**(IPv4 地址)。macOS 或 Linux 上运行 `hostname -I`。
-3. 在另一台设备上，用浏览器打开 `http://<host IP>:7860`，例如 `http://192.168.1.42:7860`。`7860` 是默认端口。
-4. 设置登录。在另一台设备上打开 Marinara：被拦截的页面上有一个 **Setup code**(设置码) 表单。在主机电脑的服务器日志里找到一次性设置码（Docker 里运行 `docker logs <container> 2>&1 | grep "setup code"`），然后连同新的用户名和密码一起输入。或者，在主机上已经登录的浏览器里打开 **Settings → Advanced → Access**(设置 → 高级 → 访问)。
+2. 在主机电脑的 Marinara 里，打开 **Settings → Advanced → Access**(设置 → 高级 → 访问)。在 **Open on a phone or tablet**(在手机或平板上打开) 下面，可以看到地址和它的二维码。如果那里没有地址（在 Docker 里，或者 Marinara 只响应主机电脑时），就按照[从手机或平板访问](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)操作。
+3. 在另一台设备上用相机扫描二维码，或者在浏览器里打开这个地址，例如 `http://192.168.1.42:7860`。
+4. 设置登录。在另一台设备上打开 Marinara：被拦截的页面上有一个 **Setup code**(设置码) 表单。在主机电脑的服务器日志里找到一次性设置码（Docker 里运行 `docker logs <container> 2>&1 | grep "setup code"`），然后连同新的用户名和密码一起输入。或者，在主机上已经登录的浏览器里打开 **Settings → Advanced → Access**。
 5. 登录。想添加更多设备又不想输入密码，就用 **Settings → Advanced → Access** 里的 **Add a device**(添加设备)。
 
 普通桌面安装在同一台电脑上（`127.0.0.1`）不需要密码。同一台电脑上的反向代理算作远程访客，需要登录。所有方式、设置码和 Docker 的说明见[远程访问](REMOTE_ACCESS.md#option-1-login-recommended)。设备不在同一网络时，用 Tailscale：见[用 Tailscale 从任何地方连接](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale)。连不上的话，见[故障排查](TROUBLESHOOTING.md)。

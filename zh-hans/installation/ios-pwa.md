@@ -6,8 +6,8 @@
 
 1. 在电脑、家庭服务器或 Android 手机上安装并启动 Marinara(见下面的列表)，让它保持运行。
 2. 在那台电脑上设置登录。见[远程访问](../REMOTE_ACCESS.md#option-1-login-recommended)。
-3. 找到那台电脑的 IP 地址（见下文）。
-4. 在 iPhone 或 iPad 上打开 **Safari**，访问 `http://` 加上那个 IP 地址再加 `:7860`。
+3. 在那台电脑的 Marinara 里，打开 **Settings → Advanced → Access**(设置 → 高级 → 访问)。在 **Open on a phone or tablet**(在手机或平板上打开) 下面，可以看到地址和它的二维码。如果那里没有地址，见下文的[自己查找地址](#find-the-address-yourself)。
+4. 在 iPhone 或 iPad 上用相机扫描二维码，或者打开 **Safari**，访问这个地址。
 
 不要在 iPhone 或 iPad 上用 `127.0.0.1`。这个地址指的是 iPhone 本身。
 
@@ -25,23 +25,31 @@
 开始之前：服务器必须正在运行，并且允许你的设备进入，通常要设置登录。见[远程访问](../REMOTE_ACCESS.md)。
 
 1. 让服务器设备和 iPhone 或 iPad 连在同一个网络里，比如家里的 Wi-Fi。想从别处连接，就用 Tailscale，一个能通过互联网把设备连成私有网络的免费工具。
-2. 找到服务器设备的 IP 地址。在服务器电脑的终端（输入命令的窗口）里运行一条命令，读出地址，它看起来像 `192.168.1.42`。
-
-   - Windows(命令提示符)：`ipconfig`。读 **IPv4 Address**(IPv4 地址)。
-   - Linux：`hostname -I`。
-   - macOS：`ipconfig getifaddr en0`。
-
-3. 打开 **Safari**，访问这个地址。把 `<host-ip>` 换成那个 IP 地址。默认端口是 `7860`。
-
-```text
-http://<host-ip>:7860
-```
-
+2. 在服务器设备的 Marinara 里，打开 **Settings → Advanced → Access**。在 **Open on a phone or tablet** 下面，可以看到地址（例如 `http://192.168.1.42:7860`）和它的二维码。如果有多个地址，选 iPhone 或 iPad 所在网络的那一个。如果那里没有地址，见下文的[自己查找地址](#find-the-address-yourself)。
+3. 在 iPhone 或 iPad 上用相机扫描二维码，或者打开 **Safari**，访问这个地址。
 4. Marinara 的主页会加载出来。
 
 如果看到登录页，就用服务器的用户名和密码登录。如果看到设置页，就输入服务器日志里的一次性设置码，并设定用户名和密码。见[远程访问](../REMOTE_ACCESS.md)。
 
 如果没有成功：检查服务器是否还在运行，两台设备是否在同一个网络或同一个 Tailscale 网络里。检查 IP 地址和端口。见 [Marinara Engine 故障排查](../TROUBLESHOOTING.md)。
+
+<a id="find-the-address-yourself"></a>
+
+### 自己查找地址
+
+如果 **Access** 里没有地址（例如在 Docker 里），或者服务器上没有浏览器，就用这个方法。如果 **Access** 里提示 Marinara 只响应这台电脑，就改为按照[从手机或平板访问](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet)操作。用 Docker 时先发布端口：见[从另一台设备打开 Marinara](containers.md#open-marinara-from-another-device)。
+
+1. 在服务器电脑的终端（输入命令的窗口）里运行一条命令，读出地址，它看起来像 `192.168.1.42`。在 Termux 里不需要命令：启动脚本会在 `LAN access:` 后面显示完整地址。
+
+   - Windows(命令提示符)：`ipconfig`。读 **IPv4 Address**(IPv4 地址)。
+   - Linux：`hostname -I`。
+   - macOS：`ipconfig getifaddr en0`。
+
+2. 在 iPhone 或 iPad 上打开 **Safari**，访问这个地址。把 `<host-ip>` 换成那个 IP 地址。默认端口是 `7860`。
+
+```text
+http://<host-ip>:7860
+```
 
 ## 添加到主屏幕
 
@@ -81,7 +89,7 @@ Safari 有时会一直保留旧版本的应用，或者保存下来的应用卡�
 
 - 在 `/login` 用服务器的用户名和密码登录。
 - 如果还没有登录，就在设置页输入服务器日志里的一次性设置码。
-- 如果服务器没有打印设置码，就在服务器设备上到 **Settings → Advanced → Access**(设置 → 高级 → 访问) 设置登录。
+- 如果服务器没有打印设置码，就在服务器设备上到 **Settings → Advanced → Access** 设置登录。
 - 出现 **403** 可能是因为 iPhone 不在 `IP_ALLOWLIST` 里。这个列表由服务器所有者修改。
 - PWA 无法重置服务器登录。服务器所有者需要在服务器上的 Marinara 文件夹里运行 `node scripts/reset-login.mjs`(在 Docker 里：`docker exec <container> node scripts/reset-login.mjs`)，或者修改 `.env` 里设置的登录。
 

@@ -368,6 +368,8 @@ Loopback, las direcciones normales de LAN, Tailscale (`100.64.0.0/10`) y los or�
 
 Digamos que conectas Marinara a un proveedor de IA local, por ejemplo uno que se ejecuta en tu propia máquina. La solicitud puede rechazarse con un mensaje sobre un "private, loopback, metadata, or reserved IP range" (rango de IP privado, loopback, de metadatos o reservado). Esa es una comprobación de seguridad distinta llamada protección SSRF. SSRF significa server-side request forgery (falsificación de solicitud del lado del servidor). Impide que el servidor llame a direcciones privadas salvo que lo permitas. El error nombra la variable `.env` exacta que hay que configurar, como `PROVIDER_LOCAL_URLS_ENABLED`. Consulta [Referencia de configuración del servidor](CONFIGURATION.md) para ver la lista completa.
 
+<a id="access-from-a-phone-or-tablet"></a>
+
 ## Acceso desde un teléfono o una tableta
 
 Para abrir Marinara desde un teléfono o una tableta en la misma red:

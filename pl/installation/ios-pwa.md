@@ -6,8 +6,8 @@ Korzystaj z aplikacji Marinara Engine na urządzeniu iPhone lub iPad. Apple nie 
 
 1. Zainstaluj i uruchom aplikację Marinara na komputerze, serwerze domowym albo telefonie z systemem Android (zobacz listę niżej). Nie wyłączaj jej.
 2. Ustaw logowanie na tym komputerze. Zobacz [Dostęp zdalny](../REMOTE_ACCESS.md#option-1-login-recommended).
-3. Ustal adres IP tego komputera (zobacz niżej).
-4. Na urządzeniu iPhone lub iPad otwórz przeglądarkę **Safari** i przejdź pod adres złożony z `http://`, tego adresu IP i `:7860`.
+3. W aplikacji Marinara na tym komputerze przejdź do **Settings → Advanced → Access** (ustawienia, zaawansowane, dostęp). W sekcji **Open on a phone or tablet** (otwórz na telefonie lub tablecie) zobaczysz adres i jego kod QR. Jeśli nie ma tam adresu, zobacz niżej sekcję [Samodzielne ustalanie adresu](#find-the-address-yourself).
+4. Na urządzeniu iPhone lub iPad zeskanuj kod QR aparatem albo otwórz przeglądarkę **Safari** i przejdź pod ten adres.
 
 Nie używaj adresu `127.0.0.1` na urządzeniu iPhone lub iPad. Ten adres oznacza sam iPhone.
 
@@ -25,23 +25,31 @@ Serwer może działać:
 Zanim zaczniesz: serwer musi działać i wpuszczać twoje urządzenie, zwykle po zalogowaniu. Zobacz [Dostęp zdalny](../REMOTE_ACCESS.md).
 
 1. Podłącz urządzenie z serwerem oraz iPhone lub iPad do tej samej sieci, na przykład do domowego Wi-Fi. Żeby łączyć się z innego miejsca, użyj narzędzia Tailscale, bezpłatnego narzędzia, które łączy urządzenia w prywatną sieć przez internet.
-2. Ustal adres IP urządzenia z serwerem. Na komputerze z serwerem uruchom jedno polecenie w terminalu (oknie, w którym wpisuje się polecenia) i odczytaj adres, który wygląda jak `192.168.1.42`.
-
-   - Windows (wiersz polecenia): `ipconfig`. Odczytaj wartość **IPv4 Address** (adres IPv4).
-   - Linux: `hostname -I`.
-   - macOS: `ipconfig getifaddr en0`.
-
-3. Otwórz przeglądarkę **Safari** i przejdź pod ten adres. W miejsce `<host-ip>` wpisz ustalony adres IP. Domyślny port to `7860`.
-
-```text
-http://<host-ip>:7860
-```
-
+2. W aplikacji Marinara na urządzeniu z serwerem przejdź do **Settings → Advanced → Access**. W sekcji **Open on a phone or tablet** zobaczysz adres, na przykład `http://192.168.1.42:7860`, i jego kod QR. Jeśli adresów jest kilka, wybierz ten z sieci, której używa iPhone lub iPad. Jeśli nie ma tam adresu, zobacz niżej sekcję [Samodzielne ustalanie adresu](#find-the-address-yourself).
+3. Na urządzeniu iPhone lub iPad zeskanuj kod QR aparatem albo otwórz przeglądarkę **Safari** i przejdź pod ten adres.
 4. Wczyta się strona startowa aplikacji Marinara.
 
 Jeśli zobaczysz stronę logowania, zaloguj się nazwą użytkownika i hasłem serwera. Jeśli zobaczysz stronę konfiguracji, wpisz jednorazowy kod konfiguracji z logu serwera i wybierz nazwę użytkownika oraz hasło. Zobacz [Dostęp zdalny](../REMOTE_ACCESS.md).
 
 Jeśli to nie zadziałało: sprawdź, czy serwer nadal działa i czy oba urządzenia są w tej samej sieci albo w sieci Tailscale. Sprawdź adres IP i port. Zobacz [Rozwiązywanie problemów w aplikacji Marinara Engine](../TROUBLESHOOTING.md).
+
+<a id="find-the-address-yourself"></a>
+
+### Samodzielne ustalanie adresu
+
+Zrób to, gdy sekcja **Access** nie pokazuje adresu, na przykład w kontenerze Docker, albo gdy na serwerze nie ma przeglądarki. Jeśli sekcja **Access** informuje, że aplikacja Marinara odpowiada tylko temu komputerowi, wykonaj zamiast tego kroki z sekcji [Dostęp z telefonu lub tabletu](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet). W kontenerze Docker najpierw opublikuj port: zobacz [Otwieranie aplikacji Marinara na innym urządzeniu](containers.md#open-marinara-from-another-device).
+
+1. Na komputerze z serwerem uruchom jedno polecenie w terminalu (oknie, w którym wpisuje się polecenia) i odczytaj adres, który wygląda jak `192.168.1.42`. W aplikacji Termux polecenie nie jest potrzebne: program uruchamiający wyświetla cały adres po `LAN access:`.
+
+   - Windows (wiersz polecenia): `ipconfig`. Odczytaj wartość **IPv4 Address** (adres IPv4).
+   - Linux: `hostname -I`.
+   - macOS: `ipconfig getifaddr en0`.
+
+2. Na urządzeniu iPhone lub iPad otwórz przeglądarkę **Safari** i przejdź pod ten adres. W miejsce `<host-ip>` wpisz ustalony adres IP. Domyślny port to `7860`.
+
+```text
+http://<host-ip>:7860
+```
 
 ## Dodawanie do ekranu głównego
 
@@ -81,7 +89,7 @@ Przeglądarka Safari czasem trzyma starszą wersję aplikacji albo zapisana apli
 
 - Zaloguj się na `/login` nazwą użytkownika i hasłem serwera.
 - Jeśli logowania nie ma, wpisz na stronie konfiguracji jednorazowy kod konfiguracji z logu serwera.
-- Jeśli serwer nie wypisuje kodu, ustaw logowanie na urządzeniu z serwerem w **Settings → Advanced → Access** (ustawienia, zaawansowane, dostęp).
+- Jeśli serwer nie wypisuje kodu, ustaw logowanie na urządzeniu z serwerem w **Settings → Advanced → Access**.
 - Kod **403** może oznaczać, że twojego urządzenia iPhone nie ma na liście `IP_ALLOWLIST`. Tę listę zmienia właściciel serwera.
 - PWA nie może zresetować logowania serwera. Właściciel serwera uruchamia `node scripts/reset-login.mjs` w folderze aplikacji Marinara na serwerze (w kontenerze Docker: `docker exec <container> node scripts/reset-login.mjs`) albo zmienia logowanie ustawione w `.env`.
 

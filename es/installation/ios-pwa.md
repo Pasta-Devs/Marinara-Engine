@@ -6,8 +6,8 @@ Usa Marinara Engine en un iPhone o iPad. Apple no deja que el servidor de Marina
 
 1. Instala e inicia Marinara en una computadora, un servidor doméstico o un teléfono Android (consulta la lista de abajo). Déjalo corriendo.
 2. Define un inicio de sesión en esa computadora. Consulta [Acceso remoto](../REMOTE_ACCESS.md#option-1-login-recommended).
-3. Encuentra la dirección IP de la computadora (consulta abajo).
-4. En tu iPhone o iPad, abre **Safari** y ve a `http://` seguido de esa dirección IP y `:7860`.
+3. En Marinara, en esa computadora, ve a **Settings → Advanced → Access** (Configuración → Avanzado → Acceso). En **Open on a phone or tablet** (abrir en un teléfono o una tableta) verás la dirección y un código QR con ella. Si no muestra ninguna dirección, consulta [Encuentra la dirección por tu cuenta](#find-the-address-yourself) más abajo.
+4. En tu iPhone o iPad, escanea el código QR con la cámara, o abre **Safari** y ve a la dirección.
 
 No uses `127.0.0.1` en tu iPhone o iPad. Esa dirección significa el propio iPhone.
 
@@ -25,23 +25,31 @@ El servidor puede correr en:
 Antes de empezar: el servidor debe estar corriendo y dejar entrar a tu dispositivo, normalmente con un inicio de sesión. Consulta [Acceso remoto](../REMOTE_ACCESS.md).
 
 1. Pon el dispositivo del servidor y tu iPhone o iPad en la misma red, como el Wi-Fi de tu casa. Para conectarte desde otro lugar, usa Tailscale, una herramienta gratuita que enlaza tus dispositivos en una red privada a través de internet.
-2. Encuentra la dirección IP del dispositivo del servidor. En la computadora del servidor, ejecuta un comando en una terminal (una ventana donde escribes comandos) y lee la dirección, que se ve como `192.168.1.42`.
-
-   - Windows (Símbolo del sistema): `ipconfig`. Lee la **IPv4 Address** (Dirección IPv4).
-   - Linux: `hostname -I`.
-   - macOS: `ipconfig getifaddr en0`.
-
-3. Abre **Safari** y ve a esta dirección. Reemplaza `<host-ip>` con esa dirección IP. El puerto predeterminado es `7860`.
-
-```text
-http://<host-ip>:7860
-```
-
+2. En Marinara, en el dispositivo del servidor, ve a **Settings → Advanced → Access**. En **Open on a phone or tablet** verás la dirección, por ejemplo `http://192.168.1.42:7860`, y un código QR con ella. Si hay varias direcciones, elige la de la red que usa tu iPhone o iPad. Si no muestra ninguna dirección, consulta [Encuentra la dirección por tu cuenta](#find-the-address-yourself) más abajo.
+3. En tu iPhone o iPad, escanea el código QR con la cámara, o abre **Safari** y ve a la dirección.
 4. Se carga la pantalla de inicio de Marinara.
 
 Si ves una página de inicio de sesión, inicia sesión con el usuario y la contraseña del servidor. Si ves una página de configuración, escribe el código de configuración de un solo uso del registro del servidor y elige un usuario y una contraseña. Consulta [Acceso remoto](../REMOTE_ACCESS.md).
 
 Si no funcionó: verifica que el servidor siga corriendo y que ambos dispositivos estén en la misma red o en Tailscale. Revisa la dirección IP y el puerto. Consulta [Solución de problemas de Marinara Engine](../TROUBLESHOOTING.md).
+
+<a id="find-the-address-yourself"></a>
+
+### Encuentra la dirección por tu cuenta
+
+Haz esto cuando **Access** no muestre ninguna dirección, por ejemplo en Docker, o cuando el servidor no tenga navegador. Si **Access** dice que Marinara solo responde a esta computadora, sigue en su lugar [Acceso desde un teléfono o una tableta](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet). En Docker, publica primero el puerto: consulta [Abrir Marinara desde otro dispositivo](containers.md#open-marinara-from-another-device).
+
+1. En la computadora del servidor, ejecuta un comando en una terminal (una ventana donde escribes comandos) y lee la dirección, que se ve como `192.168.1.42`. En Termux no necesitas ningún comando: el lanzador muestra la dirección completa después de `LAN access:`.
+
+   - Windows (Símbolo del sistema): `ipconfig`. Lee la **IPv4 Address** (Dirección IPv4).
+   - Linux: `hostname -I`.
+   - macOS: `ipconfig getifaddr en0`.
+
+2. En tu iPhone o iPad, abre **Safari** y ve a esta dirección. Reemplaza `<host-ip>` con esa dirección IP. El puerto predeterminado es `7860`.
+
+```text
+http://<host-ip>:7860
+```
 
 ## Agregar a la pantalla de inicio
 

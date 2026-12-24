@@ -368,6 +368,8 @@ TRUSTED_HOSTS=chat.example.com
 
 직접 쓰는 컴퓨터에서 돌아가는 로컬 AI 제공자에 Marinara를 연결한다고 해 보겠습니다. "private, loopback, metadata, or reserved IP range"를 언급하는 메시지와 함께 요청이 거부될 수 있습니다. 이것은 SSRF 보호라는 또 다른 안전 장치입니다. SSRF는 server-side request forgery, 즉 서버 측 요청 위조를 뜻합니다. 허용하기 전까지 서버가 사설 주소로 요청을 보내지 못하게 막습니다. 오류 메시지에는 `PROVIDER_LOCAL_URLS_ENABLED`처럼 설정해야 할 `.env` 변수 이름이 정확히 적혀 있습니다. 전체 목록은 [서버 설정 참고 문서](CONFIGURATION.md)를 참고하세요.
 
+<a id="access-from-a-phone-or-tablet"></a>
+
 ## 휴대폰이나 태블릿에서 접근하기
 
 같은 네트워크의 휴대폰이나 태블릿에서 Marinara를 열려면 다음과 같이 하세요.

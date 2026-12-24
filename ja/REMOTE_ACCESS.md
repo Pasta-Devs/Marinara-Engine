@@ -370,6 +370,8 @@ LAN、Tailscale、IPv4、IPv6のアドレスに直接つなぐ場合、`TRUSTED_
 
 Marinaraを、たとえば自分のコンピューターで動かしているローカルのAIプロバイダーに接続したとします。このとき「private, loopback, metadata, or reserved IP range」というメッセージとともにリクエストが拒否されることがあります。これはSSRF保護と呼ばれる別の安全機能です。SSRFはserver-side request forgery(サーバーサイドリクエストフォージェリ)の略で、許可しない限りサーバーがプライベートなアドレスを呼び出さないようにします。エラーには`PROVIDER_LOCAL_URLS_ENABLED`のように、設定すべき`.env`の変数名がそのまま示されます。全一覧は[サーバー設定リファレンス](CONFIGURATION.md)を参照してください。
 
+<a id="access-from-a-phone-or-tablet"></a>
+
 ## スマートフォンやタブレットからのアクセス
 
 同じネットワークにあるスマートフォンやタブレットからMarinaraを開く手順は次のとおりです。
