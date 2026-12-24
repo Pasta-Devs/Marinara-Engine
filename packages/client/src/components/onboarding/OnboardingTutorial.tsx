@@ -926,7 +926,13 @@ function OnboardingTutorialInner() {
   ) : undefined;
 
   return (
-    <div className="mari-chrome-token-scope pointer-events-none fixed inset-0 z-(--mari-layer-popup)">
+    <div
+      className={cn(
+        "mari-chrome-token-scope pointer-events-none fixed inset-0",
+        // The menu the tour says to tap opens over the card. On iOS both stack on the page itself, by these layers.
+        phoneLayout || menuHighlighted ? "z-[calc(var(--mari-layer-shell-overlay)-1)]" : "z-(--mari-layer-popup)",
+      )}
+    >
       {/* Pulsing highlight rings around the current target elements */}
       {spotlightRects.map((rect) => (
         <div
