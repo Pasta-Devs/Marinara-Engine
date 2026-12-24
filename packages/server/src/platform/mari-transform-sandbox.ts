@@ -9,6 +9,7 @@ import {
   type WorkspaceSandboxedShell,
 } from "./workspace-shell-sandbox.js";
 import { readEnvFlagOverride } from "../config/runtime-config.js";
+import { ELECTRON_LOCKDOWN_SOURCE } from "./electron-node-lockdown.js";
 import { getHostCapabilities } from "./host.js";
 import { nodeProgram } from "./process.js";
 import { INSTALLED_APP_TRANSFORM_REFUSAL } from "../services/professor-mari/workspace-change-policy.js";
@@ -141,13 +142,6 @@ for (const table of payload.tables) {
   output.push({ table: table.name, results });
 }
 emit("\n" + payload.marker + encode(output) + "\n");
-`;
-
-// On Electron's Node (#11270) a script would also find two things of Electron's that Node's permission flags do not
-// stop: its own bindings, which open addresses and programs, move files to the trash and read the clipboard, and its
-// archive support, which writes temporary files. This runs before the script is loaded.
-const ELECTRON_LOCKDOWN_SOURCE = `delete process._linkedBinding;
-Object.defineProperty(process, "noAsar", { value: true });
 `;
 
 function transformFailure(stderr: string, fallback: string) {

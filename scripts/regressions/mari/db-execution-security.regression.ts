@@ -94,6 +94,11 @@ assert.doesNotMatch(dbSource, /new Function/u, "mari db filtering must never eva
 assert.doesNotMatch(dbSource, /pathToFileURL/u, "the host DB service must never import transform modules");
 assert.match(dbSource, /runMariTransformSandbox/u, "transform planning is routed through the sandbox runner");
 assert.match(transformSource, /--permission/u, "the transform process cannot spawn unsandboxed child processes");
+assert.match(
+  transformSource,
+  /electron-node-lockdown/u,
+  "the transform shares the Electron lockdown source rather than inlining its own copy",
+);
 {
   const platformDescriptor = Object.getOwnPropertyDescriptor(process, "platform");
   Object.defineProperty(process, "platform", { value: "win32", configurable: true });
