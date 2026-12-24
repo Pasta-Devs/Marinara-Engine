@@ -21,6 +21,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -35,11 +36,13 @@ import org.json.JSONObject;
  * The app's half of the protocol between a relay and the Engine core's page (#11270). The whole contract is the comment
  * at the top of mobile/core/relay-protocol.mjs; this class follows it and changes nothing in it.
  *
- * <p>The page reaches it through a web message listener, marinaraCoreRelay, that CoreView adds to the core's own web
- * view for the core's origin alone, and this class answers that origin's main frame and nothing else. The page speaks
- * first: its hello names its version, and the page whose hello came last is the one this class works with. A page that
- * goes away (a reload, its renderer ending, the activity ending) fails every exchange it had, and a version that differs
- * from this class's is refused with both versions named.
+ * <p>The core reaches it over a socket of its worker's (CoreSockets), or, without one, through a web message listener,
+ * marinaraCoreRelay, that CoreView adds to the core's own web view for the core's origin alone; there this class answers
+ * that origin's main frame and nothing else. The core speaks first: its hello names its version, and the page whose
+ * hello came last is the one this class works with, "the page" below whichever road it came over. A page that goes away
+ * (a reload, its renderer ending, the activity ending) fails every exchange it had, and a version that differs from this
+ * class's is refused with both versions named. So does a socket that breaks: the core then says hello again over the
+ * listener, and requests made meanwhile wait for it.
  *
  * <p>What the rest of the app gets: request() sends one HTTP request to the core and returns its Exchange, whose head
  * comes with awaitHead() and whose body is an InputStream read piece by piece; cancel() leaves it. flush() completes
@@ -59,12 +62,12 @@ import org.json.JSONObject;
  * than ANSWER_WINDOW pieces of one answer (1 MiB). stats() reports the bytes it holds now and the most since the last
  * stats().
  *
- * <p>Threads. The web view hands messages over on the UI thread, and every message to the page goes out on it too, as
- * the reply proxy requires. request(), awaitHead(), the body's reads, cancel(), flush() and stats() may be called from
- * any thread; awaitHead() and the body's reads block, so not on the UI thread. A request's body is read on a thread of
- * this class's own.
+ * <p>Threads. Everything between this class and the page happens on one thread of its own, `own`: what the page says is
+ * taken there, and what goes to it is sent from there (CoreLink). request(), awaitHead(), the body's reads, cancel(),
+ * flush() and stats() may be called from any thread; awaitHead() and the body's reads block, so not on the UI thread. A
+ * request's body is read on another thread of this class's.
  */
-final class CoreRelay {
+final class CoreRelay implements CoreLink.Receiver {
 
     /** The listener's object in the core's page. */
     static final String CHANNEL = "marinaraCoreRelay";
@@ -76,6 +79,8 @@ final class CoreRelay {
     static final int ANSWER_PIECE = 64 * 1024;
     /** The most bytes of a request's body in one piece (the protocol's). */
     static final int BODY_PIECE = 1024 * 1024;
+    /** The most bytes in one message from the core over a socket: far above an answer's piece or its head. */
+    static final int MOST_IN_A_MESSAGE = 1024 * 1024;
     /** Answer pieces the caller takes before this class asks the page for that many more. */
     private static final int PULL_BATCH = 4;
     /** How long a request waits for a core page that says hello before it fails. */
@@ -105,10 +110,12 @@ final class CoreRelay {
     }
 
     private final Handler main = new Handler(Looper.getMainLooper());
+    private final Executor own = CoreLink.thread("marinara-core-relay");
     /** Reads request bodies, one thread for each body being read. */
     private final ExecutorService uploads = Executors.newCachedThreadPool();
     private final String origin;
-    private final boolean text;
+    /** Whether the web view's listener carries ArrayBuffers, or bytes as base64 text. A socket always carries bytes. */
+    private final boolean buffers;
     private final StateListener listener;
     private final Map<Integer, Exchange> exchanges = new ConcurrentHashMap<>();
     /** Flushes and stats asked of the page and not answered yet, by id. */
@@ -117,28 +124,29 @@ final class CoreRelay {
     private final AtomicLong held = new AtomicLong();
     private final AtomicLong peakHeld = new AtomicLong();
 
-    /** The page that said hello last and is still there; UI thread. */
-    private JavaScriptReplyProxy page;
-    /** Why the page cannot be worked with: its version differs. UI thread. */
+    /** The page that said hello last and is still there. Written on `own`. */
+    private volatile CoreLink page;
+    /** Why the page cannot be worked with: its version differs. On `own`. */
     private String mismatch;
     private volatile String state = "starting";
     private volatile String reason;
     private volatile boolean closed;
-    /** Whether a flush this class asked after a change is in flight, and whether another change ended since. UI thread. */
+    /** Whether a flush this class asked after a change is in flight, and whether another change ended since. On `own`. */
     private boolean flushing;
     private boolean changedSince;
-    /** Changing exchanges whose answer has ended and that wait for the next flush to end for the caller. UI thread. */
+    /** Changing exchanges whose answer has ended and that wait for the next flush to end for the caller. On `own`. */
     private final List<Exchange> unsaved = new ArrayList<>();
     /** How long the last of those flushes took, in ms; -1 when it failed. */
     volatile double changeFlushMs = -1;
 
     /**
-     * @param origin the core page's origin, the one origin answered
-     * @param text   pieces as base64 text, as for a web view without WEB_MESSAGE_ARRAY_BUFFER
+     * @param origin  the core page's origin, the one origin answered
+     * @param buffers whether the web view's listener carries ArrayBuffers (WEB_MESSAGE_ARRAY_BUFFER), or bytes go as
+     *                base64 text there
      */
-    CoreRelay(String origin, boolean text, StateListener listener) {
+    CoreRelay(String origin, boolean buffers, StateListener listener) {
         this.origin = origin;
-        this.text = text;
+        this.buffers = buffers;
         this.listener = listener;
     }
 
@@ -150,6 +158,11 @@ final class CoreRelay {
     /** Why the core failed or closed, or null. */
     String reason() {
         return reason;
+    }
+
+    /** The road to the page, or null while there is no page. */
+    CoreLink road() {
+        return page;
     }
 
     // What the rest of the app calls
@@ -166,7 +179,7 @@ final class CoreRelay {
     Exchange request(String method, String path, List<String[]> headers, InputStream body) {
         Exchange exchange = new Exchange(nextId(), method, path, headers, body);
         exchanges.put(exchange.id, exchange);
-        main.post(() -> send(exchange));
+        own.execute(() -> send(exchange));
         return exchange;
     }
 
@@ -197,7 +210,7 @@ final class CoreRelay {
 
     /**
      * A request that can change something has ended: ask the page to write it now, one flush at a time. The exchanges
-     * waiting in `unsaved` end for their callers once the flush that covers them has. UI thread.
+     * waiting in `unsaved` end for their callers once the flush that covers them has. On `own`.
      */
     private void changed() {
         if (flushing) {
@@ -211,7 +224,7 @@ final class CoreRelay {
         long started = System.nanoTime();
         flush()
             .whenComplete((error, failure) ->
-                main.post(() -> {
+                own.execute(() -> {
                     changeFlushMs = failure != null || error != null ? -1 : (System.nanoTime() - started) / 1e6;
                     flushing = false;
                     IOException why = null;
@@ -232,32 +245,50 @@ final class CoreRelay {
         return held.get();
     }
 
-    // The web view's side
+    // The page's side
 
     /** The web view's listener, on the UI thread. */
     void onMessage(WebView view, WebMessageCompat message, Uri source, boolean isMainFrame, JavaScriptReplyProxy reply) {
         // The web view gives the object to the core's origin alone; a frame of that origin is not answered.
-        if (closed || !isMainFrame || !HostPlugin.sameOrigin(source, origin)) return;
-        if (message.getType() == WebMessageCompat.TYPE_ARRAY_BUFFER) {
-            if (reply != page || mismatch != null) return;
-            byte[] frame = message.getArrayBuffer();
-            if (frame.length < 4) return;
+        if (!isMainFrame || !HostPlugin.sameOrigin(source, origin)) return;
+        byte[] bytes = message.getType() == WebMessageCompat.TYPE_ARRAY_BUFFER ? message.getArrayBuffer() : null;
+        receive(new CoreLink.Page(reply, buffers), bytes == null ? String.valueOf(message.getData()) : null, bytes);
+    }
+
+    @Override
+    public void receive(CoreLink from, String text, byte[] bytes) {
+        own.execute(() -> take(from, text, bytes));
+    }
+
+    /** The page's socket has closed: the page went, or the socket broke and the page says hello again over the listener. */
+    @Override
+    public void gone(CoreLink from) {
+        own.execute(() -> {
+            if (from.equals(page)) dropPage("The Engine's core page went away or loaded again");
+        });
+    }
+
+    /** One message of a page's. On `own`. */
+    private void take(CoreLink from, String text, byte[] frame) {
+        if (closed) return;
+        if (text == null) {
+            if (!from.equals(page) || mismatch != null || frame.length < 4) return;
             Exchange exchange = exchanges.get(ByteBuffer.wrap(frame, 0, 4).order(ByteOrder.LITTLE_ENDIAN).getInt());
             if (exchange != null && exchange.page == page) exchange.answerPiece(frame, 4);
             return;
         }
         JSONObject data;
         try {
-            data = new JSONObject(message.getData());
+            data = new JSONObject(text);
         } catch (JSONException | RuntimeException e) {
             return;
         }
         String type = data.optString("t");
         if (type.equals("hello")) {
-            hello(reply, data.opt("version"));
+            hello(from, data.opt("version"));
             return;
         }
-        if (reply != page || mismatch != null) return;
+        if (!from.equals(page) || mismatch != null) return;
         switch (type) {
             case "state":
                 setState(data.optString("state", "starting"), data.isNull("reason") ? null : data.optString("reason"));
@@ -307,24 +338,33 @@ final class CoreRelay {
 
     /**
      * No page will come again (its renderer ended, or the core stopped): every exchange fails, and so does every flush
-     * or stats asked and every request sent later. UI thread.
+     * or stats asked and every request sent later. UI thread, on which the listener hears of it at once.
      */
     void close(String why) {
-        if (!closed) setState("closed", why);
-        closed = true;
-        dropPage(why);
-        for (Exchange exchange : new ArrayList<>(exchanges.values())) exchange.fail(new IOException(why));
-        uploads.shutdownNow();
+        synchronized (this) {
+            if (closed) return;
+            closed = true;
+            state = "closed";
+            reason = why;
+        }
+        if (listener != null) listener.onState("closed", why);
+        own.execute(() -> {
+            dropPage(why);
+            for (Exchange exchange : new ArrayList<>(exchanges.values())) exchange.fail(new IOException(why));
+            uploads.shutdownNow();
+        });
     }
 
-    private void hello(JavaScriptReplyProxy reply, Object version) {
-        // A page says hello once, when it loads: whatever was sent to the page before it is gone with that page.
+    private void hello(CoreLink from, Object version) {
+        // A page says hello once, when it loads: whatever was sent to the page before it is gone with that page. One
+        // whose socket broke says it again over the listener.
         if (page != null) dropPage("The Engine's core page loaded again");
-        page = reply;
+        page = from;
+        from.took("relay");
         try {
             JSONObject answer = new JSONObject().put("t", "hello").put("version", VERSION);
-            if (text) answer.put("text", true);
-            reply.postMessage(answer.toString());
+            if (!from.bytes) answer.put("text", true);
+            from.send(answer.toString());
         } catch (JSONException ignored) {
             // Numbers and booleans always go into JSON.
         }
@@ -354,13 +394,20 @@ final class CoreRelay {
         asked.clear();
     }
 
+    /** What the page says of itself; nothing after close(). On `own`. */
     private void setState(String newState, String newReason) {
-        state = newState;
-        reason = newReason;
-        if (listener != null) listener.onState(newState, newReason);
+        synchronized (this) {
+            if (closed) return;
+            state = newState;
+            reason = newReason;
+        }
+        if (listener == null) return;
+        main.post(() -> {
+            if (!closed) listener.onState(newState, newReason);
+        });
     }
 
-    /** Sends a request to the page, or keeps it until a page says hello. UI thread. */
+    /** Sends a request to the page, or keeps it until a page says hello. On `own`. */
     private void send(Exchange exchange) {
         if (exchange.done || exchange.page != null) return;
         if (closed) {
@@ -373,9 +420,10 @@ final class CoreRelay {
         }
         if (page == null) {
             main.postDelayed(
-                () -> {
-                    if (exchange.page == null) exchange.fail(new IOException("No Engine core page answered"));
-                },
+                () ->
+                    own.execute(() -> {
+                        if (exchange.page == null) exchange.fail(new IOException("No Engine core page answered"));
+                    }),
                 HOLD_MS
             );
             return;
@@ -401,7 +449,7 @@ final class CoreRelay {
     private CompletableFuture<JSONObject> ask(String type) {
         CompletableFuture<JSONObject> answer = new CompletableFuture<>();
         int id = nextId();
-        main.post(() -> {
+        own.execute(() -> {
             if (page == null || mismatch != null) {
                 answer.completeExceptionally(new IOException(mismatch != null ? mismatch : "No Engine core page is open"));
                 return;
@@ -424,9 +472,9 @@ final class CoreRelay {
         }
     }
 
-    /** UI thread. */
+    /** On `own`. */
     private void post(JSONObject message) {
-        if (page != null) page.postMessage(message.toString());
+        if (page != null) page.send(message.toString());
     }
 
     private void hold(long bytes) {
@@ -460,15 +508,15 @@ final class CoreRelay {
         private final boolean changes;
         private final AtomicBoolean settled = new AtomicBoolean();
         private final InputStream body = new Body();
-        /** The page the request went to, or null while it waits for one. UI thread. */
-        private JavaScriptReplyProxy page;
+        /** The page the request went to, or null while it waits for one. Written on `own`. */
+        private volatile CoreLink page;
         private volatile Head head;
         private volatile boolean done;
         /** The page sent the whole answer, and, for a change, the flush after it has written it. */
         private volatile boolean ended;
         private volatile boolean saved;
         private IOException failure;
-        /** Answer pieces asked for and not received. UI thread. */
+        /** Answer pieces asked for and not received. On `own`. */
         private int owed;
         /** Answer pieces taken since the last pull. Guarded by this. */
         private int taken;
@@ -520,7 +568,7 @@ final class CoreRelay {
             boolean answered = ended;
             fail(why);
             if (answered) return;
-            main.post(() -> {
+            own.execute(() -> {
                 if (page != null && page == CoreRelay.this.page) {
                     try {
                         post(new JSONObject().put("t", "cancel").put("id", id));
@@ -531,7 +579,7 @@ final class CoreRelay {
             });
         }
 
-        // From the page, on the UI thread
+        // From the page, on `own`
 
         private void head(JSONObject data) {
             if (head != null || done) {
@@ -589,7 +637,7 @@ final class CoreRelay {
             changed();
         }
 
-        /** The flush that covers this change has ended; `why` is null when it wrote it. UI thread. */
+        /** The flush that covers this change has ended; `why` is null when it wrote it. On `own`. */
         private void saved(IOException why) {
             if (why != null) {
                 fail(why);
@@ -638,7 +686,7 @@ final class CoreRelay {
 
         /** Once the exchange has failed or ended: a change is written now (whole() asks for its own flush). */
         private void settle() {
-            if (changes && page != null && settled.compareAndSet(false, true)) main.post(CoreRelay.this::changed);
+            if (changes && page != null && settled.compareAndSet(false, true)) own.execute(CoreRelay.this::changed);
         }
 
         private void dropPieces() {
@@ -646,7 +694,7 @@ final class CoreRelay {
             pieces.clear();
         }
 
-        /** UI thread. */
+        /** On `own`. */
         private void pull(int n) {
             if (done && !ended) return;
             owed += n;
@@ -679,7 +727,7 @@ final class CoreRelay {
                     }
                     if (done) return;
                     if (read < 0) {
-                        main.post(() -> {
+                        own.execute(() -> {
                             if (!done && page == CoreRelay.this.page) {
                                 try {
                                     post(new JSONObject().put("t", "end").put("id", id));
@@ -697,12 +745,18 @@ final class CoreRelay {
             } while (pumping.decrementAndGet() > 0);
         }
 
-        /** One piece of the request's body, as an ArrayBuffer that starts with the id, or as base64 text. */
+        /** One piece of the request's body, as bytes that start with the id, or as base64 text. */
         private void postPiece(byte[] buffer, int length) {
-            Object message;
-            if (text) {
+            CoreLink to = page;
+            String text = null;
+            byte[] frame = null;
+            if (to.bytes) {
+                frame = new byte[4 + length];
+                ByteBuffer.wrap(frame).order(ByteOrder.LITTLE_ENDIAN).putInt(id);
+                System.arraycopy(buffer, 0, frame, 4, length);
+            } else {
                 try {
-                    message = new JSONObject()
+                    text = new JSONObject()
                         .put("t", "piece")
                         .put("id", id)
                         .put("data", Base64.encodeToString(buffer, 0, length, Base64.NO_WRAP))
@@ -710,19 +764,15 @@ final class CoreRelay {
                 } catch (JSONException e) {
                     return;
                 }
-            } else {
-                byte[] frame = new byte[4 + length];
-                ByteBuffer.wrap(frame).order(ByteOrder.LITTLE_ENDIAN).putInt(id);
-                System.arraycopy(buffer, 0, frame, 4, length);
-                message = frame;
             }
-            int size = length;
-            hold(size);
-            main.post(() -> {
-                hold(-size);
-                if (done || page != CoreRelay.this.page || page == null) return;
-                if (message instanceof byte[]) page.postMessage((byte[]) message);
-                else page.postMessage((String) message);
+            String asText = text;
+            byte[] asBytes = frame;
+            hold(length);
+            own.execute(() -> {
+                hold(-length);
+                if (done || to != CoreRelay.this.page) return;
+                if (asText == null) to.send(asBytes);
+                else to.send(asText);
             });
         }
 
@@ -770,7 +820,7 @@ final class CoreRelay {
                 }
                 if (pullNow > 0) {
                     int n = pullNow;
-                    main.post(() -> {
+                    own.execute(() -> {
                         if (!done && page == CoreRelay.this.page && page != null) pull(n);
                     });
                 }

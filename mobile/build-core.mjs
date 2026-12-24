@@ -21,6 +21,7 @@ const PAGE = {
   "core-page.mjs": "core/core-page.mjs",
   "core-worker.mjs": "core/core-worker.mjs",
   "core-hop.mjs": "core/core-hop.mjs",
+  "android-sockets.mjs": "core/android-sockets.mjs",
   "strings.mjs": "core/strings.mjs",
   "relay-protocol.mjs": "core/relay-protocol.mjs",
   "device-files.mjs": "core/device-files.mjs",

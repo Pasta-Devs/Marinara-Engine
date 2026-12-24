@@ -22,6 +22,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
@@ -48,8 +49,8 @@ import org.json.JSONObject;
  * {"cmd":"bench", "method", "path", "count", "parallel", "bytes"}   requests timed here, with no adb between, each
  *                                                                    with a body of `bytes` zeros when given
  * {"cmd":"flush"}  {"cmd":"stats"}  {"cmd":"killRenderer"}  {"cmd":"clock"}
- * {"cmd":"hold", "ms"}  {"cmd":"ports", "ms"}  {"cmd":"posts", "ms"}   ChannelProbe's, to measure waits with
- * {"cmd":"sockets", "do"}   SocketProbe's, to measure a socket on 127.0.0.1 with
+ * {"cmd":"hold", "ms"}  {"cmd":"posts", "ms"}   ChannelProbe's, to measure waits with
+ * {"cmd":"endSockets"}      ends the sockets of the core that runs, as when they break
  * </pre>
  *
  * Every request goes through CoreRelay, as the interface's will.
@@ -131,14 +132,13 @@ final class CoreDriver {
                 case "hold":
                     writeLine(out, onMain(() -> ChannelProbe.hold(command.getLong("ms"))));
                     break;
-                case "ports":
-                    writeLine(out, onMain(() -> ChannelProbe.ports(CoreEntry.activity.core().webView(), command.getLong("ms"))));
-                    break;
                 case "posts":
                     writeLine(out, ChannelProbe.posts(command.getLong("ms")));
                     break;
-                case "sockets":
-                    writeLine(out, onMain(() -> SocketProbe.command(CoreEntry.activity, command)));
+                case "endSockets":
+                    // A new secret, which nobody hears of, ends the sockets that the last one let in.
+                    onMain(() -> CoreEntry.activity.core().invite());
+                    writeLine(out, new JSONObject());
                     break;
                 default:
                     writeLine(out, new JSONObject().put("error", "no command " + command.optString("cmd")));
@@ -165,6 +165,12 @@ final class CoreDriver {
             state.put("state", core.relay.state());
             state.put("reason", core.relay.reason() == null ? JSONObject.NULL : core.relay.reason());
             state.put("buffers", core.buffers);
+            JSONObject roads = new JSONObject();
+            for (Map.Entry<String, CoreLink> road : core.roads().entrySet()) {
+                CoreLink link = road.getValue();
+                roads.put(road.getKey(), link == null ? JSONObject.NULL : link instanceof CoreLink.Page ? "listener" : "socket");
+            }
+            state.put("roads", roads);
             state.put("webViewMade", core.webView() != null);
             state.put("lastFlushStartedAt", core.lastFlushStartedAt());
             state.put("lastFlushMs", core.lastFlushMs());
