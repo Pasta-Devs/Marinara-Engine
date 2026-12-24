@@ -165,8 +165,8 @@ final class CoreRelay: CorePlugin {
     private var changedSince = false
     /// Changing exchanges whose answer has ended and that wait for the next flush to end for the interface.
     private var unsaved: [Exchange] = []
-    /// What the storage refused a flush of the app's while a change was in flight. The core says it once, and the change's
-    /// answer has to say it too.
+    /// What the storage refused a flush of the app's while a change was in flight. The core names a refused file change once
+    /// and does not make it again, so the change's answer has to say it too, also when a later flush went through.
     private var refused: String?
     /// When a request that can change something last ended.
     private var changedAt = Date.distantPast

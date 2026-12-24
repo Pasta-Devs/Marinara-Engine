@@ -244,7 +244,10 @@ export async function stopPagesLikeAPhone(device, app) {
     once(log, "exit").then(([code]) => {
       throw new Error(`The simulator's log ended at once (${code})`);
     }),
-  ]);
+  ]).catch((error) => {
+    log.kill();
+    throw error;
+  });
   return {
     /** The first time after `since` that iOS stopped a process, in ms from then, or null. @param {number} pid @param {number} since */
     stoppedAfter: (pid, since) => {

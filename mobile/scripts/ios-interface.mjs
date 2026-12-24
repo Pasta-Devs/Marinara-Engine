@@ -1243,7 +1243,7 @@ if (device) {
    *   how many ms iOS stopped the app and its two pages, with null for one that still runs
    */
   async function whileAway(begin, away) {
-    const before = await state();
+    const [before, startedAt] = [await state(), Date.now()];
     await page.run("window.qcStays = true");
     const phone = await stopPagesLikeAPhone(String(device), before.app);
     let [leftAt, backAt] = [0, 0];
@@ -1269,7 +1269,7 @@ if (device) {
       await toFront().finally(phone.end);
       // What the app said meanwhile, and what iOS and WebKit decided about it.
       const ofTheApp = `(process == "App" AND category IN {"app", "ProcessSuspension"}) OR (process == "runningboardd" AND eventMessage CONTAINS ":${before.app}")`;
-      const said = ["log", "show", "--style", "compact", "--start", `@${Math.floor(leftAt / 1000)}`];
+      const said = ["log", "show", "--style", "compact", "--start", `@${Math.floor(startedAt / 1000)}`];
       const log = await sh("xcrun", ["simctl", "spawn", String(device), ...said, "--predicate", ofTheApp]).catch(
         String,
       );
