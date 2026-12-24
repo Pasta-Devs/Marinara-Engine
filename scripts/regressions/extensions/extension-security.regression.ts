@@ -190,6 +190,10 @@ assert.match(sandboxSource, /--permission/u);
 assert.match(sandboxSource, /--unshare-all/u);
 assert.match(sandboxSource, /macos-seatbelt/u);
 assert.match(sandboxSource, /linux-bubblewrap/u);
+// The macOS profile names the system services it allows instead of allowing all of them, so a server extension
+// cannot reach a service that would act on its behalf outside the sandbox.
+assert.doesNotMatch(sandboxSource, /\(allow mach-lookup\)/u, "no blanket mach-lookup in the extension profile");
+assert.match(sandboxSource, /MACOS_SANDBOX_MACH_SERVICES/u, "the extension profile uses the shared named-service list");
 
 assert.match(professorMariSource, /Never claim to approve, enable, or run an extension/u);
 assert.doesNotMatch(professorMariSource, /personal_extension\.approve|personal_extension\.enable/u);

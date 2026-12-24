@@ -5,6 +5,7 @@ import { join, relative, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { getBubblewrapRuntimeStatus } from "./bubblewrap-runtime.js";
+import { MACOS_SANDBOX_MACH_SERVICES } from "./macos-sandbox-services.js";
 import { nodeProgram, nodeProgramFiles, type NodeProgram } from "./process.js";
 
 export type PersonalExtensionSandboxBackend = "macos-seatbelt" | "linux-bubblewrap";
@@ -74,7 +75,7 @@ function macosProfile(
 (allow process-info* (target self))
 (allow signal (target self))
 (allow sysctl-read)
-(allow mach-lookup)
+${MACOS_SANDBOX_MACH_SERVICES}
 (allow ipc-posix*)
 (allow file-read-metadata)
 (allow file-read*
