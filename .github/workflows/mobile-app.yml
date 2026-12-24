@@ -24,16 +24,18 @@ name: Mobile App
 # as skipped. The manual run runs every job, on the branch picked under "Use workflow from".
 #
 # Both apps also carry the rest of packages/, and a pull request there does not wait for these jobs. So every night the
-# workflow runs every job on staging, unless nothing that reaches the apps has changed there since the last nightly run
-# that passed. A failure shows in the Actions tab, and GitHub writes to whoever last changed the schedule's line.
+# schedule starts this workflow on staging, with every job, unless nothing that reaches the apps has changed there since
+# the last run on staging that passed. A failure shows in the Actions tab.
 on:
   workflow_dispatch:
+    inputs:
+      nightly:
+        description: "As at night: stop early when nothing that reaches the apps has changed since the last run on staging that passed"
+        type: boolean
+        default: false
   schedule:
+    # GitHub reads the schedule on main and runs it there. All it does is start this workflow on staging (the job nightly).
     # Clear of the other scheduled runs: a run takes up to an hour and a half, and playwright.yml's matrix starts at 08:17.
-    # GitHub runs this file as it is on main, and every checkout below takes staging.
-    # ponytail: so a step changed on staging runs at night only after the next promotion, and a script that needs the
-    # changed step fails until then. To run staging's own steps, start this workflow on staging as playwright.yml does,
-    # with a token that may write to actions.
     - cron: "47 5 * * *"
   pull_request:
     branches: [staging, main]
@@ -54,9 +56,9 @@ on:
 permissions:
   contents: read
 
-# The event is in the name so that a nightly run and one started by hand on main do not cancel each other.
+# A nightly run has a name of its own, so that it and a run started by hand on staging do not cancel each other.
 concurrency:
-  group: mobile-app-${{ github.event_name }}-${{ github.ref }}
+  group: mobile-app-${{ inputs.nightly && 'nightly' || github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -64,56 +66,68 @@ defaults:
     shell: bash
 
 jobs:
-  # The type-check and Prettier, for every change, and which app the change reaches and which commit a nightly run checks,
-  # for the jobs below.
+  # The scheduled run belongs to main, and so would every cache its jobs save, which all branches read. So it checks out
+  # nothing and runs no code of the repository: it starts this workflow on staging, as playwright.yml does. Every job
+  # below skips the scheduled run.
+  nightly:
+    name: dispatch-nightly-mobile
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the nightly run on staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh api --method POST "repos/$GH_REPO/actions/workflows/mobile-app.yml/dispatches" \
+            -f ref=staging -f 'inputs[nightly]=true'
+
+  # The type-check and Prettier, for every change, and which app the change reaches, for the jobs below.
   check:
     name: check
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      # Empty but on a nightly run: the other jobs then check out what the run was started for.
-      commit: ${{ steps.nightly.outputs.commit }}
       android: ${{ steps.nightly.outputs.changed || steps.apps.outputs.android }}
       ios: ${{ steps.nightly.outputs.changed || steps.apps.outputs.ios }}
     steps:
-      # Two commits deep: on a pull request the checkout is GitHub's merge commit, its first parent the base branch. On a
-      # nightly run, staging with its history, without the files of the earlier commits.
+      # Two commits deep: on a pull request the checkout is GitHub's merge commit, its first parent the base branch.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ github.event_name == 'schedule' && 'staging' || '' }}
-          fetch-depth: ${{ github.event_name == 'schedule' && '0' || '2' }}
-          filter: ${{ github.event_name == 'schedule' && 'blob:none' || '' }}
+          fetch-depth: 2
 
-      # A scheduled run carries main's commit, not the one of staging it checked. So the last one that passed is asked for
-      # its start, and staging as it was then is what it checked, or a little older when a merge came in between. That
-      # merge is then checked again. Without an answer from GitHub, or with no nightly run that passed, everything runs.
-      - name: Stop early when no change on staging since the last nightly run that passed reaches the apps
+      # A run on staging carries the commit it checked (head_sha). The last one that passed may itself have stopped here:
+      # then nothing had changed up to its commit either, back to a run that ran every job. When GitHub gives no such run
+      # or no such commit, everything runs.
+      - name: Stop early when nothing that reaches the apps has changed since the last run on staging that passed
         id: nightly
-        if: github.event_name == 'schedule'
+        if: inputs.nightly
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          commit=$(git rev-parse HEAD)
           changed=true
-          runs="repos/$GITHUB_REPOSITORY/actions/workflows/mobile-app.yml/runs?event=schedule&status=success&per_page=1"
-          passed=$(gh api "$runs" --jq '.workflow_runs[0].created_at // empty') || passed=
-          base=
-          [ -z "$passed" ] || base=$(git rev-list -1 --first-parent --before="$passed" HEAD)
-          if [ -z "$base" ]; then
-            said="No nightly run is known to have passed, so this one checks both apps."
-          elif git diff --quiet --no-renames "$base" HEAD -- mobile packages scripts ':!scripts/regressions' \
-            package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc tsconfig.json tsconfig.base.json \
-            .github/workflows/mobile-app.yml; then
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/mobile-app.yml/runs"
+          passed=$(gh api "$runs?branch=staging&event=workflow_dispatch&status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // empty') || passed=
+          if [ -z "$passed" ]; then
+            said="No run on staging is known to have passed, so this one checks both apps."
+          elif git fetch --quiet --depth=1 origin "$passed" &&
+            git diff --quiet --no-renames "$passed" HEAD -- mobile packages scripts ':!scripts/regressions' \
+              package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc tsconfig.json tsconfig.base.json \
+              .github/workflows/mobile-app.yml; then
             changed=false
-            said="Nothing that reaches the apps has changed since the nightly run of $passed passed, so this one stops here."
+            said="Nothing that reaches the apps has changed since $passed, which passed, so this run stops here."
           else
-            said="Since the last nightly run that passed ($passed): $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$base...$commit"
+            said="Since the last run that passed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$passed...$GITHUB_SHA"
           fi
-          echo "commit=$commit" >> "$GITHUB_OUTPUT"
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
-          printf '%s\n\n' "staging at $commit" "$said" | tee -a "$GITHUB_STEP_SUMMARY"
+          printf '%s\n\n' "$GITHUB_REF_NAME at $GITHUB_SHA" "$said" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # The files the merge commit changes against the base branch, read with git: no limit on their number (GitHub's
       # API lists 3,000 at most), no permission beyond reading the code, and the same for a pull request from a fork.
@@ -124,7 +138,7 @@ jobs:
       # mobile/ reaches neither unless it is listed, so a path added to the workflow's triggers goes in a list too.
       - name: Find the apps the change reaches
         id: apps
-        if: github.event_name != 'schedule'
+        if: ${{ !inputs.nightly }}
         run: |
           android=true ios=true
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
@@ -222,7 +236,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.check.outputs.commit }}
 
       - name: Set up pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -339,7 +352,7 @@ jobs:
 
   emulator:
     name: android-emulator
-    needs: [check, apk]
+    needs: apk
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # Nothing here needs onnxruntime-node's CUDA add-on (see playwright.yml).
@@ -350,7 +363,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.check.outputs.commit }}
 
       - name: Let the emulator use KVM
         run: |
@@ -515,7 +527,7 @@ jobs:
   # failure hides the other.
   android-17:
     name: android-17
-    needs: [check, apk]
+    needs: apk
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -525,7 +537,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.check.outputs.commit }}
 
       - name: Let the emulator use KVM
         run: |
@@ -631,7 +642,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.check.outputs.commit }}
 
       - name: Set up pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
