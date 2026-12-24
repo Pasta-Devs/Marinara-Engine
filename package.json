@@ -70,7 +70,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
-    "@types/node": "^24.19.4",
+    "@types/node": "^26.6.12",
     "adm-zip": "^0.6.1",
     "esbuild": "^0.28.1",
     "prettier": "^3.10.2",
