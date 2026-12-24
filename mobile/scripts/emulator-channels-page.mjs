@@ -1,19 +1,19 @@
 // @ts-check
-// What emulator-channels.mjs runs in the core's web view, on the debug build's check page: the core page's own path for
-// all three channels, with a stand-in core that times them. The page half (openChannels) gives the web view's objects to
-// the real modules and starts this same module as its worker, as core-page.mjs starts core-worker.mjs; the worker half
+// What emulator-channels.mjs runs in the core's web view, on the debug build's check page: the core's own path for all
+// three channels, with a stand-in core that times them. The page half (openChannels) gives the web view's objects to the
+// real modules and starts this same module as its worker, as core-page.mjs starts core-worker.mjs; the worker half
 // answers a request with a stream that carries the time every 20 ms, while it calls the app's files and reads a stream
-// over the app's HTTP. Every message so takes the way the core's own take: worker, page, app. The script loads this file
-// as a blob, with the two folders below replaced by the addresses the app serves them at.
+// over the app's HTTP. Every message so takes the way the core's own take: over the worker's sockets to the app, or
+// through the page and its objects. The script loads this file as a blob, with the two folders below replaced by the
+// addresses the app serves them at.
 import { hostCoreWorker, serveCoreWorker } from "../core/core-hop.mjs";
+import { askForSockets } from "../core/android-sockets.mjs";
 import { openAppFiles } from "../core/device-files.mjs";
 import { createHostHttp } from "../connect/host-http.mjs";
 
 /** @typedef {import("../core/core-hop.mjs").HandOver} HandOver */
 
 const EVERY_MS = 20;
-/** How long after a port's last message its answers may still come: longer than any wait measured. */
-const LEAVE_MS = 3_000;
 const FILE = "qc-channels.bin";
 const PIECE = 64 * 1024;
 /** @param {number} ms */
@@ -29,50 +29,22 @@ const zeros = (left) =>
   });
 
 /**
- * The page half. `address` is this module's own, `server` a stream of times on the runner. Ports that the app posts
- * (ChannelProbe.java) are timed for `ms`: one here, on the page's main thread, one in the worker.
- * @param {string} address @param {string} server @param {number} ms
+ * The page half. `address` is this module's own, `server` a stream of times on the runner. With `sockets` the worker
+ * opens the app's three sockets, as the core's does; without, every channel goes through this page.
+ * @param {string} address @param {string} server @param {boolean} sockets
  */
-export async function openChannels(address, server, ms) {
+export async function openChannels(address, server, sockets) {
   const scope = /** @type {any} */ (globalThis);
-  const worker = new Worker(address, { type: "module" });
   hostCoreWorker({
     port: scope.marinaraCoreRelay,
-    worker,
+    worker: new Worker(address, { type: "module" }),
     policy: "",
     handOver: { settings: { SERVER: server }, http: createHostHttp(), files: await openAppFiles() },
     onState: () => undefined,
     whyStopped: (event) => String(event.message),
-  });
-  addEventListener("message", ({ data, ports, source, origin }) => {
-    if (typeof data !== "string" || !data.startsWith("qc-port-") || !ports[0]) return;
-    // What tells the app's message from one another window sent.
-    scope.qcPortSender = { source: source === null ? "null" : "a window", origin };
-    if (data === "qc-port-page") scope.qcPort = timePort(ports[0], ms);
-    else worker.postMessage({ t: "qcPort", port: ports[0], ms }, [ports[0]]);
+    ...(sockets ? { sockets: askForSockets(scope.marinaraDeviceFiles) } : {}),
   });
   return true;
-}
-
-/**
- * A port's messages for `ms`: each sent here with the time and echoed by the app, [sent, read by the app, back], and
- * each the app posted on its own, [posted, arrived].
- * @param {MessagePort} port @param {number} ms
- */
-async function timePort(port, ms) {
-  /** @type {number[][]} */
-  const echoes = [];
-  /** @type {number[][]} */
-  const pushes = [];
-  port.onmessage = ({ data }) => {
-    const [kind, ...times] = String(data).split(" ");
-    (kind === "echo" ? echoes : pushes).push([...times.map(Number), Date.now()]);
-  };
-  const timer = setInterval(() => port.postMessage(String(Date.now())), EVERY_MS);
-  await sleep(ms);
-  clearInterval(timer);
-  await sleep(LEAVE_MS);
-  return { echoes, pushes };
 }
 
 /** Reads part of a small file again and again: [asked, answered]. @param {HandOver["files"]} files @param {number} until */
@@ -119,11 +91,6 @@ async function timeHttp(http, server, until) {
 // The worker half.
 const scope = /** @type {any} */ (globalThis);
 if (typeof scope.WorkerGlobalScope === "function" && scope instanceof scope.WorkerGlobalScope) {
-  /** @type {ReturnType<typeof timePort> | null} */
-  let port = null;
-  scope.addEventListener("message", (/** @type {MessageEvent} */ { data }) => {
-    if (data.t === "qcPort") port = timePort(data.port, data.ms);
-  });
   serveCoreWorker(scope, async ({ handOver }) => {
     const { settings, files, http } = await handOver;
     const encoder = new TextEncoder();
@@ -156,8 +123,7 @@ if (typeof scope.WorkerGlobalScope === "function" && scope instanceof scope.Work
                 await sleep(until - Date.now());
                 clearInterval(ticks);
                 const [fileCalls, httpPieces] = await timed;
-                controller.enqueue(encoder.encode(`\n${JSON.stringify({ fileCalls, httpPieces, port: await port })}`));
-                port = null;
+                controller.enqueue(encoder.encode(`\n${JSON.stringify({ fileCalls, httpPieces })}`));
                 controller.close();
               },
             }),

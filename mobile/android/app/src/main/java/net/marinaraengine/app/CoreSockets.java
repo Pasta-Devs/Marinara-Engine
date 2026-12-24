@@ -225,6 +225,8 @@ final class CoreSockets {
                 send("open");
                 for (;;) {
                     byte[] message = message(channel.most, false);
+                    // Read before the socket was ended: nothing of the last page's may come after the next one's hello.
+                    if (!has(this, channel)) return;
                     if (text) channel.receiver.receive(this, new String(message, StandardCharsets.UTF_8), null);
                     else channel.receiver.receive(this, null, message);
                 }

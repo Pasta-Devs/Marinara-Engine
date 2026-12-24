@@ -24,6 +24,15 @@ export const SECRET = "marinara_app_interface";
 /** @param {string[]} args */
 export const adb = (...args) => execFileSync(ADB, args, { encoding: "utf8", timeout: 120_000, maxBuffer: 64e6 }).trim();
 
+/**
+ * Whether the core's channels go over sockets on this device, as in a release build. A run with the debug build's switch
+ * off (adb shell setprop debug.marinara.sockets off, CoreEntry.java) checks the listeners they fall back to.
+ */
+export const SOCKETS = adb("shell", "getprop", "debug.marinara.sockets") !== "off";
+/** The road the driver's state then names for each channel. */
+export const ROAD = SOCKETS ? "socket" : "listener";
+export const ON_ROAD = { relay: ROAD, files: ROAD, http: ROAD };
+
 // The driver
 
 /**

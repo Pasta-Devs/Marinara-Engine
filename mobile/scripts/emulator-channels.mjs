@@ -1,27 +1,29 @@
 // @ts-check
 // How long a message between the Engine's core and the Android app waits for the app's UI thread (#11270), on an
-// emulator. No npm dependencies. CI runs it (.github/workflows/mobile-app.yml) after emulator-core.mjs.
+// emulator, over each of the two roads its channels have, and who may open a socket. No npm dependencies. CI runs it
+// (.github/workflows/mobile-app.yml) after emulator-core.mjs.
 //
 //   node mobile/scripts/emulator-channels.mjs <debug apk> [--out <dir>]
 //
-// The app's three channels to the core's page are called on the UI thread and may answer only from it. This measures
-// what that costs, and what web message ports with their callback on a thread of their own would cost in their place
-// (ChannelProbe.java opens two beside the channels, one kept on the page's main thread and one handed to its worker).
-// A stand-in core in the page's worker (emulator-channels-page.mjs) reads a stream over the app's HTTP and streams an
-// answer through the relay, a message every 20 ms on each, and calls the app's files, each call 20 ms after the last
-// one's answer. All go at once, over the core page's real modules:
+// The core's three channels to the app go over sockets of its worker (CoreSockets.java), or over the web view's message
+// listeners, which are called on the UI thread and may answer only from it, where a socket does not open. A stand-in
+// core in the page's worker (emulator-channels-page.mjs) reads a stream over the app's HTTP and streams an answer
+// through the relay, a message every 20 ms on each, and calls the app's files, each call 20 ms after the last one's
+// answer. All go at once, over the core page's real modules, first on the listeners and then on the sockets:
 // - with nothing else going on;
 // - while the UI thread is held for 2 seconds, three times;
 // - while a script on the connect screen runs for 2 seconds, three times: the app's web views share one renderer
 //   process, and pages in it share its main thread;
 // - while something turns on the connect screen, which makes Android draw frame after frame.
-// Beside them, at the same time, it times a socket on 127.0.0.1 between the app and a worker of a web view of its own
-// (emulator-sockets.mjs), then 20 MiB over it, what opening it costs, what becomes of it while the app is away, and who
-// may reach it.
-// emulator-interface.mjs times a request to the real core with something turning on Home.
-// It reports. It fails only when it could not measure: how long is too long is for the change that shortens a wait.
-// The numbers come from an emulator on a PC processor, drawn as in emulator-interface.mjs: they compare the ways with
-// each other. It prints a table and writes channels.json to --out.
+// It fails when a message on a socket waits for the held UI thread or the running script, and when one on a listener
+// does not wait for the UI thread, since the hold then measured nothing.
+// Then it takes 20 MiB through the relay each way, and tries to open sockets as another app on the phone would
+// (emulator-sockets.mjs).
+// With `adb shell setprop debug.marinara.sockets off` it runs the listeners' part alone and checks that the app has no
+// socket server.
+// emulator-interface.mjs times a request and a backup of the real core with something turning on Home.
+// The other numbers are reported and fail nothing. They come from an emulator on a PC processor, drawn as in
+// emulator-interface.mjs: they compare the roads with each other. It prints a table and writes channels.json to --out.
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -37,8 +39,10 @@ import {
   lightenDrawing,
   openPage,
   PACKAGE,
+  ready,
   request,
   round,
+  SOCKETS,
   sleep,
   spread,
   startApp,
@@ -47,7 +51,7 @@ import {
   waitFor,
   whileDrawing,
 } from "./emulator-kit.mjs";
-import { openSockets, SOCKET_WAYS, socketLines } from "./emulator-sockets.mjs";
+import { strangers } from "./emulator-sockets.mjs";
 
 const CORE_ORIGIN = "https://marinara-core.invalid";
 const APP_ORIGIN = "https://localhost";
@@ -55,6 +59,11 @@ const APP_ORIGIN = "https://localhost";
 const PART_MS = 14_000;
 const HOLD_MS = 2_000;
 const HOLDS = 3;
+/**
+ * The longest a message on a socket may take while the UI thread or a script is held. One that waited for it takes the
+ * whole hold, so this is half of that: a slow runner took a quarter of a second once (#11421).
+ */
+const MOST_MS = HOLD_MS / 2;
 const TWENTY_MIB = 20 << 20;
 
 const { values, positionals } = parseArgs({
@@ -85,17 +94,14 @@ const PAGE = readFileSync(new URL("./emulator-channels-page.mjs", import.meta.ur
   .replaceAll('from "../core/', `from "${CORE_ORIGIN}/`)
   .replaceAll('from "../connect/', `from "${CORE_ORIGIN}/connect/`);
 
-/** Each way a message goes, by the name it has in the report, and how the table calls it. */
+/** What is timed, by the name it has in the report, and how the table calls it. */
 const WAYS = {
   file: "A file call, there and back",
   http: "A piece of a provider's reply",
   relay: "A piece of an answer to the interface",
-  portPageToApp: "Port on the page's main thread: page to app",
-  portAppToPage: "Port on the page's main thread: app to page",
-  portWorkerToApp: "Port in the core's worker: worker to app",
-  portAppToWorker: "Port in the core's worker: app to worker",
-  ...SOCKET_WAYS,
 };
+/** The roads, by the driver's names for them. */
+const ROADS = /** @type {const} */ ({ listener: "the web view's listener", socket: "a socket" });
 /** @typedef {Record<string, Array<[number, number]>>} Waits when each message was sent, on the device's clock, and how long it took */
 
 /**
@@ -105,9 +111,6 @@ const WAYS = {
  */
 async function measure(work) {
   const offset = (await clockOffset()).offset;
-  report.portFeatures = await driver({ cmd: "ports", ms: PART_MS });
-  await sleep(300);
-  const overSockets = sockets.time(PART_MS);
   const answering = request({ path: `/${PART_MS}` });
   await sleep(2_000);
   const result = await work();
@@ -116,8 +119,7 @@ async function measure(work) {
   assert.equal(trailer.error, null, trailer.error);
   const text = body.toString("latin1");
   const line = text.indexOf("\n");
-  const { fileCalls, httpPieces, port: inWorker } = JSON.parse(text.slice(line + 1));
-  const onPage = await core.run("globalThis.qcPort");
+  const { fileCalls, httpPieces } = JSON.parse(text.slice(line + 1));
   // Each time in the answer reached the app with the read that held its last byte.
   /** @type {Array<[number, number]>} */
   const relay = [];
@@ -135,11 +137,6 @@ async function measure(work) {
     file: between(fileCalls),
     http: between(httpPieces, offset),
     relay,
-    portPageToApp: between(onPage.echoes),
-    portAppToPage: between(onPage.pushes),
-    portWorkerToApp: between(inWorker.echoes),
-    portAppToWorker: between(inWorker.pushes),
-    ...(await overSockets),
   };
   for (const [way, list] of Object.entries(waits)) assert.ok(list.length > 20, `${way} was timed (${list.length})`);
   return { waits, result };
@@ -163,110 +160,153 @@ const duringHolds = (waits, holds) =>
     ]),
   );
 
+/** Starts the checks' page anew, with the stand-in core on one road. @param {keyof typeof ROADS} road */
+async function standIn(road) {
+  startApp("--es", "core", "stop");
+  await waitFor("the last core to go", async () => !(await state()).core, 20_000);
+  const { now } = await state();
+  startApp("--es", "core", "check");
+  const core = await openPage(`${CORE_ORIGIN}/check.html`, 9347);
+  // Without the page's policy it takes this script's module as a blob.
+  await core.send("Page.setBypassCSP", { enabled: true });
+  await core.run("window.qcOld = true");
+  await core.send("Page.reload", { ignoreCache: true });
+  await waitFor("the checks' page again", () => core.run("document.readyState === 'complete' && !window.qcOld"));
+  await core.run(`(async () => {
+    const address = URL.createObjectURL(new Blob([${JSON.stringify(PAGE)}], { type: "text/javascript" }));
+    return (await import(address)).openChannels(address, "http://${HOST}:${serverPort}/", ${road === "socket"});
+  })()`);
+  await ready(now, 30_000);
+  return core;
+}
+
+/** The four parts and 20 MiB each way, on one road. @param {keyof typeof ROADS} road */
+async function measureOn(road) {
+  /** @type {Record<string, any>} */
+  const found = {};
+  say(`on ${ROADS[road]}: nothing else going on`);
+  {
+    const { waits } = await measure(async () => undefined);
+    found.still = spreads(waits);
+    note(JSON.stringify(found.still));
+    const { roads } = await state();
+    assert.deepEqual(roads, { relay: road, files: road, http: road }, "the road each channel took");
+  }
+
+  say(`on ${ROADS[road]}: the UI thread held for ${HOLD_MS} ms, ${HOLDS} times`);
+  {
+    const { waits, result } = await measure(async () => {
+      const holds = [];
+      for (let index = 0; index < HOLDS; index += 1) {
+        holds.push(await driver({ cmd: "hold", ms: HOLD_MS }));
+        await sleep(1_500);
+      }
+      return holds;
+    });
+    for (const { from, to } of result) assert.ok(to - from >= HOLD_MS, "the UI thread was held");
+    found.uiThreadHeld = duringHolds(waits, result);
+    note(JSON.stringify(found.uiThreadHeld));
+  }
+
+  say(`on ${ROADS[road]}: a script on the connect screen running for ${HOLD_MS} ms, ${HOLDS} times`);
+  {
+    const { waits, result } = await measure(async () => {
+      const holds = [];
+      for (let index = 0; index < HOLDS; index += 1) {
+        holds.push(
+          await app.run(
+            `(() => { const from = Date.now(); while (Date.now() - from < ${HOLD_MS}); return { from, to: Date.now() }; })()`,
+          ),
+        );
+        await sleep(1_500);
+      }
+      return holds;
+    });
+    found.scriptRunning = duringHolds(waits, result);
+    note(JSON.stringify(found.scriptRunning));
+  }
+
+  say(`on ${ROADS[road]}: something turning on the connect screen`);
+  {
+    await turn(app, true);
+    const { waits, result } = await measure(() => whileDrawing(() => sleep(6_000)));
+    await turn(app, false);
+    found.turning = { frameMs: result.frameMs, ...spreads(waits) };
+    note(JSON.stringify(found.turning));
+  }
+
+  say(`on ${ROADS[road]}: 20 MiB each way, nothing else going on`);
+  {
+    const relay = (/** @type {object} */ ask) => driver({ cmd: "bench", count: 3, ...ask });
+    const down = await relay({ method: "POST", path: "/take", bytes: TWENTY_MIB });
+    const up = await relay({ path: `/send/${TWENTY_MIB}` });
+    found.twentyMiB = { toTheApp: Math.round(up.medianMs), fromTheApp: Math.round(down.medianMs) };
+    note(JSON.stringify(found.twentyMiB));
+  }
+  return found;
+}
+
 say(`installing ${apk}`);
 adb("install", "-r", apk);
 adb("shell", "pm", "clear", PACKAGE);
 report.screen = lightenDrawing();
 startApp("--es", "core", "check");
 forwardDriver();
+// However this ends, the app ends too.
+process.on("exit", () => adb("shell", "am", "force-stop", PACKAGE));
 const app = await openPage(`${APP_ORIGIN}/`, 9346);
 await waitFor("the connect screen", () => app.run("document.readyState === 'complete'"));
-const core = await openPage(`${CORE_ORIGIN}/check.html`, 9347);
-// Without the page's policy it takes this script's module as a blob.
-await core.send("Page.setBypassCSP", { enabled: true });
-await core.run("window.qcOld = true");
-await core.send("Page.reload", { ignoreCache: true });
-await waitFor("the checks' page again", () => core.run("document.readyState === 'complete' && !window.qcOld"));
 report.webView = (await state()).webView;
-await core.run(`(async () => {
-  const address = URL.createObjectURL(new Blob([${JSON.stringify(PAGE)}], { type: "text/javascript" }));
-  return (await import(address)).openChannels(address, "http://${HOST}:${serverPort}/", ${PART_MS});
-})()`);
-await waitFor("the stand-in core", async () => (await state()).state === "ready", 30_000);
-// However this ends, the app and with it the socket probe's server end too.
-process.on("exit", () => adb("shell", "am", "force-stop", PACKAGE));
-const sockets = await openSockets();
+note(`Android System WebView ${report.webView}`);
 
-say("nothing else going on");
+/** The page asks as the core's does (android-sockets.mjs). @param {Awaited<ReturnType<typeof standIn>>} core */
+const invite = (core) =>
+  core.run(`import("${CORE_ORIGIN}/android-sockets.mjs").then((m) => m.askForSockets(marinaraDeviceFiles))`);
+
+/** @type {Partial<Record<keyof typeof ROADS, Awaited<ReturnType<typeof measureOn>>>>} */
+const roads = {};
+report.roads = roads;
 {
-  const { waits } = await measure(async () => undefined);
-  report.still = spreads(waits);
-  report.portMessage = await core.run("globalThis.qcPortSender");
-  note(`Android System WebView ${report.webView}; ports: ${JSON.stringify(report.portFeatures)}`);
-  note(`the message that brings a port, as the page sees it: ${JSON.stringify(report.portMessage)}`);
-  note(JSON.stringify(report.still));
+  const core = await standIn("listener");
+  roads.listener = await measureOn("listener");
+  // The listeners need no hold to be trusted, but the sockets' numbers do: these show that it holds the UI thread.
+  for (const [way, longest] of Object.entries(roads.listener.uiThreadHeld)) {
+    for (const ms of longest) assert.ok(ms > MOST_MS, `on a listener, ${way} waited for the held UI thread (${ms} ms)`);
+  }
+  if (!SOCKETS) assert.equal(await invite(core), null, "with the sockets off the app has no server for them");
+  core.close();
 }
-
-say(`the UI thread held for ${HOLD_MS} ms, ${HOLDS} times`);
-{
-  const { waits, result } = await measure(async () => {
-    const holds = [];
-    for (let index = 0; index < HOLDS; index += 1) {
-      holds.push(await driver({ cmd: "hold", ms: HOLD_MS }));
-      await sleep(1_500);
+if (SOCKETS) {
+  const core = await standIn("socket");
+  roads.socket = await measureOn("socket");
+  for (const [what, found] of [
+    ["the held UI thread", roads.socket.uiThreadHeld],
+    ["a script on another page", roads.socket.scriptRunning],
+  ]) {
+    for (const [way, longest] of Object.entries(found)) {
+      for (const ms of longest)
+        assert.ok(ms !== null && ms < MOST_MS, `on a socket, ${way} does not wait for ${what} (${ms} ms)`);
     }
-    return holds;
-  });
-  for (const { from, to } of result) assert.ok(to - from >= HOLD_MS, "the UI thread was held");
-  report.uiThreadHeld = duringHolds(waits, result);
-  note(JSON.stringify(report.uiThreadHeld));
+  }
+  say("who may open a socket, tried from outside the app");
+  report.strangers = await strangers(() => invite(core));
+  for (const [what, answer] of Object.entries(report.strangers)) note(`${what}: ${answer}`);
+  // The stand-in core's own sockets ended with the first new secret, and it goes on over the listeners.
+  await waitFor(
+    "the stand-in core on the listeners",
+    async () => {
+      const now = await state();
+      return now.state === "ready" && now.roads.relay === "listener";
+    },
+    10_000,
+  );
+  const { head, body } = await request({ path: "/1000" });
+  assert.equal(head.status, 200, JSON.stringify(head));
+  assert.ok(JSON.parse(body.toString("latin1").split("\n")[1] ?? "").fileCalls.length > 5, "its files answer");
+  assert.deepEqual((await state()).roads, { relay: "listener", files: "listener", http: "listener" });
+  note("the core whose sockets ended goes on over the listeners");
+  core.close();
 }
-
-say(`a script on the connect screen running for ${HOLD_MS} ms, ${HOLDS} times`);
-{
-  const { waits, result } = await measure(async () => {
-    const holds = [];
-    for (let index = 0; index < HOLDS; index += 1) {
-      holds.push(
-        await app.run(
-          `(() => { const from = Date.now(); while (Date.now() - from < ${HOLD_MS}); return { from, to: Date.now() }; })()`,
-        ),
-      );
-      await sleep(1_500);
-    }
-    return holds;
-  });
-  report.scriptRunning = duringHolds(waits, result);
-  note(JSON.stringify(report.scriptRunning));
-}
-
-say("something turning on the connect screen");
-{
-  await turn(app, true);
-  const { waits, result } = await measure(() => whileDrawing(() => sleep(6_000)));
-  await turn(app, false);
-  report.turning = { frameMs: result.frameMs, ...spreads(waits) };
-  note(JSON.stringify(report.turning));
-}
-
-const socketsStarted = Date.now();
-say("20 MiB each way, nothing else going on");
-{
-  const relay = (/** @type {object} */ ask) => driver({ cmd: "bench", count: 3, ...ask });
-  const up = await relay({ method: "POST", path: "/take", bytes: TWENTY_MIB });
-  const down = await relay({ path: `/send/${TWENTY_MIB}` });
-  report.twentyMiB = {
-    relayUp: Math.round(up.medianMs),
-    relayDown: Math.round(down.medianMs),
-    ...(await sockets.throughput()),
-  };
-  note(JSON.stringify(report.twentyMiB));
-}
-
-say("a socket on 127.0.0.1: opening it, leaving the app, and who may reach it");
-report.sockets = {
-  // Android picks the ports of outgoing connections from this range, so nothing here may count on one in it.
-  outgoingPorts: adb("shell", "cat /proc/sys/net/ipv4/ip_local_port_range 2>&1 || true").replace(/\s+/g, " to "),
-  opening: await sockets.opening(HOLD_MS),
-  away: await sockets.away(),
-  strangers: await sockets.strangers(),
-  reach: await sockets.reach(),
-};
-await sockets.close();
-report.sockets.seconds = Math.round((Date.now() - socketsStarted) / 1000);
-note(`the ports Android gives to outgoing connections: ${report.sockets.outgoingPorts}`);
-note(`the parts about the socket alone took ${report.sockets.seconds} s`);
-core.close();
 app.close();
 
 startApp("--es", "core", "stop");
@@ -277,22 +317,28 @@ report.finished = new Date().toISOString();
 writeFileSync(join(out, "channels.json"), `${JSON.stringify(report, null, 2)}\n`);
 
 const pair = (/** @type {ReturnType<typeof spread>} */ one) => `${one.median} / ${one.worst}`;
+const all = (/** @type {Array<number | null>} */ list) => list.map((ms) => ms ?? "none sent").join(", ");
 console.log(
-  `\n| A message's wait, in ms | Still: median / longest | UI thread held ${HOLD_MS}: longest in each | ` +
-    `A script running ${HOLD_MS}: longest in each | Something turning (a frame every ${report.turning.frameMs}): median / longest |`,
+  `\n| A message's wait, in ms | Road | Still: median / longest | UI thread held ${HOLD_MS}: longest in each | ` +
+    `A script running ${HOLD_MS}: longest in each | Something turning: median / longest |`,
 );
-console.log("| --- | --- | --- | --- | --- |");
+console.log("| --- | --- | --- | --- | --- | --- |");
 for (const [way, name] of Object.entries(WAYS)) {
-  const [held, script] = [report.uiThreadHeld[way], report.scriptRunning[way]].map((all) =>
-    all.map((/** @type {number | null} */ ms) => ms ?? "none sent").join(", "),
-  );
-  console.log(`| ${name} | ${pair(report.still[way])} | ${held} | ${script} | ${pair(report.turning[way])} |`);
+  for (const [road, one] of Object.entries(roads)) {
+    console.log(
+      `| ${name} | ${road} | ${pair(one.still[way])} | ${all(one.uiThreadHeld[way])} | ` +
+        `${all(one.scriptRunning[way])} | ${pair(one.turning[way])} |`,
+    );
+  }
 }
-const { twentyMiB } = report;
-console.log("\n| 20 MiB in 64 KiB pieces, in ms (median of three) | To the app | From the app |\n| --- | --- | --- |");
-console.log(`| Through the relay, to a stand-in core | ${twentyMiB.relayDown} | ${twentyMiB.relayUp} |`);
-console.log(`| WebSocket in a worker | ${twentyMiB.socketUp} | ${twentyMiB.socketDown} |`);
-console.log(`| fetch in a worker | ${twentyMiB.fetchUp} | ${twentyMiB.fetchDown} |\n`);
-for (const line of socketLines(report.sockets)) console.log(line.startsWith("|") || !line ? line : `- ${line.trim()}`);
-say("measured");
+const frame = Object.entries(roads).map(([road, one]) => `${one.turning.frameMs} ms (${road})`);
+console.log(`\nA frame while something turned: every ${frame.join(", ")}`);
+console.log("\n| 20 MiB through the relay, in ms (median of three) | To the app | From the app |\n| --- | --- | --- |");
+for (const [road, { twentyMiB }] of Object.entries(roads))
+  console.log(`| ${road} | ${twentyMiB.toTheApp} | ${twentyMiB.fromTheApp} |`);
+if (report.strangers) {
+  console.log("\n| Another program on the phone, with | The app's answer |\n| --- | --- |");
+  for (const [what, answer] of Object.entries(report.strangers)) console.log(`| ${what} | ${answer} |`);
+}
+say("passed");
 process.exit(0);

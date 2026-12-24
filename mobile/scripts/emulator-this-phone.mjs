@@ -15,8 +15,8 @@
 //   frame of the app's own page inside it can start it again; the next launch opens that Engine;
 // - back to the phone; the renderer ended three times in a row; a start that fails, then the other Engine and back; a
 //   WebView that is too old;
-// - the release build: an adb extra starts nothing, the button reaches Home, and so does the next launch. It has no
-//   driver. The emulator's Android opens every app's web views to DevTools; a phone's keeps a release build's shut.
+// - the release build: an adb extra starts nothing, the button reaches Home, and so does the next launch. Its core's
+//   channels go over sockets (CoreSockets.java). It has no driver. The emulator's Android opens every app's web views to DevTools; a phone's keeps a release build's shut.
 // The times come from an emulator on a PC processor: they compare runs with each other, not a phone's speed.
 // It prints a line per check and writes this-phone.json, the pages' console and screenshots to --out.
 import assert from "node:assert/strict";
@@ -37,6 +37,7 @@ import {
   lightenDrawing,
   openPage,
   PACKAGE,
+  ROAD,
   SECRET,
   sleep,
   startApp,
@@ -418,7 +419,8 @@ await part("a tap starts the Engine on this phone, and the next launch goes stra
   );
   screenshot("3-relaunch-starting");
   const drawn = await home(INTERFACE);
-  const [{ processStartedAt }, { wall, now }] = [await state(), await driver({ cmd: "clock" })];
+  const [{ processStartedAt, roads }, { wall, now }] = [await state(), await driver({ cmd: "clock" })];
+  assert.deepEqual([roads.relay, roads.files], [ROAD, ROAD], "the roads the core's channels took");
   const started = processStartedAt + wall - now;
   report.relaunch = {
     seen,
@@ -578,6 +580,7 @@ if (release) {
     page?.close();
     page = undefined;
     adb("uninstall", PACKAGE);
+    adb("logcat", "-c");
     adb("install", release);
     // The extra that starts the core in a debug build.
     launch("--es", "core", "interface");
@@ -601,6 +604,14 @@ if (release) {
     changeServer();
     await choices();
     note("the next launch went to Home, and Change server showed both choices");
+    // The app's log says which road each channel took. A release build has no switch for the sockets.
+    const roads = adb("logcat", "-d", "-s", "MarinaraCore:I")
+      .split("\n")
+      .flatMap((line) => /The core's (relay|files) goes over (.*)$/.exec(line.trim())?.slice(1) ?? []);
+    note(`its core: ${roads.join(", ")}`);
+    assert.ok(roads.includes("relay") && roads.includes("files"), "the log names the roads");
+    const off = roads.filter((one) => !["relay", "files", "a socket"].includes(one));
+    assert.deepEqual(off, [], "every start took the sockets");
   });
   adb("uninstall", PACKAGE);
 }

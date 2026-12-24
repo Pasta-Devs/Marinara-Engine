@@ -522,7 +522,8 @@ export function serveCoreWorker(scope, start) {
       else
         handedOver({ settings: data.settings, files: filesOverChannel(data.files), http: httpOverChannel(data.http) });
     } else if (data.t === "flush") {
-      answer(data.id, () => /** @type {NonNullable<typeof served>} */ (served).flush(data.cause));
+      // Before the app's sockets have opened there is no core yet, and nothing to write.
+      answer(data.id, async () => served?.flush(data.cause));
     } else if (data.t === "time") {
       answer(data.id, async () => {
         const ready = await /** @type {NonNullable<typeof core>} */ (core);

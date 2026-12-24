@@ -8,9 +8,10 @@ name: Mobile App
 # files in the app's own folder: the contract's cases through the app's channel, timings, who can reach the files, and a
 # write cut short by stopping the app. Then the choice between the Engine on this phone and one on another device, made
 # on the screen as a person does, in the debug build and in the release build. Then the core itself in its own web view,
-# driven through the app's relay: its start, requests, streams, the app's life and the numbers. Then what a message
-# between the core and the app waits for, in numbers. Then the Engine's own interface on that core: Home, a chat, files
-# in and out, and the guards around its server. Then the client: connect to an Engine started on the runner, relaunch
+# driven through the app's relay: its start, requests, streams, the app's life and the numbers. Then that a message
+# between the core and the app does not wait for the app's UI thread, with the numbers, and who may open a socket for
+# one. Then the Engine's own interface on that core: Home, a chat, files in and out, and the guards around its server.
+# Then the client: connect to an Engine started on the runner, relaunch
 # straight into it, sign in through the app's own dialog, save files from a stand-in site into Downloads, then change
 # server and see the Engine's Home. Beside that job, Android 17's local network permission on an Android 17 emulator
 # (android-17). The iPhone and iPad app gets the checks of the Engine's files, of the core's HTTP, of the Engine's
@@ -400,8 +401,8 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           node mobile/scripts/emulator-core.mjs "$APK" --out "$RUNNER_TEMP/mobile-qc" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Numbers only: how long a message between the core and the app waits for the app's UI thread, and what web message
-      # ports would change.
+      # How long a message between the core and the app waits for the app's UI thread, over the web view's listeners and
+      # over the core's sockets. It fails when a socket waits for that thread, or lets in who may not open one.
       - name: Measure what the core's channels wait for on the emulator
         timeout-minutes: 10
         env:
