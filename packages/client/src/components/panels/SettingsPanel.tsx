@@ -235,7 +235,7 @@ import {
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { describeChatImportNotes, type STChatImportNote } from "../../lib/st-import-report";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
-import { saveExportFile } from "../../lib/file-download";
+import { exportRequestHeaders, savedByApp, saveExportFile } from "../../lib/file-download";
 import {
   HOST_DEVICE_FILE_MANAGER_MESSAGE,
   HostDeviceFileManagerError,
@@ -6538,7 +6538,9 @@ function BackupRestoreSettings() {
     setExportingProfile(true);
     setExportProfileDialogOpen(false);
     try {
-      const res = await api.raw(`/backup/export-profile?format=${format}`);
+      const res = await api.raw(`/backup/export-profile?format=${format}`, {
+        headers: exportRequestHeaders(profileExportFallbackNames[format]),
+      });
       if (!res.ok) {
         const failure = await readProfileExportFailure(
           res,
@@ -6562,6 +6564,7 @@ function BackupRestoreSettings() {
         }
         throw new Error(failure.message);
       }
+      if (await savedByApp(res)) return;
       const saveStatus = await saveExportFile(
         await res.blob(),
         getDownloadFilename(res, profileExportFallbackNames[format]),

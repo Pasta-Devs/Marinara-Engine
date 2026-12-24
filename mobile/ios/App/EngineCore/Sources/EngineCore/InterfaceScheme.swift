@@ -49,10 +49,13 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
     private static let keyHeader = "x-marinara-interface"
     private static let bodyHeader = "x-marinara-body"
     nonisolated fileprivate static let streamHeader = "x-marinara-stream"
+    /// On a request of the client for an export (lib/file-download.ts): save the answer, under this name when it has none.
+    /// The page gets the answer's head with the same header and no body, which ends once the app has the whole answer.
+    nonisolated fileprivate static let saveHeader = "x-marinara-save"
     private static let app = "/.app/"
     /// What the core is not told: what this class says itself, and what a page cannot know.
     private static let dropped: Set<String> = [
-        keyHeader, bodyHeader, streamHeader, "host", "origin", "referer", "cookie", "content-length", "connection", "transfer-encoding",
+        keyHeader, bodyHeader, streamHeader, saveHeader, "host", "origin", "referer", "cookie", "content-length", "connection", "transfer-encoding",
         "sec-fetch-site", "sec-fetch-mode", "sec-fetch-dest", "sec-fetch-user",
     ]
 
@@ -135,6 +138,10 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
         let answer = PageAnswer(reply)
         if own { answer.onCookies = { [weak self] in self?.cookies.take($0, from: path) } }
         if isPage { answer.saveAs = { [weak self] head in self?.file(for: url, head) } }
+        if own, let name = request.value(forHTTPHeaderField: Self.saveHeader) {
+            answer.isAsked = true
+            answer.saveAs = { [weak self] head in self?.file(for: url, head, asked: name) }
+        }
         let stream = own ? request.value(forHTTPHeaderField: Self.streamHeader) : nil
         if let stream {
             answer.streamAs = { [weak self] in
@@ -178,11 +185,15 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
         (saving, streams) = ([:], [:])
     }
 
-    /// The file an answer is saved in, named as WebKit names a download: by the link, the answer or the address.
-    private func file(for url: URL, _ head: AnswerHead) -> FileAnswer? {
+    /// The file an answer is saved in, named as WebKit names a download: by the link, the answer or the address. A name
+    /// the page `asked` for, which it writes as in an address, comes before the address's.
+    private func file(for url: URL, _ head: AnswerHead, asked: String? = nil) -> FileAnswer? {
         let headers = Dictionary(head.headers.map { ($0.name, $0.value) }) { first, _ in first }
-        let suggested = HTTPURLResponse(url: url, statusCode: head.status, httpVersion: nil, headerFields: headers)?.suggestedFilename
-        guard let saves, let file = saves.newFile(named: names.removeValue(forKey: url.absoluteString) ?? suggested ?? "download")
+        let suggested = head.value("content-disposition")?.contains("filename") == true ? nil : asked
+        // The Engine writes a name with other letters as in an address too.
+        let name = suggested ?? HTTPURLResponse(url: url, statusCode: head.status, httpVersion: nil, headerFields: headers)?.suggestedFilename
+        guard let saves, let file = saves.newFile(
+            named: names.removeValue(forKey: url.absoluteString) ?? name.map { $0.removingPercentEncoding ?? $0 } ?? "download")
         else { return nil }
         return FileAnswer(file, saves)
     }
@@ -260,8 +271,10 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
 private final class PageAnswer: AnswerSink {
     /// What takes the answer's cookies, for a request of the interface's own.
     var onCookies: (([String]) -> Void)?
-    /// The file to save the answer in, for a load of the main frame.
+    /// The file to save the answer in, for a load of the main frame and for an export.
     var saveAs: ((AnswerHead) -> FileAnswer?)?
+    /// The page asked for the save, so any answer that is no failure is a file, and the page hears when the app has it.
+    var isAsked = false
     /// Where an event stream goes, for a request whose sender reads it by calls of its own.
     var streamAs: (() -> StreamAnswer)?
     /// Ends the request, once the page has left the stream.
@@ -279,7 +292,7 @@ private final class PageAnswer: AnswerSink {
         onCookies?(head.headers.filter { $0.name.lowercased() == "set-cookie" }.map(\.value))
         // A load of the page that answers with a file, such as the Engine's backup link (which works for one request),
         // is saved from this same answer, and the page stays where it was: WebKit starts no download from this scheme.
-        if head.isFile, let file = saveAs?(head) {
+        if !isAsked, head.isFile, let file = saveAs?(head) {
             rest = file
             reply.fail(URLError(.cancelled))
             return file.head(head)
@@ -295,6 +308,14 @@ private final class PageAnswer: AnswerSink {
             headers[InterfaceScheme.streamHeader] = "1"
             return reply.send(head.status, headers)
         }
+        if isAsked, (200..<300).contains(head.status), let file = saveAs?(head) {
+            rest = file
+            // As a download does, it goes on when the page that asked goes.
+            reply.onStop = nil
+            headers = headers.filter { $0.key.lowercased() != "content-length" }
+            headers[InterfaceScheme.saveHeader] = "1"
+            file.head(head)
+        }
         reply.head(head.status, headers)
     }
 
@@ -305,11 +326,13 @@ private final class PageAnswer: AnswerSink {
     }
 
     func end() {
-        if let rest { rest.end() } else { reply.end() }
+        rest?.end()
+        // Nothing for a reply that is over: a page's load, and an event stream's head.
+        reply.end()
     }
 
     func fail(_ why: String) {
-        if let rest { return rest.fail(why) }
+        rest?.fail(why)
         guard !headed else { return reply.fail(URLError(.networkConnectionLost)) }
         let json = (try? JSONSerialization.data(withJSONObject: ["error": why])) ?? Data()
         reply.send(502, ["Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store"], json)
