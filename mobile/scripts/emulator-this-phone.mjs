@@ -42,6 +42,7 @@ import {
   lightenDrawing,
   openPage,
   PACKAGE,
+  pidOf,
   ROAD,
   SECRET,
   sleep,
@@ -790,24 +791,27 @@ if (release) {
     await sleep(1_500);
     screenshot("8-release-home");
     note(`tap to Home, on empty files: ${report.releaseTapToHomeMs} ms`);
+    // The log of this launch's process says which road each channel took. A release build has no switch for the sockets.
+    const onSockets = () => {
+      const roads = adb("logcat", "-d", `--pid=${pidOf()}`, "-s", "MarinaraCore:I")
+        .split("\n")
+        .flatMap((line) => /The core's ((?:relay|files) goes over .*)$/.exec(line.trim())?.[1] ?? []);
+      note(`its core: ${roads.join(", ")}`);
+      const took = [...new Set(roads)].sort();
+      assert.deepEqual(took, ["files goes over a socket", "relay goes over a socket"], "this launch took the sockets");
+    };
+    onSockets();
 
     await kill();
     launch();
     await attach();
     await home(INTERFACE);
+    onSockets();
     await sleep(1_500);
     screenshot("9-release-relaunch");
     changeServer();
     await choices();
     note("the next launch went to Home, and Change server showed the connect box");
-    // The app's log says which road each channel took. A release build has no switch for the sockets.
-    const roads = adb("logcat", "-d", "-s", "MarinaraCore:I")
-      .split("\n")
-      .flatMap((line) => /The core's (relay|files) goes over (.*)$/.exec(line.trim())?.slice(1) ?? []);
-    note(`its core: ${roads.join(", ")}`);
-    assert.ok(roads.includes("relay") && roads.includes("files"), "the log names the roads");
-    const off = roads.filter((one) => !["relay", "files", "a socket"].includes(one));
-    assert.deepEqual(off, [], "every start took the sockets");
   });
   adb("uninstall", PACKAGE);
 }
