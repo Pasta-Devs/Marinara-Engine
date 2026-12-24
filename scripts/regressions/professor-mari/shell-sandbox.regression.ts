@@ -810,7 +810,9 @@ async function assertEndsWithServer(
   marks: Array<{ mark: string; started: (processes: string[]) => boolean }>,
 ) {
   try {
-    await withStandInServer(source, async ({ kill }) => {
+    // A killed server leaves its sandboxes' temporary folders behind, so they go into the folder that is deleted below.
+    const inWorkspace = `process.env.TMPDIR = ${JSON.stringify(guardWorkspace)};\n${source}`;
+    await withStandInServer(inWorkspace, async ({ kill }) => {
       for (const { mark, started } of marks) {
         const askedAt = Date.now();
         while (!started(processesNaming(mark).map(({ args }) => args))) {
@@ -826,8 +828,16 @@ async function assertEndsWithServer(
       console.log(`   gone at most ${Date.now() - killedAt} ms after the server`);
     });
   } finally {
-    for (const { mark } of marks) {
-      for (const { pid } of processesNaming(mark)) process.kill(pid, "SIGKILL");
+    // Repeated, because one that forks can start another before it ends.
+    const left = () => marks.flatMap(({ mark }) => processesNaming(mark));
+    for (let processes = left(); processes.length > 0; processes = left()) {
+      for (const { pid } of processes) {
+        try {
+          process.kill(pid, "SIGKILL");
+        } catch {
+          /* ended since ps ran */
+        }
+      }
     }
   }
 }
@@ -866,7 +876,13 @@ try {
         }
         const seatbelt = status.backend === "macos-seatbelt";
         // A length of its own for each command's sleep, so that ps tells the processes of this run apart.
-        const [running, finished] = [1, 2].map((n) => `sleep 120.${n}${process.pid}${Date.now()}`) as [string, string];
+        const [running, finished, forked] = [1, 2, 3].map((n) => `sleep 120.${n}${process.pid}${Date.now()}`) as [
+          string,
+          string,
+          string,
+        ];
+        // Always in the middle of starting a process, which one signal to the group can miss.
+        const forking = `for n in 1 2 3; do (while [ $SECONDS -lt 60 ]; do ${forked} & kill $!; done) 2>/dev/null & done; wait`;
         const transform = `marinara-loops-${process.pid}-${Date.now()}`;
         await assertEndsWithServer(
           `${writeLoopingTransform(guardWorkspace, transform)}
@@ -875,9 +891,11 @@ try {
             spawnWorkspaceSandboxedShell({ command, workspaceRoot: ${JSON.stringify(guardWorkspace)}, env: process.env });
           await run(${JSON.stringify(`${running} & ${running}; true`)});
           await run(${JSON.stringify(`${finished} & true`)});
+          await run(${JSON.stringify(forking)});
           void runTransform();`,
           [
             { mark: running, started: (processes) => processes.length >= 3 },
+            { mark: forked, started: (processes) => processes.length >= 4 },
             { mark: transform, started: (processes) => processes.length > 0 },
             // On macOS the job outlives its command until the clean-up, which this server never gets to. Under
             // bubblewrap it ends with the command.
