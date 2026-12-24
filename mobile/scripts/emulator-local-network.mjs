@@ -135,12 +135,17 @@ async function openScreen() {
   await waitFor("the connect screen", () => screen.run("Boolean(document.documentElement.dataset.view)"));
   return screen;
 }
+/** The app can open the Engine before DevTools has the answer. The question then goes to the new page, which has no form. */
 const connect = (address = ENGINE) =>
-  page.run(`(() => {
+  page
+    .run(
+      `(() => {
     document.getElementById("address").value = ${JSON.stringify(address)};
     document.querySelector("form").requestSubmit();
     return true;
-  })()`);
+  })()`,
+    )
+    .catch(() => undefined);
 /** What the form says, once it says why it could not connect, and whether it offers the settings. */
 const failure = () =>
   waitFor(

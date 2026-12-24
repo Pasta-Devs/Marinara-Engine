@@ -928,8 +928,10 @@ await part(
     page = await openPage(`${APP_ORIGIN}/`, DEVTOOLS_PORT);
     assert.equal(pidOf(), app, "the process stayed");
     otherPort.seen.splice(0);
+    // The app can open the other Engine before DevTools has this answer. The question then goes to the new page.
     await waitFor("the connect screen", () =>
       page.run(`(() => {
+      if (location.port === "${OTHER_PORT}") return true;
       const field = document.getElementById("address");
       if (!field || document.readyState !== "complete") return false;
       field.value = "127.0.0.1:${OTHER_PORT}";
