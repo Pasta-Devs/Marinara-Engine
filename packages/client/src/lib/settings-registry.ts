@@ -34,7 +34,6 @@ const NOT_ON_PHONE: ReadonlySet<string> = new Set([
   // Sections. Access: only the app reaches its core, so there is no other device to let in.
   "access-status",
   "multiplayer",
-  "request-timeouts",
   // Controls. The app is updated by its store or its APK, and a phone has nothing that writes WebP.
   "release-channel",
   "restart-server",

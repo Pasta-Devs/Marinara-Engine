@@ -619,6 +619,8 @@ const SCREENS: Screen[] = [
     name: "Settings, Advanced",
     open: settings("Advanced"),
     stays: text("Danger Zone"),
+    // The field comes with the limits, so it shows that the core answered with them.
+    both: [text("Request timeouts"), (page) => page.getByRole("textbox", { name: "Text generation", exact: true })],
     hidden: [
       text("Multiplayer"),
       text("Access"),
@@ -626,10 +628,11 @@ const SCREENS: Screen[] = [
       (page) => page.getByRole("combobox", { name: "Release Channel" }),
       button("Check for Updates"),
       button("Restart Server"),
-      text("Request timeouts"),
+      text(/^Restart to apply media/u),
       text("Allow third-party extension imports"),
     ],
-    asks: ["/api/admin/request-timeouts", "/api/multiplayer/status"],
+    says: [text(/^Close the app and open it again to apply media/u)],
+    asks: ["/api/multiplayer/status"],
   },
   {
     name: "the settings a search finds",
@@ -638,7 +641,7 @@ const SCREENS: Screen[] = [
       await settingsSearch(page).fill("timeout");
     },
     stays: settingsSearch,
-    hidden: [text("Request timeouts")],
+    both: [text("Request timeouts")],
   },
   {
     name: "what the omnibar finds",
