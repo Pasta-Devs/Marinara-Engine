@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The app's icon for a notification, which Android draws in one colour from its shape alone. The launcher's picture leaves
+  a wide margin for the launcher to cut, taken off here.
+-->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@mipmap/ic_launcher_foreground"
+    android:inset="-25%" />

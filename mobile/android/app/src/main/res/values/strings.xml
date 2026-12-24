@@ -16,5 +16,8 @@
     <string name="save_failed">Could not save %1$s.</string>
     <!-- What the Engine on this phone says when a request to the home network fails, inside its own error messages, which add the full stop. -->
     <string name="local_network_refused">Android does not let Marinara Engine reach devices on this network. Allow it in Android\'s settings under Apps, Marinara Engine, Permissions, Nearby devices, then try again</string>
+    <!-- The notification while the Engine on this phone finishes a reply behind another app, and what Android's settings call that kind of notification. -->
+    <string name="work_title">Finishing your reply</string>
+    <string name="work_channel">Replies being finished</string>
     <string name="save_needs_storage">To save files to Downloads, allow the app to use storage.</string>
 </resources>

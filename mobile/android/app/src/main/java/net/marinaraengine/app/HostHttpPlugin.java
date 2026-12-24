@@ -5,6 +5,7 @@ import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.system.ErrnoException;
 import android.system.OsConstants;
 import android.util.Base64;
@@ -120,6 +121,8 @@ final class HostHttpPlugin implements CoreLink.Receiver {
     private volatile CoreLink page;
     /** Whether the core has stopped. On `own`. */
     private boolean left;
+    /** When the core last waited for a request (SystemClock.elapsedRealtime), or 0; see workedAt(). */
+    private volatile long workedAt;
 
     /** One request, from its first message to the end of its reply. */
     private static final class Exchange {
@@ -138,6 +141,8 @@ final class HostHttpPlugin implements CoreLink.Receiver {
         int received;
         /** Pieces of the reply the page asked for and has not been sent. */
         final Semaphore credits = new Semaphore(0);
+        /** Whether the reply waits for the page to ask for its next piece. */
+        volatile boolean unread;
         /** The person's answer about the local network, when the request waits for it. A cancelled request waits no more. */
         final CompletableFuture<Boolean> localNetwork = new CompletableFuture<>();
         volatile Call call;
@@ -233,6 +238,16 @@ final class HostHttpPlugin implements CoreLink.Receiver {
         return page;
     }
 
+    /**
+     * When the core last waited for an answer of a provider's or another site's (SystemClock.elapsedRealtime), now while
+     * it does, or 0: a model's reply, a picture, a download. A request whose reply the core left unread is open too, and
+     * may stay so, and is not work. Any thread.
+     */
+    long workedAt() {
+        for (Exchange exchange : exchanges.values()) if (!exchange.unread) return SystemClock.elapsedRealtime();
+        return workedAt;
+    }
+
     // Messages from the page
 
     /** The web view's listener, on the UI thread. */
@@ -301,8 +316,11 @@ final class HostHttpPlugin implements CoreLink.Receiver {
                 if (pulled != null && more > 0 && more <= 1024) pulled.credits.release(more);
                 break;
             case "cancel":
-                Exchange cancelled = exchanges.remove(id);
-                if (cancelled != null) cancelled.cancel();
+                Exchange cancelled = exchanges.get(id);
+                if (cancelled != null) {
+                    over(cancelled);
+                    cancelled.cancel();
+                }
                 break;
             case "resolve":
                 lookUp(from, id, data.optString("name"));
@@ -412,8 +430,13 @@ final class HostHttpPlugin implements CoreLink.Receiver {
         } catch (IOException | IllegalArgumentException | IllegalStateException e) {
             if (!exchange.cancelled) fail(exchange, e instanceof IOException ? codeOf((IOException) e, answered) : null, messageOf(e));
         } finally {
-            exchanges.remove(exchange.id, exchange);
+            over(exchange);
         }
+    }
+
+    private void over(Exchange exchange) {
+        if (!exchange.unread) workedAt = SystemClock.elapsedRealtime();
+        exchanges.remove(exchange.id, exchange);
     }
 
     /**
@@ -437,7 +460,12 @@ final class HostHttpPlugin implements CoreLink.Receiver {
         // holds in one piece.
         byte[] buffer = new byte[PIECE];
         while (true) {
-            exchange.credits.acquireUninterruptibly();
+            if (!exchange.credits.tryAcquire()) {
+                workedAt = SystemClock.elapsedRealtime();
+                exchange.unread = true;
+                exchange.credits.acquireUninterruptibly();
+                exchange.unread = false;
+            }
             if (exchange.cancelled) return;
             int read = source.read(buffer, 0, PIECE);
             if (read == -1) {
@@ -645,7 +673,7 @@ final class HostHttpPlugin implements CoreLink.Receiver {
 
     private void fail(Exchange exchange, String code, String message) {
         if (exchange == null) return;
-        exchanges.remove(exchange.id, exchange);
+        over(exchange);
         exchange.cancel();
         own.execute(() -> {
             if (exchange.page.equals(page)) send(exchange.page, failure(exchange.id, code, message));

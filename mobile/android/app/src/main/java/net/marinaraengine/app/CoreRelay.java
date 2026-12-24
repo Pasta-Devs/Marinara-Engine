@@ -3,6 +3,7 @@ package net.marinaraengine.app;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Base64;
 import android.webkit.WebView;
 import androidx.webkit.JavaScriptReplyProxy;
@@ -141,13 +142,15 @@ final class CoreRelay implements CoreLink.Receiver {
     private volatile String state = "starting";
     private volatile String reason;
     private volatile boolean closed;
-    /** Whether a flush this class asked after a change is in flight, and whether another change ended since. On `own`. */
-    private boolean flushing;
+    /** Whether a flush this class asked after a change is in flight, and whether another change ended since. Written on `own`. */
+    private volatile boolean flushing;
     private boolean changedSince;
     /** Changing exchanges whose answer has ended and that wait for the next flush to end for the caller. On `own`. */
     private final List<Exchange> unsaved = new ArrayList<>();
     /** How long the last of those flushes took, in ms; -1 when it failed. */
     volatile double changeFlushMs = -1;
+    /** When the last request that can change something ended or was written (SystemClock.elapsedRealtime), or 0. */
+    private volatile long changedAt;
 
     /**
      * @param origin  the core page's origin, the one origin answered
@@ -176,6 +179,17 @@ final class CoreRelay implements CoreLink.Receiver {
     }
 
     // What the rest of the app calls
+
+    /**
+     * When a request that can change something was last in hand (SystemClock.elapsedRealtime), now while one is, or 0: a
+     * reply, an import, a save, until its answer is written. One that only reads is not work, because the interface keeps
+     * some of those open for as long as it shows. Any thread.
+     */
+    long workedAt() {
+        boolean working = flushing;
+        for (Exchange exchange : exchanges.values()) working |= exchange.changes;
+        return working ? SystemClock.elapsedRealtime() : changedAt;
+    }
 
     /**
      * Sends a request to the core. The request waits for a core page when there is none, up to 30 seconds.
@@ -237,6 +251,7 @@ final class CoreRelay implements CoreLink.Receiver {
             .whenComplete((error, failure) ->
                 own.execute(() -> {
                     changeFlushMs = failure != null || error != null ? -1 : (System.nanoTime() - started) / 1e6;
+                    changedAt = SystemClock.elapsedRealtime();
                     flushing = false;
                     IOException why = null;
                     if (failure != null) {
@@ -736,19 +751,19 @@ final class CoreRelay implements CoreLink.Receiver {
                 notifyAll();
             }
             headed.countDown();
-            exchanges.remove(id, this);
-            settle();
+            over();
         }
 
         /** The answer is whole (or there is none): nothing more is sent or asked for this id. */
         private void finish() {
             done = true;
-            exchanges.remove(id, this);
-            settle();
+            over();
         }
 
         /** Once the exchange has failed or ended: a change is written now (whole() asks for its own flush). */
-        private void settle() {
+        private void over() {
+            if (changes) changedAt = SystemClock.elapsedRealtime();
+            exchanges.remove(id, this);
             if (changes && page != null && settled.compareAndSet(false, true)) own.execute(CoreRelay.this::changed);
         }
 

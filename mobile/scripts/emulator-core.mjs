@@ -21,8 +21,10 @@
 //   the page's content security policy then has more, and that the page and its worker reach no other;
 // - the memory with the core ready and idle; a 100 ms timer on the core's page for --timer-minutes with the connect
 //   screen in front;
-// - Home: the flush on pause, and how long the page runs after; a change, Home, then am kill, and again with am
-//   force-stop: the change is there after the next start; the renderer ended: the core answers again;
+// - Home: the flush on pause, and how long the page runs after; Home with a reply in hand: the app finishes it behind a
+//   service (BackgroundWork.java), which goes with its wake lock as the reply ends, when the app opens again and when the
+//   renderer ends, and which an idle app never starts; a change, Home, then am kill, and again with am force-stop: the
+//   change is there after the next start; the renderer ended: the core answers again;
 // - the sockets ended while changes are made and a reply streams: what was in flight fails but a flush, which is asked
 //   again, every change that was answered is there once, and the core goes on over the web view's listeners without a
 //   new start; the app stops the core with a change unsaved, and the sockets end while the core's answer to that last
@@ -754,6 +756,89 @@ say("Home: the core writes on pause, and its page runs on for a while");
   await onRoad("after 60 s behind Home");
 }
 
+/** What keeps the app going behind another one: its foreground service and its wake lock. */
+const keeping = () => ({
+  service: /isForeground=true/.test(adb("shell", "dumpsys", "activity", "services", `${PACKAGE}/.WorkService`)),
+  awake: adb("shell", "dumpsys", "power").includes("'MarinaraEngine:reply'"),
+});
+/** @param {string} what @param {boolean} kept @param {number} timeoutMs */
+const keeps = (what, kept, timeoutMs) =>
+  waitFor(
+    what,
+    () => {
+      const { service, awake } = keeping();
+      return service === kept && awake === kept;
+    },
+    timeoutMs,
+    500,
+  );
+/** Asks for a reply of so many seconds, and leaves the app once the provider writes it. @param {number} seconds */
+async function leaveWithReply(seconds) {
+  const calls = provider.calls.length;
+  const asked = request({
+    method: "POST",
+    path: "/api/generate",
+    headers: [["content-type", "application/json"]],
+    body: Buffer.from(JSON.stringify({ chatId, userMessage: `behind Home [for ${seconds}]` })),
+    discard: true,
+  }).catch((/** @type {Error} */ error) => ({ trailer: { error: error.message } }));
+  const call = await waitFor("the provider's call", () => provider.calls[calls], 30_000, 50);
+  await waitFor("the reply's first pieces", () => call.sent.length > 2, 10_000, 50);
+  await home();
+  const away = Date.now();
+  await keeps("the service and its wake lock", true, 5_000);
+  return { asked, call, away };
+}
+
+say("Home with a reply in hand: the app finishes it, and keeps nothing running afterwards");
+{
+  // Longer than Android 15 leaves the connections of an app behind another one, which is about five seconds.
+  const seconds = 20;
+  const { asked, call, away } = await leaveWithReply(seconds);
+  const { trailer } = await asked;
+  const wholeMs = Date.now() - away;
+  assert.deepEqual([trailer.error, call.finished], [null, true], "the reply came whole while the app was away");
+  await keeps("the service and its wake lock to go after the reply", false, 20_000);
+  const goneMs = Date.now() - away - wholeMs;
+  const saved = adb(
+    "shell",
+    `run-as ${PACKAGE} sh -c 'grep -rl "the end of ${seconds} s" files/engine/data | head -1'`,
+  );
+  assert.ok(saved, "the whole reply is on the phone while the app is still away");
+
+  startApp();
+  const back = await leaveWithReply(8);
+  startApp();
+  await keeps("the service and its wake lock to go as the app opens again", false, 5_000);
+  assert.deepEqual([(await back.asked).trailer.error, back.call.finished], [null, true], "the reply went on");
+
+  const cut = await leaveWithReply(30);
+  const killedAt = await deviceNow();
+  await driver({ cmd: "killRenderer" });
+  await keeps("the service and its wake lock to go with the renderer", false, 5_000);
+  await cut.asked;
+  startApp();
+  await ready(killedAt);
+  app.close();
+  core.close();
+  app = await openPage(APP_ORIGIN, APP_DEVTOOLS_PORT);
+  core = await openPage(CORE_ORIGIN, CORE_DEVTOOLS_PORT);
+
+  // Nothing in hand for more than the pause that ends the work.
+  await sleep(6_000);
+  await home();
+  const seen = [];
+  for (let look = 0; look < 8; look += 1) {
+    await sleep(500);
+    seen.push(keeping());
+  }
+  assert.ok(!seen.some((one) => one.service || one.awake), "an idle app starts no service and holds no wake lock");
+  startApp();
+  report.behindHome = { seconds, wholeAfterHomeMs: wholeMs, keptAfterTheReplyMs: goneMs };
+  note(`a reply of ${seconds} s was whole ${wholeMs} ms after Home, and the service went ${goneMs} ms later`);
+  await sleep(1_000);
+}
+
 /** Presses Home and answers the driver's state once the pause's flush has completed. */
 async function home() {
   const { now: asked } = await state();
@@ -1477,6 +1562,10 @@ const table = [
     report.background.ranAfterHomeMs === null
       ? `ran all 60 s (median tick ${report.background.medianGapMs} ms)`
       : `stopped after ${report.background.ranAfterHomeMs} ms`,
+  ],
+  [
+    `A reply of ${report.behindHome.seconds} s behind Home: whole after, service gone after that`,
+    `${report.behindHome.wholeAfterHomeMs} ms, ${report.behindHome.keptAfterTheReplyMs} ms`,
   ],
   ["Renderer ended to the core answering again", `${report.rendererEnded.readyAgainMs} ms`],
   [`100 ms timer over ${timerMinutes} min, worst lateness`, `${report.timer.worstLateMs} ms`],
