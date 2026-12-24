@@ -29,12 +29,13 @@ final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate, 
         self.engine = engine
     }
 
-    /// Deletes what an app that ended with a save dialog or a share sheet open left behind: a picture shared from the page
-    /// lies in a folder that WebKit makes beside the app's own. Call it at launch, before there is a page.
+    /// Deletes what the last run left behind: the files of an app that ended with a save dialog or a share sheet open,
+    /// and WebKit's own copy of every file that a person picked for the page, which it never deletes. WebKit keeps the
+    /// files of a share and of a pick in folders beside the app's own. Call it at launch, before there is a page.
     static func deleteLeftovers() {
         let temporary = FileManager.default.temporaryDirectory
-        let shared = (try? FileManager.default.contentsOfDirectory(atPath: temporary.path)) ?? []
-        for name in shared where name == folder.lastPathComponent || name.hasPrefix("WKFileShare") {
+        let left = (try? FileManager.default.contentsOfDirectory(atPath: temporary.path)) ?? []
+        for name in left where [folder.lastPathComponent, "WKFileShare", "WKFileUploadPanel"].contains(where: name.hasPrefix) {
             try? FileManager.default.removeItem(at: temporary.appendingPathComponent(name))
         }
     }
