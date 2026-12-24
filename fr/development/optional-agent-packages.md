@@ -750,7 +750,8 @@ Il ne vérifie pas une fonction lue dans ce que renvoie `require()`, ni un nom q
 - `fetch` atteint l'API d'Engine lui-même comme sur un ordinateur, à `http://127.0.0.1` ou `http://localhost` avec le port de `process.env.PORT`, ou 7860 quand il n'est pas défini. L'application répond elle-même à la requête et la vérifie comme le fait un ordinateur, donc envoie les mêmes en-têtes. Ne prends pas le port d'une requête que tes routes reçoivent : sur un téléphone, ce n'est pas le port sur lequel Engine répond.
 - Engine ne répond à sa propre adresse qu'une fois démarré. Une requête faite dans `activate` pendant le démarrage d'Engine y échoue, comme sur un ordinateur.
 - `fetch` atteint toute autre adresse par l'application.
-- `api.files.adoptLegacyFolder` y échoue quand il y a un ancien dossier à copier.
+- Attends `context.app.db._fileStore.registerTables(tables)` avec `await`. Sur un téléphone, l'appel renvoie une promesse et lit d'abord les fichiers des tables : une requête sur l'une d'elles échoue donc tant que la promesse n'est pas résolue. Sur un ordinateur, il les enregistre avant de rendre la main.
+- `api.files.adoptLegacyFolder` copie un ancien dossier arrivé avec un profil ou une sauvegarde d'un ordinateur. Chaque copie porte l'heure à laquelle elle a été faite, pas la date de l'original, car le stockage d'un téléphone fixe lui-même l'heure des fichiers.
 
 <a id="compatibility-migration"></a>
 
