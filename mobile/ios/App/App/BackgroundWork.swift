@@ -11,11 +11,11 @@ import UIKit
 ///
 /// - A background task of UIKit's, on every iOS: about half a minute in all.
 /// - A continued processing task of BackgroundTasks', from iOS 26: for as long as the work takes, while iOS has the
-///   resources for it. iOS shows it as a Live Activity with its progress and a way to stop it, and ends it when the
-///   progress stands still. An app may ask for one only while it is in front and for something the person started, so
-///   this class asks as the person leaves, with work in hand, and gives it up when they come back: asked for with each
-///   reply, it would show over the app on a phone without a Dynamic Island. iOS refuses it where Background App Refresh
-///   is off, and in a simulator, and then there is the half minute.
+///   resources for it. iOS shows it as a Live Activity with its progress and a way to stop it, and when resources run
+///   short it first ends the tasks whose progress stands still. An app may ask for one only while it is in front and for
+///   something the person started, so this class asks as the person leaves, with work in hand, and gives it up when they
+///   come back: asked for with each reply, it would show over the app on a phone without a Dynamic Island. iOS refuses
+///   it where Background App Refresh is off, and in a simulator, and then there is the half minute.
 ///
 /// Neither is a background mode, and the app declares none.
 ///
