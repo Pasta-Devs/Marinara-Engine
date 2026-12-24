@@ -4,7 +4,7 @@
 // with the handshake and the frames written by hand. No npm dependencies.
 import assert from "node:assert/strict";
 import { connect } from "node:net";
-import { adb, PACKAGE, sleep } from "./emulator-kit.mjs";
+import { adb, PACKAGE, sleep, waitFor } from "./emulator-kit.mjs";
 
 const ORIGIN = "https://marinara-core.invalid";
 /** This machine's end of the app's server. */
@@ -30,7 +30,9 @@ function frame(kind, text, { last = true, masked = true, length = text.length } 
 }
 
 /**
- * Opens a connection, sends the handshake and then `first`, and keeps what comes back.
+ * Opens a connection, sends the handshake, and once that is answered `first`, as a browser does: a server that closes
+ * with something unread resets the connection, and an answer still on its way to this machine is lost with it. Keeps
+ * what comes back.
  * @param {{ path?: string, headers: string[], first?: Buffer }} ask
  */
 async function knock({ path = "/files", headers, first = Buffer.alloc(0) }) {
@@ -40,7 +42,9 @@ async function knock({ path = "/files", headers, first = Buffer.alloc(0) }) {
   socket.on("close", () => (heard.closed = true));
   socket.on("error", () => undefined);
   await new Promise((resolve) => socket.once("connect", () => resolve(undefined)));
-  socket.write(Buffer.concat([Buffer.from(`GET ${path} HTTP/1.1\r\n${headers.join("\r\n")}\r\n\r\n`), first]));
+  socket.write(`GET ${path} HTTP/1.1\r\n${headers.join("\r\n")}\r\n\r\n`);
+  await waitFor("the handshake's answer", async () => heard.closed || heard.all.includes("\r\n\r\n"), 10_000);
+  socket.write(first);
   /** What followed the answer's head. */
   const after = () => heard.all.slice(heard.all.indexOf("\r\n\r\n") + 4);
   return {
