@@ -487,6 +487,7 @@ test("a change that waits on you is brought into view in a chat you switched to"
       endRun();
       await expect(firstButton(newer)).toBeVisible();
       await expect(firstButton(gone ? newer : "e2e-switch-review")).toBeFocused();
+      await expect(firstButton(gone ? newer : "e2e-switch-review")).toBeInViewport();
     }
     const composer = mariPane.locator(".mari-workspace-composer textarea").first();
 
