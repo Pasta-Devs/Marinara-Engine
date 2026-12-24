@@ -67,6 +67,10 @@ final class MainViewController: UIViewController {
     /// opens nothing.
     private(set) var picks = 0
 
+    /// What the launch begins for the saved address, until something is picked: its check, and the web view for the Engine
+    /// there, which loads nothing yet. iOS takes about as long to start that view's process as the check takes.
+    private var begun: (engine: EngineViewController, check: Task<Address.Check, Never>)?
+
     let connect = ConnectViewController()
     private(set) var engine: EngineViewController?
     /// The core's web view, while the core's page is open.
@@ -81,7 +85,32 @@ final class MainViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = .appBackground
         connect.main = self
+        openSaved()
         add(connect)
+    }
+
+    /// Opens the Engine chosen last as soon as its address passes the check, without waiting for the connect screen's page
+    /// to load and ask for it. Once that page has asked what to show, it is the one that asks to open the Engine, and gets
+    /// this check's answer: when the address failed, the page shows why.
+    private func openSaved() {
+        guard opensLast, !choseThisPhone, let origin = Address.origin(ofTyped: saved ?? "") else { return }
+        let check = Task { await Address.check(origin) }
+        begun = (EngineViewController(origin: origin, main: self), check)
+        Task { [weak self] in
+            let answer = await check.value
+            guard let self, opensLast, let begun, answer.error == nil else { return }
+            openEngine(answer.origin, in: begun.engine)
+        }
+    }
+
+    /// Checks an address for the connect screen, and opens the Engine there when it answers and nothing else was picked
+    /// meanwhile.
+    func open(_ origin: String) async -> Address.Check {
+        let begun = begun?.engine.origin == origin ? begun : nil
+        let pick = self.pick()
+        let answer = if let begun { await begun.check.value } else { await Address.check(origin) }
+        if answer.error == nil, picks == pick { openEngine(answer.origin, in: begun?.engine) }
+        return answer
     }
 
     /// The person picked something: a start of the Engine on this phone goes on, and the connect screen no longer waits
@@ -89,17 +118,21 @@ final class MainViewController: UIViewController {
     @discardableResult
     func pick() -> Int {
         picks += 1
+        begun = nil
         leaveStart(nil)
         return picks
     }
 
-    /// Opens an Engine whose address the connect screen checked. The one on this phone writes its saves and stops.
-    func openEngine(_ origin: String) {
+    /// Opens an Engine whose address passed the check, in the web view that the launch made when that is for this address.
+    /// The Engine on this phone writes its saves and stops.
+    private func openEngine(_ origin: String, in made: EngineViewController?) {
         saved = origin
         choseThisPhone = false
+        opensLast = false
+        begun = nil
         closeEngine()
         stopPhone()
-        let engine = EngineViewController(origin: origin, main: self)
+        let engine = if let made, made.origin == origin { made } else { EngineViewController(origin: origin, main: self) }
         add(engine)
         show(engine)
     }
@@ -308,6 +341,14 @@ final class MainViewController: UIViewController {
 /// The SystemBars settings in capacitor.config.json give it light status bar text.
 final class ConnectViewController: CAPBridgeViewController {
     weak var main: MainViewController?
+
+    /// Capacitor would give its page the keyboard's focus at each launch, and iOS then takes a tenth of a second or more to
+    /// get the keyboard ready before anything opens. HostPlugin.state gives the focus to a screen that waits for a person.
+    override func instanceDescriptor() -> InstanceDescriptor {
+        let descriptor = super.instanceDescriptor()
+        descriptor.hasInitialFocus = false
+        return descriptor
+    }
 
     override func capacitorDidLoad() {
         guard let main else { return }

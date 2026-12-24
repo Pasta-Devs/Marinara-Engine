@@ -50,6 +50,15 @@ export async function launchApp(device, port) {
   }
 }
 
+/** A port of this Mac's that nothing listens on. @returns {Promise<number>} */
+export const freePort = () =>
+  new Promise((resolve) => {
+    const probe = createServer().listen(0, "127.0.0.1", () => {
+      const { port } = /** @type {import("node:net").AddressInfo} */ (probe.address());
+      probe.close(() => resolve(port));
+    });
+  });
+
 /** @template T @param {string} what @param {() => T | Promise<T>} test @returns {Promise<NonNullable<T>>} */
 export async function waitFor(what, test, timeoutMs = 60_000) {
   const end = Date.now() + timeoutMs;
@@ -99,12 +108,7 @@ function compileForMac(scratch) {
  */
 export async function openCoreApp({ device, app, embedder = "", ready = "", env = {} }) {
   const scratch = mkdtempSync(join(tmpdir(), "ios-core-app-"));
-  const port = await new Promise((resolve) => {
-    const probe = createServer().listen(0, "127.0.0.1", () => {
-      const { port: free } = /** @type {import("node:net").AddressInfo} */ (probe.address());
-      probe.close(() => resolve(free));
-    });
-  });
+  const port = await freePort();
   /** @type {import("node:child_process").ChildProcess | undefined} */
   let stand;
   process.once("exit", () => {

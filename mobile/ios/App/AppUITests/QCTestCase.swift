@@ -66,7 +66,10 @@ class QCTestCase: XCTestCase {
     func waitFor(_ what: String, timeout: TimeInterval = 60, _ test: () throws -> Bool) throws {
         let end = Date().addingTimeInterval(timeout)
         var lastError: Error?
-        while Date() < end {
+        var tries = 0
+        // Twice at least: on a busy runner one look at the screen can take longer than the whole wait.
+        while Date() < end || tries < 2 {
+            tries += 1
             do {
                 if try test() { return }
             } catch {
@@ -180,6 +183,7 @@ class QCTestCase: XCTestCase {
         try waitFor("the saved Engine or the connect screen") {
             try state()["front"] as? String == "engine" || connectScreenReady()
         }
+        try markConnectPage()
         _ = try driver("POST", "/show-connect")
         try waitFor("the connect screen") { try connectScreenReady() }
     }
@@ -192,8 +196,19 @@ class QCTestCase: XCTestCase {
 
     func connectScreenReady() throws -> Bool {
         try state()["front"] as? String == "connect"
-            && js("return document.readyState === 'complete' && !document.querySelector('form').hidden", in: "connect")
-            as? Bool == true
+            && js(
+                "return document.readyState === 'complete' && !document.querySelector('form').hidden && !window.qcBefore",
+                in: "connect"
+            ) as? Bool == true
+    }
+
+    /// Marks the connect screen's page before Change server, so that connectScreenReady() waits for the new one that it
+    /// loads. Until then the page from before still answers, and behind an Engine that the launch opened that one offers
+    /// both choices too.
+    func markConnectPage() throws {
+        try waitFor("the connect screen's page") {
+            try js("return !!document.querySelector('form') && (window.qcBefore = true)", in: "connect") as? Bool == true
+        }
     }
 
     /// Types an address into the connect screen and connects, as the Android check does through DevTools.
@@ -292,17 +307,28 @@ class QCTestCase: XCTestCase {
 
     // MARK: System prompts
 
-    /// Waits for the system's permission prompt, checks that it gives the app's reason, and allows.
+    /// Waits for the system's permission prompt, checks that it gives the app's reason, and allows. Taps again when the
+    /// prompt stays: the system can drop a tap while the prompt is still coming up.
     func allowPrompt(reason: String) throws {
-        let alert = springboard.alerts.firstMatch
-        try waitFor("the system's prompt", timeout: 30) { alert.exists }
+        let first = springboard.alerts.firstMatch
+        try waitFor("the system's prompt", timeout: 30) { first.exists }
+        // By its own title from here on, because another prompt can follow it.
+        let alert = springboard.alerts.matching(NSPredicate(format: "label == %@", first.label)).firstMatch
         let text = ([alert.label] + alert.staticTexts.allElementsBoundByIndex.map(\.label)).joined(separator: " | ")
         print("[mobile-qc] the system asks: \(text)")
         XCTAssertTrue(text.contains(reason), "The prompt gives the app's reason: \(text)")
         let allow = ["Allow", "OK", "Allow Access", "Allow Full Access", "Allow While Using App"]
             .map { alert.buttons.matching(NSPredicate(format: "label == %@", $0)).firstMatch }.first { $0.exists }
         guard let allow else { throw QCError("The prompt has no Allow button: \(alert.debugDescription)") }
-        allow.tap()
+        for _ in 1...3 where alert.exists {
+            allow.tap()
+            do {
+                return try waitFor("the prompt to close", timeout: 10) { !alert.exists }
+            } catch {
+                print("[mobile-qc] the prompt was still there after a tap on Allow")
+            }
+        }
+        XCTAssertFalse(alert.exists, "The prompt closes when it is allowed")
     }
 
     static func sha256(_ data: Data) -> String {
