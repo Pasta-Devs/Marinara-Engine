@@ -1310,6 +1310,8 @@ export interface MessageExtra {
   mariHeldChanges?: MariHeldChange[] | null;
   /** The raw held commands, so Accept can apply exactly them server-side (server-validated on read). */
   mariHeldCalls?: unknown;
+  /** Accept has started running these held calls (or moved them to a newer card), so nothing replays them again. */
+  mariHeldCallsUsed?: boolean | null;
   /** The quick-reply chips this Mari turn offered (raw; the client sanitizes), so a reload keeps them. */
   mariSuggestions?: unknown;
   /** The question card this Mari turn ended on (raw; the client sanitizes). */

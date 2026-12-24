@@ -16,6 +16,7 @@ import {
   isMutatingWorkspaceCommand,
   mariPermissionsModePrompt,
   readStoredMariPermissionsMode,
+  shellEmbedsMariWrite,
 } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
 import { shouldDeferRoundMutations } from "../../../packages/server/src/services/professor-mari/workspace-round-review.js";
 import {
@@ -523,6 +524,48 @@ try {
             commands: [bashCall(command)],
           };
           assert.equal(shouldDeferRoundMutations({ permissionsMode, parsedAction, runAskedForApproval }), true, label);
+        }
+      }
+      // #11453: once it may run, a line with a changing mari command in it is refused before the shell sandbox. There
+      // the change cannot reach the server, and the rest of the line would still end with exit code 0.
+      if (host === "a computer") {
+        floors.activeRunPermissionsMode = "auto";
+        for (const command of [
+          "cd packages && mari presets delete-section nobody --apply; echo done",
+          "mari presets update nobody --apply | cat",
+          "sh -c 'mari theme update nobody --apply'; echo done",
+          "mari chats list ; mari image generate --prompt dusk",
+          "cd packages && mari characters delete nobody --apply",
+          "NOTE='a b' mari presets update nobody --apply; echo done",
+          'bash -lc "cd packages && mari presets update nobody --apply"; echo done',
+          "echo 'mari presets update nobody --apply' | sh; echo done",
+          'echo "$(mari presets update nobody --apply)"; echo done',
+          `awk 'BEGIN{system("mari presets update nobody --apply")}'; echo done`,
+          "M=mari; $M presets update nobody --apply; echo done",
+          "M=mari; $M images generate dusk.png; echo done",
+          "M=mari; $M image edit x; echo done",
+          'run() { mari "$@"; }; run presets update nobody --apply; echo done',
+          `echo 'mari presets update nobody --apply' | awk '{system($0)}'; echo done`,
+          `python3 notes.py --run 'mari presets update nobody --apply'; echo done`,
+        ]) {
+          const { success, output } = await run(command);
+          assert.equal(success, false, command);
+          assert.match(output, /^mari CLI mutations cannot run inside the shell sandbox/u, command);
+        }
+        // Text to print or record: nothing in these lines runs the CLI.
+        for (const command of [
+          'echo "mari --apply"; true',
+          "printf '%s' 'mari presets update nobody --apply'",
+          'git commit -m "document mari presets update --apply"',
+          "git commit -m 'mari images generate'",
+          "mari chats list ; rg 'images generate' docs",
+          "cd packages && mari chats search 'images generate'",
+          "git -C app --no-pager log --grep='mari presets update --apply'",
+          "git commit -m 'feat: mari cards' && node gen.mjs --apply",
+          "cd src/mari && node gen.mjs --apply",
+          "cd packages && echo -e 'mari --apply' > notes.md || true",
+        ]) {
+          assert.equal(shellEmbedsMariWrite(command), false, command);
         }
       }
       floors.activeRunPermissionsMode = "plan";

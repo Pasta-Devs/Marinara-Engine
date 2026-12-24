@@ -76,6 +76,7 @@ import { filterLanguageGenerationConnections } from "../../lib/connection-filter
 import { api, ApiError, requestTimeoutSignal } from "../../lib/api-client";
 import { describeProfessorMariError } from "../../lib/professor-mari-errors";
 import {
+  acceptedMariCard,
   assignReviewsToTurns,
   countBlockingReviews,
   isMariReviewWaiting,
@@ -858,7 +859,9 @@ export function HomeProfessorMariChat({
     loadedMessagesChatId === chatId &&
     !isBusy &&
     lastLoadedMessage?.role === "assistant" &&
-    lastLoadedMessageExtra?.mariDeferredMutations === true;
+    lastLoadedMessageExtra?.mariDeferredMutations === true &&
+    // Accept already ran these; the server refuses a second time.
+    lastLoadedMessageExtra.mariHeldCallsUsed !== true;
   // The chips her last answer offered are saved on it, so a reload keeps them.
   const savedChips = useMemo(
     () =>
@@ -2611,6 +2614,7 @@ export function HomeProfessorMariChat({
     overrideText?: string,
     overrideRecovery?: Pick<
       ProfessorMariRecovery,
+      | "acceptedMessageId"
       | "attachments"
       | "context"
       | "localMessageId"
@@ -2661,6 +2665,12 @@ export function HomeProfessorMariChat({
       declinedFields.length > 0
         ? { source: "home" as const, capability: "edit" as const, ...baseContext, declinedFields }
         : baseContext;
+    // Accept answers the card on screen, so the server is told whose it is (#11453). Read before any wait below.
+    const acceptedMessageId = acceptedMariCard(
+      text,
+      overrideRecovery ?? (overrideText === undefined ? recovery : null),
+      !overrideRecovery && pendingDeferredMutations ? lastLoadedMessage?.id : undefined,
+    );
     const messageText = text || (submittedAttachments.length > 0 ? "Please inspect the attached file." : "");
     if (!messageText || regenerationInFlightRef.current || isReadingAttachments) return;
     // A send that never went out comes back ahead of anything typed since, instead of being lost.
@@ -2821,6 +2831,7 @@ export function HomeProfessorMariChat({
         submittedReferences,
         {
           retrySavedMessage: overrideRecovery?.reuseSavedMessage,
+          acceptedMessageId,
           replacement: overrideRecovery?.replacement,
           pendingMessageId: overrideRecovery?.pendingMessageId,
           queuedSinceSendIds: queuedSinceSendRef.current,
@@ -2914,6 +2925,7 @@ export function HomeProfessorMariChat({
           references: [...runningReferences],
           mariPresetId: submittedPreset,
           replacement: runningReplacement,
+          acceptedMessageId,
           savedUserMessageId,
           localMessageId,
         },
@@ -3443,7 +3455,7 @@ export function HomeProfessorMariChat({
           fields,
           total,
           others: (lastLoadedMessageExtra?.mariHeldChanges ?? []).filter(
-            (change) => !fields.some((field) => field.entityId === change.id),
+            (change) => change.command !== undefined || !fields.some((field) => field.entityId === change.id),
           ).length,
           keep: () => actions().keep(),
           reject: () => actions().reject(),

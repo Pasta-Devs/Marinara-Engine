@@ -202,7 +202,7 @@ const NO_SPAWN_BRIDGE = /(?:(?!spawnWorkspaceSandboxedShell)[^])*?/u.source;
 assert.match(
   flatAgentSource,
   new RegExp(
-    `if \\(directMariArgv && !codeCheck\\) return this\\.commandMariDirect\\(command, directMariArgv, signal\\);${NO_SPAWN_BRIDGE}if \\(commandEmbedsMariCliMutation\\(command\\.toLowerCase\\(\\)\\)\\) \\{ throw new Error\\(${NO_SPAWN_BRIDGE}cannot run inside the shell sandbox`,
+    `if \\(directMariArgv && !codeCheck\\) return this\\.commandMariDirect\\(command, directMariArgv, signal\\);${NO_SPAWN_BRIDGE}if \\(shellEmbedsMariWrite\\(command\\)\\) \\{ throw new Error\\(${NO_SPAWN_BRIDGE}cannot run inside the shell sandbox`,
     "u",
   ),
 );

@@ -88,7 +88,6 @@ import {
   booleanArg,
   buildMariFailedActionResult,
   buildMariWorkspaceActionResult,
-  commandEmbedsMariCliMutation,
   compactMutationResult,
   compactOutput,
   engineLineText,
@@ -102,6 +101,7 @@ import {
   numberArg,
   packageServiceInput,
   powershellQuote,
+  shellEmbedsMariWrite,
   shellQuote,
   stringArg,
   stringifyOutput,
@@ -308,12 +308,13 @@ export class WorkspaceCommands {
     trace: MariWorkspaceTraceItem[],
     onEvent: PromptEventSink,
     actionResults: MariWorkspaceActionResult[],
+    beforeRun?: () => Promise<void>,
   ): Promise<WorkspaceCommandResult[]> {
     const results: WorkspaceCommandResult[] = [];
     for (let index = 0; index < commands.length;) {
       const command = commands[index]!;
       if (!isReadOnlyWorkspaceCommand(command)) {
-        results.push(await this.executeWorkspaceCommand(command, signal, trace, onEvent, actionResults));
+        results.push(await this.executeWorkspaceCommand(command, signal, trace, onEvent, actionResults, beforeRun));
         index += 1;
         continue;
       }
@@ -328,7 +329,7 @@ export class WorkspaceCommands {
       }
       results.push(
         ...(await Promise.all(
-          group.map((entry) => this.executeWorkspaceCommand(entry, signal, trace, onEvent, actionResults)),
+          group.map((entry) => this.executeWorkspaceCommand(entry, signal, trace, onEvent, actionResults, beforeRun)),
         )),
       );
     }
@@ -341,6 +342,8 @@ export class WorkspaceCommands {
     trace: MariWorkspaceTraceItem[],
     onEvent: PromptEventSink,
     actionResults: MariWorkspaceActionResult[],
+    /** Runs once the call's turn has come and no floor refused it, right before it starts. */
+    beforeRun?: () => Promise<void>,
   ): Promise<WorkspaceCommandResult> {
     const input = command.arguments;
     const startedAt = Date.now();
@@ -381,6 +384,7 @@ export class WorkspaceCommands {
         }
         const validationIssue = workspaceCommandValidationIssue(command);
         if (validationIssue) throw new Error(validationIssue);
+        await beforeRun?.();
         const context = this.getRun().decisionContext;
         return context
           ? withMariDecisionContext(context, () => this.runWorkspaceCommand(command, signal))
@@ -960,7 +964,7 @@ export class WorkspaceCommands {
     // #5776: past this point the command runs in the sandbox, where the mari
     // CLI can never reach the server (network denied) - a mutation embedded
     // in a compound would fail silently and still count as applied.
-    if (commandEmbedsMariCliMutation(command.toLowerCase())) {
+    if (shellEmbedsMariWrite(command)) {
       throw new Error(
         "mari CLI mutations cannot run inside the shell sandbox (its network access is denied, so the CLI cannot reach the server). Run the mari command by itself - no ; | && or redirection around it - so it uses the direct runtime, and pass --apply when you want the change saved.",
       );
