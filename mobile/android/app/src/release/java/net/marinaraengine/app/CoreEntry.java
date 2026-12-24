@@ -22,4 +22,9 @@ final class CoreEntry {
     static int floor() {
         return CoreView.WEBVIEW_FLOOR;
     }
+
+    /** Whether the core's channels may go over sockets (CoreSockets). */
+    static boolean sockets() {
+        return true;
+    }
 }

@@ -27,6 +27,7 @@ import {
   ADB,
   forwardDriver,
   lightenDrawing,
+  ON_ROAD,
   openPage,
   PACKAGE,
   pidOf,
@@ -34,6 +35,7 @@ import {
   request,
   sleep,
   startApp,
+  state,
   waitFor,
 } from "./emulator-kit.mjs";
 
@@ -295,6 +297,12 @@ const chat = JSON.parse(
 const reply = await post("/api/generate", { chatId: chat.id, userMessage: "Hello" });
 assert.ok(reply.includes(`{"type":"error","data":"${REFUSED}`), reply);
 await asksNothing("the Engine on the phone after a no");
+// This is the check that runs on the newest Android, so it also says which road the core's channels take there.
+const { roads, webView } = await state();
+assert.deepEqual(roads, ON_ROAD, "the roads the core's channels took");
+say(
+  `with WebView ${webView} the relay goes over ${roads.relay}, the files over ${roads.files}, the HTTP over ${roads.http}`,
+);
 say("Test connection and a reply in the Engine on the phone say why, without the dialog");
 say(`  "${test.message}"`);
 

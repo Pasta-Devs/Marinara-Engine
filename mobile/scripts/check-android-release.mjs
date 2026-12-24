@@ -33,6 +33,13 @@ const GATES = {
   // The debug build's driver reads the open server's address.
   "InterfaceServer.open": { callers: ["HostPlugin.openInterface"], debug: ["CoreDriver.state"] },
   "InterfaceServer.<init>": { callers: ["InterfaceServer.open"] },
+  // The core's sockets: the server comes and goes with the core's web view, and the secret that lets a socket in goes
+  // to the files' channel alone. The debug build's driver asks for a new secret to end the sockets there are, on its own
+  // command and as it stops the core in the middle of a request.
+  "CoreView.openSockets": { callers: ["CoreView.<init>"] },
+  "CoreSockets.<init>": { callers: ["CoreView.openSockets"] },
+  "CoreSockets.invite": { callers: ["CoreView.invite"] },
+  "CoreView.invite": { callers: ["CoreView.lambda"], debug: ["CoreDriver.serve", "CoreDriver.request"] },
 };
 /** What aapt2 says of each permission, the AndroidX library's own for the app's broadcasts last. */
 const PERMISSIONS = [
@@ -45,7 +52,7 @@ const PERMISSIONS = [
   "name='net.marinaraengine.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'",
 ];
 /** Text of the debug entry and its driver. */
-const DEBUG_TEXT = ["net.marinaraengine.app.core-driver", "coreFloor", "MarinaraCoreEntry", "marinara-socket-probe"];
+const DEBUG_TEXT = ["net.marinaraengine.app.core-driver", "coreFloor", "MarinaraCoreEntry", "debug.marinara.sockets"];
 const DEBUG_FILE = "assets/core/check.html";
 
 const [debugApk, releaseApk] = process.argv.slice(2);
@@ -87,8 +94,9 @@ async function read(apk) {
   return { callers, defined, texts, files: new Set(files) };
 }
 
-/** The method whose code a caller is: javac names a lambda after it. @param {string} method */
-const methodOf = (method) => method.replace(/\.lambda\$(\w+)\$\d+$/u, ".$1");
+/** The method whose code a caller is: javac names a lambda after it, and D8 a method reference after its class. @param {string} method */
+const methodOf = (method) =>
+  method.replace(/\.lambda\$(\w+)\$\d+$/u, ".$1").replace(/\$\$ExternalSyntheticLambda\d+\.\w+$/u, ".lambda");
 
 const problems = [];
 const debug = await read(debugApk);

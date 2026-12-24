@@ -2,8 +2,6 @@ package net.marinaraengine.app;
 
 import android.content.Context;
 import android.net.Uri;
-import android.os.Handler;
-import android.os.Looper;
 import android.util.Base64;
 import android.util.Log;
 import android.webkit.WebView;
@@ -15,17 +13,20 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Supplier;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * The channel that carries the phone build's file calls (DeviceFiles) from the core's page: a web message listener,
- * marinaraDeviceFiles, that CoreView adds to the core's own web view. mobile/core/device-files.mjs is its page half.
+ * The channel that carries the phone build's file calls (DeviceFiles) from the core: a socket of the core's worker
+ * (CoreSockets), or, without one, a web message listener, marinaraDeviceFiles, that CoreView adds to the core's own web
+ * view. mobile/core/device-files.mjs is the core's half, the same over both.
  *
  * <p>Who reaches it: the web view gives the listener's object to the core's origin alone (CoreView.ORIGIN), in the
  * core's web view alone, and this class answers that origin's main frame and nothing else. No page in Capacitor's web
  * view (the connect screen, the Engine's page) has it. Without the WebView feature WEB_MESSAGE_LISTENER the core does
- * not start (CoreView.unsupported), so there is never an addJavascriptInterface, which every page would reach.
+ * not start (CoreView.unsupported), so there is never an addJavascriptInterface, which every page would reach. That same
+ * main frame gets the socket server's port and secret here (op "sockets"), and nobody else does.
  *
  * <p>Messages. A call is a JSON header, {"id", "op", "path", "to", "position", "length", "size", "base64"}, as a
  * string. The bytes of a write or a part write come in the same message: an ArrayBuffer of the header's length (4
@@ -36,11 +37,23 @@ import org.json.JSONObject;
  * contents never pass through JSON. "hello" answers {"id", "buffers"}: whether ArrayBuffers can travel. A position,
  * length or size must be a JSON whole number from 0 to 2^53 - 1, else the call answers EINVAL before its path is
  * checked.
+ *
+ * <p>Two more calls, which the listener alone takes. "sockets" answers {"id", "port", "secret"}, or {"id"} when there is
+ * no server, and ends the sockets there were. "moved", with "call", says that the core's socket closed before the answer
+ * to that call came, and that its calls come over the listener from now on. This class then does nothing more of what
+ * the socket brought, and answers what became of that one call: {"id", "ran": false} when it never ran and never will,
+ * {"id", "ran": true} when it did, or its error when it was refused. So the core makes a call again only when it did not
+ * run, and no change is lost or made twice. It sends one call at a time (device-files.ts), so there is one to ask about.
  */
-final class DeviceFilesPlugin {
+final class DeviceFilesPlugin implements CoreLink.Receiver {
 
     private static final String TAG = "MarinaraFiles";
     static final String CHANNEL = "marinaraDeviceFiles";
+    /**
+     * The most bytes in one message over a socket: a file of 256 MiB, the largest upload the core takes, and its header.
+     * A larger one closes the socket, and the call goes over the listener, where nothing but the app's memory limits it.
+     */
+    static final int MOST_IN_A_MESSAGE = (256 << 20) + (64 << 10);
 
     /**
      * One thread for the whole process, so calls take effect in the order they arrive, from every page and every
@@ -53,12 +66,23 @@ final class DeviceFilesPlugin {
     private static DeviceFiles files;
     private static String openFailure;
 
-    private final Handler main = new Handler(Looper.getMainLooper());
+    /** Makes a new secret for the core's sockets and answers {"port", "secret"}, or {} without a server. */
+    private final Supplier<JSONObject> invitation;
     private String origin;
     private boolean buffers;
+    /** The last call that ran over a socket, and what refused it, or null when nothing did. On QUEUE. */
+    private long lastCall;
+    private DeviceFiles.Failure lastFailure;
+    /** Whether the core has left its socket for the listener. On QUEUE. */
+    private boolean moved;
+    /** The road the last file call came over. Written on QUEUE. */
+    private volatile CoreLink road;
+    /** Whether the core has stopped. */
+    private volatile boolean left;
 
     /** Opens the data folder on the queue: once per process, and again for the next instance when that failed. */
-    DeviceFilesPlugin(Context context) {
+    DeviceFilesPlugin(Context context, Supplier<JSONObject> invitation) {
+        this.invitation = invitation;
         Context app = context.getApplicationContext();
         QUEUE.execute(() -> {
             if (files != null) return;
@@ -84,6 +108,11 @@ final class DeviceFilesPlugin {
         WebViewCompat.addWebMessageListener(webView, CHANNEL, Collections.singleton(origin), this::onMessage);
     }
 
+    /** The road the core's last file call came over, or null before the first. */
+    CoreLink road() {
+        return road;
+    }
+
     /** The web view's listener, on the UI thread. The call itself runs on QUEUE. */
     private void onMessage(WebView view, WebMessageCompat message, Uri source, boolean isMainFrame, JavaScriptReplyProxy reply) {
         if (!isMainFrame || !HostPlugin.sameOrigin(source, origin)) {
@@ -91,11 +120,27 @@ final class DeviceFilesPlugin {
             return;
         }
         byte[] bytes = message.getType() == WebMessageCompat.TYPE_ARRAY_BUFFER ? message.getArrayBuffer() : null;
-        String text = bytes == null ? message.getData() : null;
-        QUEUE.execute(() -> handle(bytes, text, reply));
+        receive(new CoreLink.Page(reply, buffers), bytes == null ? String.valueOf(message.getData()) : null, bytes);
     }
 
-    private void handle(byte[] bytes, String text, JavaScriptReplyProxy reply) {
+    @Override
+    public void receive(CoreLink from, String text, byte[] bytes) {
+        if (!left) QUEUE.execute(() -> handle(from, text, bytes));
+    }
+
+    /** The core stops: takes nothing more of what its page still sends, since the next core has the same files. Any thread. */
+    void leave() {
+        left = true;
+    }
+
+    /** The calls the socket brought run all the same, as those of a page that has gone do, until the core says "moved". */
+    @Override
+    public void gone(CoreLink from) {}
+
+    private void handle(CoreLink from, String text, byte[] bytes) {
+        boolean listener = from instanceof CoreLink.Page;
+        // The core has asked what became of its call, so nothing more of the socket's may run.
+        if (moved && !listener) return;
         JSONObject header;
         int start = 0;
         int newline = -1;
@@ -106,8 +151,8 @@ final class DeviceFilesPlugin {
                 header = new JSONObject(new String(bytes, 4, length, StandardCharsets.UTF_8));
                 start = 4 + length;
             } else {
-                newline = text == null ? -1 : text.indexOf('\n');
-                header = new JSONObject(newline < 0 ? String.valueOf(text) : text.substring(0, newline));
+                newline = text.indexOf('\n');
+                header = new JSONObject(newline < 0 ? text : text.substring(0, newline));
             }
         } catch (JSONException | RuntimeException e) {
             // Not a call from mobile/core/device-files.mjs: there is no id to answer.
@@ -115,13 +160,36 @@ final class DeviceFilesPlugin {
             return;
         }
         long id = header.optLong("id", -1);
-        boolean base64 = header.optBoolean("base64") || !buffers;
+        boolean base64 = header.optBoolean("base64") || !from.bytes;
         String op = header.optString("op");
+        DeviceFiles.Failure refused = null;
         try {
             if (op.equals("hello")) {
-                answer(reply, new JSONObject().put("id", id).put("buffers", buffers).toString(), null, false);
+                answer(from, new JSONObject().put("id", id).put("buffers", from.bytes).toString(), null, false);
                 return;
             }
+            if (listener && op.equals("sockets")) {
+                String invited = invitation.get().put("id", id).toString();
+                // What the last page's socket brought is in the queue by now, and runs before this as that page's calls do.
+                // What this page's socket brings, and what became of it, starts after.
+                QUEUE.execute(() -> {
+                    moved = false;
+                    lastCall = 0;
+                    lastFailure = null;
+                    answer(from, invited, null, false);
+                });
+                return;
+            }
+            if (listener && op.equals("moved")) {
+                moved = true;
+                long call = whole(header, "call");
+                if (call == lastCall && lastFailure != null) throw lastFailure;
+                if (call < lastCall) throw new DeviceFiles.Failure("EIO", "The call's answer was lost with the core's socket");
+                answer(from, new JSONObject().put("id", id).put("ran", call == lastCall).toString(), null, false);
+                return;
+            }
+            if (road == null || road.getClass() != from.getClass()) from.took("files");
+            road = from;
             if (files == null) throw new DeviceFiles.Failure("EIO", openFailure == null ? "The data folder is not open" : openFailure);
             String path = stringOf(header, "path");
             byte[] out = null;
@@ -170,21 +238,31 @@ final class DeviceFilesPlugin {
                 default:
                     throw new DeviceFiles.Failure("EINVAL", "No call named " + op);
             }
-            answer(reply, "{\"id\":" + id + (out == null ? "}" : ",\"contents\":true}"), out, base64);
+            if (!listener) ran(id, null);
+            answer(from, "{\"id\":" + id + (out == null ? "}" : ",\"contents\":true}"), out, base64);
         } catch (DeviceFiles.Failure failure) {
             if (failure.code.equals("EACCES")) Log.w(TAG, failure.getMessage());
-            fail(reply, id, failure.code, failure.getMessage());
+            refused = failure;
         } catch (OutOfMemoryError e) {
             // A list, a base64 write's bytes or a read's base64 that does not fit beside what the call already holds.
-            fail(reply, id, "EIO", "The " + op + " does not fit in the app's memory");
+            refused = new DeviceFiles.Failure("EIO", "The " + op + " does not fit in the app's memory");
         } catch (JSONException ignored) {
             // Strings and a number always make JSON.
         }
+        if (refused == null) return;
+        if (!listener) ran(id, refused);
+        fail(from, id, refused.code, refused.getMessage());
     }
 
-    private void fail(JavaScriptReplyProxy reply, long id, String code, String message) {
+    /** Keeps what became of a socket's call, which the core asks for when the socket closes before the answer. */
+    private void ran(long call, DeviceFiles.Failure failure) {
+        lastCall = call;
+        lastFailure = failure;
+    }
+
+    private void fail(CoreLink to, long id, String code, String message) {
         try {
-            answer(reply, new JSONObject().put("id", id).put("error", code).put("message", message).toString(), null, false);
+            answer(to, new JSONObject().put("id", id).put("error", code).put("message", message).toString(), null, false);
         } catch (JSONException ignored) {
             // Strings and a number always make JSON.
         }
@@ -212,19 +290,12 @@ final class DeviceFilesPlugin {
         }
     }
 
-    /** Sends an answer's header, then its contents if any, together on the UI thread so nothing comes between them. */
-    private void answer(JavaScriptReplyProxy reply, String header, byte[] contents, boolean base64) {
-        // Encoded here, off the UI thread.
+    /** Sends an answer's header, then its contents if any. QUEUE sends all of a channel's answers, so nothing comes between. */
+    private static void answer(CoreLink to, String header, byte[] contents, boolean base64) {
+        // Encoded before the header goes, since it may not fit in the app's memory.
         String encoded = contents != null && base64 ? Base64.encodeToString(contents, Base64.NO_WRAP) : null;
-        main.post(() -> {
-            try {
-                reply.postMessage(header);
-                if (encoded != null) reply.postMessage(encoded);
-                else if (contents != null) reply.postMessage(contents);
-            } catch (RuntimeException e) {
-                // The page that asked is gone.
-                Log.w(TAG, "Could not answer a call: " + e);
-            }
-        });
+        to.send(header);
+        if (encoded != null) to.send(encoded);
+        else if (contents != null) to.send(contents);
     }
 }

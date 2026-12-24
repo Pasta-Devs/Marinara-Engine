@@ -22,6 +22,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
@@ -41,15 +42,17 @@ import org.json.JSONObject;
  * {"cmd":"state"}                 the core's state and reason, the interface's origin while it is shown, the WebView,
  *                                 the times and events (CoreEntry)
  * {"cmd":"request", "method", "path", "headers":[[name, value]], "length": bytes or -1, "discard", "readSize",
- *  "readDelayMs", "cancelAfterReads", "statsEveryBytes"}
+ *  "readDelayMs", "cancelAfterReads", "statsEveryBytes", "stopAtHead"}
  *     followed by `length` bytes of body. Answers the head as a line of JSON ({"error"} when it failed), then, unless
  *     "discard", the body as frames (a 4-byte big-endian length, then the bytes; 0 ends it, 0xFFFFFFFF says it broke,
- *     with a line of JSON after), then a line of JSON with the hashes, times, reads and what the relay held.
+ *     with a line of JSON after), then a line of JSON with the hashes, times, reads and what the relay held. With
+ *     "stopAtHead" the app stops the core as soon as the head is there, and the core's sockets end right after.
  * {"cmd":"bench", "method", "path", "count", "parallel", "bytes"}   requests timed here, with no adb between, each
  *                                                                    with a body of `bytes` zeros when given
  * {"cmd":"flush"}  {"cmd":"stats"}  {"cmd":"killRenderer"}  {"cmd":"clock"}
- * {"cmd":"hold", "ms"}  {"cmd":"ports", "ms"}  {"cmd":"posts", "ms"}   ChannelProbe's, to measure waits with
- * {"cmd":"sockets", "do"}   SocketProbe's, to measure a socket on 127.0.0.1 with
+ * {"cmd":"hold", "ms"}  {"cmd":"posts", "ms"}   ChannelProbe's, to measure waits with
+ * {"cmd":"endSockets", "pause"}   ends the sockets of the core that runs, as when they break; with `pause`, right after
+ *                                 the core was asked to flush as on a pause
  * </pre>
  *
  * Every request goes through CoreRelay, as the interface's will.
@@ -131,14 +134,16 @@ final class CoreDriver {
                 case "hold":
                     writeLine(out, onMain(() -> ChannelProbe.hold(command.getLong("ms"))));
                     break;
-                case "ports":
-                    writeLine(out, onMain(() -> ChannelProbe.ports(CoreEntry.activity.core().webView(), command.getLong("ms"))));
-                    break;
                 case "posts":
                     writeLine(out, ChannelProbe.posts(command.getLong("ms")));
                     break;
-                case "sockets":
-                    writeLine(out, onMain(() -> SocketProbe.command(CoreEntry.activity, command)));
+                case "endSockets":
+                    // A new secret, which nobody hears of, ends the sockets that the last one let in.
+                    onMain(() -> {
+                        if (command.optBoolean("pause")) CoreEntry.activity.core().pause();
+                        return CoreEntry.activity.core().invite();
+                    });
+                    writeLine(out, new JSONObject());
                     break;
                 default:
                     writeLine(out, new JSONObject().put("error", "no command " + command.optString("cmd")));
@@ -165,6 +170,12 @@ final class CoreDriver {
             state.put("state", core.relay.state());
             state.put("reason", core.relay.reason() == null ? JSONObject.NULL : core.relay.reason());
             state.put("buffers", core.buffers);
+            JSONObject roads = new JSONObject();
+            for (Map.Entry<String, CoreLink> road : core.roads().entrySet()) {
+                CoreLink link = road.getValue();
+                roads.put(road.getKey(), link == null ? JSONObject.NULL : link instanceof CoreLink.Page ? "listener" : "socket");
+            }
+            state.put("roads", roads);
             state.put("webViewMade", core.webView() != null);
             state.put("lastFlushStartedAt", core.lastFlushStartedAt());
             state.put("lastFlushMs", core.lastFlushMs());
@@ -247,6 +258,13 @@ final class CoreDriver {
                 return;
             }
             double headMs = (System.nanoTime() - started) / 1e6;
+            if (command.optBoolean("stopAtHead")) {
+                onMain(() -> {
+                    CoreView core = CoreEntry.activity.core();
+                    CoreEntry.activity.stopCore();
+                    return core.invite();
+                });
+            }
             JSONArray headers = new JSONArray();
             for (String[] pair : head.headers) headers.put(new JSONArray().put(pair[0]).put(pair[1]));
             writeLine(
