@@ -27,7 +27,7 @@
     "lucide-react": "^1.80.0",
     "mesh-avatar": "0.2.1",
     "mmd-parser": "1.1.4",
-    "postcss": "8.5.32",
+    "postcss": "8.5.35",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^17.1.13",
