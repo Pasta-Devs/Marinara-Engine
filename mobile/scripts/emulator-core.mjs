@@ -25,6 +25,7 @@
 //   force-stop: the change is there after the next start; the renderer ended: the core answers again;
 // - the sockets ended while changes are made and a reply streams: what was in flight fails, every change that was
 //   answered is there once, and the core goes on over the web view's listeners without a new start;
+// - 20 starts in a row, each ending the core before it, in one process of the app;
 // - a second start; base64 text in place of ArrayBuffers: the same bodies and the streamed reply;
 // - the checks' page (check.html): a hello with another version refused with both named; the injected object takes a
 //   "close" listener; the network block; frames that get no answer; a 300 MiB answer read slowly while the relay
@@ -938,6 +939,25 @@ if (SOCKETS) {
     [],
     "every change is in the files",
   );
+}
+saveReport();
+
+say("the core starts again 20 times in one process");
+{
+  // Each start ends the core before it, whose page may still be sending: CoreView.release() has how that crashed the
+  // app at one start in eight.
+  const pid = pidOf();
+  const took = [];
+  for (let round = 0; round < 20; round += 1) {
+    const after = await deviceNow();
+    startApp("--es", "core", "restart");
+    const now = await ready(after);
+    took.push(now.readyAt - now.startedAt);
+    await sleep(Math.random() * 300);
+  }
+  assert.equal(pidOf(), pid, "the app's process is the one it was");
+  report.startsInARow = spread(took);
+  note(`from the intent to ready: median ${report.startsInARow.median} ms, longest ${report.startsInARow.worst} ms`);
 }
 saveReport();
 

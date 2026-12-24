@@ -77,6 +77,8 @@ final class DeviceFilesPlugin implements CoreLink.Receiver {
     private boolean moved;
     /** The road the last file call came over. Written on QUEUE. */
     private volatile CoreLink road;
+    /** Whether the core has stopped. */
+    private volatile boolean left;
 
     /** Opens the data folder on the queue: once per process, and again for the next instance when that failed. */
     DeviceFilesPlugin(Context context, Supplier<JSONObject> invitation) {
@@ -123,7 +125,12 @@ final class DeviceFilesPlugin implements CoreLink.Receiver {
 
     @Override
     public void receive(CoreLink from, String text, byte[] bytes) {
-        QUEUE.execute(() -> handle(from, text, bytes));
+        if (!left) QUEUE.execute(() -> handle(from, text, bytes));
+    }
+
+    /** The core stops: takes nothing more of what its page still sends, since the next core has the same files. Any thread. */
+    void leave() {
+        left = true;
     }
 
     /** The calls the socket brought run all the same, as those of a page that has gone do, until the core says "moved". */

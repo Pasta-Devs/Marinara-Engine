@@ -321,6 +321,7 @@ final class CoreView {
         destroyed = true;
         relay.close("The Engine's core page's process ended");
         http.leave();
+        files.leave();
         if (sockets != null) sockets.close();
         if (webView != null) {
             ViewGroup parent = (ViewGroup) webView.getParent();
@@ -330,16 +331,20 @@ final class CoreView {
         }
     }
 
+    /**
+     * Lets go of the page. The three channels take nothing more of it from here on. Its web message listeners stay on the
+     * web view until that is destroyed, which happens a moment after destroy() returns: WebView 124 frees a listener that
+     * is removed, though the page may still send its first message to it, and then the app crashes on that message. A page
+     * whose sockets close does just that, as it goes on over the listeners.
+     */
     private void release() {
         relay.close("The Engine's core has stopped");
         http.leave();
+        files.leave();
         if (sockets != null) sockets.close();
         if (webView == null) return;
         WebView gone = webView;
         webView = null;
-        for (String channel : new String[] { CoreRelay.CHANNEL, DeviceFilesPlugin.CHANNEL, HostHttpPlugin.CHANNEL }) {
-            WebViewCompat.removeWebMessageListener(gone, channel);
-        }
         ViewGroup parent = (ViewGroup) gone.getParent();
         if (parent != null) parent.removeView(gone);
         gone.destroy();

@@ -19,11 +19,11 @@
 // 4. who reaches the files: paths that try to leave the data folder, links planted with run-as, a frame of the core's
 //    origin, the connect screen, and the page of a site the app connects to (and of --remote, a real Engine, when
 //    given), in Capacitor's web view;
-// 5. crash safety: the app is stopped (am force-stop) while it writes, and the file must be the old one or a new one,
-//    whole, and while it copies, and the target must be the old one, none, or the whole copy, with no temporary file
-//    listed or left after the next start;
-// 6. sockets that end while calls are under way, 20 times: each call is made exactly once, and the files go on over the
-//    web view's object.
+// 5. sockets that end while calls are under way, 20 times: each call is made exactly once, and the files go on over the
+//    web view's object;
+// 6. crash safety: the app's process is ended while it writes, and the file must be the old one or a new one, whole, and
+//    while it copies, and the target must be the old one, none, or the whole copy, with no temporary file listed or left
+//    after the next start.
 // It prints a line per check and writes device-files.json to --out. Page.setBypassCSP lets the check page load the
 // two modules from blob: addresses; the page's own Content-Security-Policy allows only the app's own files.
 import assert from "node:assert/strict";

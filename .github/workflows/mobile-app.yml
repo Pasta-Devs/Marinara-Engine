@@ -11,16 +11,15 @@ name: Mobile App
 # driven through the app's relay: its start, requests, streams, the app's life and the numbers. Then that a message
 # between the core and the app does not wait for the app's UI thread, with the numbers, and who may open a socket for
 # one. Then the Engine's own interface on that core: Home, a chat, files in and out, and the guards around its server.
-# Then the client: connect to an Engine started on the runner, relaunch
-# straight into it, sign in through the app's own dialog, save files from a stand-in site into Downloads, then change
-# server and see the Engine's Home. Beside that job, Android 17's local network permission on an Android 17 emulator
-# (android-17). The iPhone and iPad app gets the checks of the Engine's files, of the core's HTTP, of the Engine's
-# interface on its core and of the choice, and the same client checks, on iOS simulators (ios-simulator, see
-# mobile/README.md). Runs when the app, the core bundle's build or this workflow changes. The check job runs the
-# type-check and Prettier for every such change and works out which app the pull request's files reach, from the lists
-# in its step "Find the apps the change reaches": the Android jobs run only for a change that reaches the Android app
-# and the iPhone job only for one that reaches the iPhone app. A job left out shows as skipped. The manual run runs
-# every job, on the branch picked under "Use workflow from".
+# Then the client: connect to an Engine started on the runner, relaunch straight into it, sign in through the app's own
+# dialog, save files from a stand-in site into Downloads, then change server and see the Engine's Home. Beside that job,
+# Android 17's local network permission on an Android 17 emulator (android-17). The iPhone and iPad app gets the checks
+# of the Engine's files, of the core's HTTP, of the Engine's interface on its core and of the choice, and the same client
+# checks, on iOS simulators (ios-simulator, see mobile/README.md). Runs when the app, the core bundle's build or this
+# workflow changes. The check job runs the type-check and Prettier for every such change and works out which app the
+# pull request's files reach, from the lists in its step "Find the apps the change reaches": the Android jobs run only
+# for a change that reaches the Android app and the iPhone job only for one that reaches the iPhone app. A job left out
+# shows as skipped. The manual run runs every job, on the branch picked under "Use workflow from".
 on:
   workflow_dispatch:
   pull_request:

@@ -118,6 +118,8 @@ final class HostHttpPlugin implements CoreLink.Receiver {
     private boolean arrayBuffers;
     /** The page that said hello last, whichever road it came over: the only one answered. Written on `own`. */
     private volatile CoreLink page;
+    /** Whether the core has stopped. On `own`. */
+    private boolean left;
 
     /** One request, from its first message to the end of its reply. */
     private static final class Exchange {
@@ -256,6 +258,7 @@ final class HostHttpPlugin implements CoreLink.Receiver {
 
     /** One message of a page's. On `own`. */
     private void take(CoreLink from, String text, byte[] frame) {
+        if (left) return;
         if (text == null) {
             if (from.equals(page) && frame.length >= 4) bodyPiece(idOf(frame), frame, 4, frame.length - 4);
             return;
@@ -309,9 +312,12 @@ final class HostHttpPlugin implements CoreLink.Receiver {
         }
     }
 
-    /** Stops every request: the page that made them has gone. Any thread. */
+    /** The core stops: ends every request, and takes nothing more of what its page still sends. Any thread. */
     void leave() {
-        own.execute(this::stopAll);
+        own.execute(() -> {
+            left = true;
+            stopAll();
+        });
     }
 
     /** On `own`. */
