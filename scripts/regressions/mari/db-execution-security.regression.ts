@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { once } from "node:events";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFileNativeDB } from "../../../packages/server/src/db/file-backed-store.js";
@@ -905,6 +908,58 @@ if (!status.available) {
       /Transform sandbox exited/u,
     );
     assert.equal(existsSync(outsideMarker), false, "transform code cannot write elsewhere on the host");
+
+    // Each thing a script may not do, tried by a script. The desktop app runs transforms on Electron's Node, which has
+    // bindings of its own that open addresses and programs, so run this file on Electron's program too
+    // (ELECTRON_RUN_AS_NODE=1) when this sandbox changes.
+    let requests = 0;
+    const host = createServer((_request, response) => {
+      requests += 1;
+      response.end();
+    }).listen(0, "127.0.0.1");
+    try {
+      await once(host, "listening");
+      const address = `http://127.0.0.1:${(host.address() as AddressInfo).port}/`;
+      const attemptsScript = join(workspace, "attempts.mjs");
+      writeFileSync(
+        attemptsScript,
+        `import { spawnSync } from "node:child_process";
+        import { writeFileSync } from "node:fs";
+        import { join } from "node:path";
+        import { Worker } from "node:worker_threads";
+        const attempt = (run) => { try { return run()?.error?.code ?? "done"; } catch (error) { return error.code ?? "refused"; } };
+        export default async () => ({
+          update: {
+            process: attempt(() => spawnSync(process.execPath, ["--version"])),
+            worker: attempt(() => new Worker("", { eval: true })),
+            addon: attempt(() => process.dlopen({ exports: {} }, "addon.node")),
+            write: attempt(() => writeFileSync(join(process.env.TMPDIR, "written"), "x")),
+            electron: attempt(() => process._linkedBinding("electron_common_shell")) === "done",
+            network: await fetch(${JSON.stringify(address)}).then(() => "done", () => "refused"),
+          },
+        });\n`,
+        "utf8",
+      );
+      const [attempted] = await runMariTransformSandbox({
+        workspaceRoot: workspace,
+        scriptPath: attemptsScript,
+        timestamp: "2026-08-13T00:00:00.000Z",
+        tables: [{ name: "items", jsonColumns: [], rows: [{ id: "one" }] }],
+      });
+      assert.deepEqual((attempted?.results[0]?.value as { update: unknown }).update, {
+        process: "ERR_ACCESS_DENIED",
+        worker: "ERR_ACCESS_DENIED",
+        addon: "ERR_DLOPEN_DISABLED",
+        write: "ERR_ACCESS_DENIED",
+        electron: false,
+        network: "refused",
+      });
+      assert.equal(requests, 0, "no request of the script's arrived");
+      assert.equal((await fetch(address)).status, 200, "a request from outside the sandbox does");
+    } finally {
+      host.close();
+      host.closeAllConnections();
+    }
 
     writeFileSync(join(workspace, ".env"), "MARI_DB_SECRET=must-not-leak\n", "utf8");
     const secretReadScript = join(workspace, "secret-read.mjs");

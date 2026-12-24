@@ -1,12 +1,13 @@
 name: Desktop Shell
 
 # The Electron desktop app (desktop/). On Linux: its type-check and Prettier, and its smoke test on a built checkout,
-# which starts the app, runs a server-side Personal Extension in its sandbox (Bubblewrap on Linux, Seatbelt on macOS),
-# quits it right after a change and checks the change was saved. On Linux, Windows and macOS: the
-# app packaged as a folder (desktop/package.mjs) outside the checkout, and the same smoke test on it, which also loads
-# the server's native modules on the app's Node and checks that the app writes nothing inside its own folder, then the
-# installed app's first run (desktop/takeover-smoke.mjs): bringing an existing install's data into the app, and its
-# updates against a stand-in for the Engine's releases (desktop/update-smoke.mjs), and its own text in a chosen language
+# which starts the app, runs a server-side Personal Extension in its sandbox (Bubblewrap on Linux, Seatbelt on macOS)
+# and Professor Mari's data transform and shell in theirs, which only a checkout has on, quits it right after a change
+# and checks the change was saved. On Linux, Windows and macOS: the app packaged as a folder (desktop/package.mjs)
+# outside the checkout, and the same smoke test on it, which also loads the server's native modules on the app's Node
+# and checks that the app writes nothing inside its own folder, then the installed app's first run
+# (desktop/takeover-smoke.mjs): bringing an existing install's data into the app, and its updates against a stand-in
+# for the Engine's releases (desktop/update-smoke.mjs), and its own text in a chosen language
 # (desktop/language-smoke.mjs). The package step reports the folder's size in the job summary; nothing is uploaded.
 # Runs only when the shell, a script it imports or the server's dependencies change; the manual run picks the branch
 # under "Use workflow from".
@@ -18,10 +19,13 @@ on:
       - desktop/**
       - scripts/server-supervisor.mjs
       - scripts/read-launcher-env.mjs
-      # What the smoke test checks of the server on Electron's Node: the Node helper, the extension sandbox, the
-      # packaged app's relative path settings, the window's secret and the stop when the app is gone.
+      # What the smoke test checks of the server on Electron's Node: the Node helper, the extension sandbox, Professor
+      # Mari's two sandboxes, the packaged app's relative path settings, the window's secret and the stop when the app is
+      # gone.
       - packages/server/src/platform/process.ts
       - packages/server/src/platform/personal-extension-sandbox.ts
+      - packages/server/src/platform/mari-transform-sandbox.ts
+      - packages/server/src/platform/workspace-shell-sandbox.ts
       - packages/server/src/assets/personal-extension-runner.mjs
       - packages/server/src/platform/env.ts
       - packages/server/src/middleware/app-window.ts
