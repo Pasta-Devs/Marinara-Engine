@@ -12,11 +12,56 @@
 // (mobile/scripts/emulator-this-phone.mjs, mobile/ios/App/AppUITests/ThisPhoneTests.swift).
 import { mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import type { HostState } from "../../mobile/connect/connect.mjs";
-import { helpUrl, strings } from "../../mobile/connect/strings.mjs";
 
 const FOLDER = resolve(import.meta.dirname, "../../mobile/connect");
+/** What the bed uses of strings.mjs, whose JSDoc the root's type check does not read. */
+type Strings = Record<
+  | "title"
+  | "tagline"
+  | "heading"
+  | "addressLabel"
+  | "hint"
+  | "hintLink"
+  | "connect"
+  | "retry"
+  | "back"
+  | "openSettings"
+  | "connecting",
+  string
+> & {
+  phone: Record<
+    | "start"
+    | "elsewhere"
+    | "connect"
+    | "startingButton"
+    | "starting"
+    | "slow"
+    | "needsUpdate"
+    | "needsSystem"
+    | "installed"
+    | "detail",
+    string
+  > & { errors: Record<string, string> };
+  errors: Record<string, string>;
+  notices: Record<"title" | "back", string>;
+};
+const { strings } = (await import(pathToFileURL(join(FOLDER, "strings.mjs")).href)) as { strings: Strings };
+/** What the app answers to state(): HostState in connect.mjs. */
+type HostState = {
+  address: string;
+  autoConnect: boolean;
+  change?: boolean;
+  error?: string;
+  phone?: {
+    autoStart: boolean;
+    unsupported?: { app: string; installed?: string; needed: string };
+    error?: string;
+    detail?: string;
+  };
+};
+
 /** The app's own origin on Android. */
 const ORIGIN = "https://localhost";
 const TYPES: Record<string, string> = {

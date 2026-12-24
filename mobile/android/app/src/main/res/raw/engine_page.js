@@ -1,11 +1,14 @@
 // @ts-check
 // The Engine page's half of the app's one channel to it; EngineChannel.java is the other half. The web view runs this
 // at document start in pages of the saved Engine origin only, the only pages that also get the channel's object. It
-// takes that object away from the page's own scripts, does nothing in frames, and tells the app two things: which file
-// a download that this page started holds, and whether the page is light or dark (for the system bar icons). It cannot
-// start a save: the app asks only after the web view reports a download.
+// takes that object away from the page's own scripts, does nothing in frames, and tells the app three things: which file
+// a download that this page started holds, whether the page is light or dark (for the system bar icons), and that the
+// person tapped the page's link for another Engine (Settings > Advanced). It cannot start a save: the app asks only
+// after the web view reports a download.
 (() => {
   const CHANNEL = "marinaraAppChannel";
+  /** The address of the client's link that shows the connect screen (APP_CHANGE_ENGINE_URL in lib/phone-app.ts). */
+  const CHANGE = "marinara-engine-app:change";
   /** Bytes per message. A backup can be hundreds of megabytes, and a message is a string. */
   const PIECE = 1 << 20;
   /** How long a download this page started waits for the app's question, and how long a revoked blob stays. */
@@ -60,7 +63,10 @@
     "click",
     (event) => {
       const link = event.composedPath().find((node) => node instanceof HTMLAnchorElement && node.href !== "");
-      if (link instanceof HTMLAnchorElement) remember(link.href, link.getAttribute("download"));
+      if (!(link instanceof HTMLAnchorElement)) return;
+      remember(link.href, link.getAttribute("download"));
+      // A click that a script made is not trusted. The web view itself opens no such link (HostPlugin.java).
+      if (event.isTrusted && link.href === CHANGE) tell({ type: "change" });
     },
     true,
   );

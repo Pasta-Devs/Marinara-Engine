@@ -81,6 +81,12 @@ public class HostPlugin extends Plugin {
     /** The launcher shortcut's action (res/xml/shortcuts.xml): show the connect screen. */
     static final String ACTION_CHANGE_SERVER = "net.marinaraengine.app.CHANGE_SERVER";
 
+    /**
+     * The scheme of the link that the Engine's page asks for the connect screen with (Settings > Advanced). Android does
+     * not know it: engine_page.js reads the tap and tells the app over the channel, and the web view opens no such link.
+     */
+    private static final String PAGE_SCHEME = "marinara-engine-app";
+
     private static final String PREFERENCES = "host";
     private static final String ADDRESS = "address";
     /** Whether the Engine chosen last, which had answered, is the one on this phone. The address stays beside it. */
@@ -94,6 +100,8 @@ public class HostPlugin extends Plugin {
     private volatile boolean autoConnect;
     /** Why the connect screen is showing: an error code that mobile/connect/strings.mjs explains, or null. */
     private volatile String reason;
+    /** Whether the person asked for another Engine while the one on this phone was theirs: the screen opens its box. */
+    private volatile boolean change;
     /** The same for the Engine on this phone: whether the screen starts it by itself, and why it is not running. */
     private volatile boolean autoStart;
     private volatile String phoneReason;
@@ -159,8 +167,9 @@ public class HostPlugin extends Plugin {
         back = new OnBackPressedCallback(false) {
             @Override
             public void handleOnBackPressed() {
-                WebView webView = getBridge().getWebView();
-                if (webView.canGoBack()) webView.goBack();
+                if (!canGoBack()) return;
+                if (onHost) getBridge().getWebView().goBack();
+                else getBridge().getWebView().goBackOrForward(-1);
             }
         };
         getActivity().getOnBackPressedDispatcher().addCallback(getActivity(), back);
@@ -204,6 +213,7 @@ public class HostPlugin extends Plugin {
         state.put("address", saved == null ? "" : saved);
         state.put("autoConnect", autoConnect);
         if (reason != null) state.put("error", reason);
+        state.put("change", change);
         JSObject phone = new JSObject();
         JSObject unsupported = unsupported();
         phone.put("autoStart", autoStart && unsupported == null);
@@ -214,6 +224,7 @@ public class HostPlugin extends Plugin {
         // Once: when the screen opens again (Change server, a reload) it waits for a tap.
         autoConnect = false;
         reason = null;
+        change = false;
         autoStart = false;
         phoneReason = null;
         phoneDetail = null;
@@ -466,6 +477,7 @@ public class HostPlugin extends Plugin {
         reason = onPhone ? null : why;
         phoneReason = !onPhone || why == null ? null : storageFull() ? "storage_full" : "stopped";
         phoneDetail = null;
+        change = why == null && (onPhone || preferences().getBoolean(PHONE, false));
         autoConnect = false;
         autoStart = false;
         onHost = false;
@@ -481,6 +493,20 @@ public class HostPlugin extends Plugin {
             device = null;
             getBridge().getWebView().loadUrl(local);
         });
+    }
+
+    /** The Engine's page asks for another Engine: what Change server does, and nothing else. UI thread. */
+    void changeEngine() {
+        if (onHost) showConnectScreen(null);
+    }
+
+    /**
+     * Whether Back has a page to go to. On the connect screen the entry before counts even when the page made its own
+     * without a tap, which canGoBack() leaves out: the app opened the connect box, and Back closes it.
+     */
+    private boolean canGoBack() {
+        WebView webView = getBridge().getWebView();
+        return onHost ? webView.canGoBack() : webView.canGoBackOrForward(-1);
     }
 
     /**
@@ -840,6 +866,8 @@ public class HostPlugin extends Plugin {
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri url = request.getUrl();
             String scheme = url.getScheme();
+            // engine_page.js has told the app of a tap. Nobody else gets the link, another app that takes it neither.
+            if (PAGE_SCHEME.equalsIgnoreCase(scheme)) return true;
             boolean web = "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
             // Frames inside a page load as in a browser (they never get the bridge); so does the Engine itself.
             if (web && (!request.isForMainFrame() || sameOrigin(url, engine()))) return false;
@@ -893,7 +921,7 @@ public class HostPlugin extends Plugin {
                 resetHistory = false;
                 view.clearHistory();
             }
-            back.setEnabled(view.canGoBack());
+            back.setEnabled(canGoBack());
         }
     }
 }

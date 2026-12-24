@@ -41,7 +41,9 @@ final class MainViewController: UIViewController {
     lazy var opensLast = !ruleRefused
     /// Why the connect screen shows: an error code of connect/strings.mjs, or nil when the user asked for it.
     var reason: String?
-    /// The same for the Engine on this phone.
+    /// Whether the person asked for another Engine while the one on this phone was theirs: the screen opens its connect box.
+    var change = false
+    /// Why the Engine on this phone does not run.
     var phoneFailure: PhoneFailure?
     /// The saved Engine's origin, in the app's own preferences.
     var saved: String? {
@@ -73,6 +75,8 @@ final class MainViewController: UIViewController {
 
     let connect = ConnectViewController()
     private(set) var engine: EngineViewController?
+    /// The Engine that gave way to the connect screen, below the screen, until its page has left.
+    private var leaving: EngineViewController?
     /// The core's web view, while the core's page is open.
     private(set) var core: WKWebView?
     /// The Engine on this phone (`phone`), while it runs, also behind the connect screen.
@@ -120,6 +124,7 @@ final class MainViewController: UIViewController {
         picks += 1
         begun = nil
         leaveStart(nil)
+        closeLeaving()
         return picks
     }
 
@@ -278,16 +283,21 @@ final class MainViewController: UIViewController {
         Trace.note("The connect screen shows: \(reason ?? "asked for")")
         let onPhone = starting != nil || engine?.isOnThisPhone == true
         self.reason = onPhone ? nil : reason
+        change = reason == nil && (choseThisPhone || engine?.isOnThisPhone == true)
         phoneFailure = nil
         if onPhone, let reason {
             phoneFailure = PhoneFailure(code: Self.orFull(reason == "crashed" ? reason : "stopped"), detail: detail)
         }
         opensLast = false
         pick()
-        closeEngine()
-        // iOS ends a page when memory runs short: the core gives its own back until the person tries again.
-        if reason == "crashed" { stopPhone() }
         connect.view.isHidden = false
+        if reason == "crashed" {
+            closeEngine()
+            // iOS ends a page when memory runs short: the core gives its own back until the person tries again.
+            stopPhone()
+        } else {
+            leaveEngine()
+        }
         // A new connect screen asks HostPlugin.state what to show.
         connect.loadWebView()
         setNeedsStatusBarAppearanceUpdate()
@@ -318,6 +328,25 @@ final class MainViewController: UIViewController {
     private func closeEngine() {
         if let engine { remove(engine) }
         engine = nil
+    }
+
+    /// The Engine gives way to the connect screen: its page leaves below the screen.
+    private func leaveEngine() {
+        guard let engine else { return }
+        self.engine = nil
+        leaving = engine
+        view.insertSubview(engine.view, belowSubview: connect.view)
+        engine.view.accessibilityElementsHidden = true
+        view.endEditing(true)
+        engine.leave { [weak self, weak engine] in
+            if let self, let engine, leaving === engine { closeLeaving() }
+        }
+    }
+
+    /// Before anything else opens: two views of this phone's Engine would share its scheme.
+    private func closeLeaving() {
+        if let leaving { remove(leaving) }
+        leaving = nil
     }
 
     override var childForStatusBarStyle: UIViewController? { engine ?? connect }

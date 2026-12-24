@@ -1218,7 +1218,7 @@ async function connect(address) {
       "document.querySelector('form').requestSubmit(); return true; })()",
   );
 }
-await waitFor("the connect screen's form", () => ui.run("!document.querySelector('form').hidden"));
+await waitFor("the connect screen", () => ui.run("Boolean(document.documentElement.dataset.view)"));
 // The core's page keeps its call to this script (breakWrites) no longer.
 const { heard: heardBefore, ran: ranBefore } = page.host;
 const modeOfWriting = () => asApp(`ls -ld ${WRITING}`).split(/\s+/)[0];
@@ -1266,7 +1266,7 @@ report.siteSide = engineSide;
 if (values.remote) {
   adb("shell", "am", "start", "-W", "-a", `${PACKAGE}.CHANGE_SERVER`, "-n", ACTIVITY);
   await waitFor("the connect screen", () =>
-    ui.run("location.origin === 'https://localhost' && !document.querySelector('form').hidden"),
+    ui.run("location.origin === 'https://localhost' && Boolean(document.documentElement.dataset.view)"),
   );
   await connect(values.remote);
   const remoteOrigin = new URL(values.remote).origin;

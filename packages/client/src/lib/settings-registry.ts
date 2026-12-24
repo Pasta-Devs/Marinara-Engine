@@ -22,6 +22,7 @@ import {
   type SettingsSectionMeta,
 } from "@marinara-engine/shared";
 import { RUNS_ON_PHONE } from "./build-flags";
+import { isInPhoneApp } from "./phone-app";
 
 export type { SettingsTabId, SettingsSectionId } from "@marinara-engine/shared";
 export { SETTINGS_TABS } from "@marinara-engine/shared";
@@ -55,14 +56,32 @@ const PHONE_UPDATES_SECTION: SettingsSectionMeta = {
   descriptionKey: "settings.sections.updates.phoneDescription",
   aliases: ["version", "release", "updates", "refresh app"],
 };
+/** In the phone apps: which Engine the app opens, the one on this phone or one on another device. */
+const APP_ENGINE_SECTION: SettingsSectionMeta = {
+  id: "app-engine",
+  tab: "advanced",
+  label: "Engine in This App",
+  description: "Which Marinara Engine this app opens: the one on this phone, or one on another device.",
+  descriptionKey: "settings.sections.appEngine.description",
+  aliases: ["switch engine", "change server", "connect", "another device", "address", "remote", "host"],
+};
 const onPhone = (section: SettingsSectionMeta): SettingsSectionMeta[] =>
   NOT_ON_PHONE.has(section.id) ? [] : [section.id === "updates" ? PHONE_UPDATES_SECTION : section];
 
-export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = RUNS_ON_PHONE
-  ? ALL_SETTINGS_SECTIONS.flatMap(onPhone)
+const inApp = (section: SettingsSectionMeta) => (RUNS_ON_PHONE ? onPhone(section) : [section]);
+const IN_PHONE_APP = RUNS_ON_PHONE || isInPhoneApp();
+
+export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = IN_PHONE_APP
+  ? ALL_SETTINGS_SECTIONS.flatMap((section) =>
+      // The first of the Advanced tab.
+      section.id === "access-status" ? [APP_ENGINE_SECTION, ...inApp(section)] : inApp(section),
+    )
   : ALL_SETTINGS_SECTIONS;
-export const SETTINGS_SECTION_BY_ID: ReadonlyMap<string, SettingsSectionMeta> = RUNS_ON_PHONE
-  ? new Map([...ALL_SECTION_BY_ID].flatMap(([id, section]) => onPhone(section).map((kept) => [id, kept] as const)))
+export const SETTINGS_SECTION_BY_ID: ReadonlyMap<string, SettingsSectionMeta> = IN_PHONE_APP
+  ? new Map([
+      [APP_ENGINE_SECTION.id as string, APP_ENGINE_SECTION] as const,
+      ...[...ALL_SECTION_BY_ID].flatMap(([id, section]) => inApp(section).map((kept) => [id, kept] as const)),
+    ])
   : ALL_SECTION_BY_ID;
 
 /**

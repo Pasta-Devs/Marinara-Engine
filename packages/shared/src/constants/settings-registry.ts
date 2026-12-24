@@ -37,6 +37,8 @@ export type SettingsSectionId =
   | "theme-library"
   | "profile-marinara"
   | "sillytavern-import"
+  /** In the phone apps alone, so not in the lists below: the client adds it there (its lib/settings-registry.ts). */
+  | "app-engine"
   | "access-status"
   | "admin-access"
   | "multiplayer"

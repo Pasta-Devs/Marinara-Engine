@@ -1,10 +1,12 @@
 // The phone app's script in the Engine's page (mobile/android/app/src/main/res/raw/engine_page.js), run in a stand-in
 // window: it keeps the app's channel from the page, answers only for downloads that this page started, sends a file in
-// 1 MiB pieces as the app asks for each, and reports whether the page is light for the system bar icons.
+// 1 MiB pieces as the app asks for each, reports whether the page is light for the system bar icons, and tells the app of
+// a tap on the one link that shows the connect screen.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { APP_CHANGE_ENGINE_URL } from "../../../packages/client/src/lib/phone-app.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 const script = readFileSync(
@@ -228,6 +230,25 @@ await runNamedCases([
         listeners.get("window:click")!({ composedPath: () => [{}, link, {}] });
         assert.equal((await save("http://192.168.1.50:7860/api/asset.ogg")).answer.name, "theme.ogg");
       }
+    },
+  },
+  {
+    // The link that Settings > Advanced shows in the app.
+    name: "asks for the connect screen after a tap on that link alone",
+    run: () => {
+      const asked = (href: string, isTrusted: boolean, options = {}) => {
+        const { sent, listeners, HTMLAnchorElement } = loadPage(options);
+        const link = new HTMLAnchorElement(href, null);
+        listeners.get("window:click")?.({ composedPath: () => [{}, link, {}], isTrusted });
+        return sent.filter((message) => message.type !== "page");
+      };
+      assert.deepEqual(asked(APP_CHANGE_ENGINE_URL, true), [{ type: "change" }]);
+      assert.deepEqual(asked(APP_CHANGE_ENGINE_URL, false), [], "a click that a script made");
+      assert.deepEqual(asked(APP_CHANGE_ENGINE_URL, true, { frame: true }), [], "a frame");
+      for (const other of ["?now", "/", ":7860", "#start"]) {
+        assert.deepEqual(asked(APP_CHANGE_ENGINE_URL + other, true), [], other);
+      }
+      assert.deepEqual(asked("marinara-engine-app:connect", true), []);
     },
   },
   {
