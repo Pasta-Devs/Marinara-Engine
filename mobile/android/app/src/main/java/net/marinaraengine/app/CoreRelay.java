@@ -270,11 +270,7 @@ final class CoreRelay implements CoreLink.Receiver {
     @Override
     public void gone(CoreLink from) {
         own.execute(() -> {
-            if (!from.equals(page)) return;
-            waitingForHello.addAll(asked.values());
-            asked.clear();
-            returning = true;
-            dropPage("The Engine's core page went away or loaded again");
+            if (from.equals(page)) dropPage("The Engine's core page went away or loaded again");
         });
     }
 
@@ -406,6 +402,13 @@ final class CoreRelay implements CoreLink.Receiver {
     }
 
     private void dropPage(String why) {
+        if (page != null && !(page instanceof CoreLink.Page)) {
+            // Its socket has closed, or the page has said hello over the listener before this class heard of that. The core
+            // may well be running with its saves, so what it was asked waits for the hello and is not failed.
+            waitingForHello.addAll(asked.values());
+            asked.clear();
+            returning = true;
+        }
         page = null;
         mismatch = null;
         for (Exchange exchange : new ArrayList<>(exchanges.values())) {
