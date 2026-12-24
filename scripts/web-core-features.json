@@ -72,6 +72,7 @@
     "DOMStringMap.prototype.__index": { "mdn": "api.HTMLElement.dataset", "ios": "5", "webview": "3" },
     "DOMTokenList.prototype.toggle": { "mdn": "api.DOMTokenList.toggle", "ios": "5", "webview": "3" },
     "Document": { "mdn": "api.Document", "ios": "1", "webview": "1" },
+    "Document.prototype.activeElement": { "mdn": "api.Document.activeElement", "ios": "7", "webview": "4.4" },
     "Document.prototype.addEventListener": { "mdn": "api.EventTarget.addEventListener", "ios": "1", "webview": "1" },
     "Document.prototype.baseURI": { "mdn": "api.Node.baseURI", "ios": "1", "webview": "4.4" },
     "Document.prototype.documentElement": { "mdn": "api.Document.documentElement", "ios": "1", "webview": "4.4" },
