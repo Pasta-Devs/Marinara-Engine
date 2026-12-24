@@ -45,14 +45,13 @@ const CORE_WORKER = "./core-worker.mjs";
  */
 export function startCorePage(port, handOver) {
   const line = document.getElementById("state");
-  const opened = performance.now();
   /** @param {string} text */
   const show = (text) => {
     if (line) line.textContent = text;
   };
   /** @type {(state: CoreState, reason?: string) => void} */
   const onState = (state, reason) => {
-    const after = `${Math.round(performance.now() - opened)} ms after the page opened`;
+    const after = `${Math.round(performance.now())} ms after the page opened`;
     if (state === "ready") show(`The Engine's core is ready (${after}).`);
     else if (state === "failed") show(`The Engine's core stopped: ${reason} (${after}).`);
     else show("The Engine's core is starting.");

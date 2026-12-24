@@ -67,7 +67,7 @@ final class ThisPhoneTests: QCTestCase {
 
         try step("Change server and this phone's button lead back to its Engine, with its data") {
             try showConnectScreen()
-            XCTAssertTrue(phoneButton.exists && connectButton.exists)
+            try waitForChoices("4-change-server-again")
             XCTAssertEqual(try connectField(), engine, "the address stays saved")
             phoneButton.tap()
             try waitForPhoneHome()

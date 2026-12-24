@@ -204,6 +204,7 @@ final class IPhoneTests: QCTestCase {
         }
 
         try step("Change server, the Home Screen quick action, shows both choices with the saved address") {
+            try markConnectPage()
             XCUIDevice.shared.press(.home)
             let icon = springboard.icons["Marinara Engine"]
             XCTAssertTrue(icon.waitForExistence(timeout: 15), "the app's icon")

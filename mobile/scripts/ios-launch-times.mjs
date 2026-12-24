@@ -11,11 +11,10 @@
 // takes longer than LIMIT_MS. It deletes the app at its end.
 import { parseArgs } from "node:util";
 import { homeWatch } from "./interface-cases.mjs";
-import { launchApp, sh, sleep, waitFor } from "./ios-core-app.mjs";
+import { freePort, launchApp, sh, sleep, waitFor } from "./ios-core-app.mjs";
 
 const BUNDLE = "net.marinaraengine.app";
-const PHONE = "marinara-ui://app";
-const PORT = 7000 + (process.pid % 900);
+const PORT = await freePort();
 /**
  * How long a start may take to a Home that answers a tap. A Mac's simulator takes 2 seconds and GitHub's took up to 12,
  * so this is for an app that is broken, not for a runner that is busy.
@@ -31,8 +30,11 @@ const { values } = parseArgs({
   },
 });
 const { device, app, engine } = values;
-if (!device || !app || !engine) {
-  throw new Error("Usage: ios-launch-times.mjs --device <udid> --app <App.app> --engine <address>");
+const starts = Number(values.starts);
+if (!device || !app || !engine || !Number.isInteger(starts) || starts < 1) {
+  throw new Error(
+    "Usage: ios-launch-times.mjs --device <udid> --app <App.app> --engine <address> [--starts <1 or more>]",
+  );
 }
 
 /** @param {string} path @param {object} [body] @returns {Promise<any>} */
@@ -96,18 +98,22 @@ const row = (start, times) =>
   console.log(`| ${start} | ${times.map((time) => (time === undefined ? "" : Math.round(time))).join(" | ")} |`);
 
 /**
- * Waits until Home answers a tap in the page at `origin`, and prints and gives each step's time since `from()`.
- * @param {string} name @param {string} origin @param {() => Promise<number>} from
+ * Waits until Home answers a tap in the page that the app opened, and prints and gives each step's time since `from()`.
+ * @param {string} name @param {boolean} onPhone @param {() => Promise<number>} from
  */
-async function untilHome(name, origin, from) {
-  const watch = `${homeWatch(origin)}; return "qcHome" in window && location.origin === ${JSON.stringify(origin)}`;
-  await waitFor("the interface's page", () => run("engine", watch), 180_000);
+async function untilHome(name, onPhone, from) {
+  const opened = async () => {
+    // The page says where it is: the app follows an address that redirects to another port or to https.
+    const origin = await run("engine", "return location.origin");
+    return origin !== "null" && run("engine", `${homeWatch(origin)}; return "qcHome" in window`);
+  };
+  await waitFor("the interface's page", opened, 180_000);
   await waitFor("Home", () => run("engine", "return window.qcHome"), 180_000);
   const answersTap = await run("engine", TAP);
   await waitFor("the load event", () =>
     run("engine", "return performance.getEntriesByType('navigation')[0].loadEventEnd"),
   );
-  const steps = [origin === PHONE ? await coreReadyAt() : undefined, ...(await run("engine", PAGE)), answersTap];
+  const steps = [onPhone ? await coreReadyAt() : undefined, ...(await run("engine", PAGE)), answersTap];
   const since = await from();
   const times = steps.map((step) => (step === undefined ? undefined : step - since));
   row(name, times);
@@ -117,16 +123,16 @@ async function untilHome(name, origin, from) {
 /** Starts the app and waits for its test driver. */
 async function start() {
   await launchApp(String(device), PORT);
-  await waitFor("the app's test driver", () => fetch(`http://127.0.0.1:${PORT}/state`).then(() => true));
+  await waitFor("the app's test driver", () => driver("/state"));
 }
 const launchedAt = async () => (await driver("/state")).launchedAt;
 
 /**
  * One way of the two: a first start after an install, with the choice made on the connect screen, and later starts. Gives
  * the slowest time to a Home that answers a tap.
- * @param {string} way @param {string} origin @param {string} choose what picks it on the connect screen
+ * @param {string} way @param {boolean} onPhone @param {string} choose what picks it on the connect screen
  */
-async function measure(way, origin, choose) {
+async function measure(way, onPhone, choose) {
   await sh("xcrun", ["simctl", "uninstall", String(device), BUNDLE]).catch(() => "");
   await sh("xcrun", ["simctl", "install", String(device), String(app)]);
   await start();
@@ -137,18 +143,18 @@ async function measure(way, origin, choose) {
   const tappedAt = await run("connect", `${choose}; return Date.now()`);
   const first = await untilHome(
     `${way}: first start, from the tap on the connect screen, which showed after ${connectScreen}`,
-    origin,
+    onPhone,
     async () => tappedAt,
   );
   /** @type {(number | undefined)[][]} */
   const later = [];
-  for (let index = 1; index <= Number(values.starts); index += 1) {
+  for (let index = 1; index <= starts; index += 1) {
     // What a start leaves to write is on disk by then.
     await sleep(5_000);
     await sh("xcrun", ["simctl", "terminate", String(device), BUNDLE]);
     await sleep(1_000);
     await start();
-    later.push(await untilHome(`${way}: later start ${index}, from the app's launch`, origin, launchedAt));
+    later.push(await untilHome(`${way}: later start ${index}, from the app's launch`, onPhone, launchedAt));
   }
   if (later.length > 2) {
     for (const [name, place] of /** @type {const} */ ([
@@ -168,11 +174,11 @@ console.log(`\n| ms to each step | ${COLUMNS.join(" | ")} |\n|${" --- |".repeat(
 try {
   const other = await measure(
     "an Engine on another device",
-    new URL(engine).origin,
+    false,
     `document.getElementById("address").value = ${JSON.stringify(engine)};
      document.querySelector("form").requestSubmit()`,
   );
-  const phone = await measure("the Engine on this phone", PHONE, `document.querySelector("#phone button").click()`);
+  const phone = await measure("the Engine on this phone", true, `document.querySelector("#phone button").click()`);
   const slowest = Math.round(Math.max(other, phone));
   console.log(`\n[ios-launch-times] the slowest start took ${slowest} ms, and the most it may take is ${LIMIT_MS}`);
   if (slowest > LIMIT_MS) process.exitCode = 1;

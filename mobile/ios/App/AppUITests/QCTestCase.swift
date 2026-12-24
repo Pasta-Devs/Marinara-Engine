@@ -183,6 +183,7 @@ class QCTestCase: XCTestCase {
         try waitFor("the saved Engine or the connect screen") {
             try state()["front"] as? String == "engine" || connectScreenReady()
         }
+        try markConnectPage()
         _ = try driver("POST", "/show-connect")
         try waitFor("the connect screen") { try connectScreenReady() }
     }
@@ -195,8 +196,19 @@ class QCTestCase: XCTestCase {
 
     func connectScreenReady() throws -> Bool {
         try state()["front"] as? String == "connect"
-            && js("return document.readyState === 'complete' && !document.querySelector('form').hidden", in: "connect")
-            as? Bool == true
+            && js(
+                "return document.readyState === 'complete' && !document.querySelector('form').hidden && !window.qcBefore",
+                in: "connect"
+            ) as? Bool == true
+    }
+
+    /// Marks the connect screen's page before Change server, so that connectScreenReady() waits for the new one that it
+    /// loads. Until then the page from before still answers, and behind an Engine that the launch opened that one offers
+    /// both choices too.
+    func markConnectPage() throws {
+        try waitFor("the connect screen's page") {
+            try js("return !!document.querySelector('form') && (window.qcBefore = true)", in: "connect") as? Bool == true
+        }
     }
 
     /// Types an address into the connect screen and connects, as the Android check does through DevTools.
