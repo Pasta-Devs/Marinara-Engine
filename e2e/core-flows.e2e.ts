@@ -13768,6 +13768,25 @@ for (const [saved, reply] of [
       await expect(card).toHaveCount(0);
       expect(await savedChat()).toBe(chat.id);
 
+      const inStore = (action: "openCharacterLibrary" | "closeAllDetails" | "hasAnyDetailOpen") =>
+        page.evaluate(async (name) => {
+          const { useUIStore } = (await import("/src/stores/ui.store.ts" as string)) as {
+            useUIStore: { getState: () => { settingsSyncReady: boolean } & Record<typeof name, () => unknown> };
+          };
+          const state = useUIStore.getState();
+          return { result: state[name](), settingsSyncReady: state.settingsSyncReady };
+        }, action);
+      // A page opened while the tour waits stays open, with whatever was typed there, until it is closed.
+      if (reply?.hasCompletedOnboarding === false) {
+        await inStore("openCharacterLibrary");
+        answer();
+        await expect.poll(async () => (await inStore("hasAnyDetailOpen")).settingsSyncReady).toBe(true);
+        await page.waitForTimeout(500);
+        await expect(card).toHaveCount(0);
+        expect((await inStore("hasAnyDetailOpen")).result).toBe(true);
+        await inStore("closeAllDetails");
+      }
+
       answer();
       if (reply?.hasCompletedOnboarding) {
         await expect

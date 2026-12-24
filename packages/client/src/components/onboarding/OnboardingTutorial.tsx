@@ -702,10 +702,15 @@ function TourCardContent({
 export function OnboardingTutorial() {
   const hasCompleted = useUIStore((s) => s.hasCompletedOnboarding);
   const settingsSyncReady = useUIStore((s) => s.settingsSyncReady);
+  const editorOpen = useUIStore((s) => s.hasAnyDetailOpen());
   // On a phone or tablet the tour starts on Home, and going there closes the chat of the last visit for good. The saved
-  // settings can still say that the tour is done, so over an open chat it waits until they arrive or fail to.
-  const [openedOnChat] = useState(() => isMobileShellViewport() && useChatStore.getState().activeChatId !== null);
-  if (hasCompleted || (openedOnChat && !settingsSyncReady)) return null;
+  // settings can still say that the tour is done, so over an open chat it waits until they arrive or fail to. It then
+  // waits for an editor opened meanwhile to close, whose unsaved changes going Home would drop.
+  const [waiting, setWaiting] = useState(
+    () => isMobileShellViewport() && useChatStore.getState().activeChatId !== null,
+  );
+  if (waiting && settingsSyncReady && !editorOpen) setWaiting(false);
+  if (hasCompleted || waiting) return null;
   return <OnboardingTutorialInner />;
 }
 
