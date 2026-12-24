@@ -73,6 +73,7 @@ import { useChatKeyboardOpen } from "../../hooks/use-visual-viewport-chat-bottom
 import { MariChatHistoryPicker } from "./MariChatHistoryPicker";
 import { MariContextViewer } from "./MariContextViewer";
 import { filterLanguageGenerationConnections } from "../../lib/connection-filters";
+import { deepActiveElement, isTypingTarget } from "../../lib/keyboard-shortcuts";
 import { api, ApiError, requestTimeoutSignal } from "../../lib/api-client";
 import { describeProfessorMariError } from "../../lib/professor-mari-errors";
 import {
@@ -259,6 +260,9 @@ function readWorkspaceStatusShared(query: string, writes: string): Promise<MariW
   });
   return request;
 }
+
+/** How long the jump to a review looks for its card, and so how long opening one by hand counts as asking for it. */
+const REVIEW_JUMP_MS = 3000;
 
 type HomeProfessorMariChatProps = {
   pageActive?: boolean;
@@ -571,6 +575,8 @@ export function HomeProfessorMariChat({
   const messagesRef = useRef<Message[]>(messages);
   const messageLoadAbortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  /** The side panel beside her chat (Chats, Skills, Memories…), closed when a review is brought into view. */
+  const sidePanelRef = useRef<HTMLDivElement>(null);
   const landingCleanupRef = useRef<(() => void) | null>(null);
   const suggestionFocusFrameRef = useRef<number | null>(null);
   const transcriptFollowOutputRef = useRef(true);
@@ -3181,17 +3187,30 @@ export function HomeProfessorMariChat({
   });
 
   const [requestedReviewId, setRequestedReviewId] = useState<string | null>(null);
+  // The waiting change someone last opened themselves, until its card is reached. That card takes the focus; one that
+  // arrived by itself leaves it in a field (#11482). No id: opened from Search before its card was listed here, so the
+  // first to come is the one they asked for.
+  const reviewOpenedRef = useRef<{ id: string | null; at: number } | null>(null);
+  // Not once they type: a card that comes up after that would take the focus out of their text.
+  useEffect(() => {
+    const forget = () => {
+      reviewOpenedRef.current = null;
+    };
+    document.addEventListener("input", forget, true);
+    return () => document.removeEventListener("input", forget, true);
+  }, []);
   // A specific target (the per-approval omnibar row) wins; otherwise fall back to the
   // first visible review, as every other door into this pane already did.
   const openPendingApprovals = useCallback(
     (reviewId?: string | null) => {
       // Without a review named, the newest one that waits on you (never the oldest open Undo, far up the chat).
-      setRequestedReviewId(
+      const id =
         reviewId ??
-          newestReview(visiblePendingChangeReviews.filter(isMariReviewWaiting))?.id ??
-          newestReview(visiblePendingChangeReviews)?.id ??
-          null,
-      );
+        newestReview(visiblePendingChangeReviews.filter(isMariReviewWaiting))?.id ??
+        newestReview(visiblePendingChangeReviews)?.id ??
+        null;
+      setRequestedReviewId(id);
+      reviewOpenedRef.current = { id, at: Date.now() };
       setWorkspaceDestination("chat");
       void refreshWorkspaceStatus();
     },
@@ -3704,8 +3723,13 @@ export function HomeProfessorMariChat({
     for (const approval of visiblePendingChangeReviews) seen.add(approval.id);
     const waiting = newestReview(fresh.filter(isMariReviewWaiting));
     if (!waiting) return;
-    setRequestedReviewId(waiting.id);
-    setWorkspaceDestination("chat");
+    // One opened by hand whose card is only now coming up (hidden while she worked) goes first, while it is still open.
+    const openedId = reviewOpenedRef.current?.id;
+    setRequestedReviewId(visiblePendingChangeReviews.find(({ id }) => id === openedId)?.id ?? waiting.id);
+    // Back to the chat closes the side panel. Not under a field someone types in there (a memory, a search):
+    // the review comes into view once they are back in the chat.
+    const field = deepActiveElement();
+    if (!(isTypingTarget(field) && sidePanelRef.current?.contains(field))) setWorkspaceDestination("chat");
   }, [visiblePendingChangeReviews, workspaceStatus?.pendingApprovals]);
 
   // The newest unresolved failure is one card at the end of the turn: what broke, Retry, Retry with
@@ -3773,7 +3797,7 @@ export function HomeProfessorMariChat({
     // single frame, same pattern as the chat's own /goto message jump (ChatArea.tsx).
     let cancelled = false;
     let rafId = 0;
-    const deadline = Date.now() + 3000;
+    const deadline = Date.now() + REVIEW_JUMP_MS;
     const tryFocus = () => {
       if (cancelled) return;
       // A delete grouped with others is shown by the group's one card.
@@ -3785,13 +3809,26 @@ export function HomeProfessorMariChat({
         return;
       }
       setRequestedReviewId(null);
+      // #11482: a card that arrived by itself leaves the focus in the field someone types in, wherever that is. Its
+      // first button is the one that says no, so a Space or Enter meant for the text answered it unread. One they
+      // opened takes it from the field, where her window puts the focus as it opens; after three seconds they put it
+      // there themselves, and it stays.
+      const opened = reviewOpenedRef.current;
+      reviewOpenedRef.current = null;
+      const openedByHand =
+        opened !== null && Date.now() - opened.at < REVIEW_JUMP_MS && (opened.id ?? targetId) === targetId;
+      const field = openedByHand ? null : deepActiveElement();
+      const typing = isTypingTarget(field);
       // Scroll the transcript only. scrollIntoView also scrolls clipped (overflow: hidden) wrappers
       // around it, which lifted the composer dock off the window's bottom.
       const transcript = scrollRef.current;
-      if (transcript?.contains(review))
-        transcript.scrollTop += review.getBoundingClientRect().top - transcript.getBoundingClientRect().top;
-      else review.scrollIntoView({ block: "start" });
-      review.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+      // Not at all while they type in it (an edited message, an answer to her question): that text would scroll away.
+      if (!(typing && transcript?.contains(field))) {
+        if (transcript?.contains(review))
+          transcript.scrollTop += review.getBoundingClientRect().top - transcript.getBoundingClientRect().top;
+        else review.scrollIntoView({ block: "start" });
+      }
+      if (!typing) review.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
       if (!reduceMotion) {
         setHighlightedReviewId(targetId);
         window.setTimeout(() => setHighlightedReviewId((current) => (current === targetId ? null : current)), 1200);
@@ -4318,6 +4355,7 @@ export function HomeProfessorMariChat({
                   </motion.div>
                   {/* The destination's panel: the one tab-panel for the selected tab (omnibar header). */}
                   <div
+                    ref={sidePanelRef}
                     className="contents"
                     role={omnibarMode && workspaceDestination !== "chat" ? "tabpanel" : undefined}
                     aria-labelledby={
