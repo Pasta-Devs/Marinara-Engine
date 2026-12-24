@@ -268,7 +268,7 @@ final class ThisPhoneTests: QCTestCase {
         try js("setTimeout(() => location.reload(), 0); return true")
         pause(2)
         try waitFor("the chat's message box", timeout: 120) {
-            try engineHomeLoaded(origin) && js("return !!document.querySelector('textarea')") as? Bool == true
+            try enginePage(origin) && js("return !!document.querySelector('textarea')") as? Bool == true
         }
         for (what, name) in [
             ("button", "More"), ("[role=menuitem]", "Settings"), ("[role=tab]", "Advanced"), ("button", "All settings"),

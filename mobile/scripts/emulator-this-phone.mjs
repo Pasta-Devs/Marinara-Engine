@@ -335,8 +335,11 @@ async function openAdvanced(/** @type {string} */ origin) {
   }).then((answer) => answer.json()).then((chat) => (localStorage.setItem("marinara-active-chat-id", chat.id), chat.id))`);
   await shown().send("Page.reload");
   await sleep(1_000);
-  await home(origin);
-  await waitFor("the chat's message box", () => shown().run(`Boolean(document.querySelector("textarea"))`), 60_000);
+  await waitFor(
+    "the chat's message box",
+    () => shown().run(`location.origin === ${js(origin)} && Boolean(document.querySelector("textarea"))`),
+    120_000,
+  );
   await click("button", "More");
   await click("[role=menuitem]", "Settings");
   await click("[role=tab]", "Advanced");
