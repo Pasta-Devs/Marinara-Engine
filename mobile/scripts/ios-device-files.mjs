@@ -69,11 +69,14 @@ const scratch = mkdtempSync(join(tmpdir(), "ios-device-files-"));
 const sleep = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const say = (/** @type {string} */ text) => console.log(`[ios-files] ${text}`);
 const round = (/** @type {number} */ value) => Math.round(value * 10) / 10;
-/** @param {string} command @param {string[]} args @param {NodeJS.ProcessEnv} [env] @returns {Promise<string>} */
+/**
+ * What a command prints. When it fails, the error has what it printed until then, as `stdout`.
+ * @param {string} command @param {string[]} args @param {NodeJS.ProcessEnv} [env] @returns {Promise<string>}
+ */
 const sh = (command, args, env = process.env) =>
   new Promise((resolve, reject) => {
     execFile(command, args, { encoding: "utf8", timeout: 180_000, maxBuffer: 64e6, env }, (error, stdout) =>
-      error ? reject(error) : resolve(stdout.trim()),
+      error ? reject(Object.assign(error, { stdout })) : resolve(stdout.trim()),
     );
   });
 const simctl = (/** @type {string[]} */ ...args) => sh("xcrun", ["simctl", ...args]);
@@ -823,6 +826,8 @@ if (!values.mac) {
   const keepSafari = async () => {
     const device = String(values.device);
     const files = ["png", "txt", "log"].map((type) => join(out, `ios-files-safari.${type}`));
+    say("  the end of what the site saw, for Safari:");
+    for (const line of seen.filter((line) => /safari/i.test(line)).slice(-20)) say(`    ${line}`);
     writeFileSync(files[1], `${seen.join("\n")}\n`);
     const failure = (/** @type {Error} */ error) => String(error.message).slice(0, 500);
     say(`  the screen: ${await simctl("io", device, "screenshot", files[0]).then(() => files[0], failure)}`);
@@ -831,9 +836,11 @@ if (!values.mac) {
       'process == "MobileSafari" OR process BEGINSWITH "com.apple.WebKit" OR ' +
       '(process == "runningboardd" AND (eventMessage CONTAINS "mobilesafari" OR eventMessage CONTAINS "WebKit"))';
     const options = ["--last", "4m", "--info", "--style", "compact", "--predicate", ofSafari];
-    writeFileSync(files[2], await simctl("spawn", device, "log", "show", ...options).catch(failure));
-    say(`  what the site saw: ${files[1]}, and Safari's log: ${files[2]}. The end of the first, for Safari:`);
-    for (const line of seen.filter((line) => /safari/i.test(line)).slice(-20)) say(`    ${line}`);
+    const log = await simctl("spawn", device, "log", "show", ...options).catch(
+      (/** @type {Error & { stdout: string }} */ error) => `${error.stdout}\n${failure(error)}`,
+    );
+    writeFileSync(files[2], log);
+    say(`  all that the site saw: ${files[1]}, and Safari's log: ${files[2]}`);
   };
   await send();
   /** @type {Promise<unknown>} */
@@ -850,7 +857,7 @@ if (!values.mac) {
     },
     120_000,
   ).catch(async (error) => {
-    await keepSafari();
+    await keepSafari().catch((problem) => say(`  could not keep all of it: ${problem.message}`));
     throw error;
   });
   // A send that is still under way would open Safari again, over the app of the next check.
