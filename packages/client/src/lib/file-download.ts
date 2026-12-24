@@ -47,7 +47,7 @@ function triggerBrowserDownload(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
 }
 
-function isIosDevice(): boolean {
+export function isIosDevice(): boolean {
   return (
     typeof navigator !== "undefined" &&
     isIosWebKitBrowser(navigator.userAgent, navigator.platform, navigator.maxTouchPoints)
