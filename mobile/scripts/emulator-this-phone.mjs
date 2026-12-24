@@ -536,8 +536,8 @@ await part("a tap starts the Engine on this phone, and the next launch goes stra
   note(js(again));
   assert.equal(again.error + again.formError + again.address, "", "Change server shows no error");
   assert.deepEqual([again.view, again.back, keyboard()], ["box", true, false], "the box, without the keyboard");
-  // The app opened the box, and nobody has touched the page yet. Android hears of the box's entry in the page's history
-  // a moment after it shows.
+  // The app opened the box, and nobody has touched the page yet. The web view tells the app of the box's entry in the
+  // page's history a moment after it shows.
   await sleep(1_000);
   pressBack();
   await waitFor("Back to show the start button", async () => (await choices()).view === "start", 10_000);

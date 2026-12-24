@@ -103,7 +103,7 @@ public class HostPlugin extends Plugin {
     private volatile String reason;
     /** Whether the person asked for another Engine while the one on this phone was theirs: the screen opens its box. */
     private volatile boolean change;
-    /** Whether the Engine's page is on its way to BLANK, for changeEngine(). UI thread. */
+    /** Whether the Engine's page was asked to leave for BLANK (changeEngine()), also when the person then stayed. UI thread. */
     private boolean leaving;
     /** The same for the Engine on this phone: whether the screen starts it by itself, and why it is not running. */
     private volatile boolean autoStart;
@@ -515,11 +515,12 @@ public class HostPlugin extends Plugin {
 
     /**
      * Whether Back has a page to go to. On the connect screen the entry before counts even when the page made its own
-     * without a tap, which canGoBack() leaves out: the app opened the connect box, and Back closes it.
+     * without a tap, which canGoBack() leaves out: the app opened the connect box, and Back closes it. The list is right
+     * at once, while canGoBackOrForward(-1) at times still says no when the web view reports the new entry.
      */
     private boolean canGoBack() {
         WebView webView = getBridge().getWebView();
-        return onHost ? webView.canGoBack() : webView.canGoBackOrForward(-1);
+        return onHost ? webView.canGoBack() : webView.copyBackForwardList().getCurrentIndex() > 0;
     }
 
     /**
@@ -929,12 +930,9 @@ public class HostPlugin extends Plugin {
         @Override
         public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
             super.doUpdateVisitedHistory(view, url, isReload);
-            if (leaving) {
-                leaving = false;
-                if (BLANK.equals(url)) {
-                    showConnectScreen(null);
-                    return;
-                }
+            if (leaving && BLANK.equals(url)) {
+                showConnectScreen(null);
+                return;
             }
             if (resetHistory && sameOrigin(Uri.parse(url), onHost ? engine() : getBridge().getLocalUrl())) {
                 // The first page after a switch starts the history, so Back from it leaves the app.
