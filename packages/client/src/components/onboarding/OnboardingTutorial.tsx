@@ -743,6 +743,9 @@ function OnboardingTutorialInner() {
     spotlightRects.find(
       (rect) => rect.target === currentStep.target || rect.target === getStandInTarget(currentStep.target),
     ) ?? null;
+  const bookmarksHighlighted = targetRect?.target === "home-bookmarks";
+  // The bookmarks open inside Home, under the card, so the card steps aside, and lets Tab go to them, until they close.
+  const bookmarksOpen = bookmarksHighlighted && targetRect.expanded;
 
   // Documentation-language picker (final step)
   const { data: docsLanguageStatus } = useDocsLanguage();
@@ -764,7 +767,7 @@ function OnboardingTutorialInner() {
     docsLanguageStatus?.configured || !uiMatchedDocsLanguage ? activeDocsLanguage : uiMatchedDocsLanguage;
   const effectiveDocsLanguagePick = docsLanguagePick ?? suggestedDocsLanguage;
 
-  useDialogFocusScope(!modal, cardRef, undefined, undefined, "[data-chat-floating-panel]");
+  useDialogFocusScope(!modal, cardRef, undefined, undefined, "[data-chat-floating-panel]", undefined, !bookmarksOpen);
 
   /**
    * Commit the picked docs language when the tour completes via "Get Started".
@@ -925,7 +928,6 @@ function OnboardingTutorialInner() {
   const centeredCardMaxHeight = Math.max(0, getViewportHeight() - centeredTopOffset - 16);
   const cardMargin = getPhoneCardMargin(phoneLayout ? spotlightRects : []);
   const menuHighlighted = targetRect?.target === "topbar-more";
-  const bookmarksHighlighted = targetRect?.target === "home-bookmarks";
   // The phone's bookmark button is at the left of Home's tabs, where an unflipped Mari points.
   const flipSprite = !bookmarksHighlighted && spriteFlipFor(currentStep, tourSidebar, sidebarSide);
   const dialogLabel = resolveTourStepTitle(currentStep, localizeUi, localize);
@@ -963,8 +965,7 @@ function OnboardingTutorialInner() {
         "mari-chrome-token-scope pointer-events-none fixed inset-0",
         // The menu the tour says to tap opens over the card. On iOS both stack on the page itself, by these layers.
         phoneLayout || menuHighlighted ? "z-[calc(var(--mari-layer-shell-overlay)-1)]" : "z-(--mari-layer-popup)",
-        // The bookmarks open inside Home, under the card, so the card steps aside until they close.
-        bookmarksHighlighted && targetRect.expanded && "invisible",
+        bookmarksOpen && "invisible",
       )}
     >
       {/* Pulsing highlight rings around the current target elements */}

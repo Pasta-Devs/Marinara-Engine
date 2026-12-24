@@ -13712,6 +13712,13 @@ for (const sidebarSide of ["right", "left"] as const) {
     for (const name of ["Documentation", "Tutorial", "FAQ", "Widgets"]) {
       await bookmarks.getByRole("button", { name, exact: true }).click({ trial: true });
     }
+    // A tablet can have a keyboard: Tab goes on to the bookmarks, past Home's tabs, while the card is away.
+    await page.locator('[data-tour="home-bookmarks"]').focus();
+    const tab = testInfo.project.name === "mobile-webkit" ? "Alt+Tab" : "Tab";
+    await expect(async () => {
+      await page.keyboard.press(tab);
+      expect(await bookmarks.evaluate((menu) => menu.contains(document.activeElement))).toBe(true);
+    }).toPass({ intervals: [50], timeout: 5_000 });
     await page.locator('[data-tour="home-bookmarks"]').click();
     await expect(bookmarks).toHaveCount(0);
     await expect(card).toBeVisible();
