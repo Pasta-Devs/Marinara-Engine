@@ -169,9 +169,15 @@ final class DeviceFilesPlugin implements CoreLink.Receiver {
                 return;
             }
             if (listener && op.equals("sockets")) {
-                moved = false;
-                lastCall = 0;
-                answer(from, invitation.get().put("id", id).toString(), null, false);
+                String invited = invitation.get().put("id", id).toString();
+                // What the last page's socket brought is in the queue by now, and runs before this as that page's calls do.
+                // What this page's socket brings, and what became of it, starts after.
+                QUEUE.execute(() -> {
+                    moved = false;
+                    lastCall = 0;
+                    lastFailure = null;
+                    answer(from, invited, null, false);
+                });
                 return;
             }
             if (listener && op.equals("moved")) {

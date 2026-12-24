@@ -45,7 +45,7 @@ import org.json.JSONObject;
  *   on over the web view's listener.
  * A connection that fails the first gets an empty 403, whatever was wrong. One that fails another is closed without a
  * word, and so is one that says anything before the secret or sends a message larger than its channel allows. A new
- * secret ends the sockets that the one before let in.
+ * secret ends the sockets that the one before let in: after invite() nothing of theirs reaches a channel any more.
  *
  * <p>Its life. CoreView opens one for each of its web views before that loads the page, on a port the system picks, and
  * closes it with the web view.
@@ -225,10 +225,13 @@ final class CoreSockets {
                 send("open");
                 for (;;) {
                     byte[] message = message(channel.most, false);
-                    // Read before the socket was ended: nothing of the last page's may come after the next one's hello.
-                    if (!has(this, channel)) return;
-                    if (text) channel.receiver.receive(this, new String(message, StandardCharsets.UTF_8), null);
-                    else channel.receiver.receive(this, null, message);
+                    String said = text ? new String(message, StandardCharsets.UTF_8) : null;
+                    // Under the server's lock, which invite() holds too: once that has answered, nothing more of the last
+                    // page's reaches a channel. A Receiver only queues what it is handed.
+                    synchronized (CoreSockets.this) {
+                        if (!has(this, channel)) return;
+                        channel.receiver.receive(this, said, text ? null : message);
+                    }
                 }
             } catch (IOException | RuntimeException | OutOfMemoryError e) {
                 // The other side left, said what no core says, or sent more than the app's memory has room for.

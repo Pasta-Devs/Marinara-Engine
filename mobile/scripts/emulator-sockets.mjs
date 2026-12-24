@@ -3,6 +3,7 @@
 // from outside the app. Every connection here is made on the device by adb's shell user, as another app would make it,
 // with the handshake and the frames written by hand. No npm dependencies.
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import { connect } from "node:net";
 import { adb, PACKAGE, sleep, waitFor } from "./emulator-kit.mjs";
 
@@ -40,8 +41,9 @@ async function knock({ path = "/files", headers, first = Buffer.alloc(0) }) {
   const socket = connect(RAW_PORT, "127.0.0.1");
   socket.on("data", (part) => (heard.all += part.toString("latin1")));
   socket.on("close", () => (heard.closed = true));
+  // Rejects when the connection fails.
+  await once(socket, "connect", { signal: AbortSignal.timeout(10_000) });
   socket.on("error", () => undefined);
-  await new Promise((resolve) => socket.once("connect", () => resolve(undefined)));
   socket.write(`GET ${path} HTTP/1.1\r\n${headers.join("\r\n")}\r\n\r\n`);
   await waitFor("the handshake's answer", async () => heard.closed || heard.all.includes("\r\n\r\n"), 10_000);
   socket.write(first);
@@ -125,16 +127,22 @@ export async function strangers(invite) {
     "a ping before the secret": Buffer.concat([frame(PING, ""), shown]),
     "a frame that says it is 1 GiB, before the secret": frame(TEXT, "", { length: 2 ** 30 }),
   };
-  const tries = await Promise.all([
-    ...Object.entries(refused).map(async ([what, ask]) => {
+  // One lot after the other: the app keeps 16 connections that have not shown the secret, and closes the oldest for more.
+  const tries = await Promise.all(
+    Object.entries(refused).map(async ([what, ask]) => {
       const one = await knock({ ...ask, first: shown });
+      await waitFor(`the end of ${what}`, async () => one.heard.closed, 10_000);
       return { what, one, line: "HTTP/1.1 403 Forbidden" };
     }),
-    ...Object.entries(closed).map(async ([what, first]) => {
-      const one = await knock({ headers: right, first });
-      return { what, one, line: "HTTP/1.1 101 Switching Protocols" };
-    }),
-  ]);
+  );
+  tries.push(
+    ...(await Promise.all(
+      Object.entries(closed).map(async ([what, first]) => {
+        const one = await knock({ headers: right, first });
+        return { what, one, line: "HTTP/1.1 101 Switching Protocols" };
+      }),
+    )),
+  );
   await sleep(SILENT_MS);
   for (const { what, one, line } of tries) {
     answers[what] = one.said();

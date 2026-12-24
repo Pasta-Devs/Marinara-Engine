@@ -17,7 +17,8 @@
 // - the HTTP: every request in flight fails as a dropped connection does (UND_ERR_SOCKET). None is sent again, since
 //   the provider may have had it;
 // - the files: the call in flight is not lost and not made twice. The app says whether it ran (`moved` in
-//   device-files.mjs), and only one that did not run, or a read, is made again over the page's path.
+//   device-files.mjs), and only one that did not run, or a read, is made again over the page's path. Later calls wait
+//   for that, so they still take effect in the order they were made.
 import { openAppFiles } from "./device-files.mjs";
 import { createHostHttp } from "../connect/host-http.mjs";
 
@@ -129,19 +130,31 @@ export async function filesOverSocket(socket, page) {
     // It closed before its first call.
     return page;
   }
+  /** The last call over the page, which the next one waits for. @type {Promise<unknown>} */
+  let last = Promise.resolve();
+  /** @param {() => Promise<any>} work */
+  const inTurn = (work) => {
+    const done = last.then(work);
+    last = done.catch(() => undefined);
+    return done;
+  };
   /** @param {string} op @returns {(...args: any[]) => Promise<any>} */
   const call =
     (op) =>
     async (...args) => {
+      const overPage = () => /** @type {any} */ (page)[op](...args);
+      if (over === page) return inTurn(overPage);
       try {
         return await over[op](...args);
       } catch (error) {
         const { unanswered } = /** @type {{ unanswered?: number }} */ (error);
         if (unanswered === undefined) throw error;
         over = page;
-        // Rejects as the call did, when it ran and was refused.
-        if ((await page.moved(unanswered)) && !READS.has(op)) return;
-        return /** @type {any} */ (page)[op](...args);
+        return inTurn(async () => {
+          // Rejects as the call did, when it ran and was refused.
+          if ((await page.moved(unanswered)) && !READS.has(op)) return;
+          return overPage();
+        });
       }
     };
   return {

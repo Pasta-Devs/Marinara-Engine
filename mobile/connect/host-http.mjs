@@ -159,18 +159,24 @@ function halfOf(channel) {
 
 /**
  * The app's HTTP for this page, or an error when the page has none (another origin, or a frame).
- * @param {{ text?: boolean, channel?: Channel }} [options] text: base64 even where the channel could carry
- *   ArrayBuffers; channel: a socket in place of the web view's object. When it closes, every request and lookup that
- *   waits fails, and so does every later one.
+ * @param {{ text?: boolean, channel?: Channel }} [options] text: base64 even where the web view's object could carry
+ *   ArrayBuffers; channel: a socket in place of that object, for bytes only. When it closes, every request and lookup
+ *   that waits fails, and so does every later one.
  * @returns {HostHttp}
  */
 export function createHostHttp({ text = false, channel } = {}) {
   const used = channel ?? OWN;
   if (!used || (!channel && window.top !== window)) throw new Error("The app's HTTP is not available on this page");
+  // A piece as base64 is larger than the app takes in one message of a socket's (CoreSockets.java).
+  if (text && channel) throw new Error("A socket carries bytes as they are");
   const half = halfOf(used);
   return {
     async resolve(hostname) {
-      await half.open();
+      try {
+        await half.open();
+      } catch (error) {
+        throw failure({ message: /** @type {Error} */ (error).message, code: "EAI_AGAIN" });
+      }
       const id = half.newId();
       return new Promise((resolve, reject) => {
         half.listeners.set(id, (message) => {

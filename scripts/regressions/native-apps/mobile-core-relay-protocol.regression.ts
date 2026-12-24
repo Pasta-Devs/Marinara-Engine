@@ -1159,6 +1159,47 @@ await runNamedCases([
     },
   },
   {
+    name: "a file call made while the one a closing socket cut off is settled takes effect after it",
+    run: async () => {
+      const { filesOverSocket } = await androidSockets();
+      const messages: Array<(event: Any) => void> = [];
+      const closes: Array<(event: Any) => void> = [];
+      const socket = {
+        postMessage(message: string | ArrayBuffer) {
+          // The write is a frame of bytes, which never gets its answer.
+          if (typeof message !== "string") return queueMicrotask(() => closes.forEach((listener) => listener({})));
+          const { id } = JSON.parse(message);
+          queueMicrotask(() =>
+            messages.forEach((listener) => listener({ data: JSON.stringify({ id, buffers: true }) })),
+          );
+        },
+        addEventListener: (type: string, listener: (event: Any) => void) =>
+          void (type === "close" ? closes : messages).push(listener),
+      };
+      const overPage: string[] = [];
+      const said = deferred<boolean>();
+      const page = {
+        moved: () => said.promise,
+        write: async (path: string) => {
+          await pause(5);
+          overPage.push(`write ${path}`);
+        },
+        rename: async (from: string, to: string) => void overPage.push(`rename ${from} ${to}`),
+        remove: async (path: string) => void overPage.push(`remove ${path}`),
+      };
+      const files = (await filesOverSocket(socket, page as Any)) as Any;
+      const write = files.write("a.json", bytesOf(10));
+      await pause(5);
+      const rename = files.rename("a.json", "b.json");
+      const remove = files.remove("c.json");
+      await pause(5);
+      assert.deepEqual(overPage, [], "nothing goes over the page before the app has said what became of the write");
+      said.resolve(false);
+      await Promise.all([write, rename, remove]);
+      assert.deepEqual(overPage, ["write a.json", "rename a.json b.json", "remove c.json"]);
+    },
+  },
+  {
     name: "a closing socket fails the HTTP's requests and lookups as a broken connection does, and the page sends the next",
     run: async () => {
       const { httpOverSocket } = await androidSockets();
@@ -1212,6 +1253,19 @@ await runNamedCases([
       await http.resolve("next.made.up");
       assert.deepEqual(overPage, ["http://made.up/next", "next.made.up"]);
       assert.equal(sent.filter(({ t }) => t === "request").length, 2);
+
+      // A socket that closes before the app has answered its hello.
+      const { createHostHttp } = await import("../../../mobile/connect/host-http.mjs");
+      const early: Array<() => void> = [];
+      const silent = {
+        postMessage: () => undefined,
+        addEventListener: (type: string, listener: (event: Any) => void) =>
+          void (type === "close" && early.push(() => listener({}))),
+      };
+      const first = createHostHttp({ channel: silent }).resolve("made.up");
+      early.forEach((close) => close());
+      await assert.rejects(first, (error: Any) => error.code === "EAI_AGAIN", "a lookup that waits for the hello");
+      assert.throws(() => createHostHttp({ channel: silent, text: true }), /carries bytes/u);
     },
   },
   {

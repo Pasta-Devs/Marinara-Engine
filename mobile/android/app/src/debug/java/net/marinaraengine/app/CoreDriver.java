@@ -50,7 +50,8 @@ import org.json.JSONObject;
  *                                                                    with a body of `bytes` zeros when given
  * {"cmd":"flush"}  {"cmd":"stats"}  {"cmd":"killRenderer"}  {"cmd":"clock"}
  * {"cmd":"hold", "ms"}  {"cmd":"posts", "ms"}   ChannelProbe's, to measure waits with
- * {"cmd":"endSockets"}      ends the sockets of the core that runs, as when they break
+ * {"cmd":"endSockets", "pause"}   ends the sockets of the core that runs, as when they break; with `pause`, right after
+ *                                 the core was asked to flush as on a pause
  * </pre>
  *
  * Every request goes through CoreRelay, as the interface's will.
@@ -137,7 +138,10 @@ final class CoreDriver {
                     break;
                 case "endSockets":
                     // A new secret, which nobody hears of, ends the sockets that the last one let in.
-                    onMain(() -> CoreEntry.activity.core().invite());
+                    onMain(() -> {
+                        if (command.optBoolean("pause")) CoreEntry.activity.core().pause();
+                        return CoreEntry.activity.core().invite();
+                    });
                     writeLine(out, new JSONObject());
                     break;
                 default:

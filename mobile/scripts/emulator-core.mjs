@@ -23,8 +23,9 @@
 //   screen in front;
 // - Home: the flush on pause, and how long the page runs after; a change, Home, then am kill, and again with am
 //   force-stop: the change is there after the next start; the renderer ended: the core answers again;
-// - the sockets ended while changes are made and a reply streams: what was in flight fails, every change that was
-//   answered is there once, and the core goes on over the web view's listeners without a new start;
+// - the sockets ended while changes are made and a reply streams: what was in flight fails but a flush, which is asked
+//   again, every change that was answered is there once, and the core goes on over the web view's listeners without a
+//   new start;
 // - 20 starts in a row, each ending the core before it, in one process of the app;
 // - a second start; base64 text in place of ArrayBuffers: the same bodies and the streamed reply;
 // - the checks' page (check.html): a hello with another version refused with both named; the injected object takes a
@@ -894,7 +895,8 @@ if (SOCKETS) {
     })();
     await waitFor("changes", () => changes.length >= 3, 30_000, 5);
     await sleep(Math.random() * 60);
-    await driver({ cmd: "endSockets" });
+    const { now: endedOnDevice } = await driver({ cmd: "clock" });
+    await driver({ cmd: "endSockets", pause: true });
     ended = true;
     const endedAt = Date.now();
     await changing;
@@ -911,6 +913,12 @@ if (SOCKETS) {
       else assert.ok(found.length <= 1, `a change that failed (${error}) was not made twice`);
     }
     assert.ok(reply.trailer?.error ?? reply.head.error, "the reply in flight failed");
+    // As the app pauses or ends: the core still has its saves, so the flush is asked of it again.
+    const paused = await waitFor("the flush asked as the sockets ended", async () => {
+      const one = await state();
+      return one.lastFlushStartedAt >= endedOnDevice && one.lastFlushMs !== -1 && one;
+    });
+    assert.ok(paused.lastFlushMs >= 0, `a flush outlives the socket it went over (${paused.lastFlushError})`);
     // At most the change in flight, and the next when it came before the core had said hello again.
     assert.ok(failed.length <= 2, `the changes went on (${failed.length} of ${changes.length} failed)`);
     await onRoad("after the sockets ended", "listener");
@@ -918,11 +926,12 @@ if (SOCKETS) {
       changes: changes.length,
       failed: failed.map(({ name, error }) => ({ error, there: books.some((book) => book.name === name) })),
       reply: reply.trailer?.error ?? reply.head.error,
+      flushMs: paused.lastFlushMs,
       providerSawEndMs: /** @type {number} */ (call.closedAt) - endedAt,
     });
     note(
       `round ${round + 1}: ${changes.length} changes, ${failed.length} failed (${failed.map((one) => one.error).join("; ") || "none"}); ` +
-        `the reply: ${ends.at(-1)?.reply}`,
+        `the reply: ${ends.at(-1)?.reply}; a flush asked just before took ${paused.lastFlushMs} ms`,
     );
     // The changes are on disk, as files of the app's own.
     const last = changes.filter((change) => change.id).at(-1);

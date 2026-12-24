@@ -42,7 +42,8 @@ import org.json.JSONObject;
  * hello came last is the one this class works with, "the page" below whichever road it came over. A page that goes away
  * (a reload, its renderer ending, the activity ending) fails every exchange it had, and a version that differs from this
  * class's is refused with both versions named. So does a socket that breaks: the core then says hello again over the
- * listener, and requests made meanwhile wait for it.
+ * listener, and requests made meanwhile wait for it. So do flushes, those on their way over the socket too, since the
+ * core still has the saves they ask for.
  *
  * <p>What the rest of the app gets: request() sends one HTTP request to the core and returns its Exchange, whose head
  * comes with awaitHead() and whose body is an InputStream read piece by piece; cancel() leaves it. flush() completes
@@ -119,7 +120,7 @@ final class CoreRelay implements CoreLink.Receiver {
     private final StateListener listener;
     private final Map<Integer, Exchange> exchanges = new ConcurrentHashMap<>();
     /** Flushes and stats asked of the page and not answered yet, by id. */
-    private final Map<Integer, CompletableFuture<JSONObject>> asked = new ConcurrentHashMap<>();
+    private final Map<Integer, Question> asked = new ConcurrentHashMap<>();
     private final AtomicInteger lastId = new AtomicInteger();
     private final AtomicLong held = new AtomicLong();
     private final AtomicLong peakHeld = new AtomicLong();
@@ -128,6 +129,10 @@ final class CoreRelay implements CoreLink.Receiver {
     private volatile CoreLink page;
     /** Why the page cannot be worked with: its version differs. On `own`. */
     private String mismatch;
+    /** Whether the page's socket has closed and the page is yet to say hello over the listener. On `own`. */
+    private boolean returning;
+    /** The flushes and stats that wait for that hello. On `own`. */
+    private final List<Question> waitingForHello = new ArrayList<>();
     private volatile String state = "starting";
     private volatile String reason;
     private volatile boolean closed;
@@ -185,7 +190,8 @@ final class CoreRelay implements CoreLink.Receiver {
 
     /**
      * Asks the page to write every pending save. Completes with null once it has, with the storage's error when it
-     * refused one, or exceptionally when there is no page or it went away first.
+     * refused one, or exceptionally when there is no page or it went away first. When only its socket broke, it is asked
+     * again over the listener.
      */
     CompletableFuture<String> flush() {
         return ask("flush").thenApply(answer -> answer.isNull("error") ? null : answer.optString("error"));
@@ -264,7 +270,11 @@ final class CoreRelay implements CoreLink.Receiver {
     @Override
     public void gone(CoreLink from) {
         own.execute(() -> {
-            if (from.equals(page)) dropPage("The Engine's core page went away or loaded again");
+            if (!from.equals(page)) return;
+            waitingForHello.addAll(asked.values());
+            asked.clear();
+            returning = true;
+            dropPage("The Engine's core page went away or loaded again");
         });
     }
 
@@ -297,8 +307,8 @@ final class CoreRelay implements CoreLink.Receiver {
             case "stats": {
                 // A flush the page made on its own (hidden, unloaded) has no id.
                 if (data.has("id")) {
-                    CompletableFuture<JSONObject> waiting = asked.remove(data.optInt("id"));
-                    if (waiting != null) waiting.complete(data);
+                    Question waiting = asked.remove(data.optInt("id"));
+                    if (waiting != null) waiting.answer.complete(data);
                 }
                 return;
             }
@@ -351,6 +361,7 @@ final class CoreRelay implements CoreLink.Receiver {
         own.execute(() -> {
             dropPage(why);
             for (Exchange exchange : new ArrayList<>(exchanges.values())) exchange.fail(new IOException(why));
+            askAgain();
             uploads.shutdownNow();
         });
     }
@@ -377,11 +388,21 @@ final class CoreRelay implements CoreLink.Receiver {
                 ": the app and its core page come from different builds";
             setState("failed", mismatch);
             for (Exchange exchange : new ArrayList<>(exchanges.values())) exchange.fail(new IOException(mismatch));
+            askAgain();
             return;
         }
         mismatch = null;
         // Requests that waited for a page go to this one.
         for (Exchange exchange : new ArrayList<>(exchanges.values())) send(exchange);
+        askAgain();
+    }
+
+    /** The page is back, or will not come: what waited for its hello is asked now, or fails. On `own`. */
+    private void askAgain() {
+        returning = false;
+        List<Question> again = new ArrayList<>(waitingForHello);
+        waitingForHello.clear();
+        for (Question question : again) put(question);
     }
 
     private void dropPage(String why) {
@@ -390,7 +411,7 @@ final class CoreRelay implements CoreLink.Receiver {
         for (Exchange exchange : new ArrayList<>(exchanges.values())) {
             if (exchange.page != null) exchange.fail(new IOException(why));
         }
-        for (CompletableFuture<JSONObject> waiting : asked.values()) waiting.completeExceptionally(new IOException(why));
+        for (Question waiting : asked.values()) waiting.answer.completeExceptionally(new IOException(why));
         asked.clear();
     }
 
@@ -446,22 +467,40 @@ final class CoreRelay implements CoreLink.Receiver {
         }
     }
 
+    /** A flush or stats, asked of the page. */
+    private static final class Question {
+
+        final String type;
+        final CompletableFuture<JSONObject> answer = new CompletableFuture<>();
+
+        Question(String type) {
+            this.type = type;
+        }
+    }
+
     private CompletableFuture<JSONObject> ask(String type) {
-        CompletableFuture<JSONObject> answer = new CompletableFuture<>();
+        Question question = new Question(type);
+        own.execute(() -> put(question));
+        return question.answer;
+    }
+
+    /** Sends the page a question, or keeps it while the page is to say hello again. On `own`. */
+    private void put(Question question) {
+        if (returning) {
+            waitingForHello.add(question);
+            return;
+        }
+        if (page == null || mismatch != null) {
+            question.answer.completeExceptionally(new IOException(mismatch != null ? mismatch : "No Engine core page is open"));
+            return;
+        }
         int id = nextId();
-        own.execute(() -> {
-            if (page == null || mismatch != null) {
-                answer.completeExceptionally(new IOException(mismatch != null ? mismatch : "No Engine core page is open"));
-                return;
-            }
-            asked.put(id, answer);
-            try {
-                post(new JSONObject().put("t", type).put("id", id));
-            } catch (JSONException ignored) {
-                // A string and a number always go into JSON.
-            }
-        });
-        return answer;
+        asked.put(id, question);
+        try {
+            post(new JSONObject().put("t", question.type).put("id", id));
+        } catch (JSONException ignored) {
+            // A string and a number always go into JSON.
+        }
     }
 
     /** An id from 1 to 2^31 - 1 that no exchange in flight has. */

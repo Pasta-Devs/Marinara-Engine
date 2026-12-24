@@ -22,7 +22,10 @@ abstract class CoreLink {
 
     /** What a channel does with the core's messages, whichever road brings them. */
     interface Receiver {
-        /** A message of the core's: `text`, or `bytes` when that is null. Any thread, in the order they were sent. */
+        /**
+         * A message of the core's: `text`, or `bytes` when that is null. Any thread, in the order they were sent. It only
+         * queues the message, since a socket hands it over under its server's lock.
+         */
         void receive(CoreLink from, String text, byte[] bytes);
 
         /** `from` has closed and brings nothing more. Only a socket says so. Any thread. */
