@@ -17,6 +17,7 @@ import {
   workspacePathAccessPolicy,
 } from "../services/professor-mari/workspace-change-review.service.js";
 import { getBubblewrapRuntimeStatus } from "./bubblewrap-runtime.js";
+import { MACOS_SANDBOX_MACH_SERVICES } from "./macos-sandbox-services.js";
 import { nodeProgram, nodeProgramFiles, type NodeProgram } from "./process.js";
 import { getDataDir, getFileStorageDir } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
@@ -880,14 +881,17 @@ export async function buildMacosWorkspaceShellProfile(
   // workspace. Under bubblewrap the PID namespace ends every process with the command, and her file tools never run
   // beside a command, so Linux keeps links.
   const symlinkRule = "(deny file-write-create (vnode-type SYMLINK))";
+  // Signalling is kept to processes of this same sandbox: a command may stop the children it started, but may not
+  // reach a process running outside the sandbox. Stop still ends the run from the server process (see
+  // killSandboxedProcessTree), which is outside the sandbox and unaffected by this rule.
   const processRules = allowChildProcesses
-    ? `(allow process*)\n(allow signal)`
+    ? `(allow process*)\n(allow signal (target same-sandbox))`
     : `(allow process-exec (literal ${sandboxLiteral(executable)}))\n(allow process-info* (target self))\n(allow signal (target self))`;
   return `(version 1)
 (deny default)
 ${processRules}
 (allow sysctl-read)
-(allow mach-lookup)
+${MACOS_SANDBOX_MACH_SERVICES}
 (allow ipc-posix*)
 (allow file-read-metadata)
 (allow file-read*
