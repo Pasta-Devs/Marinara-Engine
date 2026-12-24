@@ -125,6 +125,11 @@ final class RequestBody {
 /// that ended meanwhile. When the flush fails or the page goes first, the exchange fails, as one in flight does. A
 /// changing request that fails or is cancelled is flushed too, with nothing waiting for it.
 ///
+/// A refused write. The page says what the storage refused once, at the first flush after it, and not whose write it was.
+/// So whichever flush that is (one of the above, the app's or the page's own), every changing request open at that moment
+/// fails at its end, also one whose own flush goes through; one that starts later does not. The cost: while the storage
+/// refuses writes, a change that was written may be called not saved.
+///
 /// Memory. Of a request's body the core gets a piece of at most 1 MiB when it asks. Of an answer this class asks for
 /// ANSWER_WINDOW pieces of at most 64 KiB and for more only as the sink takes them, so no more than 1 MiB of one answer
 /// is on its way in the app. A file takes a piece once it is written. A page takes it at once: WebKit offers no way to
@@ -202,22 +207,6 @@ final class CoreRelay: CorePlugin {
     /// Asks the page to write every pending save, and says what the storage refused, or nil once all is written. With
     /// `closing` the core then closes, which also writes what it keeps for a moment on its own, and answers nothing more.
     func flush(closing: Bool = false, _ done: @escaping (String?) -> Void) {
-        write(closing: closing) { [self] error in
-            if let error { keepRefusal(error) }
-            done(error)
-        }
-    }
-
-    /// Keeps what the storage refused for the answer of every change in flight: the page does not say whose write it was.
-    /// ponytail: a change that began while a refused flush was on its way may be told it failed though it was written, until
-    /// the page names the requests whose writes were refused (#11489).
-    private func keepRefusal(_ error: String) {
-        for exchange in exchanges.values where exchange.changes && exchange.sent {
-            exchange.refused = exchange.refused ?? error
-        }
-    }
-
-    private func write(closing: Bool = false, _ done: @escaping (String?) -> Void) {
         ask("flush", closing ? ["close": true] : [:]) { answer in
             done(answer == nil ? "The Engine's core page went away" : answer?["error"] as? String)
         }
@@ -337,12 +326,12 @@ final class CoreRelay: CorePlugin {
             if state != "starting" { onState?() }
             return
         case "flushed", "stats":
-            if let id {
-                asked.removeValue(forKey: id)?(data)
-            } else if type == "flushed", let error = data["error"] as? String {
-                // A flush the page made on its own (hidden, unloaded) has no id, and nobody else hears what it was refused.
-                keepRefusal(error)
+            if type == "flushed", let error = data["error"] as? String {
+                // Whoever asked for the flush, it is for every change in flight: the page does not say whose write it was.
+                for exchange in exchanges.values where exchange.changes { exchange.refused = exchange.refused ?? error }
             }
+            // A flush the page made on its own (hidden, unloaded) has no id.
+            if let id { asked.removeValue(forKey: id)?(data) }
             return
         default:
             break
@@ -420,7 +409,7 @@ final class CoreRelay: CorePlugin {
         changedSince = false
         let covered = unsaved
         unsaved = []
-        write { [self] error in
+        flush { [self] error in
             flushing = false
             for exchange in covered {
                 if let error = error ?? exchange.refused { exchange.fail("The Engine's core could not write the change: \(error)") } else { exchange.finish() }
@@ -446,9 +435,8 @@ final class CoreRelay: CorePlugin {
         fileprivate var waits = false
         fileprivate var sentAt = 0.0
         fileprivate private(set) var done = false
-        /// What the storage refused a flush of the app's or of the page's own while this change was in flight. The core
-        /// names a refused file change once and does not make it again, so the answer has to say it too, also when the
-        /// next flush goes through.
+        /// What the storage refused, as any flush heard while this change was in flight. The core does not make a refused
+        /// file change again, so the exchange fails with it, also when its own flush goes through.
         fileprivate var refused: String?
 
         private static var made: UInt64 = 0

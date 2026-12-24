@@ -57,6 +57,11 @@ import org.json.JSONObject;
  * every answer that ended meanwhile. When the flush fails or the page goes first, the exchange fails, as one in flight
  * does. A changing request that fails or is cancelled is flushed too, with nothing waiting for it.
  *
+ * <p>A refused write. The page says what the storage refused once, at the first flush after it, and not whose write it
+ * was. So whichever flush that is (one of the above, the app's or the page's own), every changing request open at that
+ * moment fails at its end, also one whose own flush goes through; one that starts later does not. The cost: while the
+ * storage refuses writes, a change that was written may be called not saved.
+ *
  * <p>Memory. A request's body is read from its InputStream only when the page asks for pieces (the page asks for 4 of
  * at most 1 MiB at a time), so at most those 4 pieces are on their way. Of an answer this class asks the page for
  * ANSWER_WINDOW pieces of at most 64 KiB at first and for more only as the caller takes them, so it never holds more
@@ -237,8 +242,6 @@ final class CoreRelay implements CoreLink.Receiver {
                     if (failure != null) {
                         Throwable cause = failure instanceof CompletionException && failure.getCause() != null ? failure.getCause() : failure;
                         why = cause instanceof IOException ? (IOException) cause : new IOException(cause);
-                    } else if (error != null) {
-                        why = new IOException("The Engine's core could not write the change: " + error);
                     }
                     for (Exchange exchange : covered) exchange.saved(why);
                     if ((changedSince || !unsaved.isEmpty()) && !closed) changed();
@@ -301,6 +304,11 @@ final class CoreRelay implements CoreLink.Receiver {
                 return;
             case "flushed":
             case "stats": {
+                if (type.equals("flushed") && !data.isNull("error")) {
+                    // Whoever asked for the flush, it is for every change in flight: the page does not say whose write
+                    // it was.
+                    for (Exchange exchange : exchanges.values()) exchange.refused(data.optString("error"));
+                }
                 // A flush the page made on its own (hidden, unloaded) has no id.
                 if (data.has("id")) {
                     Question waiting = asked.remove(data.optInt("id"));
@@ -560,6 +568,11 @@ final class CoreRelay implements CoreLink.Receiver {
         private volatile boolean ended;
         private volatile boolean saved;
         private IOException failure;
+        /**
+         * What the storage refused, as any flush heard while this change was in flight. The core does not make a refused
+         * file change again, so the exchange fails with it, also when its own flush goes through. On `own`.
+         */
+        private String refused;
         /** Answer pieces asked for and not received. On `own`. */
         private int owed;
         /** Answer pieces taken since the last pull. Guarded by this. */
@@ -681,8 +694,14 @@ final class CoreRelay implements CoreLink.Receiver {
             changed();
         }
 
-        /** The flush that covers this change has ended; `why` is null when it wrote it. On `own`. */
+        /** A flush said that the storage refused a write. A request that is yet to go to the page has written nothing. */
+        private void refused(String error) {
+            if (changes && page != null && refused == null) refused = error;
+        }
+
+        /** The flush that covers this change has ended; `why` is null unless the page went first. On `own`. */
         private void saved(IOException why) {
+            if (why == null && refused != null) why = new IOException("The Engine's core could not write the change: " + refused);
             if (why != null) {
                 fail(why);
                 return;
