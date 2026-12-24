@@ -18,6 +18,7 @@ import { elevenLabsHeaders, nanoGptHeaders, openAiHeaders, optionalBearerHeaders
 import { openAiVoiceUrl } from "../../utils/openai-voice-url.js";
 import { logger } from "../../lib/logger.js";
 import { isRefusedFetch } from "../decision/system-one.client.js";
+import { errorMessageWithReason } from "../../utils/error-reason.js";
 import { pcm16ToWav } from "../../utils/wav.js";
 
 // OpenAI built-in voices used as fallback when the provider has no /audio/voices endpoint
@@ -596,10 +597,10 @@ export async function fetchAllElevenLabsVoiceOptions(baseUrl: string, apiKey: st
   if (successfulResults.length === 0) {
     const errors = results
       .filter((result): result is PromiseRejectedResult => result.status === "rejected")
-      .map((result) => (result.reason instanceof Error ? result.reason.message : String(result.reason)));
+      .map((result) => errorMessageWithReason(result.reason, String(result.reason)));
     throw new Error(
       errors.length > 0
-        ? `ElevenLabs voice discovery failed: ${errors.join("; ")}`
+        ? `ElevenLabs voice discovery failed: ${[...new Set(errors)].join("; ")}`
         : "ElevenLabs voice discovery failed",
     );
   }

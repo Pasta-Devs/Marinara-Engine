@@ -11,6 +11,7 @@ import {
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { logger } from "../lib/logger.js";
+import { errorMessageWithReason } from "../utils/error-reason.js";
 import { AudioGenerationConfigurationError, generateAudioAsset } from "../services/audio/generative-audio.service.js";
 import {
   checkVoiceServerReachable,
@@ -131,7 +132,7 @@ export async function ttsRoutes(app: FastifyInstance) {
       if (nanoGpt || (cfg.source === "elevenlabs" && cfg.apiKey)) {
         return reply.status(502).send({
           error: `Could not load ${nanoGpt ? "NanoGPT" : "ElevenLabs"} voices. Check the connection and try again.`,
-          detail: error instanceof Error ? error.message : "Unknown provider error",
+          detail: errorMessageWithReason(error, "Unknown provider error"),
         });
       }
       return fallbackVoices(cfg.source);
@@ -162,7 +163,7 @@ export async function ttsRoutes(app: FastifyInstance) {
       logger.warn(error, "TTS model discovery failed for source %s", cfg.source);
       return reply.status(502).send({
         error: "Could not load ElevenLabs models. Check the connection and try again.",
-        detail: error instanceof Error ? error.message : "Unknown provider error",
+        detail: errorMessageWithReason(error, "Unknown provider error"),
       });
     }
   });

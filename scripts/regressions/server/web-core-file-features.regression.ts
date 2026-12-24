@@ -65,6 +65,12 @@ const frames: object[] = [];
 /** How long the core let the app wait for each of that model's answers. */
 const modelWaits: Array<{ headers: number; idle: number }> = [];
 const MODEL = { host: "model.test", address: "192.0.2.1" };
+/** A computer at home that iOS keeps the app from, and what the iPhone app's HTTP says then. */
+const AT_HOME = {
+  host: "192.168.1.50:11434",
+  code: "EHOSTUNREACH",
+  message: "Marinara Engine may not reach devices on your local network. Allow it in Settings, and try again.",
+};
 /** The app's HTTP: no internet but that model. */
 const http = {
   async resolve(hostname: string) {
@@ -84,6 +90,9 @@ const http = {
         reachedAddress: MODEL.address,
         body: new Blob([answer]).stream(),
       };
+    }
+    if (new URL(request.url).host === AT_HOME.host) {
+      throw Object.assign(new Error(AT_HOME.message), { code: AT_HOME.code });
     }
     throw Object.assign(new Error(`connect ENETUNREACH ${new URL(request.url).host}`), { code: "ENETUNREACH" });
   },
@@ -277,6 +286,32 @@ try {
         assert.deepEqual(await limitsOf(started.core), chosen);
         assert.equal(await modelWait(), chosen.chat);
         const removed = await ask(started.core, "DELETE", `/api/connections/${connection.json.id}`);
+        assert.ok(removed.status < 300, removed.text);
+      },
+    },
+    {
+      name: "a connection test and a model list give the app's own reason, and name this device rather than a server",
+      run: async () => {
+        const { core } = started!;
+        const connection = await ask(core, "POST", "/api/connections/", {
+          name: "Model at home",
+          provider: "custom",
+          baseUrl: `http://${AT_HOME.host}/v1`,
+          model: "home-model",
+        });
+        assert.equal(connection.status, 200, connection.text);
+        const route = `/api/connections/${connection.json.id}`;
+        const tested = await ask(core, "POST", `${route}/test`, {});
+        assert.equal(tested.json?.message, `Connection failed: fetch failed: ${AT_HOME.message}`, tested.text);
+        const models = await ask(core, "GET", `${route}/models`);
+        assert.equal(models.status, 502, models.text);
+        assert.deepEqual(models.json, {
+          error:
+            `Failed to fetch models: fetch failed: ${AT_HOME.message.replace(/\.$/u, "")} (${AT_HOME.code}). ` +
+            "The connection is made from this device; check that the provider is reachable from it.",
+          unreachable: true,
+        });
+        const removed = await ask(core, "DELETE", route);
         assert.ok(removed.status < 300, removed.text);
       },
     },
