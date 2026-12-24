@@ -1,10 +1,11 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { closeSync, existsSync, openSync, realpathSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { getBubblewrapRuntimeStatus } from "./bubblewrap-runtime.js";
+import { ELECTRON_LOCKDOWN_SOURCE } from "./electron-node-lockdown.js";
 import { MACOS_SANDBOX_MACH_SERVICES } from "./macos-sandbox-services.js";
 import { nodeProgram, nodeProgramFiles, type NodeProgram } from "./process.js";
 
@@ -142,14 +143,21 @@ export async function spawnSandboxedPersonalExtension(): Promise<SandboxedPerson
   const outputPath = join(sandboxDir, "output.jsonl");
   const heartbeatPath = join(sandboxDir, "heartbeat");
   const errorPath = join(sandboxDir, "runner-error.log");
-  await copyFile(RUNNER_SOURCE, runnerPath);
+  const program = nodeProgram();
+  // On the desktop app's Node the runner first sheds the app's own bindings and archive support, which Node's
+  // --permission flag does not cover, before any extension code loads - the same source the data-transform runner
+  // uses. Plain Node has neither, so it gets the runner unchanged.
+  if (program.electron) {
+    await writeFile(runnerPath, ELECTRON_LOCKDOWN_SOURCE + (await readFile(RUNNER_SOURCE, "utf8")), { mode: 0o600 });
+  } else {
+    await copyFile(RUNNER_SOURCE, runnerPath);
+  }
   await Promise.all([
     writeFile(inputPath, "", { mode: 0o600 }),
     writeFile(outputPath, "", { mode: 0o600 }),
     writeFile(heartbeatPath, "", { mode: 0o600 }),
     writeFile(errorPath, "", { mode: 0o600 }),
   ]);
-  const program = nodeProgram();
   const environment: NodeJS.ProcessEnv = {
     LANG: process.env.LANG ?? "C",
     LC_ALL: process.env.LC_ALL ?? "C",

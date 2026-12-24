@@ -194,6 +194,10 @@ assert.match(sandboxSource, /linux-bubblewrap/u);
 // cannot reach a service that would act on its behalf outside the sandbox.
 assert.doesNotMatch(sandboxSource, /\(allow mach-lookup\)/u, "no blanket mach-lookup in the extension profile");
 assert.match(sandboxSource, /MACOS_SANDBOX_MACH_SERVICES/u, "the extension profile uses the shared named-service list");
+// On the desktop app's Node the runner first sheds the app's own bindings (which act outside the sandbox) before any
+// extension code loads, using the same shared source as the data-transform runner; plain Node gets the runner unchanged.
+assert.match(sandboxSource, /ELECTRON_LOCKDOWN_SOURCE/u);
+assert.match(sandboxSource, /program\.electron[\s\S]{0,200}ELECTRON_LOCKDOWN_SOURCE/u);
 
 assert.match(professorMariSource, /Never claim to approve, enable, or run an extension/u);
 assert.doesNotMatch(professorMariSource, /personal_extension\.approve|personal_extension\.enable/u);
