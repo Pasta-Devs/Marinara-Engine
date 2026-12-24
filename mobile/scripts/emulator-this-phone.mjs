@@ -16,7 +16,8 @@
 // - back to the phone; the renderer ended three times in a row; a start that fails, then the other Engine and back; a
 //   WebView that is too old;
 // - the release build: an adb extra starts nothing, the button reaches Home, and so does the next launch. Its core's
-//   channels go over sockets (CoreSockets.java). It has no driver. The emulator's Android opens every app's web views to DevTools; a phone's keeps a release build's shut.
+//   channels go over sockets (CoreSockets.java). It has no driver. The emulator's Android opens every app's web views to
+//   DevTools; a phone's keeps a release build's shut.
 // The times come from an emulator on a PC processor: they compare runs with each other, not a phone's speed.
 // It prints a line per check and writes this-phone.json, the pages' console and screenshots to --out.
 import assert from "node:assert/strict";
