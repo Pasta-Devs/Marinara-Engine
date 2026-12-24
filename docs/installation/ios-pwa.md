@@ -6,7 +6,7 @@ Use Marinara Engine on an iPhone or iPad. Apple does not let the Marinara server
 
 1. Install and start Marinara on a computer, home server or Android phone (see the list below). Keep it running.
 2. Set a login on that computer. See [Remote Access](../REMOTE_ACCESS.md#option-1-login-recommended).
-3. In Marinara on that computer, go to **Settings → Advanced → Access**. Under **Open on a phone or tablet**, you see the address and a QR code of it. If it shows no address, [find the address yourself](#find-the-address-yourself).
+3. In Marinara on that computer, go to **Settings → Advanced → Access**. Under **Open on a phone or tablet**, you see the address and a QR code of it. If it shows no address, see [Find the address yourself](#find-the-address-yourself) below.
 4. On your iPhone or iPad, scan the QR code with the camera, or open **Safari** and go to the address.
 
 Do not use `127.0.0.1` on your iPhone or iPad. That address means the iPhone itself.
@@ -25,7 +25,7 @@ The server can run on:
 Before you start: the server must be running and allow your device in, usually with a login. See [Remote Access](../REMOTE_ACCESS.md).
 
 1. Put the server device and your iPhone or iPad on the same network, such as your home Wi-Fi. To connect from elsewhere, use Tailscale, a free tool that links your devices in a private network over the internet.
-2. In Marinara on the server device, go to **Settings → Advanced → Access**. Under **Open on a phone or tablet**, you see the address, for example `http://192.168.1.42:7860`, and a QR code of it. If there are several addresses, pick the one for the network your iPhone or iPad uses. If it shows no address, [find the address yourself](#find-the-address-yourself).
+2. In Marinara on the server device, go to **Settings → Advanced → Access**. Under **Open on a phone or tablet**, you see the address, for example `http://192.168.1.42:7860`, and a QR code of it. If there are several addresses, pick the one for the network your iPhone or iPad uses. If it shows no address, see [Find the address yourself](#find-the-address-yourself) below.
 3. On your iPhone or iPad, scan the QR code with the camera, or open **Safari** and go to the address.
 4. The Marinara home screen loads.
 
