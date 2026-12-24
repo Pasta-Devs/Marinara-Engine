@@ -58,6 +58,15 @@ export type DataFolder = keyof typeof DATA_FOLDERS;
 /** The folders a backup copies, in the order it copies them. */
 export const BACKUP_FOLDERS: readonly string[] = Object.values(BACKED_UP_FOLDERS);
 
+const WRITER_LEASE_FOLDER = /^\.writer-lease(?:\.(?:stale|released)-[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})?$/u;
+
+/**
+ * Whether an entry directly in the storage folder is the store's writer lease or a leftover of one: writer-lease.ts
+ * renames a lease before it deletes it, and a process killed in between leaves the renamed folder (#11486). It says
+ * which process held the store, so no backup takes it.
+ */
+export const isWriterLeaseFolder = (name: string) => WRITER_LEASE_FOLDER.test(name);
+
 /** `folder` inside the data folder `root`, with `parts` below it. Joins the same parts `join` was given before. */
 export function dataPath(root: string, folder: DataFolder, ...parts: string[]): string {
   return join(root, ...DATA_FOLDERS[folder].split("/"), ...parts);

@@ -10,12 +10,11 @@ import { tmpdir } from "node:os";
 import { pipeline } from "node:stream/promises";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
-import { STORAGE_WRITER_LEASE_FILENAME } from "../../db/file-backed-store.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { buildBackupRestoreNotes } from "../../services/backup/profile-archive-rules.js";
 import { isTemporaryFile, renameWithRetry } from "../atomic-write.js";
 import { isMessageIndexCacheFile } from "../message-index-cache.js";
-import { DATA_FOLDERS } from "../data-layout.js";
+import { DATA_FOLDERS, isWriterLeaseFolder } from "../data-layout.js";
 import { flushDirectory, flushFile } from "../durable-file.js";
 import { isMissing } from "../folder-file-store.js";
 import { getBackupsRoot, hardenPrivateBackupTree, PRIVATE_DIRECTORY_MODE } from "./backups-folder.js";
@@ -180,7 +179,7 @@ export async function createBackupFolder(db: DB, backupName: string): Promise<st
       if (existsSync(src)) {
         // The writer lease is per-process runtime state (owner.json, plus a live socket on Docker and
         // Termux that cp cannot copy); a restored copy blocks startup on another host (#6083).
-        const ofThisProcess = (path: string) => path === STORAGE_WRITER_LEASE_FILENAME || isMessageIndexCacheFile(path);
+        const ofThisProcess = (path: string) => isWriterLeaseFolder(path) || isMessageIndexCacheFile(path);
         await copyDataFolder(
           src,
           join(backupDir, dirName),
