@@ -1,7 +1,7 @@
 // The server of a package made for the phone tests (#11270). A computer loads this file as it is, and
 // scripts/build-package-phone-server.mjs makes the phone's from it (../phone-package.ts installs both). Between them its
 // routes use what a real package's server uses: Node's built-ins, a file beside the server, zod and nanoid, values kept
-// across awaits, the Engine's chat lock, the package's own files and the Engine's own API.
+// across awaits, the Engine's chat lock, the package's own files, a table of its own and the Engine's own API.
 import { AsyncLocalStorage, AsyncResource } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
@@ -15,6 +15,15 @@ import { z } from "zod";
 const here = dirname(fileURLToPath(import.meta.url));
 const caller = new AsyncLocalStorage();
 const askedSchema = z.object({ chatId: z.string().min(1), label: z.string(), url: z.string().optional() });
+// What fileTable() makes (packages/server/src/db/file-schema.ts), which a real package bundles its own copy of.
+const columns = {
+  id: { kind: "file-column", key: "id", name: "id", primary: true },
+  body: { kind: "file-column", key: "body", name: "body", primary: false },
+};
+const notes = {
+  ...columns,
+  [Symbol.for("marinara:file-table")]: { name: "phone_package_notes", columns, uniqueConstraints: [] },
+};
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function* threeTimes() {
@@ -29,6 +38,8 @@ export async function activate({ api, app, package: installed }) {
   const events = [];
   const { persistence } = api.runtime;
   const madeAtActivation = new AsyncResource("PHONE_PACKAGE");
+  // The case that runs this on a computer has no database.
+  await app.db?._fileStore.registerTables([notes]);
 
   /** Holds the chat's lock across a timer, a request, a file's read and a loop, then writes to the chat it holds. */
   const holdLock = (chatId, url) => async () => {
@@ -87,6 +98,14 @@ export async function activate({ api, app, package: installed }) {
         handler: async (request) => {
           await api.files.append("journal.txt", `${(await request.json()).line}\n`, { private: true });
           return (await api.files.readText("journal.txt")).split("\n").slice(0, -1);
+        },
+      },
+      {
+        method: "POST",
+        path: "/notes",
+        handler: async (request) => {
+          await app.db.insert(notes).values(await request.json());
+          return app.db.select().from(notes);
         },
       },
       {

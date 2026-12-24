@@ -9,6 +9,7 @@ packages/server/src/middleware/android-local-auth.ts
 packages/server/src/middleware/basic-auth.ts
 packages/server/src/middleware/privileged-gate.ts
 packages/server/src/platform/abort-listener.ts
+packages/server/src/platform/adopted-file.ts
 packages/server/src/platform/archive.ts
 packages/server/src/platform/async-context.ts
 packages/server/src/platform/atomic-write.ts
