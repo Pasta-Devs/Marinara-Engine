@@ -6,8 +6,24 @@ import { scrubSecretText } from "../lib/log-redaction.js";
 const FETCH_FAILURES = new Set(["fetch failed", "terminated"]);
 /** The longest reason shown: a certificate for other names can list hundreds of them. */
 const MAX_REASON_LENGTH = 300;
+/**
+ * A request header's value that fetch refuses to send. Node's fetch quotes the value whole, and so does Safari, which
+ * runs the core on an iPhone; Chromium and Node's http name no value.
+ */
+const REFUSED_HEADER_VALUE =
+  /Headers\.\w+: ".*" is an invalid header value|Header '[^']*' has invalid value: |'Headers': Invalid value|Invalid character in header content/su;
+const REFUSED_HEADER_TEXT =
+  "A request header holds a character it cannot carry, often a line break pasted with an API key or a custom header. Paste the key or the header again.";
 /** The two messages in which Android's HTTP library (OkHttp) quotes what the server sent. */
 const QUOTED_ANSWER = /(Unexpected status line|expected chunk size and optional extensions)\b.*/u;
+
+/** Whether a request was never sent because the value of one of its headers was refused. */
+export function isRefusedHeaderValue(err: unknown): boolean {
+  return err instanceof Error && REFUSED_HEADER_VALUE.test(err.message);
+}
+
+/** An error's own message, without the header value it may quote: that value is often the API key. */
+const messageOf = (err: Error) => (isRefusedHeaderValue(err) ? REFUSED_HEADER_TEXT : err.message);
 
 /**
  * Why a fetch failed, for the person to read, or null when the message already says all there is. Only the causes of
@@ -29,9 +45,9 @@ export function fetchFailureReason(err: unknown): string | null {
 
 /** An error's message with its reason, for a test or a list that the person asked for. */
 export function errorMessageWithReason(err: unknown, fallback = "Unknown error"): string {
-  if (!(err instanceof Error)) return fallback;
+  if (!(err instanceof Error)) return scrubSecretText(fallback);
   const reason = fetchFailureReason(err);
-  return reason ? `${err.message}: ${reason}` : err.message;
+  return scrubSecretText(reason ? `${messageOf(err)}: ${reason}` : messageOf(err));
 }
 
 /**
@@ -47,5 +63,10 @@ export function errorMessageWithCause(err: unknown, timeoutMs?: number): string 
   if (timeoutMs && headersTimedOut) {
     return `The provider didn't start replying within ${timeoutMs / 1000} seconds. If your model needs longer, raise the Text generation timeout in Settings > Advanced > Request timeouts.`;
   }
-  return err.cause instanceof Error ? `${err.message}: ${err.cause.message}` : err.message;
+  // Under fetch's own failure the refused header is one of the reply's, which Safari quotes too: that cause is left out.
+  const cause =
+    err.cause instanceof Error && !(FETCH_FAILURES.has(err.message) && isRefusedHeaderValue(err.cause))
+      ? `: ${messageOf(err.cause)}`
+      : "";
+  return scrubSecretText(`${messageOf(err)}${cause}`);
 }

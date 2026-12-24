@@ -12,7 +12,7 @@ import { z } from "zod";
 import type { DB } from "../db/connection.js";
 import { isSttLocalUrlsEnabled } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
-import { decryptApiKey, encryptApiKey } from "../utils/crypto.js";
+import { cleanApiKey, decryptApiKey, encryptApiKey } from "../utils/crypto.js";
 import { safeFetch } from "../utils/security.js";
 import { pcm16ToWav } from "../utils/wav.js";
 import { createAppSettingsStorage } from "./storage/app-settings.storage.js";
@@ -56,7 +56,7 @@ export function saveSpeechToTextConfig(db: DB, input: SpeechToTextConfig): Promi
   // One write at a time, so a save sending the mask cannot put back a key a newer save replaced.
   const run = configWrites.then(async () => {
     const existing = await readStoredConfig(db);
-    const apiKey = input.apiKey === TTS_API_KEY_MASK ? existing.apiKey : encryptApiKey(input.apiKey.trim());
+    const apiKey = input.apiKey === TTS_API_KEY_MASK ? existing.apiKey : encryptApiKey(cleanApiKey(input.apiKey));
     await createAppSettingsStorage(db).set(SPEECH_TO_TEXT_SETTINGS_KEY, JSON.stringify({ ...input, apiKey }));
   });
   configWrites = run.catch(() => undefined);

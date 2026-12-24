@@ -93,6 +93,20 @@ try {
     await new Promise<void>((resolve) => notHttp.close(() => resolve()));
   }
 
+  // A key that no header can carry: nothing was sent, so the provider is not called unreachable, and the key is not quoted.
+  const refusedKey = await discoverQuietly({
+    ...(await storage.getWithKey(row.id))!,
+    apiKey: "sk-madeupfirsthalf\nmadeupsecondhalf",
+  });
+  if (refusedKey.ok) throw new Error("a header with a line break must not be sent");
+  assert.equal(refusedKey.unreachable, false);
+  assert.equal(refusedKey.blocked, false);
+  assert.equal(
+    refusedKey.error,
+    "Failed to fetch models: A request header holds a character it cannot carry, often a line break pasted with an " +
+      "API key or a custom header. Paste the key or the header again.",
+  );
+
   // A provider that answers with its own failure keeps that status as data for the background readers, and the
   // route body stays as it was: no internal field leaks to the client.
   const rateLimited = createServer((_request, response) => {

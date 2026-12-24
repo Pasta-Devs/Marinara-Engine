@@ -2,6 +2,7 @@ import { chatSettingsDrawer, drawerToggle, openChatSettings } from "./chat-setti
 import { expect, test } from "@playwright/test";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { readFileSync } from "node:fs";
+import { chooseOption } from "./select-field.js";
 import { mockLoopbackAccess, seedUIState } from "./ui-state-fixture.js";
 
 test.use({ serviceWorkers: "block" });
@@ -53,6 +54,8 @@ for (const language of ["en", "es"]) {
         json: {
           loopbackOnly: true,
           host: "127.0.0.1",
+          phoneOrigins: [],
+          docker: false,
           basicAuth: false,
           loginSource: null,
           loginUser: null,
@@ -153,6 +156,69 @@ for (const language of ["en", "es"]) {
     }
   });
 }
+
+test("Access shows the address a phone opens and a QR code of it", async ({ page }) => {
+  const [first, second] = ["http://192.168.1.50:7860", "http://10.0.0.5:7860"];
+  let network = true;
+  await page.route("**/api/access/status", (route) =>
+    route.fulfill({
+      json: {
+        loopbackOnly: !network,
+        host: network ? "0.0.0.0" : "127.0.0.1",
+        phoneOrigins: network ? [first, second] : [],
+        docker: false,
+        basicAuth: false,
+        loginSource: null,
+        loginUser: null,
+        adminSecret: false,
+        adminSecretSource: null,
+        adminSecretStored: false,
+        allowlist: false,
+        trustedAuthProxy: false,
+        passwordlessPeers: [],
+        loginKeepsOpen: [],
+        viaProxy: false,
+        needsCurrentPassword: false,
+      },
+    }),
+  );
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: true,
+    rightPanel: "settings",
+    settingsTab: "advanced",
+  });
+  const access = page.locator("#settings-section-access-status");
+  const openAccess = async () => {
+    await page.goto("/");
+    await page.locator(".mari-settings-panel-chrome").locator("#settings-topic-access-status").click();
+    await expect(access.getByText("Open on a phone or tablet", { exact: true })).toBeVisible();
+  };
+  await openAccess();
+  const qr = access.getByRole("img", { name: /^QR code for / });
+  const address = access.locator(".select-all");
+  await expect(address).toHaveText(first);
+  await expect(qr).toHaveAccessibleName(`QR code for ${first}`);
+  const firstCode = await qr.locator("path").getAttribute("d");
+
+  await chooseOption(page, access.getByRole("combobox", { name: "Address", exact: true }), second);
+  await expect(address).toHaveText(second);
+  await expect(qr).toHaveAccessibleName(`QR code for ${second}`);
+  expect(await qr.locator("path").getAttribute("d")).not.toBe(firstCode);
+
+  // No login yet, so the phone is refused and the way out is the form below.
+  await expect(access.getByText("Marinara refuses the phone until you set a login.", { exact: true })).toBeVisible();
+  await access.getByRole("button", { name: "Set it below", exact: true }).click();
+  await expect(access.getByLabel("Username", { exact: true })).toBeFocused();
+
+  // Listening on this computer only: what to do instead of an address.
+  network = false;
+  await openAccess();
+  await expect(access.getByText("Marinara answers only this computer.", { exact: false })).toBeVisible();
+  await expect(access.getByRole("button", { name: "Open the remote access guide", exact: true })).toBeVisible();
+  await expect(qr).toHaveCount(0);
+});
 
 test("Admin Access migrates the saved secret and keeps manual save and clear in Settings", async ({ page }) => {
   const saved: { method: string; value?: string }[] = [];

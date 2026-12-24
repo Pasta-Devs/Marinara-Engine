@@ -136,7 +136,6 @@ packages/server/src/services/llm/providers/google.provider.ts
 packages/server/src/services/memory-recall-embedding.ts
 packages/server/src/services/multiplayer/service.ts
 packages/server/src/services/spotify/game-spotify-music.service.ts
-packages/server/src/services/storage/connection-accounts.storage.ts
 packages/server/src/services/tools/tool-executor.ts
 packages/server/src/utils/crypto.ts
 packages/server/src/utils/sha256.ts

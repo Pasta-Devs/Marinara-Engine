@@ -208,6 +208,8 @@ export async function mockLoopbackAccess(page: Page | BrowserContext) {
       json: {
         loopbackOnly: true,
         host: "127.0.0.1",
+        phoneOrigins: [],
+        docker: false,
         basicAuth: false,
         loginSource: null,
         loginUser: null,
