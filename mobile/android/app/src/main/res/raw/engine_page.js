@@ -65,8 +65,11 @@
       const link = event.composedPath().find((node) => node instanceof HTMLAnchorElement && node.href !== "");
       if (!(link instanceof HTMLAnchorElement)) return;
       remember(link.href, link.getAttribute("download"));
-      // A click that a script made is not trusted. The web view itself opens no such link (HostPlugin.java).
-      if (event.isTrusted && link.href === CHANGE) tell({ type: "change" });
+      if (link.href !== CHANGE) return;
+      // The web view opens no such link (HostPlugin.java), but would first ask about unsaved edits, as the app does.
+      event.preventDefault();
+      // A click that a script made is not trusted.
+      if (event.isTrusted) tell({ type: "change" });
     },
     true,
   );

@@ -536,7 +536,9 @@ await part("a tap starts the Engine on this phone, and the next launch goes stra
   note(js(again));
   assert.equal(again.error + again.formError + again.address, "", "Change server shows no error");
   assert.deepEqual([again.view, again.back, keyboard()], ["box", true, false], "the box, without the keyboard");
-  // The app opened the box, and nobody has touched the page yet.
+  // The app opened the box, and nobody has touched the page yet. Android hears of the box's entry in the page's history
+  // a moment after it shows.
+  await sleep(1_000);
   pressBack();
   await waitFor("Back to show the start button", async () => (await choices()).view === "start", 10_000);
   assert.ok(inFront(), "the app is still in front");
@@ -592,7 +594,24 @@ await part("this phone again while its Engine still runs, then the Engine on the
   assert.equal(await shown().run("location.origin"), INTERFACE, "the page is still there");
   assert.deepEqual(await shown().run("qcTaps"), ["inFrame", "other"], "and both links were tapped");
   assert.ok(inFront(), "no other app came to the front");
-  await shown().run("qcAdded.forEach((one) => one.remove()), true");
+  // A page with unsaved edits asks first, and who stays has a page that still works.
+  await shown().run(`(() => {
+    qcAdded.forEach((one) => one.remove());
+    globalThis.qcEdits = (event) => { event.preventDefault(); event.returnValue = "unsaved"; };
+    addEventListener("beforeunload", qcEdits);
+  })(), true`);
+  // The page answers only once the question has gone.
+  const tapped = tapAt(toBox).catch(() => undefined);
+  const stay = await waitFor(
+    "the question about unsaved edits",
+    () => views().find((one) => /^stay on this page$/i.test(one.name)),
+    30_000,
+    500,
+  );
+  adb("shell", "input", "tap", ...stay.at);
+  await tapped;
+  assert.equal(await shown().run(`fetch("/api/health").then((answer) => answer.status)`), 200, "the page still works");
+  await shown().run(`removeEventListener("beforeunload", qcEdits), true`);
   await typeAndTap(drafts.phone.text, toBox);
   const asked = await choices();
   assert.deepEqual([asked.view, asked.back, asked.formError], ["box", true, ""], "the connect box, as Change server");

@@ -295,21 +295,26 @@ final class ThisPhoneTests: QCTestCase {
         pause(1)
     }
 
-    /// The page's own frame, and another address of the same scheme, lead nowhere.
+    /// A script that goes to the address, a link to another address of the scheme and a tap on a link in a frame lead
+    /// nowhere.
     private func refuseChange(_ origin: String) throws {
         let refused = "Refused to show the connect screen"
         let before = try logged(refused)
         try js(
-            "const frame = document.createElement('iframe'); "
-                + "frame.srcdoc = '<a id=\"top\" href=\"\(change)\" target=\"_top\">x</a><a id=\"self\" href=\"\(change)\">x</a>'; "
-                + "const loaded = new Promise((resolve) => (frame.onload = resolve)); document.body.append(frame); await loaded; "
-                + "frame.contentDocument.getElementById('self').click(); "
-                + "await new Promise((resolve) => setTimeout(resolve, 500)); "
-                + "frame.contentDocument.getElementById('top').click(); "
-                + "await new Promise((resolve) => setTimeout(resolve, 500)); frame.remove(); "
-                + "const other = document.createElement('a'); other.href = '\(change)?now'; other.click(); "
+            "const other = document.createElement('a'); other.href = '\(change)?now'; other.click(); "
                 + "await new Promise((resolve) => setTimeout(resolve, 500)); location.href = '\(change)'; return true")
-        try waitFor("the app to refuse all four", timeout: 15) { try logged(refused) == before + 4 }
+        try waitFor("the app to refuse the script and the other address", timeout: 15) { try logged(refused) == before + 2 }
+        try js(
+            "const frame = document.createElement('iframe'); frame.id = 'qc-frame'; "
+                + "frame.srcdoc = '<a href=\"\(change)\" target=\"_top\">In a frame</a>'; frame.style.cssText = "
+                + "'position: fixed; top: 160px; left: 0; width: 240px; height: 90px; z-index: 2147483647; background: #fff'; "
+                + "const loaded = new Promise((resolve) => (frame.onload = resolve)); document.body.append(frame); await loaded; "
+                + "frame.contentDocument.querySelector('a').style.cssText = 'display: block; height: 70px'; return true")
+        let link = app.webViews.links["In a frame"]
+        XCTAssertTrue(link.waitForExistence(timeout: 15), "the frame's link")
+        link.tap()
+        try waitFor("the app to refuse the frame", timeout: 15) { try logged(refused) == before + 3 }
+        try js("document.getElementById('qc-frame').remove(); return true")
         XCTAssertTrue(try enginePage(origin), "the Engine's page is still in front")
         XCTAssertEqual(app.state, .runningForeground, "no other app came to the front")
     }

@@ -87,6 +87,7 @@ public class HostPlugin extends Plugin {
      */
     private static final String PAGE_SCHEME = "marinara-engine-app";
 
+    private static final String BLANK = "about:blank";
     private static final String PREFERENCES = "host";
     private static final String ADDRESS = "address";
     /** Whether the Engine chosen last, which had answered, is the one on this phone. The address stays beside it. */
@@ -102,6 +103,8 @@ public class HostPlugin extends Plugin {
     private volatile String reason;
     /** Whether the person asked for another Engine while the one on this phone was theirs: the screen opens its box. */
     private volatile boolean change;
+    /** Whether the Engine's page is on its way to BLANK, for changeEngine(). UI thread. */
+    private boolean leaving;
     /** The same for the Engine on this phone: whether the screen starts it by itself, and why it is not running. */
     private volatile boolean autoStart;
     private volatile String phoneReason;
@@ -177,7 +180,7 @@ public class HostPlugin extends Plugin {
 
     @Override
     protected void handleOnNewIntent(Intent intent) {
-        if (ACTION_CHANGE_SERVER.equals(intent.getAction())) showConnectScreen(null);
+        if (ACTION_CHANGE_SERVER.equals(intent.getAction())) changeEngine();
     }
 
     @Override
@@ -472,6 +475,7 @@ public class HostPlugin extends Plugin {
      * the Engine on this phone shows, any reason is that it stopped.
      */
     void showConnectScreen(String why) {
+        leaving = false;
         leaveStart();
         boolean onPhone = onThisPhone();
         reason = onPhone ? null : why;
@@ -495,9 +499,18 @@ public class HostPlugin extends Plugin {
         });
     }
 
-    /** The Engine's page asks for another Engine: what Change server does, and nothing else. UI thread. */
+    /**
+     * The person asks for another Engine: Change server, or the link in the Engine's page. The page leaves first, as when
+     * a browser goes to another one, while the app still answers it: it saves what it has not yet, and with unsaved edits
+     * the web view asks whether to stay. Then nothing has changed. UI thread.
+     */
     void changeEngine() {
-        if (onHost) showConnectScreen(null);
+        if (!onHost) {
+            showConnectScreen(null);
+            return;
+        }
+        leaving = true;
+        getBridge().getWebView().loadUrl(BLANK);
     }
 
     /**
@@ -916,6 +929,13 @@ public class HostPlugin extends Plugin {
         @Override
         public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
             super.doUpdateVisitedHistory(view, url, isReload);
+            if (leaving) {
+                leaving = false;
+                if (BLANK.equals(url)) {
+                    showConnectScreen(null);
+                    return;
+                }
+            }
             if (resetHistory && sameOrigin(Uri.parse(url), onHost ? engine() : getBridge().getLocalUrl())) {
                 // The first page after a switch starts the history, so Back from it leaves the app.
                 resetHistory = false;

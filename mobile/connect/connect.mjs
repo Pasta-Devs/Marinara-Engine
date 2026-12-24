@@ -94,11 +94,22 @@ function fit() {
   // A page pinched larger shows less of itself, and its room stays.
   const height = seen ? Math.round(seen.height * seen.scale) : window.innerHeight;
   page.style.setProperty("--height", `${height}px`);
-  page.dataset.room =
-    height < 230 ? "row" : height < 480 && page.clientWidth >= 480 ? "columns" : height < 400 ? "short" : "whole";
+  const rooms =
+    height < 230
+      ? ["row"]
+      : height < 480 && page.clientWidth >= 480
+        ? ["columns"]
+        : height < 400
+          ? ["short"]
+          : ["whole"];
+  // Over a keyboard an error may need the room of what nobody reads while typing.
+  if (rooms[0] === "whole" && document.activeElement === input) rooms.push("typing", "short");
   // The phone's own text size may ask for more than any of these has. Then everything stands in one column that scrolls.
-  const main = find("main");
-  if (main.scrollHeight > height) page.dataset.room = "scroll";
+  const room = rooms.find((one) => {
+    page.dataset.room = one;
+    return find("main").scrollHeight <= height;
+  });
+  if (!room) page.dataset.room = "scroll";
   // iOS moves the page to show the field before it hears that the field has moved.
   else if (page.clientHeight > height) scrollTo(0, 0);
   // The logo has what everything else leaves, which may be next to nothing.

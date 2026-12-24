@@ -82,6 +82,8 @@ const SCREENS: Record<string, Screen> = {
   "iphone-568x320": { width: 568, height: 320, top: 0, right: 0, bottom: 0, keyboard: 206 },
   "android-640x360": { width: 640, height: 360, top: 24, right: 48, bottom: 0, keyboard: 200 },
   "iphone-390x844": { width: 390, height: 844, top: 47, right: 0, bottom: 34, keyboard: 336 },
+  // As the simulator tells them.
+  "iphone-402x874": { width: 402, height: 874, top: 62, right: 0, bottom: 34, keyboard: 369 },
   "ipad-768x1024": { width: 768, height: 1024, top: 24, right: 0, bottom: 20, keyboard: 320 },
   "ipad-1024x768": { width: 1024, height: 768, top: 24, right: 0, bottom: 20, keyboard: 410 },
 };
@@ -311,6 +313,8 @@ const measure = (page: Page, edges: Omit<Screen, "width" | "height" | "keyboard"
       const main = document.querySelector("main")!;
       const height = scrolls ? document.documentElement.scrollHeight : window.visualViewport!.height;
       const wrong: string[] = [];
+      // An iPhone's page is longer than what the keyboard leaves of it, so this one would not scroll here.
+      if (!scrolls && document.documentElement.dataset.room === "scroll") wrong.push("the page is laid out to scroll");
       scrollTo(50, 5000);
       if (scrollX || (scrollY && !scrolls)) wrong.push(`the page scrolls by ${scrollX}, ${scrollY}`);
       scrollTo(0, 0);

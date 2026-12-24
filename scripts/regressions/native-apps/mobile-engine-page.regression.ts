@@ -239,7 +239,8 @@ await runNamedCases([
       const asked = (href: string, isTrusted: boolean, options = {}) => {
         const { sent, listeners, HTMLAnchorElement } = loadPage(options);
         const link = new HTMLAnchorElement(href, null);
-        listeners.get("window:click")?.({ composedPath: () => [{}, link, {}], isTrusted });
+        const event = { composedPath: () => [{}, link, {}], isTrusted, preventDefault: () => {} };
+        listeners.get("window:click")?.(event);
         return sent.filter((message) => message.type !== "page");
       };
       assert.deepEqual(asked(APP_CHANGE_ENGINE_URL, true), [{ type: "change" }]);

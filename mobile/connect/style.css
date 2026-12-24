@@ -438,6 +438,11 @@ form [type="submit"],
   margin-top: 8px;
 }
 
+/* The keyboard is up, and with the last line there would be too little room. */
+[data-room="typing"] #foot {
+  display: none;
+}
+
 /* The keyboard is up: what the typing needs is left. The name goes as well when the box shows. */
 [data-room="short"] main {
   grid-template-rows: 1fr 0 auto auto 1fr 0;
