@@ -32,6 +32,8 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   ['scripts/regressions/launcher/restart-supervisor.regression.ts', 90_000],
   // Four tsx children, each with a 9 s bound so a slow start on a busy runner is not read as a wrong exit code.
   ['scripts/regressions/server/shutdown-deadline.regression.ts', 45_000],
+  // The watcher's own waits, then three server processes with an open store and two starts: about 12 s alone.
+  ['scripts/regressions/server/env-watcher.regression.ts', 90_000],
   // Two provider deadlines (8 s each): a silent getContext and a claim that answers late.
   ['scripts/regressions/scene-package-origin.regression.ts', 60_000],
   // Two slow Decision recall passes (5.5 s each) prove that each has its own time limit.
@@ -110,6 +112,9 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   ['scripts/regressions/advanced-memory/advanced-memory-core.regression.ts', 90_000],
   // Several seeds of every kind of living world stepped a week at a time: 15 s in the pool, 24 s at most.
   ['scripts/regressions/world-living.regression.ts', 90_000],
+  // A store with a wrong message index started, written, closed and started again forty times: about 10 s alone on a
+  // busy Mac, most of it waiting for the disk.
+  ['scripts/regressions/server/message-index-cache.regression.ts', 90_000],
 ]);
 
 export function regressionTimeoutMs(relativePath) {

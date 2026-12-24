@@ -1,4 +1,4 @@
-import { clickTopbarChats, clickTopbarPanel } from "./topbar-navigation.js";
+import { clickTopbarChats, clickTopbarPanel, pressGlobalSearchShortcut } from "./topbar-navigation.js";
 import {
   openConnectionsPanelModel,
   openDefaultsTile,
@@ -24723,6 +24723,51 @@ test("Updates shows the installed channel before checks and after a failed check
   await expect(channel).toHaveAttribute("data-value", "staging");
   await chooseOption(page, channel, "Latest Stable");
   await expect(channel).toHaveAttribute("data-value", "stable");
+});
+
+test("Updates explains the desktop app's own update check instead of offering a channel @desktop-only", async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  await page.route("**/api/updates/**", (route) => {
+    asked.push(new URL(route.request().url()).pathname);
+    return route.fulfill({
+      json: { channel: "staging", currentBranch: "staging", channels: [], installType: "desktop-app" },
+    });
+  });
+  await page.goto("/");
+  await clickTopbarPanel(page, "settings");
+  const panel = page.locator(".mari-settings-panel-chrome");
+  const search = panel.getByRole("searchbox", { name: "Search all settings", exact: true });
+  await search.fill("Restart Server");
+  await expect(panel.locator("#settings-search-results").getByText("Restart Server", { exact: true })).toBeVisible();
+  await search.fill("Release Channel");
+  await expect(panel.locator("#settings-search-results").getByText("No matching settings.")).toBeVisible();
+  await search.fill("");
+
+  await panel.getByRole("tab", { name: "Advanced" }).click();
+  await panel.locator("#settings-topic-updates").click();
+  const section = panel.locator("#settings-section-updates");
+  await expect(section.getByText(/looks for a new version when it starts and once a day, and asks/)).toBeVisible();
+  // The two entries of the app's tray menu, by the names it gives them (desktop/main.mjs).
+  for (const key of ["desktop.tray.checkNow", "desktop.tray.checkForUpdates"] as const) {
+    await expect(section.locator("b").getByText(EN_MESSAGES[key]!, { exact: true })).toBeVisible();
+  }
+  await expect(section.getByText(`v${APP_VERSION}`)).toBeVisible();
+  await expect(section.getByRole("button", { name: "Refresh App", exact: true })).toBeVisible();
+  await expect(section.getByLabel("Release Channel")).toHaveCount(0);
+  await expect(section.getByRole("button", { name: "Check for Updates", exact: true })).toHaveCount(0);
+  await expect(section.getByText(/pre-release tester builds|cannot update itself|Android|Download/)).toHaveCount(0);
+
+  await pressGlobalSearchShortcut(page);
+  const omnibar = page.locator('[data-component="GlobalOmnibar"]');
+  const omnibarSearch = omnibar.getByRole("searchbox", { name: "Search Marinara", exact: true });
+  await expect(omnibarSearch).toBeFocused();
+  // "release" finds the section by its alias, and the channel by its name where there is one.
+  await omnibarSearch.fill("release");
+  await expect(omnibar.locator('[data-result-id="settings-section-detail:updates"]')).toBeVisible();
+  await expect(omnibar.locator('[data-result-id="settings-control:release-channel"]')).toHaveCount(0);
+  expect([...new Set(asked)]).toEqual(["/api/updates/channel"]);
 });
 
 test("clearing Roleplay trackers requires confirmation and Cancel preserves state @desktop-only", async ({

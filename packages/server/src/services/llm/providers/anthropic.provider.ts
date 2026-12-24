@@ -308,6 +308,7 @@ function splitAnthropicSystemMessages(messages: ChatMessage[], model: string, th
     [
       "claude-opus-4-8",
       "claude-opus-5",
+      "claude-haiku-5-5",
       "claude-fable-5",
       "claude-fable-5-1",
       "claude-mythos-5",

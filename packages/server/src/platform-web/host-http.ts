@@ -48,7 +48,8 @@
 // A request that gets no answer rejects with an Error, its `code` one the core already reads where it has one:
 // ECONNREFUSED, ECONNRESET, ENETUNREACH, EHOSTUNREACH, UND_ERR_CONNECT_TIMEOUT (the app's own connect time limit),
 // ENOTFOUND or EAI_AGAIN (`connectTo` null and the name did not resolve), UND_ERR_SOCKET; a TLS failure or anything
-// else has a message and may have no code.
+// else has a message and may have no code. EPERM says that the phone does not let the app send this request (Android
+// 17's local network permission): its message tells the person what to allow.
 //
 // Stopping and the time limits. `signal` aborts when the core no longer wants the request: the caller gave up, a time
 // limit passed, the core refused the answer or stopped reading the body. The app then cancels the native call and
@@ -161,8 +162,14 @@ const NODE_FETCH_HEADERS: Array<[string, string]> = [
 ];
 const NULL_BODY_STATUSES = new Set([101, 103, 204, 205, 304]);
 
-/** Node's fetch's errors: a TypeError with the reason as its cause. */
-const fetchFailed = (cause: unknown) => new TypeError("fetch failed", { cause });
+/**
+ * Node's fetch's errors: a TypeError with the reason as its cause. With EPERM the reason is the message, because many
+ * callers show the message alone.
+ */
+const fetchFailed = (cause: unknown) =>
+  (cause as { code?: unknown } | null)?.code === "EPERM"
+    ? new TypeError((cause as Error).message)
+    : new TypeError("fetch failed", { cause });
 const terminated = (cause: unknown) => new TypeError("terminated", { cause });
 const timedOut = (code: string, message: string) => Object.assign(new Error(message), { name: "TimeoutError", code });
 
@@ -211,13 +218,14 @@ export interface HostExchange {
 
 /**
  * One exchange through the app: its answer as a Response, and the address it reached. The time limits, the caller's
- * signal and a body the caller stops reading all stop the app's request through the signal the app gets.
+ * signal and a body the caller stops reading all stop the app's request through the signal the app gets. `host` is
+ * the app's HTTP, or what answers in its place (OwnServer).
  */
 export async function sendThroughHost(
   exchange: HostExchange,
+  host: Pick<HostHttp, "request"> = readHostHttp(),
 ): Promise<{ response: Response; reachedAddress: string | null }> {
   const { url, parts, connectTo, signal } = exchange;
-  const host = readHostHttp();
   signal?.throwIfAborted();
   const stop = new AbortController();
   const stopped = new Promise<never>((_resolve, reject) =>
@@ -366,14 +374,24 @@ const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 /** How many redirects Node's fetch follows. */
 const MAX_FETCH_REDIRECTS = 20;
 
+/** What answers the requests to one address in place of the app's HTTP: the Engine itself (engine-own-api.ts). */
+export interface OwnServer extends Pick<HostHttp, "request"> {
+  answers(url: URL): boolean;
+}
+
 /**
- * The core's fetch on a phone, in place of the web view's (node/globals.ts): what Node's global fetch does on a
- * computer, through the app's HTTP. Like Node's, it has no address rules and follows redirects itself (up to 20, a 303
- * and a POST's 301 or 302 as GET, the credentials dropped when the origin changes). A URL that is not http: or https:
- * (data:, blob:) and the app's own origin are not outbound: they go to the web view's own fetch, so a request for the
- * core's own files never reaches the app's HTTP, and a redirect into that origin is refused.
+ * What Node's global fetch does on a computer, through the app's HTTP. Like Node's, it has no address rules and follows
+ * redirects itself (up to 20, a 303 and a POST's 301 or 302 as GET, the credentials dropped when the origin changes). A
+ * URL that is not http: or https: (data:, blob:) and the app's own origin are not outbound: they go to the web view's
+ * own fetch, so a request for the core's own files never reaches the app's HTTP, and a redirect into that origin is
+ * refused. `ownServer` gets the requests the caller makes to its address, and what it redirects back to itself, but
+ * never a redirect from another server.
  */
-export const hostFetch: typeof globalThis.fetch = async (input, init) => {
+export async function fetchAsNode(
+  input: string | URL | Request,
+  init: RequestInit | undefined,
+  ownServer?: OwnServer,
+): Promise<Response> {
   const source = input instanceof Request ? input : null;
   const own = page().location;
   let url: URL;
@@ -384,7 +402,8 @@ export const hostFetch: typeof globalThis.fetch = async (input, init) => {
   }
   const outbound = (target: URL) =>
     (target.protocol === "http:" || target.protocol === "https:") && target.origin !== own?.origin;
-  if (!outbound(url)) return page().fetch(input, init);
+  let toOwnServer = ownServer?.answers(url) ?? false;
+  if (!toOwnServer && !outbound(url)) return page().fetch(input, init);
 
   const options: RequestInit = source
     ? {
@@ -399,14 +418,17 @@ export const hostFetch: typeof globalThis.fetch = async (input, init) => {
   const mode = options.redirect ?? "follow";
   const parts = await requestParts(url, options);
   for (let redirects = 0; ; redirects += 1) {
-    const { response } = await sendThroughHost({
-      url,
-      parts,
-      connectTo: null,
-      headersTimeoutMs: NODE_FETCH_TIME_LIMIT_MS,
-      idleTimeoutMs: NODE_FETCH_TIME_LIMIT_MS,
-      signal: options.signal,
-    });
+    const { response } = await sendThroughHost(
+      {
+        url,
+        parts,
+        connectTo: null,
+        headersTimeoutMs: NODE_FETCH_TIME_LIMIT_MS,
+        idleTimeoutMs: NODE_FETCH_TIME_LIMIT_MS,
+        signal: options.signal,
+      },
+      toOwnServer ? ownServer : undefined,
+    );
     const location = response.headers.get("location");
     if (!REDIRECTS.has(response.status) || location === null || mode === "manual") {
       if (redirects > 0) Object.defineProperty(response, "redirected", { value: true });
@@ -424,7 +446,9 @@ export const hostFetch: typeof globalThis.fetch = async (input, init) => {
     if (next.protocol !== "http:" && next.protocol !== "https:") {
       throw fetchFailed(new Error("URL scheme must be a HTTP(S) scheme"));
     }
-    if (!outbound(next)) throw fetchFailed(new Error(`a redirect into the app's own origin, ${next.origin}`));
+    toOwnServer &&= ownServer!.answers(next);
+    if (!toOwnServer && !outbound(next))
+      throw fetchFailed(new Error(`a redirect into the app's own origin, ${next.origin}`));
     const { status } = response;
     if (
       ((status === 301 || status === 302) && parts.method === "POST") ||
@@ -441,4 +465,7 @@ export const hostFetch: typeof globalThis.fetch = async (input, init) => {
     }
     url = next;
   }
-};
+}
+
+/** The core's fetch on a phone, in place of the web view's (node/globals.ts). */
+export const hostFetch: typeof globalThis.fetch = (input, init) => fetchAsNode(input, init);

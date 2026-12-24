@@ -1,5 +1,7 @@
 import type { SVGProps } from "react";
 
+// Ported code: Font Awesome Free (see scripts/ported-sources.json)
+
 type TrackerPanelIconProps = SVGProps<SVGSVGElement> & {
   size?: number | string;
 };

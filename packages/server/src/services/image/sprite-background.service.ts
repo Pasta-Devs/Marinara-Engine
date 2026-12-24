@@ -9,7 +9,7 @@ export type SpriteCleanupEngine = "auto" | "backgroundremover" | "builtin";
 export type UsedSpriteCleanupEngine = "backgroundremover" | "builtin";
 
 /** Builtin matte cleanup revision, advertised so clients can refresh derived cutout caches. */
-export const SPRITE_CLEANUP_REVISION = 2;
+export const SPRITE_CLEANUP_REVISION = 3;
 
 export type SpriteChromaMatte = {
   id: "green" | "magenta" | "cyan";
@@ -388,6 +388,16 @@ export async function removeUniformSpriteBackgroundPng(
     return high - low;
   };
   const matteChromaDominance = chromaDominance(analysis.color);
+  const chromaTolerance = 16;
+  const isMatteShade = (color: RgbColor, dominance: number) => {
+    const scale = clampUnit(dominance / matteChromaDominance);
+    // A small neutral offset changes all three channels together.
+    return (
+      Math.abs(color.red - analysis.color.red * scale) <= chromaTolerance &&
+      Math.abs(color.green - analysis.color.green * scale) <= chromaTolerance &&
+      Math.abs(color.blue - analysis.color.blue * scale) <= chromaTolerance
+    );
+  };
   if (matteSaturation >= 120) {
     for (let pixelIndex = 0; pixelIndex < pixelCount; pixelIndex++) {
       if (matteMask[pixelIndex] || matteDistance(pixelIndex) > hardCutoff) continue;
@@ -551,7 +561,8 @@ export async function removeUniformSpriteBackgroundPng(
     const xPos = pixelIndex % width;
     const yPos = Math.floor(pixelIndex / width);
     let matteNeighbors = 0;
-    const matteNeighborRadius = 3;
+    // Chroma blends can extend the mask. For neutral mattes use a fixed four-pixel band on every side.
+    const matteNeighborRadius = matteSaturation >= 120 ? 3 : 4;
     for (let yOffset = -matteNeighborRadius; yOffset <= matteNeighborRadius; yOffset++) {
       const sampleY = yPos + yOffset;
       if (sampleY < 0 || sampleY >= height) continue;
@@ -578,7 +589,9 @@ export async function removeUniformSpriteBackgroundPng(
       const foregroundExcess = foreground ? chromaExcess(foreground) : 0;
       const hasChromaSpill = chromaExcess(observed) > Math.max(8, foregroundExcess + 6);
 
-      if (hasChromaSpill) {
+      // Teal on cyan can share the key's dominant channels. Only remove the key and its shadows
+      // outright. Other colors need to fit a blend with a nearby foreground color below.
+      if (hasChromaSpill && isMatteShade(observed, observedDominance)) {
         if (matteNeighbors === 0 && (nearestForegroundDistance === null || nearestForegroundDistance > 2)) {
           rgba[offset + 3] = 0;
           continue;
@@ -638,14 +651,14 @@ export async function removeUniformSpriteBackgroundPng(
         };
         const residual = rgbDistance(observed, reconstructed);
         // A chroma blend must closely fit the key/foreground line, not merely resemble a neighboring shade.
-        const projectionTolerance = matteSaturation >= 120 ? 16 : 38 + strength * 0.18;
+        const projectionTolerance = matteSaturation >= 120 ? chromaTolerance : 38 + strength * 0.18;
         if (foregroundCoverage < 0.995 && residual <= projectionTolerance) {
           rgba[offset] = clampByte(foreground.red);
           rgba[offset + 1] = clampByte(foreground.green);
           rgba[offset + 2] = clampByte(foreground.blue);
           rgba[offset + 3] = clampByte(originalAlpha * foregroundCoverage);
-          // Continue cleanup across a substantial verified matte blend, not a slight opaque shade variation.
-          if (foregroundCoverage < 0.9) matteMask[pixelIndex] = 1;
+          // On neutral backgrounds ordinary shading can fit the blend too. Keep the original edge fixed.
+          if (matteSaturation >= 120 && foregroundCoverage < 0.9) matteMask[pixelIndex] = 1;
           continue;
         }
       }
@@ -669,7 +682,7 @@ export async function removeUniformSpriteBackgroundPng(
       const color = readPixel(pixelIndex);
       if (chromaExcess(color) <= 8) continue;
       const residualDominance = chromaDominance(color);
-      if (residualDominance <= residualDominanceFloor) continue;
+      if (residualDominance <= residualDominanceFloor || !isMatteShade(color, residualDominance)) continue;
 
       const spillAmount = residualDominance - residualDominanceFloor;
       const channels = [color.red, color.green, color.blue];

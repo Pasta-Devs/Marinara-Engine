@@ -4,8 +4,7 @@
 // The card routes' logic in services/characters calls these; nothing here answers a request.
 import { copyFile, cp, lstat, writeFile, mkdir, readFile, readdir, stat, unlink } from "node:fs/promises";
 import { basename, extname, join, resolve, sep } from "node:path";
-import { createWriteStream, existsSync, rmSync } from "node:fs";
-import { pipeline } from "node:stream/promises";
+import { existsSync, rmSync } from "node:fs";
 import { MAX_FILE_SIZES, base64ByteLength } from "@marinara-engine/shared";
 import type { DB } from "../db/connection.js";
 import { DATA_DIR } from "../utils/data-dir.js";
@@ -13,6 +12,7 @@ import { DATA_FOLDERS, dataPath } from "./data-layout.js";
 import { DataUrl } from "../utils/export-stream.js";
 import { isAllowedImageBuffer, resolveInside } from "../utils/security.js";
 import {
+  completeUpload,
   validateImageAssetFile,
   validateVideoAssetFile,
   type ValidatedImageFile,
@@ -28,6 +28,7 @@ import {
   unlinkGalleryFileIfUnreferenced,
 } from "../services/image/gallery-file-lifecycle.js";
 import { parseThumbnailWidth, resolveThumbPath } from "../services/image/image-thumbnail.js";
+import { writeFileAtomic } from "./atomic-write.js";
 import { openMediaStore } from "./media-store.js";
 import { GALLERY_VIDEO_ROOTS } from "../services/storage/card-library-folders.js";
 import { type CardRefusal, refuse } from "../services/characters/card-refusal.js";
@@ -39,7 +40,7 @@ export const ALLOWED_GALLERY_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".
 /** An uploaded file as the multipart reader hands it over: its name, its bytes as a stream and the fields sent with it. */
 export type UploadedFilePart = {
   filename: string;
-  file: NodeJS.ReadableStream & AsyncIterable<Uint8Array> & { truncated?: boolean };
+  file: NodeJS.ReadableStream & AsyncIterable<Uint8Array> & { truncated?: boolean; bytesRead: number };
   fields: unknown;
 };
 
@@ -295,7 +296,7 @@ async function isValidUploadedGalleryImage(filePath: string, filename: string): 
 export async function writeGalleryUploadFile(dir: string, filename: string, data: UploadedFilePart) {
   const filePath = join(dir, filename);
 
-  await pipeline(data.file, createWriteStream(filePath));
+  await writeFileAtomic(filePath, completeUpload(data.file));
   if (!(await isValidUploadedGalleryImage(filePath, filename))) return null;
   return { discard: () => unlink(filePath).catch(() => undefined) };
 }
@@ -506,9 +507,7 @@ export async function replaceGalleryImageFile(input: {
   const ext = extname(data.filename).toLowerCase();
   if (!ALLOWED_GALLERY_EXTS.has(ext)) return refuse(400, `Unsupported file type: ${ext}`);
   const filename = `${newId()}${ext}`;
-  const filePath = join(input.dir, filename);
-  await pipeline(data.file, createWriteStream(filePath));
-  if (!(await isValidUploadedGalleryImage(filePath, filename))) {
+  if (!(await writeGalleryUploadFile(input.dir, filename, data))) {
     return refuse(400, "Unsupported or invalid image");
   }
   await keepCleanUpOriginal(input.originalDir, input.image);

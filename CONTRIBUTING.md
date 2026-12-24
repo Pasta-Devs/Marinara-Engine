@@ -8,7 +8,7 @@ This is the canonical contributor guide for Marinara Engine. Use it with `README
 | -------- | -------------------------------------------------------------- |
 | Frontend | React 19, Tailwind CSS v4, Framer Motion, Zustand, React Query |
 | Backend  | Fastify 5, file-native JSON storage                            |
-| PWA      | vite-plugin-pwa, Web App Manifest                              |
+| PWA      | Web App Manifest, a small service worker for notifications     |
 | Shared   | TypeScript 6, Zod                                              |
 | Build    | Vite 8, pnpm workspaces                                        |
 
@@ -115,7 +115,9 @@ After building the shared package, `pnpm check` also runs `pnpm web-features:che
 - **A feature the floor lacks.** The message gives the first versions that have it. Rewrite each place with what the floor has, as `utils/parse-url.ts` stands in for `URL.parse`. If only the phone build needs the feature, cover it in `packages/server/src/platform-web/node/globals.ts`, which only the phone build loads. A place that tests for the feature and works without it is covered too. Either way, add a `covered` to the entry that says how, with the test that proves it.
 - **An entry that no file uses any more.** Remove it.
 
-The check takes about 16 s on a Mac. `node scripts/check-web-features.mjs --list` prints every use, with how the phone build covers it, and `--ios 16.4 --webview 116` lists what other versions lack.
+The check also reads the scripts that the apps carry as they are, without a build step, so their syntax counts as well: `?.`, `??`, top-level `await` and the rest of `syntax` in the table. `mobile/core/`, which loads the phone bundle, keeps to the same floor. The connect screen in `mobile/connect/` also has to work on phones too old for the core, so it has a lower floor, `connectFloor` in the same file: iOS 16 and Android System WebView 61. There the check also counts built-ins newer than ES2017. Write the older form when it names one of these. A `covered` does not count for a place in `mobile/`.
+
+The check takes about 17 s on a Mac. `node scripts/check-web-features.mjs --list` prints every use, with how the phone build covers it, and `--ios 16.4 --webview 116` lists what other versions lack.
 
 **Windows note:** the repo checks out with LF line endings on every platform (`.gitattributes` sets `* text=auto eol=lf`, which overrides Git for Windows' `core.autocrlf=true` default), so `pnpm check` behaves identically to CI. A clone made before this rule existed still has CRLF in its working tree and will fail Prettier on every file until you refresh it once — commit or stash any work first, then run:
 
@@ -450,6 +452,7 @@ Two files are signed: the release installer `Marinara-Engine-Installer-<version>
 - **Releases.** When the repository variable `SIGNPATH_RELEASE_SIGNING` is `true`, the tag push signs the release installer with the `release-signing` policy before it attaches it to the release, and a manual run with **signing** set to `none` fails rather than replace a signed installer. While it is not, the tag push attaches the unsigned installer.
 - **Approval.** SignPath signs a release only after a team member approves the request in SignPath, and the run waits 2 hours for that. If the time runs out, the run fails and links the request. Use **Re-run failed jobs** on the run: it sends a new request, which needs its own approval. The re-run fails at SignPath when the project's pipeline policy sets `disallow_reruns`, and from the fourth re-run of one run on. In that case run **Build Windows Installer** again from the Actions tab, with **Use workflow from** set to the release tag and **signing** set to `release`.
 - **A test-signed build.** On a branch the `code-signing` environment allows, run **Build Windows Installer** or **Desktop Installers** from the Actions tab with **signing** set to `test`. SignPath signs with its test certificate, which Windows does not trust, without an approval. The run waits 10 minutes and uploads the installer to the run only, as `…-signed-test`, never to a release.
+- **The desktop app's update file.** An installed desktop app takes an update only when the installer has the size and hash in `latest.yml`, and signing changes both. **Desktop Installers** therefore writes that file again for the signed installer with `node desktop/update-file.mjs <folder>` and uploads it as `…-signed-<test or release>-update-files`. Only a build that will be signed with the `release-signing` policy makes the installed app refuse updates from another publisher (`--release-signed` in `desktop/package.mjs`). See [Updates](desktop/README.md#updates).
 - **Artifact configurations.** SignPath's instructions for each installer are `win/installer/signpath-artifact-configuration.xml` (slug `windows-installer`) and `desktop/signpath-artifact-configuration.xml` (slug `desktop-windows-installer`). The copies in SignPath's web app are the ones in force, so paste a file there whenever you change it. Platform Artifact Checks checks both against SignPath's schema.
 
 ### Signing the macOS app

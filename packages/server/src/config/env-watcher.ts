@@ -6,7 +6,9 @@
 //
 // A small set of variables are bound at boot and CANNOT take effect from a
 // reload — we still propagate them to process.env, but log a warning so the
-// operator knows a restart is required for them.
+// operator knows a restart is required for them. The folders (DATA_DIR,
+// FILE_STORAGE_DIR) are not even propagated: platform/env.ts keeps the ones the
+// server started with, and logs the warning for them itself.
 //
 // The file watching (#4707) lives in platform/env-file-watcher.ts.
 
@@ -29,8 +31,6 @@ const RESTART_REQUIRED_KEYS = new Set<string>([
   "HOST",
   "SSL_CERT",
   "SSL_KEY",
-  "DATA_DIR",
-  "FILE_STORAGE_DIR",
   // Read once at module load to build the lazy-table tier (#5592).
   "MARINARA_EAGER_STORAGE",
   "MARINARA_ENV_FILE",

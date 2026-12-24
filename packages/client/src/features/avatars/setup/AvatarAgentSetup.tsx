@@ -23,6 +23,7 @@ import { CharacterSelect, type PersonaChoice } from "../../../components/charact
 import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
 import { useAvatarModel, useAvatarModelActions, useAvatarModelList } from "../../../hooks/use-avatar-models";
 import { useCharacterSprites, useCharacters, usePersonas } from "../../../hooks/use-characters";
+import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 import { parseCharacterDisplayData } from "../../../lib/character-display";
 import { cn } from "../../../lib/utils";
 import { AVATAR_GENERATION_PANEL, AVATAR_KIND_SETUP_PANELS, type AvatarAgentSetupProps } from "../contract";
@@ -324,7 +325,8 @@ function OwnerAvatarSetup({
 
         <Suspense fallback={<Spinner size="md" className="text-[var(--muted-foreground)]" />}>
           <KindPanel owner={owner} config={config} onChanged={onChanged} />
-          {agentId === AVATAR_2D_AGENT_ID ? (
+          {/* It draws through sprite generation, which a phone's own core does not have. */}
+          {agentId === AVATAR_2D_AGENT_ID && !RUNS_ON_PHONE ? (
             <GenerationPanel owner={owner} config={config} onChanged={onChanged} />
           ) : null}
         </Suspense>

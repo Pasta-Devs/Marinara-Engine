@@ -13,6 +13,7 @@ import { delimiter, join } from "../../../../platform/host-path.js";
 import {
   isClaudeSubscriptionDownloadEnabled,
   isClaudeSubscriptionInstalledCliEnabled,
+  isPackagedDesktopApp,
 } from "../../../../config/runtime-config.js";
 import { logger } from "../../../../lib/logger.js";
 import { createAsyncContext } from "../../../../platform/async-context.js";
@@ -31,7 +32,7 @@ import {
   type ClaudeCodeBuild,
 } from "../../../../platform/claude-code-download.js";
 import { dataPath } from "../../../../platform/data-layout.js";
-import { listFolder, readTextFile } from "../../../../platform/files.js";
+import { listFolder, pathExists, readTextFile } from "../../../../platform/files.js";
 import { homeDirectory } from "../../../../platform/host-machine.js";
 import { getHostCapabilities } from "../../../../platform/host.js";
 import { DATA_DIR } from "../../../../utils/data-dir.js";
@@ -87,13 +88,20 @@ function detectSdkVersion(): string {
 
 export const SDK_VERSION: string = detectSdkVersion();
 
+const exe = process.platform === "win32" ? "claude.exe" : "claude";
+
 /**
  * The native installer's location first, then `claude` on PATH. On macOS and Linux, then the folders other installers
  * put it in, since an app started from the Dock or a desktop menu gets a short PATH without them: Homebrew's
- * prefixes, npm's per-user prefix, Volta and Bun. Windows apps get the person's full PATH.
+ * prefixes, npm's per-user prefix, Volta and Bun. The packaged desktop app, which would download a Claude Code instead,
+ * looks in versionManagerPaths too. Windows apps get the person's full PATH.
  */
-function candidatePaths(env: NodeJS.ProcessEnv, home: string, platform: string): string[] {
-  const exe = process.platform === "win32" ? "claude.exe" : "claude";
+async function* candidatePaths(
+  env: NodeJS.ProcessEnv,
+  home: string,
+  platform: string,
+  packagedApp: boolean,
+): AsyncGenerator<string> {
   const dirs = [join(home, ".local", "bin"), ...(env.PATH ?? "").split(delimiter).filter(Boolean)];
   if (platform === "darwin" || platform === "linux") {
     dirs.push(
@@ -105,7 +113,55 @@ function candidatePaths(env: NodeJS.ProcessEnv, home: string, platform: string):
       join(env.BUN_INSTALL || join(home, ".bun"), "bin"),
     );
   }
-  return [...new Set(dirs.map((dir) => join(dir, exe)))];
+  const paths = new Set(dirs.map((dir) => join(dir, exe)));
+  yield* paths;
+  if (!packagedApp || (platform !== "darwin" && platform !== "linux")) return;
+  for await (const path of versionManagerPaths(env, home, platform)) {
+    if (!paths.has(path) && pathExists(path)) yield path;
+  }
+}
+
+/**
+ * Where npm puts `claude` under a Node version manager, for each Node version, newest first: nvm, fnm and asdf, each in
+ * the folder its own variable names or else its default ones. Then pnpm's global folder. A manager that is not there
+ * costs one look at a missing folder.
+ *
+ * What npm and pnpm install has been a native program since Claude Code 2.1.113, below any version this SDK takes, so
+ * a find runs without the Node it was installed under. From pnpm it is the program itself in the global folder (`v11`
+ * holds a folder for each install of pnpm 11 and 12, `5` is the one of pnpm 10 and older), not the script beside it
+ * for the command line: up to pnpm 11.0 that one starts the program and waits, so stopping it would leave the program
+ * running.
+ */
+async function* versionManagerPaths(env: NodeJS.ProcessEnv, home: string, platform: string): AsyncGenerator<string> {
+  const dataHome = env.XDG_DATA_HOME || join(home, ".local", "share");
+  const nvm = env.NVM_DIR
+    ? [env.NVM_DIR]
+    : [...(env.XDG_CONFIG_HOME ? [join(env.XDG_CONFIG_HOME, "nvm")] : []), join(home, ".nvm")];
+  const fnm = env.FNM_DIR
+    ? [env.FNM_DIR]
+    : [
+        join(dataHome, "fnm"),
+        join(home, ".fnm"),
+        ...(platform === "darwin" ? [join(home, "Library", "Application Support", "fnm")] : []),
+      ];
+  const managers = [
+    ...nvm.map((root) => ({ versions: join(root, "versions", "node"), bin: ["bin"] })),
+    ...fnm.map((root) => ({ versions: join(root, "node-versions"), bin: ["installation", "bin"] })),
+    { versions: join(env.ASDF_DATA_DIR || join(home, ".asdf"), "installs", "nodejs"), bin: ["bin"] },
+  ];
+  for (const { versions, bin } of managers) {
+    const names = await listFolder(versions).catch(() => []);
+    for (const name of names.filter(parseVersion).sort((a, b) => compareVersions(b, a))) {
+      yield join(versions, name, ...bin, exe);
+    }
+  }
+  const pnpm =
+    env.PNPM_HOME ||
+    (platform === "darwin" && !env.XDG_DATA_HOME ? join(home, "Library", "pnpm") : join(dataHome, "pnpm"));
+  const program = ["node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe"];
+  const installs = await listFolder(join(pnpm, "global", "v11")).catch(() => []);
+  for (const install of installs) yield join(pnpm, "global", "v11", install, ...program);
+  yield join(pnpm, "global", "5", ...program);
 }
 
 async function probeVersion(path: string): Promise<string | null> {
@@ -118,7 +174,13 @@ async function probeVersion(path: string): Promise<string | null> {
 
 export async function findClaudeCodeInstall(
   bundledVersion: string | null = BUNDLED_CLAUDE_CODE_VERSION,
-  { env = process.env, home = homeDirectory(), probe = probeVersion, platform = process.platform } = {},
+  {
+    env = process.env,
+    home = homeDirectory(),
+    probe = probeVersion,
+    platform = process.platform,
+    packagedApp = isPackagedDesktopApp(),
+  } = {},
 ): Promise<ClaudeCodeInstall | null> {
   if (!isClaudeSubscriptionInstalledCliEnabled(env.CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI)) return null;
   // The SDK ships no build for Android (Termux), so any host install beats none there.
@@ -126,7 +188,7 @@ export async function findClaudeCodeInstall(
   // Without the bundled version there is no safe floor, so keep the bundled build.
   if (!bundledVersion && bundledRuns) return null;
   let fallback: ClaudeCodeInstall | null = null;
-  for (const path of candidatePaths(env, home, platform)) {
+  for await (const path of candidatePaths(env, home, platform, packagedApp)) {
     const version = await probe(path);
     if (!version) continue;
     if (bundledVersion && compareVersions(version, bundledVersion) >= 0) return { path, version };
@@ -550,12 +612,12 @@ async function claudeCodeProgram(): Promise<string> {
 export const claudeSignIn = createClaudeSignIn({ program: claudeCodeProgram, run: runClaudeCodeCommand });
 
 /**
- * Advice on signing in for an error text, without its full stop: the connection window's button in the desktop app,
+ * Advice on signing in for an error text, without its full stop: the button that the desktop app's own window shows,
  * `elsewhere` (a `claude login` hint) otherwise. A connection with its own key gets no button, so `elsewhere` too.
  */
 export function claudeSignInAdvice(elsewhere: string, ownKey: boolean): string {
   return getHostCapabilities().browserSignIn && !ownKey
-    ? "If Claude Code is not signed in, open this connection on the computer that runs Marinara and press Sign in"
+    ? "If Claude Code is not signed in, open this connection in the desktop app's own window and press Sign in"
     : elsewhere;
 }
 

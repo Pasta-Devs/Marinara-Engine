@@ -120,6 +120,8 @@ const capabilityPackageManifestBaseSchema = z
     entrypoints: z
       .object({
         server: z.string().optional(),
+        /** The same server built for the phone apps' core, which runs no Node (capability API 1.877). */
+        phoneServer: z.string().optional(),
         client: z.string().optional(),
         agents: z.string().optional(),
         knowledge: z.string().optional(),
@@ -1825,7 +1827,12 @@ const capabilityPackageManifestBaseSchema = z
 //        (`onCriticalLoss.raisesDying`); a heal may spare the wounded count (`sparesWounded`, on an entry's
 //        mechanics or an item's use); a sheet may declare up to 320 fields, 240 before. An older Engine refuses
 //        each, so a ruleset that uses one declares 1.876. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 876 } as const);
+// 1.877: `entrypoints.phoneServer` (#11270), a second build of the package's server for the phone apps, whose core runs
+//        in a web view's worker with no Node. It goes beside `entrypoints.server`, and a phone runs it in the server's
+//        place. scripts/build-package-phone-server.mjs makes it from the same source. A computer verifies it like every
+//        other file and never loads it; a phone leaves a server without one off. Not a soft seam: an older Engine
+//        refuses the key, so a package that ships one declares 1.877. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 877 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
@@ -2081,6 +2088,17 @@ export const capabilityPackageManifestSchema = z
           path: ["legacyDataFolders"],
           message: "legacyDataFolders requires schemaVersion 2 and capabilityApi 1.866 or newer",
         });
+      }
+    }
+    if (manifest.entrypoints.phoneServer !== undefined) {
+      const api = manifest.schemaVersion === 2 ? manifest.capabilityApi : null;
+      const issue = (message: string) =>
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["entrypoints", "phoneServer"], message });
+      if (!api || api.major < 1 || (api.major === 1 && api.minor < 877)) {
+        issue("entrypoints.phoneServer requires schemaVersion 2 and capabilityApi 1.877 or newer");
+      }
+      if (manifest.entrypoints.server === undefined) {
+        issue("entrypoints.phoneServer is a build of entrypoints.server, which the manifest does not name");
       }
     }
     // Same reason as `tools`: `registerSceneOrigin` only exists on an Engine this new.

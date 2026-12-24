@@ -111,6 +111,8 @@ function png(seed = 0x80) {
   ]);
 }
 const PNG = png();
+const RAINY_INN = { prompt: "An inn.", weather: "rain", time: "night" };
+const LOFT = { prompt: "A loft.", weather: "" };
 const PNG_URL = `data:image/png;base64,${PNG.toString("base64")}`;
 /** The start of an MP4 file, which the core's video check reads as one. */
 const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom", "latin1"), Buffer.alloc(500, 7)]);
@@ -552,7 +554,10 @@ async function answersFor(ask: (method: string, path: string) => Promise<Answer>
     "/api/app-settings/ui",
     made.pictureUrl!,
     made.videoUrl!,
+    made.mariUrl!,
+    made.mariUrlHere!,
     "/api/backgrounds/",
+    "/api/backgrounds/weather-mask/inn--wx-rain.png",
     "/api/knowledge-sources/",
   ];
   const answers: Record<string, { status: number; body: unknown }> = {};
@@ -656,7 +661,14 @@ async function importFailing(name: string, onPhone: (backend: MemoryBackend) => 
   await assertNothingLeftOver(backend);
 }
 
-/** How many files Node's profile holds: an import of it moves each into place. */
+/** The list of Professor Mari's pictures, which an import joins with the one here instead of moving it into place. */
+const MARI_LIST = "gallery/mari-images/manifest.json";
+/** What the Engine records about the background library's pictures, which an import joins in the same way (#11460). */
+const SCENES = "backgrounds/scenes.json";
+const GALLERY_LINKS = "backgrounds/gallery-links.json";
+const MASKS = "backgrounds/weather-masks/masks.json";
+const JOINED = [SCENES, GALLERY_LINKS, MASKS, MARI_LIST];
+/** How many files Node's profile holds: an import of it moves each but the joined ones into place. */
 let assetsInProfile: number | undefined;
 const assetCount = () =>
   (assetsInProfile ??= JSON.parse(zipFiles(profileFromNode).get("marinara-profile.json")!.toString("utf8")).data
@@ -671,7 +683,7 @@ async function outcome(run: () => unknown, root: string): Promise<Any> {
       .join("<root>")
       .split("\\")
       .join("/")
-      .replace(/[0-9a-f-]{36}\.tmp/gu, "<random>.tmp");
+      .replace(/[0-9a-f]{12}\.tmp/gu, "<random>.tmp");
   try {
     const value = await run();
     return { value: value === undefined ? "undefined" : JSON.parse(clean(JSON.stringify(value))) };
@@ -865,6 +877,32 @@ try {
         );
         write("gallery/slurp2-media/m1.png", png(0x60));
         write("gallery/slurp2-media/m2.png", png(0x70));
+        // Two pictures Professor Mari made, one before the export and one after it, each with its entry in her list.
+        const mariPicture = (id: string, createdAt: string, seed: number) => {
+          const filename = `mari-${id}.png`;
+          const url = `/api/gallery/file/mari-images/${filename}`;
+          rmSync(join(nodeData, "gallery/mari-images"), { recursive: true, force: true });
+          write(`gallery/mari-images/${filename}`, png(seed));
+          const entry = { id, filename, filePath: `mari-images/${filename}`, url, prompt: `A ${id} view.`, createdAt };
+          write(MARI_LIST, JSON.stringify([entry], null, 2));
+          return url;
+        };
+        made.mariUrl = mariPicture("first", "2026-12-01T10:00:00.000Z", 0x78);
+        // A generated background with its weather version and window stencil, a version of the gallery picture, and the
+        // three indexes that tell the Engine so.
+        const galleryFile = decodeURIComponent(made.pictureUrl!.split("/").pop()!);
+        const galleryStem = `gallery-${sha(Buffer.from(`characters/${made.characterId}/${galleryFile}`)).slice(0, 12)}`;
+        made.galleryVersion = `${galleryStem}--wx-snow.png`;
+        write("backgrounds/inn.png", png(0x21));
+        write("backgrounds/inn--wx-rain.png", png(0x22));
+        write(`backgrounds/${made.galleryVersion}`, png(0x23));
+        write("backgrounds/weather-masks/inn-1.png", png(0x24));
+        write(
+          SCENES,
+          JSON.stringify({ "inn.png": { prompt: "An inn.", weather: "" }, "inn--wx-rain.png": RAINY_INN }, null, 2),
+        );
+        write(GALLERY_LINKS, JSON.stringify({ [galleryStem]: made.pictureUrl }, null, 2));
+        write(MASKS, JSON.stringify({ "inn.png": "inn-1.png" }, null, 2));
         const exported = await askNode("GET", "/api/backup/export-profile?format=zip");
         assert.equal(exported.status, 200, exported.text);
         profileFromNode = exported.bytes;
@@ -896,6 +934,23 @@ try {
         await made_("PATCH", `/api/characters/${made.characterId}`, { data: { description: "Changed since." } });
         await made_("DELETE", `/api/lorebooks/${made.lorebookId}`);
         await made_("PUT", "/api/app-settings/ui", { value: JSON.stringify({ theme: "changed" }) });
+        made.mariUrlHere = mariPicture("second", "2026-12-02T10:00:00.000Z", 0x7c);
+        // Another inn since, without a version, and a loft: the indexes here are about those.
+        for (const path of [
+          "inn--wx-rain.png",
+          made.galleryVersion!,
+          "gallery-links.json",
+          "weather-masks/inn-1.png",
+        ]) {
+          rmSync(join(nodeData, "backgrounds", path));
+        }
+        write("backgrounds/inn.png", png(0x25));
+        write("backgrounds/loft.png", png(0x26));
+        write(
+          SCENES,
+          JSON.stringify({ "inn.png": { prompt: "Another inn.", weather: "" }, "loft.png": LOFT }, null, 2),
+        );
+        write(MASKS, JSON.stringify({ "inn.png": "none", "loft.png": "none" }, null, 2));
         rmSync(join(nodeData, "package-data/slurp2/media/m2.png"));
         rmSync(join(nodeData, "package-data/quartermaster"), { recursive: true });
         await stopNode();
@@ -903,13 +958,14 @@ try {
       },
     },
     {
-      name: "adoptLegacyFolder is reached only through a package's server code, so a phone's start copies nothing",
+      name: "adoptLegacyFolder is reached only through a package's server code, so a start without it copies nothing",
       run: async () => {
         if (built instanceof Error) throw built;
         // Who can reach it in the bundle: the store's importers, and capability-package-files.ts's. Only
         // createCapabilityPackageFiles opens a store, only a package's activation (capability-module-runtime) calls
-        // it, and it does so after it loads the package's server code through capability-runtime-snapshots, which
-        // the phone build swaps for its web version. moved-package-folders.ts takes only legacyDataFolderRefusal.
+        // it, and it does so after it loads the package's server code through capability-runtime-snapshots, whose web
+        // version refuses a package that has no phone server file. moved-package-folders.ts takes only
+        // legacyDataFolderRefusal.
         const storeImporters = [
           ...new Set(
             built.found.unchanged
@@ -935,7 +991,7 @@ try {
                 "packages/server/src/services/capability-packages/capability-module-runtime.service.ts" &&
               use.webVersion === "packages/server/src/platform-web/capability-runtime-snapshots.ts",
           ),
-          "the phone build loads no package's server code",
+          "the phone build loads package code through its web version",
         );
 
         // The data folder from before the import with Slurp 2 installed and its old folder not copied yet: on Node, the
@@ -953,7 +1009,10 @@ try {
         await stopPhone();
         const slurp = diagnostics.json?.capabilityPackages?.packages?.find((item: Any) => item.id === "slurp2");
         assert.equal(slurp?.state, "failed", diagnostics.text);
-        assert.equal(slurp?.error, "Running a package's server code is not available on this device.");
+        assert.equal(
+          slurp?.error,
+          "Slurp 2 (test) has no phone version yet, so its server code is not available on this device.",
+        );
         assert.equal((globalThis as Any).__packageStoresOpened, undefined, "no package file store was opened");
         // A start rewrites the store's manifest, the game assets' list and the package's readiness, and nothing else.
         const { changed, ...made_ } = changes(before, treeOnPhone(backend));
@@ -1009,6 +1068,20 @@ try {
         assert.equal((phoneAnswers["/api/app-settings/ui"]!.body as Any).value, JSON.stringify({ theme: "seeded" }));
         assert.equal(phoneAnswers[made.pictureUrl!]!.body, sha(png(0x40)));
         assert.equal(phoneAnswers[made.videoUrl!]!.body, sha(MP4));
+        // Professor Mari's pictures: the profile's and the one here, both on her list (#11455).
+        assert.equal(phoneAnswers[made.mariUrl!]!.body, sha(png(0x78)));
+        assert.equal(phoneAnswers[made.mariUrlHere!]!.body, sha(png(0x7c)));
+        // What is known about the backgrounds: the profile's of the pictures it brought, this install's of the loft.
+        assert.deepEqual(JSON.parse(readOnPhone(phoneBackend, SCENES)), {
+          "inn.png": { prompt: "An inn.", weather: "" },
+          "loft.png": LOFT,
+          "inn--wx-rain.png": RAINY_INN,
+        });
+        assert.deepEqual(JSON.parse(readOnPhone(phoneBackend, MASKS)), { "inn.png": "inn-1.png", "loft.png": "none" });
+        const backgrounds = phoneAnswers["/api/backgrounds/"]!.body as Any[];
+        const versionOf = (filename: string) => backgrounds.find((item) => item.filename === filename)?.versionOf;
+        assert.equal(versionOf("inn--wx-rain.png"), "inn.png");
+        assert.equal(versionOf(made.galleryVersion!), made.pictureUrl);
         assert.equal(phoneAfter.files.get("package-data/slurp2/media/m2.png"), sha(png(0x70)));
         assert.equal(
           phoneAfter.files.get("gallery/slurp2-media/m2.png"),
@@ -1067,13 +1140,14 @@ try {
         assert.deepEqual(opened[0], opened[1]);
 
         // Offered for Undo on both, and Undo puts back what the import wrote, on both alike.
+        const undoUrl = (offer: Any) => `/api/backup/import-profile/undo?copy=${encodeURIComponent(offer.json.copy)}`;
         await startNode();
         const nodeOffer = await askNode("GET", "/api/backup/import-profile/undo");
         await stopNode();
         const nodeImported = treeOnDisk(nodeData);
         await startNode();
         const nodeUndone = lastEvent(
-          await askNode("POST", "/api/backup/import-profile/undo", undefined, { accept: "text/event-stream" }),
+          await askNode("POST", undoUrl(nodeOffer), undefined, { accept: "text/event-stream" }),
         );
         await stopNode();
         // The phone the case above started again.
@@ -1081,13 +1155,14 @@ try {
         await phone!.core.flush();
         const phoneImported = treeOnPhone(backend);
         const phoneUndone = lastEvent(
-          await askPhone("POST", "/api/backup/import-profile/undo", undefined, { accept: "text/event-stream" }),
+          await askPhone("POST", undoUrl(phoneOffer), undefined, { accept: "text/event-stream" }),
         );
         const description = await askPhone("GET", `/api/characters/${made.characterId}`);
         await phone!.core.flush();
         for (const offer of [nodeOffer, phoneOffer]) {
           assert.equal(offer.status, 200, offer.text);
           assert.equal(offer.json.available, true, offer.text);
+          assert.equal(offer.json.unfinished, false, offer.text);
           assert.ok(!Number.isNaN(Date.parse(offer.json.savedAt)), offer.text);
         }
         assert.equal(nodeUndone.event, "done", nodeUndone.text);
@@ -1173,19 +1248,24 @@ try {
         importFailing(
           "refused in the middle",
           (backend) => {
-            // The last file the import moves into place, once it has moved every other.
-            let renames = 0;
-            backend.refuse = (call) =>
-              call.startsWith("rename .profile-import-") && call.includes("/staged/") && ++renames === assetCount();
+            // Professor Mari's list, which the import writes last, once every other file is in place and the background
+            // indexes are written.
+            let moved = 0;
+            backend.refuse = (call) => {
+              if (call.startsWith("rename .profile-import-") && call.includes("/staged/")) moved += 1;
+              return call.startsWith("rename ") && call.endsWith(MARI_LIST) && moved === assetCount() - JOINED.length;
+            };
           },
           () => {
-            let renames = 0;
+            let moved = 0;
             const original = fsPromises.rename;
             Object.assign(fsPromises, {
-              rename: (from: string, to: string) =>
-                isStaged(from) && ++renames === assetCount()
+              rename: (from: string, to: string) => {
+                if (isStaged(from)) moved += 1;
+                return to === join(nodeData, ...MARI_LIST.split("/")) && moved === assetCount() - JOINED.length
                   ? Promise.reject(errnoError("EIO", "i/o error", "rename", from, to))
-                  : original(from, to),
+                  : original(from, to);
+              },
             });
             syncBuiltinESMExports();
             return () => {
@@ -1419,10 +1499,7 @@ try {
           assert.ok(held.safetyCopy <= HELD_BOUND, `the safety copy held ${held.safetyCopy} bytes`);
           assert.ok(held.staging <= HELD_BOUND, `staging held ${held.staging} bytes`);
           assert.ok(stagingKept <= HELD_BOUND, `staging kept ${stagingKept} bytes of its parts halfway`);
-          // The host router reads a multipart body whole before it hands out the file (its ponytail in
-          // host-router/multipart.ts), so the upload is held once, as for every upload on the phone.
-          const archive = exported.bytes.byteLength;
-          assert.ok(held.upload <= archive + HELD_BOUND, `the upload held ${held.upload} of ${archive} bytes`);
+          assert.ok(held.upload <= HELD_BOUND, `the upload held ${held.upload} bytes`);
         } finally {
           backend.readPart = readPart;
           backend.writePart = writePart;

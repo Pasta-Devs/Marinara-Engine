@@ -650,7 +650,6 @@ fi
 if ! node scripts/check-client-build.mjs; then
     echo "  [..] Rebuilding incomplete client assets..."
     # Skip tsc type-check on Termux — it OOMs on low-memory devices.
-    # Skip PWA service worker — terser minifier OOMs on low-memory devices.
     # Vite doesn't need tsc output (tsconfig has noEmit: true).
     if ! build_termux_client 2>&1; then
         echo "  [WARN] Vite build failed. Checking build dependencies before one retry..."

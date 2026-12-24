@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.os.Process;
 import android.os.SystemClock;
 import android.util.Log;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
@@ -13,18 +14,23 @@ import org.json.JSONObject;
 
 /**
  * Debug builds only (src/debug/; a release build's CoreEntry in src/release/ does nothing): starts the Engine's core
- * from an intent extra, and opens the driver that the emulator check sends requests through (CoreDriver).
+ * and shows its interface from an intent extra, and opens the driver that the emulator checks use (CoreDriver).
  *
  * <pre>
  * adb shell am start -n net.marinaraengine.app/.MainActivity --es core start    the core's page, unless it runs
  *                                                            --es core restart  the core's page, anew
  *                                                            --es core check    the checks' page (check.html)
  *                                                            --es core stop     the core's web view released
+ *                                                            --es core interface  the Engine's interface on the core,
+ *                                                                                once it is ready; the core is
+ *                                                                                started unless it runs
  *   with --ez coreText true   base64 text on every channel, as a WebView without WEB_MESSAGE_ARRAY_BUFFER
- *        --ei coreFloor 125   another WebView floor than CoreView.WEBVIEW_FLOOR, to see the refusal
+ *        --ei coreFloor 125   another WebView floor than CoreView.WEBVIEW_FLOOR, to see the refusal; without --es core,
+ *                             the floor of the connect screen, which then says that this phone cannot run the Engine
  * </pre>
  *
- * When the activity is made again (after its renderer ended), the core starts again as it last did.
+ * When the activity is made again (after its renderer ended), the core starts again as it last did, and so does the
+ * interface when it was shown.
  */
 final class CoreEntry {
 
@@ -38,6 +44,14 @@ final class CoreEntry {
     private static String page;
     private static boolean text;
     private static int floor = CoreView.WEBVIEW_FLOOR;
+    /** The floor the connect screen goes by. */
+    private static volatile int screenFloor = CoreView.WEBVIEW_FLOOR;
+    /** Whether the interface opens once the core is ready. UI thread. */
+    private static boolean wanted;
+    /** Whether the activity that went last showed the interface, or waited to. UI thread. */
+    private static boolean shown;
+    /** When the interface was last opened (SystemClock.elapsedRealtime), or 0. */
+    static volatile long interfaceAt;
     /** The last start's refusal, when the WebView could not run the core. */
     static volatile CoreView.Unsupported refused;
     /** When the last start was asked for, and when its core said ready (SystemClock.elapsedRealtime), or 0. */
@@ -54,15 +68,21 @@ final class CoreEntry {
         activity = created;
         CoreDriver.open();
         event("created", saved != null ? "made again" : "new");
-        if (saved != null && page != null) start(created, "made again");
-        else onIntent(created, intent);
+        if (saved != null && page != null) {
+            wanted = shown;
+            start(created, "made again");
+        } else onIntent(created, intent);
     }
 
     static void onIntent(MainActivity on, Intent intent) {
+        // The person asked for the connect screen: an interface that still waits for the core must not replace it.
+        if (intent != null && HostPlugin.ACTION_CHANGE_SERVER.equals(intent.getAction())) wanted = false;
+        if (intent != null && !intent.hasExtra(EXTRA)) screenFloor = intent.getIntExtra("coreFloor", screenFloor);
         if (intent == null || !intent.hasExtra(EXTRA)) return;
         String what = intent.getStringExtra(EXTRA);
         boolean asText = intent.getBooleanExtra("coreText", false);
         int askedFloor = intent.getIntExtra("coreFloor", CoreView.WEBVIEW_FLOOR);
+        wanted = "interface".equals(what);
         if ("stop".equals(what)) {
             page = null;
             // A core that is going may still say ready: its ready time belongs to no start.
@@ -73,15 +93,36 @@ final class CoreEntry {
         }
         String asked = "check".equals(what) ? "check.html" : CoreView.PAGE;
         boolean same = asked.equals(page) && asText == text && askedFloor == floor;
-        if ("start".equals(what) && same && on.core() != null) return;
-        page = asked;
-        text = asText;
-        floor = askedFloor;
-        start(on, what);
+        if (!(wanted || "start".equals(what)) || !same || on.core() == null) {
+            page = asked;
+            text = asText;
+            floor = askedFloor;
+            start(on, what);
+        }
+        if (readyAt != 0) open(on);
+    }
+
+    /** Shows the Engine's interface on the core, which is ready, when it was asked for. */
+    private static void open(MainActivity on) {
+        if (!wanted) return;
+        wanted = false;
+        interfaceAt = SystemClock.elapsedRealtime();
+        try {
+            on.openInterface();
+            event("interface", null);
+        } catch (IOException e) {
+            event("interface failed", e.getMessage());
+            Log.w(TAG, "The interface was not opened", e);
+        }
+    }
+
+    static int floor() {
+        return screenFloor;
     }
 
     static void onDestroy(MainActivity destroyed) {
         event("destroyed", null);
+        shown = wanted || destroyed.showsInterface();
         if (activity == destroyed) activity = null;
     }
 
@@ -91,8 +132,11 @@ final class CoreEntry {
         readyAt = 0;
         event("start", why + ": " + page + (text ? ", text" : "") + ", floor " + floor);
         refused = on.startCore(page, text, floor, (state, reason) -> {
-            if (start == starts && "ready".equals(state) && readyAt == 0) readyAt = SystemClock.elapsedRealtime();
             event("state " + state, reason);
+            // The core of an activity that has ended may still say ready while it writes its saves.
+            if (on != activity || start != starts || !"ready".equals(state) || readyAt != 0) return;
+            readyAt = SystemClock.elapsedRealtime();
+            open(on);
         });
         if (refused != null) {
             event("refused", refused.toString());
@@ -120,6 +164,7 @@ final class CoreEntry {
             .put("processStartedAt", Process.getStartElapsedRealtime())
             .put("startedAt", startedAt)
             .put("readyAt", readyAt)
+            .put("interfaceAt", interfaceAt)
             .put("page", page == null ? JSONObject.NULL : page)
             .put("text", text)
             .put("floor", floor);

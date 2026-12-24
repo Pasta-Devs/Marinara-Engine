@@ -190,6 +190,8 @@ export function getManualUpdateHint(
     const launcher = getGitLauncherCommand(platform);
     return `Relaunch Marinara with ${launcher} to let the platform launcher fetch the current checkout's update branch, install dependencies, rebuild, and start the new version. The command below changes into the install folder first.${windowsShellNote(" and run \`./start.bat\` - bash does not resolve a bare batch file from the current folder")}`;
   }
+  // The app updates itself, so there is nothing to download by hand.
+  if (installType === "desktop-app") return null;
   return "Download the release asset or update the host install manually, then restart Marinara.";
 }
 

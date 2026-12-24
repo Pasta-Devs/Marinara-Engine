@@ -13,6 +13,7 @@ import { useActivateTheme, useSetActiveTheme, useThemes } from "../../../hooks/u
 import { putBackOwnLook } from "../../../lib/theme-package";
 import { useThemeSafetyStore } from "../../../lib/theme-safety";
 import { useInstalledCapabilityPackages } from "../../../hooks/use-capability-packages";
+import { useServerIsDesktopApp } from "../../../hooks/use-update-channel";
 
 /** Every row the omnibar can rank without a server search: setting controls, the open chat's controls, commands and records. */
 export function useOmnibarLocalResults({
@@ -100,6 +101,7 @@ export function useOmnibarLocalResults({
       },
     };
   }, [activateTheme, activeTheme, blockedThemeId, safeMode, setThemeActive, t]);
+  const serverIsDesktopApp = useServerIsDesktopApp();
   const controls = useMemo<OmnibarResult[]>(
     () => [
       ...(customThemeRow ? [customThemeRow] : []),
@@ -119,7 +121,7 @@ export function useOmnibarLocalResults({
         themeAuto,
         userStatus,
         illustratorMissing,
-      }),
+      }).filter((result) => !serverIsDesktopApp || result.id !== "settings-control:release-channel"),
     ],
     [
       customThemeRow,
@@ -128,6 +130,7 @@ export function useOmnibarLocalResults({
       musicPlayerEnabled,
       notificationSoundsOnlyWhenUnfocused,
       reduceAmbientEffects,
+      serverIsDesktopApp,
       settingsToggleValues,
       showModelName,
       showTimestamps,

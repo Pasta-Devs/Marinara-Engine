@@ -1,15 +1,11 @@
-// What Professor Mari's `mari db` and `mari code` commands do on this machine (#10605): run git and pnpm, read the files
-// a command names, and keep the change journal, its history and the pending review files under the storage folder.
-// services/mari-db/mari-db.service.ts plans and applies the changes; this module runs the processes and touches the
-// files for it.
+// What Professor Mari's `mari db` and `mari code` commands need of this machine (#10605): run git and pnpm, and read the
+// files a command names. services/mari-db/mari-db.service.ts plans and applies the changes; mari-journal-files.ts keeps
+// their journal, history and pending reviews.
 import { spawn } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
-import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
-import { basename, dirname, join, resolve, sep } from "node:path";
-import { getFileStorageDir, getMonorepoRoot } from "../config/runtime-config.js";
-import { logger } from "../lib/logger.js";
-import { writeFileAtomic } from "./atomic-write.js";
-import { newId } from "../utils/id-generator.js";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { getMonorepoRoot } from "../config/runtime-config.js";
 
 export type ProcessRunResult = {
   command: string;
@@ -188,117 +184,4 @@ export function readMariCommandFile(cwd: string | undefined, file: string): Prom
 /** Where a `mari db transform` script is, from the command's cwd. */
 export function resolveMariCommandPath(cwd: string, path: string) {
   return resolve(cwd, path);
-}
-
-export function mariDbJournalDir() {
-  return join(getFileStorageDir(), "journal");
-}
-
-/** The storage folder's own name, which `mari db` help shows beside the journal folder. */
-export function mariDbStorageFolderName() {
-  return basename(getFileStorageDir());
-}
-
-function historyPath() {
-  return join(mariDbJournalDir(), "mari-db-history.jsonl");
-}
-
-export function mariDbHistoryExists() {
-  return existsSync(historyPath());
-}
-
-export function readMariDbHistory(): Promise<string> {
-  return readFile(historyPath(), "utf8");
-}
-
-export async function clearMariDbHistory(): Promise<void> {
-  await mkdir(mariDbJournalDir(), { recursive: true });
-  await writeFile(historyPath(), "", "utf8");
-}
-
-export async function appendMariDbHistory(line: string): Promise<void> {
-  await mkdir(mariDbJournalDir(), { recursive: true });
-  await appendFile(historyPath(), line, "utf8");
-}
-
-/** Writes one operation's journal file under the journal folder and returns its path. */
-export async function writeMariDbJournal(filename: string, text: string): Promise<string> {
-  const dir = mariDbJournalDir();
-  await mkdir(dir, { recursive: true });
-  const path = join(dir, filename);
-  await writeFile(path, text, "utf8");
-  return path;
-}
-
-function pendingDir() {
-  return join(mariDbJournalDir(), "pending");
-}
-
-export function pendingSidecarPath(id: string) {
-  // Defense-in-depth against path traversal: every caller already passes a server-generated
-  // newId() (a 21-char nanoid) or a route id that first matched a pending record, so a traversal
-  // value can't reach here — but never build a filesystem path from an id that isn't a safe token.
-  if (!/^[A-Za-z0-9_-]+$/.test(id)) {
-    throw new Error(`Invalid pending review id: ${id}`);
-  }
-  // The id check already rules out a way out of the folder; this is the same rule in the shape scanners can follow.
-  const folder = resolve(pendingDir());
-  const path = resolve(folder, `${id}.json`);
-  if (!path.startsWith(`${folder}${sep}`)) {
-    throw new Error(`Invalid pending review id: ${id}`);
-  }
-  return path;
-}
-
-export async function writePendingSidecarFile(finalPath: string, text: string): Promise<void> {
-  await mkdir(pendingDir(), { recursive: true });
-  await writeFileAtomic(finalPath, text);
-}
-
-// rmSync({ force: true }) only swallows ENOENT; on Windows a locked or AV-held file still
-// throws EPERM/EBUSY/EISDIR. Sidecar cleanup is always best-effort, so never let it propagate.
-export function safeRm(path: string): void {
-  try {
-    rmSync(path, { force: true });
-  } catch (err) {
-    logger.warn(err, "[mari-db] failed to remove pending review file %s", path);
-  }
-}
-
-export function retirePendingSidecar(id: string): string | null {
-  const finalPath = pendingSidecarPath(id);
-  if (!existsSync(finalPath)) return null;
-  const retiredPath = `${finalPath}.${process.pid}.${newId()}.done`;
-  try {
-    renameSync(finalPath, retiredPath);
-    return retiredPath;
-  } catch (err) {
-    logger.warn(err, "[mari-db] failed to retire pending review %s", id);
-    throw err;
-  }
-}
-
-/** Puts a retired review file back under its id. Throws when it cannot. */
-export function reactivatePendingSidecarFile(retiredPath: string, id: string): void {
-  renameSync(retiredPath, pendingSidecarPath(id));
-}
-
-/** The pending reviews folder's file names, or null when the folder does not exist. */
-export function listPendingSidecarFiles(): string[] | null {
-  const dir = pendingDir();
-  if (!existsSync(dir)) return null;
-  return readdirSync(dir);
-}
-
-export function pendingSidecarFilePath(file: string) {
-  return join(pendingDir(), file);
-}
-
-/** The review id a pending review file's name holds. */
-export function pendingSidecarFileId(file: string) {
-  return basename(file, ".json");
-}
-
-export function readPendingSidecarFile(path: string): string {
-  return readFileSync(path, "utf8");
 }

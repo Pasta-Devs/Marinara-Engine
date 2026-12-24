@@ -17,20 +17,43 @@ final class IPhoneTests: QCTestCase {
             shot("01-connect-screen")
         }
 
+        try step("the link at its foot shows the third-party notices, and Back returns to both choices as they were") {
+            let field = "document.getElementById('address').value"
+            try js("\(field) = 'typed before'; document.getElementById('notices-link').click(); return true", in: "connect")
+            try waitFor("the notices", timeout: 15) {
+                try js(
+                    "return !document.getElementById('notices').hidden && "
+                        + "document.querySelector('#notices pre').textContent.includes('\\n@capacitor/ios ')",
+                    in: "connect"
+                ) as? Bool == true
+            }
+            let back = app.webViews.buttons["Back"]
+            XCTAssertTrue(back.waitForExistence(timeout: 15), "the notices' Back button")
+            pause(1)
+            shot("01b-third-party-notices")
+            back.tap()
+            try waitFor("the form again", timeout: 15) {
+                try js("return !document.querySelector('main').hidden", in: "connect") as? Bool == true
+            }
+            XCTAssertTrue(app.webViews.buttons["Use Marinara Engine on this phone"].isEnabled, "the choice of this phone")
+            XCTAssertEqual(try connectField(), "typed before", "the form keeps what was typed")
+            try js("\(field) = ''; return true", in: "connect")
+        }
+
         try step("an address where nothing answers, typed with the keyboard, gives a plain error and a way to retry") {
             let field = app.webViews.textFields.firstMatch
             XCTAssertTrue(field.waitForExistence(timeout: 15), "the address field")
             field.tap()
             field.typeText("127.0.0.1:9\n")
             try waitFor("the error", timeout: 30) { try !connectError().isEmpty }
-            let button = try js("return document.querySelector('button').textContent", in: "connect") as? String
+            let button = try js("return document.querySelector('form button').textContent", in: "connect") as? String
             XCTAssertEqual(button, "Try again")
             shot("02-unreachable")
             try checkConnectScreenFits("after the first try")
         }
 
-        // At the first launch the page gives the field the focus from its script. The simulator does not zoom the page
-        // for that, nor for a tap on a field that already has the focus, so this tap is on a field without it.
+        // The simulator does not zoom the page for a tap on a field that already has the focus, so this tap is on a field
+        // without it.
         try step("a tap on the address field, and typing, leave the page as wide as the screen") {
             let field = app.webViews.textFields.firstMatch
             try js("document.getElementById('address').blur(); return true", in: "connect")
@@ -180,7 +203,7 @@ final class IPhoneTests: QCTestCase {
             }
         }
 
-        try step("Change server, the Home Screen quick action, shows the connect screen with the saved address") {
+        try step("Change server, the Home Screen quick action, shows both choices with the saved address") {
             XCUIDevice.shared.press(.home)
             let icon = springboard.icons["Marinara Engine"]
             XCTAssertTrue(icon.waitForExistence(timeout: 15), "the app's icon")
@@ -197,6 +220,7 @@ final class IPhoneTests: QCTestCase {
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
             try waitFor("the connect screen") { try connectScreenReady() }
             XCTAssertEqual(try connectField(), remote)
+            XCTAssertTrue(app.webViews.buttons["Use Marinara Engine on this phone"].isEnabled, "the choice of this phone")
             shot("10-change-server")
         }
     }
@@ -232,7 +256,7 @@ final class IPhoneTests: QCTestCase {
             XCTAssertEqual(try state()["engineUserScripts"] as? Int, 0, "the app adds no script to the Engine's page")
             let frames = try js("return window.qcFrames") as? [[String: Any]] ?? []
             print("[mobile-qc] the frames found: \(frames)")
-            XCTAssertEqual(Set(frames.compactMap { $0["origin"] as? String }), [site, "http://localhost:7861"])
+            XCTAssertEqual(Set(frames.compactMap { $0["origin"] as? String }), [site, "http://localhost:\(Self.sitePort)"])
             for frame in frames {
                 XCTAssertEqual(frame["capacitor"] as? String, "undefined")
                 XCTAssertEqual(frame["webkit"] as? String, "undefined")
@@ -256,7 +280,7 @@ final class IPhoneTests: QCTestCase {
             let dialog = app.textFields["sign_in_user"]
             let cancelled = try logged("Cancelled a sign-in")
             try js(
-                "const other = location.protocol + '//' + location.hostname + ':7866'; "
+                "const other = location.protocol + '//' + location.hostname + ':\(Self.otherServicePort)'; "
                     + "window.qcOtherImage = new Image(); window.qcOtherImage.src = other + '/image.png'; "
                     + "const frame = document.createElement('iframe'); frame.id = 'qc-other-port'; "
                     + "frame.src = other + '/frame'; document.body.append(frame); return true"
@@ -265,7 +289,7 @@ final class IPhoneTests: QCTestCase {
                 try logged("Cancelled a sign-in") > cancelled
             }
             pause(3)
-            print("[mobile-qc] the app cancelled \(try logged("Cancelled a sign-in") - cancelled) sign-ins of port 7866")
+            print("[mobile-qc] the app cancelled \(try logged("Cancelled a sign-in") - cancelled) sign-ins of port \(Self.otherServicePort)")
             XCTAssertFalse(dialog.exists, "no sign-in dialog for another port")
             XCTAssertEqual(try logged("Asked for a sign-in"), 0)
             XCTAssertEqual(try state()["presented"] as? String, "")
@@ -342,7 +366,7 @@ final class IPhoneTests: QCTestCase {
         try step("a page load under /api/ that answers with a file once is saved from that answer, and the page stays") {
             let bytes = Data("mobile-qc: a file this address gives once".utf8)
             try save("Save backup", bytes: bytes) { $0 == "mobile-qc-once.zip" }
-            let (_, data) = try http(7861, "GET", "/qc/state")
+            let (_, data) = try http(Self.sitePort, "GET", "/qc/state")
             let requests = (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["onceRequests"] as? Int
             XCTAssertEqual(requests, 1, "the address was requested once")
             XCTAssertTrue(try enginePage(site, path: "/"))
@@ -360,7 +384,7 @@ final class IPhoneTests: QCTestCase {
             let before = try reached().count
             try startDownload(site + "/files/elsewhere.bin")
             try waitFor("the app to refuse it", timeout: 30) {
-                try logged("Refused a download whose answer came from http://localhost:7861", exactly: true) == 1
+                try logged("Refused a download whose answer came from http://localhost:\(Self.sitePort)", exactly: true) == 1
             }
             pause(2)
             XCTAssertEqual(try reached().count, before, "nothing from another origin reached the save dialog")
@@ -607,7 +631,18 @@ extension QCTestCase {
     func homeAndRotation(_ engine: String, prefix: String) throws {
         try step("connecting to \(engine), which needs no login, and seeing the Engine's Home") {
             try typeAddress(engine)
-            try waitFor("the Engine's Home", timeout: 180) { try engineHomeLoaded(engine) }
+            // The app gives an Engine 8 seconds to answer. The first request of a simulator that has just started for the
+            // first time can take longer on a busy runner, and then the screen says so and offers "Try again".
+            var tries = 1
+            try waitFor("the Engine's Home", timeout: 180) {
+                if try engineHomeLoaded(engine) { return true }
+                if tries < 4, try connectError().contains("did not answer in time") {
+                    print("[mobile-qc] the Engine did not answer in time (try \(tries)), so the test tries again")
+                    tries += 1
+                    try typeAddress(engine)
+                }
+                return false
+            }
             pause(3)
             shot("\(prefix)-engine-home")
             let insets = try pageInsets()

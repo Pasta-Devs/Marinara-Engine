@@ -6,6 +6,7 @@ import fnmatch
 import hashlib
 import itertools
 import json
+import math
 import os
 import pathlib
 import posixpath
@@ -16,7 +17,8 @@ import sys
 import threading
 import time
 import traceback
-from concurrent.futures import FIRST_COMPLETED, FIRST_EXCEPTION, Future, ThreadPoolExecutor, wait
+from collections import Counter
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from types import SimpleNamespace
 
@@ -176,9 +178,10 @@ MODEL_STREAM_LIMIT = 900
 # lower effort, then at the lowest: the cap is a symptom of thinking, and effort is the only lever on it that Claude 4.7
 # and later accept, since they reject a thinking budget (budget_tokens). The OpenAI formats offer only effort too.
 # A finder has no time for that ladder: a reply takes 7 to 11 minutes to think to its cap at any effort, and none of 146
-# that did left time for two more as slow before the finder's deadline (#11391). So on a packet of more than one file the
-# first cap sends two things at once, the resend one level down and the packet in two parts at the lowest effort, and the
-# parts' findings are used when the resend gives none (find_packet). A packet of one file has only the ladder.
+# that did left time for two more as slow before the finder's deadline (#11391). So a packet over MAX_FINDER_LINES goes in
+# parts from the start, and on a smaller one the first cap sends two things at once, the resend one level down and the
+# packet in two parts at the lowest effort, whose findings are used when the resend gives none (find_packet). A packet
+# whose changed code is one function has only the ladder.
 # ponytail: effort is guidance, not a limit, so a reply can still think to its cap at low. Claude's task budget
 # (output_config.task_budget, beta task-budgets-2026-03-13) shows the model its budget; add it once the gateway is shown
 # to pass it.
@@ -256,6 +259,7 @@ MODEL_PRICES_USD = {
     "anthropic/claude-haiku-5.5": (0.10, 0.01, 0.50),
     "claude-haiku-5-5": (0.03286, 0.003286, 0.1643, 0.04107),
     "claude-sonnet-5-5": (0.6571, 0.03286, 3.286, 0.8214),
+    "claude-sonnet-5-6": (0.6571, 0.03286, 3.286, 0.8214),
     "claude-opus-5-5": (1.314, 0.06571, 6.571, 1.643),
 }
 # A checker judging several candidates gets this much more per extra candidate.
@@ -267,6 +271,12 @@ CHECKER_RESERVE_SECONDS = 8 * 60
 # first has just cached instead of both paying for it in full.
 CACHE_STAGGER_SECONDS = 8
 MAX_FINDERS = 2
+# The changed lines of code, counted as the scouts' shares count them (changed_areas), one finder call gets. Measured on
+# the 216 reviews of 21 to 23 December 2026 (#11461): of 62 packets over 150 lines sent whole to a Sonnet finder at high,
+# 60 thought to the output cap, and of 90 parts of up to 150 lines at low none did. The smallest part to reach the cap
+# held 204 lines, so 150 leaves a quarter to spare. Of the sizes known before the call (all changed lines, changed
+# characters, the bundle's), this one told capped calls from the rest best. Measure again for a model of another family.
+MAX_FINDER_LINES = 150
 MAX_PLACE_WHY_CHARS = 400
 # A role whose calls fail this many times in a row stops the review before it spends more.
 MAX_ROLE_FAILURES = 3
@@ -1071,6 +1081,11 @@ def role_models():
     """Each role's settings: its model slot's (MODEL_SLOTS) and its limits (ROLE_DEFAULTS)."""
     slots = {slot: model_slot(slot) for slot in set(MODEL_SLOTS.values())}
     return {role: {**slots[MODEL_SLOTS[role]], **ROLE_DEFAULTS[role]} for role in REVIEW_ROLES}
+
+
+def is_claude(settings):
+    """True for a Claude model, whichever format it is reached through: its calls set an output cap (max_tokens)."""
+    return settings["api"] == "anthropic" or "claude" in settings["model"]
 
 
 def missing_model_setup():
@@ -1998,7 +2013,7 @@ def run_agent(ctx, role, messages, submit_tool, deadline=None, cache_key="", bud
     # Claude's tool choice cannot be forced, so a role without reads is not offered them: Opus called the reads it
     # was offered and, refused, thought to its output cap on the next call.
     tools = [*READ_TOOLS, submit_tool] if budget else [submit_tool]
-    claude = settings["api"] == "anthropic" or "claude" in settings["model"]
+    claude = is_claude(settings)
     messages = list(messages)
     kept = []
     used = 0
@@ -2267,23 +2282,48 @@ def scout_code(ctx, places):
     return truncate("\n\n".join(sections), MAX_SCOUT_CHARS), len(sections)
 
 
-def scout_shares(ctx, index, count):
-    """The packet's changed production code split into at most count shares of about equal size, each a run of
-    changed functions in path and line order: [[(path, name, first changed line, last, changed lines), ...], ...]."""
+def changed_areas(ctx, index, limit=0):
+    """The packet's changed production code as areas, one per changed function: [(path, name, first changed line, last,
+    changed lines), ...] in path and line order.
+
+    With limit, for the finder's parts, every changed file is in the list: one without such code (a test, a file that is
+    not code, a deleted or only renamed one) is one area of no lines, its name empty. Code outside a function, which is a
+    file's top-level code or a class's own, is then cut into areas of at most limit lines."""
     removed = removed_lines(ctx.base)
     areas = []
     for path in ctx.chunks[index] if ctx.chunks else sorted(ctx.allowed):
-        if not path.endswith(CODE_SUFFIXES) or TEST_PATH_RE.search(path):
-            continue
-        try:
-            lines = head_file_text(path).splitlines()
-        except Exception:
-            continue
+        numbers = []
+        if path.endswith(CODE_SUFFIXES) and not TEST_PATH_RE.search(path):
+            try:
+                lines = head_file_text(path).splitlines()
+                numbers = sorted({*ctx.allowed.get(path, {}).get("RIGHT", ()), *removed.get(path, {})})
+            except Exception:
+                pass
         blocks = {}
-        for number in sorted({*ctx.allowed.get(path, {}).get("RIGHT", ()), *removed.get(path, {})}):
+        for number in numbers:
             block = enclosing_block(lines, min(number, len(lines))) if lines else None
-            blocks.setdefault((block[1], f"`{block[0]}`") if block else (0, "top-level code"), []).append(number)
-        areas += sorted(((path, name, numbers[0], numbers[-1], len(numbers)) for (_, name), numbers in blocks.items()), key=lambda area: area[2])
+            loose = not block or bool(re.search(rf"\bclass\s+{re.escape(block[0])}(?![\w$])", block[3]))
+            blocks.setdefault((block[1], f"`{block[0]}`", loose) if block else (0, "top-level code", loose), []).append(number)
+        found = []
+        for (_, name, loose), numbers in blocks.items():
+            runs = math.ceil(len(numbers) / limit) if limit and loose else 1
+            cuts = [len(numbers) * run // runs for run in range(runs + 1)]
+            found += [(path, name, numbers[low], numbers[high - 1], high - low) for low, high in zip(cuts, cuts[1:])]
+        areas += sorted(found, key=lambda area: area[2])
+        if limit and not found:
+            areas.append((path, "", 0, 0, 0))
+    return areas
+
+
+def area_line(area):
+    path, name, first, last, count = area
+    return f"{name} in {path}: " + (f"{count} changed lines from {first} to {last}" if last > first else f"changed line {first}")
+
+
+def scout_shares(ctx, index, count):
+    """The packet's changed production code split into at most count shares of about equal size, each a run of
+    changed functions in path and line order (changed_areas)."""
+    areas = changed_areas(ctx, index)
     total = sum(area[4] for area in areas)
     shares, done = [], 0
     for area in areas:
@@ -2311,10 +2351,7 @@ def run_scout(ctx, index, share, scouts):
             {
                 "role": "user",
                 "content": "# Your Share\nOther scouts gather for the rest of the change at the same time. Gather for these changes:\n"
-                + "\n".join(
-                    f"- {name} in {path}: " + (f"{count} changed lines from {first} to {last}" if last > first else f"changed line {first}")
-                    for path, name, first, last, count in share
-                ),
+                + "\n".join(f"- {area_line(area)}" for area in share),
             }
         )
     kept = run_agent(
@@ -2376,16 +2413,56 @@ def staggered(delay, function, *args, **kwargs):
     return function(*args, **kwargs)
 
 
-# ponytail: whole files in path order, so a packet whose changes sit in one file gets no lighter part; split by changed
-# function (scout_shares) if a part still thinks to its cap.
-def finder_parts(ctx, index):
-    """A packet's focus files in two runs of about equal changed lines, in path order, or one run for a single file."""
-    files = ctx.chunks[index]
-    if len(files) < 2:
-        return [files]
-    sizes = list(itertools.accumulate(sum(map(len, ctx.allowed.get(path, {}).values())) for path in files))
-    cut = min(range(1, len(files)), key=lambda count: abs(2 * sizes[count - 1] - sizes[-1]))
-    return [files[:cut], files[cut:]]
+# ponytail: a function is never cut, so one whose change alone is too large for a call is a part over the size, and it
+# fails the review if it thinks to its cap at the lowest effort; cut it by lines, as changed_areas cuts top-level code,
+# if one does.
+def finder_parts(areas, size=0):
+    """A packet's areas (changed_areas with a limit), or a part's, in two runs of about equal changed lines, or with size
+    in as many as leave each run at most size lines or one function. A single run when only one area has changed lines.
+    Areas without changed lines stay with the one before them."""
+    # Without changed code, as in a packet of tests and docs, each file counts the same.
+    lines = [area[4] for area in areas] if any(area[4] for area in areas) else [1] * len(areas)
+    total = sum(lines)
+    for count in itertools.count(max(2, math.ceil(total / size)) if size else 2):
+        parts, held, done, last = [], [], 0, 0
+        for area, own in zip(areas, lines):
+            # The one of count equal shares of the lines that the middle of the area falls in.
+            place = (2 * done + own) * count // (2 * total) if own else last
+            if not parts or (place > last and sum(held[-1])):
+                parts.append([])
+                held.append([])
+            parts[-1].append(area)
+            held[-1].append(own)
+            done, last = done + own, max(last, place)
+        if not size or all(sum(own) <= size or sum(map(bool, own)) < 2 for own in held):
+            return parts
+
+
+def part_note(label, part, areas):
+    """What tells a finder which of its packet's areas are its part: by name the files no other part shares, and its
+    changes in the others."""
+    mine, held = Counter(area[0] for area in part), Counter(area[0] for area in areas)
+    files = [path for path in mine if mine[path] == held[path]]
+    shared = [f"- {area_line(area)}" for area in part if area[0] not in files]
+    note = f"This is {label} of the packet."
+    if files:
+        note += f" Review only these focus files: {', '.join(files)}."
+    if shared:
+        note += f" {'Also review' if files else 'Review only'} these changes, in files other parts share:\n" + "\n".join(shared)
+    return note
+
+
+def part_span(part):
+    """A part for the run log: its changed lines, then where it starts and ends."""
+    (start, first, *_), (end, last, *_) = part[0], part[-1]
+    ends = [f"{start} {first}".strip(), (last if start == end else f"{end} {last}").strip()]
+    return f"{sum(area[4] for area in part)} ({' to '.join(ends[: 2 if len(part) > 1 else 1])})"
+
+
+def part_effort(effort):
+    """The effort a finder part runs at: the lowest, or the role's when it is not a known level. At high a call thought to
+    its cap on 17 of 29 packets of 25 to 49 changed lines (#11461), so parts small enough for high would be dozens."""
+    return EFFORT_LEVELS[0] if str(effort).lower() in EFFORT_LEVELS else effort
 
 
 def detached(function, *args):
@@ -2403,89 +2480,144 @@ def detached(function, *args):
     return future
 
 
-def find_packet(ctx, index, messages, **options):
-    """One finder on one packet, with run_agent's options; returns its reports. When its reply on a packet of more than
-    one file thinks to the output cap, two sides follow at once: the whole packet again one effort down, and one finder
-    per part (finder_parts) at the lowest effort, each with the same bundle in view and told to review only its part's
-    files. The resend's report is the packet's if it answers. The parts' are if it caps, fails or is still thinking at
-    the deadline. Without findings from either side the parts' error is raised. The losing side is dropped: its replies
-    are closed, and counted in the review's cost."""
-    parts = finder_parts(ctx, index)
-    try:
-        return [run_agent(ctx, "finder", messages, SUBMIT_FINDINGS, split=len(parts) > 1, **options)]
-    except OutputCapped as exc:
-        capped = exc
-    effort = EFFORT_LEVELS[0] if str(capped.effort).lower() in EFFORT_LEVELS else capped.effort
-    # Every finder may cap, and each then has three calls running. Where that could pass MAX_CONCURRENCY only the parts go.
-    resend = capped.lower if 3 * len(ctx.packets) * finder_count() <= MAX_CONCURRENCY else ""
-    if resend:
-        plan = f"retrying at {resend} and, at the same time, "
-    else:
-        plan = f"skipped the resend at {capped.lower} to stay within {MAX_CONCURRENCY} calls at once; " if capped.lower else ""
-    print(
-        f"Dottore finder reached its {ctx.models['finder']['max_tokens']}-token output cap at effort {capped.effort}; "
-        f"{plan}reviewing packet {index + 1} in {len(parts)} parts of {' and '.join(str(len(part)) for part in parts)} files "
-        f"at {effort or '-'}",
-        flush=True,
-    )
-    notes = [
-        f"This is part {number} of {len(parts)} of the packet. Review only these focus files: {', '.join(part)}."
-        for number, part in enumerate(parts, 1)
-    ]
+def plan_finders(ctx):
+    """Each packet's areas and the parts it goes in from the start (finder_parts), none for a packet sent whole. It goes in
+    parts when it has more than MAX_FINDER_LINES changed lines of code, on a model whose replies have an output cap."""
+    settings = ctx.models["finder"]
+    packets = [changed_areas(ctx, index, MAX_FINDER_LINES) for index in range(len(ctx.packets))]
+    lines = [sum(area[4] for area in areas) for areas in packets]
+    over = [count > MAX_FINDER_LINES and is_claude(settings) for count in lines]
+    # More parts than two rounds of MAX_CONCURRENCY calls could still be waiting at the finder's deadline, so a review
+    # that large gets larger parts instead.
+    size = max(MAX_FINDER_LINES, math.ceil(finder_count() * sum(itertools.compress(lines, over)) / (2 * MAX_CONCURRENCY)))
+    plans = [(areas, finder_parts(areas, size) if large else []) for areas, large in zip(packets, over)]
+    for number, (count, (_, parts)) in enumerate(zip(lines, plans), 1):
+        how = f"whole at {settings['effort'] or '-'}"
+        if parts:
+            how = f"in {plural(len(parts), 'part')} of up to {size} lines at {part_effort(settings['effort']) or '-'}: {'; '.join(map(part_span, parts))}"
+        print(f"Dottore finder: packet {number} has {plural(count, 'changed line')} of code (limit {MAX_FINDER_LINES}); reviewing it {how}", flush=True)
+    return plans
+
+
+def find_packet(ctx, index, areas, parts, messages, places, resend=True, **options):
+    """One finder on one packet, with run_agent's options; returns its reports. Each of its calls takes one of places, a
+    semaphore that every finder of the review shares.
+
+    A packet planned in parts (plan_finders) gets one call per part at part_effort, the first CACHE_STAGGER_SECONDS ahead
+    so that the rest read the prompt it cached. One without parts gets one call, whole. When that thinks to the output
+    cap, two sides follow at once: the whole packet again one effort down, unless resend is false, and the packet in two
+    parts. The resend's report is the packet's if it answers. The parts' are if it caps, fails or is still thinking at
+    the deadline.
+
+    Every part has the same bundle in view and is told which changes are its own (part_note). A part that thinks to the
+    cap is cut in two again, one effort down where there is one, while it holds more than one function and the deadline
+    has not passed. A part that fails fails the packet, unless the resend answers. Calls no longer needed are dropped:
+    their replies are closed, and counted in the review's cost."""
+    settings = ctx.models["finder"]
     deadline = options.get("deadline") or ctx.deadline
+    reached = f"Dottore finder reached its {settings['max_tokens']}-token output cap at effort"
+    capped = whole = None
     stop = Stop()
 
-    def find(effort, note=""):
-        # The cap may land just before the deadline and this thread start after it, when run_agent would still send its
-        # first request, forced to submit, into the checker's reserve.
-        if time.monotonic() > deadline:
-            raise RuntimeError("the finder's deadline passed before it started")
-        asked = [*messages, {"role": "user", "content": note}] if note else messages
-        return run_agent(ctx, "finder", asked, SUBMIT_FINDINGS, effort=effort, split=not note, stop=stop, **options)
+    def find(delay, effort, split, note=""):
+        time.sleep(delay)
+        with places:
+            # The cap may land, or a place come free, just before the deadline and this thread start after it, when
+            # run_agent would still send its first request, forced to submit, into the checker's reserve.
+            if time.monotonic() > deadline:
+                raise RuntimeError("the finder's deadline passed before it started")
+            asked = [*messages, {"role": "user", "content": note}] if note else messages
+            return run_agent(ctx, "finder", asked, SUBMIT_FINDINGS, effort=effort, split=split, stop=stop, **options)
 
-    whole = detached(find, resend) if resend else None
-    halves = [detached(find, effort, note) for note in notes]
-    sides = [whole, *halves] if whole else halves
+    def send(parts, effort, of="", stagger=0):
+        sides = []
+        for number, part in enumerate(parts, 1):
+            label = f"part {number} of {len(parts)}{of}"
+            call = detached(find, stagger * (number > 1), effort, len(finder_parts(part)) > 1, part_note(label, part, areas))
+            sides.append(SimpleNamespace(part=part, label=label, effort=effort, call=call))
+        return sides
+
+    if parts:
+        sides = send(parts, part_effort(settings["effort"]), stagger=CACHE_STAGGER_SECONDS)
+    else:
+        halves = finder_parts(areas)
+        try:
+            with places:
+                return [run_agent(ctx, "finder", messages, SUBMIT_FINDINGS, split=len(halves) > 1, **options)]
+        except OutputCapped as exc:
+            capped = exc
+        effort, lower = part_effort(capped.effort), capped.lower
+        if lower and resend:
+            plan = f"retrying at {lower} and, at the same time, "
+            whole = detached(find, 0, lower, True)
+        else:
+            plan = f"skipped the resend at {lower} to stay within {MAX_CONCURRENCY} calls at once; " if lower else ""
+        print(f"{reached} {capped.effort}; {plan}reviewing packet {index + 1} in 2 parts at {effort or '-'}: {'; '.join(map(part_span, halves))}", flush=True)
+        sides = send(halves, effort)
     try:
-        if whole:
-            wait([whole], timeout=max(0, deadline - time.monotonic()))
+        while True:
+            if whole and whole.done():
+                if not whole.exception():
+                    print(f"Dottore finder: the resend at {lower} answered for packet {index + 1}; its parts are dropped", flush=True)
+                    return [whole.result()]
+                print(f"Dottore finder: the resend at {lower} gave packet {index + 1} no findings ({error_text(whole.exception())}); using its parts", flush=True)
+                whole = None
+            ended = [side for side in sides if side.call.done()]
+            failed = next((side for side in ended if side.call.exception() and not isinstance(side.call.exception(), OutputCapped)), None)
+            again = [side for side in ended if side.call.exception() and not failed]
+            for side in again:
+                capped = side.call.exception()
+                effort, halves = lower_effort(side.effort) or side.effort, finder_parts(side.part)
+                print(f"{reached} {side.effort} on {side.label} of packet {index + 1}; reviewing it in 2 parts at {effort or '-'}: {'; '.join(map(part_span, halves))}", flush=True)
+                at = sides.index(side)
+                sides[at : at + 1] = send(halves, effort, of=f" of {side.label}")
+            answered = not failed and not again and len(ended) == len(sides)
             # The checker's time starts at the deadline, so from then on the first side with findings is taken.
-            while not whole.done() and not all(half.done() and not half.exception() for half in halves):
-                wait([side for side in sides if not side.done()], return_when=FIRST_COMPLETED)
-            if whole.done() and not whole.exception():
-                print(f"Dottore finder: the resend at {resend} answered for packet {index + 1}; its parts are dropped", flush=True)
-                return [whole.result()]
-            reason = error_text(whole.exception()) if whole.done() else "still thinking at the finder's deadline"
-            print(f"Dottore finder: the resend at {resend} gave packet {index + 1} no findings ({reason}); using its parts", flush=True)
-        wait(halves, return_when=FIRST_EXCEPTION)
-        for number, half in enumerate(halves, 1):
-            error = half.exception() if half.done() else None
-            if isinstance(error, RuntimeError) and not isinstance(error, ReviewWithheld):
-                raise RuntimeError(f"{error} on part {number} of {len(parts)} of packet {index + 1}") from error
-            if error:
-                raise error
-        return [half.result() for half in halves]
+            left = deadline - time.monotonic()
+            if whole and answered and left <= 0:
+                print(f"Dottore finder: the resend at {lower} gave packet {index + 1} no findings (still thinking at the finder's deadline); using its parts", flush=True)
+                whole = None
+            if answered and not whole:
+                return [side.call.result() for side in sides]
+            if failed and not whole:
+                error = failed.call.exception()
+                if not isinstance(error, RuntimeError) or isinstance(error, ReviewWithheld):
+                    raise error
+                changed = [area for area in failed.part if area[4]]
+                named = f", {area_line(changed[0])}" if len(changed) == 1 else ""
+                raise RuntimeError(f"{error} on {failed.label} of packet {index + 1}{named}") from error
+            pending = [side.call for side in sides if side not in ended] + ([whole] if whole else [])
+            wait(pending, timeout=left if whole and left > 0 else None, return_when=FIRST_COMPLETED)
     finally:
         with ctx.lock:
             stop.set()
             running = list(stop.running.values())
         # A reply closed early returns no usage, though its prompt and what it wrote by then are billed, so each is
-        # counted with the capped reply's prompt and at its pace. A side with no call running, such as one whose reply
-        # was charged a moment ago, is not counted again.
-        prompt, now = usage_value(capped.usage, "prompt_tokens"), time.monotonic()
+        # counted with the prompt and at the pace of the packet's last capped reply. Before any capped, the prompt is
+        # taken at 2.5 characters a token, as the run logs show, and the pace as the whole cap in the role's box. A side
+        # with no call running, such as one whose reply was charged a moment ago, is not counted again.
+        if capped:
+            prompt, most, seconds = usage_value(capped.usage, "prompt_tokens"), usage_value(capped.usage, "completion_tokens"), max(capped.seconds, 1)
+        else:
+            prompt, most, seconds = sum(len(message["content"]) for message in messages) * 2 // 5, settings["max_tokens"], settings["minutes"] * 60
+        now = time.monotonic()
         for sent in running:
-            output = round(min(1, (now - sent) / max(capped.seconds, 1)) * usage_value(capped.usage, "completion_tokens"))
-            charge(ctx, "finder", ctx.models["finder"], {"prompt_tokens": prompt, "completion_tokens": output, "total_tokens": prompt + output})
+            output = round(min(1, (now - sent) / seconds) * most)
+            charge(ctx, "finder", settings, {"prompt_tokens": prompt, "completion_tokens": output, "total_tokens": prompt + output})
 
 
 def run_finders(ctx):
     """Stage 1: the finder copies run over every packet concurrently. Returns the finder reports as (label, packet,
-    report), two for a packet reviewed in parts. A finder failure ends the review.
+    report), one per part for a packet reviewed in parts. A finder failure ends the review.
 
     Each finder gets a worker of its own (up to MAX_CONCURRENCY), not one of DOTTORE_CONCURRENCY's: a finder queued
     behind the others starts with too little time left to think over its packet, then times out or eats the
-    checker's reserve."""
+    checker's reserve. At most MAX_CONCURRENCY of their calls run at once; a call past that waits for one to end."""
     copies = finder_count()
+    plans = plan_finders(ctx)
+    # A finder on a whole packet that caps has three calls running. Where that could pass MAX_CONCURRENCY only its parts go.
+    resend = copies * sum(len(parts) or 3 for _, parts in plans) <= MAX_CONCURRENCY
+    places = threading.BoundedSemaphore(MAX_CONCURRENCY)
     pool = ThreadPoolExecutor(max_workers=max(1, min(len(ctx.packets) * copies, MAX_CONCURRENCY)))
     finders = [
         (
@@ -2497,11 +2629,14 @@ def run_finders(ctx):
                 find_packet,
                 ctx,
                 index,
+                *plans[index],
                 [
                     {"role": "system", "content": ctx.system},
                     {"role": "user", "content": packet},
                     {"role": "user", "content": finder_instructions(ctx)},
                 ],
+                places,
+                resend,
                 deadline=ctx.deadline - CHECKER_RESERVE_SECONDS,
                 cache_key=f"{ctx.cache_key}-p{index}",
             ),
@@ -4827,11 +4962,30 @@ def git_out(args):
     return result.stdout.strip() if result.returncode == 0 else ""
 
 
+def base_side_merge(now, base):
+    """The tree of `base` with `now`, the base branch, merged in and the base branch's side taken inside each conflict,
+    and how many paths that settled. ("", 0) when a conflict is not between lines of text (a file changed on one side
+    and deleted on the other, a rename to two names, a binary file, a submodule) or when git fails."""
+    merge = ["git", "merge-tree", "--write-tree", "-z", "--name-only"]
+    try:
+        # `now` comes first, so it is "ours". The option also settles a binary file, so the kinds come from a merge without it.
+        settled = run([*merge, "-X", "ours", now, base])
+        fields = run([*merge, now, base]).stdout.split("\0") if settled.returncode == 0 else []
+    except (subprocess.SubprocessError, UnicodeDecodeError):  # a timeout, or a path that is not UTF-8
+        return "", 0
+    # The tree, the conflicted paths, an empty field, then each message with its kind as a field of its own.
+    kinds = {field for field in fields if field.startswith("CONFLICT (") and field.endswith(")")}
+    if kinds != {"CONFLICT (contents)"}:
+        return "", 0
+    return settled.stdout.split("\0", 1)[0], fields.index("") - 1
+
+
 def review_base_commit(base, base_ref, mode):
     """The commit the diff runs from, and the mode. A full review diffs from where the PR left its base branch. An
     incremental one diffs from the last reviewed head; when the base branch was merged into the PR since, it diffs
-    from that head with the same base merged into it, so only the PR's own changes show. If that merge conflicts,
-    the review is full."""
+    from that head with the same base merged into it, so only the PR's own changes show. Where that merge conflicts
+    it takes the base branch's side, so inside a conflict the diff shows what the head has that the base branch does
+    not. The review is full when a conflict cannot be settled that way."""
     target = f"origin/{base_ref}"
     if mode != "incremental":
         return git_out(["merge-base", target, "HEAD"]) or base, mode
@@ -4839,13 +4993,16 @@ def review_base_commit(base, base_ref, mode):
     if not now or not then or now == then:
         return base, mode
     merged = run(["git", "merge-tree", "--write-tree", "--no-messages", now, base])
-    tree = merged.stdout.split("\n", 1)[0].strip()
-    if merged.returncode == 0 and tree:
+    tree, settled = merged.stdout.split("\n", 1)[0].strip() if merged.returncode == 0 else "", 0
+    if merged.returncode == 1:  # 1 is a conflict; anything higher is a failure
+        tree, settled = base_side_merge(now, base)
+    if tree:
         commit = git_out(
             ["-c", "user.name=Dottore", "-c", "user.email=dottore@localhost", "commit-tree", tree, "-p", base, "-p", now, "-m", "Dottore review base"]
         )
         if commit:
-            print(f"Dottore review base: {base[:12]} with {target} at {now[:12]} merged in", flush=True)
+            sides = f"; {plural(settled, 'conflicted path')} took {target}'s side" if settled else ""
+            print(f"Dottore review base: {base[:12]} with {target} at {now[:12]} merged in{sides}", flush=True)
             return commit, mode
     print(f"Dottore review base: the base branch merged since {base[:12]} conflicts; reviewing in full", flush=True)
     return git_out(["merge-base", target, "HEAD"]) or target, "full"

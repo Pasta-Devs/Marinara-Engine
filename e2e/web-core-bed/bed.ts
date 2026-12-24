@@ -8,19 +8,22 @@
 // - The interface's server (http://127.0.0.1:<port>) is the relay: it serves the client's production build as the Node
 //   server does (packages/server/src/platform/client-static-config.ts: the same files, cache rules, precompressed
 //   copies and fall-back to index.html) and passes every /api request to the core's page over the protocol
-//   (relay.ts). It leaves the client's service worker out (sw.js answers 404), as an app's relay should: the
-//   interface's files are already on the phone, and a worker would keep a second copy of them and stand in front of
-//   every request. The client's registration fails quietly, as it does in a browser without service workers.
-// - A fake OpenAI-compatible provider, the only address the core's HTTP reaches.
-// node e2e/web-core-bed/start.ts runs it on its own. The checks (device-core.bed.ts, run with
+//   (relay.ts). It leaves the client's service worker out (sw.js answers 404), as an app's relay should: the worker is
+//   there for notifications, which a web view shows none of. Its index.html carries the mark the app puts in
+//   (mobile/phone-client.mjs), by which the client leaves out what a phone's core cannot do; startBed({ marked: false })
+//   serves the page a computer does.
+// - A fake OpenAI-compatible provider, the only address the core's HTTP reaches. It also answers for one wiki (WIKI).
+// node e2e/web-core-bed/start.ts runs it on its own. The checks (the *.bed.ts files, run with
 // playwright.web-core.config.ts) start one for each browser; their global setup (global-setup.ts) builds the core bundle.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { DeviceFileBackend } from "../../packages/server/src/platform-web/device-files.ts";
 import { MemoryBackend } from "../../scripts/regressions/fixtures/device-files-backend.ts";
 import { startFakeProvider } from "../../scripts/regressions/fixtures/fake-provider.ts";
+import { markPhoneClient } from "../../mobile/phone-client.mjs";
 import { createRelay } from "./relay.ts";
 import { serveDeviceFiles, serveHostHttp } from "./stand-ins.ts";
 import { acceptWebSocket, type WebSocketLink } from "./web-socket.ts";
@@ -98,8 +101,8 @@ const TYPES: Record<string, string> = {
 };
 const typeOf = (path: string) => TYPES[extname(path).toLowerCase()] ?? "application/octet-stream";
 
-/** Files left out of the interface, as the relay should leave them: the service worker and its registration. */
-const LEFT_OUT = new Set(["/sw.js", "/registerSW.js"]);
+/** Files left out of the interface, as the relay should leave them: the service worker. */
+const LEFT_OUT = new Set(["/sw.js"]);
 
 /** Whether a request is a page navigation, as the Node server's fall-back decides (createClientNotFoundHandler). */
 function isNavigation(request: IncomingMessage) {
@@ -163,9 +166,10 @@ function sendFile(request: IncomingMessage, response: ServerResponse, file: stri
   response.end(request.method === "HEAD" ? undefined : bytes);
 }
 
-/** The client's build, as the Node server serves it beside its routes. */
-function serveClient(request: IncomingMessage, response: ServerResponse, dist: string) {
-  const pathname = decodeURIComponent(new URL(request.url ?? "/", "http://relay").pathname);
+/** The client's build, as the Node server serves it beside its routes, with what `clientPage` gives as its index.html. */
+function serveClient(request: IncomingMessage, response: ServerResponse, dist: string, clientPage: () => string) {
+  const url = new URL(request.url ?? "/", "http://relay");
+  const pathname = decodeURIComponent(url.pathname);
   // A folder's address serves its index.html, as @fastify/static's "/" does.
   const file = resolve(dist, `.${pathname}${pathname.endsWith("/") ? "index.html" : ""}`);
   const isFile =
@@ -175,30 +179,30 @@ function serveClient(request: IncomingMessage, response: ServerResponse, dist: s
     file.startsWith(`${dist}${sep}`) &&
     existsSync(file) &&
     statSync(file).isFile();
-  if (isFile) {
+  if (isFile && file !== join(dist, "index.html")) {
     const name = file.slice(file.lastIndexOf(sep) + 1);
     const cache: Record<string, string> =
-      name === "index.html"
-        ? { "cache-control": "no-cache, must-revalidate", pragma: "no-cache", expires: "0" }
-        : name === "manifest.json"
-          ? { "cache-control": "no-store, no-cache, must-revalidate", pragma: "no-cache", expires: "0" }
-          : file.startsWith(`${dist}${sep}assets${sep}`)
-            ? { "cache-control": "public, max-age=31536000, immutable" }
+      name === "manifest.json"
+        ? { "cache-control": "no-store, no-cache, must-revalidate", pragma: "no-cache", expires: "0" }
+        : file.startsWith(`${dist}${sep}assets${sep}`) ||
+            (file.startsWith(join(dist, "sprites/mari", sep)) && url.searchParams.has("v"))
+          ? { "cache-control": "public, max-age=31536000, immutable" }
+          : /\.(?:avif|gif|ico|jpe?g|png|svg|webp)$/u.test(name)
+            ? { "cache-control": "public, max-age=86400" }
             : {};
     return sendFile(request, response, file, cache);
   }
-  if (pathname.startsWith("/assets/") || !isNavigation(request)) {
+  if (!isFile && (pathname.startsWith("/assets/") || !isNavigation(request))) {
     response.writeHead(404, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
     return void response.end(JSON.stringify({ error: "Not Found" }));
   }
-  const index = readFileSync(join(dist, "index.html"));
   response.writeHead(200, {
     "content-type": "text/html; charset=utf-8",
     "cache-control": "no-cache, must-revalidate",
     pragma: "no-cache",
     expires: "0",
   });
-  response.end(request.method === "HEAD" ? undefined : index);
+  response.end(request.method === "HEAD" ? undefined : clientPage());
 }
 
 /** Now, in ms since 1970 with a fraction, the clock the provider and the relay (relay.ts) both keep. */
@@ -233,11 +237,20 @@ export const PACED_PAUSE_MS = 100;
 /** The text of a flood, sent as fast as the socket takes it. The core sends it on as 6-character token events. */
 export const FLOOD_TEXT_BYTES = 512 * 1024;
 
+/** The one site besides the provider the core can reach: a wiki, whose every page says WIKI_TEXT. */
+export const WIKI = "https://clockwork.fandom.com";
+export const WIKI_TEXT = "The tower chimes thirteen times at noon.";
+/** The picture the provider makes, whatever it is asked for: one pixel. */
+export const PAINTED =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
 async function startProvider() {
   const calls: ProviderCall[] = [];
+  /** What Professor Mari does when the last message holds these words: her commands, by the words. */
+  const mariCommands = new Map<string, object[]>();
   const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
   const provider = await startFakeProvider(async (request, response, raw) => {
-    const path = new URL(request.url ?? "/", "http://provider").pathname;
+    const { pathname: path, searchParams } = new URL(request.url ?? "/", "http://provider");
     const body = raw ? (JSON.parse(raw) as { stream?: boolean; messages?: Array<{ role?: string }> }) : {};
     // The words that pick the answer count in the last message the user sent, not in the history before it.
     const lastAsked = [...(body.messages ?? [])].reverse().find((message) => message.role === "user");
@@ -256,6 +269,20 @@ async function startProvider() {
     if (path.endsWith("/models")) {
       response.writeHead(200, { "content-type": "application/json" });
       return response.end(JSON.stringify({ data: [{ id: "bed-model", name: "Bed model", context_length: 32_768 }] }));
+    }
+    if (path.endsWith("/images/generations")) {
+      response.writeHead(200, { "content-type": "application/json" });
+      return response.end(JSON.stringify({ data: [{ b64_json: PAINTED }] }));
+    }
+    if (path === "/api.php") {
+      const title = searchParams.get("page") ?? "";
+      const parse = { title, displaytitle: title, pageid: 1, text: `<p>${WIKI_TEXT}</p>`, sections: [], links: [] };
+      response.writeHead(200, { "content-type": "application/json" });
+      return response.end(
+        JSON.stringify(
+          searchParams.get("action") === "parse" ? { parse } : { query: { general: { sitename: "Clockwork" } } },
+        ),
+      );
     }
     if (!path.endsWith("/chat/completions")) {
       response.writeHead(404, { "content-type": "application/json" });
@@ -314,26 +341,55 @@ async function startProvider() {
       await write(event("", "stop"));
       return response.end("data: [DONE]\n\n");
     }
-    for (const piece of REPLY_PIECES) {
+    // Professor Mari's Classic prompt asks for one JSON object with her words in `say`, as a real model sends it.
+    const framed = raw.includes("<workspace_command_protocol>");
+    const [words, commands] = [...mariCommands].find(([words]) => call.prompt.includes(words)) ?? ["", []];
+    const rest = JSON.stringify({ understoodRequest: words, commands, stop: commands.length === 0 }).slice(1);
+    const pieces = framed ? ['{"say":"', ...REPLY_PIECES, `",${rest}`] : REPLY_PIECES;
+    for (const piece of pieces) {
       await pause(PIECE_PAUSE_MS);
       await write(event(piece));
     }
     await write(event("", "stop"));
     response.end("data: [DONE]\n\n");
   });
-  return { ...provider, calls };
+  return { ...provider, calls, mariCommands };
 }
 
 export type Bed = Awaited<ReturnType<typeof startBed>>;
 
-/** Starts the bed: the provider, the core's server, the relay. `files` outlasts the core's page. */
-export async function startBed({ coreBundle = CORE_BUNDLE, clientDist = CLIENT_DIST } = {}) {
+type BedOptions = {
+  coreBundle?: string;
+  clientDist?: string;
+  /** Serves the client as the app does, with the phone's mark; false serves it as a computer does. */
+  marked?: boolean;
+  /** The phone's storage in place of the bed's own `files`, such as a folder on this computer's disk. */
+  storage?: DeviceFileBackend;
+  /** Files on this computer to serve the core's page, by the path it asks for, before the bed's own. */
+  corePageFiles?: Record<string, string>;
+};
+
+/**
+ * Starts the bed: the provider, the core's server, the relay. `files` outlasts the core's page. The last two options
+ * are for scripts/perf/startup-history.mjs, which times a start-up on a folder too large for memory.
+ */
+export async function startBed({
+  coreBundle = CORE_BUNDLE,
+  clientDist = CLIENT_DIST,
+  marked = true,
+  storage,
+  corePageFiles = {},
+}: BedOptions = {}) {
   if (!existsSync(join(clientDist, "index.html"))) {
     throw new Error(`No client build at ${clientDist}: run pnpm build:client first`);
   }
   if (!existsSync(coreBundle)) {
     throw new Error(`No core bundle at ${coreBundle}: run node scripts/build-web-core.mjs --out ${coreBundle}/..`);
   }
+  const clientPage = () => {
+    const page = readFileSync(join(clientDist, "index.html"), "utf8");
+    return marked ? markPhoneClient(page) : page;
+  };
   const bundle = readFileSync(coreBundle);
   // The build's folder: the bundle, the files the Engine ships with (shipped/) and their list (shipped.json).
   const built = dirname(coreBundle);
@@ -351,6 +407,16 @@ export async function startBed({ coreBundle = CORE_BUNDLE, clientDist = CLIENT_D
   const coreServer = createServer((request, response) => {
     const path = new URL(request.url ?? "/", "http://core").pathname;
     const headers = { "cache-control": "no-store" };
+    const given = corePageFiles[path];
+    if (given) {
+      const bytes = readFileSync(given);
+      response.writeHead(200, {
+        ...headers,
+        "content-type": typeOf(given),
+        "content-length": String(bytes.byteLength),
+      });
+      return void response.end(bytes);
+    }
     if (path === "/web-core/core-entry.js") {
       response.writeHead(200, {
         ...headers,
@@ -390,8 +456,8 @@ export async function startBed({ coreBundle = CORE_BUNDLE, clientDist = CLIENT_D
     links.add(link);
     link.onClose(() => links.delete(link));
     if (path === "/bed/relay") relay.attach(link);
-    else if (path === "/bed/files") serveDeviceFiles(link, files);
-    else if (path === "/bed/http") serveHostHttp(link, provider.origin);
+    else if (path === "/bed/files") serveDeviceFiles(link, storage ?? files);
+    else if (path === "/bed/http") serveHostHttp(link, provider.origin, [WIKI]);
     else if (path === "/bed/measure") {
       measure = link;
       link.onMessage((data) => {
@@ -413,7 +479,7 @@ export async function startBed({ coreBundle = CORE_BUNDLE, clientDist = CLIENT_D
   const interfaceServer = createServer((request, response) => {
     const path = new URL(request.url ?? "/", "http://relay").pathname;
     if (path === "/api" || path.startsWith("/api/")) void relay.forward(request, response);
-    else serveClient(request, response, clientDist);
+    else serveClient(request, response, clientDist, clientPage);
   });
 
   const listen = (server: Server) =>

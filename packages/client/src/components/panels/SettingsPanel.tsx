@@ -61,15 +61,18 @@ import {
   SETTINGS_SEARCHABLE_CONTROLS,
   SETTINGS_SECTION_BY_ID,
   SETTINGS_SECTIONS,
+  hasSetting,
   isOmnibarSettingsTarget,
   searchSettings,
   settingsControlDescription,
   settingsControlLabel,
+  settingsSectionDescription,
   type SettingsSearchResult,
   type SettingsSectionId,
   type SettingsSectionMeta,
   type SettingsTabId,
 } from "../../lib/settings-registry";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { cn, copyToClipboard } from "../../lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -146,7 +149,7 @@ import {
 } from "@/lib/profile-import-warnings";
 import React, { Activity, Fragment, useRef, useState, useCallback, useEffect, useMemo } from "react";
 import type { TFunction } from "i18next";
-import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
+import { Trans, useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import {
@@ -169,6 +172,7 @@ import {
   VIDEO_SCENE_DURATION_MIN,
   normalizeImageStyleProfileSettings,
   normalizeVideoGenerationUserSettings,
+  isJsonRecord,
   type AppSettingsResponse,
   type APIConnection,
   type ConversationCallCharacterVideoClipKind,
@@ -310,6 +314,8 @@ import {
 import { usePersonalExtensionPolicy, useSetExternalExtensionsEnabled } from "../../hooks/use-personal-extensions";
 import { useAgentImportPolicy, useSetAgentImportsEnabled } from "../../hooks/use-agents";
 import { useCanRestartServer, useRestartServer } from "../../hooks/use-server-restart";
+import { useServerIsDesktopApp, useUpdateChannel } from "../../hooks/use-update-channel";
+import { useProfileImportUndoOffer } from "../../hooks/use-profile-import-undo";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { getClientRuntimeDiagnostics } from "../../lib/client-runtime-diagnostics";
@@ -328,6 +334,7 @@ import {
   HOST_DEVICE_FILE_MANAGER_MESSAGE,
   HostDeviceFileManagerError,
   isHostDeviceBrowser,
+  isPrivateConnection,
 } from "../../lib/host-device";
 import { DeviceLookSetting } from "./DeviceLookSetting";
 import { themeHasHtml } from "../../lib/theme-template";
@@ -416,7 +423,7 @@ const TABS = [
     labelKey: "settings.tabs.advanced.label",
     icon: Terminal,
     description: "Admin access, updates, tools, backups, and danger zone.",
-    descriptionKey: "settings.tabs.advanced.description",
+    descriptionKey: RUNS_ON_PHONE ? "settings.tabs.advanced.phoneDescription" : "settings.tabs.advanced.description",
   },
 ] as const satisfies readonly { id: SettingsTabId; [key: string]: unknown }[];
 // `satisfies` above rejects an unknown tab id; this rejects a missing one.
@@ -1391,7 +1398,10 @@ export function SettingsPanel() {
   mountedSettingsTabs.add(settingsTab);
 
   const activeSections = SETTINGS_SECTIONS.filter((section) => section.tab === settingsTab);
-  const searchResults = searchSettings(settingsSearch, localize, t);
+  const serverIsDesktopApp = useServerIsDesktopApp();
+  const searchResults = searchSettings(settingsSearch, localize, t).filter(
+    (result) => !serverIsDesktopApp || result.type !== "control" || result.control.id !== "release-channel",
+  );
 
   const jumpToSection = useCallback(
     (section: SettingsSectionMeta) => {
@@ -1510,7 +1520,7 @@ export function SettingsPanel() {
                   const description =
                     result.type === "control"
                       ? settingsControlDescription(result.control, t)
-                      : localize(section.description);
+                      : settingsSectionDescription(section, localize, t);
                   return (
                     <button
                       key={`${result.type}-${result.type === "control" ? result.control.id : section.id}`}
@@ -1584,7 +1594,7 @@ export function SettingsPanel() {
                     className={cn(SETTINGS_BUTTON_CLASS, "max-w-full")}
                     title={localizeUi("ui.panels.settingspanel.value1Value2", {
                       value1: localize(section.label),
-                      value2: localize(section.description),
+                      value2: settingsSectionDescription(section, localize, t),
                     })}
                   >
                     <span>{localize(section.label)}</span>
@@ -2991,14 +3001,16 @@ function OverallGenerationSettings() {
           onChange={setReviewImagePromptsBeforeSend}
           help={localizeUi("settings.controls.reviewMediaPrompts.help")}
         />
-        <ToggleSetting
-          anchorId={getSettingsControlAnchorId("generated-image-webp")}
-          label={localizeUi("settings.controls.generatedImageWebp.label")}
-          checked={saveGeneratedImagesAsWebp}
-          onChange={setSaveGeneratedImagesAsWebp}
-          help={localizeUi("settings.controls.generatedImageWebp.help")}
-        />
-        {saveGeneratedImagesAsWebp && (
+        {hasSetting("generated-image-webp") && (
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("generated-image-webp")}
+            label={localizeUi("settings.controls.generatedImageWebp.label")}
+            checked={saveGeneratedImagesAsWebp}
+            onChange={setSaveGeneratedImagesAsWebp}
+            help={localizeUi("settings.controls.generatedImageWebp.help")}
+          />
+        )}
+        {hasSetting("generated-image-webp-quality") && saveGeneratedImagesAsWebp && (
           <label
             id={getSettingsControlAnchorId("generated-image-webp-quality")}
             className="flex scroll-mt-3 flex-col gap-1.5 rounded-lg p-1"
@@ -3212,104 +3224,108 @@ function VideoGenerationSettings() {
             </div>
           </div>
 
-          <div className="rounded-lg bg-[var(--background)]/55 p-3 ring-1 ring-[var(--border)]">
-            <div className="mb-2 flex items-center gap-1 text-xs font-medium text-[var(--foreground)]">
-              {localizeUi("ui.panels.videogenerationsettings.conversationCallClips")}
-              <HelpTooltip
-                text={localizeUi(
-                  "ui.panels.videogenerationsettings.lengthsForGeneratedCharacterVideoCallPresenceClipsIdle",
-                )}
-              />
-            </div>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
-              {CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS.map((kind) => (
-                <label
-                  key={kind}
-                  className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-[var(--secondary)]/60 px-2.5 py-2 ring-1 ring-[var(--border)]/80"
-                >
-                  <span className="truncate text-xs text-[var(--foreground)]">
-                    {CONVERSATION_CALL_VIDEO_CLIP_LABELS[kind]}
-                  </span>
-                  <span className="grid w-[3.75rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-1">
-                    <DraftNumberInput
-                      value={draft.callClipDurations[kind]}
-                      min={VIDEO_CALL_CLIP_DURATION_MIN}
-                      max={VIDEO_CALL_CLIP_DURATION_MAX}
-                      onCommit={(duration) => handleCallClipDurationChange(kind, duration)}
-                      className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-1 text-xs"
-                      ariaLabel={`${CONVERSATION_CALL_VIDEO_CLIP_LABELS[kind]} length in seconds`}
-                    />
-                    <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                      {localizeUi("ui.noodle.stageprofileview.s")}
+          {hasSetting("video-call-clips") && (
+            <div className="rounded-lg bg-[var(--background)]/55 p-3 ring-1 ring-[var(--border)]">
+              <div className="mb-2 flex items-center gap-1 text-xs font-medium text-[var(--foreground)]">
+                {localizeUi("ui.panels.videogenerationsettings.conversationCallClips")}
+                <HelpTooltip
+                  text={localizeUi(
+                    "ui.panels.videogenerationsettings.lengthsForGeneratedCharacterVideoCallPresenceClipsIdle",
+                  )}
+                />
+              </div>
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
+                {CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS.map((kind) => (
+                  <label
+                    key={kind}
+                    className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-[var(--secondary)]/60 px-2.5 py-2 ring-1 ring-[var(--border)]/80"
+                  >
+                    <span className="truncate text-xs text-[var(--foreground)]">
+                      {CONVERSATION_CALL_VIDEO_CLIP_LABELS[kind]}
                     </span>
+                    <span className="grid w-[3.75rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-1">
+                      <DraftNumberInput
+                        value={draft.callClipDurations[kind]}
+                        min={VIDEO_CALL_CLIP_DURATION_MIN}
+                        max={VIDEO_CALL_CLIP_DURATION_MAX}
+                        onCommit={(duration) => handleCallClipDurationChange(kind, duration)}
+                        className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-1 text-xs"
+                        ariaLabel={`${CONVERSATION_CALL_VIDEO_CLIP_LABELS[kind]} length in seconds`}
+                      />
+                      <span className="text-[0.625rem] text-[var(--muted-foreground)]">
+                        {localizeUi("ui.noodle.stageprofileview.s")}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <label className="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-[var(--secondary)]/60 px-2.5 py-2 ring-1 ring-[var(--border)]/80">
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="truncate text-xs text-[var(--foreground)]">
+                    {localizeUi("ui.panels.videogenerationsettings.customRequest")}
                   </span>
-                </label>
-              ))}
+                  <span className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">
+                    {localizeUi("ui.panels.videogenerationsettings.usedForOneOffClipsCharactersGenerateFromExplicit")}
+                  </span>
+                </span>
+                <span className="grid w-[3.75rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-1">
+                  <DraftNumberInput
+                    value={draft.callCustomClipDurationSeconds}
+                    min={VIDEO_CALL_CLIP_DURATION_MIN}
+                    max={VIDEO_CALL_CLIP_DURATION_MAX}
+                    onCommit={handleCustomClipDurationChange}
+                    className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-1 text-xs"
+                    ariaLabel="Custom call clip length in seconds"
+                  />
+                  <span className="text-[0.625rem] text-[var(--muted-foreground)]">
+                    {localizeUi("ui.noodle.stageprofileview.s")}
+                  </span>
+                </span>
+              </label>
+              <div className="mt-2 text-[0.625rem] text-[var(--muted-foreground)]">
+                {localizeUi("ui.panels.videogenerationsettings.callClipsAreClampedFrom")} {VIDEO_CALL_CLIP_DURATION_MIN}{" "}
+                {localizeUi("ui.noodle.wizardfooter.to")} {VIDEO_CALL_CLIP_DURATION_MAX}{" "}
+                {localizeUi("ui.panels.videogenerationsettings.seconds")}
+                {saveVideoSettings.isPending ? localizeUi("chat.settings.inlineEditor.saving") : ""}
+              </div>
             </div>
-            <label className="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-[var(--secondary)]/60 px-2.5 py-2 ring-1 ring-[var(--border)]/80">
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="truncate text-xs text-[var(--foreground)]">
-                  {localizeUi("ui.panels.videogenerationsettings.customRequest")}
-                </span>
-                <span className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">
-                  {localizeUi("ui.panels.videogenerationsettings.usedForOneOffClipsCharactersGenerateFromExplicit")}
-                </span>
-              </span>
-              <span className="grid w-[3.75rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-1">
+          )}
+
+          {hasSetting("video-animated-expression-duration") && (
+            <div
+              id={getSettingsControlAnchorId("video-animated-expression-duration")}
+              className="grid scroll-mt-3 gap-2 rounded-lg bg-[var(--background)]/55 p-3 ring-1 ring-[var(--border)] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+            >
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-1 text-xs font-medium text-[var(--foreground)]">
+                  {localizeUi("ui.panels.videogenerationsettings.animatedExpressionLength")}
+                  <HelpTooltip
+                    text={localizeUi(
+                      "ui.panels.videogenerationsettings.usedByExpressionEngineAnimatedPortraitGenerationBeforeThe",
+                    )}
+                  />
+                </div>
+                <div className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
+                  {localizeUi("ui.panels.videogenerationsettings.secondsClampedFrom")}{" "}
+                  {VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MIN} {localizeUi("ui.noodle.wizardfooter.to")}{" "}
+                  {VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX}.
+                </div>
+              </div>
+              <div className="grid grid-cols-[minmax(0,4rem)_auto] items-center gap-1.5 sm:w-28">
                 <DraftNumberInput
-                  value={draft.callCustomClipDurationSeconds}
-                  min={VIDEO_CALL_CLIP_DURATION_MIN}
-                  max={VIDEO_CALL_CLIP_DURATION_MAX}
-                  onCommit={handleCustomClipDurationChange}
-                  className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-1 text-xs"
-                  ariaLabel="Custom call clip length in seconds"
+                  value={draft.animatedExpressionClipDurationSeconds}
+                  min={VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MIN}
+                  max={VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX}
+                  onCommit={handleAnimatedExpressionDurationChange}
+                  className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
+                  ariaLabel="Animated expression clip length in seconds"
                 />
                 <span className="text-[0.625rem] text-[var(--muted-foreground)]">
                   {localizeUi("ui.noodle.stageprofileview.s")}
                 </span>
-              </span>
-            </label>
-            <div className="mt-2 text-[0.625rem] text-[var(--muted-foreground)]">
-              {localizeUi("ui.panels.videogenerationsettings.callClipsAreClampedFrom")} {VIDEO_CALL_CLIP_DURATION_MIN}{" "}
-              {localizeUi("ui.noodle.wizardfooter.to")} {VIDEO_CALL_CLIP_DURATION_MAX}{" "}
-              {localizeUi("ui.panels.videogenerationsettings.seconds")}
-              {saveVideoSettings.isPending ? localizeUi("chat.settings.inlineEditor.saving") : ""}
-            </div>
-          </div>
-
-          <div
-            id={getSettingsControlAnchorId("video-animated-expression-duration")}
-            className="grid scroll-mt-3 gap-2 rounded-lg bg-[var(--background)]/55 p-3 ring-1 ring-[var(--border)] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
-          >
-            <div className="min-w-0">
-              <div className="inline-flex items-center gap-1 text-xs font-medium text-[var(--foreground)]">
-                {localizeUi("ui.panels.videogenerationsettings.animatedExpressionLength")}
-                <HelpTooltip
-                  text={localizeUi(
-                    "ui.panels.videogenerationsettings.usedByExpressionEngineAnimatedPortraitGenerationBeforeThe",
-                  )}
-                />
-              </div>
-              <div className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
-                {localizeUi("ui.panels.videogenerationsettings.secondsClampedFrom")}{" "}
-                {VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MIN} {localizeUi("ui.noodle.wizardfooter.to")}{" "}
-                {VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX}.
               </div>
             </div>
-            <div className="grid grid-cols-[minmax(0,4rem)_auto] items-center gap-1.5 sm:w-28">
-              <DraftNumberInput
-                value={draft.animatedExpressionClipDurationSeconds}
-                min={VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MIN}
-                max={VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX}
-                onCommit={handleAnimatedExpressionDurationChange}
-                className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
-                ariaLabel="Animated expression clip length in seconds"
-              />
-              <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                {localizeUi("ui.noodle.stageprofileview.s")}
-              </span>
-            </div>
-          </div>
+          )}
 
           <div
             id={getSettingsControlAnchorId("video-per-reply")}
@@ -4632,15 +4648,17 @@ function AppearanceSettings({
                     {localizeUi("ui.panels.appearancesettings.termuxFontsHint")}
                   </p>
                 ) : null}
-                <button
-                  type="button"
-                  onClick={handleOpenFontsFolder}
-                  data-fonts-folder
-                  className={cn(SETTINGS_BUTTON_CLASS, "mt-1 self-start")}
-                >
-                  <FolderOpen size="0.75rem" />
-                  {localizeUi("ui.panels.appearancesettings.openFontsFolder")}
-                </button>
+                {!RUNS_ON_PHONE && (
+                  <button
+                    type="button"
+                    onClick={handleOpenFontsFolder}
+                    data-fonts-folder
+                    className={cn(SETTINGS_BUTTON_CLASS, "mt-1 self-start")}
+                  >
+                    <FolderOpen size="0.75rem" />
+                    {localizeUi("ui.panels.appearancesettings.openFontsFolder")}
+                  </button>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -7910,8 +7928,7 @@ function ProfileImportControl({
       elapsedSeconds: 0,
     });
     try {
-      const isLoopbackHost = /^(?:localhost|127\.0\.0\.1|\[::1\])$/i.test(window.location.hostname);
-      if (window.location.protocol !== "https:" && !isLoopbackHost) {
+      if (!isPrivateConnection()) {
         throw new Error(localizeUi("ui.panels.importsettings.profileImportRequiresHttps"));
       }
       const isZip = await isZipFile(file);
@@ -8162,14 +8179,20 @@ function ProfileImportControl({
     }
   };
 
-  const undoProfileImportQuery = useQuery<{ available: boolean; savedAt?: string }>({
-    queryKey: backupKeys.importProfileUndo(),
-    queryFn: () => api.get("/backup/import-profile/undo"),
-    retry: false,
-  });
+  const undoOffer = useProfileImportUndoOffer().data;
   // A copy can exist without the record Undo needs; it can still be deleted to free its space.
-  const safetyCopySavedAt = undoProfileImportQuery.data?.savedAt;
-  const undoSavedAt = undoProfileImportQuery.data?.available ? safetyCopySavedAt : undefined;
+  const safetyCopySavedAt = undoOffer?.savedAt;
+  const undoSavedAt = undoOffer?.available ? safetyCopySavedAt : undefined;
+  const lastImportUnfinished = undoOffer?.unfinished === true;
+  /** Undo and Delete name the copy their dialog showed; the server refuses when it is no longer the newest. */
+  const undoUrl = `/backup/import-profile/undo?copy=${encodeURIComponent(undoOffer?.copy ?? "")}`;
+  /** Why the server refused Undo or Delete, in the person's language; null for any other failure. */
+  const safetyCopyRefusal = (reply: unknown) => {
+    const code = isJsonRecord(reply) ? reply.code : undefined;
+    if (code === "PROFILE_IMPORT_RUNNING") return localizeUi("ui.panels.importsettings.profileImportStillRunning");
+    if (code === "SAFETY_COPY_CHANGED") return localizeUi("ui.panels.importsettings.safetyCopyChanged");
+    return null;
+  };
   const handleUndoProfileImport = async () => {
     if (!undoSavedAt) return;
     const confirmed = await showConfirmDialog({
@@ -8193,13 +8216,13 @@ function ProfileImportControl({
       elapsedSeconds: 0,
     });
     try {
-      const res = await api.raw("/backup/import-profile/undo", {
+      const res = await api.raw(undoUrl, {
         method: "POST",
         headers: { Accept: "text/event-stream" },
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
-        throw new Error(data.message ?? data.error ?? res.statusText ?? "Unknown error");
+        throw new Error(safetyCopyRefusal(data) ?? data.message ?? data.error ?? res.statusText ?? "Unknown error");
       }
       await followProfileImportStream(res, startedAt, true);
     } catch (err) {
@@ -8223,19 +8246,24 @@ function ProfileImportControl({
     if (!safetyCopySavedAt) return;
     const confirmed = await showConfirmDialog({
       title: localizeUi("ui.panels.importsettings.deleteSafetyCopy"),
-      message: localizeUi("ui.panels.importsettings.deleteSafetyCopyConfirm", {
-        savedAt: new Date(safetyCopySavedAt).toLocaleString(uiLocale()),
-      }),
+      message: localizeUi(
+        lastImportUnfinished
+          ? "ui.panels.importsettings.deleteUnfinishedSafetyCopyConfirm"
+          : "ui.panels.importsettings.deleteSafetyCopyConfirm",
+        { savedAt: new Date(safetyCopySavedAt).toLocaleString(uiLocale()) },
+      ),
       confirmLabel: localizeUi("ui.panels.importsettings.deleteSafetyCopy"),
       cancelLabel: localizeUi("ui.panels.importsettings.cancel"),
       tone: "destructive",
     });
     if (!confirmed) return;
     try {
-      await api.delete("/backup/import-profile/undo");
+      // The dialog above said what an import that did not finish loses; the server deletes that copy only if it did.
+      await api.delete(lastImportUnfinished ? `${undoUrl}&unfinished=true` : undoUrl);
       toast.success(localizeUi("ui.panels.importsettings.deleteSafetyCopyComplete"));
     } catch (err) {
-      const message = err instanceof Error ? err.message : "network/server error";
+      const refusal = err instanceof ApiError ? safetyCopyRefusal(err.payload) : null;
+      const message = refusal ?? (err instanceof Error ? err.message : "network/server error");
       toast.error(localizeUi("ui.panels.importsettings.deleteSafetyCopyFailedValue", { value: message }));
     } finally {
       void qc.invalidateQueries({ queryKey: backupKeys.importProfileUndo() });
@@ -8352,6 +8380,12 @@ function ProfileImportControl({
         <ImportTagChecks value={profileImportTags.choice} onChange={profileImportTags.setChoice} sources={["Backup"]} />
         {safetyCopySavedAt && (
           <div className="flex flex-col gap-1">
+            {lastImportUnfinished && (
+              <div className="flex items-start gap-2 rounded-lg bg-[var(--warning)]/10 px-2.5 py-2 text-xs text-[var(--warning)] ring-1 ring-[var(--warning)]/30">
+                <AlertTriangle size="0.875rem" className="mt-0.5 shrink-0" aria-hidden="true" />
+                <span>{localizeUi("ui.panels.importsettings.lastImportUnfinished")}</span>
+              </div>
+            )}
             {undoSavedAt && (
               <button
                 type="button"
@@ -8495,10 +8529,12 @@ function ImportSettings() {
         {...getSettingsSectionAnchorProps("sillytavern-import")}
       >
         <div className="flex flex-col gap-2.5">
-          <SettingsPrimaryButton onClick={() => openModal("st-bulk-import")} className="w-full">
-            <Download size="0.8125rem" />
-            {localizeUi("ui.panels.importsettings.importFromSillytavernFolder")}
-          </SettingsPrimaryButton>
+          {!RUNS_ON_PHONE && (
+            <SettingsPrimaryButton onClick={() => openModal("st-bulk-import")} className="w-full">
+              <Download size="0.8125rem" />
+              {localizeUi("ui.panels.importsettings.importFromSillytavernFolder")}
+            </SettingsPrimaryButton>
+          )}
 
           <ImportTagChecks value={importTags.choice} onChange={importTags.setChoice} sources={["ST"]} />
           {/* Character, preset and lorebook open the same windows as Library › Import, with the same
@@ -9178,11 +9214,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
 
   type UpdateChannelId = "stable" | "staging" | "overhaul";
   const [updateChannel, setUpdateChannel] = useState<UpdateChannelId | null>(null);
-  const installedChannel = useQuery<{ channel: UpdateChannelId }>({
-    queryKey: appUpdateKeys.channel,
-    queryFn: () => api.get("/updates/channel"),
-    staleTime: 30_000,
-  });
+  const installedChannel = useUpdateChannel();
   const updateCheck = useQuery<{
     currentVersion: string;
     currentCommit: string | null;
@@ -9197,20 +9229,21 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
       targetRef: string;
       warning?: string | null;
     }>;
-    targetRef: string;
     targetCommit: string | null;
-    latestVersion: string;
     updateAvailable: boolean;
     versionUpdate?: boolean;
     commitsBehind?: number;
-    releaseUrl: string;
-    releaseNotes: string;
-    publishedAt: string;
+    // The installed desktop app's server looks up no release and has no channel to follow, so it leaves these out.
+    targetRef?: string;
+    latestVersion?: string;
+    releaseUrl?: string;
+    releaseNotes?: string;
+    publishedAt?: string;
     releaseTag?: string;
     dockerImage?: string;
     dockerImageTag?: string;
     dockerLiteImageTag?: string | null;
-    installType: "git" | "docker" | "standalone";
+    installType: "git" | "docker" | "standalone" | "desktop-app";
     serverPlatform?: "windows" | "macos" | "linux" | "android-termux" | "unknown";
     clientPlatform?: "ios" | "android" | "desktop" | "unknown";
     applyAvailable?: boolean;
@@ -9286,6 +9319,8 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
   const currentBuildLabel = currentCommit ? `Build: ${currentCommit.slice(0, 7)}` : "Build: unavailable";
   const commitsBehind = updateCheck.data?.commitsBehind ?? 0;
   const installType = updateCheck.data?.installType ?? "standalone";
+  // The check names the app too, for when the channel could not be read.
+  const serverIsDesktopApp = useServerIsDesktopApp() || installType === "desktop-app";
   const isIosClient = updateCheck.data?.clientPlatform === "ios";
   const applyUnavailableReason = updateCheck.data?.applyUnavailableReason ?? null;
   const manualUpdateCommand = updateCheck.data?.manualUpdateCommand ?? null;
@@ -9380,50 +9415,58 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
         {localizeUi("ui.panels.advancedsettings.serverMaintenanceMessageUtilitiesBackupsAndDataRemoval")}
       </SettingsIntro>
       <SettingsSection
-        title={localizeUi("commandCenter.system.updates")}
-        description={localizeUi("settings.sections.updates.componentDescription")}
+        title={localizeUi(RUNS_ON_PHONE ? "settings.sections.updates.phoneTitle" : "commandCenter.system.updates")}
+        description={localizeUi(
+          RUNS_ON_PHONE
+            ? "settings.sections.updates.phoneDescription"
+            : "settings.sections.updates.componentDescription",
+        )}
         icon={<RefreshCw size="0.875rem" />}
         {...getSettingsSectionAnchorProps("updates")}
       >
         <div className="flex flex-col gap-2">
           <div className="flex flex-col gap-2">
-            <div
-              id={getSettingsControlAnchorId("release-channel")}
-              className="flex scroll-mt-3 min-w-0 flex-col gap-1 text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]"
-            >
-              {localizeUi("ui.panels.advancedsettings.releaseChannel")}
-              <Select
-                value={selectedUpdateChannelId ?? null}
-                options={updateChannelOptions.map((channel) => ({ value: channel.id, label: channel.label }))}
-                onChange={setUpdateChannel}
-                label={localizeUi("ui.panels.advancedsettings.releaseChannel")}
-                placeholder={localizeUi("settings.updates.channelPending")}
-                className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs font-medium normal-case tracking-normal text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
-              />
-            </div>
-            <SettingsPrimaryButton
-              onClick={() => updateCheck.refetch()}
-              disabled={updateCheck.isFetching}
-              className="w-full"
-            >
-              {updateCheck.isFetching ? (
-                <>
-                  <Spinner size="sm" />
-                  {localizeUi("settings.notifications.customSound.status.loading")}
-                </>
-              ) : (
-                <>
-                  <RefreshCw size="0.8125rem" />
-                  {localizeUi("ui.panels.advancedsettings.checkForUpdates")}
-                </>
-              )}
-            </SettingsPrimaryButton>
+            {hasSetting("release-channel") && !serverIsDesktopApp && (
+              <>
+                <div
+                  id={getSettingsControlAnchorId("release-channel")}
+                  className="flex scroll-mt-3 min-w-0 flex-col gap-1 text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]"
+                >
+                  {localizeUi("ui.panels.advancedsettings.releaseChannel")}
+                  <Select
+                    value={selectedUpdateChannelId ?? null}
+                    options={updateChannelOptions.map((channel) => ({ value: channel.id, label: channel.label }))}
+                    onChange={setUpdateChannel}
+                    label={localizeUi("ui.panels.advancedsettings.releaseChannel")}
+                    placeholder={localizeUi("settings.updates.channelPending")}
+                    className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs font-medium normal-case tracking-normal text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
+                  />
+                </div>
+                <SettingsPrimaryButton
+                  onClick={() => updateCheck.refetch()}
+                  disabled={updateCheck.isFetching}
+                  className="w-full"
+                >
+                  {updateCheck.isFetching ? (
+                    <>
+                      <Spinner size="sm" />
+                      {localizeUi("settings.notifications.customSound.status.loading")}
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw size="0.8125rem" />
+                      {localizeUi("ui.panels.advancedsettings.checkForUpdates")}
+                    </>
+                  )}
+                </SettingsPrimaryButton>
+              </>
+            )}
             <div className="flex flex-col px-1 text-[0.6875rem] text-[var(--muted-foreground)]">
               <span>
                 {localizeUi("ui.panels.advancedsettings.release")} {currentReleaseLabel}
               </span>
               <span>{currentBuildLabel}</span>
-              {updateCheck.data?.currentBranch && (
+              {!serverIsDesktopApp && updateCheck.data?.currentBranch && (
                 <span>
                   {localizeUi("ui.panels.advancedsettings.branch")} {updateCheck.data.currentBranch}
                 </span>
@@ -9431,14 +9474,34 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
             </div>
           </div>
 
-          {selectedUpdateChannel?.warning && (
+          {serverIsDesktopApp && (
+            <div className="flex flex-col gap-1.5 rounded-lg bg-[var(--secondary)] px-2.5 py-2 text-[0.6875rem] leading-relaxed ring-1 ring-[var(--border)]">
+              <p>{localizeUi("settings.updates.desktopApp.automatic")}</p>
+              <p>
+                <Trans
+                  i18nKey="settings.updates.desktopApp.checkNow"
+                  values={{ entry: localizeUi("desktop.tray.checkNow") }}
+                  components={{ b: <b /> }}
+                />
+              </p>
+              <p>
+                <Trans
+                  i18nKey="settings.updates.desktopApp.turnOff"
+                  values={{ entry: localizeUi("desktop.tray.checkForUpdates") }}
+                  components={{ b: <b /> }}
+                />
+              </p>
+            </div>
+          )}
+
+          {!serverIsDesktopApp && selectedUpdateChannel?.warning && (
             <div className="flex items-start gap-1.5 rounded-lg bg-[var(--warning)]/10 px-2.5 py-2 text-[0.6875rem] text-[var(--warning)] ring-1 ring-[var(--warning)]/30">
               <AlertTriangle size="0.8125rem" className="mt-0.5 shrink-0" />
               <span>{selectedUpdateChannel.warning}</span>
             </div>
           )}
 
-          {updateCheck.data && !updateCheck.data.updateAvailable && (
+          {!serverIsDesktopApp && updateCheck.data && !updateCheck.data.updateAvailable && (
             <div className="flex items-center gap-1.5 rounded-lg bg-[var(--secondary)] px-2.5 py-2 ring-1 ring-[var(--border)]">
               <Check size="0.8125rem" className="text-green-500 shrink-0" />
               <div className="flex flex-col gap-0.5">
@@ -9571,7 +9634,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
             </div>
           )}
 
-          {updateCheck.isError && (
+          {!serverIsDesktopApp && updateCheck.isError && (
             <div className="flex items-center gap-1.5 rounded-lg bg-[var(--destructive)]/10 px-2.5 py-2 text-xs text-[var(--destructive)]">
               <AlertTriangle size="0.8125rem" className="shrink-0" />
               {localizeUi("ui.panels.advancedsettings.couldNotCheckForUpdatesTryAgainLater")}
@@ -9579,12 +9642,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
           )}
 
           <div className="ov-help-row flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void handleForceRefreshSpa()}
-              disabled={refreshingSpa}
-              className="flex-1"
-            >
+            <SettingsPrimaryButton onClick={() => void handleForceRefreshSpa()} disabled={refreshingSpa}>
               {refreshingSpa ? (
                 <>
                   <Spinner size="sm" />
@@ -9596,7 +9654,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
                   {localizeUi("ui.panels.advancedsettings.refreshApp")}
                 </>
               )}
-            </button>
+            </SettingsPrimaryButton>
             <HelpTooltip
               side="bottom"
               text={localizeUi("ui.panels.advancedsettings.manualRefreshUnregistersTheActiveServiceWorkerAndClears")}
@@ -9605,44 +9663,48 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
         </div>
       </SettingsSection>
 
-      <SettingsSection
-        title={localizeUi("ui.panels.extensionsettings.server")}
-        description={localizeUi("ui.panels.advancedsettings.restartMarinaraSServer")}
-        icon={<Power size="0.875rem" />}
-        {...getSettingsSectionAnchorProps("server")}
-      >
-        <div className="flex flex-col gap-2.5">
-          <SearchableSettingTarget controlId="restart-server" className="flex flex-col gap-1.5">
-            <button
-              type="button"
-              onClick={() => void handleRestartServer()}
-              disabled={restartServer.isPending || !canRestartServer}
-              className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-            >
-              {restartServer.isPending ? <Spinner size="sm" /> : <Power size="0.8125rem" />}
-              {restartServer.isPending
-                ? localizeUi("settings.serverRestart.restarting")
-                : localizeUi("settings.serverRestart.action")}
-            </button>
-            <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-              {localizeUi(
-                canRestartServer ? "settings.serverRestart.description" : "settings.serverRestart.unavailable",
-              )}
-            </p>
-          </SearchableSettingTarget>
-        </div>
-      </SettingsSection>
+      {hasSetting("server") && (
+        <SettingsSection
+          title={localizeUi("ui.panels.extensionsettings.server")}
+          description={localizeUi("ui.panels.advancedsettings.restartMarinaraSServer")}
+          icon={<Power size="0.875rem" />}
+          {...getSettingsSectionAnchorProps("server")}
+        >
+          <div className="flex flex-col gap-2.5">
+            <SearchableSettingTarget controlId="restart-server" className="flex flex-col gap-1.5">
+              <button
+                type="button"
+                onClick={() => void handleRestartServer()}
+                disabled={restartServer.isPending || !canRestartServer}
+                className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+              >
+                {restartServer.isPending ? <Spinner size="sm" /> : <Power size="0.8125rem" />}
+                {restartServer.isPending
+                  ? localizeUi("settings.serverRestart.restarting")
+                  : localizeUi("settings.serverRestart.action")}
+              </button>
+              <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
+                {localizeUi(
+                  canRestartServer ? "settings.serverRestart.description" : "settings.serverRestart.unavailable",
+                )}
+              </p>
+            </SearchableSettingTarget>
+          </div>
+        </SettingsSection>
+      )}
 
-      <SettingsSection
-        title={localizeUi("ui.panels.advancedsettings.timeoutsRetries")}
-        description={localizeUi("ui.panels.advancedsettings.howLongToWaitForSlowBackendsAndWhether")}
-        icon={<Gauge size="0.875rem" />}
-        {...getSettingsSectionAnchorProps("request-timeouts")}
-      >
-        <RequestTimeoutSettings />
-        {/* Weighted Shuffle had no switch anywhere, though the guides sent people to it (QC panel 8, V-03). */}
-        <FeatureSwitchesSettings switches={["providerRetry", "weightedShuffle"]} />
-      </SettingsSection>
+      {hasSetting("request-timeouts") && (
+        <SettingsSection
+          title={localizeUi("ui.panels.advancedsettings.timeoutsRetries")}
+          description={localizeUi("ui.panels.advancedsettings.howLongToWaitForSlowBackendsAndWhether")}
+          icon={<Gauge size="0.875rem" />}
+          {...getSettingsSectionAnchorProps("request-timeouts")}
+        >
+          <RequestTimeoutSettings />
+          {/* Weighted Shuffle had no switch anywhere, though the guides sent people to it (QC panel 8, V-03). */}
+          <FeatureSwitchesSettings switches={["providerRetry", "weightedShuffle"]} />
+        </SettingsSection>
+      )}
 
       <SettingsSection
         title={localizeUi("ui.panels.advancedsettings.customRequestParameters")}
@@ -9728,29 +9790,34 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
             <ShieldAlert size="0.875rem" className="mt-0.5 shrink-0" />
             <p>{t("settings.agentImports.warning")}</p>
           </div>
-          <div className="my-1 border-t border-[var(--border)]" />
-          <ToggleSetting
-            label={t("settings.externalExtensions.toggle.label")}
-            checked={extensionPolicy?.externalExtensionsEnabled ?? false}
-            onChange={(enabled) => void handleExternalExtensionsToggle(enabled)}
-            disabled={
-              extensionPolicyLoading ||
-              setExternalExtensionsEnabled.isPending ||
-              !extensionPolicy?.externalExtensionsEnvEnabled
-            }
-            help={
-              extensionPolicy?.externalExtensionsEnvEnabled
-                ? t("settings.externalExtensions.toggle.help")
-                : t("settings.externalExtensions.toggle.locked")
-            }
-          />
-          <div
-            data-settings-toggle-warning
-            className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[var(--warning)]"
-          >
-            <ShieldAlert size="0.875rem" className="mt-0.5 shrink-0" />
-            <p>{t("settings.externalExtensions.warning")}</p>
-          </div>
+          {/* Needs a line in the .env file, which a phone does not have. */}
+          {!RUNS_ON_PHONE && (
+            <>
+              <div className="my-1 border-t border-[var(--border)]" />
+              <ToggleSetting
+                label={t("settings.externalExtensions.toggle.label")}
+                checked={extensionPolicy?.externalExtensionsEnabled ?? false}
+                onChange={(enabled) => void handleExternalExtensionsToggle(enabled)}
+                disabled={
+                  extensionPolicyLoading ||
+                  setExternalExtensionsEnabled.isPending ||
+                  !extensionPolicy?.externalExtensionsEnvEnabled
+                }
+                help={
+                  extensionPolicy?.externalExtensionsEnvEnabled
+                    ? t("settings.externalExtensions.toggle.help")
+                    : t("settings.externalExtensions.toggle.locked")
+                }
+              />
+              <div
+                data-settings-toggle-warning
+                className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[var(--warning)]"
+              >
+                <ShieldAlert size="0.875rem" className="mt-0.5 shrink-0" />
+                <p>{t("settings.externalExtensions.warning")}</p>
+              </div>
+            </>
+          )}
           <div className="my-1 border-t border-[var(--border)]" />
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("load-remote-message-images")}
@@ -9762,9 +9829,9 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
         </div>
       </SettingsSection>
 
-      <MultiplayerSettings />
+      {hasSetting("multiplayer") && <MultiplayerSettings />}
 
-      <AccessStatusSettings {...getSettingsSectionAnchorProps("access-status")} />
+      {hasSetting("access-status") && <AccessStatusSettings {...getSettingsSectionAnchorProps("access-status")} />}
 
       <SettingsSection
         title={localizeUi("ui.panels.advancedsettings.troubleshooting")}
@@ -9912,7 +9979,13 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
               <div className="mt-2 flex items-start gap-1.5 rounded-md bg-[var(--background)]/45 px-2 py-1.5 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]/60">
                 <FolderOpen size="0.75rem" className="mt-0.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
                 <div className="min-w-0">
-                  <p>{localizeUi("settings.transfer.automaticBackup.location")}</p>
+                  <p>
+                    {localizeUi(
+                      RUNS_ON_PHONE
+                        ? "settings.transfer.automaticBackup.phoneLocation"
+                        : "settings.transfer.automaticBackup.location",
+                    )}
+                  </p>
                   {automaticBackupQuery.data.dataDir && (
                     // Read-only (owner call O-06): the path to copy, no button.
                     <p

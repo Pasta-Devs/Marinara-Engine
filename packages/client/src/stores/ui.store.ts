@@ -1,6 +1,7 @@
 // ──────────────────────────────────────────────
 // Zustand Store: UI Slice
 // ──────────────────────────────────────────────
+import { HAS_LOCAL_MODELS } from "../lib/build-flags";
 import {
   markAllModeWalkthroughsSeen,
   markDeviceWalkthroughSeen,
@@ -3614,9 +3615,7 @@ export const useUIStore = create<UIState>()(
             return;
           }
           if (type === "device-detail" && isOverhaulLook()) {
-            get().openConnectionDetail(
-              import.meta.env.VITE_MARINARA_LITE === "true" ? "device:decision" : "device:local-model",
-            );
+            get().openConnectionDetail(!HAS_LOCAL_MODELS ? "device:decision" : "device:local-model");
             return;
           }
           // UI overhaul: an account is a page (desktop: in the Connections viewer, beside its models).

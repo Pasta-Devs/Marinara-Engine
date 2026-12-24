@@ -13,14 +13,17 @@ import { join } from "node:path";
 import { createFileNativeDB } from "../../../packages/server/src/db/file-backed-store.js";
 import { MariDbService } from "../../../packages/server/src/services/mari-db/mari-db.service.js";
 import { renderMariMemoryPrompt } from "../../../packages/server/src/services/professor-mari/mari-instructions-prompt.js";
-import { createMariInstructionsStorage, type MariInstructionRow } from "../../../packages/server/src/services/storage/mari-instructions.storage.js";
+import {
+  createMariInstructionsStorage,
+  type MariInstructionRow,
+} from "../../../packages/server/src/services/storage/mari-instructions.storage.js";
 
 const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
 const dir = mkdtempSync(join(tmpdir(), "marinara-mari-instructions-"));
 process.env.FILE_STORAGE_DIR = dir;
 
 const drainKeep = async (mari: MariDbService) => {
-  for (const approval of mari.getPendingApprovals()) await mari.keepAppliedReview(approval.id);
+  for (const approval of await mari.getPendingApprovals()) await mari.keepAppliedReview(approval.id);
 };
 
 // ── Pure renderer: the token-bloat invariant ──────────────────────────────────
@@ -49,9 +52,15 @@ const drainKeep = async (mari: MariDbService) => {
   assert.match(nonPersistent, /\[m1\]/, "the index shows the id to fetch");
   assert.doesNotMatch(nonPersistent, /SECRET-BODY-XYZ/, "a NON-persistent body is never injected (token-bloat guard)");
   assert.match(nonPersistent, /instruction\.get/, "the block tells Mari to fetch relevant memories");
-  assert.match(nonPersistent, /precedence|authoritative|follow the memory/i, "the block frames memory as taking precedence");
+  assert.match(
+    nonPersistent,
+    /precedence|authoritative|follow the memory/i,
+    "the block frames memory as taking precedence",
+  );
 
-  const persistent = renderMariMemoryPrompt([mk({ id: "p1", name: "How-to handling", content: "PERSIST-BODY-ABC", persistent: true })]);
+  const persistent = renderMariMemoryPrompt([
+    mk({ id: "p1", name: "How-to handling", content: "PERSIST-BODY-ABC", persistent: true }),
+  ]);
   assert.ok(persistent && /PERSIST-BODY-ABC/.test(persistent), "a persistent body IS injected in full");
   assert.match(persistent!, /\[PERSISTENT\]/, "a persistent memory is marked in the index");
 
@@ -66,20 +75,38 @@ const drainKeep = async (mari: MariDbService) => {
 
   // Persistent rows are ordered first so the index cap can never drop a persistent directive.
   const persistentOrdering = renderMariMemoryPrompt(
-    [mk({ id: "n1", name: "N1" }), mk({ id: "n2", name: "N2" }), mk({ id: "pin", name: "Persistent one", persistent: true, content: "x" })],
+    [
+      mk({ id: "n1", name: "N1" }),
+      mk({ id: "n2", name: "N2" }),
+      mk({ id: "pin", name: "Persistent one", persistent: true, content: "x" }),
+    ],
     { maxIndexEntries: 1 },
   );
-  assert.ok(persistentOrdering && /\[pin\]/.test(persistentOrdering), "a persistent memory survives an index cap that would drop others");
+  assert.ok(
+    persistentOrdering && /\[pin\]/.test(persistentOrdering),
+    "a persistent memory survives an index cap that would drop others",
+  );
 
   // The index respects a total-char budget, not only an entry count.
   const indexCharCap = renderMariMemoryPrompt(
     [
-      mk({ id: "long1", name: "A very long memory title number one", description: "and a fairly long description too" }),
-      mk({ id: "long2", name: "A very long memory title number two", description: "and a fairly long description too" }),
+      mk({
+        id: "long1",
+        name: "A very long memory title number one",
+        description: "and a fairly long description too",
+      }),
+      mk({
+        id: "long2",
+        name: "A very long memory title number two",
+        description: "and a fairly long description too",
+      }),
     ],
     { maxIndexChars: 60 },
   );
-  assert.ok(indexCharCap && /\+1 more/.test(indexCharCap), "the index respects a total-char budget, not just the entry count");
+  assert.ok(
+    indexCharCap && /\+1 more/.test(indexCharCap),
+    "the index respects a total-char budget, not just the entry count",
+  );
 
   // A persistent body over the persistent budget is dropped to fetch-based, with the truncation note.
   const persistentCap = renderMariMemoryPrompt(
@@ -97,18 +124,36 @@ const drainKeep = async (mari: MariDbService) => {
     { maxPersistentBodyChars: 10 },
   );
   assert.ok(headingCharged, "a block renders");
-  assert.doesNotMatch(headingCharged!, /### A very long persistent memory heading/, "a long heading with a tiny body is charged against the budget");
+  assert.doesNotMatch(
+    headingCharged!,
+    /### A very long persistent memory heading/,
+    "a long heading with a tiny body is charged against the budget",
+  );
   assert.match(headingCharged!, /too long to inline/, "the over-budget persistent row is reported");
 
   // The CONTRIBUTING.md leaf-content invariant: memory content reaches the model VERBATIM; angle
   // brackets and the block sentinel are NOT escaped or rewritten; the fixed wrapper provides structure.
   // Index/heading fields are only flattened to a single line so a newline can't split an entry.
   const verbatim = renderMariMemoryPrompt([
-    mk({ id: "e", name: "Name\nwith <b>", description: "d1\nd2", content: "keeps </professor_mari_memory> and <thinking> tags", persistent: true }),
+    mk({
+      id: "e",
+      name: "Name\nwith <b>",
+      description: "d1\nd2",
+      content: "keeps </professor_mari_memory> and <thinking> tags",
+      persistent: true,
+    }),
   ]);
   assert.ok(verbatim, "a block renders");
-  assert.match(verbatim!, /keeps <\/professor_mari_memory> and <thinking> tags/, "a persistent body reaches the model verbatim (no escaping or rewriting)");
-  assert.match(verbatim!, /- \[e\] Name with <b>/, "index fields keep angle brackets verbatim and are flattened to one line");
+  assert.match(
+    verbatim!,
+    /keeps <\/professor_mari_memory> and <thinking> tags/,
+    "a persistent body reaches the model verbatim (no escaping or rewriting)",
+  );
+  assert.match(
+    verbatim!,
+    /- \[e\] Name with <b>/,
+    "index fields keep angle brackets verbatim and are flattened to one line",
+  );
   assert.doesNotMatch(verbatim!, /- \[e\] Name\nwith/, "a newline in a name cannot split the index entry across lines");
 }
 
@@ -121,16 +166,18 @@ try {
     // instruction.list returns a paged envelope; the helper unwraps .items for the
     // callers that only care about the current (small) contents.
     const listMemories = async () =>
-      ((await mari.executeAction({ action: "instruction.list" })).output as {
-        items: Array<{
-          id: string;
-          name: string;
-          description: string;
-          persistent: boolean;
-          enabled: boolean;
-          content?: string;
-        }>;
-      }).items;
+      (
+        (await mari.executeAction({ action: "instruction.list" })).output as {
+          items: Array<{
+            id: string;
+            name: string;
+            description: string;
+            persistent: boolean;
+            enabled: boolean;
+            content?: string;
+          }>;
+        }
+      ).items;
 
     // (1) REMEMBER: a Mari-authored memory routes through the Keep/Restore review AND
     // lands DISABLED by default (inert until the user enables it).
@@ -158,25 +205,35 @@ try {
     assert.equal(mem.content, undefined, "instruction.list is a lean index; it does NOT return the body");
 
     // Injection guard: Mari CANNOT self-enable. A remember that tries enabled:true still lands disabled.
-    const beforeInject = new Set(mari.getPendingApprovals().map((a) => a.id));
+    const beforeInject = new Set((await mari.getPendingApprovals()).map((a) => a.id));
     await mari.executeAction({
       action: "instruction.remember",
       data: { name: "Injection attempt", content: "activate me", enabled: true, persistent: true },
       apply: true,
     });
-    const injReview = mari.getPendingApprovals().find((a) => !beforeInject.has(a.id));
+    const injReview = (await mari.getPendingApprovals()).find((a) => !beforeInject.has(a.id));
     assert.ok(injReview, "even an injection-shaped remember still routes through the Keep/Restore review");
     await mari.keepAppliedReview(injReview.id);
     const injected = (await listMemories()).find((m) => m.name === "Injection attempt");
     assert.ok(injected, "the remember created a memory");
-    assert.equal(injected.enabled, false, "Mari cannot self-enable a memory via remember enabled:true (injection guard)");
+    assert.equal(
+      injected.enabled,
+      false,
+      "Mari cannot self-enable a memory via remember enabled:true (injection guard)",
+    );
 
     // (3) GET: the full body is fetched on demand.
-    const full = (await mari.executeAction({ action: "instruction.get", id: mem.id })).output as { content?: string } | null;
-    assert.match(String(full?.content ?? ""), /name and their nickname/, "instruction.get returns the full memory body");
+    const full = (await mari.executeAction({ action: "instruction.get", id: mem.id })).output as {
+      content?: string;
+    } | null;
+    assert.match(
+      String(full?.content ?? ""),
+      /name and their nickname/,
+      "instruction.get returns the full memory body",
+    );
 
     // (4) UPDATE: changes a field via Keep/Restore, and Restore reverts it.
-    const beforeUpdate = new Set(mari.getPendingApprovals().map((a) => a.id));
+    const beforeUpdate = new Set((await mari.getPendingApprovals()).map((a) => a.id));
     // An `enabled: true` slipped into the update must be IGNORED (only the user enables a memory).
     await mari.executeAction({
       action: "instruction.update",
@@ -184,21 +241,31 @@ try {
       data: { content: "Key lorebook entries on name, nickname, AND title.", enabled: true },
       apply: true,
     });
-    const updateReview = mari.getPendingApprovals().find((a) => !beforeUpdate.has(a.id));
+    const updateReview = (await mari.getPendingApprovals()).find((a) => !beforeUpdate.has(a.id));
     assert.ok(updateReview, "the memory edit is reviewable");
     assert.match(
-      String(((await mari.executeAction({ action: "instruction.get", id: mem.id })).output as { content?: string } | null)?.content ?? ""),
+      String(
+        ((await mari.executeAction({ action: "instruction.get", id: mem.id })).output as { content?: string } | null)
+          ?.content ?? "",
+      ),
       /AND title/,
       "the update applied before Restore (guards against a no-op update passing this test)",
     );
     assert.equal(
-      ((await mari.executeAction({ action: "instruction.list" })).output as { items: Array<{ id: string; enabled: boolean }> }).items.find((m) => m.id === mem.id)?.enabled,
+      (
+        (await mari.executeAction({ action: "instruction.list" })).output as {
+          items: Array<{ id: string; enabled: boolean }>;
+        }
+      ).items.find((m) => m.id === mem.id)?.enabled,
       false,
       "instruction.update cannot enable a memory (Mari never self-enables, even via update)",
     );
     await mari.restoreAppliedReview(updateReview.id);
     assert.match(
-      String(((await mari.executeAction({ action: "instruction.get", id: mem.id })).output as { content?: string } | null)?.content ?? ""),
+      String(
+        ((await mari.executeAction({ action: "instruction.get", id: mem.id })).output as { content?: string } | null)
+          ?.content ?? "",
+      ),
       /name and their nickname/,
       "Restore reverts the memory edit",
     );
@@ -213,13 +280,13 @@ try {
     );
 
     // (5) The `persistent` flag round-trips through remember, via the Keep/Restore review.
-    const beforePersist = new Set(mari.getPendingApprovals().map((a) => a.id));
+    const beforePersist = new Set((await mari.getPendingApprovals()).map((a) => a.id));
     await mari.executeAction({
       action: "instruction.remember",
       data: { name: "How-to handling", content: "When I ask how to do something, just do it.", persistent: true },
       apply: true,
     });
-    const persistReview = mari.getPendingApprovals().find((a) => !beforePersist.has(a.id));
+    const persistReview = (await mari.getPendingApprovals()).find((a) => !beforePersist.has(a.id));
     assert.ok(persistReview, "a persistent memory write routes through the Keep/Restore review");
     await mari.keepAppliedReview(persistReview.id);
     const persistentMem = (await listMemories()).find((m) => m.name === "How-to handling");
@@ -227,13 +294,13 @@ try {
     assert.equal(persistentMem.persistent, true, "the persistent flag round-trips");
 
     // (6) KEEP & ENABLE: a fresh remember lands disabled; keeping WITH enable flips it on.
-    const beforeKE = new Set(mari.getPendingApprovals().map((a) => a.id));
+    const beforeKE = new Set((await mari.getPendingApprovals()).map((a) => a.id));
     await mari.executeAction({
       action: "instruction.remember",
       data: { name: "Enable me now", content: "Use a warm tone." },
       apply: true,
     });
-    const keReview = mari.getPendingApprovals().find((a) => !beforeKE.has(a.id));
+    const keReview = (await mari.getPendingApprovals()).find((a) => !beforeKE.has(a.id));
     assert.ok(keReview, "the new memory is reviewable");
     await mari.keepAppliedReview(keReview.id, { enable: true });
     const enabledNow = (await listMemories()).find((m) => m.name === "Enable me now");
@@ -241,41 +308,62 @@ try {
 
     // (6b) TURN ON: the memory card's "Turn on" writes only enabled:true (the same store update the
     // PUT route runs). It must leave the applied review open, so Undo still removes the memory.
-    const beforeTurnOn = new Set(mari.getPendingApprovals().map((a) => a.id));
+    const beforeTurnOn = new Set((await mari.getPendingApprovals()).map((a) => a.id));
     await mari.executeAction({
       action: "instruction.remember",
       data: { name: "Turn me on", content: "Keep replies brief." },
       apply: true,
     });
-    const turnOnReview = mari.getPendingApprovals().find((a) => !beforeTurnOn.has(a.id));
+    const turnOnReview = (await mari.getPendingApprovals()).find((a) => !beforeTurnOn.has(a.id));
     const turnOnMemoryId = turnOnReview?.diffPreview.find((c) => c.table === "mari_instructions")?.id;
     assert.ok(turnOnReview && turnOnMemoryId, "the memory is reviewable");
     await store.update(turnOnMemoryId, { enabled: true });
     assert.ok(
-      mari.getPendingApprovals().some((a) => a.id === turnOnReview.id),
+      (await mari.getPendingApprovals()).some((a) => a.id === turnOnReview.id),
       "Turn on leaves the applied review open (no Keep deletes the undo copy)",
     );
-    assert.equal((await listMemories()).find((m) => m.id === turnOnMemoryId)?.enabled, true, "Turn on switches the memory on");
+    assert.equal(
+      (await listMemories()).find((m) => m.id === turnOnMemoryId)?.enabled,
+      true,
+      "Turn on switches the memory on",
+    );
     await mari.restoreAppliedReview(turnOnReview.id);
-    assert.equal((await listMemories()).some((m) => m.id === turnOnMemoryId), false, "Undo after Turn on still removes the memory");
+    assert.equal(
+      (await listMemories()).some((m) => m.id === turnOnMemoryId),
+      false,
+      "Undo after Turn on still removes the memory",
+    );
 
     // (6c) Undo of her edit keeps the user's switch: a memory they turned off stays off.
-    const beforeSwitch = new Set(mari.getPendingApprovals().map((a) => a.id));
-    await mari.executeAction({ action: "instruction.remember", data: { name: "Switch me", content: "Be terse." }, apply: true });
-    const switchCreate = mari.getPendingApprovals().find((a) => !beforeSwitch.has(a.id));
+    const beforeSwitch = new Set((await mari.getPendingApprovals()).map((a) => a.id));
+    await mari.executeAction({
+      action: "instruction.remember",
+      data: { name: "Switch me", content: "Be terse." },
+      apply: true,
+    });
+    const switchCreate = (await mari.getPendingApprovals()).find((a) => !beforeSwitch.has(a.id));
     const switchId = switchCreate?.diffPreview.find((c) => c.table === "mari_instructions")?.id;
     assert.ok(switchCreate && switchId, "the memory is reviewable");
     await store.update(switchId, { enabled: true });
-    const beforeSwitchEdit = new Set(mari.getPendingApprovals().map((a) => a.id));
-    await mari.executeAction({ action: "instruction.update", id: switchId, data: { content: "Be very terse." }, apply: true });
-    const switchEdit = mari.getPendingApprovals().find((a) => !beforeSwitchEdit.has(a.id));
+    const beforeSwitchEdit = new Set((await mari.getPendingApprovals()).map((a) => a.id));
+    await mari.executeAction({
+      action: "instruction.update",
+      id: switchId,
+      data: { content: "Be very terse." },
+      apply: true,
+    });
+    const switchEdit = (await mari.getPendingApprovals()).find((a) => !beforeSwitchEdit.has(a.id));
     assert.ok(switchEdit, "the memory edit is reviewable");
     await store.update(switchId, { enabled: false });
     await mari.restoreAppliedReview(switchEdit.id);
     const switched = (await listMemories()).find((m) => m.id === switchId);
     assert.equal(switched?.enabled, false, "Undo does not turn back on a memory the user turned off");
     await mari.restoreAppliedReview(switchCreate.id);
-    assert.equal((await listMemories()).some((m) => m.id === switchId), false, "the fixture memory is removed again");
+    assert.equal(
+      (await listMemories()).some((m) => m.id === switchId),
+      false,
+      "the fixture memory is removed again",
+    );
 
     // (7) Render over LIVE rows: only ENABLED memories inject. Enable the two originals
     // (persistent one inlines its body; non-persistent shows in the index only).
@@ -310,7 +398,13 @@ try {
     assert.equal(editedLive.enabled, true, "editing an enabled memory keeps it enabled");
     assert.equal(editedLive.persistent, true, "editing keeps the persistent flag");
     assert.match(
-      String(((await mari.executeAction({ action: "instruction.get", id: livePersistent.id })).output as { content?: string } | null)?.content ?? ""),
+      String(
+        (
+          (await mari.executeAction({ action: "instruction.get", id: livePersistent.id })).output as {
+            content?: string;
+          } | null
+        )?.content ?? "",
+      ),
       /just do it without asking/,
       "a kept content edit to an enabled, persistent memory persists",
     );
@@ -321,9 +415,9 @@ try {
     );
 
     // (8) FORGET: deletes through the Keep/Restore review (must create a review card).
-    const beforeForget = new Set(mari.getPendingApprovals().map((a) => a.id));
+    const beforeForget = new Set((await mari.getPendingApprovals()).map((a) => a.id));
     await mari.executeAction({ action: "instruction.forget", id: mem.id, apply: true });
-    const forgetReview = mari.getPendingApprovals().find((a) => !beforeForget.has(a.id));
+    const forgetReview = (await mari.getPendingApprovals()).find((a) => !beforeForget.has(a.id));
     assert.ok(forgetReview, "instruction.forget routes through a Keep/Restore review");
     await mari.keepAppliedReview(forgetReview.id);
     assert.equal(
@@ -352,10 +446,22 @@ try {
     );
     const toggled = await store.update(created.id, { enabled: true, persistent: true });
     assert.ok(toggled?.enabled === true && toggled.persistent === true, "the panel update flips enabled + persistent");
-    assert.match(renderMariMemoryPrompt(await store.list()) ?? "", /Prefer short greetings/, "an enabled persistent panel memory inlines its body");
+    assert.match(
+      renderMariMemoryPrompt(await store.list()) ?? "",
+      /Prefer short greetings/,
+      "an enabled persistent panel memory inlines its body",
+    );
     // Direct panel writes enforce the same caps (guards against a storage-path change bypassing them).
-    await assert.rejects(store.create({ name: "Too big", content: "x".repeat(20_001) }), /maximum is 20000/iu, "store.create rejects over-cap content");
-    await assert.rejects(store.update(created.id, { content: "x".repeat(20_001) }), /maximum is 20000/iu, "store.update rejects over-cap content");
+    await assert.rejects(
+      store.create({ name: "Too big", content: "x".repeat(20_001) }),
+      /maximum is 20000/iu,
+      "store.create rejects over-cap content",
+    );
+    await assert.rejects(
+      store.update(created.id, { content: "x".repeat(20_001) }),
+      /maximum is 20000/iu,
+      "store.update rejects over-cap content",
+    );
     assert.equal(await store.remove(created.id), true, "the panel delete removes the memory");
     assert.equal(await store.get(created.id), null, "the deleted memory is gone");
 
@@ -364,18 +470,40 @@ try {
     // blocked (even one trying enabled:"true"), and so is an over-cap raw insert, because the cap that
     // lives only in the instruction.* builders can't be bypassed through the raw path.
     const rawInsert = await mari.executeCli({
-      argv: ["db", "insert", "mari_instructions", "--json", JSON.stringify({ name: "Raw", content: "raw body", enabled: "true" }), "--apply"],
+      argv: [
+        "db",
+        "insert",
+        "mari_instructions",
+        "--json",
+        JSON.stringify({ name: "Raw", content: "raw body", enabled: "true" }),
+        "--apply",
+      ],
       command: "mari db insert mari_instructions --json <row> --apply",
       sessionId: "mari-instructions-regression",
     });
     assert.equal(rawInsert.ok, false, "a raw mari db insert of a memory is blocked");
-    assert.match(JSON.stringify(rawInsert.validation), /cannot mutate memories through raw DB actions/u, "the block names the raw-path denial");
+    assert.match(
+      JSON.stringify(rawInsert.validation),
+      /cannot mutate memories through raw DB actions/u,
+      "the block names the raw-path denial",
+    );
     const rawOversize = await mari.executeCli({
-      argv: ["db", "insert", "mari_instructions", "--json", JSON.stringify({ name: "Raw big", content: "x".repeat(20_001) }), "--apply"],
+      argv: [
+        "db",
+        "insert",
+        "mari_instructions",
+        "--json",
+        JSON.stringify({ name: "Raw big", content: "x".repeat(20_001) }),
+        "--apply",
+      ],
       command: "mari db insert mari_instructions --json <row> --apply",
       sessionId: "mari-instructions-regression",
     });
-    assert.equal(rawOversize.ok, false, "an over-cap raw memory insert is blocked (the cap can't be bypassed via the raw path)");
+    assert.equal(
+      rawOversize.ok,
+      false,
+      "an over-cap raw memory insert is blocked (the cap can't be bypassed via the raw path)",
+    );
 
     // instruction.list is paginated so memories past the first page stay discoverable AND
     // fetchable by id (the bug severed ids when the unbounded list hit the read clip). Seed enough
@@ -429,8 +557,16 @@ try {
     // The executable sub-action surface matches the declared catalog (list/get/remember/update/forget):
     // synonyms like "create"/"delete" are NOT accepted, so nothing wider than PROFESSOR_MARI_APP_DATA_ACTIONS.
     const unsupported = await mari.executeAction({ action: "instruction.create", data: { name: "x", content: "y" } });
-    assert.equal(unsupported.ok, false, "a non-canonical instruction sub-action is rejected (executable surface == declared catalog)");
-    assert.match(String(unsupported.error ?? ""), /Unsupported instruction action/i, "the rejection names the unsupported action");
+    assert.equal(
+      unsupported.ok,
+      false,
+      "a non-canonical instruction sub-action is rejected (executable surface == declared catalog)",
+    );
+    assert.match(
+      String(unsupported.error ?? ""),
+      /Unsupported instruction action/i,
+      "the rejection names the unsupported action",
+    );
   } finally {
     await db._fileStore.close();
   }

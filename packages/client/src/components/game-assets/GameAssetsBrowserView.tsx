@@ -23,6 +23,7 @@ import {
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { shouldYieldNativeContextMenu } from "../../hooks/use-context-menu";
 import { Modal } from "../ui/Modal";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { cn } from "../../lib/utils";
 import { toast } from "sonner";
 
@@ -490,10 +491,10 @@ export function GameAssetsBrowserView({
       const items: ContextMenuItem[] = [];
 
       if (node.type === "folder") {
-        items.push(
-          { label: "Create subfolder", onSelect: () => setModal({ type: "create-folder" }) },
-          { label: "Open in system folder", onSelect: () => openFolder.mutate(node.path) },
-        );
+        items.push({ label: "Create subfolder", onSelect: () => setModal({ type: "create-folder" }) });
+        if (!RUNS_ON_PHONE) {
+          items.push({ label: "Open in system folder", onSelect: () => openFolder.mutate(node.path) });
+        }
         if (node.path !== "" && !PROTECTED_PATHS.has(node.path) && !node.native) {
           items.push({
             label: "Delete folder",
@@ -760,7 +761,7 @@ export function GameAssetsBrowserView({
           }}
           onRescan={() => rescan.mutate()}
           rescanning={rescan.isPending}
-          onOpenFolder={() => openFolder.mutate(selectedPath || undefined)}
+          onOpenFolder={RUNS_ON_PHONE ? undefined : () => openFolder.mutate(selectedPath || undefined)}
           guardLeave={(go) => {
             if (editingFile && fileCloseRef.current) fileCloseRef.current(go);
             else go();
@@ -787,7 +788,7 @@ export function GameAssetsBrowserView({
             setModalValue("");
           }}
           onRescan={() => rescan.mutate()}
-          onOpenFolder={() => openFolder.mutate(selectedPath || undefined)}
+          onOpenFolder={RUNS_ON_PHONE ? undefined : () => openFolder.mutate(selectedPath || undefined)}
           onBreadcrumbClick={(path) => setSelectedPath(path)}
           listColumns={listColumns}
           onToggleColumn={(col) => setListColumns((prev) => ({ ...prev, [col]: !prev[col] }))}

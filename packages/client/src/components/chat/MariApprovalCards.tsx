@@ -11,6 +11,7 @@ import {
   PackagePlus,
   Pencil,
   Plus,
+  Terminal,
   Trash2,
 } from "lucide-react";
 import type {
@@ -451,11 +452,14 @@ export function MariHeldChangeCard({
       ? localizeUi("mari.needsYou.held.update", { count, name: named })
       : kind === "many"
         ? localizeUi("mari.needsYou.held.many", { count })
-        : name
-          ? localizeUi(`mari.needsYou.held.${kind}`, { name })
-          : localizeUi("mari.needsYou.held.generic");
+        : kind === "command"
+          ? localizeUi("mari.needsYou.held.command")
+          : name
+            ? localizeUi(`mari.needsYou.held.${kind}`, { name })
+            : localizeUi("mari.needsYou.held.generic");
   const labels = fields.map(({ key }) => fieldLabel(key));
   const only = held?.length === 1 ? held[0] : null;
+  const commands = held?.filter((change) => change.command !== undefined) ?? [];
   const editorKind = only?.id ? mariEditorKindForAction(only.action) : null;
   const openAtField = async (path: string) => {
     if (
@@ -479,12 +483,15 @@ export function MariHeldChangeCard({
   const fact =
     kind === "many"
       ? name
-      : kind === "create" && fields.length > 0
-        ? localizeUi("ui.chat.marichangereceipt.fieldCount", { count: fields.length })
-        : labels.length > 3
-          ? `${named3} ${localizeUi("ui.chat.marichangereceipt.more", { count: labels.length - 3 })}`
-          : named3;
-  const Icon = kind === "delete" ? Trash2 : kind === "create" ? Plus : Pencil;
+      : kind === "command"
+        ? // A line that is not one `mari` command has only the shell's name, which says nothing.
+          [only?.action === "bash" ? "" : only?.action, name].filter(Boolean).join(" · ")
+        : kind === "create" && fields.length > 0
+          ? localizeUi("ui.chat.marichangereceipt.fieldCount", { count: fields.length })
+          : labels.length > 3
+            ? `${named3} ${localizeUi("ui.chat.marichangereceipt.more", { count: labels.length - 3 })}`
+            : named3;
+  const Icon = kind === "delete" ? Trash2 : kind === "create" ? Plus : kind === "command" ? Terminal : Pencil;
   return (
     <div className="mari-list mari-receipt">
       <div className="mari-receipt__record" data-open={open}>
@@ -524,6 +531,22 @@ export function MariHeldChangeCard({
             )}
           </div>
         ) : null}
+        {!settled && commands.length > 0 ? (
+          <div className="mari-receipt__body">
+            {commands.map((change, index) => (
+              <Field key={index} label={localizeUi("mari.needsYou.held.commandLabel")}>
+                <div className="mari-receipt__box font-mono" dir="ltr">
+                  {change.command}
+                </div>
+                {change.commandCut ? (
+                  <span className="mari-receipt__what">
+                    {localizeUi("mari.needsYou.held.commandCut", { count: change.commandCut })}
+                  </span>
+                ) : null}
+              </Field>
+            ))}
+          </div>
+        ) : null}
         {!settled && fields.length > 1 ? (
           <button type="button" className="mari-receipt__more" aria-expanded={open} onClick={() => setOpen(!open)}>
             {open
@@ -543,7 +566,10 @@ export function MariHeldChangeCard({
       ) : (
         <>
           <p className="mari-receipt__why">
-            <Trans i18nKey="mari.needsYou.then.held" components={{ b: <b /> }} />
+            <Trans
+              i18nKey={commands.length > 0 ? "mari.needsYou.then.heldCommand" : "mari.needsYou.then.held"}
+              components={{ b: <b /> }}
+            />
           </p>
           <div className="mari-receipt__foot">
             <span className="mari-receipt__state" data-tone="wait">

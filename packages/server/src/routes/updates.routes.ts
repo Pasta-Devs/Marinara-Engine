@@ -70,8 +70,13 @@ export async function updatesRoutes(app: FastifyInstance) {
   // Local-only metadata stays available before (or after a failed) GitHub update check.
   app.get("/channel", { config: { rateLimit: UPDATE_CHANNEL_RATE_LIMIT } }, async () => {
     const root = getMonorepoRoot();
-    const currentBranch = isGitInstall() ? await getCurrentBranch(root).catch(() => null) : getBuildBranch();
+    const gitInstall = isGitInstall();
+    const installType = getInstallType(gitInstall);
+    const currentBranch = gitInstall ? await getCurrentBranch(root).catch(() => null) : getBuildBranch();
     const channel = await getUpdateChannelForCheckout(root, currentBranch);
+    // The installed desktop app follows the releases, so it has no channel to choose. The settings screen reads the
+    // install type here, because it asks /check only when someone clicks.
+    if (installType === "desktop-app") return { channel: channel.id, currentBranch, channels: [], installType };
     return { channel: channel.id, currentBranch, channels: serializeUpdateChannels() };
   });
 
@@ -80,6 +85,7 @@ export async function updatesRoutes(app: FastifyInstance) {
   // Fetches the newest stable Git tag from GitHub, then hydrates it
   // with matching release metadata when that release exists.
   // For git installs, also checks if the local commit is behind the selected update channel.
+  // The installed desktop app makes no request here: its shell looks for new versions itself (desktop/updates.mjs).
   app.get("/check", async (req, reply) => {
     const now = Date.now();
     const currentCommit = getBuildCommit();
@@ -104,6 +110,27 @@ export async function updatesRoutes(app: FastifyInstance) {
       channelSwitch && isLoopbackRequest(req),
       gitInstall ? currentBranch : null,
     );
+
+    if (installType === "desktop-app") {
+      return {
+        currentVersion: APP_VERSION,
+        currentCommit,
+        currentBuild,
+        channel: currentChannel.id,
+        channelLabel: currentChannel.label,
+        currentBranch,
+        channels: [],
+        updateAvailable: false,
+        channelSwitch: false,
+        versionUpdate: false,
+        commitsBehind: 0,
+        installType,
+        serverPlatform,
+        clientPlatform,
+        ...applyAvailability,
+        targetCommit: null,
+      };
+    }
 
     // Check commits behind for git installs
     let commitsBehind: number | null = null;
@@ -178,7 +205,9 @@ export async function updatesRoutes(app: FastifyInstance) {
         message:
           installType === "docker"
             ? `Container installs cannot update themselves from inside the browser. Run: ${DOCKER_UPDATE_COMMAND}`
-            : "Auto-update is only available for git-based installs. Download the latest release or update the host manually.",
+            : installType === "desktop-app"
+              ? "The desktop app updates itself. On the computer it runs on, choose Check for updates now in the menu of its tray icon."
+              : "Auto-update is only available for git-based installs. Download the latest release or update the host manually.",
         installType,
         serverPlatform,
         applyUnavailableReason: installType === "docker" ? "container-install" : "unsupported-install",

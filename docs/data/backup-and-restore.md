@@ -83,6 +83,7 @@ If it did not work:
 - Unless you open Marinara at `localhost`, `127.0.0.1` or `[::1]`, profile import needs HTTPS. The error is "Profile import requires HTTPS outside local development." Open Marinara through an HTTPS address.
 - If a `.zip` is missing some media files, the import still finishes. A warning lists what is missing, and Marinara imports the rest.
 - If the disk is too full for the safety copy, nothing is imported. The error starts with "Nothing was imported, because a safety copy could not be saved first." Free up about as much space as a full backup takes, then import again.
+- If the safety copy could not include a file the import would replace, nothing is imported. The error names the file. Close any app that has it open, then import again.
 
 If you import the same profile twice, Marinara updates your items and does not copy them. Profiles from much older versions can make duplicates.
 
@@ -117,7 +118,9 @@ Branch chats the import replaced stay unlinked from the chat they branched from.
 
 Profiles from much older versions only add items, so Marinara saves no safety copy for them and there is nothing to undo.
 
-The safety copy takes as much space as a full backup. To free that space without undoing the import, click **Delete safety copy** in **Settings → Data → Backup & restore**, then confirm. Your data stays as it is, but you can no longer undo that import. If an import was interrupted, **Delete safety copy** can appear on its own; the copy can't be used for Undo then, but you can still delete it.
+If Marinara stops in the middle of an import or an undo, for example in a power cut, some of your items may be replaced and others not. The next time you open Marinara, a message says "The last profile import or undo did not finish". Click **Open Backup & restore** in it, then use **Undo last import** as above to put back your versions.
+
+The safety copy takes as much space as a full backup. To free that space without undoing the import, click **Delete safety copy** in **Settings → Data → Backup & restore**, then confirm. Your data stays as it is, but you can no longer undo that import. If an older version of Marinara stopped in the middle of an import, **Delete safety copy** can appear on its own; the copy can't be used for Undo then, but you can still delete it.
 
 ## Enter your keys again
 

@@ -7,7 +7,7 @@ import type {
   BuiltinTtsSupertonicLanguage,
 } from "@marinara-engine/shared";
 import { api, ApiError, getApiErrorMessage } from "../lib/api-client";
-import { IS_LITE_BUILD } from "../lib/build-flags";
+import { HAS_LOCAL_MODELS } from "../lib/build-flags";
 import { ttsKeys } from "../lib/query-keys";
 
 export const builtinTtsKey = ["builtin-tts", "status"] as const;
@@ -18,7 +18,7 @@ export function useBuiltinTts(enabled = true) {
   return useQuery({
     queryKey: builtinTtsKey,
     queryFn: () => api.get<BuiltinTtsStatus>(`${BASE}/status`),
-    enabled: enabled && !IS_LITE_BUILD,
+    enabled: enabled && HAS_LOCAL_MODELS,
     staleTime: 5_000,
     refetchInterval: (query) => {
       const data = query.state.data;

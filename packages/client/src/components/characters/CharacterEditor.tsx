@@ -233,7 +233,7 @@ import { downloadSpriteFile } from "../../lib/sprite-download";
 import { downloadUrlToDevice, shouldUseIosImageShare } from "../../lib/file-download";
 import { EntityImageLightbox } from "../ui/EntityImageLightbox";
 import { EntityAvatarLightbox } from "../ui/EntityAvatarLightbox";
-import { usePrepareAvatarEdit, type EntityEditableImage } from "../../hooks/use-entity-image-edit";
+import { canEditAvatar, usePrepareAvatarEdit, type EntityEditableImage } from "../../hooks/use-entity-image-edit";
 import type { GalleryImageUploadMetadata } from "../../hooks/use-characters";
 import { StatIconPicker } from "../ui/StatIconPicker";
 import { MacroTextarea } from "../ui/MacroTextarea";
@@ -2003,7 +2003,7 @@ export function CharacterEditor() {
         removeAllTags={removeAllTags}
         avatarPreview={avatarPreview}
         onSelectAvatar={() => fileInputRef.current?.click()}
-        onEditAvatar={avatarPreview && characterId ? () => void openAvatarEditor() : undefined}
+        onEditAvatar={canEditAvatar(avatarPreview) && characterId ? () => void openAvatarEditor() : undefined}
         avatarEditPreparing={prepareAvatarEdit.isPending}
         onOpenGallery={characterId ? () => scrollToSection("gallery") : undefined}
         onGenerateAvatar={() => setAvatarGeneratorOpen(true)}

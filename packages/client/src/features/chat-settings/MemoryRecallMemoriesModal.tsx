@@ -27,6 +27,7 @@ import { Upload, Download, RefreshCw, Trash2, Languages } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { formatMemoryDate } from "./lib/memory-format";
 import { pickFiles } from "../../lib/pick-files";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { formatNumber } from "../../lib/format";
 
 function isMemoryRecallExportEnvelope(value: unknown): value is ExportEnvelope<ChatMemoryRecallExportPayload> {
@@ -75,10 +76,13 @@ export function MemoryRecallMemoriesModal({
   const memories = useMemo(() => memoriesQuery.data ?? [], [memoriesQuery.data]);
   const totalTokens = useMemo(() => estimateMemoryTokens(memories), [memories]);
   const embeddingSourceQuery = useChatMemoryEmbeddingSource(chatId, open && memories.length > 0);
-  // Marinara's own search was trained on English; memories in another language match poorly with it.
+  // Marinara's own search was trained on English; memories in another language match poorly with it. The notice offers
+  // the built-in embedding model, which a phone cannot run.
   const showLanguageNotice = useMemo(
     () =>
-      embeddingSourceQuery.data?.ownSearch === true && looksMostlyNonEnglish(memories.map((memory) => memory.content)),
+      !RUNS_ON_PHONE &&
+      embeddingSourceQuery.data?.ownSearch === true &&
+      looksMostlyNonEnglish(memories.map((memory) => memory.content)),
     [embeddingSourceQuery.data?.ownSearch, memories],
   );
 

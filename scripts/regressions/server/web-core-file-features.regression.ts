@@ -9,6 +9,12 @@
 //   archive; none holds the layer's temporary folder, where the download is built, and that folder is empty again once
 //   the download is sent;
 // - an Experience file is imported (capability-package-folders.ts's exclusive creation) and its file served;
+// - what Professor Mari saves writes its journal, history and undo copies (mari-journal-files.ts), and all of it is
+//   there and can be undone once the core was closed and started again;
+// - the request time limits saved in Settings (platform-web/env.ts) apply at once and outlast a restart, no archive
+//   above holds them, and a profile import and a data clear leave them; a file of them that is damaged, that storage
+//   cannot read or that names anything else starts the core on the defaults, and the log says so;
+// - a connection test and a model list that the app's HTTP could not send give the app's reason (utils/error-reason.ts);
 // - with a 200 MiB file in the data folder, a backup download is built and read back with the most bytes the page held
 //   asserted.
 import assert from "node:assert/strict";
@@ -22,6 +28,10 @@ import { crc32, deflateSync } from "node:zlib";
 import { buildWebCore, LEFT_OUT_OF_PHONE_BUILD, SHIPPED_FOLDER, writeShippedFiles } from "../../build-web-core.mjs";
 import { modulesRunningUnchanged, PLATFORM } from "../../web-core-switch.mjs";
 import { openZipArchive } from "../../../packages/server/src/lib/zip-reader.ts";
+import {
+  REQUEST_TIMEOUTS,
+  type RequestTimeoutSettings,
+} from "../../../packages/shared/src/constants/request-timeouts.ts";
 import { experienceFileParts } from "../../../packages/shared/src/features/world/experience-file.ts";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
@@ -38,6 +48,7 @@ process.on("exit", () => rmSync(scratch, { recursive: true, force: true }));
 const PHONE_DATA = "/packages/server/data";
 const SETTINGS = { LOG_LEVEL: "silent" };
 const TEMPORARY = ".phone-temporary";
+const LIMITS = ".env.timeouts.json";
 const MiB = 1024 * 1024;
 /** The most bytes one storage call carries (device-files.ts's PART_BYTES). */
 const PART_BYTES = MiB;
@@ -50,21 +61,49 @@ const appFiles = {
 };
 const loadBundle = () => loadPhoneBundle<Entry>(text);
 
-/** The app's HTTP: no internet. */
-const noInternet = {
+/** What the model at http://model.test/v1 answers next, one JSON frame per request; "All done." once they are used. */
+const frames: object[] = [];
+/** How long the core let the app wait for each of that model's answers. */
+const modelWaits: Array<{ headers: number; idle: number }> = [];
+const MODEL = { host: "model.test", address: "192.0.2.1" };
+/** A computer at home that iOS keeps the app from, and what the iPhone app's HTTP says then. */
+const AT_HOME = {
+  host: "192.168.1.50:11434",
+  code: "EHOSTUNREACH",
+  message: "Marinara Engine may not reach devices on your local network. Allow it in Settings, and try again.",
+};
+/** The app's HTTP: no internet but that model. */
+const http = {
   async resolve(hostname: string) {
+    if (hostname === MODEL.host) return [{ address: MODEL.address, family: 4 as const }];
     throw Object.assign(new Error(`getaddrinfo EAI_AGAIN ${hostname}`), { code: "EAI_AGAIN" });
   },
   async request(request: Any) {
+    if (new URL(request.url).host === MODEL.host) {
+      modelWaits.push({ headers: request.headersTimeoutMs, idle: request.idleTimeoutMs });
+      const content = JSON.stringify(frames.shift() ?? { say: "All done.", commands: [], stop: true });
+      const piece = (delta: object, finish_reason: string | null) =>
+        `data: ${JSON.stringify({ choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
+      const answer = `${piece({ content }, null)}${piece({}, "stop")}data: [DONE]\n\n`;
+      return {
+        status: 200,
+        headers: [["content-type", "text/event-stream"]] as Array<[string, string]>,
+        reachedAddress: MODEL.address,
+        body: new Blob([answer]).stream(),
+      };
+    }
+    if (new URL(request.url).host === AT_HOME.host) {
+      throw Object.assign(new Error(AT_HOME.message), { code: AT_HOME.code });
+    }
     throw Object.assign(new Error(`connect ENETUNREACH ${new URL(request.url).host}`), { code: "ENETUNREACH" });
   },
 };
 
 /** The app starting the core on `backend`; the core's console lines are kept out of the output. */
-async function startPhone(backend: MemoryBackend) {
+async function startPhone(backend: MemoryBackend, settings: Record<string, string> = SETTINGS) {
   const entry = await loadBundle();
-  entry.provideHostSettings(SETTINGS);
-  entry.provideHostHttp(noInternet);
+  entry.provideHostSettings(settings);
+  entry.provideHostHttp(http);
   entry.provideShippedFiles(appFiles);
   await entry.openDeviceFiles(backend, PHONE_DATA);
   const core = await entry.startCore();
@@ -127,13 +166,30 @@ const entryNames = (archive: Buffer) =>
   openZipArchive(archive)
     .getEntries()
     .map((entry: Any) => entry.entryName as string);
-const inTemporary = (name: string) => name.split("/").includes(TEMPORARY);
+/** What no archive may hold: the temporary folder, and the request time limits, which stay on their phone. */
+const staysHere = (name: string) => name.split("/").some((part) => part === TEMPORARY || part === LIMITS);
 const storedUnder = (backend: MemoryBackend, prefix: string) =>
   [...backend.files.keys(), ...backend.folders].filter((path) => path === prefix || path.startsWith(`${prefix}/`));
 
 const backend = new MemoryBackend();
 let started: Awaited<ReturnType<typeof startPhone>> | undefined;
-const made: { characterId?: string; avatar?: string; galleryUrl?: string; backupName?: string } = {};
+const made: {
+  characterId?: string;
+  avatar?: string;
+  galleryUrl?: string;
+  backupName?: string;
+  profile?: Buffer;
+} = {};
+
+const DEFAULT_LIMITS = Object.fromEntries(
+  Object.entries(REQUEST_TIMEOUTS).map(([name, { defaultSeconds }]) => [name, defaultSeconds]),
+) as RequestTimeoutSettings;
+const LIMITS_ROUTE = "/api/admin/request-timeouts";
+const limitsOf = async (core: Core) => (await ask(core, "GET", LIMITS_ROUTE)).json;
+const limitsStored = (backend: MemoryBackend) => {
+  const bytes = backend.files.get(LIMITS);
+  return bytes && JSON.parse(new TextDecoder().decode(bytes));
+};
 
 try {
   await runNamedCases([
@@ -160,6 +216,7 @@ try {
           "backup/profile-archive.ts",
           "backup/stored-zip.ts",
           "card-media-files.ts",
+          "mari-journal-files.ts",
         ]) {
           assert.ok(unchanged.has(module), `${module} runs unchanged`);
         }
@@ -182,6 +239,81 @@ try {
         const read = await ask(core, "GET", made.avatar);
         assert.equal(read.status, 200, read.text);
         assert.equal(sha(read.bytes), sha(PNG));
+      },
+    },
+    {
+      name: "the request time limits are saved once storage has them, apply at once and outlast a restart",
+      run: async () => {
+        const save = (limits: object) => ask(started!.core, "PUT", LIMITS_ROUTE, limits);
+        const chosen = { ...DEFAULT_LIMITS, chat: 1234, comfyui: 3000 };
+        const connection = await ask(started!.core, "POST", "/api/connections/", {
+          name: "Slow model",
+          provider: "custom",
+          baseUrl: `http://${MODEL.host}/v1`,
+          model: "phone-model",
+        });
+        assert.equal(connection.status, 200, connection.text);
+        /** The seconds a request to that model may take, as the app's HTTP is told them. */
+        const modelWait = async () => {
+          modelWaits.length = 0;
+          const tested = await ask(started!.core, "POST", `/api/connections/${connection.json.id}/test-message`, {});
+          assert.equal(tested.json?.success, true, tested.text);
+          assert.equal(modelWaits.length, 1);
+          assert.equal(modelWaits[0]!.idle, modelWaits[0]!.headers);
+          return modelWaits[0]!.headers / 1000;
+        };
+        assert.deepEqual(await limitsOf(started!.core), DEFAULT_LIMITS);
+        assert.equal(await modelWait(), DEFAULT_LIMITS.chat);
+        for (const refused of [{ ...chosen, chat: 5 }, { chat: 1234 }, { ...chosen, DATA_DIR: "/elsewhere" }]) {
+          assert.equal((await save(refused)).status, 400, JSON.stringify(refused));
+        }
+        backend.refuseWrite = (path) => path.includes(LIMITS);
+        const full = await save(chosen);
+        backend.refuseWrite = null;
+        assert.equal(full.status, 500, "a phone without room says so");
+        assert.deepEqual(await limitsOf(started!.core), DEFAULT_LIMITS);
+        assert.equal(limitsStored(backend), undefined);
+
+        for (const limits of [{ ...chosen, chat: 600 }, chosen]) {
+          const saved = await save(limits);
+          assert.equal(saved.status, 200, saved.text);
+          assert.deepEqual(saved.json, limits);
+          assert.deepEqual(limitsStored(backend), limits, "storage has them when the answer comes, with no flush");
+          assert.deepEqual(await limitsOf(started!.core), limits);
+          assert.equal(await modelWait(), limits.chat, "the next request has the new limit");
+        }
+        await started!.core.close();
+        started = await startPhone(backend);
+        assert.deepEqual(await limitsOf(started.core), chosen);
+        assert.equal(await modelWait(), chosen.chat);
+        const removed = await ask(started.core, "DELETE", `/api/connections/${connection.json.id}`);
+        assert.ok(removed.status < 300, removed.text);
+      },
+    },
+    {
+      name: "a connection test and a model list give the app's own reason, and name this device rather than a server",
+      run: async () => {
+        const { core } = started!;
+        const connection = await ask(core, "POST", "/api/connections/", {
+          name: "Model at home",
+          provider: "custom",
+          baseUrl: `http://${AT_HOME.host}/v1`,
+          model: "home-model",
+        });
+        assert.equal(connection.status, 200, connection.text);
+        const route = `/api/connections/${connection.json.id}`;
+        const tested = await ask(core, "POST", `${route}/test`, {});
+        assert.equal(tested.json?.message, `Connection failed: fetch failed: ${AT_HOME.message}`, tested.text);
+        const models = await ask(core, "GET", `${route}/models`);
+        assert.equal(models.status, 502, models.text);
+        assert.deepEqual(models.json, {
+          error:
+            `Failed to fetch models: fetch failed: ${AT_HOME.message.replace(/\.$/u, "")} (${AT_HOME.code}). ` +
+            "The connection is made from this device; check that the provider is reachable from it.",
+          unreachable: true,
+        });
+        const removed = await ask(core, "DELETE", route);
+        assert.ok(removed.status < 300, removed.text);
       },
     },
     {
@@ -231,8 +363,8 @@ try {
           [...backend.files.keys()].some((path) => path.startsWith(`${folder}/avatars/`)),
           "the avatars folder is copied into the backup",
         );
-        assert.ok(!names.some(inTemporary));
-        assert.ok(![...backend.files.keys()].some((path) => path.startsWith(folder) && inTemporary(path)));
+        assert.ok(!names.some(staysHere));
+        assert.ok(![...backend.files.keys()].some((path) => path.startsWith(folder) && staysHere(path)));
       },
     },
     {
@@ -259,7 +391,7 @@ try {
           names.some((name) => name.includes("/gallery/")),
           names.join(", "),
         );
-        assert.ok(!names.some(inTemporary), names.join(", "));
+        assert.ok(!names.some(staysHere), names.join(", "));
         assert.ok(backend.calls.some((call) => call.startsWith(`makeFolder ${TEMPORARY}/marinara-backup-download-`)));
         await new Promise((resolve) => setTimeout(resolve, 50));
         await entry.flushDeviceFiles();
@@ -276,13 +408,14 @@ try {
       run: async () => {
         const exported = await ask(started!.core, "GET", "/api/backup/export-profile?format=zip");
         assert.equal(exported.status, 200, exported.text);
+        made.profile = exported.bytes;
         const names = entryNames(exported.bytes);
         assert.ok(names.length > 1, names.join(", "));
         assert.ok(
           names.some((name) => name.endsWith(made.avatar!.split("/").pop()!)),
           names.join(", "),
         );
-        assert.ok(!names.some(inTemporary));
+        assert.ok(!names.some(staysHere));
       },
     },
     {
@@ -308,7 +441,7 @@ try {
           names.some((name) => name.endsWith(made.avatar!.split("/").pop()!)),
           names.join(", "),
         );
-        assert.ok(!names.some(inTemporary), names.join(", "));
+        assert.ok(!names.some(staysHere), names.join(", "));
         assert.deepEqual(storedUnder(backend, TEMPORARY), [TEMPORARY], "its working folder is gone");
         const off = await ask(core, "PUT", "/api/backup/automatic", { enabled: false, frequency: "daily" });
         assert.equal(off.status, 200, off.text);
@@ -356,6 +489,205 @@ try {
           [],
           "the staging folder is gone",
         );
+      },
+    },
+    {
+      name: "what Professor Mari saves has its history and undo copies, also after the core was closed and started again",
+      run: async () => {
+        const { core } = started!;
+        const connection = await ask(core, "POST", "/api/connections/", {
+          name: "Model",
+          provider: "custom",
+          baseUrl: `http://${MODEL.host}/v1`,
+          model: "phone-model",
+        });
+        assert.equal(connection.status, 200, connection.text);
+        const chat = await ask(core, "GET", "/api/chats/internal/professor-mari");
+        assert.equal(chat.status, 200, chat.text);
+        const lorebook = await ask(core, "POST", "/api/lorebooks/", { name: "The city" });
+        assert.equal(lorebook.status, 200, lorebook.text);
+        // Asks her for one change, which the model answers with its handbook (when there is one) and the change.
+        const change = async (message: string, action: string, args: object, handbook?: string) => {
+          const command = (sent: object) => ({ name: "app_data", arguments: sent });
+          frames.push({
+            say: "On it.",
+            understoodRequest: message,
+            commands: [
+              ...(handbook ? [command({ action: "skill.get", id: handbook })] : []),
+              command({ action, apply: true, reason: message, ...args }),
+            ],
+            stop: false,
+          });
+          const run = await ask(core, "POST", "/api/professor-mari/workspace/prompt", {
+            chatId: chat.json.id,
+            message,
+            connectionId: connection.json.id,
+          });
+          assert.deepEqual(frames.splice(0), [], run.bytes.toString("utf8"));
+          assert.doesNotMatch(run.bytes.toString("utf8"), /"isError":true|"type":"error"/u);
+        };
+        const characterId = made.characterId!;
+        await change(
+          "Make a persona called Bea.",
+          "persona.create",
+          { data: { name: "Bea", description: "A clockmaker." } },
+          "builtin-characters",
+        );
+        await change("Describe Ada.", "character.update", { characterId, patch: { description: "Tall." } });
+        await change(
+          "Add the tower.",
+          "lorebook.addEntry",
+          { lorebookId: lorebook.json.id, data: { name: "Tower", keys: ["tower"], content: "It leans." } },
+          "builtin-lorebook",
+        );
+        await change("Remember that I like short answers.", "instruction.remember", {
+          data: { name: "Short", description: "Short answers", content: "Keep answers short." },
+        });
+        const saved = async () => {
+          const { core } = started!;
+          const personas = await ask(core, "GET", "/api/characters/personas/list");
+          const character = await ask(core, "GET", `/api/characters/${characterId}`);
+          const entries = await ask(core, "GET", `/api/lorebooks/${lorebook.json.id}/entries`);
+          const memories = await ask(core, "GET", "/api/professor-mari/workspace/instructions");
+          return {
+            personas: personas.json.map((persona: Any) => persona.name),
+            description: JSON.parse(character.json.data).description ?? "",
+            entries: entries.json.map((entry: Any) => entry.name),
+            memories: memories.json.instructions.map((memory: Any) => memory.name),
+          };
+        };
+        const changed = { personas: ["Bea"], description: "Tall.", entries: ["Tower"], memories: ["Short"] };
+        assert.deepEqual(await saved(), changed);
+        const reasons = [
+          "Remember that I like short answers.",
+          "Add the tower.",
+          "Describe Ada.",
+          "Make a persona called Bea.",
+        ];
+        const history = async () =>
+          (await ask(started!.core, "GET", "/api/professor-mari/workspace/history")).json.map(
+            (entry: Any) => entry.reason,
+          );
+        assert.deepEqual(await history(), reasons);
+
+        // Closing the core writes what it still holds, the journal's files among them, which no table's file has.
+        await started!.core.close();
+        const journal = [...backend.files.keys()].filter((path) => path.startsWith("storage/journal/"));
+        assert.equal(
+          journal.filter((path) => path.startsWith("storage/journal/pending/")).length,
+          4,
+          journal.join(", "),
+        );
+        assert.equal(journal.length, 4 + 4 + 1, "a journal file and an undo copy for each change, and the history");
+        started = await startPhone(backend);
+        assert.deepEqual(await history(), reasons, "the history is read from its file");
+        assert.deepEqual(await saved(), changed);
+        const reviews = async () => (await ask(started!.core, "GET", "/api/professor-mari/workspace/approvals")).json;
+        assert.equal((await reviews()).length, 4);
+
+        // Storage that refuses her files for once costs no undo copy: neither one it did not read at the start, nor one
+        // it did not move when the change was kept.
+        const kept = journal.find((path) => path.startsWith("storage/journal/pending/"))!;
+        const refuse = (moves: boolean, ...calls: Array<"read" | "readPart" | "rename">) => {
+          for (const call of calls) {
+            const real = backend[call].bind(backend) as (path: string, ...rest: Any[]) => Promise<Any>;
+            const refusing = async (path: string, ...rest: Any[]) => {
+              const answer = path !== kept || moves ? await real(path, ...rest) : null;
+              if (path === kept) throw Object.assign(new Error("EIO: i/o error"), { code: "EIO" });
+              return answer;
+            };
+            Object.assign(backend, { [call]: refusing });
+          }
+          // Back to the class's own.
+          return () => calls.forEach((call) => Reflect.deleteProperty(backend, call));
+        };
+        await started.core.close();
+        const readAgain = refuse(false, "read", "readPart");
+        started = await startPhone(backend);
+        assert.equal((await reviews()).length, 3);
+        await started.core.close();
+        readAgain();
+        started = await startPhone(backend);
+        const open = await reviews();
+        assert.equal(open.length, 4, "the undo copy storage did not read is there at the next start");
+        const id = kept.slice(kept.lastIndexOf("/") + 1, -".json".length);
+        // Storage may also refuse a move it made, when it cannot write the folder down.
+        for (const moves of [false, true]) {
+          const moveAgain = refuse(moves, "rename");
+          const refused = await ask(started.core, "POST", `/api/professor-mari/workspace/approvals/${id}/approve`, {});
+          moveAgain();
+          assert.equal(refused.status, 500, refused.text);
+          assert.equal((await reviews()).length, 4, "a change whose undo copy stayed is not reported as kept");
+          assert.ok(backend.files.has(kept), `the undo copy has its name${moves ? " again" : ""}`);
+        }
+
+        for (const { id } of open) {
+          const undone = await ask(started.core, "POST", `/api/professor-mari/workspace/approvals/${id}/reject`, {});
+          assert.equal(undone.json.ok, true, undone.text);
+        }
+        assert.deepEqual(await saved(), { personas: [], description: "", entries: [], memories: [] });
+      },
+    },
+    {
+      name: "a file of request time limits the core cannot use starts it on the defaults, and the log says so",
+      run: async () => {
+        const limits = (text: string) => new TextEncoder().encode(text);
+        const readable = JSON.stringify({ ...DEFAULT_LIMITS, chat: 900 });
+        for (const { bytes, refuse, why } of [
+          { bytes: limits('{ "chat": 900'), why: /JSON/u },
+          { bytes: limits(JSON.stringify({ ...DEFAULT_LIMITS, chat: 1 })), why: /chat/u },
+          { bytes: limits(JSON.stringify({ ...DEFAULT_LIMITS, DATA_DIR: "/elsewhere" })), why: /DATA_DIR/u },
+          { bytes: limits(readable), refuse: (call: string) => call === `read ${LIMITS}`, why: /EIO/u },
+        ]) {
+          const other = new MemoryBackend();
+          other.files.set(LIMITS, bytes);
+          other.refuse = refuse ?? null;
+          const warned: string[] = [];
+          const warn = console.warn;
+          console.warn = (...args: unknown[]) =>
+            void warned.push(args.map((arg) => `${JSON.stringify(arg)} ${(arg as Error)?.message ?? ""}`).join(" "));
+          const phone = await startPhone(other, { LOG_LEVEL: "warn" }).finally(() => (console.warn = warn));
+          try {
+            assert.deepEqual(await limitsOf(phone.core), DEFAULT_LIMITS);
+            const line = warned.find((text) => text.includes("Ignoring invalid saved request timeout settings"));
+            assert.match(line ?? `no such line in: ${warned.join("\n")}`, why);
+          } finally {
+            await phone.core.close();
+          }
+        }
+      },
+    },
+    {
+      name: "a profile import and a data clear leave a phone its own request time limits",
+      run: async () => {
+        const other = new MemoryBackend();
+        let phone = await startPhone(other);
+        try {
+          const own = { ...DEFAULT_LIMITS, chat: 900 };
+          // The profile comes from the phone above, which has limits of its own.
+          const importProfile = async () => {
+            const form = new FormData();
+            form.append("file", new Blob([new Uint8Array(made.profile!)], { type: "application/zip" }), "profile.zip");
+            const imported = await ask(phone.core, "POST", "/api/backup/import-profile", form);
+            assert.equal(imported.status, 200, imported.text);
+            assert.equal((await ask(phone.core, "GET", `/api/characters/${made.characterId}`)).status, 200);
+          };
+          await importProfile();
+          assert.deepEqual(await limitsOf(phone.core), DEFAULT_LIMITS);
+          assert.equal(limitsStored(other), undefined);
+          assert.equal((await ask(phone.core, "PUT", LIMITS_ROUTE, own)).status, 200);
+          await importProfile();
+          assert.deepEqual(limitsStored(other), own);
+          const cleared = await ask(phone.core, "POST", "/api/admin/clear-all", { confirm: true });
+          assert.equal(cleared.status, 200, cleared.text);
+          assert.equal((await ask(phone.core, "GET", `/api/characters/${made.characterId}`)).status, 404);
+          assert.deepEqual(limitsStored(other), own);
+          await phone.core.close();
+          phone = await startPhone(other);
+          assert.deepEqual(await limitsOf(phone.core), own);
+        } finally {
+          await phone.core.close();
+        }
       },
     },
     {

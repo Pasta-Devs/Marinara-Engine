@@ -19,7 +19,6 @@ const EVENT_KINDS = [
 const RELOAD_REASONS = [
   "chunk-recovery",
   "version-update",
-  "service-worker-update",
   "update-fallback",
   "settings-refresh",
   "render-recovery",

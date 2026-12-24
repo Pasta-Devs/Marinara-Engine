@@ -1,4 +1,5 @@
 import { getChatCharacterIds } from "../../lib/chat-macros";
+import { IS_LITE_BUILD } from "../../lib/build-flags";
 import { withChatPersona, mergeCardsById } from "../../lib/chat-cards";
 import { useCardsByIds } from "../../hooks/use-chat-cards";
 import { useState, useMemo, useCallback, useEffect, useId, useRef } from "react";
@@ -3552,7 +3553,7 @@ function RoleplaySetupWizard({
               />
             </OvRow>
           )}
-          {import.meta.env.VITE_MARINARA_LITE !== "true" && (
+          {!IS_LITE_BUILD && (
             <>
               <MemoryModeChoice
                 variant="page"
@@ -3593,7 +3594,7 @@ function RoleplaySetupWizard({
           <Switch checked={agentsEnabled} onCheckedChange={toggleAgents} />
         </label>
 
-        {import.meta.env.VITE_MARINARA_LITE !== "true" && (
+        {!IS_LITE_BUILD && (
           <>
             <MemoryModeChoice
               variant="wizard"

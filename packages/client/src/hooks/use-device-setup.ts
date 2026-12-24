@@ -6,7 +6,7 @@ import { useInstalledCapabilityPackages } from "./use-capability-packages";
 import { useSpeechToTextConfig } from "./use-speech-to-text";
 import { useTTSConfig } from "./use-tts";
 import { useSidecarStore } from "../stores/sidecar.store";
-import { IS_LITE_BUILD } from "../lib/build-flags";
+import { HAS_LOCAL_MODELS } from "../lib/build-flags";
 
 export type DeviceItem = "local-model" | "tts" | "stt" | "builtin-tts" | "emotions";
 export type DeviceItemState = { available: boolean; setUp: boolean };
@@ -22,17 +22,17 @@ export function useDeviceSetup(): Record<DeviceItem, DeviceItemState> {
   const { data: stt } = useSpeechToTextConfig(callsInstalled);
 
   useEffect(() => {
-    if (!IS_LITE_BUILD) void useSidecarStore.getState().fetchStatus();
+    if (HAS_LOCAL_MODELS) void useSidecarStore.getState().fetchStatus();
   }, []);
 
   return useMemo(
     () => ({
-      "local-model": { available: !IS_LITE_BUILD, setUp: !IS_LITE_BUILD && modelDownloaded },
+      "local-model": { available: HAS_LOCAL_MODELS, setUp: HAS_LOCAL_MODELS && modelDownloaded },
       tts: { available: true, setUp: !!tts?.enabled },
       stt: { available: callsInstalled, setUp: callsInstalled && !!stt?.enabled && !!stt.baseUrl?.trim() },
       // Their own pages say whether they are downloaded; both run only outside Lite.
-      "builtin-tts": { available: !IS_LITE_BUILD, setUp: false },
-      emotions: { available: !IS_LITE_BUILD, setUp: false },
+      "builtin-tts": { available: HAS_LOCAL_MODELS, setUp: false },
+      emotions: { available: HAS_LOCAL_MODELS, setUp: false },
     }),
     [callsInstalled, modelDownloaded, stt?.baseUrl, stt?.enabled, tts?.enabled],
   );

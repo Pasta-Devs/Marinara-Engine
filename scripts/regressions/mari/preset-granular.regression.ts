@@ -16,7 +16,7 @@ const dir = mkdtempSync(join(tmpdir(), "marinara-preset-granular-"));
 process.env.FILE_STORAGE_DIR = dir;
 
 const drainKeep = async (mari: MariDbService) => {
-  for (const approval of mari.getPendingApprovals()) await mari.keepAppliedReview(approval.id);
+  for (const approval of await mari.getPendingApprovals()) await mari.keepAppliedReview(approval.id);
 };
 const sectionContent = async (mari: MariDbService, sectionId: string) =>
   ((await mari.executeAction({ action: "preset.getSection", sectionId })).output as { content?: string } | null)
@@ -215,7 +215,7 @@ try {
     assert.equal(choiceBlocks[0]?.optionCount, 2);
 
     // (2) TARGETED EDIT: updateSection changes ONE section, routes through review, reverts on Restore.
-    const beforeUpdate = new Set(mari.getPendingApprovals().map((approval) => approval.id));
+    const beforeUpdate = new Set((await mari.getPendingApprovals()).map((approval) => approval.id));
     const updateResult = await mari.executeAction({
       action: "preset.updateSection",
       sectionId: intro.id,
@@ -223,7 +223,7 @@ try {
       apply: true,
     });
     assert.equal(updateResult.approval?.status, "pending", "a section edit routes through the Keep/Restore review");
-    const updateReview = mari.getPendingApprovals().find((approval) => !beforeUpdate.has(approval.id));
+    const updateReview = (await mari.getPendingApprovals()).find((approval) => !beforeUpdate.has(approval.id));
     assert.ok(updateReview);
     assert.equal(await sectionContent(mari, intro.id), "You are a terse assistant.", "the target section changed");
     assert.equal(await sectionContent(mari, style.id), "Write in a terse voice.", "other sections are untouched");
@@ -262,7 +262,7 @@ try {
     const orderBeforeDelete = (await mari.executeAction({ action: "preset.get", id: presetId })).output as {
       sectionOrder: string[];
     };
-    const beforeDelete = new Set(mari.getPendingApprovals().map((approval) => approval.id));
+    const beforeDelete = new Set((await mari.getPendingApprovals()).map((approval) => approval.id));
     await mari.executeAction({ action: "preset.deleteSection", sectionId: intro.id, apply: true });
     assert.equal(
       (await mari.executeAction({ action: "preset.getSection", sectionId: intro.id })).ok,
@@ -277,7 +277,7 @@ try {
       false,
       "the deleted section id is pruned from sectionOrder",
     );
-    const deleteReview = mari.getPendingApprovals().find((approval) => !beforeDelete.has(approval.id));
+    const deleteReview = (await mari.getPendingApprovals()).find((approval) => !beforeDelete.has(approval.id));
     assert.ok(deleteReview, "the section deletion is reviewable");
     await mari.restoreAppliedReview(deleteReview.id);
     assert.equal(

@@ -9,11 +9,28 @@
 // SECURITY: this is the shared card-CSS sanitizer — keep it in sync with
 // upstream hardening of the same logic.
 
-import { neutralizeUnsafeImageSets, scopeCssRules } from "./chat-message-css";
+import {
+  cachedCss,
+  canonicalizeKeywordEscapes,
+  decodeCssEscapes,
+  flattenCssLineBreaks,
+  loadsOnlyAllowedUrls,
+  neutralizeUnsafeImageSets,
+  pairsBrackets,
+  renameFontFamilies,
+  replaceInCss,
+  safePosition,
+  sanitizePositionDeclarations,
+  sanitizeUntilStable,
+  scopeCssRules,
+  stripCssComments,
+  trimCss,
+} from "./chat-message-css";
+import { confineCss, scopeAnchor, type CssPolicy } from "./css-browser-confine";
 
 export type ChatModeFilter = "roleplay" | "conversation" | "game";
 
-const CHAT_MODE_RE = /@chat-mode\s+(roleplay|conversation|game)\s*\{/gi;
+const CHAT_MODE_RE = /@chat-mode[ \t]+(roleplay|conversation|game)[ \t]*\{/gi;
 
 function findCssBlockEnd(css: string, bodyStart: number): { end: number; closed: boolean } {
   let depth = 1;
@@ -79,7 +96,8 @@ function findCssBlockEnd(css: string, bodyStart: number): { end: number; closed:
  * Card creators use this to target styles to specific surfaces while
  * keeping a shared base that applies everywhere.
  */
-export function filterCssByMode(css: string, chatMode: ChatModeFilter): string {
+export function filterCssByMode(rawCss: string, chatMode: ChatModeFilter): string {
+  const css = flattenCssLineBreaks(rawCss);
   const chunks: string[] = [];
   let cursor = 0;
   let match: RegExpExecArray | null;
@@ -91,7 +109,7 @@ export function filterCssByMode(css: string, chatMode: ChatModeFilter): string {
       chunks.push(css.slice(cursor, match.index));
     }
 
-    const targetMode = match[1].toLowerCase();
+    const targetMode = match[1]!.toLowerCase();
     const bodyStart = match.index + match[0].length;
 
     const block = findCssBlockEnd(css, bodyStart);
@@ -109,11 +127,11 @@ export function filterCssByMode(css: string, chatMode: ChatModeFilter): string {
     chunks.push(css.slice(cursor));
   }
 
-  return chunks.join("\n");
+  return chunks.join(" ");
 }
 
 /** Theme tokens that card CSS must never override. */
-const THEME_TOKEN_BLOCKLIST = [
+const THEME_TOKEN_BLOCKLIST: readonly string[] = [
   "--background",
   "--foreground",
   "--card",
@@ -169,107 +187,39 @@ const THEME_TOKEN_BLOCKLIST = [
   "--color-sidebar-accent-foreground",
 ];
 
-/** Strip CSS comments while retaining the token boundary they represent. */
-function stripComments(css: string): string {
-  let result = "";
-  let quote: '"' | "'" | null = null;
-  let escaped = false;
-
-  for (let index = 0; index < css.length; index++) {
-    const ch = css[index]!;
-    const next = css[index + 1];
-    if (quote) {
-      result += ch;
-      if (escaped) escaped = false;
-      else if (ch === "\\") escaped = true;
-      else if (ch === quote) quote = null;
-      continue;
-    }
-    if (ch === "\\") {
-      // An escaped `/` cannot start a comment.
-      result += ch + (next ?? "");
-      index++;
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch;
-      result += ch;
-      continue;
-    }
-    if (ch !== "/" || next !== "*") {
-      result += ch;
-      continue;
-    }
-
-    result += " ";
-    index += 2;
-    while (index < css.length && !(css[index] === "*" && css[index + 1] === "/")) index++;
-    if (index < css.length) index++;
-  }
-
-  return result;
-}
+const MAX_CONTENT_TEXT = 200;
+const QUOTED_TEXT = /(['"])((?:\\.|(?!\1)[^])*)\1/g;
 
 function sanitizeContentText(text: string): string {
-  const stripped = text.replace(/[<>]/g, "");
-  return stripped.length > 200 ? stripped.slice(0, 200) : stripped;
+  return text.replace(/[<>]/g, "").slice(0, MAX_CONTENT_TEXT);
 }
 
 function sanitizeContentQuotedSegments(value: string): string {
-  return value.replace(/(['"])((?:\\.|(?!\1)[\s\S])*)\1/g, (_match, quote: string, text: string) => {
+  return value.replace(QUOTED_TEXT, (_match, quote: string, text: string) => {
     return `${quote}${sanitizeContentText(text)}${quote}`;
   });
 }
 
 const CONTENT_TOKEN_RE =
-  /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|(?:counter|counters|attr)\s*\([^)]*\)|open-quote|close-quote|no-open-quote|no-close-quote|none|normal)\s*/gi;
+  /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|(?:counter|counters|attr)[ \t]*\([^)]*\)|open-quote|close-quote|no-open-quote|no-close-quote|none|normal)[ \t]*/gi;
 
 function isAllowedContentExpression(value: string): boolean {
-  return value.replace(CONTENT_TOKEN_RE, "").trim().length === 0;
-}
-
-function matchContentPropertyColon(css: string, index: number): number | null {
-  if (css.slice(index, index + "content".length).toLowerCase() !== "content") return null;
-  if (index > 0 && /[-_A-Za-z0-9]/.test(css[index - 1]!)) return null;
-  let cursor = index + "content".length;
-  while (cursor < css.length && /\s/.test(css[cursor]!)) cursor++;
-  return css[cursor] === ":" ? cursor : null;
-}
-
-function findDeclarationEnd(css: string, valueStart: number): { valueEnd: number; terminator: string } {
-  let quote: string | null = null;
-  let escaped = false;
-  for (let cursor = valueStart; cursor < css.length; cursor++) {
-    const ch = css[cursor]!;
-    if (quote) {
-      if (escaped) {
-        escaped = false;
-      } else if (ch === "\\") {
-        escaped = true;
-      } else if (ch === quote) {
-        quote = null;
-      }
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch;
-      continue;
-    }
-    if (ch === ";" || ch === "}") return { valueEnd: cursor, terminator: ch };
-  }
-  return { valueEnd: css.length, terminator: "" };
+  return trimCss(value.replace(CONTENT_TOKEN_RE, "")).length === 0;
 }
 
 function sanitizeContentDeclarationValue(value: string, terminator: string): string {
-  const normalized = value.trim();
+  const normalized = trimCss(value);
   // Allow empty string content (pseudo-element clearing)
-  if (/^(['"])\s*\1$/.test(normalized)) {
+  if (/^(['"])[ \t]*\1$/.test(normalized)) {
     return `content: ${normalized}${terminator}`;
   }
   // Allow quoted text with sanitization
   const quoted = normalized.match(/^(['"])(.*)\1$/);
   if (quoted) {
-    return `content: "${sanitizeContentText(quoted[2])}"${terminator}`;
+    // Text that holds a double quote keeps its own quotes, or it would end early.
+    const text = quoted[2]!;
+    const quote = text.includes('"') ? quoted[1]! : '"';
+    return `content: ${quote}${sanitizeContentText(text)}${quote}${terminator}`;
   }
   // Allow CSS functions like counter(), attr(), etc.
   if (isAllowedContentExpression(normalized)) {
@@ -279,90 +229,33 @@ function sanitizeContentDeclarationValue(value: string, terminator: string): str
 }
 
 function sanitizeContentDeclarations(css: string): string {
-  let result = "";
-  let lastAppend = 0;
-  let cursor = 0;
-  let quote: string | null = null;
-  let escaped = false;
-
-  while (cursor < css.length) {
-    const ch = css[cursor]!;
-    if (quote) {
-      if (escaped) {
-        escaped = false;
-      } else if (ch === "\\") {
-        escaped = true;
-      } else if (ch === quote) {
-        quote = null;
-      }
-      cursor++;
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch;
-      cursor++;
-      continue;
-    }
-
-    const colonIndex = matchContentPropertyColon(css, cursor);
-    if (colonIndex !== null) {
-      const valueStart = colonIndex + 1;
-      const { valueEnd, terminator } = findDeclarationEnd(css, valueStart);
-      result += css.slice(lastAppend, cursor);
-      result += sanitizeContentDeclarationValue(css.slice(valueStart, valueEnd), terminator);
-      cursor = valueEnd + (terminator ? 1 : 0);
-      lastAppend = cursor;
-      continue;
-    }
-    cursor++;
-  }
-
-  return result + css.slice(lastAppend);
-}
-
-/** Decode CSS escape sequences (`\XX` hex, `\c` literal) to the characters a browser parses. */
-function decodeCssEscapes(input: string): string {
-  return input.replace(
-    /\\(?:([0-9a-fA-F]{1,6})\s?|([\s\S]))/g,
-    (_m, hex: string | undefined, ch: string | undefined) => {
-      if (hex) {
-        const cp = parseInt(hex, 16);
-        return cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : "";
-      }
-      return ch ?? "";
-    },
+  return replaceInCss(css, /(?<![-\w\u0080-\uffff])content[ \t]*:([^;}]*)([;}]?)/gi, (_match, value, terminator) =>
+    sanitizeContentDeclarationValue(value, terminator),
   );
 }
 
-// Match a quoted string (group 1) OR a single CSS escape sequence. Strings come first so the
-// scanner steps over them, leaving their contents untouched.
-const STRING_OR_ESCAPE = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\\(?:[0-9a-fA-F]{1,6}\s?|[\s\S])/g;
-
 /**
- * Canonicalize CSS escapes that spell a token character, so the literal-text guards in
- * sanitizeChatCss can't be evaded by escaping. CSS escapes are decoded by the engine, so
- * `po\73ition` is `position`, `\75rl(` is `url(`, `\40 import` is `@import`, and
- * `\2d-background` is `--background` — and the raw-text regexes below would otherwise miss
- * every one of them.
- *
- * We decode escapes resolving to ASCII letters, `@`, or `-`. Letters and `@` spell the keyword
- * guards (url, @import, @font-face, :has, position, content…). `-` is included because the only
- * punctuation-led forbidden tokens are hyphen-prefixed identifiers — custom-property / theme
- * tokens (`--…`) and the `-moz-binding` vendor prefix; no benign card CSS escapes a hyphen
- * (hyphens never need escaping in identifiers), so decoding it stays equivalent.
- *
- * Escapes resolving to other punctuation or digits are left byte-exact. They legitimately appear
- * in selectors (`.\32 xl`, `.w-1\/2`) where decoding would change meaning, and — crucially — they
- * cannot disguise a forbidden token: by CSS/HTML tokenization an escaped `:` / `!` / `/` becomes
- * an identifier character, not a declaration separator, an `!important` delimiter, or a `</style`
- * breakout. Escapes inside string literals are always preserved.
+ * The only addresses a card may use: embedded images and fonts, no generic application/octet-stream. OTHER_URL also
+ * leaves the page's own parts (url(#grad)) and a theme's bundled pictures (theme:<name>), which reach no network.
  */
-function canonicalizeKeywordEscapes(css: string): string {
-  return css.replace(STRING_OR_ESCAPE, (match: string, stringLiteral: string | undefined) => {
-    if (stringLiteral !== undefined) return stringLiteral;
-    const decoded = decodeCssEscapes(match);
-    return /^[-A-Za-z@]$/.test(decoded) ? decoded : match;
-  });
+const EMBEDDED_DATA = String.raw`data:(?:image\/|font\/|application\/(?:font|x-font))`;
+const EMBEDDED_URL_START = new RegExp(`^(?:${EMBEDDED_DATA}|about:invalid)`, "i");
+const LOCAL_REFERENCE = String.raw`(?:#[\w-]+|theme:[a-z0-9][a-z0-9._-]*)[ \t\n\r\f]*['"]?[ \t\n\r\f]*\)`;
+const OTHER_URL = new RegExp(
+  String.raw`url[ \t\n\r\f]*\([ \t\n\r\f]*(['"]?)[ \t\n\r\f]*(?!['"]?[ \t\n\r\f]*(?:${EMBEDDED_DATA}|${LOCAL_REFERENCE}))[^)]*\)`,
+  "gi",
+);
+
+/** An @font-face needs at least one source, every url() in it must be a font data: URI, and none may be local(). */
+function hasOnlyEmbeddedFontSources(fontFace: string): boolean {
+  const urls = fontFace.match(/url[ \t\n\r\f]*\([^)]*\)/gi) ?? [];
+  return (
+    urls.length > 0 &&
+    urls.every((url) =>
+      /url[ \t\n\r\f]*\([ \t\n\r\f]*(['"]?)[ \t\n\r\f]*data:(?:font\/|application\/(?:font|x-font))/i.test(url),
+    ) &&
+    !/(?<![-\w\u0080-\uffff])local[ \t\n\r\f]*\(/i.test(fontFace)
+  );
 }
 
 /**
@@ -377,7 +270,7 @@ function canonicalizeKeywordEscapes(css: string): string {
  * scope/theme-protection passes that would neuter a legitimate theme.
  */
 export function stripDangerousCss(css: string): string {
-  let out = stripComments(css);
+  let out = stripCssComments(css);
 
   // Escape normalization
   // Canonicalize escaped keyword characters up front so every literal-text guard below sees the
@@ -393,43 +286,34 @@ export function stripDangerousCss(css: string): string {
   // same-document fragment references like url(#grad) that SVG paints and filters use, and
   // `theme:<name>` references to a theme's own bundled pictures (lib/theme-images.ts turns those
   // into blob: URLs after sanitising; on their own they never reach the network).
-  // Allowed MIME prefixes are intentionally narrow: image/*, font/*, and the font-specific
-  // application/font* and application/x-font* (no generic application/octet-stream).
-  out = out.replace(
-    /url\s*\(\s*(['"]?)\s*(?!['"]?\s*(?:data:(?:image\/|font\/|application\/(?:font|x-font))|#[\w-]+\s*['"]?\s*\)|theme:[a-z0-9][a-z0-9._-]*\s*['"]?\s*\)))[^)]*\)/gi,
-    "url(about:invalid)",
-  );
+  out = out.replace(OTHER_URL, "url(about:invalid)");
   // CSS Images also accepts a bare quoted URL inside image-set(). Normalize
   // those sources to url() so the same allowlist above governs them. Embedded
   // data:image choices remain usable; external/relative sources become inert.
   out = neutralizeUnsafeImageSets(out);
   // Strip @import (network request + CSS injection)
-  out = out.replace(/@import\b[^;]*(?:;|$)/gi, " ");
+  out = out.replace(/@import(?![-\w\\\u0080-\uffff])[^;]*(?:;|$)/gi, " ");
   // Strip @namespace
-  out = out.replace(/@namespace\b[^;]*(?:;|$)/gi, " ");
+  out = out.replace(/@namespace(?![-\w\\\u0080-\uffff])[^;]*(?:;|$)/gi, " ");
   // Keep an @font-face block only if every source is a FONT data: URI. The block must carry
   // at least one url() (an empty url() set would otherwise pass vacuously), every url() must
   // be a font data: URI, and local() sources are rejected — they reference installed fonts
   // (non-data, usable for fingerprinting) and fall outside the documented "embedded data:
   // fonts only" contract. External URLs were already neutralized to url(about:invalid) above,
   // and image/* data URIs (allowed for general url() use) are not valid font sources.
-  out = out.replace(/@font-face\s*\{[^}]*\}/gi, (block) => {
-    const urls = block.match(/url\s*\([^)]*\)/gi) ?? [];
-    const allFontData =
-      urls.length > 0 &&
-      urls.every((u) => /url\s*\(\s*(['"]?)\s*data:(?:font\/|application\/(?:font|x-font))/i.test(u));
-    const hasLocalSource = /\blocal\s*\(/i.test(block);
-    return allFontData && !hasLocalSource ? block : " ";
-  });
+  // A block left open at the end counts too: browsers close it, and so does scopeChatCss.
+  out = replaceInCss(out, /@font-face[ \t\n\r\f]*\{[^}]*(?:\}|$)/gi, (block) =>
+    hasOnlyEmbeddedFontSources(block) ? block : " ",
+  );
 
   // Script/expression injection
   // Preserve a space whenever syntax is removed so surrounding fragments can
   // never concatenate into a new forbidden token after this pass.
-  out = out.replace(/expression\s*\([^)]*\)/gi, " ");
-  out = out.replace(/javascript\s*:/gi, " ");
-  out = out.replace(/vbscript\s*:/gi, " ");
-  out = out.replace(/behavior\s*:[^;]*/gi, " ");
-  out = out.replace(/-moz-binding\s*:[^;]*/gi, " ");
+  out = out.replace(/expression[ \t\n\r\f]*\([^)]*\)/gi, " ");
+  out = out.replace(/javascript[ \t\n\r\f]*:/gi, " ");
+  out = out.replace(/vbscript[ \t\n\r\f]*:/gi, " ");
+  out = out.replace(/behavior[ \t\n\r\f]*:[^;]*/gi, " ");
+  out = out.replace(/-moz-binding[ \t\n\r\f]*:[^;]*/gi, " ");
 
   // History probing
   // Strip :visited — can detect browsing history via style differences
@@ -455,9 +339,9 @@ function sanitizeChatCss(css: string): string {
 
   // Scope escape prevention
   // Strip :has() — can probe elements outside the scoped container
-  out = out.replace(/:has\s*\([^)]*\)/gi, " ");
-  // Convert position:fixed to position:absolute (prevent viewport overlays)
-  out = out.replace(/position\s*:\s*fixed/gi, "position:absolute");
+  out = out.replace(/:has[ \t]*\([^)]*\)/gi, " ");
+  // Keep plain positions, except that fixed becomes absolute (prevent viewport overlays)
+  out = sanitizePositionDeclarations(out, "card", true);
 
   // Content injection prevention
   // Allow content property with sanitized text (for decorative labels in card CSS).
@@ -470,13 +354,13 @@ function sanitizeChatCss(css: string): string {
   // Strip theme token declarations
   out = out.replace(
     new RegExp(
-      `(${THEME_TOKEN_BLOCKLIST.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\s*:[^;]*;?`,
+      `(${THEME_TOKEN_BLOCKLIST.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})[ \\t]*:[^;]*;?`,
       "gi",
     ),
     " ",
   );
   // Strip !important (prevent overriding app styles)
-  out = out.replace(/!important/gi, " ");
+  out = out.replace(/![ \t]*important/gi, " ");
 
   return out;
 }
@@ -498,16 +382,31 @@ function hashCss(input: string): string {
 // Card CSS keeps fonts and animations (namespaced above) but never registers global @property names.
 const CARD_GLOBAL_AT_RULES: ReadonlySet<string> = new Set(["font-face", "keyframes"]);
 
+/** What `sanitizeChatCss` enforces on declarations and names, for the browser's reading of the result. */
+export const CARD_CSS_POLICY: CssPolicy = {
+  loadsOnlyAllowed: (css) => loadsOnlyAllowedUrls(css, (url) => EMBEDDED_URL_START.test(url), false),
+  allowsDeclaration: (property, value) =>
+    property === "content"
+      ? isAllowedContentExpression(value) &&
+        [...value.matchAll(QUOTED_TEXT)].every(([, , text]) => decodeCssEscapes(text!).length <= MAX_CONTENT_TEXT)
+      : !THEME_TOKEN_BLOCKLIST.includes(property),
+  refusesCustomProperties: true,
+  safePosition: (value) => safePosition(value, "card"),
+  allowsFontFace: hasOnlyEmbeddedFontSources,
+  // Cards share layer names, so any name will do.
+  names: { keyframes: "mc-", font: "mc-font-", property: null, layer: "" },
+};
+
 function scopeCardSelector(selector: string, scopeSelector: string): string {
   const withScope = () => scopeSelector;
   // :root, html, body -> scopeSelector (targets the scope element itself)
   if (/^(:root|html|body)$/i.test(selector)) return scopeSelector;
   // Starts with :root, html, body (descendant or chained) -> replace prefix with scope
-  if (/^(:root|html|body)[\s:.[]/i.test(selector)) return selector.replace(/^(:root|html|body)/i, withScope);
+  if (/^(:root|html|body)[ \t:.[]/i.test(selector)) return selector.replace(/^(:root|html|body)/i, withScope);
   // [data-card-css] alone -> scopeSelector (self-reference in exclusive mode)
   if (/^\[data-card-css\]$/i.test(selector)) return scopeSelector;
   // [data-card-css] with descendant -> replace with scope
-  if (/^\[data-card-css\]\s/i.test(selector)) return selector.replace(/^\[data-card-css\]/i, withScope);
+  if (/^\[data-card-css\][ \t]/i.test(selector)) return selector.replace(/^\[data-card-css\]/i, withScope);
   // [data-card-css] with chained pseudo-classes or attribute selectors
   // e.g. [data-card-css]:not([data-grouped]), [data-card-css][data-grouped]
   // In exclusive mode the scope IS the element, so chain on it.
@@ -527,18 +426,24 @@ function scopeCardSelector(selector: string, scopeSelector: string): string {
  * - Prefixes all other selectors with the scope selector
  */
 export function scopeChatCss(css: string, scopeSelector: string): string {
-  let sanitized = sanitizeChatCss(css);
+  return cachedCss(css, `card\0${scopeSelector}`, () =>
+    confineCss(scopeCardCss(css, scopeSelector), scopeSelector, CARD_CSS_POLICY),
+  );
+}
 
-  // Namespace @keyframes: @keyframes foo -> @keyframes mc-foo
-  sanitized = sanitized.replace(/@keyframes\s+([^\s{]+)/gi, (_match, name: string) => {
+function scopeCardCss(css: string, scopeSelector: string): string {
+  let sanitized = sanitizeUntilStable(css, sanitizeChatCss);
+
+  // Namespace @keyframes: @keyframes foo -> @keyframes mc-foo. A quoted name needs no space before it.
+  sanitized = sanitized.replace(/@keyframes(?![-\w\u0080-\uffff])[ \t]*([^ \t{]+)/gi, (_match, name: string) => {
     return `@keyframes mc-${name}`;
   });
 
   // Rewrite animation-name references too
-  sanitized = sanitized.replace(/animation(?:-name)?\s*:[^;{}]*/gi, (match) => {
+  sanitized = sanitized.replace(/animation(?:-name)?[ \t]*:[^;{}]*/gi, (match) => {
     // For each animation name token that isn't a keyword, prefix with mc-
-    return match.replace(/:\s*([^;{}]*)/, (_, value: string) => {
-      const prefixed = value.replace(/(?:^|,\s*)([a-zA-Z_][\w-]*)/g, (full, name: string) => {
+    return match.replace(/:[ \t]*([^;{}]*)/, (_, value: string) => {
+      const prefixed = value.replace(/(?:^|,[ \t]*)([a-zA-Z_][\w-]*)/g, (full, name: string) => {
         const keywords = new Set([
           "none",
           "initial",
@@ -582,41 +487,39 @@ export function scopeChatCss(css: string, scopeSelector: string): string {
   // (regular/bold/italic) still share a name and remain a single family.
   const fontSalt = hashCss(`${scopeSelector}\\0${css}`);
   const fontFamilyMap = new Map<string, string>();
-  sanitized = sanitized.replace(/@font-face\s*\{([^}]*)\}/gi, (_block, body: string) => {
-    const newBody = body.replace(
-      /(font-family\s*:\s*)("[^"]*"|'[^']*'|[^;]+)/i,
-      (_decl, prefix: string, rawValue: string) => {
-        const name = rawValue
-          .trim()
-          .replace(/^['"]|['"]$/g, "")
-          .trim();
+  sanitized = replaceInCss(sanitized, /@font-face[ \t]*\{([^}]*)(\}|$)/gi, (block, body, end) => {
+    // The first `}` can belong to a value, as in `--a:{}` or `a:(})`, and a family after it would keep its name. No font
+    // needs a brace, so make this an at-rule that nothing knows, and it goes with the rest of those.
+    if (!pairsBrackets(body)) return block.replace("@", "@x-");
+    // Every family in the block, because a browser takes the last one.
+    const newBody = replaceInCss(
+      body,
+      /(font-family[ \t]*:[ \t]*)("[^"]*"|'[^']*'|[^;]+)/gi,
+      (_decl, prefix, rawValue) => {
+        const name = trimCss(trimCss(rawValue).replace(/^['"]|['"]$/g, ""));
         if (!name) return `${prefix}${rawValue}`;
         const namespaced = `mc-font-${name.replace(/[^a-zA-Z0-9_-]+/g, "-")}-${fontSalt}`;
         fontFamilyMap.set(name.toLowerCase(), namespaced);
         return `${prefix}"${namespaced}"`;
       },
     );
-    return `@font-face {${newBody}}`;
+    return `@font-face {${newBody}${end}`;
   });
   if (fontFamilyMap.size > 0) {
-    sanitized = sanitized.replace(/\bfont(?:-family)?\s*:\s*([^;{}]+)/gi, (decl: string, value: string) => {
-      let next = value;
-      for (const [orig, namespaced] of fontFamilyMap) {
-        const escaped = orig.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        // quoted family occurrences: 'Inter' / "Inter"
-        next = next.replace(new RegExp(`(['"])${escaped}\\1`, "gi"), `"${namespaced}"`);
-        // unquoted single-token occurrences in a family list
-        next = next.replace(new RegExp(`(^|,|\\s)${escaped}(?=\\s*(?:,|$))`, "gi"), `$1"${namespaced}"`);
-      }
-      return decl.slice(0, decl.length - value.length) + next;
-    });
+    sanitized = sanitized.replace(
+      /(?<![\w\u0080-\uffff])font(-family)?[ \t]*:[ \t]*([^;{}]+)/gi,
+      (decl: string, familyOnly: string | undefined, value: string) =>
+        decl.slice(0, decl.length - value.length) + renameFontFamilies(value, fontFamilyMap, !familyOnly),
+    );
   }
 
   // Parse with the browser's tokenization (escapes included) so a rule body can never end
   // earlier than the sanitizer thinks and expose unscoped rules.
-  return scopeCssRules(sanitized, scopeSelector, {
+  // The checks run once more on the renamed text, which is the CSS that is really used.
+  return scopeCssRules(sanitizeUntilStable(sanitized, sanitizeChatCss), scopeSelector, {
     mapSelector: scopeCardSelector,
     globalAtRules: CARD_GLOBAL_AT_RULES,
     closeUnclosedBlocks: true,
+    anchor: scopeAnchor(scopeSelector),
   });
 }

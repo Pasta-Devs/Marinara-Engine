@@ -5,8 +5,12 @@ App/App/config.xml
 App/CapApp-SPM/symlinks/
 capacitor-cordova-ios-plugins
 
-# Copied by build-ios-core.mjs (pnpm --dir mobile build:ios)
+# Written by build-ios-core.mjs and build-client.mjs (pnpm --dir mobile build:ios)
 App/App/core
+App/App/interface
+
+# The packages the Xcode project links, for the notices (build-notices.mjs)
+linked-packages.json
 
 # Xcode
 App/build
@@ -15,3 +19,6 @@ App/output
 DerivedData
 xcuserdata
 .DS_Store
+
+# The folder of `pnpm --dir mobile check:ios`
+local-checks

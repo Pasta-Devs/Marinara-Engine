@@ -3,15 +3,17 @@ name: Desktop Installers
 # The Electron desktop app's installers (desktop/package.mjs --installers), unsigned, for testing: an NSIS installer
 # on Windows x64, a dmg and a zip on macOS arm64 and x64, an AppImage and a deb on Linux x64. Each job builds the
 # Engine, packages the app with its installers, reports their sizes in the job summary, uploads them as one artifact
-# and installs them the way a person does (desktop/install-smoke.mjs), then runs the packaged smoke test and the
-# first-run smoke test on the installed app. Nothing is published.
+# with the update files an installed app would read from a release (desktop/README.md, "Updates"), and installs them the
+# way a person does (desktop/install-smoke.mjs), then runs the packaged smoke test and the first-run smoke test on the
+# installed app and lets an older version update itself to this one. Nothing is published.
 # Runs on a manual run (the branch under "Use workflow from") and on pull requests that change the packaging, the
 # install smoke test or this workflow; the jobs are slow, so other desktop changes run only the Desktop Shell workflow.
 # A manual run can sign the Windows installer through SignPath (CONTRIBUTING.md § Signing the Windows installers):
 # test signs it with SignPath's test certificate, release (from a tag only) with SignPath Foundation's once someone
 # approves it in SignPath. The Windows job then hands its installer to sign-windows-installer.yml instead of uploading it, and the
 # install smoke test runs on the signed installer, which is uploaded as
-# marinara-engine-desktop-windows-x64-signed-<test or release>. The Linux installers stay unsigned.
+# marinara-engine-desktop-windows-x64-signed-<test or release>, with its update file, written again for the signed
+# installer, as ...-update-files. The Linux installers stay unsigned.
 # A manual run can also sign the macOS app, with or without the Windows installer (CONTRIBUTING.md § Signing the macOS
 # app). developer-id signs it with the project's Developer ID certificate, has Apple notarize it, checks it, uploads it
 # as marinara-engine-desktop-macos-<arch>-signed and runs the smoke tests on it. trial signs it with a certificate made
@@ -36,7 +38,13 @@ on:
     branches: [staging, main]
     paths:
       - desktop/package.mjs
+      - desktop/uninstall.nsh
       - desktop/install-smoke.mjs
+      - desktop/smoke-app.mjs
+      - desktop/updates.mjs
+      - desktop/update-file.mjs
+      # Electron, electron-builder and electron-updater: each can change how an installed app updates itself.
+      - desktop/pnpm-lock.yaml
       - desktop/macos-signing.mjs
       - desktop/entitlements.mac.plist
       - desktop/signpath-artifact-configuration.xml
@@ -121,7 +129,7 @@ jobs:
           {"os":"macos-15-intel","system":"macos","arch":"x64"}
           ]') }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 75
     defaults:
       run:
         shell: bash
@@ -133,6 +141,8 @@ jobs:
       # The Engine's files go to sign-macos, which makes the signed app from them. This job never gets a secret, because
       # it runs the code of the Engine's packages.
       SIGN_MACOS: ${{ matrix.system == 'macos' && (needs.macos-signing-setup.result == 'success' || inputs.macos-signing == 'trial') }}
+      # Only an installer that SignPath Foundation signs for release makes the installed app ask for that publisher.
+      RELEASE_SIGNED: ${{ matrix.system == 'windows' && needs.signing-setup.outputs.policy == 'release' && '--release-signed' || '' }}
     # Only the Windows job sets the id, so the matrix's combined outputs carry it.
     outputs:
       windows-unsigned-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
@@ -170,7 +180,7 @@ jobs:
       # Outside the checkout, so an installed app that reaches into it fails the smoke test.
       - name: Package the desktop app with its installers
         if: ${{ env.SIGN_MACOS != 'true' }}
-        run: node desktop/package.mjs --installers --out "$RUNNER_TEMP/marinara-desktop"
+        run: node desktop/package.mjs --installers $RELEASE_SIGNED --out "$RUNNER_TEMP/marinara-desktop"
 
       # What package.mjs --engine reads: the app's resources folder without what Electron and electron-builder put there.
       # An archive, because an artifact does not keep which files are programs.
@@ -203,6 +213,8 @@ jobs:
             ${{ runner.temp }}/marinara-desktop/Marinara-Engine-*.zip
             ${{ runner.temp }}/marinara-desktop/Marinara-Engine-*.AppImage
             ${{ runner.temp }}/marinara-desktop/Marinara-Engine-*.deb
+            ${{ runner.temp }}/marinara-desktop/Marinara-Engine-*.blockmap
+            ${{ runner.temp }}/marinara-desktop/latest*.yml
           if-no-files-found: error
           retention-days: 5
           # The installers are compressed already.
@@ -225,6 +237,16 @@ jobs:
           retention-days: 1
           compression-level: 0
 
+      # On its own, because SignPath takes an artifact with the installer alone. signed-windows-smoke writes it again.
+      - name: Upload the Windows update file
+        if: ${{ env.SIGN_WINDOWS == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: marinara-engine-desktop-windows-x64-unsigned-update-file
+          path: ${{ runner.temp }}/marinara-desktop/latest.yml
+          if-no-files-found: error
+          retention-days: 1
+
       # The smoke test's server-side Personal Extension runs inside Bubblewrap on Linux.
       - name: Install Bubblewrap
         if: runner.os == 'Linux'
@@ -234,7 +256,7 @@ jobs:
       # the AppImage is started to see whether its window keeps Chromium's sandbox.
       - name: Install the app and run the smoke tests on it
         if: ${{ env.SIGN_WINDOWS != 'true' && env.SIGN_MACOS != 'true' }}
-        timeout-minutes: 30
+        timeout-minutes: 40
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
             xvfb-run --auto-servernum node desktop/install-smoke.mjs "$RUNNER_TEMP/marinara-desktop"
@@ -248,9 +270,9 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
-      - name: Run the smoke test on the AppImage
+      - name: Run the smoke test on the AppImage and update an older one
         if: runner.os == 'Linux'
-        timeout-minutes: 10
+        timeout-minutes: 20
         run: xvfb-run --auto-servernum node desktop/install-smoke.mjs "$RUNNER_TEMP/marinara-desktop" --appimage
 
   # Signs the macOS app: with the Developer ID certificate, or with one made here in a trial. This job has the secrets, so
@@ -368,6 +390,8 @@ jobs:
           path: |
             ${{ runner.temp }}/marinara-desktop/Marinara-Engine-*.dmg
             ${{ runner.temp }}/marinara-desktop/Marinara-Engine-*.zip
+            ${{ runner.temp }}/marinara-desktop/Marinara-Engine-*.blockmap
+            ${{ runner.temp }}/marinara-desktop/latest*.yml
           if-no-files-found: error
           retention-days: ${{ env.TRIAL == '' && 5 || 1 }}
           compression-level: 0
@@ -387,7 +411,7 @@ jobs:
           - os: macos-15-intel
             arch: x64
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
@@ -423,7 +447,7 @@ jobs:
           path: ${{ runner.temp }}/marinara-desktop
 
       - name: Install the app and run the smoke tests on it
-        timeout-minutes: 30
+        timeout-minutes: 40
         run: node desktop/install-smoke.mjs "$RUNNER_TEMP/marinara-desktop"
 
   sign-windows:
@@ -452,7 +476,7 @@ jobs:
     # Said outright: without it GitHub skips this job whenever macos-signing-setup, far up its chain, was skipped.
     if: ${{ !cancelled() && needs.sign-windows.result == 'success' }}
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
@@ -490,6 +514,27 @@ jobs:
           name: marinara-engine-desktop-windows-x64-signed-${{ needs.signing-setup.outputs.policy }}
           path: ${{ runner.temp }}/marinara-desktop
 
+      - name: Download the Windows update file
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: marinara-engine-desktop-windows-x64-unsigned-update-file
+          path: ${{ runner.temp }}/marinara-desktop
+
+      # The signature changed the installer's size and hash. An installed app refuses a file that does not fit them.
+      - name: Write the update file again for the signed installer
+        run: node desktop/update-file.mjs "$RUNNER_TEMP/marinara-desktop"
+
       - name: Install the app and run the smoke tests on it
-        timeout-minutes: 30
+        timeout-minutes: 40
         run: node desktop/install-smoke.mjs "$RUNNER_TEMP/marinara-desktop"
+
+      # What a release needs beside the signed installer.
+      - name: Upload the update files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: marinara-engine-desktop-windows-x64-signed-${{ needs.signing-setup.outputs.policy }}-update-files
+          path: |
+            ${{ runner.temp }}/marinara-desktop/latest.yml
+            ${{ runner.temp }}/marinara-desktop/Marinara-Engine-*.blockmap
+          if-no-files-found: error
+          retention-days: 5

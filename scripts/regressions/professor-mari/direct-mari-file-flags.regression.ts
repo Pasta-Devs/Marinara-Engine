@@ -166,8 +166,12 @@ try {
   const { setSkillGateEnabled } =
     await import("../../../packages/server/src/services/professor-mari/workspace-commands.js");
   const { getMariDbService } = await import("../../../packages/server/src/services/mari-db/mari-db.service.js");
-  const { INSTALLED_APP_COMMAND_REFUSAL, INSTALLED_APP_FILE_REFUSAL, INSTALLED_APP_TRANSFORM_REFUSAL } =
-    await import("../../../packages/server/src/services/professor-mari/workspace-change-policy.js");
+  const {
+    INSTALLED_APP_COMMAND_REFUSAL,
+    INSTALLED_APP_FILE_REFUSAL,
+    INSTALLED_APP_TRANSFORM_REFUSAL,
+    MARI_WRITABLE_DATA_FOLDERS,
+  } = await import("../../../packages/server/src/services/professor-mari/workspace-change-policy.js");
   const {
     buildMariSystemPrompt,
     workspaceCommandProtocolPrompt,
@@ -208,6 +212,16 @@ try {
   writeFileSync(join(dataDir, ".env"), `SECRET=${ENV_SECRET}\n`);
   writeFileSync(join(dataDir, ".encryption-key"), `${KEY}\n`);
   const shimDir = join(dataDir, ".mari-workspace", "bin");
+  const EVERY_TOOL =
+    "docs_search docs_read read grep find ls edit write copy move remove bash dependency app_data package_service".split(
+      " ",
+    );
+  // Lines about `mari` commands that a checkout and the installed app share.
+  const CLI_RULES = [
+    "\n- `mari images`: image-generation connections, HITL image prompt previews, generated, edited and adjusted preview assets, looking at images yourself (`mari images look <ref>`), and assignment/deletion for avatars, personas, lorebooks, sprites, backgrounds, galleries and theme pictures.",
+    "\n- `mari wiki`: read-only Fandom and Wikipedia/MediaWiki discovery and page reads.",
+    "\nBuilt-in help:\nUse `mari --help`, `mari <group> --help`, or `mari <group> <command> --help` for exact syntax.",
+  ];
   const refusedWith = (result: { output: string; success: boolean }, message: string, what: string) => {
     assert.equal(result.success, false, `${what} is refused:\n${result.output}`);
     assert.ok(result.output.includes(message), `${what} gets the installed app's refusal:\n${result.output}`);
@@ -401,14 +415,34 @@ try {
       name: "the installed app: she is told up front, and no mari shim is written",
       run: async () => {
         const tools = workspaceToolDefinitions();
-        assert.ok(!tools.some((tool) => tool.name === "dependency"), "no dependency tool is offered");
+        // A phone's own Engine offers and tells her the same, less what needs a file, the shell or sharp:
+        // web-core-refused-callers.regression.ts holds the phone's to this one.
+        assert.deepEqual(
+          tools.map((tool) => tool.name),
+          EVERY_TOOL.filter((name) => name !== "dependency"),
+          "every tool but dependency",
+        );
         const bashTool = tools.find((tool) => tool.name === "bash");
-        assert.match(bashTool?.description ?? "", /raw shell commands and `mari code` are off/u);
+        assert.equal(
+          bashTool?.description,
+          "Run a `mari ...` command sent alone (no ; | && or redirection) against the app, so `mari ... --apply` writes are yours to run. Prefer structured tools. The installed app has no program files, so raw shell commands and `mari code` are off.",
+        );
+        assert.deepEqual(
+          tools.filter((tool) => tool !== bashTool),
+          WORKSPACE_TOOL_DEFINITIONS.filter((tool) => tool.name !== "bash" && tool.name !== "dependency"),
+          "the other tools as written",
+        );
         const protocol = workspaceCommandProtocolPrompt();
         assert.ok(!protocol.includes("|dependency|"), "the command schema names no dependency tool");
         assert.ok(!protocol.includes("Run a simple shell command"), "nor the raw shell");
         const rules = buildMariSystemPrompt("catalog");
-        assert.match(rules, /This is the installed app: it has no program files to read or change\./u);
+        for (const line of [
+          `\n- This is the installed app: it has no program files to read or change. Your workspace is the data folder, and your file tools reach only its ${MARI_WRITABLE_DATA_FOLDERS.join(", ")} folders. Raw shell commands, \`mari code\`, \`mari db transform\` and the \`dependency\` tool are off; a \`mari\` command sent alone still runs.\n`,
+          ...CLI_RULES,
+          "\n- Use Mari CLI commands for images, wiki reads, agents, tools, raw DB work, or anything `app_data` does not cover. Only write raw files when no CLI/helper path fits.\n",
+        ]) {
+          assert.ok(rules.includes(line), `the rules say: ${line}`);
+        }
         for (const line of [
           "Use the `dependency` tool",
           "Ordinary source files can still be edited",
@@ -438,6 +472,10 @@ try {
       run: async () => {
         assert.equal((await service.status()).sourceCheckout, true);
         assert.equal(workspaceToolDefinitions(), WORKSPACE_TOOL_DEFINITIONS, "every tool, as written");
+        assert.deepEqual(
+          WORKSPACE_TOOL_DEFINITIONS.map((tool) => tool.name),
+          EVERY_TOOL,
+        );
         const rules = buildMariSystemPrompt("catalog");
         for (const line of [
           "Use the `dependency` tool",
@@ -447,6 +485,12 @@ try {
           "Use other workspace files",
         ]) {
           assert.ok(rules.includes(line), `the rules keep: ${line}`);
+        }
+        for (const line of [
+          ...CLI_RULES,
+          "\n- Use Mari CLI commands for images, wiki reads, code/workspace tasks, agents, tools, raw DB work, or anything `app_data` does not cover. Only write raw files when no CLI/helper path fits.\n",
+        ]) {
+          assert.ok(rules.includes(line), `the rules say: ${line}`);
         }
         assert.ok(!rules.includes("installed app"));
         assert.ok(workspaceCommandProtocolPrompt().includes("|remove|bash|dependency|app_data|"));

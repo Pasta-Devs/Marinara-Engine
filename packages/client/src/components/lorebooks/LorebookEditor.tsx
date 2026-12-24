@@ -178,7 +178,7 @@ import {
 import { quotedName, toastMovedToRecentlyDeleted } from "../../lib/library-trash";
 import { OvTagChipsField } from "../overhaul/TagChipsField";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
-import { IS_LITE_BUILD } from "../../lib/build-flags";
+import { HAS_LOCAL_MODELS } from "../../lib/build-flags";
 import { pickFiles } from "../../lib/pick-files";
 
 // Folder collapse state lives in localStorage — purely a UI preference, not
@@ -4664,7 +4664,7 @@ function VectorizeSection({
     [rawConnections],
   );
   const sidecarEmbeddingConnections = useMemo(() => {
-    if (IS_LITE_BUILD || !sidecarModelDownloaded) return [];
+    if (!HAS_LOCAL_MODELS || !sidecarModelDownloaded) return [];
     return [
       {
         id: LOCAL_SIDECAR_CONNECTION_ID,
@@ -4717,7 +4717,7 @@ function VectorizeSection({
   const showRevectorizeAllAction = missingCount > 0 && storedVectorCount > 0;
 
   useEffect(() => {
-    if (!IS_LITE_BUILD) {
+    if (HAS_LOCAL_MODELS) {
       void fetchSidecarStatus();
     }
   }, [fetchSidecarStatus]);

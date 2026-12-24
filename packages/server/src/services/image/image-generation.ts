@@ -107,6 +107,7 @@ import {
 import { generateToAPIsImage, isToAPIsMediaUrl, ToAPIsSubmittedTaskError } from "../media/toapis-media.js";
 import { formatGeneratedImageForStorage } from "./generated-image-format.js";
 import { galleryImageDestination, type SavedImageGenResult } from "./generated-image-files.js";
+import { temporaryPathFor } from "../../platform/atomic-write.js";
 import { openMediaStore } from "../../platform/media-store.js";
 import { withGeneratedImageFiles } from "../../platform/generated-image-staging.js";
 import { findGeminiImageData, MAX_GEMINI_IMAGE_RESPONSE_BYTES, streamGeminiImage } from "./gemini-image-stream.js";
@@ -119,6 +120,7 @@ import {
 import { isRecord } from "../../utils/large-json.js";
 import { readImageDimensions } from "../../utils/image-metadata.js";
 import { getSharp } from "../../utils/sharp.js";
+import { withoutSharpError } from "./sharp-runtime.js";
 
 async function resizeBase64ToExactSize(b64: string, width: number, height: number): Promise<string> {
   const sharpFn = await getSharp();
@@ -787,9 +789,8 @@ import type { StagedGalleryImage } from "@marinara-engine/shared";
 const NOODLE_STAGING_FOLDER = ".staging/noodle";
 
 /**
- * Staged files are named for the writing process and only survive it if that process was killed
- * between writing the image and promoting or compensating it. Nothing can reference them, so a
- * startup sweep reclaims the space.
+ * Staged files only survive the writing process if it was killed between writing the image and
+ * promoting or compensating it. Nothing can reference them, so a startup sweep reclaims the space.
  */
 export function sweepStagedImages(): number {
   const gallery = openMediaStore("gallery");
@@ -818,10 +819,9 @@ export function stageImageToDisk(chatId: string, base64: string, ext: string): S
   const relativePath = `${chatId}/${filename}`;
   // Refuses a chat id that leads out of the gallery before anything is written.
   gallery.pathOf(relativePath);
-  const stagedName = `${filename}.${process.pid}.${Date.now()}.tmp`;
   // Refuses an extension that leads out of the staging folder, where the startup sweep could not reclaim the file.
-  resolveInside(gallery.pathOf(NOODLE_STAGING_FOLDER), stagedName);
-  const stagedPath = `${NOODLE_STAGING_FOLDER}/${stagedName}`;
+  resolveInside(gallery.pathOf(NOODLE_STAGING_FOLDER), filename);
+  const stagedPath = temporaryPathFor(`${NOODLE_STAGING_FOLDER}/${filename}`);
   try {
     gallery.writeSync(stagedPath, Buffer.from(base64, "base64"));
   } catch (error) {
@@ -3489,7 +3489,8 @@ async function prepareNovelAiDirectorReferenceImages(referenceImages: string[], 
 
   const sharpFn = await getSharp();
   if (!sharpFn) {
-    throw new Error(
+    throw withoutSharpError(
+      "Sending pictures to NovelAI as references",
       "NovelAI precise reference images require server image preprocessing, but the optional sharp dependency is unavailable.",
     );
   }

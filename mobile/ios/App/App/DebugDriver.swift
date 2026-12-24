@@ -3,19 +3,21 @@ import EngineCore
 import UIKit
 import WebKit
 
-/// A test hook for the checks (AppUITests and mobile/scripts/ios-device-files.mjs), in debug builds only: release builds
-/// compile none of this file, and the Mobile App workflow checks that a release build holds none of its text. It starts
-/// only when the app is launched with MARINARA_DRIVER_PORT in its environment, and then answers HTTP on that port on the
-/// loopback interface (DriverServer in EngineCore):
+/// A test hook for the checks (AppUITests, mobile/scripts/ios-device-files.mjs, ios-http.mjs and ios-interface.mjs), in
+/// debug builds only: release builds compile none of this file, and mobile/scripts/check-ios-release.sh sees to that. It
+/// starts only when the app is launched with MARINARA_DRIVER_PORT in its environment, and then answers HTTP on that port
+/// on the loopback interface (DriverServer in EngineCore):
 ///
-///   POST /js     {"target": "engine" | "connect", "script": "<a function body>", "given": "<a text for it>"}  runs it
-///                in that page, like the page's own script, and answers {"value": ...} or {"error": "..."}
-///   GET  /state  what the app shows, its log lines, the files that reached the save dialog and the status bar
-///   POST /kill   ends the Engine page's process, as iOS does when memory runs short
+///   POST /js     {"target": "engine" | "connect" | "core", "script": "<a function body>", "given": "<a text for it>"}
+///                runs it in that page, like the page's own script, and answers {"value": ...} or {"error": "..."}
+///   GET  /state  what the app shows, its log lines, its processes and when it started, the files that reached the save
+///                dialog and the status bar
+///   POST /kill   {"target": ...}  ends that page's process, as iOS does when memory runs short
 ///   POST /show-connect  shows the connect screen, as Change server does (the test checks the quick action itself once)
 ///   POST /download {"url": "..."}  downloads that address in the Engine's web view as the app's own download, past
 ///                the check of who offered it, so that only the check of where its answer came from applies
 ///   /core/...    the core's page (CoreDriver in EngineCore)
+///   /interface/...  the Engine on this phone, with its interface (InterfaceDriver in EngineCore)
 ///
 /// The UI test taps, types and reads the screen itself; this is for what it cannot see: the pages' scripts and the
 /// app's own state.
@@ -24,6 +26,8 @@ enum DebugDriver {
     private static var server: DriverServer?
     /// The driver of the core's page, a CoreDriver, from the first request for it: making it opens the Engine's files.
     private static var core: Any?
+    /// The driver of the Engine on this phone, an InterfaceDriver, from the first request for it.
+    private static var interface: Any?
 
     static func startIfAsked(main: MainViewController) {
         guard let port = ProcessInfo.processInfo.environment["MARINARA_DRIVER_PORT"] else { return }
@@ -40,24 +44,36 @@ enum DebugDriver {
         if path.hasPrefix("/core/") {
             guard #available(iOS 17.4, *) else { return reply(404, ["error": "The core needs iOS 17.4"]) }
             let core = core as? CoreDriver ?? CoreDriver(
-                files: .app, own: Bundle.main.url(forResource: "core", withExtension: nil), note: Trace.note,
-                show: { [weak main] page in main?.holdCore(page) })
+                files: .app, http: .app, own: Bundle.main.url(forResource: "core", withExtension: nil), note: Trace.note,
+                show: { [weak main] page in main?.holdCore(page.webView) })
             self.core = core
             return core.answer(method, path, input, reply)
+        }
+        if path.hasPrefix("/interface/") {
+            guard #available(iOS 17.4, *) else { return reply(404, ["error": "The core needs iOS 17.4"]) }
+            let interface = interface as? InterfaceDriver ?? InterfaceDriver(
+                make: {
+                    EngineFiles.app.flatMap {
+                        LocalEngine(files: $0, plugins: [DeviceFilesPlugin.app, HostHttpPlugin.app], note: Trace.note)
+                    }
+                },
+                show: { [weak main] engine in main?.openThisPhone(engine) },
+                view: { [weak main] in main?.engine?.webView })
+            self.interface = interface
+            return interface.answer(method, path, input, reply)
         }
         switch (method, path) {
         case ("GET", "/state"):
             reply(200, state(main))
         case ("POST", "/js"):
-            let webView = input["target"] as? String == "connect" ? main.connect.webView : main.engine?.webView
-            guard let webView, input["script"] is String else {
+            guard let webView = page(input, of: main), input["script"] is String else {
                 return reply(404, ["error": "That page is not open"])
             }
             DriverServer.run(input, in: webView, reply)
         case ("POST", "/kill"):
             let kill = NSSelectorFromString("_killWebContentProcess")
-            guard let webView = main.engine?.webView, webView.responds(to: kill) else {
-                return reply(404, ["error": "No Engine page to end"])
+            guard let webView = page(input, of: main), webView.responds(to: kill) else {
+                return reply(404, ["error": "No such page to end"])
             }
             webView.perform(kill)
             reply(200, ["killed": true])
@@ -75,6 +91,14 @@ enum DebugDriver {
         }
     }
 
+    private static func page(_ input: [String: Any], of main: MainViewController) -> WKWebView? {
+        switch input["target"] as? String {
+        case "connect": return main.connect.webView
+        case "core": return main.core
+        default: return main.engine?.webView
+        }
+    }
+
     private static func state(_ main: MainViewController) -> [String: Any] {
         let style = main.view.window?.windowScene?.statusBarManager?.statusBarStyle
         let insets = main.view.safeAreaInsets
@@ -86,6 +110,8 @@ enum DebugDriver {
         return [
             "front": main.engine == nil ? "connect" : "engine",
             "engineURL": main.engine?.webView.url?.absoluteString ?? "",
+            "launchedAt": launchedAt,
+            "processes": ["app": Int(getpid()), "core": process(of: main.core), "interface": process(of: main.engine?.webView)],
             "engineUserScripts": main.engine?.webView.configuration.userContentController.userScripts.count ?? -1,
             "engineTop": main.engine.map { $0.webView.convert(CGPoint.zero, to: nil).y } ?? -1,
             "statusBarText": style == .darkContent ? "dark" : style == .lightContent ? "light" : "default",
@@ -95,6 +121,20 @@ enum DebugDriver {
             "lines": Trace.lines,
             "reached": SavedFiles.reached,
         ]
+    }
+
+    /// When iOS started the app's process, in ms since 1970.
+    private static var launchedAt: Double {
+        var info = kinfo_proc()
+        var size = MemoryLayout<kinfo_proc>.stride
+        var name = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+        guard sysctl(&name, 4, &info, &size, nil, 0) == 0 else { return 0 }
+        let start = info.kp_proc.p_un.__p_starttime
+        return Double(start.tv_sec) * 1000 + Double(start.tv_usec) / 1000
+    }
+
+    private static func process(of page: WKWebView?) -> Int {
+        (page?.value(forKey: "_webProcessIdentifier") as? NSNumber)?.intValue ?? 0
     }
 }
 #endif

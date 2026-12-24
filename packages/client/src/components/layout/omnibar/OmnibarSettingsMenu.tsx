@@ -71,6 +71,8 @@ import { isLanguageGenerationConnection } from "../../../lib/connection-filters"
 import { clearOmnibarFrecencyHistory } from "../../../lib/omnibar-frecency";
 import { readCommandRankingState, writeCommandRankingState } from "../../../lib/command-center";
 import { useLocalizedUiText } from "../../../localization/use-localized-ui-text";
+import { HAS_LOCAL_MODELS, RUNS_ON_PHONE } from "../../../lib/build-flags";
+import { hasSetting } from "../../../lib/settings-registry";
 import { cn } from "../../../lib/utils";
 import { ConnectionSelect } from "../../connections/ConnectionSelect";
 import { Switch } from "../../ui/Switch";
@@ -798,7 +800,9 @@ export function OmnibarSettingsControls({
           <ConnectionSelect
             job={t("connections.picker.job.search")}
             id={connectionSelectId}
-            value={asideConnectionId}
+            // A phone has no local model to fall back to, so nothing is chosen until the user picks one.
+            value={RUNS_ON_PHONE && usesLocalModel ? null : asideConnectionId}
+            defaultLabel={RUNS_ON_PHONE ? t("connections.defaults.chooseModel") : undefined}
             disabled={!asideEnabled}
             onChange={(id) => setAsideConnectionId(id ?? LOCAL_SIDECAR_CONNECTION_ID)}
             includeLocalSidecar
@@ -817,10 +821,12 @@ export function OmnibarSettingsControls({
           />
           {asideEnabled && usesLocalModel && !localModelDownloaded ? (
             <p className="omnibar-settings-sheet__note">
-              {t(
-                "omnibar.settings.aside.localMissingNote",
-                "No local model is downloaded, so quick answers are off. Download one or choose a connection.",
-              )}
+              {RUNS_ON_PHONE
+                ? t("omnibar.aside.needsModel")
+                : t(
+                    "omnibar.settings.aside.localMissingNote",
+                    "No local model is downloaded, so quick answers are off. Download one or choose a connection.",
+                  )}
               {onSetUpLocalModel ? (
                 <button
                   type="button"
@@ -924,7 +930,7 @@ export function OmnibarSettingsControls({
 
       <Section title={t("omnibar.settings.mari.heading", "Professor Mari")}>
         <PermissionsModeRow />
-        <RuntimeRow />
+        {hasSetting("mari-runtime") && <RuntimeRow />}
         <ContextDepthRow />
         <SkillGateRow />
         <SettingRow
@@ -1027,11 +1033,7 @@ export function OmnibarSettingsInline() {
           // The older ranking store (the "Recent" group) records the same uses, so both are cleared.
           writeCommandRankingState({ ...readCommandRankingState(), recent: [] });
         }}
-        onSetUpLocalModel={
-          import.meta.env.VITE_MARINARA_LITE === "true"
-            ? undefined
-            : () => useSidecarStore.getState().setShowDownloadModal(true)
-        }
+        onSetUpLocalModel={!HAS_LOCAL_MODELS ? undefined : () => useSidecarStore.getState().setShowDownloadModal(true)}
       />
     </div>
   );

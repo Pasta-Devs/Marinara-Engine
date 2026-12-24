@@ -1,16 +1,69 @@
 #!/usr/bin/env bash
-# The checks' driver (ios/App/App/DebugDriver.swift, and CoreDriver.swift in ios/App/EngineCore/) is compiled into debug
-# builds only. This fails when the release build holds any of its text. The reference, a debug build or the driver's
-# sources, must hold every text, so that a renamed string cannot let the check pass by finding nothing. The Mobile App
-# and iPhone TestFlight workflows run it.
+# What the iPhone app's release build must hold and must not. It must hold the Engine on this phone: the core's and the
+# interface's files. It must hold nothing of the checks' driver (ios/App/App/DebugDriver.swift, with CoreDriver.swift and
+# InterfaceDriver.swift in ios/App/EngineCore/), no code that listens on a port, and nothing by which another app could
+# call it: no address scheme, no document type. The reference, a debug build or the sources, must hold every text of the
+# driver, so that a renamed string cannot let the check pass by finding nothing. With a debug build as the reference,
+# check-ios-calls.mjs then reads out of both builds who starts the core. The check also compares what the release build
+# imports of the functions Apple wants a reason for with the app's privacy manifest. And the app must carry its
+# third-party notices (mobile/build-notices.mjs), with an entry for Capacitor and for every npm package that the core or
+# the interface in it holds. The Mobile App and iPhone TestFlight workflows run it.
 #
-#   check-ios-release.sh <release build's App.app> <debug build's App.app, or the driver's sources>
+#   check-ios-release.sh <release build's App.app> <debug build's App.app, or the sources>
 set -euo pipefail
 
 release=$1
 reference=("${@:2}")
-for text in MARINARA_DRIVER_PORT _killWebContentProcess "The test driver listens" /core/files-fault _webProcessIdentifier; do
-  grep -r -q -a "$text" "${reference[@]}" || { echo "::error::${reference[*]} lacks '$text', so this check proves nothing"; exit 1; }
-  if grep -r -l -a "$text" "$release"; then echo "::error::The release build holds '$text'"; exit 1; fi
+fail() { echo "::error::$1"; exit 1; }
+
+for text in MARINARA_DRIVER _killWebContentProcess "The test driver listens" /core/files-fault _webProcessIdentifier \
+  /interface/open NWListener; do
+  grep -r -q -a "$text" "${reference[@]}" || fail "${reference[*]} lacks '$text', so this check proves nothing"
+  if grep -r -l -a "$text" "$release"; then fail "The release build holds '$text'"; fi
 done
-echo "The release build holds none of the test driver's text."
+for file in core/index.html core/web-core/{core-entry.js,modules.json} interface/{files/index.html,headers.json,modules.json}; do
+  [ -f "$release/$file" ] || fail "The release build lacks $file, a part of the Engine on this phone"
+done
+for key in CFBundleURLTypes CFBundleDocumentTypes NSUserActivityTypes; do
+  if plutil -extract "$key" xml1 -o /dev/null "$release/Info.plist" > /dev/null 2>&1; then
+    fail "The release build's Info.plist has $key, by which another app could call it"
+  fi
+done
+
+notices=$release/public/third-party-notices.txt
+[ -s "$notices" ] || fail "The release build has no third-party notices (public/third-party-notices.txt)"
+# An entry's first line, under a line of 72 "=", is its name and version.
+entries=$(awk '/^=+$/ && length == 72 { getline; sub(/ [^ ]*$/, ""); print }' "$notices")
+packages=@capacitor/ios
+# Each list names the files of its bundle, those of a package by their path in node_modules, or the package's folder.
+for list in core/web-core/modules.json interface/modules.json; do
+  held=$(sed -n -E 's#.*node_modules/((@[^/]+/)?[^/"]+).*#\1#p' "$release/$list" | sort -u)
+  [ -n "$held" ] || fail "The release build's $list names no package, so this check proves nothing"
+  packages+=$'\n'$held
+done
+while IFS= read -r package; do
+  grep -F -x -q -- "$package" <<< "$entries" || fail "The third-party notices have no entry for $package"
+done <<< "$packages"
+echo "The release build carries its third-party notices ($(grep -c . <<< "$entries") entries)."
+
+# Apple's required-reason list, as far as a program imports functions and classes of it: the category of the reason, and
+# their names.
+manifest="$release/PrivacyInfo.xcprivacy"
+imports=$(nm -u "$release/App")
+while read -r category names; do
+  used=$(grep -E -o "_($names)\$" <<< "$imports" | sort -u | tr '\n' ' ') || true
+  echo "Imports of the category $category: ${used:-none}"
+  if grep -q "NSPrivacyAccessedAPICategory$category<" "$manifest"; then
+    [ -n "$used" ] || fail "PrivacyInfo.xcprivacy names a reason for $category, which nothing uses"
+  else
+    [ -z "$used" ] || fail "PrivacyInfo.xcprivacy names no reason for $category"
+  fi
+done << 'EOF'
+UserDefaults OBJC_CLASS_\$_NSUserDefaults
+FileTimestamp f?getattrlist|getattrlist(at|bulk)|[fl]?stat|fstatat|NSFile(Creation|Modification)Date|NSURL(Creation|ContentModification)DateKey
+DiskSpace f?statv?fs|NSFileSystem(Free)?Size|NSURLVolume(Available|Total)Capacity.*
+SystemBootTime mach_absolute_time
+EOF
+
+if [[ "${reference[0]}" == *.app ]]; then node "$(dirname "$0")/check-ios-calls.mjs" "${reference[0]}" "$release"; fi
+echo "The release build holds the Engine on this phone and none of the test driver."

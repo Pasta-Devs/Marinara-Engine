@@ -31,6 +31,7 @@ await app.ready();
 const APP_WIDE_HOOKS: Record<string, string[]> = {
   onRequest: [
     "anonymous()", // request logging (lib/request-logging.ts)
+    "appWindowHook()", // before anything reads the headers: it takes the desktop app's window secret off them
     "securityHeadersHook()",
     "hostValidationHook()",
     "handleCors()",

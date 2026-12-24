@@ -16,6 +16,8 @@ import {
 } from "@marinara-engine/shared";
 import { isProviderLocalUrlsEnabled } from "../../config/runtime-config.js";
 import { logger } from "../../lib/logger.js";
+import { getHostCapabilities } from "../../platform/host.js";
+import { errorMessageWithReason } from "../../utils/error-reason.js";
 import { isRecord } from "../../utils/large-json.js";
 import { requestHeadersWithDefaultUserAgent, safeFetch } from "../../utils/security.js";
 import { fetchNanoGptSpeechModels, NanoGptSpeechListError } from "../audio/tts-provider.js";
@@ -731,12 +733,24 @@ export async function discoverConnectionModels(
     }
     return { models };
   } catch (err) {
-    // Node's fetch hides socket/DNS failures in Error.cause. Keep the code
-    // visible without exposing provider headers, credentials or response bodies.
+    // Node's fetch hides socket/DNS failures in Error.cause. Keep the code (or without one the reason, see
+    // error-reason.ts) visible without exposing provider headers, credentials or response bodies.
     const cause = err instanceof Error ? err.cause : undefined;
-    const code = isRecord(cause) && typeof cause.code === "string" ? cause.code : undefined;
+    const code =
+      isRecord(cause) && typeof cause.code === "string" && /^[A-Z0-9_]+$/.test(cause.code) ? cause.code : undefined;
     const detail = err instanceof Error ? err.message : "Unknown error";
-    const error = `Failed to fetch models: ${detail}${code && /^[A-Z0-9_]+$/.test(code) ? ` (${code})` : ""}. The connection is made from the Marinara server; check that the provider is reachable there.`;
+    // Only the phone app cannot start programs: there the Engine runs on the phone, so no server is named. The app's
+    // code is the nearest of Node's and its message says more, such as which permission to allow, so a phone shows both.
+    const onPhone = !getHostCapabilities().childProcesses;
+    const said = onPhone
+      ? errorMessageWithReason(err).replace(/\.$/u, "")
+      : code
+        ? detail
+        : errorMessageWithReason(err);
+    const advice = onPhone
+      ? "The connection is made from this device; check that the provider is reachable from it."
+      : "The connection is made from the Marinara server; check that the provider is reachable there.";
+    const error = `Failed to fetch models: ${said}${code ? ` (${code})` : ""}. ${advice}`;
     // A saved Connection that gets no answer is marked unreachable (the Connections page says so) and only its
     // first failure in a row is a warning; repeats until it answers again go to debug, not a log line each time.
     const key = conn.id && !detail.startsWith("Refused to fetch") ? reachabilityKey(conn) : null;

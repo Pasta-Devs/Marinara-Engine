@@ -6,12 +6,14 @@
 // /packages/server/data unless DATA_DIR names another, and relative path settings resolve from those two as on a
 // computer. What only a computer's server has answers as a fresh install without TLS files does: no certificate, no
 // .env to reload, nothing to find on disk.
-import { requestTimeoutSettingsSchema } from "@marinara-engine/shared";
+// The request time limits saved in Settings are the one setting the core keeps itself, in a file in the data folder
+// (REQUEST_TIMEOUTS_FILE in device-files.ts). They win over the host's, as they win over a computer's .env.
+import { requestTimeoutEnv, requestTimeoutSettingsSchema } from "@marinara-engine/shared";
 import { normalizeRuntimeTimezoneEnv } from "../config/env-values.js";
 import type * as Platform from "../platform/env.js";
+import { deviceFilesRoot, findInfo, readSync, REQUEST_TIMEOUTS_FILE, writeBytes } from "./device-files.js";
 import { isAbsolute, resolve } from "./host-path.js";
 import { readHostSettings } from "./host-settings.js";
-import { refuse } from "./not-available.js";
 import type { WebVersionOf } from "./shape.js";
 import type * as Web from "./env.js";
 
@@ -26,6 +28,7 @@ let envLoaded = false;
 export const loadRuntimeEnv: typeof Platform.loadRuntimeEnv = () => {
   if (envLoaded) return;
   Object.assign(process.env, readHostSettings());
+  applySavedRequestTimeouts();
   normalizeRuntimeTimezoneEnv();
   envLoaded = true;
 };
@@ -34,6 +37,9 @@ loadRuntimeEnv();
 
 /** Where a computer's .env would be. Nothing reads or writes it on a phone. */
 export const getEnvFilePath: typeof Platform.getEnvFilePath = () => resolve(MONOREPO_ROOT, ".env");
+
+/** No desktop app's window opens a phone's core. */
+export const isAppWindowSecret: typeof Platform.isAppWindowSecret = () => false;
 
 /** The settings came from the host once, so a reload finds nothing to change, as on a computer with no .env. */
 export const reloadRuntimeEnv: typeof Platform.reloadRuntimeEnv = () => ({
@@ -62,10 +68,30 @@ export const loadTlsOptions: typeof Platform.loadTlsOptions = () => null;
 export const loadMultiplayerTlsOptions: typeof Platform.loadMultiplayerTlsOptions = () => null;
 
 /**
- * A computer keeps saved request timeouts in a file beside .env. On a phone they are the host's settings, and the core
- * has no way to hand a change back, so a valid change is refused rather than kept until the app closes.
+ * Puts the saved request time limits over the host's settings. openDeviceFiles(), which comes before the core, has read
+ * the file; a core without its files opened, as some regressions load it, has none saved.
  */
-export const saveRequestTimeoutSettings: typeof Platform.saveRequestTimeoutSettings = (input) => {
-  requestTimeoutSettingsSchema.parse(input);
-  return refuse("Saving request timeouts");
+function applySavedRequestTimeouts() {
+  const root = deviceFilesRoot();
+  if (root === null) return;
+  const path = resolve(root, REQUEST_TIMEOUTS_FILE);
+  if (!findInfo(path)) return;
+  try {
+    const settings = requestTimeoutSettingsSchema.parse(JSON.parse(new TextDecoder().decode(readSync(path))));
+    Object.assign(process.env, requestTimeoutEnv(settings));
+  } catch (error) {
+    // The logger reads its level from the settings this module puts in place, so it cannot load with it.
+    void import("../lib/logger.js").then(({ logger }) =>
+      logger.warn(error, "Ignoring invalid saved request timeout settings"),
+    );
+  }
+}
+
+/** Applies the limits once storage has them, so one it refused (a full phone) is an error here, not a lost setting. */
+export const saveRequestTimeoutSettings: typeof Platform.saveRequestTimeoutSettings = async (input) => {
+  const settings = requestTimeoutSettingsSchema.parse(input);
+  const path = resolve(deviceFilesRoot()!, REQUEST_TIMEOUTS_FILE);
+  await writeBytes(path, new TextEncoder().encode(JSON.stringify(settings, null, 2) + "\n"), {}, false);
+  Object.assign(process.env, requestTimeoutEnv(settings));
+  return settings;
 };

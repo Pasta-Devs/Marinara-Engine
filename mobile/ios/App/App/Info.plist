@@ -32,7 +32,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Marinara Engine uses the camera when you take a photo to attach in the Engine.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Marinara Engine connects to an Engine running on your own network.</string>
+	<string>Marinara Engine connects to an Engine or an AI model running on your own network.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Marinara Engine uses the microphone when you dictate a message.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

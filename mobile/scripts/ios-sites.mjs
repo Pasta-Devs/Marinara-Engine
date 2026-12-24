@@ -5,7 +5,8 @@
 //   node mobile/scripts/ios-sites.mjs <folder>
 //
 // It writes a certificate authority and two certificates into <folder> with openssl (the check adds <folder>/ca.pem
-// to the simulator as a trusted root), then serves, on 127.0.0.1 and ::1:
+// to the simulator as a trusted root), then serves, on 127.0.0.1 and ::1, at the ports after the Engine's (QC_PORT,
+// 7860 when that is not set):
 //   7861  http   a site that stands in for an Engine; as localhost it is the other origin of the site's frames
 //   7863  http   an address that redirects to another site
 //   7864  https  the stand-in, with a certificate nobody trusts
@@ -17,15 +18,20 @@
 // microphone request. Its buttons offer a download, load a file of the page's origin into the page (target=_top) and
 // open it in a new window, which the app must all refuse. The frames report their clicks to the page (window.qcClicks).
 // GET /qc/basic asks for a login (HTTP Basic), and GET /qc/state says how often /api/once was requested.
+// GET /qc/app says whether the core on this phone has made its folder in the app's data on the iPhone simulator (IPHONE,
+// or else the one that runs) ({"engineFolder": true}), which it does when it starts.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createServer as createSecureServer } from "node:https";
 import { join } from "node:path";
+import { sh } from "./ios-core-app.mjs";
 
 const folder = process.argv[2];
 if (!folder) throw new Error("Usage: ios-sites.mjs <folder for the certificates>");
 mkdirSync(folder, { recursive: true });
+const enginePort = Number(process.env.QC_PORT || 7860);
+const sitePort = enginePort + 1;
 
 /** @param {string[]} args */
 const openssl = (...args) => execFileSync("openssl", args, { cwd: folder, stdio: "pipe" });
@@ -235,7 +241,7 @@ function send(response, status, headers, body = "") {
 }
 
 /** @param {import("node:http").IncomingMessage} request @param {import("node:http").ServerResponse} response */
-function standIn(request, response) {
+async function standIn(request, response) {
   const path = new URL(request.url ?? "/", "http://site").pathname;
   if (path === "/") return send(response, 200, { "Content-Type": "text/html" }, page);
   if (path === "/frame") return send(response, 200, { "Content-Type": "text/html" }, frame);
@@ -243,7 +249,7 @@ function standIn(request, response) {
   if (path === "/files/link.bin") return send(response, 200, { "Content-Type": "application/octet-stream" }, linkBytes);
   if (path === "/files/elsewhere.bin") {
     const other = request.headers.host?.startsWith("localhost") ? "127.0.0.1" : "localhost";
-    return send(response, 302, { Location: `http://${other}:7861/files/link.bin` });
+    return send(response, 302, { Location: `http://${other}:${sitePort}/files/link.bin` });
   }
   if (path === "/qc/basic") return askForLogin(response, "Stand-in");
   if (path === "/api/frame-file") {
@@ -262,8 +268,16 @@ function standIn(request, response) {
     };
     return send(response, 200, headers, "mobile-qc: a file this address gives once");
   }
-  if (path === "/qc/state") {
-    return send(response, 200, { "Content-Type": "application/json" }, JSON.stringify({ onceRequests }));
+  /** @param {object} value */
+  const json = (value) => send(response, 200, { "Content-Type": "application/json" }, JSON.stringify(value));
+  if (path === "/qc/state") return json({ onceRequests });
+  if (path === "/qc/app") {
+    const device = process.env.IPHONE || "booted";
+    const data = await sh("xcrun", ["simctl", "get_app_container", device, "net.marinaraengine.app", "data"]).catch(
+      () => "",
+    );
+    if (!data) return send(response, 500, {});
+    return json({ engineFolder: existsSync(join(data, "Library/Application Support/engine")) });
   }
   send(response, 404, {});
 }
@@ -277,10 +291,12 @@ function askForLogin(response, realm) {
 const redirect = (_request, response) => send(response, 302, { Location: "https://example.com/" });
 
 for (const host of ["127.0.0.1", "::1"]) {
-  createServer(standIn).listen(7861, host);
-  createServer(redirect).listen(7863, host);
-  createSecureServer(tls("untrusted"), standIn).listen(7864, host);
-  createSecureServer(tls("trusted"), standIn).listen(7865, host);
-  createServer((_request, response) => askForLogin(response, "Another service")).listen(7866, host);
+  createServer(standIn).listen(sitePort, host);
+  createServer(redirect).listen(enginePort + 3, host);
+  createSecureServer(tls("untrusted"), standIn).listen(enginePort + 4, host);
+  createSecureServer(tls("trusted"), standIn).listen(enginePort + 5, host);
+  createServer((_request, response) => askForLogin(response, "Another service")).listen(enginePort + 6, host);
 }
-console.log(`[ios-sites] serving on 7861, 7863, 7864, 7865 and 7866; the root to trust is ${join(folder, "ca.pem")}`);
+console.log(
+  `[ios-sites] serving on ${sitePort} and ${enginePort + 3} to ${enginePort + 6}; the root to trust is ${join(folder, "ca.pem")}`,
+);

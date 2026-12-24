@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
+import { create } from "zustand";
 import type {
   AgentModelSummary,
   AgentSuiteRewriteInput,
@@ -61,10 +62,19 @@ function upsertAgentConfig(rows: AgentConfigRow[] | undefined, agent: AgentConfi
   return rows.map((row) => (row.id === agent.id ? agent : row));
 }
 
+/**
+ * The agents a phone's own core cannot run, from packages a computer's backup brought; empty on a computer.
+ * use-capability-packages.ts fills it when it takes them out of the installed agents, as their saved settings would
+ * then read as custom agents. Those stay in the cache, so an agent that comes back has them at once.
+ */
+export const useAgentsOffOnPhone = create<{ types: ReadonlySet<string> }>(() => ({ types: new Set() }));
+
 export function useAgentConfigs(enabled = true) {
+  const off = useAgentsOffOnPhone((state) => state.types);
   return useQuery({
     queryKey: agentKeys.all,
     queryFn: () => api.get<AgentConfigRow[]>("/agents"),
+    select: off.size > 0 ? (rows) => rows.filter((row) => !off.has(row.type)) : undefined,
     enabled,
     ...LIBRARY_LIST_QUERY_OPTIONS,
   });

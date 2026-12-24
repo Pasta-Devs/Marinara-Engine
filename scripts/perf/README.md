@@ -183,6 +183,64 @@ How to read it:
 - Run it on an otherwise quiet machine and compare runs on the same machine. Readings move by tens of MiB between
   runs.
 
+## Start-up with large chat histories
+
+`startup-history.mjs` measures how long a start takes when the data folder holds years of chats, on a computer and as
+the phone build. The store needs to know which chat each message belongs to. A start learns it from the `messages` file
+of every chat and keeps it in `storage/message-index-cache.json`, and the next start reads only the files that changed
+since. This shows what both kinds of start cost:
+
+```sh
+pnpm install
+pnpm build:shared && pnpm build:server
+pnpm exec playwright install chromium webkit
+node scripts/perf/startup-history.mjs                               # every size, everywhere, five starts each
+node scripts/perf/startup-history.mjs --size small --on webkit      # one size in one engine
+```
+
+It makes three data folders, one after another, with the server's own storage services, so the files are what the Engine
+writes: `small` (20 chats, 4,000 messages, 60 MB), `medium` (150 chats, 60,000 messages, 490 MB) and `large` (600 chats,
+300,000 messages, 2.3 GB). The text is made of a fixed word list and is the same every time. Each folder is deleted
+once it was measured. The whole run takes about ten minutes on an Apple M4 and needs 3 GB of free disk space.
+
+- `node` starts the built server and stops the clock when `GET /api/chats` is answered. The clock runs from the start of
+  the process.
+- `chromium` and `webkit` start the phone build in the on-device core's test bed (`e2e/web-core-bed/`), each time in a
+  new browser. The clock runs from the start of the core's worker. The phone's storage is the data folder on this
+  computer's disk, behind the bed's relay.
+- Each of the three is started without the index first, and then as often `with the index`, which one more start in
+  between keeps. That one runs until the Engine has written the file, a few seconds after it answers.
+- `--runs N` changes the number of starts of each kind (default 5). One more start comes first and is not counted.
+- `--folder DIR` makes the data folders in `DIR` and `--keep` leaves them there. A size that is already in `DIR` is
+  measured as it is and not deleted, so you can also change one by hand, such as by installing agents in it.
+- `--json FILE` writes every start with all its numbers.
+
+It prints the files and bytes of each folder, then the time to the first answer as median and worst, split into:
+
+- **listing**: finding the files. On a computer this is the walk that sets private file modes and the listing of each
+  table's folder; on a phone it is the storage's one list, and the same walk in memory.
+- **reading**, **parsing** and **indexing** the `messages` files. Reading includes the decoding from UTF-8. A phone also
+  reads the `.bak` beside each file. Indexing notes the chat of each message and looks for messages in the wrong file.
+  With the index these are the times of that one file and of comparing every file's size and time.
+- **the rest**: loading the code, the other tables, the seeds and migrations, the routes and the request itself.
+
+A second table has the peak memory of the server's process or of the page's (the physical footprint on macOS, the
+resident size on Linux, nothing on Windows), the reading and parsing speeds, and what a phone's reading is made of.
+Below it are the time of the request, the slowest steps from the server's own start-up timeline, and the other tables
+that took longest.
+
+How to read it:
+
+- The files were written moments before, so the disk's cache holds them. A first start after a reboot reads more slowly.
+- The relay in the bed is a WebSocket on this computer. In the apps it is a message channel to the app's own storage, so
+  compare the engines with each other, and measure a real phone before you trust its share of the time.
+- A real folder also holds pictures, agent runs, memories and Game state, which the made ones leave out, and usually
+  installed agents, whose code each start loads.
+- It was tried on macOS alone so far.
+- The timings come from outside the store (`startup-history-node.mjs`, `startup-history-worker.mjs`), by the files it
+  reads and the text it parses. If the store starts in another way one day, the tool stops with an error that says so.
+- WebKit's clock has steps of 1 ms, so its parts are sums of rounded times.
+
 ## Other scripts
 
 - `idle-animation-guard.mjs`: fails when an endless animation keeps running on something nobody can see on a phone or

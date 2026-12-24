@@ -65,6 +65,7 @@ import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { pickFiles } from "../../lib/pick-files";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { spotifyKeys } from "../../lib/query-keys";
 import { spriteKeys } from "../../hooks/use-characters";
 import { describedSelectOptions } from "../../lib/select-options";
@@ -1251,7 +1252,8 @@ function MusicDjSetupFields({
         <div className="space-y-2 rounded-lg bg-[var(--background)]/75 px-3 py-2 ring-1 ring-[var(--border)]">
           <MusicFolderScope
             target={folderTarget}
-            character={musicCharacter}
+            // A phone plays Game Assets only: a character's folder is offered there just to unlink one a backup brought.
+            character={RUNS_ON_PHONE && !value.customMusicCharacterFolder.trim() ? null : musicCharacter}
             inUse={folderInUse}
             showInUse={folderInUse.source !== "default" || value.customMusicSource === "folder"}
             canUseDefault={!!value.customMusicChatFolder.trim()}
@@ -1259,9 +1261,15 @@ function MusicDjSetupFields({
             disabled={disabled}
             onTargetChange={(customMusicFolderTarget) => onChange({ customMusicFolderTarget })}
             onUseDefault={() => onChange({ customMusicFolderTarget: "chat", customMusicChatFolder: "" })}
-            onUnlink={() => onChange({ customMusicFolderTarget: "character", customMusicCharacterFolder: "" })}
+            onUnlink={() =>
+              onChange({
+                // On a phone the unlinked character leaves the list, as there is no folder to link instead.
+                customMusicFolderTarget: RUNS_ON_PHONE ? "default" : "character",
+                customMusicCharacterFolder: "",
+              })
+            }
           />
-          {folderTarget === "default" && (
+          {folderTarget === "default" && (!RUNS_ON_PHONE || value.customMusicSource === "folder") && (
             <div className="flex flex-col gap-1">
               <SetupLabel>{localizeUi("ui.chat.musicdjsetupfields.customMusicSource")}</SetupLabel>
               <Select<CustomMusicSource>
@@ -1278,7 +1286,7 @@ function MusicDjSetupFields({
             </div>
           )}
 
-          {folderTarget !== "default" || value.customMusicSource === "folder" ? (
+          {!RUNS_ON_PHONE && (folderTarget !== "default" || value.customMusicSource === "folder") ? (
             <div className="flex flex-col gap-1">
               <SetupLabel>{localizeUi("ui.chat.musicdjsetupfields.musicFolderOnThisDevice")}</SetupLabel>
               <div className="flex flex-col gap-2 sm:flex-row">
@@ -1306,7 +1314,7 @@ function MusicDjSetupFields({
                 {localizeUi("ui.chat.musicdjsetupfields.musicDjWillChooseFromAudioFilesInThis")}
               </span>
             </div>
-          ) : (
+          ) : folderTarget !== "default" || value.customMusicSource === "folder" ? null : (
             <label className="flex flex-col gap-1">
               <SetupLabel>{localizeUi("ui.chat.musicdjsetupfields.gameAssetsMusicFolder")}</SetupLabel>
               <input

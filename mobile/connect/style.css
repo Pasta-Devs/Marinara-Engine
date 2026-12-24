@@ -138,7 +138,106 @@ a {
   color: var(--accent);
 }
 
+/* The link to the third-party notices shows once the form does. */
+.foot {
+  margin: 16px 0 0;
+  font-size: 14px;
+  text-align: center;
+}
+
+form[hidden] ~ .foot {
+  display: none;
+}
+
+.foot a {
+  display: inline-block;
+  padding: 12px;
+  color: var(--muted);
+}
+
+#notices {
+  width: 100%;
+  max-width: 720px;
+}
+
+/* In reach however far the text is scrolled. It starts at the page's top edge, over the body's padding. */
+.bar {
+  position: sticky;
+  top: 0;
+  margin-top: calc(-32px - env(safe-area-inset-top));
+  padding: calc(12px + env(safe-area-inset-top)) 0 4px;
+  background: var(--bg);
+}
+
+.bar button {
+  width: auto;
+  margin: 0;
+  padding: 10px 16px;
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--border);
+}
+
+/* The text wraps, so the page stays as wide as the screen. */
+pre {
+  margin: 0;
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
 .status {
   margin: 16px 0 0;
   color: var(--muted);
+}
+
+/* The two choices, in an app that can run the Engine on this phone. Nothing here moves while the Engine starts: each of
+   its file calls would wait for a frame to be drawn (mobile/README.md, "Speed"). */
+h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.panel + .panel {
+  margin-top: 16px;
+}
+
+.text {
+  margin: 0;
+}
+
+/* What the Engine said may hold a long path. */
+#phone {
+  overflow-wrap: anywhere;
+}
+
+#phone-detail:empty,
+#phone-hint:empty {
+  display: none;
+}
+
+/* Kept in place while it is empty, so TalkBack hears its first words. */
+#phone-status:empty {
+  margin: 0;
+}
+
+/* The form as the second choice, under the one this phone can take. */
+.second button {
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--accent);
+}
+
+#settings {
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--border);
+}
+
+button[aria-disabled="true"] {
+  opacity: 0.6;
 }

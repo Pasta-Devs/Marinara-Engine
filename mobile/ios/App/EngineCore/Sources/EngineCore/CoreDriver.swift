@@ -96,26 +96,34 @@ public final class DriverServer {
     }
 }
 
-/// What mobile/scripts/ios-device-files.mjs asks of the core's page, through the driver:
+/// What the checks of the core's page (mobile/scripts/ios-device-files.mjs and ios-http.mjs) ask of it, through the
+/// driver:
 ///
 ///   POST /core/start {"folder": "..."}  makes the page from a folder, or from the app's own copy without one
 ///   POST /core/js    {"script": "<a function body>", "given": "<a text for it>"}  runs it in the page
 ///   GET  /core/state the app's and the page's process ids, the data's folder and the page's address
-///   POST /core/frames      lets the page load frames and go elsewhere, so that only the key stands before the files
-///   POST /core/files-fault {"folderSync": bool, "write": bool}  makes every folder's sync fail, as on a failing disk,
-///                          and every write pause in its middle
+///   POST /core/reload      loads the page again, in the same web view
+///   POST /core/frames      lets the page load frames and go elsewhere, so that only the key stands before the plugins
+///   POST /core/files-fault {"folderSync": bool, "write": bool, "open": "ENOSPC"}  makes every folder's sync fail, as on
+///                          a failing disk, every write pause in its middle, or the data folder fail to open, with that
+///                          code; also before a page is started, for the Engine that the connect screen starts
 @available(iOS 17.4, macOS 14.4, *)
 @MainActor
 public final class CoreDriver {
     private let files: DeviceFilesPlugin
+    private let http: HostHttpPlugin
     private let own: URL?
     private let show: (CorePage) -> Void
     private let note: (String) -> Void
     private var page: CorePage?
 
     /// `own` is the app's copy of the page's files; `show` puts the page's view in the window.
-    public init(files: DeviceFilesPlugin, own: URL?, note: @escaping (String) -> Void, show: @escaping (CorePage) -> Void) {
+    public init(
+        files: DeviceFilesPlugin, http: HostHttpPlugin, own: URL?, note: @escaping (String) -> Void,
+        show: @escaping (CorePage) -> Void
+    ) {
         self.files = files
+        self.http = http
         self.own = own
         self.note = note
         self.show = show
@@ -126,11 +134,17 @@ public final class CoreDriver {
             guard let folder = (input["folder"] as? String).map({ URL(fileURLWithPath: $0) }) ?? own else {
                 return reply(404, ["error": "The app holds no core page"])
             }
-            let page = CorePage(folder: folder, plugins: [files], note: note)
+            let page = CorePage(folder: folder, plugins: [files, http], note: note)
             self.page = page
             show(page)
             page.load()
             return reply(200, ["started": true])
+        }
+        if (method, path) == ("POST", "/core/files-fault") {
+            return files.misbehave(
+                folderSyncFails: input["folderSync"] as? Bool ?? false, pausesWrites: input["write"] as? Bool ?? false,
+                openFails: input["open"] as? String
+            ) { reply(200, ["set": true]) }
         }
         guard let page else { return reply(404, ["error": "The core's page is not started"]) }
         switch (method, path) {
@@ -142,13 +156,12 @@ public final class CoreDriver {
                 "app": Int(getpid()), "page": process?.intValue ?? 0, "data": files.folder,
                 "address": page.webView.url?.absoluteString ?? "", "loading": page.webView.isLoading,
             ])
+        case ("POST", "/core/reload"):
+            page.load()
+            reply(200, ["started": true])
         case ("POST", "/core/frames"):
             page.webView.navigationDelegate = nil
             reply(200, ["allowed": true])
-        case ("POST", "/core/files-fault"):
-            files.misbehave(
-                folderSyncFails: input["folderSync"] as? Bool ?? false, pausesWrites: input["write"] as? Bool ?? false
-            ) { reply(200, ["set": true]) }
         default:
             reply(404, ["error": "No such request"])
         }

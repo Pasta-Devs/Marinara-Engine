@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 import { promisify } from "node:util";
 import { logger } from "../lib/logger.js";
 import { getBuildCommit } from "../config/build-info.js";
-import { getFileStorageDir, getMonorepoRoot, isDockerRuntime } from "../config/runtime-config.js";
+import { getFileStorageDir, getMonorepoRoot, isDockerRuntime, isPackagedDesktopApp } from "../config/runtime-config.js";
 import { OVERHAUL_BRANCH, type UpdateChannelId } from "../services/updates/update-apply-policy.js";
 import { getHostCapabilities } from "./host.js";
 
@@ -67,7 +67,8 @@ function updateStepTimeout(baseMs: number): number {
   return baseMs * UPDATE_STEP_TIMEOUT_MULTIPLIER;
 }
 
-export type InstallType = "git" | "docker" | "standalone";
+/** "desktop-app" is the installed desktop app, whose shell looks for new versions and installs them (desktop/updates.mjs). */
+export type InstallType = "git" | "docker" | "standalone" | "desktop-app";
 
 /** A git checkout the in-app updater may fetch, move and rebuild. Never the packaged desktop app (platform/host.ts). */
 export function isGitInstall(): boolean {
@@ -78,6 +79,7 @@ export function isGitInstall(): boolean {
 
 export function getInstallType(gitInstall: boolean): InstallType {
   if (gitInstall) return "git";
+  if (isPackagedDesktopApp()) return "desktop-app";
   if (isDockerRuntime() || existsSync("/.dockerenv")) return "docker";
   return "standalone";
 }

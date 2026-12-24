@@ -2,6 +2,7 @@
  * Ctrl+K's "This chat's settings" group: while a chat is open, the same catalog as Chat settings' Find a setting
  * answers from the sections that chat's mode showed last time. Enter opens Chat settings and lands on the setting.
  */
+import { IS_LITE_BUILD } from "./build-flags";
 import {
   readStoredKnownChatSettingsSections,
   searchChatSettings,
@@ -13,7 +14,7 @@ import type { OmnibarResult } from "./omnibar-search";
 const MAX_ROWS = 5;
 const CHAT_SETTINGS_ROW_SCORE = 120;
 // Optional: regressions run this file outside Vite, where import.meta.env is not set.
-const LITE = import.meta.env?.VITE_MARINARA_LITE === "true";
+const LITE = IS_LITE_BUILD;
 /** Sections Ctrl+K already offers as chat tools ("Advanced Parameters", "Memory Recall"). */
 const SECTIONS_WITH_OWN_ROW = ["advanced-parameters", "memory-recall"];
 const MODES: readonly ChatSettingsMode[] = ["conversation", "roleplay", "game"];

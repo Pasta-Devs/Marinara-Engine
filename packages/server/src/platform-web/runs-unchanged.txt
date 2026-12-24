@@ -30,10 +30,12 @@ import-files.ts
 lorebook-image-files.ts
 mari-documentation-files.ts
 mari-image-files.ts
+mari-journal-files.ts
 mari-pending-files.ts
 mari-skill-files.ts
 media-files.ts
 media-store.ts
+message-index-cache.ts
 package-documentation-cache.ts
 package-file-store.ts
 parameter-refusals-file.ts

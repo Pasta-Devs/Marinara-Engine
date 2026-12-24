@@ -1,51 +1,74 @@
-import { expect, test } from "@playwright/test";
+import { chromium, expect, test } from "@playwright/test";
 import { isolateSyncedUISettings } from "./ui-state-fixture.js";
 
 test.beforeEach(({ page }) => isolateSyncedUISettings(page));
 
-test("clicking a worker notification focuses Marinara or opens it when no window remains", async ({ page }) => {
+test("the worker shows a notification where the page may not, and a click brings Marinara back @desktop-only", async ({
+  baseURL,
+}) => {
+  // Chromium's headless shell, which the projects run, refuses every notification; the full browser has them.
+  const browser = await chromium.launch({ channel: "chromium" });
+  const context = await browser.newContext({ baseURL, permissions: ["notifications"] });
+  const page = await context.newPage();
+  await isolateSyncedUISettings(page);
   await page.goto("/");
-  const result = await page.evaluate(async () => {
-    const source = await (await fetch("/notification-events.js")).text();
-    let click: (event: unknown) => void;
-    const actions: string[] = [];
-    let windows = [
-      {
-        url: location.origin + "/",
-        focus: async () => {
-          actions.push("focus");
-        },
-      },
-    ];
-    const worker = {
-      location: { origin: location.origin },
-      addEventListener: (_type: string, handler: typeof click) => {
-        click = handler;
-      },
-      clients: {
-        matchAll: async () => windows,
-        openWindow: async (path: string) => {
-          actions.push("open:" + path);
-        },
-      },
-    };
-    new Function("self", source)(worker);
-    const activate = async () => {
-      let pending: Promise<unknown> | undefined;
-      click!({
-        notification: { close: () => actions.push("close") },
-        waitUntil: (promise: Promise<unknown>) => {
-          pending = promise;
-        },
-      });
-      await pending;
-    };
-    await activate();
-    windows = [];
-    await activate();
-    return actions;
+  const shown = await page.evaluate(async () => {
+    // As in Android Chrome and an installed app on iPhone, where only a service worker may show one.
+    window.Notification = class {
+      static readonly permission = "granted";
+      constructor() {
+        throw new TypeError("Illegal constructor. Use ServiceWorkerRegistration.showNotification() instead.");
+      }
+    } as unknown as typeof Notification;
+    // The dev server registers no worker; main.tsx registers this file in a build.
+    await navigator.serviceWorker.register("/sw.js");
+    await navigator.serviceWorker.ready;
+    const { showLocalMessageNotification } = await import("/src/lib/local-notifications.ts" as string);
+    return showLocalMessageNotification({
+      enabled: true,
+      allowWhenFocused: true,
+      characterName: "Alice",
+      tag: "chat-1",
+    });
   });
-  expect(result).toEqual(["close", "focus", "close", "open:/"]);
+  expect(shown).toBe(true);
+
+  const [worker] = context.serviceWorkers();
+  const click = () =>
+    worker!.evaluate(async () => {
+      /* eslint-disable @typescript-eslint/no-explicit-any -- the worker's globals are not in the page's types */
+      const scope = globalThis as any;
+      const actions: string[] = [];
+      // The browser allows these two only after a person's click, so they are recorded.
+      scope.WindowClient.prototype.focus = async function (this: { url: string }) {
+        actions.push(`focus ${new URL(this.url).pathname}`);
+      };
+      scope.Clients.prototype.openWindow = async (path: string) => void actions.push(`open ${path}`);
+      const [notification] = await scope.registration.getNotifications();
+      const event = new scope.NotificationEvent("notificationclick", { notification });
+      let handled: Promise<unknown> | undefined;
+      event.waitUntil = (promise: Promise<unknown>) => (handled = promise);
+      scope.dispatchEvent(event);
+      await handled;
+      return { title: notification.title, tag: notification.tag, actions };
+      /* eslint-enable @typescript-eslint/no-explicit-any */
+    });
+  const stillShown = () =>
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as above
+    worker!.evaluate(async () => (await (globalThis as any).registration.getNotifications()).length);
+  const alice = { title: "New message from Alice", tag: "chat-1" };
+  expect(await click()).toEqual({ ...alice, actions: ["focus /"] });
+  await expect.poll(stillShown, "a clicked notification goes away").toBe(0);
+
+  // The next reply arrives, and the person closes Marinara before clicking.
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    await registration.showNotification("New message from Alice", { tag: "chat-1" });
+  });
+  await page.close();
+  expect(await click()).toEqual({ ...alice, actions: ["open /"] });
+  await expect.poll(stillShown, "a clicked notification goes away").toBe(0);
+  await browser.close();
 });
 
 test("browser alerts use the active worker, alert again for each reply and fall back safely", async ({ page }) => {

@@ -94,6 +94,7 @@ import { ListFrame, ListHeading, ListStatus } from "./ListFrame";
 import { SearchInput } from "../ui/SearchInput";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { ModelRow, ModelTile } from "./ModelRow";
+import { HAS_LOCAL_MODELS, RUNS_ON_PHONE } from "../../lib/build-flags";
 import { openAddConnection } from "../../lib/add-connection";
 import { SubscriptionUsageWidget } from "./SubscriptionUsageWidget";
 import { familyFilterOf } from "./FamilyChips";
@@ -486,7 +487,7 @@ export function EffectiveModelIcon({
  */
 export function useChatOffersLocalModel(isGame: boolean) {
   const downloaded = useSidecarStore((state) => state.modelDownloaded);
-  return !isGame && import.meta.env.VITE_MARINARA_LITE !== "true" && downloaded;
+  return !isGame && HAS_LOCAL_MODELS && downloaded;
 }
 
 export function ConnectionSwitcherBody({
@@ -831,7 +832,11 @@ export function ConnectionSwitcherBody({
       // While the host follows its default, the current value is that default.
       else if (confirmCurrent) await followDefault?.onSelect();
       if (applied === false) return;
-      if (entry.choice.connectionId === LOCAL_SIDECAR_CONNECTION_ID && !useSidecarStore.getState().modelDownloaded) {
+      if (
+        !RUNS_ON_PHONE &&
+        entry.choice.connectionId === LOCAL_SIDECAR_CONNECTION_ID &&
+        !useSidecarStore.getState().modelDownloaded
+      ) {
         openAddConnection({ category: "device", item: "local-model" });
       }
       onDone();
@@ -1020,7 +1025,9 @@ export function ConnectionSwitcherBody({
     title: t("connections.switcher.localModel"),
     subtitle: builtInReady
       ? [builtInName, localModelHint].filter(Boolean).join(" · ") || undefined
-      : (localModelHint ?? t("connections.builtin.notDownloadedSetUp")),
+      : (localModelHint ??
+        // A chat or a job from a computer's backup can still name it on a phone, where there is nothing to set up.
+        t(RUNS_ON_PHONE ? "connections.defaults.notDownloadedShort" : "connections.builtin.notDownloadedSetUp")),
     choice: { connectionId: LOCAL_SIDECAR_CONNECTION_ID },
   };
   // An empty field that follows the Local Model (the agents' or Schedules default) shows it as Now.

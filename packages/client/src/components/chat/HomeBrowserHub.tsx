@@ -2,6 +2,7 @@ import { announce } from "../../lib/live-announcer";
 import { useScrollEdgeFade } from "../../hooks/use-scroll-edge-fade";
 import { WindowTitle } from "../../lib/theme-slots";
 import { isTouchDevice } from "../../lib/touch-device";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import {
   Children,
   isValidElement,
@@ -77,6 +78,7 @@ import {
   useInstalledCapabilityPackages,
 } from "../../hooks/use-capability-packages";
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
+import { useUpdateChannel } from "../../hooks/use-update-channel";
 import { achievementKeys, trackAchievementEvent } from "../../hooks/use-achievements";
 import { api } from "../../lib/api-client";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -1082,11 +1084,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     !(connectionsQuery.data as Array<{ provider: string; model?: string | null }>).some(
       (c) => isChatProvider(c.provider) && !!c.model,
     );
-  const installedChannel = useQuery<{ channel: "stable" | "staging" | "overhaul" }>({
-    queryKey: ["update-channel"],
-    queryFn: () => api.get("/updates/channel"),
-    staleTime: 30_000,
-  });
+  const installedChannel = useUpdateChannel();
   const versionLabel = t(
     installedChannel.data?.channel === "staging"
       ? "home.browser.stagingVersion"
@@ -2816,6 +2814,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                                   ? `home.professorMari.${mariPackId}.widgetDescription`
                                   : "home.professorMari.widgetDescription";
                                 const plain = "home.professorMari.widgetDescription";
+                                // The phone's own core does less, so she says what she can do there.
+                                if (RUNS_ON_PHONE) return t("home.professorMari.widgetPhoneDescription");
                                 const touchSuffix = mobileShell ? "Touch" : isTouchDevice() ? "TouchSearch" : null;
                                 const pick = touchSuffix
                                   ? i18n.exists(`${key}${touchSuffix}`)

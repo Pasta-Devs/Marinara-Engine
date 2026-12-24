@@ -388,7 +388,22 @@ export function logCoreReady(): void {
   logger.info(ready, "[startup] Ready in %d ms", ready.elapsedMs);
 }
 
-/** The background work both hosts run once the core answers: the daily model list refresh. Returns its stop. */
+/** How long the message index waits after the core answers, so the app's first screen has the storage to itself. */
+const MESSAGE_INDEX_SAVE_DELAY_MS = 5_000;
+
+/**
+ * The background work both hosts run once the core answers: keeping the message index for the next start, once, and the
+ * daily model list refresh. Returns its stop.
+ */
 export function startCoreBackgroundWork(app: FastifyInstance): () => void {
-  return startModelCatalogRefresh(app.db);
+  const messageIndexSave = setTimeout(
+    () => void app.db._fileStore.saveMessageIndexCache(),
+    MESSAGE_INDEX_SAVE_DELAY_MS,
+  );
+  messageIndexSave.unref();
+  const stopModelCatalogRefresh = startModelCatalogRefresh(app.db);
+  return () => {
+    clearTimeout(messageIndexSave);
+    stopModelCatalogRefresh();
+  };
 }

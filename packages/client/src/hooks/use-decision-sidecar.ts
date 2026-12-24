@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DecisionInstallProgress, DecisionSidecarSettings, SidecarLoadAssessment } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
+import { RUNS_ON_PHONE } from "../lib/build-flags";
 import { decisionKeys } from "./use-decision-model";
 
 export interface DecisionSidecarModel {
@@ -64,7 +65,7 @@ export function useDecisionSidecar(enabled = true) {
   return useQuery({
     queryKey: decisionSidecarKey,
     queryFn: () => api.get<DecisionSidecarStatus>("/decision/sidecar"),
-    enabled,
+    enabled: enabled && !RUNS_ON_PHONE,
     // Each call runs a preflight, which reads a cached GPU probe rather than
     // probing, so this is cheap; it still does not need to be live.
     staleTime: 15_000,

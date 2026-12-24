@@ -5,6 +5,7 @@ import { Save } from "lucide-react";
 import { toast } from "sonner";
 import { REQUEST_TIMEOUTS, type RequestTimeoutSettings as Values } from "@marinara-engine/shared";
 import { api, getPrivilegedActionErrorMessage } from "../../../lib/api-client";
+import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 import { DraftNumberInput } from "../../ui/DraftNumberInput";
 import { SETTINGS_PRIMARY_FULL_BUTTON_CLASS } from "./SettingControls";
 
@@ -19,7 +20,7 @@ export function RequestTimeoutSettings() {
     onSuccess: (values) => {
       qc.setQueryData(queryKey, values);
       setDraft(null);
-      toast.success(t("settings.timeouts.saved"));
+      toast.success(t(RUNS_ON_PHONE ? "settings.timeouts.savedReopenApp" : "settings.timeouts.saved"));
     },
     onError: (error) => toast.error(getPrivilegedActionErrorMessage(error, t("settings.timeouts.saveFailed"))),
   });
@@ -56,7 +57,9 @@ export function RequestTimeoutSettings() {
           </label>
         );
       })}
-      <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{t("settings.timeouts.restart")}</p>
+      <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">
+        {t(RUNS_ON_PHONE ? "settings.timeouts.reopenApp" : "settings.timeouts.restart")}
+      </p>
       {/* The rest of Settings saves at once; these wait for Save (a privileged server change), so say when a change
           is waiting (QC panel 7, p2-12). */}
       {draft ? (

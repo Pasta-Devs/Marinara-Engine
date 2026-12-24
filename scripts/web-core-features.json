@@ -1,10 +1,15 @@
 {
-  "about": "The web features the phone build's own code uses, with the first iOS and the first Android WebView that have each (null: none yet), and the packages the phone bundle holds with what a search of their bundled code found them to need. scripts/check-web-features.mjs keeps it equal to what the code uses, and fails for what the floor lacks unless a 'covered' says how the phone build copes without it. Versions are MDN's first full support in safari_ios and webview_android, unless a 'note' says why the code needs another.",
+  "about": "The web features the phone apps' code uses, with the first iOS and the first Android WebView that have each (null: none yet), and the packages the phone bundle holds with what a search of their bundled code found them to need. That code is what the phone bundle loads and the apps' own scripts in mobile/core/ and mobile/connect/. scripts/check-web-features.mjs keeps it equal to what the code uses, and fails for what a floor lacks unless a 'covered' says how the phone build copes without it. Versions are MDN's first full support in safari_ios and webview_android, unless a 'note' says why the code needs another. 'syntax' holds what the check names in the apps' own scripts, used or not: all that an engine which runs a module script may lack.",
   "read": "2026-12-22, from @mdn/browser-compat-data 8.1.14 (its data of 2026-12-17)",
   "floor": {
     "ios": "17.4",
     "webview": "124",
     "chosen": "by the maintainer on 2026-12-22 (#11270): the oldest iOS and Android System WebView the on-device core runs on; below it the app keeps to client mode"
+  },
+  "connectFloor": {
+    "ios": "16",
+    "webview": "61",
+    "from": "the connect screen's own, since every phone the app installs on shows it. iOS: the app's deployment target (IPHONEOS_DEPLOYMENT_TARGET in mobile/ios/App/App.xcodeproj, 16.0, Capacitor 9's lowest). Android: the first WebView that runs a module script, which is how the page loads its code. Capacitor's own minimum is 60 (minWebViewVersion, which the app does not set), but below it Capacitor only writes to the log and loads the page all the same, and the page stays blank there. The screen reaches the app from WebView 91 (DOCUMENT_START_SCRIPT); from 61 to 90 all it can do is say that the WebView is too old"
   },
   "features": {
     "AbortController": { "mdn": "api.AbortController", "ios": "12.2", "webview": "66" },
@@ -50,14 +55,26 @@
       "covered": "platform/atomic-write.ts retries at once where SharedArrayBuffer is missing or Atomics.wait throws; scripts/regressions/server/shared-route-helpers.regression.ts runs both"
     },
     "Blob": { "mdn": "api.Blob", "ios": "6", "webview": "4.4" },
+    "Blob.prototype.arrayBuffer": { "mdn": "api.Blob.arrayBuffer", "ios": "14.5", "webview": "76" },
     "Blob.prototype.size": { "mdn": "api.Blob.size", "ios": "6", "webview": "4.4" },
-    "Blob.prototype.stream": { "mdn": "api.Blob.stream", "ios": "14.5", "webview": "76" },
+    "Blob.prototype.slice": { "mdn": "api.Blob.slice", "ios": "7", "webview": "4.4" },
     "Blob.prototype.type": { "mdn": "api.Blob.type", "ios": "6", "webview": "4.4" },
     "BlobPropertyBag.type": { "mdn": "api.Blob.Blob", "ios": "6", "webview": "4.4" },
     "Crypto.prototype.getRandomValues": { "mdn": "api.Crypto.getRandomValues", "ios": "5", "webview": "4.4" },
     "Crypto.prototype.randomUUID": { "mdn": "api.Crypto.randomUUID", "ios": "15.4", "webview": "92" },
     "DOMException": { "mdn": "api.DOMException", "ios": "1", "webview": "4.4" },
     "DOMException.prototype.name": { "mdn": "api.DOMException.name", "ios": "1", "webview": "4.4" },
+    "DOMTokenList.prototype.add": { "mdn": "api.DOMTokenList.add", "ios": "5", "webview": "3" },
+    "Document": { "mdn": "api.Document", "ios": "1", "webview": "1" },
+    "Document.prototype.addEventListener": { "mdn": "api.EventTarget.addEventListener", "ios": "1", "webview": "1" },
+    "Document.prototype.baseURI": { "mdn": "api.Node.baseURI", "ios": "1", "webview": "4.4" },
+    "Document.prototype.getElementById": { "mdn": "api.Document.getElementById", "ios": "1", "webview": "4.4" },
+    "Document.prototype.querySelector": { "mdn": "api.Document.querySelector", "ios": "2", "webview": "4.4" },
+    "Document.prototype.title": { "mdn": "api.Document.title", "ios": "3.2", "webview": "4.4" },
+    "Document.prototype.visibilityState": { "mdn": "api.Document.visibilityState", "ios": "7", "webview": "4.4.3" },
+    "Element": { "mdn": "api.Element", "ios": "1", "webview": "1" },
+    "Element.prototype.closest": { "mdn": "api.Element.closest", "ios": "9", "webview": "41" },
+    "Element.prototype.getAttribute": { "mdn": "api.Element.getAttribute", "ios": "1", "webview": "4.4" },
     "Event": { "mdn": "api.Event", "ios": "1", "webview": "1" },
     "File.prototype.name": { "mdn": "api.File.name", "ios": "8", "webview": "4.4" },
     "File.prototype.type": { "mdn": "api.Blob.type", "ios": "6", "webview": "4.4" },
@@ -65,6 +82,59 @@
     "FormData.prototype.append": { "mdn": "api.FormData.append", "ios": "5", "webview": "3" },
     "FormData.prototype.entries": { "mdn": "api.FormData.entries", "ios": "11.3", "webview": "50" },
     "FormData.prototype.set": { "mdn": "api.FormData.set", "ios": "11.3", "webview": "50" },
+    "FormData.prototype[Symbol.iterator]": { "mdn": "api.FormData.@@iterator", "ios": "11.3", "webview": "50" },
+    "HTMLAnchorElement": { "mdn": "api.HTMLAnchorElement", "ios": "1", "webview": "3" },
+    "HTMLAnchorElement.prototype.download": {
+      "mdn": "api.HTMLAnchorElement.download",
+      "ios": "10.3",
+      "webview": "4.4"
+    },
+    "HTMLAnchorElement.prototype.hash": { "mdn": "api.HTMLAnchorElement.hash", "ios": "1", "webview": "4.4" },
+    "HTMLAnchorElement.prototype.href": { "mdn": "api.HTMLAnchorElement.href", "ios": "1", "webview": "4.4" },
+    "HTMLAnchorElement.prototype.textContent": { "mdn": "api.Node.textContent", "ios": "1", "webview": "4.4" },
+    "HTMLButtonElement.prototype.addEventListener": {
+      "mdn": "api.EventTarget.addEventListener",
+      "ios": "1",
+      "webview": "1"
+    },
+    "HTMLButtonElement.prototype.disabled": { "mdn": "api.HTMLButtonElement.disabled", "ios": "1", "webview": "4.4" },
+    "HTMLButtonElement.prototype.hasAttribute": { "mdn": "api.Element.hasAttribute", "ios": "1", "webview": "4.4" },
+    "HTMLButtonElement.prototype.hidden": { "mdn": "api.HTMLElement.hidden", "ios": "5", "webview": "3" },
+    "HTMLButtonElement.prototype.removeAttribute": {
+      "mdn": "api.Element.removeAttribute",
+      "ios": "1",
+      "webview": "4.4"
+    },
+    "HTMLButtonElement.prototype.setAttribute": { "mdn": "api.Element.setAttribute", "ios": "1", "webview": "4.4" },
+    "HTMLButtonElement.prototype.textContent": { "mdn": "api.Node.textContent", "ios": "1", "webview": "4.4" },
+    "HTMLElement.prototype.hidden": { "mdn": "api.HTMLElement.hidden", "ios": "5", "webview": "3" },
+    "HTMLElement.prototype.querySelector": { "mdn": "api.Element.querySelector", "ios": "2", "webview": "4.4" },
+    "HTMLElement.prototype.textContent": { "mdn": "api.Node.textContent", "ios": "1", "webview": "4.4" },
+    "HTMLFormElement.prototype.addEventListener": {
+      "mdn": "api.EventTarget.addEventListener",
+      "ios": "1",
+      "webview": "1"
+    },
+    "HTMLFormElement.prototype.before": { "mdn": "api.Element.before", "ios": "10", "webview": "54" },
+    "HTMLFormElement.prototype.hidden": { "mdn": "api.HTMLElement.hidden", "ios": "5", "webview": "3" },
+    "HTMLFormElement.prototype.prepend": { "mdn": "api.Element.prepend", "ios": "10", "webview": "54" },
+    "HTMLFormElement.prototype.querySelector": { "mdn": "api.Element.querySelector", "ios": "2", "webview": "4.4" },
+    "HTMLFormElement.prototype.setAttribute": { "mdn": "api.Element.setAttribute", "ios": "1", "webview": "4.4" },
+    "HTMLInputElement.prototype.addEventListener": {
+      "mdn": "api.EventTarget.addEventListener",
+      "ios": "1",
+      "webview": "1"
+    },
+    "HTMLInputElement.prototype.disabled": { "mdn": "api.HTMLInputElement.disabled", "ios": "1", "webview": "4.4" },
+    "HTMLInputElement.prototype.focus": { "mdn": "api.HTMLElement.focus", "ios": "1", "webview": "4.4" },
+    "HTMLInputElement.prototype.placeholder": {
+      "mdn": "api.HTMLInputElement.placeholder",
+      "ios": "3.2",
+      "webview": "4.4"
+    },
+    "HTMLInputElement.prototype.value": { "mdn": "api.HTMLInputElement.value", "ios": "1", "webview": "4.4" },
+    "HTMLOrSVGElement.prototype.focus": { "mdn": "api.HTMLElement.focus", "ios": "1", "webview": "4.4" },
+    "HTMLTemplateElement.prototype.content": { "mdn": "api.HTMLTemplateElement.content", "ios": "8", "webview": "4.4" },
     "Headers": { "mdn": "api.Headers", "ios": "10.3", "webview": "42" },
     "Headers.prototype.append": { "mdn": "api.Headers.append", "ios": "10.3", "webview": "42" },
     "Headers.prototype.delete": { "mdn": "api.Headers.delete", "ios": "10.3", "webview": "42" },
@@ -74,6 +144,33 @@
     "Headers.prototype.has": { "mdn": "api.Headers.has", "ios": "10.3", "webview": "42" },
     "Headers.prototype.set": { "mdn": "api.Headers.set", "ios": "10.3", "webview": "42" },
     "Headers.prototype[Symbol.iterator]": { "mdn": "api.Headers.@@iterator", "ios": "10.3", "webview": "42" },
+    "History.prototype.back": { "mdn": "api.History.back", "ios": "1", "webview": "4.4" },
+    "ImageBitmap.prototype.close": { "mdn": "api.ImageBitmap.close", "ios": "15", "webview": "52" },
+    "ImageBitmap.prototype.height": { "mdn": "api.ImageBitmap.height", "ios": "15", "webview": "50" },
+    "ImageBitmap.prototype.width": { "mdn": "api.ImageBitmap.width", "ios": "15", "webview": "50" },
+    "ImageBitmapOptions.resizeHeight": {
+      "mdn": "api.createImageBitmap.options_resizeHeight_parameter",
+      "ios": "15",
+      "webview": "54"
+    },
+    "ImageBitmapOptions.resizeQuality": {
+      "mdn": "api.createImageBitmap.options_resizeQuality_parameter",
+      "ios": "15",
+      "webview": "54"
+    },
+    "ImageBitmapOptions.resizeWidth": {
+      "mdn": "api.createImageBitmap.options_resizeWidth_parameter",
+      "ios": "15",
+      "webview": "54"
+    },
+    "ImageData.prototype.data": { "mdn": "api.ImageData.data", "ios": "2", "webview": "4.4" },
+    "ImageEncodeOptions.quality": { "mdn": "api.OffscreenCanvas.convertToBlob", "ios": "16.4", "webview": "69" },
+    "ImageEncodeOptions.type": {
+      "mdn": "api.OffscreenCanvas.convertToBlob",
+      "ios": "16.4",
+      "webview": "69",
+      "note": "iOS answers PNG when asked for image/webp (MDN's option_type_parameter_webp: no iOS version); platform-web/image-preview.ts reads the type that came back and makes a JPEG or a PNG there"
+    },
     "Intl.Collator": { "mdn": "javascript.builtins.Intl.Collator", "ios": "10", "webview": "4.4" },
     "Intl.Collator.prototype.compare": {
       "mdn": "javascript.builtins.Intl.Collator.compare",
@@ -178,13 +275,58 @@
       "ios": "10.3",
       "webview": "54"
     },
+    "Location.prototype.hash": { "mdn": "api.Location.hash", "ios": "1", "webview": "4.4" },
+    "Location.prototype.origin": { "mdn": "api.Location.origin", "ios": "5", "webview": "3" },
     "MessageChannel": { "mdn": "api.MessageChannel", "ios": "4.2", "webview": "4.4" },
     "MessageChannel.prototype.port1": { "mdn": "api.MessageChannel.port1", "ios": "4.2", "webview": "4.4" },
     "MessageChannel.prototype.port2": { "mdn": "api.MessageChannel.port2", "ios": "4.2", "webview": "4.4" },
+    "MessageEvent.prototype.data": { "mdn": "api.MessageEvent.data", "ios": "3.2", "webview": "4.4" },
+    "MessageEventTarget.prototype.onmessage": {
+      "mdn": "api.MessagePort.message_event",
+      "ios": "4.2",
+      "webview": "4.4"
+    },
     "MessagePort.prototype.addEventListener": { "mdn": "api.EventTarget.addEventListener", "ios": "1", "webview": "1" },
+    "MessagePort.prototype.close": { "mdn": "api.MessagePort.close", "ios": "4.2", "webview": "4.4" },
+    "MessagePort.prototype.onmessage": { "mdn": "api.MessagePort.message_event", "ios": "4.2", "webview": "4.4" },
+    "MessagePort.prototype.onmessageerror": {
+      "mdn": "api.MessagePort.messageerror_event",
+      "ios": "16.4",
+      "webview": "60"
+    },
     "MessagePort.prototype.postMessage": { "mdn": "api.MessagePort.postMessage", "ios": "4.2", "webview": "4.4" },
     "MessagePort.prototype.start": { "mdn": "api.MessagePort.start", "ios": "4.2", "webview": "4.4" },
+    "Navigator.prototype.userAgent": { "mdn": "api.Navigator.userAgent", "ios": "1", "webview": "4.4" },
+    "OffscreenCanvas": { "mdn": "api.OffscreenCanvas.OffscreenCanvas", "ios": "16.4", "webview": "69" },
+    "OffscreenCanvas.prototype.convertToBlob": {
+      "mdn": "api.OffscreenCanvas.convertToBlob",
+      "ios": "16.4",
+      "webview": "69"
+    },
+    "OffscreenCanvas.prototype.getContext": {
+      "mdn": "api.OffscreenCanvas.getContext.2d_context",
+      "ios": "16.4",
+      "webview": "69"
+    },
+    "OffscreenCanvas.prototype.height": { "mdn": "api.OffscreenCanvas.height", "ios": "16.4", "webview": "69" },
+    "OffscreenCanvas.prototype.width": { "mdn": "api.OffscreenCanvas.width", "ios": "16.4", "webview": "69" },
+    "OffscreenCanvasRenderingContext2D.prototype.drawImage": {
+      "mdn": "api.OffscreenCanvasRenderingContext2D.drawImage",
+      "ios": "16.4",
+      "webview": "69"
+    },
+    "OffscreenCanvasRenderingContext2D.prototype.getImageData": {
+      "mdn": "api.OffscreenCanvasRenderingContext2D.getImageData",
+      "ios": "16.4",
+      "webview": "69"
+    },
+    "OffscreenCanvasRenderingContext2D.prototype.imageSmoothingQuality": {
+      "mdn": "api.OffscreenCanvasRenderingContext2D.imageSmoothingQuality",
+      "ios": "16.4",
+      "webview": "69"
+    },
     "Performance.prototype.now": { "mdn": "api.Performance.now", "ios": "9", "webview": "4.4" },
+    "PointerEvent.prototype.target": { "mdn": "api.Event.target", "ios": "1", "webview": "4.4" },
     "ReadableStream": { "mdn": "api.ReadableStream", "ios": "10.3", "webview": "43" },
     "ReadableStream.prototype.cancel": { "mdn": "api.ReadableStream.cancel", "ios": "10.3", "webview": "43" },
     "ReadableStream.prototype.getReader": { "mdn": "api.ReadableStream.getReader", "ios": "10.3", "webview": "43" },
@@ -245,12 +387,13 @@
     "Request.prototype.signal": { "mdn": "api.Request.signal", "ios": "12.2", "webview": "66" },
     "Request.prototype.url": { "mdn": "api.Request.url", "ios": "10.3", "webview": "40" },
     "RequestInit.body": { "mdn": "api.Request.Request.options_parameter.body", "ios": "10.3", "webview": "42" },
+    "RequestInit.cache": { "mdn": "api.Request.cache", "ios": "10.3", "webview": "64" },
     "RequestInit.duplex": {
       "mdn": "api.Request.Request.options_parameter.duplex",
       "ios": null,
       "webview": null,
-      "note": "MDN lists no Android WebView or Safari with duplex, which a ReadableStream request body needs; neither place has built its Request in the core's page yet, which waits for the on-device test bed (#11332)",
-      "covered": "services/capability-packages/capability-route-registration.service.ts builds its Request only for a package's server code, which never runs on a phone (#11319; the phone case in scripts/regressions/capability-packages/package-files-and-web-routes.regression.ts), and platform-web/host-http.ts passes on only a caller's duplex, which no code in the phone bundle gives fetch"
+      "note": "MDN lists no Android WebView or Safari with duplex, which a ReadableStream request body needs",
+      "covered": "services/capability-packages/capability-route-registration.service.ts builds a package route's Request with it, and platform-web/host-http.ts passes on only a caller's duplex, which no code in the phone bundle gives fetch. A web view that knows no duplex ignores the option, so a body of text or bytes needs nothing more; e2e/web-core-bed/package-server.bed.ts sends a package route both kinds in Chromium and WebKit"
     },
     "RequestInit.headers": { "mdn": "api.Request.Request.options_parameter", "ios": "10.3", "webview": "40" },
     "RequestInit.method": { "mdn": "api.Request.Request.options_parameter", "ios": "10.3", "webview": "40" },
@@ -262,18 +405,13 @@
     "Response.prototype.body": { "mdn": "api.Response.body", "ios": "10.3", "webview": "43" },
     "Response.prototype.bodyUsed": { "mdn": "api.Response.bodyUsed", "ios": "10.3", "webview": "42" },
     "Response.prototype.clone": { "mdn": "api.Response.clone", "ios": "10.3", "webview": "40" },
-    "Response.prototype.formData": {
-      "mdn": "api.Response.formData",
-      "ios": "14.5",
-      "webview": "60",
-      "note": "MDN marks WebView's as partial: an empty form throws, which host-router/multipart.ts never sends it"
-    },
     "Response.prototype.headers": { "mdn": "api.Response.headers", "ios": "10.3", "webview": "40" },
     "Response.prototype.json": { "mdn": "api.Response.json", "ios": "10.3", "webview": "42" },
     "Response.prototype.ok": { "mdn": "api.Response.ok", "ios": "10.3", "webview": "42" },
     "Response.prototype.status": { "mdn": "api.Response.status", "ios": "10.3", "webview": "40" },
     "Response.prototype.statusText": { "mdn": "api.Response.statusText", "ios": "10.3", "webview": "40" },
     "Response.prototype.text": { "mdn": "api.Response.text", "ios": "10.3", "webview": "42" },
+    "Response.prototype.url": { "mdn": "api.Response.url", "ios": "10.3", "webview": "40" },
     "ResponseInit.headers": { "mdn": "api.Response.Response", "ios": "10.3", "webview": "40" },
     "ResponseInit.status": { "mdn": "api.Response.Response", "ios": "10.3", "webview": "40" },
     "ResponseInit.statusText": { "mdn": "api.Response.Response", "ios": "10.3", "webview": "40" },
@@ -284,6 +422,7 @@
       "note": "MDN gives iOS 15.2 in a cross-origin isolated page only (COOP and COEP headers, which mobile/ does not make the app's pages) and no Android WebView",
       "covered": "platform/atomic-write.ts tests for it and retries at once without it; scripts/regressions/server/shared-route-helpers.regression.ts runs that with it taken away"
     },
+    "SubmitEvent.prototype.preventDefault": { "mdn": "api.Event.preventDefault", "ios": "1", "webview": "4.4" },
     "Symbol.dispose": {
       "mdn": "javascript.builtins.Symbol.dispose",
       "ios": "27.3",
@@ -337,14 +476,75 @@
     "UnderlyingDefaultSource.cancel": { "mdn": "api.ReadableStream.ReadableStream", "ios": "10.3", "webview": "52" },
     "UnderlyingDefaultSource.pull": { "mdn": "api.ReadableStream.ReadableStream", "ios": "10.3", "webview": "52" },
     "UnderlyingDefaultSource.start": { "mdn": "api.ReadableStream.ReadableStream", "ios": "10.3", "webview": "52" },
+    "Window.prototype.top": { "mdn": "api.Window.top", "ios": "1", "webview": "4.4" },
+    "WindowOrWorkerGlobalScope.prototype.fetch": { "mdn": "api.fetch", "ios": "10.3", "webview": "42" },
+    "Worker": { "mdn": "api.Worker.Worker", "ios": "5", "webview": "4.4" },
+    "WorkerOptions.name": { "mdn": "api.Worker.Worker.options_name_parameter", "ios": "12.2", "webview": "70" },
+    "WorkerOptions.type": { "mdn": "api.Worker.Worker.ecmascript_modules", "ios": "15", "webview": "80" },
+    "XMLHttpRequest": { "mdn": "api.XMLHttpRequest", "ios": "1", "webview": "3" },
+    "XMLHttpRequest.prototype": { "mdn": "api.XMLHttpRequest", "ios": "1", "webview": "3" },
+    "XMLHttpRequest.prototype.abort": { "mdn": "api.XMLHttpRequest.abort", "ios": "1", "webview": "4.4" },
+    "XMLHttpRequest.prototype.open": { "mdn": "api.XMLHttpRequest.open", "ios": "1", "webview": "4.4" },
+    "XMLHttpRequest.prototype.send": { "mdn": "api.XMLHttpRequest.send", "ios": "1", "webview": "4.4" },
+    "XMLHttpRequest.prototype.setRequestHeader": {
+      "mdn": "api.XMLHttpRequest.setRequestHeader",
+      "ios": "1",
+      "webview": "4.4"
+    },
+    "addEventListener": { "mdn": "api.EventTarget.addEventListener", "ios": "1", "webview": "1" },
     "atob": { "mdn": "api.atob", "ios": "1", "webview": "4.4" },
+    "btoa": { "mdn": "api.btoa", "ios": "1", "webview": "4.4" },
     "clearTimeout": { "mdn": "api.clearTimeout", "ios": "1", "webview": "4.4" },
+    "console": { "mdn": "api.console", "ios": "1", "webview": "3" },
+    "createImageBitmap": { "mdn": "api.createImageBitmap", "ios": "15", "webview": "50" },
     "crypto": { "mdn": "api.crypto", "ios": "5", "webview": "37" },
+    "document": { "mdn": "api.Window.document", "ios": "1", "webview": "4.4" },
+    "fetch": { "mdn": "api.fetch", "ios": "10.3", "webview": "42" },
+    "history": { "mdn": "api.Window.history", "ios": "1", "webview": "4.4" },
+    "location": { "mdn": "api.Window.location", "ios": "1", "webview": "4.4" },
+    "navigator": { "mdn": "api.Window.navigator", "ios": "1", "webview": "4.4" },
     "performance": { "mdn": "api.performance", "ios": "9", "webview": "4.4" },
     "queueMicrotask": { "mdn": "api.queueMicrotask", "ios": "12.2", "webview": "71" },
+    "reportError": { "mdn": "api.reportError", "ios": "15.4", "webview": "95" },
+    "scrollTo": { "mdn": "api.Window.scrollTo", "ios": "1", "webview": "4.4" },
     "setInterval": { "mdn": "api.setInterval", "ios": "1", "webview": "4.4" },
     "setTimeout": { "mdn": "api.setTimeout", "ios": "1", "webview": "4.4" },
-    "structuredClone": { "mdn": "api.structuredClone", "ios": "15.4", "webview": "98" }
+    "structuredClone": { "mdn": "api.structuredClone", "ios": "15.4", "webview": "98" },
+    "window": { "mdn": "api.Window.window", "ios": "1", "webview": "4.4" }
+  },
+  "syntax": {
+    "#name in": { "mdn": "javascript.classes.private_class_fields_in", "ios": "15", "webview": "91" },
+    "BigInt literal": { "mdn": "javascript.builtins.BigInt", "ios": "14", "webview": "67" },
+    "async generator": { "mdn": "javascript.statements.async_generator_function", "ios": "12", "webview": "63" },
+    "catch without a binding": {
+      "mdn": "javascript.statements.try_catch.optional_catch_binding",
+      "ios": "11.3",
+      "webview": "66"
+    },
+    "class field": { "mdn": "javascript.classes.public_class_fields", "ios": "16", "webview": "72" },
+    "class static block": { "mdn": "javascript.classes.static.initialization_blocks", "ios": "16.4", "webview": "94" },
+    "export * as": { "mdn": "javascript.statements.export.namespace", "ios": "14.5", "webview": "72" },
+    "for await": { "mdn": "javascript.statements.for_await_of", "ios": "12", "webview": "63" },
+    "import attributes": { "mdn": "javascript.statements.import.import_attributes", "ios": "17.2", "webview": "123" },
+    "import()": { "mdn": "javascript.operators.import", "ios": "11.3", "webview": "63" },
+    "import.meta": { "mdn": "javascript.operators.import_meta", "ios": "12", "webview": "64" },
+    "logical assignment (??=, ||=, &&=)": {
+      "mdn": "javascript.operators.nullish_coalescing_assignment",
+      "ios": "14",
+      "webview": "85"
+    },
+    "module script": { "mdn": "html.elements.script.type.module", "ios": "10.3", "webview": "61" },
+    "nullish coalescing (??)": { "mdn": "javascript.operators.nullish_coalescing", "ios": "13.4", "webview": "80" },
+    "numeric separator": { "mdn": "javascript.grammar.numeric_separators", "ios": "13", "webview": "75" },
+    "optional chaining (?.)": { "mdn": "javascript.operators.optional_chaining", "ios": "13.4", "webview": "80" },
+    "private class field": { "mdn": "javascript.classes.private_class_fields", "ios": "14.5", "webview": "74" },
+    "private class method": { "mdn": "javascript.classes.private_class_methods", "ios": "15", "webview": "84" },
+    "top-level await": {
+      "mdn": "javascript.operators.await.top_level",
+      "ios": "27",
+      "webview": "89",
+      "note": "MDN counts iOS 15 to 26.6 as partial: there two modules that import a module with a top-level await at the same time fail"
+    }
   },
   "packages": {
     "@eslint-community/regexpp": { "version": "4.12.2", "sure": "medium: a search found nothing" },

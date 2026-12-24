@@ -12,6 +12,7 @@ import { useMemo } from "react";
 import { api, ApiError } from "../lib/api-client";
 import { forgetDeletedEditorItem } from "./use-editor-leave-save";
 import { closeSpriteGeneratorsFor } from "../components/ui/SpriteGeneratorHost";
+import { RUNS_ON_PHONE } from "../lib/build-flags";
 import { isSpriteImageFile } from "../lib/sprite-folder-import";
 import { regexKeys } from "./use-regex-scripts";
 import { applyGroupEdits, type CachedGroup, type GroupEdit } from "../lib/character-group-cache";
@@ -710,6 +711,7 @@ export function useSpriteCapabilities() {
   return useQuery({
     queryKey: spriteKeys.capabilities(),
     queryFn: () => api.get<SpriteCapabilities>("/sprites/capabilities"),
+    enabled: !RUNS_ON_PHONE, // Nothing there draws a sprite or cuts out a background, so nothing asks.
     staleTime: 5 * 60_000,
   });
 }
@@ -1017,7 +1019,10 @@ export function useChatGalleryFilenameIndex(characterIds: string[] | undefined):
 
 /** Some of a gallery upload's files failed; the ones that uploaded stay. The UI translates `failedCount`. */
 export class CardGalleryUploadError extends Error {
-  constructor(readonly failedCount: number) {
+  constructor(
+    readonly failedCount: number,
+    readonly limitMessage?: string,
+  ) {
     super(failedCount === 1 ? "One image failed to upload." : `${failedCount} images failed to upload.`);
     this.name = "CardGalleryUploadError";
   }
@@ -1088,6 +1093,12 @@ export function useUploadCardGalleryImage<T extends CardGalleryImage = CardGalle
 
       if (successfulUploads.length !== uploads.length) {
         const failedCount = uploads.length - successfulUploads.length;
+        for (const result of uploads) {
+          if (result.status === "rejected" && result.reason instanceof ApiError && result.reason.status === 413) {
+            if (uploads.length === 1) throw result.reason;
+            throw new CardGalleryUploadError(failedCount, result.reason.message);
+          }
+        }
         throw new CardGalleryUploadError(failedCount);
       }
 

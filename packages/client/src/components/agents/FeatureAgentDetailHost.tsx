@@ -4,6 +4,7 @@ import type { BuiltInAgentManifest, InstalledCapabilityPackage } from "@marinara
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import { CommandCenterToggle } from "../command-center/CommandCenterToggle";
 import { useCapabilityCatalog } from "../../hooks/use-capability-packages";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { useUIStore } from "../../stores/ui.store";
 import { AgentDetailHeader } from "./AgentDetailHeader";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -181,7 +182,11 @@ export function FeatureAgentDetailHost({
   const supportedModes = agent.modeAllowlist?.map((mode) => localizeUi(MODE_LABEL_KEYS[mode] ?? mode)) ?? [];
   const packageState = installedPackage
     ? installedPackage.status === "restart-required"
-      ? localizeUi("ui.agents.featureagentdetailhost.packageStatus.restartRequired")
+      ? localizeUi(
+          RUNS_ON_PHONE
+            ? "ui.agents.featureagentdetailhost.packageStatus.reopenApp"
+            : "ui.agents.featureagentdetailhost.packageStatus.restartRequired",
+        )
       : installedPackage.status === "error" || installedPackage.readiness === "error"
         ? localizeUi("ui.agents.featureagentdetailhost.packageStatus.needsAttention")
         : localizeUi("ui.agents.featureagentdetailhost.packageStatus.ready")

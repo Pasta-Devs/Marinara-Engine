@@ -10,7 +10,7 @@
 // disk, so the script reads and changes the app's folder directly. The second needs only the Command Line Tools: it
 // compiles the package with a small host (EngineCore/Mac/main.swift) and runs all but what needs the app itself.
 //
-// 1. The app's copy of the page is the repository's and opens (simulator).
+// 1. The app's copy of the page is the repository's (simulator). ios-interface.mjs opens it, with the real core.
 // 2. The contract's cases (device-files-cases.mjs), and calls while a folder's sync fails.
 // 3. Times and memory: whole files, a list of 10,000 files, 200 MiB in parts and a copy, checked with SHA-256. Printed,
 //    never pass or fail.
@@ -41,6 +41,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { pattern } from "./device-files-cases.mjs";
+import { launchApp } from "./ios-core-app.mjs";
 import { fillParts, TOTAL } from "./ios-files-page.mjs";
 
 const { values } = parseArgs({
@@ -56,7 +57,8 @@ if (!values.mac && !(values.device && values.app)) {
   throw new Error("Usage: ios-device-files.mjs --device <udid> --app <App.app>, or --mac [--folder <dir>]");
 }
 const BUNDLE = "net.marinaraengine.app";
-const PORT = 7870;
+// The tenth port after the Engine's, as in the UI tests.
+const PORT = Number(process.env.QC_PORT || 7860) + 10;
 const DRIVER = `http://127.0.0.1:${PORT}`;
 const MiB = 2 ** 20;
 const mobile = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -160,16 +162,15 @@ async function launch() {
     });
     macApp.stdout?.on("data", (chunk) => macLines.push(...String(chunk).trim().split("\n")));
   } else {
-    const env = { ...process.env, SIMCTL_CHILD_MARINARA_DRIVER_PORT: String(PORT) };
-    await sh("xcrun", ["simctl", "launch", String(values.device), BUNDLE], env);
+    await launchApp(String(values.device), PORT);
   }
   // Any answer will do: the core's page is not started yet.
   await waitFor("the app's test driver", () => fetch(`${DRIVER}/core/state`).then(() => true));
 }
 
-/** Starts the core's page from `folder`, or the app's own copy, and learns where the app keeps the data. @param {string} [folder] */
+/** Starts the core's page from `folder` and learns where the app keeps the data. @param {string} folder */
 async function start(folder) {
-  await driver("/core/start", folder ? { folder } : {});
+  await driver("/core/start", { folder });
   const state = await waitFor("the core's page", async () => {
     const now = await driver("/core/state");
     return !now.loading && now.address === "marinara-core://app/index.html" ? now : null;
@@ -242,11 +243,17 @@ if (values.mac) {
 } else {
   say("the app: its copy of the core's page, and what it claims from the system");
   const app = String(values.app);
+  // As build-ios-core.mjs writes it: the page's files, the iPhone's embedder under the page's name for it, and the bundle.
   const names = readdirSync(join(mobile, "core")).filter((name) => !name.startsWith("android-"));
-  assert.deepEqual(readdirSync(join(app, "core")).sort(), names.sort(), "the app holds every file of the page");
+  const inApp = (/** @type {string} */ name) => (name === "ios-embedder.mjs" ? "embedder.mjs" : name);
+  assert.deepEqual(
+    readdirSync(join(app, "core")).sort(),
+    [...names.map(inApp), "web-core"].sort(),
+    "the app holds every file of the page",
+  );
   for (const file of names) {
     assert.deepEqual(
-      readFileSync(join(app, "core", file)),
+      readFileSync(join(app, "core", inApp(file))),
       readFileSync(join(mobile, "core", file)),
       `${file} in the app`,
     );
@@ -268,12 +275,6 @@ process.once("exit", () => {
 
 checkPage("page");
 await launch();
-if (!values.mac) {
-  await start();
-  const line = await run("/core/js", {}, "return document.getElementById('state').textContent");
-  say(`  the app's own copy opens: "${line}"`);
-  assert.equal(line, "The Engine's core is starting.");
-}
 await open();
 say(`the data is in ${data}`);
 if (!values.mac) {
@@ -788,9 +789,36 @@ if (!values.mac) {
   );
   say(`  simctl openurl marinara-core://app/files/list: ${opened}`);
   assert.notEqual(opened, "opened");
-  await simctl("openurl", String(values.device), `${siteOrigin}/?who=safari`);
-  const safari = await waitFor("a page in Safari", () => told.get("safari"), 120_000);
-  say(`  a page in Safari: ${JSON.stringify(safari)}`);
+  // Now and then simctl opens the address without an error, and no page tells its results in two minutes. So the
+  // address is sent again every 20 s until Safari has asked for the page. The counts say whether it ever did.
+  let sends = 0;
+  let sentAt = 0;
+  let refused = "";
+  const send = () => {
+    sends += 1;
+    sentAt = Date.now();
+    return simctl("openurl", String(values.device), `${siteOrigin}/?who=safari`);
+  };
+  const counts = () =>
+    `the address sent ${sends} times${refused}, the page asked for ${asked.filter((address) => address === "/?who=safari").length} times`;
+  await send();
+  /** @type {Promise<unknown>} */
+  let sending = Promise.resolve();
+  const safari = await waitFor(
+    "a page in Safari",
+    () => {
+      // Not waited for: a send that hangs or fails must not hold up the results of an earlier one.
+      if (!asked.includes("/?who=safari") && Date.now() - sentAt >= 20_000)
+        sending = Promise.all([sending, send().catch((error) => (refused = ` (the last error: ${error.message})`))]);
+      const results = told.get("safari");
+      if (!results) throw new Error(counts());
+      return results;
+    },
+    120_000,
+  );
+  // A send that is still under way would open Safari again, over the app of the next check.
+  await sending;
+  say(`  a page in Safari (${counts()}): ${JSON.stringify(safari)}`);
   noAnswer(safari, "Safari");
   reached.safari = safari;
   untouched("Safari");

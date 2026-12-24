@@ -1,12 +1,14 @@
 name: Desktop Shell
 
 # The Electron desktop app (desktop/). On Linux: its type-check and Prettier, and its smoke test on a built checkout,
-# which starts the app, runs a server-side Personal Extension in its sandbox (Bubblewrap on Linux, Seatbelt on macOS),
-# quits it right after a change and checks the change was saved. On Linux, Windows and macOS: the
-# app packaged as a folder (desktop/package.mjs) outside the checkout, and the same smoke test on it, which also loads
-# the server's native modules on the app's Node and checks that the app writes nothing inside its own folder, then the
-# installed app's first run (desktop/takeover-smoke.mjs): bringing an existing install's data into the app. The
-# package step reports the folder's size in the job summary; nothing is uploaded.
+# which starts the app, runs a server-side Personal Extension in its sandbox (Bubblewrap on Linux, Seatbelt on macOS)
+# and Professor Mari's data transform and shell in theirs, which only a checkout has on, quits it right after a change
+# and checks the change was saved. On Linux, Windows and macOS: the app packaged as a folder (desktop/package.mjs)
+# outside the checkout, and the same smoke test on it, which also loads the server's native modules on the app's Node
+# and checks that the app writes nothing inside its own folder, then the installed app's first run
+# (desktop/takeover-smoke.mjs): bringing an existing install's data into the app, and its updates against a stand-in
+# for the Engine's releases (desktop/update-smoke.mjs), and its own text in a chosen language
+# (desktop/language-smoke.mjs). The package step reports the folder's size in the job summary; nothing is uploaded.
 # Runs only when the shell, a script it imports or the server's dependencies change; the manual run picks the branch
 # under "Use workflow from".
 on:
@@ -17,15 +19,27 @@ on:
       - desktop/**
       - scripts/server-supervisor.mjs
       - scripts/read-launcher-env.mjs
-      # What the smoke test checks of the server on Electron's Node: the Node helper, the extension sandbox, the
-      # packaged app's relative path settings and the stop when the app is gone.
+      # What the smoke test checks of the server on Electron's Node: the Node helper, the extension sandbox, Professor
+      # Mari's two sandboxes, the packaged app's relative path settings, the window's secret and the stop when the app is
+      # gone.
       - packages/server/src/platform/process.ts
       - packages/server/src/platform/personal-extension-sandbox.ts
+      - packages/server/src/platform/mari-transform-sandbox.ts
+      - packages/server/src/platform/workspace-shell-sandbox.ts
       - packages/server/src/assets/personal-extension-runner.mjs
       - packages/server/src/platform/env.ts
+      - packages/server/src/middleware/app-window.ts
       - packages/server/src/platform/shutdown-signals.ts
       # What the first run reads of an old install: its store's writer lease and the storage format.
       - packages/server/src/platform/writer-lease.ts
+      # What an update reads of the server: the folders it opened, and whether its stop saved everything.
+      - packages/server/src/index.ts
+      - packages/server/src/platform/storage-blocked-server.ts
+      - packages/server/src/platform/session-postmortem.ts
+      # How the shell learns the page's language, and where and in what shape it finds that language's pack.
+      - packages/client/src/localization/i18n.ts
+      - packages/server/src/services/docs/ui-pack.service.ts
+      - packages/shared/src/utils/ui-locales.ts
       - storage-format.json
       - packages/server/package.json
       - pnpm-lock.yaml
@@ -107,7 +121,9 @@ jobs:
       - name: Run the desktop smoke test
         if: runner.os == 'Linux'
         timeout-minutes: 10
-        run: xvfb-run --auto-servernum pnpm --dir desktop smoke
+        run: |
+          xvfb-run --auto-servernum pnpm --dir desktop smoke
+          xvfb-run --auto-servernum node desktop/language-smoke.mjs
 
       # Outside the checkout, so a packaged app that reaches into it fails the smoke test below.
       - name: Package the desktop app
@@ -133,4 +149,26 @@ jobs:
             xvfb-run --auto-servernum node desktop/takeover-smoke.mjs "$APP"
           else
             node desktop/takeover-smoke.mjs "$APP"
+          fi
+
+      - name: Run the update smoke test on the packaged app
+        timeout-minutes: 10
+        env:
+          APP: ${{ runner.temp }}/marinara-desktop/${{ matrix.app }}
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run --auto-servernum node desktop/update-smoke.mjs "$APP"
+          else
+            node desktop/update-smoke.mjs "$APP"
+          fi
+
+      - name: Run the language smoke test on the packaged app
+        timeout-minutes: 10
+        env:
+          APP: ${{ runner.temp }}/marinara-desktop/${{ matrix.app }}
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run --auto-servernum node desktop/language-smoke.mjs "$APP"
+          else
+            node desktop/language-smoke.mjs "$APP"
           fi

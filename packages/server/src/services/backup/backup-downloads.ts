@@ -21,9 +21,7 @@ function newBackupName() {
 /** Create Backup: writes a full backup folder into the backups folder and returns its name. */
 export async function createBackup(db: DB): Promise<string> {
   await flushDB();
-  const backupName = newBackupName();
-  await createBackupFolder(db, backupName);
-  return backupName;
+  return createBackupFolder(db, newBackupName());
 }
 
 /** A full backup ZIP in a temporary folder, which the caller removes once the download is sent. */

@@ -8,8 +8,10 @@ import { createCustomStickersStorage } from "../services/storage/custom-stickers
 import { newId } from "../utils/id-generator.js";
 import { openMediaStore } from "../platform/media-store.js";
 import {
+  completeUpload,
   resolveFlatMediaFile,
   sendValidatedMediaFile,
+  UploadTooLargeError,
   validateImageAssetBuffer,
   validateImageAssetFile,
 } from "../utils/media-file-security.js";
@@ -122,8 +124,9 @@ function registerCustomImageRoutes(app: FastifyInstance, kind: CustomImageKind) 
     // Write the bytes, then validate the fields (fields after the file part are only
     // available once the stream is consumed). Roll the file back on any rejection.
     try {
-      await files.write(filename, data.file);
+      await files.write(filename, completeUpload(data.file));
     } catch (err) {
+      if (err instanceof UploadTooLargeError) throw err;
       cleanup();
       logger.warn(err, "Failed to receive custom %s upload %s", noun, filename);
       return reply.status(400).send({ error: `Failed to read uploaded ${noun} image.` });

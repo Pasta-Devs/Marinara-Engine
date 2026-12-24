@@ -9,6 +9,7 @@ import {
   type MultiplayerAction,
 } from "@marinara-engine/shared";
 import { api, ApiError } from "../lib/api-client";
+import { RUNS_ON_PHONE } from "../lib/build-flags";
 import { writeStoredText } from "../lib/stored-settings";
 import { invalidateChatMessages, invalidateChatRecords } from "../lib/chat-keys";
 
@@ -30,6 +31,8 @@ const multiplayerStatusQuery = queryOptions({
   refetchOnReconnect: false,
   retryOnMount: false,
   retry: false,
+  // A phone neither hosts nor joins a room; without a status every way in stays hidden (#11270).
+  enabled: !RUNS_ON_PHONE,
 });
 
 async function stopMultiplayerQueries(queryClient: QueryClient, notifyOtherTabs = false) {

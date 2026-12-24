@@ -56,8 +56,8 @@ import { characterKeys, ensureCharacterAndPersonaLists } from "../../hooks/use-c
 import {
   buildGuidedGenerationInstructionMessage,
   formatTextQuotes,
-  MARI_STARTER_CHIPS,
   PROFESSOR_MARI_ID,
+  MARI_STARTER_CHIPS,
   type MariSuggestionChip,
   type Message,
   type Persona,

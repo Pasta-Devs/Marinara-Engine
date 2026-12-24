@@ -387,10 +387,15 @@ export interface MariSuggestionChip {
  * targets, its name when the command carries one, and the fields it sets (values cut short).
  */
 export interface MariHeldChange {
+  /** For a `mari` command sent alone, its group and action ("presets delete-section"). */
   action: string;
   id?: string;
   name?: string;
   fields?: Array<{ key: string; value: string }>;
+  /** A held shell command's line, as Accept runs it: cut short, with keys and tokens hidden. */
+  command?: string;
+  /** How many characters of `command` were cut off its end. */
+  commandCut?: number;
 }
 
 /**
@@ -854,6 +859,8 @@ export interface MariWorkspaceToolTrace {
   status: "running" | "done" | "error";
   input?: unknown;
   output?: string | null;
+  /** It failed because this device lacks what it needs (a phone's own Engine has no files or shell for her). */
+  notOnDevice?: boolean;
   /** Server clock at the first sighting of the call, so a replayed trace still has a duration. */
   startedAt?: number;
   updatedAt?: number;
@@ -1268,7 +1275,14 @@ export type MariWorkspacePromptEvent =
   // comparison. Optional, so an older server just falls back to the client measurement.
   | {
       type: "tool_end";
-      data: { id?: string; name?: string; isError?: boolean; output?: string; durationMs?: number };
+      data: {
+        id?: string;
+        name?: string;
+        isError?: boolean;
+        notOnDevice?: boolean;
+        output?: string;
+        durationMs?: number;
+      };
     }
   | { type: "approval_pending"; data: MariWorkspacePendingApproval }
   | {

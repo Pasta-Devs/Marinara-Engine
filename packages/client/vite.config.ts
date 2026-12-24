@@ -1,7 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { VitePWA } from "vite-plugin-pwa";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
@@ -9,10 +8,10 @@ import path from "path";
 import { delegateDirectAndroidBuild } from "./scripts/build-heap.mjs";
 import { cssLangSelectorGuard } from "./scripts/css-lang-selectors.mjs";
 import { appCssLayer } from "./scripts/app-css-layer.mjs";
+import { listModules } from "./scripts/list-modules.mjs";
 import { precompressAssets } from "./scripts/precompress.mjs";
 
 const ENABLE_SOURCE_MAPS = process.env.VITE_ENABLE_SOURCEMAP === "true";
-const PWA_DISABLED = Boolean(process.env.SKIP_PWA);
 const DEV_SERVER_DEFAULT_PORT = 5173;
 const DEV_SERVER_HOST = process.env.VITE_HOST?.trim() || undefined;
 const DEV_SERVER_OPEN = process.env.VITE_OPEN_BROWSER !== "false" && process.env.AUTO_OPEN_BROWSER !== "false";
@@ -273,21 +272,6 @@ function androidBuildHeap(): Plugin {
   return { name: "android-build-heap", apply: "build", config: () => delegateDirectAndroidBuild() };
 }
 
-/** Stub for virtual:pwa-register when the real PWA plugin is skipped (e.g. Termux). */
-function pwaStub(): Plugin {
-  const id = "virtual:pwa-register";
-  const resolved = "\0" + id;
-  return {
-    name: "pwa-stub",
-    resolveId(source) {
-      if (source === id) return resolved;
-    },
-    load(loadedId) {
-      if (loadedId === resolved) return "export function registerSW() { return () => {}; }";
-    },
-  };
-}
-
 /** Turns off the dev server's keep-alive timeout, for KEEP_IDLE_CONNECTIONS. */
 function keepIdleConnections(): Plugin {
   return {
@@ -310,51 +294,7 @@ export default defineConfig({
     appCssLayer(),
     bundleBudget(),
     cssLangSelectorGuard(),
-    !PWA_DISABLED
-      ? VitePWA({
-          injectRegister: false,
-          registerType: "prompt",
-          devOptions: { enabled: false },
-          manifest: false, // We use the static manifest.json in public/
-          workbox: {
-            importScripts: ["notification-events.js"],
-            // Intentionally exclude html so index.html is not precached and does not interfere with the PWA stale-version/update flow.
-            globPatterns: ["**/*.{js,css,json,png,svg,ico,woff2}"],
-            // The English strings file passed Workbox's 2 MiB default; it must stay precached, or the app has no
-            // text offline.
-            maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
-            navigateFallback: null,
-            // Keep the offline shell lean. Large decorative sprites and splash art are fetched on demand, and
-            // avatar renderers and their libraries load only where an avatar agent is used (features/avatars).
-            globIgnores: [
-              "**/sprites/**",
-              "logo.png",
-              "logo-splash.gif",
-              "**/{pngtuber,mesh-avatar,vrm}-renderer-*.js",
-              "**/vendor-three*.js",
-              "**/vendor-mesh-avatar*.js",
-            ],
-            navigateFallbackAllowlist: [],
-            runtimeCaching: [
-              {
-                urlPattern: ({ url }: { url: URL }) => url.pathname.startsWith("/api/"),
-                handler: "NetworkOnly",
-              },
-              // M16: a Mari pack downloads once, on first use, and works offline after that. Sprite URLs
-              // carry MARI_SPRITE_VERSION (mari-work-animations.ts), so replaced art is a new cache key.
-              {
-                urlPattern: ({ url }: { url: URL }) => url.pathname.startsWith("/sprites/mari/"),
-                handler: "CacheFirst",
-                options: {
-                  cacheName: "mari-sprites",
-                  // Every pack's sheets plus the old versions left after a sprite version bump.
-                  expiration: { maxEntries: 200, maxAgeSeconds: 2_592_000 },
-                },
-              },
-            ],
-          },
-        })
-      : pwaStub(),
+    listModules(),
     precompressAssets(),
     KEEP_IDLE_CONNECTIONS && keepIdleConnections(),
   ],

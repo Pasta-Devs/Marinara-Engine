@@ -18,11 +18,19 @@ import {
 } from "../generation/connection-resolution.js";
 import { createAsyncContext } from "../../platform/async-context.js";
 import {
+  mariCodeCwd,
+  mariCommandCwd,
+  readMariCommandFile,
+  readPackageVersion,
+  resolveMariCommandPath,
+  runGit,
+  runProcess,
+  type ProcessRunResult,
+} from "../../platform/mari-db-files.js";
+import {
   appendMariDbHistory,
   clearMariDbHistory,
   listPendingSidecarFiles,
-  mariCodeCwd,
-  mariCommandCwd,
   mariDbHistoryExists,
   mariDbJournalDir,
   mariDbStorageFolderName,
@@ -30,19 +38,14 @@ import {
   pendingSidecarFilePath,
   pendingSidecarPath,
   reactivatePendingSidecarFile,
-  readMariCommandFile,
   readMariDbHistory,
-  readPackageVersion,
   readPendingSidecarFile,
-  resolveMariCommandPath,
   retirePendingSidecar,
-  runGit,
-  runProcess,
   safeRm,
   writeMariDbJournal,
   writePendingSidecarFile,
-  type ProcessRunResult,
-} from "../../platform/mari-db-files.js";
+} from "../../platform/mari-journal-files.js";
+import { getHostCapabilities } from "../../platform/host.js";
 import { sha256Hex } from "../../utils/sha256.js";
 import { eq, inArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
@@ -320,6 +323,9 @@ type MariCliEnvelope = {
   sessionId?: string;
   // Set by Professor Mari's direct runtime (never by the HTTP route): checks a file path before mari images reads it.
   resolveReadPath?: (path: string) => string;
+  // Set by the same runtime: her run's Stop. mari images generate and edit (#11446), mari db transform and the wiki
+  // reads (#11456) watch it.
+  signal?: AbortSignal;
 };
 
 type MariAppDataActionEnvelope = Row & {
@@ -3852,7 +3858,7 @@ function buildMinimalCharacterData(
 
 export class MariDbService {
   private pending = new Map<string, PendingRecord>();
-  private pendingHydrated = false;
+  private pendingHydration: Promise<void> | null = null;
   private history: MariDbHistoryEntry[] = [];
   private writeQueue: Promise<unknown> = Promise.resolve();
   private characterFolderMutationQueue: Promise<void> = Promise.resolve();
@@ -3896,10 +3902,11 @@ export class MariDbService {
           sessionId,
           cwd: envelope.cwd,
           resolveReadPath: envelope.resolveReadPath,
+          signal: envelope.signal,
         });
       }
       if (group === "wiki" || group === "fandom") {
-        return await executeWikiCli(argv.slice(1), { command });
+        return await executeWikiCli(argv.slice(1), { command, signal: envelope.signal });
       }
       if (group === "character" || group === "characters") {
         return await this.executeCharactersCommand(argv.slice(1), { command, sessionId, cwd: envelope.cwd });
@@ -3928,7 +3935,12 @@ export class MariDbService {
         }
         return { ok: false, mode: "read", command, error: this.topLevelHelpText() };
       }
-      return await this.executeDbCommand(argv.slice(1), { command, sessionId, cwd: envelope.cwd });
+      return await this.executeDbCommand(argv.slice(1), {
+        command,
+        sessionId,
+        cwd: envelope.cwd,
+        signal: envelope.signal,
+      });
     } catch (err) {
       // A command that is off on this device (#11270) is no failure: its caller answers with the refusal.
       if (err instanceof NotAvailableOnDeviceError) throw err;
@@ -6200,6 +6212,11 @@ export class MariDbService {
           `Personal Extensions cannot request "${PERSONAL_EXTENSION_FULL_PAGE_CAPABILITY}"; only External Extensions can. Nothing was changed. Send "capabilities" without it and retry.`,
         );
     };
+    // A phone's own Engine starts no program, so a Server Extension saved there could never be approved or run.
+    const refuseServerRuntime = (runtime: "client" | "server") => {
+      if (runtime === "server" && !getHostCapabilities().childProcesses)
+        throw new NotAvailableOnDeviceError("Running an extension's server code");
+    };
 
     switch (sub) {
       case "list": {
@@ -6231,6 +6248,7 @@ export class MariDbService {
         );
         const parsed = createPersonalExtensionSchema.parse(data);
         const runtime = parsed.runtime === "server" ? "server" : "client";
+        refuseServerRuntime(runtime);
         const executable = {
           runtime,
           capabilities: runtime === "client" ? normalizePersonalExtensionCapabilities(parsed.capabilities) : [],
@@ -6298,6 +6316,7 @@ export class MariDbService {
           data.runtime === "server" || (data.runtime === undefined && existing.runtime === "server")
             ? "server"
             : "client";
+        refuseServerRuntime(runtime);
         const textOrFallback = (key: string, fallback: unknown) =>
           data[key] === null ? null : typeof data[key] === "string" ? data[key] : fallback;
         const parsed = createPersonalExtensionSchema.parse({
@@ -7244,8 +7263,8 @@ export class MariDbService {
     }
   }
 
-  getPendingApprovals(): MariDbPendingApproval[] {
-    this.ensurePendingHydrated();
+  async getPendingApprovals(): Promise<MariDbPendingApproval[]> {
+    await this.ensurePendingHydrated();
     return Array.from(this.pending.values()).map((record) => redactStoredSecretsDeep(this.pendingView(record)));
   }
 
@@ -7253,17 +7272,17 @@ export class MariDbService {
   // diffPreview only carries the parsed before/after; the render needs the raw rows (JSON columns as
   // strings) to feed the assembler. The client validates its diffPreview index against the tuple, so
   // this maps 1:1 to plan.changes[index] for the first PREVIEW_LIMIT changes.
-  getPendingChangeRaw(
+  async getPendingChangeRaw(
     id: string,
     index: number,
-  ): {
+  ): Promise<{
     table: string;
     id: string;
     action: MariDbRowChange["action"];
     beforeRaw: Row | null;
     afterRaw: Row | null;
-  } | null {
-    this.ensurePendingHydrated();
+  } | null> {
+    await this.ensurePendingHydrated();
     if (!Number.isInteger(index) || index < 0 || index >= PREVIEW_LIMIT) return null;
     const change = this.pending.get(id)?.plan.changes[index];
     if (!change) return null;
@@ -7304,7 +7323,7 @@ export class MariDbService {
     id: string,
     opts?: { enable?: boolean },
   ): Promise<{ approval: MariDbPendingApproval; history: MariDbHistoryEntry | null; completed: boolean } | null> {
-    this.ensurePendingHydrated();
+    await this.ensurePendingHydrated();
     const record = this.pending.get(id);
     if (!record) return null;
     const approval = this.pendingView(record);
@@ -7313,7 +7332,7 @@ export class MariDbService {
   }
 
   async keepAppliedReview(id: string, opts?: { enable?: boolean }): Promise<MariDbHistoryEntry | null> {
-    this.ensurePendingHydrated();
+    await this.ensurePendingHydrated();
     return this.withReviewLock(id, () => this.keepAppliedReviewLocked(id, opts));
   }
 
@@ -7360,7 +7379,7 @@ export class MariDbService {
    * stays pending, as Keep always leaves it.
    */
   async keepReviewsForChat(chatId: string): Promise<number> {
-    this.ensurePendingHydrated();
+    await this.ensurePendingHydrated();
     const owned = Array.from(this.pending.values()).filter(
       (record) => chatIdForMariSession(record.sessionId) === chatId,
     );
@@ -7382,7 +7401,7 @@ export class MariDbService {
     | { approval: MariDbPendingApproval; outcome: "state_changed"; error: string }
     | null
   > {
-    this.ensurePendingHydrated();
+    await this.ensurePendingHydrated();
     return this.withReviewLock(id, () => this.restoreAppliedReviewLocked(id));
   }
 
@@ -7396,7 +7415,7 @@ export class MariDbService {
     const record = this.pending.get(id);
     if (!record) return null;
     const approval = this.pendingView(record);
-    const retiredSidecar = retirePendingSidecar(id);
+    const retiredSidecar = await retirePendingSidecar(id);
     try {
       await this.restorePlan(record.plan);
     } catch (err) {
@@ -7462,7 +7481,7 @@ export class MariDbService {
     | { outcome: "invalid_selection"; error: string }
     | null
   > {
-    this.ensurePendingHydrated();
+    await this.ensurePendingHydrated();
     return this.withReviewLock(id, () => this.rejectRowsLocked(id, selections));
   }
 
@@ -7560,7 +7579,7 @@ export class MariDbService {
       summary: summaryForChanges(rejectedChanges),
     };
 
-    const retiredSidecar = retirePendingSidecar(id);
+    const retiredSidecar = await retirePendingSidecar(id);
     try {
       await this.restoreChanges(rejectedChanges);
     } catch (err) {
@@ -9730,7 +9749,7 @@ export class MariDbService {
 
   private async executeDbCommand(
     args: string[],
-    context: { command: string; sessionId: string; cwd?: string },
+    context: { command: string; sessionId: string; cwd?: string; signal?: AbortSignal },
   ): Promise<MariDbCommandResult> {
     const sub = args[0];
     const rest = args.slice(1);
@@ -9806,7 +9825,7 @@ export class MariDbService {
       case "delete":
       case "transform": {
         const request = await this.parseMutation(sub, parsed.positionals, parsed.flags, context.cwd);
-        return this.executeMutation(request, context.command, context.sessionId);
+        return this.executeMutation(request, context.command, context.sessionId, context.signal);
       }
       default:
         return { ok: false, mode: "read", command: context.command, error: this.helpText() };
@@ -9985,10 +10004,12 @@ export class MariDbService {
     request: ParsedMutationRequest,
     command: string,
     sessionId: string,
+    signal?: AbortSignal,
   ): Promise<MariDbCommandResult> {
     const planTimestamp = now();
     const storedCommand = commandForStorage(request, command);
-    const plan = await this.planMutation(request, storedCommand, planTimestamp);
+    const plan = await this.planMutation(request, storedCommand, planTimestamp, signal);
+    signal?.throwIfAborted();
     if (plan.validation.status === "blocked") {
       await this.recordHistory({ plan, command: storedCommand, sessionId, status: "blocked", journalPath: null });
       return {
@@ -10030,7 +10051,7 @@ export class MariDbService {
     try {
       await guardMariDecisionWrites(plan.changes);
       await this.captureDeletedLorebookEmbeddings(plan.changes);
-      const journalPath = await this.applyPlan(plan, sessionId);
+      const journalPath = await this.applyPlan(plan, signal, sessionId);
       const syncOutcomes = await this.syncAffectedCharacterBooks(plan.changes);
       const readBack = await this.buildReadBack(plan, syncOutcomes);
       const history = await this.recordHistory({
@@ -10052,8 +10073,8 @@ export class MariDbService {
         journalPath,
       };
     } catch (err) {
-      // A device that keeps no change journal (a phone, #11270) refuses every apply before it writes anything.
-      if (err instanceof NotAvailableOnDeviceError) throw err;
+      // Stopped before anything was saved, which is no failed apply.
+      if (signal?.aborted && err === signal.reason) throw err;
       logger.error(err, "[mari-db] apply failed");
       await this.recordHistory({ plan, command: storedCommand, sessionId, status: "failed", journalPath: null });
       return {
@@ -10072,6 +10093,7 @@ export class MariDbService {
     request: ParsedMutationRequest,
     command: string,
     timestamp: string = now(),
+    signal?: AbortSignal,
   ): Promise<Plan> {
     const issues: MariDbValidationIssue[] = [];
     const allocateId = createRequestIdAllocator(request);
@@ -10086,7 +10108,7 @@ export class MariDbService {
     else if (request.kind === "character-move-folder") changes = await this.planCharacterMoveFolder(request, timestamp);
     else if (request.kind === "preset-section-delete") changes = await this.planPresetSectionDelete(request, timestamp);
     else if (request.kind === "preset-group-delete") changes = await this.planPresetGroupDelete(request, timestamp);
-    else changes = await this.planTransform(request, timestamp, allocateId);
+    else changes = await this.planTransform(request, timestamp, allocateId, signal);
 
     // systemKey identifies Engine-owned presets. Apply this after every planner so raw writes and
     // transforms cannot bypass the structured preset-action boundary.
@@ -10836,6 +10858,7 @@ export class MariDbService {
     request: ParsedMutationRequest,
     timestamp: string,
     allocateId: () => string,
+    signal?: AbortSignal,
   ): Promise<PlanChange[]> {
     const cwd = mariCommandCwd(request.cwd);
     const scriptPath = resolveMariCommandPath(cwd, String(request.scriptPath));
@@ -10860,6 +10883,7 @@ export class MariDbService {
         rows: allRaw.get(table) ?? [],
         jsonColumns: [...(JSON_COLUMNS[table] ?? [])],
       })),
+      signal,
     });
     const resultsByTable = new Map(sandboxResults.map((result) => [result.table, result.results]));
     const changes: PlanChange[] = [];
@@ -11270,49 +11294,59 @@ export class MariDbService {
     return validationFromIssues(issues);
   }
 
-  private async applyPlan(plan: Plan, sessionId?: string): Promise<string> {
+  private async applyPlan(plan: Plan, signal?: AbortSignal, sessionId?: string): Promise<string> {
     const operationId = newId();
     const versionedCharacters = new Set<string>();
     const journalPath = await this.writeJournal(operationId, plan);
+    const endIfStopped = () => {
+      if (!signal?.aborted) return;
+      safeRm(journalPath);
+      throw signal.reason;
+    };
     const homeWidgetChange = singleHomeWidgetCatalogChange(plan);
-    if (homeWidgetChange) {
-      const before = homeWidgetCatalogFromPlanRow(homeWidgetChange.beforeRaw);
-      const after = homeWidgetCatalogFromPlanRow(homeWidgetChange.afterRaw);
-      await replaceHomeWidgetCatalog(this.db, before.revision, after.widgets);
-    } else {
-      await this.db.transaction(async (tx) => {
-        const characterStorage = createCharactersStorage(tx as unknown as DB);
-        for (const change of plan.changes) {
-          if (!change.apply) continue;
-          const meta = getMeta(change.table);
-          const pk = getPrimary(meta);
-          if (
-            (change.action === "update" || change.action === "replace") &&
-            change.table === "characters" &&
-            !versionedCharacters.has(change.id) &&
-            (!sessionId || mariEditNeedsVersion(sessionId, change.id))
-          ) {
-            // One Version per Mari edit: the card as it was before her first save in this run.
-            versionedCharacters.add(change.id);
-            await characterStorage.createVersionSnapshot(change.id, {
-              source: "professor-mari-workspace",
-              reason: plan.reason ?? "Professor Mari database change",
-            });
-          }
-          if (change.action === "insert") {
-            await tx.insert(meta.table as any).values(knownColumnPatch(meta, change.afterRaw ?? {}));
-          } else if (change.action === "update" || change.action === "replace") {
-            await tx
-              .update(meta.table as any)
-              .set(knownColumnPatch(meta, change.afterRaw ?? {}))
-              .where(eq(meta.byKey.get(pk)!.column as any, change.id));
-          } else if (change.action === "delete") {
-            await tx.delete(meta.table as any).where(eq(meta.byKey.get(pk)!.column as any, change.id));
-          }
+    // Before the save is asked for, since storage that is closing refuses it, which would read as a failed change.
+    endIfStopped();
+    await this.db.transaction(async (tx) => {
+      // The last moment for Stop. A save first waits for one that is open and for a write to disk; this one has its turn
+      // now, and from here on the plan's rows are saved together (#11456).
+      endIfStopped();
+      if (homeWidgetChange) {
+        const before = homeWidgetCatalogFromPlanRow(homeWidgetChange.beforeRaw);
+        const after = homeWidgetCatalogFromPlanRow(homeWidgetChange.afterRaw);
+        await replaceHomeWidgetCatalog(tx as unknown as DB, before.revision, after.widgets);
+        return;
+      }
+      const characterStorage = createCharactersStorage(tx as unknown as DB);
+      for (const change of plan.changes) {
+        if (!change.apply) continue;
+        const meta = getMeta(change.table);
+        const pk = getPrimary(meta);
+        if (
+          (change.action === "update" || change.action === "replace") &&
+          change.table === "characters" &&
+          !versionedCharacters.has(change.id) &&
+          (!sessionId || mariEditNeedsVersion(sessionId, change.id))
+        ) {
+          // One Version per Mari edit: the card as it was before her first save in this run.
+          versionedCharacters.add(change.id);
+          await characterStorage.createVersionSnapshot(change.id, {
+            source: "professor-mari-workspace",
+            reason: plan.reason ?? "Professor Mari database change",
+          });
         }
-      });
-      if (sessionId) markMariEditVersioned(sessionId, versionedCharacters);
-    }
+        if (change.action === "insert") {
+          await tx.insert(meta.table as any).values(knownColumnPatch(meta, change.afterRaw ?? {}));
+        } else if (change.action === "update" || change.action === "replace") {
+          await tx
+            .update(meta.table as any)
+            .set(knownColumnPatch(meta, change.afterRaw ?? {}))
+            .where(eq(meta.byKey.get(pk)!.column as any, change.id));
+        } else if (change.action === "delete") {
+          await tx.delete(meta.table as any).where(eq(meta.byKey.get(pk)!.column as any, change.id));
+        }
+      }
+    });
+    if (sessionId) markMariEditVersioned(sessionId, versionedCharacters);
     const validation = await this.validateStoredRows(
       [...new Set(plan.changes.map((change) => change.table))],
       plan.changes,
@@ -11485,7 +11519,7 @@ export class MariDbService {
     journalPath: string | null,
     historyId: string | null,
   ): Promise<MariDbPendingApproval> {
-    this.ensurePendingHydrated();
+    await this.ensurePendingHydrated();
     const id = newId();
     const requestedAt = now();
     // #4813: the undo card is persisted (writePendingSidecar) and no longer self-evicts on a
@@ -11541,7 +11575,7 @@ export class MariDbService {
   private async reactivatePendingSidecar(record: PendingRecord, retiredPath: string | null): Promise<void> {
     if (!retiredPath) return;
     try {
-      reactivatePendingSidecarFile(retiredPath, record.id);
+      await reactivatePendingSidecarFile(retiredPath, record.id);
     } catch (renameErr) {
       logger.warn(renameErr, "[mari-db] failed to reactivate pending review %s by rename", record.id);
       try {
@@ -11560,17 +11594,20 @@ export class MariDbService {
   }
 
   private async deletePendingSidecar(id: string): Promise<void> {
-    const retiredPath = retirePendingSidecar(id);
+    const retiredPath = await retirePendingSidecar(id);
     this.discardRetiredPendingSidecar(retiredPath);
   }
 
   // Load persisted pending reviews on first access so a Keep/Restore card survives a restart.
   // Prune anything past its retention deadline and keep only the newest PENDING_REVIEW_LIMIT.
-  // This runs synchronously on the getPendingApprovals hot path, so it must NEVER throw: one
-  // unreadable or undeletable file must not 500 the approvals endpoint or wipe the loaded set.
-  private ensurePendingHydrated(): void {
-    if (this.pendingHydrated) return;
-    this.pendingHydrated = true;
+  // Every caller waits for the one load, so no review is made or resolved while the files are read (asynchronously:
+  // a phone has no file's bytes at hand, #11270). It runs on the getPendingApprovals hot path, so it must NEVER
+  // reject: one unreadable or undeletable file must not 500 the approvals endpoint or wipe the loaded set.
+  private ensurePendingHydrated(): Promise<void> {
+    return (this.pendingHydration ??= this.hydratePending());
+  }
+
+  private async hydratePending(): Promise<void> {
     try {
       const entries = listPendingSidecarFiles();
       if (!entries) return;
@@ -11585,8 +11622,16 @@ export class MariDbService {
       for (const file of entries) {
         if (!file.endsWith(".json")) continue;
         const path = pendingSidecarFilePath(file);
+        let text: string;
         try {
-          const record = JSON.parse(readPendingSidecarFile(path)) as PendingRecord;
+          text = await readPendingSidecarFile(path);
+        } catch (err) {
+          // Storage that did not give the file says nothing about the undo in it: the next start tries again.
+          logger.warn(err, "[mari-db] could not read pending review %s; keeping its file", file);
+          continue;
+        }
+        try {
+          const record = JSON.parse(text) as PendingRecord;
           const expiresMs = Date.parse(record?.expiresAt ?? "");
           const requestedMs = Date.parse(record?.requestedAt ?? "");
           // Reject anything that isn't a well-formed, filename-bound, unexpired review with a usable
@@ -11623,7 +11668,7 @@ export class MariDbService {
       for (const record of loaded) {
         if (!onlyEditsBuiltInMariCard(record)) continue;
         try {
-          const retiredPath = retirePendingSidecar(record.id);
+          const retiredPath = await retirePendingSidecar(record.id);
           this.pending.delete(record.id);
           this.discardRetiredPendingSidecar(retiredPath);
           retiredBuiltIn += 1;
@@ -11639,7 +11684,7 @@ export class MariDbService {
       let dropped = 0;
       for (const record of remaining.slice(0, dropCount)) {
         try {
-          const retiredPath = retirePendingSidecar(record.id);
+          const retiredPath = await retirePendingSidecar(record.id);
           this.pending.delete(record.id);
           this.discardRetiredPendingSidecar(retiredPath);
           dropped += 1;
@@ -11721,9 +11766,7 @@ export class MariDbService {
         await appendMariDbHistory(JSON.stringify(entry) + "\n");
       });
     await this.writeQueue.catch((err) => {
-      // A device that keeps no history (a phone, #11270) refuses the write: the entry goes, as it never was saved.
-      if (err instanceof NotAvailableOnDeviceError) this.history = this.history.filter((kept) => kept !== entry);
-      else logger.warn(err, "[mari-db] failed to write history");
+      logger.warn(err, "[mari-db] failed to write history");
     });
     return entry;
   }
@@ -12160,18 +12203,8 @@ export class MariDbService {
       "Use -- before positional arguments that match option names, with options first: mari db get --parsed -- characters --apply",
       "Transform scripts use an OS sandbox where supported; on other systems, reviewed local scripts remain available only with MARI_DB_ALLOW_UNSAFE_TRANSFORMS=true.",
       `Known tables: ${FILE_BACKED_TABLES.slice(0, 8).join(", ")} ... (${FILE_BACKED_TABLES.length})`,
-      ...this.journalHelpLine(),
+      `Journal directory: ${mariDbJournalDir()} (${mariDbStorageFolderName()})`,
     ].join("\n");
-  }
-
-  /** None on a device that keeps no change journal (a phone, #11270): help names only what is there. */
-  private journalHelpLine(): string[] {
-    try {
-      return [`Journal directory: ${mariDbJournalDir()} (${mariDbStorageFolderName()})`];
-    } catch (err) {
-      if (err instanceof NotAvailableOnDeviceError) return [];
-      throw err;
-    }
   }
 }
 

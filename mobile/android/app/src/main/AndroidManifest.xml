@@ -7,6 +7,12 @@
       which Android's resolver answers alike.
     -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!--
+      ACCESS_LOCAL_NETWORK: Android 17 and later only; earlier versions do not know it and never ask. Asked for the first
+      time the app connects to a device on the phone's own network, an Engine or a model on a computer at home, never at
+      install or at start-up. Without it Android 17 drops every packet to that network (LocalNetwork.java).
+    -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <!--
       RECORD_AUDIO: asked for only when the Engine's page (over https) asks for the microphone, never at install or at

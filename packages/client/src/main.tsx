@@ -13,15 +13,14 @@ import { App, AppRecoveryBoundary } from "./App";
 import { startKeepAlive } from "./lib/keep-alive";
 import { installCsrfFetchShim } from "./lib/csrf-fetch";
 import { registerPreloadErrorRecovery } from "./lib/browser-runtime";
-import { showAppUpdatePrompt } from "./lib/app-update-prompt";
 import { initializeLocalization } from "./localization/i18n";
 import { LocalizationProvider } from "./localization/LocalizationProvider";
 import { shownMariAppearancePack, useUIStore } from "./stores/ui.store";
 import { mariAssetUrls } from "./lib/mari-work-animations";
 import { queryClient } from "./lib/query-client";
 import { APP_VERSION } from "@marinara-engine/shared";
-import { formatRuntimeBuild, runningBuildIsServed } from "./lib/runtime-build";
-import { recordClientReload, registerClientRuntimeDiagnostics } from "./lib/client-runtime-diagnostics";
+import { formatRuntimeBuild } from "./lib/runtime-build";
+import { registerClientRuntimeDiagnostics } from "./lib/client-runtime-diagnostics";
 import { isIosWebKitBrowser } from "./lib/generation-stream-policy";
 import { installUiCheckHook } from "./lib/ui-check-hook";
 import { installBootOmnibarShortcut } from "./lib/omnibar-key-buffer";
@@ -31,8 +30,8 @@ import "@fontsource-variable/figtree";
 import "./styles/globals.css";
 import { prepareLiveRegion } from "./lib/live-announcer";
 import { installChatModalFlag } from "./lib/root-flags";
-import { TOUCH_ONLY_QUERY, matchesMediaQuery } from "./hooks/use-match-media";
-import { BUILD_COMMIT } from "./lib/build-flags";
+import { matchesMediaQuery } from "./hooks/use-match-media";
+import { BUILD_COMMIT, IS_DEV_BUILD, RUNS_ON_PHONE } from "./lib/build-flags";
 
 // Installed capability clients can outlive the Engine build that produced
 // them. Older Conversation-game bundles contain classic JSX output that reads
@@ -95,42 +94,13 @@ function scheduleAfterFirstLoad(callback: () => void) {
   window.addEventListener("load", schedule, { once: true });
 }
 
+/** public/sw.js, which shows message notifications where a page may not. Vite's dev server runs without it. */
 function registerServiceWorker() {
+  if (IS_DEV_BUILD || !("serviceWorker" in navigator)) return;
   scheduleAfterFirstLoad(() => {
-    void import("virtual:pwa-register")
-      .then(({ registerSW }) => {
-        const updateSW = registerSW({
-          immediate: true,
-          onNeedRefresh() {
-            // The page already runs what the server serves (loaded after a restart): the new worker
-            // takes over quietly, with nothing to refresh.
-            void runningBuildIsServed(APP_VERSION, formatRuntimeBuild(APP_VERSION, BUILD_COMMIT)).then((served) => {
-              if (served) {
-                void updateSW(false);
-                return;
-              }
-              showAppUpdatePrompt(() => {
-                recordClientReload("service-worker-update");
-                return updateSW(true);
-              });
-            });
-          },
-          onRegisteredSW(_swUrl: string, registration?: ServiceWorkerRegistration) {
-            if (!registration) {
-              return;
-            }
-
-            const isMobile = matchesMediaQuery(TOUCH_ONLY_QUERY);
-            const updateIntervalMs = isMobile ? 6 * 60 * 60_000 : 60 * 60_000;
-            window.setInterval(() => {
-              if (document.visibilityState === "visible") void registration.update();
-            }, updateIntervalMs);
-          },
-        });
-      })
-      .catch(() => {
-        // Service worker registration is a progressive enhancement.
-      });
+    navigator.serviceWorker.register("/sw.js").catch(() => {
+      // The app works without it.
+    });
   });
 }
 
@@ -175,8 +145,9 @@ async function renderApplication() {
     </React.StrictMode>,
   );
 
-  // The main window looks after the service worker and updates; the split view's second side does not.
-  if (!SPLIT_PANE) registerServiceWorker();
+  // The main window looks after the service worker; the split view's second side does not. The phone app leaves the
+  // worker out: a web view shows no notifications.
+  if (!SPLIT_PANE && !RUNS_ON_PHONE) registerServiceWorker();
 }
 
 void renderApplication();

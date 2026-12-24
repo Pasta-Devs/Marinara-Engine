@@ -6,6 +6,7 @@
 // and the next fetch finds out again.
 // ──────────────────────────────────────────────
 
+import { getHostCapabilities } from "../../platform/host.js";
 import { errorMessageWithCause } from "../../utils/error-cause.js";
 
 export type UnreachableReason = "not_found" | "refused" | "timeout" | "unreachable";
@@ -56,7 +57,11 @@ const UNREACHABLE_WORDS: Record<Exclude<UnreachableReason, "unreachable">, strin
   timeout: "The server did not answer in time",
   not_found: "The server's address was not found",
 };
-const FROM_SERVER_HINT = "The connection is made from the Marinara server; check that the server is reachable there.";
+/** Only the phone app cannot start programs: there the Engine runs on the phone, so no server is named. */
+const fromHint = () =>
+  getHostCapabilities().childProcesses
+    ? "The connection is made from the Marinara server; check that the server is reachable there."
+    : "The connection is made from this device; check that the server is reachable from it.";
 
 /**
  * A failed request in words, for a test the user reads: "The server refused the connection (ECONNREFUSED
@@ -66,13 +71,13 @@ export function connectionFailureMessage(error: unknown): string {
   const detail = errorMessageWithCause(error, "Unknown error");
   const reason = unreachableReasonOf(error);
   const network = /^fetch failed\b/i.test(detail);
-  if (reason === "unreachable") return network ? `${detail}. ${FROM_SERVER_HINT}` : detail;
+  if (reason === "unreachable") return network ? `${detail}. ${fromHint()}` : detail;
   const cause = detail
     .replace(/^fetch failed:?\s*/i, "")
     .replace(/^connect\s+/i, "")
     .trim();
   const lead = `${UNREACHABLE_WORDS[reason]}${cause ? ` (${cause})` : ""}.`;
-  return [lead, reason === "refused" ? "It may be off." : "", FROM_SERVER_HINT].filter(Boolean).join(" ");
+  return [lead, reason === "refused" ? "It may be off." : "", fromHint()].filter(Boolean).join(" ");
 }
 
 /** Notes a failed fetch. `first` is true for the first failure of a run, the one worth a warning in the log. */

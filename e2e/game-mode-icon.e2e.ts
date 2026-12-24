@@ -105,6 +105,34 @@ test("A persona keeps its Game Mode Icon in its stats", async ({ page, request }
   }
 });
 
+test("the card gallery shows the upload limit alongside the failed image count", async ({ page, request }) => {
+  const created = await request.post("/api/characters", { data: { data: { name: "Gallery owner" } } });
+  const { id } = await created.json();
+  try {
+    await prepareApp(page);
+    await page.goto("/");
+    await expect(page.getByRole("main", { name: "Main content" })).toBeVisible();
+    await page.evaluate(async (id) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openCharacterDetail(id, { initialTab: "gallery" });
+    }, id);
+    const error = "File exceeds the 250 MiB upload limit.";
+    await page.route(
+      `**/api/characters/${id}/gallery/upload`,
+      (route) => route.fulfill({ status: 413, json: { error } }),
+      { times: 1 },
+    );
+    const large = { name: "large.png", mimeType: "image/png", buffer: pixel };
+    const upload = page.getByRole("button", { name: "Upload Character Images" });
+    await chooseFiles(upload, [{ ...large, name: "small.png" }, large]);
+    const notice = page.locator("[data-sonner-toast]").filter({ hasText: "One image failed to upload." });
+    await expect(notice.getByText(error, { exact: true })).toBeVisible();
+    expect(await (await request.get(`/api/characters/${id}/gallery`)).json()).toHaveLength(1);
+  } finally {
+    await request.delete(`/api/characters/${id}`);
+  }
+});
+
 test("Gallery uploads refuse a file that is not the image it claims @desktop-only", async ({ request }) => {
   const character = (await (
     await request.post("/api/characters", { data: { data: { name: "Fake picture owner" } } })

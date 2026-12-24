@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, BookOpen, ExternalLink, FileText } from "lucide-react";
 import { SearchInput } from "../ui/SearchInput";
 import { Modal } from "../ui/Modal";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { cn } from "../../lib/utils";
 import { renderMarkdownBlocks, applyInlineMarkdown } from "../../lib/markdown";
 import {
@@ -15,7 +16,8 @@ import {
   useDocsSearch,
   type DocSummary,
   type DocContent,
-  type DocsIndex } from "../../hooks/use-docs";
+  type DocsIndex,
+} from "../../hooks/use-docs";
 import { usePackageDocumentation } from "../../hooks/use-capability-packages";
 import { GuideCardMount } from "../docs/GuideCard";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -937,7 +939,7 @@ export function DocsViewerModal({
               ))
             )}
           </div>
-          {index && !packageId ? (
+          {index && !packageId && !RUNS_ON_PHONE ? (
             <div className="mt-2 shrink-0 border-t border-[var(--border)]/60 pt-2">
               <p className="text-[0.625rem] text-[var(--muted-foreground)]/70">
                 {localizeUi("ui.modals.docsviewermodal.alsoOnDiskAt")}

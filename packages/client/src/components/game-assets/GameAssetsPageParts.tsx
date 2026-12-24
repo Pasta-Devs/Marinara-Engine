@@ -51,7 +51,8 @@ export function GameAssetsPageHead({
   onNew: (kind: NewKind) => void;
   onRescan: () => void;
   rescanning: boolean;
-  onOpenFolder: () => void;
+  /** Not given on a phone, which has no file manager to open. */
+  onOpenFolder?: () => void;
   /** Runs a navigation away from the page, first asking about an open file's unsaved edits. */
   guardLeave?: (go: () => void) => void;
 }) {
@@ -130,7 +131,7 @@ export function GameAssetsPageHead({
           <RefreshCw size={14} aria-hidden="true" className={cn(rescanning && "animate-spin")} />
           {mobile ? null : t("library.gameAssets.rescan")}
         </button>
-        {canOpenFolder ? (
+        {canOpenFolder && onOpenFolder ? (
           <button
             type="button"
             className={cn("ov-btn", mobile && "ov-btn--icon")}

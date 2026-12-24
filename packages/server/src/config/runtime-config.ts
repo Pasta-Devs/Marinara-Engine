@@ -17,6 +17,7 @@ export {
   detectSteamOs,
   getEnvFilePath,
   getMonorepoRoot,
+  isAppWindowSecret,
   loadMultiplayerTlsOptions,
   loadTlsOptions,
   reloadRuntimeEnv,
@@ -230,12 +231,14 @@ export function getServerProtocol() {
   return getTlsFilePaths() ? "https" : "http";
 }
 
+/** The data folder this server started with: a reload of the .env leaves it and the store's folder alone (START_KEYS). */
 export function getDataDir() {
   const raw = normalizeEnvValue(process.env.DATA_DIR);
   if (raw) return resolveFromServerRoot(raw);
   return DEFAULT_DATA_DIR;
 }
 
+/** The folder of the open store, or of the one a start will open. */
 export function getFileStorageDir() {
   const raw = normalizeEnvValue(process.env.FILE_STORAGE_DIR ?? process.env.MARINARA_FILE_STORAGE_DIR);
   if (raw) return resolveFromServerRoot(raw);

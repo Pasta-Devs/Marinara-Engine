@@ -1,13 +1,17 @@
 // #9329: Professor Mari's `mari images` command. The images it makes must load from the URL it hands her (they have no
 // gallery row, only a manifest entry), and her prompt goes to the image model as written unless she asks for a style
 // profile, in which case the result shows what the profile added.
+//
+// #11446: Stop cancels the picture she is making: the request to the provider ends and no preview is saved. A picture
+// that was already saved stays. Two changes of the preview list at once both reach the manifest.
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { createServer, type ServerResponse } from "node:http";
 import { createRequire } from "node:module";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { runNamedCases } from "../fixtures/named-cases.js";
 
 const root = mkdtempSync(join(tmpdir(), "marinara-mari-images-cli-"));
 const originalEnv = { DATA_DIR: process.env.DATA_DIR, FILE_STORAGE_DIR: process.env.FILE_STORAGE_DIR };
@@ -23,13 +27,19 @@ const PNG = Buffer.from(
 
 // A local AUTOMATIC1111 stand-in that records what Marinara sent it.
 const sent: Array<{ prompt?: string; negative_prompt?: string }> = [];
+// Set by a test that answers in its own time; otherwise every request is answered at once.
+let onImageRequest: ((answer: () => void, response: ServerResponse) => void) | null = null;
 const imageServer = createServer((request, response) => {
   let body = "";
   request.on("data", (chunk) => (body += chunk));
   request.on("end", () => {
     if (body) sent.push(JSON.parse(body) as { prompt?: string; negative_prompt?: string });
-    response.setHeader("content-type", "application/json");
-    response.end(JSON.stringify({ images: [PNG.toString("base64")] }));
+    const answer = () => {
+      response.setHeader("content-type", "application/json");
+      response.end(JSON.stringify({ images: [PNG.toString("base64")] }));
+    };
+    if (onImageRequest) onImageRequest(answer, response);
+    else answer();
   });
 });
 await new Promise<void>((resolve) => imageServer.listen(0, "127.0.0.1", resolve));
@@ -40,12 +50,13 @@ const Fastify = requireServer("fastify");
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { galleryRoutes } = await import("../../../packages/server/src/routes/gallery.routes.js");
 const { getMariDbService } = await import("../../../packages/server/src/services/mari-db/mari-db.service.js");
-const { MARI_SYSTEM_PROMPT } =
+const { MARI_SYSTEM_PROMPT, ProfessorMariWorkspaceService } =
   await import("../../../packages/server/src/services/professor-mari/workspace-agent.service.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAppSettingsStorage } =
   await import("../../../packages/server/src/services/storage/app-settings.storage.js");
+const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionSchema } = await import("../../../packages/shared/dist/index.js");
 
 const db = await getDB();
@@ -402,6 +413,167 @@ try {
   }
   assert.ok(examples >= 10, `found mari images examples in the handbooks (${examples})`);
   assert.deepEqual(undocumented, [], "handbook mari images examples use only documented subcommands and flags");
+
+  // 7. #11446: Stop, and two changes of the preview list at once. What is on disk is compared with what the manifest
+  // lists, so a preview that is only in one of them shows too.
+  const previews = () => {
+    const dir = join(root, "gallery", "mari-images");
+    const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")) as Array<{ id: string }>;
+    return { listed: manifest.map((asset) => asset.id), files: readdirSync(dir).sort() };
+  };
+
+  // One run of hers that makes a picture. `stop` is what POST /abort calls.
+  await createAppSettingsStorage(db).set("mari-runtime", "classic");
+  const chats = createChatsStorage(db);
+  const runPicture = async (prompt: string, onEvent: (event: { type: string }, stop: () => void) => void) => {
+    const chat = (await chats.create({ name: prompt, mode: "conversation", characterIds: [] } as never))!;
+    const service = new ProfessorMariWorkspaceService({ db } as never);
+    const stop = () => void service.abort();
+    let rounds = 0;
+    Object.assign(service, {
+      ensureMariCliShim: async () => {},
+      resolveConnection: async () => ({
+        id: "text",
+        name: "Text",
+        provider: "custom",
+        model: "test",
+        maxContext: 8192,
+      }),
+      resolvePermissionsMode: async () => ({ mode: "auto", defaultMode: "auto", source: "chat" }),
+      buildPromptMessages: async () => ({ messages: [{ role: "user", content: prompt }], manualApprovalArmed: false }),
+      baseChatOptions: () => ({ model: "test" }),
+      chatCompleteWorkspace: async () => {
+        rounds += 1;
+        const command = { name: "bash", arguments: { command: `mari images generate --prompt "${prompt}"` } };
+        const frame = rounds === 1 ? { say: "", commands: [command], stop: false } : { say: "Done.", stop: true };
+        return { content: JSON.stringify(frame), toolCalls: [], finishReason: "stop" };
+      },
+    });
+    const ended = service.prompt({ chatId: chat.id, text: prompt, onEvent: (event) => onEvent(event, stop) });
+    // Her saved reply, with the steps she took.
+    const reply = ended.then(async () => {
+      assert.equal(rounds, 1, "a stopped run asks the model for nothing more");
+      return (await chats.listMessages(chat.id)).find((message) => message.role === "assistant")!;
+    });
+    return { stop, reply };
+  };
+
+  await runNamedCases([
+    {
+      name: "Stop before the request: the provider is never asked",
+      run: async () => {
+        sent.length = 0;
+        for (const args of [
+          ["generate", "--prompt", "a heron"],
+          ["edit", "--prompt", "a heron", "--source", generated.asset.id],
+        ]) {
+          const result = await mari.executeCli({ argv: ["images", ...args], signal: AbortSignal.abort() });
+          assert.equal(result.ok, false, `${args[0]} after Stop makes no picture`);
+        }
+        assert.equal(sent.length, 0, "no request reaches the provider after Stop");
+      },
+    },
+    {
+      name: "Stop while the provider draws: its request is cancelled and no preview is saved",
+      run: async () => {
+        const before = previews();
+        sent.length = 0;
+        let giveUp: ReturnType<typeof setTimeout> | undefined;
+        const cancelled = new Promise<boolean>((resolve) => {
+          onImageRequest = (answer, response) => {
+            response.once("close", () => resolve(!response.writableEnded));
+            run.stop();
+            // Only a request that Stop does not cancel gets this far: its picture is then finished, as a provider would.
+            giveUp = setTimeout(answer, 5_000);
+          };
+        });
+        const run = await runPicture("a heron in the reeds", () => undefined);
+        const requestCancelled = await cancelled;
+        clearTimeout(giveUp);
+        const reply = await run.reply;
+        onImageRequest = null;
+        assert.equal(requestCancelled, true, "Stop cancels the request to the image provider");
+        assert.equal(sent.length, 1, "the picture is not asked for again");
+        assert.deepEqual(previews(), before, "a stopped picture is neither saved nor listed");
+        assert.match(reply.content, /cancelled/u, "her reply says the run was cancelled");
+        assert.doesNotMatch(JSON.stringify(reply), /api\/gallery\/file/u, "and names no picture");
+      },
+    },
+    {
+      name: "Stop after the provider answered and before the save: no preview is saved",
+      run: async () => {
+        const before = previews();
+        sent.length = 0;
+        // The request stops listening for Stop once it has the answer. That is the moment this presses it.
+        const stop = new AbortController();
+        const stopListening = stop.signal.removeEventListener.bind(stop.signal);
+        let answered = false;
+        stop.signal.removeEventListener = (...args: Parameters<typeof stopListening>) => {
+          stopListening(...args);
+          if (answered) stop.abort();
+        };
+        onImageRequest = (answer) => {
+          answered = true;
+          answer();
+        };
+        const result = await mari.executeCli({
+          argv: ["images", "generate", "--prompt", "a heron"],
+          signal: stop.signal,
+        });
+        onImageRequest = null;
+        assert.equal(sent.length, 1, "the provider answered this one");
+        assert.deepEqual(previews(), before, "a picture that arrives after Stop is neither saved nor listed");
+        assert.equal(stop.signal.aborted, true);
+        assert.equal(result.ok, false, JSON.stringify(result));
+      },
+    },
+    {
+      name: "Stop after the save: the picture stays, and her cancelled reply keeps the step that names it",
+      run: async () => {
+        const before = previews();
+        const run = await runPicture("a heron at dawn", (event, stop) => {
+          if (event.type === "tool_end") stop();
+        });
+        const reply = await run.reply;
+        const after = previews();
+        assert.equal(after.listed.length, before.listed.length + 1, "Stop deletes no saved picture");
+        const url = `/api/gallery/file/mari-images/mari-${after.listed[0]}.png`;
+        assert.equal((await app.inject(url)).statusCode, 200, "it still loads");
+        assert.match(reply.content, /cancelled/u);
+        assert.ok(JSON.stringify(reply.extra).includes(url), "her work steps name the saved picture");
+      },
+    },
+    {
+      name: "two changes of the preview list at once both reach the manifest",
+      run: async () => {
+        // Each connection has its own key, so their requests run side by side. Both are answered together.
+        const second = (await connections.create(
+          createConnectionSchema.parse({
+            name: "Second A1111",
+            provider: "image_generation",
+            baseUrl: imageBaseUrl,
+            imageService: "automatic1111",
+            apiKey: "another-account",
+          }),
+        ))!;
+        const waiting: Array<() => void> = [];
+        onImageRequest = (answer) => {
+          waiting.push(answer);
+          if (waiting.length === 2) for (const finish of waiting) finish();
+        };
+        const pair = (await Promise.all(
+          [connection.id, second.id].map((id) => images("generate", "--connection", id, "--prompt", "two herons")),
+        )) as Generated[];
+        onImageRequest = null;
+        const ids = pair.map((made) => String(made.asset.id));
+        const listed = () => ids.filter((id) => previews().listed.includes(id));
+        assert.deepEqual(listed(), ids, "both pictures saved at once are listed");
+        for (const made of pair) assert.equal((await app.inject(made.asset.url)).statusCode, 200, "and both load");
+        await Promise.all(ids.map((id) => images("delete", "--target", "asset", "--asset", id, "--apply")));
+        assert.deepEqual(listed(), [], "both previews deleted at once leave the list");
+      },
+    },
+  ]);
 
   console.log("mari images CLI regression passed.");
 } finally {

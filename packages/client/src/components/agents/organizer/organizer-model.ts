@@ -5,7 +5,7 @@ import {
   type InstalledCapabilityPackage,
   type StampedCapabilityCatalogPackage,
 } from "@marinara-engine/shared";
-import { isAppCapabilityPackage } from "../../../hooks/use-capability-packages";
+import { isAppCapabilityPackage, packageRunsHere } from "../../../hooks/use-capability-packages";
 import { capabilityPackageAssetUrl } from "../../../lib/capability-package-assets";
 
 export type OrganizerEntry = StampedCapabilityCatalogPackage;
@@ -93,6 +93,8 @@ export function iconOf(entry: OrganizerEntry, installed?: InstalledCapabilityPac
 
 /** Why an installed package needs a look (may be empty), or null when it runs fine. */
 export function checkReasonOf(installed?: InstalledCapabilityPackage): string | null {
+  // Off on this phone, which its row says; there is nothing to check.
+  if (installed && !packageRunsHere(installed)) return null;
   // Start errors are runtime text for developers; readiness errors are written for users.
   if (installed?.status === "error") return "";
   if (installed?.readiness === "error") return installed.readinessError ?? "";
@@ -100,8 +102,27 @@ export function checkReasonOf(installed?: InstalledCapabilityPackage): string | 
 }
 
 export function hasUpdate(entry: OrganizerEntry, installed?: InstalledCapabilityPackage): boolean {
-  return Boolean(installed && compareCapabilityPackageVersions(entry.manifest.version, installed.version) > 0);
+  return Boolean(
+    installed &&
+    packageRunsHere(entry) &&
+    compareCapabilityPackageVersions(entry.manifest.version, installed.version) > 0,
+  );
 }
+
+/** Why a package is off on this phone, as a localization key, or null where it runs: always null on a computer.
+ *  Read from the installed version, else from the one the catalog would install. */
+export function offReasonKey(entry: OrganizerEntry, installed?: InstalledCapabilityPackage): string | null {
+  if (packageRunsHere(installed ?? entry)) return null;
+  return hasUpdate(entry, installed)
+    ? "ui.agents.organizer.phoneVersionInUpdate"
+    : "ui.agents.organizer.noPhoneVersion";
+}
+
+/** The same order, with the entries this phone cannot run last. */
+export const runnableFirst = <Entry extends OrganizerEntry>(entries: readonly Entry[]): Entry[] => [
+  ...entries.filter(packageRunsHere),
+  ...entries.filter((entry) => !packageRunsHere(entry)),
+];
 
 /** Featured order from the store; packages without one never appear on the Featured row. */
 export function featuredEntries(entries: readonly OrganizerEntry[]): OrganizerEntry[] {

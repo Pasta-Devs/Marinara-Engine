@@ -53,7 +53,7 @@ To check it without a phone, open a 874×402 touch viewport and set both variabl
 
 ## How it was diagnosed
 
-The stripe was traced by coloring each layer and reopening the app. Inject the diagnostic styles into `packages/client/dist/index.html`, inside its inline `<style>` block. That file is not cached by the service worker and is always served fresh. Changes show on the next reopen with no cache clear.
+The stripe was traced by coloring each layer and reopening the app. Inject the diagnostic styles into `packages/client/dist/index.html`, inside its inline `<style>` block. The browser asks the server for that file every time. Changes show on the next reopen with no cache clear.
 
 ```
 html, body { background-color: #ff0000 !important; }
@@ -75,7 +75,7 @@ Check 1. Confirm `apple-mobile-web-app-status-bar-style` is still `black` in `pa
 
 Check 2. Confirm the AppShell className in `packages/client/src/components/layout/AppShell.tsx` still reads `mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden`. Do not combine `inset-0` with `h-screen`, `h-dvh`, or `max-h-screen`. That over-constrains the fixed shell and lets the mobile keyboard push the UI around.
 
-Check 3. Run the color diagnostic above to see which layer paints the chin. Force-kill and reopen the app. No cache clear is needed, because `dist/index.html` is not precached.
+Check 3. Run the color diagnostic above to see which layer paints the chin. Force-kill and reopen the app. No cache clear is needed, because the browser asks for `dist/index.html` every time.
 
 - Chin red with a blue shell elsewhere means the shell box does not reach the bottom. Confirm the status bar style is `black`.
 - Chin still red with a blue shell means the shell is not covering. Confirm `fixed inset-0` is intact.
@@ -97,9 +97,9 @@ The server serves the built client from `packages/client/dist`, so any source ch
 pnpm build:client
 ```
 
-Then clear site data on the device and reopen the PWA. On the phone open **Settings**, then **Safari**, then **Advanced**, then **Website Data**. The service worker caches JS and CSS by content hash, so a changed hash needs a site-data clear to load the new chunks.
+Then force-kill the PWA and reopen it. The new `index.html` names the new JS and CSS files, so no site-data clear is needed.
 
-`dist/index.html` is not cached by the service worker and is always served fresh. Use it for quick diagnostic style injections without a full rebuild.
+The browser asks for `dist/index.html` every time. Use it for quick diagnostic style injections without a full rebuild.
 
 ## Key facts
 

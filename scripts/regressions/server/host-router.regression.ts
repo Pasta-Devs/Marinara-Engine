@@ -10,6 +10,7 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
+import { multipartReaderCases } from "../fixtures/multipart-reader-cases.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
@@ -1498,11 +1499,11 @@ async function slowReaderCases() {
     written += Buffer.byteLength(chunk as string);
     return write.call(this, chunk, ...rest);
   };
-  const within = async (what: string, condition: () => boolean | Promise<boolean>) => {
+  const within = async (what: string, condition: () => boolean | Promise<boolean>, everyMs = 20) => {
     const deadline = Date.now() + 15_000;
     while (!(await condition())) {
       assert.ok(Date.now() < deadline, `${what} within 15 s`);
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await new Promise((resolve) => setTimeout(resolve, everyMs));
     }
   };
   try {
@@ -1528,7 +1529,9 @@ async function slowReaderCases() {
         const leaving = new AbortController();
         const request = {
           method: "POST",
-          headers: JSON_BODY,
+          // A connection of its own: Linux lets one that has carried a fast reply hold tens of megabytes of the next
+          // one, and the Engine reads no more than 50 MiB of a provider's reply. It then ended the flood itself.
+          headers: { ...JSON_BODY, connection: "close" },
           body: JSON.stringify(
             route === "/api/generate/raw"
               ? { connectionId: connection.id, messages: [{ role: "user", content: FLOOD }], streaming: true }
@@ -1567,7 +1570,13 @@ async function slowReaderCases() {
         flood.enough = ending !== "stops";
         const floodText = () => Array.from({ length: flood.pieces }, (_, piece) => floodPiece(piece)).join("");
 
-        const idle = async () => (await ask("GET", `/api/generate/status/${chat.id}`)).active === false;
+        // Asked twice a second: the generate routes answer 60 requests a minute, and every case here shares them.
+        const runEnds = () =>
+          within(
+            `${label}: the run ends`,
+            async () => (await ask("GET", `/api/generate/status/${chat.id}`)).active === false,
+            500,
+          );
         if (ending === "reads on") {
           while (await take());
           const events = text
@@ -1579,14 +1588,14 @@ async function slowReaderCases() {
           assert.equal(events.at(-1).type, "done", label);
         } else if (ending === "stops") {
           assert.equal((await ask("POST", "/api/generate/abort", { chatId: chat.id })).aborted, true, label);
-          await within(`${label}: the run ends`, idle);
+          await runEnds();
           await within(`${label}: the provider is let go`, () => flood.ended !== "");
           assert.equal(flood.ended, "cut off", label);
           while (await take());
         } else {
           // A client that goes away is not a Stop: the reply is finished and saved for it.
           leaving.abort();
-          await within(`${label}: the run ends`, idle);
+          await runEnds();
           assert.equal(flood.ended, "finished", label);
           const reply = (await ask("GET", `/api/chats/${chat.id}/messages`)).at(-1);
           assert.ok(reply.content === floodText().trimEnd(), `${label}: the whole reply is saved`);
@@ -1731,6 +1740,14 @@ async function leavingDryRunCases() {
             await within(`${label}: the provider is let go`, () => endless.letGo === 1);
           }
           await within(`${label}: the run ends`, () => ended > 0);
+          // On Node the provider can be asked before the Engine hears that the client left. The Engine then takes that
+          // request back and ends the run, and the stand-in may read it only after that. A request of the test's own on
+          // a new connection is answered after it, so from here on `asked` counts all this run sent.
+          await new Promise((resolve, reject) => {
+            http
+              .get(provider.origin, { agent: false }, (answer) => answer.resume().on("end", resolve))
+              .on("error", reject);
+          });
           await within(`${label}: no request is left at the provider`, () => endless.letGo === endless.asked);
           assert.equal(await left, "left", label);
         }
@@ -1757,6 +1774,7 @@ const provider = await startFakeProvider((_request, response, body) => {
   );
 });
 
+const uploads = await multipartReaderCases({ Fastify, multipart, HostRouter });
 const cases = [
   {
     name: "probe routes answer alike with app.ts's error handler",
@@ -1896,6 +1914,7 @@ const cases = [
       await multipartCases(bare.fastify, bare.router);
     },
   },
+  ...uploads.cases,
   {
     name: "a stream arrives event by event and a client leaving mid-stream closes it",
     run: () => streamCases(bare.fastify, bare.router),
@@ -2033,6 +2052,7 @@ try {
     bare.router.close(),
     engineRouter.close(),
     provider.close(),
+    uploads.close(),
   ]);
   // Last: its onClose closes the database the router shares.
   await engineFastify.close();

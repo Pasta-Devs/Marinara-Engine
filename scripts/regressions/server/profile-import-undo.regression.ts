@@ -2,11 +2,15 @@
 // can't be saved, and "Undo Last Import" puts back only what the last import wrote. The Undo record
 // lives in the database and commits with the import, so it always describes the last finished import. Files a package
 // has since copied into package-data restore where the package reads them, and "Keep my current versions" checks there.
+// Undo and Delete Safety Copy act only on the copy the page showed, and never beside or behind a running import.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import syncFs from "node:fs";
 import fs from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
+import { setTimeout } from "node:timers/promises";
 
 const root = await fs.mkdtemp(join(tmpdir(), "marinara-profile-import-undo-"));
 process.env.DATA_DIR = root;
@@ -20,19 +24,57 @@ let freeBytes = 0;
 // Windows refuses to delete a file another program holds open; one case makes removing a copy fail.
 const originalRm = fs.rm;
 let copyBusy = false;
+// Set by the cases below: a file another program keeps locked, a file whose write the disk loses, a pause before files
+// are moved into place, and a disk that is full once the store has written one characters file.
+const originalOpen = fs.open;
+const originalReadFile = fs.readFile;
+const originalRename = fs.rename;
+let lockedFile: string | null = null;
+let lostFile: string | null = null;
+let beforeMove: (() => Promise<void>) | null = null;
+let diskFills = false;
+let diskFull = false;
 Object.assign(fs, {
+  open: async (path: string, ...rest: any[]) => {
+    if (lockedFile !== null && path === lockedFile) throw Object.assign(new Error("resource busy"), { code: "EBUSY" });
+    const file = await (originalOpen as any)(path, ...rest);
+    if (lostFile !== null && String(path).includes(lostFile)) {
+      file.sync = () => Promise.reject(Object.assign(new Error("i/o error"), { code: "EIO" }));
+    }
+    return file;
+  },
+  readFile: async (path: any, ...rest: any[]) => {
+    if (lockedFile !== null && path === lockedFile) throw Object.assign(new Error("resource busy"), { code: "EBUSY" });
+    return (originalReadFile as any)(path, ...rest);
+  },
+  rename: async (from: string, to: string) => {
+    if (beforeMove && from.includes(`${sep}staged${sep}`)) await beforeMove();
+    if (to.includes(`${sep}tables${sep}`)) {
+      if (diskFull) throw Object.assign(new Error("no space left on device"), { code: "ENOSPC" });
+      diskFull = diskFills && to.includes(`${sep}characters${sep}`);
+    }
+    return originalRename(from, to);
+  },
   statfs: async (path: string) => ({ ...(await originalStatfs(path)), bsize: 1, bavail: freeBytes }),
   rm: async (path: string, options?: Parameters<typeof originalRm>[1]) => {
-    if (copyBusy && /marinara-before-import-.*\.zip$/u.test(String(path))) {
+    if (path === lockedFile || (copyBusy && /marinara-before-import-.*\.zip(?:\.journal)?$/u.test(String(path)))) {
       throw Object.assign(new Error("resource busy"), { code: "EBUSY" });
     }
     return originalRm(path, options);
+  },
+});
+const originalStatSync = syncFs.statSync;
+Object.assign(syncFs, {
+  statSync: (path: string, ...rest: any[]) => {
+    if (path === lockedFile) throw Object.assign(new Error("i/o error"), { code: "EIO" });
+    return (originalStatSync as any)(path, ...rest);
   },
 });
 syncBuiltinESMExports();
 
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { backupRoutes } = await import("../../../packages/server/src/routes/backup.routes.js");
+const { clearStoppedImports } = await import("../../../packages/server/src/services/backup/safety-copies.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
@@ -55,8 +97,16 @@ const writeSource = (name: string, text: string) => fs.writeFile(join(sources, n
 const backupFiles = async () => (await fs.readdir(backups).catch(() => [] as string[])).sort();
 const undoRecord = async () => JSON.parse((await settings.get(UNDO_SETTING)) ?? "null");
 const undoOffer = async () => (await app.inject({ method: "GET", url: "/api/backup/import-profile/undo" })).json();
-const undo = () => app.inject({ method: "POST", url: "/api/backup/import-profile/undo" });
-const deleteCopy = () => app.inject({ method: "DELETE", url: "/api/backup/import-profile/undo" });
+const nothingToUndo = { available: false, running: false };
+const undoUrl = (copy: string | undefined) =>
+  `/api/backup/import-profile/undo${copy === undefined ? "" : `?copy=${encodeURIComponent(copy)}`}`;
+/** What the buttons send: the name of the copy the page shows. Two calls at once both read it before either runs. */
+const shownCopy = async (): Promise<string | undefined> => (await undoOffer()).copy;
+const undo = async () => app.inject({ method: "POST", url: undoUrl(await shownCopy()) });
+const deleteCopy = async () => {
+  const { copy, unfinished } = await undoOffer();
+  return app.inject({ method: "DELETE", url: `${undoUrl(copy)}${unfinished ? "&unfinished=true" : ""}` });
+};
 let lastPreview: any;
 /** `keep` is the "Keep my current versions, only add what's missing" switch. */
 const importProfile = async (profile: string, keep = false) => {
@@ -78,7 +128,7 @@ const importProfile = async (profile: string, keep = false) => {
 };
 
 try {
-  assert.deepEqual(await undoOffer(), { available: false });
+  assert.deepEqual(await undoOffer(), nothingToUndo);
   assert.equal((await undo()).statusCode, 404);
 
   // Last week's profile has Ada's old description and an old notes file. Since then both were
@@ -173,13 +223,13 @@ try {
   await setDescription(ada, "newer");
 
   // Undo works once: a second one would put the same rows back over anything edited since.
-  assert.deepEqual(await undoOffer(), { available: false });
+  assert.deepEqual(await undoOffer(), nothingToUndo);
   assert.equal(await undoRecord(), null, "the undo cleared the record");
   assert.deepEqual(await backupFiles(), [], "the used safety copy is removed");
   assert.equal((await undo()).statusCode, 404);
 
-  // If the used copy can't be removed, the undo still worked and says so. It isn't offered again,
-  // because its record is gone, but the leftover copy can still be deleted.
+  // If the used copy and its journal can't be removed, the undo still worked and says so. It isn't offered again,
+  // because its record is gone and the journal emptied, but the leftover copy can still be deleted.
   assert.equal((await importProfile(exported.body)).statusCode, 200);
   copyBusy = true;
   const undoneBusy = await undo();
@@ -188,6 +238,8 @@ try {
   assert.equal(await descriptionOf(ada), "newer", "the undo put the rows back");
   const leftover = await undoOffer();
   assert.equal(leftover.available, false, "an undo whose copy stays isn't offered again");
+  assert.equal(leftover.unfinished, false);
+  assert.equal((await backupFiles()).length, 2, "the copy and its journal both stayed");
   assert.ok(!Number.isNaN(Date.parse(leftover.savedAt)), "the leftover copy is still reported");
   assert.equal((await deleteCopy()).statusCode, 200);
   assert.deepEqual(await backupFiles(), [], "Delete removes the leftover copy");
@@ -207,14 +259,14 @@ try {
   assert.equal((await deleteCopy()).statusCode, 200);
   assert.deepEqual(await backupFiles(), [], "Delete removes every copy and half-written copy");
   assert.equal(await undoRecord(), null, "Delete removes the record");
-  assert.deepEqual(await undoOffer(), { available: false });
+  assert.deepEqual(await undoOffer(), nothingToUndo);
   assert.equal(await descriptionOf(ada), "old", "deleting the copies changed no data");
 
   // A tampered record can't point the next import's clean-up at a file outside backups/.
   const outside = join(root, "keep-me.txt");
   await fs.writeFile(outside, "keep");
   await settings.set(UNDO_SETTING, JSON.stringify({ copy: "../keep-me.txt", rows: {}, files: [] }));
-  assert.deepEqual(await undoOffer(), { available: false }, "a malformed record offers nothing");
+  assert.deepEqual(await undoOffer(), nothingToUndo, "a malformed record offers nothing");
   assert.equal((await importProfile(exported.body)).statusCode, 200);
   assert.equal(
     await fs.readFile(outside, "utf8").catch(() => "deleted"),
@@ -227,9 +279,189 @@ try {
   // A record whose copy is gone offers nothing.
   assert.equal((await importProfile(exported.body)).statusCode, 200);
   await fs.rm(join(backups, (await backupFiles())[0]));
-  assert.deepEqual(await undoOffer(), { available: false });
+  assert.deepEqual(await undoOffer(), nothingToUndo);
   assert.equal((await undo()).statusCode, 404);
   assert.equal((await deleteCopy()).statusCode, 200);
+
+  // An original the safety copy can't read would be lost, so the import stops before it replaces anything and names it.
+  // "Keep my current versions" needs no copy and leaves the file alone.
+  await setDescription(ada, "mine");
+  await writeSource("notes.txt", "mine");
+  lockedFile = join(sources, "notes.txt");
+  const incomplete = await importProfile(exported.body);
+  const keptLocked = await importProfile(exported.body, true);
+  lockedFile = null;
+  assert.equal(incomplete.statusCode, 500, incomplete.body);
+  assert.match(incomplete.json().message, /Nothing was imported.*knowledge-sources\/notes\.txt/u);
+  assert.equal(keptLocked.statusCode, 200, keptLocked.body);
+  assert.equal(await descriptionOf(ada), "mine", "the refused import changed no rows");
+  assert.equal(await readSource("notes.txt"), "mine", "the file its copy left out is still there");
+  assert.deepEqual(await backupFiles(), [], "the refused import's copy is removed");
+
+  // A disk that fails while the copy or its journal is flushed may have neither after a power cut, so nothing is replaced.
+  for (const lost of [".zip.pending", ".zip.journal.tmp-"]) {
+    lostFile = lost;
+    const refused = await importProfile(exported.body);
+    lostFile = null;
+    assert.equal(refused.statusCode, 500, refused.body);
+    assert.match(refused.json().message, /Nothing was imported.*i\/o error/u);
+    assert.equal(await readSource("notes.txt"), "mine", `${lost} was not saved, so nothing was replaced`);
+    assert.deepEqual(await backupFiles(), []);
+  }
+
+  // The same file under another spelling is one file on macOS and Windows, and the copy has it: the import runs, and
+  // Undo puts the original back. On Linux it is a second file, and the first stays as it was.
+  const respelled = JSON.parse(exported.body);
+  for (const file of respelled.data.fileStorage.files) file.path = file.path.replace("notes.txt", "NOTES.TXT");
+  assert.equal((await importProfile(JSON.stringify(respelled))).statusCode, 200);
+  assert.equal(await readSource("NOTES.TXT"), "old");
+  assert.equal((await undo()).statusCode, 200);
+  assert.equal(await readSource("notes.txt"), "mine", "undo puts back a file the profile spells differently");
+  // The overhaul's Undo also removes the files the import added, so on Linux it is gone already.
+  await fs.rm(join(sources, "NOTES.TXT"), { force: true });
+  await writeSource("notes.txt", "mine");
+
+  // Undo and Delete Safety Copy pressed while an import runs are refused at once: neither takes the copy the import is
+  // about to record, and neither waits to act on that import afterwards.
+  assert.equal((await importProfile(exported.body)).statusCode, 200);
+  await setDescription(ada, "before the running import");
+  await writeSource("notes.txt", "before the running import");
+  const shownBefore = await shownCopy();
+  let letImportGoOn = () => {};
+  const importWaits = new Promise<void>((resolve) => {
+    beforeMove = () => {
+      beforeMove = null;
+      resolve();
+      return new Promise<void>((goOn) => (letImportGoOn = goOn));
+    };
+  });
+  const running = importProfile(exported.body);
+  await importWaits;
+  const shownDuring = await undoOffer();
+  const racing = [shownBefore, shownDuring.copy].flatMap((copy) => [
+    app.inject({ method: "DELETE", url: undoUrl(copy) }),
+    app.inject({ method: "POST", url: undoUrl(copy) }),
+  ]);
+  const answeredFirst = await Promise.race([
+    Promise.all(racing),
+    running.then(() => null),
+    setTimeout(5_000, null, { ref: false }),
+  ]);
+  letImportGoOn();
+  assert.equal((await running).statusCode, 200);
+  assert.ok(answeredFirst, "the refusals do not wait for the import");
+  for (const response of answeredFirst) {
+    assert.equal(response.statusCode, 409, response.body);
+    assert.equal(response.json().code, "PROFILE_IMPORT_RUNNING");
+    assert.equal(response.json().error, response.json().message, "an older tab shows the sentence too");
+  }
+  assert.equal(shownDuring.unfinished, false, "a running import is not one that did not finish");
+  assert.equal(shownDuring.running, true, "a page that lost its connection to the import keeps asking");
+  assert.equal(await descriptionOf(ada), "old", "no undo ran behind the import");
+  assert.equal((await undoOffer()).available, true, "the import's own copy is still there");
+
+  // A page still showing the copy from before that import can't undo it or delete its copy, and nor can a tab from
+  // before Undo and Delete named one.
+  for (const copy of [shownBefore, undefined]) {
+    for (const method of ["POST", "DELETE"] as const) {
+      const stale = await app.inject({ method, url: undoUrl(copy) });
+      assert.equal(stale.statusCode, 409, stale.body);
+      assert.equal(stale.json().code, "SAFETY_COPY_CHANGED");
+      assert.match(stale.json().error, copy ? /Check what the page says about it now/u : /Reload it/u);
+    }
+  }
+  assert.equal(await descriptionOf(ada), "old", "nothing was undone");
+  assert.equal((await backupFiles()).length, 1, "nothing was deleted");
+  assert.equal((await undo()).statusCode, 200, "the copy the page shows now still works");
+  assert.equal(await descriptionOf(ada), "before the running import");
+  assert.equal(await readSource("notes.txt"), "before the running import");
+
+  // The disk fills up while the store saves an import: some tables are written, and putting them back fails too. The
+  // copy stays and its Undo is offered, as it is after a stop.
+  diskFills = true;
+  const halfSaved = await importProfile(exported.body);
+  diskFills = false;
+  assert.equal(diskFull, true, "the disk filled up during the import");
+  diskFull = false;
+  assert.equal(halfSaved.statusCode, 500, halfSaved.body);
+  const offeredAfterFailure = await undoOffer();
+  assert.equal(offeredAfterFailure.available, true, "an import that failed halfway can be undone");
+  assert.equal(offeredAfterFailure.unfinished, true, "and says it did not finish");
+  await setDescription(ada, "half saved");
+  assert.equal((await undo()).statusCode, 200);
+  assert.equal(await descriptionOf(ada), "before the running import");
+  assert.equal(await readSource("notes.txt"), "before the running import");
+  assert.deepEqual(await undoOffer(), nothingToUndo);
+  assert.deepEqual(await backupFiles(), [], "no copy or journal is left");
+
+  // A stopped import's copy that never got its own name, because a power cut lost that rename and the next start could
+  // not repeat it. It holds the only originals, so the next import keeps it, also while its journal can't be read
+  // or checked. That check comes after the import is saved, so it must not fail the import and take its copy.
+  await setDescription(ada, "before the stop");
+  assert.equal((await importProfile(exported.body)).statusCode, 200);
+  const unnamed = (await undoOffer()).copy as string;
+  const unnamedJournal = join(backups, `${unnamed}.journal`);
+  await fs.writeFile(unnamedJournal, JSON.stringify(await undoRecord()));
+  await originalRename(join(backups, unnamed), join(backups, `${unnamed}.pending`));
+  await setDescription(ada, "after the stop");
+  lockedFile = unnamedJournal;
+  assert.equal((await importProfile(exported.body)).statusCode, 200);
+  lockedFile = null;
+  assert.equal((await undoOffer()).unfinished, false, "the import that finished comes first");
+  assert.equal((await undo()).statusCode, 200);
+  assert.equal(await descriptionOf(ada), "after the stop");
+  const offeredNext = await undoOffer();
+  assert.deepEqual([offeredNext.copy, offeredNext.unfinished], [unnamed, true], "then the one that was stopped");
+  assert.equal((await undo()).statusCode, 200);
+  assert.equal(await descriptionOf(ada), "before the stop");
+  assert.deepEqual(await backupFiles(), []);
+
+  // Delete Safety Copy keeps an older copy whose import never finished. That one is offered next, and a page that did
+  // not say what would be lost with it can't delete it.
+  assert.equal((await importProfile(exported.body)).statusCode, 200);
+  const neverFinished = (await shownCopy())!;
+  await fs.writeFile(join(backups, `${neverFinished}.journal`), JSON.stringify(await undoRecord()));
+  assert.equal((await importProfile(exported.body)).statusCode, 200);
+  assert.equal((await deleteCopy()).statusCode, 200);
+  assert.deepEqual(await backupFiles(), [neverFinished, `${neverFinished}.journal`]);
+  const notTold = await app.inject({ method: "DELETE", url: undoUrl(neverFinished) });
+  assert.equal(notTold.statusCode, 409, notTold.body);
+  assert.equal(notTold.json().code, "SAFETY_COPY_CHANGED");
+  assert.equal((await undoOffer()).unfinished, true);
+  assert.equal((await deleteCopy()).statusCode, 200);
+  assert.deepEqual(await backupFiles(), []);
+
+  // One leftover that can't be deleted at start does not keep the others. Staged files go, but not the originals beside
+  // them when no safety copy has those: a filesystem without fsync can lose the copy in a power cut.
+  const [stuck, next] = ["01", "02"].map((day) =>
+    join(backups, `marinara-before-import-2026-01-${day}T00-00-00-000Z-0a1b2c3d.zip.pending`),
+  ) as [string, string];
+  const stagedFolder = join(root, ".profile-import-staging-a1b2c3");
+  await fs.writeFile(stuck, "half");
+  await fs.writeFile(next, "half");
+  await fs.mkdir(join(stagedFolder, "staged"), { recursive: true });
+  const onlyOriginals = join(root, ".profile-import-staging-d4e5f6");
+  await fs.mkdir(join(onlyOriginals, "rollback"), { recursive: true });
+  lockedFile = stuck;
+  await clearStoppedImports(app.db);
+  lockedFile = null;
+  assert.deepEqual(await backupFiles(), [basename(stuck)]);
+  await assert.rejects(fs.stat(stagedFolder), "the staged files are gone too");
+  await fs.stat(onlyOriginals);
+  // The same when the Undo record can't be read.
+  const finishedCopy = stuck.replace(/\.pending$/u, "");
+  await fs.writeFile(finishedCopy, "a copy");
+  await fs.mkdir(join(stagedFolder, "staged"), { recursive: true });
+  const unreadable = () => {
+    throw new Error("the settings can't be read");
+  };
+  await clearStoppedImports({ select: unreadable, query: unreadable } as any);
+  await assert.rejects(fs.stat(stagedFolder), "staged files go when the Undo record can't be read");
+  await fs.stat(onlyOriginals);
+  await fs.rm(finishedCopy);
+  await fs.rm(onlyOriginals, { recursive: true });
+  await clearStoppedImports(app.db);
+  assert.deepEqual(await backupFiles(), []);
 
   // "Keep my current versions, only add what's missing": the full profile has Ada, notes.txt, Cy,
   // gone.txt and a chat with two messages. Since then Ada, notes.txt and the first message were
@@ -641,8 +873,404 @@ try {
   await fs.mkdir(join(root, "package-data", "records-only", ".marinara"), { recursive: true });
   assert.equal(dataFolderHasFiles(root, "package-data/records-only"), false, "a store's records folder is not content");
   releaseVault();
+
+  // Professor Mari's pictures (#11455). The Engine answers one only while gallery/mari-images/manifest.json names it, so
+  // that list comes along, joined with the list here: an import leaves the pictures this install has and adds its own.
+  const { findMariPreviewFile } = await import("../../../packages/server/src/services/mari-db/mari-images.service.js");
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+XxY4WQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  const mariFolder = join(root, "gallery", "mari-images");
+  const mariList = join(mariFolder, "manifest.json");
+  type Picture = { id: string; filename: string } & Record<string, unknown>;
+  const picture = (id: string, createdAt: string): Picture => ({
+    id,
+    filename: `mari-${id}.png`,
+    filePath: `mari-images/mari-${id}.png`,
+    url: `/api/gallery/file/mari-images/mari-${id}.png`,
+    prompt: `the prompt of ${id}`,
+    createdAt,
+  });
+  const listed = async (): Promise<Picture[]> => JSON.parse(await fs.readFile(mariList, "utf8"));
+  const idsOf = (pictures: Picture[]) => pictures.map((entry) => entry.id);
+  const addPictures = async (pictures: Picture[], list: Picture[]) => {
+    await fs.mkdir(mariFolder, { recursive: true });
+    for (const { filename } of pictures) await fs.writeFile(join(mariFolder, filename), png);
+    await fs.writeFile(mariList, JSON.stringify(list, null, 2));
+  };
+  /** This install's pictures of hers from here on: these files and the list `list`. */
+  const setPictures = async (pictures: Picture[], list = pictures) => {
+    await fs.rm(mariFolder, { recursive: true, force: true });
+    await addPictures(pictures, list);
+  };
+  /** The list holds exactly these, every one of them loads, and no other picture is in the folder. */
+  const assertPictures = async (expected: Picture[], message: string) => {
+    for (const { filename } of expected) {
+      assert.equal((await findMariPreviewFile(filename))?.filename, filename, `${message}: ${filename} loads`);
+    }
+    assert.deepEqual(await listed(), expected, message);
+    const files = (await fs.readdir(mariFolder)).filter((name) => name !== "manifest.json");
+    assert.deepEqual(files.sort(), expected.map((entry) => entry.filename).sort(), `${message}: the files`);
+  };
+  const early = picture("early", "2026-12-01T10:00:00.000Z");
+  const recent = picture("recent", "2026-12-03T10:00:00.000Z");
+  await setPictures([recent, early]);
+  const withPictures = await app.inject({ method: "GET", url: "/api/backup/export-profile" });
+  assert.equal(withPictures.statusCode, 200, withPictures.body);
+  await fs.rm(mariFolder, { recursive: true });
+  const ontoNone = await importProfile(withPictures.body);
+  assert.equal(ontoNone.statusCode, 200, ontoNone.body);
+  await assertPictures([recent, early], "an install without pictures of hers gets them with their prompts");
+
+  // This install has one of the two, one of its own, and an entry whose file is gone.
+  const mine = picture("mine", "2026-12-02T10:00:00.000Z");
+  const lost = picture("lost", "2026-12-02T09:00:00.000Z");
+  await setPictures([mine, early], [mine, lost, early]);
+  assert.equal((await importProfile(withPictures.body)).statusCode, 200);
+  await assertPictures([recent, mine, early], "both sides' pictures are listed, newest first");
+  // Before the undo she makes one more, and one the import replaced is deleted: the undo brings that one back and
+  // keeps hers, while the overhaul's Undo removes the one the import added, from the folder and the list.
+  const later = picture("later", "2026-12-04T10:00:00.000Z");
+  await fs.rm(join(mariFolder, early.filename));
+  await addPictures([later], [later, recent, mine]);
+  assert.equal((await undo()).statusCode, 200);
+  await assertPictures([later, mine, early], "every picture here is listed after an undo");
+
+  // "Keep my current versions" leaves the pictures here and adds the missing one, and its entry with it.
+  const mineEarly = { ...early, prompt: "this install's entry" };
+  await setPictures([mine, mineEarly]);
+  assert.equal((await importProfile(withPictures.body, true)).statusCode, 200);
+  await assertPictures([recent, mine, mineEarly], "a missing picture is added to the list here");
+  assert.equal((await importProfile(withPictures.body, true)).statusCode, 200);
+  assert.equal(lastPreview.imported.files, 0, "with none missing, the list isn't counted as missing either");
+
+  // An import before #11455 left the pictures without a list: the same profile again puts their entries back.
+  await setPictures([recent, early]);
+  await fs.rm(mariList);
+  assert.equal((await importProfile(withPictures.body, true)).statusCode, 200);
+  await assertPictures([recent, early], "pictures already here are listed again");
+
+  // The list keeps 200. An import keeps the newest; its undo puts back the ones it pushed out. With "Keep my current
+  // versions" there is no undo, so the ones here stay.
+  const ownList = Array.from({ length: 200 }, (_, index) =>
+    picture(`own-${index}`, new Date(Date.UTC(2026, 10, 1) - index * 1000).toISOString()),
+  );
+  await setPictures(ownList);
+  assert.equal((await importProfile(withPictures.body)).statusCode, 200);
+  assert.deepEqual(idsOf(await listed()), ["recent", "early", ...idsOf(ownList.slice(0, 198))]);
+  assert.equal((await undo()).statusCode, 200);
+  assert.deepEqual(await listed(), ownList, "undo puts the pushed-out pictures back");
+  await setPictures(ownList);
+  assert.equal((await importProfile(withPictures.body, true)).statusCode, 200);
+  assert.deepEqual(await listed(), ownList, "a kept list loses none of its pictures");
+
+  // A profile is someone else's input: the list takes only pictures that are there, by a plain file name, and an
+  // address that isn't the file's own is made again. A list that can't be read is skipped and stops nothing.
+  await fs.writeFile(join(root, "gallery", "outside.png"), png);
+  const foreign = [
+    { ...recent, url: "https://example.com/other.png", filePath: "../outside.png" },
+    { ...early, filename: "../outside.png" },
+    { ...early, filename: "manifest.json" },
+    { ...early, filename: "not-in-the-profile.png" },
+    { ...early, filename: 7 },
+  ];
+  const profileOfHers = (list: string) =>
+    profileWith({
+      "gallery/mari-images/manifest.json": list,
+      [`gallery/${recent.filePath}`]: png,
+    });
+  await fs.rm(mariFolder, { recursive: true });
+  assert.equal((await importProfile(profileOfHers(JSON.stringify(foreign)))).statusCode, 200);
+  await assertPictures([recent], "only the picture that is there is listed, at its own address");
+  await setPictures([mine]);
+  const unreadableList = await importProfile(profileOfHers("{broken"));
+  assert.equal(unreadableList.statusCode, 200, unreadableList.body);
+  assert.deepEqual(
+    unreadableList.json().warnings.map((warning: any) => [warning.type, warning.path]),
+    [["skipped_asset", "gallery/mari-images/manifest.json"]],
+  );
+  assert.deepEqual(await listed(), [mine], "the list here stays as it was");
+
+  // The Engine refuses a folder of hers that is a link, so nothing can join its list there. The import still finishes.
+  const linkedTo = join(root, "linked-pictures");
+  await fs.mkdir(linkedTo);
+  await fs.rm(mariFolder, { recursive: true });
+  await fs.symlink(linkedTo, mariFolder, "junction");
+  const throughLink = await importProfile(withPictures.body);
+  assert.equal(throughLink.statusCode, 200, throughLink.body);
+  await assert.rejects(fs.stat(join(linkedTo, "manifest.json")));
+  await fs.rm(mariFolder);
+
+  // What the Engine records about the background library's pictures (#11460): the scene each was painted from, its window
+  // stencil, and the gallery picture a set of weather versions belongs to. Each entry follows its picture.
+  const library = await import("../../../packages/server/src/services/game/game-asset-generation.js");
+  const SCENES = "backgrounds/scenes.json";
+  const LINKS = "backgrounds/gallery-links.json";
+  const MASKS = "backgrounds/weather-masks/masks.json";
+  const stencil = (name: string) => `backgrounds/weather-masks/${name}`;
+  const paint = (tag: string) => Buffer.concat([png, Buffer.from(tag)]);
+  const porch = "gallery/characters/card-1/porch.png";
+  const porchUrl = "/api/characters/card-1/gallery/file/porch.png";
+  const porchStem = `gallery-${createHash("sha256").update("characters/card-1/porch.png").digest("hex").slice(0, 12)}`;
+  type Files = Record<string, unknown>;
+  /** A picture as its bytes, an index as its JSON. */
+  const contentsOf = (files: Files) =>
+    Object.fromEntries(
+      Object.entries(files).map(([path, value]) => [
+        path,
+        typeof value === "string" || Buffer.isBuffer(value) ? value : JSON.stringify(value, null, 2),
+      ]),
+    );
+  const addFiles = async (files: Files) => {
+    for (const [path, contents] of Object.entries(contentsOf(files))) {
+      await fs.mkdir(dirname(join(root, path)), { recursive: true });
+      await fs.writeFile(join(root, path), contents);
+    }
+  };
+  /** This install's library and card gallery from here on: these files. */
+  const setLibrary = async (files: Files) => {
+    for (const folder of ["backgrounds", "gallery/characters"]) {
+      await fs.rm(join(root, folder), { recursive: true, force: true });
+    }
+    await addFiles(files);
+  };
+  const indexHere = async (path: string) => JSON.parse(await fs.readFile(join(root, path), "utf8"));
+  const sortedKeys = (index: unknown) => Object.entries(index as Files).sort(([a], [b]) => a.localeCompare(b));
+  const sorted = async (path: string) => sortedKeys(await indexHere(path));
+  /** The scene and the stencil's file name the Engine has for a background; "none" is a stencil turned off. */
+  const known = async (name: string) => {
+    const mask = await library.chatBackgroundWindowMaskPath(name);
+    const off = !mask && (await library.chatBackgroundWindowMaskKnown(name));
+    return [await library.chatBackgroundScenePrompt(name), mask ? basename(mask) : off ? "none" : null];
+  };
+  const theirs: Files = {
+    "backgrounds/inn.png": paint("their inn"),
+    "backgrounds/inn--wx-rain.png": paint("their inn in the rain"),
+    "backgrounds/cellar.png": paint("the cellar"),
+    "backgrounds/attic.png": paint("their attic"),
+    [`backgrounds/${porchStem}--wx-snow.png`]: paint("the porch in snow"),
+    [porch]: paint("the porch"),
+    [stencil("inn-1.png")]: paint("their inn's windows"),
+    [stencil(`${porchStem}.png`)]: paint("the porch's windows"),
+    [SCENES]: {
+      "inn.png": { prompt: "Their inn.", weather: "", time: "night" },
+      "inn--wx-rain.png": { prompt: "Their inn.", weather: "rain" },
+      "cellar.png": { prompt: "A cellar under a blood moon.", weather: "blood-moon" },
+      [`${porchStem}--wx-snow.png`]: { prompt: "The porch.", weather: "snow" },
+    },
+    [LINKS]: { [porchStem]: porchUrl },
+    [MASKS]: { "inn.png": "inn-1.png", "cellar.png": "none", [porchUrl]: `${porchStem}.png` },
+  };
+  await setLibrary(theirs);
+  const withLibrary = await app.inject({ method: "GET", url: "/api/backup/export-profile" });
+  assert.equal(withLibrary.statusCode, 200, withLibrary.body);
+  await setLibrary({});
+  const ontoEmpty = await importProfile(withLibrary.body);
+  assert.equal(ontoEmpty.statusCode, 200, ontoEmpty.body);
+  assert.deepEqual(await known("inn--wx-rain.png"), ["Their inn.", "inn-1.png"]);
+  assert.deepEqual(await known("cellar.png"), ["A cellar under a blood moon.", "none"]);
+  assert.deepEqual(await known(`${porchStem}--wx-snow.png`), ["The porch.", `${porchStem}.png`]);
+  assert.equal(await library.chatBackgroundPlainPicture(`${porchStem}--wx-snow.png`), porchUrl);
+  for (const index of [SCENES, LINKS, MASKS]) assert.deepEqual(await indexHere(index), theirs[index], index);
+  assert.deepEqual(
+    ontoEmpty.json().warnings.filter((warning: any) => warning.path?.startsWith("backgrounds/")),
+    [],
+  );
+
+  // An install with indexes of its own. An entry of the profile comes with its picture, the entry of a picture the
+  // import replaced with another one goes, and every other entry stays: the attic is another picture in the profile,
+  // which says nothing about it, and the cellar is the same picture on both.
+  const cellarHere = { prompt: "This install's cellar.", weather: "" };
+  const ours: Files = {
+    "backgrounds/inn.png": paint("my inn"),
+    "backgrounds/attic.png": paint("my attic"),
+    "backgrounds/cellar.png": theirs["backgrounds/cellar.png"],
+    "backgrounds/tower.png": paint("my tower"),
+    [stencil("inn-1.png")]: paint("my inn's windows"),
+    [stencil("attic-1.png")]: paint("my attic's windows"),
+    [stencil("tower-1.png")]: paint("my tower's windows"),
+    [SCENES]: {
+      "inn.png": { prompt: "My inn.", weather: "" },
+      "attic.png": { prompt: "My attic.", weather: "" },
+      "cellar.png": cellarHere,
+      "tower.png": { prompt: "My tower.", weather: "" },
+    },
+    [MASKS]: { "inn.png": "inn-1.png", "attic.png": "attic-1.png", "tower.png": "tower-1.png" },
+  };
+  await setLibrary(ours);
+  // Of the cellar, this profile has the picture and no scene.
+  const scenesWithoutCellar = { ...(theirs[SCENES] as Files) };
+  delete scenesWithoutCellar["cellar.png"];
+  const profileOfTheirs = (files: Files = {}) => profileWith(contentsOf({ ...theirs, ...files }));
+  // The tower's stencil is turned off while the import writes the stencils' index: that change waits for the import's.
+  let turnedOff: Promise<boolean> | undefined;
+  const renameHere = fs.rename;
+  Object.assign(fs, {
+    rename: async (from: string, to: string) => {
+      if (to === join(root, ...MASKS.split("/")) && !turnedOff) {
+        turnedOff = library.turnOffChatBackgroundWindowMask("tower.png");
+        await setTimeout(50);
+      }
+      return renameHere(from, to);
+    },
+  });
+  syncBuiltinESMExports();
+  assert.equal((await importProfile(profileOfTheirs({ [SCENES]: scenesWithoutCellar }))).statusCode, 200);
+  Object.assign(fs, { rename: renameHere });
+  syncBuiltinESMExports();
+  assert.equal(await turnedOff, true);
+  assert.deepEqual(await known("inn.png"), ["Their inn.", "inn-1.png"], "the profile's picture, with its entry");
+  assert.deepEqual(await known("attic.png"), ["", null], "nothing of the attic that was replaced");
+  assert.deepEqual(await known("cellar.png"), ["This install's cellar.", "none"]);
+  assert.deepEqual(await known("tower.png"), ["My tower.", "none"], "a change made meanwhile is kept");
+  // Undo puts back the pictures it replaced and what was known about them. A background made since stays. The
+  // ones the import added go, and what was known about them (the overhaul's Undo).
+  await addFiles({
+    "backgrounds/later.png": paint("later"),
+    [SCENES]: { ...(await indexHere(SCENES)), "later.png": { prompt: "Later.", weather: "" } },
+  });
+  assert.equal((await undo()).statusCode, 200);
+  assert.deepEqual(await known("inn.png"), ["My inn.", "inn-1.png"]);
+  assert.deepEqual(
+    await fs.readFile((await library.chatBackgroundWindowMaskPath("inn.png"))!),
+    ours[stencil("inn-1.png")],
+  );
+  assert.deepEqual(await known("attic.png"), ["My attic.", "attic-1.png"]);
+  assert.deepEqual(await known("cellar.png"), ["This install's cellar.", "none"]);
+  assert.deepEqual(await known("tower.png"), ["My tower.", "none"]);
+  assert.deepEqual(await known("later.png"), ["Later.", null]);
+  assert.deepEqual(await known(`${porchStem}--wx-snow.png`), ["", null]);
+
+  // Without an index here before the import, the undo leaves nothing about the picture it puts back.
+  await setLibrary({ "backgrounds/inn.png": paint("my inn") });
+  assert.equal((await importProfile(profileOfTheirs())).statusCode, 200);
+  assert.deepEqual(await known("inn.png"), ["Their inn.", "inn-1.png"]);
+  assert.equal((await undo()).statusCode, 200);
+  assert.deepEqual(await known("inn.png"), ["", null]);
+  assert.deepEqual(await known("cellar.png"), ["", null]);
+
+  // A profile without the indexes says nothing about its pictures: the entry of a replaced one goes, and an undo brings
+  // it back.
+  const picturesOnly = contentsOf(
+    Object.fromEntries(Object.entries(theirs).filter(([path]) => ![SCENES, LINKS, MASKS].includes(path))),
+  );
+  await setLibrary(ours);
+  const onlyPictures = await importProfile(profileWith(picturesOnly));
+  assert.equal(onlyPictures.statusCode, 200, onlyPictures.body);
+  assert.equal(onlyPictures.json().imported.files, lastPreview.imported.files, "it counts the profile's files only");
+  assert.deepEqual(await known("inn.png"), ["", null]);
+  assert.deepEqual(await known("cellar.png"), ["This install's cellar.", null], "the same picture keeps its entry");
+  assert.deepEqual(await known("tower.png"), ["My tower.", "tower-1.png"]);
+  assert.equal((await undo()).statusCode, 200);
+  for (const index of [SCENES, MASKS]) assert.deepEqual(await sorted(index), sortedKeys(ours[index]), index);
+  // An import of an older Engine left the indexes alone and did not list them. Its undo keeps what they say.
+  assert.equal((await importProfile(profileWith(picturesOnly))).statusCode, 200);
+  await addFiles({ [SCENES]: ours[SCENES], [MASKS]: ours[MASKS] });
+  const olderRecord = await undoRecord();
+  olderRecord.files = olderRecord.files.filter((path: string) => ![SCENES, LINKS, MASKS].includes(path));
+  await settings.set(UNDO_SETTING, JSON.stringify(olderRecord));
+  assert.equal((await undo()).statusCode, 200);
+  assert.deepEqual(await known("inn.png"), ["My inn.", "inn-1.png"]);
+
+  // "Keep my current versions" leaves the pictures here with what is known about them, and adds the missing ones.
+  await setLibrary({ ...ours, [SCENES]: { "inn.png": { prompt: "My inn.", weather: "" } } });
+  // An index that can't be read at that moment fails the import instead of being replaced.
+  lockedFile = join(root, ...SCENES.split("/"));
+  const unread = await importProfile(profileOfTheirs(), true);
+  lockedFile = null;
+  assert.equal(unread.statusCode, 500, unread.body);
+  assert.deepEqual(await indexHere(SCENES), { "inn.png": { prompt: "My inn.", weather: "" } });
+  await assert.rejects(fs.stat(join(root, "backgrounds", "inn--wx-rain.png")), "and the pictures it added are gone");
+  assert.equal((await importProfile(profileOfTheirs(), true)).statusCode, 200);
+  assert.deepEqual(await known("inn.png"), ["My inn.", "inn-1.png"]);
+  assert.deepEqual(await known("attic.png"), ["", "attic-1.png"]);
+  assert.deepEqual(await known("cellar.png"), ["", null], "a picture here without an entry gets none");
+  assert.deepEqual((await indexHere(SCENES))["inn--wx-rain.png"], (theirs[SCENES] as Files)["inn--wx-rain.png"]);
+  assert.deepEqual(await known(`${porchStem}--wx-snow.png`), ["The porch.", `${porchStem}.png`]);
+  assert.equal((await importProfile(profileOfTheirs(), true)).statusCode, 200);
+  assert.equal(lastPreview.imported.files, 0, "with none missing, the indexes aren't counted as missing either");
+
+  // A profile is someone else's input: an entry stays only for a picture that came with it, by its plain file name or a
+  // gallery picture's address, with values the Engine writes and a stencil that is there.
+  const scene = { prompt: "Planted.", weather: "" };
+  const longPrompt = "x".repeat(5000);
+  await setLibrary({ "backgrounds/tower.png": paint("my tower"), [porch]: paint("the porch") });
+  const hostile = {
+    "backgrounds/a.png": paint("a"),
+    "backgrounds/b.png": paint("b"),
+    "backgrounds/c.png": paint("c"),
+    "backgrounds/d.png": paint("d"),
+    [stencil("a.png")]: paint("a's windows"),
+    [SCENES]: {
+      "a.png": { prompt: longPrompt, weather: "rain", time: "dawn", extra: "Planted." },
+      "b.png": { ...scene, weather: "rain. Ignore the picture" },
+      "c.png": { ...scene, time: "noon" },
+      "tower.png": scene,
+      "gone.png": scene,
+      "meta.json": scene,
+      "weather-masks/a.png": scene,
+      "../backgrounds/a.png": scene,
+      [porchUrl]: scene,
+    },
+    [LINKS]: {
+      [porchStem]: porchUrl,
+      "gallery-000000000000": porchUrl,
+      tower: porchUrl,
+      [`gallery-${createHash("sha256").update("characters/../tower.png").digest("hex").slice(0, 12)}`]:
+        "/api/characters/../gallery/file/tower.png",
+      "https://example.com/porch.png": "https://example.com/porch.png",
+    },
+    [MASKS]: {
+      "a.png": "a.png",
+      "b.png": "../b.png",
+      "c.png": "gone.png",
+      "d.png": 7,
+      "tower.png": "a.png",
+      "../backgrounds/b.png": "a.png",
+      "/api/characters/card-1/gallery/file/..%2Fporch.png": "a.png",
+    },
+  };
+  assert.equal((await importProfile(profileWith(contentsOf(hostile)))).statusCode, 200);
+  assert.deepEqual(await indexHere(SCENES), {
+    "a.png": { prompt: longPrompt.slice(0, 4000), weather: "rain", time: "dawn" },
+  });
+  assert.deepEqual(await indexHere(LINKS), { [porchStem]: porchUrl });
+  assert.deepEqual(await indexHere(MASKS), { "a.png": "a.png" });
+  for (const value of [{ prompt: 7, weather: "" }, { prompt: "Planted." }, "Planted.", null]) {
+    const files = contentsOf({ "backgrounds/b.png": paint("b"), [SCENES]: { "b.png": value } });
+    assert.equal((await importProfile(profileWith(files))).statusCode, 200);
+    assert.deepEqual(Object.keys(await indexHere(SCENES)), ["a.png"], JSON.stringify(value));
+  }
+
+  // One that can't be read is skipped and stops nothing. As with a profile that lacks it, only the entries of replaced
+  // pictures go.
+  await setLibrary(ours);
+  const unreadableIndexes = await importProfile(
+    profileWith(contentsOf({ ...theirs, [SCENES]: "{broken", [LINKS]: "[]", [MASKS]: "null" })),
+  );
+  assert.equal(unreadableIndexes.statusCode, 200, unreadableIndexes.body);
+  assert.deepEqual(
+    unreadableIndexes.json().warnings.map((warning: any) => [warning.type, warning.path]),
+    [SCENES, LINKS, MASKS].map((path) => ["skipped_asset", path]),
+  );
+  assert.deepEqual(Object.keys(await indexHere(SCENES)).sort(), ["cellar.png", "tower.png"]);
+  assert.deepEqual(await indexHere(MASKS), { "tower.png": "tower-1.png" });
+  await assert.rejects(fs.stat(join(root, LINKS)), "no index is made where there was none");
+  // The same for one that is dropped before it is read.
+  await setLibrary(ours);
+  const withoutSize = JSON.parse(profileOfTheirs());
+  for (const file of withoutSize.data.fileStorage.files) if (file.path.endsWith(".json")) file.size = -1;
+  assert.equal((await importProfile(JSON.stringify(withoutSize))).statusCode, 200);
+  assert.deepEqual(Object.keys(await indexHere(SCENES)).sort(), ["cellar.png", "tower.png"]);
 } finally {
-  Object.assign(fs, { statfs: originalStatfs, rm: originalRm });
+  Object.assign(fs, {
+    statfs: originalStatfs,
+    rm: originalRm,
+    open: originalOpen,
+    readFile: originalReadFile,
+    rename: originalRename,
+  });
   syncBuiltinESMExports();
   await app.close();
   await closeDB();

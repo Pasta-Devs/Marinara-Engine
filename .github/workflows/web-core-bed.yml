@@ -14,13 +14,18 @@ on:
       - packages/shared/**
       - packages/client/**
       - mobile/core/**
+      - mobile/phone-client.mjs
       - mobile/connect/host-http.mjs
       - e2e/web-core-bed/**
       - playwright.web-core.config.ts
+      - scripts/build-package-phone-server.mjs
       - scripts/build-web-core.mjs
       - scripts/web-core-switch.mjs
       - scripts/regressions/fixtures/device-files-backend.ts
       - scripts/regressions/fixtures/fake-provider.ts
+      - scripts/regressions/fixtures/phone-package.ts
+      - scripts/regressions/fixtures/phone-package/**
+      - scripts/regressions/fixtures/preview-pictures.ts
       - package.json
       - pnpm-lock.yaml
       - .github/workflows/web-core-bed.yml
@@ -69,7 +74,7 @@ jobs:
     name: on-device-core ${{ matrix.project }}
     needs: playwright-version
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     container:
       image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-resolute
       options: --user 1001 --ipc=host

@@ -82,7 +82,7 @@ test("Message HTML holds images from other websites until the user asks", async 
 
   expect(result.allowed.images).toEqual([`${REMOTE}/a.png?d=persona`, ...local, "//remote-image.invalid/relative.png"]);
   expect(result.allowed.held).toEqual([]);
-  expect(result.allowed.style).toContain(`url(${REMOTE}/bg.png)`);
+  expect(result.allowed.style).toContain(`url("${REMOTE}/bg.png")`);
 });
 
 test("Game text keeps its wave and drops styles that would load other websites", async ({ page }, info) => {

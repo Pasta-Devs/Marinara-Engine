@@ -12,6 +12,7 @@ import { useSidecarStore } from "../../stores/sidecar.store";
 import { FLAG_JOBS, matchesKind } from "../../lib/connection-jobs";
 import type { JobKey } from "../../lib/connection-jobs";
 import { cn } from "../../lib/utils";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { ModelTile } from "./ModelRow";
 
 // The window loads on first open, so a screen of compact fields does not pull it into startup.
@@ -155,7 +156,7 @@ export function useConnectionChoices({
           : t("connections.select.default")));
 
   // The on-device Local Model answers chat-shaped helper calls only.
-  const local = includeLocalSidecar && kind === "chat";
+  const local = includeLocalSidecar && kind === "chat" && !RUNS_ON_PHONE;
   const loading = connections.isLoading || accountsQuery.isLoading;
   const accountsKnown = accounts !== undefined;
 
@@ -200,7 +201,18 @@ export function useConnectionChoices({
                 .join(" · "),
             }
           : // Until the lists arrive an unknown id is not "missing" yet.
-            { label: loading ? value : t("connections.select.missing", { id: value }), hint: "" };
+            {
+              label: loading
+                ? value
+                : t("connections.select.missing", {
+                    // A computer's backup can still name the built-in model on a phone.
+                    id:
+                      RUNS_ON_PHONE && value === LOCAL_SIDECAR_CONNECTION_ID
+                        ? t("connections.select.localModel")
+                        : value,
+                  }),
+              hint: "",
+            };
 
   return {
     ...view,

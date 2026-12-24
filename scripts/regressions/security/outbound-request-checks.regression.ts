@@ -846,6 +846,13 @@ const phoneCases = [
       assert.ok(refused instanceof TypeError);
       assert.equal(refused.message, "fetch failed");
       assert.equal(causeCode(refused), "ECONNREFUSED");
+      // What the person has to allow in the phone's settings is the message itself.
+      const kept = await withAnswer(
+        () => Promise.reject(Object.assign(new Error("Android does not let the app"), { code: "EPERM" })),
+        () => phoneSafeFetch("https://public.test/ok").catch((error: unknown) => error),
+      );
+      assert.ok(kept instanceof TypeError);
+      assert.equal(kept.message, "Android does not let the app");
     },
   },
   {

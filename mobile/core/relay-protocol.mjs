@@ -72,13 +72,16 @@
 // the router's own limit, MAX_UPLOAD_BYTES in core-startup.ts) is answered 413 before any piece is asked for. One with
 // no length is counted as it arrives and answered 413 when it passes the limit, unless the core answered first; the
 // core sees its client go. The router refuses a JSON or text body larger than the route allows on its own, with the
-// same 413, as soon as its count passes the route's limit; it reads a multipart body whole (host-router/multipart.ts),
-// which this limit bounds.
+// same 413, as soon as its count passes the route's limit; it reads a multipart body as the route takes its files
+// (host-router/multipart.ts), so an upload waits with the relay rather than in the page.
 //
 // Saving
 // ------
-//   relay -> page  {t:"flush", id}             the app is pausing or ending: write every pending save now
+//   relay -> page  {t:"flush", id, close?}     the app is pausing or ending: write every pending save now
 //   page -> relay  {t:"flushed", id, error?}   once written; `error` says what the storage refused
+// With `close: true` the app ends the page next. Once the saves are written the page ends every exchange as cancelled and
+// closes the core, which also writes what it keeps for a moment on its own (how often a lorebook's entries were used),
+// and says "flushed" when that is done. After it the core answers nothing.
 // The page also flushes when it is hidden or unloaded, and says {t:"flushed", cause, error?}, with no id.
 //
 // For a person debugging
@@ -102,7 +105,7 @@ const BODY_WINDOW = 4;
  * @typedef {{ postMessage(message: string | ArrayBuffer): void, addEventListener(type: "message" | "close", listener: (event: { data?: unknown }) => void): void }} Port
  * @typedef {{ method: string, path: string, headers: Array<[string, string]>, body: ReadableStream<Uint8Array> | null, signal: AbortSignal }} RelayedRequest
  * @typedef {{ status: number, statusText: string, headers: Array<[string, string]>, body: ReadableStream<Uint8Array> | null }} RelayedAnswer
- * @typedef {{ handleRelayed(request: RelayedRequest): Promise<RelayedAnswer>, flush(): Promise<void> }} ServedCore
+ * @typedef {{ handleRelayed(request: RelayedRequest): Promise<RelayedAnswer>, flush(): Promise<void>, close(): Promise<void> }} ServedCore
  * @typedef {"starting" | "ready" | "failed"} CoreState
  * @typedef {object} Resume what an earlier serveCore on the same port left, for one that answers in its place: the
  *   core page's, when the core's worker stops (core-hop.mjs). The earlier one said hello already, so this one does not.
@@ -528,11 +531,21 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState, 
     void pump(exchange);
   };
 
-  /** @param {string} [cause] @param {number} [id] */
-  const flush = async (cause, id) => {
+  /** Ends every exchange in flight as cancelled. @param {string} why */
+  const cancelAll = (why) => {
+    for (const exchange of [...exchanges.values()]) finish(exchange, new DOMException(why, "AbortError"));
+  };
+  /** @param {string} [cause] @param {number} [id] @param {boolean} [last] whether the core closes after it */
+  const flush = async (cause, id, last) => {
     let error;
     try {
-      await (await core).flush();
+      const served = await core;
+      // First, also when the core closes: close() waits for the answers still open before it saves.
+      await served.flush();
+      if (last) {
+        cancelAll("The app ends the core");
+        await served.close();
+      }
     } catch (refused) {
       error = messageOf(refused);
     }
@@ -593,7 +606,7 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState, 
         if (exchange) finish(exchange, new DOMException("The interface left", "AbortError"));
         return;
       case "flush":
-        return void flush(undefined, message.id).catch(() => undefined);
+        return void flush(undefined, message.id, message.close === true).catch(() => undefined);
       case "stats":
         send({ t: "stats", id: message.id, open: exchanges.size, heldBytes, peakHeldBytes });
         peakHeldBytes = heldBytes;
@@ -630,7 +643,7 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState, 
     /** The port went away: every exchange in flight ends as cancelled. @param {string} why */
     close(why) {
       closed = true;
-      for (const exchange of [...exchanges.values()]) finish(exchange, new DOMException(why, "AbortError"));
+      cancelAll(why);
     },
   };
 }

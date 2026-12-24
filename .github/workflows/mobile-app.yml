@@ -1,20 +1,25 @@
 name: Mobile App
 
-# The Android app (mobile/): its type-check and Prettier, then a debug APK with the Engine's core inside, uploaded to
-# the run (never to a release), and an unsigned release build that must hold none of the debug build's entry to the
-# core. Both APKs must carry the backup rules: the Engine's data folder moves to a new phone, and nothing goes to a
-# cloud backup. Then checks on an Android emulator. First what Android copies off the phone under those rules. Then the
-# app's native HTTP for the Engine's core, against a test server on the runner. Then the Engine's files in the app's own
-# folder: the contract's cases through the app's channel, timings, who can reach the files, and a write cut short by
-# stopping the app. Then the core itself in its own web view, driven through the app's relay: its start, requests,
-# streams, the app's life and the numbers. Then the client: connect to an Engine started on the runner, relaunch
+# The Android app (mobile/): its type-check and Prettier, then a debug APK with the Engine's core and interface inside,
+# uploaded to the run (never to a release), and a release build in which only the connect screen's own call may start
+# the core or its server. Both APKs must carry the backup rules: the Engine's data folder moves to a new phone, and
+# nothing goes to a cloud backup. Then checks on an Android emulator. First what Android copies off the phone under
+# those rules. Then the app's native HTTP for the Engine's core, against a test server on the runner. Then the Engine's
+# files in the app's own folder: the contract's cases through the app's channel, timings, who can reach the files, and a
+# write cut short by stopping the app. Then the choice between the Engine on this phone and one on another device, made
+# on the screen as a person does, in the debug build and in the release build. Then the core itself in its own web view,
+# driven through the app's relay: its start, requests, streams, the app's life and the numbers. Then what a message
+# between the core and the app waits for, in numbers. Then the Engine's own interface on that core: Home, a chat, files
+# in and out, and the guards around its server. Then the client: connect to an Engine started on the runner, relaunch
 # straight into it, sign in through the app's own dialog, save files from a stand-in site into Downloads, then change
-# server and see the Engine's Home. The iPhone and iPad app gets the check of the Engine's files and the same client
-# checks on iOS simulators (ios-simulator, see mobile/README.md). Runs when the app, the core bundle's build or this
-# workflow changes. The check job runs the type-check and Prettier for every such change and works out which app the
-# pull request's files reach, from the lists in its step "Find the apps the change reaches": the Android jobs run only
-# for a change that reaches the Android app and the iPhone job only for one that reaches the iPhone app. A job left out
-# shows as skipped. The manual run runs every job, on the branch picked under "Use workflow from".
+# server and see the Engine's Home. Beside that job, Android 17's local network permission on an Android 17 emulator
+# (android-17). The iPhone and iPad app gets the checks of the Engine's files, of the core's HTTP, of the Engine's
+# interface on its core and of the choice, and the same client checks, on iOS simulators (ios-simulator, see
+# mobile/README.md). Runs when the app, the core bundle's build or this workflow changes. The check job runs the
+# type-check and Prettier for every such change and works out which app the pull request's files reach, from the lists
+# in its step "Find the apps the change reaches": the Android jobs run only for a change that reaches the Android app
+# and the iPhone job only for one that reaches the iPhone app. A job left out shows as skipped. The manual run runs
+# every job, on the branch picked under "Use workflow from".
 on:
   workflow_dispatch:
   pull_request:
@@ -23,6 +28,8 @@ on:
       - mobile/**
       - scripts/build-web-core.mjs
       - scripts/web-core-switch.mjs
+      - packages/server/src/core-entry.ts
+      - packages/server/src/middleware/security-headers.ts
       - scripts/perf/setup-android.sh
       - scripts/versioning.mjs
       - .github/workflows/mobile-app.yml
@@ -73,11 +80,14 @@ jobs:
               case "$file" in
                 # Neither: read only by the type-check and Prettier, which run for every change.
                 mobile/*.md | mobile/tsconfig.json) ;;
-                # The iPhone app: its build, its own files of the core's page, and the simulator's checks.
+                # The iPhone app: its build, its own files of the core's page, and the simulator's checks with what they
+                # load.
                 mobile/ios/* | \
                   mobile/build-ios-* | \
                   mobile/core/ios-* | \
-                  mobile/scripts/ios-*)
+                  mobile/scripts/ios-* | \
+                  mobile/scripts/http-check-cases.mjs | \
+                  mobile/scripts/http-check-page.mjs)
                   ios=true ;;
                 # The Android app: its build, its own files of the core's page, and the emulator's checks with what they
                 # load.
@@ -85,19 +95,25 @@ jobs:
                   mobile/build-apk.mjs | \
                   mobile/build-core.mjs | \
                   mobile/core/android-* | \
-                  scripts/build-web-core.mjs | \
-                  scripts/web-core-switch.mjs | \
                   mobile/scripts/emulator-* | \
+                  mobile/scripts/check-android-release.mjs | \
                   mobile/scripts/check-backup-rules.mjs | \
-                  mobile/scripts/http-check-server.mjs | \
                   scripts/perf/setup-android.sh)
                   android=true ;;
-                # Both: the connect screen both apps copy in, the core's page, the cases both files' checks run,
-                # Capacitor's config, the app's packages, the version checks and this workflow. Then any other file
-                # under mobile/.
+                # Both: the connect screen both apps copy in, the core's page, its bundle and the interface with what
+                # they are built from, the cases both files' checks run, the test server of both HTTP checks, the cases
+                # of both interface checks, Capacitor's config, the app's packages, the version checks and this
+                # workflow. Then any other file under mobile/.
                 mobile/connect/* | \
                   mobile/core/* | \
+                  mobile/build-client.mjs | \
+                  scripts/build-web-core.mjs | \
+                  scripts/web-core-switch.mjs | \
+                  packages/server/src/core-entry.ts | \
+                  packages/server/src/middleware/security-headers.ts | \
                   mobile/scripts/device-files-cases.mjs | \
+                  mobile/scripts/http-check-server.mjs | \
+                  mobile/scripts/interface-cases.mjs | \
                   mobile/capacitor.config.json | \
                   mobile/package.json | \
                   mobile/pnpm-lock.yaml | \
@@ -130,6 +146,11 @@ jobs:
 
       - name: Check the app
         run: pnpm --dir mobile check
+
+      # A Mac runs the iPhone job's steps from this file (mobile/scripts/ios-checks.mjs). This stops when the job holds
+      # something that script cannot read.
+      - name: Read the iPhone job as a Mac does
+        run: pnpm --dir mobile check:ios --list
 
   apk:
     name: debug-apk
@@ -182,39 +203,33 @@ jobs:
       - name: Install the app's packages
         run: pnpm --dir mobile install --frozen-lockfile
 
-      # The core's bundle comes from the repository's own build (scripts/build-web-core.mjs, run by the app's build),
-      # which needs the root's packages and the shared package. The app's project imports nothing from them.
-      - name: Install the Engine's packages for the core's bundle
+      # The core's bundle and the interface come from the repository's own builds (scripts/build-web-core.mjs, run by the
+      # app's build, and the client's), which need the root's packages and the shared package. The app's project imports
+      # nothing from them.
+      - name: Build the Engine's interface and what the core's bundle needs
         env:
           ONNXRUNTIME_NODE_INSTALL: skip
         run: |
           pnpm install --frozen-lockfile
           pnpm build:shared
+          pnpm --filter @marinara-engine/client build
 
       - name: Build the debug APK
         run: pnpm --dir mobile apk
 
-      # Unsigned, never uploaded: built to show that the debug build's entry to the core and its driver
-      # (android/app/src/debug/) are not in it.
-      - name: Build for release and check it leaves the core's debug entry out
+      # Built to show that only the connect screen's own call starts the core and its server in it, and that the debug
+      # build's entry and driver (android/app/src/debug/) are not in it.
+      - name: Build for release and check what starts the core in it
         run: |
           (cd mobile/android && ./gradlew assembleRelease --no-daemon -q)
           release=mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
           debug=mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          mkdir -p "$RUNNER_TEMP/dex/debug" "$RUNNER_TEMP/dex/release"
-          unzip -q -o "$debug" 'classes*.dex' 'assets/core/*' -d "$RUNNER_TEMP/dex/debug"
-          unzip -q -o "$release" 'classes*.dex' 'assets/core/*' -d "$RUNNER_TEMP/dex/release"
-          # grep reads the files itself: behind a pipe, grep -q leaving at the first match can end cat with SIGPIPE, and
-          # under pipefail that status would fail the debug test and pass the release one.
-          for text in net.marinaraengine.app.core-driver coreFloor MarinaraCoreEntry; do
-            grep -q -a -- "$text" "$RUNNER_TEMP"/dex/debug/classes*.dex || { echo "::error::The debug build lacks '$text', so this check proves nothing"; exit 1; }
-            if grep -q -a -- "$text" "$RUNNER_TEMP"/dex/release/classes*.dex; then echo "::error::The release build holds '$text'"; exit 1; fi
-          done
-          test -f "$RUNNER_TEMP/dex/debug/assets/core/check.html"
-          if [ -e "$RUNNER_TEMP/dex/release/assets/core/check.html" ]; then echo "::error::The release build holds check.html"; exit 1; fi
-          test -f "$RUNNER_TEMP/dex/release/assets/core/web-core/core-entry.js"
+          node mobile/scripts/check-android-release.mjs "$debug" "$release"
           ls -la "$release" "$debug"
-          unzip -lv "$debug" | awk 'NR > 3 && $8 ~ /^assets\/core\// { core += $3 } END { printf "The core in the APK: %.1f MB compressed\n", core / 1e6 }'
+          for part in core client; do
+            unzip -lv "$debug" | awk -v part="$part" 'NR > 3 && index($8, "assets/" part "/") == 1 { size += $3; files += 1 }
+              END { printf "assets/%s in the APK: %d files, %.1f MB compressed\n", part, files, size / 1e6; if (!files) exit 1 }'
+          done
 
       # Read out of both APKs: only the Engine's data folder, only in a transfer to another phone.
       - name: Check what the APKs let Android back up
@@ -246,6 +261,24 @@ jobs:
           path: ${{ steps.apk.outputs.file }}
           if-no-files-found: error
           retention-days: 7
+
+      # For the emulator job alone. Android installs no unsigned app, so this copy is signed with a key made here and
+      # thrown away with the runner. The checks above read the build as it came out.
+      - name: Sign a copy of the release build for the emulator
+        run: |
+          key="$RUNNER_TEMP/emulator.keystore"
+          keytool -genkeypair -keystore "$key" -storepass android -alias emulator -keyalg RSA -keysize 2048 \
+            -validity 2 -dname CN=emulator
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$key" --ks-pass pass:android \
+            --out release-for-the-emulator.apk mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Hand the release build to the emulator job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-release-for-the-emulator
+          path: release-for-the-emulator.apk
+          if-no-files-found: error
+          retention-days: 1
 
   emulator:
     name: android-emulator
@@ -307,6 +340,12 @@ jobs:
           name: ${{ needs.apk.outputs.artifact }}
           path: ${{ runner.temp }}/apk
 
+      - name: Download the release build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-release-for-the-emulator
+          path: ${{ runner.temp }}/release
+
       - name: Boot the emulator
         run: scripts/perf/setup-android.sh --no-smoke
 
@@ -340,6 +379,18 @@ jobs:
           node mobile/scripts/emulator-device-files.mjs "$APK" --remote "$QC_REMOTE" --out "$RUNNER_TEMP/mobile-qc" \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # Starts the app from the launcher and taps, with no adb extra. It draws the Engine's Home with settings that the
+      # emulator outlives (lightenDrawing() in emulator-kit.mjs), and removes the app at its end.
+      - name: Choose the Engine on this phone, and one on another device, on the emulator
+        timeout-minutes: 20
+        env:
+          APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          node mobile/scripts/emulator-this-phone.mjs "$APK" --engine http://10.0.2.2:7860 \
+            --release "$RUNNER_TEMP/release/release-for-the-emulator.apk" --out "$RUNNER_TEMP/mobile-qc" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
       # Before the client check, which ends with the emulator gone. The core's provider stand-in runs on this runner.
       - name: Run the Engine's core in the app on the emulator
         timeout-minutes: 25
@@ -348,6 +399,26 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           node mobile/scripts/emulator-core.mjs "$APK" --out "$RUNNER_TEMP/mobile-qc" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Numbers only: how long a message between the core and the app waits for the app's UI thread, and what web message
+      # ports would change.
+      - name: Measure what the core's channels wait for on the emulator
+        timeout-minutes: 10
+        env:
+          APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          node mobile/scripts/emulator-channels.mjs "$APK" --out "$RUNNER_TEMP/mobile-qc" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Before the client check, which ends with the emulator gone. This one draws the Engine's Home too, with settings
+      # that the emulator outlives (see the script).
+      - name: Show the Engine's interface on the app's core on the emulator
+        timeout-minutes: 20
+        env:
+          APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          node mobile/scripts/emulator-interface.mjs "$APK" --out "$RUNNER_TEMP/mobile-qc" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Connect, relaunch, sign in and save files on the emulator
         timeout-minutes: 15
@@ -381,21 +452,118 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The iPhone and iPad app (mobile/ios/): built for the simulator with signing off, then the check of the Engine's
-  # files (mobile/scripts/ios-device-files.mjs) on an iPhone simulator, then its UI tests (mobile/ios/App/AppUITests/)
-  # on an iPhone and an iPad simulator against an Engine on this runner and the stand-in sites of
+  # Android 17's local network permission (mobile/android/.../LocalNetwork.java). A job of its own beside android-emulator,
+  # which boots Android 15 and takes over half an hour: this one takes 6 minutes, and neither's failure hides the other.
+  android-17:
+    name: android-17
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ONNXRUNTIME_NODE_INSTALL: skip
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Build Marinara Engine
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      # As in android-emulator: a throwaway login, which the emulator at 10.0.2.2 does not need.
+      - name: Start the Engine with a login
+        run: |
+          mkdir -p "$RUNNER_TEMP/marinara-data"
+          DATA_DIR="$RUNNER_TEMP/marinara-data" PORT=7860 HOST=0.0.0.0 AUTO_OPEN_BROWSER=false \
+            BASIC_AUTH_USER=mobileqc BASIC_AUTH_PASS="$(openssl rand -hex 16)" REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false \
+            nohup pnpm start >"$RUNNER_TEMP/server.log" 2>&1 &
+          for _ in $(seq 90); do curl -fs -o /dev/null http://127.0.0.1:7860/api/health && exit 0; sleep 2; done
+          tail -50 "$RUNNER_TEMP/server.log"; exit 1
+
+      - name: Download the APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.apk.outputs.artifact }}
+          path: ${{ runner.temp }}/apk
+
+      - name: Boot the emulator
+        env:
+          ANDROID_QC_API: "37.2"
+        run: scripts/perf/setup-android.sh --no-smoke
+
+      - name: Ask for the local network on the emulator
+        timeout-minutes: 15
+        env:
+          APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          node mobile/scripts/emulator-local-network.mjs "$APK" --engine http://10.0.2.2:7860 \
+            --out "$RUNNER_TEMP/mobile-qc" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Collect the logs
+        if: always()
+        timeout-minutes: 5
+        run: |
+          mkdir -p "$RUNNER_TEMP/mobile-qc"
+          cp "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/mobile-qc/" 2>/dev/null || true
+          timeout 60 "$ANDROID_HOME/platform-tools/adb" logcat -d > "$RUNNER_TEMP/mobile-qc/logcat.txt" 2>/dev/null || true
+          cp /tmp/android-qc/emulator.log "$RUNNER_TEMP/mobile-qc/" 2>/dev/null || true
+
+      - name: Upload the screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-app-android-17
+          path: ${{ runner.temp }}/mobile-qc/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The iPhone and iPad app (mobile/ios/): built for the simulator with signing off, then the checks of the Engine's
+  # files (mobile/scripts/ios-device-files.mjs), of the core's HTTP (mobile/scripts/ios-http.mjs) and of the Engine's
+  # interface on its core (mobile/scripts/ios-interface.mjs) on an iPhone simulator, then its UI tests
+  # (mobile/ios/App/AppUITests/): the choice of the Engine on this phone, in the debug build and in the release build, and
+  # the client on an iPhone and an iPad simulator against an Engine on this runner and the stand-in sites of
   # mobile/scripts/ios-sites.mjs. Capacitor 9.2.0 needs Xcode 27, which the xcode-27 image has.
+  # A developer's Mac runs this job's run blocks too: `pnpm --dir mobile check:ios` (mobile/scripts/ios-checks.mjs) reads
+  # them from this file. It takes its own values for DEVELOPER_DIR and the lines from IOS_RUNTIME down, and leaves the
+  # uses steps out. A step whose id starts with build- can be skipped there, one with check- can be asked for by name,
+  # and the others always run. When it cannot read an expression, a condition or a step's key, the check job fails.
   ios:
     name: ios-simulator
     needs: check
     if: needs.check.outputs.ios == 'true'
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 95
     env:
       ONNXRUNTIME_NODE_INSTALL: skip
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       CAP_TELEMETRY_DISABLED: "1"
       PROJECT: mobile/ios/App/App.xcodeproj
+      IOS_RUNTIME: iOS-27-2
+      IPHONE_NAME: iPhone 17
+      IPAD_NAME: iPad Air 11-inch (M4)
+      # The Engine's port. The stand-in sites take five of the next six (ios-sites.mjs), and the app's test driver the
+      # tenth after it.
+      QC_PORT: "7860"
       QC_OUT: ${{ github.workspace }}/mobile-qc
     steps:
       - name: Checkout
@@ -418,9 +586,18 @@ jobs:
             mobile/pnpm-lock.yaml
 
       - name: Install the app's packages
+        id: build-packages
         run: pnpm --dir mobile install --frozen-lockfile
 
-      - name: Copy the connect screen and the core's page into the iOS project
+      - name: Build Marinara Engine
+        id: build-engine
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      # The core's bundle and the interface are made from the Engine's packages, so they come after its build.
+      - name: Copy the connect screen, the core and the interface into the iOS project
+        id: build-app-files
         run: pnpm --dir mobile build:ios
 
       - name: Find the simulators
@@ -433,24 +610,26 @@ jobs:
               const key = Object.keys(devices).find((key) => key.endsWith(runtime));
               const device = (devices[key] ?? []).find((device) => device.name === name);
               if (!device) { console.error(`No ${name} on ${runtime}:`, Object.keys(devices)); process.exit(1); }
-              console.log(device.udid);' "$1" iOS-27-2
+              console.log(device.udid);' "$1" "$IOS_RUNTIME"
           }
-          iphone=$(udid 'iPhone 17')
-          ipad=$(udid 'iPad Air 11-inch (M4)')
+          iphone=$(udid "$IPHONE_NAME")
+          ipad=$(udid "$IPAD_NAME")
           echo "IPHONE=$iphone" >> "$GITHUB_ENV"
           echo "IPAD=$ipad" >> "$GITHUB_ENV"
 
       # Signed to run locally, Xcode's default for the simulator, which needs no team and no certificate: the
       # simulator's keychain, where the app remembers a password, refuses an app with signing off.
       - name: Build the app and its UI tests for the simulator
+        id: build-debug
         run: |
           xcodebuild build-for-testing -quiet -project "$PROJECT" -scheme App -configuration Debug \
             -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/debug"
 
-      # The release build, with signing off, is the one uploaded. The test driver (App/DebugDriver.swift, and
-      # CoreDriver.swift in EngineCore) must be in the debug build and nowhere in the release build, and the release
-      # build must carry the Engine's version up to any - or + and the build number that `pnpm version:sync` keeps.
-      - name: Build for release and check it leaves the test driver out
+      # The release build, with signing off, is the one uploaded. It must hold the Engine on this phone, which only the
+      # connect screen's own call may start, and nothing of the debug build's test driver (check-ios-release.sh). It must
+      # carry the Engine's version up to any - or + and the build number that `pnpm version:sync` keeps.
+      - name: Build for release and check what it holds
+        id: build-release
         run: |
           xcodebuild build -quiet -project "$PROJECT" -scheme App -configuration Release \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/release" CODE_SIGNING_ALLOWED=NO
@@ -469,10 +648,12 @@ jobs:
 
       # A workflow artifact only, kept for a week. It runs in a simulator, not on a phone.
       - name: Zip the simulator build
+        id: build-zip
         run: |
           mkdir -p "$RUNNER_TEMP/app"
-          ditto -c -k --keepParent "$RUNNER_TEMP/release/Build/Products/Release-iphonesimulator/App.app" \
-            "$RUNNER_TEMP/app/marinara-engine-$VERSION-ios-simulator.zip"
+          zip="$RUNNER_TEMP/app/marinara-engine-$VERSION-ios-simulator.zip"
+          ditto -c -k --keepParent "$RUNNER_TEMP/release/Build/Products/Release-iphonesimulator/App.app" "$zip"
+          echo "The release build for the simulator, zipped: $(stat -f %z "$zip") bytes" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the simulator build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -481,11 +662,6 @@ jobs:
           path: ${{ runner.temp }}/app/
           if-no-files-found: error
           retention-days: 7
-
-      - name: Build Marinara Engine
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm build
 
       # A throwaway login for this run's server. The simulator shares this machine's network: at 127.0.0.1 the Engine
       # counts it as this computer (no login), and at the runner's network address as another device (the login).
@@ -496,42 +672,97 @@ jobs:
           # The UI test's log shows what it types cut short, so its beginnings are masked too.
           for n in $(seq 8 32); do echo "::add-mask::${password:0:$n}"; done
           echo "QC_PASSWORD=$password" >> "$GITHUB_ENV"
-          address="$(ipconfig getifaddr en0 || ipconfig getifaddr en1)"
+          address="$(ipconfig getifaddr en0 || ipconfig getifaddr en1 ||
+            ipconfig getifaddr "$(route -n get default | awk '/interface:/ { print $2 }')")"
           test -n "$address"
-          echo "QC_REMOTE=http://$address:7860" >> "$GITHUB_ENV"
+          echo "QC_REMOTE=http://$address:$QC_PORT" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/marinara-data" "$QC_OUT"
-          DATA_DIR="$RUNNER_TEMP/marinara-data" PORT=7860 HOST=0.0.0.0 AUTO_OPEN_BROWSER=false \
+          DATA_DIR="$RUNNER_TEMP/marinara-data" PORT="$QC_PORT" HOST=0.0.0.0 AUTO_OPEN_BROWSER=false \
             BASIC_AUTH_USER=mobileqc BASIC_AUTH_PASS="$password" \
             nohup pnpm start >"$RUNNER_TEMP/server.log" 2>&1 &
           nohup node mobile/scripts/ios-sites.mjs "$RUNNER_TEMP/sites" >"$RUNNER_TEMP/sites.log" 2>&1 &
           for _ in $(seq 90); do
-            curl -fs -o /dev/null http://127.0.0.1:7860/api/health && curl -fs -o /dev/null http://127.0.0.1:7861/ && exit 0
+            curl -fs -o /dev/null "http://127.0.0.1:$QC_PORT/api/health" &&
+              curl -fs -o /dev/null "http://127.0.0.1:$((QC_PORT + 1))/" && exit 0
             sleep 2
           done
           tail -50 "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/sites.log"; exit 1
 
+      # The keyboard's setting is the Simulator app's, for every simulator, so a developer's Mac keeps its own.
       - name: Boot the iPhone simulator
         id: iphone
         run: |
-          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          [ "$GITHUB_ACTIONS" != true ] || defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           xcrun simctl boot "$IPHONE"
           xcrun simctl bootstatus "$IPHONE" -b
           xcrun simctl keychain "$IPHONE" add-root-cert "$RUNNER_TEMP/sites/ca.pem"
 
       # Before the UI tests, which start with an app that was never opened: the check deletes the app at its end.
       - name: Keep the Engine's files in the app's folder on the iPhone
+        id: check-files
         timeout-minutes: 20
         run: |
           node mobile/scripts/ios-device-files.mjs --device "$IPHONE" \
             --app "$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app" --out "$QC_OUT" \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Runs after a failed check of the files too, so that one run shows both.
+      # Runs after a failed check of the files too, so that one run shows both. Like that one, it deletes the app at its
+      # end. Its test servers run on this machine, whose network the simulator shares.
+      - name: Send the core's requests from the iPhone
+        id: check-http
+        if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
+        timeout-minutes: 12
+        run: |
+          node mobile/scripts/ios-http.mjs --device "$IPHONE" \
+            --app "$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Like the two above, it deletes the app at its end. Its stand-in provider runs on this machine.
+      - name: Show the Engine's interface on the iPhone's own core
+        id: check-interface
+        if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
+        timeout-minutes: 25
+        run: |
+          node mobile/scripts/ios-interface.mjs --device "$IPHONE" \
+            --app "$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app" --out "$QC_OUT" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # UI tests on an app that was never opened: the debug build, then the release build, which has no driver and is seen
+      # through the screen alone. Xcode tests a folder of products, so this uses a copy of it, in which the release build,
+      # signed to run on this machine, takes the debug build's place. Pictures of the screen take Xcode less time to put
+      # away than the film it makes otherwise.
+      - name: Choose the Engine on this phone, as a person does
+        id: check-this-phone
+        if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
+        timeout-minutes: 15
+        env:
+          TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:${{ env.QC_PORT }}
+        run: |
+          products="$RUNNER_TEMP/this-phone-products"
+          app="$products/Debug-iphonesimulator/App.app"
+          cp -cR "$RUNNER_TEMP/debug/Build/Products" "$products"
+          plutil -convert xml1 "$products"/*.xctestrun
+          sed -i '' 's/screenRecording/screenshots/' "$products"/*.xctestrun
+          failed=0
+          run() {
+            xcrun simctl uninstall "$IPHONE" net.marinaraengine.app || true
+            xcodebuild test-without-building -xctestrun "$products"/*.xctestrun -destination "id=$IPHONE" "${@:2}" \
+              -derivedDataPath "$RUNNER_TEMP/this-phone" -resultBundlePath "$RUNNER_TEMP/$1.xcresult" || failed=1
+          }
+          run this-phone -only-testing:AppUITests/ThisPhoneTests/testTheChoice
+          rm -r "$app"
+          cp -cR "$RUNNER_TEMP/release/Build/Products/Release-iphonesimulator/App.app" "$app"
+          codesign --force --deep --sign - "$app"
+          run this-phone-release -only-testing:AppUITests/ThisPhoneTests/testTheReleaseBuild
+          xcrun simctl uninstall "$IPHONE" net.marinaraengine.app || true
+          exit "$failed"
+
+      # Runs after a failed check above too, so that one run shows all.
       - name: Connect, sign in, save files and check the boundary on the iPhone
+        id: check-iphone
         if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
         timeout-minutes: 35
         env:
-          TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:7860
+          TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:${{ env.QC_PORT }}
           TEST_RUNNER_ENGINE_USER: mobileqc
         run: |
           TEST_RUNNER_ENGINE_REMOTE="$QC_REMOTE" TEST_RUNNER_ENGINE_PASSWORD="$QC_PASSWORD" \
@@ -541,10 +772,11 @@ jobs:
 
       # Runs after a failed iPhone step too, so that one run shows both. Booting the iPad takes about eight minutes.
       - name: Connect and see Home on the iPad
+        id: check-ipad
         if: ${{ !cancelled() && steps.engine.outcome == 'success' }}
         timeout-minutes: 25
         env:
-          TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:7860
+          TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:${{ env.QC_PORT }}
         run: |
           xcrun simctl shutdown "$IPHONE" || true
           xcrun simctl boot "$IPAD"
@@ -559,7 +791,7 @@ jobs:
         run: |
           mkdir -p "$QC_OUT"
           cp "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/sites.log" "$QC_OUT/" 2>/dev/null || true
-          for device in iphone ipad; do
+          for device in this-phone this-phone-release iphone ipad; do
             bundle="$RUNNER_TEMP/$device.xcresult"
             [ -d "$bundle" ] || continue
             xcrun xcresulttool export attachments --path "$bundle" --output-path "$QC_OUT/$device" || continue

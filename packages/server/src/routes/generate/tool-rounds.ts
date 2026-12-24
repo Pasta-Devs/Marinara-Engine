@@ -33,6 +33,7 @@ import {
   toolRoundsAsText,
   type ToolExecutionResult,
 } from "../../services/tools/tool-executor.js";
+import { errorMessageWithCause } from "../../utils/error-reason.js";
 import { newId } from "../../utils/id-generator.js";
 import type { GenerationStreamOutput } from "./generation-stream-output.js";
 import { sendSseEvent, type GenerationOutput } from "./sse.js";
@@ -79,22 +80,6 @@ export interface ToolRoundsContext {
   pendingGameStateToolCalls: LLMToolCall[];
   getCharacter: (id: string) => Promise<{ data: unknown } | null | undefined>;
   sendAgentResult: (result: AgentResult) => void;
-}
-
-/**
- * An error's message plus its cause's: undici reports a dropped connection as "terminated" with "other side closed" in `cause`.
- * Given the request's `timeoutMs`, a provider that sent nothing back in time (undici's headers timeout, "fetch failed:
- * Headers Timeout Error") is told apart and named with the setting that raises it.
- */
-export function errorMessageWithCause(err: unknown, timeoutMs?: number): string {
-  if (!(err instanceof Error)) return "";
-  const headersTimedOut = [err, err.cause].some(
-    (error) => (error as { code?: unknown } | null | undefined)?.code === "UND_ERR_HEADERS_TIMEOUT",
-  );
-  if (timeoutMs && headersTimedOut) {
-    return `The provider didn't start replying within ${timeoutMs / 1000} seconds. If your model needs longer, raise the Text generation timeout in Settings > Advanced > Request timeouts.`;
-  }
-  return err.cause instanceof Error ? `${err.message}: ${err.cause.message}` : err.message;
 }
 
 /**

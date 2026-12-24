@@ -1,22 +1,26 @@
 // @ts-check
 // Packages the desktop app for this system as a folder (electron-builder's dir target), and with --installers also
-// as this system's installers. The shell's own code goes into app.asar. Beside it, in the resources folder, the Engine
+// as this system's installers. The shell's own code goes into app.asar, with its English text alone from the client's
+// catalog (language.mjs). Beside it, in the resources folder, the Engine
 // keeps the checkout's layout as plain files, because the server reads its files by path and starts helper processes:
 // the built server and client, the server's production dependencies (with the built shared package among them), the
 // two scripts main.mjs imports, and the guides the in-app documentation serves. Needs the root build (pnpm build).
 // What the app cannot use on this system stays out (dependenciesLeftOut, electronLanguages and afterPack below): the
 // Claude Code build, which the server downloads when someone first needs it, other systems' ONNX Runtime, source maps,
-// type declarations, test folders, Electron's default app and Chromium's language files for languages the Engine does
-// not show.
+// type declarations, test folders, builds of a package that the server never loads, Electron's default app and
+// Chromium's language files for languages the Engine does not show.
 //
-// Usage: node package.mjs [--installers] [--out <folder>] [-- <extra pnpm deploy options>]
+// Usage: node package.mjs [--installers] [--release-signed] [--out <folder>] [-- <extra pnpm deploy options>]
 //        node package.mjs --sign <certificate> [--trial] [--engine <folder>] [--out <folder>]
 //        node package.mjs --installers --app <finished macOS app> [--out <folder>]
 // --installers also builds this system's installers from the same folder, for this machine's architecture (no
 // cross-builds: the server's native modules are installed for it): an NSIS installer on Windows, a dmg and a zip on
 // macOS, an AppImage and a deb on Linux, named Marinara-Engine-<version>-<system>-<arch>.<ext>. They are unsigned and
-// nothing is published. --sign signs the macOS app with hardened runtime and entitlements.mac.plist, by the SHA-1 hash
-// of a certificate in the keychain CSC_KEYCHAIN names; --trial is for a self-signed one (macos-signing.mjs makes both
+// nothing is published. Beside them it writes what the installed app's updater reads from a release (README,
+// "Updates"): this system's update file (latest.yml, latest-<arch>-mac.yml or latest-linux.yml) and the block maps.
+// --release-signed is for a Windows installer that SignPath signs with the release certificate afterwards: the installed
+// app then refuses an update that this publisher did not sign. --sign signs the macOS app with hardened runtime and
+// entitlements.mac.plist, by the SHA-1 hash of a certificate in the keychain CSC_KEYCHAIN names; --trial is for a self-signed one (macos-signing.mjs makes both
 // keychains). --engine takes the Engine's files from a copy of a packaged app's resources folder instead of the build,
 // so the job that signs runs no code of the Engine or its packages. --app makes the macOS installers from an app that is
 // finished already, signed and notarized, and changes nothing in it. --out puts the packaged folder and the installers somewhere other than desktop/dist. Options
@@ -33,11 +37,14 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "electron-builder";
+import { ENGLISH } from "./language.mjs";
+import { installerName, RELEASE_PUBLISHER, RELEASES, updateChannel } from "./updates.mjs";
 
 const desktop = import.meta.dirname;
 const root = join(desktop, "..");
@@ -47,6 +54,7 @@ const passThrough = args.includes("--") ? args.splice(args.indexOf("--")).slice(
 const option = (name) => (args.includes(name) ? (args[args.indexOf(name) + 1] ?? "") : null);
 const out = resolve(option("--out") ?? join(desktop, "dist"));
 const installers = args.includes("--installers");
+const releaseSigned = args.includes("--release-signed");
 const engineOption = option("--engine");
 const engine = engineOption === null ? null : resolve(engineOption);
 const certificate = option("--sign");
@@ -55,31 +63,44 @@ if (certificate !== null && !/^[0-9A-F]{40}$/u.test(certificate)) {
 }
 // The app carries the Engine's version (the root package.json), not the desktop project's placeholder.
 const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+/** What the app is, in one sentence: Windows shows it with the shortcuts, Linux in the menu and with the deb. */
+const { description } = JSON.parse(readFileSync(join(desktop, "package.json"), "utf8"));
+/** Plain, stable installer names; electron-builder fills in the extension. */
+const artifactName = installerName(version, "${ext}");
 /**
- * Plain, stable installer names: the website will link them and the updater read them.
- * @param {"windows" | "macos" | "linux"} system
+ * What makes electron-builder write the update files and app-update.yml, which holds this for the installed app. It names
+ * the place the files will be. electron-builder uploads nothing: "generic" has no upload, and every build() here says
+ * publish: "never".
  */
-const artifactName = (system) => `Marinara-Engine-${version}-${system}-${process.arch}.\${ext}`;
+const updates = {
+  provider: /** @type {const} */ ("generic"),
+  url: `${RELEASES}latest/download/`,
+  channel: updateChannel(),
+  ...(releaseSigned ? { publisherName: [RELEASE_PUBLISHER] } : {}),
+};
 
 /** What the packaged folder and the installers share. */
 const product = {
   // The uninstall entry and the data folder follow from these two: they never change once people have installed.
   appId: "net.marinaraengine.desktop",
   productName: "Marinara Engine",
-  extraMetadata: { version },
+  // A signed macOS app can change itself to a new version; the unsigned one offers the download page (updates.mjs).
+  extraMetadata: { version, ...(certificate === null ? {} : { marinaraSigned: true }) },
   directories: { output: out },
-  // No update metadata and no release lookup. Without this, electron-builder takes the GitHub repository from git,
-  // and in CI on a tag it would look for a release to publish to.
-  publish: null,
+  publish: updates,
+  // The channel is the one above, not one named after a pre-release version.
+  detectUpdateChannel: false,
 };
 /** @type {import("electron-builder").MacConfiguration} */
 const mac = {
   identity: null,
   target: ["dmg", "zip"],
-  artifactName: artifactName("macos"),
+  artifactName,
   // An icns, from the 1024 px file that scripts/art/build-app-icons.mjs writes with the margin macOS icons have.
   icon: join(desktop, "icons/mac.png"),
 };
+// The updater takes the zip. The dmg would be out of date in the update file: it is signed after that is written.
+const dmg = { writeUpdateInfo: false };
 /** @param {string[]} artifacts */
 const installersOf = (artifacts) =>
   // Not the update block maps electron-builder writes beside some installers.
@@ -91,7 +112,12 @@ if (finishedApp !== null) {
   if (!installers || !existsSync(join(prepackaged, "Contents/Info.plist"))) {
     throw new Error("--app takes a macOS app and goes with --installers.");
   }
-  const artifacts = await build({ projectDir: desktop, prepackaged, publish: "never", config: { ...product, mac } });
+  const artifacts = await build({
+    projectDir: desktop,
+    prepackaged,
+    publish: "never",
+    config: { ...product, mac, dmg },
+  });
   reportSize(prepackaged, installersOf(artifacts));
   process.exit();
 }
@@ -125,6 +151,9 @@ const dependenciesLeftOut = [
   `!onnxruntime-node/bin/napi-v6/${process.platform}/!(${process.arch}){,/**}`,
   "!onnxruntime-node/bin/napi-v6/darwin/*/libonnxruntime.*.*.*.dylib",
   "!onnxruntime-node/bin/napi-v6/win32/*/{DirectML,dxcompiler,dxil}.dll",
+  // The same for the add-ons of Professor Mari's agent runtime.
+  `!@earendil-works/pi-tui/native/!(${process.platform}){,/**}`,
+  `!@earendil-works/pi-tui/native/${process.platform}/prebuilds/!(${process.platform}-${process.arch}){,/**}`,
   // Nothing turns source maps on (no --enable-source-maps). TypeScript files are type declarations for editors and the
   // sources the maps point to: Node does not run TypeScript inside node_modules, a package names one as an entry point
   // only under a condition nothing sets ("source", "@zod/source"), and Professor Mari loads no pi extensions.
@@ -137,11 +166,12 @@ const dependenciesLeftOut = [
   `!**/node_modules/@*/*/${tests}`,
   // The PDF reader's builds the server does not load. Its import() of pdf-parse loads the ES module build, which runs
   // pdfjs-dist's legacy build and its worker. pdf-parse's browser, CommonJS and worker builds stay out, and so do
-  // pdfjs-dist's modern build, viewer and image decoders.
+  // pdfjs-dist's modern build, viewer and image decoders, the minified copies and the sandbox for scripts in a PDF.
   "!pdf-parse/dist/pdf-parse/{web,cjs}{,/**}",
   "!pdf-parse/dist/worker{,/**}",
   "!pdfjs-dist/{build,web,image_decoders}{,/**}",
   "!pdfjs-dist/legacy/{web,image_decoders}{,/**}",
+  "!pdfjs-dist/legacy/build/{pdf.sandbox,*.min}.mjs",
   // transformers.js builds other than the one the server's import() loads, and its sources, which its exports keep
   // out of reach.
   "!@huggingface/transformers/src{,/**}",
@@ -149,11 +179,27 @@ const dependenciesLeftOut = [
   // The bundled pi command and its RPC entry. Professor Mari imports the package's main build, which never loads
   // the bundle.
   "!@earendil-works/pi-coding-agent/dist/bundle{,/**}",
-  // On Linux, sharp's native build: its add-on and its libvips (desktop/README.md, "Pictures on Linux"). Electron
+  // Google's SDK for browsers and for programs that are neither. Its exports give Node dist/node.
+  "!@google/genai/dist/web{,/**}",
+  "!@google/genai/dist/index.{mjs,cjs}",
+  // QuickJS, which runs custom tools' scripts: the build for a page's script tag, and three of its four WebAssembly
+  // builds, each loaded when someone asks for it. The server asks for release-sync (getQuickJS).
+  "!quickjs-emscripten/dist/index.global.js",
+  "!@jitl/quickjs-wasmfile-{debug-sync,debug-asyncify,release-asyncify}/dist/emscripten-module.*",
+  // kuromoji's build for browsers, and the gunzip package only that one uses. In Node it reads its dictionary with zlib.
+  "!kuromoji/{build,demo}{,/**}",
+  "!zlibjs{,/**}",
+  // fetch-blob loads this one only where Node has no streams of its own.
+  "!web-streams-polyfill{,/**}",
+  // One of sharp's two builds, which sharp looks for in this order: its native one, then @img/sharp-wasm32. On macOS and
+  // Windows the native one loads, so the WebAssembly one stays out, with the runtime that nothing else uses.
+  // On Linux the native one stays out, its add-on and its libvips (desktop/README.md, "Pictures on Linux"). Electron
   // loads the system's GLib, and the dynamic linker then sends GLib calls of that add-on and libvips to it instead of to
-  // the GLib inside libvips, which crashed the server (#11346, electron/electron#46323). Without them sharp loads its
-  // WebAssembly build, @img/sharp-wasm32, whose GLib is inside the WebAssembly module.
-  ...(process.platform === "linux" ? ["!**/@img/sharp-{,libvips-}linux*{,/**}"] : []),
+  // the GLib inside libvips, which crashed the server (#11346, electron/electron#46323). The WebAssembly build has its
+  // GLib inside the WebAssembly module.
+  ...(process.platform === "linux"
+    ? ["!**/@img/sharp-{,libvips-}linux*{,/**}"]
+    : ["!**/@img/sharp-wasm32{,/**}", "!@emnapi/runtime{,/**}"]),
 ];
 // Chromium's language files for the languages the Engine shows, each with its regional variants: electron-builder
 // keeps en-US and en-GB for "en", and zh-CN and zh-TW for "zh". On a system in another language Chromium falls back to
@@ -207,6 +253,7 @@ try {
       throw new Error(`${integrityFile} has no hash for ${pinned}, so the app could not download Claude Code.`);
     }
   }
+  writeFileSync(join(stage, "text.json"), JSON.stringify(ENGLISH.text));
   // The Engine's files, and where the app's resources folder has them.
   const engineFiles = [
     { from: join(root, "packages/server/package.json"), to: "packages/server/package.json" },
@@ -244,10 +291,18 @@ try {
       electronLanguages,
       // main.mjs shows one of the two icons: the menu bar's on macOS, the app's in the tray and on Linux's window.
       files: [
+        "language.mjs",
         "main.mjs",
         "move-data.mjs",
+        "preload.cjs",
         "take-over.mjs",
+        "updates.mjs",
+        "window-secret.mjs",
         process.platform === "darwin" ? "icons/menu-bar.png" : "icons/icon.png",
+        // Of electron-updater and its packages, which electron-builder adds, only what runs.
+        "!**/*.{map,ts}",
+        // The shell's English text. Last: electron-builder adds package.json to the first folder it is given.
+        { from: stage, to: ".", filter: ["text.json"] },
       ],
       extraResources,
       // The shell has no dependencies of its own to rebuild, and the server's native packages are N-API builds.
@@ -270,20 +325,30 @@ try {
       // With --sign, a certificate electron-builder cannot use fails the build instead of leaving the app unsigned.
       forceCodeSigning: certificate !== null,
       mac: certificate === null ? mac : { ...mac, ...signing(certificate) },
+      dmg,
       // An ico, from the 1024 px file that scripts/art/build-app-icons.mjs writes.
-      win: { target: "nsis", artifactName: artifactName("windows"), icon: join(desktop, "icons/icon.png") },
+      win: { target: "nsis", artifactName, icon: join(desktop, "icons/icon.png") },
       // One click for the current user: no administrator prompt and no questions. The uninstaller removes the program
-      // and keeps the data folder (%APPDATA%\Marinara Engine).
-      nsis: { oneClick: true, perMachine: false, deleteAppDataOnUninstall: false },
+      // and the updater's downloads (uninstall.nsh). It keeps the user-data folder (%APPDATA%\Marinara Engine), which
+      // holds the data folder unless the person moved it.
+      nsis: {
+        oneClick: true,
+        perMachine: false,
+        deleteAppDataOnUninstall: false,
+        include: join(desktop, "uninstall.nsh"),
+      },
       linux: {
         executableName: "marinara-engine",
+        // The deb's summary, which apt and software centers show. electron-builder leaves it empty otherwise and puts
+        // the description only in the longer text below it.
+        synopsis: description,
         // The folder, not icon.png in it: from a folder with an icon.png electron-builder makes the sizes from 16 to 512
         // px. It would install a single file as it is, at 1024 px, a size Linux's hicolor icon theme does not list.
         icon: join(desktop, "icons"),
         // The deb installs an AppArmor profile that lets Chromium's sandbox start on Ubuntu 24.04. An AppImage cannot
         // install one, so there its launcher turns the sandbox off (desktop/README.md).
         target: ["AppImage", "deb"],
-        artifactName: artifactName("linux"),
+        artifactName,
         maintainer: "Pasta-Devs",
       },
       // The static AppImage runtime, which needs no libfuse2 (Ubuntu 22.04 and later do not install it).
@@ -293,6 +358,15 @@ try {
         // Electron's default app, which runs when Electron starts without one. electron-builder keeps it when it
         // copies an electronDist folder.
         rmSync(join(resourcesOf(appOutDir), "default_app.asar"), { force: true });
+        // electron-builder writes this file only when it also makes the installers, and the signed macOS app gets those
+        // later, from the finished app. JSON is YAML too.
+        if (!installers) {
+          const { updaterCacheDirName } = context.packager.appInfo;
+          writeFileSync(
+            join(resourcesOf(appOutDir), "app-update.yml"),
+            `${JSON.stringify({ ...updates, updaterCacheDirName }, null, 2)}\n`,
+          );
+        }
       },
     },
   });

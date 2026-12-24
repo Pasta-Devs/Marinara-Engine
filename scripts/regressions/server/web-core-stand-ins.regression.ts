@@ -3,16 +3,22 @@
 // run the real call sites (utils/crypto.ts, utils/sha256.ts, config/login-credential.ts) built through the phone
 // build's switch, against the same files run by Node, so a key or login saved on a computer still opens on a phone and
 // the other way round.
+// regression-layout: source-path the stand-ins are imported by their paths and run; readFileSync here is theirs.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import * as nodeAsyncHooks from "node:async_hooks";
 import * as nodeCrypto from "node:crypto";
 import { writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { createRequire } from "node:module";
+import type { AddressInfo } from "node:net";
 import { posix, resolve } from "node:path";
 import * as nodeUrl from "node:url";
 import * as nodeUtil from "node:util";
+import * as nodeZlib from "node:zlib";
 import { build } from "esbuild";
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
+import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
 import { makeTempStore } from "../fixtures/temp-store.ts";
 
@@ -27,6 +33,8 @@ const crypto = await import(`${SERVER_SRC}platform-web/node/crypto.js`);
 const path = await import(`${SERVER_SRC}platform-web/node/path.js`);
 const url = await import(`${SERVER_SRC}platform-web/node/url.js`);
 const util = await import(`${SERVER_SRC}platform-web/node/util.js`);
+const asyncHooks = await import(`${SERVER_SRC}platform-web/node/async_hooks.js`);
+const zlib = await import(`${SERVER_SRC}platform-web/node/zlib.js`);
 const globals = await import(`${SERVER_SRC}platform-web/node/globals.js`);
 const {
   Buffer: WebBuffer,
@@ -673,6 +681,388 @@ try {
           await Promise.all(web.twice.map((promisified) => promisified())),
           await Promise.all(node.twice.map((promisified) => promisified())),
         );
+      },
+    },
+    {
+      name: "node:async_hooks: AsyncLocalStorage's run, exit and getStore answer as Node's, and the rest is refused",
+      run() {
+        // Only its own calls: values across awaits need code built for a phone, which fixtures/async-context-battery.ts
+        // and e2e/web-core-bed/package-server.bed.ts run.
+        const steps = ({ AsyncLocalStorage }: typeof nodeAsyncHooks) => {
+          const [one, two] = [new AsyncLocalStorage<unknown>(), new AsyncLocalStorage<string>()];
+          const both = () => [one.getStore(), two.getStore()];
+          const thrown = () => {
+            throw new Error("thrown inside run()");
+          };
+          return [
+            both(),
+            one.run("a", (...args) => [...args, both(), two.run("b", both), one.run(undefined, both), both()], 1, 2),
+            one.run("a", () => [one.exit((...args) => [...args, both(), one.run("c", both)], 3), both()]),
+            outcome(() => one.run("a", thrown)),
+            outcome(() => one.exit(thrown)),
+            both(),
+          ];
+        };
+        assert.deepEqual(steps(asyncHooks), steps(nodeAsyncHooks));
+        const { AsyncLocalStorage } = asyncHooks;
+        const lacking: [() => unknown, RegExp][] = [
+          [() => new AsyncLocalStorage().enterWith("a"), /AsyncLocalStorage has no enterWith\(\) in the phone build/u],
+          [() => new AsyncLocalStorage().disable(), /no disable\(\)/u],
+          [() => new AsyncLocalStorage({ defaultValue: "a" }), /no defaultValue/u],
+          [() => AsyncLocalStorage.bind(() => undefined), /no static bind\(\)/u],
+          [() => AsyncLocalStorage.snapshot(), /no static snapshot\(\)/u],
+        ];
+        for (const [call, message] of lacking) assert.throws(call, message);
+      },
+    },
+    {
+      name: "node:async_hooks: AsyncResource runs its functions with the values it was made with, as Node's does",
+      run() {
+        const steps = ({ AsyncLocalStorage, AsyncResource }: typeof nodeAsyncHooks) => {
+          const store = new AsyncLocalStorage<string>();
+          /** What a function run through a resource sees: the value, its `this` and its arguments. */
+          function seen(this: unknown, ...args: unknown[]) {
+            return [store.getStore(), this, args];
+          }
+          const [outside, inside] = [
+            new AsyncResource("outside"),
+            store.run("a", () => new AsyncResource("inside", 1)),
+          ];
+          const thrown = () => {
+            throw new Error("thrown in the resource's scope");
+          };
+          class Job extends AsyncResource {
+            constructor(readonly name: string) {
+              super("Job", { requireManualDestroy: true });
+            }
+            start() {
+              return this.runInAsyncScope(() => [this.name, store.getStore()]);
+            }
+          }
+          const job = store.run("queued", () => new Job("one"));
+          const [bound, boundTo] = [inside.bind(seen), inside.bind(seen, "its own this")];
+          const [staticBound, staticTo] = store.run("b", () => [
+            AsyncResource.bind(seen),
+            AsyncResource.bind(seen, "named", "its own this"),
+          ]);
+          const all = () => [
+            store.getStore(),
+            // Made outside every run(), it hides the caller's value: a package's background work does not take the
+            // values of the request that started it.
+            outside.runInAsyncScope(seen, "a this", 1, 2),
+            inside.runInAsyncScope(seen, undefined, 3),
+            inside.runInAsyncScope(() => [
+              store.run("deeper", () => seen(4)),
+              outside.runInAsyncScope(seen),
+              store.getStore(),
+            ]),
+            outcome(() => inside.runInAsyncScope(thrown)),
+            job.start(),
+            [bound(4), bound.call("the caller's this", 5), boundTo(6), staticBound(7), staticTo(8)],
+            store.getStore(),
+          ];
+          return [
+            all(),
+            store.run("c", all),
+            [bound.length, AsyncResource.bind((_a: unknown, _b: unknown) => undefined).length],
+            ...[undefined, 5, null].flatMap((wrong) => [
+              outcome(() => new AsyncResource(wrong as never)),
+              outcome(() => inside.bind(wrong as never)),
+            ]),
+          ];
+        };
+        assert.deepEqual(steps(asyncHooks), steps(nodeAsyncHooks));
+        const resource = new asyncHooks.AsyncResource("refused");
+        for (const call of ["asyncId", "triggerAsyncId", "emitDestroy"]) {
+          assert.throws(
+            () => resource[call](),
+            new RegExp(`AsyncResource has no ${call}\\(\\) in the phone build`, "u"),
+          );
+        }
+      },
+    },
+    {
+      name: "node:zlib: what either side's deflateSync makes, the other's inflateSync opens, and bad data fails as on Node",
+      run() {
+        const noise = nodeCrypto.randomBytes(300_000);
+        const pixels = Buffer.from(
+          Array.from({ length: 1_200_000 }, (_, index) => (index % 4 === 3 ? 255 : index >> 12)),
+        );
+        for (const input of [Buffer.alloc(0), Buffer.from("a"), Buffer.from("ключ 🔑".repeat(2_000)), noise, pixels]) {
+          const [web, node] = [zlib.deflateSync(input), nodeZlib.deflateSync(input)];
+          assert.ok(WebBuffer.isBuffer(web));
+          assert.equal(web.readUInt16BE(0), node.readUInt16BE(0), "the header names the same window and level");
+          assert.ok(nodeZlib.inflateSync(web).equals(input), "Node opens the phone's");
+          assert.equal(hex(zlib.inflateSync(node)), hex(input), "the phone opens Node's");
+          assert.equal(hex(zlib.inflateSync(web)), hex(input), "and its own");
+        }
+        // The types Node takes, a view into a larger buffer among them.
+        const bytes = new Uint8Array([9, 9, 1, 2, 3, 9]);
+        const view = bytes.subarray(2, 5);
+        for (const input of ["text é", view, new DataView(bytes.buffer, 2, 3), bytes.buffer]) {
+          assert.equal(
+            hex(nodeZlib.inflateSync(zlib.deflateSync(input))),
+            hex(nodeZlib.inflateSync(nodeZlib.deflateSync(input))),
+          );
+          assert.equal(
+            hex(zlib.inflateSync(nodeZlib.deflateSync(input))),
+            hex(nodeZlib.inflateSync(nodeZlib.deflateSync(input))),
+          );
+        }
+        const good = nodeZlib.deflateSync(pixels);
+        const damaged = Buffer.from(good);
+        damaged[damaged.length - 1]! ^= 1;
+        const calls: Array<[unknown, object?]> = [
+          [good, { maxOutputLength: pixels.length }],
+          [good, { maxOutputLength: pixels.length - 1 }],
+          [good, { maxOutputLength: 0 }],
+          [good, { maxOutputLength: "5" }],
+          [good.subarray(0, 500)],
+          [good.subarray(0, 1)],
+          [Buffer.alloc(0)],
+          [damaged],
+          [nodeZlib.deflateRawSync(pixels)],
+          [undefined],
+          [5],
+        ];
+        for (const [index, [data, options]] of calls.entries()) {
+          const [web, node] = [zlib, nodeZlib].map((side) =>
+            outcome(() => (side.inflateSync as (...args: unknown[]) => Uint8Array)(data, options)),
+          );
+          assert.deepEqual(web, node, `inflateSync, call ${index}`);
+        }
+        for (const wrong of [undefined, 5, {}]) {
+          assert.deepEqual(
+            outcome(() => zlib.deflateSync(wrong)),
+            outcome(() => nodeZlib.deflateSync(wrong as never)),
+          );
+        }
+        assert.throws(
+          () => zlib.deflateSync("a", { level: 9 }),
+          /deflateSync\(\{ level \}\) is not available in the phone build/u,
+        );
+        assert.throws(
+          () => zlib.inflateSync("a", { info: true }),
+          /inflateSync\(\{ info \}\) is not available in the phone build/u,
+        );
+      },
+    },
+    {
+      name: "node:os: a file looked for in the home folder is missing, and none can be made there",
+      async run() {
+        const deviceFiles = await import(`${SERVER_SRC}platform-web/device-files.js`);
+        const { homedir } = await import(`${SERVER_SRC}platform-web/node/os.js`);
+        const fs = await import(`${SERVER_SRC}platform-web/node/fs.js`);
+        const fsPromises = await import(`${SERVER_SRC}platform-web/node/fs/promises.js`);
+        const backend = new MemoryBackend();
+        await deviceFiles.openDeviceFiles(backend, "/packages/server/data");
+        const home = homedir();
+        assert.ok(fs.statSync(home).isDirectory(), "it is a folder");
+        const folder = path.join(home, ".marinara-engine");
+        // As the packages look for the secret the Termux app's install writes, at once or not.
+        const secret = path.join(folder, "android-secret");
+        assert.equal(fs.existsSync(secret), false);
+        assert.throws(() => fs.readFileSync(secret, "utf8"), { code: "ENOENT" });
+        await assert.rejects(fsPromises.readFile(secret, "utf8"), { code: "ENOENT" });
+        for (const change of [
+          () => fsPromises.mkdir(folder, { recursive: true }),
+          () => fsPromises.writeFile(path.join(home, "note.txt"), "a"),
+        ]) {
+          await assert.rejects(change, { code: "EROFS" });
+        }
+        await deviceFiles.flushDeviceFiles();
+        assert.deepEqual([...backend.files.keys()], [], "storage was asked for no file");
+      },
+    },
+    {
+      name: "a package's fetch reaches the Engine itself at its own address, with the request a computer's port gets",
+      async run() {
+        const engineApi = await import(`${SERVER_SRC}platform-web/engine-own-api.js`);
+        const { provideHostHttp } = await import(`${SERVER_SRC}platform-web/host-http.js`);
+        const { packageFetch } = engineApi as { packageFetch: typeof fetch };
+        type Received = { method: string; path: string; headers: Record<string, string>; body: string };
+        // What a computer's port gets from Node's own fetch.
+        const onComputer: Received[] = [];
+        const server = createServer((request, response) => {
+          const parts: Buffer[] = [];
+          request.on("data", (part) => parts.push(part));
+          request.on("end", () => {
+            const { method, url: address, headers } = request;
+            onComputer.push({
+              method: method!,
+              path: address!,
+              headers: headers as Record<string, string>,
+              body: Buffer.concat(parts).toString("utf8"),
+            });
+            response.end("{}");
+          });
+        });
+        await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+        const { port } = server.address() as AddressInfo;
+        const before = process.env.PORT;
+        process.env.PORT = String(port);
+        const own = `http://127.0.0.1:${port}`;
+
+        // The app's HTTP: every request it is asked for, and an address that redirects to the Engine's own.
+        const throughApp: string[] = [];
+        provideHostHttp({
+          resolve: async () => [],
+          request: async ({ url: address }: { url: string }) => {
+            throughApp.push(address);
+            const redirects = address.endsWith("/redirects");
+            return {
+              status: redirects ? 302 : 200,
+              headers: redirects ? [["location", `${own}/api/health`]] : [],
+              reachedAddress: null,
+              body: null,
+            };
+          },
+        });
+
+        try {
+          await assert.rejects(packageFetch(`${own}/api/health`), (error: Error & { cause: { code: string } }) => {
+            assert.deepEqual(
+              [error.name, error.message, error.cause.code],
+              ["TypeError", "fetch failed", "ECONNREFUSED"],
+            );
+            return true;
+          });
+
+          // What stands for the core here keeps what it was asked.
+          const inEngine: Received[] = [];
+          let answerWith: (request: { path: string; signal: AbortSignal }) => object | Promise<object> = () => ({});
+          engineApi.provideEngineApi(async (request: Record<string, never>) => {
+            const body = await new Response(request.body as ReadableStream | null).text();
+            const { method, path: asked, headers } = request as unknown as { headers: string[][] } & Received;
+            assert.equal(new Set(headers.map(([name]) => name)).size, headers.length, "each header once");
+            inEngine.push({ method, path: asked, headers: Object.fromEntries(headers), body });
+            return { status: 200, statusText: "OK", headers: [], body: null, ...(await answerWith(request as never)) };
+          });
+
+          const calls: Array<[string, RequestInit?]> = [
+            ["/api/health"],
+            ["/api/lorebooks?limit=2&name=a%20b#part", { headers: { accept: "application/json", "x-one": "1" } }],
+            ["//api/odd path", { headers: { "x-marinara-android-secret": "a".repeat(64) } }],
+            ["/api/a", { method: "POST" }],
+            ["/api/a", { method: "DELETE" }],
+            ["/api/a", { method: "PUT", body: "text é" }],
+            [
+              "/api/a",
+              { method: "PATCH", body: JSON.stringify({ a: 1 }), headers: { "content-type": "application/json" } },
+            ],
+            ["/api/a", { method: "POST", body: new Uint8Array([49, 50, 51]) }],
+            ["/api/a", { method: "POST", body: new URLSearchParams({ a: "1 2" }) }],
+            // Headers that lower or claim trust travel as given; the Host is always the address asked for.
+            [
+              "/api/a",
+              {
+                headers: {
+                  host: "evil.example",
+                  origin: "https://evil.example",
+                  referer: "https://evil.example/page",
+                  cookie: "marinara_session=made-up",
+                  "sec-fetch-site": "cross-site",
+                  "x-forwarded-for": "203.0.113.9",
+                },
+              },
+            ],
+          ];
+          for (const [asked, init] of calls) {
+            await (await fetch(own + asked, init)).text();
+            assert.equal((await packageFetch(own + asked, init)).status, 200);
+          }
+          // Node's fetch also names its connection and the encodings it opens, which nothing in a phone's core reads.
+          const sent = onComputer.map(({ headers, ...rest }) => {
+            const { connection: _connection, "accept-encoding": _encodings, ...others } = headers;
+            return { ...rest, headers: others };
+          });
+          assert.deepEqual(inEngine, sent);
+
+          // Every spelling of the address, and a Request in place of a URL.
+          inEngine.length = 0;
+          for (const [address, host] of [
+            [`http://localhost:${port}/api/health`, `localhost:${port}`],
+            [`http://[::1]:${port}/api/health`, `[::1]:${port}`],
+            [`https://127.0.0.1:${port}/api/health`, `127.0.0.1:${port}`],
+            [new Request(`${own}/api/health`, { method: "POST", body: "a" }), `127.0.0.1:${port}`],
+          ] as const) {
+            await packageFetch(address);
+            const { path: asked, headers } = inEngine.at(-1)!;
+            assert.deepEqual([asked, headers.host], ["/api/health", host]);
+          }
+          assert.deepEqual(throughApp, []);
+
+          // Any other address goes to the app's HTTP, and so does another server's redirect to the Engine's own.
+          inEngine.length = 0;
+          const others = [
+            `http://127.0.0.1:${port === 65535 ? 1 : port + 1}/api/health`,
+            `http://127.0.0.2:${port}/api/health`,
+            `http://localhost.example:${port}/api/health`,
+            `http://evil.example:${port}/127.0.0.1/api/health`,
+            "https://127.0.0.1/api/health",
+          ];
+          for (const address of others) await packageFetch(address);
+          await packageFetch("https://evil.example/redirects");
+          assert.deepEqual(throughApp, [...others, "https://evil.example/redirects", `${own}/api/health`]);
+          assert.deepEqual(inEngine, []);
+
+          // PORT is read at each call, and 7860 is the address without it.
+          delete process.env.PORT;
+          await packageFetch("http://127.0.0.1:7860/api/health");
+          assert.equal(inEngine.length, 1);
+          process.env.PORT = String(port);
+
+          // The Engine's redirect to itself is followed; its answers come whole, or in pieces as the route sends them.
+          answerWith = ({ path: asked }) =>
+            asked === "/from" ? { status: 303, headers: [["location", "/to"]] } : { headers: [["x-at", asked]] };
+          const followed = await packageFetch(`${own}/from`, { method: "POST", body: "a" });
+          assert.deepEqual(
+            [followed.url, followed.redirected, followed.headers.get("x-at")],
+            [`${own}/to`, true, "/to"],
+          );
+          let send!: ReadableStreamDefaultController<Uint8Array>;
+          const stream = () => new ReadableStream<Uint8Array>({ start: (controller) => void (send = controller) });
+          answerWith = () => ({ body: stream(), headers: [["content-type", "text/event-stream"]] });
+          const reader = (await packageFetch(`${own}/api/stream`)).body!.getReader();
+          for (const piece of ["one", "two"]) {
+            send.enqueue(new TextEncoder().encode(piece));
+            assert.equal(new TextDecoder().decode((await reader.read()).value), piece);
+          }
+          let ended = false;
+          const pieces = ["{", "}"];
+          const known = new ReadableStream<Uint8Array>(
+            {
+              pull(controller) {
+                const piece = pieces.shift();
+                if (piece) return controller.enqueue(new TextEncoder().encode(piece));
+                ended = true;
+                controller.close();
+              },
+            },
+            { highWaterMark: 0 },
+          );
+          answerWith = () => ({ headers: [["content-length", "2"]], body: known });
+          assert.equal((await packageFetch(`${own}/api/unread`)).ok, true);
+          assert.ok(ended, "an answer of a known length is over, though the package never reads it");
+
+          // A caller that gives up: the route sees its client go, and the caller gets its own reason.
+          const leaving = new AbortController();
+          let routeSignal: AbortSignal | undefined;
+          answerWith = ({ signal }) => {
+            routeSignal = signal;
+            return new Promise(() => undefined);
+          };
+          const pending = packageFetch(`${own}/api/slow`, { signal: leaving.signal });
+          while (!routeSignal) await new Promise((resolve) => setImmediate(resolve));
+          leaving.abort();
+          await assert.rejects(pending, { name: "AbortError" });
+          assert.equal(routeSignal.aborted, true);
+        } finally {
+          if (before === undefined) delete process.env.PORT;
+          else process.env.PORT = before;
+          server.closeAllConnections();
+          await new Promise((done) => server.close(done));
+        }
       },
     },
     {

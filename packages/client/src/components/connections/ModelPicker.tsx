@@ -29,6 +29,7 @@ import { useDecisionOptions } from "../../hooks/use-decision-model";
 import { decisionConnectionTestMessage } from "../../lib/decision-test-message";
 import type { ConnectionModelRow } from "../../lib/connection-groups";
 import { openAddConnection } from "../../lib/add-connection";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import type { JobKey } from "../../lib/connection-jobs";
 import { mediaRowFor, mediaSources, type MediaKind } from "../../lib/media-source";
 import { isDecisionCatalogModel } from "../../lib/connection-model-selection";
@@ -433,7 +434,7 @@ function ModelPickerSlot({
         onApply={decision ? applyDecision : embedding ? applyEmbedding : mediaKind ? applyMedia : apply}
         onDone={onClose}
         confirmCurrent={confirmCurrent || decision}
-        showLocalModel={includeLocalSidecar}
+        showLocalModel={includeLocalSidecar && !RUNS_ON_PHONE}
         followDefault={
           includeDefault
             ? {

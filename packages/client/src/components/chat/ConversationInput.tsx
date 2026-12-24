@@ -90,13 +90,13 @@ import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packa
 import {
   buildGuidedGenerationInstructionMessage,
   formatTextQuotes,
-  MARI_STARTER_CHIPS,
   normalizeTextForMatch,
   PROFESSOR_MARI_ID,
   startsWithTextForMatch,
   type MariSuggestionChip,
   type Message,
   type Persona,
+  MARI_STARTER_CHIPS,
   isInstalledCapabilityReady,
 } from "@marinara-engine/shared";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";

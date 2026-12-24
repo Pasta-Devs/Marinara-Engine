@@ -1,21 +1,26 @@
+import EngineCore
 import UIKit
 import WebKit
 #if DEBUG
 import CryptoKit
 #endif
 
-/// Files the Engine's page downloads. WebKit writes each into a folder of its own in the app's temporary folder, then
-/// the app hands it to the system's save dialog, where the user picks where it goes. The temporary copy is deleted
-/// afterwards whether the user saved it or not, so nothing is kept without the user.
-final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate {
+/// Files the Engine's page downloads. WebKit, or the app itself for the Engine on this phone (InterfaceScheme), writes
+/// each into a folder of its own in the app's temporary folder, then the app hands it to the system's save dialog, where
+/// the user picks where it goes. The temporary copy is deleted afterwards whether the user saved it or not, so nothing is
+/// kept without the user.
+final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate, InterfaceSaves {
     private unowned let engine: EngineViewController
     private var destinations: [ObjectIdentifier: URL] = [:]
     private var downloads: [WKDownload] = []
-    private var finished: [URL] = []
+    /// Files the Engine on this phone is writing.
+    private var writing: Set<URL> = []
+    /// Whole files that wait for the save dialog.
+    private var whole: [URL] = []
     private var showing: URL?
     private var closed = false
     #if DEBUG
-    /// Each file that reached the save dialog, for the UI test: its name, size and SHA-256.
+    /// Each file that reached the save dialog, for the checks: its name, size, SHA-256 and place.
     static var reached: [[String: Any]] = []
     #endif
 
@@ -33,13 +38,71 @@ final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate {
         closed = true
         downloads.forEach { $0.cancel(nil) }
         downloads = []
-        for file in Array(destinations.values) + finished + [showing].compactMap({ $0 }) {
-            try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
-        }
+        for file in Array(destinations.values) + writing + whole + [showing].compactMap({ $0 }) { remove(file) }
         destinations = [:]
-        finished = []
+        writing = []
+        whole = []
         showing = nil
     }
+
+    /// Deletes a temporary copy and the folder it has to itself.
+    private func remove(_ file: URL) {
+        try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
+    }
+
+    /// A place for a new file of its own, or nil when there can be none.
+    private func place(for name: String) -> URL? {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Saves", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        guard (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil
+        else { return nil }
+        return folder.appendingPathComponent(Self.safeName(name))
+    }
+
+    /// A whole file: its save dialog shows once those before it are done.
+    private func downloaded(_ file: URL) {
+        Trace.note("Downloaded \(file.lastPathComponent)")
+        #if DEBUG
+        record(file)
+        #endif
+        whole.append(file)
+        showNext()
+    }
+
+    private func sayFailed(_ file: URL?, _ why: String) {
+        Trace.note("A download failed: \(why)")
+        let alert = UIAlertController(
+            title: nil,
+            message: Strings.saveFailed(file?.lastPathComponent ?? "download"),
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: Strings.ok, style: .default))
+        engine.topmost().present(alert, animated: true)
+    }
+
+    // MARK: Files of the Engine on this phone
+
+    func newFile(named name: String) -> URL? {
+        guard !closed, let file = place(for: name) else { return nil }
+        writing.insert(file)
+        return file
+    }
+
+    func finished(_ file: URL) {
+        guard writing.remove(file) != nil else { return }
+        downloaded(file)
+    }
+
+    func failed(_ file: URL?, _ why: String) {
+        if let file {
+            guard writing.remove(file) != nil else { return }
+            remove(file)
+        }
+        if !closed { sayFailed(file, why) }
+    }
+
+    // MARK: Files that WebKit downloads
 
     func download(
         _ download: WKDownload,
@@ -56,12 +119,7 @@ final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate {
             downloads.removeAll { $0 === download }
             return completionHandler(nil)
         }
-        let folder = FileManager.default.temporaryDirectory
-            .appendingPathComponent("Saves", isDirectory: true)
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
-        guard (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil
-        else { return completionHandler(nil) }
-        let file = folder.appendingPathComponent(Self.safeName(suggestedFilename))
+        guard let file = place(for: suggestedFilename) else { return completionHandler(nil) }
         destinations[ObjectIdentifier(download)] = file
         completionHandler(file)
     }
@@ -77,34 +135,24 @@ final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate {
     func downloadDidFinish(_ download: WKDownload) {
         downloads.removeAll { $0 === download }
         guard let file = destinations.removeValue(forKey: ObjectIdentifier(download)), !closed else { return }
-        Trace.note("Downloaded \(file.lastPathComponent)")
-        #if DEBUG
-        record(file)
-        #endif
-        finished.append(file)
-        showNext()
+        downloaded(file)
     }
 
     func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
         let tracked = downloads.contains { $0 === download }
         downloads.removeAll { $0 === download }
         let file = destinations.removeValue(forKey: ObjectIdentifier(download))
-        if let file { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        if let file { remove(file) }
         guard !closed, tracked else { return }
-        Trace.note("A download failed: \((error as NSError).domain) \((error as NSError).code)")
-        let alert = UIAlertController(
-            title: nil,
-            message: Strings.saveFailed(file?.lastPathComponent ?? "download"),
-            preferredStyle: .alert
-        )
-        alert.addAction(UIAlertAction(title: Strings.ok, style: .default))
-        engine.topmost().present(alert, animated: true)
+        sayFailed(file, "\((error as NSError).domain) \((error as NSError).code)")
     }
+
+    // MARK: The save dialog
 
     /// The save dialog, one file at a time.
     private func showNext() {
-        guard showing == nil, !closed, !finished.isEmpty else { return }
-        let file = finished.removeFirst()
+        guard showing == nil, !closed, !whole.isEmpty else { return }
+        let file = whole.removeFirst()
         showing = file
         present(file, attempt: 1)
     }
@@ -129,7 +177,7 @@ final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate {
             guard let self, !closed, showing == file, picker?.presentingViewController == nil else { return }
             guard attempt < 10 else {
                 Trace.note("The save dialog did not show for \(file.lastPathComponent)")
-                try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
+                remove(file)
                 showing = nil
                 return showNext()
             }
@@ -148,7 +196,7 @@ final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate {
     private func done(saved: Bool) {
         if let showing {
             Trace.note(saved ? "Saved \(showing.lastPathComponent)" : "Cancelled saving \(showing.lastPathComponent)")
-            try? FileManager.default.removeItem(at: showing.deletingLastPathComponent())
+            remove(showing)
         }
         showing = nil
         showNext()
@@ -177,7 +225,7 @@ final class SavedFiles: NSObject, WKDownloadDelegate, UIDocumentPickerDelegate {
     private func record(_ file: URL) {
         guard let data = try? Data(contentsOf: file) else { return }
         let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-        Self.reached.append(["name": file.lastPathComponent, "size": data.count, "sha256": hash])
+        Self.reached.append(["name": file.lastPathComponent, "size": data.count, "sha256": hash, "path": file.path])
     }
     #endif
 }

@@ -27,10 +27,35 @@ export interface HostCapabilities {
    * or Docker may run where nobody sits, so its people sign in with a command there instead.
    */
   readonly browserSignIn: boolean;
+  /**
+   * The build holds the packages of Professor Mari's Pi runtime. Every computer's does. The phone build leaves them out
+   * (NODE_ONLY_PACKAGES in scripts/web-core-switch.mjs), so she answers on Classic there.
+   */
+  readonly piRuntime: boolean;
+  /**
+   * Professor Mari has a workspace: files her tools may read and write, and a shell. Every computer gives her one; in
+   * the installed app it is the data folder. The phone build has none, so she is offered only the tools that work on
+   * the app's own data there, with the `mari` commands that need no file and no program.
+   */
+  readonly mariWorkspace: boolean;
+  /**
+   * The build holds sharp, which decodes and draws pictures. Every computer's does, though it may fail to load on one
+   * (Termux). The phone build leaves it out (NODE_ONLY_PACKAGES in scripts/web-core-switch.mjs), so what needs it is
+   * not available there rather than broken.
+   */
+  readonly imageProcessing: boolean;
 }
 
 /** Read on every call, as isLiteBuild() is, so a module that reads it at import still does so then. */
 export function getHostCapabilities(): HostCapabilities {
   const packaged = isPackagedDesktopApp();
-  return { childProcesses: true, localModels: !isLiteBuild(), sourceCheckout: !packaged, browserSignIn: packaged };
+  return {
+    childProcesses: true,
+    localModels: !isLiteBuild(),
+    sourceCheckout: !packaged,
+    browserSignIn: packaged,
+    piRuntime: true,
+    mariWorkspace: true,
+    imageProcessing: true,
+  };
 }

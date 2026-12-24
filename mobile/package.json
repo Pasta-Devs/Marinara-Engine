@@ -8,8 +8,10 @@
   "packageManager": "pnpm@12.15.0+sha512.b3951d6d6ff4a9f13dc7cf56cd28d2b8eb37dbcc9c68e52e1e1191873ea9f82a017287ab50baadc5ccc494f036c67c0e47eb13608c2fa36f47711b61ea128e61",
   "scripts": {
     "check": "tsc -p tsconfig.json && prettier --check --ignore-path ../.prettierignore --ignore-path android/.gitignore --ignore-path ios/.gitignore .",
-    "build": "cap sync android && node build-core.mjs",
-    "build:ios": "cap sync ios && node build-ios-core.mjs",
+    "build": "cap sync android && node build-core.mjs && node build-client.mjs android && node build-notices.mjs android",
+    "build:ios": "cap sync ios && node build-ios-core.mjs && node build-client.mjs ios && node build-notices.mjs ios",
+    "sync:ios": "cap sync ios && node build-notices.mjs ios",
+    "check:ios": "node scripts/ios-checks.mjs",
     "apk": "node build-apk.mjs"
   },
   "dependencies": {

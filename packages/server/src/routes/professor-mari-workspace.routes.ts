@@ -432,6 +432,7 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
           existingUserMessageId,
           replacement: existingUserMessageId ? body.replacement : undefined,
           retrySavedMessage: body.retrySavedMessage,
+          acceptedMessageId: body.acceptedMessageId,
           context: message.context,
           mariPresetId: message.mariPresetId ?? body.mariPresetId ?? body.seasonalPackId,
           onUserMessageSaved,
@@ -506,7 +507,7 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
   app.get("/approvals", async (req, reply) => {
     if (!privileged(req, reply)) return;
     return [
-      ...getMariDbService(app.db).getPendingApprovals(),
+      ...(await getMariDbService(app.db).getPendingApprovals()),
       ...getProfessorMariWorkspaceService(app).getSecurityReviews(),
     ];
   });
@@ -578,7 +579,7 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>("/approvals/:id/render-prompt", async (req, reply) => {
     if (!privileged(req, reply)) return;
     const body = mariWorkspaceRenderPromptSchema.parse(req.body ?? {});
-    const change = getMariDbService(app.db).getPendingChangeRaw(req.params.id, body.index);
+    const change = await getMariDbService(app.db).getPendingChangeRaw(req.params.id, body.index);
     if (!change) return notFound(reply, "Applied change review not found");
     if (change.table !== body.table || change.id !== body.id || change.action !== body.action) {
       return reply.status(409).send({ error: "This review changed since it was shown. Reopen it and try again." });

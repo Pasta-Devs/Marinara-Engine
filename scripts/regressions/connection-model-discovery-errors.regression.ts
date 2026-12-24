@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
+import { createServer as createSocketServer, type AddressInfo } from "node:net";
 import Fastify from "../../packages/server/node_modules/fastify/fastify.js";
 import { connectionsRoutes } from "../../packages/server/src/routes/connections.routes.js";
 import { createConnectionsStorage } from "../../packages/server/src/services/storage/connections.storage.js";
@@ -50,7 +51,47 @@ try {
   const row = await storage.create({ name: "Offline", provider: "custom", baseUrl, apiKey: "key", model: "" });
   const result = await app.inject({ method: "GET", url: `/api/connections/${row.id}/models` });
   assert.equal(result.statusCode, 502, result.body);
-  assert.match(result.json().error, /ECONNREFUSED/);
+  const from = "The connection is made from the Marinara server; check that the provider is reachable there.";
+  assert.deepEqual(result.json(), {
+    error: `Failed to fetch models: fetch failed (ECONNREFUSED). ${from}`,
+    unreachable: true,
+  });
+
+  // A failure without one of Node's codes says its reason, and not what the server sent.
+  const notHttp = createSocketServer((socket) => {
+    socket.on("error", () => undefined);
+    socket.once("data", () => socket.end("SSH-2.0-what-the-server-sent\r\n"));
+  });
+  await new Promise<void>((resolve) => notHttp.listen(0, "127.0.0.1", resolve));
+  try {
+    const { port } = notHttp.address() as AddressInfo;
+    const listAt = async (baseUrl: string) => {
+      const { id } = await storage.create({ name: "No list", provider: "custom", baseUrl, apiKey: "key", model: "" });
+      return app.inject({ method: "GET", url: `/api/connections/${id}/models` });
+    };
+    const garbled = await listAt(`http://127.0.0.1:${port}/v1`);
+    assert.equal(garbled.statusCode, 502, garbled.body);
+    assert.match(
+      garbled.json().error,
+      /^Failed to fetch models: fetch failed: Response does not match the HTTP\/1\.1 protocol \([^)]*\)\. The connection /u,
+    );
+    assert.doesNotMatch(garbled.body, /what-the-server-sent/u);
+    assert.equal(garbled.json().unreachable, true);
+
+    // An address the rules refuse answers as before, with the setting that allows it.
+    const refused = await listAt("http://10.255.255.1/v1");
+    assert.equal(refused.statusCode, 502, refused.body);
+    assert.deepEqual(refused.json(), {
+      error:
+        "Failed to fetch models: Refused to fetch http://10.255.255.1/v1/models: '10.255.255.1' (resolved to " +
+        "10.255.255.1) is in a private, loopback, metadata, or reserved IP range. Set PROVIDER_LOCAL_URLS_ENABLED=true " +
+        `in your .env file to allow this (changes take effect within ~2s without a restart).. ${from}`,
+      blocked: true,
+      blockedFlag: "PROVIDER_LOCAL_URLS_ENABLED",
+    });
+  } finally {
+    await new Promise<void>((resolve) => notHttp.close(() => resolve()));
+  }
 
   // A provider that answers with its own failure keeps that status as data for the background readers, and the
   // route body stays as it was: no internal field leaks to the client.

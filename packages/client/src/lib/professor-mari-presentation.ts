@@ -1,4 +1,5 @@
 import {
+  MARI_AUTHORIZATION_ACCEPT_CHIP,
   SETTINGS_TABS,
   type MariHeldChange,
   type MariSuggestionChip,
@@ -31,16 +32,25 @@ export function countBlockingReviews(reviews: readonly Parameters<typeof isMariR
   return reviews.filter(isMariReviewWaiting).length;
 }
 
+/** Whose card an Accept answers (#11453). A Retry keeps the card it was pressed on: a newer one may be on screen. */
+export function acceptedMariCard(
+  text: string,
+  failed: { acceptedMessageId?: string } | null | undefined,
+  onScreen: string | undefined,
+): string | undefined {
+  return text === MARI_AUTHORIZATION_ACCEPT_CHIP.prompt ? (failed?.acceptedMessageId ?? onScreen) : undefined;
+}
+
 /**
  * What Accept on a held change would do, from the saved commands (never her prose). One
- * command: update (with the fields it sets), create, delete, or a plain change; several: how many and
- * their names. `nameOf` resolves a record id the command named only by id.
+ * command: update (with the fields it sets), create, delete, a shell command, or a plain change; several:
+ * how many and their names. `nameOf` resolves a record id the command named only by id.
  */
 export function describeMariHeldChanges(
   held: readonly MariHeldChange[] | null | undefined,
   nameOf: (id: string) => string | undefined,
 ): {
-  kind: "update" | "create" | "delete" | "change" | "many";
+  kind: "update" | "create" | "delete" | "command" | "change" | "many";
   name: string;
   count: number;
   fields: NonNullable<MariHeldChange["fields"]>;
@@ -53,6 +63,8 @@ export function describeMariHeldChanges(
   }
   const change = list[0];
   if (!change) return { kind: "change", name: "", count: 0, fields: [] };
+  if (change.command !== undefined)
+    return { kind: "command", name: nameFor(change) || change.id || "", count: 0, fields: [] };
   const action = change.action.toLowerCase();
   const fields = change.fields ?? [];
   const kind = /delete|remove/u.test(action)

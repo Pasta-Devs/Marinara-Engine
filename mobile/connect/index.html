@@ -6,11 +6,12 @@
     <!-- Only this page gets Capacitor's bridge, so it runs nothing but its own files. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <title>Marinara Engine</title>
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="connect.mjs"></script>
+    <script type="module" src="notices.mjs"></script>
   </head>
   <body>
     <main>
@@ -18,6 +19,23 @@
         <span class="badge" id="heading"></span>
         <h1 id="title"></h1>
       </header>
+      <!--
+        What the screen adds when the app says that it can run the Engine on this phone: the choice of this phone, and a
+        title for the form below, which is then the other choice. An app that says nothing about it shows the form
+        alone.
+      -->
+      <template>
+        <section class="panel" id="phone" aria-labelledby="phone-title" hidden>
+          <h2 id="phone-title"></h2>
+          <p class="text" id="phone-text"></p>
+          <p class="error" id="phone-error" role="alert"></p>
+          <p class="hint" id="phone-detail"></p>
+          <button type="button" aria-describedby="phone-text"></button>
+          <p class="status" id="phone-status" role="status"></p>
+          <p class="hint" id="phone-hint"></p>
+        </section>
+        <h2 id="other-title"></h2>
+      </template>
       <!-- Hidden until the app says what to show, so opening the saved Engine shows only "Connecting". -->
       <form class="panel" novalidate hidden>
         <label for="address" id="address-label"></label>
@@ -34,9 +52,16 @@
         />
         <p class="error" id="error" role="alert"></p>
         <button type="submit"></button>
+        <button type="button" id="settings" hidden></button>
         <p class="hint" id="hint"><span></span> <a target="_blank" rel="noopener noreferrer"></a></p>
       </form>
       <p class="status" id="status" role="status"></p>
+      <p class="foot"><a id="notices-link" href="#third-party-notices"></a></p>
     </main>
+    <section id="notices" aria-labelledby="notices-title" hidden>
+      <div class="bar"><button type="button"></button></div>
+      <h1 id="notices-title"></h1>
+      <pre></pre>
+    </section>
   </body>
 </html>

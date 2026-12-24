@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { HAS_LOCAL_MODELS } from "../../../lib/build-flags";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, Search } from "lucide-react";
 import { useLocalizedUiText } from "../../../localization/use-localized-ui-text";
@@ -243,7 +244,7 @@ export function ServiceListStep({
     useUIStore.getState().closeModal();
     useUIStore.getState().openConnectionDetail(id);
   };
-  const isLite = import.meta.env.VITE_MARINARA_LITE === "true";
+  const isLite = !HAS_LOCAL_MODELS;
   // The built-in voice model leads the Voice tab: free, offline, nothing to host. Its tag names the model that
   // suits the Engine's language (Supertonic 3 for Korean, Japanese, German, Polish and Russian).
   const ttsName = t("connections.builtinTts.name");

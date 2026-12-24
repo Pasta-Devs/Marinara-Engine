@@ -33,10 +33,10 @@ if (BUILD_HEAP_MB) {
   console.log(`[build] Client build heap limit: ${BUILD_HEAP_MB} MiB.`);
 }
 
-function run(script, args, options = {}) {
+function run(script, args) {
   const result = spawnSync(process.execPath, [script, ...args], {
     cwd: BUILD_CWD,
-    env: { ...process.env, ...BUILD_ENV, ...options.env },
+    env: { ...process.env, ...BUILD_ENV },
     stdio: "inherit",
   });
   if (result.status !== 0) {
@@ -48,8 +48,7 @@ function run(script, args, options = {}) {
 }
 
 if (LOW_MEMORY_BUILD) {
-  console.log("[build] Android/low-memory client build: skipping tsc and PWA generation.");
-  run(VITE_CLI, ["build", PACKAGE_ROOT], { env: { SKIP_PWA: "1" } });
+  console.log("[build] Android/low-memory client build: skipping tsc.");
 } else {
   const { typeCheck, memoryMb } = resolveClientTypeCheck();
   if (typeCheck) {
@@ -63,7 +62,7 @@ if (LOW_MEMORY_BUILD) {
         "Set MARINARA_CLIENT_TYPECHECK=1 to run it anyway.",
     );
   }
-  run(VITE_CLI, ["build", PACKAGE_ROOT]);
 }
+run(VITE_CLI, ["build", PACKAGE_ROOT]);
 
 run(resolve(__dirname, "build-multiplayer-guest.mjs"), []);

@@ -1,4 +1,5 @@
 import { useDomOrderFollowsCss } from "../../lib/dom-order-follows-css";
+import { HAS_LOCAL_MODELS, IS_LITE_BUILD } from "../../lib/build-flags";
 import { withChatPersona, mergeCardsById } from "../../lib/chat-cards";
 import { useCardsByIds } from "../../hooks/use-chat-cards";
 import { ChatButtonLayoutSettings } from "./ChatButtonLayoutSettings";
@@ -4246,18 +4247,14 @@ export function ChatSettingsDrawer({
                             onChange={(connectionId) =>
                               updateMeta.mutate({ id: chat.id, gameSceneConnectionId: connectionId })
                             }
-                            inherits={
-                              import.meta.env.VITE_MARINARA_LITE === "true"
-                                ? { connectionId: chat.connectionId ?? null }
-                                : undefined
-                            }
+                            inherits={!HAS_LOCAL_MODELS ? { connectionId: chat.connectionId ?? null } : undefined}
                             // Lite has no sidecar; an empty scene connection falls back to the chat's own.
                             defaultLabel={
-                              import.meta.env.VITE_MARINARA_LITE === "true"
+                              !HAS_LOCAL_MODELS
                                 ? t("connections.select.default")
                                 : localizeUi("ui.chat.chatsettingsdrawer.localSidecarGemma")
                             }
-                            includeLocalSidecar={import.meta.env.VITE_MARINARA_LITE !== "true"}
+                            includeLocalSidecar={HAS_LOCAL_MODELS}
                           />
                         </div>
                       )}
@@ -5656,9 +5653,7 @@ export function ChatSettingsDrawer({
               {isGame && <GameWidgetsSection order={CHAT_SETTINGS_ORDER.widgets} chat={chat} metadata={metadata} />}
 
               {/* Memory Recall — conversation mode: placed before Function Calling by section order */}
-              {isConversation && import.meta.env.VITE_MARINARA_LITE !== "true" && (
-                <MemoryRecallSection {...memoryRecallSectionProps} />
-              )}
+              {isConversation && !IS_LITE_BUILD && <MemoryRecallSection {...memoryRecallSectionProps} />}
 
               {/* Automatic Summarization — conversation mode only. Opens a modal to edit per-day and per-week summaries. */}
               {isConversation && (
@@ -5734,9 +5729,7 @@ export function ChatSettingsDrawer({
               </div>
 
               {/* Memory Recall — roleplay/game modes: placed before Function Calling by section order */}
-              {!isConversation && import.meta.env.VITE_MARINARA_LITE !== "true" && (
-                <MemoryRecallSection {...memoryRecallSectionProps} />
-              )}
+              {!isConversation && !IS_LITE_BUILD && <MemoryRecallSection {...memoryRecallSectionProps} />}
 
               <div style={{ order: CHAT_SETTINGS_ORDER.translation }}>
                 <TranslationSection

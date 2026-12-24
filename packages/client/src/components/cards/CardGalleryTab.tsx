@@ -294,12 +294,13 @@ export function CardGalleryTab({
     (files: File[]) => {
       if (files.length === 0) return;
       upload.mutate(files, {
-        onError: (error) =>
-          toast.error(
-            error instanceof CardGalleryUploadError
-              ? localizeUi("ui.cards.gallery.uploadFailed", { count: error.failedCount })
-              : error.message,
-          ),
+        onError: (error) => {
+          if (error instanceof CardGalleryUploadError) {
+            toast.error(localizeUi("ui.cards.gallery.uploadFailed", { count: error.failedCount }), {
+              description: error.limitMessage,
+            });
+          } else toast.error(error.message);
+        },
       });
     },
     [upload, localizeUi],

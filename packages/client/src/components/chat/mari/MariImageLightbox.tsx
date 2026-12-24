@@ -14,7 +14,7 @@ import type { ImageRegenerator } from "../ImageRegeneratePanel";
 import type { ImagePromptDraft } from "../../../hooks/use-regenerate-chat-image";
 import { professorMariKeys } from "../../../lib/query-keys";
 
-/** The manifest record the server keeps for one of her images (`MariImageAsset` in mari-images.service.ts). */
+/** The manifest record the server keeps for one of her images (`MariImageAsset` in mari-preview-list.ts). */
 export interface MariImageAsset {
   id: string;
   filePath: string;

@@ -63,14 +63,16 @@ import { parseEnv } from "node:util";
 /** A failure that main.mjs explains in its own words: which check, and the file it concerns. */
 export class TakeOverError extends Error {
   /**
-   * @param {"changed" | "different" | "started" | "app-has-data"} reason
+   * @param {"changed" | "different" | "started" | "app-has-data" | "env-is-link" | "env-line-kept" | "other-drive"} reason
    * @param {string} [path]
+   * @param {string} [keys] The settings it concerns.
    */
-  constructor(reason, path = "") {
-    super(`${reason}${path ? `: ${path}` : ""}`);
+  constructor(reason, path = "", keys = "") {
+    super([reason, path, keys].filter(Boolean).join(": "));
     this.name = "TakeOverError";
     this.reason = reason;
     this.path = path;
+    this.keys = keys;
   }
 }
 

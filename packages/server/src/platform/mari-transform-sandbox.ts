@@ -9,7 +9,9 @@ import {
   type WorkspaceSandboxedShell,
 } from "./workspace-shell-sandbox.js";
 import { readEnvFlagOverride } from "../config/runtime-config.js";
+import { ELECTRON_LOCKDOWN_SOURCE } from "./electron-node-lockdown.js";
 import { getHostCapabilities } from "./host.js";
+import { nodeProgram } from "./process.js";
 import { INSTALLED_APP_TRANSFORM_REFUSAL } from "../services/professor-mari/workspace-change-policy.js";
 
 type Row = Record<string, unknown>;
@@ -30,6 +32,8 @@ type RunMariTransformInput = {
   scriptPath: string;
   timestamp: string;
   tables: MariTransformTable[];
+  // Professor Mari's run: Stop ends the process, and the run rejects with the signal's reason (#11456).
+  signal?: AbortSignal;
 };
 
 const TRANSFORM_TIMEOUT_MS = 15 * 60_000;
@@ -149,11 +153,22 @@ function unsafeFallbackEnabled() {
   return readEnvFlagOverride(UNSAFE_TRANSFORM_FALLBACK_ENV) === true;
 }
 
-async function spawnTransformProcess(workspaceRoot: string, args: string[]): Promise<WorkspaceSandboxedShell> {
+async function spawnTransformProcess(workspaceRoot: string): Promise<WorkspaceSandboxedShell> {
+  const program = nodeProgram();
+  const args = [
+    "--permission",
+    // Seatbelt/bubblewrap owns the read boundary. Node's permission layer is
+    // added to deny child processes, workers, native addons, and all writes.
+    "--allow-fs-read=*",
+    "--disable-proto=throw",
+    "--input-type=module",
+    "--eval",
+    program.electron ? ELECTRON_LOCKDOWN_SOURCE + TRANSFORM_RUNNER_SOURCE : TRANSFORM_RUNNER_SOURCE,
+  ];
   const status = getWorkspaceShellSandboxStatus();
   if (status.available) {
     return spawnWorkspaceSandboxedProcess({
-      executable: process.execPath,
+      executable: program.executable,
       args,
       workspaceRoot,
       env: process.env,
@@ -172,7 +187,7 @@ async function spawnTransformProcess(workspaceRoot: string, args: string[]): Pro
     UNSAFE_TRANSFORM_FALLBACK_ENV,
   );
   const safeEnv = sanitizeWorkspaceShellEnv(process.env);
-  const child = spawn(process.execPath, args, {
+  const child = spawn(program.executable, args, {
     cwd: workspaceRoot,
     env: {
       ...safeEnv,
@@ -183,6 +198,7 @@ async function spawnTransformProcess(workspaceRoot: string, args: string[]): Pro
       XDG_CACHE_HOME: workspaceRoot,
       XDG_CONFIG_HOME: workspaceRoot,
       XDG_DATA_HOME: workspaceRoot,
+      ...program.env,
     },
     windowsHide: true,
     stdio: ["pipe", "pipe", "pipe"],
@@ -191,20 +207,13 @@ async function spawnTransformProcess(workspaceRoot: string, args: string[]): Pro
 }
 
 export async function runMariTransformSandbox(input: RunMariTransformInput): Promise<MariTransformOutput[]> {
-  // #11270: the installed app has no program files and no folder for her scripts, and process.execPath is Electron.
+  // #11270: the installed app has no program files and no folder for her scripts.
   if (!getHostCapabilities().sourceCheckout) throw new Error(INSTALLED_APP_TRANSFORM_REFUSAL);
+  const { signal } = input;
+  signal?.throwIfAborted();
   const workspaceRoot = resolve(input.workspaceRoot);
   const marker = `MARINARA_TRANSFORM_${crypto.randomUUID()}:`;
-  const sandboxed = await spawnTransformProcess(workspaceRoot, [
-    "--permission",
-    // Seatbelt/bubblewrap owns the read boundary. Node's permission layer is
-    // added to deny child processes, workers, native addons, and all writes.
-    "--allow-fs-read=*",
-    "--disable-proto=throw",
-    "--input-type=module",
-    "--eval",
-    TRANSFORM_RUNNER_SOURCE,
-  ]);
+  const sandboxed = await spawnTransformProcess(workspaceRoot);
   const payload = JSON.stringify({
     marker,
     scriptPath: resolve(workspaceRoot, input.scriptPath),
@@ -226,13 +235,19 @@ export async function runMariTransformSandbox(input: RunMariTransformInput): Pro
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      void sandboxed.cleanup().finally(callback);
+      signal?.removeEventListener("abort", stop);
+      // However a stopped run ended (killed, a broken pipe, even a result), it rejects with Stop's reason.
+      void sandboxed.cleanup().finally(() => (signal?.aborted ? rejectRun(signal.reason) : callback()));
     };
+    const stop = () => void child.kill("SIGKILL");
     const timer = setTimeout(() => {
       timedOut = true;
       child.kill("SIGKILL");
     }, TRANSFORM_TIMEOUT_MS);
     timer.unref?.();
+    // Stop can also arrive while the process is being started.
+    if (signal?.aborted) stop();
+    else signal?.addEventListener("abort", stop, { once: true });
     child.stdout?.on("data", (chunk: Buffer) => {
       outputBytes += chunk.byteLength;
       if (outputBytes > MAX_TRANSFORM_OUTPUT_BYTES) {

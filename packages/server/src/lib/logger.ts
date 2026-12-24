@@ -14,11 +14,18 @@
 // log-context.ts). An Error logged under
 // either `err` or `error` keeps its `cause` chain. See
 // docs/development/logging.md.
-import pino from "pino";
+import pino, { type LoggerOptions } from "pino";
 import { readableJson } from "@marinara-engine/shared";
 import { getLogFormat, getLogLevel, getNodeEnv } from "../config/runtime-config.js";
 import { hostName } from "../platform/host-machine.js";
-import { awaitThreadPool, isStdoutTerminal, probeStdoutWrite, writeStdoutUntil } from "../platform/terminal.js";
+import {
+  awaitThreadPool,
+  isStdoutNonBlocking,
+  isStdoutTerminal,
+  probeStdoutWrite,
+  writeStdoutNow,
+  writeStdoutUntil,
+} from "../platform/terminal.js";
 import { logContextMixin } from "./log-context.js";
 import { recordServerLogLine } from "./log-buffer.js";
 import { inlineMediaLogReplacer, LOG_REDACT_PATHS, scrubSecretText, shortenInlineMediaText } from "./log-redaction.js";
@@ -34,7 +41,7 @@ import { inlineMediaLogReplacer, LOG_REDACT_PATHS, scrubSecretText, shortenInlin
  */
 export const LOG_EXIT_FLUSH_MS = 500;
 
-/** What this file uses of Pino's stream: SonicBoom for JSON lines, thread-stream (a worker) for readable ones. */
+/** What this file uses of Pino's own streams: SonicBoom for JSON lines, thread-stream (a worker) for readable ones. */
 type LogStream = {
   on: (event: "error", listener: (error: NodeJS.ErrnoException) => void) => unknown;
   fd?: number;
@@ -46,7 +53,6 @@ type LogStream = {
   _writing?: boolean;
   _writingBuf?: string | Uint8Array;
   _bufs?: string[];
-  retryEAGAIN?: () => boolean;
 };
 
 const stdoutWasTerminal = process.platform !== "win32" && isStdoutTerminal();
@@ -92,41 +98,89 @@ export function protectTerminalLogger(log: object, prettyStdout = false): void {
 }
 
 /**
+ * The JSON lines' way out through a pipe or a socket on macOS and Linux: Docker, a service manager, the desktop app.
+ *
+ * It takes the place of Pino's own stream, which hands each text to Node's thread pool. A process that exits cannot ask
+ * the pool what became of a text: all of it may be out, a part of it, or none if the pipe was full. Whatever the logger
+ * assumed, a line could be lost, cut off or written twice. Writing on this thread says at once how much went out, and it
+ * does not wait: what a full pipe refuses is kept, and tried again until its reader has made room.
+ *
+ * ponytail: that holds while the pipe is non-blocking. A child process that inherits the pipe switches it back, for the
+ * server too, and a full pipe would then hold the server until it is read, as it holds a program that uses console.log.
+ * The server gives its output to no child. Upgrade path: a stream of Node's own around the pipe (net.Socket).
+ */
+class StdoutPipe {
+  /** The part of a text that the pipe has refused so far, and the lines after it. */
+  private rest: Uint8Array = new Uint8Array();
+  private lines: string[] = [];
+  /** The wait before the pipe is tried again: 0 while nothing is left, short while its reader reads, then longer. */
+  private retryMs = 0;
+  private flushing: Array<() => void> = [];
+
+  write(line: string): void {
+    this.lines.push(line);
+    if (this.retryMs === 0) this.flushLines();
+  }
+
+  /** For logger.flush(): calls back once no line is left, because all are out or because nobody reads them any more. */
+  flush(done: () => void): void {
+    if (this.retryMs === 0) done();
+    else this.flushing.push(done);
+  }
+
+  private flushLines(): void {
+    try {
+      if (this.rest.length === 0) this.rest = Buffer.from(this.lines.splice(0, 1_000).join(""));
+      const left = writeStdoutNow(this.rest);
+      const took = left.length < this.rest.length;
+      this.rest = left;
+      const waiting = left.length > 0 || this.lines.length > 0;
+      this.retryMs = !waiting ? 0 : took ? 1 : Math.min(this.retryMs * 2 || 1, 100);
+      // One write a turn, so that many waiting lines do not hold up the server when their reader comes back.
+      if (waiting) return void setTimeout(() => this.flushLines(), this.retryMs);
+    } catch {
+      // Whoever read the log is gone, so there is nobody left to write for. Pino stops at a broken pipe in the same way.
+      this.write = noop;
+      this.rest = new Uint8Array();
+      this.lines = [];
+      this.retryMs = 0;
+    }
+    for (const done of this.flushing.splice(0)) done();
+  }
+
+  finish(deadline: number): void {
+    const open = [this.rest, ...this.lines].every((chunk) => writeStdoutUntil(chunk, deadline));
+    // For the exit listeners that run after the logger's.
+    this.write = open ? (line) => void writeStdoutUntil(line, deadline) : noop;
+  }
+}
+
+/**
  * Gets the log's last lines out when the process exits, whatever ends it, and never holds the process longer than
  * LOG_EXIT_FLUSH_MS. It takes the place of Pino's own flush at exit, which tries a write that fails for good again
- * without end, waits 10 s for a worker whose output is gone, and drops the lines of a write that was waiting for a full
- * pipe. The event loop has stopped by then, so everything here blocks.
+ * without end, waits 10 s for a worker whose output is gone, and drops the lines of a write that was under way. The event
+ * loop has stopped by then, so everything here blocks.
  *
  * A caller logs and exits; it does not flush. An exit listener added after this one can still log in the JSON format. In
  * the readable format the worker has ended by then, and such a line reaches only the in-app console.
  */
-function finishLogAtExit(stream: LogStream, pretty: boolean): void {
-  const finish = pretty ? takeOverWorker(stream) : takeOverSonicBoom(stream);
+function finishLogAtExit(finish: (deadline: number) => void): void {
   let deadline = 0;
   // Counted from before Pino's own exit listener, which sleeps 100 ms when its worker has not started yet.
   process.prependOnceListener("exit", () => (deadline = performance.now() + LOG_EXIT_FLUSH_MS));
   process.once("exit", () => finish(deadline));
 }
 
+/** Pino's own stream for JSON lines: in use on Windows and for a file or a terminal, where a write waits (StdoutPipe). */
 function takeOverSonicBoom(stream: LogStream): (deadline: number) => void {
   // Pino's own exit listener calls it.
   stream.flushSync = noop;
-  // SonicBoom hands its text to Node's thread pool, and tries again every 100 ms when the pipe was full. This is the text
-  // a full pipe refused last.
-  let refused: LogStream["_writingBuf"];
-  stream.retryEAGAIN = () => {
-    refused = stream._writingBuf;
-    return true;
-  };
   return (deadline) => {
-    // Not all of the time: a pool stuck on other work (a name lookup nobody answers) must not cost the text after it.
+    // A text under way is out as a whole once the thread pool has got past it. Not all of the time is for that: a pool
+    // stuck on other work (a name lookup nobody answers) must not cost the text after it.
     if (stream._writing) awaitThreadPool(deadline - LOG_EXIT_FLUSH_MS / 5);
-    // ponytail: Node cannot say what became of a write that was under way (awaitThreadPool). A first try counts as
-    // written, and is lost if the pipe became full in that same moment. A text that was refused before counts as refused
-    // again, and arrives twice if its reader came back in that same moment.
-    const written = !stream._writingBuf || (stream._writing && stream._writingBuf !== refused);
-    const left = [...(written ? [] : [stream._writingBuf!]), ...(stream._bufs ?? [])];
-    const open = left.every((chunk) => writeStdoutUntil(chunk, deadline));
+    const failed = stream._writing ? "" : (stream._writingBuf ?? "");
+    const open = [failed, ...(stream._bufs ?? [])].every((chunk) => writeStdoutUntil(chunk, deadline));
     // For the exit listeners that run after this one.
     stream.write = open ? (line) => writeStdoutUntil(line, deadline) : noop;
   };
@@ -201,7 +255,9 @@ function scrubbedErrorSerializer(value: unknown) {
   return record;
 }
 
-export const logger = pino({
+const stdoutPipe = !prettyLogs && isStdoutNonBlocking() ? new StdoutPipe() : undefined;
+
+const loggerOptions: LoggerOptions = {
   level: getLogLevel(),
   hooks: {
     logMethod(args, method, level) {
@@ -238,12 +294,15 @@ export const logger = pino({
   },
   // Credential fields never reach the log (lib/log-redaction.ts).
   redact: { paths: LOG_REDACT_PATHS, censor: "[redacted]" },
-});
+};
+export const logger = stdoutPipe ? pino(loggerOptions, stdoutPipe) : pino(loggerOptions);
 protectTerminalLogger(logger, prettyLogs);
 
 // The phone build's Pino writes to the web view's console and has no stream.
 const logStream = pino.symbols && (Reflect.get(logger, pino.symbols.streamSym) as LogStream | undefined);
-if (logStream && (prettyLogs || (logStream.fd === 1 && logStream._bufs))) finishLogAtExit(logStream, prettyLogs);
+if (stdoutPipe) finishLogAtExit((deadline) => stdoutPipe.finish(deadline));
+else if (logStream && prettyLogs) finishLogAtExit(takeOverWorker(logStream));
+else if (logStream?.fd === 1 && logStream._bufs) finishLogAtExit(takeOverSonicBoom(logStream));
 
 /**
  * Keeps a child logger (Fastify's app.log) on the shared logger's level after

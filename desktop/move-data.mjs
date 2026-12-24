@@ -13,6 +13,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  readlinkSync,
   realpathSync,
   renameSync,
   rmdirSync,
@@ -53,6 +54,7 @@ import {
  *   last written to, leaving out the logs and the store's writer lease.
  * @typedef {{ reason: "same-place", folder: string, current: string }
  *   | { reason: "in-program", folder: string, program: string }
+ *   | { reason: "in-downloads", folder: string, downloads: string }
  *   | { reason: "unreadable", folder: string, detail: string }
  *   | { reason: "unwritable", folder: string, detail: string }
  *   | { reason: "environment", key: string, value: string }
@@ -80,14 +82,14 @@ const messageOf = (/** @type {unknown} */ error) => String(/** @type {Error} */ 
  * Why the app cannot use a data folder it remembers, or null when it can: it is not there, it cannot be read, or it
  * holds no data (an empty mount point stays behind when a drive is not connected).
  * @param {string} folder
- * @returns {string | null}
+ * @returns {{ reason: "empty" | "missing" | "unreadable", detail?: string } | null}
  */
 export function folderProblem(folder) {
   try {
-    return readdirSync(folder).some((name) => !APP_OWN.has(name)) ? null : "It holds no data.";
+    return readdirSync(folder).some((name) => !APP_OWN.has(name)) ? null : { reason: "empty" };
   } catch (error) {
     const { code } = /** @type {NodeJS.ErrnoException} */ (error);
-    return code === "ENOENT" ? "It is not there." : `It cannot be read: ${messageOf(error)}.`;
+    return code === "ENOENT" ? { reason: "missing" } : { reason: "unreadable", detail: messageOf(error) };
   }
 }
 
@@ -103,6 +105,35 @@ export function placeIn(folder, path) {
     if (isInside(withoutCase(inner), withoutCase(outer))) return inner.slice(outer.length);
   }
   return null;
+}
+
+/**
+ * The links directly in a folder, a Windows junction included, and where each leads: its real place, or for a broken one
+ * the place it names, where something could be later. It reads the folder's list and looks at its links, and it opens
+ * nothing behind them. Windows lists a file that is kept in the cloud as a link too, whose real place is its own. A folder
+ * that is not there has no links; one that cannot be read throws, and so does a link that cannot be followed.
+ * @param {string} folder
+ */
+export function linksIn(folder) {
+  /** @type {import("node:fs").Dirent[]} */
+  let entries = [];
+  try {
+    entries = readdirSync(folder, { withFileTypes: true });
+  } catch (error) {
+    if (/** @type {NodeJS.ErrnoException} */ (error).code !== "ENOENT") throw error;
+  }
+  return entries
+    .filter((entry) => entry.isSymbolicLink())
+    .map(({ name }) => {
+      const link = join(folder, name);
+      try {
+        return { link, path: realpathSync.native(link) };
+      } catch (error) {
+        const { code = "" } = /** @type {NodeJS.ErrnoException} */ (error);
+        if (!["ENOENT", "ENOTDIR", "ELOOP"].includes(code)) throw error;
+        return { link, path: resolve(folder, readlinkSync(link)) };
+      }
+    });
 }
 
 /**
@@ -151,10 +182,11 @@ function cannotMakeFolderIn(folder) {
  * @param {string} app.dataDir the data folder in use
  * @param {string} app.storageDir the store's folder, which FILE_STORAGE_DIR can put outside it
  * @param {string} app.programFolder
+ * @param {string} app.downloads the updater's folder, where the app deletes files (removeDownload in updates.mjs)
  * @param {NodeJS.ProcessEnv} app.env
  * @returns {Promise<{ refusal: PlaceRefusal } | PlaceOffer | { to: string, size: Measured }>}
  */
-export async function prepareMove(picked, { dataDir, storageDir, programFolder, env }) {
+export async function prepareMove(picked, { dataDir, storageDir, programFolder, downloads, env }) {
   let to = resolve(picked);
   // A link to a folder: the folder itself, because the copy is renamed onto it.
   if ((await lstat(to).catch(() => null))?.isSymbolicLink()) to = await realpath(to).catch(() => to);
@@ -165,6 +197,7 @@ export async function prepareMove(picked, { dataDir, storageDir, programFolder, 
   if (placeIn(programFolder, to) !== null) {
     return { refusal: { reason: "in-program", folder: to, program: programFolder } };
   }
+  if (placeIn(downloads, to) !== null) return { refusal: { reason: "in-downloads", folder: to, downloads } };
   const beside = dirname(to);
   /** @type {string[] | null} */
   let names = null;
@@ -454,9 +487,7 @@ function movedSettingsFile(from, to, parse) {
   if (changed.length === 0) return null;
   const inside = placeIn(from, file);
   if (inside === null) {
-    throw new Error(
-      `the .env is a link to ${file}, and ${changed.join(", ")} in it would name another place afterwards`,
-    );
+    throw new TakeOverError("env-is-link", file, changed.join(", "));
   }
   return { file: inside, text, changed };
 }
@@ -478,8 +509,7 @@ function movedSettings(text, from, to, parse) {
     const lines = new RegExp(`^[ \\t]*(?:export[ \\t]+)?${key.replaceAll(".", "\\.")}[ \\t]*[=:].*$`, "gmu");
     if (line) text = text.replace(lines, () => line);
     // A line the server would read as something else could make it start on an empty store.
-    if (!line || parse(text)[key] !== moved)
-      throw new Error(`the path in the ${key} line of .env could not be changed`);
+    if (!line || parse(text)[key] !== moved) throw new TakeOverError("env-line-kept", "", key);
     changed.push(key);
   }
   return { text, changed };
@@ -524,13 +554,13 @@ export function putMoveInPlace(copy, to) {
  * Removes a folder and everything in it, and nothing outside it: a link is removed without looking at what it points
  * to (the folder itself too, when it is one), and another drive mounted inside is left. It goes on after a failure.
  * The leases go after everything else, so no Engine opens a store that is half gone. Returns null when the folder is
- * gone, or the first thing that could not be removed.
+ * gone, or the error for the first thing that could not be removed.
  * @param {string} folder
  * @param {Lease[]} [leases]
- * @returns {Promise<string | null>}
+ * @returns {Promise<unknown>}
  */
 export async function removeFolder(folder, leases = []) {
-  /** @type {string | null} */
+  /** @type {unknown} */
   let failure = null;
   const { dev } = await lstat(folder);
   const last = leases.map(({ path }) => real(path));
@@ -539,7 +569,7 @@ export async function removeFolder(folder, leases = []) {
     try {
       const stats = await lstat(path);
       if (!stats.isDirectory()) return await trying(() => unlink(path));
-      if (stats.dev !== dev) throw new Error(`${path} is on another drive`);
+      if (stats.dev !== dev) throw new TakeOverError("other-drive", path);
       const holdsOne = (/** @type {string} */ name) =>
         last.some((lease) => isInside(lease, join(at, withoutCase(name))));
       const names = await readdir(path);
@@ -548,7 +578,7 @@ export async function removeFolder(folder, leases = []) {
       }
       await trying(() => rmdir(path));
     } catch (error) {
-      failure ??= messageOf(error);
+      failure ??= error;
     }
   };
   await remove(folder, real(folder));

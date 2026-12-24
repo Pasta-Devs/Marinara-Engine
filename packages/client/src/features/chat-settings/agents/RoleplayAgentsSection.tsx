@@ -1,6 +1,7 @@
 // The Roleplay and Game face of Agents in Chat Settings: the commands, the agent library and every agent's card.
 // Its state lives in useChatAgents and the cards it shares with Conversation's face in agent-settings-renderers;
 // it only reads them, so it holds nothing a collapse could lose.
+import { HAS_LOCAL_MODELS } from "../../../lib/build-flags";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import {
   AGENT_COST_HIGH_CALLS,
@@ -592,18 +593,14 @@ export function RoleplayAgentsSection({
                 job={t("connections.picker.job.sceneEffects")}
                 value={(metadata.gameSceneConnectionId as string) || null}
                 onChange={(connectionId) => updateMeta.mutate({ id: chat.id, gameSceneConnectionId: connectionId })}
-                inherits={
-                  import.meta.env.VITE_MARINARA_LITE === "true"
-                    ? { connectionId: chat.connectionId ?? null }
-                    : undefined
-                }
+                inherits={!HAS_LOCAL_MODELS ? { connectionId: chat.connectionId ?? null } : undefined}
                 // Lite has no sidecar; an empty scene connection falls back to the chat's own.
                 defaultLabel={
-                  import.meta.env.VITE_MARINARA_LITE === "true"
+                  !HAS_LOCAL_MODELS
                     ? t("connections.select.default")
                     : localizeUi("ui.chat.chatsettingsdrawer.localSidecarGemma")
                 }
-                includeLocalSidecar={import.meta.env.VITE_MARINARA_LITE !== "true"}
+                includeLocalSidecar={HAS_LOCAL_MODELS}
               />
             </div>
           )}

@@ -25,6 +25,7 @@ import { reviewActionFailure } from "../../../packages/server/src/routes/profess
 import { WorkspaceChangeReviewService } from "../../../packages/server/src/services/professor-mari/workspace-change-review.service.js";
 import { describeHeldCommands } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
 import {
+  acceptedMariCard,
   countBlockingReviews,
   describeMariHeldChanges,
   isMariReviewWaiting,
@@ -41,7 +42,7 @@ const source = (path: string) => readFileSync(new URL(`../../../packages/server/
 try {
   await seedProfessorMari(db);
   const mari = new MariDbService(db);
-  const pendingIds = () => new Set(mari.getPendingApprovals().map((review) => review.id));
+  const pendingIds = async () => new Set((await mari.getPendingApprovals()).map((review) => review.id));
   const character = async (id: string) =>
     (await mari.executeAction({ action: "character.get", id })).output as Record<string, unknown> | undefined;
 
@@ -66,7 +67,7 @@ try {
     const viaDelete = await mari.executeCli({ argv: ["db", "delete", "characters", PROFESSOR_MARI_ID, "--apply"] });
     assert.equal(viaDelete.ok, false, "and so is deleting it");
     assert.equal(JSON.stringify(await character(PROFESSOR_MARI_ID)), before, "the card is untouched");
-    assert.equal(mari.getPendingApprovals().length, 0, "and no card was made");
+    assert.equal((await mari.getPendingApprovals()).length, 0, "and no card was made");
   }
 
   // ── A write that changes nothing is not applied and makes no card ──
@@ -90,7 +91,7 @@ try {
     assert.equal(same.ok, true, "an unchanged update is not an error");
     assert.equal(same.approval?.status, "not_required", "and needs no review");
     assert.match(String(same.output), /^No changes/u, "Mari is told nothing changed");
-    assert.equal(mari.getPendingApprovals().length, 0, "no empty card");
+    assert.equal((await mari.getPendingApprovals()).length, 0, "no empty card");
     assert.equal((await character("plain-character"))?.updatedAt, stampBefore, "nothing was written");
 
     const rawSame = await mari.executeCli({
@@ -125,19 +126,18 @@ try {
     const inA = await make("made-in-a", mariWorkspaceSessionId("chat-a"));
     const inB = await make("made-in-b", mariWorkspaceSessionId("chat-b"));
     const fromCli = await make("made-in-cli", "cli:1234");
-    const visibleIn = (chatId: string) =>
+    const visibleIn = async (chatId: string) =>
       new Set(
-        mari
-          .getPendingApprovals()
+        (await mari.getPendingApprovals())
           .filter((review) => isMariReviewVisibleInChat(review.sessionId, chatId))
           .map((review) => review.id),
       );
-    assert.deepEqual(visibleIn("chat-a"), new Set([inA, fromCli]), "chat A shows its card and the CLI one");
-    assert.deepEqual(visibleIn("chat-b"), new Set([inB, fromCli]), "chat B shows its card and the CLI one");
-    assert.deepEqual(visibleIn("chat-new"), new Set([fromCli]), "a new chat starts without other chats' cards");
+    assert.deepEqual(await visibleIn("chat-a"), new Set([inA, fromCli]), "chat A shows its card and the CLI one");
+    assert.deepEqual(await visibleIn("chat-b"), new Set([inB, fromCli]), "chat B shows its card and the CLI one");
+    assert.deepEqual(await visibleIn("chat-new"), new Set([fromCli]), "a new chat starts without other chats' cards");
 
     assert.equal(await mari.keepReviewsForChat("chat-a"), 1, "deleting chat A keeps its one review");
-    assert.deepEqual(pendingIds(), new Set([inB, fromCli]), "only chat A's card went");
+    assert.deepEqual(await pendingIds(), new Set([inB, fromCli]), "only chat A's card went");
     assert.ok(await character("made-in-a"), "and its change stays applied");
     assert.equal(
       (await mari.getHistory()).find((entry) => entry.status === "kept" && entry.command.includes("made-in-a"))?.status,
@@ -164,9 +164,9 @@ try {
     const refused = await mari.restoreAppliedReview(reviewId);
     assert.ok(refused && "outcome" in refused && refused.outcome === "state_changed", "Restore is refused");
     assert.match(refused.error, /Press Keep to dismiss this card/u, "and points at Keep");
-    assert.ok(pendingIds().has(reviewId), "the card stays until the user chooses");
+    assert.ok((await pendingIds()).has(reviewId), "the card stays until the user chooses");
     assert.ok(await mari.keepAppliedReview(reviewId), "Keep dismisses it");
-    assert.equal(pendingIds().has(reviewId), false);
+    assert.equal((await pendingIds()).has(reviewId), false);
   }
 
   // ── A failed Keep reports why ──
@@ -179,12 +179,12 @@ try {
     });
     const reviewId = created.approval!.id!;
     const sidecar = join(dir, "journal", "pending", `${reviewId}.json`);
-    const originalRenameSync = fs.renameSync;
-    fs.renameSync = ((from, to) => {
+    const originalRename = fs.promises.rename;
+    fs.promises.rename = (async (from, to) => {
       if (from === sidecar)
         throw Object.assign(new Error(`EACCES: permission denied, rename '${sidecar}'`), { code: "EACCES" });
-      return originalRenameSync(from, to);
-    }) as typeof fs.renameSync;
+      return originalRename(from, to);
+    }) as typeof fs.promises.rename;
     syncBuiltinESMExports();
     let failure: unknown;
     try {
@@ -192,11 +192,11 @@ try {
     } catch (err) {
       failure = err;
     } finally {
-      fs.renameSync = originalRenameSync;
+      fs.promises.rename = originalRename;
       syncBuiltinESMExports();
     }
     assert.ok(failure, "Keep fails closed when the review file cannot be retired");
-    assert.ok(pendingIds().has(reviewId), "the card stays");
+    assert.ok((await pendingIds()).has(reviewId), "the card stays");
     const message = reviewActionFailure(failure, "keep");
     assert.match(message, /EACCES/u);
     assert.match(message, /data folder/u, "the user is told where to look");
@@ -231,7 +231,7 @@ try {
     writeFileSync(join(pendingDir, `${legacyId}.json`), JSON.stringify(record));
 
     const restarted = new MariDbService(db);
-    const loadedIds = new Set(restarted.getPendingApprovals().map((review) => review.id));
+    const loadedIds = new Set((await restarted.getPendingApprovals()).map((review) => review.id));
     assert.equal(loadedIds.has(legacyId), false, "an old review of Mari's own card is retired on load");
     assert.equal(existsSync(join(pendingDir, `${legacyId}.json`)), false, "its file is gone");
     assert.ok(loadedIds.has(ordinaryId), "an ordinary review is still there to Keep or Restore");
@@ -250,12 +250,12 @@ try {
         reason: null,
         sessionId: mariWorkspaceSessionId("chat-a"),
       });
-      const fileVisibleIn = (chatId: string) =>
-        [...mari.getPendingApprovals(), ...reviews.getPendingApprovals()]
+      const fileVisibleIn = async (chatId: string) =>
+        [...(await mari.getPendingApprovals()), ...reviews.getPendingApprovals()]
           .filter((review) => isMariReviewVisibleInChat(review.sessionId, chatId))
           .some((review) => review.id === staged.id);
-      assert.equal(fileVisibleIn("chat-a"), true, "the file review shows in the chat that made it");
-      assert.equal(fileVisibleIn("chat-new"), false, "and not in a new chat");
+      assert.equal(await fileVisibleIn("chat-a"), true, "the file review shows in the chat that made it");
+      assert.equal(await fileVisibleIn("chat-new"), false, "and not in a new chat");
       reviews.clear();
     } finally {
       rmSync(workspace, { recursive: true, force: true });
@@ -340,6 +340,143 @@ try {
     const css = mariHeldFieldView("css", ":root { --primary: #ff3366; --bg: rgb(10, 12, 20); --x: #ff3366 }");
     assert.deepEqual(css.kind === "text" && css.colors, ["#ff3366", "rgb(10, 12, 20)"]);
     assert.deepEqual(mariHeldFieldView("name", "Plain"), { kind: "text", text: "Plain", colors: [] });
+
+    // #11453: a held shell command shows the line Accept will run.
+    const shell = (command: string) => describeHeldCommands([{ id: "b1", name: "bash", arguments: { command } }])[0]!;
+    const remove = shell("mari characters delete shrek --apply");
+    assert.deepEqual(remove, {
+      action: "characters delete",
+      id: "shrek",
+      command: "mari characters delete shrek --apply",
+    });
+    const saysRemove = describeMariHeldChanges([remove], (id) => (id === "shrek" ? "Shrek" : undefined));
+    assert.deepEqual([saysRemove.kind, saysRemove.name], ["command", "Shrek"]);
+    assert.equal(
+      shell("mari db patch characters shrek --json '{}' --apply").id,
+      "shrek",
+      "mari db names a table first",
+    );
+    const compound = "cd packages && mari presets delete-section s1 --apply; echo done";
+    assert.deepEqual(shell(compound), { action: "bash", command: compound }, "other shell text has no label");
+    assert.equal(describeMariHeldChanges([{ action: "bash" }], () => undefined).kind, "change", "a turn saved before");
+    const long = shell(`mari presets create --json '${"x".repeat(900)}' --apply`);
+    assert.equal(long.command!.length, 400);
+    assert.equal(
+      long.command!.length + long.commandCut!,
+      `mari presets create --json '${"x".repeat(900)}' --apply`.length,
+    );
+
+    // A key never reaches the card, and a command never hides as one.
+    const secret = "q7Hk2Zp9Lw4Rt8Vx";
+    for (const command of [
+      `mari db insert custom_tools --json '{"name":"t","webhookUrl":"https://example.com/${secret}?a=1&b=2"}' --apply`,
+      `mari db patch chats c1 --json "{\\"metadata\\":{\\"translationDeeplApiKey\\":\\"${secret}\\"}}" --apply`,
+      `mari db patch api_connections c1 --json '{"defaultParameters":{"customHeaders":{"X-Any":"${secret}"}}}' --apply`,
+      `API_KEY=${secret} node tool.mjs --apply`,
+      `node tool.mjs --api-key "${secret}" --apply`,
+      `node tool.mjs -H 'X-Api-Key: ${secret}' https://me:${secret}@example.com --apply`,
+      `node tool.mjs sk-${secret} --apply`,
+    ]) {
+      const shown = shell(command).command!;
+      assert.ok(!shown.includes(secret), shown);
+      assert.ok(shown.includes("[redacted]") && shown.endsWith("--apply"), `the rest still shows: ${shown}`);
+    }
+    for (const command of [
+      'node tool.mjs --token "$(rm -r notes)" --apply',
+      "echo '--token ' ; rm -r notes ; echo ' --apply'",
+      'echo \\"token\\":\\" ; rm -r notes ; echo \\" --apply',
+      "node tool.mjs --no-password --apply --max-tokens 40",
+    ])
+      assert.equal(shell(command).command, command);
+    assert.equal(shell("echo a\u202eb --apply").command, "echo a\\u{202e}b --apply", "text that turns the line around");
+    assert.equal(shell("rm -r notes/a\u200bb").command, "rm -r notes/a\\u{200b}b", "a character that draws nothing");
+
+    // A Retry of a failed Accept keeps the card it was pressed on, not the newer one on screen now.
+    const accept = "I accept the proposed change.";
+    assert.equal(acceptedMariCard(accept, null, "card-a"), "card-a");
+    assert.equal(acceptedMariCard(accept, { acceptedMessageId: "card-a" }, "card-b"), "card-a");
+    assert.equal(acceptedMariCard("Something else", { acceptedMessageId: "card-a" }, "card-b"), undefined);
+
+    // A key can hold text a shell reads as an operator. No part of it reaches the card. In a line a shell runs, quoted
+    // text may be a command of its own, so there the card stops at the key and counts what it leaves out.
+    const keyParts = ["q7Hk", "2Zp9", "Lw4Rt", "8VxQm", "w3Nd"];
+    const operatorKey = "q7Hk;2Zp9&Lw4Rt<8VxQm|w3Nd";
+    const hidesKey = (command: string) => {
+      const change = shell(command);
+      for (const part of keyParts) assert.ok(!change.command!.includes(part), change.command);
+      assert.ok(change.command!.includes("[redacted]"), change.command);
+      return change;
+    };
+    for (const command of [
+      `mari db patch api_connections c1 --json '{"apiKey":"${operatorKey}","name":"Work"}' --apply`,
+      `mari db patch api_connections c1 --json '{"apiKey":"q7Hk\\"2Zp9;Lw4Rt","name":"Work"}' --apply`,
+      `mari db patch api_connections c1 --json '{"customHeaders":{"X-Any":"${operatorKey}}8VxQm"},"name":"Work"}' --apply`,
+      `mari db patch api_connections c1 --api-key "${operatorKey}" --name "Work" --apply`,
+      `mari db patch api_connections c1 --api-key 'q7Hk'\\''2Zp9;Lw4Rt' --name "Work" --apply`,
+    ]) {
+      const { action, id, command: shown, commandCut } = hidesKey(command);
+      assert.deepEqual([action, id, commandCut], ["db patch api_connections", "c1", undefined]);
+      assert.ok(/"Work".*--apply$/u.test(shown!), `no shell runs this command, so the rest shows: ${shown}`);
+    }
+    for (const command of [
+      `cd app && node tool.mjs --password "${operatorKey}" --apply`,
+      `cd app && node tool.mjs --password ";${operatorKey}" --apply`,
+      `cd app && node tool.mjs -H 'X-Api-Key: ${operatorKey}' --apply`,
+      `cd app && node tool.mjs --data '{"password":"${operatorKey}"}' --apply`,
+      `cd app && node tool.mjs --data "{\\"password\\":\\"${operatorKey}\\"}" --apply`,
+      `cd app && node tool.mjs --data 'password=${operatorKey}' --apply`,
+      `cd app && node tool.mjs 'https://me:${operatorKey}@example.com' --apply`,
+      `cd app && node tool.mjs --note "$(node read.mjs --token "${operatorKey}")" --apply`,
+      `cat > app/config.json <<'EOF'\n{"password":"${operatorKey}"}\nEOF`,
+      `sh -c "node tool.mjs --token \\"${operatorKey}\\" --apply"`,
+    ]) {
+      const { action, command: shown, commandCut } = hidesKey(command);
+      assert.equal(action, "bash");
+      assert.equal(
+        shown!.length - "[redacted]".length + commandCut!,
+        command.length,
+        `the card counts every character it leaves out: ${shown}`,
+      );
+    }
+    // Every quoted or escaped part that touches a key belongs to it.
+    for (const command of [
+      `API_KEY='q7Hk'"2Zp9 Lw4Rt" node tool.mjs --apply`,
+      `API_KEY=q7Hk\\ 2Zp9 node tool.mjs --apply`,
+      `node tool.mjs --api-key q7Hk'2Zp9 Lw4Rt' 'https://example.com/?token=8VxQm' --name 'Work' --apply`,
+    ]) {
+      const { command: shown, commandCut } = hidesKey(command);
+      assert.equal(commandCut, undefined);
+      assert.ok(/(?:node tool\.mjs|'Work') --apply$/u.test(shown!), shown);
+    }
+    // Only the start of a long command is read. It keeps its label, and a key that goes on past that part stays hidden.
+    const longPatch = `mari db patch api_connections "c1" --json '{"name":"${"x".repeat(9_000)}"}' --apply`;
+    const { action: longAction, id: longId, command: longShown, commandCut: longCut } = shell(longPatch);
+    assert.deepEqual([longAction, longId], ["db patch api_connections", "c1"]);
+    assert.equal(longShown!.length + longCut!, longPatch.length);
+    for (const command of [
+      `mari db patch api_connections c1 --json '{"apiKey":"${"q7Hk".repeat(2_000)}"}' --apply`,
+      `cd app && node tool.mjs --password "${"q7Hk".repeat(2_000)}" --apply`,
+      `cd app && node tool.mjs -H 'X-Api-Key: ${"q7Hk".repeat(2_000)}' --apply`,
+    ]) {
+      const { command: shown, commandCut } = hidesKey(command);
+      assert.equal(shown!.length - "[redacted]".length + commandCut!, command.length, shown);
+    }
+    // Read whole, this one keeps the server busy for minutes.
+    for (const start of ["mari notes add", "echo"])
+      assert.ok(shell(`${start} '${`customHeaders":{`.repeat(100_000)}' --apply`).commandCut! > 1_000_000);
+    // Text that only looks like a key's value still shows when the shell runs it.
+    for (const command of [
+      `TOKEN="$(cat key.txt; rm -r notes)" node tool.mjs --apply`,
+      `export TOKEN= ; rm -r notes ; echo "a;b" --apply`,
+    ])
+      assert.equal(shell(command).command, command);
+    const nested = `sh -c "echo '--token ' ; rm -r notes ; echo ' '" --apply`;
+    const nestedShown = shell(nested);
+    assert.equal(
+      nestedShown.command!.length - (nestedShown.commandCut ? "[redacted]".length : 0) + (nestedShown.commandCut ?? 0),
+      nested.length,
+      "a command inside quotes shows, or the card says how much it leaves out",
+    );
   }
 
   // ── Wiring: Mari's commands name their chat, status filters, deletion keeps ──

@@ -2,8 +2,12 @@ import { logger } from "../lib/logger.js";
 import { noteSessionExitKind } from "./session-postmortem.js";
 import type { ShutdownDeadlineOptions } from "./shutdown-deadline.js";
 import { UNBOUNDED_RUNTIME_STOP_BUDGET_MS } from "../lib/shutdown-steps.js";
+import { DATA_DIR } from "../utils/data-dir.js";
+import { realPathSync } from "./files.js";
 import {
+  getEnvFilePath,
   getShutdownRuntimeStopBudgetMs,
+  isPackagedDesktopApp,
   isShutdownForceExitOnRepeatEnabled,
   isShutdownWindowsConsoleSignalsEnabled,
   isStopWithParentEnabled,
@@ -191,6 +195,25 @@ export function onStopMessage(stop: () => void, parentGone: () => void = stop): 
     process.off("message", listener);
     process.off("disconnect", parentGone);
   };
+}
+
+/**
+ * The other way on that channel: the folders this server opened, which its ready message tells the packaged desktop app.
+ * The app refuses an update that would delete one of them (updateRefusal in desktop/main.mjs), and its own reading of
+ * the .env can differ from what the server read. Any other parent's ready message stays without them, and no route has
+ * them. `storageDir` is the store's folder as it was opened.
+ */
+export function openedFolders(storageDir: string) {
+  if (!isPackagedDesktopApp()) return {};
+  const real = (path: string) => {
+    try {
+      return realPathSync(path);
+    } catch {
+      // Not there, as a .env that could not be made: the app resolves the links above it.
+      return path;
+    }
+  };
+  return { folders: { dataDir: real(DATA_DIR), storageDir: real(storageDir), envFile: real(getEnvFilePath()) } };
 }
 
 export function installShutdownSignalHandlers(

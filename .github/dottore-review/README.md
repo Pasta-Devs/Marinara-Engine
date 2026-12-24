@@ -98,12 +98,21 @@ status fails, and the next review is incremental and judges them, with or withou
 candidates by severity. An unjudged removed line, or unjudged candidates too long for the walkthrough comment even
 without their repair contracts, are not carried, so the head stays unrecorded and the next review is full; a carried
 candidate whose file is gone is dropped. A head with no new diff
-since the last examination (a base merge, a repeated `/dottore`) keeps that examination's walkthrough and verdict,
-recorded for the new head; `/dottore full` examines it afresh.
+since the last examination (a base merge that left nothing new, a repeated `/dottore`) keeps that examination's
+walkthrough and verdict, recorded for the new head; `/dottore full` examines it afresh.
 
 ## How a review runs
 
-Code first builds a bundle for each packet of the pull request: the PR description, the changed code at the head with
+A full review reads the pull request's whole diff. An incremental one reads the diff from the last reviewed head. When the
+pull request has merged its base branch since then, code merges the same base into that head and diffs from the result, so
+the review does not read what the base branch brought. If that merge conflicts, code takes the base branch's side of each
+conflict (`git merge-tree -X ours`, with the base branch as the first commit). Inside a conflict, the review then reads the
+head's lines that the base branch does not have, and the base branch's lines that the resolution dropped. Outside the
+conflicts it reads what the pull request changed since the last reviewed head. The review is full when git fails, or when a
+conflict is not between lines of text: a file changed on one side and deleted on the other, a file renamed to two names, a
+binary file, a submodule, or a file against a folder.
+
+Code then builds a bundle for each packet of the pull request: the PR description, the changed code at the head with
 its changes marked and the code around it, the definitions it reads, the same-file functions it calls two hops deep,
 where changed names are used elsewhere, the path rules and a guidance index. It lists by name, without contents, the
 tracked tests named after a changed file, and, when the pull request changes a file under `.github/`, the repository's
@@ -122,8 +131,11 @@ variants), up to 1,000 characters. An issue with none of those sections shows th
   shares, one scout per share, and the scouts run at once, so the reading takes one scout's time. Code quotes the places
   into the bundle. A scout names no defect. A scout whose call fails after it has kept places ends with them; one
   that fails before is noted and its share keeps the code-built bundle.
-- **`finder`** makes one call with no tools on the bundle and claims defects at changed lines; a packet whose reply
-  thinks to its output cap is sent again whole and in two parts at once (see Role limits).
+- **`finder`** makes one call with no tools on the bundle and claims defects at changed lines. A packet with more than
+  150 changed lines of code is reviewed in parts instead: one call per part, each with the whole bundle in view and told
+  which changed functions are its own. A smaller packet whose reply thinks to its output cap is sent again whole and in
+  two parts at once (see Role limits). The reports of a packet's parts are merged like those of finder copies: a finding
+  outside a part's own changes is kept, and findings within 3 lines of each other become one, the most severe.
 - **`verify`** (the checker) judges the finder's claims, one call per file, with the bundle and the code around each
   candidate in view and a few reads for what is still out of reach. Only confirmed findings are published; a confirmed
   claim whose defect differs from its wording carries the finding text the checker wrote. A confirmation whose quoted
@@ -157,9 +169,11 @@ permission; it checks out no code and holds no model key, and runs only when a r
 calls the shared workflow, such as Marinara-Agents, must grant `contents: write` in its caller too.
 
 The finder and checker send the bundle about once each, so a review's cost is the bundle's size times the models'
-prices. A role given reads resends its whole conversation on every turn, so reads belong to the cheapest role that can
+prices. A packet reviewed in parts sends it once per part, and the parts after the first read it from the provider's
+cache. A role given reads resends its whole conversation on every turn, so reads belong to the cheapest role that can
 use them: the scout. Each `Dottore telemetry:` line reports per role the dollars spent and `prompt_x_bundle`, the prompt
-tokens sent per bundle token; a one-call role sits near 1, and a number far above it means a role is reading.
+tokens sent per bundle token. A one-call role sits near 1 and a finder near its number of parts. A number far above that
+means a role is reading.
 
 Each role has one prompt section in `reviewer-prompt.md`, which names no model, so either model can come from any
 provider. A new setting applies from the next review. In Marinara-Agents, set them in the Agents repository: its
@@ -221,11 +235,11 @@ CodeRabbit reviews every ready pull request into staging, then each push to it, 
 last review (`.coderabbit.yaml`). The **Dottore Review** status is the required review for either reviewer.
 `coderabbit-review-gate.yml` sets it from CodeRabbit's `CodeRabbit` check run on the pull request's current head:
 
-| CodeRabbit on the head   | What the gate does                                                                                                                                                                                    |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Finished its review      | Sets **Dottore Review** to success, linked to that review.                                                                                                                                            |
-| Rate limited, or skipped | Asks Dottore to review the head, from the last head either reviewer passed, and his review sets the status. A head that only merged staging in has nothing new, so he passes it without a model call. |
-| Failed                   | Nothing.                                                                                                                                                                                              |
+| CodeRabbit on the head   | What the gate does                                                                                                                                                                                                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Finished its review      | Sets **Dottore Review** to success, linked to that review.                                                                                                                                                                                                                                             |
+| Rate limited, or skipped | Asks Dottore to review the head, from the last head either reviewer passed, and his review sets the status. A head that only merged staging in has nothing new, so he passes it without a model call, unless the merge conflicted and its resolution differs from staging there: then he reviews that. |
+| Failed                   | Nothing.                                                                                                                                                                                                                                                                                               |
 
 Dottore is not asked for a draft, a head that already passed, or a pull request he is already reviewing (unless that
 review failed). CodeRabbit skips a pull request whose description says `@coderabbitai ignore` anywhere, even in prose
@@ -317,8 +331,8 @@ values, to be measured on a few known pull requests before relying on them:
 | Claude Haiku or GPT Luna | not recommended: small models browse without forming claims | `high`             |
 
 Effort weighs most on a large pull request. It is split into packets (`MAX_CHUNK_PATCH_CHARS`, `MAX_REVIEW_CHUNKS`),
-and every packet's scouts run first, sharing `DOTTORE_CONCURRENCY`; then all the finders start together, each with its
-full `minutes`, and the checker takes the last 8 minutes. A higher small-model effort therefore delays every finder,
+and every packet's scouts run first, sharing `DOTTORE_CONCURRENCY`; then the finders' calls start together, 16 at
+most, each with its full `minutes`, and the checker takes the last 8 minutes. A higher small-model effort therefore delays every finder,
 and a large-model effort above the table lengthens every packet's thinking. Prefer the table's values, or a Haiku-class
 small model, before changing `minutes`.
 
@@ -340,7 +354,7 @@ These are all of Dottore's repository variables, beside the model settings above
 | `DOTTORE_AUTO_REVIEW`    | `true` reviews a pull request when it opens, is marked ready for review or gets a push (drafts wait until ready). Otherwise a review starts only on request; a repair Dottore pushes is still reviewed | off                                                        | the auto dispatcher                                      |
 | `DOTTORE_BASE_REFS`      | Comma-separated base branches whose pull requests get reviewed                                                                                                                                         | `refactor,main,staging`; `staging` for the CodeRabbit gate | every dispatcher, the review job and the CodeRabbit gate |
 | `DOTTORE_COST_LIMIT_USD` | Stop a review's model calls once it has spent this many dollars at the price table in `dottore_review.py`; `0` removes the limit                                                                       | `1.00`                                                     | the review job                                           |
-| `DOTTORE_CONCURRENCY`    | Scout and checker calls run at once, up to 16; the finders always run all at once, up to 16                                                                                                            | `4`                                                        | the review job                                           |
+| `DOTTORE_CONCURRENCY`    | Scout and checker calls run at once, up to 16; the finders' calls always run all at once, up to 16                                                                                                     | `4`                                                        | the review job                                           |
 | `DOTTORE_FINDERS`        | Finder copies per packet, `1` or `2`; a second one starts a few seconds later and reuses the cache                                                                                                     | `1`                                                        | the review job                                           |
 
 The review job also passes every repository and organization variable to the reviewer. It shows only the `DOTTORE_*`
@@ -391,23 +405,51 @@ its progress is visible even on models that omit thinking text by default. A rol
 read tools whose reply runs into `max_tokens` is sent again at the next lower effort (`max` → `xhigh` → `high` →
 `medium` → `low`), and if that reply runs into it too, once more at `low`. A finder's deadline comes too soon for that: a
 reply takes about as long to think to the cap at any effort, 7 to 11 minutes for Sonnet 5.5, and a finder has about 19
-before the checker's reserve. So when a finder's reply on a packet of more than one changed file runs into the cap, two sides are
-sent at once. One is the whole packet at the next lower effort. The other is the packet in two parts: its files are cut
-in two by changed lines, in path order, and a finder reviews each part at `low` (or with no effort), with the same
-bundle in view. If the resend answers, its findings are used. The parts' findings are used when it caps or fails, or
-when they are in and it is still thinking at the finder's deadline. If neither side has findings by the deadline, the
-first to have them is taken. The other side is then dropped, and the review goes on without waiting for it: its replies
-are closed at their next stream event, nothing more is sent for it, and its failures do not count toward
-`MAX_ROLE_FAILURES`. A closed reply returns no token count, so the review's cost counts it with the capped reply's prompt
-and at that reply's pace. The log says what was sent and which side's findings were used. The whole packet is not sent
-again at `low`, because a finder's thinking grew with the changed code one call had to cover more than it fell with
-effort (#10876), nor when three calls for each finder could pass 16 at once; then only the parts go. A packet with one
-changed file has no parts and keeps the resends in turn, `low` included. Each resend or part gets a box of its own and
-starts only before the role's deadline, even when the capped reply ran past its own box. A reply capped at `low`, with
-no effort set, or once the deadline has passed fails the review unless the other side has findings, and the error names
-the effort of that reply and, for a finder part, the part. A reply that stops
-at the cap with no output tokens did not spend it: the gateway cut it off, so it is resent at the same effort after
-the transient-error waits (15 and 45 s), like an overloaded or dropped call, and then, because these come in bursts,
+before the checker's reserve. So a finder's packet is cut in parts, a large one from the start and a smaller one when its
+reply runs into the cap.
+
+**A packet with more than 150 changed lines of code** (`MAX_FINDER_LINES`) goes in parts from the start. The lines are
+counted as for the scouts' shares, so tests and files that are not code add none. In the logs of 216 reviews from 21 to 23
+December 2026, 60 of the 62 packets over that size reached the cap when sent whole at `high`. None of the 90 parts of up
+to 150 lines did at `low`, and the smallest part that did had 204 lines. The size was measured on Sonnet 5.5 and 5.6; a
+model whose calls set no output cap (any but Claude) gets every packet whole.
+
+- The parts are runs of changed functions of about equal size, as many as leave each at most 150 lines. Code outside a
+  function, which is a file's top-level code or a class's own, is cut by lines. A function is never cut, so one with more
+  changed lines is a part over the size. A test or a file that is not code goes whole to one part.
+- Every part has the same bundle in view. A note after it names the part's files and, for a file that other parts share,
+  its functions with their lines.
+- Parts run at `low` (or with no effort, when the role has none): at `high`, a call reached the cap on 17 of 29 packets of
+  25 to 49 lines, so parts small enough for `high` would be dozens. The first part starts 8 seconds ahead
+  (`CACHE_STAGGER_SECONDS`), so that the rest read the prompt it cached.
+
+**A smaller packet** goes whole at the role's effort. When its reply runs into the cap, two sides are sent at once. One is
+the whole packet at the next lower effort. The other is the packet in two parts, cut and run as above. If the resend
+answers, its findings are used. The parts' findings are used when it caps or fails, or when they are in and it is still
+thinking at the finder's deadline. If neither side has findings by the deadline, the first to have them is taken. The
+other side is then dropped, and the review goes on without waiting for it: its replies are closed at their next stream
+event, nothing more is sent for it, and its failures do not count toward `MAX_ROLE_FAILURES`. A closed reply returns no
+token count, so the review's cost counts it with the prompt and at the pace of the packet's last capped reply. The whole
+packet is not sent again at `low`, because a finder's thinking grew with the changed code one call had to cover more than
+it fell with effort (#10876). A packet whose changed code is one function has no parts and keeps the resends in turn,
+`low` included.
+
+**A part that runs into the cap** is cut in two by changed function again. Its halves run one effort lower, or at `low`
+again. That goes on while a part holds more than one function and the finder's deadline has not passed.
+
+At most 16 finder calls (`MAX_CONCURRENCY`) run at once, whatever the number of packets, parts and finder copies. A call
+past that waits for one to end. So that none waits until the deadline, a review that would need more than 32 parts gets
+about 32 larger ones, and the resend of a whole packet is skipped when the finders' calls could pass 16, counting three for
+a whole packet and one for each part of the others. Each resend or part gets a time box of its own and starts only before
+the role's deadline, even when the capped reply ran past its own box.
+
+A reply capped at `low`, with no effort set, or once the deadline has passed fails the review unless it can be cut again
+or the packet's other side has findings. So the limit left is one function whose own change is too large for a call at
+`low`. The error names the effort of that reply and, for a finder part, the part, with its file and function when it
+holds only one. The log has a line for each packet's size and parts and one for each cut.
+
+A reply that stops at the cap with no output tokens did not spend it: the gateway cut it off, so it is resent at the
+same effort after the transient-error waits (15 and 45 s), like an overloaded or dropped call, and then, because these come in bursts,
 after 90 and 120 s while the resent reply still has the role's whole `minutes` box before the role's deadline and the
 review is under its cost limit (`EMPTY_REPLY_DELAYS`); its prompt tokens still count toward the cost limit. Each wait
 is up to a third longer, by an amount fixed by the request, so calls that failed together do not resend together.
@@ -439,10 +481,12 @@ silence allowance. Only the side of a finder's packet that is no longer needed i
 ## Reading the run log
 
 Each review logs a `Dottore roles:` line with the model, API and effort each role resolved to; a `Dottore review base:`
-line when an incremental review merged the base branch into its diff base; a `Dottore call:` line per model call with
+line when an incremental review merged the base branch into its diff base, with how many conflicted paths took the base
+branch's side, or when it could not and the review is full; a `Dottore call:` line per model call with
 its tokens, the reply's stop reason, cache use, time and the dollars spent so far; a `Dottore carried:` line when an
 incremental review finds candidates the last one left unjudged, with how many it took up and dropped; a `Dottore scout:` line per scout and per packet with the
-places they added; and a `Dottore telemetry:` line with totals by role. The repair job logs an `Autofix:` line with
+places they added; a `Dottore finder:` line per packet with its changed lines of code and the parts it goes in, and one
+each time a finder's reply reaches its cap; and a `Dottore telemetry:` line with totals by role. The repair job logs an `Autofix:` line with
 Claude Code's turns, time and list price. Use them to compare cost, caching and time between setups.
 
 ## Using Dottore from another repository

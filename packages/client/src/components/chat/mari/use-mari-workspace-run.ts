@@ -102,6 +102,7 @@ export function useMariWorkspaceRun({
       error: unknown,
       retry: Pick<
         ProfessorMariRecovery,
+        | "acceptedMessageId"
         | "text"
         | "attachments"
         | "context"
@@ -141,6 +142,8 @@ export function useMariWorkspaceRun({
         /** Send on a held message: the server takes it (files included) from the queue. */
         pendingMessageId?: string;
         retrySavedMessage?: boolean;
+        /** Her message whose card was accepted. */
+        acceptedMessageId?: string;
         replacement?: MariReplyReplacement;
         /** What you queued after pressing Send: the server holds everything else. */
         queuedSinceSendIds?: string[];
@@ -244,6 +247,7 @@ export function useMariWorkspaceRun({
             existingUserMessageId,
             replacement: queue?.replacement,
             retrySavedMessage: existingUserMessageId ? queue?.retrySavedMessage : undefined,
+            acceptedMessageId: queue?.acceptedMessageId,
             pendingMessageId: queue?.pendingMessageId,
             queuedSinceSendIds: queue?.queuedSinceSendIds,
             mariPresetId,
@@ -359,6 +363,7 @@ export function useMariWorkspaceRun({
               status: isError ? "error" : "done",
               detail: null,
               output: outputValue(data?.output),
+              notOnDevice: data?.notOnDevice === true,
               startedAt: Date.now(),
               durationMs: typeof data?.durationMs === "number" ? data.durationMs : undefined,
               updatedAt: Date.now(),

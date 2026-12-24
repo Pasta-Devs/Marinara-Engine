@@ -11,6 +11,12 @@
 // Engine already on this computer (take-over.mjs) before the server starts. Its tray menu can move the data folder to
 // another place later (move-data.mjs), and it says so when the folder it remembers is not there.
 //
+// The installed app looks for a new version at start and once a day, unless that is turned off in the tray menu, and
+// downloads and installs one only when the person says so (updates.mjs).
+//
+// The app's own text is in the language of its window's page, which is the one chosen in Settings (language.mjs and
+// "The language of the app's own text" below).
+//
 // Flags: --devtools opens the DevTools; --hidden never shows the window or a dialog (the smoke test);
 // --take-over-from=<folder> copies an old install's data on the first start without a dialog;
 // --move-data-to=<folder> moves the data folder before the server starts without a dialog, and
@@ -27,7 +33,7 @@ import {
   shell,
   Tray,
 } from "electron";
-import { fork } from "node:child_process";
+import { fork, spawn } from "node:child_process";
 import {
   chmodSync,
   closeSync,
@@ -39,6 +45,7 @@ import {
   readFileSync,
   realpathSync,
   renameSync,
+  statSync,
   writeFileSync,
   writeSync,
 } from "node:fs";
@@ -55,10 +62,12 @@ import {
   STOP_TIMEOUT_MS,
   supervisedServerEnv,
 } from "../scripts/server-supervisor.mjs";
+import { ENGLISH, readPack, speak, spoken, t } from "./language.mjs";
 import {
   copyDataFolder,
   folderProblem,
   isCopyFolder,
+  linksIn,
   makeCopyFolder,
   measure,
   placeIn,
@@ -82,6 +91,22 @@ import {
   syncRenames,
   TakeOverError,
 } from "./take-over.mjs";
+import {
+  appImageFile,
+  DOWNLOAD_PAGE,
+  downloadsFolder,
+  downloadUpdate,
+  folderInDownloads,
+  isNewer,
+  newestVersion,
+  releasesAddress,
+  removeDownload,
+  stoppedCleanly,
+  UpdateError,
+  updateKind,
+  updateSession,
+} from "./updates.mjs";
+import { makeWindowSecret, WINDOW_SECRET_ENV, withWindowSecret } from "./window-secret.mjs";
 
 // The checkout, or in a packaged app its resources folder, which holds the Engine in the checkout's layout.
 const root = join(import.meta.dirname, "..");
@@ -112,224 +137,31 @@ const remembersDataFolder = app.isPackaged && !process.env.DATA_DIR?.trim();
 // app chooses its own data folder and .env: not when the environment names either.
 const choosesOwnData = remembersDataFolder && !process.env.MARINARA_ENV_FILE?.trim();
 
-// The words the shell shows: its tray menu, the notice the first time the window closes and the app stays, the
-// restart question, the message when a setting cannot be saved, the first run's questions, messages and progress, in
-// the order a person meets them, and those of moving the data folder and of a data folder that is not there.
-// ponytail: English only, because the shell has no translations yet. The upgrade path is the client's locale catalogs
-// (packages/client/src/localization/locales), read here for app.getPreferredSystemLanguages().
-const text = {
-  open: "Open Marinara Engine",
-  openInBrowser: "Open in browser",
-  keepRunning: "Keep running when the window is closed",
-  hardwareAcceleration: "Hardware acceleration",
-  moveData: "Move data folder…",
-  quit: "Quit Marinara Engine",
-  stillRunning: "Marinara Engine is still running",
-  whereItIs:
-    process.platform === "win32"
-      ? "Its icon is in the notification area of the taskbar, under the arrow if Windows hides it. Click the icon to open the window again, or right-click it for Quit Marinara Engine."
-      : `Its icon is in the ${process.platform === "darwin" ? "menu bar" : "system tray"}. Its menu has Open Marinara Engine and Quit Marinara Engine.`,
-  restartQuestion: (/** @type {boolean} */ on) =>
-    `Restart Marinara Engine to turn hardware acceleration ${on ? "on" : "off"}?`,
-  restartDetail: "The change takes effect the next time Marinara Engine starts.",
-  restartNow: "Restart now",
-  restartLater: "Later",
-  notSaved: "Marinara Engine could not save this setting, so it is unchanged.",
-  firstRunQuestion: "Do you already use Marinara Engine on this computer?",
-  firstRunDetail:
-    "The app can copy your characters, chats, connections and settings from it, and your old install stays as it " +
-    "is. The app asks only now, while it has no data of its own.",
-  bringData: "Bring my data",
-  startFresh: "Start fresh",
-  quitNow: "Quit",
-  chooseFolder: "Choose your Marinara Engine folder",
-  chooseFolderDetail:
-    "Choose the folder you installed Marinara Engine in (the one with start.bat or start.sh), or its data folder.",
-  choose: "Choose",
-  cannotCopy: "Marinara Engine cannot copy this data",
-  noData: (/** @type {string} */ folder) =>
-    `There is no Marinara Engine data in ${folder}. Choose the folder you installed Marinara Engine in (the one ` +
-    "with start.bat or start.sh), or its data folder.",
-  unreadable: (/** @type {string} */ detail) => `Marinara Engine could not read the old install: ${detail}`,
-  ownFormatUnknown:
-    "A file is missing from the app (storage-format.json), so it cannot tell which data it can read. Install the " +
-    "app again.",
-  newerFormat: (/** @type {number} */ found, /** @type {number} */ known) =>
-    `This data was saved by a newer Marinara Engine (storage format ${found}), and this app reads format ${known} ` +
-    "and older. It could damage newer data, so it copies nothing. Install the newest desktop app, then try again.",
-  overlap: (/** @type {string} */ folder) =>
-    `The old data folder ${folder} and the app's own data folder are the same folder, or one is inside the other. ` +
-    "Choose another folder.",
-  runningWithData: (/** @type {string} */ folder) =>
-    `Marinara Engine is still running with the data in ${folder}. Close it, then try again: a copy made while it ` +
-    "saves could be broken. If it is not running, start it once and close it, so it lets go of its data.",
-  answering: (/** @type {string} */ address) =>
-    `Marinara Engine is answering at ${address}. Close it, then try again: a copy made while it saves could be broken.`,
-  noRoom: (/** @type {string} */ needed, /** @type {string} */ free) =>
-    `The copy needs ${needed} of free space on the disk that holds the app's data, and that disk has ${free}. ` +
-    "Make room, then try again.",
-  roomUnknown: (/** @type {string} */ detail) =>
-    `Marinara Engine could not read how much free space the disk that holds the app's data has, so it copies ` +
-    `nothing: ${detail}`,
-  chooseAnother: "Choose another folder",
-  back: "Back",
-  foundQuestion: "Copy this data into the app?",
-  foundData: (/** @type {string} */ folder) => `Data folder: ${folder}`,
-  foundSize: (/** @type {string} */ bytes, /** @type {string} */ files) => `Size: ${bytes} in ${files} files`,
-  foundSettings: (/** @type {string} */ file) => `Settings: ${file}`,
-  foundNoSettings: "Settings: none found",
-  foundLinks: (/** @type {string} */ names) => `Links are left out, because the app never follows one: ${names}`,
-  foundNoKey: "No encryption key was found with this data, so saved API keys will have to be entered again.",
-  foundKept: "Your old install stays as it is.",
-  copy: "Copy",
-  copying: "Copying your data",
-  copyingProgress: (
-    /** @type {string} */ bytes,
-    /** @type {string} */ total,
-    /** @type {string} */ files,
-    /** @type {string} */ count,
-  ) => `${bytes} of ${total} copied (${files} of ${count} files)`,
-  copyingNote: "Your old install is not changed.",
-  cancel: "Cancel",
-  copyFailed: "The copy did not finish",
-  copyFailedDetail: (/** @type {string} */ reason) =>
-    `${reason} Your old install was not changed, and the app keeps no part of the copy.`,
-  copyCancelled: "The copy was cancelled.",
-  fileChanged: (/** @type {string} */ file) =>
-    `${file} changed while it was being copied, so Marinara Engine may be running. Close it, then try again.`,
-  fileDiffers: (/** @type {string} */ file) => `The copy of ${file} does not match the original.`,
-  copyError: (/** @type {string} */ detail) => `Marinara Engine could not copy a file: ${detail}.`,
-  startedDuringCopy: "Marinara Engine started while the data was being copied. Close it, then try again.",
-  copied: "Your data is in the app",
-  copiedDetail: (/** @type {string} */ from) =>
-    `Marinara Engine copied your data from ${from}, and your old install was not changed. When you have checked ` +
-    "that everything is here, you can delete the old install.",
-  stillInOld: (/** @type {string} */ names, /** @type {string} */ file) =>
-    `These settings still use files in the old install: ${names}. Keep those files, or move them and change the ` +
-    `settings in ${file}, before you delete it.`,
-  takeOverNotHere:
-    "--take-over-from works only in the installed app, and only when its data stays in its own folder: no DATA_DIR " +
-    "or MARINARA_ENV_FILE where it starts, and no FILE_STORAGE_DIR there or in its .env.",
-  takeOverHasData: (/** @type {string} */ folder) => `The app already has data in ${folder}, so it copies nothing.`,
-  takeOverNoFolder: "--take-over-from needs a folder: --take-over-from=<folder>",
-  ok: "OK",
-  choosePlace: "Choose where Marinara Engine keeps its data",
-  choosePlaceDetail: "Choose an empty folder, or a drive or folder in which the app can make a new one.",
-  cannotMove: "Marinara Engine cannot move its data there",
-  samePlace: (/** @type {string} */ folder, /** @type {string} */ current) =>
-    `${folder} and the folder that holds the data now, ${current}, are the same folder, or one is inside the other. ` +
-    "Choose another folder.",
-  inProgram: (/** @type {string} */ folder, /** @type {string} */ program) =>
-    `${folder} is inside the app's own program folder, ${program}, which every update replaces. Choose another folder.`,
-  cannotRead: (/** @type {string} */ folder, /** @type {string} */ detail) =>
-    `Marinara Engine cannot read ${folder}: ${detail}. Choose another folder.`,
-  cannotWrite: (/** @type {string} */ folder, /** @type {string} */ detail) =>
-    `Marinara Engine cannot make a folder in ${folder}: ${detail}. Choose another folder.`,
-  setInEnvironment: (/** @type {string} */ key, /** @type {string} */ value) =>
-    `${key} is set to ${value} in the environment, which would name another place after the move. Set it to a full ` +
-    "path outside the data folder where the app starts, then try again.",
-  noRoomThere: (/** @type {string} */ needed, /** @type {string} */ free) =>
-    `The copy needs ${needed} of free space there, and that disk has ${free}. Make room, or choose a folder on ` +
-    "another disk.",
-  roomThereUnknown: (/** @type {string} */ detail) =>
-    `Marinara Engine could not read how much free space that disk has, so it copies nothing: ${detail}`,
-  makeFolder: "Make a new folder for the data?",
-  notEmpty: (/** @type {string} */ folder, /** @type {string} */ offer) =>
-    `${folder} is not empty, and the data needs a folder of its own. The app can make a new one there: ${offer}`,
-  notItself: (/** @type {string} */ folder, /** @type {string} */ offer) =>
-    `The app cannot put the data directly in ${folder}. It can make a new folder there: ${offer}`,
-  makeIt: "Make the folder",
-  moveQuestion: "Move the data folder?",
-  moveFrom: (/** @type {string} */ folder) => `From: ${folder}`,
-  moveTo: (/** @type {string} */ folder) => `To: ${folder}`,
-  storeStays: (/** @type {string} */ folder) =>
-    `FILE_STORAGE_DIR keeps the store (chats, characters, settings) in ${folder}. It stays there.`,
-  linksStay: (/** @type {string} */ names) =>
-    `The data folder has links, and what they point to outside it stays where it is: ${names}`,
-  moveStops:
-    "Marinara Engine stops while it copies, which cuts off a reply it is writing, and starts again on the new folder. " +
-    "The old folder is not changed, and the app then asks what to do with it.",
-  move: "Move",
-  moving: "Moving your data folder",
-  movingNote: "The old folder is not changed.",
-  notMoved: "The data folder was not moved",
-  notMovedDetail: (/** @type {string} */ reason, /** @type {string} */ folder) =>
-    `${reason} Marinara Engine still uses ${folder}, and nothing in it was changed.`,
-  changedDuringMove: (/** @type {string} */ file) =>
-    `${file} changed while it was being copied, so another program may be using the data. Close it, then try again.`,
-  startedDuringMove: "Another Marinara Engine started on the data while it was being copied. Close it, then try again.",
-  copyRemoved: "The unfinished copy was removed.",
-  copyLeft: (/** @type {string} */ folder) =>
-    `The unfinished copy in ${folder} could not be removed. The app tries again the next time it starts.`,
-  moveCutOff: (/** @type {string} */ folder) => `The app closed before the move to ${folder} was finished.`,
-  wholeCopyLeft: (/** @type {string} */ folder) => `The copy is in ${folder}, and you can delete it.`,
-  wentBack: "Marinara Engine went back to the old data folder",
-  wentBackDetail: (/** @type {string} */ reason, /** @type {string} */ from, /** @type {string} */ to) =>
-    `${reason} Marinara Engine uses ${from} again, and nothing in it was changed. The copy is still in ${to}, for you ` +
-    "to look at or delete.",
-  didNotStart: (/** @type {string} */ log) => `Its server did not start on the new folder. The log is in ${log}.`,
-  newPlaceNotSaved: (/** @type {string} */ detail) => `The app could not save where the new folder is: ${detail}.`,
-  removeOld: "Do you want to remove the old folder?",
-  yes: "Yes",
-  no: "No",
-  usesNew: (/** @type {string} */ folder) => `Marinara Engine now keeps its data in ${folder}.`,
-  oldFolder: (/** @type {string} */ folder, /** @type {string} */ bytes, /** @type {string} */ files) =>
-    `The old folder is ${folder} (${bytes} in ${files} files).`,
-  oldIsLink: (/** @type {string} */ folder) =>
-    `It is a link to ${folder}. Yes removes the link, and the files stay there.`,
-  oldKept: "The old folder stays where it is",
-  oldKeptDetail: (/** @type {string} */ folder) =>
-    `It is in ${folder}. Marinara Engine does not use it any more, and you can delete it yourself.`,
-  oldInUse: "The old folder was not removed",
-  oldInUseDetail: (/** @type {string} */ folder) =>
-    `Another Marinara Engine may be running on ${folder}. The app asks again the next time it starts.`,
-  oldHasNewer: "A file in it changed after the copy was made, so it may hold something that the new folder does not.",
-  oldChangedDetail: (/** @type {string} */ folder) =>
-    `A file in ${folder} changed after the copy was made, so it may hold something that the new folder does not. The ` +
-    "app asks again the next time it starts.",
-  oldPartlyLeft: "Part of the old folder could not be removed",
-  oldPartlyLeftDetail: (
-    /** @type {string} */ folder,
-    /** @type {string} */ bytes,
-    /** @type {string} */ files,
-    /** @type {string} */ detail,
-  ) => `${files} files (${bytes}) are still in ${folder}. You can delete them yourself. The first problem: ${detail}`,
-  folderGone: "Marinara Engine cannot find its data folder",
-  folderGoneDetail: (/** @type {string} */ folder, /** @type {string} */ problem) =>
-    `The app keeps its data in ${folder}. ${problem} If the folder is on a drive that is not connected, connect it ` +
-    "and choose Try again.",
-  defaultHolds: (/** @type {string} */ folder) =>
-    `The default folder, ${folder}, holds whatever was left there, possibly nothing.`,
-  tryAgain: "Try again",
-  chooseWhere: "Choose where it is now",
-  useDefault: "Use the default folder",
-  chooseDataFolder: "Choose Marinara Engine's data folder",
-  chooseDataFolderDetail: "Choose the data folder itself, where it is now.",
-  notDataFolder: "This is not the data folder",
-  notDataFolderDetail: (/** @type {string} */ folder) =>
-    `There is no Marinara Engine data in ${folder}. Choose the data folder itself.`,
-  moveNotHere:
-    "--move-data-to works only in the installed app, and only when it chooses its own data folder: no DATA_DIR or " +
-    "MARINARA_ENV_FILE where it starts.",
-  moveNoFolder: "--move-data-to needs a folder: --move-data-to=<folder>",
-  removeOldValues: "--remove-old-data takes yes or no",
-};
-
 // The shell's own settings, in one file in the user-data folder. They are read before the app is ready, because
 // hardware acceleration can only be turned off then; a missing, unreadable or malformed file gives the defaults. Keep
 // running is off on Linux: a desktop there may show no tray at all (stock GNOME), Electron cannot tell, and an app
 // nobody can see or quit is worse than its memory. The switch is in the tray menu, so only someone with a tray turns
 // it on. The file also remembers the data folder once it was moved (see useDataFolder and "Moving the data folder").
 const settingsFile = join(app.getPath("userData"), "desktop-settings.json");
-const defaultSettings = { keepRunning: process.platform !== "linux", hardwareAcceleration: true, noticeShown: false };
+const defaultSettings = {
+  keepRunning: process.platform !== "linux",
+  hardwareAcceleration: true,
+  checkForUpdates: true,
+  noticeShown: false,
+};
 /**
- * @typedef {object} DataFolderSettings
+ * @typedef {object} RememberedSettings
  * @property {string} [dataDir] The data folder in force, when it is not the default one.
  * @property {{ to: string, copy: string }} [move] A move that has not finished: its new place, and the folder beside it
  *   that the copy goes into. The old folder is still in force.
  * @property {{ folder: string, newest: number }[]} [oldDataDirs] The folders that moves left, each until the person says
  *   whether to remove it, with when a file in it was last written to before its copy.
+ * @property {string} [updateAskedFor] The new version the app has asked about, which it does once for each.
+ * @property {string} [language] The language of the window's page when it is not English (followPageLanguage).
  */
+
+/** A language other than English by its code, which is a file's name too. @param {unknown} code @returns {code is string} */
+const isLanguage = (code) => typeof code === "string" && /^[a-z]{2,3}(?:-[A-Za-z0-9]+)*$/u.test(code) && code !== "en";
 
 function readSettings() {
   /** @type {any} */
@@ -339,7 +171,7 @@ function readSettings() {
   } catch {
     // No file yet, or one that cannot be read or parsed: the defaults.
   }
-  /** @type {typeof defaultSettings & DataFolderSettings} */
+  /** @type {typeof defaultSettings & RememberedSettings} */
   const settings = { ...defaultSettings };
   for (const key of /** @type {(keyof typeof defaultSettings)[]} */ (Object.keys(defaultSettings))) {
     if (typeof saved?.[key] === "boolean") settings[key] = saved[key];
@@ -352,6 +184,8 @@ function readSettings() {
     );
   }
   if (isFolder(saved?.move?.to) && isFolder(saved.move.copy)) settings.move = saved.move;
+  if (typeof saved?.updateAskedFor === "string") settings.updateAskedFor = saved.updateAskedFor;
+  if (isLanguage(saved?.language)) settings.language = saved.language;
   return settings;
 }
 const settings = readSettings();
@@ -408,9 +242,110 @@ if (app.isPackaged) {
 }
 
 /**
+ * The settings as the server takes them, by name: the environment comes first, then the .env file the server loads
+ * (MARINARA_ENV_FILE, or the checkout's .env), as in packages/server/src/platform/env.ts.
+ */
+function readEnv() {
+  let envText = "";
+  try {
+    envText = readFileSync(envFile, "utf8");
+  } catch {
+    // No .env yet: the server creates it.
+  }
+  return (/** @type {string} */ key) => (process.env[key] ?? readLauncherEnvValue(envText, key) ?? "").trim();
+}
+
+// ── The language of the app's own text (README, "Language") ──
+// The language is the one the window's page is in: the client says it on <html> each time it takes one
+// (followPageLanguage). The settings keep it, so what the app says before its window has loaded is in it too. The words
+// come from the pack that the server installed in the data folder when the person chose the language.
+
+/** The app's own words from the last pack it read, for a start at which the data folder, and the pack in it, is gone. */
+const languageCopy = join(app.getPath("userData"), "desktop-language.json");
+/** The file that was read last, with its size and time: one that has not changed is not read again. */
+let languageRead = "";
+
+/** Speaks the settings' language, or English when its pack cannot be used. Returns whether the words changed. */
+function readLanguage() {
+  const { language } = settings;
+  const before = spoken;
+  let words = ENGLISH;
+  let read = "";
+  let file = languageCopy;
+  try {
+    if (language) {
+      // A checkout's data folder is where its server finds it (packages/server/src/platform/env.ts).
+      const folder = dataDir ?? resolve(root, "packages/server", readEnv()("DATA_DIR") || "data");
+      if (!folderProblem(folder)) file = join(folder, "ui-packs", `${language}.json`);
+      const { size, mtimeMs } = statSync(file);
+      read = `${file} ${size} ${mtimeMs}`;
+      if (read === languageRead) return false;
+      words = readPack(file, language);
+    }
+  } catch (error) {
+    if (/** @type {NodeJS.ErrnoException} */ (error)?.code !== "ENOENT")
+      process.stderr.write(`\n  [WARN] Could not read the app's own text from ${file}: ${error}\n\n`);
+  }
+  languageRead = read;
+  speak(words);
+  if (file !== languageCopy && words !== ENGLISH) {
+    const { text, ...metadata } = words;
+    try {
+      writeFileSync(languageCopy, JSON.stringify({ _meta: metadata, ...text }));
+    } catch {
+      // Without it, a start that does not find the data folder says so in English.
+    }
+  }
+  return words !== before;
+}
+
+/**
+ * Runs in the window's page: resolves to the page's language once the client has set one other than `known`, or has set
+ * one again, as it does after a refreshed language pack. The client writes both lang and dir on <html> then
+ * (packages/client/src/localization/i18n.ts), and the page's own HTML has no dir.
+ * @param {string | null} known
+ */
+const nextPageLanguage = (known) =>
+  new Promise((done) => {
+    const html = document.documentElement;
+    if (html.dir && html.lang !== known) return done(html.lang);
+    const observer = new MutationObserver(() => {
+      if (!html.dir) return;
+      observer.disconnect();
+      done(html.lang);
+    });
+    observer.observe(html, { attributeFilter: ["lang", "dir"] });
+  });
+
+/**
+ * Follows the language of the page that the window has just loaded, until that page goes away. It asks only a page of
+ * the server's own address, and takes nothing from it but a language's code.
+ * @param {Electron.WebContents} contents
+ */
+async function followPageLanguage(contents) {
+  const page = contents.mainFrame;
+  /** @type {string | null} */
+  let known = null;
+  try {
+    while (page.origin === windowOrigin) {
+      known = String(await page.executeJavaScript(`(${nextPageLanguage})(${JSON.stringify(known)})`));
+      const language = isLanguage(known) ? known : undefined;
+      if (language !== settings.language) {
+        settings.language = language;
+        saveSettings();
+      }
+      if (readLanguage()) updateTrayMenu();
+    }
+  } catch {
+    // The page is gone. The next one is followed from its own start.
+  }
+}
+
+/**
  * What a packaged app's server gets on top of the app's own environment. The app does not set these for itself: a
  * restart hands its environment to the new copy, which would take the folder for one the person's environment names.
- * MARINARA_PACKAGED_APP turns off what only fits a checkout (packages/server/src/platform/host.ts).
+ * MARINARA_PACKAGED_APP turns off what only fits a checkout (packages/server/src/platform/host.ts), and the window's
+ * secret lets the server tell the window's requests from any other (addWindowSecret).
  */
 const packagedServerEnv = () =>
   dataDir
@@ -419,8 +354,16 @@ const packagedServerEnv = () =>
         MARINARA_ENV_FILE: envFile,
         NODE_ENV: process.env.NODE_ENV || "production",
         MARINARA_PACKAGED_APP: "true",
+        [WINDOW_SECRET_ENV]: windowSecret,
       }
     : {};
+
+/**
+ * A new one for each start of the server (superviseServer): while a server stops, another program could take its port and
+ * receive the window's requests, and what it got must be of no use with the next server. The open window needs nothing
+ * for it, because the secret goes onto each request as it leaves.
+ */
+let windowSecret = "";
 
 // Off, Chromium draws in software and the app stays off the GPU, which leaves its memory to local models.
 const hardwareAcceleration = settings.hardwareAcceleration;
@@ -428,18 +371,10 @@ if (!hardwareAcceleration) app.disableHardwareAcceleration();
 
 /**
  * The server's address and certificate, read before each start of the server: an in-app restart applies a changed
- * HOST, PORT or TLS setting. The environment comes first, then the .env file the server loads (MARINARA_ENV_FILE, or
- * the checkout's .env), as in packages/server/src/platform/env.ts.
+ * HOST, PORT or TLS setting.
  */
 function readConnection() {
-  let envText = "";
-  try {
-    envText = readFileSync(envFile, "utf8");
-  } catch {
-    // No .env yet: the server creates it.
-  }
-  /** @param {string} key */
-  const setting = (key) => (process.env[key] ?? readLauncherEnvValue(envText, key) ?? "").trim();
+  const setting = readEnv();
   const host = setting("HOST") || "127.0.0.1";
   const parsedPort = Number.parseInt(setting("PORT"), 10);
   const port = Number.isFinite(parsedPort) ? parsedPort : 7860;
@@ -459,7 +394,7 @@ function readConnection() {
   // A server on every address (0.0.0.0, ::) is reached on loopback, as the launchers open it.
   const windowHost = ["0.0.0.0", "::"].includes(host) ? "127.0.0.1" : isIP(host) === 6 ? `[${host}]` : host;
   const address = `${tlsCertFile ? "https" : "http"}://${windowHost}:${port}`;
-  if (!URL.canParse(address)) throw new Error(`HOST ${host} and PORT ${port} do not make a valid address.`);
+  if (!URL.canParse(address)) throw new Error(t("desktop.start.address", { host, port }));
   return { host, port, certificate, origin: new URL(address).origin };
 }
 /** @type {ReturnType<typeof readConnection>} */
@@ -471,7 +406,7 @@ function loadConnection() {
     connection = readConnection();
     return true;
   } catch (error) {
-    fail(`${error instanceof Error ? error.message : error} Change HOST or PORT in ${envFile} or the environment.`);
+    fail(t("desktop.start.changeAddress", { problem: problemText(error), file: envFile }));
     return false;
   }
 }
@@ -518,10 +453,26 @@ let closeLogFile = () => {};
 let move = null;
 /** The move's dialogs or the question about the old folder are open, or it is being removed: no other move starts. */
 let settlingMove = false;
+/** A move the person said yes to waits for the server to be ready. */
+let moveWaiting = false;
+const moving = () => settlingMove || moveWaiting || move !== null;
 /** The question about the old folder was asked in this run of the app. */
 let askedAboutOldFolder = false;
 /** @type {string | null} The folder this run of the app moved the data from. */
 let movedFrom = null;
+/** @type {string | null} The newest release, when it is newer than this app: the tray menu names it. */
+let newVersion = null;
+/** @type {string | null} The version being downloaded or installed, from the person's yes until that failed. */
+let updating = null;
+/** @type {import("./updates.mjs").Update | null} The downloaded update the server is being stopped for. */
+let installing = null;
+/**
+ * @type {string[] | null} The data folder, the store and the .env that the running server opened, as its ready message
+ * names them. Null until then, and with a server that names none.
+ */
+let opened = null;
+/** @type {ReturnType<typeof lostInUpdate>} What the app's own reading of the .env said when the server started. */
+let lostAtStart = null;
 
 /**
  * Copies everything this process writes to stdout and stderr, its server's output included, into the log file. Once
@@ -570,7 +521,7 @@ function keepLog() {
       return write(chunk, ...rest);
     };
   }
-  append(`\n--- Marinara Engine started at ${new Date().toISOString()} ---\n`);
+  append(`\n--- Marinara Engine ${app.getVersion()} started at ${new Date().toISOString()} ---\n`);
   return () => {
     if (fd === undefined) return;
     const open = fd;
@@ -584,7 +535,7 @@ function keepLog() {
 }
 
 /** Where the server's log is, for a message that tells a person to read it. */
-const logLocation = () => (logFile ? `Its log is in ${logFile}.` : "Its log is in the terminal that started the app.");
+const logLocation = () => (logFile ? t("desktop.start.logFile", { file: logFile }) : t("desktop.start.logTerminal"));
 
 /**
  * app.exit on the next turn. Called soon after the app is ready, as a refused first run or a failed start do, app.exit
@@ -595,11 +546,24 @@ function exitSoon(/** @type {number} */ code) {
   setTimeout(() => app.exit(code), 0);
 }
 
+/**
+ * What went wrong, for a sentence that names it. What the app itself refuses while it copies or removes has its own
+ * words; the rest are the system's, as they are.
+ * @param {unknown} error
+ */
+function problemText(error) {
+  const { reason = "", path = "", keys = "" } = error instanceof TakeOverError ? error : {};
+  if (reason === "env-is-link") return t("desktop.copy.envIsLink", { file: path, keys });
+  if (reason === "env-line-kept") return t("desktop.copy.envLineKept", { key: keys });
+  if (reason === "other-drive") return t("desktop.oldFolder.otherDrive", { path });
+  return String(/** @type {Error} */ (error)?.message ?? error);
+}
+
 /** Explains why the app cannot go on, then quits. The smoke test (--hidden) gets the text without a dialog. */
 function fail(/** @type {string} */ message) {
   quitting = true;
   process.stderr.write(`\n  [ERROR] ${message}\n\n`);
-  if (!hidden) dialog.showErrorBox("Marinara Engine could not start", message);
+  if (!hidden) dialog.showErrorBox(t("desktop.start.failed"), message);
   exitSoon(1);
 }
 
@@ -644,8 +608,16 @@ function createWindow() {
     autoHideMenuBar: true,
     ...windowIcon(),
     show: false,
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, devTools },
+    webPreferences: {
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      devTools,
+      preload: join(import.meta.dirname, "preload.cjs"),
+    },
   });
+  // The client asks for the focus when its notification is clicked (preload.cjs).
+  window.webContents.ipc.on("bring-forward", showWindow);
   // The app has one window: links that would open another go to the system browser.
   window.webContents.setWindowOpenHandler(({ url }) => {
     openOutside(url);
@@ -663,12 +635,17 @@ function createWindow() {
   };
   window.webContents.on("will-navigate", stayOnOrigin);
   window.webContents.on("will-redirect", stayOnOrigin);
+  const { webContents } = window;
+  webContents.on("dom-ready", () => void followPageLanguage(webContents));
   if (!hidden) window.once("ready-to-show", () => window?.show());
+  // A new version that was found while the window was closed or minimized is asked about now.
+  window.on("show", () => void askAboutUpdate());
+  window.on("restore", () => void askAboutUpdate());
   if (devTools) window.webContents.openDevTools({ mode: "detach" });
   window.on("closed", () => {
     window = null;
-    // The move closes the window and opens it again when the server is back.
-    if (quitting || move) return;
+    // The move and an update close the window, and it opens again when the server is back.
+    if (quitting || move || installing) return;
     // Keep running: the window and its page are gone, so their renderer process exits; the server and the tray stay.
     // Without a tray (it could not be made) nobody could reach the app, so it quits.
     if (settings.keepRunning && tray) tellStillRunningOnce();
@@ -719,19 +696,20 @@ function createTray() {
 /** Builds the tray's menu from the settings. Linux shows a changed menu only once it is set again. */
 function updateTrayMenu() {
   trayMenu = Menu.buildFromTemplate([
-    { id: "open", label: text.open, click: openWindow },
-    { id: "open-in-browser", label: text.openInBrowser, click: openInBrowser },
+    { id: "open", label: t("desktop.tray.open"), click: openWindow },
+    { id: "open-in-browser", label: t("desktop.tray.openInBrowser"), click: openInBrowser },
     { type: "separator" },
+    ...(app.isPackaged ? updateItems() : []),
     {
       id: "keep-running",
-      label: text.keepRunning,
+      label: t("desktop.tray.keepRunning"),
       type: "checkbox",
       checked: settings.keepRunning,
       click: (item) => void changeSetting("keepRunning", item.checked),
     },
     {
       id: "hardware-acceleration",
-      label: text.hardwareAcceleration,
+      label: t("desktop.tray.hardwareAcceleration"),
       type: "checkbox",
       checked: settings.hardwareAcceleration,
       click: (item) => void changeHardwareAcceleration(item.checked),
@@ -740,15 +718,48 @@ function updateTrayMenu() {
       ? [
           {
             id: "move-data-folder",
-            label: text.moveData,
+            label: t("desktop.tray.moveData"),
+            enabled: !updating,
             click: () => whenServerReady(() => void chooseNewPlace()),
           },
         ]
       : []),
     { type: "separator" },
-    { id: "quit", label: text.quit, click: () => app.quit() },
+    { id: "quit", label: t("desktop.tray.quit"), click: () => app.quit() },
   ]);
   tray?.setContextMenu(trayMenu);
+}
+
+/**
+ * The tray menu's entries for updates: the new version once there is one, the check and its switch.
+ * @returns {Electron.MenuItemConstructorOptions[]}
+ */
+function updateItems() {
+  const version = updating ?? newVersion;
+  return [
+    ...(version
+      ? [
+          {
+            id: "update",
+            label: t(updating ? "desktop.tray.updatingTo" : "desktop.tray.updateTo", { version }),
+            enabled: !updating,
+            click: () => void askAboutUpdate(true),
+          },
+        ]
+      : []),
+    { id: "check-now", label: t("desktop.tray.checkNow"), enabled: !updating, click: () => void checkForUpdates(true) },
+    {
+      id: "check-for-updates",
+      label: t("desktop.tray.checkForUpdates"),
+      type: "checkbox",
+      checked: settings.checkForUpdates,
+      click: (item) => {
+        changeSetting("checkForUpdates", item.checked);
+        scheduleUpdateChecks();
+      },
+    },
+    { type: "separator" },
+  ];
 }
 
 /**
@@ -765,7 +776,7 @@ function showMessage(options, parent = null) {
 /**
  * Sets a switch from the tray menu and saves it. One that cannot be saved is set back with a message, because the next
  * start would not have it. Returns whether it was saved.
- * @param {"keepRunning" | "hardwareAcceleration"} key
+ * @param {"keepRunning" | "hardwareAcceleration" | "checkForUpdates"} key
  * @param {boolean} on
  */
 function changeSetting(key, on) {
@@ -774,7 +785,7 @@ function changeSetting(key, on) {
   const error = saveSettings();
   if (error) settings[key] = before;
   updateTrayMenu();
-  if (error) void showMessage({ type: "error", message: text.notSaved, detail: String(error) });
+  if (error) void showMessage({ type: "error", message: t("desktop.settingNotSaved"), detail: String(error) });
   return !error;
 }
 
@@ -784,9 +795,9 @@ async function changeHardwareAcceleration(/** @type {boolean} */ on) {
   if (!changeSetting("hardwareAcceleration", on) || on === hardwareAcceleration) return;
   const { response } = await showMessage({
     type: "question",
-    message: text.restartQuestion(on),
-    detail: text.restartDetail,
-    buttons: [text.restartNow, text.restartLater],
+    message: t(on ? "desktop.restart.questionOn" : "desktop.restart.questionOff"),
+    detail: t("desktop.restart.detail"),
+    buttons: [t("desktop.restart.now"), t("desktop.button.later")],
     defaultId: 0,
     cancelId: 1,
   });
@@ -794,16 +805,41 @@ async function changeHardwareAcceleration(/** @type {boolean} */ on) {
 }
 
 /**
- * Starts the app again through the same graceful stop as Quit. Electron starts the new copy once this process has
- * exited, and this process exits only after its server has (superviseServer), so the new copy finds the server's port
- * and data folder free.
+ * Starts the app again through the same graceful stop as Quit. The new copy starts once this process has exited, and this
+ * process exits only after its server has (superviseServer), so the new copy finds the server's port and data folder
+ * free.
  */
 function restart() {
-  // An AppImage runs from a mount that goes away with it, so the new copy starts from the AppImage file.
-  const { APPIMAGE, APPDIR } = process.env;
-  const appImage = APPIMAGE && APPDIR && process.execPath.startsWith(APPDIR) ? APPIMAGE : null;
-  app.relaunch(appImage ? { execPath: appImage, args: process.argv.slice(1) } : undefined);
+  const appImage = appImageFile();
+  if (appImage) startAppImageLater(appImage);
+  else app.relaunch();
   app.quit();
+}
+
+/**
+ * An AppImage runs from a mount that goes away with it, so the new copy starts from the file. app.relaunch cannot start
+ * it: it takes the right to use setuid programs (no_new_privs) from the new copy, which mounts itself with one,
+ * fusermount. A shell waits instead, bash as in the AppImage's own launcher: its input ends when this process does. It
+ * first closes the files it got from this process, which would keep the old mount, and the new copy does not get the
+ * variables that point into that mount.
+ * @param {string} appImage
+ */
+function startAppImageLater(appImage) {
+  const mount = String(process.env.APPDIR);
+  const env = Object.entries(process.env).map(([name, value = ""]) => {
+    const parts = value.split(":").filter((part) => !part.startsWith(mount));
+    return [name, parts.join(":")];
+  });
+  const script =
+    'for fd in /proc/self/fd/*; do fd=${fd##*/}; [ "$fd" -le 2 ] || eval "exec $fd>&-"; done; ' +
+    'read -r _; exec "$0" "$@" </dev/null';
+  const starter = spawn("bash", ["-c", script, appImage, ...process.argv.slice(1)], {
+    detached: true,
+    stdio: ["pipe", "ignore", "ignore"],
+    env: Object.fromEntries(env),
+  });
+  starter.on("error", (error) => process.stderr.write(`The app cannot start itself again: ${error}\n`));
+  starter.unref();
 }
 
 /**
@@ -815,13 +851,14 @@ function tellStillRunningOnce() {
   if (settings.noticeShown) return;
   settings.noticeShown = true;
   saveSettings();
+  const title = t("desktop.stillRunning.title");
   if (process.platform === "win32" && tray) {
-    return tray.displayBalloon({ title: text.stillRunning, content: text.whereItIs, icon: trayIcon() });
+    return tray.displayBalloon({ title, content: t("desktop.stillRunning.where.windows"), icon: trayIcon() });
   }
-  const showBox = () =>
-    void dialog.showMessageBox({ type: "info", message: text.stillRunning, detail: text.whereItIs });
+  const where = t(`desktop.stillRunning.where.${process.platform === "darwin" ? "macos" : "linux"}`);
+  const showBox = () => void dialog.showMessageBox({ type: "info", message: title, detail: where });
   if (!Notification.isSupported()) return showBox();
-  notice = new Notification({ title: text.stillRunning, body: text.whereItIs, silent: true });
+  notice = new Notification({ title, body: where, silent: true });
   notice.once("failed", showBox);
   notice.show();
 }
@@ -861,6 +898,10 @@ async function superviseServer() {
   while (true) {
     const startedAt = Date.now();
     if (!loadConnection()) return;
+    // A link that could not be read then is looked at again before an update.
+    const lost = lostInUpdate(readFolders());
+    lostAtStart = lost && "within" in lost ? lost : null;
+    windowSecret = makeWindowSecret();
     // ponytail: fork with ELECTRON_RUN_AS_NODE, not utilityProcess, because the server speaks Node's IPC (its ready
     // message, the stop message) and starts process.execPath for its own Node helpers. A packaged app must keep
     // Electron's RunAsNode fuse on, or move this to utilityProcess with a parentPort bridge.
@@ -886,16 +927,22 @@ async function superviseServer() {
     child.stderr?.on("data", (chunk) => process.stderr.write(chunk));
     server = child;
     serverReady = false;
-    child.on("message", (/** @type {{ type?: unknown, blocked?: unknown } | null} */ message) => {
+    opened = null;
+    // It cannot open the data and only says why: it has nothing to save, and an update may be what it needs.
+    let blocked = false;
+    child.on("message", (/** @type {{ type?: unknown, blocked?: unknown, folders?: any } | null} */ message) => {
       if (message?.type !== "marinara:ready") return;
+      blocked = message.blocked === true;
+      opened = namedFolders(message.folders);
       // A quit during startup can reach the server before it listens for the stop message: ask again.
       if (quitting) return void child.send(STOP_MESSAGE);
       // The first start on a moved data folder: from here on the new folder is in force, or the app goes back.
-      if (move?.placed && !newFolderWorks(move, message.blocked === true)) return askServerToStop();
+      if (move?.placed && !newFolderWorks(move, blocked)) return askServerToStop();
       serverReady = true;
       if (!ready) {
         showWindow();
         tellTakenOverOnce();
+        startUpdateChecks();
       }
       // With the window closed there is nothing to move or reload: the next window opens the server's new address.
       else if (window) {
@@ -924,11 +971,17 @@ async function superviseServer() {
       if (quitting) return;
       continue;
     }
+    if (installing) {
+      const saved = blocked || (lastCode === 0 && !!dataDir && stoppedCleanly(dataDir, child.pid));
+      if (await installNow(installing, saved)) return;
+      continue;
+    }
     if (lastCode === RESTART_EXIT_CODE || restartAfterOutOfMemory(lastCode, startedAt)) continue;
     return fail(
-      ready
-        ? `Marinara Engine's server stopped (exit code ${lastCode}). ${logLocation()}`
-        : `Marinara Engine's server stopped before it was ready (exit code ${lastCode}). ${logLocation()}`,
+      t(ready ? "desktop.start.serverStopped" : "desktop.start.serverStoppedEarly", {
+        code: lastCode,
+        log: logLocation(),
+      }),
     );
   }
 }
@@ -998,16 +1051,25 @@ function useSystemSpellCheckLanguage() {
   if (language) session.defaultSession.setSpellCheckerLanguages([language]);
 }
 
-/** A size as people read it: 1024 bytes to the KB. @param {number} bytes */
+/**
+ * A size as people read it: 1024 bytes to the KB. In another language than English with its own number and unit.
+ * @param {number} bytes
+ */
 function size(bytes) {
-  const units = ["KB", "MB", "GB", "TB"];
-  if (bytes < 1024) return `${bytes} bytes`;
-  let value = bytes / 1024;
+  const units = ["bytes", "KB", "MB", "GB", "TB"];
+  let value = bytes;
   let unit = 0;
   for (; value >= 1024 && unit < units.length - 1; unit++) value /= 1024;
-  return `${value.toFixed(1)} ${units[unit]}`;
+  const digits = unit === 0 ? 0 : 1;
+  if (spoken.locale === "en") return `${value.toFixed(digits)} ${units[unit]}`;
+  return value.toLocaleString(spoken.locale, {
+    ...{ style: "unit", unit: ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"][unit] },
+    unitDisplay: unit === 0 ? "long" : "short",
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
 }
-const count = (/** @type {number} */ value) => value.toLocaleString("en");
+const count = (/** @type {number} */ value) => value.toLocaleString(spoken.locale);
 
 /**
  * The installed app's first run (README, "First run"), before its server starts: one look at the data folder on a
@@ -1015,22 +1077,23 @@ const count = (/** @type {number} */ value) => value.toLocaleString("en");
  * this computer, or does that from --take-over-from without a dialog. Returns false when the app quits instead.
  */
 async function settleFirstRun() {
-  if (!choosesOwnData || !dataDir) return takeOverFrom === null || refuse(text.takeOverNotHere);
-  if (holdsEngineData(dataDir)) return takeOverFrom === null || refuse(text.takeOverHasData(dataDir));
+  if (!choosesOwnData || !dataDir) return takeOverFrom === null || refuse(t("desktop.firstRun.flagNotHere"));
+  if (holdsEngineData(dataDir))
+    return takeOverFrom === null || refuse(t("desktop.firstRun.hasData", { folder: dataDir }));
   // First, so the settings a crash left set aside come back even when the first run then turns itself off.
   if (removeLeftoverCopy(dataDir)) {
     process.stdout.write(`  [first run] Removed an unfinished copy from ${copyFolderOf(dataDir)}.\n`);
   }
-  if (storeElsewhere()) return takeOverFrom === null || refuse(text.takeOverNotHere);
+  if (storeElsewhere()) return takeOverFrom === null || refuse(t("desktop.firstRun.flagNotHere"));
   if (takeOverFrom !== null) return takeOverWithoutDialogs(takeOverFrom, dataDir);
   // The smoke test's hidden window and a move without dialogs never ask: they start with an empty data folder.
   if (quiet) return true;
   for (;;) {
     const { response } = await showMessage({
       type: "question",
-      message: text.firstRunQuestion,
-      detail: text.firstRunDetail,
-      buttons: [text.bringData, text.startFresh, text.quitNow],
+      message: t("desktop.firstRun.question"),
+      detail: t("desktop.firstRun.detail"),
+      buttons: [t("desktop.firstRun.bringData"), t("desktop.firstRun.startFresh"), t("desktop.button.quit")],
       defaultId: 0,
       cancelId: 2,
       noLink: true,
@@ -1089,14 +1152,18 @@ function refuse(/** @type {string} */ message, code = 2) {
 
 /** --take-over-from: the same checks and copy as the dialogs, with the progress on stdout. */
 async function takeOverWithoutDialogs(/** @type {string} */ folder, /** @type {string} */ appDataDir) {
-  if (!folder.trim()) return refuse(text.takeOverNoFolder);
+  if (!folder.trim()) return refuse(t("desktop.firstRun.flagNoFolder", { usage: "--take-over-from=<folder>" }));
   const prepared = await prepare(resolve(folder), { appDataDir, appRoot: root });
-  if ("refusal" in prepared) return refuse(`${text.cannotCopy}. ${refusalText(prepared.refusal)}`);
+  if ("refusal" in prepared) return refuse(`${t("desktop.firstRun.cannotCopy")}. ${refusalText(prepared.refusal)}`);
   process.stdout.write(`  [first run] ${foundText(prepared).join("\n  [first run] ")}\n`);
   const outcome = await copyAndPutInPlace(prepared, appDataDir, tenthsToStdout(prepared.plan, "first run"));
-  if (outcome === "cancelled") return refuse(text.copyCancelled, 1);
-  if (outcome !== "done") return refuse(`${text.copyFailed}. ${text.copyFailedDetail(outcome)}`, 1);
-  process.stdout.write(`  [first run] ${text.copied}. ${copiedText()}\n`);
+  if (outcome === "cancelled") return refuse(t("desktop.firstRun.copyCancelled"), 1);
+  if (outcome !== "done")
+    return refuse(
+      `${t("desktop.firstRun.copyFailed")}. ${t("desktop.firstRun.copyFailedDetail", { reason: outcome.failed })}`,
+      1,
+    );
+  process.stdout.write(`  [first run] ${t("desktop.firstRun.copied")}. ${copiedText()}\n`);
   return true;
 }
 
@@ -1126,9 +1193,9 @@ async function chooseAndCopy(appDataDir) {
   for (;;) {
     if (process.platform === "darwin") app.focus({ steal: true });
     const picked = await dialog.showOpenDialog({
-      title: text.chooseFolder,
-      message: text.chooseFolderDetail,
-      buttonLabel: text.choose,
+      title: t("desktop.firstRun.chooseFolder"),
+      message: t("desktop.firstRun.chooseFolderDetail"),
+      buttonLabel: t("desktop.button.choose"),
       ...(folder ? { defaultPath: folder } : {}),
       properties: ["openDirectory", "showHiddenFiles", "dontAddToRecent"],
     });
@@ -1138,9 +1205,9 @@ async function chooseAndCopy(appDataDir) {
     if ("refusal" in prepared) {
       const { response } = await showMessage({
         type: "warning",
-        message: text.cannotCopy,
+        message: t("desktop.firstRun.cannotCopy"),
         detail: refusalText(prepared.refusal),
-        buttons: [text.chooseAnother, text.back],
+        buttons: [t("desktop.button.chooseAnother"), t("desktop.button.back")],
         defaultId: 0,
         cancelId: 1,
         noLink: true,
@@ -1150,9 +1217,9 @@ async function chooseAndCopy(appDataDir) {
     }
     const { response } = await showMessage({
       type: "question",
-      message: text.foundQuestion,
+      message: t("desktop.firstRun.copyQuestion"),
       detail: foundText(prepared).join("\n"),
-      buttons: [text.copy, text.chooseAnother, text.back],
+      buttons: [t("desktop.firstRun.copy"), t("desktop.button.chooseAnother"), t("desktop.button.back")],
       defaultId: 0,
       cancelId: 2,
       noLink: true,
@@ -1160,16 +1227,21 @@ async function chooseAndCopy(appDataDir) {
     if (response === 1) continue;
     if (response !== 0) return false;
     const outcome = await copyWithProgress(
-      { title: text.copying, note: text.copyingNote, plan: prepared.plan, tag: "first run" },
+      {
+        title: t("desktop.firstRun.copying"),
+        note: t("desktop.firstRun.copyingNote"),
+        plan: prepared.plan,
+        tag: "first run",
+      },
       (onProgress) => copyAndPutInPlace(prepared, appDataDir, onProgress),
     );
     if (outcome === "done") return true;
     if (outcome !== "cancelled") {
       await showMessage({
         type: "error",
-        message: text.copyFailed,
-        detail: text.copyFailedDetail(outcome),
-        buttons: [text.back],
+        message: t("desktop.firstRun.copyFailed"),
+        detail: t("desktop.firstRun.copyFailedDetail", { reason: outcome.failed }),
+        buttons: [t("desktop.button.back")],
         noLink: true,
       });
     }
@@ -1181,66 +1253,85 @@ async function chooseAndCopy(appDataDir) {
 function refusalText(refusal) {
   switch (refusal.reason) {
     case "unreadable":
-      return text.unreadable(refusal.detail);
+      return t("desktop.firstRun.unreadable", { detail: refusal.detail });
     case "no-data":
-      return text.noData(refusal.folder);
+      return t("desktop.firstRun.noData", { folder: refusal.folder });
     case "own-format-unknown":
-      return text.ownFormatUnknown;
+      return t("desktop.firstRun.ownFormatUnknown");
     case "newer-format":
-      return text.newerFormat(refusal.found, refusal.known);
+      return t("desktop.firstRun.newerFormat", { found: refusal.found, known: refusal.known });
     case "overlap":
-      return text.overlap(refusal.folder);
+      return t("desktop.firstRun.overlap", { folder: refusal.folder });
     case "running":
-      return refusal.address ? text.answering(refusal.address) : text.runningWithData(refusal.folder);
+      return refusal.address
+        ? t("desktop.firstRun.answering", { address: refusal.address })
+        : t("desktop.firstRun.runningWithData", { folder: refusal.folder });
     case "no-room":
-      return text.noRoom(size(refusal.needed), size(refusal.free));
+      return t("desktop.firstRun.noRoom", { needed: size(refusal.needed), free: size(refusal.free) });
     case "room-unknown":
-      return text.roomUnknown(refusal.detail);
+      return t("desktop.firstRun.roomUnknown", { detail: refusal.detail });
   }
 }
 
 /** The first names of a list, for a message. @param {string[]} names */
-const firstOf = (names) => names.slice(0, 3).join(", ") + (names.length > 3 ? ` and ${names.length - 3} more` : "");
+function firstOf(names) {
+  const first = names.slice(0, 3).join(", ");
+  return names.length > 3 ? t("desktop.copy.moreNames", { names: first, number: names.length - 3 }) : first;
+}
 
 /** What the app found, one line each. @param {import("./take-over.mjs").Prepared} prepared */
 function foundText({ old, plan, keyFound }) {
   return [
-    text.foundData(old.dataDir),
-    text.foundSize(size(plan.bytes), count(plan.files.length)),
-    old.envFile ? text.foundSettings(old.envFile) : text.foundNoSettings,
-    ...(plan.links.length > 0 ? [text.foundLinks(firstOf(plan.links))] : []),
-    ...(keyFound ? [] : [text.foundNoKey]),
-    text.foundKept,
+    t("desktop.firstRun.foundData", { folder: old.dataDir }),
+    t("desktop.copy.size", { size: size(plan.bytes), files: count(plan.files.length) }),
+    old.envFile ? t("desktop.firstRun.foundSettings", { file: old.envFile }) : t("desktop.firstRun.foundNoSettings"),
+    ...(plan.links.length > 0 ? [t("desktop.firstRun.foundLinks", { names: firstOf(plan.links) })] : []),
+    ...(keyFound ? [] : [t("desktop.firstRun.foundNoKey")]),
+    t("desktop.firstRun.foundKept"),
   ];
 }
 
 /** @param {import("./take-over.mjs").CopyPlan} plan @param {number} bytes @param {number} files */
 const progressText = (plan, bytes, files) =>
-  text.copyingProgress(size(bytes), size(plan.bytes), count(files), count(plan.files.length));
+  t("desktop.copy.progress", {
+    copied: size(bytes),
+    size: size(plan.bytes),
+    files: count(files),
+    allFiles: count(plan.files.length),
+  });
 
 /** The notice after the copy, with the settings that still use files in the old install. */
 function copiedText() {
   if (!takenOver) return "";
   const { from, stillInOld } = takenOver;
   return [
-    text.copiedDetail(from),
-    ...(stillInOld.length > 0 ? [text.stillInOld(stillInOld.join(", "), envFile)] : []),
+    t("desktop.firstRun.copiedDetail", { folder: from }),
+    ...(stillInOld.length > 0
+      ? [t("desktop.firstRun.stillInOld", { settings: stillInOld.join(", "), file: envFile })]
+      : []),
   ].join(" ");
 }
 
 /** Tells once, after the first run's copy, that the old install was not changed and may be deleted. */
 function tellTakenOverOnce() {
   if (!takenOver || hidden || takeOverFrom !== null) return;
-  void showMessage({ type: "info", message: text.copied, detail: copiedText(), buttons: [text.ok], noLink: true });
+  void showMessage({
+    type: "info",
+    message: t("desktop.firstRun.copied"),
+    detail: copiedText(),
+    buttons: [t("desktop.button.ok")],
+    noLink: true,
+  });
   takenOver = null;
 }
 
 /**
- * Copies with a small window that shows the progress and has Cancel; closing the window cancels too.
- * @param {{ title: string, note: string, plan: import("./take-over.mjs").CopyPlan, tag: string }} what
- * @param {(onProgress: (copied: { bytes: number, files: number }) => void) => Promise<string>} copy
+ * A small window that shows how far something is. With onCancel it has Cancel, and closing it cancels too. Without a
+ * share of the work done, its bar shows that something goes on. Resolves to null when it was closed before its page and
+ * its Cancel were there.
+ * @param {{ title: string, line: string, note: string, onCancel?: () => void }} what
  */
-async function copyWithProgress({ title, note, plan, tag }, copy) {
+async function progressWindow({ title, line, note, onCancel }) {
   const progress = new BrowserWindow({
     width: 480,
     height: 190,
@@ -1255,40 +1346,67 @@ async function copyWithProgress({ title, note, plan, tag }, copy) {
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: false },
   });
   progress.removeMenu();
-  // The page's Cancel sets its title, which needs no bridge into the page.
+  // The page's Cancel sets its title, which needs no bridge into the page. A word that no text can be: the page's own
+  // title is translated text.
+  const cancel = crypto.randomUUID();
   progress.on("page-title-updated", (event, now) => {
     event.preventDefault();
-    if (now === "cancel") copying?.abort();
+    if (now === cancel) onCancel?.();
   });
-  progress.on("close", () => copying?.abort());
+  progress.on("close", () => onCancel?.());
   if (!hidden) progress.once("ready-to-show", () => progress.show());
   const html = (/** @type {string} */ words) => words.replace(/[&<>"]/gu, (mark) => `&#${mark.charCodeAt(0)};`);
-  const page = `<!doctype html><html lang="en"><head><meta charset="utf-8">
+  const page = `<!doctype html><html lang="${spoken.locale}" dir="${spoken.direction}"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>${html(title)}</title><style>
 body{margin:0;padding:20px 24px;display:flex;flex-direction:column;gap:12px;font:14px system-ui,sans-serif;background:#121114;color:#eee}
-p{margin:0}progress{width:100%;height:10px}.note{color:#aaa;font-size:13px}button{align-self:flex-end;padding:6px 16px;font:inherit}
-</style></head><body><p id="what">${html(progressText(plan, 0, 0))}</p><progress id="bar" max="1" value="0"></progress>
-<p class="note">${html(note)}</p><button id="cancel">${html(text.cancel)}</button><script>
+p,button{unicode-bidi:plaintext}p{margin:0}progress{width:100%;height:10px}.note{color:#aaa;font-size:13px}button{align-self:flex-end;padding:6px 16px;font:inherit}
+</style></head><body><p id="what">${html(line)}</p><progress id="bar" max="1"></progress>
+<p class="note">${html(note)}</p><button id="cancel"${onCancel ? "" : " hidden"}>${html(t("desktop.button.cancel"))}</button><script>
 const what = document.getElementById("what"), bar = document.getElementById("bar"), cancel = document.getElementById("cancel");
 window.show = (line, done) => { what.textContent = line; bar.value = done; };
-cancel.addEventListener("click", () => { cancel.disabled = true; document.title = "cancel"; });
+cancel.addEventListener("click", () => { cancel.disabled = true; document.title = "${cancel}"; });
 </script></body></html>`;
-  // The copy starts once the page and its Cancel are there; a window closed before that cancels it.
   await progress.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(page)}`).catch(() => undefined);
-  if (progress.isDestroyed()) return "cancelled";
+  if (progress.isDestroyed()) return null;
   let shownAt = 0;
+  return {
+    /** @param {string} line @param {number} done The share of the work that is done, from 0 to 1. */
+    show(line, done) {
+      if (Date.now() - shownAt < 100 || progress.isDestroyed()) return;
+      shownAt = Date.now();
+      progress.setProgressBar(done);
+      const call = `window.show?.(${JSON.stringify(line)}, ${done})`;
+      void progress.webContents.executeJavaScript(call).catch(() => undefined);
+    },
+    close() {
+      if (!progress.isDestroyed()) progress.destroy();
+    },
+  };
+}
+
+/**
+ * How a copy ended. A failure says why in the language spoken now, so it is never told from the other two by its words.
+ * @typedef {"done" | "cancelled" | { failed: string }} CopyOutcome
+ */
+
+/**
+ * Copies with a progress window, whose Cancel stops the copy.
+ * @param {{ title: string, note: string, plan: import("./take-over.mjs").CopyPlan, tag: string }} what
+ * @param {(onProgress: (copied: { bytes: number, files: number }) => void) => Promise<CopyOutcome>} copy
+ * @returns {Promise<CopyOutcome>}
+ */
+async function copyWithProgress({ title, note, plan, tag }, copy) {
+  const line = progressText(plan, 0, 0);
+  // The copy starts once the page and its Cancel are there; a window closed before that cancels it.
+  const progress = await progressWindow({ title, line, note, onCancel: () => copying?.abort() });
+  if (!progress) return "cancelled";
   const toStdout = tenthsToStdout(plan, tag);
   const outcome = await copy(({ bytes, files }) => {
     toStdout({ bytes, files });
-    if (Date.now() - shownAt < 100 || progress.isDestroyed()) return;
-    shownAt = Date.now();
-    const done = plan.bytes > 0 ? bytes / plan.bytes : 1;
-    progress.setProgressBar(done);
-    const line = JSON.stringify(progressText(plan, bytes, files));
-    void progress.webContents.executeJavaScript(`window.show?.(${line}, ${done})`).catch(() => undefined);
+    progress.show(progressText(plan, bytes, files), plan.bytes > 0 ? bytes / plan.bytes : 1);
   });
-  if (!progress.isDestroyed()) progress.destroy();
+  progress.close();
   return outcome;
 }
 
@@ -1298,7 +1416,7 @@ cancel.addEventListener("click", () => { cancel.disabled = true; document.title 
  * @param {import("./take-over.mjs").Prepared} prepared
  * @param {string} appDataDir
  * @param {(copied: { bytes: number, files: number }) => void} onProgress
- * @returns {Promise<string>}
+ * @returns {Promise<CopyOutcome>}
  */
 async function copyAndPutInPlace(prepared, appDataDir, onProgress) {
   const controller = new AbortController();
@@ -1329,12 +1447,11 @@ async function copyAndPutInPlace(prepared, appDataDir, onProgress) {
     } catch {
       // The next start removes it.
     }
-    if (!(error instanceof TakeOverError))
-      return text.copyError(String(/** @type {Error} */ (error)?.message ?? error));
-    if (error.reason === "changed") return text.fileChanged(error.path);
-    if (error.reason === "different") return text.fileDiffers(error.path);
-    if (error.reason === "started") return text.startedDuringCopy;
-    return text.takeOverHasData(appDataDir);
+    if (!(error instanceof TakeOverError)) return { failed: t("desktop.copy.failed", { detail: problemText(error) }) };
+    if (error.reason === "changed") return { failed: t("desktop.firstRun.fileChanged", { file: error.path }) };
+    if (error.reason === "different") return { failed: t("desktop.copy.fileDiffers", { file: error.path }) };
+    if (error.reason === "started") return { failed: t("desktop.firstRun.startedDuringCopy") };
+    return { failed: t("desktop.firstRun.hasData", { folder: appDataDir }) };
   } finally {
     copying = null;
     if (quitAfterCopy) {
@@ -1356,41 +1473,50 @@ const programFolder = process.platform === "darwin" ? resolve(root, "../..") : d
 function placeRefusalText(refusal) {
   switch (refusal.reason) {
     case "same-place":
-      return text.samePlace(refusal.folder, refusal.current);
+      return t("desktop.move.samePlace", { folder: refusal.folder, current: refusal.current });
     case "in-program":
-      return text.inProgram(refusal.folder, refusal.program);
+      return t("desktop.move.inProgram", { folder: refusal.folder, program: refusal.program });
+    case "in-downloads":
+      return t("desktop.move.inDownloads", { folder: refusal.folder, downloads: refusal.downloads });
     case "unreadable":
-      return text.cannotRead(refusal.folder, refusal.detail);
+      return t("desktop.move.cannotRead", { folder: refusal.folder, detail: refusal.detail });
     case "unwritable":
-      return text.cannotWrite(refusal.folder, refusal.detail);
+      return t("desktop.move.cannotWrite", { folder: refusal.folder, detail: refusal.detail });
     case "environment":
-      return text.setInEnvironment(refusal.key, refusal.value);
+      return t("desktop.move.setInEnvironment", { key: refusal.key, value: refusal.value });
     case "no-room":
-      return text.noRoomThere(size(refusal.needed), size(refusal.free));
+      return t("desktop.move.noRoom", { needed: size(refusal.needed), free: size(refusal.free) });
     case "room-unknown":
-      return text.roomThereUnknown(refusal.detail);
+      return t("desktop.move.roomUnknown", { detail: refusal.detail });
   }
 }
 
 /** @param {import("./move-data.mjs").PlaceOffer} place */
-const offerText = ({ folder, offer, empty }) => (empty ? text.notItself : text.notEmpty)(folder, offer);
+const offerText = ({ folder, offer, empty }) =>
+  t(empty ? "desktop.move.notItself" : "desktop.move.notEmpty", { folder, offer });
 
 /** What a move does, one line each, for the question before it. @param {string} from @param {string} to @param {import("./move-data.mjs").Measured} measured */
 function moveLines(from, to, { bytes, files, links }) {
   const store = storeOf(from);
   return [
-    text.moveFrom(from),
-    text.moveTo(to),
-    text.foundSize(size(bytes), count(files)),
-    ...(placeIn(from, store) === null ? [text.storeStays(store)] : []),
-    ...(links.length > 0 ? [text.linksStay(firstOf(links))] : []),
-    text.moveStops,
+    t("desktop.move.from", { folder: from }),
+    t("desktop.move.to", { folder: to }),
+    t("desktop.copy.size", { size: size(bytes), files: count(files) }),
+    ...(placeIn(from, store) === null ? [t("desktop.move.storeStays", { folder: store })] : []),
+    ...(links.length > 0 ? [t("desktop.move.linksStay", { names: firstOf(links) })] : []),
+    t("desktop.move.stops"),
   ];
 }
 
 /** Checks a chosen folder against the data folder in use. @param {string} picked @param {string} from */
 const checkPlace = (picked, from) =>
-  prepareMove(picked, { dataDir: from, storageDir: storeOf(from), programFolder, env: process.env });
+  prepareMove(picked, {
+    dataDir: from,
+    storageDir: storeOf(from),
+    programFolder,
+    downloads: downloadsFolder(),
+    env: process.env,
+  });
 
 /** The window, when it is on the screen: a message box belongs to it then. */
 const visibleWindow = () => (window?.isVisible() && !window.isMinimized() ? window : null);
@@ -1401,7 +1527,7 @@ async function pickFolder(title, message) {
   const picked = await dialog.showOpenDialog({
     title,
     message,
-    buttonLabel: text.choose,
+    buttonLabel: t("desktop.button.choose"),
     properties: ["openDirectory", "createDirectory", "showHiddenFiles", "dontAddToRecent"],
   });
   return picked.canceled ? null : (picked.filePaths[0] ?? null);
@@ -1409,20 +1535,22 @@ async function pickFolder(title, message) {
 
 /** The tray's Move data folder: the picker, what the app would do or why it cannot, then the server's stop. */
 async function chooseNewPlace() {
-  if (settlingMove || move || quitting || !dataDir) return;
+  if (moving() || updating || quitting || !dataDir) return;
   settlingMove = true;
   try {
     const from = dataDir;
     /** @type {string | null} */
     let picked = null;
     for (;;) {
-      picked ??= await pickFolder(text.choosePlace, text.choosePlaceDetail);
+      picked ??= await pickFolder(t("desktop.move.choosePlace"), t("desktop.move.choosePlaceDetail"));
       if (!picked) return;
       const place = await checkPlace(picked, from);
       picked = null;
       /** @param {string} message @param {string} detail @param {string} [yes] */
       const ask = async (message, detail, yes) => {
-        const buttons = [...(yes ? [yes] : []), text.chooseAnother, text.cancel];
+        // The answer is the button's place, not its label: two labels can be the same words in some language.
+        const answers = [...(yes ? ["yes"] : []), "another", "cancel"];
+        const buttons = [...(yes ? [yes] : []), t("desktop.button.chooseAnother"), t("desktop.button.cancel")];
         const { response } = await showMessage(
           {
             type: yes ? "question" : "warning",
@@ -1435,20 +1563,26 @@ async function chooseNewPlace() {
           },
           visibleWindow(),
         );
-        return buttons[response] ?? text.cancel;
+        return answers[response] ?? "cancel";
       };
       const answer =
         "refusal" in place
-          ? await ask(text.cannotMove, placeRefusalText(place.refusal))
+          ? await ask(t("desktop.move.cannotMove"), placeRefusalText(place.refusal))
           : "offer" in place
-            ? await ask(text.makeFolder, offerText(place), text.makeIt)
-            : await ask(text.moveQuestion, moveLines(from, place.to, place.size).join("\n"), text.move);
-      if (answer === text.cancel) return;
-      if (answer === text.makeIt && "offer" in place) picked = place.offer;
-      if (answer !== text.move || !("to" in place)) continue;
+            ? await ask(t("desktop.move.makeFolderQuestion"), offerText(place), t("desktop.move.makeFolder"))
+            : await ask(
+                t("desktop.move.question"),
+                moveLines(from, place.to, place.size).join("\n"),
+                t("desktop.move.move"),
+              );
+      if (answer === "cancel") return;
+      if (answer === "yes" && "offer" in place) picked = place.offer;
+      if (answer !== "yes" || !("to" in place)) continue;
       const { to } = place;
       // The server may have restarted meanwhile: one that is starting does not hear the stop message yet.
+      moveWaiting = true;
       return whenServerReady(() => {
+        moveWaiting = false;
         if (quitting) return;
         move = { from, to, placed: false };
         if (window) waitingForServer.add(showWindow);
@@ -1465,21 +1599,28 @@ async function chooseNewPlace() {
 /** The move itself, between the server's stop and its next start: on the new folder, or on the old one again. */
 async function moveDataFolder(/** @type {NonNullable<typeof move>} */ current) {
   const { from, to } = current;
+  /** @type {CopyOutcome} */
   let outcome;
   try {
     const plan = await planMove(from, storeOf(from));
     const noRoom = await roomRefusal(plan.bytes, to);
     outcome = noRoom
-      ? placeRefusalText(noRoom)
-      : await copyWithProgress({ title: text.moving, note: text.movingNote, plan, tag: "data folder" }, (onProgress) =>
-          copyToNewPlace(current, plan, onProgress),
+      ? { failed: placeRefusalText(noRoom) }
+      : await copyWithProgress(
+          { title: t("desktop.move.moving"), note: t("desktop.move.movingNote"), plan, tag: "data folder" },
+          (onProgress) => copyToNewPlace(current, plan, onProgress),
         );
   } catch (error) {
-    outcome = text.copyError(String(/** @type {Error} */ (error)?.message ?? error));
+    outcome = { failed: t("desktop.copy.failed", { detail: problemText(error) }) };
   }
   if (outcome === "done") return;
   move = null;
-  if (outcome !== "cancelled") tell("error", text.notMoved, text.notMovedDetail(outcome, from));
+  if (outcome !== "cancelled")
+    tell(
+      "error",
+      t("desktop.move.notMoved"),
+      t("desktop.move.notMovedDetail", { reason: outcome.failed, folder: from }),
+    );
 }
 
 /**
@@ -1489,7 +1630,7 @@ async function moveDataFolder(/** @type {NonNullable<typeof move>} */ current) {
  * @param {NonNullable<typeof move>} current
  * @param {import("./take-over.mjs").CopyPlan & { newest: number }} plan
  * @param {(copied: { bytes: number, files: number }) => void} onProgress
- * @returns {Promise<string>}
+ * @returns {Promise<CopyOutcome>}
  */
 async function copyToNewPlace(current, plan, onProgress) {
   const { from, to } = current;
@@ -1528,7 +1669,7 @@ async function copyToNewPlace(current, plan, onProgress) {
       saveSettings();
     }
     useDataFolder(from);
-    const removed = left ? text.copyLeft(copy) : copy ? text.copyRemoved : "";
+    const removed = left ? t("desktop.move.copyLeft", { folder: copy }) : copy ? t("desktop.move.copyRemoved") : "";
     if (controller.signal.aborted) {
       process.stdout.write(`  [data folder] The move was cancelled. ${removed}\n`);
       return "cancelled";
@@ -1537,13 +1678,13 @@ async function copyToNewPlace(current, plan, onProgress) {
     const { reason = "", path = "" } = error instanceof TakeOverError ? error : {};
     const why =
       reason === "changed"
-        ? text.changedDuringMove(path)
+        ? t("desktop.move.fileChanged", { file: path })
         : reason === "different"
-          ? text.fileDiffers(path)
+          ? t("desktop.copy.fileDiffers", { file: path })
           : reason === "started"
-            ? text.startedDuringMove
-            : text.copyError(String(/** @type {Error} */ (error)?.message ?? error));
-    return `${why} ${removed}`.trim();
+            ? t("desktop.move.startedDuringMove")
+            : t("desktop.copy.failed", { detail: problemText(error) });
+    return { failed: `${why} ${removed}`.trim() };
   } finally {
     copying = null;
     if (quitAfterCopy) {
@@ -1569,7 +1710,7 @@ function newFolderWorks(current, blocked) {
   const error = saveSettings();
   if (error) {
     Object.assign(settings, { dataDir: folder, oldDataDirs, move: unfinished });
-    current.problem = text.newPlaceNotSaved(String(error));
+    current.problem = t("desktop.move.placeNotSaved", { detail: String(error) });
     return false;
   }
   move = null;
@@ -1582,12 +1723,12 @@ function newFolderWorks(current, blocked) {
 /** The server did not work on the new folder: the old one, still in force, is used again. */
 function goBack(/** @type {NonNullable<typeof move>} */ { from, to, problem }) {
   move = null;
-  const reason = problem ?? text.didNotStart(join(to, "logs", "server.log"));
+  const reason = problem ?? t("desktop.move.didNotStart", { log: join(to, "logs", "server.log") });
   useDataFolder(from);
   closeLogFile();
   delete settings.move;
   saveSettings();
-  tell("error", text.wentBack, text.wentBackDetail(reason, from, to));
+  tell("error", t("desktop.move.wentBack"), t("desktop.move.wentBackDetail", { reason, from, to }));
 }
 
 /** Waits until the window's page has loaded, so a message box does not cover an empty window. */
@@ -1607,10 +1748,14 @@ function windowLoaded() {
  */
 function tell(type, message, detail) {
   process.stdout.write(`  [data folder] ${message}. ${detail}\n`);
-  if (quiet) return;
+  if (!quiet) showOnceReady(type, message, detail);
+}
+
+/** A message once the server is ready and the window has its page. @type {typeof tell} */
+function showOnceReady(type, message, detail) {
   whenServerReady(async () => {
     await windowLoaded();
-    void showMessage({ type, message, detail, buttons: [text.ok], noLink: true }, visibleWindow());
+    void showMessage({ type, message, detail, buttons: [t("desktop.button.ok")], noLink: true }, visibleWindow());
   });
 }
 
@@ -1653,14 +1798,14 @@ async function settleOldFolder({ folder: old, newest }, inUse) {
     const { response } = await showMessage(
       {
         type: "question",
-        message: text.removeOld,
+        message: t("desktop.oldFolder.question"),
         detail: [
-          text.usesNew(inUse),
-          text.oldFolder(old, size(found.bytes), count(found.files)),
-          ...(toldNewer ? [text.oldHasNewer] : []),
-          ...(lstatSync(old).isSymbolicLink() ? [text.oldIsLink(realpathSync(old))] : []),
+          t("desktop.oldFolder.usesNew", { folder: inUse }),
+          t("desktop.oldFolder.found", { folder: old, size: size(found.bytes), files: count(found.files) }),
+          ...(toldNewer ? [t("desktop.oldFolder.hasNewer")] : []),
+          ...(lstatSync(old).isSymbolicLink() ? [t("desktop.oldFolder.isLink", { folder: realpathSync(old) })] : []),
         ].join("\n"),
-        buttons: [text.yes, text.no],
+        buttons: [t("desktop.button.yes"), t("desktop.button.no")],
         defaultId: 1,
         cancelId: 1,
         noLink: true,
@@ -1672,7 +1817,7 @@ async function settleOldFolder({ folder: old, newest }, inUse) {
   if (quitting || answer === null) return;
   if (answer === "no") {
     forget();
-    return tell("info", text.oldKept, text.oldKeptDetail(old));
+    return tell("info", t("desktop.oldFolder.kept"), t("desktop.oldFolder.keptDetail", { folder: old }));
   }
   if (nothingToRemove()) return forget();
   let failure;
@@ -1681,20 +1826,30 @@ async function settleOldFolder({ folder: old, newest }, inUse) {
   try {
     // Every place another Engine could have it: FILE_STORAGE_DIR in this app's environment is not that Engine's.
     leases = takeLeases(old, [storeOf(old), storeOf(old, {}), join(old, "storage")], storeOf(inUse));
-    if (!leases) return tell("warning", text.oldInUse, text.oldInUseDetail(old));
+    if (!leases)
+      return tell("warning", t("desktop.oldFolder.notRemoved"), t("desktop.oldFolder.inUse", { folder: old }));
     if (!toldNewer && (await measure(old)).newest > newest) {
-      return tell("warning", text.oldInUse, text.oldChangedDetail(old));
+      return tell("warning", t("desktop.oldFolder.notRemoved"), t("desktop.oldFolder.changed", { folder: old }));
     }
     failure = await removeFolder(old, leases);
   } catch (error) {
-    failure = String(/** @type {Error} */ (error)?.message ?? error);
+    failure = error;
   } finally {
     releaseLeases(leases ?? []);
   }
   forget();
   if (!failure) return void process.stdout.write(`  [data folder] Removed the old folder ${old}.\n`);
   const left = await measure(old);
-  tell("warning", text.oldPartlyLeft, text.oldPartlyLeftDetail(old, size(left.bytes), count(left.files), failure));
+  tell(
+    "warning",
+    t("desktop.oldFolder.partlyLeft"),
+    t("desktop.oldFolder.partlyLeftDetail", {
+      folder: old,
+      size: size(left.bytes),
+      files: count(left.files),
+      detail: problemText(failure),
+    }),
+  );
 }
 
 /**
@@ -1711,12 +1866,21 @@ async function settleUnfinishedMove() {
   let result;
   if (existsSync(copy) && isCopyFolder(copy) && !overlap(copy, dataDir)) {
     const left = await removeFolder(copy).catch(() => copy);
-    if (left) return tell("warning", text.notMoved, `${text.moveCutOff(to)} ${text.copyLeft(copy)}`);
-    result = text.copyRemoved;
-  } else result = folderProblem(to) ? "" : text.wholeCopyLeft(to);
+    if (left)
+      return tell(
+        "warning",
+        t("desktop.move.notMoved"),
+        `${t("desktop.move.cutOff", { folder: to })} ${t("desktop.move.copyLeft", { folder: copy })}`,
+      );
+    result = t("desktop.move.copyRemoved");
+  } else result = folderProblem(to) ? "" : t("desktop.move.wholeCopyLeft", { folder: to });
   delete settings.move;
   saveSettings();
-  tell("warning", text.notMoved, `${text.notMovedDetail(text.moveCutOff(to), dataDir)} ${result}`.trim());
+  tell(
+    "warning",
+    t("desktop.move.notMoved"),
+    `${t("desktop.move.notMovedDetail", { reason: t("desktop.move.cutOff", { folder: to }), folder: dataDir })} ${result}`.trim(),
+  );
 }
 
 /**
@@ -1730,6 +1894,9 @@ const isDataFolder = (folder) =>
   (storageFormat(storeOf(folder, {})) !== null ||
     (storageFormat(storeOf(folder)) !== null && existsSync(join(folder, "game-assets"))));
 
+/** @param {NonNullable<ReturnType<typeof folderProblem>>} problem */
+const folderProblemText = ({ reason, detail = "" }) => t(`desktop.dataFolder.${reason}`, { detail });
+
 /**
  * At start: the remembered data folder has to be there, with data in it. When it is not, nothing is made at its path,
  * and the person chooses what to do. Returns false when the app quits instead.
@@ -1742,13 +1909,18 @@ async function settleDataFolder() {
       useDataFolder(folder);
       return true;
     }
-    const detail = text.folderGoneDetail(folder, problem);
-    if (quiet) return refuse(`${text.folderGone}. ${detail}`);
+    const detail = t("desktop.dataFolder.goneDetail", { folder, problem: folderProblemText(problem) });
+    if (quiet) return refuse(`${t("desktop.dataFolder.gone")}. ${detail}`);
     const { response } = await showMessage({
       type: "warning",
-      message: text.folderGone,
-      detail: `${detail}\n\n${text.defaultHolds(defaultDataDir)}`,
-      buttons: [text.tryAgain, text.chooseWhere, text.useDefault, text.quitNow],
+      message: t("desktop.dataFolder.gone"),
+      detail: `${detail}\n\n${t("desktop.dataFolder.defaultHolds", { folder: defaultDataDir })}`,
+      buttons: [
+        t("desktop.dataFolder.tryAgain"),
+        t("desktop.dataFolder.chooseWhere"),
+        t("desktop.dataFolder.useDefault"),
+        t("desktop.button.quit"),
+      ],
       defaultId: 0,
       cancelId: 3,
       noLink: true,
@@ -1758,14 +1930,14 @@ async function settleDataFolder() {
       return false;
     }
     if (response === 1) {
-      const picked = await pickFolder(text.chooseDataFolder, text.chooseDataFolderDetail);
+      const picked = await pickFolder(t("desktop.dataFolder.choose"), t("desktop.dataFolder.chooseDetail"));
       if (!picked) continue;
       if (!isDataFolder(picked)) {
         await showMessage({
           type: "warning",
-          message: text.notDataFolder,
-          detail: text.notDataFolderDetail(picked),
-          buttons: [text.back],
+          message: t("desktop.dataFolder.wrong"),
+          detail: t("desktop.dataFolder.wrongDetail", { folder: picked }),
+          buttons: [t("desktop.button.back")],
           noLink: true,
         });
         continue;
@@ -1776,7 +1948,7 @@ async function settleDataFolder() {
     const error = saveSettings();
     if (error) {
       settings.dataDir = folder;
-      await showMessage({ type: "error", message: text.notSaved, detail: String(error) });
+      await showMessage({ type: "error", message: t("desktop.settingNotSaved"), detail: String(error) });
     } else useDataFolder(settings.dataDir ?? defaultDataDir);
   }
   return true;
@@ -1784,34 +1956,372 @@ async function settleDataFolder() {
 
 /** --move-data-to: the same checks and copy as the dialogs, before the server's first start, with the words on stdout. */
 async function moveWithoutDialogs(/** @type {string} */ folder) {
-  if (!choosesOwnData || !dataDir) return refuse(text.moveNotHere);
-  if (!folder.trim()) return refuse(text.moveNoFolder);
-  if (removeOldData !== null && !["yes", "no"].includes(removeOldData)) return refuse(text.removeOldValues);
+  if (!choosesOwnData || !dataDir) return refuse(t("desktop.move.flagNotHere"));
+  if (!folder.trim()) return refuse(t("desktop.move.flagNoFolder", { usage: "--move-data-to=<folder>" }));
+  if (removeOldData !== null && !["yes", "no"].includes(removeOldData)) return refuse(t("desktop.move.flagYesOrNo"));
   const from = dataDir;
   const place = await checkPlace(folder, from);
-  if ("refusal" in place) return refuse(`${text.cannotMove}. ${placeRefusalText(place.refusal)}`);
-  if ("offer" in place) return refuse(`${text.cannotMove}. ${offerText(place)}`);
+  if ("refusal" in place) return refuse(`${t("desktop.move.cannotMove")}. ${placeRefusalText(place.refusal)}`);
+  if ("offer" in place) return refuse(`${t("desktop.move.cannotMove")}. ${offerText(place)}`);
   process.stdout.write(`  [data folder] ${moveLines(from, place.to, place.size).join("\n  [data folder] ")}\n`);
   let plan;
   try {
     plan = await planMove(from, storeOf(from));
   } catch (error) {
-    return refuse(`${text.notMoved}. ${text.copyError(String(/** @type {Error} */ (error)?.message ?? error))}`, 1);
+    return refuse(`${t("desktop.move.notMoved")}. ${t("desktop.copy.failed", { detail: problemText(error) })}`, 1);
   }
   move = { from, to: place.to, placed: false };
   const outcome = await copyToNewPlace(move, plan, tenthsToStdout(plan, "data folder"));
   if (outcome === "done") return true;
   move = null;
-  return refuse(`${text.notMoved}. ${outcome === "cancelled" ? "" : text.notMovedDetail(outcome, from)}`, 1);
+  return refuse(
+    `${t("desktop.move.notMoved")}. ${outcome === "cancelled" ? "" : t("desktop.move.notMovedDetail", { reason: outcome.failed, folder: from })}`,
+    1,
+  );
+}
+
+// ── Updates (README, "Updates") ──
+// newVersion is what the last check found. `updating` runs from the person's yes to the end of the app or the failure,
+// and keeps the data folder from being moved meanwhile. `installing` is set once the download is checked: the server is
+// then stopped the way Quit stops it, and superviseServer installs once it is gone.
+
+const running = app.getVersion();
+/** The Engine's releases, or a test's stand-in for them on this computer. */
+const releases = releasesAddress(process.env.MARINARA_DESKTOP_UPDATE_FEED);
+/** @type {Electron.Session | null} */
+let requests = null;
+const updateRequests = () => (requests ??= updateSession(session, releases, running));
+const UPDATE_CHECK_MS = 24 * 60 * 60 * 1000;
+let checkedAt = 0;
+/** @type {NodeJS.Timeout | undefined} */
+let checkTimer;
+let checking = false;
+/** Someone asked for the check that runs now: it answers in words. */
+let checkAsked = false;
+let askingAboutUpdate = false;
+
+const logUpdate = (/** @type {unknown} */ line) => void process.stdout.write(`  [update] ${line}\n`);
+
+/** The server is ready for the first time: from here on the app may look for a new version. */
+function startUpdateChecks() {
+  if (!app.isPackaged) return;
+  const named = process.env.MARINARA_DESKTOP_UPDATE_FEED;
+  if (named) logUpdate(`MARINARA_DESKTOP_UPDATE_FEED is ${named}. Updates come from ${releases}`);
+  // What the update that brought this version left on the disk. It stays while someone's data may be in there with it.
+  if (!updateRefusal()) void removeDownload().catch(() => undefined);
+  scheduleUpdateChecks();
+}
+
+/** While the switch is on: a check when the last one is a day old. Off, no request is made and no timer runs. */
+function scheduleUpdateChecks() {
+  clearInterval(checkTimer);
+  if (!settings.checkForUpdates) return;
+  const checkWhenDue = () => {
+    if (Math.abs(Date.now() - checkedAt) >= UPDATE_CHECK_MS) void checkForUpdates(false);
+  };
+  checkWhenDue();
+  // It looks at the clock every hour: a timer of one day would not count the time the computer sleeps.
+  checkTimer = setInterval(checkWhenDue, 60 * 60 * 1000);
+}
+
+/** One check: by itself it only logs what went wrong, and from the tray menu it answers in words. */
+async function checkForUpdates(/** @type {boolean} */ asked) {
+  if (updating) return;
+  checkAsked ||= asked;
+  if (checking) return;
+  checking = true;
+  checkedAt = Date.now();
+  /** @type {Electron.MessageBoxOptions | null} */
+  let answer = null;
+  try {
+    const newest = await newestVersion(updateRequests(), releases);
+    newVersion = isNewer(newest, running) ? newest : null;
+    logUpdate(`The newest release is ${newest}, and this is ${running}.`);
+    if (!newVersion)
+      answer = {
+        type: "info",
+        message: t("desktop.update.upToDate"),
+        detail: t("desktop.update.upToDateDetail", { running, newest }),
+      };
+  } catch (error) {
+    answer = { type: "warning", message: t("desktop.update.checkFailed"), detail: updateProblem(error) };
+  } finally {
+    checking = false;
+  }
+  const inWords = checkAsked;
+  checkAsked = false;
+  if (quitting) return;
+  updateTrayMenu();
+  if (!answer) return askAboutUpdate(inWords);
+  if (inWords) void showMessage({ ...answer, buttons: [t("desktop.button.ok")], noLink: true }, visibleWindow());
+}
+
+/** The sentence for what stopped a check or an update. The details go to the log. @param {unknown} error */
+function updateProblem(error) {
+  const reason = error instanceof UpdateError ? error.reason : "other";
+  const message = String(/** @type {Error} */ (error)?.message ?? error);
+  // One line: electron-updater's messages bring the answer's headers and a stack.
+  logUpdate(`Failed (${reason}): ${message.replaceAll(/\s+/gu, " ").slice(0, 400)}`);
+  switch (reason) {
+    case "offline":
+      return t("desktop.update.offline");
+    case "no-files":
+      return t("desktop.update.noFiles");
+    case "busy":
+      return t("desktop.update.busy");
+    case "answer":
+      return t("desktop.update.answer");
+    case "unreadable":
+      return t("desktop.update.unreadable");
+    case "hash":
+      return t("desktop.update.hash");
+    case "publisher":
+      return t("desktop.update.publisher");
+    default:
+      return t("desktop.update.failed", { detail: message.split("\n")[0].replace(/\.$/u, "") });
+  }
+}
+
+/**
+ * Asks whether to install the new version. By itself it asks once for each version, and only over a window that is on
+ * the screen; the tray menu asks every time.
+ */
+async function askAboutUpdate(asked = false) {
+  const mayAskNow = () =>
+    newVersion &&
+    !updating &&
+    !quitting &&
+    (asked || (!quiet && settings.updateAskedFor !== newVersion && !moving() && visibleWindow()));
+  // The question is open already, maybe behind another window.
+  if (askingAboutUpdate && asked) return showWindow();
+  if (askingAboutUpdate || !mayAskNow()) return;
+  askingAboutUpdate = true;
+  try {
+    if (!asked) await windowLoaded();
+    const version = newVersion;
+    if (!version || !mayAskNow()) return;
+    const byHand = updateKind() === "page";
+    const { response } = await showMessage(
+      {
+        type: "question",
+        message: t("desktop.update.available", { version }),
+        detail: t(byHand ? "desktop.update.byHand" : "desktop.update.detail", { running }),
+        buttons: [byHand ? t("desktop.update.openPage") : t("desktop.update.install"), t("desktop.button.later")],
+        // One that comes by itself could take an Enter meant for the page.
+        defaultId: asked ? 0 : 1,
+        cancelId: 1,
+        noLink: true,
+      },
+      visibleWindow(),
+    );
+    if (settings.updateAskedFor !== version) {
+      settings.updateAskedFor = version;
+      saveSettings();
+    }
+    if (response !== 0 || quitting) return;
+    if (byHand) openOutside(DOWNLOAD_PAGE);
+    else void installUpdate(version);
+  } finally {
+    askingAboutUpdate = false;
+  }
+}
+
+/** The folders of a ready message (openedFolders in the server), or null when one is missing. @param {any} folders */
+function namedFolders(folders) {
+  const paths = [folders?.dataDir, folders?.storageDir, folders?.envFile];
+  return paths.every((path) => typeof path === "string" && isAbsolute(path)) ? paths : null;
+}
+
+/** The data folder, the store and the .env that the next server would open, by the app's own reading of the .env. */
+function readFolders() {
+  const [named, alias] = storageSettings(envFile);
+  const store = resolve(settingsFolder, (named ?? alias)?.trim() || join(dataDir ?? "", "storage"));
+  return [dataDir ?? "", store, envFile];
+}
+
+/**
+ * What an update would delete of the data, and what it is in: the program's own folder, which the update replaces, or the
+ * updater's folder for downloads, where the app deletes files. It looks at the data folder, the store, the .env and what
+ * the links directly in the two folders lead to, not at links further down. Only a `detail` says why a link, or the
+ * folder it would be in, could not be read.
+ * @param {string[][]} readings Each names the data folder, the store and the .env.
+ * @returns {{ path: string, within: string, link?: string } | { detail: string } | null}
+ */
+function lostInUpdate(...readings) {
+  /** @type {{ path: string, link?: string }[]} */
+  const places = [];
+  let unread = null;
+  // Each folder once: the readings mostly name the same ones.
+  for (const folder of new Set(readings.flatMap(([data, store]) => [data, store]))) {
+    places.push({ path: folder });
+    try {
+      places.push(...linksIn(folder));
+    } catch (error) {
+      unread ??= { detail: String(/** @type {Error} */ (error)?.message ?? error) };
+    }
+  }
+  places.push(...readings.map(([, , env]) => ({ path: env })));
+  for (const within of [programFolder, downloadsFolder()]) {
+    const lost = places.find(({ path }) => placeIn(within, path) !== null);
+    if (lost) return { ...lost, within };
+  }
+  return unread;
+}
+
+/** @param {NonNullable<ReturnType<typeof lostInUpdate>>} lost */
+function lostText(lost) {
+  if (!("within" in lost)) return t("desktop.update.linksUnread", lost);
+  const { path, within, link } = lost;
+  const inProgram = within === programFolder;
+  if (link === undefined)
+    return t(inProgram ? "desktop.update.dataInProgram" : "desktop.update.dataInDownloads", { path, within });
+  return t(inProgram ? "desktop.update.linkInProgram" : "desktop.update.linkInDownloads", { link, path, within });
+}
+
+/** Why no update may start or be installed now, or null. */
+function updateRefusal() {
+  if (moving()) return t("desktop.update.duringMove");
+  // Only the server knows what it opened: the .env can have changed between the app's reading of it and the server's.
+  if (!opened) return t("desktop.update.dataNotNamed");
+  // The app's own readings only add reasons: now, for what the next server would open, and when this one started.
+  const lost = lostInUpdate(opened, readFolders()) ?? lostAtStart;
+  if (lost) return lostText(lost);
+  // What no server uses can still be someone's: an old data folder that they chose to keep.
+  const kept = folderInDownloads();
+  return kept && t("desktop.update.folderInDownloads", { path: kept, downloads: downloadsFolder() });
+}
+
+/** The person's yes: downloads the update and checks it, then stops the server. Until then nothing has changed. */
+async function installUpdate(/** @type {string} */ version) {
+  const refusal = updateRefusal();
+  // Said at once: a server that is not ready may never be.
+  if (refusal) {
+    const answer = { type: /** @type {const} */ ("warning"), message: t("desktop.update.notUpdated"), detail: refusal };
+    return void showMessage({ ...answer, buttons: [t("desktop.button.ok")], noLink: true }, visibleWindow());
+  }
+  updating = version;
+  updateTrayMenu();
+  const cancelled = new AbortController();
+  /** @type {import("./updates.mjs").Update | null} */
+  let update = null;
+  let problem = "";
+  const progress = await progressWindow({
+    title: t("desktop.update.downloading", { version }),
+    line: t("desktop.update.downloadStarts"),
+    note: t("desktop.update.downloadNote"),
+    onCancel: () => cancelled.abort(),
+  });
+  try {
+    if (!progress) cancelled.abort();
+    update = await downloadUpdate({
+      ...{ releases, version, quiet: hidden },
+      session: updateRequests(),
+      signal: cancelled.signal,
+      onProgress: (bytes, total) =>
+        progress?.show(t("desktop.update.downloaded", { size: size(bytes), total: size(total) }), bytes / total),
+      // What it calls an error is thrown too, and updateProblem logs that.
+      logger: { info: logUpdate, warn: logUpdate, error() {} },
+    });
+  } catch (error) {
+    problem = cancelled.signal.aborted ? t("desktop.update.cancelled") : updateProblem(error);
+  }
+  progress?.close();
+  if (!update) return updateStopped(problem);
+  logUpdate(`${version} is downloaded and checked.`);
+  const ready = update;
+  // The server may have restarted meanwhile: one that is starting does not hear the stop message yet.
+  whenServerReady(() => {
+    if (quitting) return;
+    // The server may have restarted meanwhile and opened other folders.
+    const late = updateRefusal();
+    if (late) {
+      ready.discard();
+      return updateStopped(late);
+    }
+    installing = ready;
+    if (window) waitingForServer.add(showWindow);
+    window?.destroy();
+    // The rest happens once the server has stopped (superviseServer).
+    askServerToStop();
+  });
+}
+
+/**
+ * The server has stopped for an update: installs it, which ends the app. Returns false when it did not, and the server
+ * then starts again. A server that did not save everything keeps its version.
+ * @param {import("./updates.mjs").Update} update
+ * @param {boolean} saved
+ */
+async function installNow(update, saved) {
+  const version = updating ?? "";
+  // macOS's updater unpacks and checks the new app without a window of its own. The Windows installer has one.
+  const progress =
+    saved && process.platform === "darwin"
+      ? await progressWindow({
+          title: t("desktop.update.installing", { version }),
+          line: t("desktop.update.installing", { version }),
+          note: t("desktop.update.installingNote"),
+        })
+      : null;
+  let problem = t("desktop.update.serverNotStopped");
+  try {
+    if (saved) {
+      logUpdate(`The server has stopped. Installing ${version}.`);
+      await update.install();
+      // The Windows installer starts the new version. An AppImage does it like any restart.
+      if (appImageFile()) restart();
+      else exitSoon(0);
+      return true;
+    }
+  } catch (error) {
+    problem = updateProblem(error);
+  }
+  progress?.close();
+  update.discard();
+  installing = null;
+  updateStopped(problem);
+  return false;
+}
+
+/** No update after all: everything is as it was, and the person hears why. */
+function updateStopped(/** @type {string} */ problem) {
+  updating = null;
+  updateTrayMenu();
+  logUpdate(`${t("desktop.update.notUpdated")}. ${problem}`);
+  showOnceReady(
+    "warning",
+    t("desktop.update.notUpdated"),
+    t("desktop.update.notUpdatedDetail", { reason: problem, running }),
+  );
+}
+
+/**
+ * Removes the client's service worker, and the copy of the client's files it kept, that an earlier version of the app
+ * left in the profile. The window registers none (preload.cjs), but a worker that is there would still answer for it.
+ */
+async function removeServiceWorker() {
+  try {
+    await session.defaultSession.clearStorageData({ storages: ["serviceworkers", "cachestorage"] });
+  } catch (error) {
+    process.stderr.write(`\n  [WARN] Could not remove an earlier version's service worker: ${error}\n\n`);
+  }
+}
+
+/**
+ * Adds the window's secret to the requests of the window's own page, and to no others: not to a frame from another site
+ * inside that page, nor while no server runs, when another program could be listening on its port. The page cannot read
+ * the headers its requests go out with. The progress window asks for nothing, and updates have a session of their own.
+ */
+function addWindowSecret() {
+  session.defaultSession.webRequest.onBeforeSendHeaders(({ url, requestHeaders, resourceType, frame }, answer) => {
+    const own = serverReady && (resourceType === "mainFrame" || frame?.origin === windowOrigin);
+    answer({ requestHeaders: withWindowSecret(requestHeaders, url, own ? windowOrigin : "", windowSecret) });
+  });
 }
 
 async function start() {
   if (!existsSync(serverEntry) || !existsSync(clientEntry)) {
-    return fail(
-      app.isPackaged
-        ? `Marinara Engine's files are missing from ${root}. Install the app again.`
-        : `Marinara Engine is not built yet. Run "pnpm build" in ${root}, then start the desktop app again.`,
-    );
+    return fail(t(app.isPackaged ? "desktop.start.filesMissing" : "desktop.start.notBuilt", { folder: root }));
   }
   await settleUnfinishedMove();
   if (!(await settleDataFolder())) return;
@@ -1822,11 +2332,7 @@ async function start() {
   useSystemSpellCheckLanguage();
   if (!loadConnection()) return;
   if (!(await portIsFree())) {
-    return fail(
-      `Port ${connection.port} on ${connection.host} is already in use, so Marinara Engine's server cannot start. ` +
-        `If Marinara Engine is already running (pnpm start, a launcher or another copy), close it first, or set PORT ` +
-        `to another value in ${envFile}.`,
-    );
+    return fail(t("desktop.start.portTaken", { port: connection.port, host: connection.host, file: envFile }));
   }
   // Without a tray (a Linux desktop with no tray host can still have one made, unseen) the app keeps working, and
   // closing the window quits it.
@@ -1839,6 +2345,8 @@ async function start() {
     sessionWindow = new BaseWindow({ show: false, skipTaskbar: true, focusable: false, width: 1, height: 1 });
     sessionWindow.on("session-end", stopServerBeforeSessionEnds);
   }
+  await removeServiceWorker();
+  if (dataDir) addWindowSecret();
   void superviseServer();
 }
 
@@ -1876,6 +2384,8 @@ if (!app.requestSingleInstanceLock()) {
     callback(trusted);
   });
   if (dataDir) closeLogFile = keepLog();
+  // Before the app says anything, and once the log can hear that a pack cannot be read.
+  readLanguage();
   if (hidden) app.dock?.hide();
   // The id the installer gives its shortcuts (appId in package.mjs), so Windows groups the window with them.
   if (process.platform === "win32" && app.isPackaged) app.setAppUserModelId("net.marinaraengine.desktop");

@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { chmod, lstat, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import type { InstalledCapabilityPackage } from "@marinara-engine/shared";
+import type { CapabilityPackageManifest, InstalledCapabilityPackage } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
 import { normalizeArchivePath } from "../services/capability-packages/package-install-gate.js";
 import { DATA_DIR } from "../utils/data-dir.js";
@@ -96,6 +96,9 @@ export async function linkCapabilityRuntimeDependencies(): Promise<void> {
   );
 }
 
+/** Why this device cannot run the package's server code, or null. A computer runs every package's. */
+export const packageServerIssue = (_manifest: CapabilityPackageManifest): string | null => null;
+
 /** Writes a read-only copy of the verified files and returns its server entrypoint and the cleanup that removes it. */
 export async function createVerifiedRuntimeSnapshot(
   installed: InstalledCapabilityPackage,
@@ -103,16 +106,15 @@ export async function createVerifiedRuntimeSnapshot(
 ) {
   const snapshotsRoot = dataPath(DATA_DIR, "capabilityRuntimeSnapshots");
   const root = join(snapshotsRoot, `${installed.id}-${installed.version}-${crypto.randomUUID()}`);
-  const clientEntrypoint = installed.manifest.entrypoints.client
-    ? normalizeArchivePath(installed.manifest.entrypoints.client)
-    : null;
+  const { client, phoneServer } = installed.manifest.entrypoints;
+  const notLoadedHere = new Set([client, phoneServer].flatMap((path) => (path ? [normalizeArchivePath(path)] : [])));
   await mkdir(snapshotsRoot, { recursive: true, mode: 0o700 });
   await mkdir(root, { mode: 0o700 });
   try {
     for (const [relativePath, data] of verified.files) {
-      // The server never loads the browser bundle, about half of a copy's bytes. Every other file is copied:
-      // a package server may read its own assets (Quartermaster reads icons/ beside server.mjs).
-      if (relativePath === clientEntrypoint && relativePath !== verified.entrypoint) continue;
+      // The server never loads the browser bundle, about half of a copy's bytes, nor its own build for phones. Every
+      // other file is copied: a package server may read its own assets (Quartermaster reads icons/ beside server.mjs).
+      if (notLoadedHere.has(relativePath) && relativePath !== verified.entrypoint) continue;
       const output = join(root, relativePath);
       await mkdir(dirname(output), { recursive: true, mode: 0o700 });
       await writeFile(output, data, { flag: "wx", mode: 0o400 });

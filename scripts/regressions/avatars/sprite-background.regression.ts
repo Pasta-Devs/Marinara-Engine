@@ -194,6 +194,7 @@ for (let yPos = 16; yPos < 24; yPos++) {
   for (let xPos = 16; xPos < 24; xPos++) setPixel(chromaPixels, width, xPos, yPos, [0, 255, 0, 255]);
 }
 setPixel(chromaPixels, width, 5, 5, [0, 80, 0, 255]);
+setPixel(chromaPixels, width, 3, 3, [12, 80, 12, 255]);
 // The wide halo leaves the left red edge without original key-matte neighbors within three pixels.
 for (let yPos = 14; yPos < 27; yPos++) {
   for (let xPos = 2; xPos < 10; xPos++) setPixel(chromaPixels, width, xPos, yPos, [0, 72, 0, 255]);
@@ -225,6 +226,7 @@ assert.ok(
   isolatedChroma.alpha <= 4,
   `an isolated dark chroma pixel surrounded by backdrop should be transparent, got alpha=${isolatedChroma.alpha}`,
 );
+assert.ok(pixelAt(chromaOutput.data, width, 3, 3).alpha <= 4, "slight color noise must not leave a dark green speck");
 const wideChromaHalo = pixelAt(chromaOutput.data, width, 8, 20);
 assert.ok(
   wideChromaHalo.green - (wideChromaHalo.red + wideChromaHalo.blue) / 2 <= 2,
@@ -432,6 +434,78 @@ for (const [matte, subject] of [
   const edge = pixelAt(output.data, width, 10, 20);
   assert.ok(edge.alpha >= 120 && edge.alpha <= 136, "other chroma mattes retain true half-coverage edges");
   assert.deepEqual([edge.red, edge.green, edge.blue], subject, "other chroma mattes still despill true edges");
+}
+
+// A subject can share the backdrop's dominant channels without being a blend of the backdrop and an edge.
+for (const [matte, subject] of [
+  [
+    [0, 255, 255, 255],
+    [42, 157, 152, 255],
+  ],
+  [
+    [0, 255, 0, 255],
+    [90, 155, 100, 255],
+  ],
+  [
+    [255, 0, 255, 255],
+    [149, 58, 150, 255],
+  ],
+] as const) {
+  const pixels = solidImage(width, height, [...matte]);
+  for (let y = 10; y < 30; y++) {
+    for (let x = 10; x < 30; x++) setPixel(pixels, width, x, y, [...subject]);
+  }
+  const blend = (channel: 0 | 1 | 2) => Math.round((matte[channel] + subject[channel]) / 2);
+  setPixel(pixels, width, 9, 20, [blend(0), blend(1), blend(2), 255]);
+  const { data } = await decodeRaw(
+    (await removeUniformSpriteBackgroundPng(await encodeRaw(pixels, width, height))).buffer,
+  );
+  assert.equal(pixelAt(data, width, 8, 20).alpha, 0);
+  const edge = pixelAt(data, width, 9, 20);
+  assert.ok(edge.alpha >= 120 && edge.alpha <= 136, `keep the blended edge of ${subject} on ${matte}`);
+  assert.deepEqual([edge.red, edge.green, edge.blue], subject.slice(0, 3));
+  for (let y = 10; y < 30; y++) {
+    for (let x = 10; x < 30; x++) {
+      assert.deepEqual(
+        pixelAt(data, width, x, y),
+        pixelAt(pixels, width, x, y),
+        `keep ${subject} on ${matte} at ${x},${y}`,
+      );
+    }
+  }
+}
+
+// A gray shade can look like a blend of dark ink and white. It must not extend cleanup into the interior.
+const stripedPixels = solidImage(width, height, [255, 255, 255, 255]);
+for (let y = 8; y < 32; y++) {
+  for (let x = 8; x < 32; x++) {
+    setPixel(stripedPixels, width, x, y, x % 9 === 6 ? [29, 28, 30, 255] : [159, 157, 154, 255]);
+  }
+}
+const stripedOutput = await decodeRaw(
+  (await removeUniformSpriteBackgroundPng(await encodeRaw(stripedPixels, width, height))).buffer,
+);
+assert.equal(pixelAt(stripedOutput.data, width, 7, 20).alpha, 0);
+assert.deepEqual(pixelAt(stripedOutput.data, width, 20, 20), pixelAt(stripedPixels, width, 20, 20));
+for (const x of [15, 24]) {
+  assert.deepEqual(pixelAt(stripedOutput.data, width, x, 20), pixelAt(stripedPixels, width, x, 20));
+}
+
+// Keep a four-pixel soft edge on both sides of the figure without propagating through interior shading.
+const softGrayPixels = solidImage(width, height, [255, 255, 255, 255]);
+for (let y = 8; y < 32; y++) {
+  for (let x = 8; x < 32; x++) {
+    const value = x < 12 || x >= 28 ? 148 : 40;
+    setPixel(softGrayPixels, width, x, y, [value, value, value, 255]);
+  }
+}
+const softGrayOutput = await decodeRaw(
+  (await removeUniformSpriteBackgroundPng(await encodeRaw(softGrayPixels, width, height))).buffer,
+);
+for (const x of [11, 28]) {
+  const edge = pixelAt(softGrayOutput.data, width, x, 20);
+  assert.ok(edge.alpha >= 120 && edge.alpha <= 136, `keep half coverage at x=${x}, got ${edge.alpha}`);
+  assert.deepEqual([edge.red, edge.green, edge.blue], [40, 40, 40]);
 }
 
 // Optional metadata is additive: existing cleanup requests/cells still work and advertise the corrected host.

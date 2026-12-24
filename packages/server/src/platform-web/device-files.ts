@@ -372,6 +372,15 @@ const KEPT_READABLE = (root: string) => [
 ];
 
 /**
+ * The request time limits saved in Settings (platform-web/env.ts), relative to the data folder: where the packaged
+ * desktop app keeps them too, whose .env is in its data folder. A profile, a backup and a data clear each name what
+ * they take, and none names this file, so it outlasts them and is in no archive. Only the phone's own backup or transfer
+ * to a new phone takes it along, with the whole data folder. Read at open with the files above, but one storage cannot
+ * read does not stop the start: the core then runs on the default limits.
+ */
+export const REQUEST_TIMEOUTS_FILE = ".env.timeouts.json";
+
+/**
  * Reads the backend's file list and makes the layer answer for the folder `root`, the core's data folder (DATA_DIR,
  * /packages/server/data unless the host's settings name another), and for the files the Engine ships with when the app
  * handed them over (shipped-files.ts). Call it once, before the core loads.
@@ -424,7 +433,7 @@ export async function openDeviceFiles(backend: DeviceFileBackend, root: string):
   state = next;
   await emptyTemporaryFolder(next);
   try {
-    await makeReadable(KEPT_READABLE(next.root));
+    await makeReadable([...KEPT_READABLE(next.root), absoluteOf(next, REQUEST_TIMEOUTS_FILE)]);
     // Their readers would take its error as "no file": one the storage cannot read stops the start instead.
     for (const path of KEPT_READABLE(next.root)) {
       const place = placeOf(path);
@@ -1843,15 +1852,18 @@ export function readFileParts(ref: FileRef, position: number | Cursor, target?: 
 }
 
 /**
- * Writes `bytes` into `ref`'s file at `position` in parts of PART_BYTES, in one turn of the queue. The core sees the
- * new size once storage took every part; a refusal rejects with Node's error, and the file's size is then storage's.
+ * Writes `bytes` into `ref`'s file at `position`, or at the end of the file as storage holds it then, in parts of
+ * PART_BYTES, in one turn of the queue. The core sees the new size once storage took every part; a refusal rejects with
+ * Node's error, and the file's size is then storage's.
  */
-export function writeFilePart(ref: FileRef, position: number | Cursor, bytes: Uint8Array): Promise<void> {
+export function writeFilePart(ref: FileRef, position: number | Cursor | "end", bytes: Uint8Array): Promise<void> {
   const current = opened();
   return enqueue(current, async (backend) => {
     const at = storedFile(current, ref, "write");
-    const from = positionOf(position);
+    // An end that may be wrong could go over bytes (change).
+    if (position === "end" && inDoubt(current, at)) throw fsError("EIO", "write");
     const before = confirmedState(current).get(at)!;
+    const from = position === "end" ? before.size : positionOf(position);
     current.unsynced.add(ref.ino);
     try {
       for (let done = 0; done < bytes.byteLength; done += PART_BYTES) {
@@ -1863,8 +1875,10 @@ export function writeFilePart(ref: FileRef, position: number | Cursor, bytes: Ui
     }
     // A part past the end of an empty file leaves zeros before it.
     const head = from === 0 ? bytes[0] : before.size === 0 ? 0 : before.contents?.head;
-    changedInPlace(current, at, before, Math.max(before.size, from + bytes.byteLength), head);
-    if (typeof position !== "number") position.at += bytes.byteLength;
+    // A size in doubt stays so: these bytes do not tell where the file ends.
+    const error = inDoubt(current, at) ? before.error : undefined;
+    changedInPlace(current, at, before, Math.max(before.size, from + bytes.byteLength), head, error);
+    if (typeof position === "object") position.at += bytes.byteLength;
   });
 }
 
@@ -1926,7 +1940,14 @@ export function stopWriting(ref: FileRef): Promise<void> {
 }
 
 /** Storage took a change of the file at `at` in place: its confirmed entry has the new size, bytes not yet seen. */
-function changedInPlace(current: State, at: string, before: Entry, size: number, head: number | undefined) {
+function changedInPlace(
+  current: State,
+  at: string,
+  before: Entry,
+  size: number,
+  head: number | undefined,
+  error?: FsError,
+) {
   const entry: Entry = {
     folder: false,
     size,
@@ -1934,6 +1955,7 @@ function changedInPlace(current: State, at: string, before: Entry, size: number,
     birthtimeMs: before.birthtimeMs,
     ino: before.ino,
     contents: { heldBy: 0, sending: 0, head },
+    error,
   };
   // Nothing waits, so what the core sees is the confirmed state.
   if (current.waiting.size === 0) show(current, at, entry, false);

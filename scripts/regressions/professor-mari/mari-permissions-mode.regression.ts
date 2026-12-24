@@ -13,10 +13,13 @@ import {
   MARI_PERMISSIONS_MODES,
 } from "../../../packages/shared/src/constants/mari-permissions-mode.js";
 import {
+  isMutatingWorkspaceCommand,
   mariPermissionsModePrompt,
   workspaceCommandKnowledgePrompt,
   readStoredMariPermissionsMode,
+  shellEmbedsMariWrite,
 } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
+import { shouldDeferRoundMutations } from "../../../packages/server/src/services/professor-mari/workspace-round-review.js";
 import {
   awaitMariPermissionsModeWrites,
   enqueueMariPermissionsModeWrite,
@@ -408,6 +411,190 @@ try {
     false,
     "a Retry that ends on her row answers nothing",
   );
+
+  // ── #11444: every changing mari command waits, on a computer and in the installed app ──
+  // The ids name nothing, so a command that slips through changes nothing either.
+  const presetChanges = [
+    "update",
+    ...["section", "group", "choice-block"].flatMap((part) => [`add-${part}`, `update-${part}`, `delete-${part}`]),
+  ];
+  const changes = [
+    ...presetChanges.map((sub) => `mari presets ${sub} nobody --apply`),
+    `mari presets create --json '{"name":""}' --apply`,
+    "mari preset delete-section nobody '--apply'",
+    "mari presets update nobody --json '{}' --apply=true",
+    "mari images add --asset nobody --target background --apply",
+    "mari images replace --asset nobody --target background --apply",
+    "mari images remove --target background --name nobody --apply",
+    "mari images clear --target background --name nobody --apply",
+    "mari theme update nobody --apply",
+    "mari theme set-active nobody --apply",
+    "mari image assign --asset nobody --target background --apply",
+    "mari media delete --target background --name nobody --apply",
+    // Making or editing a picture asks a provider, with or without --apply.
+    "mari image generate --prompt dusk",
+    "mari media edit --prompt dusk",
+    // Caught before too.
+    "mari characters delete nobody --apply",
+    "mari images generate --prompt dusk",
+    // Other shell text that carries --apply.
+    "cd packages && mari presets delete-section nobody --apply",
+    "node scripts/compact-lorebook-scans.mjs nowhere --apply",
+    // Spellings the CLI does not read as its own flag: a shell separator on it, or the program's name in capitals.
+    "mari presets delete-section nobody --apply;echo done",
+    "mari presets list ; node scripts/compact-lorebook-scans.mjs nowhere --apply; echo done",
+    "MARI presets delete-section nobody --apply",
+    // Each command of a shell line is read on its own, a quoted flag and a script handed to a shell included.
+    'mari presets update nobody "--apply" | cat',
+    "sh -c 'mari presets update nobody --apply'",
+    "rg dusk scripts; node scripts/compact-lorebook-scans.mjs nowhere --apply",
+    "rg dusk scripts # what's here\nnode scripts/compact-lorebook-scans.mjs nowhere --apply # it's a script",
+    'rg "$(node scripts/compact-lorebook-scans.mjs nowhere --apply)" scripts',
+    "cd packages && mari image generate --prompt dusk",
+    "mari chats list ; mari image generate --prompt dusk",
+    "FOO=1 mari media edit --prompt dusk",
+    // Run without a shell, so an unquoted ";" is part of a value and the flag after it counts.
+    "mari themes update nobody --css a{b:c;d:e} '--apply'",
+  ];
+  const reads = [
+    "mari --help",
+    "mari presets --help",
+    "mari presets update --help",
+    "mari presets list",
+    "mari characters list",
+    "mari characters search dusk",
+    "mari personas list",
+    "mari lorebooks list",
+    "mari theme list",
+    "mari themes active",
+    "mari images help",
+    "mari image styles",
+    "mari images list backgrounds",
+    "mari chats list",
+    // Here --apply is text to look for.
+    "mari chats search 'mari presets update --apply'",
+    "mari db tables",
+    "mari wiki help",
+  ];
+  const bashCall = (command: string) => ({ id: "bash", name: "bash" as const, arguments: { command } });
+  // These need a record, an image connection or the network, so only their sorting is checked.
+  for (const command of [
+    "mari presets get some-id",
+    "mari presets sections some-id",
+    "mari characters get some-id",
+    "mari images get some-id",
+    "mari images look some-id",
+    "mari media preview --prompt dusk",
+    "mari chats messages some-id --last 5",
+    "mari wiki search dusk --wiki some-wiki",
+    'mari presets list --query " --apply "',
+    "mari chats search 'mari presets update --apply' | head -5",
+    "mari chats search mari image generate",
+    "mari --help | rg -- '--apply'",
+    "mari presets list | grep -e --apply",
+    "rg 'mari presets update --apply' scripts",
+    "rg 'dusk|mari image generate' scripts | head -5",
+  ]) {
+    assert.equal(isMutatingWorkspaceCommand(bashCall(command)), false, `${command} is a read`);
+  }
+
+  const floors = agent as unknown as {
+    activeRunPermissionsMode: string;
+    activeRoundManualSilentMutationBlocked: boolean;
+    activeRoundAskLatchSilentMutationBlocked: boolean;
+    executeWorkspaceCommand: (
+      call: ReturnType<typeof bashCall>,
+      signal: AbortSignal,
+      trace: unknown[],
+      onEvent: () => void,
+      actionResults: unknown[],
+    ) => Promise<{ success: boolean; output: string }>;
+  };
+  const run = (command: string) =>
+    floors.executeWorkspaceCommand(bashCall(command), new AbortController().signal, [], () => undefined, []);
+  const previousPackagedApp = process.env.MARINARA_PACKAGED_APP;
+  try {
+    for (const host of ["a computer", "the installed app"]) {
+      if (host === "a computer") delete process.env.MARINARA_PACKAGED_APP;
+      else process.env.MARINARA_PACKAGED_APP = "true";
+      for (const command of changes) {
+        const label = `${command} on ${host}`;
+        assert.equal(isMutatingWorkspaceCommand(bashCall(command)), true, `${label} is a change`);
+        floors.activeRunPermissionsMode = "plan";
+        assert.match((await run(command)).output, /^The "Only plan" mode is active/u, label);
+        floors.activeRunPermissionsMode = "manual";
+        floors.activeRoundManualSilentMutationBlocked = true;
+        assert.match((await run(command)).output, /^The "Always ask first" mode is active/u, label);
+        floors.activeRoundManualSilentMutationBlocked = false;
+        floors.activeRunPermissionsMode = "auto";
+        floors.activeRoundAskLatchSilentMutationBlocked = true;
+        assert.match((await run(command)).output, /^You already asked the user for approval/u, label);
+        floors.activeRoundAskLatchSilentMutationBlocked = false;
+        // Described in words, the same command waits behind Accept: always in Manual, and after a question elsewhere.
+        for (const [permissionsMode, runAskedForApproval] of [
+          ["manual", false],
+          ["auto", true],
+        ] as const) {
+          const parsedAction = {
+            visibleText: "Next step.",
+            awaitingAuthorization: false,
+            commands: [bashCall(command)],
+          };
+          assert.equal(shouldDeferRoundMutations({ permissionsMode, parsedAction, runAskedForApproval }), true, label);
+        }
+      }
+      // #11453: once it may run, a line with a changing mari command in it is refused before the shell sandbox. There
+      // the change cannot reach the server, and the rest of the line would still end with exit code 0.
+      if (host === "a computer") {
+        floors.activeRunPermissionsMode = "auto";
+        for (const command of [
+          "cd packages && mari presets delete-section nobody --apply; echo done",
+          "mari presets update nobody --apply | cat",
+          "sh -c 'mari theme update nobody --apply'; echo done",
+          "mari chats list ; mari image generate --prompt dusk",
+          "cd packages && mari characters delete nobody --apply",
+          "NOTE='a b' mari presets update nobody --apply; echo done",
+          'bash -lc "cd packages && mari presets update nobody --apply"; echo done',
+          "echo 'mari presets update nobody --apply' | sh; echo done",
+          'echo "$(mari presets update nobody --apply)"; echo done',
+          `awk 'BEGIN{system("mari presets update nobody --apply")}'; echo done`,
+          "M=mari; $M presets update nobody --apply; echo done",
+          "M=mari; $M images generate dusk.png; echo done",
+          "M=mari; $M image edit x; echo done",
+          'run() { mari "$@"; }; run presets update nobody --apply; echo done',
+          `echo 'mari presets update nobody --apply' | awk '{system($0)}'; echo done`,
+          `python3 notes.py --run 'mari presets update nobody --apply'; echo done`,
+        ]) {
+          const { success, output } = await run(command);
+          assert.equal(success, false, command);
+          assert.match(output, /^mari CLI mutations cannot run inside the shell sandbox/u, command);
+        }
+        // Text to print or record: nothing in these lines runs the CLI.
+        for (const command of [
+          'echo "mari --apply"; true',
+          "printf '%s' 'mari presets update nobody --apply'",
+          'git commit -m "document mari presets update --apply"',
+          "git commit -m 'mari images generate'",
+          "mari chats list ; rg 'images generate' docs",
+          "cd packages && mari chats search 'images generate'",
+          "git -C app --no-pager log --grep='mari presets update --apply'",
+          "git commit -m 'feat: mari cards' && node gen.mjs --apply",
+          "cd src/mari && node gen.mjs --apply",
+          "cd packages && echo -e 'mari --apply' > notes.md || true",
+        ]) {
+          assert.equal(shellEmbedsMariWrite(command), false, command);
+        }
+      }
+      floors.activeRunPermissionsMode = "plan";
+      for (const command of reads) {
+        const { output } = await run(command);
+        assert.match(output, /\(direct mari runtime\)/u, `${command} runs in Plan mode on ${host}:\n${output}`);
+      }
+    }
+  } finally {
+    if (previousPackagedApp === undefined) delete process.env.MARINARA_PACKAGED_APP;
+    else process.env.MARINARA_PACKAGED_APP = previousPackagedApp;
+  }
 } finally {
   await closeDB();
   if (previousStorageDir === undefined) delete process.env.FILE_STORAGE_DIR;

@@ -101,6 +101,7 @@ import { DeviceDetail, SMALL_ACTION, useDeviceEngines, useLocalModelUsedBy } fro
 import { ProviderIcon } from "../connections/ProviderIcon";
 import { ServiceTile, type ServiceId } from "../modals/create-connection/shared";
 import { openAddConnection } from "../../lib/add-connection";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { newLocalServers } from "../../lib/local-servers";
 import { useChatModelPick } from "../connections/ConnectionSwitcherBody";
 import { PanelSection } from "../ui/PanelSection";
@@ -127,7 +128,9 @@ const SORT_OPTIONS = [
 /** Two columns from this panel width; below it a row drills in. */
 const WIDE_PANEL_PX = 768;
 /** First run: the providers a new user is most likely to know, each one tap from its key step. */
-const FIRST_RUN_SERVICES = ["nanogpt", "openrouter", "openai", "anthropic", "google", "local_model"] as const;
+const FIRST_RUN_SERVICES = (["nanogpt", "openrouter", "openai", "anthropic", "google", "local_model"] as const).filter(
+  (service) => service !== "local_model" || !RUNS_ON_PHONE,
+);
 const FIRST_RUN_TAGS: Partial<Record<ServiceId, string>> = {
   openrouter: "connections.add.tag.free",
   local_model: "connections.add.tag.offline",

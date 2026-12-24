@@ -5,15 +5,27 @@ import { inArray } from "../../db/file-query.js";
 import { FILE_BACKED_TABLES } from "../../db/file-table-rows.js";
 import type { DB } from "../../db/connection.js";
 import { isLazyUnitTable } from "../../db/file-backed-store.js";
+import { logger } from "../../lib/logger.js";
+import { DATA_FOLDERS } from "../../platform/data-layout.js";
+import { removeLeftoverStagedAssets } from "../../platform/profile-import-staging.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import {
+  clearStoppedPreImportBackups,
   dataFolderHasFiles,
   listPreImportBackups,
   PRE_IMPORT_BACKUP_PATTERN,
   profileAssetExists,
+  readImportJournal,
   removePreImportBackupFiles,
 } from "../../platform/backup/safety-copy-files.js";
+import { profileImportAssetCheck } from "../import/profile-import-assets.js";
+import {
+  BACKGROUND_PICTURE_PATH,
+  CHAT_BACKGROUND_INDEX_PATHS,
+  pruneChatBackgroundIndex,
+} from "../game/chat-background-indexes.js";
+import { MARI_PREVIEW_CHAT_ID, readManifest, restoreManifest } from "../mari-db/mari-preview-list.js";
 import { normalizeProfileAssetPath } from "./profile-archive-rules.js";
 import type { ProfileStorageSnapshot } from "./profile-archive-rules.js";
 import { profileTableObjects, PROFILE_IMPORT_UNDO_SETTING, schemaPrimaryKeyColumn } from "./profile-rows.js";
@@ -24,12 +36,31 @@ import {
   movedProfileAssetPaths,
   type MovedPackageFolder,
 } from "./moved-package-folders.js";
-import { logger } from "../../lib/logger.js";
 import { removeFileIfPresent } from "../../platform/files.js";
+
 /** What one import wrote: row keys by table, and file paths. Undo restores only these from the safety copy. */
 export type ProfileImportWrites = { rows: Record<string, string[]>; files: string[] };
 
-export type ProfileImportUndoRecord = ProfileImportWrites & { copy: string };
+export type ProfileImportUndoRecord = ProfileImportWrites & {
+  copy: string;
+  /** Read from the journal of an import or undo that stopped midway, so some of `rows` and `files` may be as they were. */
+  unfinished?: boolean;
+};
+
+let importsRunning = 0;
+
+/** Marks a profile import as running, from before it takes the import lock; the returned function ends it. */
+export function startProfileImport(): () => void {
+  importsRunning++;
+  let ended = false;
+  return () => {
+    if (!ended) importsRunning--;
+    ended = true;
+  };
+}
+
+/** Whether a profile import, an undo or Delete Safety Copy is running. */
+export const isProfileImportRunning = () => importsRunning > 0;
 
 /** The record is data anyone with database access could change, so only a well-formed one counts. */
 export function parseUndoRecord(value: string | null | undefined): ProfileImportUndoRecord | null {
@@ -40,7 +71,7 @@ export function parseUndoRecord(value: string | null | undefined): ProfileImport
       typeof parsed.rows === "object" &&
       parsed.rows !== null &&
       Array.isArray(parsed.files)
-      ? (parsed as ProfileImportUndoRecord)
+      ? { copy: parsed.copy, rows: parsed.rows, files: parsed.files }
       : null;
   } catch {
     return null;
@@ -48,18 +79,56 @@ export function parseUndoRecord(value: string | null | undefined): ProfileImport
 }
 
 /**
- * The record Undo Last Import can run from: its copy must be the newest. A newer copy means an import
- * stopped before it finished saving, so this record no longer describes the last import.
+ * What Undo Last Import can run from. The newest copy's journal comes first: it is there only while an import or undo
+ * replaces data, so one found with none running was left by a stop. Without a journal it is the record, when that names
+ * the newest copy. A newer copy means an older version's import stopped, and the record no longer describes the last one.
  */
 export async function readUndoRecord(db: DB): Promise<ProfileImportUndoRecord | null> {
+  const newest = (await listPreImportBackups()).at(-1);
+  if (!newest) return null;
+  const journal = parseUndoRecord(await readImportJournal(newest));
+  if (journal?.copy === newest) return { ...journal, unfinished: true };
   const record = parseUndoRecord(await createAppSettingsStorage(db).get(PROFILE_IMPORT_UNDO_SETTING));
-  return record && (await listPreImportBackups()).at(-1) === record.copy ? record : null;
+  return record?.copy === newest ? record : null;
 }
 
-/** Delete Safety Copy: the record, then every copy and half-written copy, so nothing is left taking space. */
-export async function removeAllPreImportBackups(db: DB) {
+/**
+ * At start, before any import can run: deletes the files a stopped import or undo left that nothing needs. It puts
+ * nothing back by itself; Undo Last Import does, when the person chooses it.
+ */
+export async function clearStoppedImports(db: DB): Promise<void> {
+  try {
+    await clearStoppedPreImportBackups();
+    // Unreadable is the same as no Undo here: only staging folders that hold no original are removed.
+    const record = await readUndoRecord(db).catch((error: unknown) => {
+      logger.warn(error, "[backup] Could not read the record of the last profile import");
+      return null;
+    });
+    await removeLeftoverStagedAssets(getDataDir(), record !== null);
+    if (record?.unfinished) {
+      logger.warn(
+        "[backup] The last profile import or undo did not finish; Undo Last Import can put back what it replaced",
+      );
+    }
+  } catch (error) {
+    logger.warn(error, "[backup] Could not clear the files of a profile import that did not finish");
+  }
+}
+
+/**
+ * Delete Safety Copy, for the newest copy as the person confirmed it: `unfinished` says that the dialog told them what an
+ * import or undo that did not finish loses with it. Returns false when that is not how things are now, and deletes
+ * nothing. An older import that did not finish keeps its copy, which is offered next with its own warning.
+ */
+export async function deleteSafetyCopy(db: DB, confirmed: { copy?: string; unfinished: boolean }): Promise<boolean> {
+  const newest = (await listPreImportBackups()).at(-1);
+  if (newest) {
+    if (newest !== confirmed.copy) return false;
+    if (!confirmed.unfinished && (await readUndoRecord(db))?.unfinished) return false;
+  }
   await createAppSettingsStorage(db).remove(PROFILE_IMPORT_UNDO_SETTING);
-  await removePreImportBackupFiles();
+  await removePreImportBackupFiles(newest);
+  return true;
 }
 
 /** Keep only the rows and files the last import wrote, so Undo leaves everything else as it is now. */
@@ -76,7 +145,11 @@ export function onlyRowsAndFilesWritten(
     const written = new Set(keys);
     tables[tableName] = rows.filter((row) => written.has(String(row[keyColumn])));
   }
-  const files = new Set(writes.files);
+  const files = new Set<string>(writes.files);
+  // What was known about the backgrounds goes back with them, also when the import left an index as it was.
+  if (writes.files.some((path) => BACKGROUND_PICTURE_PATH.test(path))) {
+    for (const path of CHAT_BACKGROUND_INDEX_PATHS) files.add(path);
+  }
   return {
     ...snapshot,
     tables,
@@ -126,12 +199,27 @@ export async function removeRowsAdded(tx: DB, rows: ProfileImportWrites["rows"])
 /** Undo: remove the files the import added. A file that can't be removed is logged and left. */
 export async function removeFilesAdded(paths: string[]) {
   const dataDir = getDataDir();
-  for (const path of paths) {
+  // The list of Professor Mari's pictures and the background indexes also name pictures made since the import, so they
+  // stay, without the pictures that went.
+  const isJoined = (path: string) =>
+    ["mari-picture-list", "background-index"].includes(profileImportAssetCheck(path).kind);
+  for (const path of paths.filter((path) => !isJoined(path))) {
     try {
       await removeFileIfPresent(resolveInside(dataDir, path));
     } catch (error) {
       logger.warn(error, "[backup] Undo could not remove the imported file %s", path);
     }
+  }
+  try {
+    const mariFolder = `${DATA_FOLDERS.gallery}/${MARI_PREVIEW_CHAT_ID}/`;
+    if (paths.some((path) => path.startsWith(mariFolder)) && (await readManifest()).length > 0) {
+      await restoreManifest("[]", "current");
+    }
+    if (paths.some((path) => BACKGROUND_PICTURE_PATH.test(path) || isJoined(path))) {
+      for (const index of CHAT_BACKGROUND_INDEX_PATHS) await pruneChatBackgroundIndex(index);
+    }
+  } catch (error) {
+    logger.warn(error, "[backup] Undo could not tidy the lists of imported pictures");
   }
 }
 
@@ -163,10 +251,29 @@ export async function withoutWhatAlreadyExists(
   // The long-term memory vault is one set of files: keep the current one whole, or add the file's whole. Since
   // Long-Term Memory 1.8.0 it may be in the old folder or in the package's own, so both count.
   const hasMemoryVault = LONG_TERM_MEMORY_FOLDERS.some((folder) => dataFolderHasFiles(dataDir, folder));
-  const files = (Array.isArray(snapshot.files) ? snapshot.files : []).filter((file) => {
+  const profileFiles = Array.isArray(snapshot.files) ? snapshot.files : [];
+  // The list of Professor Mari's pictures is joined with the one here, never written over it (restoreManifest), so it
+  // counts as missing while the profile has a picture this install's list doesn't name.
+  const isMariList = (path: string) => profileImportAssetCheck(path).kind === "mari-picture-list";
+  const mariFolder = `${DATA_FOLDERS.gallery}/${MARI_PREVIEW_CHAT_ID}/`;
+  const listedHere = new Set((await readManifest().catch(() => [])).map((asset) => asset.filename));
+  const bringsMariPictures = profileFiles.some((file) => {
+    const path = normalizeProfileAssetPath(file?.path);
+    return path?.startsWith(mariFolder) && !isMariList(path) && !listedHere.has(path.slice(mariFolder.length));
+  });
+  // The background library's indexes are joined with those here too (restoreChatBackgroundIndex). They bring what the
+  // Engine knew about the pictures the import adds, so they count as missing while the profile has a picture of the
+  // library, or of a card's gallery, that isn't here.
+  const bringsBackgrounds = profileFiles.some((file) => {
+    const path = normalizeProfileAssetPath(file?.path);
+    return !!path && BACKGROUND_PICTURE_PATH.test(path) && !profileAssetExists(dataDir, path);
+  });
+  const files = profileFiles.filter((file) => {
     const path = normalizeProfileAssetPath(file?.path);
     if (!path) return true;
     if (hasMemoryVault && isLongTermMemoryAssetPath(path)) return false;
+    if (isMariList(path)) return bringsMariPictures;
+    if (profileImportAssetCheck(path).kind === "background-index") return bringsBackgrounds;
     return !profileAssetExists(dataDir, restoreAt.get(path) ?? path);
   });
   return { ...snapshot, tables, files };

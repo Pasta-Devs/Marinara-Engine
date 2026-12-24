@@ -242,9 +242,10 @@ The sanitizer strips these for security.
 | `@font-face` with external URLs | Only `data:` font sources are kept. The family name is renamed so it cannot override app fonts. |
 | `@import` | No loading external stylesheets. |
 | `:has()` selectors | They cannot probe elements outside the chat. |
-| Nested rules and selectors that start with `~` or `+` | Dropped, so card CSS cannot reach outside its scope. Write ordinary selectors. |
+| Nested rules, `@scope` inside a rule, declarations placed directly in `@scope`, and selectors that start with `~` or `+` | Dropped, so card CSS cannot reach outside its scope. Write ordinary selectors. |
+| Square brackets, braces or a semicolon in the condition of `@media`, `@supports` or `@container`, outside quotes | The whole block is dropped, as with `@supports selector([data-grouped])`. Round brackets are fine. |
 | HTML in `content:` | Decorative text is allowed, but `<` and `>` are stripped and the text is capped at 200 characters. `attr()` and `counter()` are allowed. |
-| `position: fixed` | Rewritten to `position: absolute`, so no full-screen overlays. |
+| `position: fixed`, or a `position` that is not a plain value | `fixed` becomes `absolute`, so no full-screen overlays. A variable, a function or a keyword such as `inherit` becomes `static`. Write `static`, `relative`, `absolute` or `sticky`. |
 | `!important` | Stripped, so card CSS cannot force-override app styles. |
 | App theme tokens | Tokens such as `--primary` and `--background` are stripped, so card CSS cannot repaint the app UI. |
 
@@ -410,8 +411,9 @@ Technical constraints:
 - Wrap roleplay-only CSS in @chat-mode roleplay { ... }, conversation-only in
   @chat-mode conversation { ... }; CSS outside applies everywhere.
 - Blocked: url(https://...), @import, :has(), !important, app theme tokens
-  (--primary, etc.). position: fixed becomes absolute. Use url(data:...) and
-  rgba() colors.
+  (--primary, etc.). Write position as a plain value: static, relative, absolute
+  or sticky. fixed becomes absolute; a variable, a function or a keyword such as
+  inherit becomes static. Use url(data:...) and rgba() colors.
 - [data-grouped] marks continuation messages, in Conversation mode ONLY
   (roleplay rows never carry it); there, use
   [data-card-css]:not([data-grouped]) for first-in-group.

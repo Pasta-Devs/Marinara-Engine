@@ -81,6 +81,7 @@ import {
   claudeSignIn,
   retryClaudeCodeDownload,
 } from "../services/llm/providers/claude-subscription/installed-cli.js";
+import { isAppWindowRequest } from "../middleware/app-window.js";
 import { isLoopbackRequest, isProxiedRequest } from "../middleware/ip-allowlist.js";
 import { getHostCapabilities } from "../platform/host.js";
 import { fetchOpenAIChatGPTPlanUsage } from "../services/llm/openai-chatgpt-usage.js";
@@ -150,17 +151,17 @@ const SIGN_IN_REFUSED =
 
 /**
  * Claude (Subscription)'s Claude Code: whether there is one to run here, its download, and signing in to Claude from
- * the connection window. Signing in is offered only in the desktop app and to a request from its own computer: the
- * browser opens on the server's computer, so a press from anywhere else would open a page nobody sees, and a person
- * elsewhere must not change the computer's login. Each sign-in route checks this itself.
+ * the connection window. Signing in is offered only in the desktop app, to a request the app's own window made: the
+ * browser opens on the server's computer, so a press from anywhere else would open a page nobody sees, and neither a
+ * person elsewhere nor another program may change the computer's login. Each sign-in route checks this itself.
  */
 export function claudeCodeRoutes(
   app: FastifyInstance,
   { status = claudeCodeStatus, retry = retryClaudeCodeDownload, signIn = claudeSignIn } = {},
 ) {
-  // Not through a proxy or tunnel on this computer either, even where its visitors may skip the login.
+  // The window's secret is what proves it. The address and proxy checks stay as a second lock.
   const offered = (req: FastifyRequest) =>
-    getHostCapabilities().browserSignIn && isLoopbackRequest(req) && !isProxiedRequest(req);
+    getHostCapabilities().browserSignIn && isAppWindowRequest(req) && isLoopbackRequest(req) && !isProxiedRequest(req);
   const answer = async (req: FastifyRequest): Promise<ClaudeCodeStatus> => {
     const current = await status();
     return offered(req) && current.state !== "unavailable" ? { ...current, signIn: await signIn.status() } : current;

@@ -66,6 +66,7 @@ import {
   type StagedPackageFileWriter,
   type VerifiedInstalledPackageFile,
 } from "../../platform/capability-package-folders.js";
+import { packageServerIssue } from "../../platform/capability-runtime-snapshots.js";
 import {
   freeDiskBytes,
   linkInfo,
@@ -387,11 +388,23 @@ function assertNotDowngrade(
 const rawRegistrySchema = installedCapabilityRegistrySchema.extend({ packages: z.array(z.unknown()) });
 const installedVersionSchema = installedCapabilityPackageSchema.pick({ id: true, version: true });
 
-async function readRawRegistry() {
+/**
+ * What package starts have changed about their records and installed.json does not hold yet, by package id. Every read
+ * of the registry has it; saveRuntimeStates writes it. Writing each step of each start rewrote and parsed the whole
+ * file four times per package (#11270).
+ */
+const unsavedRuntimeStates = new Map<
+  string,
+  Partial<Pick<InstalledCapabilityPackage, "status" | "error" | "readiness" | "readinessError">>
+>();
+
+/** installed.json's text, null while there is no such file, and the package records in it. */
+async function readRawRegistry(): Promise<{ text: string | null; packages: unknown[] }> {
   try {
-    return rawRegistrySchema.parse(JSON.parse(await readTextFile(REGISTRY)));
+    const text = await readTextFile(REGISTRY);
+    return { text, packages: rawRegistrySchema.parse(JSON.parse(text)).packages };
   } catch (error) {
-    if (!pathExists(REGISTRY)) return { schemaVersion: 1 as const, packages: [] };
+    if (!pathExists(REGISTRY)) return { text: null, packages: [] };
     throw error;
   }
 }
@@ -399,10 +412,9 @@ async function readRawRegistry() {
 async function readRegistry() {
   const raw = await readRawRegistry();
   return {
-    ...raw,
     packages: raw.packages.flatMap((entry) => {
       const parsed = installedCapabilityPackageSchema.strict().safeParse(entry);
-      if (parsed.success) return [parsed.data];
+      if (parsed.success) return [{ ...parsed.data, ...unsavedRuntimeStates.get(parsed.data.id) }];
       logger.warn("[capability] Skipping an unsupported installed package record: %s", parsed.error.message);
       return [];
     }),
@@ -416,21 +428,36 @@ async function readInstalledVersion(packageId: string) {
   }
 }
 
+/** The last change to installed.json that was asked for. It never rejects, so one that fails does not stop the next. */
+let registryTurn: Promise<unknown> = Promise.resolve();
+
+/**
+ * Runs one change to installed.json, its read and its write, once the changes asked for before it are done, so it
+ * changes the list as they left it (#11466). Moving a version's folder into place, or deleting one, belongs to the same
+ * turn as the list it goes by: a cleanup between the two deleted the files of a version that was about to be listed.
+ * Nothing in a turn may wait for another turn, which waits for this one. Downloads, unpacking, checks of a package's
+ * files and a package's own code stay outside, or every other change waits for them.
+ */
+function inRegistryTurn<T>(change: () => Promise<T>): Promise<T> {
+  const run = registryTurn.then(change);
+  registryTurn = run.catch(() => undefined);
+  return run;
+}
+
+/** Writes the whole list, so only a change inside `inRegistryTurn` that also read it there may call this. */
 async function writeRegistry(packages: InstalledCapabilityPackage[]) {
   await makeFolder(ROOT);
   // Operational reads omit unsupported manifests, but writes must retain their raw records.
   // Re-read here so an unrelated readiness/update write cannot erase an unseen sibling.
   const ids = new Set(packages.map((item) => item.id));
-  const unsupported = (await readRawRegistry()).packages.filter(
+  const saved = await readRawRegistry();
+  const unsupported = saved.packages.filter(
     (entry) =>
       !installedCapabilityPackageSchema.strict().safeParse(entry).success &&
       !(entry && typeof entry === "object" && "id" in entry && typeof entry.id === "string" && ids.has(entry.id)),
   );
-  await writeFileAtomic(
-    REGISTRY,
-    JSON.stringify({ schemaVersion: 1, packages: [...packages, ...unsupported] }, null, 2),
-    { mode: 0o600 },
-  );
+  const text = JSON.stringify({ schemaVersion: 1, packages: [...packages, ...unsupported] }, null, 2);
+  if (text !== saved.text) await writeFileAtomic(REGISTRY, text, { mode: 0o600 });
 }
 
 interface CapabilityPackageUpdateDecisions {
@@ -676,15 +703,17 @@ const PACKAGE_FILES_UNREADABLE = "Its files are missing or changed on disk. Rein
  */
 async function markPackageFilesUnreadable(id: string, version: string, unreadable: boolean): Promise<void> {
   try {
-    const registry = await readRegistry();
-    const index = registry.packages.findIndex((item) => item.id === id);
-    const record = registry.packages[index];
-    if (!record || record.version !== version) return;
-    if ((record.readinessError === PACKAGE_FILES_UNREADABLE) === unreadable) return;
-    registry.packages[index] = unreadable
-      ? { ...record, readiness: "error", readinessError: PACKAGE_FILES_UNREADABLE }
-      : { ...record, readiness: "ready", readinessError: null };
-    await writeRegistry(registry.packages);
+    await inRegistryTurn(async () => {
+      const registry = await readRegistry();
+      const index = registry.packages.findIndex((item) => item.id === id);
+      const record = registry.packages[index];
+      if (!record || record.version !== version) return;
+      if ((record.readinessError === PACKAGE_FILES_UNREADABLE) === unreadable) return;
+      registry.packages[index] = unreadable
+        ? { ...record, readiness: "error", readinessError: PACKAGE_FILES_UNREADABLE }
+        : { ...record, readiness: "ready", readinessError: null };
+      await writeRegistry(registry.packages);
+    });
   } catch (error) {
     logger.warn(error, "[capability] Could not update package %s's files check", id);
   }
@@ -761,6 +790,7 @@ export function findCompatibleCapabilityPackageUpdates(
     if (!entry) return [];
     if (compareCapabilityPackageVersions(entry.manifest.version, installed.version) <= 0) return [];
     if (getCapabilityApiCompatibilityIssue(entry.manifest) || !supportsEngineVersion(entry, engineVersion)) return [];
+    if (packageServerIssue(entry.manifest)) return [];
     return [{ installed, entry }];
   });
 }
@@ -1115,6 +1145,8 @@ async function installCatalogPackageListed(
       needsAppUpdate(entry) ? "needs_app_update" : undefined,
     );
   }
+  const serverIssue = packageServerIssue(manifest);
+  if (serverIssue) throw new CapabilityPackageCompatibilityError(serverIssue);
   const archive = await download(artifact.url, Math.min(artifact.bytes + 1, MAX_ARTIFACT_BYTES));
   if (archive.byteLength !== artifact.bytes) throw new Error("Downloaded package size does not match the catalog");
   const digest = sha256Hex(archive);
@@ -1256,32 +1288,37 @@ async function commitPackageInstall(
   temporary: string,
   activateDuringStartup = false,
 ): Promise<InstalledCapabilityPackage> {
-  await moveStagedPackageIntoPlace(temporary, manifest.id, manifest.version);
-  const registry = await readRegistry();
-  const registryPrevious = registry.packages.find((item) => item.id === manifest.id);
-  const previous = registryPrevious ? await hydratePreviousManifest(registryPrevious) : undefined;
-  assertNotDowngrade(await readInstalledVersion(manifest.id), manifest.version);
-  const activePrevious =
-    previous?.status === "restart-required" && previous.previousVersion && previous.previousManifest
-      ? { version: previous.previousVersion, manifest: previous.previousManifest }
-      : previous
-        ? { version: previous.version, manifest: previous.manifest }
-        : null;
-  const installed: InstalledCapabilityPackage = {
-    id: manifest.id,
-    version: manifest.version,
-    manifest,
-    installedAt: new Date().toISOString(),
-    status: manifest.restartRequired && !activateDuringStartup ? "restart-required" : "active",
-    error: null,
-    readiness: manifest.entrypoints.server ? "pending" : "ready",
-    readinessError: null,
-    legacy: false,
-    ...(activePrevious && activePrevious.version !== manifest.version
-      ? { previousVersion: activePrevious.version, previousManifest: activePrevious.manifest }
-      : {}),
-  };
-  await writeRegistry([...registry.packages.filter((item) => item.id !== manifest.id), installed]);
+  const installed = await inRegistryTurn(async () => {
+    await moveStagedPackageIntoPlace(temporary, manifest.id, manifest.version);
+    const registry = await readRegistry();
+    const registryPrevious = registry.packages.find((item) => item.id === manifest.id);
+    const previous = registryPrevious ? await hydratePreviousManifest(registryPrevious) : undefined;
+    assertNotDowngrade(await readInstalledVersion(manifest.id), manifest.version);
+    const activePrevious =
+      previous?.status === "restart-required" && previous.previousVersion && previous.previousManifest
+        ? { version: previous.previousVersion, manifest: previous.previousManifest }
+        : previous
+          ? { version: previous.version, manifest: previous.manifest }
+          : null;
+    const record: InstalledCapabilityPackage = {
+      id: manifest.id,
+      version: manifest.version,
+      manifest,
+      installedAt: new Date().toISOString(),
+      status: manifest.restartRequired && !activateDuringStartup ? "restart-required" : "active",
+      error: null,
+      readiness: manifest.entrypoints.server ? "pending" : "ready",
+      readinessError: null,
+      legacy: false,
+      ...(activePrevious && activePrevious.version !== manifest.version
+        ? { previousVersion: activePrevious.version, previousManifest: activePrevious.manifest }
+        : {}),
+    };
+    await writeRegistry([...registry.packages.filter((item) => item.id !== manifest.id), record]);
+    // What an earlier start of this package marked says nothing about the version that replaced it.
+    unsavedRuntimeStates.delete(manifest.id);
+    return record;
+  });
   try {
     await clearDeclinedUpdate(manifest.id);
   } catch (error) {
@@ -1781,12 +1818,14 @@ export const capabilityPackageManager = {
   },
 
   async pruneNonDownloadableCorePackages() {
-    const registry = await readRegistry();
-    const removed = registry.packages.filter((item) => NON_DOWNLOADABLE_CORE_PACKAGE_IDS.has(item.id));
-    if (removed.length === 0) return [];
-    await writeRegistry(registry.packages.filter((item) => !NON_DOWNLOADABLE_CORE_PACKAGE_IDS.has(item.id)));
-    await Promise.all(removed.map((item) => removeFolder(capabilityPackagesPath("versions", item.id))));
-    return removed.map((item) => item.id);
+    return inRegistryTurn(async () => {
+      const registry = await readRegistry();
+      const removed = registry.packages.filter((item) => NON_DOWNLOADABLE_CORE_PACKAGE_IDS.has(item.id));
+      if (removed.length === 0) return [];
+      await writeRegistry(registry.packages.filter((item) => !NON_DOWNLOADABLE_CORE_PACKAGE_IDS.has(item.id)));
+      await Promise.all(removed.map((item) => removeFolder(capabilityPackagesPath("versions", item.id))));
+      return removed.map((item) => item.id);
+    });
   },
 
   async installed() {
@@ -2398,53 +2437,71 @@ export const capabilityPackageManager = {
     return run;
   },
 
-  async markRuntimeStatus(
-    packageId: string,
-    status: InstalledCapabilityPackage["status"],
-    error: string | null = null,
-  ) {
-    const registry = await readRegistry();
-    const index = registry.packages.findIndex((installed) => installed.id === packageId);
-    if (index < 0) return;
-    registry.packages[index] = { ...registry.packages[index]!, status, error };
-    await writeRegistry(registry.packages);
+  /** Sets a package's status for every later read. installed.json gets it from the next saveRuntimeStates. */
+  markRuntimeStatus(packageId: string, status: InstalledCapabilityPackage["status"], error: string | null = null) {
+    unsavedRuntimeStates.set(packageId, { ...unsavedRuntimeStates.get(packageId), status, error });
   },
 
-  async markRuntimeReadiness(
+  /** Sets a package's readiness for every later read. installed.json gets it from the next saveRuntimeStates. */
+  markRuntimeReadiness(
     packageId: string,
     readiness: InstalledCapabilityPackage["readiness"],
     readinessError: string | null = null,
   ) {
-    const registry = await readRegistry();
-    const index = registry.packages.findIndex((installed) => installed.id === packageId);
-    if (index < 0) return;
-    registry.packages[index] = { ...registry.packages[index]!, readiness, readinessError };
-    await writeRegistry(registry.packages);
+    unsavedRuntimeStates.set(packageId, { ...unsavedRuntimeStates.get(packageId), readiness, readinessError });
+  },
+
+  /**
+   * Writes the marked statuses and readiness to installed.json in one write, or in none when the file already holds
+   * them. When the write fails, those marked before this call are dropped, so later reads answer what the file says.
+   */
+  async saveRuntimeStates() {
+    let done = [...unsavedRuntimeStates];
+    if (done.length === 0) return;
+    await inRegistryTurn(async () => {
+      const saving = [...unsavedRuntimeStates];
+      // The save before this one wrote them too.
+      if (saving.length === 0) return;
+      try {
+        await writeRegistry((await readRegistry()).packages);
+        done = saving;
+      } finally {
+        // One marked again during the write waits for the next save. So does, when the write failed, one marked while
+        // this save waited for its turn: the package it is about has asked for a save of its own.
+        for (const [id, state] of done) {
+          if (unsavedRuntimeStates.get(id) === state) unsavedRuntimeStates.delete(id);
+        }
+      }
+    });
   },
 
   async rollbackRuntime(packageId: string) {
-    const registry = await readRegistry();
-    const index = registry.packages.findIndex((installed) => installed.id === packageId);
-    const current = index >= 0 ? registry.packages[index] : undefined;
-    if (!current?.previousVersion) return null;
-    const previousManifestFile = packagePathInside(VERSIONS, current.id, current.previousVersion, "manifest.json");
-    if (!pathExists(previousManifestFile)) return null;
-    const manifest = capabilityPackageManifestSchema.parse(JSON.parse(await readTextFile(previousManifestFile)));
-    const restored: InstalledCapabilityPackage = {
-      ...current,
-      version: current.previousVersion,
-      manifest,
-      status: "active",
-      error: null,
-      readiness: "pending",
-      readinessError: null,
-      previousVersion: undefined,
-      previousManifest: undefined,
-    };
-    if (runtimeBlockReason(restored)) return null;
-    registry.packages[index] = restored;
-    await writeRegistry(registry.packages);
-    const server = manifest.entrypoints.server;
+    const restored = await inRegistryTurn(async () => {
+      const registry = await readRegistry();
+      const index = registry.packages.findIndex((installed) => installed.id === packageId);
+      const current = index >= 0 ? registry.packages[index] : undefined;
+      if (!current?.previousVersion) return null;
+      const previousManifestFile = packagePathInside(VERSIONS, current.id, current.previousVersion, "manifest.json");
+      if (!pathExists(previousManifestFile)) return null;
+      const manifest = capabilityPackageManifestSchema.parse(JSON.parse(await readTextFile(previousManifestFile)));
+      const previous: InstalledCapabilityPackage = {
+        ...current,
+        version: current.previousVersion,
+        manifest,
+        status: "active",
+        error: null,
+        readiness: "pending",
+        readinessError: null,
+        previousVersion: undefined,
+        previousManifest: undefined,
+      };
+      if (runtimeBlockReason(previous)) return null;
+      registry.packages[index] = previous;
+      await writeRegistry(registry.packages);
+      return previous;
+    });
+    if (!restored) return null;
+    const server = restored.manifest.entrypoints.server;
     return server
       ? {
           installed: restored,
@@ -2655,23 +2712,25 @@ export const capabilityPackageManager = {
   async pruneVersions(packageId?: string) {
     const removed: string[] = [];
     try {
-      for (const installed of (await readRegistry()).packages) {
-        if (packageId !== undefined && installed.id !== packageId) continue;
-        // The manifest id is validated as a folder name; a registry id that differs from it is not trusted as a path.
-        if (installed.id !== installed.manifest.id) continue;
-        if (installed.status === "restart-required" || installed.readiness === "pending") continue;
-        const keep = new Set([installed.version, installed.previousVersion]);
-        const entries = await listFolderEntries(capabilityPackagesPath("versions", installed.id)).catch(() => []);
-        for (const entry of entries) {
-          if (!entry.isDirectory || keep.has(entry.name)) continue;
-          try {
-            await removeFolder(capabilityPackagesPath("versions", installed.id, entry.name));
-            removed.push(`${installed.id}@${entry.name}`);
-          } catch (error) {
-            logger.warn(error, "Could not remove capability package %s version %s", installed.id, entry.name);
+      await inRegistryTurn(async () => {
+        for (const installed of (await readRegistry()).packages) {
+          if (packageId !== undefined && installed.id !== packageId) continue;
+          // The manifest id is validated as a folder name; a registry id that differs from it is not trusted as a path.
+          if (installed.id !== installed.manifest.id) continue;
+          if (installed.status === "restart-required" || installed.readiness === "pending") continue;
+          const keep = new Set([installed.version, installed.previousVersion]);
+          const entries = await listFolderEntries(capabilityPackagesPath("versions", installed.id)).catch(() => []);
+          for (const entry of entries) {
+            if (!entry.isDirectory || keep.has(entry.name)) continue;
+            try {
+              await removeFolder(capabilityPackagesPath("versions", installed.id, entry.name));
+              removed.push(`${installed.id}@${entry.name}`);
+            } catch (error) {
+              logger.warn(error, "Could not remove capability package %s version %s", installed.id, entry.name);
+            }
           }
         }
-      }
+      });
     } catch (error) {
       logger.warn(error, "Could not check for old capability package versions");
     }
@@ -2686,16 +2745,24 @@ export const capabilityPackageManager = {
     return installExperienceFile(source, options);
   },
 
-  async uninstall(packageId: string) {
-    const registry = await readRegistry();
-    const existing = registry.packages.find((item) => item.id === packageId);
+  async uninstall(packageId: string): Promise<(InstalledCapabilityPackage & { agentIds: string[] }) | false> {
+    const existing = (await readRegistry()).packages.find((item) => item.id === packageId);
     if (!existing) return false;
     const agentIds = await readInstalledAgentIds(existing);
     if (existing.manifest.kind.includes("conversation-calls")) {
       await sidecarSpeechService.deleteAllModels();
     }
-    await writeRegistry(registry.packages.filter((item) => item.id !== packageId));
-    await removeFolder(capabilityPackagesPath("versions", packageId));
+    const replaced = await inRegistryTurn(async () => {
+      const { packages } = await readRegistry();
+      const current = packages.find((item) => item.id === packageId);
+      if (current && (current.version !== existing.version || current.installedAt !== existing.installedAt))
+        return true;
+      await writeRegistry(packages.filter((item) => item.id !== packageId));
+      await removeFolder(capabilityPackagesPath("versions", packageId));
+      return false;
+    });
+    // An install or a rollback had its turn first. That version can have other agents, so start again from its record.
+    if (replaced) return this.uninstall(packageId);
     try {
       await clearDeclinedUpdate(packageId);
     } catch (error) {

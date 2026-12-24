@@ -13,13 +13,14 @@ import { armShutdownDeadline } from "./platform/shutdown-deadline.js";
 import {
   createShutdownSignalController,
   installShutdownSignalHandlers,
+  openedFolders,
   runtimeStopBudgetFor,
   shutdownDeadlinesFor,
 } from "./platform/shutdown-signals.js";
 import { setRuntimeStopBudgetMs } from "./lib/shutdown-steps.js";
 import { setRestartHandler } from "./platform/server-restart.js";
 import { isSharpLoaderRejection } from "./services/image/sharp-runtime.js";
-import { flushDB } from "./db/connection.js";
+import { flushDB, getFileStoreStats } from "./db/connection.js";
 import {
   getHost,
   getPort,
@@ -164,6 +165,9 @@ async function main() {
       stopFreezeDetector();
       stopModelCatalogRefresh();
       await app.close();
+      // closeDB() only logs a last save the disk refused, and the store is left open then. That stop is not "clean": the
+      // desktop app reads the record before it installs an update (desktop/updates.mjs).
+      if (getFileStoreStats()) noteSessionExitKind("forced");
       logger.info("Shutdown complete");
       process.exit(exitCode);
     } catch (err) {
@@ -212,7 +216,7 @@ async function main() {
     // The platform launcher opens its browser only after this child has finished
     // loading configuration, registering routes and binding the listener.
     if (process.connected) {
-      process.send?.({ type: "marinara:ready" }, (error: Error | null) => {
+      process.send?.({ type: "marinara:ready", ...openedFolders(app.db._fileStore.rootDir) }, (error: Error | null) => {
         if (error) logger.warn(error, "[startup] Could not notify the launcher of readiness");
       });
     }

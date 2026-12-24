@@ -32,19 +32,32 @@ export function frameValue(key: object): unknown {
 
 export const withoutKey: unique symbol = Symbol("without key");
 
-/** Runs `fn` in the current frame with `key` set to `value`, or without `key` when `value` is `withoutKey`. */
-export function runWithFrameValue<R>(key: object, value: unknown, fn: () => R): R {
-  const next = new Map(current);
-  if (value === withoutKey) next.delete(key);
-  else next.set(key, value);
+function runInFrame<R>(frame: Frame, fn: () => R): R {
   const previous = current;
-  current = next;
+  current = frame;
   try {
     return fn();
   } finally {
     current = previous;
   }
 }
+
+/** Runs `fn` in the current frame with `key` set to `value`, or without `key` when `value` is `withoutKey`. */
+export function runWithFrameValue<R>(key: object, value: unknown, fn: () => R): R {
+  const next = new Map(current);
+  if (value === withoutKey) next.delete(key);
+  else next.set(key, value);
+  return runInFrame(next, fn);
+}
+
+/** What runs a function in the frame that is current now, also when that is the frame outside every run(). */
+export function keepFrame(): <R>(fn: () => R) => R {
+  const frame = current;
+  return (fn) => runInFrame(frame, fn);
+}
+
+/** Runs `fn` outside every run(), where a request that comes in over a socket starts on Node. */
+export const runOutsideFrames = <R>(fn: () => R): R => runInFrame(ROOT, fn);
 
 const NativePromise = globalThis.Promise;
 const nativeThen = NativePromise.prototype.then;

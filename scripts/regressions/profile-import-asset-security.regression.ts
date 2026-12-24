@@ -303,6 +303,67 @@ try {
     await cleanupStagedProfileAssets(stage);
   }
 
+  // Professor Mari's picture list is the only JSON file a picture folder of the gallery restores, and only as a list.
+  const pictureList = Buffer.from("[]");
+  const pictureListStage = await stageProfileImportAssets(
+    dataDir,
+    [
+      "gallery/mari-images/manifest.json",
+      "gallery/mari-images/other.json",
+      "gallery/mari-images/older/manifest.json",
+      "gallery/global/manifest.json",
+    ].map((path) => ({ path, expectedSize: pictureList.length, read: () => pictureList })),
+  );
+  assert.deepEqual(
+    pictureListStage.assets.map((asset) => asset.path),
+    ["gallery/mari-images/manifest.json"],
+  );
+  assert.equal(pictureListStage.skipped.length, 3);
+  assert.ok(pictureListStage.skipped.every((asset) => /not a supported image file/u.test(asset.message)));
+  await cleanupStagedProfileAssets(pictureListStage);
+  for (const list of [Buffer.from("[broken"), Buffer.from(JSON.stringify({ id: "not-a-list" }))]) {
+    const stage = await stageProfileImportAssets(dataDir, [
+      { path: "gallery/mari-images/manifest.json", expectedSize: list.length, read: () => list },
+    ]);
+    assert.equal(stage.assets.length, 0);
+    assert.match(stage.skipped[0]?.message ?? "", /not a valid list/u);
+    await cleanupStagedProfileAssets(stage);
+  }
+
+  // The background library's three indexes are the only other JSON files under backgrounds/, and only as objects.
+  const indexes = ["backgrounds/scenes.json", "backgrounds/gallery-links.json", "backgrounds/weather-masks/masks.json"];
+  const otherJson = [
+    "backgrounds/masks.json",
+    "backgrounds/older/scenes.json",
+    "backgrounds/weather-masks/scenes.json",
+    "backgrounds/.picture-vectors.json",
+    "game-assets/backgrounds/scenes.json",
+  ];
+  const stageJson = (paths: string[], text: string) => {
+    const bytes = Buffer.from(text);
+    return stageProfileImportAssets(
+      dataDir,
+      paths.map((path) => ({ path, expectedSize: bytes.length, read: () => bytes })),
+    );
+  };
+  const indexStage = await stageJson([...indexes, ...otherJson], "{}");
+  assert.deepEqual(
+    indexStage.assets.map((asset) => asset.path),
+    indexes,
+  );
+  assert.deepEqual(
+    indexStage.skipped.map((asset) => asset.path),
+    otherJson,
+  );
+  assert.ok(indexStage.skipped.every((asset) => /not a supported image file/u.test(asset.message)));
+  await cleanupStagedProfileAssets(indexStage);
+  for (const text of ["{broken", "[]", "null", ""]) {
+    const stage = await stageJson(indexes, text);
+    assert.equal(stage.assets.length, 0);
+    assert.ok(stage.skipped.every((asset) => /not a valid index/u.test(asset.message)));
+    await cleanupStagedProfileAssets(stage);
+  }
+
   const streamedGif = Buffer.concat([Buffer.from("GIF89a", "ascii"), Buffer.alloc(128, 0x5a)]);
   let streamedGifCrcState = 0xffffffff;
   streamedGifCrcState = updateCrc32State(streamedGifCrcState, streamedGif);

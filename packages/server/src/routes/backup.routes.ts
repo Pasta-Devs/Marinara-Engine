@@ -26,6 +26,7 @@ import {
   openArchiveFile,
   removeBackupFolder,
   removeTemporaryFolder,
+  removeUnfinishedBackupFolders,
   saveUploadedArchive,
 } from "../platform/backup/backup-route-files.js";
 import {
@@ -33,7 +34,13 @@ import {
   buildNativeProfileJsonExport,
   writeProfileZipExport,
 } from "../services/backup/profile-export.js";
-import { readUndoRecord, removeAllPreImportBackups } from "../services/backup/safety-copies.js";
+import {
+  clearStoppedImports,
+  deleteSafetyCopy,
+  isProfileImportRunning,
+  readUndoRecord,
+  startProfileImport,
+} from "../services/backup/safety-copies.js";
 import { listPreImportBackups, preImportBackupSavedAt } from "../platform/backup/safety-copy-files.js";
 import { notFound } from "../utils/not-found.js";
 import { ProfileArchiveTooLargeError } from "../platform/backup/stored-zip.js";
@@ -69,6 +76,8 @@ export {
 } from "../platform/backup/profile-archive.js";
 
 const PROFILE_EXPORT_JSON_TOO_LARGE_CODE = "PROFILE_EXPORT_JSON_TOO_LARGE";
+const PROFILE_IMPORT_RUNNING_CODE = "PROFILE_IMPORT_RUNNING";
+const SAFETY_COPY_CHANGED_CODE = "SAFETY_COPY_CHANGED";
 
 export function buildPreparedBackupDownloadUrl(jobId: string, token: string): string {
   return `/api/backup/download/file/${encodeURIComponent(jobId)}?token=${encodeURIComponent(token)}`;
@@ -83,6 +92,21 @@ type ExportFormat = "native" | "compatible" | "zip";
 function sendProfileImportRequestError(reply: FastifyReply, err: ProfileImportRequestError) {
   const message = err.message || "Profile import file could not be read.";
   return reply.status(400).send({ error: "Invalid profile export", message });
+}
+
+// Undo Last Import and Delete Safety Copy act on what the person confirmed, now or not at all. Both replies carry the
+// sentence in `error` too: a tab from before these codes shows that field for a refused delete.
+function sendProfileImportRunning(reply: FastifyReply) {
+  const message = "An import or undo is still running. Wait until it finishes, then try again.";
+  return reply.status(409).send({ error: message, message, code: PROFILE_IMPORT_RUNNING_CODE });
+}
+
+/** The newest safety copy is not the one the person confirmed or not as they saw it, or an older tab didn't name one. */
+function sendSafetyCopyChanged(reply: FastifyReply, named: boolean) {
+  const message = named
+    ? "The safety copy changed after this page showed it. Check what the page says about it now, then choose again."
+    : "This page is from an older version of Marinara Engine. Reload it, then choose again.";
+  return reply.status(409).send({ error: message, message, code: SAFETY_COPY_CHANGED_CODE });
 }
 
 function cleanupTempDirAfterReply(reply: FastifyReply, dirPath: string) {
@@ -193,6 +217,9 @@ function sendBackupRouteError(reply: FastifyReply, err: unknown, operation: stri
 
 export async function backupRoutes(app: FastifyInstance) {
   await hardenPrivateBackupTree(getBackupsRoot());
+  // The routes answer only after this, so no import or backup is running yet.
+  await clearStoppedImports(app.db);
+  await removeUnfinishedBackupFolders();
   const backupDownloads = createBackupDownloadJobs(app.db);
   app.addHook("onClose", async () => backupDownloads.close());
 
@@ -389,7 +416,7 @@ export async function backupRoutes(app: FastifyInstance) {
     if (!requirePrivilegedAccess(req, reply, { feature: undo ? "Undo profile import" : "Profile import" })) return;
 
     const wantsProgressStream = String(req.headers.accept ?? "").includes("text/event-stream");
-    const query = req.query as { preview?: unknown; keepExisting?: unknown } | undefined;
+    const query = req.query as { preview?: unknown; keepExisting?: unknown; copy?: unknown } | undefined;
     const previewOnly = !undo && query?.preview === "true";
     // "Keep my current versions, only add what's missing": nothing already here is written over.
     const keepExisting = !undo && query?.keepExisting === "true";
@@ -413,13 +440,17 @@ export async function backupRoutes(app: FastifyInstance) {
         throw err;
       }
     }
-    // Keep an Undo archive available until its reader has finished. Read uploads outside the lock.
-    let release = undo ? await acquirePackageMigrationLock(getDataDir()) : undefined;
+    // An undo never waits behind an import to undo that one instead.
+    if (undo && isProfileImportRunning()) return sendProfileImportRunning(reply);
+    let endImport = undo ? startProfileImport() : undefined;
+    let release: (() => void) | undefined;
     let importInput: ProfileImportInput | undefined;
     let retainInputForPreview = false;
     /** Undo: what the last import added (not in its safety copy), removed along with putting rows back. */
     let undoRemovals: ProfileImportWrites | null = null;
     try {
+      // Keep an Undo archive available until its reader has finished. Read uploads outside the lock.
+      if (undo) release = await acquirePackageMigrationLock(getDataDir());
       const undoRecord = undo ? await readUndoRecord(app.db) : null;
       if (undo) {
         if (!undoRecord) {
@@ -428,6 +459,7 @@ export async function backupRoutes(app: FastifyInstance) {
             message: "There is no saved copy from before an import to put back.",
           });
         }
+        if (undoRecord.copy !== query?.copy) return sendSafetyCopyChanged(reply, query?.copy !== undefined);
         try {
           ({ importInput, undoRemovals } = await readUndoImportInput(undoRecord));
         } catch (err) {
@@ -459,7 +491,10 @@ export async function backupRoutes(app: FastifyInstance) {
 
       // Plan against the same completed copies that will be present at publication or rollback.
       // Uploads and previews need no lock. Consuming a preview plans the import again.
-      if (!undo && !previewOnly) release = await acquirePackageMigrationLock(getDataDir());
+      if (!undo && !previewOnly) {
+        endImport = startProfileImport();
+        release = await acquirePackageMigrationLock(getDataDir());
+      }
       const envelope = importInput.envelope;
       if (!envelope || envelope.type !== "marinara_profile" || envelope.version !== 1) {
         return reply.status(400).send({ error: "Invalid profile export" });
@@ -555,6 +590,7 @@ export async function backupRoutes(app: FastifyInstance) {
       }
     } finally {
       release?.();
+      endImport?.();
       if (!retainInputForPreview) await importInput?.cleanup?.();
     }
   };
@@ -577,23 +613,48 @@ export async function backupRoutes(app: FastifyInstance) {
     (req, reply) => handleProfileImport(req, reply, false),
   );
 
-  // The newest safety copy, for the Undo and Delete Safety Copy buttons. A copy without a usable
-  // record (a stop mid-import) can't be undone from, but can still be deleted to free its space.
+  // The newest safety copy, for the Undo and Delete Safety Copy buttons, which send its name back. `unfinished` is a copy
+  // whose import or undo stopped midway. One from an older version's stopped import can't be undone from, but can still
+  // be deleted to free its space.
   app.get("/import-profile/undo", { config: { rateLimit: BACKUP_RATE_LIMIT } }, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Undo profile import" })) return;
+    // While something runs, what this says can change without the page doing anything, so the page asks again until
+    // nothing does. Read before the files and again after them, for one that ends or starts in between.
+    let running = isProfileImportRunning();
     const newest = (await listPreImportBackups()).at(-1);
     const savedAt = newest ? await preImportBackupSavedAt(newest) : null;
-    if (!savedAt) return { available: false };
-    return { available: Boolean(await readUndoRecord(app.db)), savedAt: savedAt.toISOString() };
+    const record = savedAt ? await readUndoRecord(app.db) : null;
+    running ||= isProfileImportRunning();
+    if (!savedAt) return { available: false, running };
+    return {
+      available: Boolean(record),
+      savedAt: savedAt.toISOString(),
+      copy: newest,
+      unfinished: record?.unfinished === true && !running,
+      running,
+    };
   });
   app.post("/import-profile/undo", { config: { rateLimit: BACKUP_RATE_LIMIT } }, (req, reply) =>
     handleProfileImport(req, reply, true),
   );
   // Frees the space the safety copy takes without undoing anything; Android can't reach the folder.
-  app.delete("/import-profile/undo", { config: { rateLimit: BACKUP_RATE_LIMIT } }, async (req, reply) => {
-    if (!requirePrivilegedAccess(req, reply, { feature: "Delete profile import safety copy" })) return;
-    // The lock keeps it from removing a copy while an import is still writing it.
-    await withAutomaticBackupLifecycleLock(() => removeAllPreImportBackups(app.db));
-    return { success: true };
-  });
+  app.delete<{ Querystring: { copy?: string; unfinished?: string } }>(
+    "/import-profile/undo",
+    { config: { rateLimit: BACKUP_RATE_LIMIT } },
+    async (req, reply) => {
+      if (!requirePrivilegedAccess(req, reply, { feature: "Delete profile import safety copy" })) return;
+      if (isProfileImportRunning()) return sendProfileImportRunning(reply);
+      const endDelete = startProfileImport();
+      try {
+        // An import that starts now waits for this lock before it writes its own copy.
+        const { copy, unfinished } = req.query;
+        const deleted = await withAutomaticBackupLifecycleLock(() =>
+          deleteSafetyCopy(app.db, { copy, unfinished: unfinished === "true" }),
+        );
+        return deleted ? { success: true } : sendSafetyCopyChanged(reply, copy !== undefined);
+      } finally {
+        endDelete();
+      }
+    },
+  );
 }

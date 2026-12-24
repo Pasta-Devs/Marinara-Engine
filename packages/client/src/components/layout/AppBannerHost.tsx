@@ -7,6 +7,7 @@ import { useAccessWarningBanner } from "../diagnostics/use-access-warning-banner
 import { useCsrfOriginBanner } from "../diagnostics/use-csrf-origin-banner";
 import { useRefusedDeviceBanners } from "../diagnostics/use-refused-device-banners";
 import { useStorageHealthBanner } from "../diagnostics/use-storage-health-banner";
+import { useUnfinishedImportBanner } from "../diagnostics/use-unfinished-import-banner";
 import { APP_BANNER_BOTTOM_VARIABLE, AppBanner, type AppBannerCandidate } from "../ui/AppBanner";
 import { useMarinaraNoticeBanners } from "./use-marinara-notice-banners";
 
@@ -37,6 +38,7 @@ export function AppBannerHost() {
   const { t } = useTranslation();
   const candidates = [
     useStorageHealthBanner(),
+    useUnfinishedImportBanner(),
     useCsrfOriginBanner(),
     useAccessWarningBanner(),
     ...useRefusedDeviceBanners(),

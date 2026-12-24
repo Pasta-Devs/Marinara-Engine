@@ -26,26 +26,56 @@ enum Trace {
 }
 
 /// The app's one screen. The connect screen runs in Capacitor's web view, the only page with Capacitor's bridge. Once
-/// an Engine answers, the Engine's page opens in a second web view above it (EngineViewController), which has no
-/// Capacitor in it. The page the Engine's own core runs in (EngineCore) goes below both. Only the checks open it so far.
+/// an Engine answers, the Engine's page opens in a second web view (EngineViewController), which has no Capacitor in it.
+/// The Engine on this phone (LocalEngine in EngineCore) shows the same way, with the page its core runs in below both.
+/// Which of the two opens, and when, follows the Android app's rules (HostPlugin.java).
 final class MainViewController: UIViewController {
-    /// Whether the connect screen opens the saved Engine without waiting for a tap: once, at launch.
-    var autoConnect = true
+    /// Why the Engine on this phone does not run: an error code of connect/strings.mjs, and what the core said.
+    struct PhoneFailure {
+        let code: String
+        var detail: String?
+    }
+
+    /// Whether the connect screen opens the Engine chosen last without waiting for a tap: once, at launch, unless WebKit
+    /// refused the interface's rule since an Engine last opened.
+    lazy var opensLast = !ruleRefused
     /// Why the connect screen shows: an error code of connect/strings.mjs, or nil when the user asked for it.
     var reason: String?
+    /// The same for the Engine on this phone.
+    var phoneFailure: PhoneFailure?
     /// The saved Engine's origin, in the app's own preferences.
     var saved: String? {
         get { UserDefaults.standard.string(forKey: "address") }
         set { UserDefaults.standard.set(newValue, forKey: "address") }
     }
+    /// Whether the Engine chosen last, which had answered, is the one on this phone. The address stays beside it.
+    var choseThisPhone: Bool {
+        get { UserDefaults.standard.bool(forKey: "phone") }
+        set {
+            UserDefaults.standard.set(newValue, forKey: "phone")
+            ruleRefused = false
+        }
+    }
+    /// Whether WebKit refused the rule that keeps the interface's frames from the core, which it may do each time: the next
+    /// launch waits for a tap then.
+    private var ruleRefused: Bool {
+        get { UserDefaults.standard.bool(forKey: "ruleRefused") }
+        set { UserDefaults.standard.set(newValue, forKey: "ruleRefused") }
+    }
 
-    /// Counts the connect screens shown, so that a check still running when the user asks for a new one opens nothing.
-    private(set) var connectScreens = 0
+    /// Counts what the person picked, a new connect screen included, so that an address that is still being checked then
+    /// opens nothing.
+    private(set) var picks = 0
 
     let connect = ConnectViewController()
     private(set) var engine: EngineViewController?
     /// The core's web view, while the core's page is open.
-    private var core: WKWebView?
+    private(set) var core: WKWebView?
+    /// The Engine on this phone (`phone`), while it runs, also behind the connect screen.
+    private var running: Any?
+    /// The connect screen's call that waits for the Engine on this phone, with the interface that loads behind the screen
+    /// meanwhile, and how often the core's page had started again when it began to.
+    private var starting: (done: (PhoneFailure?) -> Void, interface: EngineViewController, restarts: Int)?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -54,37 +84,161 @@ final class MainViewController: UIViewController {
         add(connect)
     }
 
-    /// Opens an Engine whose address the connect screen checked.
-    func openEngine(_ origin: String) {
-        saved = origin
-        closeEngine()
-        let engine = EngineViewController(origin: origin, main: self)
-        self.engine = engine
-        add(engine)
-        // Out of sight and out of VoiceOver's reach while the Engine shows.
-        connect.view.isHidden = true
-        setNeedsStatusBarAppearanceUpdate()
+    /// The person picked something: a start of the Engine on this phone goes on, and the connect screen no longer waits
+    /// for it.
+    @discardableResult
+    func pick() -> Int {
+        picks += 1
+        leaveStart(nil)
+        return picks
     }
 
-    /// Shows the connect screen with the reason it shows, or nil when the user asked for it (Change server).
-    func showConnectScreen(reason: String?) {
-        Trace.note("The connect screen shows: \(reason ?? "asked for")")
-        self.reason = reason
-        autoConnect = false
-        connectScreens += 1
+    /// Opens an Engine whose address the connect screen checked. The one on this phone writes its saves and stops.
+    func openEngine(_ origin: String) {
+        saved = origin
+        choseThisPhone = false
         closeEngine()
-        connect.view.isHidden = false
-        // A new connect screen asks HostPlugin.state what to show.
-        connect.loadWebView()
-        setNeedsStatusBarAppearanceUpdate()
+        stopPhone()
+        let engine = EngineViewController(origin: origin, main: self)
+        add(engine)
+        show(engine)
+    }
+
+    // MARK: The Engine on this phone
+
+    @available(iOS 17.4, *)
+    private var phone: LocalEngine? {
+        get { running as? LocalEngine }
+        set { running = newValue }
+    }
+
+    /// Starts the Engine on this phone, and shows its interface in place of the connect screen once it is ready. `done`
+    /// hears nil then, or why it did not start. One that still runs from before (Change server leaves it running) is used
+    /// again. A second call while the first waits is the person's Try again after a long wait, and starts it anew.
+    ///
+    /// In a release build this is the one way to the core, and HostPlugin.startOnPhone is all that calls it.
+    @available(iOS 17.4, *)
+    func startOnPhone(_ done: @escaping (PhoneFailure?) -> Void) {
+        let anew = starting != nil
+        pick()
+        if anew { stopPhone() }
+        if phone == nil {
+            guard let files = EngineFiles.app,
+                  let made = LocalEngine(files: files, plugins: [DeviceFilesPlugin.app, HostHttpPlugin.app], note: Trace.note)
+            else { return done(PhoneFailure(code: "start_failed", detail: "The app does not hold the whole Engine")) }
+            start(made)
+        }
+        guard let phone else { return }
+        // On Android the interface would wait: there the two pages share a thread.
+        let interface = EngineViewController(phone: phone, main: self)
+        starting = (done, interface, phone.restarts)
+        add(interface, below: connect.view)
+        interface.view.accessibilityElementsHidden = true
+    }
+
+    /// Loads the core's page below everything else, and hears how that goes.
+    @available(iOS 17.4, *)
+    private func start(_ phone: LocalEngine) {
+        self.phone = phone
+        phone.onState = { [weak self, weak phone] state, reason in
+            guard let self, let phone, phone === self.phone else { return }
+            if state == "ready" { openOnPhone() } else { phoneStopped(PhoneFailure(code: "stopped", detail: reason)) }
+        }
+        phone.onGuarded = { [weak self] in self?.openOnPhone() }
+        phone.onStopped = { [weak self, weak phone] reason in
+            guard let self, let phone, phone === self.phone else { return }
+            if reason == "load_failed" { ruleRefused = true }
+            phoneStopped(PhoneFailure(code: reason == "crashed" ? reason : "stopped"))
+        }
+        holdCore(phone.coreView)
+        phone.start()
+    }
+
+    /// The core is ready, or the interface's frames are kept from it: shows the interface once both are so, when the connect
+    /// screen still waits for it. The choice is saved only then: a rule that WebKit refuses stops the Engine (onStopped).
+    @available(iOS 17.4, *)
+    private func openOnPhone() {
+        guard let phone, phone.state.name == "ready", phone.isGuarded, let (done, interface, restarts) = starting else { return }
+        starting = nil
+        // What the interface had asked of a page of the core that ended meanwhile has failed.
+        if restarts != phone.restarts { interface.load() }
+        choseThisPhone = true
+        // The address field may have the keyboard, which would stay over the interface.
+        view.endEditing(true)
+        interface.view.accessibilityElementsHidden = false
+        show(interface)
+        done(nil)
+    }
+
+    /// The core cannot start, or go on. The connect screen says so: the one that waits for it, or a new one in the place
+    /// of the interface.
+    @available(iOS 17.4, *)
+    private func phoneStopped(_ failure: PhoneFailure) {
+        Trace.note("The Engine on this phone stopped: \(failure.code)")
+        let shows = engine?.isOnThisPhone == true
+        stopPhone()
+        let code = starting != nil && failure.code == "stopped" ? "start_failed" : failure.code
+        leaveStart(PhoneFailure(code: Self.orFull(code), detail: failure.detail))
+        if shows { showConnectScreen(reason: failure.code, detail: failure.detail) }
+    }
+
+    /// The connect screen no longer waits for the Engine on this phone, and hears why when that did not start.
+    private func leaveStart(_ failure: PhoneFailure?) {
+        guard let (done, interface, _) = starting else { return }
+        starting = nil
+        remove(interface)
+        done(failure)
+    }
+
+    /// The code to tell the person, when the storage had no room for what the core wrote last.
+    private static func orFull(_ code: String) -> String {
+        code != "crashed" && DeviceFilesPlugin.app.isFull ? "storage_full" : code
+    }
+
+    /// The Engine on this phone, if it runs, writes its saves and stops.
+    func stopPhone() {
+        guard #available(iOS 17.4, *), let phone else { return }
+        self.phone = nil
+        // In the window until its last changes are written, also when this phone's Engine opens again meanwhile.
+        core = nil
+        phone.close { phone.coreView.removeFromSuperview() }
+    }
+
+    #if DEBUG
+    /// For the checks' driver: starts an Engine on this phone that it made, and shows the interface at once. What the
+    /// person chose last stays as it is.
+    @available(iOS 17.4, *)
+    func openThisPhone(_ phone: LocalEngine) {
+        pick()
+        closeEngine()
+        stopPhone()
+        view.endEditing(true)
+        start(phone)
+        let interface = EngineViewController(phone: phone, main: self)
+        add(interface)
+        show(interface)
+    }
+    #endif
+
+    /// The app is in the background, where iOS stops it seconds later: the core on this phone writes its last changes.
+    func enteredBackground() {
+        guard #available(iOS 17.4, *), let phone else { return }
+        var task = UIBackgroundTaskIdentifier.invalid
+        let end = {
+            UIApplication.shared.endBackgroundTask(task)
+            task = .invalid
+        }
+        task = UIApplication.shared.beginBackgroundTask(expirationHandler: end)
+        phone.flush { error in
+            if let error { Trace.note("The core could not write its last changes: \(error)") }
+            end()
+        }
     }
 
     /// Puts the core's page in the window, below the interface, in the place of one before it. WebKit freezes the timers
     /// of a page that is in no window. Nobody sees it, touches it or hears it from VoiceOver.
-    @available(iOS 17.4, *)
-    func holdCore(_ page: CorePage) {
-        core?.removeFromSuperview()
-        let core = page.webView
+    func holdCore(_ core: WKWebView) {
+        self.core?.removeFromSuperview()
         core.frame = view.bounds
         core.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         core.isUserInteractionEnabled = false
@@ -95,21 +249,55 @@ final class MainViewController: UIViewController {
         self.core = core
     }
 
-    private func add(_ child: UIViewController) {
+    // MARK: What shows
+
+    /// Shows the connect screen with the reason it shows, or nil when the user asked for it (Change server), which leaves
+    /// the Engine on this phone running. While that one shows, any reason is that it stopped, and `detail` is what it
+    /// said.
+    func showConnectScreen(reason: String?, detail: String? = nil) {
+        Trace.note("The connect screen shows: \(reason ?? "asked for")")
+        let onPhone = starting != nil || engine?.isOnThisPhone == true
+        self.reason = onPhone ? nil : reason
+        phoneFailure = nil
+        if onPhone, let reason {
+            phoneFailure = PhoneFailure(code: Self.orFull(reason == "crashed" ? reason : "stopped"), detail: detail)
+        }
+        opensLast = false
+        pick()
+        closeEngine()
+        // iOS ends a page when memory runs short: the core gives its own back until the person tries again.
+        if reason == "crashed" { stopPhone() }
+        connect.view.isHidden = false
+        // A new connect screen asks HostPlugin.state what to show.
+        connect.loadWebView()
+        setNeedsStatusBarAppearanceUpdate()
+    }
+
+    private func show(_ engine: EngineViewController) {
+        self.engine = engine
+        // Out of sight and out of VoiceOver's reach while the Engine shows.
+        connect.view.isHidden = true
+        setNeedsStatusBarAppearanceUpdate()
+    }
+
+    private func add(_ child: UIViewController, below other: UIView? = nil) {
         addChild(child)
         child.view.frame = view.bounds
         child.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        view.addSubview(child.view)
+        if let other { view.insertSubview(child.view, belowSubview: other) } else { view.addSubview(child.view) }
         child.didMove(toParent: self)
     }
 
-    private func closeEngine() {
-        guard let engine else { return }
+    private func remove(_ engine: EngineViewController) {
         engine.close()
         engine.willMove(toParent: nil)
         engine.view.removeFromSuperview()
         engine.removeFromParent()
-        self.engine = nil
+    }
+
+    private func closeEngine() {
+        if let engine { remove(engine) }
+        engine = nil
     }
 
     override var childForStatusBarStyle: UIViewController? { engine ?? connect }

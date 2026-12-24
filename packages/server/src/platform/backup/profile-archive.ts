@@ -19,6 +19,8 @@ import { resolveInside } from "../../utils/security.js";
 import { logger } from "../../lib/logger.js";
 import { crc32Buffer, finishCrc32, updateCrc32State } from "../../utils/crc32.js";
 import { ProfileImportAssetValidationError } from "../../services/import/profile-import-assets.js";
+import { isTemporaryFile } from "../atomic-write.js";
+import { isMessageIndexCacheFile } from "../message-index-cache.js";
 import type { ProfileImportAssetStream } from "../profile-import-staging.js";
 import { ProfileImportRequestError } from "../../services/import/profile-import-errors.js";
 import { getCapabilityService } from "../../services/capability-packages/capability-service-registry.service.js";
@@ -160,7 +162,7 @@ async function collectProfileAssetFiles(
           stack.push(full);
           continue;
         }
-        if (!entry.isFile()) continue;
+        if (!entry.isFile() || isTemporaryFile(entry.name)) continue;
         const relPath = [dirName, relative(src, full)].filter(Boolean).join("/").split(/[\\/]/g).join("/");
         const safePath = normalizeProfileAssetPath(relPath);
         if (!safePath) continue;
@@ -402,18 +404,19 @@ async function buildProfileArchiveSources(
     );
   }
 
-  return [
+  const sources: StoredZipEntrySource[] = [
     { entryName: profileArchiveEntryPath(basePath, "marinara-profile.json"), data: manifest },
     ...tableSources,
     ...assetSources,
-  ] satisfies StoredZipEntrySource[];
+  ];
+  return { sources, files };
 }
 
 export async function writeNativeProfileZip(db: DB, outputPath: string, skipFailedAssets = false) {
   const workingDir = await mkdtemp(join(tmpdir(), "marinara-profile-tables-"));
   try {
     // Same row/asset consistency requirement as the JSON snapshot above.
-    const sources = await withOptionalNoodleAutoPostPaused(() =>
+    const { sources } = await withOptionalNoodleAutoPostPaused(() =>
       buildProfileArchiveSources(db, "", workingDir, true, skipFailedAssets),
     );
     await writeStoredZipArchive(outputPath, sources, {
@@ -896,7 +899,12 @@ export async function copyPersistedEncryptionKey(dataDir: string, backupDir: str
 async function collectDirectoryZipSources(
   sourceDir: string,
   entryRoot: string,
-  options: { skipUnreadableFiles?: boolean; onSkippedEntry?: (entryName: string) => void } = {},
+  options: {
+    skipUnreadableFiles?: boolean;
+    onSkippedEntry?: (entryName: string) => void;
+    /** Files directly in `sourceDir` that do not belong in the archive, by name. */
+    leaveOut?: (name: string) => boolean;
+  } = {},
 ) {
   const sources: StoredZipEntrySource[] = [];
   if (!existsSync(sourceDir)) return sources;
@@ -922,7 +930,8 @@ async function collectDirectoryZipSources(
         stack.push(fullPath);
         continue;
       }
-      if (!entry.isFile()) continue;
+      if (!entry.isFile() || isTemporaryFile(entry.name)) continue;
+      if (current === sourceDir && options.leaveOut?.(entry.name)) continue;
       const relativePath = relative(sourceDir, fullPath).split(/[\\/]/g).join("/");
       let fileStat: Awaited<ReturnType<typeof stat>>;
       try {
@@ -971,13 +980,14 @@ export async function writeFullBackupArchive(
       ...(await collectDirectoryZipSources(sourceDir, `${backupName}/${dirName}`, {
         skipUnreadableFiles: true,
         onSkippedEntry: (entryName) => omittedEntries.add(entryName),
+        leaveOut: dirName === DATA_FOLDERS.storage ? isMessageIndexCacheFile : undefined,
       })),
     );
   }
 
   // Capture the manifest after filesystem source sizes so a later change makes
   // the writer omit that source instead of creating a manifest-size mismatch.
-  const sources = await withOptionalNoodleAutoPostPaused(() =>
+  const { sources, files } = await withOptionalNoodleAutoPostPaused(() =>
     buildProfileArchiveSources(db, backupName, workingDir, false, true, (path) =>
       omittedEntries.add(profileArchiveEntryPath(backupName, path)),
     ),
@@ -1031,5 +1041,11 @@ export async function writeFullBackupArchive(
     fullBackup: true,
     onOmittedEntry: (entryName) => omittedEntries.add(entryName),
   });
-  return { omittedEntries: [...omittedEntries] };
+  // A profile file can be restored from this archive when its manifest names it and its raw file was written.
+  const rawFiles = new Set(filesystemSources.map((source) => source.entryName));
+  const profileFiles = files.flatMap(({ path }) => {
+    const entryName = profileArchiveEntryPath(backupName, path);
+    return rawFiles.has(entryName) && !omittedEntries.has(entryName) ? [path] : [];
+  });
+  return { omittedEntries: [...omittedEntries], profileFiles };
 }

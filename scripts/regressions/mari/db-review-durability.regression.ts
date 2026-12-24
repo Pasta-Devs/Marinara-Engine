@@ -51,16 +51,16 @@ function cardView(output: unknown): Record<string, unknown> {
 const sidecarPath = (dir: string, id: string) => join(dir, "journal", "pending", `${id}.json`);
 
 async function withRenameFailure<T>(sourcePath: string, action: () => Promise<T>): Promise<T> {
-  const originalRenameSync = fs.renameSync;
+  const originalRename = fs.promises.rename;
   let restored = false;
   const restore = () => {
     if (restored) return;
-    fs.renameSync = originalRenameSync;
+    fs.promises.rename = originalRename;
     syncBuiltinESMExports();
     restored = true;
   };
 
-  fs.renameSync = ((source, destination) => {
+  fs.promises.rename = (async (source, destination) => {
     if (source === sourcePath) {
       throw Object.assign(new Error(`EBUSY: resource busy or locked, rename '${sourcePath}'`), {
         code: "EBUSY",
@@ -68,8 +68,8 @@ async function withRenameFailure<T>(sourcePath: string, action: () => Promise<T>
         syscall: "rename",
       }) as NodeJS.ErrnoException;
     }
-    return originalRenameSync(source, destination);
-  }) as typeof fs.renameSync;
+    return originalRename(source, destination);
+  }) as typeof fs.promises.rename;
   syncBuiltinESMExports();
 
   try {
@@ -355,7 +355,7 @@ try {
 
       // A fresh service instance starts with an empty in-memory Map: the "restart".
       const restarted = new MariDbService(db);
-      const rehydrated = restarted.getPendingApprovals().find((approval) => approval.id === reviewId);
+      const rehydrated = (await restarted.getPendingApprovals()).find((approval) => approval.id === reviewId);
       assert.ok(rehydrated, "a persisted pending review is rehydrated after a restart");
       assert.equal(
         (await restarted.executeAction({ action: "character.get", id: "durable-character" })).ok,
@@ -371,7 +371,7 @@ try {
       );
       assert.ok(!existsSync(sidecarPath(dir, reviewId)), "resolving a review removes its sidecar");
       assert.equal(
-        restarted.getPendingApprovals().some((approval) => approval.id === reviewId),
+        (await restarted.getPendingApprovals()).some((approval) => approval.id === reviewId),
         false,
         "a resolved review leaves the pending list",
       );
@@ -398,7 +398,7 @@ try {
 
       const restarted = new MariDbService(db);
       assert.ok(
-        restarted.getPendingApprovals().find((approval) => approval.id === reviewId),
+        (await restarted.getPendingApprovals()).find((approval) => approval.id === reviewId),
         "the review rehydrates after a restart",
       );
       await restarted.keepAppliedReview(reviewId);
@@ -447,7 +447,7 @@ try {
       );
       const mari = new MariDbService(db);
       assert.equal(
-        mari.getPendingApprovals().some((approval) => approval.id === staleId),
+        (await mari.getPendingApprovals()).some((approval) => approval.id === staleId),
         false,
         "an expired persisted review is not rehydrated",
       );
@@ -478,12 +478,12 @@ try {
         lastReviewId = created.approval?.id ?? "";
       }
       assert.equal(
-        mari.getPendingApprovals().length,
+        (await mari.getPendingApprovals()).length,
         PENDING_REVIEW_LIMIT,
         "the in-memory pending set never exceeds the retention cap",
       );
       // The cap must drop the OLDEST review (insertion order), never the one just created.
-      const cappedPending = mari.getPendingApprovals();
+      const cappedPending = await mari.getPendingApprovals();
       assert.equal(
         cappedPending.some((approval) => approval.id === firstReviewId),
         false,
@@ -517,12 +517,12 @@ try {
         "retention cleanup cannot report an applied mutation as failed",
       );
       assert.equal(
-        mari.getPendingApprovals().length,
+        (await mari.getPendingApprovals()).length,
         PENDING_REVIEW_LIMIT + 1,
         "a locked oldest sidecar is retained temporarily instead of losing its undo",
       );
       assert.ok(
-        mari.getPendingApprovals().some((approval) => approval.id === oldestRetained.id),
+        (await mari.getPendingApprovals()).some((approval) => approval.id === oldestRetained.id),
         "the selected oldest review stays pending when its retirement fails",
       );
       assert.ok(existsSync(oldestRetainedPath), "the selected oldest sidecar remains on disk when retirement fails");
@@ -565,7 +565,7 @@ try {
 
       const restarted = new MariDbService(db);
       assert.ok(
-        restarted.getPendingApprovals().find((approval) => approval.id === reviewId),
+        (await restarted.getPendingApprovals()).find((approval) => approval.id === reviewId),
         "the update's review rehydrates after a restart",
       );
       await restarted.restoreAppliedReview(reviewId);
@@ -621,7 +621,7 @@ try {
         "utf8",
       );
       const mari = new MariDbService(db);
-      const pending = mari.getPendingApprovals();
+      const pending = await mari.getPendingApprovals();
       assert.equal(
         pending.some((approval) => approval.id === "../../escape"),
         false,
@@ -699,7 +699,7 @@ try {
         "the newer write is left untouched (the stale Restore did not clobber it)",
       );
       assert.ok(
-        mari.getPendingApprovals().some((approval) => approval.id === staleReviewId),
+        (await mari.getPendingApprovals()).some((approval) => approval.id === staleReviewId),
         "a refused (state_changed) Restore leaves its pending review in place for a fresh review",
       );
       assert.ok(existsSync(sidecarPath(dir, staleReviewId)), "a refused Restore keeps the pending sidecar on disk");
@@ -730,11 +730,11 @@ try {
         );
       });
       assert.ok(
-        mari.getPendingApprovals().some((approval) => approval.id === reviewId),
+        (await mari.getPendingApprovals()).some((approval) => approval.id === reviewId),
         "failed Keep stays pending",
       );
       assert.ok(
-        new MariDbService(db).getPendingApprovals().some((approval) => approval.id === reviewId),
+        (await new MariDbService(db).getPendingApprovals()).some((approval) => approval.id === reviewId),
         "failed Keep survives restart",
       );
     } finally {
@@ -763,7 +763,7 @@ try {
       });
       const reviewId = created.approval?.id;
       assert.ok(reviewId);
-      const approval = mari.getPendingApprovals().find((candidate) => candidate.id === reviewId);
+      const approval = (await mari.getPendingApprovals()).find((candidate) => candidate.id === reviewId);
       const index =
         approval?.diffPreview.findIndex(
           (change) => change.table === "lorebook_entries" && change.after?.name === "Reject",
@@ -791,7 +791,7 @@ try {
       syncBuiltinESMExports();
       assert.ok(!existsSync(sidecarPath(dir, reviewId)), "obsolete sidecar is not hydratable");
       assert.ok(
-        !new MariDbService(db).getPendingApprovals().some((candidate) => candidate.id === reviewId),
+        !(await new MariDbService(db).getPendingApprovals()).some((candidate) => candidate.id === reviewId),
         "obsolete review stays gone after restart",
       );
     } finally {

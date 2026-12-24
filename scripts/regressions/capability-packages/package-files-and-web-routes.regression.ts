@@ -16,13 +16,21 @@ import {
 import fsPromises from "node:fs/promises";
 import { createRequire, registerHooks, syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { mock } from "node:test";
+import type { PluginBuild } from "esbuild";
+import { buildPackagePhoneServer } from "../../build-package-phone-server.mjs";
 import { runNamedCases } from "../fixtures/named-cases.js";
+import {
+  installedPackageFiles,
+  PHONE_PACKAGE_ID,
+  PHONE_SERVER_FILE,
+  type TestPackage,
+} from "../fixtures/phone-package.js";
 
 // #10605: a package's server half keeps its files through api.files and answers routes on standard Request and
 // Response, instead of reaching for node:fs on DATA_DIR and Fastify.
-// regression-layout: source-path the phone case swaps one module's URL for its web version's, as the phone build does.
+// regression-layout: source-path the phone case swaps one module's URL for its web version's, as the phone build does, and lists the stand-ins.
 process.env.ADMIN_SECRET = "package-web-route-secret";
 process.env.MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK = "true";
 const scratch = mkdtempSync(join(tmpdir(), "marinara-package-files-"));
@@ -41,6 +49,8 @@ const { acceptAnyBodyOnWebRoutes, registerCapabilityPrivilegedRoutes, registerCa
   await import("../../../packages/server/src/services/capability-packages/capability-route-registration.service.js");
 const { capabilityModuleRuntime } =
   await import("../../../packages/server/src/services/capability-packages/capability-module-runtime.service.js");
+const { capabilityPackageManager } =
+  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 const requireFromServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireFromServer("fastify") as typeof import("fastify").default;
 
@@ -71,57 +81,21 @@ function filesFor(dataDir: string, pkg: Installed, others: Installed[] = []) {
   return createCapabilityPackageFiles(pkg, dataDir, async () => [pkg, ...others]);
 }
 
-/** Installs a package whose server entry is `source` in the Engine's data folder, the only installed package. */
-function installRuntimePackage(id: string, source: string, description: string) {
-  const manifest = {
-    schemaVersion: 1,
-    id,
-    name: id,
-    version: "1.0.0",
-    description,
-    engine: { min: "2.3.0", maxExclusive: "3.0.0" },
-    kind: ["agent"],
-    entrypoints: { server: "server.mjs" },
-    permissions: ["routes"],
-    restartRequired: false,
-    files: [
-      {
-        path: "server.mjs",
-        bytes: Buffer.byteLength(source),
-        sha256: createHash("sha256").update(source).digest("hex"),
-      },
-    ],
-  };
+/** Installs `packages` in the Engine's data folder, which then has no others. */
+function installPackages(packages: TestPackage[]) {
   const engineDir = join(scratch, "engine");
-  const version = join(engineDir, "capability-packages", "versions", id, "1.0.0");
-  mkdirSync(version, { recursive: true });
-  writeFileSync(join(version, "server.mjs"), source);
-  writeFileSync(join(version, "manifest.json"), JSON.stringify(manifest));
-  writeFileSync(
-    join(engineDir, "capability-packages", "installed.json"),
-    JSON.stringify({
-      schemaVersion: 1,
-      packages: [
-        {
-          id,
-          version: "1.0.0",
-          manifest,
-          installedAt: new Date().toISOString(),
-          status: "active",
-          readiness: "ready",
-          error: null,
-          legacy: false,
-        },
-      ],
-    }),
-  );
+  rmSync(join(engineDir, "capability-packages"), { recursive: true, force: true });
+  for (const [path, bytes] of installedPackageFiles(packages)) {
+    mkdirSync(dirname(join(engineDir, path)), { recursive: true });
+    writeFileSync(join(engineDir, path), bytes);
+  }
 }
 
 const text = (bytes: Uint8Array | null) => (bytes ? new TextDecoder().decode(bytes) : null);
 // Folder links work without admin rights on Windows as junctions; elsewhere the type is ignored.
 const linkFolder = (target: string, path: string) => symlinkSync(target, path, "junction");
 /** Runs `run` while the node:fs/promises function `name` is replaced, as the store's own imports see it. */
-async function withFsReplaced<Name extends "open" | "readdir" | "utimes">(
+async function withFsReplaced<Name extends "open" | "readdir" | "rename" | "rm" | "utimes">(
   name: Name,
   replacement: (original: (typeof fsPromises)[Name], ...args: unknown[]) => unknown,
   run: () => Promise<void>,
@@ -138,6 +112,120 @@ async function withFsReplaced<Name extends "open" | "readdir" | "utimes">(
     syncBuiltinESMExports();
   }
 }
+
+const registry = join(scratch, "engine", "capability-packages", "installed.json");
+const versionsFolder = join(dirname(registry), "versions");
+type RegistryRecord = {
+  id: string;
+  version: string;
+  manifest: Record<string, unknown>;
+  readiness?: string;
+  readinessError?: string;
+};
+const readRegistryFile = () => JSON.parse(readFileSync(registry, "utf8")).packages as RegistryRecord[];
+/** Each package in installed.json as "id version readiness", by id. */
+const listed = () =>
+  readRegistryFile()
+    .map(({ id, version, readiness }) => `${id} ${version} ${readiness}`)
+    .sort();
+
+const rewriteRecord = (id: string, change: (record: RegistryRecord) => RegistryRecord) => {
+  const packages = readRegistryFile().map((record) => (record.id === id ? change(record) : record));
+  writeFileSync(registry, JSON.stringify({ schemaVersion: 1, packages }));
+};
+
+const saveReadiness = (id: string, readiness: "registered" | "ready") => {
+  capabilityPackageManager.markRuntimeReadiness(id, readiness);
+  return capabilityPackageManager.saveRuntimeStates();
+};
+
+/** Starts the installed packages as the Engine's start does, then stops them. */
+const startAndStop = async () => {
+  const app = Fastify();
+  try {
+    await capabilityModuleRuntime.start(app);
+  } finally {
+    await capabilityModuleRuntime.stop();
+    await app.close();
+  }
+};
+
+/** Installs a small Experience file, the install that needs no catalog. */
+function installWorld(id: string, version = "1.0.0") {
+  const data = Buffer.from(JSON.stringify({ id, version }));
+  const manifest = {
+    schemaVersion: 2,
+    id,
+    name: id,
+    version,
+    description: "Made for the installed.json tests.",
+    capabilityApi: { major: 1, minor: 373 },
+    builtAgainst: { engineVersion: "2.4.6", engineCommit: "0".repeat(40) },
+    engine: { min: "2.3.0", maxExclusive: "4.0.0" },
+    kind: ["experience"],
+    entrypoints: {},
+    contributions: { slots: ["game-surface"], gameSurface: { setup: {} }, assets: { paths: ["world.json"] } },
+    files: [{ path: "world.json", bytes: data.byteLength, sha256: createHash("sha256").update(data).digest("hex") }],
+    permissions: [],
+  };
+  const file = {
+    format: "marinara-experience",
+    version: 1,
+    manifest,
+    files: { "world.json": data.toString("base64") },
+  };
+  return capabilityPackageManager.installExperienceFile(
+    (async function* () {
+      yield new TextEncoder().encode(JSON.stringify(file));
+    })(),
+  );
+}
+
+/**
+ * Runs `first` until it renames onto (or removes) `at`, then `second` as far as it gets, and only then lets `first` go
+ * on, or fails that step with `refusal`. Without turns `second` ends inside that gap. With them it waits for `first`,
+ * so the gap closes after a number of file reads; how many does not change what the two leave behind.
+ */
+async function meeting(
+  first: () => Promise<unknown>,
+  second: () => Promise<unknown>,
+  { step = "rename", at = registry, refusal }: { step?: "rename" | "rm"; at?: string; refusal?: Error } = {},
+) {
+  let arrive!: () => void;
+  let goOn!: () => void;
+  const arrived = new Promise<void>((resolve) => (arrive = resolve));
+  const gap = new Promise<void>((resolve) => (goOn = resolve));
+  let held = false;
+  let results: PromiseSettledResult<unknown>[] = [];
+  await withFsReplaced(
+    step,
+    async (original, ...args) => {
+      if (!held && args[step === "rename" ? 1 : 0] === at) {
+        held = true;
+        arrive();
+        await gap;
+        if (refusal) throw refusal;
+      }
+      return (original as (...args: unknown[]) => unknown)(...args);
+    },
+    async () => {
+      const one = first();
+      await Promise.race([arrived, one]);
+      assert.ok(held, "the first change reached the step it is held at");
+      const two = second();
+      let ended = false;
+      const end = () => void (ended = true);
+      two.then(end, end);
+      for (let reads = 0; reads < 1_000 && !ended; reads += 1) await fsPromises.readFile(registry);
+      goOn();
+      results = await Promise.allSettled([one, two]);
+    },
+  );
+  const failures = results.flatMap((result) => (result.status === "rejected" ? [result.reason] : []));
+  assert.deepEqual(failures, refusal ? [refusal] : []);
+}
+
+const quiet = "export const activate = () => {};";
 
 try {
   await runNamedCases([
@@ -1227,7 +1315,7 @@ try {
   });
 }
 `;
-        installRuntimePackage(id, source, "Retained activation context proof");
+        installPackages([{ id, server: source, phoneServer: null }]);
         const app = Fastify();
         try {
           await capabilityModuleRuntime.activatePackage(app, id);
@@ -1272,40 +1360,458 @@ try {
       },
     },
     {
-      name: "on a phone a package's server code never runs, so no web route is made and no Request reaches it",
+      name: "a start writes installed.json once for all it changed, at once for a failure, and never when nothing changed",
       async run() {
-        // toWebRequest gives a web route its Request with duplex: "half", which no web view lists (#11270). The phone
-        // build swaps platform/capability-runtime-snapshots.ts for its web version, which refuses (#11319); a second copy
-        // of the package runtime is loaded here with that swap, beside the computer's.
+        const states = (packages: { id: string; status: string; readiness?: string }[]) =>
+          packages.map(({ id, status, readiness }) => `${id} ${status} ${readiness}`);
+        // What the last package of a start finds in the file, and what the Engine answers it.
+        const found: { file: string[]; engine: string[] }[] = [];
+        const look = async () => {
+          const file = states(JSON.parse(readFileSync(registry, "utf8")).packages);
+          found.push({ file, engine: states(await capabilityPackageManager.installed()) });
+        };
+        Object.assign(globalThis, { __lookAtRegistry: look });
+        const install = (second: string) =>
+          installPackages([
+            { id: "first", server: "export const activate = () => {};", phoneServer: null },
+            { id: "second", server: second, phoneServer: null },
+            { id: "third", server: "export const activate = () => globalThis.__lookAtRegistry();", phoneServer: null },
+          ]);
+        /** Starts the packages as the Engine's start does, and answers how often that wrote installed.json. */
+        const writesOfStart = async () => {
+          let writes = 0;
+          const app = Fastify();
+          try {
+            await withFsReplaced(
+              "rename",
+              (rename, from, to) => {
+                if (to === registry) writes += 1;
+                return rename(from as string, to as string);
+              },
+              () => capabilityModuleRuntime.start(app),
+            );
+          } finally {
+            await capabilityModuleRuntime.stop();
+            await app.close();
+          }
+          return writes;
+        };
+
+        install("export const activate = () => {};");
+        assert.equal(await writesOfStart(), 1, "three packages that never ran are ready");
+        const ready = readFileSync(registry, "utf8");
+        const allReady = ["first active ready", "second active ready", "third active ready"];
+        assert.deepEqual(states(JSON.parse(ready).packages), allReady);
+        assert.equal(await writesOfStart(), 0, "they are ready again");
+        assert.equal(readFileSync(registry, "utf8"), ready);
+
+        install('export const activate = () => { throw new Error("no luck"); };');
+        found.length = 0;
+        assert.equal(await writesOfStart(), 2, "the failure, then what else changed");
+        const onTheWay = ["first active ready", "second error error", "third active pending"];
+        assert.deepEqual(found, [{ file: onTheWay, engine: onTheWay }], "a crash now would not lose the failure");
+        const { packages } = JSON.parse(readFileSync(registry, "utf8"));
+        assert.deepEqual(states(packages), ["first active ready", "second error error", "third active ready"]);
+        assert.deepEqual([packages[1].error, packages[1].readinessError], ["no luck", "no luck"]);
+        assert.equal(await writesOfStart(), 0, "the failed package is not started again");
+      },
+    },
+    {
+      name: "a package whose state cannot be written after it started alone does not keep running",
+      async run() {
+        const id = "unsaved";
+        installPackages([{ id, server: "export const activate = () => {};", phoneServer: null }]);
+        const before = readFileSync(registry, "utf8");
+        const app = Fastify();
+        const running = () => capabilityModuleRuntime.runtimeState().live.includes(id);
+        const refusal = Object.assign(new Error("no space left"), { code: "ENOSPC" });
+        const start = () => capabilityModuleRuntime.activatePackage(app, id);
+        try {
+          await withFsReplaced(
+            "rename",
+            (rename, from, to) => {
+              if (to === registry) throw refusal;
+              return rename(from as string, to as string);
+            },
+            () => assert.rejects(start(), refusal),
+          );
+          assert.equal(running(), false);
+          assert.equal(readFileSync(registry, "utf8"), before);
+          assert.equal((await capabilityPackageManager.installed())[0]!.readiness, "pending", "as the file says");
+          await meeting(start, start, { refusal });
+          assert.equal(running(), true, "a second start of it, made meanwhile, keeps running");
+        } finally {
+          await capabilityModuleRuntime.stop();
+          await app.close();
+        }
+      },
+    },
+    {
+      name: "two installs at once are both in installed.json",
+      async run() {
+        installPackages([]);
+        await meeting(
+          () => installWorld("vale"),
+          () => installWorld("moor"),
+        );
+        assert.deepEqual(listed(), ["moor 1.0.0 ready", "vale 1.0.0 ready"]);
+      },
+    },
+    {
+      name: "a change to installed.json that cannot be written does not stop the next one",
+      async run() {
+        installPackages([]);
+        await installWorld("vale");
+        const refusal = Object.assign(new Error("no space left"), { code: "ENOSPC" });
+        await meeting(
+          () => installWorld("vale", "2.0.0"),
+          () => installWorld("moor"),
+          { refusal },
+        );
+        assert.deepEqual(listed(), ["moor 1.0.0 ready", "vale 1.0.0 ready"]);
+      },
+    },
+    {
+      name: "an install while a start writes its packages' states keeps both",
+      async run() {
+        installPackages(["first", "second"].map((id) => ({ id, server: quiet, phoneServer: null })));
+        await meeting(startAndStop, () => installWorld("vale"));
+        assert.deepEqual(listed(), ["first 1.0.0 ready", "second 1.0.0 ready", "vale 1.0.0 ready"]);
+      },
+    },
+    {
+      name: "an install while a failed update goes back to its earlier version keeps both",
+      async run() {
+        installPackages([{ id: "updated", server: quiet, phoneServer: null }]);
+        // The update has none of its files, so it cannot start, and the first write of the start takes it back.
+        rewriteRecord("updated", (record) => ({
+          ...record,
+          version: "2.0.0",
+          manifest: { ...record.manifest, version: "2.0.0" },
+          previousVersion: "1.0.0",
+        }));
+        await meeting(startAndStop, () => installWorld("vale"));
+        assert.deepEqual(listed(), ["updated 1.0.0 ready", "vale 1.0.0 ready"]);
+      },
+    },
+    {
+      name: "a removal while the files check marks another package keeps both",
+      async run() {
+        installPackages(["broken", "unwanted"].map((id) => ({ id, server: quiet, phoneServer: null })));
+        rewriteRecord("broken", (record) => ({
+          ...record,
+          readiness: "ready",
+          manifest: {
+            ...record.manifest,
+            entrypoints: { agents: "agents.json" },
+            files: [{ path: "agents.json", bytes: 1, sha256: "0".repeat(64) }],
+          },
+        }));
+        await meeting(
+          () => capabilityPackageManager.agentDefinitions(),
+          () => capabilityPackageManager.uninstall("unwanted"),
+        );
+        assert.deepEqual(listed(), ["broken 1.0.0 error"]);
+        assert.match(readRegistryFile()[0]!.readinessError!, /Reinstall it/u);
+      },
+    },
+    {
+      name: "two saves of package states at once leave the newest, and one marked during a write waits for the next save",
+      async run() {
+        installPackages(["first", "second"].map((id) => ({ id, server: quiet, phoneServer: null })));
+        capabilityPackageManager.markRuntimeReadiness("second", "registered");
+        await meeting(
+          () => saveReadiness("first", "registered"),
+          () => saveReadiness("second", "ready"),
+        );
+        assert.deepEqual(listed(), ["first 1.0.0 registered", "second 1.0.0 ready"]);
+
+        await meeting(
+          () => saveReadiness("first", "ready"),
+          async () => capabilityPackageManager.markRuntimeReadiness("second", "registered"),
+        );
+        assert.deepEqual(listed(), ["first 1.0.0 ready", "second 1.0.0 ready"]);
+        const { readiness } = (await capabilityPackageManager.installed()).find(({ id }) => id === "second")!;
+        assert.equal(readiness, "registered", "the Engine answers it before it is saved");
+        await capabilityPackageManager.saveRuntimeStates();
+        assert.deepEqual(listed(), ["first 1.0.0 ready", "second 1.0.0 registered"]);
+      },
+    },
+    {
+      name: "a save of package states that cannot be written does not drop the state another save is about to write",
+      async run() {
+        installPackages(["first", "second"].map((id) => ({ id, server: quiet, phoneServer: null })));
+        const refusal = Object.assign(new Error("no space left"), { code: "ENOSPC" });
+        let refused = false;
+        // Both saves wait for the install, so the second package is marked before the first save writes.
+        await meeting(
+          () => installWorld("vale"),
+          () =>
+            withFsReplaced(
+              "rename",
+              (rename, from, to) => {
+                if (to !== registry || refused) return rename(from as string, to as string);
+                refused = true;
+                throw refusal;
+              },
+              async () => {
+                const first = assert.rejects(saveReadiness("first", "ready"), refusal);
+                await Promise.all([first, saveReadiness("second", "ready")]);
+              },
+            ),
+        );
+        assert.deepEqual(listed(), ["first 1.0.0 pending", "second 1.0.0 ready", "vale 1.0.0 ready"]);
+      },
+    },
+    {
+      name: "a cleanup of old versions while an update is installed leaves the update its files",
+      async run() {
+        installPackages([]);
+        await installWorld("vale");
+        await meeting(
+          () => installWorld("vale", "2.0.0"),
+          () => capabilityPackageManager.pruneVersions(),
+        );
+        assert.deepEqual(listed(), ["vale 2.0.0 ready"]);
+        assert.deepEqual(readdirSync(join(versionsFolder, "vale")).sort(), ["1.0.0", "2.0.0"]);
+      },
+    },
+    {
+      name: "an install of a package while it is being removed leaves the install its files",
+      async run() {
+        installPackages([]);
+        await installWorld("vale");
+        const folder = join(versionsFolder, "vale");
+        await meeting(
+          () => capabilityPackageManager.uninstall("vale"),
+          () => installWorld("vale", "2.0.0"),
+          { step: "rm", at: folder },
+        );
+        assert.deepEqual(listed(), ["vale 2.0.0 ready"]);
+        assert.deepEqual(existsSync(folder) && readdirSync(folder), ["2.0.0"]);
+      },
+    },
+    {
+      name: "a removal names the agents of the version it removed, when that one changed while it waited",
+      async run() {
+        installPackages([{ id: "updated", server: quiet, phoneServer: null }]);
+        const folder = join(versionsFolder, "updated");
+        for (const version of ["1.0.0", "2.0.0"]) {
+          const agent = {
+            id: `agent-of-${version[0]}`,
+            name: "Agent",
+            description: "",
+            phase: "parallel",
+            enabledByDefault: false,
+            category: "misc",
+            defaultPromptTemplate: "",
+          };
+          const agents = Buffer.from(JSON.stringify([agent]));
+          const sha256 = createHash("sha256").update(agents).digest("hex");
+          rewriteRecord("updated", (record) => {
+            const manifest = {
+              ...record.manifest,
+              version,
+              entrypoints: { agents: "agents.json" },
+              files: [{ path: "agents.json", bytes: agents.byteLength, sha256 }],
+            };
+            mkdirSync(join(folder, version), { recursive: true });
+            writeFileSync(join(folder, version, "agents.json"), agents);
+            writeFileSync(join(folder, version, "manifest.json"), JSON.stringify(manifest));
+            return { ...record, version, manifest, ...(version === "2.0.0" ? { previousVersion: "1.0.0" } : {}) };
+          });
+        }
+        let removed: Awaited<ReturnType<typeof capabilityPackageManager.uninstall>> = false;
+        await meeting(
+          () => capabilityPackageManager.rollbackRuntime("updated"),
+          async () => (removed = await capabilityPackageManager.uninstall("updated")),
+        );
+        assert.partialDeepStrictEqual(removed, { version: "1.0.0", agentIds: ["updated", "agent-of-1"] });
+        assert.deepEqual(listed(), []);
+        assert.equal(existsSync(folder), false);
+      },
+    },
+    {
+      name: "a manifest names a phone server only beside a server, from capability API 1.877 on",
+      run() {
+        const manifest = (minor: number, entrypoints: Record<string, string>, schemaVersion = 2) => {
+          const files = installedPackageFiles([{ phoneServer: "" }]);
+          const { packages } = JSON.parse(new TextDecoder().decode(files.get("capability-packages/installed.json")));
+          const [{ manifest }] = packages;
+          const { capabilityApi: _api, builtAgainst, ...rest } = manifest;
+          const version = schemaVersion === 2 ? { capabilityApi: { major: 1, minor }, builtAgainst } : {};
+          return capabilityPackageManifestSchema.safeParse({ ...rest, ...version, schemaVersion, entrypoints });
+        };
+        const both = { server: "server.mjs", phoneServer: PHONE_SERVER_FILE };
+        const accepted = manifest(877, both);
+        assert.ok(accepted.success, JSON.stringify(accepted.error?.issues));
+        assert.deepEqual(accepted.data.entrypoints, both);
+        assert.ok(manifest(0, { server: "server.mjs" }).success, "a server alone needs no newer version");
+        const refusals: [ReturnType<typeof manifest>, RegExp][] = [
+          [manifest(876, both), /requires schemaVersion 2 and capabilityApi 1\.877/u],
+          [manifest(877, both, 1), /requires schemaVersion 2 and capabilityApi 1\.877/u],
+          [manifest(877, { phoneServer: PHONE_SERVER_FILE }), /is a build of entrypoints\.server/u],
+        ];
+        for (const [refused, message] of refusals) {
+          assert.deepEqual(
+            refused.error?.issues.map(({ path }) => path.join(".")),
+            ["entrypoints.phoneServer"],
+          );
+          assert.match(refused.error!.issues[0]!.message, message);
+        }
+      },
+    },
+    {
+      name: "the phone server builder names everything a phone cannot run, each with the file that has it",
+      async run() {
+        const folder = join(scratch, "refused-package");
+        mkdirSync(folder);
+        const write = (name: string, lines: string[]) => writeFileSync(join(folder, name), lines.join("\n"));
+        write("entry.mjs", [
+          'import { connect } from "node:net";',
+          'import { cpus, tmpdir } from "node:os";',
+          'import * as util from "node:util";',
+          'import { open } from "./beside.mjs";',
+          'import "a-package-nobody-has";',
+          "export async function activate(context) {",
+          "  await import(context.name);",
+          "  return [connect, cpus, tmpdir, util.inspect, open];",
+          "}",
+        ]);
+        write("beside.mjs", [
+          'import dns from "dns";',
+          "export const settings = await Promise.resolve({});",
+          'export const open = async () => [dns, (await import("sharp")).default, import.meta.dirname];',
+        ]);
+        const refused = (await buildPackagePhoneServer({
+          entry: join(folder, "entry.mjs"),
+          absWorkingDir: folder,
+        }).catch((error: unknown) => error)) as Error & { problems: string[] };
+        assert.match(refused.message, /^A phone cannot run entry\.mjs:\n/u);
+        assert.deepEqual(refused.problems, [
+          "beside.mjs:2: top-level await, which a file loaded as one script cannot have",
+          "beside.mjs:3: import.meta, of which a phone has only import.meta.url",
+          'entry.mjs:5: Could not resolve "a-package-nobody-has"',
+          "entry.mjs:7: an import() of something the build cannot see, so it is not bundled",
+          "node:dns (imported by beside.mjs): no stand-in in platform-web/node/",
+          "node:net (imported by entry.mjs): no stand-in in platform-web/node/",
+          "node:os (imported by entry.mjs): its web version or stand-in lacks cpus",
+          "node:util (imported by entry.mjs): its web version or stand-in lacks inspect",
+          "sharp (imported by beside.mjs): a phone never loads this package",
+        ]);
+
+        // An entry's own build may drop a TypeScript import nothing uses and leave a package outside on purpose; only the second
+        // is missing on a phone.
+        write("kept.ts", [
+          'import { unused } from "./dropped.mjs";',
+          'import { z } from "zod";',
+          "export const activate = () => z;",
+        ]);
+        write("dropped.mjs", ["export const unused = 1;"]);
+        const dropped = {
+          name: "dropped",
+          setup: (build: PluginBuild) =>
+            build.onResolve({ filter: /dropped/ }, () => ({ path: join(folder, "dropped.mjs"), sideEffects: false })),
+        };
+        const kept = { entry: join(folder, "kept.ts"), absWorkingDir: folder, plugins: [dropped] };
+        assert.match((await buildPackagePhoneServer(kept)).text, /ZodError/u);
+        await assert.rejects(buildPackagePhoneServer({ ...kept, external: ["zod"] }), {
+          problems: ["zod (imported by kept.ts): left out of the file"],
+        });
+
+        // Options a package's own build may use, which cannot make a phone file, are refused too.
+        const waits = { ...kept, entry: join(folder, "beside.mjs") };
+        await assert.rejects(
+          buildPackagePhoneServer({ ...waits, supported: { "top-level-await": false } }),
+          /^Error: A phone cannot run beside\.mjs:\nbeside\.mjs:2: top-level await/u,
+        );
+        await assert.rejects(
+          buildPackagePhoneServer({ ...kept, outfile: join(folder, "out.js"), legalComments: "external" }),
+          /without an output path/u,
+        );
+      },
+    },
+    {
+      name: "a computer runs a package's own server and leaves its phone server out of the runtime copy",
+      async run() {
+        // Only a phone reads the phone file, so one that could not even be parsed changes nothing here.
+        installPackages([{ phoneServer: "not a script (" }]);
+        const app = Fastify();
+        try {
+          await capabilityModuleRuntime.activatePackage(app, PHONE_PACKAGE_ID);
+          await app.ready();
+          const facts = await app.inject({
+            url: `/api/${PHONE_PACKAGE_ID}/facts`,
+            headers: { "x-admin-secret": "package-web-route-secret" },
+          });
+          assert.equal(facts.statusCode, 200, facts.body);
+          const { beside, note } = facts.json();
+          assert.deepEqual(
+            beside.filter((name: string) => name !== "node_modules"),
+            ["manifest.json", "note.txt", "server.mjs"],
+          );
+          assert.equal(note.trim(), "Read beside the server.");
+        } finally {
+          await capabilityModuleRuntime.stop();
+          await app.close();
+        }
+      },
+    },
+    {
+      name: "on a phone a package runs its phone server file, and one without it, or whose file fails, stays off",
+      async run() {
+        // The phone build swaps platform/capability-runtime-snapshots.ts for its web version; a second copy of the
+        // package runtime is loaded here with that swap, beside the computer's. The Engine's own awaits are Node's here:
+        // e2e/web-core-bed/package-server.bed.ts runs the same on the whole phone build in a browser.
         const id = "echo-route";
-        const source = `export async function activate(context) {
+        const source = `import { AsyncLocalStorage } from "node:async_hooks";
+const caller = new AsyncLocalStorage();
+export async function activate(context) {
   globalThis.__echoRouteActivations = (globalThis.__echoRouteActivations ?? 0) + 1;
   await context.api.registerRoutes(
-    [{ method: "POST", path: "/echo", handler: async (request) => new Response(await request.arrayBuffer()) }],
+    [
+      {
+        method: "POST",
+        path: "/echo/:name",
+        handler: (request, { params }) =>
+          caller.run(params.name, async () => {
+            const bytes = await request.arrayBuffer();
+            await new Promise((resolve) => setTimeout(resolve, 5));
+            return new Response(new TextDecoder().decode(bytes) + " for " + caller.getStore());
+          }),
+      },
+    ],
     { prefix: "/api/${id}" },
   );
 }
 `;
-        installRuntimePackage(id, source, "A web route that reads its Request's body");
         const activations = () => (globalThis as { __echoRouteActivations?: number }).__echoRouteActivations ?? 0;
-        const echo = (app: ReturnType<typeof Fastify>) =>
-          app.inject({
+        const echo = async (app: ReturnType<typeof Fastify>, name: string) => {
+          const answer = await app.inject({
             method: "POST",
-            url: `/api/${id}/echo`,
+            url: `/api/${id}/echo/${name}`,
             headers: { "x-admin-secret": "package-web-route-secret", "content-type": "application/octet-stream" },
             payload: Buffer.from("bytes from the client"),
           });
-        const computer = Fastify();
-        try {
-          await capabilityModuleRuntime.activatePackage(computer, id);
-          await computer.ready();
-          const answer = await echo(computer);
-          assert.equal(answer.body, "bytes from the client", "on a computer the route reads the streamed body");
-          assert.equal(activations(), 1);
-        } finally {
-          await capabilityModuleRuntime.stop();
-          await computer.close();
-        }
+          return answer.statusCode === 200 ? answer.body : answer.statusCode;
+        };
+        const twoAtOnce = ["bytes from the client for one", "bytes from the client for two"];
+        /** Activates the package on `runtime`, then hands over what its route answers two requests at once. */
+        const answersOn = async (runtime: typeof capabilityModuleRuntime) => {
+          const app = Fastify();
+          try {
+            await runtime.activatePackage(app, id);
+            await app.ready();
+            return await Promise.all([echo(app, "one"), echo(app, "two")]);
+          } finally {
+            await runtime.stop();
+            await app.close();
+          }
+        };
+        installPackages([{ id, server: source, phoneServer: null }]);
+        assert.deepEqual(await answersOn(capabilityModuleRuntime), twoAtOnce, "on a computer");
+        assert.equal(activations(), 1);
+
         const PHONE = "?phone";
         registerHooks({
           resolve(specifier, context, nextResolve) {
@@ -1322,15 +1828,55 @@ try {
           )
         ).capabilityModuleRuntime;
         assert.notEqual(phone, capabilityModuleRuntime, "a second copy of the runtime");
-        const app = Fastify();
+        const stored = async () => (await capabilityPackageManager.installed())[0]!;
+
+        const refusing = Fastify();
         try {
-          await assert.rejects(phone.activatePackage(app, id), { code: "ERR_NOT_AVAILABLE_ON_DEVICE" });
-          await app.ready();
-          assert.equal((await echo(app)).statusCode, 404, "no route is made");
-          assert.equal(activations(), 1, "the package's activate() never ran on the phone");
+          await assert.rejects(phone.activatePackage(refusing, id), {
+            code: "ERR_NOT_AVAILABLE_ON_DEVICE",
+            message: `Test package ${id} has no phone version yet, so its server code is not available on this device.`,
+          });
+          await refusing.ready();
+          assert.equal(await echo(refusing, "one"), 404, "no route is made");
         } finally {
           await phone.stop();
-          await app.close();
+          await refusing.close();
+        }
+        assert.equal(activations(), 1, "the package's activate() never ran on the phone");
+        assert.equal((await stored()).status, "active", "a computer still runs it");
+
+        const entry = join(scratch, "echo-route.mjs");
+        writeFileSync(entry, source);
+        const { text: phoneServer, builtins } = await buildPackagePhoneServer({ entry });
+        assert.deepEqual(builtins, ["node:async_hooks"]);
+        installPackages([{ id, server: source, phoneServer }]);
+        assert.deepEqual(await answersOn(phone), twoAtOnce, "on a phone");
+        assert.equal(activations(), 2);
+        assert.equal((await stored()).readiness, "ready");
+
+        // Every built-in with a stand-in answers a package's require, by both of its names.
+        const nodeFolder = new URL("../../../packages/server/src/platform-web/node/", import.meta.url);
+        const standIns = readdirSync(nodeFolder, { recursive: true, encoding: "utf8" })
+          .filter((name) => name.endsWith(".ts") && name !== "globals.ts")
+          .flatMap((name) => [name.replaceAll("\\", "/").slice(0, -3)])
+          .flatMap((name) => [name, `node:${name}`]);
+        const asking = `for (const name of ${JSON.stringify(standIns)}) require(name);`;
+        installPackages([{ id, server: source, phoneServer: `${asking}\nexports.activate = () => {};` }]);
+        assert.deepEqual(await answersOn(phone), [404, 404]);
+
+        for (const [failing, message] of [
+          ['require("node:net");\nexports.activate = () => {};', /^echo-route@1\.0\.0 needs node:net/u],
+          ['exports.activate = () => { throw new Error("no luck"); };', /^no luck$/u],
+        ] as const) {
+          installPackages([{ id, server: source, phoneServer: failing }]);
+          await assert.rejects(answersOn(phone), (error: Error) => {
+            assert.match(error.message, message);
+            assert.match(error.stack!, /marinara-package\/echo-route@1\.0\.0\/phone-server\.js/u);
+            return true;
+          });
+          const { status, error, readiness } = await stored();
+          assert.deepEqual([status, readiness], ["error", "error"], "a package's own failure, as on a computer");
+          assert.match(error!, message);
         }
       },
     },

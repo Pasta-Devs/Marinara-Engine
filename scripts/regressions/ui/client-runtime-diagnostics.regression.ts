@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { mock } from "node:test";
 import {
   getClientRuntimeDiagnostics,
   recordClientError,
@@ -8,6 +9,7 @@ import {
 } from "../../../packages/client/src/lib/client-runtime-diagnostics.js";
 import {
   forceRefreshSpa,
+  getMissingScriptRecovery,
   registerPreloadErrorRecovery,
   reloadBrowser,
 } from "../../../packages/client/src/lib/browser-runtime.js";
@@ -36,6 +38,8 @@ const documentStub = Object.assign(new EventTarget(), {
   getElementById: () => ({ getBoundingClientRect: () => ({ height: 800, top: 0 }) }),
 });
 const navigations: string[] = [];
+const asked: string[] = [];
+let askServer: (signal: AbortSignal) => Promise<Response> = async () => new Response();
 const windowStub = Object.assign(new EventTarget(), {
   innerHeight: 800,
   visualViewport: { height: 500, offsetTop: 12 },
@@ -61,6 +65,10 @@ const stubs = {
     setItem: (name: string, value: string) => data.set(name, value),
   },
   navigator: { standalone: true },
+  fetch: (url: string, init: RequestInit) => {
+    asked.push(url);
+    return askServer(init.signal!);
+  },
   performance: { getEntriesByType: () => [{ type: "reload" }] },
 };
 const previous = Object.fromEntries(
@@ -145,18 +153,90 @@ try {
   assert.equal(navigations.at(-1), "https://example.test/?v=new");
   assert.equal(getClientRuntimeDiagnostics().events.at(-1)?.reason, "version-update");
 
+  // A script that fails to load: the page reloads only once the server answers.
+  mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   registerPreloadErrorRecovery();
-  const preload = Object.assign(new Event("vite:preloadError", { cancelable: true }), { payload: error });
-  windowStub.dispatchEvent(preload);
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.equal(preload.defaultPrevented, true);
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const failScript = () => {
+    const event = Object.assign(new Event("vite:preloadError", { cancelable: true }), { payload: error });
+    windowStub.dispatchEvent(event);
+    assert.equal(event.defaultPrevented, false, "the import keeps failing with its own error");
+    assert.equal(getMissingScriptRecovery(error), "asking", "no error text shows while the server is asked");
+    assert.equal(getMissingScriptRecovery(new Error("another crash")), null, "another crash shows its own error");
+  };
+  const lastReloadKey = "mari-preload-recovery-at";
+  const unreachable = async () => {
+    throw new TypeError("Failed to fetch");
+  };
+  let reloads = navigations.length;
+
+  // Any answer means a newer build replaced the script, and the cooldown keeps a broken build from looping.
+  askServer = async () => new Response(null, { status: 503 });
+  failScript();
+  await settle();
+  assert.deepEqual(asked, ["/api/health"]);
+  assert.equal(navigations.length, ++reloads);
+  assert.match(navigations.at(-1)!, /chunk_reload=/);
   assert.equal(getClientRuntimeDiagnostics().events.at(-1)?.reason, "chunk-recovery");
-  const recovered = navigations.length;
-  const repeated = new Event("vite:preloadError", { cancelable: true });
-  windowStub.dispatchEvent(repeated);
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.equal(repeated.defaultPrevented, false, "the existing preload cooldown still exposes repeated failures");
-  assert.equal(navigations.length, recovered);
+  let questions = asked.length;
+  failScript();
+  assert.equal(asked.length, questions, "a script cut off by the reload starts nothing new");
+  // The person kept the page (a browser asks before it drops unsaved edits), so the error shows with its Reload button.
+  mock.timers.tick(10_000);
+  await settle();
+  assert.equal(getMissingScriptRecovery(error), null);
+  failScript();
+  await settle();
+  assert.equal(asked.length, ++questions);
+  assert.equal(navigations.length, reloads, "a script still missing after the reload does not reload again");
+  assert.equal(getMissingScriptRecovery(error), null, "and its error shows");
+
+  // No answer: no reload, and the server is asked again until it answers.
+  data.delete(lastReloadKey);
+  askServer = unreachable;
+  failScript();
+  await settle();
+  assert.equal(getMissingScriptRecovery(error), "unreachable");
+  questions = asked.length;
+  mock.timers.tick(3_000);
+  await settle();
+  assert.equal(asked.length, ++questions, "the server is asked again every few seconds");
+  documentStub.visibilityState = "hidden";
+  documentStub.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(asked.length, questions);
+  documentStub.visibilityState = "visible";
+  documentStub.dispatchEvent(new Event("visibilitychange"));
+  windowStub.dispatchEvent(new Event("online"));
+  await settle();
+  assert.equal(asked.length, (questions += 2), "and at once when the tab shows or is back online");
+  assert.equal(navigations.length, reloads, "the page never reloads while the server is silent");
+  askServer = async () => new Response();
+  mock.timers.tick(3_000);
+  await settle();
+  assert.equal(navigations.length, ++reloads);
+  questions = asked.length;
+  mock.timers.tick(10_000);
+  windowStub.dispatchEvent(new Event("online"));
+  await settle();
+  assert.equal(asked.length, questions, "no question follows the reload");
+
+  // A server that takes the question and never answers counts as silent, and one that comes and goes cannot make the
+  // page reload in a loop.
+  askServer = (signal) =>
+    new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
+  failScript();
+  mock.timers.tick(5_000);
+  await settle();
+  assert.equal(getMissingScriptRecovery(error), "unreachable");
+  askServer = async () => new Response();
+  mock.timers.tick(3_000);
+  await settle();
+  assert.equal(navigations.length, reloads, "a second reload waits for the cooldown");
+  data.set(lastReloadKey, String(Date.now() - 20_000));
+  mock.timers.tick(3_000);
+  await settle();
+  assert.equal(navigations.length, ++reloads);
+  mock.timers.reset();
 
   // Bounded history, malformed/oversized storage, and no inferred crash cause.
   for (let index = 0; index < 30; index++) recordClientRuntimeEvent("message-edited");

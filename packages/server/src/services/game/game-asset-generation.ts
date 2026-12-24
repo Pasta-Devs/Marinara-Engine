@@ -23,6 +23,17 @@ import { generateImage, type ImageGenRequest, type ImageGenResult } from "../ima
 import { formatGeneratedImageForStorage } from "../image/generated-image-format.js";
 import { buildAssetManifest, GAME_ASSETS_DIR } from "./asset-manifest.service.js";
 import {
+  CHAT_BACKGROUND_DIR,
+  CHAT_BACKGROUND_MASK_DIR,
+  chatBackgroundScene,
+  galleryBackgroundAt,
+  inIndexTurn,
+  readChatBackgroundIndex,
+  writeChatBackgroundIndexSync,
+  type ChatBackgroundScenes,
+  type GalleryBackground,
+} from "./chat-background-indexes.js";
+import {
   moveBackgroundAssignment,
   readBackgroundLibraryOrganization,
   writeBackgroundLibraryOrganization,
@@ -78,16 +89,12 @@ import {
   pathExists,
   readFileBytes,
   readFileHead,
-  readTextFile,
   removeFileSync,
 } from "../../platform/files.js";
 import { GENERATED_GAME_BACKGROUND_EXTS } from "../../platform/game-illustration-files.js";
 import { getSharp, type SharpFn } from "../../utils/sharp.js";
 
 const NPC_AVATAR_DIR = dataPath(DATA_DIR, "npcAvatars");
-const CHAT_BACKGROUND_DIR = dataPath(DATA_DIR, "backgrounds");
-/** Scene prompt and painted weather of each generated chat background, for its weather versions. */
-const CHAT_BACKGROUND_SCENES_PATH = join(CHAT_BACKGROUND_DIR, "scenes.json");
 export const DEFAULT_GAME_BACKGROUND_SIZE: ImageGenerationSize = { width: 1280, height: 720 };
 export const DEFAULT_GAME_PORTRAIT_SIZE: ImageGenerationSize = { width: 1024, height: 1024 };
 const GAME_BACKGROUND_EXT_SET = new Set<string>(GENERATED_GAME_BACKGROUND_EXTS);
@@ -1646,34 +1653,7 @@ export async function generateChatBackground(req: ChatBackgroundGenRequest): Pro
 // rain at night "the-inn--wx-rain--tod-night.png": the same picture repainted by the image model
 // from the original as its canvas. Made once per picture, weather and time, then reused for free.
 
-type ChatBackgroundScenes = Record<
-  string,
-  { prompt: string; weather: BackgroundWeatherVersionKey | ""; time?: BackgroundTimeOfDay | "" }
->;
-
-/**
- * Changes to the indexes of the background library's weather work (scenes.json, gallery-links.json and masks.json),
- * one at a time: each reads its index asynchronously and writes it back, so two changes cannot each write over the
- * other's.
- */
-let indexTurn: Promise<unknown> = Promise.resolve();
-function inIndexTurn<T>(work: () => Promise<T>): Promise<T> {
-  const run = indexTurn.then(work, work);
-  indexTurn = run.catch(() => undefined);
-  return run;
-}
-
-// The indexes are read asynchronously: on a phone a synchronous read is refused for a file nothing made readable
-// (platform-web/device-files.ts), and these readers would take that refusal for an empty index and write it back.
-async function readChatBackgroundScenes(): Promise<ChatBackgroundScenes> {
-  if (!pathExists(CHAT_BACKGROUND_SCENES_PATH)) return {};
-  try {
-    const parsed = JSON.parse(await readTextFile(CHAT_BACKGROUND_SCENES_PATH));
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as ChatBackgroundScenes) : {};
-  } catch {
-    return {};
-  }
-}
+const readChatBackgroundScenes = () => readChatBackgroundIndex("backgrounds/scenes.json");
 
 /**
  * Weather words in a written prompt. Only words that name weather: a fireplace, a dusty shelf or an
@@ -1705,58 +1685,20 @@ function rememberChatBackgroundScene(
     try {
       const scenes = await readChatBackgroundScenes();
       for (const name of removed) delete scenes[name];
-      scenes[filename] = { prompt: prompt.trim().slice(0, 4_000), weather, ...(time ? { time } : {}) };
-      writeFileAtomicSync(CHAT_BACKGROUND_SCENES_PATH, JSON.stringify(scenes, null, 2));
+      scenes[filename] = chatBackgroundScene(prompt, weather, time);
+      writeChatBackgroundIndexSync("backgrounds/scenes.json", scenes);
     } catch (err) {
       logger.warn(err, '[background-weather] Could not remember the scene of "%s"', filename);
     }
   });
 }
 
-/**
- * A character's or persona's gallery picture shown as the chat background (a pinned place from a
- * gallery). Its weather versions and window stencil live in the library under a stem made from its
- * address, and gallery-links.json maps that stem back to the address.
- */
-const GALLERY_BACKGROUND_URL = /^\/api\/characters\/(personas\/)?([A-Za-z0-9_-]{1,128})\/gallery\/file\/([^/?#]+)$/u;
-const CHAT_BACKGROUND_GALLERY_LINKS_PATH = join(CHAT_BACKGROUND_DIR, "gallery-links.json");
-
-type GalleryBackground = { url: string; path: string; stem: string; ext: string };
-
 async function galleryBackground(value: string | null | undefined): Promise<GalleryBackground | null> {
-  const url = (value ?? "").trim();
-  const match = GALLERY_BACKGROUND_URL.exec(url);
-  if (!match) return null;
-  let file: string;
-  try {
-    file = decodeURIComponent(match[3]!);
-  } catch {
-    return null;
-  }
-  if (!file || file !== basename(file) || file.startsWith(".") || file.includes("\\")) return null;
-  const ext = extname(file).slice(1).toLowerCase();
-  if (!GAME_BACKGROUND_EXT_SET.has(ext)) return null;
-  const folder = match[1] ? "personas" : "characters";
-  // A card moved between libraries (#10015) keeps the pictures saved before the move in the other library's folder.
-  const named = dataPath(DATA_DIR, "gallery", folder, match[2]!, file);
-  const moved = dataPath(DATA_DIR, "gallery", folder === "personas" ? "characters" : "personas", match[2]!, file);
-  const path = pathExists(named) || !pathExists(moved) ? named : moved;
-  if (!(await isUsableGeneratedImagePath(path))) return null;
-  // Named after the decoded file, so two spellings of one address (room.png, %72oom.png) share versions.
-  const identity = `${folder}/${match[2]}/${file}`;
-  const stem = `gallery-${sha256Hex(identity).slice(0, 12)}`;
-  return { url, path, stem, ext };
+  const picture = galleryBackgroundAt(value);
+  return picture && (await isUsableGeneratedImagePath(picture.path)) ? picture : null;
 }
 
-async function readGalleryBackgroundLinks(): Promise<Record<string, string>> {
-  if (!pathExists(CHAT_BACKGROUND_GALLERY_LINKS_PATH)) return {};
-  try {
-    const parsed = JSON.parse(await readTextFile(CHAT_BACKGROUND_GALLERY_LINKS_PATH));
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, string>) : {};
-  } catch {
-    return {};
-  }
-}
+const readGalleryBackgroundLinks = () => readChatBackgroundIndex("backgrounds/gallery-links.json");
 
 function rememberGalleryBackgroundLink(source: GalleryBackground): Promise<void> {
   return inIndexTurn(async () => {
@@ -1765,7 +1707,7 @@ function rememberGalleryBackgroundLink(source: GalleryBackground): Promise<void>
       if (links[source.stem] === source.url) return;
       links[source.stem] = source.url;
       if (!pathExists(CHAT_BACKGROUND_DIR)) makeFolderSync(CHAT_BACKGROUND_DIR);
-      writeFileAtomicSync(CHAT_BACKGROUND_GALLERY_LINKS_PATH, JSON.stringify(links, null, 2));
+      writeChatBackgroundIndexSync("backgrounds/gallery-links.json", links);
     } catch (err) {
       logger.warn(err, '[background-weather] Could not remember the gallery picture "%s"', source.url);
     }
@@ -2320,25 +2262,12 @@ function onceInFlight<T>(key: string, run: () => Promise<T>): Promise<T> {
 // snowflakes) then falls only where the glass is. The stencil is made once per plain picture by
 // the image model and shared by every weather version of it.
 
-const CHAT_BACKGROUND_MASK_DIR = join(CHAT_BACKGROUND_DIR, "weather-masks");
-const CHAT_BACKGROUND_MASKS_PATH = join(CHAT_BACKGROUND_MASK_DIR, "masks.json");
 /** Less glass than this is a speck; more is a wrong answer (the whole room lit up). */
 const WINDOW_MASK_MIN_COVERAGE = 0.005;
 const WINDOW_MASK_MAX_COVERAGE = 0.6;
 const WINDOW_MASK_WIDTH = 640;
 
-/** Plain picture file name -> its stencil file name, or "none" when it has no windows to use. */
-type ChatBackgroundMasks = Record<string, string>;
-
-async function readChatBackgroundMasks(): Promise<ChatBackgroundMasks> {
-  if (!pathExists(CHAT_BACKGROUND_MASKS_PATH)) return {};
-  try {
-    const parsed = JSON.parse(await readTextFile(CHAT_BACKGROUND_MASKS_PATH));
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as ChatBackgroundMasks) : {};
-  } catch {
-    return {};
-  }
-}
+const readChatBackgroundMasks = () => readChatBackgroundIndex("backgrounds/weather-masks/masks.json");
 
 /**
  * Delete the weather and time of day versions and the window stencil of a plain picture that was
@@ -2360,7 +2289,7 @@ export function removeChatBackgroundVersionsOf(stem: string, deletedPlain?: stri
         const scenes = await readChatBackgroundScenes();
         if (scenes[deletedPlain]) {
           delete scenes[deletedPlain];
-          writeFileAtomicSync(CHAT_BACKGROUND_SCENES_PATH, JSON.stringify(scenes, null, 2));
+          writeChatBackgroundIndexSync("backgrounds/scenes.json", scenes);
         }
         return [];
       }
@@ -2383,11 +2312,11 @@ export function removeChatBackgroundVersionsOf(stem: string, deletedPlain?: stri
       // A deleted plain picture's scene note goes too, so a new picture given its name doesn't inherit it.
       if (deletedPlain && scenes[deletedPlain]) {
         delete scenes[deletedPlain];
-        writeFileAtomicSync(CHAT_BACKGROUND_SCENES_PATH, JSON.stringify(scenes, null, 2));
+        writeChatBackgroundIndexSync("backgrounds/scenes.json", scenes);
       }
       if (versions.length > 0) {
         writeChatBackgroundMeta(meta);
-        writeFileAtomicSync(CHAT_BACKGROUND_SCENES_PATH, JSON.stringify(scenes, null, 2));
+        writeChatBackgroundIndexSync("backgrounds/scenes.json", scenes);
       }
       const masks = await readChatBackgroundMasks();
       let masksChanged = false;
@@ -2399,7 +2328,7 @@ export function removeChatBackgroundVersionsOf(stem: string, deletedPlain?: stri
         delete masks[plain];
         masksChanged = true;
       }
-      if (masksChanged) writeFileAtomicSync(CHAT_BACKGROUND_MASKS_PATH, JSON.stringify(masks, null, 2));
+      if (masksChanged) writeChatBackgroundIndexSync("backgrounds/weather-masks/masks.json", masks);
       if (versions.length > 0) logger.info('[background-weather] Removed %d versions of "%s"', versions.length, stem);
       return versions;
     } catch (err) {
@@ -2448,12 +2377,12 @@ export function renameChatBackgroundVersionsOf(oldPlain: string, newPlain: strin
         }
       }
       if (moved.length > 0) writeChatBackgroundMeta(meta);
-      writeFileAtomicSync(CHAT_BACKGROUND_SCENES_PATH, JSON.stringify(scenes, null, 2));
+      writeChatBackgroundIndexSync("backgrounds/scenes.json", scenes);
       const masks = await readChatBackgroundMasks();
       if (Object.prototype.hasOwnProperty.call(masks, oldPlain)) {
         masks[newPlain] = masks[oldPlain]!;
         delete masks[oldPlain];
-        writeFileAtomicSync(CHAT_BACKGROUND_MASKS_PATH, JSON.stringify(masks, null, 2));
+        writeChatBackgroundIndexSync("backgrounds/weather-masks/masks.json", masks);
       }
     } catch (err) {
       logger.warn(err, '[background-weather] Could not move the versions of "%s" to "%s"', oldPlain, newPlain);
@@ -2487,7 +2416,7 @@ function rememberChatBackgroundMask(
         if (made.png) writeFileAtomicSync(join(CHAT_BACKGROUND_MASK_DIR, value), made.png);
       }
       masks[baseFilename] = value;
-      writeFileAtomicSync(CHAT_BACKGROUND_MASKS_PATH, JSON.stringify(masks, null, 2));
+      writeChatBackgroundIndexSync("backgrounds/weather-masks/masks.json", masks);
       return true;
     } catch (err) {
       logger.warn(err, '[background-weather] Could not remember the window stencil of "%s"', baseFilename);

@@ -132,6 +132,7 @@ export const PLATFORM_NEEDS = [
       "files.ts",
       "folder-file-store.ts",
       "gzip-text-file.ts",
+      "message-index-cache.ts",
       "package-documentation-cache.ts",
       "parameter-refusals-file.ts",
       "shard-file-names.ts",
@@ -166,6 +167,14 @@ export const PLATFORM_NEEDS = [
     reason:
       "Pictures, videos, sounds and the folders that hold them, on the same device storage as the tables. The seeds " +
       "copy files that the app ships in its own assets.",
+  },
+  {
+    group: "Image previews",
+    need: "web",
+    modules: ["image-preview.ts"],
+    reason:
+      "The small copies that galleries ask for. sharp makes them on a computer; on a phone the web view's own decoder " +
+      "and canvas do, in the core's worker.",
   },
   {
     group: "Backups and imports",
@@ -234,10 +243,17 @@ export const PLATFORM_NEEDS = [
   {
     group: "Docs and Professor Mari's files",
     need: "web",
-    modules: ["docs-files.ts", "mari-documentation-files.ts", "mari-pending-files.ts", "mari-skill-files.ts"],
+    modules: [
+      "docs-files.ts",
+      "mari-documentation-files.ts",
+      "mari-journal-files.ts",
+      "mari-pending-files.ts",
+      "mari-skill-files.ts",
+    ],
     reason:
-      "The guides, downloaded language packs, Professor Mari's skills and her message queue. The app ships the English " +
-      "guides and the built-in skills in its assets; the packs and the queue go to device storage.",
+      "The guides, downloaded language packs, Professor Mari's skills, her message queue and the journal of her changes. " +
+      "The app ships the English guides and the built-in skills in its assets; the packs, the queue and the journal go " +
+      "to device storage.",
     unsure: true,
   },
   {
@@ -271,9 +287,7 @@ export const PLATFORM_NEEDS = [
       "workspace-paths.ts",
       "workspace-shell-sandbox.ts",
     ],
-    reason:
-      "Her shell, git, pnpm and her data transforms run as sandboxed child processes. mari-db-files.ts also keeps her " +
-      "change journal, which a phone could keep in storage if her database tools stay on.",
+    reason: "Her shell, git, pnpm and her data transforms run as sandboxed child processes.",
   },
   {
     group: "Personal extensions' server code",
@@ -283,12 +297,12 @@ export const PLATFORM_NEEDS = [
   },
   {
     group: "Packages' server code",
-    need: "off",
+    need: "web",
     modules: ["capability-native-dependencies.service.ts", "capability-runtime-snapshots.ts"],
     reason:
-      "A package's server code is imported from a copy on disk and linked to the server's node_modules. Packages on " +
-      "phones are phase 4 of the tracking issue (with Pasta-Devs/Marinara-Agents#2740).",
-    unsure: true,
+      "A computer imports a package's server code from a copy on disk, linked to the server's node_modules. A phone " +
+      "runs the file a package brings for phones (entrypoints.phoneServer) from memory, with new Function, which the " +
+      "page's policy allows; a package without one stays off.",
   },
   {
     group: "Updater",
@@ -405,15 +419,6 @@ export const OFF_ON_PHONE = [
     id: "personal-extension-server-code",
     label: "Personal extensions' server code",
     files: ["platform/personal-extension-sandbox.ts", "services/extensions/personal-server-extension-runtime.ts"],
-  },
-  {
-    id: "package-server-code",
-    label: "Packages' server code",
-    files: [
-      "platform/capability-native-dependencies.service.ts",
-      "platform/capability-runtime-snapshots.ts",
-      "services/capability-packages/capability-module-runtime.service.ts",
-    ],
   },
   {
     id: "updater",

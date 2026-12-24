@@ -57,15 +57,16 @@ final class DeviceFilesPlugin {
     private String origin;
     private boolean buffers;
 
-    /** Opens the data folder, once per process, on the queue. */
+    /** Opens the data folder on the queue: once per process, and again for the next instance when that failed. */
     DeviceFilesPlugin(Context context) {
         Context app = context.getApplicationContext();
         QUEUE.execute(() -> {
-            if (files != null || openFailure != null) return;
+            if (files != null) return;
             DeviceFiles opened = new DeviceFiles(app.getFilesDir());
             try {
                 opened.open();
                 files = opened;
+                openFailure = null;
             } catch (Exception e) {
                 openFailure = "The app's data folder could not be opened: " + e;
                 Log.e(TAG, openFailure);

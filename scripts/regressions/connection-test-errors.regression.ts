@@ -1,6 +1,7 @@
 // Connection Test failures keep their real cause. A private host the server guard refuses
 // must surface its own code (the client words it, naming the flag), not a bare "network"; and a
-// speech row's Test must send the row's key the same way the voice path does.
+// speech row's Test must send the row's key the same way the voice path does. A request that gets no
+// answer says why, from the error's cause, without a key or what the server sent.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,6 +10,7 @@ import Fastify from "../../packages/server/node_modules/fastify/fastify.js";
 import { connectionsRoutes } from "../../packages/server/src/routes/connections.routes.js";
 import { connectionAccountsRoutes } from "../../packages/server/src/routes/connection-accounts.routes.js";
 import { createConnectionsStorage } from "../../packages/server/src/services/storage/connections.storage.js";
+import { errorMessageWithReason } from "../../packages/server/src/utils/error-reason.js";
 import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const previousDirectory = process.env.FILE_STORAGE_DIR;
@@ -82,6 +84,61 @@ try {
   const linkedTest = await app.inject({ method: "POST", url: `/api/connections/${linked.id}/test` });
   assert.equal(linkedTest.json().success, true, linkedTest.body);
   assert.deepEqual(authorizations, ["Bearer account-key"]);
+
+  // Nothing listens there any more: each test names the refused connection, once.
+  const stopped = await startFakeProvider(() => undefined);
+  await stopped.close();
+  const run = async (origin: string, test: string) => {
+    const { id } = await storage.create({
+      name: "No answer",
+      provider: "custom",
+      baseUrl: `${origin}/v1`,
+      apiKey: "closed-key",
+      model: "m",
+      embeddingModel: "e",
+    });
+    return (await app.inject({ method: "POST", url: `/api/connections/${id}/${test}` })).json();
+  };
+  const reason = `fetch failed: connect ECONNREFUSED 127.0.0.1:${stopped.port}`;
+  assert.equal((await run(stopped.origin, "test")).message, `Connection failed: ${reason}`);
+  // The test message is read by the user, so the overhaul says it in words (reachability.ts).
+  assert.equal(
+    (await run(stopped.origin, "test-message")).error,
+    `The server refused the connection (ECONNREFUSED 127.0.0.1:${stopped.port}). It may be off. ` +
+      "The connection is made from the Marinara server; check that the server is reachable there.",
+  );
+  assert.equal((await run(stopped.origin, "test-embedding")).message, reason);
+  // `localhost` is tried on both its addresses, so Node reports two failures under an empty message.
+  assert.match(
+    (await run(`http://localhost:${stopped.port}`, "test")).message,
+    new RegExp(`^Connection failed: fetch failed: connect ECONNREFUSED \\S+:${stopped.port}$`, "u"),
+  );
+
+  // An address the rules refuse answers as before.
+  assert.equal(
+    (await run("http://10.255.255.1", "test")).message,
+    "Connection failed: Refused to fetch http://10.255.255.1/v1/models: '10.255.255.1' (resolved to 10.255.255.1) is " +
+      "in a private, loopback, metadata, or reserved IP range. Set PROVIDER_LOCAL_URLS_ENABLED=true in your .env file " +
+      "to allow this (changes take effect within ~2s without a restart).",
+  );
+
+  // What a cause may add, and what it may not.
+  const failed = (cause: unknown) => errorMessageWithReason(new TypeError("fetch failed", { cause }));
+  const broken = new TypeError("terminated", { cause: new Error("other side closed") });
+  assert.equal(errorMessageWithReason(new Error("terminated", { cause: broken })), "terminated: other side closed");
+  assert.equal(failed(new Error("fetch failed")), "fetch failed");
+  assert.equal(failed(undefined), "fetch failed");
+  assert.equal(failed("not an error"), "fetch failed");
+  assert.equal(errorMessageWithReason("not an error"), "Unknown error");
+  assert.equal(failed(new Error("one\n  two ")), "fetch failed: one two");
+  assert.equal(failed(new Error("n".repeat(5_000))), `fetch failed: ${"n".repeat(300)}…`);
+  const secret = "Bearer abcdefghijklmnopqrstuvwxyz";
+  assert.equal(failed(new Error(`Bad value ${secret}`)), "fetch failed: Bad value Bearer [redacted]");
+  // Safari quotes a header value it refuses; a JSON error quotes the reply; OkHttp, on Android, quotes the first line.
+  assert.equal(failed(new TypeError(`Header 'x-token' has invalid value: '${secret}'`)), "fetch failed");
+  const unreadable = new Error("Unreadable reply", { cause: new SyntaxError('Unexpected token, "the reply"') });
+  assert.equal(errorMessageWithReason(unreadable), "Unreadable reply");
+  assert.equal(failed(new Error("Unexpected status line: the reply")), "fetch failed: Unexpected status line");
 } finally {
   await app.close();
   await provider.close();

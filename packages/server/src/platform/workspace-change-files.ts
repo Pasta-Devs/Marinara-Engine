@@ -6,8 +6,9 @@ import { spawn } from "node:child_process";
 import { existsSync, realpathSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { MariDependencyTarget } from "@marinara-engine/shared";
+import { temporaryPathFor } from "./atomic-write.js";
 import { getMariPendingDir } from "./mari-pending-files.js";
 import {
   fileSystemName,
@@ -378,7 +379,7 @@ export function removeWorkspaceFile(path: string) {
 /** Writes an approved file through a temporary file beside it, keeping the mode of the file it replaces. */
 export async function writeApprovedFile(absolutePath: string, reviewId: string, content: string) {
   await mkdir(dirname(absolutePath), { recursive: true });
-  const temporaryPath = join(dirname(absolutePath), `.${basename(absolutePath)}.${reviewId}.tmp`);
+  const temporaryPath = temporaryPathFor(`${absolutePath}.${reviewId}`);
   const existingMode = existsSync(absolutePath) ? (await stat(absolutePath)).mode : 0o644;
   await writeFile(temporaryPath, content, { encoding: "utf8", mode: existingMode });
   await chmod(temporaryPath, existingMode);

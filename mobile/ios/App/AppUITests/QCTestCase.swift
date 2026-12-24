@@ -7,7 +7,8 @@ import XCTest
 /// debug builds only) and the stand-in sites (mobile/scripts/ios-sites.mjs). CI passes the Engine's addresses and login
 /// with TEST_RUNNER_ before each name (.github/workflows/mobile-app.yml):
 ///   ENGINE_REMOTE    the Engine at the runner's network address, which it counts as another device (a login)
-///   ENGINE_LOCAL     the same Engine at 127.0.0.1, which it counts as this computer (no login)
+///   ENGINE_LOCAL     the same Engine at 127.0.0.1, which it counts as this computer (no login). Its port, 7860 when
+///                    this is not set, gives the ports of the sites and of the driver
 ///   ENGINE_USER, ENGINE_PASSWORD
 class QCTestCase: XCTestCase {
     struct QCError: Error, CustomStringConvertible {
@@ -15,11 +16,15 @@ class QCTestCase: XCTestCase {
         init(_ description: String) { self.description = description }
     }
 
-    static let driverPort: UInt16 = 7870
-    let site = "http://127.0.0.1:7861"
-    let redirecting = "http://127.0.0.1:7863"
-    let untrusted = "https://127.0.0.1:7864"
-    let trusted = "https://127.0.0.1:7865"
+    static let enginePort = UInt16(
+        ProcessInfo.processInfo.environment["ENGINE_LOCAL"].flatMap { URL(string: $0)?.port } ?? 7860)
+    static let driverPort = enginePort + 10
+    static let sitePort = enginePort + 1
+    static let otherServicePort = enginePort + 6
+    let site = "http://127.0.0.1:\(QCTestCase.sitePort)"
+    let redirecting = "http://127.0.0.1:\(QCTestCase.enginePort + 3)"
+    let untrusted = "https://127.0.0.1:\(QCTestCase.enginePort + 4)"
+    let trusted = "https://127.0.0.1:\(QCTestCase.enginePort + 5)"
 
     let app = XCUIApplication()
     let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -157,7 +162,13 @@ class QCTestCase: XCTestCase {
         (try state()["lines"] as? [String] ?? []).filter { exactly ? $0 == text : $0.contains(text) }.count
     }
 
-    func killEnginePage() throws { _ = try driver("POST", "/kill") }
+    /// Ends the process of a page ("engine" or "core"), as iOS does when memory runs short.
+    func kill(_ target: String) throws { _ = try driver("POST", "/kill", json: ["target": target]) }
+
+    func killEnginePage() throws { try kill("engine") }
+
+    /// Makes the Engine's files fail (/core/files-fault in CoreDriver.swift), or stops that.
+    func setFilesFault(_ fault: [String: Any]) throws { _ = try driver("POST", "/core/files-fault", json: fault) }
 
     /// Downloads an address in the Engine's web view as the app's own download, which only the check of where its
     /// answer came from can stop.

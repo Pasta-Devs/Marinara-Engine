@@ -102,6 +102,7 @@ function buildDestinations(): OmnibarSettingsDestination[] {
       id: `settings-section-detail:${section.id}`,
       title: section.label,
       description: section.description,
+      descriptionKey: section.descriptionKey,
       aliases: section.aliases,
       tab: section.tab,
       sectionLabel: SETTINGS_TABS.find((tab) => tab.id === section.tab)?.label ?? section.label,

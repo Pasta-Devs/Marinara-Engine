@@ -113,7 +113,7 @@ The server runs but the browser shows a blank page, or the app looks old after a
 1. Hard refresh.
 2. If that does not help, open **Settings → Advanced → Updates** and click **Refresh app**.
 
-**Refresh app** clears the browser's service worker (a background script that caches the app) and cache, then reloads. It does not change your data or update the server. To update the app itself, see [Upgrading Marinara Engine](UPGRADING.md).
+**Refresh app** removes the browser's service worker (a background script that shows notifications) and anything an older version of Marinara stored for the app, then reloads. It does not change your data or update the server. To update the app itself, see [Upgrading Marinara Engine](UPGRADING.md).
 
 ### Blank page or JavaScript served as HTML after an update
 

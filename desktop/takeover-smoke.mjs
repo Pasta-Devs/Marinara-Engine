@@ -65,11 +65,11 @@ import {
 } from "node:fs";
 import { createServer as createHttpServer } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
-import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { parseEnv } from "node:util";
 import { setTimeout as sleep } from "node:timers/promises";
+import { freePort, launchApp, NO_UPDATES, ownFolders, quitApp as quit } from "./smoke-app.mjs";
 
 const packaged = resolve(process.argv[2] ?? "");
 const appFolder = process.platform === "darwin" ? resolve(packaged, "../../..") : dirname(packaged);
@@ -87,17 +87,6 @@ const knownFormat = /** @type {number} */ (
 const scratch = realpathSync(mkdtempSync(join(tmpdir(), "marinara-takeover-smoke-")));
 const icon = readFileSync(join(root, "packages/client/dist/icon-512.png"));
 
-/** @returns {Promise<number>} */
-const freePort = () =>
-  new Promise((done, fail) => {
-    const probe = createServer();
-    probe.once("error", fail);
-    probe.listen(0, "127.0.0.1", () => {
-      const address = probe.address();
-      probe.close(() => done(typeof address === "object" && address ? address.port : 0));
-    });
-  });
-
 const {
   PORT: _port,
   HOST: _host,
@@ -110,8 +99,10 @@ const {
   ENCRYPTION_KEY: _key,
   ...inherited
 } = process.env;
+const own = ownFolders(scratch);
 const env = {
   ...inherited,
+  ...own.env,
   HOST: "127.0.0.1",
   LOG_LEVEL: "info",
   AUTO_CREATE_DEFAULT_CONNECTION: "false",
@@ -119,6 +110,7 @@ const env = {
   UPDATES_APPLY_DISABLED: "true",
   MODEL_CATALOG_REFRESH: "false",
   CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI: "false",
+  ...NO_UPDATES,
 };
 const headers = { "content-type": "application/json", "x-marinara-csrf": "1" };
 
@@ -352,76 +344,18 @@ async function runToExit(profile, args, extra = {}) {
 }
 
 /**
- * Starts the app with Node's inspector paused before its first line, which is where the stub goes in: a
- * packaged app ignores -r and most of NODE_OPTIONS, and the first question comes as soon as the app is ready. The
- * inspector stays connected, to quit the app the way the tray's Quit does.
+ * Starts the app with the stub in it (smoke-app.mjs).
  * @param {string} profile
  * @param {string[]} args
  * @param {{ env?: Record<string, string> }} [options]
  */
-async function launch(profile, args, options = {}) {
+function launch(profile, args, options = {}) {
   dialogRecord = options.env?.SMOKE_RECORD ?? "";
   appLog = join(profile, "data", "logs", "server.log");
-  const child = spawn(packaged, ["--inspect-brk=0", ...args, `--user-data-dir=${profile}`], {
-    cwd: scratch,
+  return launchApp(packaged, [...args, `--user-data-dir=${profile}`], {
+    ...{ cwd: scratch, stub },
     env: { ...env, ...options.env },
   });
-  let output = "";
-  /** @type {Promise<number | null>} */
-  const closed = new Promise((done) => child.once("close", (code) => done(code)));
-  const inspector = await new Promise((done, fail) => {
-    for (const stream of [child.stdout, child.stderr]) {
-      stream.on("data", (chunk) => {
-        output += chunk;
-        const match = /Debugger listening on (ws:\/\/\S+)/u.exec(output);
-        if (match) done(match[1]);
-      });
-    }
-    void closed.then(() => fail(new Error(`the app exited before its inspector listened:\n${output}`)));
-  });
-  const socket = new WebSocket(inspector);
-  await once(socket, "open");
-  let next = 0;
-  /** @type {Map<number, (message: any) => void>} */
-  const pending = new Map();
-  let paused = () => {};
-  socket.addEventListener("message", (event) => {
-    const message = JSON.parse(String(event.data));
-    const answered = pending.get(message.id);
-    if (typeof answered === "function") answered(message);
-    else if (message.method === "Debugger.paused") paused();
-  });
-  /** @param {string} method @param {object} [params] @returns {Promise<any>} */
-  const send = (method, params = {}) =>
-    new Promise((done) => {
-      const id = ++next;
-      pending.set(id, done);
-      socket.send(JSON.stringify({ id, method, params }));
-    });
-  /**
-   * Runs an expression in the app's main process, with require. With awaitPromise it waits for the promise the
-   * expression gives, which never settles while the app is paused at its first line.
-   * @param {string} expression
-   */
-  const evaluate = async (expression, awaitPromise = false) => {
-    const { result, error } = await send("Runtime.evaluate", {
-      expression,
-      includeCommandLineAPI: true,
-      returnByValue: true,
-      awaitPromise,
-    });
-    if (error || result.exceptionDetails)
-      throw new Error(`${expression}: ${JSON.stringify(error ?? result.exceptionDetails)}`);
-    return result.result.value;
-  };
-  await send("Debugger.enable");
-  const atStart = new Promise((done) => (paused = () => done(undefined)));
-  void send("Runtime.runIfWaitingForDebugger");
-  await atStart;
-  await evaluate(`require(${JSON.stringify(stub)})`);
-  await send("Debugger.resume");
-  await send("Debugger.disable");
-  return { child, output: () => output, closed, evaluate, socket };
 }
 
 /**
@@ -459,17 +393,6 @@ async function pageRendered(run, origin) {
     await sleep(Math.min(500, left()));
   }
   assert.fail(`the window did not render the Engine's page from ${origin} (${state})`);
-}
-
-/** Quits the app the way the tray's Quit does. @param {Awaited<ReturnType<typeof launch>>} run */
-async function quit(run) {
-  await run.evaluate("void require('electron').app.quit()").catch(() => undefined);
-  // An app with an inspector session waits for it to close before it exits.
-  run.socket.close();
-  if ((await Promise.race([run.closed, sleep(30_000, "still running")])) === "still running") {
-    run.child.kill("SIGKILL");
-    assert.fail(`the app did not quit:\n${run.output()}`);
-  }
 }
 
 /**
@@ -1554,6 +1477,7 @@ try {
     assert.equal(existsSync(drive), false, "nothing is made at the missing folder's path");
     console.log("[move] A remembered folder that was not there: nothing was made at its path, and each choice worked.");
   }
+  own.used();
   console.log("[takeover] Takeover smoke passed.");
 } catch (error) {
   process.exitCode = 1;

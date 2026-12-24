@@ -18,6 +18,8 @@ on:
     branches: [staging, main]
     paths:
       - .github/workflows/mobile-testflight.yml
+      - mobile/build-client.mjs
+      - mobile/build-ios-core.mjs
       - mobile/ios/App/App.xcodeproj/project.pbxproj
       - mobile/scripts/check-ios-release.sh
       - scripts/versioning.mjs
@@ -89,6 +91,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 45
     env:
+      ONNXRUNTIME_NODE_INSTALL: skip
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       CAP_TELEMETRY_DISABLED: "1"
     outputs:
@@ -110,12 +113,21 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: mobile/pnpm-lock.yaml
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mobile/pnpm-lock.yaml
 
       - name: Install the app's packages
         run: pnpm --dir mobile install --frozen-lockfile
 
-      - name: Copy the connect screen into the iOS project
+      # What the core's bundle and the interface are made from.
+      - name: Build Marinara Engine's shared code and client
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build:shared
+          pnpm --filter @marinara-engine/client build
+
+      - name: Copy the connect screen, the core and the interface into the iOS project
         run: pnpm --dir mobile build:ios
 
       # The repository's build number (pnpm version:sync), then this workflow's run number and attempt: every upload
@@ -135,8 +147,9 @@ jobs:
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
             -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$BUILD"
 
-      # The archive must hold none of the test driver's text, and carry the app's bundle ID, the phone apps' version
-      # (the Engine's up to any - or +, as `pnpm version:sync` writes it) and the build number chosen above.
+      # The archive must hold the Engine on this phone and none of the test driver's text, and carry the app's bundle ID,
+      # the phone apps' version (the Engine's up to any - or +, as `pnpm version:sync` writes it) and the build number
+      # chosen above.
       - name: Check the archive
         id: check
         env:
@@ -144,7 +157,7 @@ jobs:
         run: |
           app="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
           mobile/scripts/check-ios-release.sh "$app" mobile/ios/App/App/DebugDriver.swift \
-            mobile/ios/App/EngineCore/Sources/EngineCore/CoreDriver.swift
+            mobile/ios/App/EngineCore/Sources/EngineCore/{CoreDriver,InterfaceDriver}.swift
           version=$(node --input-type=module -e 'import { phoneAppVersion, readCanonicalVersion } from "./scripts/versioning.mjs"; console.log(phoneAppVersion(await readCanonicalVersion()))')
           id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
           shown=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
@@ -153,6 +166,9 @@ jobs:
           [ "$id" = "$BUNDLE_ID" ] && [ "$shown" = "$version" ] && [ "$shown_build" = "$BUILD" ] ||
             { echo "::error::The archive is $id $shown ($shown_build), not $BUNDLE_ID $version ($BUILD)"; exit 1; }
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/App.zip"
+          echo "The app in the archive, zipped as in an .ipa: $(stat -f %z "$RUNNER_TEMP/App.zip") bytes" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Zipped with ditto, which keeps the executables' permissions that the artifact would lose.
       - name: Zip the archive
@@ -236,7 +252,7 @@ jobs:
           ditto -x -k "$ipa" "$RUNNER_TEMP/ipa"
           app="$RUNNER_TEMP/ipa/Payload/App.app"
           mobile/scripts/check-ios-release.sh "$app" mobile/ios/App/App/DebugDriver.swift \
-            mobile/ios/App/EngineCore/Sources/EngineCore/CoreDriver.swift
+            mobile/ios/App/EngineCore/Sources/EngineCore/{CoreDriver,InterfaceDriver}.swift
           id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
           shown=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
           shown_build=$(plutil -extract CFBundleVersion raw "$app/Info.plist")

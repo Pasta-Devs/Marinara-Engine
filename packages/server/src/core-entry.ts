@@ -10,7 +10,7 @@
 //   const response = await core.handle(new Request("http://localhost/api/health"));
 //
 // The app's core page (mobile/core/) answers the interface's requests, which the app's relay carries to it, with
-// core.handleRelayed(): the same as handle(), with the headers as pairs (mobile/core/relay-protocol.mjs).
+// core.handleRelayed(): the headers travel as pairs, as the app's server received them (mobile/core/relay-protocol.mjs).
 //
 // Nothing of the core loads with this module: startCore() loads it, after checking the hand-over, and runs the start-up
 // a computer runs (core-startup.ts) on the host router in place of Fastify. Of what a computer's index.ts starts after
@@ -28,11 +28,18 @@
 //   core's own. The app calls flush() when it pauses and close() when it ends the core;
 // - the storage-blocked page: a store that cannot open rejects startCore() with its reason, for the app to show.
 //
-// Who the caller is: only the app's own page can call handle(), with no network between them. So the checks that guard
-// a computer's port (the login gates, the address allowlist, CSRF, rate limits) are not run, as app.ts leaves them to
-// the network host, and every request is this device's own: handle() gives the core a direct request from 127.0.0.1 to
-// localhost, whatever the Request's URL, host or forwarding headers say, so the privileged gate and the other "is it
-// this computer" checks answer yes as they do for a browser on a computer. The Engine's login screen has no part here.
+// Who the caller is: only the app's own page can call handle(), with no network between them, so every such request is
+// this device's own: handle() gives the core a direct request from 127.0.0.1 to localhost, whatever the Request's URL,
+// host or forwarding headers say, so the privileged gate and the other "is it this computer" checks answer yes as they
+// do for a browser on a computer.
+//
+// handleRelayed() carries what reached the app's server on 127.0.0.1, which any page or app on the phone could try. Its
+// Host, Origin, Referer, Cookie, Sec-Fetch-Site and forwarding headers reach the core as they were received, and the
+// core runs the checks a computer runs on its port, in app.ts's order: the Host check, the address allowlist, the login
+// and the cross-site check. Both kinds of request go through them. Left out are CORS (no other origin is ever let in),
+// the rate limits (one person on their own phone) and the Termux app's sign-in. A package's server that calls the
+// Engine's own address on a computer (http://127.0.0.1:<PORT>) is answered here by the same function, with the headers
+// it sent (platform-web/engine-own-api.ts).
 import type { Incoming } from "./host-router/index.js";
 import type { DeviceFileBackend, DeviceFileEntry, DeviceFileStats } from "./platform-web/device-files.js";
 import {
@@ -98,10 +105,11 @@ export interface Core {
    */
   handle(request: Request): Promise<Response>;
   /**
-   * handle() for a request the app's relay carries from the interface. A page's Request drops Cookie and
-   * Content-Length and its Response drops Set-Cookie, so this one takes and gives the headers as pairs. A body without
-   * Content-Length reaches the routes as a chunked one. Rejects as handle() does, and with a TypeError for a header
-   * name or value HTTP does not allow.
+   * handle() for a request the app's relay carries from the interface. A page's Request drops Origin, Referer, Cookie,
+   * Sec-Fetch-Site and Content-Length and its Response drops Set-Cookie, so this one takes and gives the headers as
+   * pairs, and the core's checks read them as the app's server received them. One without a Host is addressed to
+   * localhost. A body without Content-Length reaches the routes as a chunked one. Rejects as handle() does, and with a
+   * TypeError for a header name or value HTTP does not allow.
    */
   handleRelayed(request: RelayedRequest): Promise<RelayedAnswer>;
   /**
@@ -124,7 +132,7 @@ export interface Core {
   close(): Promise<void>;
 }
 
-/** The address every request reaches the core at: this device's own. */
+/** The address of a request that names none: this device's own. */
 const THIS_DEVICE = "http://localhost";
 
 let started = false;
@@ -176,20 +184,30 @@ async function bootCore(): Promise<Core> {
       { getDataDir },
       { resolve },
       { flushDB, getFileStoreStats },
-      { PROXY_FORWARDING_HEADERS },
+      { ipAllowlistHook, PROXY_FORWARDING_HEADERS },
+      { phoneSecurityHeadersHook },
+      { hostValidationHook },
+      { basicAuthHook },
+      { csrfProtectionHook },
       router,
       core,
       { registerHealthRoute },
       { SHUTDOWN_CONNECTION_DEADLINE_MS },
+      { provideEngineApi },
     ] = await Promise.all([
       import("./config/runtime-config.js"),
       import("./platform/host-path.js"),
       import("./db/connection.js"),
       import("./middleware/ip-allowlist.js"),
+      import("./middleware/security-headers.js"),
+      import("./middleware/host-validation.js"),
+      import("./middleware/basic-auth.js"),
+      import("./middleware/csrf-protection.js"),
       import("./host-router/index.js"),
       import("./core-startup.js"),
       import("./routes/health.routes.js"),
       import("./lib/shutdown-steps.js"),
+      import("./platform-web/engine-own-api.js"),
     ]);
     const dataDir = resolve(getDataDir());
     if (deviceFilesRoot() !== dataDir) {
@@ -209,7 +227,13 @@ async function bootCore(): Promise<Core> {
     const host = app as unknown as Parameters<typeof core.openCore>[0];
     await startup.phase("app.build", async () => {
       const start = core.beginCoreStart();
+      // The checks and their order are app.ts's.
+      host.addHook("onRequest", phoneSecurityHeadersHook);
+      host.addHook("onRequest", hostValidationHook);
       await core.openCore(host, start);
+      host.addHook("onRequest", ipAllowlistHook);
+      host.addHook("onRequest", basicAuthHook);
+      host.addHook("onRequest", csrfProtectionHook);
       await core.registerCoreRoutes(host);
       await core.startCoreServices(host, start);
       registerHealthRoute(host);
@@ -218,7 +242,7 @@ async function bootCore(): Promise<Core> {
     core.logCoreReady();
     let stopBackgroundWork = core.startCoreBackgroundWork(host);
 
-    // What a request could say about where it came from; the core is told it came from this device.
+    // What a request of the page's own could say about where it came from; the core is told it came from this device.
     const callerHeaders = new Set<string>([
       "host",
       ":authority",
@@ -284,14 +308,8 @@ async function bootCore(): Promise<Core> {
       });
       return { response, body };
     };
-    /** Who the request says it is from is left out; it comes from this device, at its own address. */
-    const fromThisDevice = (incoming: Omit<Incoming, "remoteAddress" | "localAddress">): Incoming => {
-      const headers: Record<string, string | string[]> = { host: new URL(THIS_DEVICE).host };
-      for (const [name, value] of Object.entries(incoming.headers)) {
-        if (!callerHeaders.has(name)) headers[name] = value;
-      }
-      return { ...incoming, headers, remoteAddress: "127.0.0.1", localAddress: "127.0.0.1" };
-    };
+    const { host: thisDevice } = new URL(THIS_DEVICE);
+    const loopback = { remoteAddress: "127.0.0.1", localAddress: "127.0.0.1" };
     const answersEnded = async () => {
       let timer: ReturnType<typeof setTimeout> | undefined;
       const ended = await Promise.race([
@@ -318,7 +336,7 @@ async function bootCore(): Promise<Core> {
     };
     // Aborted as close() begins: it ends the wait for a request's body, which would be refused once it came.
     let closeBegan = new AbortController();
-    return {
+    const running: Core = {
       async handle(request) {
         // Before the body is read, which can wait on the page, and again as the answer is counted, so close() either
         // waits for it or it is refused.
@@ -329,7 +347,11 @@ async function bootCore(): Promise<Core> {
         const url = new URL(THIS_DEVICE);
         url.pathname = incoming.url.pathname;
         url.search = incoming.url.search;
-        const { response, body } = await answered(fromThisDevice({ ...incoming, url }));
+        const headers: Incoming["headers"] = { host: thisDevice };
+        for (const [name, value] of Object.entries(incoming.headers)) {
+          if (!callerHeaders.has(name)) headers[name] = value;
+        }
+        const { response, body } = await answered({ ...incoming, url, headers, ...loopback });
         return new Response(body, {
           status: response.status,
           statusText: response.statusText,
@@ -339,6 +361,7 @@ async function bootCore(): Promise<Core> {
       async handleRelayed(request) {
         refuseWhileClosing();
         const headers = router.headersFromPairs(request.headers);
+        headers.host ??= thisDevice;
         if (request.body && headers["content-length"] === undefined) headers["transfer-encoding"] ??= "chunked";
         // The path as the interface wrote it, "//" at its start included, always at this device's address.
         const url = new URL(THIS_DEVICE);
@@ -346,9 +369,14 @@ async function bootCore(): Promise<Core> {
         url.pathname = query < 0 ? request.path : request.path.slice(0, query);
         url.search = query < 0 ? "" : request.path.slice(query);
         const method = request.method.toUpperCase();
-        const { response, body } = await answered(
-          fromThisDevice({ method, url, headers, body: request.body, signal: request.signal }),
-        );
+        const { response, body } = await answered({
+          method,
+          url,
+          headers,
+          body: request.body,
+          signal: request.signal,
+          ...loopback,
+        });
         return {
           status: response.status,
           statusText: response.statusText,
@@ -367,6 +395,7 @@ async function bootCore(): Promise<Core> {
           // with the core still open, and the next close() tries again.
           await flushDB();
           stopped = true;
+          provideEngineApi(undefined);
           // The file queue is drained and what the storage refused reported even when a stop step fails.
           await allOf("The core could not close cleanly, and the storage refused a file change", [
             async () => {
@@ -391,6 +420,9 @@ async function bootCore(): Promise<Core> {
         return closing;
       },
     };
+    // From here on a package's own requests to the Engine's address are answered, as on a computer that now listens.
+    provideEngineApi(running.handleRelayed);
+    return running;
   } catch (err) {
     const stage = startup.stageOf(err);
     logger.error(

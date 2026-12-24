@@ -7,13 +7,13 @@
 // the user already opens, and never touches storage.
 import { createServer as createHttpServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
-import { getHost, getPort } from "../config/runtime-config.js";
+import { getFileStorageDir, getHost, getPort } from "../config/runtime-config.js";
 import { StorageFormatTooNewError } from "../db/file-backed-store.js";
 import { logger } from "../lib/logger.js";
 import { STANDALONE_PAGE_THEME } from "../lib/standalone-page-theme.js";
 import { StorageMigrationSpaceError } from "../db/migration-free-space.js";
 import { StorageMigrationCollisionError } from "../db/persona-library-migration.js";
-import { onStopMessage } from "./shutdown-signals.js";
+import { onStopMessage, openedFolders } from "./shutdown-signals.js";
 
 /** On Termux, how long the blocked server waits without a request before it exits. */
 const STORAGE_BLOCKED_TERMUX_IDLE_MS = 15 * 60 * 1000;
@@ -211,9 +211,10 @@ export async function serveStorageBlocked(
     armIdleExit();
   }
   // The launcher opens its browser on ready; here that shows the explanation. The desktop app reads `blocked` after it
-  // moved the data folder, to go back to the old one.
+  // moved the data folder, to go back to the old one. Nothing has reloaded the .env, so this is the store that did not open.
   if (process.connected) {
-    process.send?.({ type: "marinara:ready", blocked: true }, (error: Error | null) => {
+    const ready = { type: "marinara:ready", blocked: true, ...openedFolders(getFileStorageDir()) };
+    process.send?.(ready, (error: Error | null) => {
       if (error) logger.warn(error, "[startup] Could not notify the launcher of readiness");
     });
   }

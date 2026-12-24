@@ -80,10 +80,12 @@ const BUILTIN_NAMES = builtinModules.map((name) => escape(name.replace(/^node:/u
 // Some built-ins, node:test and node:sqlite among them, exist only with the prefix.
 const BARE_BUILTINS = builtinModules.filter((name) => !name.startsWith("node:")).map(escape);
 // esbuild runs plugin filters as Go regular expressions, which take no flags.
-const BUILTIN_FILTER = new RegExp(`^(?:node:(?:${BUILTIN_NAMES.join("|")})|${BARE_BUILTINS.join("|")})$`);
-const NODE_ONLY_FILTER = new RegExp(`^(?:${NODE_ONLY_PACKAGES.map(escape).join("|")})(?:/.*)?$`);
+export const BUILTIN_FILTER = new RegExp(`^(?:node:(?:${BUILTIN_NAMES.join("|")})|${BARE_BUILTINS.join("|")})$`);
+export const NODE_ONLY_FILTER = new RegExp(`^(?:${NODE_ONLY_PACKAGES.map(escape).join("|")})(?:/.*)?$`);
 const STUB = "node-only-package";
 const LEFT_OUT = "left-out-of-build";
+/** What the switch writes itself in place of a module: esbuild names each "<namespace>:<what it stands for>". */
+export const SWITCH_NAMESPACES = [STUB, LEFT_OUT];
 const SKIP = "webCoreSwitchSkip";
 const toPosix = (path) => path.split(sep).join("/");
 
@@ -92,7 +94,8 @@ const toPosix = (path) => path.split(sep).join("/");
 const ASYNC_CONTEXT_BANNER =
   "let Promise = globalThis.Promise, __webCorePromiseOf = (value) => value;\n" +
   "const __webCoreAsyncContext = (own, receiver) => { Promise = own; __webCorePromiseOf = receiver; };";
-const LOWERED = { "async-await": false, "async-generator": false, "for-await": false };
+/** esbuild's `supported` entries that lower async functions, async generators and for await to generators. */
+export const LOWERED = { "async-await": false, "async-generator": false, "for-await": false };
 const PROMISE_METHODS = new Set(["then", "catch", "finally"]);
 // A quick look for a call that may need promiseOf, before the file is parsed.
 const PROMISE_CALL = /\.\s*(?:then|catch|finally)\b|\[\s*["'`](?:then|catch|finally)["'`]/u;
@@ -234,6 +237,28 @@ export function exportedNames(file) {
 }
 
 /**
+ * Where phone code gets the Node built-in `args` (an esbuild onResolve call) names, or null for the call this rule
+ * makes itself: `standIn`, the file that stands in for it, or `ownVersion`, when a package names it without the prefix
+ * and brings its own browser version. With neither, a phone has none.
+ */
+export async function resolveBuiltin(bundler, root, args) {
+  if (args.pluginData?.[SKIP]) return null;
+  const name = args.path.replace(/^node:/u, "");
+  const standIn = sourceFile(join(root, STAND_INS, name));
+  let ownVersion = false;
+  if (!standIn && !args.path.startsWith("node:")) {
+    const { errors } = await bundler.resolve(args.path, {
+      kind: args.kind,
+      importer: args.importer,
+      resolveDir: args.resolveDir,
+      pluginData: { [SKIP]: true },
+    });
+    ownVersion = errors.length === 0;
+  }
+  return { builtin: `node:${name}`, standIn, ownVersion };
+}
+
+/**
  * The switch for a repository at `root`. `mode` is "probe" or "build" (see the top of this file). `cut` maps
  * "importer\0target" to the names `target` lacks, so that importer's import of it counts as missing; bundleWithSwitch
  * fills it. `rewrite(text, path)` changes a source file before the switch reads it, since a file has one loader.
@@ -323,23 +348,13 @@ export function webCoreSwitch({ root: givenRoot, mode = "build", cut = new Map()
       }));
 
       switcher.onResolve({ filter: BUILTIN_FILTER }, async (args) => {
-        if (args.pluginData?.[SKIP]) return undefined;
-        const name = args.path.replace(/^node:/u, "");
-        const builtin = `node:${name}`;
+        const target = await resolveBuiltin(switcher, root, args);
+        if (!target || target.ownVersion) return undefined;
+        const { builtin, standIn } = target;
         const importer = rel(args.importer);
-        const standIn = sourceFile(join(root, STAND_INS, name));
         if (standIn && !isCut(importer, standIn)) {
           found.standIns.push({ importer, specifier: args.path, builtin, standIn: rel(standIn) });
           return { path: standIn };
-        }
-        if (!standIn && !args.path.startsWith("node:")) {
-          const { errors } = await switcher.resolve(args.path, {
-            kind: args.kind,
-            importer: args.importer,
-            resolveDir: args.resolveDir,
-            pluginData: { [SKIP]: true },
-          });
-          if (errors.length === 0) return undefined;
         }
         return missing("builtin", builtin, importer, args.path, standIn && rel(standIn));
       });

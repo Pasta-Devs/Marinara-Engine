@@ -56,6 +56,8 @@ export type WorkspaceToolCall = {
   input?: unknown;
   detail: string | null;
   output: string | null;
+  /** It failed because this device lacks what it needs, so trying again cannot work. */
+  notOnDevice?: boolean;
   /** First time we saw this call. Preserved across upserts so a RUNNING step can tick live. */
   startedAt: number;
   /** Server-measured wall time of a finished call. Authoritative - it survives a reload. */
@@ -248,6 +250,7 @@ export function timelineItemsFromTrace(trace: MariWorkspaceTraceItem[], message:
           input: item.tool.input,
           detail: previewValue(item.tool.input),
           output: item.tool.output ?? null,
+          notOnDevice: item.tool.notOnDevice,
           // A replayed step never ticks, so it has no local anchor. Its duration comes from the
           // server-stamped pair; a trace written before those existed stays "—" rather than
           // showing a fabricated 1s.

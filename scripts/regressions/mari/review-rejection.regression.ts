@@ -30,7 +30,7 @@ try {
   // path: a stale tuple and a non-lorebook_entries row are both refused without reverting anything.
   const rejectLorebookId = "professor-mari-reject-rows-regression";
   try {
-    const rejectApprovalsBefore = new Set(mariDb.getPendingApprovals().map((approval) => approval.id));
+    const rejectApprovalsBefore = new Set((await mariDb.getPendingApprovals()).map((approval) => approval.id));
     const rejectCreate = await mariDb.executeAction({
       action: "lorebook.create",
       lorebookId: rejectLorebookId,
@@ -51,7 +51,9 @@ try {
     const entryB = rejectEntries.find((entry) => entry.name === "Entry B");
     assert.ok(entryB, "Entry B present before reject");
 
-    const rejectApproval = mariDb.getPendingApprovals().find((approval) => !rejectApprovalsBefore.has(approval.id));
+    const rejectApproval = (await mariDb.getPendingApprovals()).find(
+      (approval) => !rejectApprovalsBefore.has(approval.id),
+    );
     assert.ok(rejectApproval, "lorebook create produced a reviewable approval");
     const entryBIndex = rejectApproval.diffPreview.findIndex(
       (change) => change.table === "lorebook_entries" && change.id === entryB.id,
@@ -91,7 +93,7 @@ try {
       ["Entry A", "Entry C"],
       "only Entry B was reverted; A and C remain",
     );
-    const shrunkApproval = mariDb.getPendingApprovals().find((approval) => approval.id === rejectApproval.id);
+    const shrunkApproval = (await mariDb.getPendingApprovals()).find((approval) => approval.id === rejectApproval.id);
     assert.ok(shrunkApproval, "the partially-rejected review is still pending");
     assert.ok(
       !shrunkApproval.diffPreview.some((change) => change.table === "lorebook_entries" && change.id === entryB.id),
@@ -135,14 +137,16 @@ try {
       content: "about to be orphaned",
       keys: ["doomed"],
     });
-    const danglingApprovalsBefore = new Set(mariDb.getPendingApprovals().map((approval) => approval.id));
+    const danglingApprovalsBefore = new Set((await mariDb.getPendingApprovals()).map((approval) => approval.id));
     const danglingDelete = await mariDb.executeAction({
       action: "lorebook.deleteEntry",
       entryId: danglingEntry.id,
       apply: true,
     });
     assert.equal(danglingDelete.ok, true, `deleting the entry must succeed: ${JSON.stringify(danglingDelete)}`);
-    const danglingApproval = mariDb.getPendingApprovals().find((approval) => !danglingApprovalsBefore.has(approval.id));
+    const danglingApproval = (await mariDb.getPendingApprovals()).find(
+      (approval) => !danglingApprovalsBefore.has(approval.id),
+    );
     assert.ok(danglingApproval, "the entry delete produced a reviewable approval");
     // The parent lorebook is gone by review time (simulating a separate top-level lorebook delete).
     await lorebookStorage.remove(rejectDanglingLorebook.id);
@@ -159,7 +163,7 @@ try {
       `rejecting an entry whose parent lorebook is gone must be refused, not 500: ${JSON.stringify(rejectDangling)}`,
     );
     assert.ok(
-      mariDb.getPendingApprovals().some((approval) => approval.id === danglingApproval.id),
+      (await mariDb.getPendingApprovals()).some((approval) => approval.id === danglingApproval.id),
       "the refused reject reverts nothing and leaves the review pending",
     );
     // The refusal must revert nothing: the entry stays deleted (a faulty path that re-inserts it AND
@@ -199,7 +203,7 @@ try {
       content: "moved between lorebooks",
       keys: ["reparent-reject"],
     });
-    const reparentApprovalsBefore = new Set(mariDb.getPendingApprovals().map((approval) => approval.id));
+    const reparentApprovalsBefore = new Set((await mariDb.getPendingApprovals()).map((approval) => approval.id));
     const reparentPatch = await mariDb.executeCli({
       argv: [
         "db",
@@ -212,7 +216,9 @@ try {
       ],
     });
     assert.equal(reparentPatch.ok, true, `reparenting the entry must succeed: ${JSON.stringify(reparentPatch)}`);
-    const reparentApproval = mariDb.getPendingApprovals().find((approval) => !reparentApprovalsBefore.has(approval.id));
+    const reparentApproval = (await mariDb.getPendingApprovals()).find(
+      (approval) => !reparentApprovalsBefore.has(approval.id),
+    );
     assert.ok(reparentApproval, "the reparent produced a reviewable approval");
     const reparentIndex = reparentApproval.diffPreview.findIndex(
       (change) => change.table === "lorebook_entries" && change.id === reparentEntry.id && change.action === "update",
@@ -230,7 +236,7 @@ try {
       `rejecting a reparent whose former lorebook is gone must roll back to state_changed, not 500: ${JSON.stringify(rejectReparent)}`,
     );
     assert.ok(
-      mariDb.getPendingApprovals().some((approval) => approval.id === reparentApproval.id),
+      (await mariDb.getPendingApprovals()).some((approval) => approval.id === reparentApproval.id),
       "the rolled-back reject left the review pending",
     );
     // The entry stays in its CURRENT (target) lorebook — the revert to the deleted source rolled back.
@@ -251,7 +257,7 @@ try {
   // always match the entries actually present in the DB.
   const raceLorebookId = "professor-mari-reject-race-regression";
   try {
-    const raceApprovalsBefore = new Set(mariDb.getPendingApprovals().map((approval) => approval.id));
+    const raceApprovalsBefore = new Set((await mariDb.getPendingApprovals()).map((approval) => approval.id));
     const raceCreate = await mariDb.executeAction({
       action: "lorebook.create",
       lorebookId: raceLorebookId,
@@ -267,7 +273,7 @@ try {
     assert.equal(raceCreate.ok, true, `reject-race create must succeed: ${JSON.stringify(raceCreate)}`);
     const raceEntries = await lorebookStorage.listEntries(raceLorebookId);
     assert.equal(raceEntries.length, 2, "two entries created before the concurrent reject");
-    const raceApproval = mariDb.getPendingApprovals().find((approval) => !raceApprovalsBefore.has(approval.id));
+    const raceApproval = (await mariDb.getPendingApprovals()).find((approval) => !raceApprovalsBefore.has(approval.id));
     assert.ok(raceApproval, "the create produced a reviewable approval");
     const raceSelectionFor = (entryName: string) => {
       const entry = raceEntries.find((candidate) => candidate.name === entryName);
@@ -288,7 +294,7 @@ try {
     assert.ok(resB && "history" in resB, "the second concurrent reject must succeed");
     // Core invariant: the pending card's entry rows exactly match the entries still in the DB. A
     // clobbering lost-update would leave a phantom entry row in the card that was already reverted.
-    const raceCard = mariDb.getPendingApprovals().find((approval) => approval.id === raceApproval.id);
+    const raceCard = (await mariDb.getPendingApprovals()).find((approval) => approval.id === raceApproval.id);
     const pendingEntryIds = (raceCard?.diffPreview ?? [])
       .filter((change) => change.table === "lorebook_entries")
       .map((change) => change.id)
@@ -320,8 +326,8 @@ try {
     });
     const reviewId = created.approval?.id;
     assert.ok(reviewId);
-    assert.ok(mariDb.getPendingChangeRaw(reviewId, 49), "the final visible preview change can render");
-    assert.equal(mariDb.getPendingChangeRaw(reviewId, 50), null, "a hidden change cannot render");
+    assert.ok(await mariDb.getPendingChangeRaw(reviewId, 49), "the final visible preview change can render");
+    assert.equal(await mariDb.getPendingChangeRaw(reviewId, 50), null, "a hidden change cannot render");
     await mariDb.keepAppliedReview(reviewId);
   } finally {
     await lorebookStorage.remove(previewLimitLorebookId);

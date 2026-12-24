@@ -2,8 +2,8 @@
 // format over a WebSocket, so the core's page uses the app's real page halves unchanged: mobile/core/device-files.mjs
 // for the files (DeviceFilesPlugin.java's messages) and mobile/connect/host-http.mjs for the HTTP (HostHttpPlugin.java's).
 // The files live in an in-memory backend in this process (the one the device-files regressions use), so they outlast a
-// reload of the page. The HTTP reaches one fake provider and nothing else, as a phone with no other network: a page
-// cannot pin an address, which is why it is a stand-in. Never ships.
+// reload of the page. The HTTP reaches one fake provider, which also answers for the sites the bed names, and nothing
+// else, as a phone with no other network: a page cannot pin an address, which is why it is a stand-in. Never ships.
 import type { DeviceFileBackend } from "../../packages/server/src/platform-web/device-files.ts";
 import type { WebSocketLink } from "./web-socket.ts";
 
@@ -91,10 +91,10 @@ export function serveDeviceFiles(link: WebSocketLink, backend: DeviceFileBackend
 }
 
 /**
- * HostHttpPlugin's messages, for requests to `allowedOrigin` alone: anything else is refused as a phone without
- * network refuses it, and a name is never resolved.
+ * HostHttpPlugin's messages, for requests to `allowedOrigin` and to `sites`, whose requests go to `allowedOrigin` too:
+ * anything else is refused as a phone without network refuses it, and a name is never resolved.
  */
-export function serveHostHttp(link: WebSocketLink, allowedOrigin: string) {
+export function serveHostHttp(link: WebSocketLink, allowedOrigin: string, sites: readonly string[] = []) {
   type Exchange = {
     abort: AbortController;
     body: Uint8Array | null;
@@ -119,7 +119,8 @@ export function serveHostHttp(link: WebSocketLink, allowedOrigin: string) {
   };
 
   const run = async (id: number, message: Record<string, any>, exchange: Exchange) => {
-    const url = new URL(String(message.url));
+    const asked = new URL(String(message.url));
+    const url = sites.includes(asked.origin) ? new URL(asked.pathname + asked.search, allowedOrigin) : asked;
     if (url.origin !== allowedOrigin) {
       return fail(id, Object.assign(new Error(`connect ENETUNREACH ${url.host}`), { code: "ENETUNREACH" }));
     }

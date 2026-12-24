@@ -126,8 +126,6 @@ const sentinels = {
   grokPrompt: join(store.dir, "grok-prompt.txt"),
   music: join(store.dir, "music", "song.mp3"),
   claudeCode: join(store.dir, "claude-code", "claude-agent-sdk-darwin-arm64-1.0.0", "package.json"),
-  mariDbHistory: join(store.dir, "storage", "journal", "mari-db-history.jsonl"),
-  mariPendingReview: join(store.dir, "storage", "journal", "pending", "review1.json"),
   runtimeSnapshot: join(dataPath(store.dir, "capabilityRuntimeSnapshots"), "pkg-1.0.0-copy", "server.mjs"),
   workspaceFile: join(store.dir, "workspace", "notes.txt"),
 };
@@ -271,11 +269,18 @@ const CHECKS: Record<string, Record<string, Check>> = {
     // The computer's version removes the copy left in the sentinel folder.
     sweepCapabilityRuntimeSnapshots: asks({ removed: 0, bytes: 0 }, dataPath(store.dir, "capabilityRuntimeSnapshots")),
     linkCapabilityRuntimeDependencies: quiet(),
+    // A package with a phone server file runs there: capability-packages/package-files-and-web-routes.regression.ts.
     createVerifiedRuntimeSnapshot: acts(
-      { id: "pkg", version: "1.0.0", manifest: { entrypoints: {} } },
+      { id: "pkg", version: "1.0.0", manifest: { name: "Pkg", entrypoints: { server: "server.mjs" } } },
       { entrypoint: "server.mjs", files: new Map([["server.mjs", new Uint8Array(1)]]) },
     ),
-    importRuntimeEntrypoint: acts(sentinels.runtimeSnapshot),
+    importRuntimeEntrypoint: (value) => assert.rejects(value(sentinels.runtimeSnapshot), /No phone server file waits/u),
+    // An install of a version without a phone server file: web-core-first-boot.regression.ts.
+    packageServerIssue: asks("Pkg 1.0.0 has no phone version yet, so it can't be installed on this device.", {
+      name: "Pkg",
+      version: "1.0.0",
+      entrypoints: { server: "server.mjs" },
+    }),
   },
   "claude-code-cli": {
     CLAUDE_CODE_DOWNLOADS: repeated,
@@ -355,8 +360,8 @@ const CHECKS: Record<string, Record<string, Check>> = {
     openUnchangedMusicFile: asks(null, sentinels.music, async (path: string) => path),
   },
   "mari-db-files": {
-    // The repository has git, a package.json with a version and a file to read; the data folder has a history and a
-    // pending review, which the computer's version would read, empty, rename or remove.
+    // The repository has git, a package.json with a version and a file to read. The journal, history and review files
+    // are platform/mari-journal-files.ts's, which a phone runs unchanged (web-core-file-features.regression.ts).
     runProcess: acts(process.execPath, ["--version"], { cwd: ROOT, timeoutMs: 1_000 }),
     runGit: acts(["--version"], ROOT),
     readPackageVersion: asks(null, ROOT),
@@ -364,22 +369,6 @@ const CHECKS: Record<string, Record<string, Check>> = {
     mariCommandCwd: acts(),
     resolveMariCommandPath: acts(ROOT, "package.json"),
     readMariCommandFile: acts(ROOT, "package.json"),
-    mariDbJournalDir: acts(),
-    mariDbStorageFolderName: acts(),
-    mariDbHistoryExists: asks(false),
-    readMariDbHistory: acts(),
-    clearMariDbHistory: quiet(),
-    appendMariDbHistory: acts("{}\n"),
-    writeMariDbJournal: acts("operation.jsonl", "{}\n"),
-    pendingSidecarPath: acts("review1"),
-    writePendingSidecarFile: acts(join(sentinels.mariPendingReview, "..", "review2.json"), "{}"),
-    safeRm: quiet(sentinels.mariPendingReview),
-    retirePendingSidecar: asks(null, "review1"),
-    reactivatePendingSidecarFile: acts(`${sentinels.mariPendingReview}.done`, "review1"),
-    listPendingSidecarFiles: asks(null),
-    pendingSidecarFilePath: acts("review1.json"),
-    pendingSidecarFileId: acts("review1.json"),
-    readPendingSidecarFile: acts(sentinels.mariPendingReview),
   },
   "mari-transform-sandbox": {
     runMariTransformSandbox: acts({
@@ -504,7 +493,6 @@ const CHECKS: Record<string, Record<string, Check>> = {
     // Windows' answer is a message about its cmd shell; every other system's is null.
     windowsShellCompatibilityIssue: asks(null, "cat notes.txt | grep mari"),
     isWithin: acts("/data", "/data/fonts"),
-    parseDirectMariArgv: acts("mari db --json-file package.json", ROOT),
     workspaceMutationTargetForPath: acts(ROOT, "package.json", { readOnly: true }),
   },
   "workspace-shell-sandbox": {

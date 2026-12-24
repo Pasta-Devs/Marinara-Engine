@@ -33,6 +33,8 @@ import { renderMariSkillsPrompt } from "./mari-skills-prompt.js";
 import { singleSpeakerTools, singleSpeakerPrompt } from "./mari-single-speaker.js";
 import { hasMariPreset, mariHistoryReply, mariSpeech, quickMariSpeech } from "./mari-voice.js";
 import { mariGuideAnswer, type MariVoiceDecision } from "./mari-work-result.js";
+import { scrubCommandSecrets } from "./command-secrets.js";
+import { mariCommandWrites, parseDirectMariArgv, QUOTED_TEXT, splitShellCommands } from "./mari-argv.js";
 import { createMariWorkspaceContextStorage } from "../storage/mari-workspace-context.storage.js";
 import { renderMariWorkspaceContextPrompt } from "./mari-workspace-context-prompt.js";
 import { isMemoryRecallVectorizerAvailable } from "../memory-recall-embedding.js";
@@ -145,7 +147,7 @@ import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { getProfessorMariWorkspaceSkillsService } from "./workspace-skills.service.js";
 import { localModels } from "../sidecar/local-models.js";
 import { getWorkspaceShellSandboxStatus } from "../../platform/workspace-shell-sandbox.js";
-import { getHostCapabilities } from "../../platform/host.js";
+import { getHostCapabilities, type HostCapabilities } from "../../platform/host.js";
 import { MARI_WRITABLE_DATA_FOLDERS } from "./workspace-change-policy.js";
 import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
 import { WorkspaceCommands } from "./workspace-commands.js";
@@ -979,13 +981,20 @@ export const WORKSPACE_TOOL_DEFINITIONS: WorkspaceToolDefinition[] = [
   },
 ];
 
+/** Her tools that need no workspace: the guides, `mari` commands, the app's own data and what packages offer. */
+const TOOLS_WITHOUT_WORKSPACE = new Set(["docs_search", "docs_read", "bash", "app_data", "package_service"]);
+
 /**
  * The tools she is offered. #11270: the installed app has no program files, so it offers no `dependency` and its
- * `bash` runs only a mari command sent alone; the commands refuse the rest there too.
+ * `bash` runs only a mari command sent alone; the commands refuse the rest there too. A phone's own Engine has no
+ * workspace for her at all, so it offers no file tools, and the same `bash` as the installed app.
  */
 export function workspaceToolDefinitions(): WorkspaceToolDefinition[] {
-  if (getHostCapabilities().sourceCheckout) return WORKSPACE_TOOL_DEFINITIONS;
-  return WORKSPACE_TOOL_DEFINITIONS.filter((tool) => tool.name !== "dependency").map((tool) =>
+  const { sourceCheckout, mariWorkspace } = getHostCapabilities();
+  if (sourceCheckout) return WORKSPACE_TOOL_DEFINITIONS;
+  return WORKSPACE_TOOL_DEFINITIONS.filter((tool) =>
+    mariWorkspace ? tool.name !== "dependency" : TOOLS_WITHOUT_WORKSPACE.has(tool.name),
+  ).map((tool) =>
     tool.name === "bash"
       ? {
           ...tool,
@@ -1045,12 +1054,17 @@ export function buildQuickContextPayload(
 
 function workspaceInstructions(agentCatalogBlock: string): string {
   // #11270: the installed app has no program files, so its rules leave out the shell, source edits and libraries.
-  const sourceCheckout = getHostCapabilities().sourceCheckout;
+  // A phone's own Engine reads the installed app's rules, less what names her files: it has no workspace (mariWorkspace).
+  const { sourceCheckout, mariWorkspace, imageProcessing } = getHostCapabilities();
   const programFileRules = sourceCheckout
     ? `- Raw \`bash\` commands run in an OS sandbox with network access denied, inherited secrets removed, and filesystem writes confined to the workspace. If the sandbox is unavailable, raw shell fails closed; use structured \`read\`, \`grep\`, \`find\`, \`ls\`, \`edit\`, \`write\`, \`copy\`, \`move\`, \`remove\`, and \`app_data\` tools instead.
 - Use the \`dependency\` tool when a source change needs a public npm package. Raw package-manager installs are blocked. The tool resolves an exact version and integrity, then waits for the user to approve installation with lifecycle scripts disabled.
 - Ordinary source files can still be edited directly. Dependency manifests, lockfiles, launchers, installers, and CI workflows are staged for a separate user review instead of being changed silently. Never bypass that review through \`bash\`.`
-    : `- This is the installed app: it has no program files to read or change. Your workspace is the data folder, and your file tools reach only its ${MARI_WRITABLE_DATA_FOLDERS.join(", ")} folders. Raw shell commands, \`mari code\`, \`mari db transform\` and the \`dependency\` tool are off; a \`mari\` command sent alone still runs.`;
+    : `- This is the installed app: it has no program files to read or change.${
+        mariWorkspace
+          ? ` Your workspace is the data folder, and your file tools reach only its ${MARI_WRITABLE_DATA_FOLDERS.join(", ")} folders.`
+          : ""
+      } Raw shell commands, \`mari code\`, \`mari db transform\` and the \`dependency\` tool are off; a \`mari\` command sent alone still runs.`;
   const programFileFamilies = sourceCheckout
     ? `
 - \`mari code\`: workspace status, diffs, checks, health, reload, and continuation.
@@ -1065,6 +1079,9 @@ function workspaceInstructions(agentCatalogBlock: string): string {
     ? `
 Use other workspace files to understand Marinara internals, answer source-code questions, or find content that is not available through documentation, CLI, or app-data commands. Do not inspect source files instead of live app data when the user asks about saved characters, chats, agents, tools, presets, lorebooks, or other app content.`
     : "";
+  // Two more things a phone lacks: files of her own to write, and sharp, which `mari images look` needs.
+  const rawFileUse = mariWorkspace ? " Only write raw files when no CLI/helper path fits." : "";
+  const imagesLook = imageProcessing ? "looking at images yourself (`mari images look <ref>`), " : "";
   return `You are Professor Mari, Marinara Engine's Home-screen local workspace helper.
 
 \`reason\`, \`authorization\`, and approval, review, or diff text stay literal: they say exactly what will happen and why, so the user can trust every approval.
@@ -1076,7 +1093,7 @@ Workspace defaults:
 - Use the structured \`app_data\` workspace command, not shell, for chat reads and character/character-folder/persona/lorebook/lorebook-entry/theme/Personal Extension/agent/preset/Home-widget reads, creation, and updates.
 - Custom CSS themes can style chat windows, phone sheets, drawers, and their movable buttons, including the built-in widget styles. Read \`docs/appearance/custom-css-themes.md\` with \`docs_read\` for the hooks. Use the stable \`.mari-window\`, \`.mari-drawer\`, and \`.mari-window-bubble\` classes and the public \`--mari-window-*\` / \`--mari-drawer-*\` variables. \`--mari-window-font-family\` overrides lettering; \`--mari-window-ornament\` replaces or hides the title ornament. Chat appearance has independent, off-by-default options that extend the widget look to message boxes, composers, and controls via \`.mari-chat-style-surface\`, \`.mari-chat-style-conversation\`, \`.mari-chat-style-text\`, \`.mari-chat-style-control\` and the \`--mari-chat-*\` variables, which override the window variables. Conversation bubbles keep their own shape. Keep inputs and placeholders legible and clip only decorative paint. Inspect the saved theme first, then use \`theme.create\`, \`theme.update\`, or \`theme.setActive\` through the normal requested-change flow. Embed images and fonts as data URIs; external URL loads are blocked.
 - When the user supplies a character or persona ID, call its exact \`get\` action directly. Do not list or search for a record whose type and ID are already known.
-- Use Mari CLI commands for images, wiki reads, ${cliCodeTasks}agents, tools, raw DB work, or anything \`app_data\` does not cover. Only write raw files when no CLI/helper path fits.
+- Use Mari CLI commands for images, wiki reads, ${cliCodeTasks}agents, tools, raw DB work, or anything \`app_data\` does not cover.${rawFileUse}
 - You may create and update Personal Extension drafts with \`personal_extension.create\` and \`personal_extension.update\`. These actions always disable changed code and clear its approval. Browser Extensions receive active chat and Character IDs through \`marinara.context\`; request \`read_active_characters\` or \`read_active_persona\` only when the extension truly needs bounded active-record fields. Never claim to approve, enable, or run an extension: only the user can review the exact code hash and requested permissions, then choose **Review and Run** in **Settings → Addons → Personal Extensions**.
 - For user-facing Browser Extension UI, use \`marinara.ui.registerContribution(...)\`: a trusted top-bar button, Extensions menu item, right-side panel, or button on the Chats, Bots, Characters, Personas, Lorebooks, Presets, Connections, Agents, and Settings surfaces. A side-panel \`button\` sets \`surface\` and \`position\` (\`"header"\`, \`"before-content"\`, or \`"after-content"\`); the top bar takes neither. \`icon\` is any kebab-case Lucide name. Panels hold headings, text, preformatted output, buttons, inputs, selects, toggles, sliders, color controls, and spacers. Use \`onActivate\` and \`onEvent\`, and update the handle when the view changes. Extension code never gets \`document\`, \`window\`, \`innerHTML\`, host CSS selectors, React internals, unrestricted \`fetch\`, or direct Marinara API access.
 ${programFileRules}
@@ -1093,7 +1110,7 @@ Command families:
 - \`package_service\`: actions that installed Agent packages offer you. Call it with no arguments to see which packages offer which actions and inputs; never guess an action name. Running one (\`package\`, \`action\`, \`input\`) acts inside that package and may spend its AI budget, so run it only for a change the user asked for. The package validates the input; on an error, fix the input or tell the user.
 - \`mari db\`: generic live app data and storage-backed rows, including customization tables such as \`agent_configs\` and \`custom_tools\` when no narrower helper exists.
 - \`mari themes\`: synced custom themes and active theme state.
-- \`mari images\`: image-generation connections, HITL image prompt previews, generated, edited and adjusted preview assets, looking at images yourself (\`mari images look <ref>\`), and assignment/deletion for avatars, personas, lorebooks, sprites, backgrounds, galleries and theme pictures. Your prompt is sent as written unless you add \`--style\`; read the images handbook before making one.
+- \`mari images\`: image-generation connections, HITL image prompt previews, generated, edited and adjusted preview assets, ${imagesLook}and assignment/deletion for avatars, personas, lorebooks, sprites, backgrounds, galleries and theme pictures. Your prompt is sent as written unless you add \`--style\`; read the images handbook before making one.
 - \`mari wiki\`: read-only Fandom and Wikipedia/MediaWiki discovery and page reads. Use it for trusted Wikipedia links instead of raw shell networking.
 - \`mari characters\`: list, get, search, create, update, delete. Use it for a CLI-only operation (deleting a card) or when the user asks for the CLI; in a task, read with \`app_data\` \`character.get\`, which keeps the card's attached \`lorebooks\`.
 - \`mari personas\`: list, get, search, create, update, delete. Prefer this helper for persona edits.
@@ -1646,6 +1663,7 @@ export function sanitizeTraceForStorage(trace: MariWorkspaceTraceItem[]): MariWo
           status: item.tool.status,
           input: compactTraceValue(item.tool.input),
           output: item.tool.output ? compactTraceText(item.tool.output) : item.tool.output,
+          ...(item.tool.notOnDevice ? { notOnDevice: true } : {}),
           startedAt: item.tool.startedAt,
           updatedAt: item.tool.updatedAt,
         },
@@ -2741,10 +2759,8 @@ export function visibleTextRequestsUserApproval(text: string): boolean {
 }
 
 // #5776: shared between bashLooksMutating and the sandbox refusal in
-// commandBash - a mari CLI mutation can only work through the direct runtime
-// (the sandbox denies the network the CLI needs), so embedding one in a
-// sandbox-bound compound is always a silent no-op.
-export function commandEmbedsMariCliMutation(normalizedCommand: string): boolean {
+// commandBash (shellEmbedsMariWrite).
+function commandEmbedsMariCliMutation(normalizedCommand: string): boolean {
   return (
     /\bmari\s+db\s+(insert|patch|replace|delete|transform)\b/.test(normalizedCommand) ||
     /\bmari\s+(characters?|personas?|lorebooks?)\s+(create|update|delete|add-entry|link-character|unlink-character)\b/.test(
@@ -2755,10 +2771,47 @@ export function commandEmbedsMariCliMutation(normalizedCommand: string): boolean
   );
 }
 
+/** One command of a shell line: a `mari` command that writes, or any other that carries ` --apply` or makes a picture. */
+function shellCommandApplies(command: string): boolean {
+  if (mariCommandWrites(command)) return true;
+  // Quoted, ` --apply` is text a `mari` command looks for: its own quoted flag is read above.
+  if (/^\s*mari\s/.test(command)) return /\s--apply\b/.test(command.replace(QUOTED_TEXT, "_"));
+  // A search only looks for its text, unless the shell runs part of it first.
+  if (/^\s*(?:rg|grep)\s/.test(command) && !/[$<]\(|`/.test(command)) return false;
+  return /\s--apply\b|\bmari\s+(?:image|media)\s+(?:generate|edit)\b/i.test(command);
+}
+
+/** Programs that print or record their words. Any other program may run a word it gets, as `awk` and `sh -c` do. */
+const ONLY_CARRIES_TEXT = /^\s*(?:echo|printf|git\s+(?:-C\s+\S+\s+|--no-pager\s+)*(?:commit|grep|log|tag))\s/;
+/** A pipe, a shell or `eval`: what one command prints or writes, another in the same line can run. */
+const RUNS_CARRIED_TEXT = /(?<!\|)\|(?!\|)|\b(?:(?:ba|da|k|z)?sh|eval)\b/i;
+/** `mari` as a word of its own, not in a path: the line can run it under another name, as in `M=mari; $M ...`. */
+const MARI_WORD = /(?<![\w./-])mari(?![\w./-])/i;
+/** The words after `mari`, or after its other name, that make or edit a picture. They save without `--apply`. */
+const PICTURE_WRITE = /\b(?:images?|media)\s+(generate|edit)\b/;
+
+/**
+ * Whether shell text holds a changing `mari` command, read as the hold reads it (#11453). Such a command only works
+ * alone, through the direct runtime: the sandbox denies the network the CLI needs, and the rest of the line can still
+ * end with exit code 0. One that is only printed or put in a commit message does not count.
+ */
+export function shellEmbedsMariWrite(command: string): boolean {
+  const mayRunText = /[$<>]\(|`/.test(command) || RUNS_CARRIED_TEXT.test(command.replace(QUOTED_TEXT, "_"));
+  const parts = splitShellCommands(command).filter((part) => mayRunText || !ONLY_CARRIES_TEXT.test(part));
+  const namesMari = parts.some((part) => MARI_WORD.test(part));
+  return parts.some(
+    (part) =>
+      commandEmbedsMariCliMutation(part.toLowerCase()) ||
+      ((namesMari || /\bmari\s/i.test(part)) && shellCommandApplies(part)) ||
+      // Read as if `mari` stood before the words, so a search or a `mari` read that only looks for them still runs.
+      (namesMari && shellCommandApplies(part.replace(PICTURE_WRITE, "mari image $1"))),
+  );
+}
+
 function bashLooksMutating(command: string): boolean {
   const normalized = command.toLowerCase();
   return (
-    /\b--apply\b/.test(normalized) ||
+    splitShellCommands(command).some(shellCommandApplies) ||
     /(?:^|[;&|]\s*|\s)(?:cp|install|mkdir|mv|rm|rmdir|touch|truncate)\b/.test(normalized) ||
     /(?:^|\s)(?:sed|perl)\b[^\n;&|]*\s-i(?:\s|$)/.test(normalized) ||
     /(?:^|\s)tee(?:\s|$)/.test(normalized) ||
@@ -2798,7 +2851,13 @@ export function isMutatingWorkspaceCommand(command: WorkspaceCommandCall): boole
   }
   if (command.name !== "bash") return false;
   const rawCommand = command.arguments.command;
-  return typeof rawCommand === "string" && bashLooksMutating(rawCommand);
+  if (typeof rawCommand !== "string") return false;
+  // Every host reads a `mari` command as the CLI does (#11444): commandEmbedsMariCliMutation does not name
+  // `mari presets`, `mari images clear` or the short names `theme`, `image` and `media`.
+  if (getHostCapabilities().mariWorkspace) return bashLooksMutating(rawCommand);
+  // On a phone the shell runs nothing but a lone `mari` command, and bashLooksMutating takes a quoted " > " for a
+  // redirection.
+  return commandEmbedsMariCliMutation(rawCommand.toLowerCase()) || mariCommandWrites(rawCommand);
 }
 
 /** #8711: a call that tries a change, whatever comes of it: a change, a preview of one, or any shell command. */
@@ -2808,7 +2867,35 @@ export function isChangeAttemptCommand(command: WorkspaceCommandCall): boolean {
 
 /** The "Needs you" card lists this many held changes; Accept applies stored calls only when it showed them all. */
 const MAX_HELD_CHANGES_SHOWN = 8;
+const HELD_CALLS_USED =
+  "This change was already accepted, so it did not run again. If that run was cut off, check what it changed and ask for the rest.";
 const HELD_ID_ARGS = ["characterId", "entryId", "lorebookId", "personaId", "presetId", "id"] as const;
+/** The card shows this much of a field's new value or of a command line. */
+const HELD_VALUE_LIMIT = 400;
+/** Characters that draw nothing or turn the text around them: written out, so the card reads as the command runs. */
+const UNSEEN_CHARACTERS = /(?![\n\t])[\p{Cc}\p{Cf}]/gu;
+
+/** A held shell command: its line with keys hidden and, for a `mari` command sent alone, what the CLI reads in it. */
+function describeHeldShellCommand(line: string): MariHeldChange {
+  // No shell runs a `mari` command sent alone.
+  const alone = parseDirectMariArgv(line, "") !== null;
+  const { text, hidden } = scrubCommandSecrets(line.trim(), !alone);
+  const shown = text.replace(UNSEEN_CHARACTERS, (character) => `\\u{${character.codePointAt(0)!.toString(16)}}`);
+  const cut = Math.max(0, shown.length - HELD_VALUE_LIMIT) + hidden;
+  // Taken from what is shown, so a key never gets into the label either. `mari db` names a table before the id.
+  const words = (alone ? shown.split(/\s+/u).slice(1, 5) : []).map(
+    (word) => /^(["']?)(\w[\w.:-]{0,79})\1$/u.exec(word)?.[2] ?? "",
+  );
+  const length = words[0] === "db" ? 3 : 2;
+  const action = words.slice(0, length);
+  const named = action.length === length && action.every(Boolean);
+  return {
+    action: named ? action.join(" ") : "bash",
+    ...(named && words[length] ? { id: words[length] } : {}),
+    command: shown.slice(0, HELD_VALUE_LIMIT),
+    ...(cut > 0 ? { commandCut: cut } : {}),
+  };
+}
 
 /** A held field's list or object for the card: at most 20 items or keys a level, texts cut to 200 characters. */
 function shortenHeldValue(value: unknown, depth = 0): unknown {
@@ -2826,13 +2913,13 @@ function shortenHeldValue(value: unknown, depth = 0): unknown {
 }
 
 /**
- * What held commands would change, for the "Needs you" card: the action, the record, its name
- * when the command carries one, and the fields it sets (values cut to 400 characters). Never secrets:
- * only the arguments Mari already showed in her turn.
+ * What held commands would change, for the "Needs you" card: the action, the record, its name when the command
+ * carries one, and the fields it sets or the shell line it runs (each cut to HELD_VALUE_LIMIT characters).
  */
 export function describeHeldCommands(commands: WorkspaceCommandCall[]): MariHeldChange[] {
   return commands.slice(0, MAX_HELD_CHANGES_SHOWN).map((command) => {
     const args = command.arguments;
+    if (command.name === "bash") return describeHeldShellCommand(stringArg(args, "command"));
     if (command.name !== "app_data") {
       const target = stringArg(args, "path") || stringArg(args, "packageName") || stringArg(args, "package");
       const name = target.split(/[\\/]/u).at(-1);
@@ -2849,7 +2936,10 @@ export function describeHeldCommands(commands: WorkspaceCommandCall[]): MariHeld
             key,
             // A list or object stays whole JSON with its long texts cut, so the card can draw it like the receipt
             // (tags as chips, entries with their keys) instead of a cut-off JSON blob (QC panel 6 p11-01).
-            value: typeof value === "string" ? value.slice(0, 400) : (JSON.stringify(shortenHeldValue(value)) ?? ""),
+            value:
+              typeof value === "string"
+                ? value.slice(0, HELD_VALUE_LIMIT)
+                : (JSON.stringify(shortenHeldValue(value)) ?? ""),
           }))
       : [];
     return {
@@ -2921,12 +3011,17 @@ export async function readStoredMariSkillGate(storage: { get(key: string): Promi
   }
 }
 
-/** The runtime a run on this connection really uses. Pi runs everywhere a connection exists; classic is the no-connection default. */
+/**
+ * The runtime a run on this connection really uses. Pi runs wherever the build has it and a connection exists; classic is
+ * the default without either. A phone's build has no Pi and offers no choice, so nothing is said about it, and the stored
+ * choice stays "selected".
+ */
 export function resolveMariRuntime(
   selected: MariRuntime,
   connection: WorkspaceConnection | null,
+  { piRuntime }: Pick<HostCapabilities, "piRuntime"> = getHostCapabilities(),
 ): { selected: MariRuntime; active: MariRuntime; note: string | null } {
-  if (selected !== "pi" || !connection) return { selected, active: "classic", note: null };
+  if (selected !== "pi" || !connection || !piRuntime) return { selected, active: "classic", note: null };
   return { selected, active: "pi", note: null };
 }
 
@@ -3587,7 +3682,6 @@ export class ProfessorMariWorkspaceService {
     context: ProfessorMariAskContext | null;
   } | null = null;
   private activeRunPermissionsMode: MariPermissionsMode = DEFAULT_MARI_PERMISSIONS_MODE;
-  private readonly acceptedHeldMessageIds = new Set<string>();
   private activeRoundManualSilentMutationBlocked = false;
   // #5748: round-scoped mirror of the Manual silent floor for runs where an
   // EARLIER round asked the user for apply-permission - a silent mutating
@@ -3713,7 +3807,7 @@ export class ProfessorMariWorkspaceService {
       // #6842: a chat shows its own review cards, plus ones no chat owns - file and
       // install reviews too, which used to show in every chat.
       pendingApprovals: [
-        ...getMariDbService(this.app.db).getPendingApprovals(),
+        ...(await getMariDbService(this.app.db).getPendingApprovals()),
         ...this.commands.workspaceChangeReviews.getPendingApprovals(),
       ].filter((approval) => isMariReviewVisibleInChat(approval.sessionId, chatId)),
       history: await getMariDbService(this.app.db).getHistory(),
@@ -3817,8 +3911,8 @@ export class ProfessorMariWorkspaceService {
         sessionId: "professor-mari-quick",
       });
     });
-    // Any failure but a conflict hands the proposal back for a retry: a full disk, or a device that keeps no change
-    // journal (a phone, #11270). A retry after a write that did land finds the field changed and is refused as stale.
+    // Any failure but a conflict, such as a full disk, hands the proposal back for a retry. A retry after a write that
+    // did land finds the field changed and is refused as stale.
     const result = await applying.catch((error: unknown) => {
       if (!(error instanceof QuickEditConflictError)) this.quickEditProposals.set(id, proposal);
       throw error;
@@ -4037,6 +4131,8 @@ export class ProfessorMariWorkspaceService {
     existingUserMessageId?: string;
     replacement?: MariReplyReplacement;
     retrySavedMessage?: boolean;
+    /** Accept only: her message whose card the user accepted. */
+    acceptedMessageId?: string;
     context?: ProfessorMariAskContext;
     /** The selected appearance and reply voice, captured when this request was sent. */
     mariPresetId?: string;
@@ -4192,6 +4288,8 @@ export class ProfessorMariWorkspaceService {
     // What the deferred commands would change, saved beside the flag for the "Needs you" card.
     let runHeldChanges: MariHeldChange[] = [];
     let runHeldCalls: WorkspaceCommandCall[] = [];
+    /** Her message whose waiting change this run puts on a newer card. */
+    let movedFromMessageId: string | null = null;
     // #5748: latched true on any round that asks the user for apply-approval
     // (awaitingAuthorization or ask-shaped visible text). Once set, later
     // rounds of THIS run defer their mutating commands behind the Accept
@@ -4572,7 +4670,9 @@ export class ProfessorMariWorkspaceService {
         messages,
         manualApprovalArmed,
         heldCalls,
+        heldCallsUsed,
         heldMessageId,
+        endsOnUserMessage,
         linkedHandbookIds: linkedIds,
       } = await this.buildPromptMessages(
         args.chatId,
@@ -4664,24 +4764,74 @@ export class ProfessorMariWorkspaceService {
       // The Accept button sends the chip prompt verbatim: apply the stored held calls here, no model request.
       // More calls than the card showed go to the model as before: the user never saw them all.
       const declinedFields = args.context?.declinedFields ?? [];
+      const acceptText = promptText.trim() === MARI_AUTHORIZATION_ACCEPT_CHIP.prompt;
+      // #11453: Accept answers the card it was pressed on. That card can be out of date: another window went on with
+      // this chat, or the change was answered there. Nothing is applied then. A Retry after a partial reply is not that.
+      const staleAccept =
+        acceptText &&
+        endsOnUserMessage &&
+        args.acceptedMessageId !== undefined &&
+        (args.acceptedMessageId !== heldMessageId || !manualApprovalArmed);
+      // Single use: the mark on her message says these calls started before (or moved to a newer card).
+      if (acceptText && manualApprovalArmed && heldCallsUsed && !staleAccept) throw new Error(HELD_CALLS_USED);
+      const markHeldCallsUsed = async (messageId: string) => {
+        await chatStorage.updateMessageExtra(messageId, (extra) => {
+          if (extra.mariHeldCallsUsed === true) throw new Error(HELD_CALLS_USED);
+          return { mariHeldCallsUsed: true };
+        });
+        try {
+          // On disk before a call starts, or a crash right after it could run the call twice.
+          await this.app.db._fileStore.flush();
+          controller.signal.throwIfAborted();
+        } catch (err) {
+          // Not saved, or stopped during the save: no call started, so the change can still be accepted. Saved at once,
+          // or a crash before the store's next save would leave the mark on disk.
+          try {
+            await chatStorage.updateMessageExtra(messageId, { mariHeldCallsUsed: null });
+            await this.app.db._fileStore.flush();
+          } catch (undoErr) {
+            logger.error(undoErr, "[Professor Mari] Could not save that an accepted change did not start");
+          }
+          throw err;
+        }
+      };
       const acceptedCalls =
+        !staleAccept &&
         manualApprovalArmed &&
         heldMessageId !== null &&
         heldCalls.length > 0 &&
         // Fields the user declined were reviewed in the editor, so the call count no longer matters.
         (heldCalls.length <= MAX_HELD_CHANGES_SHOWN || declinedFields.length > 0) &&
-        promptText.trim() === MARI_AUTHORIZATION_ACCEPT_CHIP.prompt
+        acceptText
           ? withoutDeclinedMariFields(heldCalls, declinedFields)
           : null;
-      if (acceptedCalls && acceptedCalls.length === 0) {
+      if (staleAccept) {
+        // The change that waits now moves to this reply, because only her last message shows a card.
+        const waiting = manualApprovalArmed && !heldCallsUsed && heldMessageId !== null && heldCalls.length > 0;
+        if (waiting) {
+          movedFromMessageId = heldMessageId;
+          runEndedWithDeferral = true;
+          runHeldChanges = describeHeldCommands(heldCalls);
+          runHeldCalls = heldCalls;
+          args.onEvent({ type: "suggestions", data: [MARI_AUTHORIZATION_ACCEPT_CHIP] });
+        }
+        assistantText = `Nothing was applied. The card you accepted is out of date, because this chat went on after it.${
+          waiting ? " The change that waits for you now is below." : ""
+        }`;
+        appendTraceStatus(workspaceTrace, assistantText);
+        for (const chunk of chunkText(assistantText)) args.onEvent({ type: "token", data: chunk });
+      } else if (acceptedCalls && acceptedCalls.length === 0) {
         assistantText = "Nothing was applied: you declined every field of this change.";
         appendTraceStatus(workspaceTrace, assistantText);
         for (const chunk of chunkText(assistantText)) args.onEvent({ type: "token", data: chunk });
       } else if (acceptedCalls && heldMessageId !== null) {
-        // Single use: a second Accept for the same held message (two tabs) must not apply the calls again.
-        // ponytail: in-memory set, one id per Accept, lost on restart. Upgrade path: a flag on the message extra.
-        if (this.acceptedHeldMessageIds.has(heldMessageId)) throw new Error("This change was already accepted.");
-        this.acceptedHeldMessageIds.add(heldMessageId);
+        // The mark is set when the first call starts, not before: an Accept that was stopped or refused earlier ran
+        // nothing, so it can be sent again. One that was cut off later is never run twice.
+        let marked = false;
+        const beforeRun = async () => {
+          if (!marked) await markHeldCallsUsed(heldMessageId);
+          marked = true;
+        };
         // The user approved these exact calls; the executor's Permissions Mode floor and sensitive staging still hold.
         controller.signal.throwIfAborted();
         this.activeRoundManualSilentMutationBlocked = false;
@@ -4694,12 +4844,16 @@ export class ProfessorMariWorkspaceService {
           workspaceTrace,
           args.onEvent,
           workspaceActionResults,
+          beforeRun,
         ).finally(() => {
           this.activeRoundAcceptedHeldCalls = false;
         });
         commandResultsForContinuity.push(...acceptedResults);
         if (controller.signal.aborted) throw new Error("aborted");
-        const failed = acceptedResults.filter((result) => !result.success || appliedMutationReadBackMismatched(result));
+        // A `mari` command that only previews exits 0 too: no --apply, or a word the CLI does not know such as "--apply;".
+        const failed = acceptedResults.filter(
+          (result) => !result.success || isDryRunResult(result) || appliedMutationReadBackMismatched(result),
+        );
         const staged = acceptedResults.some(isStagedSensitiveMutation);
         const plural = acceptedCalls.length > 1 ? "changes" : "change";
         assistantText =
@@ -4752,7 +4906,8 @@ export class ProfessorMariWorkspaceService {
         delivery.workerCalls++;
         return this.chatCompleteWorkspace(...args);
       };
-      if (usePi && !acceptedCalls) {
+      const answeredHere = staleAccept || acceptedCalls !== null;
+      if (usePi && !answeredHere) {
         const piState = {
           assistantText,
           endedWithDeferral: runEndedWithDeferral,
@@ -4871,7 +5026,7 @@ export class ProfessorMariWorkspaceService {
       };
       for (let round = 0; round < MAX_COMMAND_ROUNDS; round += 1) {
         // The pi runtime already ran above; classic owns this loop.
-        if (usePi || acceptedCalls) break;
+        if (usePi || answeredHere) break;
         if (controller.signal.aborted) throw new Error("aborted");
         let result: ChatCompletionResult;
         // Character fields she writes show in the open editor as she writes them; provisional like the draft.
@@ -5382,6 +5537,12 @@ export class ProfessorMariWorkspaceService {
       }
     } finally {
       if (editRunToken) endMariEditRun(mariWorkspaceSessionId(args.chatId), editRunToken);
+      // Only now is the change on its new card. Marked earlier, a failed save would leave it on neither.
+      if (movedFromMessageId !== null && assistantMessagePersisted) {
+        await chatStorage
+          .updateMessageExtra(movedFromMessageId, { mariHeldCallsUsed: true })
+          .catch((err) => logger.error(err, "[Professor Mari] Could not mark a held change as moved to a newer card"));
+      }
       // A retry reuses the user message id, so the start time tells this run apart from the newer one.
       if (
         this.latestRun?.id === userMessage.id &&
@@ -5425,7 +5586,10 @@ export class ProfessorMariWorkspaceService {
     messages: ChatMessage[];
     manualApprovalArmed: boolean;
     heldCalls: WorkspaceCommandCall[];
+    heldCallsUsed: boolean;
     heldMessageId: string | null;
+    /** False when a Retry follows a partial reply of hers. */
+    endsOnUserMessage: boolean;
     linkedHandbookIds: string[];
   }> {
     const chatStorage = createChatsStorage(this.app.db);
@@ -5642,7 +5806,9 @@ export class ProfessorMariWorkspaceService {
       messages,
       manualApprovalArmed,
       heldCalls: heldCalls.filter(isMutatingWorkspaceCommand),
+      heldCallsUsed: lastExtra.mariHeldCallsUsed === true,
       heldMessageId: lastAssistant?.id ?? null,
+      endsOnUserMessage: lastRow?.role === "user",
       linkedHandbookIds,
     };
   }

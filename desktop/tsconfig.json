@@ -10,7 +10,8 @@
     "target": "ES2023",
     "lib": ["ES2023", "DOM"],
     "types": ["node"],
+    "resolveJsonModule": true,
     "skipLibCheck": true
   },
-  "include": ["*.mjs"]
+  "include": ["*.mjs", "*.cjs"]
 }

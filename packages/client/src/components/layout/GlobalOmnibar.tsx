@@ -189,7 +189,7 @@ import { formatShortcutKey } from "../../lib/keyboard-shortcuts";
 import { applyOmnibarBufferedKeys, takeOmnibarKeyBuffer } from "../../lib/omnibar-key-buffer";
 import { preloadedLazy } from "../../lib/preloaded-lazy";
 import { COARSE_POINTER_QUERY, SM_UP_QUERY, matchesMediaQuery, useMatchMedia } from "../../hooks/use-match-media";
-import { IS_LITE_BUILD } from "../../lib/build-flags";
+import { HAS_LOCAL_MODELS } from "../../lib/build-flags";
 import { markThingTried } from "../../lib/things-to-try-progress";
 import { WindowTitle } from "../../lib/theme-slots";
 // Each pane only renders once the user opens it, so they stay out of the
@@ -2820,12 +2820,12 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
               writeCommandRankingState(clearedRanking);
             }}
             onSetUpLocalModel={
-              IS_LITE_BUILD
-                ? undefined
-                : () => {
+              HAS_LOCAL_MODELS
+                ? () => {
                     onClose();
                     useSidecarStore.getState().setShowDownloadModal(true);
                   }
+                : undefined
             }
           />
         ) : null}

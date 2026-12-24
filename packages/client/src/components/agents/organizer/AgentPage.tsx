@@ -9,6 +9,7 @@ import {
   checkReasonOf,
   hasUpdate,
   MODE_BADGES,
+  offReasonKey,
   packageModes,
   sectionLabelKey,
   sectionOf,
@@ -27,7 +28,11 @@ import {
   useShownEntry,
 } from "./OrganizerParts";
 import { OvAgentAction } from "../../overhaul/OvAgentOrganizer";
-import { useCapabilityAgentRegistry, useCapabilityPackageReleaseNotes } from "../../../hooks/use-capability-packages";
+import {
+  packageRunsHere,
+  useCapabilityAgentRegistry,
+  useCapabilityPackageReleaseNotes,
+} from "../../../hooks/use-capability-packages";
 import { useAgentConfigs } from "../../../hooks/use-agents";
 import { useConnections } from "../../../hooks/use-connections";
 import { agentCostLine, agentRunsOn, howToSteps } from "./agent-cost";
@@ -86,6 +91,7 @@ export function AgentPage({
   const installed = installedById.get(manifest.id);
   const update = hasUpdate(entry, installed);
   const checkReason = checkReasonOf(installed);
+  const offReason = offReasonKey(entry, installed);
   const settingsAgentId = installed ? settingsAgentById.get(manifest.id) : undefined;
   const section = sectionOf(entry);
   const type = typeOf(entry);
@@ -328,11 +334,17 @@ export function AgentPage({
               {installed && !update && (chatCountById.get(manifest.id) ?? 0) > 0 && (
                 <> · {localizeUi("ui.agents.organizer.onInChats", { count: chatCountById.get(manifest.id) })}</>
               )}
+              {offReason && (
+                <>
+                  {" "}
+                  · <b className="font-semibold text-[var(--foreground)]">{localizeUi(offReason)}</b>
+                </>
+              )}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 pb-1.5 max-sm:w-full">
-            {(!installed || update || type === "app") && <AgentAction entry={entry} size="lg" />}
-            {update && type === "app" && (
+            {(!installed || update || (type === "app" && !offReason)) && <AgentAction entry={entry} size="lg" />}
+            {update && type === "app" && !offReason && (
               <button
                 type="button"
                 className={cn(SECONDARY_ACTION, "h-10 gap-1 px-4 text-sm font-semibold")}
@@ -425,7 +437,7 @@ export function AgentPage({
             </Section>
           )}
 
-          {(type === "app" || type === "game" || type === "agent") && (
+          {packageRunsHere(entry) && (type === "app" || type === "game" || type === "agent") && (
             <Section title={localizeUi("ui.agents.organizer.howTo")}>
               <ol className="grid gap-3 sm:grid-cols-3">
                 {steps.map((step, index) => (

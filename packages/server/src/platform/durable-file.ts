@@ -18,6 +18,7 @@ import { dirname, join } from "node:path";
 import { isStorageYieldingSerializeEnabled } from "../config/runtime-config.js";
 import { ShardFilesNotReadyError } from "../db/shard-file-wait.js";
 import { logger } from "../lib/logger.js";
+import { storeTemporaryPathFor } from "./atomic-write.js";
 import { writerLeaseLivenessPath, writerLeasePath } from "./writer-lease.js";
 
 const PRIVATE_DIRECTORY_MODE = 0o700;
@@ -89,7 +90,12 @@ function warnFlushFailure(kind: "file" | "directory", path: string, err: unknown
   );
 }
 
-async function flushFile(path: string) {
+/** What a flush reports when the disk failed or is full, and not when the filesystem has no fsync. */
+const LOST_WRITE_CODES = new Set(["EIO", "ENOSPC", "EDQUOT"]);
+const lostWrite = (error: unknown) => LOST_WRITE_CODES.has((error as NodeJS.ErrnoException | null)?.code ?? "");
+
+/** With `required`, a flush that says the disk lost the write throws. A filesystem without fsync only logs. */
+async function flushFile(path: string, required = false) {
   let handle: import("node:fs/promises").FileHandle | null = null;
   try {
     // Windows FlushFileBuffers requires a writable file handle. Opening the
@@ -98,6 +104,7 @@ async function flushFile(path: string) {
     handle = await open(path, "r+");
     await handle.sync();
   } catch (err) {
+    if (required && lostWrite(err)) throw err;
     // Best effort only. Some mobile filesystems reject fsync for app data.
     warnFlushFailure("file", path, err);
   } finally {
@@ -111,7 +118,7 @@ async function flushFile(path: string) {
   }
 }
 
-async function flushDirectory(path: string) {
+async function flushDirectory(path: string, required = false) {
   if (isWindows) {
     // Node cannot open/flush directory handles on Windows. File handles are
     // still flushed above; the directory metadata flush remains POSIX-only.
@@ -123,6 +130,7 @@ async function flushDirectory(path: string) {
     handle = await open(path, "r");
     await handle.sync();
   } catch (err) {
+    if (required && lostWrite(err)) throw err;
     // Directory fsync is best effort across filesystems/platforms.
     warnFlushFailure("directory", path, err);
   } finally {
@@ -184,9 +192,13 @@ function* textWriteSlices(content: string, sliceChars = WRITE_SLICE_CHARS): Gene
   }
 }
 
-async function atomicWriteFile(path: string, content: string, options: { refreshBackup?: boolean } = {}) {
+async function atomicWriteFile(
+  path: string,
+  content: string,
+  options: { refreshBackup?: boolean; requireFlush?: boolean } = {},
+) {
   mkdirSync(dirname(path), { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
-  const tmpPath = `${path}.tmp-${process.pid}-${Date.now()}`;
+  const tmpPath = storeTemporaryPathFor(path);
   const refreshBackup = options.refreshBackup ?? true;
   try {
     // Refresh the .bak via tmp + fsync + rename so a hard crash mid-write
@@ -201,7 +213,7 @@ async function atomicWriteFile(path: string, content: string, options: { refresh
     //      .bak would destroy the recovery source.
     if (refreshBackup && existsSync(path) && !looksNulFilled(path)) {
       const bakPath = `${path}.bak`;
-      const bakTmpPath = `${bakPath}.tmp-${process.pid}-${Date.now()}`;
+      const bakTmpPath = storeTemporaryPathFor(bakPath);
       try {
         await copyFile(path, bakTmpPath);
         if (process.platform !== "win32") await chmod(bakTmpPath, PRIVATE_FILE_MODE);
@@ -225,9 +237,9 @@ async function atomicWriteFile(path: string, content: string, options: { refresh
     const data =
       isStorageYieldingSerializeEnabled() && content.length > WRITE_SLICE_CHARS ? textWriteSlices(content) : content;
     await writeFile(tmpPath, data, { mode: PRIVATE_FILE_MODE });
-    await flushFile(tmpPath);
+    await flushFile(tmpPath, options.requireFlush);
     await rename(tmpPath, path);
-    await flushDirectory(dirname(path));
+    await flushDirectory(dirname(path), options.requireFlush);
   } catch (err) {
     try {
       if (existsSync(tmpPath)) await unlink(tmpPath);
@@ -487,6 +499,8 @@ function parseJsonFile<T>(path: string, fallback: T, validateRoot?: (value: unkn
 export {
   atomicWriteFile,
   corruptionTimestamp,
+  flushDirectory,
+  flushFile,
   hardenPrivateStorageTree,
   parseJsonFile,
   preserveMalformedRowSource,

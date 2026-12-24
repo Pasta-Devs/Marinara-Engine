@@ -27,6 +27,7 @@ import type { DB } from "../../db/connection.js";
 import { logDebugOverride, logDebugOverrideError, logger } from "../../lib/logger.js";
 import { ttsCatalogHeaders } from "../audio/tts-catalog-headers.js";
 import { decryptApiKey } from "../../utils/crypto.js";
+import { errorMessageWithReason } from "../../utils/error-reason.js";
 import { isRecord, parseJsonRecord } from "../../utils/large-json.js";
 import { requestHeadersWithDefaultUserAgent, safeFetch } from "../../utils/security.js";
 import { decryptCustomHeaders } from "../../utils/stored-secrets.js";
@@ -449,7 +450,7 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
     debugLogError(err, "[connections/test] provider=%s failed", conn.provider);
     return {
       success: false,
-      message: `Connection failed: ${err instanceof Error ? err.message : "Unknown error"}`,
+      message: `Connection failed: ${errorMessageWithReason(err)}`,
       // Provider SDK errors carry the HTTP status; transport and local errors do not.
       errorCode: isRecord(err) && typeof err.status === "number" ? connectionTestAuthError(err.status) : undefined,
       latencyMs: Date.now() - start,
@@ -601,7 +602,7 @@ export async function testImageGeneration(conn: KeyedConnection, debugMode: bool
       mimeType: null,
       latencyMs: Date.now() - start,
       prompt: BASE_PROMPT,
-      error: err instanceof Error ? err.message : "Unknown error",
+      error: errorMessageWithReason(err),
     };
   }
 }
@@ -640,7 +641,7 @@ export async function testEmbedding(db: DB, storage: ConnectionsStorage, conn: K
     logger.warn(err, "[connections/test-embedding] %s failed for %s", source.label, conn.id);
     return {
       success: false,
-      message: err instanceof Error ? err.message : "Unknown error",
+      message: errorMessageWithReason(err),
       latencyMs: Date.now() - start,
       model,
       endpoint,
@@ -784,7 +785,7 @@ export async function testVideoGeneration(conn: KeyedConnection, debugMode: bool
       mimeType: null,
       latencyMs: Date.now() - start,
       prompt,
-      error: err instanceof Error ? err.message : "Unknown error",
+      error: errorMessageWithReason(err),
     };
   }
 }
@@ -868,7 +869,7 @@ export async function diagnoseClaudeSubscription(conn: KeyedConnection) {
       }
     }
   } catch (err) {
-    errors.push(err instanceof Error ? err.message : "Unknown error");
+    errors.push(errorMessageWithReason(err));
   }
 
   const latencyMs = Date.now() - start;

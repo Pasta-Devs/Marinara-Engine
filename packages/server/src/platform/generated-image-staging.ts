@@ -4,6 +4,7 @@ import { mkdir, open, readdir, rename, rm, stat, type FileHandle } from "node:fs
 import { dirname } from "node:path";
 import type { SaveImageToDiskOptions } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
+import { temporaryPathFor } from "./atomic-write.js";
 import { resolveInside } from "../utils/security.js";
 import { getSharp } from "../utils/sharp.js";
 import { formatGeneratedImageFileForStorage } from "../services/image/generated-image-format.js";
@@ -24,7 +25,8 @@ const PROCESS_STARTED_AT = Date.now() - process.uptime() * 1000;
 export async function sweepAbandonedGeneratedImages(): Promise<void> {
   try {
     for (const entry of await readdir(GENERATED_IMAGE_STAGING_DIR)) {
-      const owner = /^(\d+)-[a-f0-9-]{36}\.tmp$/.exec(entry);
+      // `.<pid>.<random>.tmp`, and `<pid>-<uuid>.tmp` from 2.5.4 and before.
+      const owner = /^\.?(\d+)(?:\.[a-f0-9]{12}|-[a-f0-9-]{36})\.tmp$/.exec(entry);
       const pid = Number(owner?.[1]);
       if (!Number.isSafeInteger(pid) || pid <= 0) continue;
       const path = resolveInside(GENERATED_IMAGE_STAGING_DIR, entry);
@@ -133,7 +135,7 @@ export async function withGeneratedImageFiles<T>(
   await mkdir(GENERATED_IMAGE_STAGING_DIR, { recursive: true });
   const staged = new Set<string>();
   const stagePath = () => {
-    const path = resolveInside(GENERATED_IMAGE_STAGING_DIR, `${process.pid}-${crypto.randomUUID()}.tmp`);
+    const path = temporaryPathFor(resolveInside(GENERATED_IMAGE_STAGING_DIR, String(process.pid)));
     staged.add(path);
     return path;
   };

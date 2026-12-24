@@ -849,7 +849,7 @@ Turn-game packages are hot-reloadable: installation registers their server engin
 
 A package server does not run from `DATA_DIR/capability-packages/versions/<id>/<version>`. Each activation verifies the installed files, copies them into a new folder under `DATA_DIR/capability-runtime-snapshots`, and imports the copy. The copy is deleted when that runtime stops.
 
-- **Runtime copies.** A copy holds every verified manifest file except the client entrypoint. The server never loads it, and the browser gets it from `versions/`. Assets stay, so a server can read files beside its `server.mjs`, as Quartermaster does with `icons/`. The copied files are read-only.
+- **Runtime copies.** A copy holds every verified manifest file except the client entrypoint and the phone server file (Capability API 1.877). The server loads neither, and the browser gets the client entrypoint from `versions/`. Assets stay, so a server can read files beside its `server.mjs`, as Quartermaster does with `icons/`. The copied files are read-only.
 - **Startup sweep.** A crash or a forced stop skips a copy's cleanup. At every start, before any package activates, the Engine deletes every entry in `capability-runtime-snapshots` except the shared `node_modules` links, because none of them can be in use by the new process. It makes read-only files writable first, which Windows needs, and never follows links. Only the process that holds the storage writer lease reaches this step, so a second Engine started on the same data folder stops when it opens storage and never deletes a running Engine's copies.
 - **Kept versions.** `versions/<id>` keeps the current version and `previousVersion`, which rollback restores when a new server runtime fails to start. Older versions, and a version a failed update was rolled back from, are deleted after an activation or an update succeeds and at startup. A package whose update waits for a restart (`restart-required`), or whose runtime has not started yet (`readiness: "pending"`), keeps every version until it has started.
 - **Never deleted:** package data (folders such as `DATA_DIR/package-data/<id>` and `DATA_DIR/long-term-memory`, and the package's tables in `storage`), chats, settings, `installed.json`, update decisions, `.install-*` folders, and `versions/` folders of ids missing from the registry. Uninstall still removes the package's code and keeps its data.
@@ -1069,6 +1069,60 @@ await api.registerRoutes(
 - `media: true` on a route of any other method makes `registerRoutes` throw.
 - A path the package first registered with `registerPrivilegedRoutes` in the same Engine run keeps the admin check until the Engine restarts, because Fastify keeps the hooks of a route's first registration.
 - It is a soft seam. An Engine before 1.869 ignores `media` and keeps the admin check, so the file loads only where the package's other routes work.
+
+### Capability API 1.877: a server file for phones
+
+The phone app (#11270) runs the Engine inside its web view, without Node. It cannot load a package's `server.mjs` there: the web view has no `node_modules`, and code that uses the web view's own `await` loses the chat locks and storage transactions the Engine tracks. So a package brings a second build of the same server for phones and names it in `entrypoints.phoneServer`:
+
+```json
+{
+  "schemaVersion": 2,
+  "capabilityApi": { "major": 1, "minor": 877 },
+  "entrypoints": { "server": "server.mjs", "phoneServer": "phone-server.js" }
+}
+```
+
+- The phone file is listed in `files` with its size and SHA-256, like every other file, and needs `entrypoints.server` beside it.
+- An Engine on Node, on a computer or in Termux, checks the file and never loads it. The phone app checks every file too, and runs the phone file in place of `server`.
+- In the phone app, a package that has `server` and no `phoneServer` stays installed and off. Its data and its version are kept.
+- It is not a soft seam. An Engine before 1.877 refuses a manifest with the key, so a package that has it declares 1.877.
+
+#### Build the phone file
+
+Build it with the Engine's own tool, from an Engine checkout with its packages installed (`pnpm install`). As a command:
+
+```bash
+node scripts/build-package-phone-server.mjs path/to/server.mjs --out path/to/phone-server.js
+```
+
+Or from the package's build script, where every option except `entry` goes to esbuild:
+
+```js
+const { buildPackagePhoneServer } = await import(`${engineRoot}/scripts/build-package-phone-server.mjs`);
+const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
+```
+
+The tool bundles what the server imports, such as `zod`. It fails when it finds something a phone cannot run, and lists every one with the file that has it:
+
+- a Node built-in the phone has no version of, such as `node:net`, or a function its version lacks, such as `cpus` from `node:os`;
+- a package that needs Node itself, such as `sharp`;
+- an `import()` or `require()` of something the build cannot see;
+- `await` outside a function.
+
+It does not check a function read from what `require()` returns, or a name only a CommonJS file has, such as `__dirname`. Those fail when the package runs.
+
+#### What the server can use on a phone
+
+- `activate(context)` gets the same `api` as on a computer. `context.app` is the Engine's own router, which takes the Fastify calls the Engine makes and is not Fastify itself. `context.dataDir` is a path in the app's storage.
+- `async_hooks`, `crypto`, `fs`, `fs/promises`, `os`, `path`, `stream`, `stream/promises`, `string_decoder`, `url`, `util` and `zlib` hold the functions the Engine uses on a phone, and a few that only packages call. `AsyncLocalStorage` has `run`, `exit` and `getStore`, `AsyncResource` has `runInAsyncScope` and `bind`, and `zlib` has `deflateSync` and `inflateSync`.
+- `homedir()` from `node:os` answers `/`. That folder holds no file of the app and takes none: a read there fails with `ENOENT`, as for a file a computer does not have, and a write with `EROFS`.
+- `import.meta.url` reads as the address of `server` among the installed files, so a path built from it finds the files beside the server.
+- What the server keeps for one call, such as a chat lock or an `AsyncLocalStorage` value, lasts across `await`, promises and timers. A callback the web view calls itself does not get it, such as the `pull` of a `ReadableStream` or an event listener. Do not wait there for work on a chat the same call has locked: the two would wait for each other.
+- Read files with `node:fs/promises` or `api.files`. `readFileSync` throws, because a phone reads its storage only asynchronously.
+- `fetch` reaches the Engine's own API as on a computer, at `http://127.0.0.1` or `http://localhost` with the port in `process.env.PORT`, or 7860 when that is not set. The app answers the request itself and checks it as a computer does, so send the same headers. Do not take the port from a request your routes receive: on a phone that is not the port the Engine answers on.
+- The Engine answers its own address only once it has started. A request made in `activate` while the Engine starts fails there, as on a computer.
+- `fetch` reaches every other address through the app.
+- `api.files.adoptLegacyFolder` fails there when there is an old folder to copy.
 
 ## Compatibility migration
 

@@ -1,5 +1,6 @@
 // Chat Summary — view / edit / generate chat summaries
 // Shown as the Chat Summary drawer in Chat Settings (Roleplay).
+import { IS_LITE_BUILD } from "../../lib/build-flags";
 import { useShallow } from "zustand/react/shallow";
 import {
   useState,
@@ -2462,7 +2463,7 @@ export function ChatSummaryPanel({
                 )}
               </div>
 
-              {import.meta.env.VITE_MARINARA_LITE !== "true" && (
+              {!IS_LITE_BUILD && (
                 <div>
                   <div className={cn(advancedMemoryEnabled && "opacity-70")}>
                     <SummarySettingsToggle

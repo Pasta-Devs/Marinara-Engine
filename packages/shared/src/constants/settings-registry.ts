@@ -72,6 +72,7 @@ export type SettingsSectionMeta = {
   tab: SettingsTabId;
   label: string;
   description: string;
+  descriptionKey?: string;
   aliases: string[];
 };
 

@@ -16,6 +16,7 @@ import {
   type DecisionSource,
 } from "@marinara-engine/shared";
 import { ProviderIcon } from "../../connections/ProviderIcon";
+import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 import { JOB } from "../../../lib/connection-jobs";
 import { localPresetOf } from "../../../lib/local-server-presets";
 import type { DeviceItem } from "../../../hooks/use-device-setup";
@@ -231,13 +232,12 @@ export const SELF_HOSTED = new Set([
 ]);
 /** A backend on a server the user runs: a self-hosted source, or their own speech server (its source is "openai"). */
 export const isSelfHosted = (media: MediaBackend) => SELF_HOSTED.has(media.source) || media.id === OWN_SPEECH_SERVER;
-/** The Add window's sections, in order. Known names first; "All providers" sorts A–Z. */
 export type ServiceGroupDefinition = {
   id: "popular" | "plan" | "local" | "all";
   services: ServiceId[];
   sorted?: boolean;
 };
-export const SERVICE_GROUPS: ServiceGroupDefinition[] = [
+const ALL_SERVICE_GROUPS: ServiceGroupDefinition[] = [
   // AI Horde: the free way to chat with no account, next to OpenRouter's free models (NB-2).
   {
     id: "popular",
@@ -261,6 +261,13 @@ export const SERVICE_GROUPS: ServiceGroupDefinition[] = [
     ],
   },
 ];
+/**
+ * The Add window's sections, in order. Known names first; "All providers" sorts A–Z. A phone has no program that could
+ * sign a plan in (#11270).
+ */
+export const SERVICE_GROUPS = RUNS_ON_PHONE
+  ? ALL_SERVICE_GROUPS.filter((group) => group.id !== "plan")
+  : ALL_SERVICE_GROUPS;
 /** Old names people still search for. */
 export const SEARCH_ALIASES: Partial<Record<ServiceId, string>> = {
   openai_chatgpt: "codex",

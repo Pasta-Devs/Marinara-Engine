@@ -7,6 +7,7 @@ import {
   usePendingCapabilityPackageUpdates,
 } from "../../hooks/use-capability-packages";
 import { getPrivilegedActionErrorMessage } from "../../lib/api-client";
+import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { useCanRestartServer, useRestartServer } from "../../hooks/use-server-restart";
 import { useUIStore } from "../../stores/ui.store";
 import { AgentUpdateDialog, type AgentUpdatePhase, type AgentUpdateResult } from "./AgentUpdateDialog";
@@ -143,7 +144,14 @@ export function AgentUpdatePrompter({
 
   // Leaving after a run that needs a restart keeps the old reminder toast.
   const leave = (updates: CapabilityPackageUpdate[]) => {
-    if (restartNeeded) toast.info(localizeUi("ui.agents.agentupdateprompter.updatesAppliedRestartRequired"));
+    if (restartNeeded)
+      toast.info(
+        localizeUi(
+          RUNS_ON_PHONE
+            ? "ui.agents.agentupdateprompter.updatesAppliedReopenApp"
+            : "ui.agents.agentupdateprompter.updatesAppliedRestartRequired",
+        ),
+      );
     void finish(updates);
   };
 

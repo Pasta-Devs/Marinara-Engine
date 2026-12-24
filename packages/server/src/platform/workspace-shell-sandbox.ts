@@ -1,7 +1,7 @@
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { lstat, mkdir, mkdtemp, readdir, readlink, rename, rm, symlink } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, readdir, readlink, rename, rm, symlink, writeFile } from "node:fs/promises";
 import type { Stats } from "node:fs";
 import { basename, delimiter, dirname, join, relative, resolve, sep } from "node:path";
 import { homedir, tmpdir } from "node:os";
@@ -17,6 +17,8 @@ import {
   workspacePathAccessPolicy,
 } from "../services/professor-mari/workspace-change-review.service.js";
 import { getBubblewrapRuntimeStatus } from "./bubblewrap-runtime.js";
+import { MACOS_SANDBOX_MACH_SERVICES } from "./macos-sandbox-services.js";
+import { nodeProgram, nodeProgramFiles, type NodeProgram } from "./process.js";
 import { getDataDir, getFileStorageDir } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
 
@@ -755,6 +757,31 @@ async function workspaceHeadCommit(workspaceRoot: string) {
   }
 }
 
+/** The desktop app's program, when this server runs on Electron's Node (#11270); null on plain Node. */
+function electronProgram() {
+  return process.versions.electron ? nodeProgram() : null;
+}
+
+/** Node's own folder, or the files Electron's program loads: its folder can also hold the app's resources. */
+function nodeReadRoots() {
+  const electron = electronProgram();
+  return electron ? nodeProgramFiles(electron).files : [dirname(process.execPath)];
+}
+
+/**
+ * The folder of a `node` for her shell that starts the desktop app's program as Node. The variable is in the sandbox's
+ * environment too, but a script can start `node` with an environment of its own.
+ * ponytail: a system that mounts its temporary folder noexec cannot run this `node`. A Node on PATH still works there;
+ * keep the file in the data dir if that is ever not enough.
+ */
+async function writeNodeLauncher(program: NodeProgram, sandboxTemp: string) {
+  const folder = join(sandboxTemp, "app-node");
+  await mkdir(folder);
+  const script = `#!/bin/sh\nexport ELECTRON_RUN_AS_NODE=1\nexec '${program.executable.replaceAll("'", "'\\''")}' "$@"\n`;
+  await writeFile(join(folder, "node"), script, { mode: 0o755 });
+  return folder;
+}
+
 function macosReadRoots(workspaceRoot: string, env: NodeJS.ProcessEnv, sandboxTemp: string, codeCheck: boolean) {
   const pathRoots = (env.PATH ?? "").split(delimiter).filter(Boolean);
   return uniqueExistingPaths([
@@ -773,7 +800,7 @@ function macosReadRoots(workspaceRoot: string, env: NodeJS.ProcessEnv, sandboxTe
     "/opt/homebrew",
     "/opt/local",
     "/usr/local",
-    dirname(process.execPath),
+    ...nodeReadRoots(),
     ...pathRoots,
     ...(codeCheck ? pnpmReadRoots(env) : []),
   ]);
@@ -854,14 +881,17 @@ export async function buildMacosWorkspaceShellProfile(
   // workspace. Under bubblewrap the PID namespace ends every process with the command, and her file tools never run
   // beside a command, so Linux keeps links.
   const symlinkRule = "(deny file-write-create (vnode-type SYMLINK))";
+  // Signalling is kept to processes of this same sandbox: a command may stop the children it started, but may not
+  // reach a process running outside the sandbox. Stop still ends the run from the server process (see
+  // killSandboxedProcessTree), which is outside the sandbox and unaffected by this rule.
   const processRules = allowChildProcesses
-    ? `(allow process*)\n(allow signal)`
+    ? `(allow process*)\n(allow signal (target same-sandbox))`
     : `(allow process-exec (literal ${sandboxLiteral(executable)}))\n(allow process-info* (target self))\n(allow signal (target self))`;
   return `(version 1)
 (deny default)
 ${processRules}
 (allow sysctl-read)
-(allow mach-lookup)
+${MACOS_SANDBOX_MACH_SERVICES}
 (allow ipc-posix*)
 (allow file-read-metadata)
 (allow file-read*
@@ -942,7 +972,7 @@ function linuxReadRoots(workspaceRoot: string, env: NodeJS.ProcessEnv, codeCheck
   };
   return uniqueExistingMountPaths([
     ...systemRoots,
-    dirname(process.execPath),
+    ...nodeReadRoots(),
     workspaceRoot,
     ...pathRoots.map(pathMount),
     ...(codeCheck ? pnpmReadRoots(env) : []),
@@ -1046,20 +1076,27 @@ export async function spawnWorkspaceSandboxedProcess(
   const safeEnv = sanitizeWorkspaceShellEnv(input.env);
   const pnpmHome = codeCheck ? pnpmHomeDir(input.env) : null;
   const commit = codeCheck ? input.env.MARINARA_GIT_COMMIT || (await workspaceHeadCommit(workspaceRoot)) : null;
-  const env: NodeJS.ProcessEnv = {
-    ...safeEnv,
-    HOME: workspaceRoot,
-    TMPDIR: sandboxTemp,
-    TMP: sandboxTemp,
-    TEMP: sandboxTemp,
-    XDG_CACHE_HOME: sandboxTemp,
-    XDG_CONFIG_HOME: sandboxTemp,
-    XDG_DATA_HOME: sandboxTemp,
-    ...(pnpmHome && existsSync(pnpmHome) ? { PNPM_HOME: pnpmHome } : {}),
-    ...(commit ? { MARINARA_GIT_COMMIT: commit } : {}),
-  };
   let child: ChildProcess;
+  // The node launcher is written into sandboxTemp, so it is created under the same rollback that removes the folder:
+  // a failed write would otherwise leave the folder behind.
   try {
+    const electron = electronProgram();
+    // Last on PATH, so a Node the computer has stays the one she gets, as on plain Node, and pnpm check runs on it.
+    const launcher = electron && allowChildProcesses ? await writeNodeLauncher(electron, sandboxTemp) : null;
+    const env: NodeJS.ProcessEnv = {
+      ...safeEnv,
+      ...(launcher ? { PATH: [safeEnv.PATH, launcher].filter(Boolean).join(delimiter) } : {}),
+      ...electron?.env,
+      HOME: workspaceRoot,
+      TMPDIR: sandboxTemp,
+      TMP: sandboxTemp,
+      TEMP: sandboxTemp,
+      XDG_CACHE_HOME: sandboxTemp,
+      XDG_CONFIG_HOME: sandboxTemp,
+      XDG_DATA_HOME: sandboxTemp,
+      ...(pnpmHome && existsSync(pnpmHome) ? { PNPM_HOME: pnpmHome } : {}),
+      ...(commit ? { MARINARA_GIT_COMMIT: commit } : {}),
+    };
     if (status.backend === "macos-seatbelt") {
       child = spawn(
         MACOS_SANDBOX_EXEC,
@@ -1110,7 +1147,11 @@ export async function spawnWorkspaceSandboxedProcess(
       // keep changing the workspace after the post-run checks. The command is done, so its process group goes too, as
       // bubblewrap's PID namespace ends everything on Linux.
       killSandboxedProcessTree(child, "SIGKILL");
-      await rm(sandboxTemp, { recursive: true, force: true });
+      // A command can leave a folder that cannot be deleted. No caller handles a rejection here, and an unhandled one
+      // ends the server, so what is left of the folder stays and the log says so.
+      await rm(sandboxTemp, { recursive: true, force: true }).catch((err: unknown) =>
+        logger.warn(err, "[mari] Could not delete a sandbox's temporary folder"),
+      );
     },
   };
 }

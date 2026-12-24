@@ -1,4 +1,5 @@
 import AVFoundation
+import EngineCore
 import UIKit
 import WebKit
 
@@ -6,12 +7,16 @@ import WebKit
 /// handler and no other way for the page to reach native code: the page is remote content of any version, and a
 /// mistyped address can open someone else's site. What the page needs from the app goes through WebKit's own
 /// delegates, which the app answers by its rules: where pages may go, downloads, sign-in, the microphone and the
-/// status bar's colors.
+/// status bar's colors. The interface of the Engine on this phone (`phone`, #11270) shows here too, by the same rules: its
+/// pages and its answers come from the app instead of an address, with a script of the app's before the page's own, and it
+/// reaches nothing else of the app either.
 final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
     typealias Answer = (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
 
     let origin: String
     let webView: WKWebView
+    /// The Engine on this phone, or nil for one at an address.
+    private let phone: InterfaceHost?
     private weak var main: MainViewController?
     private lazy var files = SavedFiles(engine: self)
     private var observations: [NSKeyValueObservation] = []
@@ -31,9 +36,16 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     /// Answers the page's open alert, confirm or prompt as cancelled.
     private var closePanel: (() -> Void)?
     private(set) var closed = false
+    /// Whether the Engine is the one on this phone.
+    var isOnThisPhone: Bool { phone != nil }
 
-    init(origin: String, main: MainViewController) {
+    convenience init(phone: InterfaceHost, main: MainViewController) {
+        self.init(origin: phone.origin, phone: phone, main: main)
+    }
+
+    init(origin: String, phone: InterfaceHost? = nil, main: MainViewController) {
         self.origin = origin
+        self.phone = phone
         self.main = main
         let configuration = WKWebViewConfiguration()
         // Cookies and storage persist across launches, so the Engine's login does too.
@@ -41,6 +53,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.preferences.isElementFullscreenEnabled = true
+        phone?.attach(to: configuration)
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init(nibName: nil, bundle: nil)
     }
@@ -87,12 +100,20 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        phone?.saves = files
         load()
     }
 
-    private func load() {
+    /// Loads the Engine's first page, or loads it anew.
+    func load() {
         guard let url = URL(string: origin + "/") else { return }
-        ownLoad = webView.load(URLRequest(url: url))
+        guard let phone else {
+            ownLoad = webView.load(URLRequest(url: url))
+            return
+        }
+        phone.whenGuarded { [weak self] in
+            if let self, !closed { ownLoad = webView.load(URLRequest(url: url)) }
+        }
     }
 
     /// Before the app takes the web view away: answers what waits and stops downloads.
@@ -100,6 +121,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         closed = true
         observations = []
         webView.stopLoading()
+        phone?.detach()
         files.close()
         let waiting = signIns
         signIns = []
@@ -142,6 +164,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
     ) {
         guard let url = action.request.url else { return decisionHandler(.cancel) }
+        if let policy = phone?.decide(action, byApp: ownLoad != nil) { return decisionHandler(policy) }
         if action.shouldPerformDownload {
             return decisionHandler(mayDownload(url, offeredBy: Self.source(of: action)) ? .download : .cancel)
         }
@@ -175,7 +198,8 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         for action: WKNavigationAction,
         windowFeatures: WKWindowFeatures
     ) -> WKWebView? {
-        if let url = action.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+        if let url = action.request.url,
+           ["http", "https"].contains(url.scheme?.lowercased() ?? "") || (phone != nil && Address.sameOrigin(url, origin)) {
             if !Address.sameOrigin(url, origin) {
                 UIApplication.shared.open(url)
             } else if startedByEngine(action) {
@@ -305,7 +329,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         Trace.note("The Engine page did not load: \(error.domain) \(error.code)")
         Task { [weak self] in
             guard let self else { return }
-            let reason = error.domain == NSURLErrorDomain
+            let reason = error.domain == NSURLErrorDomain && phone == nil
                 ? await Address.reason(for: URLError(URLError.Code(rawValue: error.code)), at: origin, otherwise: "load_failed")
                 : "load_failed"
             if !closed { main?.showConnectScreen(reason: reason) }
@@ -399,8 +423,8 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
 
     // MARK: The microphone and other permissions
 
-    /// The microphone alone, for a page of the saved Engine over https in its main frame, after the system's own
-    /// prompt. The camera, the camera with the microphone, frames and every other page are refused.
+    /// The microphone alone, for a page of the saved Engine over https, or of the Engine on this phone, in its main
+    /// frame, after the system's own prompt. The camera, the camera with the microphone, frames and every other page are refused.
     func webView(
         _ webView: WKWebView,
         requestMediaCapturePermissionFor origin: WKSecurityOrigin,
@@ -408,7 +432,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         type: WKMediaCaptureType,
         decisionHandler: @escaping (WKPermissionDecision) -> Void
     ) {
-        guard type == .microphone, frame.isMainFrame, origin.protocol.lowercased() == "https",
+        guard type == .microphone, frame.isMainFrame, phone != nil || origin.protocol.lowercased() == "https",
               Address.sameOrigin(origin, self.origin), Address.sameOrigin(frame.securityOrigin, self.origin)
         else {
             let what = type == .microphone ? "microphone" : type == .camera ? "camera" : "camera and microphone"

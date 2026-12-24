@@ -150,6 +150,8 @@ class StreamProgress(unittest.TestCase):
         # Each empty reply still billed its 19248 prompt tokens, so the cost limit and telemetry count every reply.
         one = reviewer.call_cost_usd("claude-sonnet-5-5", {"prompt_tokens": 19248})
         written = reviewer.call_cost_usd("claude-sonnet-5-5", {"completion_tokens": 50})
+        # Sonnet 5.6 costs what Sonnet 5.5 does; a model without a row counts at the dearest rates instead.
+        self.assertAlmostEqual(reviewer.call_cost_usd("claude-sonnet-5-6", {"prompt_tokens": 19248, "completion_tokens": 50}), one + written)
         self.assertEqual((reviewer.RETRY_DELAYS, reviewer.EMPTY_REPLY_DELAYS), ((15, 45), (15, 45, 90, 120)))
         # This request's spread lengthens the 15, 45, 90 and 120 s waits by up to a third, to these.
         waits = [19, 55, 117, 132]
@@ -429,58 +431,36 @@ class StreamProgress(unittest.TestCase):
         def finder(ctx, role, messages, tools, **kwargs):
             barrier.wait(timeout=3)
             return {"findings": []}
-        ctx = NS(packets=["packet"] * 7, chunks=[["a.js"]] * 7, allowed={}, system="system", deadline=reviewer.time.monotonic() + 600, cache_key="key")
+        ctx = NS(packets=["packet"] * 7, chunks=[["a.js"]] * 7, allowed={}, models={"finder": self.FINDER}, system="system",
+                 deadline=reviewer.time.monotonic() + 600, cache_key="key")
         with patch.object(reviewer, "run_agent", finder), patch.object(reviewer, "finder_count", lambda: 1), \
-                patch.object(reviewer, "finder_instructions", lambda ctx: "find"):
+                patch.object(reviewer, "changed_areas", lambda *args: [("a.js", "f", 1, 9, 9)], create=True), \
+                patch.object(reviewer, "finder_instructions", lambda ctx: "find"), contextlib.redirect_stdout(io.StringIO()):
             reports = reviewer.run_finders(ctx)
         self.assertEqual([index for _, index, _ in reports], list(range(7)))
 
-    # Marinara-Agents #2906's one packet (#10876): its focus files in diff order, with their added and removed lines.
-    PACKET_2906 = [
-        ("catalog/catalog.json", 6, 6), ("catalog/notes.json", 6, 6), ("catalog/v2/catalog.json", 6, 6),
-        ("catalog/v2/notes.json", 6, 6), ("catalog/v3/catalog.json", 6, 6), ("catalog/v3/notes.json", 6, 6),
-        ("eslint.config.mjs", 13, 1), ("package.json", 3, 3), ("packages/quartermaster/CHANGELOG.md", 7, 0),
-        ("packages/quartermaster/README.md", 7, 0), ("packages/quartermaster/manifest.json", 3, 3),
-        ("packages/quartermaster/src/05-state.js", 10, 0), ("packages/quartermaster/src/07-ui.js", 81, 1),
-        ("packages/quartermaster/src/10-dock.js", 43, 25), ("packages/quartermaster/src/11-wardrobe.js", 2, 2),
-        ("packages/quartermaster/src/13-pending.js", 1, 1), ("scripts/build-quartermaster-package.mjs", 4, 2),
-        ("sources/helper-kit/host-controls.js", 48, 0), ("tests/host-client-adapters.regression.mjs", 71, 2),
-        ("tests/quartermaster-modal-lifecycle.regression.mjs", 8, 1),
-    ]
-
-    def packet_2906(self):
-        files = [path for path, _, _ in self.PACKET_2906]
-        allowed = {path: {"RIGHT": set(range(added)), "LEFT": set(range(removed))} for path, added, removed in self.PACKET_2906}
-        return files, allowed
-
-    def test_finder_parts_halve_a_packet_by_changed_lines_in_path_order(self):
-        files, allowed = self.packet_2906()
-        # 204 and 210 of the packet's 414 changed lines; the second packet's files are the ones split.
-        self.assertEqual(reviewer.finder_parts(NS(chunks=[["other.js"], files], allowed=allowed), 1), [files[:13], files[13:]])
-        self.assertEqual(reviewer.finder_parts(NS(chunks=[["only.js"]], allowed={"only.js": {"RIGHT": {1}, "LEFT": set()}}), 0), [["only.js"]])
-        # A file without touched lines, such as a pure rename, weighs nothing but still goes in a part.
-        self.assertEqual(reviewer.finder_parts(NS(chunks=[["a.js", "b.js", "c.js"]], allowed={"a.js": {"RIGHT": {1, 2}}, "c.js": {"LEFT": {1, 2}}}), 0), [["a.js"], ["b.js", "c.js"]])
-
-    def finder_notes(self, files, cut):
-        return [
-            f"This is part {number} of 2 of the packet. Review only these focus files: {', '.join(part)}."
-            for number, part in ((1, files[:cut]), (2, files[cut:]))
-        ]
+    FINDER = {"slot": "large", "model": "claude-sonnet-5-5", "api": "anthropic", "effort": "high",
+              "max_tokens": 64000, "reads": 0, "chars": 0, "minutes": 10}
+    # A packet's changed code (changed_areas): (path, function, first changed line, last, changed lines). SMALL is under
+    # MAX_FINDER_LINES, so it goes whole first, and its two parts are its two files, as they were before #11461.
+    SMALL = [("src/dock.js", "open", 1, 60, 60), ("src/ui.js", "draw", 1, 50, 50)]
+    NOTES = [f"This is part {number} of 2 of the packet. Review only these focus files: {path}." for number, path in ((1, "src/dock.js"), (2, "src/ui.js"))]
 
     # One finder on one packet, through the real chat and Claude stream code, in virtual time. A reply is (seconds, how it
     # ends): "capped", "done", "text" for one without a tool call, or an error that breaks the stream; "silent" streams
-    # nothing until the process ends. whole gives the whole packet's replies by effort, and parts the two parts', the same
-    # one each time a part asks. The clock moves when every side find_packet sent is waiting on its reply: to the next
+    # nothing until the process ends. whole gives the whole packet's replies by effort, and parts the parts', in order or
+    # by label ("part 1 of 2"), the same one each time a part asks. The clock moves when every side find_packet sent is waiting on its reply: to the next
     # reply's end or, sooner, to the end of what find_packet waits for. Each side starts the start seconds after it is
     # sent, and its run goes on the hold seconds after chat has its reply.
-    def find(self, whole, parts=((50, "done"), (50, "done")), effort="high", chunk=None, deadline=3600, start=0, hold=0,
+    def find(self, whole, parts=((50, "done"), (50, "done")), effort="high", areas=SMALL, deadline=3600, start=0, hold=0,
              cost_limit=0, concurrency=16, prompt_tokens=45441):
-        files, allowed = self.packet_2906()
+        files = list(dict.fromkeys(path for path, *_ in areas))
+        allowed = {path: {"RIGHT": set(range(1, 1 + sum(area[4] for area in areas if area[0] == path)))} for path in files}
         submit = reviewer.SUBMIT_FINDINGS["function"]["name"]
         turn = threading.Condition()
         clock, over = [0], []
         aside, ends, sides = set(), {}, []
-        seen = NS(calls=[], closed=[], failed=[], out=io.StringIO(), reports=None, error=None)
+        seen = NS(calls=[], times={}, closed=[], failed=[], out=io.StringIO(), reports=None, error=None)
         def usage(output):
             return NS(input_tokens=prompt_tokens, output_tokens=output, cache_read_input_tokens=0, cache_creation_input_tokens=0)
         def pause(seconds):
@@ -546,20 +526,21 @@ class StreamProgress(unittest.TestCase):
             sent = request["output_config"]["effort"]
             for text in (block.get("text", "") for message in request["messages"] for block in message["content"]):
                 if text.startswith("This is part"):
-                    return Reply(text, *parts[int(text.split()[3]) - 1])
+                    label = text.split(" of the packet")[0].removeprefix("This is ")
+                    return Reply(text, *(parts[label] if isinstance(parts, dict) else parts[int(label.split()[1]) - 1]))
             return Reply("whole", *whole.get(sent, (0, "capped")))
         def chat(ctx, role, messages, tools, choice, cache_key="", until=None, settings=None):
             note = messages[-1]["content"] if messages[-1]["content"].startswith("This is part") else ""
             with turn:
                 seen.calls.append((settings["effort"], note, messages, cache_key))
+                seen.times[note.split(" of the packet")[0].removeprefix("This is ")] = clock[0]
             message = ask(ctx, role, messages, tools, choice, cache_key, until=until, settings=settings)
             if hold and threading.get_ident() in aside:
                 pause(hold)
             return message
         ask, detach = reviewer.chat, getattr(reviewer, "detached", None)
-        settings = {"slot": "large", "model": "claude-sonnet-5-5", "api": "anthropic", "effort": effort,
-                    "max_tokens": 64000, "reads": 0, "chars": 0, "minutes": 10}
-        seen.ctx = ctx = NS(packets=["packet"], chunks=[chunk or files], allowed=allowed, system="system", cache_key="key",
+        settings = {**self.FINDER, "effort": effort}
+        seen.ctx = ctx = NS(packets=["packet"], chunks=[files], allowed=allowed, system="system", cache_key="key",
                             clients={"large": NS(messages=NS(stream=stream))}, models={"finder": settings}, lock=threading.Lock(),
                             deadline=deadline + reviewer.CHECKER_RESERVE_SECONDS, cost_limit=cost_limit, spent_usd=0.0,
                             failures={}, stats={"roles": {"finder": defaultdict(int)}})
@@ -567,6 +548,7 @@ class StreamProgress(unittest.TestCase):
         with patch.dict(sys.modules, modules), patch.object(reviewer, "chat", chat), patch.object(reviewer.time, "monotonic", lambda: clock[0]), \
                 patch.object(reviewer.time, "sleep", pause), patch.object(reviewer, "detached", detached, create=True), \
                 patch.object(reviewer, "wait", wait, create=True), patch.object(reviewer, "MAX_CONCURRENCY", concurrency), \
+                patch.object(reviewer, "changed_areas", lambda *args: list(areas), create=True), \
                 patch.object(reviewer, "finder_count", lambda: 1), patch.object(reviewer, "finder_instructions", lambda ctx: "find"), \
                 contextlib.redirect_stdout(seen.out):
             try:
@@ -579,7 +561,8 @@ class StreamProgress(unittest.TestCase):
             with turn:
                 over.append(True)
                 turn.notify_all()
-            settled = [side for side in sides if not any(end == "silent" for _, end in parts)]
+            replies = parts.values() if isinstance(parts, dict) else parts
+            settled = [side for side in sides if not any(end == "silent" for _, end in replies)]
             for side in settled:
                 seen.failed.append(type(side.exception(timeout=3)).__name__)
         seen.efforts = [effort for effort, note, _, _ in seen.calls if not note]
@@ -587,8 +570,7 @@ class StreamProgress(unittest.TestCase):
         return seen
 
     def test_a_packet_the_finder_cannot_finish_is_reviewed_in_two_parts(self):
-        files, _ = self.packet_2906()
-        notes = self.finder_notes(files, 13)
+        notes = self.NOTES
         low = [(notes[0], "low"), (notes[1], "low")]
         reports = [("finder", 0, {"findings": [], "change_summary": [note]}) for note in notes]
         capped = {level: (500, "capped") for level in reviewer.EFFORT_LEVELS}
@@ -601,18 +583,18 @@ class StreamProgress(unittest.TestCase):
             for _, note, messages, cache_key in seen.calls:
                 # The parts keep the whole packet's messages and cache key, so they read its cached prompt.
                 self.assertEqual((messages[: len(whole)], cache_key), (whole, "key-p0"))
-            self.assertIn("output cap at effort high; retrying at medium and, at the same time, reviewing packet 1 in 2 parts of 13 and 7 files at low", seen.out.getvalue())
+            self.assertIn("output cap at effort high; retrying at medium and, at the same time, reviewing packet 1 in 2 parts", seen.out.getvalue())
             self.assertNotIn("retrying at low", seen.out.getvalue())
         for effort, whole in (("xhigh", ["xhigh", "high"]), ("medium", ["medium"]), ("low", ["low"])):
             with self.subTest(f"from {effort}, no resend runs at low beside the parts"):
                 seen = self.find(capped, effort=effort)
                 self.assertEqual((seen.error, seen.efforts, seen.parts, seen.reports), (None, whole, low, reports))
-        with self.subTest("a part that caps at low fails the review and names the part"):
+        with self.subTest("a part of one function that caps at low fails the review, and the error names the part"):
             seen = self.find(capped, ((50, "done"), (50, "capped")))
             self.assertEqual(seen.efforts, ["high", "medium"])
-            self.assertEqual(str(seen.error), "the finder reply reached its 64000-token output cap at effort low on part 2 of 2 of packet 1")
-        with self.subTest("a packet with one changed file keeps the whole-packet ladder"):
-            seen = self.find(capped, chunk=["packages/quartermaster/src/10-dock.js"])
+            self.assertTrue(str(seen.error).startswith("the finder reply reached its 64000-token output cap at effort low on part 2 of 2 of packet 1"), seen.error)
+        with self.subTest("a packet whose changed code is one function keeps the whole-packet ladder"):
+            seen = self.find(capped, areas=self.SMALL[:1])
             self.assertEqual((seen.efforts, seen.parts), (["high", "medium", "low"], []))
             self.assertEqual(str(seen.error), "the finder reply reached its 64000-token output cap at effort low")
         # Run 50997765875 (#11327): packet 2's finder capped at high after 460.4 s, then at medium after 622.7 s, a moment
@@ -630,11 +612,10 @@ class StreamProgress(unittest.TestCase):
         with self.subTest("a side that starts after the finder's deadline sends nothing, and the error names the part"):
             seen = self.find({"high": (595, "capped")}, deadline=600, start=15)
             self.assertEqual((seen.efforts, seen.parts), (["high"], []))
-            self.assertEqual(str(seen.error), "the finder's deadline passed before it started on part 1 of 2 of packet 1")
+            self.assertTrue(str(seen.error).startswith("the finder's deadline passed before it started on part 1 of 2 of packet 1"), seen.error)
 
     def test_a_finders_resend_and_its_parts_run_at_once(self):
-        files, _ = self.packet_2906()
-        notes = self.finder_notes(files, 13)
+        notes = self.NOTES
         reports = [("finder", 0, {"findings": [], "change_summary": [note]}) for note in notes]
         answered = [("finder", 0, {"findings": [], "change_summary": ["whole"]})]
         def usd(*outputs, prompt=45441):
@@ -653,11 +634,11 @@ class StreamProgress(unittest.TestCase):
             self.assertAlmostEqual(seen.spent, usd(64000, 20000, 20000, 64000))
             self.assertEqual((seen.failures, seen.ctx.failures, seen.ctx.spent_usd), ({"finder": 0}, {"finder": 0}, seen.spent))
             self.assertEqual(seen.ctx.stats["roles"]["finder"]["model_calls"], 4)
-        # Packet 2's capped at high after 601.4 s and answered at medium after 227.5 s. It held one file; the same times
-        # on a packet of more files show the resend's findings winning.
+        # Packet 2's capped at high after 601.4 s and answered at medium after 227.5 s, here once as one function and once
+        # as two, where the resend's findings win.
         second = {"high": (601.4, "capped"), "medium": (227.5, "done")}
-        with self.subTest("#11375's second packet, one file, ends with the resend's findings and has no parts"):
-            seen = self.find(second, chunk=["desktop/package.mjs"], deadline=1147.6)
+        with self.subTest("#11375's second packet, as one function, ends with the resend's findings and has no parts"):
+            seen = self.find(second, areas=self.SMALL[:1], deadline=1147.6)
             self.assertEqual((seen.error, seen.reports, seen.efforts, seen.parts), (None, answered, ["high", "medium"], []))
             self.assertAlmostEqual(seen.seconds, 828.9)
         with self.subTest("a resend that answers wins, and the review waits for neither part"):
@@ -733,6 +714,162 @@ class StreamProgress(unittest.TestCase):
             seen = self.find(second, ((300, "silent"), (400, "silent")), deadline=1147.6)
             self.assertEqual(seen.reports, answered)
             self.assertAlmostEqual(seen.seconds, 828.9)
+
+    # 300 changed lines of code in two files, over MAX_FINDER_LINES, and a file without code.
+    LARGE = [("src/a.js", "load", 1, 80, 80), ("src/a.js", "save", 90, 189, 100), ("src/b.js", "draw", 1, 60, 60),
+             ("src/b.js", "close", 70, 129, 60), ("README.md", "", 0, 0, 0)]
+
+    def test_a_packet_over_the_size_starts_in_parts(self):
+        # #11448's largest packet capped whole at high and at medium before its parts had their one try (#11461).
+        seen = self.find({"high": (50, "done")})
+        self.assertEqual((seen.error, seen.efforts, seen.parts), (None, ["high"], []))  # SMALL goes whole
+        seen = self.find({}, ((50, "done"), (60, "done"), (70, "done")), areas=self.LARGE)
+        notes = [
+            "This is part 1 of 3 of the packet. Review only these changes, in files other parts share:\n- load in src/a.js: 80 changed lines from 1 to 80",
+            "This is part 2 of 3 of the packet. Review only these changes, in files other parts share:\n- save in src/a.js: 100 changed lines from 90 to 189",
+            "This is part 3 of 3 of the packet. Review only these focus files: src/b.js, README.md.",
+        ]
+        self.assertEqual((seen.error, seen.efforts, seen.parts), (None, [], [(note, "low") for note in notes]))
+        self.assertEqual(seen.reports, [("finder", 0, {"findings": [], "change_summary": [note]}) for note in notes])
+        # The first part goes ahead, so the rest read the prompt it cached: the same messages and cache key.
+        self.assertEqual(seen.times, {"part 1 of 3": 0, "part 2 of 3": 8, "part 3 of 3": 8})
+        for _, note, messages, cache_key in seen.calls:
+            self.assertEqual(([message["content"] for message in messages[:4]], cache_key), (["system", "packet", "find", note], "key-p0"))
+        self.assertIn("Dottore finder: packet 1 has 300 changed lines of code (limit 150); reviewing it in 3 parts of up to 150 lines at low: "
+                      "80 (src/a.js load); 100 (src/a.js save); 120 (src/b.js draw to README.md)\n", seen.out.getvalue())
+
+    def test_a_capped_part_is_cut_again_by_function(self):
+        def usd(output, prompt=45441):
+            return reviewer.call_cost_usd("claude-sonnet-5-5", {"prompt_tokens": prompt, "completion_tokens": output})
+        def labels(seen):
+            return [report["change_summary"][0].split(" of the packet")[0].removeprefix("This is ") for _, _, report in seen.reports]
+        thirds = {f"part {number} of 3": (50, "done") for number in (1, 2, 3)}
+        halves = {f"part {number} of 2 of part 3 of 3": (60, "done") for number in (1, 2)}
+        with self.subTest("a capped part goes again in two, in its own place among the reports"):
+            seen = self.find({}, {**thirds, "part 3 of 3": (400, "capped"), **halves}, areas=self.LARGE)
+            self.assertIsNone(seen.error)
+            self.assertEqual(labels(seen), ["part 1 of 3", "part 2 of 3", *halves])
+            self.assertIn(("This is part 1 of 2 of part 3 of 3 of the packet. Review only these changes, in files other parts share:\n"
+                           "- draw in src/b.js: 60 changed lines from 1 to 60", "low"), seen.parts)
+            self.assertIn("output cap at effort low on part 3 of 3 of packet 1; reviewing it in 2 parts at low: "
+                          "60 (src/b.js draw); 60 (src/b.js close to README.md)\n", seen.out.getvalue())
+            self.assertAlmostEqual(seen.spent, usd(64000) + 4 * usd(20000))
+        with self.subTest("above the lowest effort, the halves go one effort down"):
+            with patch.object(reviewer, "part_effort", lambda effort: "medium", create=True):
+                seen = self.find({}, {**thirds, "part 3 of 3": (400, "capped"), **halves}, areas=self.LARGE)
+            self.assertEqual([effort for note, effort in seen.parts if "of part 3" in note], ["low", "low"])
+            self.assertEqual([effort for note, effort in seen.parts if "of part 3" not in note], ["medium"] * 3)
+        with self.subTest("a part of one function cannot be cut, and the error names the file and the function"):
+            seen = self.find({}, {"part 1 of 3": (100, "capped"), "part 2 of 3": (400, "done"), "part 3 of 3": (400, "done")}, areas=self.LARGE)
+            self.assertEqual(str(seen.error), "the finder reply reached its 64000-token output cap at effort low on part 1 of 3 of packet 1, "
+                             "load in src/a.js: 80 changed lines from 1 to 80")
+            # The two parts closed after 92 s are counted at 64,000 tokens in 600 s, with 16 characters of prompt.
+            self.assertAlmostEqual(seen.spent, usd(64000) + 2 * usd(9813, prompt=6))
+        with self.subTest("no part is cut again past the finder's deadline"):
+            seen = self.find({}, {**thirds, "part 3 of 3": (400, "capped"), **halves}, areas=self.LARGE, deadline=300)
+            self.assertEqual((len(seen.parts), str(seen.error)), (3, "the finder reply reached its 64000-token output cap at effort low on part 3 of 3 of packet 1"))
+        with self.subTest("so is a part beside the resend of a packet that went whole"):
+            areas = [(path, name, first, first + 29, 30) for path in ("src/a.js", "src/b.js") for name, first in (("load", 1), ("save", 40))]
+            replies = {"part 1 of 2": (50, "done"), "part 2 of 2": (200, "capped"), "part 1 of 2 of part 2 of 2": (60, "done"), "part 2 of 2 of part 2 of 2": (60, "done")}
+            seen = self.find({"high": (450, "capped"), "medium": (400, "capped")}, replies, areas=areas)
+            self.assertEqual((seen.error, seen.efforts, seen.seconds), (None, ["high", "medium"], 850))
+            self.assertEqual(labels(seen), ["part 1 of 2", "part 1 of 2 of part 2 of 2", "part 2 of 2 of part 2 of 2"])
+
+    def test_one_large_file_is_cut_by_function_and_every_changed_line_has_one_part(self):
+        with tempfile.TemporaryDirectory() as tree:
+            root = pathlib.Path(tree)
+            def git(*args):
+                return subprocess.run(["git", "-C", tree, "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True, capture_output=True, text=True).stdout.strip()
+            def write(path, text):
+                (root / path).parent.mkdir(exist_ok=True)
+                (root / path).write_text(text, encoding="utf-8")
+            def functions(body, last):
+                return "".join(f"function f{n}() {{\n" + "".join(f"  {body}({n}, {line});\n" for line in range(40)) + "}\n" for n in range(1, 7)) + last
+            git("init", "-q")
+            write("src/big.js", functions("before", "function shrinks() {\n  kept();\n  dropped();\n  alsoDropped();\n}\n"))
+            write("src/gone.js", "function gone() {}\n")
+            write("src/named.js", "function named() {}\n")
+            git("add", "-A")
+            git("commit", "-qm", "old")
+            write("src/big.js", functions("after", "function shrinks() {\n  kept();\n}\n") + "".join(f"const k{n} = {n};\n" for n in range(160)))
+            write("tests/big.test.js", "check();\n" * 500)
+            write("docs/guide.md", "Text.\n" * 500)
+            git("rm", "-q", "src/gone.js")
+            git("mv", "src/named.js", "src/renamed.js")
+            git("add", "-A")
+            git("commit", "-qm", "new")
+            with patch.object(reviewer, "REPO_ROOT", root.resolve()), contextlib.redirect_stdout(io.StringIO()):
+                files, allowed, removed = reviewer.changed_files("HEAD~1"), reviewer.touched_lines("HEAD~1"), reviewer.removed_lines("HEAD~1")
+                ctx = NS(base="HEAD~1", packets=["packet"], chunks=[files], allowed=allowed, models={"finder": self.FINDER})
+                [(areas, parts)] = reviewer.plan_finders(ctx)
+                shares = reviewer.scout_shares(ctx, 0, 4)
+            changed = {*allowed["src/big.js"]["RIGHT"], *removed["src/big.js"]}
+            self.assertEqual(len(changed), 6 * 40 + 1 + 160)
+            self.assertEqual([area for part in parts for area in part], areas)
+            for line in changed:
+                owners = [number for number, part in enumerate(parts) for path, _, first, last, _ in part if path == "src/big.js" and first <= line <= last]
+                self.assertEqual(len(owners), 1, line)
+            sizes = [sum(area[4] for area in part) for part in parts]
+            self.assertEqual((sum(sizes), max(sizes) <= 150, len(parts)), (len(changed), True, 4))
+            # A file without changed code in it is in one part, whole, and adds nothing to its size.
+            others = [area[0] for part in parts for area in part if not area[4]]
+            self.assertEqual(sorted(others), ["docs/guide.md", "src/gone.js", "src/named.js", "src/renamed.js", "tests/big.test.js"])
+            # The constants at the end are no function, so the finders' parts cut them; the scouts' shares do not.
+            self.assertEqual([area[4] for area in areas if area[1] == "top-level code"], [80, 80])
+            self.assertEqual([area[1:] for share in shares for area in share][-1], ("top-level code", 256, 415, 160))
+            self.assertEqual({area[0] for share in shares for area in share}, {"src/big.js"})
+
+    def plan(self, *packets, finders=1, **settings):
+        ctx = NS(packets=["packet"] * len(packets), models={"finder": {**self.FINDER, **settings}})
+        with patch.object(reviewer, "changed_areas", lambda ctx, index, limit: list(packets[index])), \
+                patch.object(reviewer, "finder_count", lambda: finders), contextlib.redirect_stdout(io.StringIO()):
+            return [[sum(area[4] for area in part) for part in parts] for _, parts in reviewer.plan_finders(ctx)]
+
+    def test_a_packets_size_decides_its_parts(self):
+        def areas(path, *sizes):
+            return [(path, f"f{number}", 0, 0, size) for number, size in enumerate(sizes)]
+        self.assertEqual(self.plan(areas("a.js", 100, 50), areas("a.js", 100, 51), areas("a.md", 0)), [[], [100, 51], []])
+        # One function over the size is one part. A model whose calls set no output cap gets its packets whole.
+        self.assertEqual(self.plan(areas("a.js", 246), areas("a.js", 246, 10)), [[246], [246, 10]])
+        self.assertEqual(self.plan(areas("a.js", 100, 100), api="openai", model="gpt-6-astra"), [[]])
+        # Run 51430781327 (#11448): the packets whose review failed, by their changed functions. The second is
+        # chat-message-css.ts, css-browser-confine.ts and a test.
+        first = areas("card-css.ts", 40, 4, 1, 1, 1, 6, 2, 9, 13, 5, 1, 5, 1, 2, 4, 34)
+        second = [
+            *areas("chat-message-css.ts", 76, 13, 4, 3, 9, 1, 31, 1, 8, 8, 2, 2, 76, 10, 1, 4, 15, 2, 7, 21, 2, 1, 2, 3, 14, 6, 9, 12, 18, 2, 39,
+                    1, 7, 5, 23, 3, 4, 7, 5, 19, 1, 6, 15, 1, 8, 1, 2, 1, 1, 1, 16, 6, 10, 2, 1, 10),
+            *areas("css-browser-confine.ts", 78, 1, 1, 1, 1, 4, 5, 43, 2, 4, 4, 32, 8, 17, 4, 38, 19, 4, 6, 4, 10, 15, 9, 9, 19),
+            *areas("chat-message-css-security.regression.ts", 0),
+        ]
+        self.assertEqual(self.plan(first, second, areas("message-css-inputs.ts", 0)), [[], [106, 128, 97, 114, 113, 134, 109, 95], []])
+        # Eight packets of 2,000 lines would be over 100 parts of 150. They get 32 larger ones, two rounds of 16 calls.
+        self.assertEqual(self.plan(*[areas("a.js", *[100] * 20)] * 8), [[500] * 4] * 8)
+
+    def test_finder_calls_never_pass_the_concurrency_limit(self):
+        lock, running, most, asked = threading.Lock(), [], [], []
+        def finder(ctx, role, messages, tools, split=False, **options):
+            note = messages[-1]["content"]
+            with lock:
+                running.append(note)
+                most.append(len(running))
+                asked.append(note)
+            reviewer.time.sleep(0.01)
+            with lock:
+                running.remove(note)
+            if note == "find":
+                raise reviewer.OutputCapped("high", "medium", {}, 1)
+            return {"findings": []}
+        packets = [self.LARGE, self.LARGE, self.SMALL, self.SMALL, self.SMALL]
+        ctx = NS(packets=["packet"] * 5, chunks=[["src/a.js", "src/b.js"]] * 5, allowed={}, models={"finder": self.FINDER}, system="system",
+                 lock=threading.Lock(), deadline=reviewer.time.monotonic() + 600, cache_key="key")
+        with patch.object(reviewer, "run_agent", finder), patch.object(reviewer, "finder_count", lambda: 2), \
+                patch.object(reviewer, "changed_areas", lambda ctx, index, limit: list(packets[index]), create=True), \
+                patch.object(reviewer, "MAX_CONCURRENCY", 4), patch.object(reviewer, "CACHE_STAGGER_SECONDS", 0), \
+                patch.object(reviewer, "finder_instructions", lambda ctx: "find"), contextlib.redirect_stdout(io.StringIO()):
+            reports = reviewer.run_finders(ctx)
+        # For each of the two finders: three parts per large packet, and one capped call and two parts per small one.
+        self.assertEqual((len(asked), len(reports)), (2 * (6 + 9), 2 * (6 + 6)))
+        self.assertLessEqual(max(most), 4)
 
     def test_unjudged_candidates_are_recorded_and_carried_to_the_next_head(self):
         with tempfile.TemporaryDirectory() as tree:
@@ -859,7 +996,8 @@ class StreamProgress(unittest.TestCase):
             return {"findings": []}
         def run():
             try:
-                reviewer.run_finders(NS(packets=["packet"], chunks=[["a.js", "b.js"]], allowed={}, system="system", deadline=deadline, cache_key="key"))
+                reviewer.run_finders(NS(packets=["packet"], chunks=[["a.js", "b.js"]], allowed={}, models={"finder": self.FINDER},
+                                        system="system", deadline=deadline, cache_key="key"))
             except Exception as error:
                 errors.append(str(error))
             finally:
@@ -867,7 +1005,8 @@ class StreamProgress(unittest.TestCase):
         with patch.object(reviewer, "ThreadPoolExecutor", TrackedPool), \
                 patch.object(reviewer, "MAX_CONCURRENCY", 2), patch.object(reviewer, "CACHE_STAGGER_SECONDS", 0), \
                 patch.object(reviewer, "run_agent", finder), patch.object(reviewer, "finder_count", return_value=4), \
-                patch.object(reviewer, "finder_instructions", return_value="find"):
+                patch.object(reviewer, "changed_areas", lambda *args: list(self.SMALL), create=True), \
+                patch.object(reviewer, "finder_instructions", return_value="find"), contextlib.redirect_stdout(io.StringIO()):
             thread = threading.Thread(target=run)
             thread.start()
             try:
