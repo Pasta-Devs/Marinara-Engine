@@ -1076,25 +1076,27 @@ export async function spawnWorkspaceSandboxedProcess(
   const safeEnv = sanitizeWorkspaceShellEnv(input.env);
   const pnpmHome = codeCheck ? pnpmHomeDir(input.env) : null;
   const commit = codeCheck ? input.env.MARINARA_GIT_COMMIT || (await workspaceHeadCommit(workspaceRoot)) : null;
-  const electron = electronProgram();
-  // Last on PATH, so a Node the computer has stays the one she gets, as on plain Node, and pnpm check runs on it.
-  const launcher = electron && allowChildProcesses ? await writeNodeLauncher(electron, sandboxTemp) : null;
-  const env: NodeJS.ProcessEnv = {
-    ...safeEnv,
-    ...(launcher ? { PATH: [safeEnv.PATH, launcher].filter(Boolean).join(delimiter) } : {}),
-    ...electron?.env,
-    HOME: workspaceRoot,
-    TMPDIR: sandboxTemp,
-    TMP: sandboxTemp,
-    TEMP: sandboxTemp,
-    XDG_CACHE_HOME: sandboxTemp,
-    XDG_CONFIG_HOME: sandboxTemp,
-    XDG_DATA_HOME: sandboxTemp,
-    ...(pnpmHome && existsSync(pnpmHome) ? { PNPM_HOME: pnpmHome } : {}),
-    ...(commit ? { MARINARA_GIT_COMMIT: commit } : {}),
-  };
   let child: ChildProcess;
+  // The node launcher is written into sandboxTemp, so it is created under the same rollback that removes the folder:
+  // a failed write would otherwise leave the folder behind.
   try {
+    const electron = electronProgram();
+    // Last on PATH, so a Node the computer has stays the one she gets, as on plain Node, and pnpm check runs on it.
+    const launcher = electron && allowChildProcesses ? await writeNodeLauncher(electron, sandboxTemp) : null;
+    const env: NodeJS.ProcessEnv = {
+      ...safeEnv,
+      ...(launcher ? { PATH: [safeEnv.PATH, launcher].filter(Boolean).join(delimiter) } : {}),
+      ...electron?.env,
+      HOME: workspaceRoot,
+      TMPDIR: sandboxTemp,
+      TMP: sandboxTemp,
+      TEMP: sandboxTemp,
+      XDG_CACHE_HOME: sandboxTemp,
+      XDG_CONFIG_HOME: sandboxTemp,
+      XDG_DATA_HOME: sandboxTemp,
+      ...(pnpmHome && existsSync(pnpmHome) ? { PNPM_HOME: pnpmHome } : {}),
+      ...(commit ? { MARINARA_GIT_COMMIT: commit } : {}),
+    };
     if (status.backend === "macos-seatbelt") {
       child = spawn(
         MACOS_SANDBOX_EXEC,
