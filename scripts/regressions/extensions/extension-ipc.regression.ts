@@ -11,14 +11,17 @@
 //     cannot import server modules — the values are inlined there and pinned
 //     here byte-for-byte),
 //   - and a live end-to-end pass of the REAL runner under plain node:
-//     handshake, log delivery, input pickup after silence, and clean stop.
+//     handshake, log delivery, input pickup after silence, and clean stop,
+//   - and that a runner always ends (#11478): when its folder is gone, when a
+//     stop cannot be reported, and when the server that started it is gone.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { appendFile, readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   estimateTextTokens,
   getSerializedTextTokenEstimator,
@@ -35,6 +38,8 @@ import {
   SANDBOX_WATCHDOG_INTERVAL_MS,
   shouldGrantSandboxResumeGrace,
 } from "../../../packages/server/src/services/extensions/sandbox-protocol.js";
+import { getPersonalExtensionSandboxStatus } from "../../../packages/server/src/platform/personal-extension-sandbox.js";
+import { runNamedCases } from "../fixtures/named-cases.js";
 
 const REPOSITORY_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const CAP = 64;
@@ -284,3 +289,177 @@ try {
   await Promise.race([childClosed, sleep(5_000)]);
   rmSync(sandboxDir, { recursive: true, force: true });
 }
+
+// ── A runner always ends (#11478) ──
+// A runner that outlives its folder used to write to its error log without end and filled a disk, so these cases read
+// error output from a pipe, keep only the start of it, and kill every process they started whatever happens.
+
+const EXIT_SLACK_MS = 5_000;
+const ERROR_OUTPUT_LIMIT = 2_000;
+
+/** Runs `use` with a started runner on plain Node, and ends the runner afterwards however `use` went. */
+async function withRunner(
+  source: string,
+  use: (runner: {
+    dir: string;
+    inputPath: string;
+    outputPath: string;
+    /** The exit code (null after a signal), or a failure when the runner is still there after `ms`. */
+    exitWithin: (ms: number) => Promise<number | null>;
+    errorOutput: () => { bytes: number; start: string };
+  }) => Promise<void>,
+) {
+  const dir = mkdtempSync(join(tmpdir(), "marinara-extension-sandbox-"));
+  const [input, output, beat] = ["input.jsonl", "output.jsonl", "heartbeat"].map((name) => join(dir, name)) as [
+    string,
+    string,
+    string,
+  ];
+  for (const path of [input, output, beat]) writeFileSync(path, "");
+  const runner = spawn(process.execPath, [runnerPath, input, output, beat], { stdio: ["ignore", "ignore", "pipe"] });
+  const errors = { bytes: 0, start: "" };
+  runner.stderr.on("data", (chunk: Buffer) => {
+    errors.bytes += chunk.byteLength;
+    if (errors.start.length < ERROR_OUTPUT_LIMIT) errors.start += chunk.toString("utf8", 0, ERROR_OUTPUT_LIMIT);
+  });
+  const closed = new Promise<number | null>((resolveClosed) => runner.once("close", (code) => resolveClosed(code)));
+  try {
+    await appendFile(input, `${JSON.stringify({ type: "start", id: "ends", name: "Ends", source })}\n`);
+    assert.ok(
+      await waitForLine(output, (line) => line.includes('"ready"'), 10_000),
+      `the runner starts (${errors.start})`,
+    );
+    await use({
+      dir,
+      inputPath: input,
+      outputPath: output,
+      exitWithin: async (ms) => {
+        const code = await Promise.race([closed, sleep(ms).then(() => "still running" as const)]);
+        assert.notEqual(code, "still running", `the runner ends within ${ms} ms (${errors.bytes} bytes of errors)`);
+        return code as number | null;
+      },
+      errorOutput: () => errors,
+    });
+  } finally {
+    runner.kill("SIGKILL");
+    await closed;
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Whether a process that is not this one's child still runs. A zombie waiting to be collected does not. */
+function runs(pid: number) {
+  const state = spawnSync("ps", ["-o", "stat=", "-p", String(pid)], { encoding: "utf8" }).stdout.trim();
+  return state !== "" && !state.startsWith("Z");
+}
+
+await runNamedCases([
+  {
+    name: "a runner whose folder is removed ends with a failure and writes little",
+    run: async () => {
+      if (process.platform === "win32") {
+        console.log("   skipped: Windows cannot remove a folder with open files, and runs no server extensions");
+        return;
+      }
+      await withRunner("", async ({ dir, exitWithin, errorOutput }) => {
+        rmSync(dir, { recursive: true, force: true });
+        const code = await exitWithin(SANDBOX_HEARTBEAT_INTERVAL_MS + EXIT_SLACK_MS);
+        assert.ok(code, `the exit code says that something failed, got ${code}`);
+        assert.ok(errorOutput().bytes < ERROR_OUTPUT_LIMIT, `${errorOutput().bytes} bytes of errors`);
+      });
+    },
+  },
+  {
+    name: "stop ends a runner that cannot write its output",
+    run: () =>
+      withRunner("", async ({ inputPath, outputPath, exitWithin, errorOutput }) => {
+        // A folder in the file's place refuses every write, for root as well.
+        rmSync(outputPath, { force: true });
+        mkdirSync(outputPath);
+        await appendFile(inputPath, `${JSON.stringify({ type: "stop" })}\n`);
+        assert.ok(await exitWithin(EXIT_SLACK_MS), "the exit code says that something failed");
+        assert.ok(errorOutput().bytes < ERROR_OUTPUT_LIMIT, `${errorOutput().bytes} bytes of errors`);
+      }),
+  },
+  {
+    name: "stop finishes after a clean-up fails with a value that has no text",
+    run: () =>
+      withRunner(
+        `marinara.onCleanup(() => marinara.log.info("cleaned-up"));
+         marinara.onCleanup(() => Promise.reject(Object.create(null)));`,
+        async ({ inputPath, outputPath, exitWithin }) => {
+          await appendFile(inputPath, `${JSON.stringify({ type: "stop" })}\n`);
+          assert.equal(await exitWithin(EXIT_SLACK_MS), 0);
+          const written = readFileSync(outputPath, "utf8");
+          assert.ok(written.includes("cleaned-up"), "the other clean-up still runs");
+          assert.ok(written.includes('"stopped"'), "the runner says that it stopped");
+        },
+      ),
+  },
+  {
+    name: "a sandboxed runner ends with its server, even when its extension never yields",
+    run: async () => {
+      const status = getPersonalExtensionSandboxStatus();
+      if (!status.available) {
+        console.log(`   skipped: ${status.reason}`);
+        return;
+      }
+      // A stand-in server: it starts a runner the way the real one does, says where, and lives until it is killed.
+      const server = spawn(
+        process.execPath,
+        [
+          "--import",
+          pathToFileURL(createRequire(join(REPOSITORY_ROOT, "packages/server/package.json")).resolve("tsx/esm")).href,
+          "--input-type=module",
+          "-",
+        ],
+        { stdio: ["pipe", "pipe", "inherit"] },
+      );
+      const serverClosed = new Promise<void>((resolveClosed) => server.once("close", () => resolveClosed()));
+      const sandboxModule = pathToFileURL(
+        join(REPOSITORY_ROOT, "packages/server/src/platform/personal-extension-sandbox.ts"),
+      ).href;
+      server.stdin.end(`
+        const { spawnSandboxedPersonalExtension } = await import(${JSON.stringify(sandboxModule)});
+        const { child, protocol } = await spawnSandboxedPersonalExtension();
+        process.stdout.write(JSON.stringify({ pid: child.pid, ...protocol }) + "\\n");
+        setInterval(() => {}, 60_000);
+      `);
+      let sandboxed: { pid: number; inputPath: string; outputPath: string } | undefined;
+      try {
+        sandboxed = await Promise.race([
+          new Promise<NonNullable<typeof sandboxed>>((resolveLine) => {
+            let text = "";
+            server.stdout.on("data", (chunk: Buffer) => {
+              text += chunk.toString("utf8");
+              if (text.includes("\n")) resolveLine(JSON.parse(text.slice(0, text.indexOf("\n"))));
+            });
+          }),
+          serverClosed.then(() => undefined),
+        ]);
+        assert.ok(sandboxed, "the stand-in server starts a runner");
+        // From its first timer on the extension holds the runner's only thread, so nothing inside it gets a turn.
+        const source = `marinara.setTimeout(() => { for (;;) {} }, 200);`;
+        await appendFile(
+          sandboxed.inputPath,
+          `${JSON.stringify({ type: "start", id: "ends", name: "Ends", source })}\n`,
+        );
+        assert.ok(await waitForLine(sandboxed.outputPath, (line) => line.includes('"ready"'), 10_000));
+        await sleep(400);
+        assert.ok(runs(sandboxed.pid), "the runner lives while its server does");
+        server.kill("SIGKILL");
+        await serverClosed;
+        const killedAt = Date.now();
+        while (runs(sandboxed.pid) && Date.now() - killedAt < EXIT_SLACK_MS) await sleep(50);
+        assert.ok(!runs(sandboxed.pid), `the runner ends within ${EXIT_SLACK_MS} ms of its server`);
+      } finally {
+        server.kill("SIGKILL");
+        await serverClosed;
+        if (sandboxed) {
+          if (runs(sandboxed.pid)) process.kill(sandboxed.pid, "SIGKILL");
+          rmSync(dirname(sandboxed.inputPath), { recursive: true, force: true });
+        }
+      }
+    },
+  },
+]);
