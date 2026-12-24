@@ -1177,13 +1177,15 @@ await part("third end", "the core's third end in two minutes: the app gives up a
 
 if (device) {
   const toFront = () => sh("xcrun", ["simctl", "launch", device, BUNDLE]);
+  /** Leaves the app for the Home Screen. Opening another app would take a small machine half a minute of its own. */
+  const toHome = () => sh("xcrun", ["simctl", "launch", device, "com.apple.springboard"]);
   await part("background", "the app leaves the foreground in the middle of a reply, and comes back", async () => {
     const chat = await makeChat("QC background");
     const before = await state();
     await startEndless(chat);
     await stillRuns();
     const leftAt = Date.now();
-    await sh("xcrun", ["simctl", "launch", device, "com.apple.Preferences"]);
+    await toHome();
     await sleep(15_000);
     await toFront();
     const backAt = Date.now();
@@ -1226,7 +1228,7 @@ if (device) {
 
   let aways = 0;
   /**
-   * Runs `begin`, leaves the app for Settings, runs `away` and comes back, while the pages stop as a phone's do. No script
+   * Runs `begin`, leaves the app for the Home Screen, runs `away` and comes back, while the pages stop as a phone's do. No script
    * may run in a page meanwhile: WebKit keeps a page going for as long as the app waits for one.
    * Its `paced` checks what takes the app processor time. When this machine had none left, it only notes a failure.
    * @param {() => Promise<unknown>} begin
@@ -1246,7 +1248,7 @@ if (device) {
       await begin();
       leftAt = Date.now();
       const looked = machine(10);
-      await sh("xcrun", ["simctl", "launch", String(device), "com.apple.Preferences"]);
+      await toHome();
       const stopped = () =>
         Object.fromEntries(
           ["app", "core", "interface"].map((name) => [name, phone.stoppedAfter(before[name], leftAt)]),
@@ -1265,16 +1267,27 @@ if (device) {
       writeFileSync(join(out, `ios-interface-away-${(aways += 1)}.txt`), `${here.text}\n${log}\n`);
     }
     const busy = here.idle < 10;
-    if (busy && !(await driver("/state").catch(() => null))) throw new NoTime("iOS ended the app, which had no time");
-    assert.equal(await page.run("window.qcStays"), true, "the interface did not load again");
-    const after = await state();
-    assert.deepEqual([after.core, after.interface], [before.core, before.interface], "both pages lived on");
+    const ended = busy && !(await driver("/state").catch(() => null));
+    if (!ended) {
+      assert.equal(await page.run("window.qcStays"), true, "the interface did not load again");
+      const after = await state();
+      assert.deepEqual([after.core, after.interface], [before.core, before.interface], "both pages lived on");
+    }
     const paced = (/** @type {boolean} */ ok, /** @type {string} */ what) => {
       if (ok || !busy) soft(ok, what);
       else note(`not shown, as this machine left the app no processor time: ${what}`);
     };
-    return { leftAt, backAt, stoppedAfterMs, idlePercent: here.idle, paced };
+    /** Fails when iOS stopped the app or a page at another time than it should have, on any machine. */
+    const stops = (/** @type {(ms: number | null) => boolean} */ right, /** @type {string} */ what) => {
+      const known = Object.values(stoppedAfterMs).filter((ms) => ms !== null || !ended);
+      soft(known.every(right), what);
+      if (ended) throw new NoTime(`iOS ended the app, which had no time (${js(stoppedAfterMs)})`);
+    };
+    return { leftAt, backAt, stoppedAfterMs, idlePercent: here.idle, paced, stops };
   }
+  /** Waits until iOS has stopped the app and both pages. @param {() => Record<string, number | null>} stopped @param {number} ms */
+  const stoppedBy = (stopped, ms) =>
+    waitFor("iOS to stop the app", () => !Object.values(stopped()).includes(null), ms).catch(note);
   /** Notes when each reply is in the storage's files, until all are or `untilMs` have passed. @param {number[]} lengths @param {number} leftAt @param {number} untilMs */
   async function watchSaves(lengths, leftAt, untilMs) {
     /** @type {Record<string, number | null>} */
@@ -1318,9 +1331,11 @@ if (device) {
       };
       /** @type {Record<string, number | null>} */
       let savedAfterMs = {};
-      const { leftAt, backAt, stoppedAfterMs, idlePercent, paced } = await whileAway(begin, async (_, left) => {
+      const { leftAt, backAt, stoppedAfterMs, idlePercent, paced, stops } = await whileAway(begin, async (_, left) => {
         savedAfterMs = await watchSaves(lengths, left, 183_000);
       });
+      // Where BGTaskScheduler is not available, as in a simulator, iOS gives the app about half a minute.
+      stops((ms) => ms === null || ms > 20_000, "the app and both of its pages go on for as long as iOS lets them");
       const runs = await waitFor("the replies to end in the page", () =>
         page.run(`Object.keys(qcRuns).length === ${lengths.length} && qcRuns`),
       );
@@ -1345,11 +1360,6 @@ if (device) {
       paced(savedAfterMs[10] !== null, "a reply of 10 seconds is saved while the app is off the screen");
       const whole = (/** @type {number | string} */ seconds) => runs[seconds].last?.endsWith(`the end of ${seconds} s`);
       paced(whole(10) && runs[10].ended < backAt, "and the page has read it to its end by the return");
-      // Where BGTaskScheduler is not available, as in a simulator, iOS gives the app about half a minute.
-      soft(
-        Object.values(stoppedAfterMs).every((ms) => ms === null || ms > 20_000),
-        "the app and both of its pages go on for as long as iOS lets them",
-      );
       for (const [seconds, { pieces, broke, interrupted }] of Object.entries(runs)) {
         soft(
           broke || interrupted || (whole(seconds) && pieces.length === Number(seconds) * 4),
@@ -1375,28 +1385,28 @@ if (device) {
     };
     /** @type {Record<string, number | null>} */
     let savedAfterMs = {};
-    const { stoppedAfterMs, idlePercent, paced } = await whileAway(begin, async (stopped, leftAt) => {
+    const { stoppedAfterMs, idlePercent, paced, stops } = await whileAway(begin, async (stopped, leftAt) => {
       savedAfterMs = await watchSaves(lengths, leftAt, 40_000);
-      await waitFor("iOS to stop the app after the last", () => stopped().app, 45_000).catch(note);
+      await stoppedBy(stopped, 45_000);
     });
     report.chapterAway = { savedAfterMs, stoppedAfterMs, idlePercent };
     note(js(report.chapterAway));
+    stops((ms) => ms !== null, "iOS stops the app and its pages when the last one is written");
     paced(!Object.values(savedAfterMs).includes(null), "all three replies are saved while the app is off the screen");
-    soft(stoppedAfterMs.app !== null, "iOS stops the app when the last one is written");
   });
 
   await part("idle away", "the app leaves the screen with nothing in hand", async () => {
-    const { stoppedAfterMs, idlePercent, paced } = await whileAway(
+    const { stoppedAfterMs, idlePercent, paced, stops } = await whileAway(
       () => sleep(10_000),
-      (stopped) => waitFor("iOS to stop the app", () => !Object.values(stopped()).includes(null), 60_000).catch(note),
+      (stopped) => stoppedBy(stopped, 60_000),
     );
     report.idleAway = { stoppedAfterMs, idlePercent };
     note(js(report.idleAway));
-    const stopped = Object.values(stoppedAfterMs);
-    soft(!stopped.includes(null), "iOS stops an idle app and its pages");
+    // A machine without time took 26 seconds for this, and more than 45 for an app that had asked for its half minute.
+    stops((ms) => ms !== null && ms < 40_000, "iOS stops an idle app and its pages, and gives them no half minute");
     paced(
-      stopped.every((ms) => Number(ms) < 10_000),
-      "and does so within seconds",
+      Object.values(stoppedAfterMs).every((ms) => Number(ms) < 10_000),
+      "it does so within seconds",
     );
   });
 

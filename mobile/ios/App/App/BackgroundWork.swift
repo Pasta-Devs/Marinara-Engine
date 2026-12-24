@@ -34,6 +34,7 @@ final class BackgroundWork {
     private var task = UIBackgroundTaskIdentifier.invalid
     /// The continued processing task while it runs, and whether iOS was asked for one.
     private var continued: BGTask?
+    private var startedAt = Date.distantPast
     private var isAsked = false
     /// The one that asked last. The app names itself to iOS once, because a second time ends it.
     private static weak var asker: BackgroundWork?
@@ -48,6 +49,10 @@ final class BackgroundWork {
     /// Looks once a second whether the work is done, from when the app gets time until it gives it back.
     private var clock: Timer?
     private var isWriting = false
+    /// The app gives its time back as soon as the write on its way has ended, whatever is still in hand.
+    private var isEnding = false
+    /// Whether iOS is told that the work was done: the storage refused nothing, and the time did not end first.
+    private var isWell = true
     /// How often the person has left.
     private var leaves = 0
 
@@ -76,6 +81,8 @@ final class BackgroundWork {
     func left() {
         guard main?.phone != nil else { return }
         leaves += 1
+        isEnding = false
+        isWell = true
         if task == .invalid {
             task = UIApplication.shared.beginBackgroundTask(withName: "reply") { [self] in halfMinuteOver() }
         }
@@ -87,23 +94,28 @@ final class BackgroundWork {
     @available(iOS 17.4, *)
     func cameBack() {
         guard isAsked || clock != nil else { return }
-        rest(done: true)
+        isEnding = true
+        if !isWriting { rest() }
     }
 
     /// Writes every pending save, and rests when nothing is in hand then.
     @available(iOS 17.4, *)
     private func write() {
         guard !isWriting else { return }
-        guard let phone = main?.phone else { return rest(done: false) }
+        guard let phone = main?.phone else {
+            isWell = false
+            return rest()
+        }
         isWriting = true
         let leave = leaves
         phone.flush { [weak self] error in
             if let error { Trace.note("The core could not write its last changes: \(error)") }
             guard let self else { return }
             isWriting = false
+            if error != nil { isWell = false }
             // They came back and left again meanwhile, and what changed in between may not be in this one.
             guard leave == leaves else { return write() }
-            if clock != nil, phone.sinceWork > Self.pause { rest(done: error == nil) }
+            if isEnding || (clock != nil && phone.sinceWork > Self.pause) { rest() }
         }
     }
 
@@ -120,9 +132,10 @@ final class BackgroundWork {
     @available(iOS 17.4, *)
     private func tick() {
         if #available(iOS 26, *), let progress = (continued as? BGContinuedProcessingTask)?.progress {
-            // Nobody knows how long a reply will be, so this is an estimate: it goes on more slowly the longer the work
-            // takes and never reaches its end.
-            progress.completedUnitCount += (progress.totalUnitCount - progress.completedUnitCount) / 90
+            // Nobody knows how long a reply will be, so this is an estimate: half after a minute, three quarters after
+            // three, and never the whole.
+            let seconds = Date().timeIntervalSince(startedAt)
+            progress.completedUnitCount = Int64(Double(progress.totalUnitCount) * seconds / (seconds + 60))
         }
         let isShort = continued == nil && UIApplication.shared.backgroundTimeRemaining < Self.margin
         if isShort || main?.phone.map({ $0.sinceWork > Self.pause }) != false { write() }
@@ -130,15 +143,16 @@ final class BackgroundWork {
 
     /// The app gives its time back, and iOS stops it if it is off the screen.
     @available(iOS 17.4, *)
-    private func rest(done: Bool) {
+    private func rest() {
+        isEnding = false
         clock?.invalidate()
         clock = nil
         if isAsked { BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: Self.identifier) }
         isAsked = false
-        if #available(iOS 26, *), done, let progress = (continued as? BGContinuedProcessingTask)?.progress {
+        if #available(iOS 26, *), isWell, let progress = (continued as? BGContinuedProcessingTask)?.progress {
             progress.completedUnitCount = progress.totalUnitCount
         }
-        continued?.setTaskCompleted(success: done)
+        continued?.setTaskCompleted(success: isWell)
         continued = nil
         endHalfMinute()
     }
@@ -148,7 +162,8 @@ final class BackgroundWork {
     private func halfMinuteOver() {
         guard #available(iOS 17.4, *), continued == nil else { return endHalfMinute() }
         Trace.note("iOS stops the app with work in hand")
-        rest(done: false)
+        isWell = false
+        rest()
     }
 
     private func endHalfMinute() {
@@ -166,6 +181,7 @@ final class BackgroundWork {
         // One asked for before a short return may come only now, ahead of the one asked for since.
         continued?.setTaskCompleted(success: true)
         continued = task
+        startedAt = Date()
         task.progress.totalUnitCount = 1_000_000_000
         task.expirationHandler = { [weak self] in
             DispatchQueue.main.async { self?.stop(task) }
@@ -173,15 +189,20 @@ final class BackgroundWork {
         startClock()
     }
 
-    /// The person stopped it, or iOS did, which it does not say. The app has a moment to write in.
+    /// The person stopped it, or iOS did, which it does not say. The app has a moment to write in, and a write that takes
+    /// longer goes on in what is left of the half minute.
     @available(iOS 26, *)
     private func stop(_ task: BGContinuedProcessingTask) {
         guard continued === task else { return }
         Trace.note("iOS ended the time for the work in hand")
+        isWell = false
+        isEnding = true
         write()
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [self] in
             guard continued === task else { return }
-            rest(done: false)
+            guard isWriting, self.task != .invalid else { return rest() }
+            continued = nil
+            task.setTaskCompleted(success: false)
         }
     }
 }

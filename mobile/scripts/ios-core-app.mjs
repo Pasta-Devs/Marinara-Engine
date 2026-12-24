@@ -230,13 +230,18 @@ export async function stopPagesLikeAPhone(device, app) {
       // It ended.
     }
   };
-  const goOn = () => new Set(changes.map(({ pid }) => pid)).forEach((pid) => send(pid, "SIGCONT"));
+  /** The processes that this stopped and has not let go on. @type {Set<number>} */
+  const held = new Set();
+  const goOn = () => held.forEach((pid) => send(pid, "SIGCONT"));
   const ofTheApp = new RegExp(`:${app}[)\\]]`);
   createInterface({ input: log.stdout }).on("line", (line) => {
     const [, pid, what] = /:(\d+)\] (Suspending|Resuming) task\.$/.exec(line) ?? [];
     if (!pid || !ofTheApp.test(line)) return;
     changes.push({ pid: Number(pid), runs: what === "Resuming", at: Date.parse(line.slice(0, 23).replace(" ", "T")) });
-    if (line.includes("com.apple.WebKit.")) send(Number(pid), what === "Resuming" ? "SIGCONT" : "SIGSTOP");
+    if (!line.includes("com.apple.WebKit.")) return;
+    send(Number(pid), what === "Resuming" ? "SIGCONT" : "SIGSTOP");
+    if (what === "Resuming") held.delete(Number(pid));
+    else held.add(Number(pid));
   });
   process.once("exit", goOn);
   await Promise.race([

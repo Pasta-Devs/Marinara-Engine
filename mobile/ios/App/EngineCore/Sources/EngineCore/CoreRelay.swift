@@ -165,9 +165,6 @@ final class CoreRelay: CorePlugin {
     private var changedSince = false
     /// Changing exchanges whose answer has ended and that wait for the next flush to end for the interface.
     private var unsaved: [Exchange] = []
-    /// What the storage refused a flush of the app's while a change was in flight. The core names a refused file change once
-    /// and does not make it again, so the change's answer has to say it too, also when a later flush went through.
-    private var refused: String?
     /// When a request that can change something last ended.
     private var changedAt = Date.distantPast
 
@@ -206,7 +203,11 @@ final class CoreRelay: CorePlugin {
     /// `closing` the core then closes, which also writes what it keeps for a moment on its own, and answers nothing more.
     func flush(closing: Bool = false, _ done: @escaping (String?) -> Void) {
         write(closing: closing) { [self] error in
-            if open, exchanges.values.contains(where: { $0.changes }) { refused = refused ?? error }
+            if let error {
+                for exchange in exchanges.values where exchange.changes && exchange.sent {
+                    exchange.refused = exchange.refused ?? error
+                }
+            }
             done(error)
         }
     }
@@ -230,7 +231,6 @@ final class CoreRelay: CorePlugin {
     func pageLeft(_ why: String) {
         open = false
         mismatch = nil
-        refused = nil
         outbox = []
         next = nil
         (state, reason) = ("starting", nil)
@@ -412,11 +412,9 @@ final class CoreRelay: CorePlugin {
         let covered = unsaved
         unsaved = []
         write { [self] error in
-            let error = error ?? refused
-            refused = nil
             flushing = false
             for exchange in covered {
-                if let error { exchange.fail("The Engine's core could not write the change: \(error)") } else { exchange.finish() }
+                if let error = error ?? exchange.refused { exchange.fail("The Engine's core could not write the change: \(error)") } else { exchange.finish() }
             }
             if changedSince || !unsaved.isEmpty { changed() }
         }
@@ -439,6 +437,9 @@ final class CoreRelay: CorePlugin {
         fileprivate var waits = false
         fileprivate var sentAt = 0.0
         fileprivate private(set) var done = false
+        /// What the storage refused a flush of the app's while this change was in flight. The core names a refused file
+        /// change once and does not make it again, so the answer has to say it too, also when the next flush goes through.
+        fileprivate var refused: String?
 
         private static var made: UInt64 = 0
         private let madeAt = Date().timeIntervalSince1970
