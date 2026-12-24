@@ -378,8 +378,10 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     }
 
     /// iOS ends the page's process when memory runs short, which leaves a blank page. The app loads the Engine again,
-    /// and after the third time in two minutes shows the connect screen with an error instead.
+    /// and after the third time in two minutes shows the connect screen with an error instead. A page on its way out has
+    /// given way to another screen already.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        guard !closed else { return }
         let now = Date()
         crashes = crashes.filter { now.timeIntervalSince($0) < 120 } + [now]
         Trace.note("The Engine page's process ended (\(crashes.count) in two minutes)")

@@ -161,7 +161,7 @@ final class MainViewController: UIViewController {
     func startOnPhone(_ done: @escaping (PhoneFailure?) -> Void) {
         let anew = starting != nil
         pick()
-        closeLeaving()
+        if leaving?.isOnThisPhone == true { closeLeaving() }
         if anew { stopPhone() }
         if phone == nil {
             guard let files = EngineFiles.app,
@@ -347,7 +347,7 @@ final class MainViewController: UIViewController {
     }
 
     /// Before another Engine opens: two views of this phone's own would share its scheme. The check of an address does not
-    /// cut the page's last second short.
+    /// cut the page's last second short, nor does a start of this phone's Engine when the page is another device's.
     private func closeLeaving() {
         if let leaving { remove(leaving) }
         leaving = nil
