@@ -1384,7 +1384,7 @@ async function refusedWrites() {
     const later = await short("POST");
     await core.run("(qcEnds.splice(0).forEach((end) => end()), true)");
     const answers = [...(await Promise.all(open)), later];
-    const [change, read, after] = answers.map(({ broke }) => broke?.error ?? "whole");
+    const [change, read, after] = answers.map(({ head, broke }) => head.error ?? broke?.error ?? "whole");
     found[whose] = { change, read, later: after };
     note(`${whose} heard of it: ${JSON.stringify(found[whose])}`);
     soft(/could not write the change/.test(change), `the open change is not called saved when ${whose} hears of it`);
