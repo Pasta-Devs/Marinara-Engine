@@ -239,8 +239,8 @@ async function tap(name) {
 }
 
 /**
- * Taps the start button, behind the box when that shows, and waits for Home; answers how long that took. The release build has no driver to ask, and
- * its Engine does not run yet.
+ * Taps the start button, behind the box when that shows, and waits for Home; answers how long that took. The release
+ * build has no driver to ask, and its Engine does not run yet.
  */
 async function tapToHome({ button = text.start, release = false } = {}) {
   if ((await choices()).view === "box") await tap(strings.back);
@@ -352,15 +352,20 @@ const changeLink = () =>
     30_000,
     250,
   );
+/** Taps the page there. Both halves go out together: on a busy computer the second could come late, as a long press. */
+const tapAt = (/** @type {{ x: number, y: number }} */ { x, y }) =>
+  Promise.all([
+    shown().send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] }),
+    shown().send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }),
+  ]);
 /** Types a draft in the chat under Settings, and taps the link at once, before the client would have saved it. */
-async function typeAndTap(/** @type {string} */ draft, /** @type {{ x: number, y: number }} */ { x, y }) {
+async function typeAndTap(/** @type {string} */ draft, /** @type {{ x: number, y: number }} */ link) {
   await shown().run(`(() => {
     const box = document.querySelector("textarea");
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, ${js(draft)});
     box.dispatchEvent(new Event("input", { bubbles: true }));
   })(), true`);
-  await shown().send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-  await shown().send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await tapAt(link);
 }
 const draftOf = (/** @type {string} */ id) =>
   shown().run(
@@ -581,8 +586,7 @@ await part("this phone again while its Engine still runs, then the Engine on the
   })()`);
   await sleep(1_000);
   for (const x of [40, 140]) {
-    await shown().send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: 40 }] });
-    await shown().send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await tapAt({ x, y: 40 });
     await sleep(1_500);
   }
   assert.equal(await shown().run("location.origin"), INTERFACE, "the page is still there");

@@ -50,6 +50,7 @@ async function callHost(method, options = {}) {
 /** @template {HTMLElement} [T=HTMLElement] @param {string} selector */
 const find = (selector) => /** @type {T} */ (document.querySelector(selector));
 
+const logo = find("#logo");
 const tagline = find("#tagline");
 const status = find("#status");
 const startView = find("#phone");
@@ -101,11 +102,12 @@ function fit() {
   // iOS moves the page to show the field before it hears that the field has moved.
   else if (page.clientHeight > height) scrollTo(0, 0);
   // The logo has what everything else leaves, which may be next to nothing.
-  const logo = find("#logo");
-  logo.classList.toggle("tiny", logo.clientHeight < 48);
+  logo.classList.toggle("tiny", logo.clientHeight < 64);
 }
 addEventListener("resize", fit);
 if (window.visualViewport) window.visualViewport.addEventListener("resize", fit);
+// WebKit may run this script before style.css is there, and nothing has its size then.
+addEventListener("load", fit);
 new MutationObserver(fit).observe(find("main"), { attributeFilter: ["hidden"], childList: true, subtree: true });
 fit();
 
@@ -184,7 +186,8 @@ async function startOnPhone() {
   if (mine !== picks || !result.error) return;
   setStarting(false);
   showStartError(result.error, result.detail);
-  show("start");
+  // A slow start leaves time to open the box: who types an address there stays there.
+  if (box.hidden) show("start");
 }
 
 startButton.addEventListener("click", () => {

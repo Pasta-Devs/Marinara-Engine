@@ -280,7 +280,7 @@ async function open(page: Page, state: State, size: string, text = 1) {
   );
   await page.goto(`${ORIGIN}/`);
   await page.waitForFunction(() => (window as unknown as Stand).calls.length > 0);
-  await page.waitForFunction(() => (document.getElementById("logo") as HTMLImageElement).naturalWidth > 0);
+  await page.waitForFunction(() => (document.getElementById("logo") as HTMLImageElement).decode().then(() => true));
   await state.open?.(page);
 }
 
@@ -345,7 +345,10 @@ const measure = (page: Page, edges: Omit<Screen, "width" | "height" | "keyboard"
         }
       });
       // What the state needs without the logo, against what there is.
-      const logo = Math.round(document.getElementById("logo")!.getBoundingClientRect().height);
+      const picture = document.getElementById("logo")!;
+      const logo = Math.round(picture.clientHeight);
+      const logoShows = getComputedStyle(picture).visibility === "visible";
+      if (!only && logoShows !== logo >= 64) wrong.push(`the logo of ${logo} ${logoShows ? "shows" : "is hidden"}`);
       const beside = document.documentElement.dataset.room === "columns";
       main.style.height = "0px";
       const view = main.querySelector("#phone:not([hidden]), form:not([hidden])");
@@ -353,7 +356,7 @@ const measure = (page: Page, edges: Omit<Screen, "width" | "height" | "keyboard"
       const needs = beside && view ? edges.top + 6 + view.clientHeight + parseFloat(marginBottom) : main.scrollHeight;
       const spare = Math.round(height - needs);
       main.style.height = "";
-      return { wrong, logo, spare };
+      return { wrong, logo: logoShows ? logo : 0, spare };
     },
     { edges, only, scrolls },
   );
@@ -448,6 +451,29 @@ test("the box that the app opened leads back to the start button too", async ({ 
   await page.goBack();
   await expect(page.locator("#start")).toBeFocused();
   await expect(page.locator("form")).toBeHidden();
+});
+
+test("a slow start that fails leaves the connect box open for who has opened it", async ({ page }) => {
+  await open(page, STATES.starting!, PHONE);
+  await page.evaluate((error) => {
+    // The answer to the start comes when the test says so.
+    const { Capacitor } = window as unknown as { Capacitor: { nativePromise: (...call: unknown[]) => unknown } };
+    const before = Capacitor.nativePromise;
+    Capacitor.nativePromise = (...call) =>
+      call[1] === "startOnPhone"
+        ? new Promise((resolve) => addEventListener("qc-failed", () => resolve({ error })))
+        : before(...call);
+  }, "start_failed");
+  await page.clock.fastForward(20_000);
+  await page.getByRole("button", { name: strings.retry }).click();
+  await page.clock.fastForward(20_000);
+  await openBox(page);
+  await page.locator("#address").fill("192.168.1.5");
+  await page.evaluate(() => dispatchEvent(new Event("qc-failed")));
+  await expect(page.locator("#phone-error")).toHaveText(strings.phone.errors.start_failed!);
+  await expect(page.locator("#address")).toBeFocused();
+  await page.goBack();
+  await expect(page.getByRole("alert").filter({ hasText: strings.phone.errors.start_failed })).toBeVisible();
 });
 
 test("nothing moves while the Engine starts, and it starts once", async ({ page }) => {

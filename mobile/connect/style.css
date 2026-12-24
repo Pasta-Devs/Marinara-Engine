@@ -303,6 +303,7 @@ form [type="submit"],
 }
 
 #hint a {
+  display: inline-block;
   color: var(--cyan);
   text-underline-offset: 3px;
 }
@@ -390,16 +391,17 @@ form [type="submit"],
 [data-room="columns"] form {
   display: flex;
   flex-wrap: wrap;
-  padding: 10px 14px;
+  padding: 8px 14px;
 }
 
-/* The Back button's 48px end above the field. */
+/* The Back button ends above the field. */
 [data-room="columns"] #back {
   top: 0;
+  min-height: 44px;
 }
 
 [data-room="columns"] input {
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 [data-room="columns"] h2,
@@ -425,6 +427,10 @@ form [type="submit"],
 [data-room="columns"] #needs,
 [data-room="columns"] .error {
   font-size: 13px;
+}
+
+[data-room="columns"] .error {
+  padding: 7px 12px;
 }
 
 [data-room="columns"] #error,
