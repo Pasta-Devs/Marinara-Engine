@@ -10,7 +10,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let scene = scene as? UIWindowScene else { return }
         let main = MainViewController()
         // Change server, picked while the app was not running: the connect screen waits for a tap.
-        if connectionOptions.shortcutItem?.type == Self.changeServer { main.opensLast = false }
+        if connectionOptions.shortcutItem?.type == Self.changeServer {
+            main.opensLast = false
+            main.change = main.choseThisPhone
+        }
         let window = UIWindow(windowScene: scene)
         window.backgroundColor = .appBackground
         window.rootViewController = main

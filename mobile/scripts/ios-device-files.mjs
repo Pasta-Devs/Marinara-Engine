@@ -781,8 +781,8 @@ if (!values.mac) {
   };
   say("the interface's pages have no way to the scheme, even with the key");
   refusedCalls = await logged(REFUSED);
-  await waitFor("the connect screen's form", () =>
-    run("/js", { target: "connect" }, "return !document.querySelector('form').hidden"),
+  await waitFor("the connect screen", () =>
+    run("/js", { target: "connect" }, "return Boolean(document.documentElement.dataset.view)"),
   );
   await interfacePage("connect", "the connect screen");
   await run(

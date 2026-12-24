@@ -242,10 +242,10 @@ final class FilesTests: QCTestCase {
     private func openThisPhone() throws {
         app.launch()
         try waitFor("the choice or this phone's Engine", timeout: 120) {
-            try state()["front"] as? String == "engine" || phoneButton.exists
+            try state()["front"] as? String == "engine" || startButton.exists
         }
-        if phoneButton.exists {
-            phoneButton.tap()
+        if startButton.exists {
+            startButton.tap()
             try waitForPhoneHome()
             skipTutorial()
         } else {

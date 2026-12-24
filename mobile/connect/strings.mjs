@@ -5,32 +5,35 @@
 
 export const strings = {
   title: "Marinara Engine",
+  /** Home's own words (home.hero.title in the client's en.json). */
+  tagline: "What shall we cook tonight?",
+  /** The box that connects to an Engine on another device. */
   heading: "Connect to your Engine",
   addressLabel: "Engine address",
   addressPlaceholder: "192.168.1.50:7860",
-  hint: "The address of the computer that runs Marinara Engine, with its port, as you would open it in a browser on another device. The Engine has to let other devices in first.",
+  hint: "Type that device's address and port.",
   hintLink: "How to let other devices in",
   connect: "Connect",
   retry: "Try again",
+  back: "Back to the start",
   /** Opens the app's page in Android's settings, beside the error nearby_devices. */
   openSettings: "Open the app's settings",
   connecting: "Connecting to {address}…",
-  /** The choice of the Engine on this phone, in an app that can run it. */
+  /** The Engine on this phone, in an app that can run it. */
   phone: {
-    heading: "Choose your Engine",
-    title: "On this phone",
-    text: "Marinara Engine runs on this phone, without a computer.",
-    start: "Use Marinara Engine on this phone",
-    hint: "This phone starts with a library of its own. To bring in a profile from a computer, use Import Profile in Settings.",
-    otherTitle: "On another device",
+    start: "Start Marinara Engine",
+    elsewhere: "Already hosting Marinara Engine on a different device?",
+    connect: "Click here to connect to it",
+    /** On the button while it starts, and in the line above it. */
+    startingButton: "Starting…",
     starting: "Starting Marinara Engine on this phone…",
     slow: "This is taking longer than usual. Keep waiting, or try again.",
-    /** In place of the text, when the phone's web view is too old: {app} is one of `apps`. */
+    /** Under the box, when the phone's web view is too old: {app} is one of `apps`. */
     needsUpdate:
-      "Marinara Engine can run on this phone once {app} is version {needed} or newer. Update {app} in Google Play, then open this app again.",
+      "To run Marinara Engine on this phone itself, update {app} to version {needed} or newer in Google Play, then open this app again.",
     /** The same on an iPhone or iPad, whose web view comes with the system: {app} is iOS or iPadOS. */
     needsSystem:
-      "Marinara Engine can run on this phone once {app} is version {needed} or newer. Update {app} in Settings > General > Software Update, then open this app again.",
+      "To run Marinara Engine on this phone itself, update {app} to version {needed} or newer in Settings > General > Software Update.",
     installed: "This phone has version {installed}.",
     /** The app that provides Android's web view, by its package. "" is for every other one. */
     apps: { "": "Android System WebView", "com.android.chrome": "Chrome" },
@@ -42,7 +45,7 @@ export const strings = {
       storage_full: "This phone's storage is full. Free up some space, then try again.",
       stopped: "Marinara Engine stopped on this phone. Try again to start it.",
       crashed:
-        "Marinara Engine stopped three times in a row, which happens when the phone runs short of memory. Close other apps, then try again.",
+        "Marinara Engine stopped three times in a row, because the phone runs short of memory. Close other apps, then try again.",
     },
   },
   /** Keyed by the error codes of address.mjs and the app's check (HostPlugin.java, and HostPlugin.swift on iOS). */
@@ -50,27 +53,26 @@ export const strings = {
     empty: "Type the address of your Engine.",
     invalid: "That is not a web address. It looks like 192.168.1.50:7860.",
     scheme: "Use an address that starts with http:// or https://, or leave the start out.",
-    credentials:
-      "Leave the username and password out of the address. The app asks for them when the Engine needs them.",
-    not_found: "This phone could not find that computer. Check the address and that the phone is online.",
+    credentials: "Leave the username and password out. The app asks for them when the Engine needs them.",
+    not_found: "This phone could not find that device. Check the address and that the phone is online.",
     unreachable:
-      "Nothing answered at that address. Check that the Engine is running, that it lets other devices in, and that this phone is on the same network.",
+      "Nothing answered there. Check that the Engine is running, that it lets other devices in, and that this phone is on the same network.",
     timeout: "The Engine did not answer in time. Check the address and that this phone is on the same network.",
     certificate:
-      "This phone does not trust the Engine's certificate. Use a certificate from a trusted authority, or http:// on your home network.",
+      "This phone does not trust the Engine's certificate. Use one from a trusted authority, or http:// on your home network.",
     server: "The server answered with an error ({status}). Check that the Engine is running.",
     redirect:
-      "That address redirects to another site, or keeps redirecting, and the app cannot follow it. Use the address the Engine itself answers at.",
+      "That address redirects to another site, or keeps redirecting. Use the address the Engine itself answers at.",
     load_failed: "The Engine stopped answering. Check that it is still running, then try again.",
     local_network:
-      "This phone does not let the app reach your network. Turn on Local Network for Marinara Engine in Settings > Privacy & Security > Local Network, then try again.",
+      "This phone does not let the app reach your network. Turn on Marinara Engine in Settings > Privacy & Security > Local Network, then try again.",
     /** Android 17 and later, whose settings call the permission for the local network Nearby devices. */
     nearby_devices:
-      "Android does not let the app reach devices on this network. Allow it in the app's settings under Permissions, Nearby devices, then try again.",
+      "Android keeps the app off your network. In the app's settings, under Permissions, allow Nearby devices, then try again.",
     insecure:
-      "This phone opens http:// only on your own network: an IP address like 192.168.1.50, a name without dots, or a name ending in .local. Use one of those, or https://.",
+      "This phone opens http:// only on your own network: an IP address, a name without dots, or one ending in .local. Use one of those, or https://.",
     crashed:
-      "The Engine's page stopped three times in a row, which happens when the phone runs short of memory. Close other apps, then try again.",
+      "The Engine's page stopped three times in a row, because the phone runs short of memory. Close other apps, then try again.",
     webview:
       "This phone's Android System WebView is too old for the app. Update it in Google Play, then open the app again.",
   },

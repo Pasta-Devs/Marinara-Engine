@@ -152,8 +152,8 @@ const connectScreen = async () => {
   await waitFor(
     "the connect screen",
     async () =>
-      (await driver("/js", { target: "connect", script: "return document.querySelector('form').hidden" })).value ===
-      false,
+      (await driver("/js", { target: "connect", script: "return Boolean(document.documentElement.dataset.view)" }))
+        .value,
     180_000,
   );
 };
@@ -1558,7 +1558,7 @@ if (device) {
           180_000,
           50,
         );
-      const tap = () => run("connect", "document.querySelector('#phone button').click(); return Date.now()");
+      const tap = () => run("connect", "document.getElementById('start').click(); return Date.now()");
       const tapToHome = async () => {
         const tapped = await tap();
         return Math.round((await home()) - tapped);
@@ -1599,7 +1599,7 @@ if (device) {
       await app.restart();
       const launch = await waitFor("the next launch to show or open something", async () => {
         if (await logged(STARTS)) return "opens this phone's Engine";
-        return (await run("connect", "return document.querySelector('form').hidden")) === false && "waits for a tap";
+        return (await run("connect", "return document.documentElement.dataset.view")) === "start" && "waits for a tap";
       });
       assert.equal(launch, "waits for a tap", "the launch after a refused rule does not try this phone by itself");
     },
