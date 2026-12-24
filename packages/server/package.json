@@ -56,7 +56,7 @@
     "sharp": "^0.35.5"
   },
   "devDependencies": {
-    "@eslint-community/regexpp": "^4.12.2",
+    "@eslint-community/regexpp": "^4.12.4",
     "@noble/ciphers": "^2.5.0",
     "@noble/hashes": "^2.5.1",
     "@types/kuromoji": "^0.1.3",
