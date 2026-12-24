@@ -453,7 +453,8 @@ jobs:
 
   # The iPhone and iPad app (mobile/ios/): built for the simulator with signing off, then the checks of the Engine's
   # files (mobile/scripts/ios-device-files.mjs), of the core's HTTP (mobile/scripts/ios-http.mjs) and of the Engine's
-  # interface on its core (mobile/scripts/ios-interface.mjs) on an iPhone simulator, then its UI tests
+  # interface on its core (mobile/scripts/ios-interface.mjs) and the times of its starts
+  # (mobile/scripts/ios-launch-times.mjs) on an iPhone simulator, then its UI tests
   # (mobile/ios/App/AppUITests/): the choice of the Engine on this phone, in the debug build and in the release build, and
   # the client on an iPhone and an iPad simulator against an Engine on this runner and the stand-in sites of
   # mobile/scripts/ios-sites.mjs. Capacitor 9.2.0 needs Xcode 27, which the xcode-27 image has.
@@ -639,6 +640,16 @@ jobs:
           node mobile/scripts/ios-interface.mjs --device "$IPHONE" \
             --app "$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app" --out "$QC_OUT" \
             | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # The times of a first start and a later one, for an Engine at an address and for this phone's own: for the next slow
+      # start, and it fails only when a start takes longer than any runner's. Before the UI tests, which slow a start down.
+      - name: Time the app's starts on the iPhone
+        id: check-launch
+        if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
+        timeout-minutes: 10
+        run: |
+          node mobile/scripts/ios-launch-times.mjs --device "$IPHONE" --engine "http://127.0.0.1:$QC_PORT" \
+            --app "$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # UI tests on an app that was never opened: the debug build, then the release build, which has no driver and is seen
       # through the screen alone. Xcode tests a folder of products, so this uses a copy of it, in which the release build,

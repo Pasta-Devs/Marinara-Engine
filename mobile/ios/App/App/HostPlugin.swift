@@ -31,6 +31,7 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
         DispatchQueue.main.async { [weak self] in
             guard let main = self?.main else { return call.reject("The app has no screen") }
             let saved = main.saved ?? ""
+            let opens = main.engine != nil || main.opensLast && (main.choseThisPhone || !saved.isEmpty)
             var state: [String: Any] = [
                 "address": saved, "autoConnect": main.opensLast && !main.choseThisPhone && !saved.isEmpty,
             ]
@@ -48,6 +49,8 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
             main.opensLast = false
             main.reason = nil
             main.phoneFailure = nil
+            // The page takes the keyboard's focus only when it waits for a person (ConnectViewController).
+            if !opens { self?.webView?.becomeFirstResponder() }
             call.resolve(state)
         }
     }
@@ -56,17 +59,18 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
     @objc func connect(_ call: CAPPluginCall) {
         let origin = Address.origin(ofTyped: call.getString("address") ?? "")
         Task { @MainActor [weak self] in
-            let pick = self?.main?.pick()
-            guard let origin else { return call.resolve(["error": "invalid"]) }
-            let check = await Address.check(origin)
+            guard let main = self?.main else { return call.reject("The app has no screen") }
+            guard let origin else {
+                main.pick()
+                return call.resolve(["error": "invalid"])
+            }
+            let check = await main.open(origin)
             if let error = check.error {
                 var result: [String: Any] = ["error": error]
                 if check.status != 0 { result["status"] = check.status }
                 return call.resolve(result)
             }
             call.resolve([:])
-            guard let main = self?.main, main.picks == pick else { return }
-            main.openEngine(check.origin)
         }
     }
 
