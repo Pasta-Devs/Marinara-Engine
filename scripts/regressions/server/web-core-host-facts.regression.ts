@@ -347,20 +347,12 @@ try {
       },
     },
     {
-      name: "settings: saving request timeouts checks the input as Node does, then refuses",
-      run() {
-        const valid = phone.config.getRequestTimeoutSettings();
-        assert.deepEqual(
-          outcome(() => phone.config.saveRequestTimeoutSettings(valid)),
-          {
-            threw: "NotAvailableOnDeviceError",
-            code: "ERR_NOT_AVAILABLE_ON_DEVICE",
-            message: "Saving request timeouts is not available on this device.",
-          },
-        );
-        const invalid = { ...valid, chat: 5 };
-        assert.equal(outcome(() => phone.config.saveRequestTimeoutSettings(invalid)).threw, "ZodError");
+      // What a save keeps is checked on the whole core, with files (web-core-file-features.regression.ts).
+      name: "settings: saving request timeouts refuses the input Node refuses",
+      async run() {
+        const invalid = { ...phone.config.getRequestTimeoutSettings(), chat: 5 };
         assert.equal(outcome(() => computer.env.saveRequestTimeoutSettings(invalid)).threw, "ZodError");
+        await assert.rejects(async () => phone.config.saveRequestTimeoutSettings(invalid), { name: "ZodError" });
       },
     },
     {

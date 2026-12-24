@@ -8,6 +8,7 @@
 // - Stop during a streamed reply reaches the core, and the provider sees its request end;
 // - a character's avatar goes up, and comes back unchanged;
 // - the core's page reloaded on the same files finds the chat, and the interface carries on without a reload;
+// - a request time limit changed in Settings is saved, and is there once the core's page and the interface load again;
 // - hiding the core's page writes what was pending into the files at once;
 // - a long streamed reply arrives whole; while the interface reads one slowly, the page holds no more than a piece and
 //   one read of it; and a 20 MiB upload and download arrive whole;
@@ -148,7 +149,7 @@ function unknownProblems(steps: string[]) {
     .filter((entry) => {
       if (entry.kind === "pageerror") return true;
       // Reloading the core's page closes its links on purpose.
-      if (entry.kind === "socket") return !["reload", "mari restart"].includes(entry.step);
+      if (entry.kind === "socket") return !["reload", "limits restart", "mari restart"].includes(entry.step);
       if (entry.page === "interface" && entry.kind === "answer") return !known(KNOWN.answers, entry.text);
       if (entry.page === "interface" && entry.kind === "console error")
         return !known(KNOWN.interfaceConsole, entry.text);
@@ -517,6 +518,37 @@ test("the core's page reloaded on the same files finds the chat, and the interfa
   await expect(ui.locator(".mari-message-content").filter({ hasText: whole })).toHaveCount(2, { timeout: 30_000 });
   expect(await ui.evaluate(() => (window as unknown as { __bedStillHere?: boolean }).__bedStillHere)).toBe(true);
   expect(problemsButReadsCutOff("reload", left)).toEqual([]);
+});
+
+test("a request time limit changed in Settings is saved, and is there after the core starts again", async () => {
+  step = "limits";
+  const limit = ui.getByRole("textbox", { name: "Text generation", exact: true });
+  const openLimits = async () => {
+    await ui
+      .getByRole("button", { name: /^Settings/u })
+      .first()
+      .click();
+    await ui.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("request timeouts");
+    await ui.getByRole("button", { name: /Advanced › Request timeouts/u }).click();
+  };
+  await openLimits();
+  await expect(limit).toHaveValue("300");
+  await limit.fill("1234");
+  await limit.blur();
+  await ui.getByRole("button", { name: "Save timeouts", exact: true }).click();
+  await expect(ui.getByText(/^Timeouts saved\. Close the app and open it again/u)).toBeVisible();
+  expect(unknownProblems(["limits"])).toEqual([]);
+
+  step = "limits restart";
+  const left = now();
+  await core.reload();
+  await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready/u);
+  // Read from the core again, not from what the page remembers.
+  await ui.reload();
+  await openLimits();
+  await expect(limit).toHaveValue("1234");
+  await ui.getByRole("button", { name: "Home", exact: true }).first().click();
+  expect(problemsButReadsCutOff("limits restart", left)).toEqual([]);
 });
 
 test("hiding the core's page writes what was pending into the files at once", async () => {

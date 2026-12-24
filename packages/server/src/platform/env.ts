@@ -4,7 +4,7 @@
 // names. config/runtime-config.ts is the only importer and re-exports them: importing this module first would let the
 // logger and runtime-config's import-time reads run before .env is loaded.
 import dotenv from "dotenv";
-import { REQUEST_TIMEOUTS, requestTimeoutSettingsSchema, type RequestTimeoutSettings } from "@marinara-engine/shared";
+import { requestTimeoutEnv, requestTimeoutSettingsSchema, type RequestTimeoutSettings } from "@marinara-engine/shared";
 import { logger as sharedLogger } from "../lib/logger.js";
 import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
@@ -390,15 +390,14 @@ function applySavedRequestTimeouts() {
   if (!existsSync(path)) return;
   try {
     const settings = requestTimeoutSettingsSchema.parse(JSON.parse(readFileSync(path, "utf8")));
-    for (const [key, spec] of Object.entries(REQUEST_TIMEOUTS)) {
-      process.env[spec.env] = String(settings[key as keyof RequestTimeoutSettings] * spec.unit);
-    }
+    Object.assign(process.env, requestTimeoutEnv(settings));
   } catch (error) {
     setImmediate(() => sharedLogger.warn(error, "Ignoring invalid saved request timeout settings"));
   }
 }
 
-export function saveRequestTimeoutSettings(input: unknown): RequestTimeoutSettings {
+/** At once here; a phone answers when its storage has the file (platform-web/env.ts). */
+export function saveRequestTimeoutSettings(input: unknown): RequestTimeoutSettings | Promise<RequestTimeoutSettings> {
   const settings = requestTimeoutSettingsSchema.parse(input);
   const path = requestTimeoutSettingsPath();
   mkdirSync(dirname(path), { recursive: true });

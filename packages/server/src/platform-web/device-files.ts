@@ -372,6 +372,14 @@ const KEPT_READABLE = (root: string) => [
 ];
 
 /**
+ * The request time limits saved in Settings (platform-web/env.ts), relative to the data folder: where the packaged
+ * desktop app keeps them too, whose .env is in its data folder. A profile, a backup and a data clear each name what
+ * they take, and none names this file, so it stays on this phone and outlasts them. Read at open with the files above,
+ * but one storage cannot read does not stop the start: the core then runs on the default limits.
+ */
+export const REQUEST_TIMEOUTS_FILE = ".env.timeouts.json";
+
+/**
  * Reads the backend's file list and makes the layer answer for the folder `root`, the core's data folder (DATA_DIR,
  * /packages/server/data unless the host's settings name another), and for the files the Engine ships with when the app
  * handed them over (shipped-files.ts). Call it once, before the core loads.
@@ -424,7 +432,7 @@ export async function openDeviceFiles(backend: DeviceFileBackend, root: string):
   state = next;
   await emptyTemporaryFolder(next);
   try {
-    await makeReadable(KEPT_READABLE(next.root));
+    await makeReadable([...KEPT_READABLE(next.root), absoluteOf(next, REQUEST_TIMEOUTS_FILE)]);
     // Their readers would take its error as "no file": one the storage cannot read stops the start instead.
     for (const path of KEPT_READABLE(next.root)) {
       const place = placeOf(path);
