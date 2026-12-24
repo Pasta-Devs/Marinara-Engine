@@ -1141,7 +1141,11 @@ export async function spawnWorkspaceSandboxedProcess(
       // keep changing the workspace after the post-run checks. The command is done, so its process group goes too, as
       // bubblewrap's PID namespace ends everything on Linux.
       killSandboxedProcessTree(child, "SIGKILL");
-      await rm(sandboxTemp, { recursive: true, force: true });
+      // A command can leave a folder that cannot be deleted. No caller handles a rejection here, and an unhandled one
+      // ends the server, so what is left of the folder stays and the log says so.
+      await rm(sandboxTemp, { recursive: true, force: true }).catch((err: unknown) =>
+        logger.warn(err, "[mari] Could not delete a sandbox's temporary folder"),
+      );
     },
   };
 }

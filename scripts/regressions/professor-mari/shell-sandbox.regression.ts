@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  chmodSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -13,6 +14,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { text } from "node:stream/consumers";
 import {
   buildMacosWorkspaceShellProfile,
   getWorkspaceShellSandboxStatus,
@@ -711,6 +713,23 @@ if (!status.available) {
         const made = lstatSync(join(workspace, name), { throwIfNoEntry: false });
         assert.equal(made, undefined, `${name}: Seatbelt shells make no symbolic links`);
       }
+    }
+
+    // A command can leave a folder that cannot be deleted. The run must still end: its callers do not wait for the
+    // cleanup, and a rejection that nobody handles ends the server.
+    const leftover = await spawnWorkspaceSandboxedShell({
+      command: 'mkdir -p "$TMPDIR/locked/inside" && chmod 500 "$TMPDIR/locked" && printf %s "$TMPDIR"',
+      workspaceRoot: workspace,
+      env: process.env,
+    });
+    const sandboxTemp = await text(leftover.child.stdout!);
+    const locked = join(sandboxTemp, "locked");
+    try {
+      await assert.doesNotReject(leftover.cleanup());
+      assert.equal(existsSync(locked), process.getuid?.() !== 0, "only root can delete the folder");
+    } finally {
+      if (existsSync(locked)) chmodSync(locked, 0o700);
+      rmSync(sandboxTemp, { recursive: true, force: true });
     }
     console.log(`Professor Mari shell sandbox regression passed with ${sandboxed.backend}.`);
   } finally {
