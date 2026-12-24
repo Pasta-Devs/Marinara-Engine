@@ -1388,7 +1388,7 @@ if (device) {
   await part("idle away", "the app leaves the screen with nothing in hand", async () => {
     const { stoppedAfterMs, idlePercent, paced } = await whileAway(
       () => sleep(10_000),
-      () => sleep(20_000),
+      (stopped) => waitFor("iOS to stop the app", () => !Object.values(stopped()).includes(null), 60_000).catch(note),
     );
     report.idleAway = { stoppedAfterMs, idlePercent };
     note(js(report.idleAway));
