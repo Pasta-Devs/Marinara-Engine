@@ -217,6 +217,17 @@ jobs:
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: "platform-tools platforms;android-34 build-tools;36.0.0"
+      # Only staging's own runs write the Gradle cache, and they run merged code. Pull requests and manual runs read it,
+      # so most runs need nothing from Maven Central, which sometimes answers 429 for minutes. "basic" is the action's
+      # MIT-licensed cache; its default provider is proprietary. The release build (build-apk.yml) is deliberately left
+      # without a cache.
+      - name: Restore the Gradle cache
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.event_name != 'push' || github.ref != 'refs/heads/staging' }}
+      # Apart from the step above because a step that may write also saves the Gradle download, under a key that
+      # mobile-app.yml and build-apk.yml look for too.
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           gradle-version: "9.8.2"
@@ -242,3 +253,8 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+      # The action also saves after a failed job, and the basic provider never replaces an entry: half the downloads would
+      # stay in the cache until a Gradle file changes. With the folder gone it saves nothing.
+      - name: Keep a failed run's downloads out of the Gradle cache
+        if: failure() && env.GRADLE_USER_HOME != ''
+        run: mv "$GRADLE_USER_HOME" "$GRADLE_USER_HOME-failed"
