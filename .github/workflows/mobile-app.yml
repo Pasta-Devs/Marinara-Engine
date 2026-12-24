@@ -146,6 +146,11 @@ jobs:
       - name: Check the app
         run: pnpm --dir mobile check
 
+      # A Mac runs the iPhone job's steps from this file (mobile/scripts/ios-checks.mjs). This stops when the job holds
+      # something that script cannot read.
+      - name: Read the iPhone job as a Mac does
+        run: pnpm --dir mobile check:ios --list
+
   apk:
     name: debug-apk
     needs: check
@@ -452,6 +457,10 @@ jobs:
   # (mobile/ios/App/AppUITests/): the choice of the Engine on this phone, in the debug build and in the release build, and
   # the client on an iPhone and an iPad simulator against an Engine on this runner and the stand-in sites of
   # mobile/scripts/ios-sites.mjs. Capacitor 9.2.0 needs Xcode 27, which the xcode-27 image has.
+  # A developer's Mac runs this job's run blocks too: `pnpm --dir mobile check:ios` (mobile/scripts/ios-checks.mjs) reads
+  # them from this file. It takes its own values for DEVELOPER_DIR and the lines from IOS_RUNTIME down, and leaves the
+  # uses steps out. A step whose id starts with build- can be skipped there, one with check- can be asked for by name,
+  # and the others always run. When it cannot read an expression, a condition or a step's key, the check job fails.
   ios:
     name: ios-simulator
     needs: check
@@ -463,6 +472,12 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       CAP_TELEMETRY_DISABLED: "1"
       PROJECT: mobile/ios/App/App.xcodeproj
+      IOS_RUNTIME: iOS-27-2
+      IPHONE_NAME: iPhone 17
+      IPAD_NAME: iPad Air 11-inch (M4)
+      # The Engine's port. The stand-in sites take five of the next six (ios-sites.mjs), and the app's test driver the
+      # tenth after it.
+      QC_PORT: "7860"
       QC_OUT: ${{ github.workspace }}/mobile-qc
     steps:
       - name: Checkout
@@ -485,15 +500,18 @@ jobs:
             mobile/pnpm-lock.yaml
 
       - name: Install the app's packages
+        id: build-packages
         run: pnpm --dir mobile install --frozen-lockfile
 
       - name: Build Marinara Engine
+        id: build-engine
         run: |
           pnpm install --frozen-lockfile
           pnpm build
 
       # The core's bundle and the interface are made from the Engine's packages, so they come after its build.
       - name: Copy the connect screen, the core and the interface into the iOS project
+        id: build-app-files
         run: pnpm --dir mobile build:ios
 
       - name: Find the simulators
@@ -506,16 +524,17 @@ jobs:
               const key = Object.keys(devices).find((key) => key.endsWith(runtime));
               const device = (devices[key] ?? []).find((device) => device.name === name);
               if (!device) { console.error(`No ${name} on ${runtime}:`, Object.keys(devices)); process.exit(1); }
-              console.log(device.udid);' "$1" iOS-27-2
+              console.log(device.udid);' "$1" "$IOS_RUNTIME"
           }
-          iphone=$(udid 'iPhone 17')
-          ipad=$(udid 'iPad Air 11-inch (M4)')
+          iphone=$(udid "$IPHONE_NAME")
+          ipad=$(udid "$IPAD_NAME")
           echo "IPHONE=$iphone" >> "$GITHUB_ENV"
           echo "IPAD=$ipad" >> "$GITHUB_ENV"
 
       # Signed to run locally, Xcode's default for the simulator, which needs no team and no certificate: the
       # simulator's keychain, where the app remembers a password, refuses an app with signing off.
       - name: Build the app and its UI tests for the simulator
+        id: build-debug
         run: |
           xcodebuild build-for-testing -quiet -project "$PROJECT" -scheme App -configuration Debug \
             -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/debug"
@@ -524,6 +543,7 @@ jobs:
       # connect screen's own call may start, and nothing of the debug build's test driver (check-ios-release.sh). It must
       # carry the Engine's version up to any - or + and the build number that `pnpm version:sync` keeps.
       - name: Build for release and check what it holds
+        id: build-release
         run: |
           xcodebuild build -quiet -project "$PROJECT" -scheme App -configuration Release \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/release" CODE_SIGNING_ALLOWED=NO
@@ -542,6 +562,7 @@ jobs:
 
       # A workflow artifact only, kept for a week. It runs in a simulator, not on a phone.
       - name: Zip the simulator build
+        id: build-zip
         run: |
           mkdir -p "$RUNNER_TEMP/app"
           zip="$RUNNER_TEMP/app/marinara-engine-$VERSION-ios-simulator.zip"
@@ -565,30 +586,34 @@ jobs:
           # The UI test's log shows what it types cut short, so its beginnings are masked too.
           for n in $(seq 8 32); do echo "::add-mask::${password:0:$n}"; done
           echo "QC_PASSWORD=$password" >> "$GITHUB_ENV"
-          address="$(ipconfig getifaddr en0 || ipconfig getifaddr en1)"
+          address="$(ipconfig getifaddr en0 || ipconfig getifaddr en1 ||
+            ipconfig getifaddr "$(route -n get default | awk '/interface:/ { print $2 }')")"
           test -n "$address"
-          echo "QC_REMOTE=http://$address:7860" >> "$GITHUB_ENV"
+          echo "QC_REMOTE=http://$address:$QC_PORT" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/marinara-data" "$QC_OUT"
-          DATA_DIR="$RUNNER_TEMP/marinara-data" PORT=7860 HOST=0.0.0.0 AUTO_OPEN_BROWSER=false \
+          DATA_DIR="$RUNNER_TEMP/marinara-data" PORT="$QC_PORT" HOST=0.0.0.0 AUTO_OPEN_BROWSER=false \
             BASIC_AUTH_USER=mobileqc BASIC_AUTH_PASS="$password" \
             nohup pnpm start >"$RUNNER_TEMP/server.log" 2>&1 &
           nohup node mobile/scripts/ios-sites.mjs "$RUNNER_TEMP/sites" >"$RUNNER_TEMP/sites.log" 2>&1 &
           for _ in $(seq 90); do
-            curl -fs -o /dev/null http://127.0.0.1:7860/api/health && curl -fs -o /dev/null http://127.0.0.1:7861/ && exit 0
+            curl -fs -o /dev/null "http://127.0.0.1:$QC_PORT/api/health" &&
+              curl -fs -o /dev/null "http://127.0.0.1:$((QC_PORT + 1))/" && exit 0
             sleep 2
           done
           tail -50 "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/sites.log"; exit 1
 
+      # The keyboard's setting is the Simulator app's, for every simulator, so a developer's Mac keeps its own.
       - name: Boot the iPhone simulator
         id: iphone
         run: |
-          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          [ "$GITHUB_ACTIONS" != true ] || defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           xcrun simctl boot "$IPHONE"
           xcrun simctl bootstatus "$IPHONE" -b
           xcrun simctl keychain "$IPHONE" add-root-cert "$RUNNER_TEMP/sites/ca.pem"
 
       # Before the UI tests, which start with an app that was never opened: the check deletes the app at its end.
       - name: Keep the Engine's files in the app's folder on the iPhone
+        id: check-files
         timeout-minutes: 20
         run: |
           node mobile/scripts/ios-device-files.mjs --device "$IPHONE" \
@@ -598,6 +623,7 @@ jobs:
       # Runs after a failed check of the files too, so that one run shows both. Like that one, it deletes the app at its
       # end. Its test servers run on this machine, whose network the simulator shares.
       - name: Send the core's requests from the iPhone
+        id: check-http
         if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
         timeout-minutes: 12
         run: |
@@ -606,6 +632,7 @@ jobs:
 
       # Like the two above, it deletes the app at its end. Its stand-in provider runs on this machine.
       - name: Show the Engine's interface on the iPhone's own core
+        id: check-interface
         if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
         timeout-minutes: 25
         run: |
@@ -618,10 +645,11 @@ jobs:
       # signed to run on this machine, takes the debug build's place. Pictures of the screen take Xcode less time to put
       # away than the film it makes otherwise.
       - name: Choose the Engine on this phone, as a person does
+        id: check-this-phone
         if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
         timeout-minutes: 15
         env:
-          TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:7860
+          TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:${{ env.QC_PORT }}
         run: |
           products="$RUNNER_TEMP/this-phone-products"
           app="$products/Debug-iphonesimulator/App.app"
@@ -632,7 +660,7 @@ jobs:
           run() {
             xcrun simctl uninstall "$IPHONE" net.marinaraengine.app || true
             xcodebuild test-without-building -xctestrun "$products"/*.xctestrun -destination "id=$IPHONE" "${@:2}" \
-              -resultBundlePath "$RUNNER_TEMP/$1.xcresult" || failed=1
+              -derivedDataPath "$RUNNER_TEMP/this-phone" -resultBundlePath "$RUNNER_TEMP/$1.xcresult" || failed=1
           }
           run this-phone -only-testing:AppUITests/ThisPhoneTests/testTheChoice
           rm -r "$app"
@@ -644,10 +672,11 @@ jobs:
 
       # Runs after a failed check above too, so that one run shows all.
       - name: Connect, sign in, save files and check the boundary on the iPhone
+        id: check-iphone
         if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
         timeout-minutes: 35
         env:
-          TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:7860
+          TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:${{ env.QC_PORT }}
           TEST_RUNNER_ENGINE_USER: mobileqc
         run: |
           TEST_RUNNER_ENGINE_REMOTE="$QC_REMOTE" TEST_RUNNER_ENGINE_PASSWORD="$QC_PASSWORD" \
@@ -657,10 +686,11 @@ jobs:
 
       # Runs after a failed iPhone step too, so that one run shows both. Booting the iPad takes about eight minutes.
       - name: Connect and see Home on the iPad
+        id: check-ipad
         if: ${{ !cancelled() && steps.engine.outcome == 'success' }}
         timeout-minutes: 25
         env:
-          TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:7860
+          TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:${{ env.QC_PORT }}
         run: |
           xcrun simctl shutdown "$IPHONE" || true
           xcrun simctl boot "$IPAD"

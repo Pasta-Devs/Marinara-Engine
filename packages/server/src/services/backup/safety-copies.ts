@@ -17,6 +17,7 @@ import {
   removePreImportBackupFiles,
 } from "../../platform/backup/safety-copy-files.js";
 import { profileImportAssetCheck } from "../import/profile-import-assets.js";
+import { BACKGROUND_PICTURE_PATH, CHAT_BACKGROUND_INDEX_PATHS } from "../game/chat-background-indexes.js";
 import { MARI_PREVIEW_CHAT_ID, readManifest } from "../mari-db/mari-preview-list.js";
 import { normalizeProfileAssetPath } from "./profile-archive-rules.js";
 import type { ProfileStorageSnapshot } from "./profile-archive-rules.js";
@@ -135,7 +136,11 @@ export function onlyRowsAndFilesWritten(
     const written = new Set(keys);
     tables[tableName] = rows.filter((row) => written.has(String(row[keyColumn])));
   }
-  const files = new Set(writes.files);
+  const files = new Set<string>(writes.files);
+  // What was known about the backgrounds goes back with them, also when the import left an index as it was.
+  if (writes.files.some((path) => BACKGROUND_PICTURE_PATH.test(path))) {
+    for (const path of CHAT_BACKGROUND_INDEX_PATHS) files.add(path);
+  }
   return {
     ...snapshot,
     tables,
@@ -181,11 +186,19 @@ export async function withoutWhatAlreadyExists(
     const path = normalizeProfileAssetPath(file?.path);
     return path?.startsWith(mariFolder) && !isMariList(path) && !listedHere.has(path.slice(mariFolder.length));
   });
+  // The background library's indexes are joined with those here too (restoreChatBackgroundIndex). They bring what the
+  // Engine knew about the pictures the import adds, so they count as missing while the profile has a picture of the
+  // library, or of a card's gallery, that isn't here.
+  const bringsBackgrounds = profileFiles.some((file) => {
+    const path = normalizeProfileAssetPath(file?.path);
+    return !!path && BACKGROUND_PICTURE_PATH.test(path) && !profileAssetExists(dataDir, path);
+  });
   const files = profileFiles.filter((file) => {
     const path = normalizeProfileAssetPath(file?.path);
     if (!path) return true;
     if (hasMemoryVault && isLongTermMemoryAssetPath(path)) return false;
     if (isMariList(path)) return bringsMariPictures;
+    if (profileImportAssetCheck(path).kind === "background-index") return bringsBackgrounds;
     return !profileAssetExists(dataDir, restoreAt.get(path) ?? path);
   });
   return { ...snapshot, tables, files };

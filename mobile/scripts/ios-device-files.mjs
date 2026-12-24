@@ -57,7 +57,8 @@ if (!values.mac && !(values.device && values.app)) {
   throw new Error("Usage: ios-device-files.mjs --device <udid> --app <App.app>, or --mac [--folder <dir>]");
 }
 const BUNDLE = "net.marinaraengine.app";
-const PORT = 7870;
+// The tenth port after the Engine's, as in the UI tests.
+const PORT = Number(process.env.QC_PORT || 7860) + 10;
 const DRIVER = `http://127.0.0.1:${PORT}`;
 const MiB = 2 ** 20;
 const mobile = join(dirname(fileURLToPath(import.meta.url)), "..");
