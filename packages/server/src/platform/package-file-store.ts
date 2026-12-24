@@ -7,7 +7,7 @@ import { link, mkdir, readdir, rm, utimes, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { safeRelativeAssetParts } from "../services/import/profile-import-assets.js";
 import { ProfileImportRequestError } from "../services/import/profile-import-errors.js";
-import { writeFileAtomic } from "./atomic-write.js";
+import { temporaryPathFor, writeFileAtomic } from "./atomic-write.js";
 import { resolveInside } from "../utils/security.js";
 import { sha256Hex } from "../utils/sha256.js";
 import { DATA_FOLDERS } from "./data-layout.js";
@@ -338,7 +338,7 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
         await mkdir(dirname(target), { recursive: true });
         // On restart a merge skips existing files. Publish only verified bytes and never replace a file
         // another writer created in the meantime. An interrupted write stays in the Engine's hidden folder.
-        const staged = restored ? join(dirname(adoptionsPath), `${crypto.randomUUID()}.tmp`) : target;
+        const staged = restored ? temporaryPathFor(join(dirname(adoptionsPath), "adopted")) : target;
         try {
           await writeFile(staged, data, { flag: "wx" });
           await utimes(staged, source.stats.atime, source.stats.mtime);

@@ -232,6 +232,12 @@ h2 {
   border: 1px solid var(--accent);
 }
 
+#settings {
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--border);
+}
+
 button[aria-disabled="true"] {
   opacity: 0.6;
 }

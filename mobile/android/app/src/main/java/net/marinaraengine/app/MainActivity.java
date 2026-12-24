@@ -11,6 +11,7 @@ import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
 import java.io.IOException;
 import java.util.ArrayDeque;
+import java.util.function.Consumer;
 
 /**
  * The app's only screen: Capacitor's web view, with the connect screen and the chosen Engine (see HostPlugin), and,
@@ -131,6 +132,11 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
     /** Whether the web view shows the interface on this phone's core. */
     boolean showsInterface() {
         return host().onThisPhone();
+    }
+
+    @Override
+    public void askForLocalNetwork(Consumer<Boolean> then) {
+        host().askForLocalNetwork(then);
     }
 
     private HostPlugin host() {

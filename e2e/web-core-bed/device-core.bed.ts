@@ -8,6 +8,7 @@
 // - Stop during a streamed reply reaches the core, and the provider sees its request end;
 // - a character's avatar goes up, and comes back unchanged;
 // - the core's page reloaded on the same files finds the chat, and the interface carries on without a reload;
+// - a request time limit changed in Settings is saved, and is there once the core's page and the interface load again;
 // - hiding the core's page writes what was pending into the files at once;
 // - a long streamed reply arrives whole; while the interface reads one slowly, the page holds no more than a piece and
 //   one read of it; and a 20 MiB upload and download arrive whole;
@@ -148,7 +149,7 @@ function unknownProblems(steps: string[]) {
     .filter((entry) => {
       if (entry.kind === "pageerror") return true;
       // Reloading the core's page closes its links on purpose.
-      if (entry.kind === "socket") return !["reload", "mari restart"].includes(entry.step);
+      if (entry.kind === "socket") return !["reload", "limits restart", "mari restart"].includes(entry.step);
       if (entry.page === "interface" && entry.kind === "answer") return !known(KNOWN.answers, entry.text);
       if (entry.page === "interface" && entry.kind === "console error")
         return !known(KNOWN.interfaceConsole, entry.text);
@@ -158,19 +159,35 @@ function unknownProblems(steps: string[]) {
 }
 
 /**
+ * What the interface asks by itself with a POST and the server only reads for: the route takes a list of ids in its body
+ * and answers their rows (characters.routes.ts, listSummariesByIds). The interface sends other POSTs by itself too
+ * (achievements/track, chats/:id/touch, connections/refresh-local-context, capability-packages/rulesets/language); each of
+ * those can save something, so none of them belongs here. Read a route's code before you add it.
+ */
+const POSTS_THAT_ONLY_READ = new Set(["/api/characters/summaries"]);
+
+/**
  * The same for one step in which the core's page went away after `since` (bed.ts's now()). The interface polls the
- * core every 30 s, and the relay answers 502 to a poll the page had not answered by then (pageGone in relay.ts). Each
- * read cut off accounts for one such answer and the browser's line for it; a write cut off, or any other 502, on the
- * same path too, is a problem.
+ * core every 30 s and reads again after each of Professor Mari's turns. The relay answers 502 to a request the page had
+ * not answered by then, and breaks off an answer that had begun (pageGone in relay.ts). Each read cut off accounts for
+ * its own 502 and the browser's line for it, or for the browser's line for its own broken answer; a write cut off, or any
+ * other 502 or error, on the same path too, is a problem.
  */
 function problemsButReadsCutOff(name: string, since: number) {
+  const noAnswer = "Failed to load resource: the server responded with a status of 502 (Bad Gateway)";
   const accounted = bed.relay.traced
-    .filter((trace) => trace.ended === "gone" && trace.method === "GET" && trace.headAt === null)
-    .filter((trace) => trace.endedAt! >= since)
-    .flatMap(({ path }) => [
-      `502 GET ${path}`,
-      "Failed to load resource: the server responded with a status of 502 (Bad Gateway)",
-    ]);
+    .filter((trace) => trace.ended === "gone" && trace.endedAt! >= since)
+    .filter(({ method, path }) => method === "GET" || (method === "POST" && POSTS_THAT_ONLY_READ.has(path)))
+    .flatMap(({ method, path, headAt }) => {
+      const read = `${method} ${path} `;
+      if (headAt === null) return [`502 ${method} ${path}`, noAnswer];
+      // Each engine has its own words for a broken answer: the ones it gave for this very request.
+      const broken = seen.find(
+        (entry) =>
+          entry.step === name && entry.page === "interface" && entry.kind === "failed" && entry.text.startsWith(read),
+      );
+      return broken ? [`Failed to load resource: ${broken.text.slice(read.length)}`] : [];
+    });
   return unknownProblems([name]).filter((entry) => {
     const at = accounted.indexOf(entry.text);
     if (at >= 0) accounted.splice(at, 1);
@@ -517,6 +534,42 @@ test("the core's page reloaded on the same files finds the chat, and the interfa
   await expect(ui.locator(".mari-message-content").filter({ hasText: whole })).toHaveCount(2, { timeout: 30_000 });
   expect(await ui.evaluate(() => (window as unknown as { __bedStillHere?: boolean }).__bedStillHere)).toBe(true);
   expect(problemsButReadsCutOff("reload", left)).toEqual([]);
+});
+
+test("a request time limit changed in Settings is saved, and is there after the core starts again", async () => {
+  step = "limits";
+  // The button opens Settings and closes it again.
+  const settings = ui.getByRole("button", { name: /^Settings/u }).first();
+  const search = ui.getByRole("searchbox", { name: "Search all settings", exact: true });
+  const limit = ui.getByRole("textbox", { name: "Text generation", exact: true });
+  const openLimits = async () => {
+    await settings.click();
+    await search.fill("request timeouts");
+    await ui.getByRole("button", { name: /Advanced › Request timeouts/u }).click();
+  };
+  const closeSettings = async () => {
+    await settings.click();
+    await expect(limit).toBeHidden();
+  };
+  await openLimits();
+  await expect(limit).toHaveValue("300");
+  await limit.fill("1234");
+  await limit.blur();
+  await ui.getByRole("button", { name: "Save timeouts", exact: true }).click();
+  await expect(ui.getByText(/^Timeouts saved\. Close the app and open it again/u)).toBeVisible();
+  await closeSettings();
+  expect(unknownProblems(["limits"])).toEqual([]);
+
+  step = "limits restart";
+  const left = now();
+  await core.reload();
+  await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready/u);
+  // Loaded again, so that the limit comes from the core and not from what the page remembers.
+  await ui.reload();
+  await openLimits();
+  await expect(limit).toHaveValue("1234");
+  await closeSettings();
+  expect(problemsButReadsCutOff("limits restart", left)).toEqual([]);
 });
 
 test("hiding the core's page writes what was pending into the files at once", async () => {
@@ -926,7 +979,10 @@ const makesPersona = (name: string) => [
     arguments: { action: "persona.create", data: { name, description: "Repairs clocks." }, reason: name, apply: true },
   },
 ];
-/** Asks her in the interface and gives her pane. */
+/**
+ * Asks her in the interface and gives her pane. Asks once her last turn is over, as a person who read her answer does: in a
+ * failed run in WebKit the question was typed while a turn ended, and the field was empty when the keys that send it came.
+ */
 async function askMari(question: string) {
   const mari = ui.locator('[data-component="GlobalOmnibar.Mari"]');
   if (!(await mari.isVisible())) {
@@ -934,7 +990,12 @@ async function askMari(question: string) {
     await ui.getByRole("button", { name: "Ask Professor Mari", exact: true }).click();
   }
   const composer = mari.getByPlaceholder("Ask Professor Mari… @ to link, / for commands");
+  // Stop stands where Send does for as long as she works.
+  await expect(mari.getByRole("button", { name: "Stop Professor Mari", exact: true })).toHaveCount(0, {
+    timeout: 30_000,
+  });
   await composer.fill(question);
+  await expect(composer).toHaveValue(question);
   await composer.press("Control+Enter");
   return mari;
 }
@@ -986,6 +1047,9 @@ test("in Manual mode Professor Mari's change waits: Apply saves it, Don't apply 
   await apply.click();
   await expect.poll(personas, { timeout: 30_000 }).toEqual(["Mona"]);
   await expect(apply).toHaveCount(0);
+  await expect(mari.getByText("Done. I applied the change you accepted.", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
 
   await askMari("Make me a persona who bakes.");
   await expect(apply).toBeVisible({ timeout: 30_000 });

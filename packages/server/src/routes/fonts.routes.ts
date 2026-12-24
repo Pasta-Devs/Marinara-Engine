@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { RESOURCE_LIST_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { logger } from "../lib/logger.js";
 import { NotAvailableOnDeviceError } from "../lib/app-error.js";
+import { temporaryPathFor } from "../platform/atomic-write.js";
 import { extname, basename } from "../platform/host-path.js";
 import { listFolderEntries, makeFolderSync } from "../platform/files.js";
 import { openMediaStore } from "../platform/media-store.js";
@@ -270,7 +271,7 @@ async function replaceManagedGoogleFontFiles(
 
   try {
     for (const target of downloaded) {
-      const tempFilename = `${target.filename}.${operationId}.tmp`;
+      const tempFilename = temporaryPathFor(target.filename);
       tempFiles.push({ target, tempFilename });
       await fontFiles.write(tempFilename, target.buffer);
     }

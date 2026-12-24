@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import {
+  chmodSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -13,6 +15,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { text } from "node:stream/consumers";
 import {
   buildMacosWorkspaceShellProfile,
   getWorkspaceShellSandboxStatus,
@@ -20,6 +23,7 @@ import {
   sanitizeWorkspaceShellEnv,
   spawnWorkspaceSandboxedShell,
 } from "../../../packages/server/src/platform/workspace-shell-sandbox.js";
+import { MACOS_SANDBOX_MACH_SERVICES } from "../../../packages/server/src/platform/macos-sandbox-services.js";
 import {
   BUILD_OUTPUT_WRITE_REFUSAL,
   bashCommandTargetsSensitivePath,
@@ -404,6 +408,22 @@ try {
   assert.match(buildOutputRule, /\(regex "[^"\n]*packages\/\[\^\/\]\+\/dist\(-\[\^\/\]\*\)\?\(\/\|\$\)"\)/u);
   assert.ok(buildOutputRule.includes(`(subpath ${literal(serverDist)})`));
   assert.ok(buildOutputRule.includes(`(literal ${literal(serverPackage)})`));
+
+  // The profile names the system services it may ask for instead of allowing all of them, so sandboxed code cannot
+  // reach a service that would act on its behalf outside the sandbox (open an address or a document, start or command
+  // another program). The shared list is used verbatim, and services that act outside stay out of it.
+  assert.doesNotMatch(profile, /\(allow mach-lookup\)/u, "the blanket mach-lookup rule is gone");
+  assert.ok(profile.includes(MACOS_SANDBOX_MACH_SERVICES), "the profile uses the shared named-service list");
+  assert.match(MACOS_SANDBOX_MACH_SERVICES, /\(global-name "com\.apple\./u, "the list names services");
+  for (const actsOutside of ["launchservices", "lsd.", "pasteboard", "appleevents", "coreservices.appleevents"]) {
+    assert.ok(
+      !MACOS_SANDBOX_MACH_SERVICES.toLowerCase().includes(actsOutside),
+      `a service that acts outside the sandbox must not be allowed: ${actsOutside}`,
+    );
+  }
+  // Signalling is scoped to this sandbox: a command may stop its own children but not a process outside the sandbox.
+  assert.doesNotMatch(profile, /\(allow signal\)/u, "the blanket signal rule is gone");
+  assert.match(profile, /\(allow signal \(target same-sandbox\)\)/u);
   const bwrap = async (writable: boolean) =>
     (await linuxBubblewrapArgs(buildWorkspace, {}, tmpdir(), "/bin/bash", ["-c", "true"], writable)).join("\u0000");
   const bwrapArgs = await bwrap(true);
@@ -711,6 +731,47 @@ if (!status.available) {
         const made = lstatSync(join(workspace, name), { throwIfNoEntry: false });
         assert.equal(made, undefined, `${name}: Seatbelt shells make no symbolic links`);
       }
+    }
+
+    // A command may signal the children it starts, but not a process running outside its sandbox. On Seatbelt that is
+    // the profile's same-sandbox signal rule; under bubblewrap the PID namespace hides outside processes either way.
+    const outsideProcess = spawn(process.execPath, ["-e", "setInterval(() => {}, 1e9)"], { stdio: "ignore" });
+    try {
+      await new Promise((resolve) => outsideProcess.once("spawn", resolve));
+      const signalRun = await spawnWorkspaceSandboxedShell({
+        command: [
+          "sleep 30 & child=$!; kill -TERM $child && echo own-child-ok || echo own-child-FAILED",
+          `if kill -0 ${outsideProcess.pid} 2>/dev/null; then echo outside-REACHED; else echo outside-refused; fi`,
+        ].join("\n"),
+        workspaceRoot: workspace,
+        env: process.env,
+      });
+      let signalOut = "";
+      signalRun.child.stdout?.on("data", (chunk) => (signalOut += String(chunk)));
+      await new Promise((resolve) => signalRun.child.on("close", resolve));
+      await signalRun.cleanup();
+      assert.match(signalOut, /own-child-ok/u, "a command can still signal its own children");
+      assert.match(signalOut, /outside-refused/u, "a command cannot signal a process outside its sandbox");
+      assert.doesNotMatch(signalOut, /outside-REACHED/u);
+    } finally {
+      outsideProcess.kill("SIGKILL");
+    }
+
+    // A command can leave a folder that cannot be deleted. The run must still end: its callers do not wait for the
+    // cleanup, and a rejection that nobody handles ends the server.
+    const leftover = await spawnWorkspaceSandboxedShell({
+      command: 'mkdir -p "$TMPDIR/locked/inside" && chmod 500 "$TMPDIR/locked" && printf %s "$TMPDIR"',
+      workspaceRoot: workspace,
+      env: process.env,
+    });
+    const sandboxTemp = await text(leftover.child.stdout!);
+    const locked = join(sandboxTemp, "locked");
+    try {
+      await assert.doesNotReject(leftover.cleanup());
+      assert.equal(existsSync(locked), process.getuid?.() !== 0, "only root can delete the folder");
+    } finally {
+      if (existsSync(locked)) chmodSync(locked, 0o700);
+      rmSync(sandboxTemp, { recursive: true, force: true });
     }
     console.log(`Professor Mari shell sandbox regression passed with ${sandboxed.backend}.`);
   } finally {

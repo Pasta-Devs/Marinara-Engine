@@ -99,6 +99,7 @@
     },
     "HTMLButtonElement.prototype.disabled": { "mdn": "api.HTMLButtonElement.disabled", "ios": "1", "webview": "4.4" },
     "HTMLButtonElement.prototype.hasAttribute": { "mdn": "api.Element.hasAttribute", "ios": "1", "webview": "4.4" },
+    "HTMLButtonElement.prototype.hidden": { "mdn": "api.HTMLElement.hidden", "ios": "5", "webview": "3" },
     "HTMLButtonElement.prototype.removeAttribute": {
       "mdn": "api.Element.removeAttribute",
       "ios": "1",

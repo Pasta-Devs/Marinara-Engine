@@ -68,6 +68,25 @@ function describeError(error: unknown) {
   return error instanceof Error ? error.message || error.name : String(error);
 }
 
+/**
+ * Resolves true once the child has exited, or false when it has not after CLEANUP_TIMEOUT_MS. The wait is skipped when
+ * the exit state is already known: a close event that already fired would leave a new listener unresolved forever.
+ */
+function waitForExit(child: ActiveExtension["child"]) {
+  return new Promise<boolean>((resolve) => {
+    if (child.exitCode !== null || child.signalCode !== null) {
+      resolve(true);
+      return;
+    }
+    const timer = setTimeout(() => resolve(false), CLEANUP_TIMEOUT_MS);
+    timer.unref?.();
+    child.once("close", () => {
+      clearTimeout(timer);
+      resolve(true);
+    });
+  });
+}
+
 export class PersonalServerExtensionRuntime {
   private db: DB | null = null;
   private active = new Map<string, ActiveExtension>();
@@ -222,25 +241,10 @@ export class PersonalServerExtensionRuntime {
       logger.warn(error, "[personal-extensions] Stop request failed for %s; continuing cleanup", extension.name);
     });
     // Wait for the child to exit, killing it if the polite stop doesn't land.
-    // The waits are skipped when exit state is already known — a close event
-    // that already fired would leave a new listener unresolved forever.
-    const waitForExit = () =>
-      new Promise<boolean>((resolve) => {
-        if (extension.child.exitCode !== null || extension.child.signalCode !== null) {
-          resolve(true);
-          return;
-        }
-        const timer = setTimeout(() => resolve(false), CLEANUP_TIMEOUT_MS);
-        timer.unref?.();
-        extension.child.once("close", () => {
-          clearTimeout(timer);
-          resolve(true);
-        });
-      });
-    let exited = await waitForExit();
+    let exited = await waitForExit(extension.child);
     if (!exited) {
       extension.child.kill("SIGKILL");
-      exited = await waitForExit();
+      exited = await waitForExit(extension.child);
     }
     if (exited) {
       // The close handler owns finalization (drain -> handle close -> cleanup)
@@ -368,10 +372,12 @@ export class PersonalServerExtensionRuntime {
     try {
       outputHandle = await openFileForReading(sandbox.protocol.outputPath);
     } catch (error) {
-      child.off("error", earlyErrorHandler);
-      child.off("close", earlyCloseHandler);
       active.expectedStop = true;
       child.kill("SIGKILL");
+      // The runner goes before its folder does: a live one would keep writing to files that nobody can see (#11478).
+      await waitForExit(child);
+      child.off("error", earlyErrorHandler);
+      child.off("close", earlyCloseHandler);
       await sandbox.cleanup();
       throw error;
     }

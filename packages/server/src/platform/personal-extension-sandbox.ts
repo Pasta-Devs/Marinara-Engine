@@ -1,11 +1,14 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { closeSync, existsSync, openSync, realpathSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { getBubblewrapRuntimeStatus } from "./bubblewrap-runtime.js";
+import { ELECTRON_LOCKDOWN_SOURCE } from "./electron-node-lockdown.js";
+import { MACOS_SANDBOX_MACH_SERVICES } from "./macos-sandbox-services.js";
 import { nodeProgram, nodeProgramFiles, type NodeProgram } from "./process.js";
+import { logger } from "../lib/logger.js";
 
 export type PersonalExtensionSandboxBackend = "macos-seatbelt" | "linux-bubblewrap";
 
@@ -74,7 +77,7 @@ function macosProfile(
 (allow process-info* (target self))
 (allow signal (target self))
 (allow sysctl-read)
-(allow mach-lookup)
+${MACOS_SANDBOX_MACH_SERVICES}
 (allow ipc-posix*)
 (allow file-read-metadata)
 (allow file-read*
@@ -131,6 +134,27 @@ function linuxArgs(
   return args;
 }
 
+/**
+ * Ends the runner when this server is gone, as bubblewrap's --die-with-parent does on Linux (#11478).
+ *
+ * macOS has no such option, and the runner cannot be trusted with the check: extension code can clear its timers,
+ * change its `process` object, or loop without ever giving a timer a turn. So a shell outside the sandbox waits on a
+ * pipe that only this process holds. The system closes the pipe however the server ends. Until then the shell sleeps in
+ * one read, and it goes when the runner does. It is detached so that Ctrl+C in a terminal does not end it first.
+ */
+function endWithServer(runner: ChildProcess) {
+  if (runner.pid === undefined) return;
+  const guard = spawn("/bin/sh", ["-c", 'read -r _; kill -KILL "$1"', "sh", String(runner.pid)], {
+    detached: true,
+    stdio: ["pipe", "ignore", "ignore"],
+  });
+  guard.once("error", (error) =>
+    logger.warn(error, "[personal-extensions] This extension's runner would outlive a crash of the server"),
+  );
+  guard.unref();
+  runner.once("exit", () => guard.kill("SIGKILL"));
+}
+
 export async function spawnSandboxedPersonalExtension(): Promise<SandboxedPersonalExtensionProcess> {
   const status = getPersonalExtensionSandboxStatus();
   if (!status.available) throw new Error(status.reason);
@@ -141,27 +165,31 @@ export async function spawnSandboxedPersonalExtension(): Promise<SandboxedPerson
   const outputPath = join(sandboxDir, "output.jsonl");
   const heartbeatPath = join(sandboxDir, "heartbeat");
   const errorPath = join(sandboxDir, "runner-error.log");
-  await copyFile(RUNNER_SOURCE, runnerPath);
-  await Promise.all([
-    writeFile(inputPath, "", { mode: 0o600 }),
-    writeFile(outputPath, "", { mode: 0o600 }),
-    writeFile(heartbeatPath, "", { mode: 0o600 }),
-    writeFile(errorPath, "", { mode: 0o600 }),
-  ]);
-  const program = nodeProgram();
-  const environment: NodeJS.ProcessEnv = {
-    LANG: process.env.LANG ?? "C",
-    LC_ALL: process.env.LC_ALL ?? "C",
-    HOME: sandboxDir,
-    TMPDIR: sandboxDir,
-    TMP: sandboxDir,
-    TEMP: sandboxDir,
-    ...program.env,
-  };
-
   let child: ChildProcess;
-  const errorFd = openSync(errorPath, "a");
+  let errorFd: number | undefined;
+  // The caller gets the cleanup handle only with a started process, so whatever fails before that removes the folder.
   try {
+    const program = nodeProgram();
+    // On the desktop app's Node the runner first sheds the app's own bindings and archive support, which Node's
+    // --permission flag does not cover, before any extension code loads - the same source the data-transform runner
+    // uses. Plain Node has neither, so it gets the runner unchanged.
+    if (program.electron) {
+      await writeFile(runnerPath, ELECTRON_LOCKDOWN_SOURCE + (await readFile(RUNNER_SOURCE, "utf8")), { mode: 0o600 });
+    } else {
+      await copyFile(RUNNER_SOURCE, runnerPath);
+    }
+    // One after the other, so no write is still under way when a failed one removes the folder.
+    for (const path of [inputPath, outputPath, heartbeatPath, errorPath]) await writeFile(path, "", { mode: 0o600 });
+    const environment: NodeJS.ProcessEnv = {
+      LANG: process.env.LANG ?? "C",
+      LC_ALL: process.env.LC_ALL ?? "C",
+      HOME: sandboxDir,
+      TMPDIR: sandboxDir,
+      TMP: sandboxDir,
+      TEMP: sandboxDir,
+      ...program.env,
+    };
+    errorFd = openSync(errorPath, "a");
     if (status.backend === "macos-seatbelt") {
       child = spawn(
         MACOS_SANDBOX_EXEC,
@@ -200,13 +228,14 @@ export async function spawnSandboxedPersonalExtension(): Promise<SandboxedPerson
       );
     }
   } catch (error) {
-    closeSync(errorFd);
     await rm(sandboxDir, { recursive: true, force: true });
     throw error;
+  } finally {
+    if (errorFd !== undefined) closeSync(errorFd);
   }
-  closeSync(errorFd);
 
   let cleaned = false;
+  if (status.backend === "macos-seatbelt") endWithServer(child);
   return {
     backend: status.backend,
     child,

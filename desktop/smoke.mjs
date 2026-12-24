@@ -1,8 +1,9 @@
 // @ts-check
 // The desktop app's smoke test. It starts the shell with a hidden window, a temporary data folder and a free port,
 // waits for the client to render, checks /api/health, that a server-side Personal Extension runs in its OS sandbox on
-// the app's Node and answers (macOS and Linux; Windows has no sandbox for them), that other sites open in the system
-// browser, that a second copy hands over to the first and exits, and that the window follows an in-app restart onto a
+// the app's Node and answers (macOS and Linux; Windows has no sandbox for them), on the checkout's build that Professor
+// Mari's data transform and the `node` in her shell run on that Node too, that other sites open in the system browser,
+// that a second copy hands over to the first and exits, and that the window follows an in-app restart onto a
 // new PORT from .env. The first start finds a malformed settings file and must use the defaults. Then the tray, through
 // the menu main.mjs exports: with Keep running on, closing the window leaves the server answering and no page process,
 // and says once where the app went; a second copy, and the tray's Open after an in-app restart onto another PORT, bring
@@ -426,6 +427,7 @@ async function api(path, method = "GET", body = undefined) {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(60_000),
   });
   assert.ok(response.ok, `${method} ${path} answered ${response.status}: ${await response.clone().text()}`);
   return response.json();
@@ -569,6 +571,122 @@ async function runServerExtension() {
     "the extension ran on Electron's Node in its sandbox and answered",
   );
   console.log("[smoke] A server-side Personal Extension ran in its sandbox on the app's Node and answered.");
+}
+
+// What a script tries in one of Professor Mari's sandboxes, and which Node it runs on. Electron's own bindings
+// (_linkedBinding), which open addresses and programs, are not covered by Node's permission flags.
+const SANDBOX_ATTEMPTS = `
+  const attempt = async (run) => {
+    try { return (await run())?.error?.code ?? "done"; } catch (error) {
+      return error.cause?.code ?? error.code ?? "refused";
+    }
+  };
+  const host = (name) => process.getBuiltinModule(name);
+  const tried = {
+    electron: process.versions.electron,
+    process: await attempt(() => host("node:child_process").spawnSync(process.execPath, ["--version"])),
+    addon: await attempt(() => process.dlopen({ exports: {} }, "addon.node")),
+    bindings: await attempt(() => process._linkedBinding("electron_common_shell")),
+    write: await attempt(() => host("node:fs").writeFileSync(process.env.TMPDIR + "/written", "x")),
+    env: await attempt(() => host("node:fs").readFileSync(${JSON.stringify(envFile)})),
+    network: await attempt(() => fetch("http://127.0.0.1:${new URL(origin).port}/api/health")),
+  };
+`;
+
+/**
+ * Professor Mari's two sandboxes, which are on in a checkout and off in the installed app. A `mari db transform` must
+ * run its script on the app's own Node, with Node's permission flags on. Her shell must have a `node` on a computer
+ * without one: the command keeps only the last folder of her PATH, which is the app's. Her shell runs what a model
+ * answers, so a stand-in for a model sends the command. Windows has no sandbox for either.
+ */
+async function runMariSandboxes() {
+  if (process.platform === "win32") {
+    console.log("[smoke] Skipped Professor Mari's sandboxes: Windows has none.");
+    return;
+  }
+  const electronVersion = await app?.evaluate(() => process.versions.electron);
+  // Both are there outside the sandbox. Seatbelt refuses them; under Bubblewrap the file is not mounted and the network
+  // is an empty one.
+  readFileSync(envFile);
+  await api("/health");
+  const closed =
+    process.platform === "darwin" ? { env: "EPERM", network: "EPERM" } : { env: "ENOENT", network: "ECONNREFUSED" };
+  const { id } = await api("/characters", "POST", { data: { name: "Desktop smoke character" } });
+  const folder = join(scratch, "mari");
+  mkdirSync(folder);
+  const answer = `row.id === ${JSON.stringify(id)} ? { update: { comment: JSON.stringify(tried) } } : undefined`;
+  writeFileSync(join(folder, "transform.mjs"), `${SANDBOX_ATTEMPTS}\nexport default (row) => (${answer});\n`);
+  const transform = await api("/professor-mari/workspace/db/command", "POST", {
+    argv: ["db", "transform", "characters", "transform.mjs"],
+    cwd: folder,
+  });
+  assert.equal(transform.ok, true, `the transform ran: ${transform.error}`);
+  assert.deepEqual(
+    JSON.parse(transform.summary.preview[0].after.comment),
+    {
+      electron: electronVersion,
+      process: "ERR_ACCESS_DENIED",
+      addon: "ERR_DLOPEN_DISABLED",
+      bindings: "refused",
+      write: "ERR_ACCESS_DENIED",
+      ...closed,
+    },
+    "the transform ran on Electron's Node and could do nothing but answer",
+  );
+
+  const script = `${SANDBOX_ATTEMPTS}\nconsole.log("TRIED " + JSON.stringify(tried));`;
+  const quoted = `'${script.replaceAll("'", "'\\''")}'`;
+  const command = `PATH="\${PATH##*:}"; node --input-type=module --eval ${quoted}`;
+  let asked = 0;
+  const model = createServer((request, response) => {
+    request.resume().on("end", () => {
+      const turn =
+        asked++ === 0
+          ? { say: "", commands: [{ name: "bash", arguments: { command, timeout: 30 } }], stop: false }
+          : { say: "Done.", commands: [], stop: true };
+      const chunk = { choices: [{ index: 0, delta: { content: JSON.stringify(turn) }, finish_reason: "stop" }] };
+      response.writeHead(200, { "content-type": "text/event-stream" });
+      response.end(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`);
+    });
+  });
+  model.listen(0, "127.0.0.1");
+  await once(model, "listening");
+  const { port } = /** @type {import("node:net").AddressInfo} */ (model.address());
+  try {
+    await api("/professor-mari/workspace/runtime", "PUT", { runtime: "classic" });
+    const connection = await api("/connections", "POST", {
+      name: "Desktop smoke model",
+      provider: "custom",
+      baseUrl: `http://127.0.0.1:${port}/v1`,
+      apiKey: "none",
+      model: "stand-in",
+      maxContext: 65536,
+    });
+    const chat = await api(`/chats/internal/professor-mari?connectionId=${connection.id}`);
+    const run = await fetch(`${origin}/api/professor-mari/workspace/prompt`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ chatId: chat.id, connectionId: connection.id, message: "Which Node do you have?" }),
+      signal: AbortSignal.timeout(60_000),
+    });
+    const events = await run.text();
+    const ended = events
+      .split("\n")
+      .filter((line) => line.startsWith("data: "))
+      .map((line) => JSON.parse(line.slice(6)))
+      .find(({ type }) => type === "tool_end");
+    const tried = /^TRIED (.*)$/mu.exec(ended?.data.output ?? "")?.[1];
+    assert.ok(tried, `her shell ran the command: ${ended?.data.output ?? events}`);
+    const { electron: shellElectron, env, network } = JSON.parse(tried);
+    assert.deepEqual(
+      { shellElectron, env, network },
+      { shellElectron: electronVersion, ...closed },
+      "node in her shell is the app's own, without the .env or the network",
+    );
+  } finally {
+    model.close();
+  }
+  console.log("[smoke] Professor Mari's data transform and the node in her shell ran on the app's Node, sandboxed.");
 }
 
 /**
@@ -787,6 +905,7 @@ try {
     `[smoke] A malformed settings file gave the defaults (hardware acceleration enabled: ${acceleratedByDefault}).`,
   );
   await runServerExtension();
+  if (!packaged) await runMariSandboxes();
 
   const windowSecret = await onlyTheWindowSignsIn(page);
   if (packaged) {

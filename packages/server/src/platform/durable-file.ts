@@ -18,6 +18,7 @@ import { dirname, join } from "node:path";
 import { isStorageYieldingSerializeEnabled } from "../config/runtime-config.js";
 import { ShardFilesNotReadyError } from "../db/shard-file-wait.js";
 import { logger } from "../lib/logger.js";
+import { storeTemporaryPathFor } from "./atomic-write.js";
 import { writerLeaseLivenessPath, writerLeasePath } from "./writer-lease.js";
 
 const PRIVATE_DIRECTORY_MODE = 0o700;
@@ -197,7 +198,7 @@ async function atomicWriteFile(
   options: { refreshBackup?: boolean; requireFlush?: boolean } = {},
 ) {
   mkdirSync(dirname(path), { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
-  const tmpPath = `${path}.tmp-${process.pid}-${Date.now()}`;
+  const tmpPath = storeTemporaryPathFor(path);
   const refreshBackup = options.refreshBackup ?? true;
   try {
     // Refresh the .bak via tmp + fsync + rename so a hard crash mid-write
@@ -212,7 +213,7 @@ async function atomicWriteFile(
     //      .bak would destroy the recovery source.
     if (refreshBackup && existsSync(path) && !looksNulFilled(path)) {
       const bakPath = `${path}.bak`;
-      const bakTmpPath = `${bakPath}.tmp-${process.pid}-${Date.now()}`;
+      const bakTmpPath = storeTemporaryPathFor(bakPath);
       try {
         await copyFile(path, bakTmpPath);
         if (process.platform !== "win32") await chmod(bakTmpPath, PRIVATE_FILE_MODE);

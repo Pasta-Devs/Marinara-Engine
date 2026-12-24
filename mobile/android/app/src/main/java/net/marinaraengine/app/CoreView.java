@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -103,6 +104,12 @@ final class CoreView {
          * UI thread.
          */
         boolean rendererGone(WebView view);
+
+        /**
+         * The core sends a request that needs Android 17's local network permission: asks the person for it, and answers
+         * whether the app has it (HostPlugin.askForLocalNetwork). UI thread.
+         */
+        void askForLocalNetwork(Consumer<Boolean> then);
     }
 
     /** Why the core cannot run in this web view, for the screen that will say so. */
@@ -192,7 +199,7 @@ final class CoreView {
         buffers = !text && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER);
         relay = new CoreRelay(ORIGIN, !buffers, listener);
         files = new DeviceFilesPlugin(context);
-        http = new HostHttpPlugin(context);
+        http = new HostHttpPlugin(context, owner::askForLocalNetwork);
         policy = pagePolicy(context);
         webView = make(above);
         webView.loadUrl(ORIGIN + "/" + page);
