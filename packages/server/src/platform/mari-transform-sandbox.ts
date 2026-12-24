@@ -10,6 +10,7 @@ import {
 } from "./workspace-shell-sandbox.js";
 import { readEnvFlagOverride } from "../config/runtime-config.js";
 import { ELECTRON_LOCKDOWN_SOURCE } from "./electron-node-lockdown.js";
+import { endWithServer } from "./end-with-server.js";
 import { getHostCapabilities } from "./host.js";
 import { nodeProgram } from "./process.js";
 import { INSTALLED_APP_TRANSFORM_REFUSAL } from "../services/professor-mari/workspace-change-policy.js";
@@ -203,6 +204,10 @@ async function spawnTransformProcess(workspaceRoot: string): Promise<WorkspaceSa
     windowsHide: true,
     stdio: ["pipe", "pipe", "pipe"],
   });
+  // Windows ends a program's children with it, and has no /bin/sh.
+  if (process.platform !== "win32") {
+    endWithServer(child, "[mari-db] This data transform would outlive a crash of the server");
+  }
   return { backend: "node-permission-opt-in", child, cleanup: async () => undefined };
 }
 

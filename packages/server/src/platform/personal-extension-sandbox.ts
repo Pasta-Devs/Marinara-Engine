@@ -6,9 +6,9 @@ import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { getBubblewrapRuntimeStatus } from "./bubblewrap-runtime.js";
 import { ELECTRON_LOCKDOWN_SOURCE } from "./electron-node-lockdown.js";
+import { endWithServer } from "./end-with-server.js";
 import { MACOS_SANDBOX_MACH_SERVICES } from "./macos-sandbox-services.js";
 import { nodeProgram, nodeProgramFiles, type NodeProgram } from "./process.js";
-import { logger } from "../lib/logger.js";
 
 export type PersonalExtensionSandboxBackend = "macos-seatbelt" | "linux-bubblewrap";
 
@@ -134,27 +134,6 @@ function linuxArgs(
   return args;
 }
 
-/**
- * Ends the runner when this server is gone, as bubblewrap's --die-with-parent does on Linux (#11478).
- *
- * macOS has no such option, and the runner cannot be trusted with the check: extension code can clear its timers,
- * change its `process` object, or loop without ever giving a timer a turn. So a shell outside the sandbox waits on a
- * pipe that only this process holds. The system closes the pipe however the server ends. Until then the shell sleeps in
- * one read, and it goes when the runner does. It is detached so that Ctrl+C in a terminal does not end it first.
- */
-function endWithServer(runner: ChildProcess) {
-  if (runner.pid === undefined) return;
-  const guard = spawn("/bin/sh", ["-c", 'read -r _; kill -KILL "$1"', "sh", String(runner.pid)], {
-    detached: true,
-    stdio: ["pipe", "ignore", "ignore"],
-  });
-  guard.once("error", (error) =>
-    logger.warn(error, "[personal-extensions] This extension's runner would outlive a crash of the server"),
-  );
-  guard.unref();
-  runner.once("exit", () => guard.kill("SIGKILL"));
-}
-
 export async function spawnSandboxedPersonalExtension(): Promise<SandboxedPersonalExtensionProcess> {
   const status = getPersonalExtensionSandboxStatus();
   if (!status.available) throw new Error(status.reason);
@@ -235,7 +214,9 @@ export async function spawnSandboxedPersonalExtension(): Promise<SandboxedPerson
   }
 
   let cleaned = false;
-  if (status.backend === "macos-seatbelt") endWithServer(child);
+  if (status.backend === "macos-seatbelt") {
+    endWithServer(child, "[personal-extensions] This extension's runner would outlive a crash of the server");
+  }
   return {
     backend: status.backend,
     child,

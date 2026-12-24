@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import childProcess, { spawn, spawnSync } from "node:child_process";
 import {
   chmodSync,
   existsSync,
@@ -13,9 +13,13 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { text } from "node:stream/consumers";
+import { mock } from "node:test";
+import { logger } from "../../../packages/server/src/lib/logger.js";
+import { endWithServer } from "../../../packages/server/src/platform/end-with-server.js";
 import {
   buildMacosWorkspaceShellProfile,
   getWorkspaceShellSandboxStatus,
@@ -37,6 +41,8 @@ import {
   ProfessorMariWorkspaceService,
   workspaceCommandProtocolPrompt,
 } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
+import { runNamedCases } from "../fixtures/named-cases.js";
+import { serverModule, withStandInServer } from "../fixtures/stand-in-server.js";
 
 function shellQuote(value: string) {
   return `'${value.replace(/'/g, "'\\''")}'`;
@@ -778,4 +784,174 @@ if (!status.available) {
     rmSync(workspace, { recursive: true, force: true });
     rmSync(outside, { recursive: true, force: true });
   }
+}
+
+// ── What a killed server leaves behind (#11484) ──
+// Everything started here ends by itself after two minutes, in case this file is killed before it can end it.
+
+const GONE_WITHIN_MS = 2_000;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The processes that `ps` shows with `mark` in their command line. A zombie waiting to be collected has ended. */
+function processesNaming(mark: string) {
+  const listed = spawnSync("ps", ["-axww", "-o", "pid=,stat=,args="], { encoding: "utf8", maxBuffer: 2 ** 26 }).stdout;
+  return listed.split("\n").flatMap((line) => {
+    const [, pid, state, args] = /^\s*(\d+)\s+(\S+)\s+(.*)$/u.exec(line) ?? [];
+    return pid && args?.includes(mark) && !state?.startsWith("Z") ? [{ pid: Number(pid), args }] : [];
+  });
+}
+
+/**
+ * Starts `source` in a stand-in server, waits until each mark's processes are as `started` says, kills the server and
+ * expects every one of them to be gone soon after.
+ */
+async function assertEndsWithServer(
+  source: string,
+  marks: Array<{ mark: string; started: (processes: string[]) => boolean }>,
+) {
+  try {
+    // A killed server leaves its sandboxes' temporary folders behind, so they go into the folder that is deleted below.
+    const inWorkspace = `process.env.TMPDIR = ${JSON.stringify(guardWorkspace)};\n${source}`;
+    await withStandInServer(inWorkspace, async ({ kill }) => {
+      for (const { mark, started } of marks) {
+        const askedAt = Date.now();
+        while (!started(processesNaming(mark).map(({ args }) => args))) {
+          assert.ok(Date.now() - askedAt < 15_000, `the stand-in server starts ${mark}`);
+          await sleep(50);
+        }
+      }
+      await kill();
+      const killedAt = Date.now();
+      const left = () => marks.flatMap(({ mark }) => processesNaming(mark).map(({ args }) => args.slice(-120)));
+      while (left().length > 0 && Date.now() - killedAt < GONE_WITHIN_MS) await sleep(50);
+      assert.deepEqual(left(), [], `nothing is left ${GONE_WITHIN_MS} ms after the server`);
+      console.log(`   gone at most ${Date.now() - killedAt} ms after the server`);
+    });
+  } finally {
+    // Repeated, because one that forks can start another before it ends.
+    const left = () => marks.flatMap(({ mark }) => processesNaming(mark));
+    for (let processes = left(); processes.length > 0; processes = left()) {
+      for (const { pid } of processes) {
+        try {
+          process.kill(pid, "SIGKILL");
+        } catch {
+          /* ended since ps ran */
+        }
+      }
+    }
+  }
+}
+
+/** A transform that never yields. It names itself `mark`, which `ps` then shows. */
+function writeLoopingTransform(folder: string, mark: string) {
+  const scriptPath = join(folder, "loops.mjs");
+  writeFileSync(
+    scriptPath,
+    `process.title = ${JSON.stringify(mark)};
+    const until = Date.now() + 120_000;
+    while (Date.now() < until);
+    export default (row) => row;\n`,
+    "utf8",
+  );
+  return `
+    const { runMariTransformSandbox } = await import(${JSON.stringify(serverModule("platform/mari-transform-sandbox.ts"))});
+    const runTransform = () => runMariTransformSandbox(${JSON.stringify({
+      workspaceRoot: folder,
+      scriptPath,
+      timestamp: "2026-12-24T00:00:00.000Z",
+      tables: [{ name: "items", jsonColumns: [], rows: [{ id: "one" }] }],
+    })}).catch((error) => console.error(error));
+  `;
+}
+
+const guardWorkspace = realpathSync(mkdtempSync(join(tmpdir(), "marinara-mari-server-gone-")));
+try {
+  await runNamedCases([
+    {
+      name: "a sandboxed command, its background job and a transform end with their server",
+      run: async () => {
+        if (!status.available) {
+          console.log(`   skipped: ${status.reason}`);
+          return;
+        }
+        const seatbelt = status.backend === "macos-seatbelt";
+        // A length of its own for each command's sleep, so that ps tells the processes of this run apart.
+        const [running, finished, forked] = [1, 2, 3].map((n) => `sleep 120.${n}${process.pid}${Date.now()}`) as [
+          string,
+          string,
+          string,
+        ];
+        // Always in the middle of starting a process, which one signal to the group can miss.
+        const forking = `for n in 1 2 3; do (while [ $SECONDS -lt 60 ]; do ${forked} & kill $!; done) 2>/dev/null & done; wait`;
+        const transform = `marinara-loops-${process.pid}-${Date.now()}`;
+        await assertEndsWithServer(
+          `${writeLoopingTransform(guardWorkspace, transform)}
+          const { spawnWorkspaceSandboxedShell } = await import(${JSON.stringify(serverModule("platform/workspace-shell-sandbox.ts"))});
+          const run = (command) =>
+            spawnWorkspaceSandboxedShell({ command, workspaceRoot: ${JSON.stringify(guardWorkspace)}, env: process.env });
+          await run(${JSON.stringify(`${running} & ${running}; true`)});
+          await run(${JSON.stringify(`${finished} & true`)});
+          await run(${JSON.stringify(forking)});
+          void runTransform();`,
+          [
+            { mark: running, started: (processes) => processes.length >= 3 },
+            { mark: forked, started: (processes) => processes.length >= 4 },
+            { mark: transform, started: (processes) => processes.length > 0 },
+            // On macOS the job outlives its command until the clean-up, which this server never gets to. Under
+            // bubblewrap it ends with the command.
+            {
+              mark: finished,
+              started: (processes) => processes.length === (seatbelt ? 1 : 0) && processes.every((p) => p === finished),
+            },
+          ],
+        );
+      },
+    },
+    {
+      name: "a transform that runs without a sandbox ends with its server",
+      run: async () => {
+        if (process.platform === "win32") {
+          console.log("   skipped: Windows ends a program's children with it, so the server adds nothing there");
+          return;
+        }
+        const transform = `marinara-loops-unsandboxed-${process.pid}-${Date.now()}`;
+        // Termux's Node calls its platform android, which has no sandbox.
+        await assertEndsWithServer(
+          `${writeLoopingTransform(guardWorkspace, transform)}
+          Object.defineProperty(process, "platform", { value: "android" });
+          process.env.MARI_DB_ALLOW_UNSAFE_TRANSFORMS = "true";
+          void runTransform();`,
+          [{ mark: transform, started: (processes) => processes.length > 0 }],
+        );
+      },
+    },
+    {
+      name: "a process whose guard cannot be started keeps running, and the log says so",
+      run: () => {
+        const child = spawn(process.execPath, ["-e", "setTimeout(() => {}, 120_000)"], { stdio: "ignore" });
+        const warn = mock.method(logger, "warn", () => undefined);
+        const realSpawn = childProcess.spawn;
+        childProcess.spawn = () => {
+          throw new Error("spawn ENOMEM");
+        };
+        syncBuiltinESMExports();
+        try {
+          const stop = endWithServer(child, "no guard for this process");
+          assert.deepEqual(
+            warn.mock.calls.map((call) => call.arguments[1]),
+            ["no guard for this process"],
+          );
+          stop();
+          assert.ok(child.exitCode === null && child.signalCode === null, "the process still runs");
+        } finally {
+          childProcess.spawn = realSpawn;
+          syncBuiltinESMExports();
+          warn.mock.restore();
+          child.kill("SIGKILL");
+        }
+      },
+    },
+  ]);
+} finally {
+  rmSync(guardWorkspace, { recursive: true, force: true });
 }
