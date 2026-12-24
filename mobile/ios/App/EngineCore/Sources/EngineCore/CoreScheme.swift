@@ -9,6 +9,13 @@ public protocol CorePlugin: AnyObject {
     /// Called on the main thread, which also draws the interface: a plugin does its work on a queue of its own and
     /// answers through `reply`.
     func answer(_ request: CoreRequest, _ reply: CoreReply)
+    /// When it last had something in hand that breaks off if iOS stops the app; .distantFuture while it has. Main thread.
+    var workedAt: Date { get }
+}
+
+extension CorePlugin {
+    /// A part whose calls are over in no time.
+    public var workedAt: Date { .distantPast }
 }
 
 /// One call of the core's page.

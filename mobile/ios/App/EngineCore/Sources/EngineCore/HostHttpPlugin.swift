@@ -32,10 +32,18 @@ public final class HostHttpPlugin: CorePlugin {
     private let http: HostHttp
     /// The requests under way and the call that keeps each, by id. On `queue`.
     private var exchanges: [String: (exchange: HostHttpExchange, call: CoreReply)] = [:]
+    /// When the page last got a reply, or a piece of one. On `queue`.
+    private var answeredAt = Date.distantPast
 
     /// `anchors`: authorities the check trusts besides the system's.
     public init(anchors: [SecCertificate] = []) {
         http = HostHttp(anchors: anchors, queue: queue)
+    }
+
+    /// A request the core waits for is work: a model's reply, a picture, a download. One whose reply the core left unread
+    /// is open too, and may stay so.
+    public var workedAt: Date {
+        queue.sync { exchanges.values.contains { !$0.exchange.hasBodyToRead } ? .distantFuture : answeredAt }
     }
 
     public func answer(_ request: CoreRequest, _ reply: CoreReply) {
@@ -93,6 +101,7 @@ public final class HostHttpPlugin: CorePlugin {
         let exchange = http.exchange(request, connectTo: connectTo)
         exchanges[id] = (exchange, reply)
         exchange.start { [weak self] result in
+            self?.answeredAt = Date()
             switch result {
             case let .success(head):
                 let json = String(decoding: Self.json(head), as: UTF8.self)
@@ -110,6 +119,7 @@ public final class HostHttpPlugin: CorePlugin {
             return Self.refuse(reply, HostHttpFailure(nil, "There is no such request, or it is being read"))
         }
         exchange.read { [weak self] result in
+            self?.answeredAt = Date()
             switch result {
             case let .success(piece?):
                 reply.send(200, ["Content-Type": "application/octet-stream"], piece)
