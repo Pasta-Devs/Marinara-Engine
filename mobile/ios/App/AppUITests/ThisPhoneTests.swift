@@ -125,6 +125,8 @@ final class ThisPhoneTests: QCTestCase {
             }
             try waitFor("the reason") { try phoneError().contains("three times in a row") }
             XCTAssertEqual(try process("core"), 0, "the core gave its memory back")
+            XCTAssertTrue(app.webViews.buttons["Try again"].waitForExistence(timeout: 15), "the way to start again")
+            pause(1)
             shot("this-phone-5-crashed")
         }
 

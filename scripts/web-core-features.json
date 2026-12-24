@@ -450,6 +450,8 @@
     "TextDecoderOptions.ignoreBOM": { "mdn": "api.TextDecoder.ignoreBOM", "ios": "10.3", "webview": "38" },
     "TextEncoder": { "mdn": "api.TextEncoder", "ios": "10.3", "webview": "38" },
     "TextEncoder.prototype.encode": { "mdn": "api.TextEncoder.encode", "ios": "10.3", "webview": "38" },
+    "TouchEvent.prototype.preventDefault": { "mdn": "api.Event.preventDefault", "ios": "1", "webview": "4.4" },
+    "TouchEvent.prototype.target": { "mdn": "api.Event.target", "ios": "1", "webview": "4.4" },
     "TransformStream": { "mdn": "api.TransformStream", "ios": "14.5", "webview": "67" },
     "TransformStreamDefaultController.prototype.enqueue": {
       "mdn": "api.TransformStreamDefaultController.enqueue",

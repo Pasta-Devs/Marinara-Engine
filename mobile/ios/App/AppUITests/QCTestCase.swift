@@ -240,15 +240,21 @@ class QCTestCase: XCTestCase {
         try js("return document.getElementById('address').value", in: "connect") as? String ?? ""
     }
 
-    /// Checks that nothing of the connect screen lies outside the phone's screen, where only scrolling would reach it.
+    /// Checks that nothing of the connect screen lies outside the phone's screen, and that a finger moves nothing: over its
+    /// keyboard iOS moves a page however short it is. Not with scrollTo, whose effect there the page hears of too late.
     func checkNothingScrolls(_ when: String) throws {
+        let point = { (down: Double) in self.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: down)) }
+        point(0.45).press(forDuration: 0.05, thenDragTo: point(0.1))
+        pause(1)
         let page = try js(
-            "const page = document.documentElement; scrollTo(200, 2000); const scrolled = Math.abs(scrollX) + Math.abs(scrollY); "
-                + "scrollTo(0, 0); return { scrolled, room: page.dataset.room, height: visualViewport.height }",
+            "const seen = visualViewport; return { room: document.documentElement.dataset.room, height: seen.height, "
+                + "content: document.querySelector('main').scrollHeight, moved: Math.abs(seen.pageTop) + Math.abs(seen.pageLeft) }",
             in: "connect"
         ) as? [String: Any] ?? [:]
         print("[mobile-qc] \(when) the connect screen is laid out for \(page)")
-        XCTAssertEqual((page["scrolled"] as? NSNumber)?.doubleValue ?? -1, 0, accuracy: 0.5, "the page scrolls \(when)")
+        let number = { (name: String) in (page[name] as? NSNumber)?.doubleValue ?? .infinity }
+        XCTAssertLessThanOrEqual(number("content"), number("height") + 0.5, "the page is longer than the screen \(when)")
+        XCTAssertEqual(number("moved"), 0, accuracy: 0.5, "a finger moves the page \(when)")
     }
 
     /// Checks that the connect screen is as wide as the phone's screen. iOS zooms a page when a field whose text is

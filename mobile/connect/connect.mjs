@@ -119,6 +119,12 @@ addEventListener("resize", fit);
 if (window.visualViewport) window.visualViewport.addEventListener("resize", fit);
 // WebKit may run this script before style.css is there, and nothing has its size then.
 addEventListener("load", fit);
+// Over its keyboard iOS lets a finger push the whole page up, however little there is on it, and heeds neither `overflow`
+// nor `touch-action` there. In the field the finger moves the cursor.
+find("main").addEventListener("touchmove", (event) => {
+  if (document.activeElement !== input || event.target === input) return;
+  if (document.documentElement.dataset.room !== "scroll") event.preventDefault();
+});
 new MutationObserver(fit).observe(find("main"), { attributeFilter: ["hidden"], childList: true, subtree: true });
 fit();
 
