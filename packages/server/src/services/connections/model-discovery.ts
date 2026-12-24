@@ -16,6 +16,8 @@ import {
 } from "@marinara-engine/shared";
 import { isProviderLocalUrlsEnabled } from "../../config/runtime-config.js";
 import { logger } from "../../lib/logger.js";
+import { getHostCapabilities } from "../../platform/host.js";
+import { errorMessageWithReason } from "../../utils/error-reason.js";
 import { isRecord } from "../../utils/large-json.js";
 import { requestHeadersWithDefaultUserAgent, safeFetch } from "../../utils/security.js";
 import { fetchNanoGptSpeechModels, NanoGptSpeechListError } from "../audio/tts-provider.js";
@@ -729,16 +731,28 @@ export async function discoverConnectionModels(
   } catch (err) {
     if (conn.id) logger.warn(err, "Model discovery failed for connection %s", conn.id);
     else logger.debug(err, "Live check: model discovery failed");
-    // Node's fetch hides socket/DNS failures in Error.cause. Keep the code
-    // visible without exposing provider headers, credentials or response bodies.
+    // Node's fetch hides socket/DNS failures in Error.cause. Keep the code (or without one the reason, see
+    // error-reason.ts) visible without exposing provider headers, credentials or response bodies.
     const cause = err instanceof Error ? err.cause : undefined;
-    const code = isRecord(cause) && typeof cause.code === "string" ? cause.code : undefined;
+    const code =
+      isRecord(cause) && typeof cause.code === "string" && /^[A-Z0-9_]+$/.test(cause.code) ? cause.code : undefined;
     const detail = err instanceof Error ? err.message : "Unknown error";
     const blocked = detail.startsWith("Refused to fetch");
     const rawFlagName = blocked && err instanceof Error ? (err as { flagName?: unknown }).flagName : undefined;
     const blockedFlag = typeof rawFlagName === "string" ? rawFlagName : undefined;
+    // Only the phone app cannot start programs: there the Engine runs on the phone, so no server is named. The app's
+    // code is the nearest of Node's and its message says more, such as which permission to allow, so a phone shows both.
+    const onPhone = !getHostCapabilities().childProcesses;
+    const said = onPhone
+      ? errorMessageWithReason(err).replace(/\.$/u, "")
+      : code
+        ? detail
+        : errorMessageWithReason(err);
+    const advice = onPhone
+      ? "The connection is made from this device; check that the provider is reachable from it."
+      : "The connection is made from the Marinara server; check that the provider is reachable there.";
     return discoveryFailure(502, {
-      error: `Failed to fetch models: ${detail}${code && /^[A-Z0-9_]+$/.test(code) ? ` (${code})` : ""}. The connection is made from the Marinara server; check that the provider is reachable there.`,
+      error: `Failed to fetch models: ${said}${code ? ` (${code})` : ""}. ${advice}`,
       // Nothing answered: the live check reads this instead of guessing from the text.
       // A policy refusal ("Refused to fetch ...") never left the server, so it is not "no answer".
       ...(blocked ? { blocked: true, ...(blockedFlag ? { blockedFlag } : {}) } : { unreachable: true }),

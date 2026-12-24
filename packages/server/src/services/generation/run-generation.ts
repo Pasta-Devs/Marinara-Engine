@@ -158,8 +158,9 @@ import { saveHiddenCommandAnchor } from "../../routes/generate/hidden-command-an
 import { saveRoomGameReply } from "../multiplayer/pending-game-reply.js";
 import { saveGeneratedReply } from "../../routes/generate/save-generated-reply.js";
 import { buildGenerationInfoExtra } from "../../routes/generate/saved-message-extra.js";
-import { addsVisibleText, errorMessageWithCause, runToolRounds } from "../../routes/generate/tool-rounds.js";
+import { addsVisibleText, runToolRounds } from "../../routes/generate/tool-rounds.js";
 import type { input as SchemaInput } from "zod";
+import { errorMessageWithCause } from "../../utils/error-reason.js";
 import { readChatMetadataSecret } from "../../utils/stored-secrets.js";
 import { translateGeneratedMessage } from "../translation.service.js";
 import { outsidePersonAction } from "../llm/providers/claude-subscription/installed-cli.js";
