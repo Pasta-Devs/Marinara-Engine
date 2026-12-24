@@ -1169,8 +1169,9 @@ export async function spawnWorkspaceSandboxedProcess(
  * #5892: signal the sandboxed process GROUP (the spawn is detached, so the child leads its own group), taking
  * backgrounded grandchildren with it: Seatbelt has no equivalent of bubblewrap's PID namespace, which ends them on
  * Linux. When the server itself is killed or crashes, nothing here runs. endWithServer then ends the same group on
- * macOS (#11484), and --die-with-parent ends the command on Linux. What is left is a process on macOS that leaves the
- * group with setsid(): neither this nor endWithServer reaches it.
+ * macOS (#11484), and --die-with-parent ends the command on Linux. Two gaps are left, both on macOS. A process that
+ * leaves the group with setsid() is reached by neither. And one signal to a group misses a process that is being forked
+ * at that moment: endWithServer repeats its kill for that, this does not.
  */
 export function killSandboxedProcessTree(child: Pick<ChildProcess, "pid" | "kill">, signal: NodeJS.Signals): void {
   if (typeof child.pid === "number" && process.platform !== "win32") {
