@@ -219,6 +219,11 @@ final class IPhoneTests: QCTestCase {
             }
             icon.press(forDuration: 1.5)
             let action = springboard.buttons["Change server"]
+            if !action.waitForExistence(timeout: 10) {
+                // A slow Home Screen takes the hold for "edit the Home Screen". Home ends that.
+                XCUIDevice.shared.press(.home)
+                icon.press(forDuration: 1)
+            }
             XCTAssertTrue(action.waitForExistence(timeout: 10), "the quick action")
             shot("09-quick-action")
             action.tap()

@@ -2104,6 +2104,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
           }}
           data-topbar-pull-control={compactAppHeader ? "" : undefined}
           data-component="HomeBrowserHub.MobileBookmarksTrigger"
+          data-tour="home-bookmarks"
         >
           <Bookmark size="1rem" aria-hidden="true" />
         </button>

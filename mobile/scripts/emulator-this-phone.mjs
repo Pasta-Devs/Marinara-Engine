@@ -317,6 +317,17 @@ const click = (what, name) =>
   );
 /** Makes a chat in the Engine that shows, opens it, and opens Settings > Advanced over it. Answers the chat's id. */
 async function openAdvanced(/** @type {string} */ origin) {
+  // The tutorial of a first visit closes whatever chat is open.
+  await waitFor(
+    "the end of the tutorial",
+    () =>
+      shown().run(`(() => {
+        [...document.querySelectorAll("button")].find((one) => one.innerText.trim() === "Skip Tutorial")?.click();
+        return JSON.parse(localStorage.getItem("marinara-engine-ui"))?.state.hasCompletedOnboarding === true;
+      })()`),
+    60_000,
+    250,
+  );
   const id = await shown().run(`fetch("/api/chats", {
     method: "POST",
     headers: { "content-type": "application/json", "x-marinara-csrf": "1" },

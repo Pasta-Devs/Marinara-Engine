@@ -1,8 +1,6 @@
 // Bytes handed to route code, and the small event emitter the raw request and response use.
 import { unsupported } from "./errors.js";
 
-type HostBuffer = { from(buffer: ArrayBufferLike, offset: number, length: number): Uint8Array };
-
 /** Bytes on a host without Buffer: a Uint8Array's toString() would quietly give "104,105" where a route expects text. */
 class PageBytes extends Uint8Array {
   override toString(): string {
@@ -14,12 +12,14 @@ class PageBytes extends Uint8Array {
  * Bytes as route code expects them where Fastify hands it a Buffer (an upload's toBuffer(), a parseAs "buffer" body,
  * an onSend payload, inject's rawPayload): a Buffer over the same memory when the host has one.
  * ponytail: the route modules call Buffer methods on these (toString("utf8") and others). Without Buffer, toString()
- * refuses and the other Buffer methods are missing, so those routes fail loudly in a page. Upgrade path: the slice
- * that runs the routes in a page provides a Buffer or changes those callers; this helper is the one place to change.
+ * refuses and the other Buffer methods are missing, so those routes fail loudly. Every host has one today: a computer's
+ * is Node's, and the phone build puts its own in place of the bare name (scripts/web-core-switch.mjs), which is why
+ * this must not read it off globalThis, where a web view has none.
  */
 export function hostBytes(bytes: Uint8Array): Uint8Array {
-  const buffer = (globalThis as { Buffer?: HostBuffer }).Buffer;
-  if (buffer) return buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (typeof Buffer !== "undefined") {
+    return Buffer.from(bytes.buffer as ArrayBuffer, bytes.byteOffset, bytes.byteLength);
+  }
   return new PageBytes(bytes.buffer as ArrayBuffer, bytes.byteOffset, bytes.byteLength);
 }
 

@@ -323,6 +323,25 @@ class QCTestCase: XCTestCase {
         XCTAssertTrue(agent.hasSuffix(" MarinaraEngineApp"), agent)
     }
 
+    // MARK: The Engine on this phone
+
+    /// Something of the page by its whole label, of whatever kind: a button that is on or off is a switch to iOS, and one
+    /// that opens a menu is no button.
+    func named(_ label: String) -> XCUIElement {
+        app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    /// The first start shows the client's tutorial over Home.
+    func skipTutorial() {
+        let skip = app.webViews.buttons["Skip Tutorial"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 30), "the tutorial of a first start")
+        skip.tap()
+    }
+
+    func waitForPhoneHome() throws {
+        try waitFor("the Home of this phone's Engine", timeout: 180) { try engineHomeLoaded("marinara-ui://app") }
+    }
+
     func relaunch() {
         app.terminate()
         app.launch()

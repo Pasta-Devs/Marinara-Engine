@@ -909,6 +909,13 @@ export function AppShell({
   const botBrowserOpen = useUIStore((s) => s.botBrowserOpen);
   const gameAssetsBrowserOpen = useUIStore((s) => s.gameAssetsBrowserOpen);
   const hasCompletedOnboarding = useUIStore((s) => s.hasCompletedOnboarding);
+  // The first-run tour opens over Home (OnboardingTutorial). On a phone or tablet Chats is a sheet over Home and open by
+  // default, so it closes here before the first paint, while the tour's code still loads, and never shows behind it.
+  useLayoutEffect(() => {
+    if (hasCompletedOnboarding || !isMobileShellViewport()) return;
+    setSidebarOpen(false);
+    closeRightPanel();
+  }, [closeRightPanel, hasCompletedOnboarding, setSidebarOpen]);
   const activeChatId = useChatStore((s) => s.activeChatId);
   // Home remembers its tab for Back from an editor; opening a chat starts it over on the first tab, as leaving Home did.
   useEffect(() => {

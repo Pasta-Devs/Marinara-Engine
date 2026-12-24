@@ -293,6 +293,7 @@ try {
     zipReader: "lib/zip-reader.ts",
     zipWriter: "lib/zip-writer.ts",
     png: "utils/png-chunks.ts",
+    routerBytes: "host-router/bytes.ts",
     security: "utils/security.ts",
     regexVm: "platform/regex-vm.ts",
     regexTimeout: "services/lorebook/regex-timeout.ts",
@@ -475,6 +476,17 @@ try {
         const png = phone.png.createMinimalPng() as Buffer;
         const withCard = Buffer.concat([png.subarray(0, png.length - 12), chunk, png.subarray(png.length - 12)]);
         assert.deepEqual(phone.png.extractCharaFromPng(withCard), card);
+
+        // An upload's bytes come from the router. A web view has no Buffer of its own, so they must be the bundle's.
+        const { Buffer: nodes } = globalThis;
+        try {
+          Reflect.deleteProperty(globalThis, "Buffer");
+          const upload = phone.routerBytes.hostBytes(new Uint8Array(withCard)) as Buffer;
+          assert.equal(upload.toString("latin1", 1, 4), "PNG");
+          assert.deepEqual(phone.png.extractCharaFromPng(upload), card);
+        } finally {
+          globalThis.Buffer = nodes;
+        }
       },
     },
     {

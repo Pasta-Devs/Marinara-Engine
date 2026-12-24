@@ -1,12 +1,25 @@
 // Opens the browser's file picker for callers that have no input of their own. With the picking in one place, a
 // native shell that picks files its own way has one function to replace.
 
+import { isIosDevice } from "./file-download";
+
 interface PickFilesOptions {
   accept?: string;
   multiple?: boolean;
   /** Let the picker choose a whole folder (Chromium only). */
   webkitdirectory?: boolean;
   onSelect: (files: FileList) => void;
+}
+
+/** Extensions of the client's that iOS has no type for (UTType(filenameExtension:) makes one up). */
+const NO_IOS_TYPE = /\.(?:marinara|charx|jsonl|pmx|vmd|vrma?|vroid|mavatar|save)\b/;
+
+/**
+ * A file input's `accept` for this browser. Beside a type that iOS knows, its file picker greys out the files of an
+ * extension it has no type for, so such a list takes any file there.
+ */
+export function fileInputAccept(accept: string): string {
+  return isIosDevice() && NO_IOS_TYPE.test(accept) ? `${accept},application/octet-stream` : accept;
 }
 
 /** Opens a hidden native file input and hands the picked files to `onSelect`. A canceled pick calls nothing. */
@@ -22,7 +35,7 @@ export function pickFiles({ accept, multiple, webkitdirectory, onSelect }: PickF
   input.style.left = "10px";
   input.style.opacity = "0";
   input.style.pointerEvents = "none";
-  if (accept) input.accept = accept;
+  if (accept) input.accept = fileInputAccept(accept);
   if (multiple) input.multiple = true;
   if (webkitdirectory) input.setAttribute("webkitdirectory", "");
 

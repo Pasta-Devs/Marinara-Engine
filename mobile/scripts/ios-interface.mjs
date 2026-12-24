@@ -752,10 +752,11 @@ const reached = async () => (await driver("/state")).reached;
 const savedFile = (seen, name) =>
   waitFor(
     `a file like ${name} to reach the save dialog`,
-    async () => (await reached()).slice(seen).find((file) => name.test(file.name)),
+    // A path of Apple's writes "ü" as two characters.
+    async () => (await reached()).slice(seen).find((file) => name.test(file.name.normalize())),
     180_000,
   );
-await part("saves", "a backup (the link that works once), a picture's link and a page's own file, saved", async () => {
+await part("saves", "a backup (the link that works once), a link, an export and a page's own file, saved", async () => {
   const seen = (await reached()).length;
   const place = await page.run("(window.qcStays = true, location.href)");
   await clickThrough(page, "More", "Settings", "Data", "Backup & Restore", "Download Backup");
@@ -783,6 +784,18 @@ await part("saves", "a backup (the link that works once), a picture's link and a
   assert.equal(linked.sha256, track20.sha256, "a link's file is saved as it is");
   const held = (await driver("/interface/stats")).relayPeakHeldBytes;
   soft(held <= 2 * MIB, `at most about 1 MiB of a file is held on its way: ${held}`);
+  // An export, which the client asks for with the name to save it under: the app takes the body, and the page none.
+  await driver("/interface/stats");
+  const taken = await page.run(`(async () => {
+    const headers = { "X-Marinara-Save": encodeURIComponent("Ada: ü.mp3") };
+    const answer = await fetch(${js(track20.address)}, { headers });
+    return [answer.status, answer.headers.get("X-Marinara-Save"), (await answer.arrayBuffer()).byteLength];
+  })()`);
+  assert.deepEqual(taken, [200, "1", 0], "the page hears that the app saves the export, and gets no body");
+  const exported = await savedFile(seen, /^Ada_ ü\.mp3$/);
+  assert.equal(exported.sha256, track20.sha256, "an export is saved as it is");
+  const exportHeld = (await driver("/interface/stats")).relayPeakHeldBytes;
+  soft(exportHeld <= 2 * MIB, `at most about 1 MiB of an export is held on its way: ${exportHeld}`);
   // What lib/file-download.ts does for a file the client made.
   await page.run(`(() => {
     const link = document.createElement("a");
@@ -800,6 +813,7 @@ await part("saves", "a backup (the link that works once), a picture's link and a
   report.saves = {
     backup: { bytes: backup.size, entries, savedAfterMs },
     link: { bytes: linked.size, held },
+    export: { bytes: exported.size, held: exportHeld },
     page: made.size,
   };
   note(js(report.saves));
@@ -1454,8 +1468,8 @@ if (device) {
     await reopen();
     const microphone = await page.run(`(() => {
       // The client plays its sounds in the "ambient" session, in which WebKit gives no page a microphone (InvalidStateError)
-      // and does not ask the app.
-      navigator.audioSession.type = "play-and-record";
+      // and does not ask the app, and takes this one while it records (lib/audio-session.ts).
+      navigator.audioSession.type = "auto";
       return Promise.race([
         navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => (stream.getTracks().forEach((one) => one.stop()), "allowed"), (error) => error.name + ": " + error.message),
         new Promise((resolve) => setTimeout(resolve, 15000, "no answer")),

@@ -13,12 +13,6 @@ final class ThisPhoneTests: QCTestCase {
     private let change = "marinara-engine-app:change"
     private let drafts = (phone: "To the lighthouse", other: "And back again")
 
-    /// Something of the page by its whole label, of whatever kind: a button that is on or off is a switch to iOS, and one
-    /// that opens a menu is no button.
-    private func named(_ label: String) -> XCUIElement {
-        app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
-    }
-
     func testTheChoice() throws {
         let engine = try setting("ENGINE_LOCAL")
         app.launch()
@@ -213,13 +207,6 @@ final class ThisPhoneTests: QCTestCase {
         shot("this-phone-\(name)")
     }
 
-    /// The first start shows the client's tutorial over Home.
-    private func skipTutorial() {
-        let skip = app.webViews.buttons["Skip Tutorial"]
-        XCTAssertTrue(skip.waitForExistence(timeout: 30), "the tutorial of a first start")
-        skip.tap()
-    }
-
     /// Makes a folder for characters, as something small that the phone's Engine keeps.
     private func makeFolder() throws {
         let newFolder = app.webViews.buttons["New Folder"].firstMatch
@@ -261,6 +248,13 @@ final class ThisPhoneTests: QCTestCase {
 
     /// Makes a chat, which the page opens at its next load, and answers its id.
     private func makeChat() throws -> String {
+        // The tutorial of a first visit closes whatever chat is open.
+        try waitFor("the end of the tutorial", timeout: 60) {
+            try js(
+                "[...document.querySelectorAll('button')].find((one) => one.innerText.trim() === 'Skip Tutorial')?.click(); "
+                    + "return JSON.parse(localStorage.getItem('marinara-engine-ui'))?.state.hasCompletedOnboarding === true"
+            ) as? Bool == true
+        }
         let id = try js(
             "const answer = await fetch('/api/chats', { method: 'POST', "
                 + "headers: { 'content-type': 'application/json', 'x-marinara-csrf': '1' }, "
@@ -342,10 +336,6 @@ final class ThisPhoneTests: QCTestCase {
     }
 
     // MARK: Through the driver
-
-    private func waitForPhoneHome() throws {
-        try waitFor("the Home of this phone's Engine", timeout: 180) { try engineHomeLoaded("marinara-ui://app") }
-    }
 
     private func process(_ name: String) throws -> Int {
         (try state()["processes"] as? [String: Int])?[name] ?? 0

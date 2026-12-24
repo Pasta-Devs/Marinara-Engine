@@ -120,7 +120,19 @@ enum DebugDriver {
             "rememberedPasswords": URLCredentialStorage.shared.allCredentials.count,
             "lines": Trace.lines,
             "reached": SavedFiles.reached,
+            "temporary": temporaryFiles,
         ]
+    }
+
+    /// The files in the app's temporary folder, with their sizes: what a save, a share or a pick left there.
+    private static var temporaryFiles: [String: Int] {
+        let folder = FileManager.default.temporaryDirectory
+        var files: [String: Int] = [:]
+        for path in FileManager.default.subpaths(atPath: folder.path) ?? [] {
+            let about = try? FileManager.default.attributesOfItem(atPath: folder.appendingPathComponent(path).path)
+            if about?[.type] as? FileAttributeType == .typeRegular { files[path] = about?[.size] as? Int ?? 0 }
+        }
+        return files
     }
 
     /// When iOS started the app's process, in ms since 1970.

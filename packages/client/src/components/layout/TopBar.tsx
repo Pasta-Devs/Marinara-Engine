@@ -516,6 +516,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
       onPointerCancel={clearHomeLongPress}
       onPointerLeave={clearHomeLongPress}
       aria-pressed={isHomeActive}
+      data-tour="topbar-home"
       data-topbar-pull-control={compactAppHeader ? "" : undefined}
       data-topbar-hover-key="home"
       className={cn(
@@ -939,6 +940,7 @@ function TopbarMoreMenu({
         ref={triggerRef}
         type="button"
         data-topbar-more=""
+        data-tour="topbar-more"
         onClick={() => (open ? setOpen(false) : openMenu(null))}
         onKeyDown={handleTriggerKeyDown}
         aria-haspopup="menu"
