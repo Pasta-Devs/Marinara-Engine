@@ -10,7 +10,6 @@
 // the usage flags, the local-endpoint flag and the review flag. `baseUrl` is mirrored ONLY to rows whose
 // `provider` equals the account's `provider`: an image/video/audio row keeps its own endpoint, because its
 // path and meaning differ from the chat endpoint (e.g. NanoGPT chat `/api/v1` vs video `/api`).
-import { createHash } from "node:crypto";
 import { eq, and, ne } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { apiConnections, connectionAccounts } from "../../db/schema/index.js";
@@ -200,22 +199,19 @@ function hostOf(url: string): string {
   }
 }
 
-function keyDigest(key: string): string {
-  return key ? createHash("sha256").update(key).digest("hex") : "";
-}
-
 type GroupableRow = IdentityRow & { apiKeyEncrypted: string; profileImportReviewRequired: string };
 
 /**
  * Rows with the same vendor, origin and key share an account, across chat and media rows. Rows without a
  * key (local servers, ComfyUI) group by their full endpoint instead, so two local servers stay apart.
- * A row under import review never joins a trusted account.
+ * A row under import review never joins a trusted account. The result holds the key: it is only for comparing in
+ * memory, never for a log or the store.
  */
 function groupKeyOf(row: GroupableRow, plainKey: string, importedAccountId = ""): string {
   return [
     credentialVendor(row),
     credentialOrigin(row),
-    keyDigest(plainKey),
+    plainKey,
     plainKey ? "" : credentialEndpoint(row).toLowerCase(),
     // Imported keys are blanked, so two keys on one endpoint look the same: their exported account keeps
     // them apart.
