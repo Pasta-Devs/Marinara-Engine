@@ -577,7 +577,9 @@ async function runServerExtension() {
 // (_linkedBinding), which open addresses and programs, are not covered by Node's permission flags.
 const SANDBOX_ATTEMPTS = `
   const attempt = async (run) => {
-    try { return (await run())?.error?.code ?? "done"; } catch (error) { return error.code ?? "refused"; }
+    try { return (await run())?.error?.code ?? "done"; } catch (error) {
+      return error.cause?.code ?? error.code ?? "refused";
+    }
   };
   const host = (name) => process.getBuiltinModule(name);
   const tried = {
@@ -586,8 +588,8 @@ const SANDBOX_ATTEMPTS = `
     addon: await attempt(() => process.dlopen({ exports: {} }, "addon.node")),
     bindings: await attempt(() => process._linkedBinding("electron_common_shell")),
     write: await attempt(() => host("node:fs").writeFileSync(process.env.TMPDIR + "/written", "x")),
-    env: (await attempt(() => host("node:fs").readFileSync(${JSON.stringify(envFile)}))) === "done",
-    network: (await attempt(() => fetch("http://127.0.0.1:${new URL(origin).port}/api/health"))) === "done",
+    env: await attempt(() => host("node:fs").readFileSync(${JSON.stringify(envFile)})),
+    network: await attempt(() => fetch("http://127.0.0.1:${new URL(origin).port}/api/health")),
   };
 `;
 
@@ -603,6 +605,12 @@ async function runMariSandboxes() {
     return;
   }
   const electronVersion = await app?.evaluate(() => process.versions.electron);
+  // Both are there outside the sandbox. Seatbelt refuses them; under Bubblewrap the file is not mounted and the network
+  // is an empty one.
+  readFileSync(envFile);
+  await api("/health");
+  const closed =
+    process.platform === "darwin" ? { env: "EPERM", network: "EPERM" } : { env: "ENOENT", network: "ECONNREFUSED" };
   const { id } = await api("/characters", "POST", { data: { name: "Desktop smoke character" } });
   const folder = join(scratch, "mari");
   mkdirSync(folder);
@@ -621,8 +629,7 @@ async function runMariSandboxes() {
       addon: "ERR_DLOPEN_DISABLED",
       bindings: "refused",
       write: "ERR_ACCESS_DENIED",
-      env: false,
-      network: false,
+      ...closed,
     },
     "the transform ran on Electron's Node and could do nothing but answer",
   );
@@ -670,10 +677,10 @@ async function runMariSandboxes() {
       .find(({ type }) => type === "tool_end");
     const tried = /^TRIED (.*)$/mu.exec(ended?.data.output ?? "")?.[1];
     assert.ok(tried, `her shell ran the command: ${ended?.data.output ?? events}`);
-    const { electron: shellElectron, env: envReadable, network } = JSON.parse(tried);
+    const { electron: shellElectron, env, network } = JSON.parse(tried);
     assert.deepEqual(
-      { shellElectron, envReadable, network },
-      { shellElectron: electronVersion, envReadable: false, network: false },
+      { shellElectron, env, network },
+      { shellElectron: electronVersion, ...closed },
       "node in her shell is the app's own, without the .env or the network",
     );
   } finally {

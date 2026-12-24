@@ -297,7 +297,11 @@ try {
         const inShell = await onElectron(shell, program);
         assert.equal(inShell.node, "ELECTRON_RUN_AS_NODE=1 2 -p a b\n", "her node is the app's program run as Node");
         const folder = inShell.env.PATH!.split(delimiter).at(-1);
-        assert.equal(inShell.env.PATH, [process.env.PATH, folder].join(delimiter), "a Node on PATH stays the first");
+        assert.equal(
+          inShell.env.PATH,
+          [process.env.PATH, folder].filter(Boolean).join(delimiter),
+          "a Node on PATH stays the first",
+        );
         const { PATH: _path, ...rest } = withoutTemp(inShell);
         const { PATH: _plainPath, ...plainRest } = plain;
         assert.deepEqual(rest, { ...plainRest, ELECTRON_RUN_AS_NODE: "1" });
