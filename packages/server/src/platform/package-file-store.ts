@@ -315,7 +315,7 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
 
     // Keep the imported record until the merge finishes. A retry must never clear a restored destination.
     if (!restored) await writeAdoptions({ ...remaining, [folder]: { state: "copying", into } });
-    const added: string[] = [];
+    const added: { path: string; hash: string }[] = [];
     try {
       const skipped: string[] = [];
       const sources = await walkFiles(join(dataDir, ...sourceSegments), "", skipped);
@@ -348,7 +348,7 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
             throw new Error(`The copy of ${folder}/${source.path} does not match the original`);
           }
           if (restored) await publishFile(staged, target);
-          added.push(target);
+          added.push({ path: target, hash });
         } finally {
           if (restored) await rm(staged, { force: true });
         }
@@ -358,7 +358,14 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
       return { status: "copied", files: added.length, bytes, skipped };
     } catch (error) {
       if (restored) {
-        for (const path of added) await rm(path, { force: true }).catch(() => undefined);
+        // The package may have written one of these files since: remove only what still holds the bytes this merge copied.
+        // ponytail: a write between the check and the removal is still lost. api.files.write would have to take the
+        // migration lock to prevent that.
+        for (const { path, hash } of added) {
+          await readFileBytes(path)
+            .then((data) => (sha256Hex(data) === hash ? rm(path, { force: true }) : undefined))
+            .catch(() => undefined);
+        }
         throw error;
       }
       // Leave everything as it was: no copy, no record, and the old folder untouched. Should this cleanup fail, the
