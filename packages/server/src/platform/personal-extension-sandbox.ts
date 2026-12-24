@@ -227,9 +227,9 @@ export async function spawnSandboxedPersonalExtension(): Promise<SandboxedPerson
     throw error;
   }
   closeSync(errorFd);
-  if (status.backend === "macos-seatbelt") endWithServer(child);
 
   let cleaned = false;
+  if (status.backend === "macos-seatbelt") endWithServer(child);
   return {
     backend: status.backend,
     child,
