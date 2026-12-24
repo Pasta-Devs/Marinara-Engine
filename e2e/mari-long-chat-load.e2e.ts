@@ -383,7 +383,7 @@ test("a change that waits on you is brought into view in a chat you switched to"
   request,
 }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "The status handling is the same on mobile.");
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   // #10139: an idle status poll keeps the status object it has. The first poll after a chat switch must still give
   // the review list a new identity, or the switched-to chat's first waiting review is read as one it already had.
   const chats: string[] = [];
@@ -406,9 +406,19 @@ test("a change that waits on you is brought into view in a chat you switched to"
     }
     const otherId = chats[0];
     let pendingApprovals: unknown[] = [];
+    let topBarApprovals: unknown[] | null = null;
+    let latestRun: unknown = null;
+    let topBarAnswers = Promise.resolve();
     await page.route("**/api/professor-mari/workspace/status*", async (route) => {
       const response = await route.fetch();
-      await route.fulfill({ response, json: { ...(await response.json()), pendingApprovals } });
+      // The top bar reads her status without a chat: whether she works, and what Search says waits on you.
+      const topBar = !new URL(route.request().url()).search;
+      if (topBar) await topBarAnswers;
+      const approvals = topBar ? (topBarApprovals ?? pendingApprovals) : pendingApprovals;
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), pendingApprovals: approvals, latestRun },
+      });
     });
 
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -449,6 +459,51 @@ test("a change that waits on you is brought into view in a chat you switched to"
     const omnibar = page.locator('[data-component="GlobalOmnibar"]');
     await omnibar.getByText("Professor Mari is waiting for your review.").click();
     await expect.poll(focusInCard).toBe(true);
+
+    // Only the card asked for takes it. While she works her cards are hidden, so the one opened from Changes is not
+    // there yet, and a newer one comes up with it when she is done.
+    latestRun = { id: "e2e-run", chatId: otherId, startedAt: Date.now(), finishedAt: null, outcome: "running" };
+    await expect(card).toBeHidden({ timeout: 20_000 });
+    let endRun = () => {};
+    topBarAnswers = new Promise((resolve) => (endRun = resolve));
+    await page.waitForRequest((sent) => sent.url().endsWith("/api/professor-mari/workspace/status"));
+    latestRun = null;
+    pendingApprovals = [...pendingApprovals, waitingInstall("e2e-newer-review")];
+    await omnibar.getByRole("tab", { name: /^Changes/ }).click();
+    await mariPane.getByRole("button", { name: "Answer in chat" }).last().click();
+    const composer = mariPane.locator(".mari-workspace-composer textarea").first();
+    await composer.click();
+    endRun();
+    await expect(page.locator("#mari-workspace-review-e2e-newer-review")).toBeInViewport();
+    await page.keyboard.type("still typing");
+    await expect(composer).toHaveValue("still typing");
+    await composer.fill("");
+
+    // Opened from Search before her window has the card: the first to come is the one asked for, unless you type first.
+    for (const typed of ["", "a question"]) {
+      const lateId = typed ? "e2e-late-typing" : "e2e-late";
+      const late = [waitingInstall(lateId)];
+      pendingApprovals = [];
+      topBarApprovals = late;
+      await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+      await expect(mariPane.locator('[id^="mari-workspace-review-"]')).toHaveCount(0);
+      await page.keyboard.press("Control+k");
+      const waitingRow = omnibar.getByText("Professor Mari is waiting for your review.");
+      await expect(waitingRow).toBeVisible();
+      if (!typed) pendingApprovals = late;
+      await waitingRow.click();
+      if (typed) await composer.fill(typed);
+      pendingApprovals = late;
+      const lateCard = page.locator(`#mari-workspace-review-${lateId}`);
+      await expect(async () => {
+        await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+        await expect(lateCard).toBeInViewport({ timeout: 1_000 });
+      }).toPass({ timeout: 10_000 });
+      if (typed) {
+        await page.keyboard.type(" goes on");
+        await expect(composer).toHaveValue(`${typed} goes on`);
+      } else await expect(lateCard.getByRole("button").first()).toBeFocused();
+    }
   } finally {
     await Promise.all(
       chats.map((id) => request.delete(`/api/chats/internal/professor-mari/chats/${id}`).catch(() => undefined)),

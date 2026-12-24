@@ -3187,21 +3187,30 @@ export function HomeProfessorMariChat({
   });
 
   const [requestedReviewId, setRequestedReviewId] = useState<string | null>(null);
-  // When someone last opened a waiting change themselves, until its card is reached. That card takes the focus; one
-  // that arrived by itself leaves it in a field (#11482).
-  const reviewOpenedAtRef = useRef(0);
+  // The waiting change someone last opened themselves, until its card is reached. That card takes the focus; one that
+  // arrived by itself leaves it in a field (#11482). No id: opened from Search before its card was listed here, so the
+  // first to come is the one they asked for.
+  const reviewOpenedRef = useRef<{ id: string | null; at: number } | null>(null);
+  // Not once they type: a card that comes up after that would take the focus out of their text.
+  useEffect(() => {
+    const forget = () => {
+      reviewOpenedRef.current = null;
+    };
+    document.addEventListener("input", forget, true);
+    return () => document.removeEventListener("input", forget, true);
+  }, []);
   // A specific target (the per-approval omnibar row) wins; otherwise fall back to the
   // first visible review, as every other door into this pane already did.
   const openPendingApprovals = useCallback(
     (reviewId?: string | null) => {
       // Without a review named, the newest one that waits on you (never the oldest open Undo, far up the chat).
-      setRequestedReviewId(
+      const id =
         reviewId ??
-          newestReview(visiblePendingChangeReviews.filter(isMariReviewWaiting))?.id ??
-          newestReview(visiblePendingChangeReviews)?.id ??
-          null,
-      );
-      reviewOpenedAtRef.current = Date.now();
+        newestReview(visiblePendingChangeReviews.filter(isMariReviewWaiting))?.id ??
+        newestReview(visiblePendingChangeReviews)?.id ??
+        null;
+      setRequestedReviewId(id);
+      reviewOpenedRef.current = { id, at: Date.now() };
       setWorkspaceDestination("chat");
       void refreshWorkspaceStatus();
     },
@@ -3800,8 +3809,10 @@ export function HomeProfessorMariChat({
       setRequestedReviewId(null);
       // #11482: a card that arrived by itself leaves the focus in the field someone types in, wherever that is. Its
       // first button is the one that says no, so a Space or Enter meant for the text answered it unread.
-      const openedByHand = Date.now() - reviewOpenedAtRef.current < REVIEW_JUMP_MS;
-      reviewOpenedAtRef.current = 0;
+      const opened = reviewOpenedRef.current;
+      reviewOpenedRef.current = null;
+      const openedByHand =
+        opened !== null && Date.now() - opened.at < REVIEW_JUMP_MS && (opened.id ?? targetId) === targetId;
       const field = openedByHand ? null : deepActiveElement();
       const typing = isTypingTarget(field);
       // Scroll the transcript only. scrollIntoView also scrolls clipped (overflow: hidden) wrappers
