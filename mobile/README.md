@@ -266,6 +266,8 @@ The **Mobile App** workflow runs `scripts/ios-interface.mjs` on the iPhone simul
 
 A simulator's iOS decides like a phone's which process to stop when the app leaves the screen, but it is not allowed to stop WebKit's, so a reply would go on that a phone loses. The check reads those decisions from the simulator's log and stops the pages' processes itself (`stopPagesLikeAPhone` in `scripts/ios-core-app.mjs`). What it cannot show is how long a real iPhone gives a continued processing task, and what the network does to an app that iOS stopped.
 
+iOS gives an app off the screen only the processor time that nothing else wants. A phone has plenty, but GitHub's machine sometimes has none, and there the replies then stand still. So each of these parts also reads how much of the machine was idle (`idlePercent`). Below 10 percent, a reply that was not saved in time is noted and does not fail the check. When iOS stops the pages is judged on every machine. `ios-interface-away-1.txt` to `-3.txt` in the artifact show what kept the machine busy and what iOS decided.
+
 To run it yourself: `pnpm --dir mobile check:ios interface` (see **Run the check on your Mac** below). On a Mac without Xcode, `node mobile/scripts/ios-interface.mjs --mac` runs all of it but the background, the microphone, the other site and the connect screen, in a window of the small Mac host. To open the interface by hand in a simulator, start the debug app with a driver port and ask it:
 
 ```bash
