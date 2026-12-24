@@ -25,7 +25,8 @@
 //   force-stop: the change is there after the next start; the renderer ended: the core answers again;
 // - the sockets ended while changes are made and a reply streams: what was in flight fails but a flush, which is asked
 //   again, every change that was answered is there once, and the core goes on over the web view's listeners without a
-//   new start;
+//   new start; the app stops the core with a change unsaved, and the sockets end while the core's answer to that last
+//   flush is held back: the change is there after the next start;
 // - 20 starts in a row, each ending the core before it, in one process of the app;
 // - a second start; base64 text in place of ArrayBuffers: the same bodies and the streamed reply;
 // - the checks' page (check.html): a hello with another version refused with both named; the injected object takes a
@@ -178,6 +179,32 @@ async function onRoad(when, road = ROAD) {
 }
 
 // DevTools
+
+/**
+ * Keeps the core's answers to a flush from its sockets until its page goes, so that every flush the app asks over them
+ * is still open when they end. Answers a function that says how many it has kept back.
+ */
+async function holdFlushes() {
+  let worker = "";
+  core.on((message) => {
+    if (message.method === "Target.attachedToTarget" && message.params.targetInfo.type === "worker")
+      worker = message.params.sessionId;
+  });
+  await core.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
+  await waitFor("the core's worker", () => worker);
+  /** @param {string} expression */
+  const run = async (expression) =>
+    (await core.send("Runtime.evaluate", { expression, returnByValue: true }, 30_000, worker)).result.value;
+  await run(`(() => {
+    const { send } = WebSocket.prototype;
+    self.qcHeld = 0;
+    WebSocket.prototype.send = function (message) {
+      if (typeof message === "string" && message.startsWith('{"t":"flushed"')) self.qcHeld += 1;
+      else send.call(this, message);
+    };
+  })()`);
+  return () => run("self.qcHeld");
+}
 
 /** The objects of the core's channels that a page has. */
 const OBJECTS = `["marinaraCoreRelay", "marinaraDeviceFiles", "marinaraHostHttp"].filter((name) => name in window)`;
@@ -958,6 +985,10 @@ if (SOCKETS) {
   const stops = [];
   for (let round = 0; round < 3; round += 1) {
     const marker = `QC stopped ${round} ${Date.now()}`;
+    const held = await holdFlushes();
+    // One flush to see that its answer is held. The app has it open, with its own last one, when the sockets end.
+    void driver({ cmd: "flush" }).catch(() => undefined);
+    await waitFor("the answer to a flush held back", async () => (await held()) > 0, 15_000, 20);
     core.close();
     // Before the request, so that the app's whole wait for the flush counts.
     const askedAt = Date.now();

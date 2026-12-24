@@ -349,9 +349,10 @@ final class CoreRelay implements CoreLink.Receiver {
     void close(String why) {
         synchronized (this) {
             if (closed) return;
-            closed = true;
             state = "closed";
             reason = why;
+            // Last: put() reads the reason, without this lock, once it sees that the relay is closed.
+            closed = true;
         }
         if (listener != null) listener.onState("closed", why);
         own.execute(() -> {
