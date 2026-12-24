@@ -748,7 +748,8 @@ Nie sprawdza funkcji odczytanej z tego, co zwraca `require()`, ani nazwy, któr�
 - `fetch` łączy się z własnym API Engine tak jak na komputerze, pod adresem `http://127.0.0.1` lub `http://localhost` z portem z `process.env.PORT` albo 7860, gdy nie jest ustawiony. Aplikacja sama odpowiada na żądanie i sprawdza je tak jak komputer, więc wysyłaj te same nagłówki. Nie bierz portu z żądania, które otrzymują twoje trasy: na telefonie to nie jest port, na którym odpowiada Engine.
 - Engine odpowiada pod własnym adresem dopiero po uruchomieniu. Żądanie wysłane w `activate` podczas uruchamiania Engine kończy się tam błędem, tak jak na komputerze.
 - Z każdym innym adresem `fetch` łączy się przez aplikację.
-- `api.files.adoptLegacyFolder` kończy się tam błędem, gdy jest stary folder do skopiowania.
+- Poczekaj na `context.app.db._fileStore.registerTables(tables)` przez `await`. Na telefonie wywołanie zwraca obietnicę (promise) i najpierw czyta pliki tabel, więc zapytanie do jednej z tych tabel kończy się błędem, dopóki obietnica się nie spełni. Na komputerze rejestruje je, zanim się zakończy.
+- `api.files.adoptLegacyFolder` kopiuje stary folder, który przyszedł z profilem lub kopią zapasową z komputera. Każda kopia ma czas swojego utworzenia, a nie datę oryginału, bo pamięć telefonu sama ustawia czas plików.
 
 <a id="compatibility-migration"></a>
 

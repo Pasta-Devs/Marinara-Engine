@@ -720,7 +720,8 @@ const { text } = await buildPackagePhoneServer({ entry: "src/server.ts" });
 - `fetch` 和在电脑上一样能访问 Engine 自己的 API，地址是 `http://127.0.0.1` 或 `http://localhost`，端口取 `process.env.PORT`，未设置时为 7860。应用自己回答这个请求，并像电脑一样检查它，所以要发送相同的请求头。不要从路由收到的请求中取端口：在手机上，那不是 Engine 应答的端口。
 - Engine 只有在启动完成后才会在自己的地址上应答。Engine 启动期间在 `activate` 中发出的请求会在那里失败，和在电脑上一样。
 - `fetch` 通过应用访问其他所有地址。
-- 如果有旧文件夹需要复制，`api.files.adoptLegacyFolder` 在那里会失败。
+- 用 `await` 等待 `context.app.db._fileStore.registerTables(tables)`。在手机上，它返回一个 Promise，并先读取这些表的文件，所以在 Promise 完成之前，对其中任何一个表的查询都会失败。在电脑上，它在返回之前就会注册这些表。
+- `api.files.adoptLegacyFolder` 会复制随电脑上的档案或备份带来的旧文件夹。每个副本的时间是复制时的时间，而不是原文件的日期，因为手机的存储会自行设置文件时间。
 
 <a id="compatibility-migration"></a>
 

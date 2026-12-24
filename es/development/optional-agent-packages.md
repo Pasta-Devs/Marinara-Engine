@@ -754,7 +754,8 @@ No comprueba una función leída de lo que devuelve `require()`, ni un nombre qu
 - `fetch` llega a la API del propio Engine como en una computadora, en `http://127.0.0.1` o `http://localhost` con el puerto de `process.env.PORT`, o 7860 cuando no está definido. La app responde ella misma a la solicitud y la comprueba como lo hace una computadora, así que envía los mismos encabezados. No tomes el puerto de una solicitud que reciban tus rutas: en un teléfono ese no es el puerto en el que responde el Engine.
 - El Engine responde en su propia dirección solo cuando ya ha arrancado. Una solicitud hecha en `activate` mientras el Engine arranca falla ahí, como en una computadora.
 - `fetch` llega a cualquier otra dirección a través de la app.
-- `api.files.adoptLegacyFolder` falla allí cuando hay una carpeta antigua que copiar.
+- Espera con `await` a `context.app.db._fileStore.registerTables(tables)`. En un teléfono devuelve una promesa y primero lee los archivos de las tablas, así que una consulta a una de ellas falla hasta que la promesa se resuelve. En una computadora las registra antes de terminar.
+- `api.files.adoptLegacyFolder` copia una carpeta antigua que llegó con un perfil o una copia de seguridad de una computadora. Cada copia lleva la hora en que se hizo, no la fecha del original, porque el almacenamiento de un teléfono pone él mismo la hora de los archivos.
 
 <a id="compatibility-migration"></a>
 
