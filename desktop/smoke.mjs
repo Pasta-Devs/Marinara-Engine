@@ -628,7 +628,8 @@ async function runMariSandboxes() {
   );
 
   const script = `${SANDBOX_ATTEMPTS}\nconsole.log("TRIED " + JSON.stringify(tried));`;
-  const command = `PATH="\${PATH##*:}"; node --input-type=module --eval '${script}'`;
+  const quoted = `'${script.replaceAll("'", "'\\''")}'`;
+  const command = `PATH="\${PATH##*:}"; node --input-type=module --eval ${quoted}`;
   let asked = 0;
   const model = createServer((request, response) => {
     request.resume().on("end", () => {

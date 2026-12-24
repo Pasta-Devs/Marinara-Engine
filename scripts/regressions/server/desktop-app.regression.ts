@@ -135,20 +135,26 @@ function electronApp() {
 }
 
 /**
- * What a sandbox of Professor Mari's starts, without starting it. `node` is what the `node` in the last folder of PATH
- * prints when a script starts it with an environment of its own, if there is one: the sandbox's folder goes with the
- * command, so it is asked here.
+ * What a sandbox of Professor Mari's starts, without starting it. `node` is what the `node` in a folder it added to the
+ * end of PATH prints when a script starts it with an environment of its own, if there is one: the sandbox's folder goes
+ * with the command, so it is asked here.
  */
 async function startedBy(run: () => Promise<unknown>) {
   const { spawn } = childProcess;
   let started: { program: string; args: string[]; env: NodeJS.ProcessEnv; node: string | null } | undefined;
   const record = (program: string, args: string[], { env }: { env: NodeJS.ProcessEnv }) => {
-    const node = join((env.PATH ?? "").split(delimiter).at(-1) ?? "", "node");
+    // A folder of the computer's own PATH can hold a node too, and that one is never run.
+    const folder = (env.PATH ?? "").split(delimiter).at(-1) ?? "";
+    const added = !(process.env.PATH ?? "").split(delimiter).includes(folder);
+    const node = join(folder, "node");
     started = {
       program,
       args,
       env,
-      node: existsSync(node) ? childProcess.execFileSync(node, ["-p", "a b"], { env: {}, encoding: "utf8" }) : null,
+      node:
+        added && existsSync(node)
+          ? childProcess.execFileSync(node, ["-p", "a b"], { env: {}, encoding: "utf8" })
+          : null,
     };
     throw new Error("only recorded");
   };
