@@ -12,6 +12,8 @@ export const strings = {
   hintLink: "How to let other devices in",
   connect: "Connect",
   retry: "Try again",
+  /** Opens the app's page in Android's settings, beside the error nearby_devices. */
+  openSettings: "Open the app's settings",
   connecting: "Connecting to {address}…",
   /** The choice of the Engine on this phone, in an app that can run it. */
   phone: {
@@ -62,6 +64,9 @@ export const strings = {
     load_failed: "The Engine stopped answering. Check that it is still running, then try again.",
     local_network:
       "This phone does not let the app reach your network. Turn on Local Network for Marinara Engine in Settings > Privacy & Security > Local Network, then try again.",
+    /** Android 17 and later, whose settings call the permission for the local network Nearby devices. */
+    nearby_devices:
+      "Android does not let the app reach devices on this network. Allow it in the app's settings under Permissions, Nearby devices, then try again.",
     insecure:
       "This phone opens http:// only on your own network: an IP address like 192.168.1.50, a name without dots, or a name ending in .local. Use one of those, or https://.",
     crashed:

@@ -7,7 +7,8 @@
 // default folder; the newest build-tools). The gates below are the steps from that call to the core, the server and the
 // interface, each with the methods that may call it: exactly those, so a second caller fails the check, and so does a
 // gate that was renamed. The first gate has no caller in the code: Capacitor calls a @PluginMethod by its name, for a
-// message from the app's own origin's main frame. The check also looks for what belongs to the debug entry alone.
+// message from the app's own origin's main frame. The check also looks for what belongs to the debug entry alone, and
+// both builds must ask Android for exactly the permissions below, also those that a library's manifest adds (aapt2).
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
@@ -33,6 +34,16 @@ const GATES = {
   "InterfaceServer.open": { callers: ["HostPlugin.openInterface"], debug: ["CoreDriver.state"] },
   "InterfaceServer.<init>": { callers: ["InterfaceServer.open"] },
 };
+/** What aapt2 says of each permission, the AndroidX library's own for the app's broadcasts last. */
+const PERMISSIONS = [
+  "name='android.permission.INTERNET'",
+  "name='android.permission.ACCESS_NETWORK_STATE'",
+  "name='android.permission.ACCESS_LOCAL_NETWORK'",
+  "name='android.permission.RECORD_AUDIO'",
+  "name='android.permission.MODIFY_AUDIO_SETTINGS'",
+  "name='android.permission.WRITE_EXTERNAL_STORAGE' maxSdkVersion='28'",
+  "name='net.marinaraengine.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'",
+];
 /** Text of the debug entry and its driver. */
 const DEBUG_TEXT = ["net.marinaraengine.app.core-driver", "coreFloor", "MarinaraCoreEntry", "marinara-socket-probe"];
 const DEBUG_FILE = "assets/core/check.html";
@@ -45,7 +56,7 @@ const sdk = [process.env.ANDROID_HOME, join(homedir(), "Library/Android/sdk"), j
 );
 if (!sdk) throw new Error("The Android SDK was not found. Set ANDROID_HOME to its folder.");
 const tools = readdirSync(join(sdk, "build-tools")).sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
-const dexdump = join(sdk, "build-tools", String(tools.at(-1)), "dexdump");
+const tool = (/** @type {string} */ name) => join(sdk, "build-tools", String(tools.at(-1)), name);
 
 /** The gates' callers, the methods the app's code defines, and which debug texts its code loads. @param {string} apk */
 async function read(apk) {
@@ -53,7 +64,7 @@ async function read(apk) {
   const callers = new Map(Object.keys(GATES).map((gate) => [gate, new Set()]));
   const defined = new Set();
   const texts = new Set();
-  const dump = spawn(dexdump, ["-d", apk], { stdio: ["ignore", "pipe", "ignore"] });
+  const dump = spawn(tool("dexdump"), ["-d", apk], { stdio: ["ignore", "pipe", "ignore"] });
   const left = new Promise((done) => dump.on("close", done));
   let method = "";
   for await (const line of createInterface({ input: dump.stdout })) {
@@ -104,6 +115,19 @@ if (!debug.files.has(DEBUG_FILE)) problems.push(`the debug build lacks ${DEBUG_F
 if (release.files.has(DEBUG_FILE)) problems.push(`the release build holds ${DEBUG_FILE}`);
 for (const file of ["assets/core/web-core/core-entry.js", "assets/client/index.html", "assets/client-headers.json"]) {
   if (!release.files.has(file)) problems.push(`the release build lacks ${file}`);
+}
+
+for (const [name, apk] of /** @type {const} */ ([
+  ["debug", debugApk],
+  ["release", releaseApk],
+])) {
+  const dump = execFileSync(tool("aapt2"), ["dump", "permissions", apk]).toString();
+  const held = [...dump.matchAll(/^uses-permission\S*: (.+)$/gmu)].map(([, permission]) => String(permission));
+  console.log(`[release-check] ${name}: ${held.length} permissions`);
+  const others = held.filter((permission) => !PERMISSIONS.includes(permission));
+  if (others.length) problems.push(`the ${name} build asks for ${others.join(", ")}`);
+  const missing = PERMISSIONS.filter((permission) => !held.includes(permission));
+  if (missing.length) problems.push(`the ${name} build does not ask for ${missing.join(", ")}`);
 }
 
 // Last, both builds must carry their third-party notices (mobile/build-notices.mjs), with an entry for Capacitor, for the

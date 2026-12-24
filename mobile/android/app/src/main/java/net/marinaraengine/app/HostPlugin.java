@@ -11,6 +11,7 @@ import android.content.res.Configuration;
 import android.net.Uri;
 import android.net.http.SslError;
 import android.os.Build;
+import android.provider.Settings;
 import android.view.View;
 import android.view.Window;
 import android.webkit.CookieManager;
@@ -126,6 +127,9 @@ public class HostPlugin extends Plugin {
     private EngineChannel channel;
     private Ask microphone;
     private Ask storage;
+    private Ask localNetwork;
+    /** Whether the person answered Android's question about the local network without a yes. UI thread. */
+    private boolean localNetworkRefused;
     /** Whether the Engine's page is light, so the icons of the bars it draws under are dark. UI thread. */
     private boolean lightBars;
     /** Which bars SystemBars last padded the window for (1 the status bar, 2 the navigation bar); -1 before a layout. */
@@ -143,6 +147,7 @@ public class HostPlugin extends Plugin {
         // Permission launchers must be registered while the activity is created, which is when plugins load.
         microphone = new Ask(getActivity(), Manifest.permission.RECORD_AUDIO);
         storage = new Ask(getActivity(), Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        localNetwork = new Ask(getActivity(), LocalNetwork.PERMISSION);
         channel = new EngineChannel(this, pageScript());
         if (saved != null && bridgeStaysHome()) channel.attach(saved);
         getBridge().getWebView().setDownloadListener(channel::onDownloadStart);
@@ -177,6 +182,8 @@ public class HostPlugin extends Plugin {
         // The core stops with the activity, and what it still says is for nobody.
         starting = null;
         starts += 1;
+        // The core's requests wait for this answer, each on a thread of its own.
+        localNetwork.answer(false);
     }
 
     @Override
@@ -216,7 +223,11 @@ public class HostPlugin extends Plugin {
         getBridge().executeOnMainThread(() -> call.resolve(state));
     }
 
-    /** Checks that an address answers, then saves and opens it. Resolves with an error code when it does not. */
+    /**
+     * Checks that an address answers, then saves and opens it. Resolves with an error code when it does not. On Android
+     * 17 the person is asked first when the address needs the local network permission, unless `launch` says that the
+     * screen opens the saved address by itself: nothing is asked at a launch.
+     */
     @PluginMethod
     public void connect(PluginCall call) {
         int[] pick = new int[1];
@@ -227,10 +238,28 @@ public class HostPlugin extends Plugin {
             });
         // Capacitor runs plugin methods on its own thread, so the check can wait for the network here.
         String origin = toOrigin(call.getString("address", ""));
-        Check check;
-        if (!bridgeStaysHome()) check = Check.failed("webview", 0);
-        else if (origin == null) check = Check.failed("invalid", 0);
-        else check = check(origin);
+        if (!bridgeStaysHome()) {
+            finishConnect(call, pick, Check.failed("webview", 0));
+        } else if (origin == null) {
+            finishConnect(call, pick, Check.failed("invalid", 0));
+        } else if (!LocalNetwork.blocks(getContext(), Uri.parse(origin).getHost())) {
+            finishConnect(call, pick, check(origin));
+        } else if (call.getBoolean("launch", false)) {
+            finishConnect(call, pick, Check.failed("nearby_devices", 0));
+        } else {
+            getBridge()
+                .executeOnMainThread(() ->
+                    askForLocalNetwork(allowed ->
+                        // Back to the plugins' thread for the check.
+                        getBridge()
+                            .execute(() -> finishConnect(call, pick, allowed ? check(origin) : Check.failed("nearby_devices", 0)))
+                    )
+                );
+        }
+    }
+
+    /** Answers connect(), and opens the Engine when the check found one. */
+    private void finishConnect(PluginCall call, int[] pick, Check check) {
         JSObject result = new JSObject();
         if (check.error != null) {
             result.put("error", check.error);
@@ -266,6 +295,14 @@ public class HostPlugin extends Plugin {
                     getBridge().getWebView().loadUrl(check.origin + "/");
                 });
             });
+    }
+
+    /** Opens the app's page in Android's settings, where the person can allow what they refused. */
+    @PluginMethod
+    public void openSettings(PluginCall call) {
+        Uri app = Uri.fromParts("package", getContext().getPackageName(), null);
+        getActivity().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app));
+        call.resolve();
     }
 
     /**
@@ -545,6 +582,25 @@ public class HostPlugin extends Plugin {
         else storage.then(getContext(), then);
     }
 
+    /**
+     * Asks for Android 17's local network permission, for an address that LocalNetwork.blocks(). Once: after a no the
+     * answer stays no, without Android's dialog, until the person allows it in Android's settings, which holds at once.
+     * Android itself remembers a "Don't allow", and the app remembers a dialog closed with Back until its screen goes.
+     * With the app in the background there is no screen to ask on, and the answer is no for this time. UI thread.
+     */
+    void askForLocalNetwork(Consumer<Boolean> then) {
+        boolean refused =
+            localNetworkRefused || getActivity().shouldShowRequestPermissionRationale(LocalNetwork.PERMISSION);
+        if (refused || !getBridge().getApp().isActive()) {
+            then.accept(false);
+            return;
+        }
+        localNetwork.then(getContext(), granted -> {
+            localNetworkRefused = !granted;
+            then.accept(granted);
+        });
+    }
+
     /** A runtime permission, asked for when something needs it. Everyone who waits hears the one answer. */
     private static final class Ask {
 
@@ -554,11 +610,13 @@ public class HostPlugin extends Plugin {
 
         Ask(AppCompatActivity activity, String permission) {
             this.permission = permission;
-            launcher = activity.registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
-                List<Consumer<Boolean>> answered = new ArrayList<>(waiting);
-                waiting.clear();
-                for (Consumer<Boolean> then : answered) then.accept(granted);
-            });
+            launcher = activity.registerForActivityResult(new ActivityResultContracts.RequestPermission(), this::answer);
+        }
+
+        void answer(boolean granted) {
+            List<Consumer<Boolean>> answered = new ArrayList<>(waiting);
+            waiting.clear();
+            for (Consumer<Boolean> then : answered) then.accept(granted);
         }
 
         void then(Context context, Consumer<Boolean> then) {
