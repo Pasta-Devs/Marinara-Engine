@@ -30,6 +30,14 @@
 // app's folder was created or changed. Put the packaged folder outside the repository, so a path into the checkout
 // fails. The executable can be an AppImage: the app then starts through its launcher, and the files are read from a
 // mount of it. Every start must keep Chromium's sandbox, which a launcher could turn off with --no-sandbox.
+//
+// Every start of a packaged app keeps Chromium's own log of its network use (--log-net-log), and the test fails when one
+// names an address outside this computer. That log also has what Chromium asks for by itself, such as a dictionary for
+// the spell-checker, which session.webRequest does not show. The server is a Node process, so its requests are not in
+// there. On Windows and Linux the app also starts twice more with an empty profile (firstStartIn): on a system in Polish,
+// where a misspelled word must be reported from the dictionary the app carries, and on one in Italian, for which it
+// carries none. On macOS it starts once more, in the system's language. The start in Polish and the one on macOS also
+// use the right-click menu on a misspelled word (useRightClickMenu).
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
@@ -51,7 +59,7 @@ import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { _electron as electron } from "playwright-core";
 import { STOP_TIMEOUT_MS } from "../scripts/server-supervisor.mjs";
-import { freePort, NO_UPDATES, ownFolders } from "./smoke-app.mjs";
+import { freePort, launchApp, NO_UPDATES, ownFolders, quitApp } from "./smoke-app.mjs";
 import { photo } from "./test-pictures.mjs";
 import { makeWindowSecret, WINDOW_SECRET_HEADER } from "./window-secret.mjs";
 
@@ -157,6 +165,73 @@ function snapshot(folder, entries = new Map()) {
   return entries;
 }
 const appFolderBefore = appFolder ? snapshot(appFolder) : null;
+
+/** @type {{ start: string, file: string }[]} Chromium's network log of each start of the packaged app. */
+const netLogs = [];
+
+/** The switch that gives a start a network log of its own. @param {string} start What the start is called. */
+function keepNetLog(start) {
+  const file = join(scratch, `net-log-${netLogs.length + 1}.json`);
+  netLogs.push({ start, file });
+  return `--log-net-log=${file}`;
+}
+
+/**
+ * The addresses in a network log, one JSON event to a line. The first two lines hold what its numbers mean, and the last
+ * one of an app that was killed can be half a line. An event names an address as a URL (what was asked for) or as a host
+ * (what was looked up). Left out is the socket Chromium opens towards a public address to learn whether the computer has
+ * IPv6 (UDP_CONNECT): nothing is sent through it.
+ * @param {string} file
+ */
+function addressesIn(file) {
+  /** @type {Set<string>} */
+  const addresses = new Set();
+  for (const line of readFileSync(file, "utf8").split("\n").slice(2)) {
+    if (!line.startsWith("{")) continue;
+    let params;
+    try {
+      ({ params } = JSON.parse(line.replace(/,$/u, "")));
+    } catch {
+      continue;
+    }
+    if (params?.url) addresses.add(params.url);
+    if (params?.host) addresses.add(params.host.includes("://") ? params.host : `//${params.host}`);
+  }
+  return [...addresses];
+}
+
+/**
+ * Windows lets programs look for a proxy ("Automatically detect settings", which is on by default), and Chromium then
+ * looks for a computer named wpad in the local network, whatever the app does.
+ */
+const expectedHosts = process.platform === "win32" ? ["wpad"] : [];
+
+/** Whether an address is outside this computer and not an expected one. @param {string} address */
+function outside(address) {
+  const { hostname } = new URL(address, "http://127.0.0.1");
+  return !["", "127.0.0.1", "localhost", "[::1]", ...expectedHosts].includes(hostname);
+}
+
+/** No start may have asked for anything outside this computer. Prints every host that one did. */
+function asksNobodyOutside() {
+  /** @type {string[]} */
+  const unexpected = [];
+  for (const { start, file } of netLogs) {
+    const addresses = addressesIn(file);
+    assert.ok(
+      addresses.some((address) => address.startsWith("http://127.0.0.1:")),
+      `the network log of ${start} has the page's requests to the server`,
+    );
+    const asked = addresses.filter(outside);
+    console.log(
+      `[smoke] Network log of ${start}: ${addresses.length} addresses, ` +
+        `${asked.length === 0 ? "none" : asked.length} outside this computer.${asked.map((address) => `\n    ${address}`).join("")}`,
+    );
+    unexpected.push(...asked.map((address) => `${start}: ${address}`));
+  }
+  assert.deepEqual(unexpected, [], "Chromium asked for nothing outside this computer");
+}
+
 /** @type {import("playwright-core").ElectronApplication | undefined} */
 let app;
 /** The app's output (its server's log too), shown when a step fails. */
@@ -171,7 +246,7 @@ async function launch() {
   output = "";
   app = await electron.launch({
     executablePath: electronPath,
-    args: appArgs,
+    args: packaged ? [...appArgs, keepNetLog(`start ${netLogs.length + 1}`)] : appArgs,
     cwd: appCwd,
     env,
     // Without it Playwright adds --no-sandbox on Linux; the app runs with Chromium's sandbox, as it does normally.
@@ -869,6 +944,253 @@ async function endSessionWithWindowClosed() {
   return chat;
 }
 
+/**
+ * The packaged app's first start with an empty profile on a system in another language. Returns the words that Electron
+ * then reports as misspelled in a text field of the window's page, and when there are none, what it reports in English.
+ * Linux takes the language from the environment. Windows has none for one program, so there a stub tells the app that the
+ * system is in it. macOS's own spell-checker finds a word's language by itself.
+ * @param {string} language
+ * @param {string[]} words
+ * @param {{ useMenu?: boolean }} [options] useMenu: also uses the right-click menu on the last of the words.
+ */
+async function firstStartIn(language, words, { useMenu = false } = {}) {
+  const folder = join(scratch, language);
+  const data = join(folder, "profile", "data");
+  mkdirSync(data, { recursive: true });
+  const port = await freePort();
+  writeFileSync(join(data, ".env"), `PORT=${port}\n`);
+  const stub = join(folder, "stub.cjs");
+  writeFileSync(
+    stub,
+    `const { app, Menu } = require("electron");
+    // The menu of the last right-click, kept instead of shown.
+    Menu.prototype.popup = function () { globalThis.menu = this; };
+    globalThis.dictionaries = [];
+    app.on("session-created", (session) => {
+      for (const step of ["initialized", "download-begin", "download-success", "download-failure"]) {
+        session.on("spellcheck-dictionary-" + step, (_event, language) => dictionaries.push(language + " " + step));
+      }
+    });
+    if (process.platform === "win32") app.getPreferredSystemLanguages = () => [process.env.SMOKE_LANGUAGE];`,
+  );
+  const system =
+    process.platform === "win32"
+      ? { SMOKE_LANGUAGE: language }
+      : { LANGUAGE: language.split("-")[0], LANG: `${language.replace("-", "_")}.UTF-8` };
+  const run = await launchApp(
+    electronPath,
+    ["--hidden", `--user-data-dir=${dirname(data)}`, keepNetLog(`a first start in ${language}`)],
+    { stub, cwd: appCwd, env: { ...env, ...system } },
+  );
+  /** Types the words again until one is reported: the dictionary may still be loading. @param {string[]} typed */
+  const misspelledOf = async (typed) => {
+    /** @type {string[]} */
+    const misspelled = [];
+    for (const end = Date.now() + 15_000; misspelled.length === 0 && Date.now() < end;) {
+      for (const word of typed)
+        if (await run.evaluate(`(${reportedMisspelling})(${JSON.stringify(word)})`, true)) misspelled.push(word);
+    }
+    return misspelled;
+  };
+  try {
+    const rendered =
+      "require('electron').BrowserWindow.getAllWindows()[0]?.webContents.executeJavaScript(" +
+      "\"document.getElementById('root')?.childElementCount > 0\")";
+    let shown = false;
+    for (let waited = 0; !shown && waited < 120_000; waited += 250) {
+      await sleep(250);
+      shown = await run.evaluate(rendered, true).catch(() => false);
+    }
+    assert.ok(shown, `the window rendered the client in ${language}`);
+    const languages = await run.evaluate("require('electron').session.defaultSession.getSpellCheckerLanguages()");
+    if (process.platform !== "darwin")
+      assert.equal(languages[0]?.split("-")[0], language.split("-")[0], `the spell-checker checks ${languages}`);
+    // A run that was cut short can have left it there.
+    if (useMenu) await forgetWord(run, words.at(-1) ?? "");
+    const misspelled = await misspelledOf(words);
+    // When it reports nothing, the same field is tried in English: a test that sees nothing there either proves nothing.
+    /** @type {string[] | null} */
+    let english = null;
+    if (misspelled.length === 0) {
+      await run.evaluate("require('electron').session.defaultSession.setSpellCheckerLanguages(['en-US'])");
+      english = await misspelledOf(["spelling", "speling"]);
+    }
+    const files = join(dirname(data), "Dictionaries");
+    console.log(
+      `[smoke] A first start in ${language}: the spell-checker checks ${languages}, and of ${words.join(", ")} it ` +
+        `reports ${misspelled.join(", ") || "none"} as misspelled${english ? `, and in English ${english.join(", ") || "none"}` : ""}. ` +
+        `Dictionaries in the profile: ${(existsSync(files) && readdirSync(files).join(", ")) || "none"}. ` +
+        `What Electron says of them: ${(await run.evaluate("dictionaries.join(', ')")) || "nothing"}.`,
+    );
+    if (useMenu) await useRightClickMenu(run, words.at(-1) ?? "", () => misspelledOf(words.slice(-1)));
+    return { misspelled, english };
+  } catch (error) {
+    console.error(`[smoke] The app's output in ${language}:\n${run.output()}`);
+    throw error;
+  } finally {
+    await quitApp(run);
+  }
+}
+
+/**
+ * Runs in the app's own process. Types a word into a text field over the window's page and clicks it with the right
+ * button. Returns what Electron's "context-menu" event says is misspelled there.
+ * @param {string} word
+ */
+async function reportedMisspelling(word) {
+  const { webContents } = require("electron").BrowserWindow.getAllWindows()[0];
+  // Chromium can hold back a page that nobody sees, its spell-check included.
+  webContents.setBackgroundThrottling(false);
+  const click = (/** @type {"left" | "right"} */ button) => {
+    for (const type of /** @type {const} */ (["mouseDown", "mouseUp"])) {
+      webContents.sendInputEvent({ type, button, x: 40, y: 25, clickCount: 1 });
+    }
+  };
+  await webContents.executeJavaScript(`{
+    document.getElementById("smoke-words")?.remove();
+    const field = document.createElement("textarea");
+    field.id = "smoke-words";
+    field.style = "position: fixed; inset: 0; z-index: 2147483647; font: 40px monospace; padding: 0;";
+    document.body.append(field);
+    field.focus();
+  }`);
+  // Chromium checks only what is typed soon after a person's click or key.
+  click("left");
+  await new Promise((done) => setTimeout(done, 250));
+  await webContents.insertText(`${word} `);
+  await new Promise((done) => setTimeout(done, 1_000));
+  const menu = new Promise((done, fail) => {
+    webContents.once("context-menu", (_event, { misspelledWord }) => done(misspelledWord));
+    setTimeout(() => fail(new Error(`a right-click on ${word} asked for no menu`)), 10_000);
+  });
+  click("right");
+  return menu;
+}
+
+/**
+ * Runs in the app's own process. Clicks with the right button where reportedMisspelling does. Returns the word reported
+ * there and the items of the menu that the app made for the click, with "(off)" after one that is greyed out.
+ */
+async function rightClickAgain() {
+  const { webContents } = require("electron").BrowserWindow.getAllWindows()[0];
+  const kept = /** @type {any} */ (globalThis);
+  kept.menu = null;
+  /** @type {string} */
+  const word = await new Promise((done, fail) => {
+    webContents.once("context-menu", (_event, { misspelledWord }) => done(misspelledWord));
+    setTimeout(() => fail(new Error("a right-click was not reported")), 10_000);
+    for (const type of /** @type {const} */ (["mouseDown", "mouseUp"])) {
+      webContents.sendInputEvent({ type, button: "right", x: 40, y: 25, clickCount: 1 });
+    }
+  });
+  const items = /** @type {Electron.MenuItem[]} */ (kept.menu?.items ?? []).map(({ type, label, enabled }) =>
+    type === "separator" ? "---" : enabled ? label : `${label} (off)`,
+  );
+  return { word, items };
+}
+
+/**
+ * Takes a word out of the app's dictionary. On Windows and macOS Electron takes it out of the dictionary of the account
+ * that runs the test too, where it also adds one.
+ * @param {Awaited<ReturnType<typeof launchApp>>} run
+ * @param {string} word
+ */
+const forgetWord = (run, word) =>
+  run.evaluate(
+    `require('electron').session.defaultSession.removeWordFromSpellCheckerDictionary(${JSON.stringify(word)})`,
+  );
+
+/**
+ * Uses the right-click menu on a misspelled word in the field that reportedMisspelling made: the first suggestion takes
+ * the word's place, and after Add to dictionary the word is no longer reported. Then clicks where the menu is another
+ * one, or none. Copy and Paste go through the computer's clipboard, so only a CI run uses them. On macOS they are the
+ * system's own commands, which reach no hidden window.
+ * @param {Awaited<ReturnType<typeof launchApp>>} run
+ * @param {string} word The word in the field, just reported.
+ * @param {() => Promise<string[]>} typeAgain Types it again and returns it once it is reported.
+ */
+async function useRightClickMenu(run, word, typeAgain) {
+  /** @type {() => ReturnType<typeof rightClickAgain>} */
+  const rightClick = () => run.evaluate(`(${rightClickAgain})()`, true);
+  const contents = "require('electron').BrowserWindow.getAllWindows()[0].webContents";
+  /** @type {(code: string) => Promise<any>} */
+  const inPage = (code) => run.evaluate(`${contents}.executeJavaScript(${JSON.stringify(code)})`, true);
+  const text = () => inPage(`document.getElementById("smoke-words").value`);
+  const choose = (/** @type {string} */ id) =>
+    run.evaluate(`void menu.getMenuItemById("${id}").click(null, null, ${contents})`);
+  const until = async (/** @type {() => Promise<boolean>} */ look, /** @type {string} */ what) => {
+    for (const end = Date.now() + 10_000; Date.now() < end; await sleep(100)) if (await look()) return;
+    assert.fail(what);
+  };
+  const names = (/** @type {string[]} */ items) => items.map((item) => item.replace(" (off)", ""));
+  try {
+    const misspelled = await rightClick();
+    assert.equal(misspelled.word, word);
+    const suggestions = misspelled.items.slice(0, misspelled.items.indexOf("Add to dictionary"));
+    assert.ok(suggestions.length > 0 && !suggestions[0].endsWith("(off)"), `suggestions: ${misspelled.items}`);
+    assert.deepEqual(names(misspelled.items.slice(suggestions.length)), [
+      "Add to dictionary",
+      "---",
+      "Cut",
+      "Copy",
+      "Paste",
+    ]);
+    await run.evaluate("menu.items[0].click()");
+    await until(async () => (await text()) === `${suggestions[0]} `, "the first suggestion takes the word's place");
+
+    assert.deepEqual(await typeAgain(), [word], "the word is reported before it is added");
+    await choose("add-to-dictionary");
+    await until(async () => (await rightClick()).word === "", "a word in the dictionary is not reported");
+    assert.equal(await text(), `${word} `);
+    assert.deepEqual(names((await rightClick()).items), ["Cut", "Copy", "Paste"]);
+
+    const copies = Boolean(process.env.CI) && process.platform !== "darwin";
+    if (copies) {
+      await inPage(`document.getElementById("smoke-words").select()`);
+      assert.deepEqual((await rightClick()).items.slice(0, 2), ["Cut", "Copy"]);
+      // Another program can hold the clipboard for a moment, so Copy is chosen until the text is there.
+      await until(async () => {
+        await choose("copy");
+        await sleep(100);
+        return (await run.evaluate("require('electron').clipboard.readText()", true)) === `${word} `;
+      }, "Copy puts the field's text on the clipboard");
+      await inPage(`document.getElementById("smoke-words").value = ""`);
+      assert.deepEqual((await rightClick()).items, ["Cut (off)", "Copy (off)", "Paste"]);
+      await choose("paste");
+      await until(async () => (await text()) === `${word} `, "Paste puts it back");
+    }
+
+    const style = "position: fixed; inset: 0; z-index: 2147483647; font: 40px monospace; padding: 0;";
+    /** @type {Record<string, string[]>} */
+    const others = {};
+    for (const [place, html, select] of [
+      ["a password", `<input id="smoke-words" type="password" value="secret" style="${style}">`, "field.select()"],
+      ["selected text", `<p id="smoke-words" style="${style}">words</p>`, "getSelection().selectAllChildren(field)"],
+      ["nothing", `<p id="smoke-words" style="${style}"></p>`, "getSelection().removeAllRanges()"],
+    ]) {
+      await inPage(`{
+        document.getElementById("smoke-words").outerHTML = ${JSON.stringify(html)};
+        const field = document.getElementById("smoke-words");
+        ${select};
+      }`);
+      others[place] = (await rightClick()).items;
+    }
+    assert.deepEqual(others["a password"].slice(0, 2), ["Cut (off)", "Copy (off)"], "a password is not copied");
+    assert.deepEqual(names(others["a password"]), ["Cut", "Copy", "Paste"]);
+    assert.deepEqual(others["selected text"], ["Copy"]);
+    assert.deepEqual(others.nothing, [], "a click on nothing opens no menu");
+    console.log(
+      `[smoke] The right-click menu on ${word}: ${misspelled.items.join(", ")}. The first suggestion took its place, and ` +
+        `once added to the dictionary it was not reported. ${copies ? "Copy and Paste brought the text back. " : ""}` +
+        `On ${Object.entries(others)
+          .map(([place, items]) => `${place}: ${items.join(", ") || "no menu"}`)
+          .join("; ")}.`,
+    );
+  } finally {
+    await forgetWord(run, word).catch(() => undefined);
+  }
+}
+
 try {
   if (packaged) {
     const check = spawnSync(packaged, [join(desktop, "native-modules.mjs"), root], {
@@ -880,6 +1202,14 @@ try {
     process.stdout.write(check.stdout ?? "");
     assert.equal(check.status, 0, `native modules failed to load:\n${check.stderr}${check.error ?? ""}`);
     console.log("[smoke] The server's native modules load on the packaged app's Node.");
+    const dictionaries = join(root, "dictionaries");
+    const carried = existsSync(dictionaries) ? readdirSync(dictionaries).filter((name) => name.endsWith(".bdic")) : [];
+    assert.equal(
+      carried.length > 0,
+      process.platform !== "darwin",
+      "only Windows and Linux carry spelling dictionaries",
+    );
+    console.log(`[smoke] Spelling dictionaries in the app: ${carried.join(", ") || "none"}.`);
   }
 
   // A log file that cannot be opened (a folder in its place) must not keep the packaged app from starting.
@@ -1235,7 +1565,30 @@ try {
     assert.deepEqual(changed, [], "nothing inside the app's folder was created, changed or removed");
     console.log(`[smoke] The data, .env and log are in ${profile}, and the app's folder is unchanged.`);
   }
+  const spelling =
+    packaged && process.platform !== "darwin"
+      ? {
+          polish: await firstStartIn("pl-PL", ["książka", "ksiąszka"], { useMenu: true }),
+          italian: await firstStartIn("it-IT", ["parola", "parrola"]),
+        }
+      : null;
+  if (packaged && process.platform === "darwin") {
+    const { misspelled } = await firstStartIn("en-US", ["receive", "recieve"], { useMenu: true });
+    assert.deepEqual(misspelled, ["recieve"], "macOS checks the spelling");
+  }
   if (process.platform === "win32") await killHungApp();
+  if (packaged) asksNobodyOutside();
+  if (spelling) {
+    assert.deepEqual(spelling.polish.misspelled, ["ksiąszka"], "Polish is checked with the app's own dictionary");
+    // The app carries no Italian dictionary, so Linux checks nothing. Windows may have a spell-checker for Italian.
+    if (process.platform === "linux") {
+      assert.deepEqual(
+        spelling.italian,
+        { misspelled: [], english: ["speling"] },
+        "Italian is not checked, English is",
+      );
+    }
+  }
   console.log("[smoke] Desktop smoke passed.");
 } catch (error) {
   process.exitCode = 1;
