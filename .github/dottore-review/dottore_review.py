@@ -336,8 +336,8 @@ LINE_PREFIX_RE = re.compile(
 )
 # A name, or a quoted key that ends in one, at a line's end. With a sign after it, its value is on the next line.
 NAME_AT_END_RE = re.compile(SECRET_NAME + r"(?:\\{0,3}[\"'`])?(?P<space>\s*)(?:(?P<sign>[:=])\s*)?\Z")
-# A line that holds no such value: an empty one, or one that is a key itself, as `required: true` under a workflow's secret.
-KEY_OR_EMPTY_RE = re.compile(r"[^\S\n]*(?:[\w.-]+:(?!\S)|\n|\Z)")
+# A line that is a key itself holds no such value, as `required: true` under a workflow's secret.
+KEY_RE = re.compile(r"\s*[\w.-]+:(?!\S)")
 # A quote, but not the apostrophe in a word such as don't. Each run of backslashes is read once.
 QUOTE_RE = re.compile(r"(?<!\\)\\*(?!(?<=\w\w)'\w)(?:\"\"\"|'''|[\"'`])")
 # What follows a quote that ends a string: a space, an operator, an index or the end of the line. The quote may be the
@@ -565,11 +565,12 @@ def redact_bare_values(text):
 def redact_lines(text):
     """redact_bare_values and redact_secret_values of a packet or a diff, where lines have a prefix, which stays as it is.
     A name takes no value from a line with a prefix, unless `:` or `=` ends the name's line. Its value is then on the next
-    line, and on the next one of the same version of the file, so it is found on both sides of a change."""
+    line of the same version of the file, so it is found on both sides of a change."""
     lines = [(0, 0, ""), *((match.start(), match.end(), match["mark"]) for match in LINE_PREFIX_RE.finditer(text))]
     plain, values = [], []
-    # The names that wait for a value: for the next line of all, of the version before the change and of the one after it.
-    names, name = {"": "", "-": "", "+": ""}, None
+    # The names whose value the next line holds that is not empty: the next one of the version before the change, of the one
+    # after it, or of all.
+    names, name = {"-": "", "+": "", "": ""}, None
     for (start, body, mark), (end, *_) in zip(lines, [*lines[1:], (len(text),)]):
         # From the line's prefix to the next one, with any lines without a prefix between the two.
         above, name = name, NAME_AT_END_RE.search(text, body, end)
@@ -577,20 +578,22 @@ def redact_lines(text):
         # After a space, a sign with no value behind it would pass for the name's value, so it is left out here and below.
         stop = name.start("sign") if signed and name["space"] and end < len(text) else end
         shown = text[body:stop]
-        # After a diff's mark, a word right behind it may be the value of the name above. What follows that word is read by
-        # itself as well, so that a name in it is not passed over as the word's own value.
+        sides = ["-"] if mark == "-" else ["+"] if mark and mark.endswith("+") else ["-", "+"]
+        # A word right behind a diff's mark was always taken for the value of the name above, whichever version each is in.
+        # What follows that word is read by itself as well, so that a name in it is not passed over as the word's own value.
         if word := above and re.match(BARE_VALUE, shown):
             shown = word[0] + redact_secret_values(shown[word.end() :])
+            sides.append("")
         shown = redact_secret_values(shown)
-        sides = ("", "-") if mark == "-" else ("", "+") if mark and mark.endswith("+") else ("", "-", "+")
-        if mark and not KEY_OR_EMPTY_RE.match(text, body, end):
+        if mark and not KEY_RE.match(text, body, end):
             for lead in dict.fromkeys(names[side] for side in sides if names[side]):
                 shown = redact_secret_values(lead + shown)[len(lead) :]
         plain += text[start:body], redact_bare_values(text[body:end])
         values += text[start:body], shown, text[stop:end]
         if "\n" in text[body : end - 1]:
-            sides = names
-        names.update(dict.fromkeys(sides, "".join(name[0].split()) + "\n" if signed else ""))
+            sides = ["-", "+"]
+        if text[body:end].strip():
+            names.update(dict.fromkeys([*sides, ""], "".join(name[0].split()) + "\n" if signed else ""))
     return "".join(plain), "".join(values)
 
 

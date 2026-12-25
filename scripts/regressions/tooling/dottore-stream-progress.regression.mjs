@@ -1338,11 +1338,12 @@ index 5105b2f..e090817 100644
             ("  Basic hunter2", f"  {hid} {hid}"),
             ("bearer token:", f"bearer {hid}"),
             ("hunter2", hid),
-            # A key or an empty line is no value.
-            ("SIGNING_TOKEN:", "SIGNING_TOKEN:"),
-            ("  required: true", "  required: true"),
+            # An empty line is passed over, as in text. A line that is a key itself is no value.
             ("token:", "token:"),
             ("", ""),
+            ("hunter2", hid),
+            ("SIGNING_TOKEN:", "SIGNING_TOKEN:"),
+            ("  required: true", "  required: true"),
             ("port", "port"),
         ]
         bundle, ctx = self.review(
@@ -1374,10 +1375,13 @@ index 5105b2f..e090817 100644
         for text, shown in {
             "+token:\n+  hunter2": f"+token:\n+  {hid}",
             "-token:\n+token:\n+  hunter2\n-  hunter1": f"-token:\n+token:\n+  {hid}\n-  {hid}",
-            # What stays hidden: the very next line's first word, whichever version it is in, and what follows a name in it.
+            # The next line of the other version holds no value, but a word right behind its mark stays hidden, as does what
+            # follows a name in the next line.
+            "-  const token =\n+  const port = 1;": "-  const token =\n+  const port = 1;",
             "-token:\n+hunter2": f"-token:\n+{hid}",
             "5+ token:\n6+   access_token hunter2": f"5+ token:\n6+   {hid} {hid}",
             "+the token\n+password: access_token hunter2": f"+the token\n+password: {hid} {hid}",
+            "+token : Authorization:\n+secret = " + chr(96) + "hunter 1" + chr(96) + " hunter2": f"+token : {hid}\n+[REDACTED-SENSITIVE-LINE]",
             "+token:\n+  a secret plan": "+token:\n+[REDACTED-SENSITIVE-LINE]",
             "5+ token =\n6+ ; port": "5+ token =\n6+ ; port",
             "+the token\n@@ -5,2 +5,2 @@ port\n+a": "+the token\n@@ -5,2 +5,2 @@ port\n+a",
