@@ -7,8 +7,8 @@
 # driver, so that a renamed string cannot let the check pass by finding nothing. With a debug build as the reference,
 # check-ios-calls.mjs then reads out of both builds who starts the core. The check also compares what the release build
 # imports of the functions Apple wants a reason for with the app's privacy manifest. And the app must carry its
-# third-party notices (mobile/build-notices.mjs), with an entry for Capacitor and for every npm package that the core or
-# the interface in it holds. The Mobile App and iPhone TestFlight workflows run it.
+# third-party notices (mobile/build-notices.mjs), with an entry for Capacitor and for every npm package that the core,
+# the interface or the connect screen in it holds. The Mobile App and iPhone TestFlight workflows run it.
 #
 #   check-ios-release.sh <release build's App.app> <debug build's App.app, or the sources>
 set -euo pipefail
@@ -25,6 +25,7 @@ done
 for file in core/index.html core/web-core/{core-entry.js,modules.json} interface/{files/index.html,headers.json,modules.json}; do
   [ -f "$release/$file" ] || fail "The release build lacks $file, a part of the Engine on this phone"
 done
+[ -f "$release/public/qr-decoder.js" ] || fail "The release build lacks public/qr-decoder.js, which the connect screen scans with"
 for key in CFBundleURLTypes CFBundleDocumentTypes NSUserActivityTypes; do
   if plutil -extract "$key" xml1 -o /dev/null "$release/Info.plist" > /dev/null 2>&1; then
     fail "The release build's Info.plist has $key, by which another app could call it"
@@ -45,7 +46,7 @@ notices=$release/public/third-party-notices.txt
 entries=$(awk '/^=+$/ && length == 72 { getline; sub(/ [^ ]*$/, ""); print }' "$notices")
 packages=@capacitor/ios
 # Each list names the files of its bundle, those of a package by their path in node_modules, or the package's folder.
-for list in core/web-core/modules.json interface/modules.json; do
+for list in core/web-core/modules.json interface/modules.json public/qr-decoder-modules.json; do
   held=$(sed -n -E 's#.*node_modules/((@[^/]+/)?[^/"]+).*#\1#p' "$release/$list" | sort -u)
   [ -n "$held" ] || fail "The release build's $list names no package, so this check proves nothing"
   packages+=$'\n'$held

@@ -2,14 +2,15 @@
 // The app's third-party notices (#11270): writes third-party-notices.txt beside the connect screen's files, where the
 // link at the foot of that screen opens it. It runs last in each app's build, over what the build has put into the app:
 //
-//   node build-notices.mjs android   the core's bundle, the interface, Capacitor and the libraries the APK links, which
-//                                    Gradle lists (linkedLibraries in android/app/build.gradle; see gradle.mjs)
+//   node build-notices.mjs android   the core's bundle, the interface, the connect screen's QR decoder, Capacitor and
+//                                    the libraries the APK links, which Gradle lists (linkedLibraries in
+//                                    android/app/build.gradle; see gradle.mjs)
 //   node build-notices.mjs ios       the same bundles and Capacitor, all that the Xcode project links beside the app's
 //                                    own code
 //
 // Each bundle's list of what it is made of is in the app beside it (build-core.mjs, build-ios-core.mjs,
-// build-client.mjs). A bundle that is not in the app yet, as when `sync:ios` runs first, gets no entries, and the release
-// checks refuse such an app.
+// build-client.mjs, ../scripts/build-qr-decoder.mjs). A bundle that is not in the app yet, as when `sync:ios` runs first,
+// gets no entries, and the release checks refuse such an app.
 // The repository's own script writes the text (scripts/third-party-notices.mjs) and ends the build with the name of a
 // package whose terms it cannot tell. This project imports nothing from the root's workspace: it only runs the script.
 import { execFileSync } from "node:child_process";
@@ -46,6 +47,7 @@ const bundle = (flag, held, list) => {
 };
 bundle("--core", join(assets, "core/web-core/core-entry.js"), join(assets, "core/web-core/modules.json"));
 bundle("--interface", join(assets, place.client, "index.html"), join(assets, place.list));
+bundle("--connect", join(connect, "qr-decoder.js"), join(connect, "qr-decoder-modules.json"));
 
 /** The Swift packages the Xcode project links, by the folder of the product's code. @returns {string[]} */
 function swiftProjects() {

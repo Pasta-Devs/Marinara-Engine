@@ -42,6 +42,7 @@ on:
     # Not packages/ as a whole: every pull request to the server or the client would then wait for the phone jobs.
     paths:
       - mobile/**
+      - scripts/build-qr-decoder.mjs
       - scripts/build-web-core.mjs
       - scripts/web-core-switch.mjs
       # What the phone bundle holds and the computer's server does not, then the headers both apps' interface goes out with.
@@ -175,6 +176,7 @@ jobs:
                 mobile/connect/* | \
                   mobile/core/* | \
                   mobile/build-client.mjs | \
+                  scripts/build-qr-decoder.mjs | \
                   scripts/build-web-core.mjs | \
                   scripts/web-core-switch.mjs | \
                   packages/server/src/core-entry.ts | \

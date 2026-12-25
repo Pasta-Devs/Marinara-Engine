@@ -15,6 +15,7 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "state", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "connect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startOnPhone", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
     ]
 
     private weak var main: MainViewController?
@@ -73,6 +74,14 @@ final class HostPlugin: CAPInstancePlugin, CAPBridgedPlugin {
                 return call.resolve(result)
             }
             call.resolve([:])
+        }
+    }
+
+    /// Opens the app's page in iOS's settings, where the person can allow the camera they refused.
+    @objc func openSettings(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if let page = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(page) }
+            call.resolve()
         }
     }
 

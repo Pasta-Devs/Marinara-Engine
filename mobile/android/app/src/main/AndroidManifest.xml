@@ -15,6 +15,18 @@
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <!--
+      CAMERA: asked for only when the person presses Scan on the connect screen, never at install or at start-up, and used
+      by that screen alone: an Engine's page never gets the camera (HostPlugin.java). The app works without a camera.
+    -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera.autofocus"
+        android:required="false" />
+
+    <!--
       RECORD_AUDIO: asked for only when the Engine's page (over https) asks for the microphone, never at install or at
       start-up. MODIFY_AUDIO_SETTINGS needs no dialog; the web view uses it to set up audio capture.
       WRITE_EXTERNAL_STORAGE: Android 8 and 9 only, asked for the first time the app saves a file to Downloads. From

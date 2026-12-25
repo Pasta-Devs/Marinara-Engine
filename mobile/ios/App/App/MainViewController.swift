@@ -307,8 +307,10 @@ final class MainViewController: UIViewController {
 
     private func show(_ engine: EngineViewController) {
         self.engine = engine
-        // Out of sight and out of VoiceOver's reach while the Engine shows.
+        // Out of sight and out of VoiceOver's reach while the Engine shows, and without the camera: the box's scanner may
+        // be open when an Engine that was slow to start is ready.
         connect.view.isHidden = true
+        connect.webView?.setCameraCaptureState(.none)
         setNeedsStatusBarAppearanceUpdate()
     }
 
