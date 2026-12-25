@@ -25,7 +25,7 @@ BASIC_AUTH_USER=alice
 BASIC_AUTH_PASS=correct-horse-battery-staple
 ```
 
-`.env` is data, not a shell script. Marinara does not run `$`, `$(...)` or other shell syntax in a value. A value already set in the environment of the launcher or the desktop app wins over the same `.env` entry.
+`.env` is data, not a shell script. Marinara does not run `$`, `$(...)` or other shell syntax in a value. When the server starts, a value already set in the environment of the launcher or the desktop app wins over the same `.env` entry. When you save `.env` while the server runs, every entry in the file applies, also over such a value. The settings that are [read only at startup](#restart-or-hot-reload) keep the value from the environment.
 
 The server reads `.env` however you start it. The launchers (`start.bat`, `start.sh`, `start-termux.sh`) also set `HOST=0.0.0.0` so other devices can connect, and open your browser once the server is ready. `AUTO_OPEN_BROWSER=false` stops that. With bare `pnpm start` and in the desktop app, the server listens only on this computer unless you set `HOST`.
 
