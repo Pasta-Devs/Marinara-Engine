@@ -446,6 +446,8 @@ export async function backupRoutes(app: FastifyInstance) {
         }
         importInput = previewInput;
       } else {
+        // Before the upload is written: a phone that is nearly full may not have room for both copies (#11575).
+        if (previewOnly) await profileImportPreviews.discard();
         try {
           importInput = await readProfileImportRequest(req);
         } catch (err) {
