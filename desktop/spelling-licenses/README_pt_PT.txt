@@ -1,9 +1,9 @@
 README.pt_PT
 
-:: PORTUGU S ::
-Este dicion·rio È baseado na vers„o ispell do dicion·rio de PortuguÍs criado por JosÈ Jo„o de Almeida e Ulisses Pinto mailto:jj@di.uminho.pt e est· coberta, no original, pela licenÁa vers„o 2 da LicenÁa P˙blica Geral da FundaÁ„o para o Software Livre (FSF GPL).
+:: PORTUGU√äS ::
+Este dicion√°rio √© baseado na vers√£o ispell do dicion√°rio de Portugu√™s criado por Jos√© Jo√£o de Almeida e Ulisses Pinto mailto:jj@di.uminho.pt e est√° coberta, no original, pela licen√ßa vers√£o 2 da Licen√ßa P√∫blica Geral da Funda√ß√£o para o Software Livre (FSF GPL).
 
-Todas as modificaÁıes ‡ lista de palavras e ao ficheiro affix que permitem que o original, supra referido, funcionem com MySpell s„o da autoria de Artur Correia mailto:artur.correia@netvisao.pt e est„o cobertas pela mesma vers„o 2 da LicenÁa P˙blica Geral da FundaÁ„o para o Software Livre (FSF GPL).
+Todas as modifica√ß√µes √† lista de palavras e ao ficheiro affix que permitem que o original, supra referido, funcionem com MySpell s√£o da autoria de Artur Correia mailto:artur.correia@netvisao.pt e est√£o cobertas pela mesma vers√£o 2 da Licen√ßa P√∫blica Geral da Funda√ß√£o para o Software Livre (FSF GPL).
 
 
 
@@ -14,17 +14,17 @@ All modification to the affix file and wordlist to make it work with MySpell are
 
 
 ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
-HIST”RIA
+HIST√ìRIA
 ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
-Vers„o 20.5.2002
-Esta vers„o È completamente diferente da anterior.
-1. Utiliz·mos a nova vers„o do ispell para portugues como base do trabalho (o ficheiro affix e o dicion·rio s„o novos)
-2. Utilizou-se um script de perl para a transformaÁ„o do ficheiro affix para myspell. Supostamente agora temos menos bugs.
-3. GraÁas ‡ preciosa colaboraÁ„o de Daniel Andrade (mop12079@mail.telepac.pt), que encontrou - e resolveu - este bug, agora as palaras sugeridas incluem tambÈm palavras com caracteres portugeses (Á„‡‚, etc...)
-4. Para alÈm disso, aproveitam a esta vers„o todos os bugfixes anteriores.
+Vers√£o 20.5.2002
+Esta vers√£o √© completamente diferente da anterior.
+1. Utiliz√°mos a nova vers√£o do ispell para portugues como base do trabalho (o ficheiro affix e o dicion√°rio s√£o novos)
+2. Utilizou-se um script de perl para a transforma√ß√£o do ficheiro affix para myspell. Supostamente agora temos menos bugs.
+3. Gra√ßas √† preciosa colabora√ß√£o de Daniel Andrade (mop12079@mail.telepac.pt), que encontrou - e resolveu - este bug, agora as palaras sugeridas incluem tamb√©m palavras com caracteres portugeses (√ß√£√†√¢, etc...)
+4. Para al√©m disso, aproveitam a esta vers√£o todos os bugfixes anteriores.
 
-Vers„o 16.4.2002
-Bugfix - corrigido o bug (pt_PT.aff) que provocava alguns crashes em OpenOffice.org (myspell). O erro devia-se a uma contagem incorrecta de n˙mero de sugestıes. Arranjado.
+Vers√£o 16.4.2002
+Bugfix - corrigido o bug (pt_PT.aff) que provocava alguns crashes em OpenOffice.org (myspell). O erro devia-se a uma contagem incorrecta de n√∫mero de sugest√µes. Arranjado.
 
-Vers„o 8.4.2002
-Bugfix - corrigido o bug (pt_PT.aff) que fazia algumas palavras terminadas em Á„o serem reconhecidas como erro e sugerida palavra terminada em r„o.
+Vers√£o 8.4.2002
+Bugfix - corrigido o bug (pt_PT.aff) que fazia algumas palavras terminadas em √ß√£o serem reconhecidas como erro e sugerida palavra terminada em r√£o.

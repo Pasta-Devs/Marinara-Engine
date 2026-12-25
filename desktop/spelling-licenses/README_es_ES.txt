@@ -19,7 +19,7 @@ covered by the same Gnu GPL license as the original work.
 Thanks to Santiago Rodriguez for his assistance in converting to MySpell.
 ----------------
 Este diccionario esta basada en la lista de palabras y afijos creado
-por Jesús Carretero y Santiago Rodriguez, Junio 2001 V1.7 y esta
+por JesÃºs Carretero y Santiago Rodriguez, Junio 2001 V1.7 y esta
 cubierto por su licencia original, Gnu GPL como publicado por el FSF.
 publicado en ftp://ftp.fi.upm.es/pub/unix/espa~nol.tar.gz .
 
@@ -27,34 +27,34 @@ Los modificaciones al fichero de afijos y lista de palabras para hacerlo
 compatible con MySpell son copyright 2002 Richard Holt, rholt@telcel.net.ve
 y cubierto por el mismo licencia Gnu GPL que el trabajo original.
 
-Gracias a Santiago Rodriguez para su asistencia en la conversión a MySpell.
+Gracias a Santiago Rodriguez para su asistencia en la conversiÃ³n a MySpell.
 ****************************************************************************
-												INSTALACIÓN
+												INSTALACIÃ“N
 
-			 Instalación manual para diccionario Español para
+			 InstalaciÃ³n manual para diccionario EspaÃ±ol para
     OpenOffice.org (OOo100) y (OOo101) para Linux y Windows
 
 Notas:
-   Las referencias están basadas en OOo100/101 en Español.
-   Se asume que OOorg está instalado correctamente.
+   Las referencias estÃ¡n basadas en OOo100/101 en EspaÃ±ol.
+   Se asume que OOorg estÃ¡ instalado correctamente.
    El diccionario es lo mismo para Linux y Windows
    Cierre el OOorg y el Quickstarter antes de continuar
 
 1. Descomprima el diccionario, *.zip o *.tgz a un directorio temporal.
 Copie dictionary.lst (si no existe), es_ES.aff y es_ES.dic al directorio
-según su sistema operativo y la versión de Ooorg:
+segÃºn su sistema operativo y la versiÃ³n de Ooorg:
 
 c:\Programas\OOo10x\user\wordbook\
 o
 /home/OOo10x/user/wordbook/
 
    ** En OOo101, es posible para el administrador instalar diccionarios
-   adicionales a <-net Install>\OOo101\share\dict\ooo\ que quedará
-   disponible para activación en todos usuarios. Los usuarios, siempre
-   puedan añadir diccionarios a su \user\wordbook.
+   adicionales a <-net Install>\OOo101\share\dict\ooo\ que quedarÃ¡
+   disponible para activaciÃ³n en todos usuarios. Los usuarios, siempre
+   puedan aÃ±adir diccionarios a su \user\wordbook.
 
 2.Edite "dictionary.lst" en este directorio con un editor de texto.
-Para registrar un idioma específico, o múltiples, agregue líneas
+Para registrar un idioma especÃ­fico, o mÃºltiples, agregue lÃ­neas
 como, por ejemplo, lo siguiente a "dictionary.lst":
 
 #
@@ -63,31 +63,31 @@ HYPH es VE hyph_es_ES
 
 
 3.Ahora, arranque OOorg. Si estaba ejecutando el programa mientras
-hacía lo anterior, cierre todas las ventanas, el Quickstarter
-y rehaga el paso número 2 de arriba en el "dictionary.lst".
+hacÃ­a lo anterior, cierre todas las ventanas, el Quickstarter
+y rehaga el paso nÃºmero 2 de arriba en el "dictionary.lst".
 
-4.Configuración de Idiomas:
-Clic en Herramientas|Opciones|Configuración de idioma|Idiomas
-Seleccione Idioma Predeterminado a "Español (España)" o la suya.
-Clic en Herramientas|Opciones|Configuración de idioma|Lingüística
+4.ConfiguraciÃ³n de Idiomas:
+Clic en Herramientas|Opciones|ConfiguraciÃ³n de idioma|Idiomas
+Seleccione Idioma Predeterminado a "EspaÃ±ol (EspaÃ±a)" o la suya.
+Clic en Herramientas|Opciones|ConfiguraciÃ³n de idioma|LingÃ¼Ã­stica
 
-En Editar Módulos disponibles de idioma, en la sección Idioma
-seleccione Español (España) y
+En Editar MÃ³dulos disponibles de idioma, en la secciÃ³n Idioma
+seleccione EspaÃ±ol (EspaÃ±a) y
 marcar "[x] OpenOffice MySpell SpellChecker" para cada idioma
 instalado con el fin de activarlo.
 
 Oprima Cerrar.
 Seleccione Aceptar para guardar sus cambios y
-salir de Configuración de idioma.
+salir de ConfiguraciÃ³n de idioma.
 
-  ¡Listo! Su diccionario está instalado y registrado para ese idioma.
+  Â¡Listo! Su diccionario estÃ¡ instalado y registrado para ese idioma.
 Si sigue con problemas, lea otra vez las instrucciones.  Esto ocurre
 muy frecuentemente porque OOorg estaba activo cuando modifica el
 dictionary.lst
-Si todavia tienes problemas, escríbame a users@es.openoffice.org
+Si todavia tienes problemas, escrÃ­bame a users@es.openoffice.org
 
 
-P. D.: Si desea crear un diccionario para su zona o país solamente
+P. D.: Si desea crear un diccionario para su zona o paÃ­s solamente
 tiene que hacer lo siguiente:
 
 Asignarlo en el dictionary.lst. Solamente asigna los locales que
@@ -116,27 +116,27 @@ actualmente necesitas por que se ocupan memoria RAM.
  	DICT es VE es_ES
 ****************************************************************************
 Los siguientes son disponibles:
-es,AR,es_ES,Español (Argentina),es_ES.zip
-es,BZ,es_ES,Español (Belize),es_ES.zip
-es,BO,es_ES,Español (Bolivia),es_ES.zip
-es,CL,es_ES,Español (Chile),es_ES.zip
-es,CO,es_ES,Español (Colombia),es_ES.zip
-es,CR,es_ES,Español (Costa Rica),es_ES.zip
-es,CU,es_ES,Español (Cuba),es_ES.zip
-es,DO,es_ES,Español (Dominican Republic),es_ES.zip
-es,EC,es_ES,Español (Ecuador),es_ES.zip
-es,SV,es_ES,Español (El Salvador),es_ES.zip
-es,GU,es_ES,Español (Guatemala),es_ES.zip
-es,HN,es_ES,Español (Honduras),es_ES.zip
-es,MX,es_MX,Español (Mexico),es_MX.zip
-es,NI,es_ES,Español (Nicaragua),es_ES.zip
-es,PA,es_ES,Español (Panama),es_ES.zip
-es,PY,es_ES,Español (Paraguay),es_ES.zip
-es,PE,es_ES,Español (Peru),es_ES.zip
-es,PR,es_ES,Español (Puerto Rico),es_ES.zip
-es,ES,es_ES,Español (Spain),es_ES.zip
-es,UY,es_ES,Español (Uruguay),es_ES.zip
-es,VE,es_ES,Español (Venezuela),es_ES.zip
+es,AR,es_ES,EspaÃ±ol (Argentina),es_ES.zip
+es,BZ,es_ES,EspaÃ±ol (Belize),es_ES.zip
+es,BO,es_ES,EspaÃ±ol (Bolivia),es_ES.zip
+es,CL,es_ES,EspaÃ±ol (Chile),es_ES.zip
+es,CO,es_ES,EspaÃ±ol (Colombia),es_ES.zip
+es,CR,es_ES,EspaÃ±ol (Costa Rica),es_ES.zip
+es,CU,es_ES,EspaÃ±ol (Cuba),es_ES.zip
+es,DO,es_ES,EspaÃ±ol (Dominican Republic),es_ES.zip
+es,EC,es_ES,EspaÃ±ol (Ecuador),es_ES.zip
+es,SV,es_ES,EspaÃ±ol (El Salvador),es_ES.zip
+es,GU,es_ES,EspaÃ±ol (Guatemala),es_ES.zip
+es,HN,es_ES,EspaÃ±ol (Honduras),es_ES.zip
+es,MX,es_MX,EspaÃ±ol (Mexico),es_MX.zip
+es,NI,es_ES,EspaÃ±ol (Nicaragua),es_ES.zip
+es,PA,es_ES,EspaÃ±ol (Panama),es_ES.zip
+es,PY,es_ES,EspaÃ±ol (Paraguay),es_ES.zip
+es,PE,es_ES,EspaÃ±ol (Peru),es_ES.zip
+es,PR,es_ES,EspaÃ±ol (Puerto Rico),es_ES.zip
+es,ES,es_ES,EspaÃ±ol (Spain),es_ES.zip
+es,UY,es_ES,EspaÃ±ol (Uruguay),es_ES.zip
+es,VE,es_ES,EspaÃ±ol (Venezuela),es_ES.zip
 y
 por separado, tambien:
 ca,ES,ca_ES,Catalan (Spain),ca_ES.zip

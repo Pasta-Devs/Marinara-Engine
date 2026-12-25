@@ -3,10 +3,10 @@
 
 2. Copyright
 
-Dieses Wörterbuch basiert auf dem igerman98 Ispell-Woerterbuch, zu finden
+Dieses WÃ¶rterbuch basiert auf dem igerman98 Ispell-Woerterbuch, zu finden
 unter http://j3e.de/ispell/igerman98/.
 
-Das Wörterbuch und alle enthaltenen Wortlisten sind lizenziert unter der
+Das WÃ¶rterbuch und alle enthaltenen Wortlisten sind lizenziert unter der
 GNU GPL, Version 2.
 
 Autor: Bjoern Jacke <bjoern.jacke@gmx.de>
@@ -15,8 +15,8 @@ Autor: Bjoern Jacke <bjoern.jacke@gmx.de>
 3. Install
 
 de_AT.aff sollte auf de_DE.aff gesymlink (unter Systemen, die keine Symlinks
-kennen kopieren statt linken), dictionary.lst sollte ähnlich wie das
-beigefügte Beispiel aussehen.
+kennen kopieren statt linken), dictionary.lst sollte Ã¤hnlich wie das
+beigefÃ¼gte Beispiel aussehen.
 
 Installationsanleitung siehe:
 

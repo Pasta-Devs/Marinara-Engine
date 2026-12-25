@@ -957,7 +957,6 @@ async function firstStartIn(language, words) {
   mkdirSync(data, { recursive: true });
   const port = await freePort();
   writeFileSync(join(data, ".env"), `PORT=${port}\n`);
-  const windows = process.platform === "win32";
   const stub = join(folder, "stub.cjs");
   writeFileSync(
     stub,
@@ -968,9 +967,12 @@ async function firstStartIn(language, words) {
         session.on("spellcheck-dictionary-" + step, (_event, language) => dictionaries.push(language + " " + step));
       }
     });
-    ${windows ? `app.getPreferredSystemLanguages = () => [${JSON.stringify(language)}];` : ""}`,
+    if (process.platform === "win32") app.getPreferredSystemLanguages = () => [process.env.SMOKE_LANGUAGE];`,
   );
-  const system = windows ? {} : { LANGUAGE: language.split("-")[0], LANG: `${language.replace("-", "_")}.UTF-8` };
+  const system =
+    process.platform === "win32"
+      ? { SMOKE_LANGUAGE: language }
+      : { LANGUAGE: language.split("-")[0], LANG: `${language.replace("-", "_")}.UTF-8` };
   const run = await launchApp(
     electronPath,
     ["--hidden", `--user-data-dir=${dirname(data)}`, keepNetLog(`a first start in ${language}`)],
