@@ -312,8 +312,9 @@ QUOTED_SECRET_RE = re.compile(
     SECRET_NAME + r"(?:(?:\\{0,3}[\"'`])?\s*(?P<mark>[:=])\s*|\s+)"
     r"(?P<quote>\\{0,3}(?:\"\"\"|'''|[\"'`]))(?P<value>(?:(?!(?P=quote))(?:\\.?|[^\\\n]))+)"
 )
-QUOTE_RE = re.compile(r"\\*[\"'`]")
-AFTER_STRING_RE = re.compile(r"[\s+,;:.?)\]}>]")
+QUOTE_RE = re.compile(r"\\*(?:\"\"\"|'''|[\"'`])")
+# What follows a quote that ends a string. The quote may be the last thing in a string of another kind, which ends too.
+STRING_END_RE = re.compile(r"(\"\"\"|'''|[\"'`])?(?:[\s+,;:.?)\]}>]|$)")
 SECRET_FILE_PART_RE = re.compile(
     r"(?i)(^|[/\\])(\.env[^/\\]*|.*secret.*|.*credential.*|id_rsa|id_ed25519|\.npmrc|\.netrc)([/\\]|$)"
 )
@@ -470,15 +471,17 @@ def redact_secret_values(text):
     position = counted = 0
     quotes = Counter()
     while match := QUOTED_SECRET_RE.search(text, position):
-        # In "?token=" + id the quote ends a string and what follows is code: such a quote was opened before it on its
-        # line, and no value starts right after it. Counted as the search goes on, so a long line is read once.
+        # In "?token=" + id and '{"token": "' + id a string ends at the quote and what follows is code: that string was
+        # opened earlier on the line, and no value starts right after it. Counted as the search goes on, so a long line
+        # is read once.
         opening = match.start("quote")
         line = text.rfind("\n", counted, opening) + 1
         if line:
             quotes.clear()
         quotes.update(QUOTE_RE.findall(text, max(line, counted), opening))
         counted = opening
-        if quotes[match["quote"]] % 2 and AFTER_STRING_RE.match(match["value"]):
+        ends = STRING_END_RE.match(text, match.start("value"))
+        if ends and quotes[ends[1] or match["quote"]] % 2:
             position = match.start("value")
             continue
         position = match.end()

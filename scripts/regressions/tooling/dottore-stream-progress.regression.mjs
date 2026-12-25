@@ -1218,6 +1218,8 @@ index 5105b2f..e090817 100644
             'bearer token: "hunter 2"': 'bearer [REDACTED] "[REDACTED]"',
             'log("token: ", id, { password: "hunter 2" })': 'log("token: ", id, { password: "[REDACTED]" })',
             """// don't log the token: 'hunter 2'""": """// don't log the token: '[REDACTED]'""",
+            """send('{"token": "hunter 2"}');""": """send('{"token": "[REDACTED]"}');""",
+            """// don't send token: "'hunter' 2".""": """// don't send token: "[REDACTED]".""",
         }
         bundle, _ = self.review({"tests/a.test.js": "check(1);\n"}, {"tests/a.test.js": "check(1);\n" + "\n".join(lines) + "\n"})
         for number, shown in enumerate(lines.values(), 2):
@@ -1242,6 +1244,9 @@ index 5105b2f..e090817 100644
             'const token = "";': 'const token [REDACTED] "";',
             'url + "?token=" + id + "&port=" + port': 'url + "?token=" + id + "&port=" + port',
             'ask("Password: ");': 'ask("Password: ");',
+            'body = """token: """ + id': 'body = """token: """ + id',
+            """send('{"token": "' + id + '"}');""": """send('{"token": "' + id + '"}');""",
+            """expect(packet).toContain('"token": "');""": """expect(packet).toContain('"token": "');""",
             'value.startsWith("bearer ") ? "a" : "b"': 'value.startsWith("bearer ") ? "a" : "b"',
         }.items():
             with self.subTest(line):
