@@ -958,13 +958,21 @@ def shown_in(shown, path, start, end):
     return any(low <= start and end <= high for low, high in shown.get(path, ()))
 
 
-def changes_shown(code, touched):
-    """The files of which quoted code (bundle_code, scout_code) holds a changed line. Read from the lines themselves, as
-    the size limit can cut a section after its heading."""
-    shown, path, side = set(), None, "RIGHT"
-    for text in code.splitlines():
+def changes_shown(packet, touched):
+    """The files of which a packet holds a changed line, in its code or in its diff of other files. Read from the lines
+    themselves, as a size limit can cut a file off after its heading. The search starts at the code section, so no text
+    in the PR description passes for quoted code."""
+    shown, path, side, hunk = set(), None, "RIGHT", False
+    for text in packet.rpartition(f"\n# {CODE_SECTION}\n")[2].splitlines():
         if text.startswith("# "):
-            path = None  # The packet's next section.
+            path, hunk = None, False  # The packet's next section.
+        elif text.startswith("diff --git "):
+            path, hunk = text.rpartition(" b/")[2], False
+        elif text.startswith("@@ "):
+            hunk = True
+        elif hunk:
+            if text.startswith(("+", "-")):
+                shown.add(path)
         elif heading := re.match(r"## (\S+?):\d+-\d+( at the review base)?", text):
             path, side = heading.group(1), "LEFT" if heading.group(2) else "RIGHT"
         elif path and (number := re.match(r"(\d+)[+:] ", text)):
@@ -981,8 +989,7 @@ def unread_code(ctx):
     refuse."""
     unread = []
     for chunk, bundle in zip(ctx.chunks, ctx.bundles):
-        # Only what follows the code section's heading, so no text in the PR description passes for quoted code.
-        shown = changes_shown(bundle.rpartition(f"\n# {CODE_SECTION}\n")[2], ctx.allowed)
+        shown = changes_shown(bundle, ctx.allowed)
         changed = [path for path in chunk if path.endswith(CODE_SUFFIXES) and any(ctx.allowed.get(path, {}).values())]
         if not shown.intersection(changed):
             unread += changed
@@ -1017,11 +1024,6 @@ def build_bundle(base, focus, description):
         for paths in (other, [f":(literal){path}" for path in fixtures])
         if paths
     )
-    patch = truncate(patch, MAX_SECTION_CHARS)
-    # The files of which the diff still holds a change after the cut.
-    diffs = [part.split("\n", 1)[0] for part in f"\n{patch}".split("\ndiff --git ")[1:] if "\n@@ " in part]
-    shown = {*changes_shown(code, touched), *(path for path in fixtures if any(name.endswith(f" b/{path}") for name in diffs))}
-    hidden = [path for path in tests if path not in shown]
     # Guidance is indexed, not inlined; readers read_file the sections that bear on a suspicion.
     index = []
     for path in select_guidance(focus):
@@ -1036,7 +1038,7 @@ def build_bundle(base, focus, description):
     on_disk = tests_on_disk(focus)
     sections = [
         ("Pull Request", description or "No description could be read."),
-        ("Changed Files", listed + (f"\n\nTest files ({len(hidden)}) are listed but not shown." if hidden else "")),
+        ("Changed Files", listed),
         (
             "Tests on Disk",
             "Tracked test files named after a file in this packet, listed by name and not shown; read_file one when a "
@@ -1061,10 +1063,20 @@ def build_bundle(base, focus, description):
     if variables := repository_variables(files):
         sections.append(("Repository Variables", "The DOTTORE_* Actions variables (not secrets) the workflows read.\n\n" + variables))
     if patch:
-        sections.append(("Diff of Files Other Than Code", f"```diff\n{patch}\n```"))
-    note = BUNDLE_NOTE + (TESTS_LISTED_NOTE if hidden == tests else TESTS_SHOWN_NOTE)
-    bundle = f"# Bundle\n{note}\n\n" + "\n\n".join(f"# {title}\n{redact_for_model(body)}" for title, body in sections)
-    return truncate(bundle, MAX_REVIEW_PACKET_CHARS)
+        sections.append(("Diff of Files Other Than Code", f"```diff\n{truncate(patch, MAX_SECTION_CHARS)}\n```"))
+
+    def packet(hidden, note):
+        sections[1] = ("Changed Files", listed + (f"\n\nTest files ({len(hidden)}) are listed but not shown." if hidden else ""))
+        bundle = f"# Bundle\n{BUNDLE_NOTE}{note}\n\n" + "\n\n".join(f"# {title}\n{redact_for_model(body)}" for title, body in sections)
+        return truncate(bundle, MAX_REVIEW_PACKET_CHARS)
+
+    if not with_tests:
+        return packet(tests, TESTS_LISTED_NOTE)
+    # Which tests are shown is read from the packet itself, after its size limits. This first one opens with the longest
+    # text it can have, so the packet returned holds at least as much of them.
+    shown = changes_shown(packet(tests, TESTS_SHOWN_NOTE), touched)
+    hidden = [path for path in tests if path not in shown]
+    return packet(hidden, TESTS_LISTED_NOTE if hidden == tests else TESTS_SHOWN_NOTE)
 
 
 def chunk_changed_files(base, files):

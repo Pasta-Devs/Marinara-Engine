@@ -1227,13 +1227,21 @@ index 5105b2f..e090817 100644
         self.assertNotIn("hidden", bundle)
         self.assertIn("Test files (3) are listed but not shown.", bundle)
 
-    def test_a_fixture_past_the_limit_counts_as_not_shown(self):
+    def test_a_fixture_past_a_limit_counts_as_not_shown(self):
         old, new = ({f"tests/{name}.json": f"{value}\n" * 30 for name in "ab"} for value in (1, 2))
-        self.assertNotIn("listed but not shown", self.review(old, new)[0])
-        with patch.object(reviewer, "MAX_SECTION_CHARS", 300):
-            bundle, _ = self.review(old, new)
-        self.assertIn("a/tests/a.json", bundle)
-        self.assertIn("Test files (1) are listed but not shown.", bundle)
+        full, _ = self.review(old, new)
+        self.assertNotIn("listed but not shown", full)
+        diff = full.split(chr(96) * 3 + "diff\n")[1]
+        # The end of the second fixture's hunk header: a cut there leaves none of its changed lines, one further on does.
+        header = diff.index("\n", diff.index("@@ ", diff.index("b/tests/b.json"))) + 1
+        for name, limit, hidden in (
+            ("MAX_SECTION_CHARS", header, 1), ("MAX_SECTION_CHARS", header + 3, 0),
+            ("MAX_REVIEW_PACKET_CHARS", len(full) - len(diff) + header, 1),
+        ):
+            with self.subTest(name, limit=limit), patch.object(reviewer, name, limit):
+                bundle, _ = self.review(old, new)
+                self.assertIn("a/tests/a.json", bundle)
+                self.assertEqual("Test files (1) are listed but not shown." in bundle, bool(hidden))
 
     def test_the_headline_says_when_no_changed_code_was_read(self):
         # A PR description that looks like quoted code does not count as code.
