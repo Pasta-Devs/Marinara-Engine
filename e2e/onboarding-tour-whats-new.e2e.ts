@@ -34,3 +34,51 @@ test("UX-34: finishing the tour does not open What's New straight after", async 
   mkdirSync(SHOT_DIR, { recursive: true });
   await page.screenshot({ path: new URL(`UX-34-${width}.png`, SHOT_DIR).pathname });
 });
+
+/** The tour's end is a saved setting too, which the settings saved by an earlier visit must not undo. */
+test("a tour skipped before the saved settings arrive does not come back over the open chat", async ({ page }) => {
+  const response = await page.request.post("/api/chats", {
+    data: { name: "Skipped Tour Chat", mode: "roleplay", characterIds: [] },
+  });
+  expect(response.ok()).toBeTruthy();
+  const chat = (await response.json()) as { id: string };
+  let answer = () => {};
+  const answered = new Promise<void>((resolve) => (answer = resolve));
+  // An earlier visit ended with the tour still open, and this browser and the server hold the same settings from it.
+  const savedAt = Date.now();
+  let saved = JSON.stringify({ hasCompletedOnboarding: false, __updatedAt: savedAt });
+  try {
+    await seedUIState(page, { hasCompletedOnboarding: false }, "if-missing");
+    await page.addInitScript((time) => {
+      if (!localStorage.getItem("marinara-engine-ui-updated-at")) {
+        localStorage.setItem("marinara-engine-ui-updated-at", String(time));
+      }
+    }, savedAt);
+    await page.route("**/api/app-settings/ui", async (route) => {
+      if (route.request().method() === "PUT") saved = (route.request().postDataJSON() as { value: string }).value;
+      else await answered;
+      // The reload below drops the first request.
+      await route.fulfill({ json: { value: saved } }).catch(() => {});
+    });
+    await page.goto("/");
+    const card = page.locator('[data-component="OnboardingTutorial.Card"]');
+    await card.getByRole("button", { name: "Skip Tutorial", exact: true }).click();
+    await expect(card).toHaveCount(0);
+
+    await page.evaluate((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), chat.id);
+    await page.reload();
+    const openChat = page.locator("[data-chat-scroll]");
+    await expect(openChat).toBeVisible();
+    answer();
+    // The server hears that the tour is done, so no other device shows it again either.
+    await expect
+      .poll(() => (JSON.parse(saved) as { hasCompletedOnboarding: boolean }).hasCompletedOnboarding)
+      .toBe(true);
+    await expect(card).toHaveCount(0);
+    await expect(openChat).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem("marinara-active-chat-id"))).toBe(chat.id);
+  } finally {
+    answer();
+    await page.request.delete(`/api/chats/${chat.id}`);
+  }
+});

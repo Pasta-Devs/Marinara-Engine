@@ -530,6 +530,13 @@ export function useSettingsSync() {
                 }
               }
 
+              // A tour that ended here before this answer came does not come back, which would also close the open chat
+              // on a phone. Replay tutorial still opens it: that clears the mark in this store first.
+              if (useUIStore.getState().hasCompletedOnboarding && parsed.settings.hasCompletedOnboarding === false) {
+                parsed.settings.hasCompletedOnboarding = true;
+                staleSyncedShape = true;
+              }
+
               // A newer settings snapshot from a different device cannot revoke an earned Mari.
               const localUnlocks = useUIStore.getState().mariUnlockedPackIds;
               const remoteUnlocks = parsed.settings.mariUnlockedPackIds;

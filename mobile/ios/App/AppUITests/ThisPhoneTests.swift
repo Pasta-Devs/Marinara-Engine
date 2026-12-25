@@ -240,6 +240,11 @@ final class ThisPhoneTests: QCTestCase {
             let characters = menu.buttons["Characters"]
             XCTAssertTrue(characters.waitForExistence(timeout: 15), "the menu's Characters")
             try tap(characters, until: "the list of characters", timeout: 30) { list.exists }
+            // The client can open the list by itself just after the look above. Then the menu stays open over it, and a tap
+            // on Characters would close the list.
+            if !menu.waitForNonExistence(timeout: 5) {
+                try tap(more, until: "the menu to close", timeout: 30) { !menu.exists }
+            }
         }
         guard element.waitForExistence(timeout: 30) else {
             throw QCError("The client's list of characters does not show \(element)")
