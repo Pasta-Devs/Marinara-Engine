@@ -86,7 +86,7 @@ async function readClaudePlanUsage(): Promise<PlanUsage> {
     if (!usage) {
       throw new Error(
         isClaudeCodeTrafficOff()
-          ? "Claude Code does not ask for the plan limits while CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC is set on the computer that runs Marinara. Remove the variable or leave it empty to see plan usage."
+          ? "Claude Code does not ask for the plan limits while CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC is set on the computer that runs Marinara. Remove the variable to see plan usage."
           : "Claude reported no plan limits for this login. Run `claude login` with a Pro or Max account as the same OS user as the Marinara server.",
       );
     }

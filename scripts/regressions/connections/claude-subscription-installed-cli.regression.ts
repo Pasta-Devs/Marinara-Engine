@@ -519,7 +519,7 @@ async function withOwnSwitches<T>(own: Record<string, string>, work: () => Promi
             await withOwnSwitches({ [ALL_TRAFFIC]: value }, () =>
               assert.rejects(fetchClaudePlanUsage(), {
                 message:
-                  "Claude Code does not ask for the plan limits while CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC is set on the computer that runs Marinara. Remove the variable or leave it empty to see plan usage.",
+                  "Claude Code does not ask for the plan limits while CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC is set on the computer that runs Marinara. Remove the variable to see plan usage.",
               }),
             );
           }
