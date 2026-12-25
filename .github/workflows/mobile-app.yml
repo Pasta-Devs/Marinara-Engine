@@ -25,7 +25,7 @@ name: Mobile App
 #
 # Both apps also carry the rest of packages/, and a pull request there does not wait for these jobs. So every night the
 # schedule starts this workflow on staging, with every job, unless nothing that reaches the apps has changed there since
-# the last run on staging that passed. A failure shows in the Actions tab.
+# the last run on staging that passed. A failure opens an issue (the job nightly-issue).
 on:
   workflow_dispatch:
     inputs:
@@ -94,6 +94,7 @@ jobs:
     outputs:
       android: ${{ steps.nightly.outputs.changed || steps.apps.outputs.android }}
       ios: ${{ steps.nightly.outputs.changed || steps.apps.outputs.ios }}
+      since: ${{ steps.nightly.outputs.since }}
     steps:
       # Two commits deep: on a pull request the checkout is GitHub's merge commit, its first parent the base branch.
       - name: Checkout
@@ -111,7 +112,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          changed=true
+          changed=true since=
           runs="repos/$GITHUB_REPOSITORY/actions/workflows/mobile-app.yml/runs"
           passed=$(gh api "$runs?branch=staging&event=workflow_dispatch&status=success&per_page=1" \
             --jq '.workflow_runs[0].head_sha // empty') || passed=
@@ -124,9 +125,11 @@ jobs:
             changed=false
             said="Nothing that reaches the apps has changed since $passed, which passed, so this run stops here."
           else
-            said="Since the last run that passed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$passed...$GITHUB_SHA"
+            since="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$passed...$GITHUB_SHA"
+            said="Since the last run that passed: $since"
           fi
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "since=$since" >> "$GITHUB_OUTPUT"
           printf '%s\n\n' "$GITHUB_REF_NAME at $GITHUB_SHA" "$said" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # The files the merge commit changes against the base branch, read with git: no limit on their number (GitHub's
@@ -906,3 +909,50 @@ jobs:
           path: ${{ env.QC_OUT }}/
           if-no-files-found: ignore
           retention-days: 7
+
+  # GitHub mails nobody about a run that a workflow started. So a night that fails opens an issue, or comments on the one
+  # this workflow has open, and the next night that passes closes it. This token can write, so the job checks out nothing
+  # and runs no code of the repository. Every run without the input nightly skips it.
+  nightly-issue:
+    name: nightly-issue
+    needs: [check, apk, emulator, android-17, ios]
+    if: ${{ !cancelled() && inputs.nightly && github.ref == 'refs/heads/staging' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Open the issue, comment on it or close it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: "[Issue]: The nightly check of the phone apps fails on staging"
+          # A job that ran out of time counts as cancelled, and one that needed a failed job as skipped.
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+          SINCE: ${{ needs.check.outputs.since }}
+        run: |
+          # Never an issue that a person wrote.
+          issue=$(gh api "repos/$GH_REPO/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" --paginate \
+            --jq '.[] | select(.pull_request == null and .title == env.TITLE) | .number')
+          issue=${issue%%$'\n'*}
+          run="actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          link="$GITHUB_SERVER_URL/$GH_REPO/$run"
+          if [ "$FAILED" != true ]; then
+            [ -z "$issue" ] || gh issue close "$issue" --comment "[The nightly run]($link) passed."
+            exit 0
+          fi
+          jobs=$(gh api "repos/$GH_REPO/$run/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion | IN("failure", "cancelled", "timed_out")) | "- `\(.name)`"')
+          printf -v text '[The nightly run](%s) of the Mobile App workflow on `staging` failed in:\n\n%s\n\n' "$link" "$jobs"
+          if [ -n "$SINCE" ]; then
+            text+="[What came into staging since the last run that passed]($SINCE)"
+          else
+            text+="The last run on staging that passed is not known."
+          fi
+          if [ -n "$issue" ]; then
+            printf '%s\n' "$text" | gh issue comment "$issue" --body-file -
+          else
+            text+=$'\n\n'"The workflow opened this issue. It comments on every further night that fails, and closes the issue after a night that passes."
+            printf '%s\n' "$text" | gh issue create --title "$TITLE" --label bug --assignee SpicyMarinara --body-file -
+          fi
