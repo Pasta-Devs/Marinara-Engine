@@ -62,7 +62,7 @@ Some things do not run when Marinara runs on the phone itself.
 | Making sprites, removing backgrounds and editing pictures              | Do it on a computer.                                                                              |
 | Importing a whole SillyTavern folder                                   | Import characters, chats, presets and lorebooks one by one.                                       |
 | Professor Mari's work on program files                                 | There is no replacement. She still creates and edits characters, personas, lorebooks and presets. |
-| Extensions from other people                                           | Use a Marinara on a computer. The ones Professor Mari writes for you do run.                      |
+| Extensions from other people                                           | Use a Marinara on a computer. The ones Professor Mari writes for you on the phone do run.         |
 | Multiplayer, separate windows and the `.env` file with server settings | Use a Marinara on a computer.                                                                     |
 
 When the app shows a Marinara on another device, that device does the work. Only separate windows are missing then.

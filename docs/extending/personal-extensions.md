@@ -76,7 +76,7 @@ Third-party imports are locked and hidden by default, because they run code writ
 1. On the computer that runs Marinara, set `ENABLE_EXTERNAL_EXTENSIONS=true` in the `.env` file, then restart Marinara. See the [Server Configuration Reference](../CONFIGURATION.md).
 2. Open **Settings → Advanced → Danger Zone**, scroll below the data-deletion controls, read the warning, and turn on **Allow third-party extension imports**.
 
-> **Note:** These steps do not work when Marinara runs on your phone in the [Android app](../installation/android-app.md). The switch stays off there. To use extensions from other people, connect the app to a Marinara on a computer: go to **Settings → Advanced → Engine in This App** and tap **Connect to another device**. Browser Extensions that Professor Mari writes for you do run on the phone.
+> **Note:** These steps do not work when Marinara runs on your phone in the [Android app](../installation/android-app.md). The switch stays off there. To use extensions from other people, connect the app to a Marinara on a computer: go to **Settings → Advanced → Engine in This App** and tap **Connect to another device**. Browser Extensions that Professor Mari writes for you on the phone do run.
 
 **Settings → Addons** then shows **External Extensions** with file and folder import controls. Supported formats:
 
