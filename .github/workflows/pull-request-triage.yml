@@ -235,9 +235,11 @@ jobs:
             if (new Date(created_at) < new Date(requiredFrom)) {
               return;
             }
-            // The page hides HTML comments, so a sentence inside one does not count.
+            // The page hides HTML comments, so a sentence inside one does not count. One that opens a line and is never
+            // closed hides the rest of the description; an unclosed `<!--` in the middle of a line is plain text.
             const shown = (body ?? '')
               .replace(/<!--[\s\S]*?-->/g, ' ')
+              .replace(/^ {0,3}<!--[\s\S]*/m, ' ')
               .replaceAll(`[CONTRIBUTING.md](${section})`, 'CONTRIBUTING.md')
               .replace(/\s+/g, ' ');
             if (!shown.includes(sentence)) {

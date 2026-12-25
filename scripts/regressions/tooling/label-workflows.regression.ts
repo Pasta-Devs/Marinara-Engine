@@ -190,7 +190,11 @@ for (const [name, title, head, labels, expected] of pullRequestCases) {
 
 // --- pull-request-triage.yml: a pull request's description carries the template's Licence sentence.
 const licenceFrom = Date.parse(licenceScript.match(/requiredFrom = '([^']+)'/u)?.[1] ?? "");
-assert.ok(licenceFrom, "the Licence check has no start date");
+assert.equal(
+  licenceFrom,
+  Date.parse("2026-12-25T00:00:00Z"),
+  "the Licence check does not start on the date the maintainer chose",
+);
 const licenceSentence =
   "By opening this pull request I agree that my contribution is under AGPL-3.0 with the app store permission in CONTRIBUTING.md.";
 const template = read(".github/pull_request_template.md");
@@ -235,6 +239,8 @@ const licenceCases: [string, string | null, "passes" | "fails", Parameters<typeo
     "fails",
   ],
   ["a sentence hidden in a comment fails", `Closes #1\n<!--\n${licenceSentence}\n-->`, "fails"],
+  ["a sentence after a comment that is never closed fails", template.replace("UI changes -->", "UI changes"), "fails"],
+  ["a sentence after an unclosed <!-- inside a line passes", `Keeps the \`<!--\` text\n\n${licenceSentence}`, "passes"],
   ["a pull request created before the date passes without it", withoutLicence, "passes", { createdAt: -1000 }],
   ["a pull request created after the date fails without it", withoutLicence, "fails", { createdAt: 1000 }],
   ["a pull request into main is not asked", withoutLicence, "passes", { base: "main" }],
