@@ -196,7 +196,8 @@ async function crossesCardLibrary(
  * Imported prompt presets and settings profiles are written with the default and active marks they had, next to this
  * install's (#11559). This leaves one default preset: the one chosen on this install, else the one chosen on the
  * profile's, else this install's stock preset (a stock preset as default is no choice, and the profile's copy of it may
- * be older). Settings profiles end as they would after a start. An undo gives back the marks the import took.
+ * be older). Settings profiles end as they would after a start. An undo gives back the marks the import took, but not one
+ * that has been moved since: that is the person's later choice (#11570).
  */
 async function settleDefaults(
   tx: DB,
@@ -209,8 +210,12 @@ async function settleDefaults(
   const presets = await tx.select().from(schema.promptPresets);
   const own = before.presets.find(isDefault);
   const imported = importedPresets.find(isDefault);
+  /** On an undo: whether the preset or settings profile that has a mark now is not the one the import left it on. */
+  const chosenSince = ({ id }: { id: string }) => undoRecord?.defaultsAfter?.includes(id) === false;
   let chosen: { id?: unknown } | undefined;
-  if (undoRecord) {
+  if (own && chosenSince(own)) {
+    chosen = own;
+  } else if (undoRecord) {
     chosen = presets.find((preset) => undoRecord.replacedDefaults.includes(preset.id)) ?? imported ?? own;
   } else if (own && (keepExisting || !isStockMarinaraUniversalPreset(own))) {
     chosen = own;
@@ -233,6 +238,9 @@ async function settleDefaults(
 
   const storage = createChatPresetsStorage(tx);
   for (const id of undoRecord?.replacedDefaults ?? []) await storage.setActive(id);
+  // After those: where the active profile was chosen since the import, that one stays active in its mode.
+  const profilesSince = before.profiles.filter((profile) => profile.isActive && chosenSince(profile));
+  for (const { id } of profilesSince) await storage.setActive(id);
   await storage.ensureDefaults();
   const profiles = await storage.list();
   for (const active of before.profiles.filter((profile) => profile.isActive)) {
@@ -242,6 +250,8 @@ async function settleDefaults(
       profiles.find((profile) => profile.isDefault && profile.mode === active.mode);
     if (now && !now.isActive) writes?.replacedDefaults.push(now.id);
   }
+  const marked = [chosen, ...profiles.filter((profile) => profile.isActive)];
+  if (writes) writes.defaultsAfter = marked.flatMap((row) => (row ? [String(row.id)] : []));
 }
 
 function previewProfileStorageSnapshotStats(
@@ -639,38 +649,48 @@ async function importProfileStorageSnapshot(
   return longTermMemoryVaultMutation ? longTermMemoryVaultMutation(runProfileImport) : runProfileImport();
 }
 
-/** The profiles Import Profile previewed, kept until the import that names their token, a discard or shutdown. */
+/**
+ * The profile Import Profile previewed last, kept until the import that names its token, a discard, the next preview or
+ * shutdown. Never more than one: a ZIP's copy on disk is as large as the backup, and a client that never got the answer
+ * with the token can't discard it (#11565). It has no time limit, since coming back late would mean uploading a large
+ * profile again (#5627).
+ */
 export function createProfileImportPreviews() {
-  const profileImportPreviews = new Map<string, ProfileImportInput>();
-  const discardProfileImportPreview = async (token: string) => {
-    const input = profileImportPreviews.get(token);
-    if (!input) return false;
-    profileImportPreviews.delete(token);
-    try {
-      await input.cleanup?.();
-    } catch (error) {
-      logger.warn(error, "[backup] Failed to remove a staged profile preview");
+  let kept: { token: string; input: ProfileImportInput } | null = null;
+  /** Deletes each discarded profile's copy: one that could not be deleted is tried again with the next. */
+  const cleanups = new Set<() => Promise<void>>();
+  const take = async (token: string | undefined) => {
+    if (!kept || kept.token !== token) return null;
+    const { input } = kept;
+    kept = null;
+    return input;
+  };
+  const discard = async (token = kept?.token) => {
+    const input = await take(token);
+    if (input?.cleanup) cleanups.add(input.cleanup);
+    for (const cleanup of cleanups) {
+      try {
+        await cleanup();
+        cleanups.delete(cleanup);
+      } catch (error) {
+        logger.warn(error, "[backup] Failed to remove a staged profile preview");
+      }
     }
-    return true;
   };
   return {
-    /** Keeps a previewed profile and returns the token that imports it. */
-    keep(input: ProfileImportInput) {
-      const previewToken = crypto.randomUUID();
-      profileImportPreviews.set(previewToken, input);
-      return previewToken;
+    /** Keeps a previewed profile in place of the one before it, and returns the token that imports it. */
+    async keep(input: ProfileImportInput) {
+      // Takes the earlier one off at once and deletes its copy after that.
+      const discarding = discard();
+      const token = crypto.randomUUID();
+      kept = { token, input };
+      await discarding;
+      return token;
     },
-    /** The previewed profile, taken off the list so it imports once; null when the token is unknown. */
-    async take(token: string) {
-      const input = profileImportPreviews.get(token);
-      if (!input) return null;
-      profileImportPreviews.delete(token);
-      return input;
-    },
-    discard: discardProfileImportPreview,
-    async close() {
-      await Promise.all([...profileImportPreviews.keys()].map(discardProfileImportPreview));
-    },
+    /** The previewed profile, no longer kept so it imports once; null when the token is not the kept one's. */
+    take,
+    discard,
+    close: () => discard(),
   };
 }
 
