@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { chooseConnection } from "./connection-picker.js";
 import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -76,6 +77,7 @@ for (const theme of ONE_THEME) {
       const followChatModel = async () => {
         await toolModel().click();
         const picker = page.getByRole("dialog").filter({ has: page.locator("[data-switcher-accounts]") });
+        await waitForPickerWindow(picker);
         const back = picker.locator("[data-switcher-back]").filter({ visible: true });
         const sameAsChat = picker.locator("[data-switcher-default]").filter({ visible: true });
         await expect(back.or(sameAsChat).first()).toBeVisible();
@@ -107,6 +109,7 @@ for (const theme of ONE_THEME) {
       const toolPicker = page.getByRole("dialog", { name: /^Add Functions/ });
       const loreSearchRow = toolPicker.locator("[data-pick-row]").filter({ hasText: "search_lorebook" });
       await section.getByRole("button", { name: "Add Functions", exact: true }).click();
+      await waitForPickerWindow(toolPicker);
       await loreSearchRow.click();
       await expect(loreSearchRow).toHaveAttribute("aria-pressed", "true");
       await page.keyboard.press("Escape");

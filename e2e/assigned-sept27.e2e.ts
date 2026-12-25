@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForSidebar } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
 import { chooseMoreAction, openMoreActions } from "./library-toolbar.js";
 
@@ -93,6 +95,7 @@ test("regex bulk deletion confirms once and keeps failed and unselected scripts"
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openRightPanel("presets");
     });
+    await waitForSidebar(page);
     const tabs = page.getByRole("group", { name: "Presets", exact: true });
     const presetsTab = tabs.getByRole("button", { name: "Prompts", exact: true });
     const regexTab = tabs.getByRole("button", { name: "Regexes", exact: true });
@@ -132,6 +135,7 @@ test("regex bulk deletion confirms once and keeps failed and unselected scripts"
     await bulk.getByRole("button", { name: "Delete", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Delete regex scripts", exact: true });
     await expect(dialog).toContainText("Delete 2 selected regex scripts?");
+    await waitForPickerWindow(dialog);
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     expect(
       (await (await request.get("/api/regex-scripts")).json()).filter((row: { id: string }) =>
@@ -145,6 +149,7 @@ test("regex bulk deletion confirms once and keeps failed and unselected scripts"
       return route.fulfill({ status: 500, json: { error: "Synthetic deletion failure" } });
     });
     await bulk.getByRole("button", { name: "Delete", exact: true }).click();
+    await waitForPickerWindow(dialog);
     await dialog.getByRole("button", { name: "Delete", exact: true }).click();
     await expect.poll(() => deletionRequested).toBe(true);
     await presetsTab.click();
@@ -165,6 +170,7 @@ test("regex bulk deletion confirms once and keeps failed and unselected scripts"
     await page.screenshot({ path: info.outputPath("regex-bulk-partial-failure.png") });
     await page.unroute(`**/api/regex-scripts/${scripts[1]!.id}`);
     await bulk.getByRole("button", { name: "Delete", exact: true }).click();
+    await waitForPickerWindow(dialog);
     await dialog.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(bulk).toHaveCount(0);
     const remaining = await (await request.get("/api/regex-scripts")).json();
@@ -214,6 +220,7 @@ test("gallery auto-save setting defaults on and persists off across reload", asy
         useUIStore.getState().setSettingsTab("generations");
         useUIStore.getState().openRightPanel("settings");
       });
+      await waitForSidebar(page);
       await page.getByRole("button", { name: "All settings", exact: true }).click();
     };
     await openSettings();

@@ -2,6 +2,7 @@
 // over a chat that stays mounted. The chat's buttons and windows must not show through them, and
 // the Trackers button must close the Tracker Panel it opened.
 import { expect, test, type APIRequestContext, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { waitForTrackerPanel } from "./topbar-navigation.js";
 import { prepareApp } from "./ui-state-fixture.js";
 import { createChat as createApiChat } from "./chat-fixture.js";
 
@@ -205,6 +206,7 @@ test("on a phone the chat buttons and Tracker Panel behave as before", async ({ 
     await expect(panel).toBeVisible();
     await expect.poll(() => pressReaches(page, trackersPoint, ".mari-tracker-panel")).toBe(true);
     await snap(page, info, "phone-tracker-panel-open");
+    await waitForTrackerPanel(page);
     await panel.getByRole("button", { name: "Close tracker panel", exact: true }).click();
     await expect(trackersButton).toBeVisible();
     expect(await center(trackersButton)).toEqual(trackersPoint);

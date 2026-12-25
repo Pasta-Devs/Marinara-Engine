@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
@@ -62,6 +63,7 @@ test("Peek Prompt labels the sent request and switches to the current context", 
     else await row.hover();
     await row.getByRole("button", { name: "Peek prompt", exact: true }).click();
     const viewer = page.getByRole("dialog", { name: "Assembled Prompt", exact: true });
+    await waitForPickerWindow(viewer);
     await expect(viewer.getByText("Exact Text Model Request", { exact: true })).toBeVisible();
     await expect(viewer.getByText(/^This is the request as sent for this reply\./u)).toBeVisible();
     await viewer.getByRole("button", { name: "Show current context", exact: true }).click();

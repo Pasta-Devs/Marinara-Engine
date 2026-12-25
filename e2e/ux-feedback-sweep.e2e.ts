@@ -1,4 +1,4 @@
-import { clickTopbarPanel } from "./topbar-navigation.js";
+import { clickTopbarPanel, waitForSidebar } from "./topbar-navigation.js";
 import { expect, test, type Page, type Locator } from "@playwright/test";
 import { chooseBackgroundCardAction, openBackgroundCardMenu } from "./background-card-actions.js";
 import { readFileSync } from "node:fs";
@@ -373,6 +373,7 @@ test("UX sweep: Appearance topics, groups, width and hidden-panel state", async 
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
     useUIStore.getState().openRightPanel("settings");
   });
+  await waitForSidebar(page);
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
   await page.getByRole("button", { name: "Topics", exact: true }).click();
   await page.locator("#settings-topic-app-style").click();

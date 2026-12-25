@@ -6,6 +6,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { ttsConfigSchema } from "../packages/shared/src/types/tts.js";
 import { SETTINGS_SECTION_BY_ID } from "../packages/shared/src/constants/settings-registry.js";
+import { pressGlobalSearchShortcut, waitForSidebar } from "./topbar-navigation.js";
 import { mockLoopbackAccess, seedUIState } from "./ui-state-fixture.js";
 
 test.use({ serviceWorkers: "block" });
@@ -35,6 +36,7 @@ test("Moved settings retain their controls and old section destinations", async 
   expect(SETTINGS_SECTION_BY_ID.get("conversation-theme")?.id).toBe("chat-display");
   expect(SETTINGS_SECTION_BY_ID.get("image-generation")?.id).toBe("style-profiles");
   await page.goto("/");
+  await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("tab", { name: "General", exact: true }).click();
   await expect(pane.locator("#settings-topic-text-rules, #settings-topic-game-playback")).toHaveCount(0);
@@ -94,6 +96,7 @@ test("Images and video remain configurable without Illustrator and prompt lists 
     });
   });
   await page.goto("/");
+  await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("tab", { name: "Images & Video", exact: true }).click();
   await pane.getByRole("button", { name: "All settings", exact: true }).click();
@@ -149,6 +152,7 @@ test("A template that may be blank saves blank only once it has loaded", async (
   const save = overrides.getByRole("button", { name: "Save", exact: true });
   const draft = overrides.locator("textarea");
   const openTemplates = async () => {
+    await waitForSidebar(page);
     await pane.getByRole("tab", { name: "Images & Video", exact: true }).click();
     await pane.locator("#settings-topic-prompt-overrides").click();
     await overrides.getByRole("button", { name: "Image prompt templates", exact: true }).click();
@@ -185,6 +189,7 @@ test("TTS search opens its existing Connections control without changing configu
   });
   await page.goto("/");
   const topic = page.locator("#settings-topic-application");
+  await waitForSidebar(page);
   await topic.click();
   const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
   await search.fill("text to speech");
@@ -198,6 +203,7 @@ test("TTS search opens its existing Connections control without changing configu
   await expect(search).toHaveValue("text to speech");
   await expect(result).toBeVisible();
   await result.click();
+  await waitForPickerWindow(voiceSettings);
   await voiceSettings.getByRole("button", { name: "Choose a model", exact: true }).click();
   const picker = page.getByRole("dialog", { name: "Model for Voice", exact: true });
   await expect(picker).toBeVisible();
@@ -238,9 +244,11 @@ test("Choosing a Voice model from Jobs discards the draft only after confirmatio
     const choose = voice.getByRole("button", { name: "Choose a model", exact: true });
     const confirmation = page.getByRole("dialog", { name: "Unsaved Changes", exact: true });
     await choose.click();
+    await waitForPickerWindow(confirmation);
     await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(defaultVoice).toHaveValue("unsaved-voice");
     await choose.click();
+    await waitForPickerWindow(confirmation);
     await confirmation.getByRole("button", { name: "Discard", exact: true }).click();
     const picker = page.getByRole("dialog", { name: "Model for Voice", exact: true });
     await expect(picker).toBeVisible();
@@ -256,6 +264,7 @@ test("Choosing a Voice model from Jobs discards the draft only after confirmatio
 
 test("Prerequisite hints appear only while relevant and global defaults remain editable", async ({ page }) => {
   await page.goto("/");
+  await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("tab", { name: "Appearance", exact: true }).click();
   await pane.locator("#settings-topic-roleplay-messages").click();
@@ -301,6 +310,7 @@ test("Data keeps backup settings and storage cleanup confirmation", async ({ pag
     return route.fulfill({ json: {} });
   });
   await page.goto("/");
+  await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("tab", { name: "Data", exact: true }).click();
   await pane.locator("#settings-topic-backup-export").click();
@@ -361,10 +371,12 @@ test("An import that did not finish leads to its safety copy, and Undo and Delet
   const pane = page.locator(".mari-settings-panel-chrome");
   const unfinished = pane.getByText(/The last import or undo did not finish/);
   await expect(unfinished).toBeVisible();
+  await waitForSidebar(page);
 
   const answer = async (name: string) => {
     await pane.getByRole("button", { name, exact: true }).click();
     const dialog = page.getByRole("dialog", { name, exact: true });
+    await waitForPickerWindow(dialog);
     await dialog.getByRole("button", { name, exact: true }).click();
   };
   await answer("Undo Last Import");
@@ -411,6 +423,7 @@ async function openImportOverPicture(page: Page) {
   const earlier = await page.request.post("/api/backup/import-profile", { data: profileWithPicture(1) });
   expect(earlier.ok()).toBeTruthy();
   await page.goto("/");
+  await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("tab", { name: "Data", exact: true }).click();
   await pane.locator("#settings-topic-backup-export").click();
@@ -425,6 +438,7 @@ async function importProfileFile(page: Page, profile: unknown) {
     buffer: Buffer.from(JSON.stringify(profile)),
   });
   const dialog = page.getByRole("dialog", { name: "Import Profile", exact: true });
+  await waitForPickerWindow(dialog);
   await dialog.getByRole("button", { name: "Import", exact: true }).click();
 }
 
@@ -462,6 +476,7 @@ test("An import and an undo that finished without the page's connection are show
     });
     await pane.getByRole("button", { name: "Undo Last Import", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Undo Last Import", exact: true });
+    await waitForPickerWindow(dialog);
     await dialog.getByRole("button", { name: "Undo Last Import", exact: true }).click();
     await expect(status).toContainText("Last import undone.");
     expect(undoAnswer).toContain('"type":"done"');
@@ -561,6 +576,7 @@ test("An import nobody can say the end of is shown as failed, with a warning to 
 
 test("A theme draft stays in its topic and survives a topic change", async ({ page }) => {
   await page.goto("/");
+  await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("tab", { name: "Appearance", exact: true }).click();
   await pane.locator("#settings-topic-theme-library").click();
@@ -690,11 +706,9 @@ test("Global Search has one voice result and keeps inline toggles and Settings n
   await page.route("**/api/tts/config", (route) => route.fulfill({ json: ttsConfigSchema.parse({}) }));
   await page.goto("/");
   await expect(page.getByRole("searchbox", { name: "Search all settings", exact: true })).toBeVisible();
+  await waitForSidebar(page);
   await page.getByRole("button", { name: "All settings", exact: true }).click();
-  const shortcut = await page.evaluate(() =>
-    /mac|iphone|ipad|ipod/i.test(navigator.platform) ? "Meta+k" : "Control+k",
-  );
-  await page.keyboard.press(shortcut);
+  await pressGlobalSearchShortcut(page);
   const dialog = page.locator('[data-component="GlobalOmnibar"]');
   const search = dialog.getByRole("searchbox", { name: "Search Marinara", exact: true });
   // The omnibar focuses its search box and selects the kept query a frame after it opens. A late frame would take
@@ -718,7 +732,7 @@ test("Global Search has one voice result and keeps inline toggles and Settings n
     ["Show token usage", "show-token-usage", "showTokenUsage"],
     ["Reduced effects", "reduce-ambient-effects", "reduceAmbientEffects"],
   ] as const) {
-    await page.keyboard.press(shortcut);
+    await pressGlobalSearchShortcut(page);
     await expect(search).toBeFocused();
     await search.fill(query);
     const row = dialog.locator('[data-result-id="settings-control:' + id + '"]');

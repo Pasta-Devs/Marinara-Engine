@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { createServer, type Server } from "node:http";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
@@ -386,6 +387,7 @@ test.describe("mobile Professor Mari", () => {
         { times: 1 },
       );
       await pane.getByRole("button", { name: "Regenerate", exact: true }).last().tap();
+      await waitForPickerWindow(page.getByRole("dialog", { name: "Regenerate response", exact: true }));
       await page.getByRole("button", { name: "Regenerate", exact: true }).last().tap();
       await pane.getByRole("button", { name: "Retry", exact: true }).tap();
       await expect.poll(() => prompts.length).toBe(4);
@@ -408,6 +410,7 @@ test.describe("mobile Professor Mari", () => {
       await edit.tap();
       await row.getByRole("textbox", { name: "Edit message", exact: true }).fill(lost);
       await row.getByRole("button", { name: "Save and send", exact: true }).tap();
+      await waitForPickerWindow(page.getByRole("dialog", { name: "Send the edited message?", exact: true }));
       await page.getByRole("button", { name: "Save and send", exact: true }).last().tap();
       await pane.getByRole("button", { name: "Retry", exact: true }).tap();
       await expect.poll(answers).toEqual(["Recovered the edit."]);

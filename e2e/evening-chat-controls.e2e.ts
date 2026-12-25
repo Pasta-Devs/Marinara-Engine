@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -30,6 +31,7 @@ for (const theme of ONE_THEME) {
     const activityIcon = await activity.locator("svg").boundingBox();
     expect(activityIcon).not.toBeNull();
     expect(icon).toMatchObject({ width: activityIcon?.width, height: activityIcon?.height, contained: true });
+    await waitForSidebar(page);
     if (info.project.name.includes("mobile")) await schedule.tap();
     else await schedule.click();
     await expect(page.getByRole("dialog", { name: "Character schedule manager", exact: true })).toBeVisible();

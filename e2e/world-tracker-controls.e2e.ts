@@ -1,5 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForTrackerPanel } from "./topbar-navigation.js";
 import { seedUIState } from "./ui-state-fixture";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -70,6 +71,7 @@ for (const theme of ["light", "dark"] as const) {
       if (isMobile) await page.locator('.mari-window-bubble[data-tracker-panel-toggle="bubble"]').click();
       const tracker = page.locator('[data-component="TrackerDataSidebar"]:visible');
       await expect(tracker).toBeVisible({ timeout: 30_000 });
+      await waitForTrackerPanel(page);
       const temperature = page.getByRole("button", { name: /^Temperature: Warm/ });
       const weather = page.getByRole("button", { name: /^Weather: Dry/ });
       await expect(temperature).toBeVisible();

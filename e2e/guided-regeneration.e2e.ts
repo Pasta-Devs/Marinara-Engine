@@ -1,5 +1,6 @@
 import { expect, test, type Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { showMessageActions } from "./message-actions.js";
 import { clickTopbarChats, clickTopbarPanel } from "./topbar-navigation.js";
 import { seedUIState } from "./ui-state-fixture.js";
@@ -76,7 +77,10 @@ for (const mode of ["roleplay", "conversation"] as const) {
         await row.focus();
         if (mode === "roleplay") await showMessageActions(row);
         await row.getByRole("button", { name: "Regenerate (guided)", exact: true }).click();
-        if (mobile) await confirm.getByRole("button", { name: "Regenerate", exact: true }).click();
+        if (mobile) {
+          await waitForPickerWindow(confirm);
+          await confirm.getByRole("button", { name: "Regenerate", exact: true }).click();
+        }
       };
       const expectGuidedRequest = async (count: number, guidance: string) => {
         await expect.poll(() => requests).toBe(count);
@@ -136,6 +140,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
         await row.focus();
         if (mode === "roleplay") await showMessageActions(row);
         await row.getByRole("button", { name: "Regenerate (guided)", exact: true }).click();
+        await waitForPickerWindow(confirm);
         await confirm.getByRole("button", { name: "Cancel", exact: true }).click();
         await expect(composer).toHaveValue(guidance);
         expect(requests).toBe(0);
@@ -190,7 +195,10 @@ for (const mode of ["roleplay", "conversation"] as const) {
       await row.focus();
       if (mode === "roleplay") await showMessageActions(row);
       await row.getByRole("button", { name: "Regenerate", exact: true }).click();
-      if (mobile) await confirm.getByRole("button", { name: "Regenerate", exact: true }).click();
+      if (mobile) {
+        await waitForPickerWindow(confirm);
+        await confirm.getByRole("button", { name: "Regenerate", exact: true }).click();
+      }
       await expect.poll(() => requests).toBe(5);
       expect(pending!.request().postDataJSON().generationGuide).toBeUndefined();
       await expect(composer).toHaveValue("An unrelated normal draft.");
@@ -219,6 +227,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
         if (mode === "roleplay") await showMessageActions(row);
         await row.getByRole("button", { name: "Regenerate (guided)", exact: true }).click();
         await switchChat(chatIds[1]!);
+        await waitForPickerWindow(confirm);
         await confirm.getByRole("button", { name: "Regenerate", exact: true }).click();
         await expect(confirm).toBeHidden();
         await expect(composer).toHaveValue("Keep the other chat's draft.");

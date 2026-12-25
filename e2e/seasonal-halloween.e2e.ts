@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { waitForPickerWindow } from "./character-picker.js";
 import { syncUISettingsWithServer, prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
 
 async function prepare(page: Page, ui: UIStateSeed = {}) {
@@ -26,7 +27,7 @@ test("the Halloween preview greets, keeps or turns off the theme, and saves noth
   const greeting = page.getByRole("dialog", { name: "Happy Halloween!" });
   const bat = page.locator(".mari-seasonal-home__sky").first();
 
-  await expect(greeting).toBeVisible();
+  await waitForPickerWindow(greeting);
   await expect(root).toHaveAttribute("data-seasonal-theme", "halloween");
   await greeting.getByRole("button", { name: "Keep it" }).click();
   await expect(greeting).toBeHidden();
@@ -38,7 +39,7 @@ test("the Halloween preview greets, keeps or turns off the theme, and saves noth
 
   // Nothing was saved, so the preview greets again; "Turn off seasonal themes" removes the decorations at once.
   await page.reload();
-  await expect(greeting).toBeVisible();
+  await waitForPickerWindow(greeting);
   await greeting.getByRole("button", { name: "Turn off seasonal themes" }).click();
   await expect(greeting).toBeHidden();
   await expect(root).not.toHaveAttribute("data-seasonal-theme");

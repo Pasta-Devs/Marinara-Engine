@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createChatSummaryEntry, type ChatSummaryEntry } from "@marinara-engine/shared";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { openChatSettingsTool } from "./chat-settings-tools.js";
 
@@ -131,11 +132,13 @@ test("chat summary marks entries whose messages changed", async ({ page, request
     await expect(dialog.getByText("Re-summarize “The market”?", { exact: true })).toBeVisible();
     await expect(dialog.getByText(/edits made to it by hand are replaced/u)).toBeVisible();
     await page.screenshot({ path: info.outputPath("resummarize-confirm.png") });
+    await waitForPickerWindow(dialog);
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(dialog).toHaveCount(0);
     expect(resummarizeRequests).toBe(0);
 
     await resummarizeMarket.click();
+    await waitForPickerWindow(dialog);
     await dialog.getByRole("button", { name: "Re-summarize", exact: true }).click();
     await expect.poll(() => resummarizeRequests).toBe(1);
     await expect(market.getByText("Messages changed", { exact: true })).toHaveCount(0);

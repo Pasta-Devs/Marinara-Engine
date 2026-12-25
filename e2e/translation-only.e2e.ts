@@ -1,5 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { createChat, openChat } from "./chat-fixture.js";
 import { showMessageActions } from "./message-actions.js";
 import { seedUIState } from "./ui-state-fixture.js";
@@ -246,6 +247,7 @@ for (const mode of ["roleplay", "conversation", "game"] as const) {
             if (mode === "roleplay") await showMessageActions(row);
             else if (!(await action.isVisible())) await row.tap();
             await action.tap();
+            await waitForPickerWindow(page.getByRole("dialog"));
             await page.getByRole("dialog").getByRole("button", { name: "Regenerate", exact: true }).tap();
           } else {
             await row.hover();

@@ -1,5 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForSidebar } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { inventoryButton } from "./game-inventory-fixture.js";
 import { closeChatSettings, drawerToggle, openChatSettings } from "./chat-settings-tools.js";
@@ -87,12 +89,14 @@ test("icon packs preview before import and a campaign keeps its choice across re
       await route.fulfill({ json: { iconSelection } });
     });
   }
-  const agents = async (open: boolean) =>
-    page.evaluate(async (show) => {
+  const agents = async (open: boolean) => {
+    await page.evaluate(async (show) => {
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       if (show) useUIStore.getState().openRightPanel("agents");
       else useUIStore.getState().closeRightPanel();
     }, open);
+    if (open) await waitForSidebar(page);
+  };
   const setChoice = async (label: string) => {
     const settings = await openChatSettings(page);
     const toggle = drawerToggle(settings.locator('[data-drawer="game-icons"]'));
@@ -162,14 +166,14 @@ test("icon packs preview before import and a campaign keeps its choice across re
     await agents(true);
     await preview.click();
     const detail = page.getByRole("dialog", { name: "Icon packs", exact: true });
+    await waitForPickerWindow(detail);
     const saved = await downloadExport(page, () => detail.getByRole("button", { name: "Export", exact: true }).click());
     expect(JSON.parse(readFileSync(await saved.path(), "utf8"))).toEqual({ ...pack, id: installedId });
     const confirmRemoval = async () => {
       await detail.getByRole("button", { name: "Remove", exact: true }).click();
-      await page
-        .getByRole("dialog", { name: "Remove " + name })
-        .getByRole("button", { name: "Remove", exact: true })
-        .click();
+      const prompt = page.getByRole("dialog", { name: "Remove " + name });
+      await waitForPickerWindow(prompt);
+      await prompt.getByRole("button", { name: "Remove", exact: true }).click();
     };
     if (desktop) {
       const changed = await request.post(root + "/icons", {
@@ -269,6 +273,7 @@ test("an inventory stack changes by any amount, splits into a chosen size and me
     await slot("Apple x350").click();
     await amount.fill("0");
     await amount.press("Enter");
+    await waitForPickerWindow(confirmation);
     await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(confirmation).toHaveCount(0);
     await expect(slot("Apple x350")).toBeVisible();
@@ -284,6 +289,7 @@ test("an inventory stack changes by any amount, splits into a chosen size and me
     });
     await amount.fill("0");
     await amount.press("Enter");
+    await waitForPickerWindow(confirmation);
     await confirmation.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(page.getByText("Inventory empty")).toBeVisible();
     await expect.poll(async () => (await savedInventory()).length).toBe(0);

@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForSidebar } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { openDefaultsTile, openJobSettings, openJobsPage } from "./connections-panel.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
@@ -210,6 +212,7 @@ test("Jobs offer unstarred provider models below starred models", async ({ page 
   await page.goto("/");
   const mainJob = page.locator('[data-defaults-role="main"]').filter({ visible: true });
   await expect(mainJob).toContainText("Assigned unstarred model");
+  await waitForSidebar(page);
   await mainJob.locator("button[aria-haspopup=dialog]").first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator('[data-switcher-section="provider"] [aria-current="true"]')).toContainText(
@@ -225,7 +228,9 @@ test("Jobs offer unstarred provider models below starred models", async ({ page 
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 960 });
     await page.reload();
+    await waitForSidebar(page);
     await mainJob.locator("button[aria-haspopup=dialog]").first().click();
+    await waitForPickerWindow(dialog);
     await expect(dialog.locator('[data-switcher-section="provider"]')).toContainText("Unstarred model");
     await page.screenshot({
       path: `.tmp/connections-jobs/picker-${width}.png`,
@@ -238,6 +243,7 @@ test("Jobs offer unstarred provider models below starred models", async ({ page 
     await dialog.getByRole("button", { name: /^Close Model for Main$/ }).click();
     await expect(dialog).not.toBeVisible();
     await mainJob.locator("button[aria-haspopup=dialog]").first().click();
+    await waitForPickerWindow(dialog);
     await expect(dialog.locator('[data-switcher-section="provider"]')).toContainText("Unstarred model");
   }
   await dialog.locator('[data-switcher-section="provider"] button[data-switcher-model="unstarred-model"]').click();

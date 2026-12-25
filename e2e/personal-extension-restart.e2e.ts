@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { seedUIState } from "./ui-state-fixture";
 
 // #7260: when the sandbox stops a client extension's worker, the host must
@@ -161,6 +162,7 @@ test("the extension editor keeps its back link pinned and Back returns to the li
   const personalTopic = panel.locator("#settings-topic-personal-extensions");
   const topics = page.getByRole("button", { name: "Back to topics", exact: true });
   const historyTopic = panel.locator("#settings-topic-extension-history");
+  await waitForSidebar(page);
   await personalTopic.click();
   const row = panel.getByRole("button", { name: /Step Back Fixture/ }).first();
   await row.click();

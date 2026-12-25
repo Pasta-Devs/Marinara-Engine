@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
+import { waitForPickerWindow } from "./character-picker.js";
 import { showMessageActions } from "./message-actions.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
 import { seedUIState } from "./ui-state-fixture.js";
@@ -264,6 +265,7 @@ for (const presentation of ["classic", "visual-novel"] as const) {
       await page.getByRole("button", { name: "Regenerate", exact: true }).last().click();
       // Touch confirmation mounts asynchronously; an immediate visibility check can miss it.
       if (await page.evaluate(() => window.matchMedia("(pointer: coarse)").matches)) {
+        await waitForPickerWindow(page.getByRole("dialog", { name: "Regenerate Message", exact: true }));
         await page
           .getByRole("dialog", { name: "Regenerate Message", exact: true })
           .getByRole("button", { name: "Regenerate", exact: true })

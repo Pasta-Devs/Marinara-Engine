@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForModelEditor } from "./connections-panel.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { chooseOption, pickerLabels } from "./select-field.js";
@@ -30,6 +31,7 @@ test("GPT Image 2.6 Flare and Sunburst are offered with 2.5's quality levels", a
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openConnectionDetail(connectionId);
     }, id);
+    await waitForModelEditor(page);
     await expect(page.getByPlaceholder("Model name", { exact: true })).toBeVisible();
   };
   const search = page.getByRole("searchbox", { name: "Search models or type a model ID", exact: true });
