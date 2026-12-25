@@ -72,9 +72,10 @@
 // the router's own limit, MAX_UPLOAD_BYTES in core-startup.ts) is answered 413 before any piece is asked for. One with
 // no length is counted as it arrives and answered 413 when it passes the limit, unless the core answered first; the
 // core sees its client go. The router refuses a JSON or text body larger than the route allows on its own, with the
-// same 413, as soon as its count passes the route's limit. A multipart body has no limit here, as it has none on a
-// computer: the router reads it as the route takes its files (host-router/multipart.ts), so an upload waits with the
-// relay rather than in the page, and bounds each file by the route's own limit, which importing a profile lifts.
+// same 413, as soon as its count passes the route's limit; it reads a multipart body as the route takes its files
+// (host-router/multipart.ts), so an upload waits with the relay rather than in the page. One form has no limit here, as
+// it has none on a computer: the profile ZIP (STREAMED_FORM), which its route writes to disk as it arrives. Most other
+// routes hold the files they are sent, some of them many files, and the page's limit is what bounds those.
 //
 // Saving
 // ------
@@ -99,6 +100,11 @@
 export const PROTOCOL_VERSION = 1;
 /** The largest request body the page takes by default: the router's own (MAX_UPLOAD_BYTES in core-startup.ts). */
 export const MAX_BODY_BYTES = 256 * 1024 * 1024;
+/**
+ * The route whose form may be larger: importing a profile, which writes its ZIP to disk as it arrives
+ * (readProfileImportRequest() in backup.routes.ts). A route may be let past the limit only if it holds no file whole.
+ */
+const STREAMED_FORM = "/api/backup/import-profile";
 /** The most bytes of an answer in one message. */
 const ANSWER_PIECE = 64 * 1024;
 /** The most bytes of a request's body the relay may send in one message. */
@@ -491,7 +497,11 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState, 
       headers.find(([name]) => String(name).toLowerCase() === wanted)?.[1];
     const length = header("content-length");
     const declared = length === undefined ? null : Number(length);
-    const limit = /^multipart\/form-data\b/iu.test(header("content-type") ?? "") ? Infinity : maxBodyBytes;
+    const streamed =
+      message.method === "POST" &&
+      String(message.path).split("?", 1)[0] === STREAMED_FORM &&
+      /^multipart\/form-data\b/iu.test(header("content-type") ?? "");
+    const limit = streamed ? Infinity : maxBodyBytes;
     if (declared !== null && declared > limit) return tooLarge(exchange);
     const body = message.body ? bodyOf(exchange, Number.isFinite(declared) ? declared : null, limit) : null;
     let served;

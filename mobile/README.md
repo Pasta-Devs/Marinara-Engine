@@ -431,7 +431,7 @@ The numbers below are from the Android 15 emulator with 4 GB of memory, with a d
   | JSON, 67 MiB      | 18 s       | 918 MiB        | Imported                                                        |
   | JSON, 226 MiB     | 10 s       | Not known      | Android ended the page. It came back without a message (#11560) |
 
-- **Why the backup.** It is always a ZIP, which the core reads a piece at a time. **Export Profile** gives a JSON up to 256 MiB in 2.5.4, and offers a ZIP only above that. A request's body may be 256 MiB on the phone, but that does not count for a form, which is how a ZIP goes up.
+- **Why the backup.** It is always a ZIP, which the core reads a piece at a time. **Export Profile** gives a JSON up to 256 MiB in 2.5.4, and offers a ZIP only above that. The app's Engine takes at most 256 MiB in one request, except for the ZIP of **Import Profile**, which it writes to the phone's storage as it arrives.
 - **Free space.** The import needs about twice the file's size on the phone, besides the file itself: 2.1 GiB for the largest above. With 1.6 GiB free it failed after two minutes with `Import failed: ENOSPC: no space left on device` and the path it could not write. The app's data was as before, and its copies were gone.
 - **Why not the Termux app's own window.** It has nothing that saves a download from a link. **Download Backup** asked the Engine for the file there, and none appeared in Downloads. **Export Profile** does save there, in `Download/Marinara`: a JSON of 39 MiB arrived, and one of about 80 MiB ended the Termux app with an out-of-memory error.
 

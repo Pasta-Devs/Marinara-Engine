@@ -8,7 +8,7 @@
 // - the relay's cancel aborts the core's request before and after the head, and a page whose port goes away aborts
 //   what was in flight; an answer that breaks off reaches the relay as an error;
 // - a body larger than the page takes is refused 413 before any of it travels when its length is known, and as soon as
-//   it passes the limit when not; a form is not, because the router bounds its files as the route says;
+//   it passes the limit when not; the form a profile's ZIP goes up in is not, and any other form is;
 // - a body longer than its Content-Length, a text piece that is not base64 and a header that is not a pair end their
 //   exchange with an error, and the core sees its client go;
 // - a piece of a body the page did not ask for ends its exchange, the core's read of the body failing, and the page
@@ -574,32 +574,54 @@ await runNamedCases([
     },
   },
   {
-    name: "a form larger than the page takes in one body goes through, for the router to bound its files",
+    name: "a profile's ZIP larger than the page's limit goes through; any other form or body is refused",
     run: async () => {
-      const { relay } = await readyPage(
+      const { relay, core } = await readyPage(
         async (request) => ok(String((await new Response(request.body).arrayBuffer()).byteLength)),
         { maxBodyBytes: 2 * MiB },
       );
-      const type: Pair = ["Content-Type", "multipart/form-data; boundary=made-up"];
-      const lengths: Array<[number, Pair[]]> = [
-        [1, [type, ["content-length", String(5 * MiB)]]],
-        [2, [type]],
-      ];
-      for (const [id, headers] of lengths) {
-        relay.send({ t: "request", id, method: "POST", path: "/api/backup/import-profile", headers, body: true });
-        let head: FromPage;
-        for (let sent = 0; ;) {
-          head = await relay.take(
+      const form = "multipart/form-data; boundary=made-up";
+      const route = "/api/backup/import-profile";
+      let id = 0;
+      /** Uploads 5 MiB, or as much of it as the page asks for. */
+      const upload = async (method: string, path: string, type: string, length: boolean) => {
+        id += 1;
+        const headers: Pair[] = [["Content-Type", type]];
+        if (length) headers.push(["content-length", String(5 * MiB)]);
+        relay.send({ t: "request", id, method, path, headers, body: true });
+        let sent = 0;
+        for (;;) {
+          const head = await relay.take(
             (message) => message.id === id && (message.t === "pull" || message.t === "head"),
             "a pull or the head",
           );
-          if (head.t === "head") break;
+          if (head.t === "head") {
+            const { bytes } = await relay.readAnswer(id, 16, head);
+            return { answer: head.status, said: new TextDecoder().decode(bytes), sent };
+          }
           for (let index = 0; index < head.n && sent < 5; index += 1) relay.sendBytes(id, bytesOf(MiB, sent++));
           if (sent === 5) relay.send({ t: "end", id });
         }
-        const answer = await relay.readAnswer(id, 16, head);
-        assert.equal(answer.head.status, 200);
-        assert.equal(new TextDecoder().decode(answer.bytes), String(5 * MiB), "the core read all of it");
+      };
+      for (const path of [route, `${route}?preview=true&keep=1`]) {
+        for (const length of [true, false]) {
+          const all = { answer: 200, said: String(5 * MiB), sent: 5 };
+          assert.deepEqual(await upload("POST", path, form, length), all, `${path}, length known: ${length}`);
+        }
+      }
+      for (const [method, path, type] of [
+        ["POST", "/api/import/st-character/batch", form],
+        ["POST", `${route}/undo`, form],
+        ["PUT", route, form],
+        ["POST", route, "application/json"],
+      ] as const) {
+        const seen = core.seen.length;
+        const known = await upload(method, path, type, true);
+        assert.deepEqual([known.answer, known.sent], [413, 0], `${method} ${path} (${type}) before any piece`);
+        assert.equal(core.seen.length, seen, "the core never saw it");
+        const counted = await upload(method, path, type, false);
+        assert.equal(counted.answer, 413, `${method} ${path} (${type}) once it passes the limit`);
+        assert.match(counted.said, /larger than the 2 MiB/u);
       }
     },
   },
