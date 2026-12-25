@@ -325,7 +325,13 @@ test("UI style preset and reset confirmations preserve data when canceled", asyn
   await expect(help).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Escape");
   await expect(confirmation).toBeHidden();
-  await expect(pane).toBeVisible();
+  await expect(help).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(help).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator('[data-component="TopBar"] [data-tour="panel-settings"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect.poll(saved).toEqual({ app: { opacity: 90 } });
   await styles.getByRole("button", { name: "Apply", exact: true }).click();
   await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();

@@ -146,10 +146,10 @@ export function HelpTooltip({
       // Focus can leave the button while its tip is pinned (a Settings topic takes it two frames after it opens), so
       // the pinned tip takes the key on its way down, before the panel or dialog around it. A menu above the tip
       // (`useDismiss`) listens on `window`, so it still goes first. A key pressed in another dialog, such as a question
-      // opened over the tip, stays that dialog's.
+      // opened over the tip, is that dialog's alone.
       const dialog = event.target instanceof Element ? event.target.closest('[role="dialog"]') : null;
-      const inOtherDialog = dialog !== null && !dialog.contains(wrapRef.current);
-      if (pinned && !inOtherDialog && !event.isComposing) {
+      if (pinned && dialog && !dialog.contains(wrapRef.current)) return;
+      if (pinned && !event.isComposing) {
         event.preventDefault();
         event.stopPropagation();
       }
