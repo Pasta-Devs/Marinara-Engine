@@ -441,6 +441,9 @@ await waitFor("the connect screen", () => connectScreenReady(page));
 assert.equal(await page.run("document.getElementById('address').value"), remote);
 screenshot("7-change-server");
 
+// Each run's files get new names.
+const tag = `mobile-qc-${Date.now()}`;
+
 // An Engine behind a proxy that sends visitors to a login page on another host (sign-in-sites.mjs). The emulator's own
 // localhost and 127.0.0.1 lead to this machine for these two ports, so each site has a host name of its own.
 /** @type {ReturnType<typeof signInSites>} */
@@ -448,7 +451,7 @@ let signInListeners;
 const gate = await serve((request, response) => signInListeners.engine(request, response));
 const login = await serve((request, response) => signInListeners.signIn(request, response), "localhost");
 const provider = await serve((request, response) => signInListeners.provider(request, response), "127.0.0.1");
-signInListeners = signInSites({ engine: gate.origin, signIn: login.origin, provider: provider.origin });
+signInListeners = signInSites({ engine: gate.origin, signIn: login.origin, provider: provider.origin }, tag);
 const forwarded = [login, provider].map(({ origin }) => `tcp:${new URL(origin).port}`);
 for (const port of forwarded) adb("reverse", port, port);
 
@@ -496,6 +499,13 @@ const barTop = /\[\d+,(\d+)\]\[\d+,(\d+)\]/.exec(
 const pageTop = /class="android\.webkit\.WebView"[^>]*bounds="\[\d+,(\d+)\]/.exec(screenTree())?.[1];
 assert.ok(barTop && Number(pageTop) >= Number(barTop[2]), `the page starts below the bar: ${pageTop}, ${barTop?.[2]}`);
 
+step("a sign-in page without colors of its own is white, as in a browser");
+const picture = execFileSync(ADB, ["exec-out", "screencap"], { maxBuffer: 64e6, timeout: 60_000 });
+const [width, height] = [picture.readUInt32LE(0), picture.readUInt32LE(4)];
+// RGBA after the header; the middle of the screen's lower third.
+const middle = picture.length - width * height * 4 + (Math.round(height * 0.8) * width + Math.round(width / 2)) * 4;
+assert.deepEqual([...picture.subarray(middle, middle + 3)], [255, 255, 255]);
+
 step("in the dark scheme the bar is dark, and in the light one light");
 const night = adb("shell", "cmd", "uimode", "night").includes("yes");
 for (const [scheme, light] of /** @type {const} */ ([
@@ -542,7 +552,7 @@ await waitFor(
 );
 assert.ok(appInFront(), "no picker opens");
 const downloadsRefused = logged("Refused a download during a sign-in");
-await page.run(blobDownload("mobile-qc-sign-in.txt", "'sign-in'"));
+await page.run(blobDownload(`${tag}-sign-in.txt`, "'sign-in'"));
 await waitFor(
   "the app to refuse the blob",
   () => logged("Refused a download during a sign-in") > downloadsRefused,
@@ -561,7 +571,7 @@ for (const own of ["https://localhost/", "marinara-engine-app:change"]) {
   assert.ok(await shows(login.origin, "/login"), `${own} opens nothing`);
 }
 assert.deepEqual(
-  downloads().filter((name) => name.includes("mobile-qc-sign-in") || name.includes("from-sign-in")),
+  downloads().filter((name) => name.includes(tag)),
   [],
 );
 assert.equal(dialogText(), null, "no dialog of the app's");
@@ -603,7 +613,6 @@ screenshot("7d-sign-in-third-site");
 await page.run("document.querySelector('button').click(); true");
 await engineBehindLogin();
 screenshot("7e-signed-in-elsewhere");
-assert.equal(await page.run("history.length"), 1, "no page of the sign-in is left in the history");
 
 step("a link and a script on the Engine's page still send another site to the system browser");
 const begun = signInsBegun();
@@ -617,6 +626,10 @@ for (const leave of ["document.getElementById('outside').click()", "location.hre
 assert.ok(await shows(gate.origin, "/"), "the app stays on the Engine");
 assert.equal(signInsBegun(), begun);
 
+step("Back from the Engine's page leaves the app, not into the sign-in");
+adb("shell", "input", "keyevent", "KEYCODE_BACK");
+await waitFor("Back to leave the app", () => !appInFront(), 15_000);
+
 step("a relaunch opens the Engine without a new sign-in while the proxy's session lasts");
 page.close();
 adb("shell", "am", "force-stop", PACKAGE);
@@ -626,7 +639,7 @@ await engineBehindLogin();
 assert.equal(signInsBegun(), begun);
 
 step("once the session has expired, a request of the page's fails, and the next page load leads to the sign-in");
-const expire = () => fetch(`http://127.0.0.1:${new URL(gate.origin).port}/qc/expire`);
+const expire = (how = "") => fetch(`http://127.0.0.1:${new URL(gate.origin).port}/qc/expire${how}`);
 await expire();
 assert.equal(await page.run("fetch('/api/chats').then((answer) => answer.status, (error) => error.name)"), "TypeError");
 assert.ok(await shows(gate.origin, "/"), "the page stays");
@@ -651,26 +664,44 @@ await signInPage(login, "/login");
 await logIn("engine");
 await engineBehindLogin();
 assert.deepEqual(
-  downloads().filter((name) => name.includes("after-sign-in")),
+  downloads().filter((name) => name.includes(tag)),
   [],
 );
 
-step("Back from the Engine's page leaves the app, not into the sign-in, and nothing of a sign-in is in the log");
-adb("shell", "input", "keyevent", "KEYCODE_BACK");
-await waitFor("Back to leave the app", () => !appInFront(), 15_000);
-adb("shell", "am", "start", "-W", "-n", ACTIVITY);
-await waitFor("the app back in front", () => appInFront(), 30_000);
-const log = execFileSync(ADB, ["logcat", "-d"], { encoding: "utf8", maxBuffer: 256e6, timeout: 60_000 });
-for (const text of [SECRET, "/login?next", "/callback", "qc_session"]) {
+step("a login page that still knows the person sends them back at once: the page loads, and so does a file");
+const ended = () => logged("The sign-in on another site is over");
+for (const [address, comes] of /** @type {const} */ ([
+  ["/", () => engineBehindLogin()],
+  ["/api/file", () => expectSaved(`${tag}-after-sign-in.zip`, Buffer.from("a file")).then(() => engineBehindLogin())],
+])) {
+  await expire("?remembers");
+  const over = ended();
+  await page.run(`location.href = ${JSON.stringify(address)}; true`);
+  await waitFor("the sign-in to end by itself", () => ended() > over, 30_000);
+  await comes();
+}
+
+step("a login page that does not load brings the connect screen back, which says so");
+await expire("?lost");
+await page.run("location.reload(); true");
+await waitFor("the connect screen", () => connectScreenReady(page), 30_000);
+assert.match(await page.run("document.getElementById('error').textContent"), /^The sign-in page did not load/);
+await waitFor("the bar to go", () => signInBar() === null, 15_000);
+
+step("nothing of a sign-in is in the phone's log");
+const log = execFileSync(ADB, ["logcat", "-d"], { encoding: "utf8", maxBuffer: 256e6, timeout: 60_000 })
+  .split("\n")
+  // A debug build logs what the Engine's page writes to its console, and there the web view names where the request led.
+  .filter((line) => !line.includes(`Capacitor/Console: File: http://${new URL(gate.origin).hostname}:`))
+  .join("\n");
+assert.ok(log.includes("leads to a sign-in on another site"), "the log is there");
+for (const text of [SECRET, "/login?rd", "/callback", "qc_session"]) {
   assert.ok(!log.includes(text), `the phone's log holds ${text}`);
 }
 for (const port of forwarded) adb("reverse", "--remove", port);
 for (const { server } of [gate, login, provider]) server.close();
-adb("shell", "am", "start", "-W", "-a", `${PACKAGE}.CHANGE_SERVER`, "-n", ACTIVITY);
-await waitFor("the connect screen", () => connectScreenReady(page));
 
-// Saving files, on a site that stands in for an Engine. Each run's files get new names.
-const tag = `mobile-qc-${Date.now()}`;
+// Saving files, on a site that stands in for an Engine.
 const blobBytes = Buffer.from(Array.from({ length: 2.5 * 2 ** 20 }, (_, index) => (index * 7 + 3) % 256));
 const linkBytes = Buffer.from(Array.from({ length: 300_000 }, (_, index) => (index * 13 + 5) % 256));
 const onceBytes = Buffer.from(`${tag}: a file this address gives once`);

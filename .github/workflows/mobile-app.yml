@@ -592,8 +592,8 @@ jobs:
       IOS_RUNTIME: iOS-27-2
       IPHONE_NAME: iPhone 17
       IPAD_NAME: iPad Air 11-inch (M4)
-      # The Engine's port. The stand-in sites take five of the next six (ios-sites.mjs), and the app's test driver the
-      # tenth after it.
+      # The Engine's port. The stand-in sites take the next eight (ios-sites.mjs), and the app's test driver the tenth
+      # after it.
       QC_PORT: "7860"
       QC_OUT: ${{ github.workspace }}/mobile-qc
     steps:
