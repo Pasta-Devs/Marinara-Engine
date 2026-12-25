@@ -430,7 +430,7 @@ Cette section concerne l'[application Android](installation/android-app.md), `ma
 | **Android keeps the app off your network.** | Touche **Open the app's settings** (ouvrir les réglages de l'application). Là, sous Autorisations, autorise **Nearby devices** (appareils à proximité). Touche ensuite **Try again**. |
 | **This phone does not trust the Engine's certificate.** | Utilise un certificat d'une autorité reconnue, ou une adresse en `http://` sur ton réseau domestique. |
 | Une réponse s'interrompt quand tu quittes l'application | Voir [Passer à une autre application pendant une réponse](installation/android-app.md#leave-the-app-during-a-reply). |
-| Une page de connexion sur un autre site web s'ouvre dans le navigateur, et l'application reste déconnectée | Le navigateur ne partage pas sa connexion avec l'application. Utilise plutôt la connexion propre à Marinara. |
+| La page de connexion de Google ne s'ouvre pas quand tu te connectes par un proxy de connexion | Google n'affiche cette page que dans un navigateur. Choisis une autre façon de te connecter, ou utilise la connexion propre à Marinara. |
 | Un fichier JSON est trop volumineux pour être importé | Dans le Marinara d'où il vient, utilise **Download Backup** (télécharger la sauvegarde), puis importe ce fichier ZIP. |
 | `Import failed: ENOSPC: no space left on device` | L'import a besoin d'environ deux fois la taille du fichier en espace libre. Libère de la place, puis relance l'import. |
 

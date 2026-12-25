@@ -430,7 +430,7 @@ Hier geht es um die [Android-App](installation/android-app.md), `marinara-engine
 | **Android keeps the app off your network.** | Tipp auf **Open the app's settings** (Einstellungen der App öffnen). Erlaub dort unter „Berechtigungen“ **Nearby devices** (Geräte in der Nähe). Tipp dann auf **Try again**. |
 | **This phone does not trust the Engine's certificate.** | Nimm ein Zertifikat von einer vertrauenswürdigen Stelle oder in deinem Heimnetzwerk eine Adresse mit `http://`. |
 | Eine Antwort bricht ab, wenn du die App verlässt | Siehe [App während einer Antwort verlassen](installation/android-app.md#leave-the-app-during-a-reply). |
-| Eine Anmeldeseite auf einer anderen Website öffnet sich im Browser, und die App bleibt abgemeldet | Der Browser teilt seine Anmeldung nicht mit der App. Nimm stattdessen Marinaras eigene Anmeldung. |
+| Die Anmeldeseite von Google lässt sich nicht öffnen, wenn du dich über einen Login-Proxy anmeldest | Google zeigt diese Seite nur in einem Browser. Wähl eine andere Art der Anmeldung oder nimm Marinaras eigene Anmeldung. |
 | Eine JSON-Datei ist zu groß für den Import | Nimm in dem Marinara, aus dem sie stammt, **Download Backup** (Backup herunterladen) und importier dann diese ZIP-Datei. |
 | `Import failed: ENOSPC: no space left on device` | Der Import braucht etwa doppelt so viel freien Platz, wie die Datei groß ist. Gib Speicherplatz frei und importier dann erneut. |
 

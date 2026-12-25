@@ -430,7 +430,7 @@ Ta sekcja dotyczy [aplikacji na system Android](installation/android-app.md), `m
 | **Android keeps the app off your network.** (Android nie wpuszcza aplikacji do twojej sieci.) | Dotknij **Open the app's settings** (otwórz ustawienia aplikacji). W uprawnieniach zezwól na **Nearby devices** (urządzenia w pobliżu). Potem dotknij **Try again**. |
 | **This phone does not trust the Engine's certificate.** (Ten telefon nie ufa certyfikatowi serwera.) | Użyj certyfikatu od zaufanego urzędu albo adresu `http://` w sieci domowej. |
 | Odpowiedź urywa się po wyjściu z aplikacji | Zobacz [Wychodzenie z aplikacji w trakcie odpowiedzi](installation/android-app.md#leave-the-app-during-a-reply). |
-| Strona logowania z innej witryny otwiera się w przeglądarce, a aplikacja pozostaje niezalogowana | Przeglądarka nie przekazuje aplikacji swojego logowania. Użyj zamiast tego własnego logowania aplikacji Marinara. |
+| Strona logowania Google się nie otwiera, gdy logujesz się przez proxy logowania | Google pokazuje tę stronę tylko w przeglądarce. Wybierz inny sposób logowania albo użyj własnego logowania aplikacji Marinara. |
 | Plik JSON jest za duży, żeby go zaimportować | W aplikacji Marinara, z której pochodzi, użyj **Download Backup** (pobranie kopii zapasowej), a potem zaimportuj ten plik ZIP. |
 | `Import failed: ENOSPC: no space left on device` | Import potrzebuje wolnego miejsca równego około dwukrotności rozmiaru pliku. Zwolnij trochę miejsca, a potem zaimportuj ponownie. |
 

@@ -430,7 +430,7 @@ Conversation 日程要在 Conversation 的 Chat Settings 或角色的日程编�
 | **Android keeps the app off your network.** | 点击 **Open the app's settings**(打开应用设置)。在权限里允许 **Nearby devices**(附近的设备)。然后点击 **Try again**。 |
 | **This phone does not trust the Engine's certificate.** | 使用受信任机构颁发的证书，或者在家庭网络里使用 `http://` 地址。 |
 | 离开应用时回复中断 | 见[在生成回复时离开应用](installation/android-app.md#leave-the-app-during-a-reply)。 |
-| 其他网站的登录页面在浏览器里打开，而应用仍未登录 | 浏览器不会和应用共享登录状态。请改用 Marinara 自己的登录。 |
+| 通过登录代理登录时，Google 的登录页面打不开 | Google 只在浏览器里显示这个页面。请换一种登录方式，或者使用 Marinara 自己的登录。 |
 | JSON 文件太大，无法导入 | 在生成这个文件的 Marinara 里使用 **Download Backup**(下载备份)，然后导入得到的 ZIP 文件。 |
 | `Import failed: ENOSPC: no space left on device` | 导入需要大约两倍于文件大小的可用空间。腾出一些空间，然后重新导入。 |
 

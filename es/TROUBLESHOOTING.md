@@ -430,7 +430,7 @@ Estos problemas son de la [app de Android](installation/android-app.md), `marina
 | **Android keeps the app off your network.** (Android no deja que la app acceda a tu red.) | Toca **Open the app's settings** (Abrir los ajustes de la app). En los permisos, permite **Nearby devices** (Dispositivos cercanos). Luego toca **Try again**. |
 | **This phone does not trust the Engine's certificate.** (Este teléfono no confía en el certificado del Engine.) | Usa un certificado de una autoridad de confianza, o una dirección `http://` en tu red doméstica. |
 | Una respuesta se corta cuando sales de la app | Consulta [Salir de la app durante una respuesta](installation/android-app.md#leave-the-app-during-a-reply). |
-| Una página de inicio de sesión de otro sitio se abre en el navegador, y la app sigue sin iniciar sesión | El navegador no comparte su inicio de sesión con la app. Usa en su lugar el inicio de sesión propio de Marinara. |
+| La página de inicio de sesión de Google no se abre cuando inicias sesión a través de un proxy de inicio de sesión | Google solo muestra esa página en un navegador. Elige otra forma de iniciar sesión o usa el inicio de sesión propio de Marinara. |
 | Un archivo JSON es demasiado grande para importarlo | En el Marinara del que viene, usa **Download Backup** (Descargar copia de seguridad) y luego importa ese archivo ZIP. |
 | `Import failed: ENOSPC: no space left on device` | La importación necesita más o menos el doble del tamaño del archivo en espacio libre. Libera espacio y vuelve a importar. |
 

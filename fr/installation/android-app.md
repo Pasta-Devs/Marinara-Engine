@@ -50,6 +50,8 @@ Avant de commencer, vérifie que l'autre appareil laisse entrer ton téléphone 
 3. Touche **Connect** (se connecter).
 4. Saisis ton nom d'utilisateur et ton mot de passe quand Marinara te les demande.
 
+Un [proxy de connexion](../REMOTE_ACCESS.md#login-proxies-forward-auth) placé devant Marinara peut afficher sa propre page de connexion dans l'application, mais la page de connexion de Google ne s'y ouvre pas.
+
 L'application demande l'accès à l'appareil photo quand tu touches **Scan**. À partir d'Android 17, Android t'interroge aussi sur **Nearby devices** (appareils à proximité) la première fois. Accepte, car sans cette autorisation l'application ne peut pas atteindre ton réseau.
 
 ### Passer de ton téléphone à un autre appareil

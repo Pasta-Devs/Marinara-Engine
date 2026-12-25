@@ -50,6 +50,8 @@ Zanim zaczniesz, upewnij się, że drugie urządzenie wpuszcza twój telefon i m
 3. Dotknij **Connect** (połącz).
 4. Zaloguj się, gdy Marinara o to poprosi.
 
+[Proxy logowania](../REMOTE_ACCESS.md#login-proxies-forward-auth) przed aplikacją Marinara może pokazać w aplikacji własną stronę logowania, ale strona logowania Google się tam nie otwiera.
+
 Po dotknięciu **Scan** aplikacja prosi o dostęp do aparatu. W systemie Android 17 i nowszych Android za pierwszym razem pyta też o uprawnienie **Nearby devices** (urządzenia w pobliżu). Zezwól na nie, bo bez niego aplikacja nie ma dostępu do twojej sieci.
 
 ### Przełączanie między telefonem a innym urządzeniem

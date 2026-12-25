@@ -430,7 +430,7 @@ Noodle이나 다른 서버 작업은 `.env`에서 비어 있는 `TZ=` 줄을 지
 | **Android keeps the app off your network.** | Android가 앱의 네트워크 접근을 막고 있습니다. **Open the app's settings**(앱 설정 열기)를 누르세요. 권한에서 **Nearby devices**(근처 기기)를 허용하세요. 그런 다음 **Try again**을 누르세요. |
 | **This phone does not trust the Engine's certificate.** | 휴대폰이 Engine의 인증서를 신뢰하지 않습니다. 신뢰할 수 있는 인증 기관의 인증서를 쓰거나, 집 네트워크에서는 `http://` 주소를 쓰세요. |
 | 앱에서 나가면 답변이 중간에 끊김 | [답변을 쓰는 동안 앱에서 나가기](installation/android-app.md#leave-the-app-during-a-reply)를 참고하세요. |
-| 다른 사이트의 로그인 페이지가 브라우저에서 열리고, 앱은 로그인되지 않은 상태로 남음 | 브라우저의 로그인은 앱과 공유되지 않습니다. 대신 Marinara 자체 로그인을 쓰세요. |
+| 로그인 프록시를 통해 로그인할 때 Google의 로그인 페이지가 열리지 않음 | Google은 그 페이지를 브라우저에서만 표시합니다. 다른 로그인 방법을 고르거나 Marinara 자체 로그인을 쓰세요. |
 | JSON 파일이 너무 커서 가져올 수 없음 | 그 파일을 만든 Marinara에서 **Download Backup**(백업 다운로드)을 쓴 다음, 그 ZIP 파일을 가져오세요. |
 | `Import failed: ENOSPC: no space left on device` | 가져오려면 파일 크기의 약 두 배만큼 여유 공간이 필요합니다. 공간을 확보한 다음 다시 가져오세요. |
 
