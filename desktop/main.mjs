@@ -1989,6 +1989,8 @@ const releases = releasesAddress(process.env.MARINARA_DESKTOP_UPDATE_FEED);
 let requests = null;
 const updateRequests = () => (requests ??= updateSession(session, releases, running));
 let checking = false;
+/** A check has begun since the app started, by itself or from the tray menu. */
+let checked = false;
 /** Someone asked for the check that runs now: it answers in words. */
 let checkAsked = false;
 let askingAboutUpdate = false;
@@ -1996,9 +1998,10 @@ let askingAboutUpdate = false;
 const logUpdate = (/** @type {unknown} */ line) => void process.stdout.write(`  [update] ${line}\n`);
 
 /**
- * The server is ready for the first time: the one check that the app makes by itself, if the switch is on by now. While
- * it runs it asks for nothing more and keeps no timer, because people run local models on the same computer. Turning the
- * switch on later counts from the next start, and Check for updates now is there for the time between.
+ * The server is ready for the first time: the one check that the app makes by itself, if the switch is on by now and
+ * nobody picked Check for updates now before. While it runs it asks for nothing more and keeps no timer, because people
+ * run local models on the same computer. Turning the switch on later counts from the next start, and Check for updates
+ * now is there for the time between.
  */
 function checkForUpdatesAtStart() {
   if (!app.isPackaged) return;
@@ -2006,7 +2009,7 @@ function checkForUpdatesAtStart() {
   if (named) logUpdate(`MARINARA_DESKTOP_UPDATE_FEED is ${named}. Updates come from ${releases}`);
   // What the update that brought this version left on the disk. It stays while someone's data may be in there with it.
   if (!updateRefusal()) void removeDownload().catch(() => undefined);
-  if (settings.checkForUpdates) void checkForUpdates(false);
+  if (settings.checkForUpdates && !checked) void checkForUpdates(false);
 }
 
 /** One check: by itself it only logs what went wrong, and from the tray menu it answers in words. */
@@ -2014,7 +2017,7 @@ async function checkForUpdates(/** @type {boolean} */ asked) {
   if (updating) return;
   checkAsked ||= asked;
   if (checking) return;
-  checking = true;
+  checking = checked = true;
   /** @type {Electron.MessageBoxOptions | null} */
   let answer = null;
   try {

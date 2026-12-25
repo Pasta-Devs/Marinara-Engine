@@ -10,7 +10,8 @@
 // - what an update may come from, which version counts as newer, and the update file rewritten after signing;
 // - the automatic check: one request at each start, with no cookie and no id, nothing on the screen when it fails (no
 //   release files, garbage, an error, a rate limit, a dropped connection), none a day later, none at a start with the
-//   switch off or when it is turned off before the server is ready, and none when it is turned on while the app runs;
+//   switch off or when it is turned off before the server is ready, none when it is turned on while the app runs, and
+//   no second one when someone asked before the server was ready;
 // - "Check for updates now", which answers each of those in words;
 // - the notice: the tray entry names the version, one question for each version and only over a visible window, nothing
 //   downloaded before the click, and the download page for a copy that cannot replace itself;
@@ -484,6 +485,18 @@ try {
     await quit();
   }
   console.log("[update] A check that fails says so only to someone who asked, and an older version is not offered.");
+
+  // Someone asks before the server is ready: the check at the start is not made as well.
+  await launch();
+  await until(() => act("smoke.servers > 0"), "the app starts its server");
+  await click("check-now");
+  assert.equal(await act("smoke.readies"), 0, "the server is not ready yet");
+  assert.equal((await nextDialog()).message, "Marinara Engine is up to date");
+  // One line for the answer, and one that names the stand-in when the server is ready.
+  await until(() => logged() >= 2, "the server is ready");
+  await sleep(500);
+  assert.deepEqual(asked(), [newestPage], "one request, for the person who asked");
+  await quit();
 
   // ── The switch ──
   release(newer, Buffer.from("not to be asked for"));
