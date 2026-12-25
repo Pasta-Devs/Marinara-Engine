@@ -155,6 +155,8 @@ final class CoreRelay: CorePlugin {
     private(set) var reason: String?
     /// The page said that the core is ready, or that it failed.
     var onState: (() -> Void)?
+    /// The page, asked to close, says how far it is: it has begun, or its first save is written.
+    var onClosing: ((_ saved: Bool) -> Void)?
     /// The page can no longer be reached though its process may live: its link broke.
     var onBroken: (() -> Void)?
 
@@ -324,6 +326,9 @@ final class CoreRelay: CorePlugin {
             (state, reason) = (data["state"] as? String ?? "starting", data["reason"] as? String)
             if state == "ready" { readyAt = Date() }
             if state != "starting" { onState?() }
+            return
+        case "closing":
+            onClosing?(data["saved"] as? Bool == true)
             return
         case "flushed", "stats":
             if type == "flushed", let error = data["error"] as? String {

@@ -118,7 +118,7 @@ if (values.app) {
 }
 const save = async () => {
   writeFileSync(join(out, "ios-interface.json"), `${JSON.stringify({ ...report, failures }, null, 2)}\n`);
-  writeFileSync(join(out, "ios-interface-log.txt"), `${(await app.lines().catch(() => [])).join("\n")}\n`);
+  writeFileSync(join(out, "ios-interface-log.txt"), `${(await app.log()).join("\n")}\n`);
 };
 /** @param {string} name */
 const screenshot = async (name) => {
@@ -143,8 +143,10 @@ const state = async () => {
   asked.push(...now.requests);
   return now;
 };
-/** How many of the app's log lines hold a text. @param {string} text */
-const logged = async (text) => (await app.lines()).filter((line) => line.includes(text)).length;
+/** The app's log lines that hold a text. @param {string} text */
+const linesWith = async (text) => (await app.lines()).filter((line) => line.includes(text));
+/** How many they are. @param {string} text */
+const logged = async (text) => (await linesWith(text)).length;
 
 /** Waits for the connect screen, as a person would: with no saved address its field takes the keyboard. */
 const connectScreen = async () => {
@@ -173,7 +175,8 @@ async function open(check = {}) {
   // The core before this one writes its last changes before this one starts.
   if (before?.state === "ready") {
     await waitFor("the core to start", async () => (await logged(STARTS)) > starts);
-    soft((await logged(LAST_SAVE)) === unsaved, "the core before this one wrote its last changes");
+    const last = await linesWith(LAST_SAVE);
+    soft(last.length === unsaved, `the core before this one wrote its last changes: ${last.slice(unsaved).join("; ")}`);
   }
   return { openedAt, drawn };
 }
