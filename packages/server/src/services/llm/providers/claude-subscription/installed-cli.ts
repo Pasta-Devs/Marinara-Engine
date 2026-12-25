@@ -622,9 +622,16 @@ export function claudeSignInAdvice(elsewhere: string, ownKey: boolean): string {
 }
 
 /**
+ * How old Claude Code's cached catalog may be. Claude Code refreshes it when a person runs it by hand, but not when
+ * Marinara starts it (process-env.ts). Without a limit, a person who only uses it through Marinara would keep an old
+ * list for good and never see the models a new release adds to the built-in one.
+ */
+const MODEL_CATALOG_MAX_AGE_MS = 14 * 24 * 60 * 60_000;
+
+/**
  * Models from Claude Code's cached catalog for the signed-in organization,
  * limited to those the Claude Code build in use can run. Empty when Claude Code
- * has not cached a catalog yet.
+ * has not cached a catalog in the last two weeks.
  */
 export async function readClaudeCodeModelCatalog(
   cliVersion: string | null,
@@ -649,6 +656,8 @@ export async function readClaudeCodeModelCatalog(
         const cache = JSON.parse(await readTextFile(join(catalogDir, name)));
         const models = cache?.catalog?.surface === "cc" ? cache.catalog.config?.models : null;
         const fetchedAt = Number(cache?.fetchedAt) || 0;
+        // A missing date reads as 1970. A date far ahead, from a wrong clock, would never get old.
+        if (Math.abs(Date.now() - fetchedAt) > MODEL_CATALOG_MAX_AGE_MS) continue;
         if (Array.isArray(models) && (!newest || fetchedAt > newest.fetchedAt)) newest = { fetchedAt, models };
       } catch {
         // A partially written cache file; try the others.
