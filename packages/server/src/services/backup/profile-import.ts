@@ -657,8 +657,8 @@ async function importProfileStorageSnapshot(
  */
 export function createProfileImportPreviews() {
   let kept: { token: string; input: ProfileImportInput } | null = null;
-  /** Discarded profiles whose copy is still on disk: one that could not be deleted is tried again with the next. */
-  const discarded = new Set<ProfileImportInput>();
+  /** Deletes each discarded profile's copy: one that could not be deleted is tried again with the next. */
+  const cleanups = new Set<() => Promise<void>>();
   const take = async (token: string | undefined) => {
     if (!kept || kept.token !== token) return null;
     const { input } = kept;
@@ -667,11 +667,11 @@ export function createProfileImportPreviews() {
   };
   const discard = async (token = kept?.token) => {
     const input = await take(token);
-    if (input) discarded.add(input);
-    for (const each of discarded) {
+    if (input?.cleanup) cleanups.add(input.cleanup);
+    for (const cleanup of cleanups) {
       try {
-        await each.cleanup?.();
-        discarded.delete(each);
+        await cleanup();
+        cleanups.delete(cleanup);
       } catch (error) {
         logger.warn(error, "[backup] Failed to remove a staged profile preview");
       }
