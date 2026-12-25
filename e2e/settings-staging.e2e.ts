@@ -367,6 +367,65 @@ test("UI style preset and reset confirmations preserve data when canceled", asyn
   expect(nativeDialogs).toEqual([]);
 });
 
+test("A help bubble closed with Escape under a closing question stays closed until the mouse moves", async ({
+  page,
+}) => {
+  await seedUIState(page, { uiStyleOverrides: { app: { opacity: 90 } } }, "merge");
+  // Jump to the setting without the smooth scroll, which would move the help button away from under the mouse.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  const pane = page.locator(".mari-settings-panel-chrome");
+  const search = pane.getByRole("searchbox", { name: "Search all settings", exact: true });
+  await search.fill("UI Editor");
+  await search.press("Enter");
+  const styles = pane.locator("#settings-control-ui-element-styles");
+  await expect(styles).toHaveAttribute("data-settings-search-target", "true");
+  await page.emulateMedia({ reducedMotion: null });
+  const question = page.getByRole("dialog", { name: "UI Editor", exact: true });
+  const help = pane
+    .locator("#settings-control-dice-rolls-as-text")
+    .getByRole("button", { name: "Show help", exact: true });
+  // The closing question covers the button until its timer removes it, and the clock below holds that timer. So the
+  // second Escape comes before the browser reports the mouse on the button again, on a slow machine too.
+  await page.addStyleTag({
+    content: '[role="dialog"], [role="dialog"] * { pointer-events: auto !important; transition: none !important; }',
+  });
+  await page.clock.install();
+  for (const [round, reopenBy] of ["moving on the button", "leaving and coming back"].entries()) {
+    await help.click({ position: { x: 3, y: 3 } });
+    await styles.getByRole("button", { name: "Reset all", exact: true }).press("Enter");
+    await expect.poll(() => question.evaluate((dialog) => dialog.contains(document.activeElement))).toBe(true);
+    await expect(help).toHaveAttribute("aria-expanded", "true");
+    await page.clock.pauseAt(Date.now() + (round + 1) * 60_000);
+    await page.keyboard.press("Escape");
+    // Focus goes back to Reset all one frame later.
+    await page.clock.runFor(100);
+    await page.keyboard.press("Escape");
+    await expect(help).toHaveAttribute("aria-expanded", "false");
+    await expect(question).toHaveCount(1);
+    const entered = help.evaluate(
+      (button) => new Promise<void>((done) => button.addEventListener("mouseenter", () => done(), { once: true })),
+    );
+    await page.clock.resume();
+    await expect(question).toHaveCount(0);
+    await entered;
+    await page.waitForTimeout(300);
+    await expect(help).toHaveAttribute("aria-expanded", "false");
+    if (reopenBy === "leaving and coming back") await page.mouse.move(0, 0);
+    await help.hover({ position: { x: 6, y: 6 } });
+    await expect(help).toHaveAttribute("aria-expanded", "true");
+    await page.mouse.move(0, 0);
+    await expect(help).toHaveAttribute("aria-expanded", "false");
+  }
+  // Escape pressed while the mouse is somewhere else does not hold back the next hover.
+  await help.focus();
+  await expect(help).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(help).toHaveAttribute("aria-expanded", "false");
+  await help.hover();
+  await expect(help).toHaveAttribute("aria-expanded", "true");
+});
+
 for (const permission of ["granted", "denied"] as const) {
   test(`Settings help explains actions and keeps notification permission details (${permission})`, async ({ page }) => {
     await page.addInitScript((value) => {
