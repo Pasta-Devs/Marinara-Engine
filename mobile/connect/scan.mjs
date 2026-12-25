@@ -100,15 +100,18 @@ export function scan() {
 
     const camera = openCamera().then((opened) => {
       // The person may have left while the phone asked.
-      if (close !== end) stop(opened);
-      else stream = opened;
+      if (close !== end) {
+        stop(opened);
+      } else {
+        stream = opened;
+        video.srcObject = opened;
+        video.play().catch(() => {});
+      }
       return opened;
     });
     Promise.all([camera, loadDecoder()]).then(
       ([opened, decode]) => {
         if (close !== end) return;
-        video.srcObject = opened;
-        video.play().catch(() => {});
         watch(opened.getVideoTracks()[0], decode, () => close === end, end);
       },
       (error) => end(reason(error)),

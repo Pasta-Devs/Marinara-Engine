@@ -787,6 +787,17 @@ test("a camera that comes after the person has left is stopped", async ({ page }
   expect(await connects(page)).toEqual([]);
 });
 
+test("leaving the app stops a camera whose decoder still loads", async ({ page }) => {
+  await open(page, STATES["box-asked-to-change"]!, PHONE);
+  await needsStreams(page);
+  await page.route(`**/${DECODER_FILE}`, () => {});
+  await pressScan(page);
+  await expect.poll(() => tracks(page)).toEqual(["live"]);
+  await page.evaluate(() => void document.dispatchEvent(new Event("pause")));
+  await expect(scanner(page)).toBeHidden();
+  expect(await tracks(page)).toEqual(["ended"]);
+});
+
 test("a decoder that does not load is said, and the next scan loads it again", async ({ page }) => {
   await open(page, STATES["box-asked-to-change"]!, PHONE);
   await needsStreams(page);
