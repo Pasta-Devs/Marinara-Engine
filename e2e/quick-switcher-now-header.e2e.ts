@@ -4,9 +4,15 @@
 import { expect, test, type APIRequestContext, type Page, type TestInfo } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { hideExistingItems } from "./connections-panel.js";
-import { chatSettingsModelChooser, drawerToggle, openChatSettings } from "./chat-settings-tools.js";
+import {
+  chatSettingsModelChooser,
+  drawerToggle,
+  openChatSettings,
+  waitForChatSettingsModelChooser,
+} from "./chat-settings-tools.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -106,6 +112,7 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
     const openMenu = async () => {
       await page.getByRole("button", { name: phone ? "Quick Switcher" : /^Model:/, exact: phone }).click();
       const menu = page.locator(phone ? "[data-quick-switcher-mobile-menu]" : "[data-quick-connection-menu]");
+      await waitForPickerWindow(page.getByRole("dialog", { name: "Quick Switcher", exact: true }).or(menu).first());
       await expect(menu).toBeVisible();
       return menu;
     };
@@ -261,6 +268,7 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
     await field.locator("button[aria-expanded]").click();
     const chooser = chatSettingsModelChooser(page);
     await expect(chooser).toBeVisible();
+    await waitForChatSettingsModelChooser(page);
     const fieldBack = chooser.locator("[data-switcher-back]");
     if (await fieldBack.isVisible()) await fieldBack.click();
     const fieldMore = chooser.locator("[data-switcher-actions] [data-switcher-more]");

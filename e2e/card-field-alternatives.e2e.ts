@@ -7,6 +7,7 @@ import {
   type Request,
   type TestInfo,
 } from "@playwright/test";
+import { waitForPickerWindow } from "./character-picker.js";
 import { openEditorSection } from "./editor-sections.js";
 import { prepareApp } from "./ui-state-fixture.js";
 import { createChat as createApiChat } from "./chat-fixture.js";
@@ -234,9 +235,11 @@ for (const owner of ["character", "persona"] as const) {
       ]);
       await second.getByRole("button", { name: "Delete Description alternative 2", exact: true }).click();
       const confirmation = page.getByRole("dialog", { name: "Delete alternative field?", exact: true });
+      await waitForPickerWindow(confirmation);
       await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
       await expect(alternative(editor, "Description", 3)).toBeVisible();
       await second.getByRole("button", { name: "Delete Description alternative 2", exact: true }).click();
+      await waitForPickerWindow(confirmation);
       await confirmation.getByRole("button", { name: "Delete", exact: true }).click();
       await expect(alternative(editor, "Description", 3)).toHaveCount(0);
       expect((await stored(request, owner, id)).alternatives).toHaveLength(9);

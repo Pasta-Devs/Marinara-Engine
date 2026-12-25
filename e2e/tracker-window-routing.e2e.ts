@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { waitForTrackerPanel } from "./topbar-navigation.js";
 import { prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
 import { createChat as createApiChat } from "./chat-fixture.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
@@ -306,7 +307,10 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
       };
     });
     await page.goto("/");
-    if (isMobile) await page.locator('.mari-window-bubble[data-tracker-panel-toggle="bubble"]').click();
+    if (isMobile) {
+      await page.locator('.mari-window-bubble[data-tracker-panel-toggle="bubble"]').click();
+      await waitForTrackerPanel(page);
+    }
     const picturesRead = () => page.evaluate(() => Number(document.documentElement.dataset.picturesRead ?? 0));
     const panel = page.locator('[data-component="TrackerDataSidebar"]:visible');
     const picker = page.getByRole("dialog", { name: /^Choose a picture for (Elara|Thrum)$/ });

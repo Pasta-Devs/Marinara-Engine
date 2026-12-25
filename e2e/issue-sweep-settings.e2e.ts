@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { chooseOption } from "./select-field.js";
 import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 
@@ -145,6 +146,7 @@ for (const theme of ONE_THEME) {
     await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
     await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
     await page.goto("/");
+    await waitForSidebar(page);
     await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("assets");
     await page.locator("#settings-search-results button").filter({ hasText: "Game Assets" }).first().click();
     const section = page.locator("#settings-section-game-assets");

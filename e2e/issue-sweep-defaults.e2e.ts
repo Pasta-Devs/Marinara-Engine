@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -202,8 +203,10 @@ for (const theme of ONE_THEME) {
             await expect(
               choices.or(wizard.getByRole("heading", { name: "Persona & Characters", exact: true })),
             ).toBeVisible();
-            if (await choices.isVisible())
+            if (await choices.isVisible()) {
+              await waitForPickerWindow(choices);
               await choices.getByRole("button", { name: "Confirm Choices", exact: true }).click();
+            }
           }
           await expect(wizard.getByRole("button", { name: "Close setup", exact: true })).toBeVisible();
         }

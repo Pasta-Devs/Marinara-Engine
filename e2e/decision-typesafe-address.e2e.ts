@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
+import { waitForModelEditor } from "./connections-panel.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -49,6 +50,7 @@ test("a TypeSafe Decision connection can be given another address, and Test uses
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openConnectionDetail(id);
     }, id);
+    await waitForModelEditor(page);
     const editor = page.locator(".mari-editor-shell");
     // #8456 dropped the "another server that runs TypeSafe's API" hint; the Base URL stays editable.
     const baseUrl = editor.getByPlaceholder("https://api.typesafe.ai", { exact: true });

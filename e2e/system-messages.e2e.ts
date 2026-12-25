@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { waitForPickerWindow } from "./character-picker.js";
 import { prepareApp } from "./ui-state-fixture.js";
 
 async function openChat(page: Page, id: string) {
@@ -115,6 +116,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
       await marks.press("Escape");
       await expect(row.getByTitle("Bookmarked", { exact: true })).toBeVisible();
       await row.getByRole("button", { name: /branch from here/i }).click();
+      await waitForPickerWindow(page.getByRole("dialog"));
       await page.getByRole("dialog").getByRole("button", { name: "Create branch", exact: true }).click();
       await expect
         .poll(() =>

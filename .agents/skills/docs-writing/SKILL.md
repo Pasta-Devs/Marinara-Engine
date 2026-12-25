@@ -9,6 +9,8 @@ The guides in `docs/` are the manual for people who use Marinara Engine: hobbyis
 
 These rules are additive. `AGENTS.md`, `CONTRIBUTING.md` and the maintainer's latest request win when they conflict.
 
+These rules apply only to the guides in `docs/`. Their short common words and the [word list](#word-list) are for readers of those guides. Do not carry them anywhere else. In UI copy and locale files, keep the terms the app already uses (`en.json`) and do not swap a precise word for a vaguer one. In code, code comments, commit messages, pull requests, issues, review replies and answers to developers, use the technical names developers and the code use (provider, LLM, endpoint, context size) and write precisely: "checked", not "took a look".
+
 ## Structure
 
 - Open each guide with one or two sentences: what the feature is for and when you would use it. No "In this guide, we will…".
@@ -91,7 +93,7 @@ When code and guide disagree, the code wins; record it in the PR ("Guide said de
 
 ## Word list
 
-Use one term for each thing, matching the app's UI labels (`en.json`). Explain the term in plain words the first time a guide uses it. Left column: the term to use. Middle: words to replace.
+This list is for guides in `docs/` only. Use one term for each thing, matching the app's UI labels (`en.json`). Explain the term in plain words the first time a guide uses it. Left column: the term to use. Middle: words to replace.
 
 | Use | Instead of | Plain meaning |
 | --- | --- | --- |

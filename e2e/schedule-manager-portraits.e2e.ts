@@ -3,6 +3,8 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { CONVERSATION_SCHEDULE_DAYS, type WeekSchedule } from "@marinara-engine/shared";
+import { waitForPickerWindow } from "./character-picker.js";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
@@ -116,6 +118,7 @@ test("Character Schedule Manager keeps cropped portraits in their slots", async 
       await route.fulfill({ response, json: { ...settings, scheduleConnectionId: connectionId } });
     });
     await page.goto("/");
+    await waitForSidebar(page);
     await page.getByRole("button", { name: "Character Schedule Manager", exact: true }).click();
     const manager = page.getByRole("dialog", { name: "Character schedule manager", exact: true });
     const search = manager.getByPlaceholder("Search characters", { exact: true });
@@ -186,6 +189,7 @@ test("Character Schedule Manager keeps cropped portraits in their slots", async 
     }
     await remove.click();
     const confirmation = page.getByRole("dialog", { name: "Remove schedules", exact: true });
+    await waitForPickerWindow(confirmation);
     await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(confirmation).toBeHidden();
     await expect(croppedRow.getByRole("checkbox", { name: "Renew weekly", exact: true })).toBeVisible();
@@ -195,6 +199,7 @@ test("Character Schedule Manager keeps cropped portraits in their slots", async 
     // The schedule editor opened from the window shows the same crop, in both formats.
     await manager.getByRole("button", { name: `Edit ${cropped} schedule`, exact: true }).click();
     const editor = page.getByRole("dialog", { name: `Edit ${cropped} Schedule`, exact: true });
+    await waitForPickerWindow(editor);
     expectCroppedPlacement(await placement(editor.locator(`img[src$="${avatarPath}"]`)));
     // Phones hide the header Close; Cancel closes the editor the same way on every screen.
     await editor.getByRole("button", { name: "Cancel", exact: true }).click();

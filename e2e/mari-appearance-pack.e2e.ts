@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
 import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
 
@@ -177,6 +179,7 @@ test("Halloween picks Raccoon temporarily and remembers a manual switch for the 
     useUIStore.getState().setSettingsTab("appearance");
     useUIStore.getState().openRightPanel("settings");
   });
+  await waitForSidebar(page);
   await page.locator("#settings-topic-app-style").click();
   // The topic scrolls to its section two animation frames later, later still on WebKit. A click before then lands
   // where the switch was before that scroll (run 49740429114).
@@ -437,6 +440,7 @@ test("a seasonal preview saves the chosen Mari but leaves the greeting unsaved",
   await page.clock.install({ time: new Date(2026, 5, 15, 12) });
   const homePortrait = await openSeasonalHome(page, {}, "/?seasonalPreview=halloween");
   const greeting = page.getByRole("dialog", { name: "Happy Halloween!" });
+  await waitForPickerWindow(greeting);
   await greeting.getByRole("button", { name: "Keep it" }).click();
   await expect(greeting).toBeHidden();
   await page

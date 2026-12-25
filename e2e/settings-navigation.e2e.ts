@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { SETTINGS_SECTIONS, SETTINGS_TABS } from "../packages/shared/src/constants/settings-registry.js";
-import { clickTopbarPanel, pressGlobalSearchShortcut } from "./topbar-navigation.js";
+import { clickTopbarPanel, pressGlobalSearchShortcut, waitForSidebar } from "./topbar-navigation.js";
 import { mockLoopbackAccess, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -22,6 +22,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
   await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
   await page.goto("/");
+  await waitForSidebar(page);
 });
 
 test("Illustrator reason toasts are off by default and persist after reload", async ({ page }, info) => {
@@ -162,6 +163,7 @@ test("Settings remembers the view across categories, other panels, and reloads",
   await page.reload();
   await expect(pane).toHaveAttribute("data-settings-view", "all");
 
+  await waitForSidebar(page);
   await pane.getByRole("button", { name: "Topics", exact: true }).click();
   await pane.getByRole("tab", { name: "Advanced", exact: true }).click();
   await expect(topics).toBeVisible();

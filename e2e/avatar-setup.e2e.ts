@@ -1,4 +1,4 @@
-import { chooseCharacter, runName } from "./character-picker.js";
+import { chooseCharacter, runName, waitForPickerWindow } from "./character-picker.js";
 import { chooseConnection } from "./connection-picker.js";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -597,7 +597,10 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     const dialog = page.getByRole("dialog", { name: "Generate Sprites" });
     const reference = dialog.getByRole("checkbox", { name: "Use current avatar as a reference image" });
     const makeFaces = setup.getByRole("button", { name: "Make faces from the avatar", exact: true });
-    const useConnection = (id: string) => chooseConnection(page, dialog.locator("[data-connection-value]").first(), id);
+    const useConnection = async (id: string) => {
+      await waitForPickerWindow(dialog);
+      await chooseConnection(page, dialog.locator("[data-connection-value]").first(), id);
+    };
     const face = (name: string) => dialog.getByRole("button", { name, exact: true });
 
     // ── A character without sprites ──
@@ -777,6 +780,7 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     await dialog.getByRole("button", { name: "Generate Sprites", exact: true }).click();
     const review = page.getByRole("dialog", { name: "Review Image Prompts", exact: true });
     await expect(review).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
+    await waitForPickerWindow(review);
     const prompts = review.locator("textarea");
     await expect(prompts).toHaveCount(12);
     // Each picture's prompt describes its own face, with open eyes and closed lips.
@@ -879,6 +883,7 @@ test("Making faces, a failed picture's prompt can be edited for its retry alone"
     const makeAllFaces = async () => {
       await pickOwner(page, setup, characterName);
       await setup.getByRole("button", { name: "Make faces from the avatar", exact: true }).click();
+      await waitForPickerWindow(dialog);
       await chooseConnection(page, dialog.locator("[data-connection-value]").first(), connection.id);
       await dialog.getByRole("button", { name: "All faces", exact: true }).click();
       await expect(dialog.getByText("29 faces in 5 pictures.", { exact: true })).toBeVisible();
@@ -929,6 +934,7 @@ test("Making faces, a failed picture's prompt can be edited for its retry alone"
     await dialog.getByRole("button", { name: allFaces[0], exact: true }).click();
     await expect(dialog.getByRole("button", { name: "Save 5 Sprites", exact: true })).toBeVisible();
     releasePreview();
+    await waitForPickerWindow(review);
     await prompt.fill(REFUSED);
     await retryReviewed.click();
     await expect.poll(() => secondRequests().length).toBe(4);
@@ -940,6 +946,7 @@ test("Making faces, a failed picture's prompt can be edited for its retry alone"
         .map((sheet) => sheet.promptOverrides?.map((entry) => entry.prompt)),
     ).toEqual([[REFUSED], [REFUSED]]);
     await reviewPrompt.click();
+    await waitForPickerWindow(review);
     await expect(prompt).toHaveValue(REFUSED);
     await prompt.fill(ACCEPTED);
     await retryReviewed.click();
@@ -966,6 +973,7 @@ test("Making faces, a failed picture's prompt can be edited for its retry alone"
     await makeAllFaces();
     const runReview = page.getByRole("dialog", { name: "Review Image Prompts", exact: true });
     await expect(runReview).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
+    await waitForPickerWindow(runReview);
     await runReview.getByRole("button", { name: "Generate", exact: true }).click();
     await expect(paused).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
     // Regenerate while the prompt loads cancels it with its run: the review never opens over the settings, and the
@@ -984,6 +992,7 @@ test("Making faces, a failed picture's prompt can be edited for its retry alone"
     sheets.length = 0;
     await dialog.getByRole("button", { name: "Generate Sprites", exact: true }).click();
     await expect(runReview).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
+    await waitForPickerWindow(runReview);
     await runReview.getByRole("button", { name: "Generate", exact: true }).click();
     await expect(paused).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
     await expect(reviewPrompt).toBeEnabled();
@@ -996,6 +1005,7 @@ test("Making faces, a failed picture's prompt can be edited for its retry alone"
     const reviewed = sheets[0]?.promptOverrides ?? [];
     expect(reviewed).toHaveLength(5);
     await reviewPrompt.click();
+    await waitForPickerWindow(review);
     await expect(prompt).toHaveValue(reviewed.find((entry) => entry.id === editedId)?.prompt ?? "missing");
     await prompt.fill(ACCEPTED);
     await retryReviewed.click();

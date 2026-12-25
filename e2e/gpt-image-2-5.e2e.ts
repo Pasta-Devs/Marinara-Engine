@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForModelEditor } from "./connections-panel.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
 import { chooseOption, pickerLabels } from "./select-field.js";
 import { seedUIState } from "./ui-state-fixture.js";
@@ -12,6 +13,7 @@ async function openConnection(page: Page, id: string) {
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
     useUIStore.getState().openConnectionDetail(connectionId);
   }, id);
+  await waitForModelEditor(page);
   await expect(page.getByPlaceholder("Model name", { exact: true })).toBeVisible();
 }
 

@@ -7,9 +7,10 @@
 // would replace the state seeded here, and unfinished onboarding opens the first-run tutorial over the editor.
 import { readFileSync } from "node:fs";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { waitForPickerWindow } from "./character-picker.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 import { openEditorSection } from "./editor-sections.js";
-import { clickTopbarPanel } from "./topbar-navigation.js";
+import { clickTopbarPanel, waitForSidebar } from "./topbar-navigation.js";
 import { chooseMoreAction } from "./library-toolbar.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
@@ -24,6 +25,7 @@ async function listProfiles(request: APIRequestContext) {
 async function openProfilesTab(page: Page) {
   const tab = page.getByRole("button", { name: "Profiles", exact: true });
   if (!(await tab.isVisible())) await clickTopbarPanel(page, "presets");
+  await waitForSidebar(page);
   await tab.click();
 }
 
@@ -179,6 +181,7 @@ test("the profile editor shows its sections, save state and where the profile ap
 
     // Revert asks first, then restores the saved name and Apply returns.
     await revert.click();
+    await waitForPickerWindow(page.getByRole("dialog").filter({ hasText: "Discard your changes?" }));
     await page
       .getByRole("dialog")
       .filter({ hasText: "Discard your changes?" })
@@ -195,6 +198,7 @@ test("the profile editor shows its sections, save state and where the profile ap
     await expect(status).toHaveAttribute("data-state", "dirty");
     await expect(apply).toBeDisabled();
     await revert.click();
+    await waitForPickerWindow(page.getByRole("dialog").filter({ hasText: "Discard your changes?" }));
     await page
       .getByRole("dialog")
       .filter({ hasText: "Discard your changes?" })
@@ -376,6 +380,7 @@ test("a failed default request keeps the saved profile, and a failed save on Bac
       .poll(async () => (await listProfiles(request)).find((p) => p.id === profile.id)?.name)
       .toBe(`${name} B`);
     await header.getByRole("button", { name: "Revert", exact: true }).click();
+    await waitForPickerWindow(page.getByRole("dialog").filter({ hasText: "Discard your changes?" }));
     await page
       .getByRole("dialog")
       .filter({ hasText: "Discard your changes?" })

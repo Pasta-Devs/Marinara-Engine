@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { waitForPickerWindow } from "./character-picker.js";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
 import { openChatSettings } from "./chat-settings-tools.js";
 import { chooseOption } from "./select-field.js";
@@ -146,6 +148,7 @@ for (const theme of ["dark", "light"] as const) {
       await prepare(page, theme, { rightPanelOpen: true, rightPanel: "settings", settingsTab: "addons" });
       await page.goto("/");
       // Settings opens on its topics (#10553).
+      await waitForSidebar(page);
       await page.locator("#settings-topic-extension-history").click();
       const limit = page.getByLabel("Previous revisions to keep", { exact: true });
       await expect(limit).toHaveAttribute("data-value", "10");
@@ -158,13 +161,16 @@ for (const theme of ["dark", "light"] as const) {
       await expect(limitRows).toHaveCount(0);
       await chooseOption(page, limit, "2");
       await expect(page.getByText("Remove older extension revisions?", { exact: true })).toBeVisible();
+      await waitForPickerWindow(page.getByRole("dialog", { name: "Remove older extension revisions?", exact: true }));
       await page.getByRole("button", { name: "Cancel", exact: true }).click();
       await expect(limit).toHaveAttribute("data-value", "10");
       expect((await (await request.get("/api/personal-extensions/revision-history")).json()).limit).toBe(10);
       await chooseOption(page, limit, "0");
+      await waitForPickerWindow(page.getByRole("dialog", { name: "Remove older extension revisions?", exact: true }));
       await page.getByRole("button", { name: "Remove older revisions", exact: true }).click();
       await expect(limit).toHaveAttribute("data-value", "0");
       await page.reload();
+      await waitForSidebar(page);
       await page.locator("#settings-topic-extension-history").click();
       await expect(limit).toHaveAttribute("data-value", "0");
       await testInfo.attach(`retention-${theme}`, {
@@ -199,6 +205,7 @@ for (const theme of ["dark", "light"] as const) {
     await prepare(page, theme, { rightPanelOpen: true, rightPanel: "settings", settingsTab: "addons" });
     await page.goto("/");
     // Settings opens on its topics (#10553).
+    await waitForSidebar(page);
     await page.locator("#settings-topic-extension-history").click();
     const limit = page.getByLabel("Previous revisions to keep", { exact: true });
     await expect(limit).toHaveAttribute("data-value", "3");
@@ -218,11 +225,13 @@ for (const theme of ["dark", "light"] as const) {
       body: await page.screenshot({ animations: "disabled" }),
       contentType: "image/png",
     });
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Remove older extension revisions?", exact: true }));
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(limit).toHaveAttribute("data-value", "3");
     expect(changes).toEqual([{ limit: 5 }]);
     await expect(page.getByText("Could not update extension revision history.", { exact: true })).toHaveCount(0);
     await chooseOption(page, limit, "5");
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Remove older extension revisions?", exact: true }));
     await page.getByRole("button", { name: "Remove older revisions", exact: true }).click();
     await expect(limit).toHaveAttribute("data-value", "5");
     expect(changes).toEqual([{ limit: 5 }, { limit: 5 }, { limit: 5, confirmPrune: true }]);

@@ -8,8 +8,14 @@
 import { expect, test, type APIRequestContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
-import { chatSettingsModelChooser, closeChatSettings, openChatSettings } from "./chat-settings-tools.js";
+import {
+  chatSettingsModelChooser,
+  closeChatSettings,
+  openChatSettings,
+  waitForChatSettingsModelChooser,
+} from "./chat-settings-tools.js";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
 import { hideExistingItems, openJobSettings } from "./connections-panel.js";
 
@@ -179,6 +185,7 @@ async function openMenu(page: Page, testInfo: TestInfo): Promise<Locator> {
   const phone = isPhone(testInfo);
   await page.getByRole("button", { name: phone ? "Quick Switcher" : /^Model:/, exact: phone }).click();
   const menu = page.locator(phone ? "[data-quick-switcher-mobile-menu]" : "[data-quick-connection-menu]");
+  await waitForPickerWindow(page.getByRole("dialog", { name: "Quick Switcher", exact: true }).or(menu).first());
   await expect(menu).toBeVisible();
   return menu;
 }
@@ -237,8 +244,14 @@ async function capture(page: Page, testInfo: TestInfo, name: string) {
 // These tests read an account's whole model list. A long list below models of yours starts folded behind
 // "Browse all N models" (covered in connections-quick-wins.e2e.ts), so it is opened whenever it shows folded.
 test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.locator('[data-switcher-browse][aria-expanded="false"]').first(), (browse) =>
-    browse.click(),
+  await page.addLocatorHandler(
+    page.locator('[data-switcher-browse][aria-expanded="false"]').first(),
+    async (browse) => {
+      // It shows while a phone's sheet still slides up.
+      const sheet = page.locator(".mari-modal-panel").filter({ has: page.locator("[data-switcher-browse]") });
+      if (await sheet.count()) await expect(sheet).toHaveCSS("transform", "none");
+      await browse.click();
+    },
   );
 });
 
@@ -314,6 +327,8 @@ test("quick picker lists scroll in chat and Professor Mari", async ({ page, requ
     // Phone mode renders the picker in Modal's body portal, outside the Mari pane.
     const mari = page.locator(".mari-connection-picker").last();
     await expect(mari).toBeVisible();
+    if (isPhone(testInfo))
+      await waitForPickerWindow(page.getByRole("dialog", { name: "Model for Prof. Mari", exact: true }));
     const mariCatalog = await showModels(mari, testInfo, accountId);
     await expect(mariCatalog.locator(scrollRowSelector)).toHaveCount(18);
     await assertScroll(mariCatalog.locator("[data-connection-switcher-scroll]"), "mari-catalog-scrolled");
@@ -704,6 +719,7 @@ test("the Connections menu lists, stars, picks, refreshes and types models witho
     await expect(settings.locator('[data-chat-settings-section="connection"] select')).toHaveCount(0);
     const chooser = chatSettingsModelChooser(page);
     await expect(chooser.locator('[data-switcher-section="now"]')).toHaveCount(1);
+    await waitForChatSettingsModelChooser(page);
     const settingsPicker = await showModels(chooser, testInfo, otherAccount);
     await expect(settingsPicker).not.toContainText("Model changes are saved to this connection.");
     if (isPhone(testInfo)) {

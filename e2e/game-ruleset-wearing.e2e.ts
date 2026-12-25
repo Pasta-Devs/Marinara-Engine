@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { inventoryButton } from "./game-inventory-fixture.js";
 import { chooseOption } from "./select-field.js";
@@ -76,6 +77,7 @@ async function openInventory(page: Page, chatId: string) {
 async function pick(page: Page, names: string[]) {
   await page.getByRole("button", { name: "From the ruleset", exact: true }).click();
   const picker = page.getByRole("dialog", { name: "Add items from the ruleset" });
+  await waitForPickerWindow(picker);
   for (const name of names) await picker.getByRole("checkbox", { name, exact: true }).check();
   await picker.getByRole("button", { name: names.length === 1 ? "Add 1 item" : `Add ${names.length} items` }).click();
   await expect(picker).toBeHidden();

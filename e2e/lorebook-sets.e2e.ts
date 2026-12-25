@@ -1,5 +1,7 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForSidebar } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
@@ -55,6 +57,7 @@ test("a saved lorebook set fills a new roleplay's lorebooks without changing the
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openRightPanel("lorebooks");
     });
+    await waitForSidebar(page);
     const sets = page.locator('[data-component="LorebookSetsSection"]');
     await sets.getByRole("button", { name: "New set", exact: true }).click();
     const nameField = sets.getByLabel("Set name", { exact: true });
@@ -66,6 +69,7 @@ test("a saved lorebook set fills a new roleplay's lorebooks without changing the
       .toBe(`Northern AU ${stamp}`);
     await sets.getByRole("button", { name: `Lorebooks in Northern AU ${stamp}`, exact: true }).click();
     const bookWindow = page.getByRole("dialog", { name: /^Lorebooks/u });
+    await waitForPickerWindow(bookWindow);
     await bookWindow.locator(`[data-pick-row][title="North ${stamp}"]`).click();
     await bookWindow.locator(`[data-pick-row][title="South ${stamp}"]`).click();
     await bookWindow.locator(`[data-pick-row][title="Gone ${stamp}"]`).click();
@@ -79,12 +83,14 @@ test("a saved lorebook set fills a new roleplay's lorebooks without changing the
     const goneRow = page.locator(`[data-touch-drag-card="lorebook"][data-drag-id="${gone}"]`);
     await goneRow.hover();
     await goneRow.getByTitle("Delete", { exact: true }).click();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Delete Lorebook", exact: true }));
     await page
       .getByRole("dialog", { name: "Delete Lorebook", exact: true })
       .getByRole("button", { name: "Delete", exact: true })
       .click();
     await expect(setRow.getByText("2 lorebooks", { exact: true })).toBeVisible();
     await sets.getByRole("button", { name: `Lorebooks in Northern AU ${stamp}`, exact: true }).click();
+    await waitForPickerWindow(bookWindow);
     await bookWindow.locator(`[data-pick-row][title="Elsewhere ${stamp}"]`).click();
     await expect.poll(newSetItems).toEqual([north, south, elsewhere]);
     await bookWindow.locator(`[data-pick-row][title="Elsewhere ${stamp}"]`).click();
@@ -101,6 +107,7 @@ test("a saved lorebook set fills a new roleplay's lorebooks without changing the
     });
     expect(elsewhereEdit.ok()).toBeTruthy();
     await sets.getByRole("button", { name: `Lorebooks in Northern AU ${stamp}`, exact: true }).click();
+    await waitForPickerWindow(bookWindow);
     const pickRow = (title: string) => bookWindow.locator(`[data-pick-row][title="${title} ${stamp}"]`);
     await pickRow("West").click();
     await expect.poll(newSetItems).toEqual([north, south, elsewhere, west]);
@@ -166,7 +173,10 @@ test("a saved lorebook set fills a new roleplay's lorebooks without changing the
       const previous = await heading.innerText();
       await wizard.getByRole("button", { name: "Next", exact: true }).click();
       await expect.poll(async () => (await choices.isVisible()) || (await heading.innerText()) !== previous).toBe(true);
-      if (await choices.isVisible()) await choices.getByRole("button", { name: "Skip", exact: true }).click();
+      if (await choices.isVisible()) {
+        await waitForPickerWindow(choices);
+        await choices.getByRole("button", { name: "Skip", exact: true }).click();
+      }
       await expect(heading).not.toHaveText(previous);
     }
     await expect(lorebookStep).toBeVisible();
@@ -174,6 +184,7 @@ test("a saved lorebook set fills a new roleplay's lorebooks without changing the
     const setTrigger = wizard.locator("[data-lorebook-set-trigger]");
     await expect(setTrigger).toHaveText("Use a saved set");
     await setTrigger.click();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Lorebook set", exact: true }));
     await page
       .getByRole("dialog", { name: "Lorebook set", exact: true })
       .locator(`[data-pick-row][title="${typed}"]`)

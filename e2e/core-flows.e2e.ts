@@ -1,4 +1,5 @@
-import { clickTopbarChats, clickTopbarPanel, pressGlobalSearchShortcut } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
+import { clickTopbarChats, clickTopbarPanel, pressGlobalSearchShortcut, waitForSidebar } from "./topbar-navigation.js";
 import {
   openConnectionsPanelModel,
   openDefaultsTile,
@@ -2052,6 +2053,7 @@ test("message deletion follows the sheet rules and tints the delete selection", 
       contentType: "image/png",
     });
 
+    await waitForPickerWindow(dialog);
     await selectMore.click();
     const selectionBar = page.locator('[data-component="MessageMultiSelectBar"]');
     await expect(selectionBar).toBeVisible();
@@ -2101,6 +2103,7 @@ test("message deletion follows the sheet rules and tints the delete selection", 
     expect(swipeStyle?.backgroundColor).toBe((await readChromeStyles(deleteMessage))[0]?.backgroundColor);
     expect(swipeStyle?.color).not.toBe(destructiveColor);
 
+    await waitForPickerWindow(dialog);
     await deleteOtherSwipes.click();
     await expect(dialog).toBeHidden();
     await expect
@@ -2207,6 +2210,7 @@ test("mobile Roleplay context and edit controls keep their chrome and space", as
     });
     // Since #8456 the phone Quick Switcher is a Modal that covers its composer toggle, so it closes from its own
     // Close button.
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Quick Switcher", exact: true }));
     await page.getByRole("button", { name: "Close Quick Switcher", exact: true }).click();
     await expect(budget).toHaveCount(0);
 
@@ -2462,7 +2466,7 @@ for (const layout of ["Roleplay", "Classic Conversation", "Bubble Conversation"]
 
         await messageRow.getByRole("button", { name: "Delete", exact: true }).tap();
         const deleteDialog = page.getByRole("dialog", { name: "Delete message?", exact: true });
-        await expect(deleteDialog).toBeVisible();
+        await waitForPickerWindow(deleteDialog);
         await deleteDialog.getByRole("button", { name: "Cancel", exact: true }).tap();
         await expect(deleteDialog).toBeHidden();
         await expect(messageRow.locator(".mari-message-actions")).toHaveCSS("opacity", "1");
@@ -3949,6 +3953,7 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
 
   const expectModeSelector = async () => {
     const selector = page.locator('[data-component="ChatModeSelectorModal"]');
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Choose a chat mode", exact: true }));
     await expect(selector).toBeVisible();
     const conversation = selector.getByRole("button", { name: /^Conversation/u });
     const roleplay = selector.getByRole("button", { name: /^Roleplay/u });
@@ -4012,6 +4017,7 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
 
     const gameWizard = page.locator('[data-component="GameSetupWizard"]');
     await expect(gameWizard).toBeVisible({ timeout: 30_000 });
+    await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
     await gameWizard.getByRole("button", { name: "Next", exact: true }).click();
     await expect(gameWizard.getByRole("heading", { name: "World", exact: true })).toBeVisible();
     await gameWizard.getByRole("button", { name: "Next", exact: true }).click();
@@ -4213,6 +4219,7 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
     });
     expect(connectionListboxStyle.backgroundColor).not.toBe("rgb(255, 255, 255)");
     expect(connectionListboxStyle.color).not.toBe(connectionListboxStyle.backgroundColor);
+    await waitForPickerWindow(connectionPicker);
     await connectionPicker.getByRole("button", { name: "Close Model for this chat", exact: true }).click();
     await expect(connectionPicker).toBeHidden();
     await roleplayWizard.getByRole("button", { name: "Next", exact: true }).click();
@@ -4241,6 +4248,7 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
       }
       await route.continue();
     });
+    await waitForPickerWindow(presetListbox);
     await presetListbox.locator("[data-pick-row]").filter({ hasText: "None" }).first().click();
     await presetSaved.promise;
     await expect(roleplayWizard.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
@@ -4806,6 +4814,7 @@ test("Sprite image selection uses a regular file picker and Engine confirmation"
     await expect(confirmation).toHaveCount(0);
     expect(uploads).toEqual([]);
     await chooseImages();
+    await waitForPickerWindow(confirmation);
     await confirmation.getByRole("button", { name: "Import", exact: true }).click();
     await expect.poll(async () => (await (await request.get(`/api/sprites/${character.id}`)).json()).length).toBe(2);
     const sprites = (await (await request.get(`/api/sprites/${character.id}`)).json()) as Array<{
@@ -4818,6 +4827,7 @@ test("Sprite image selection uses a regular file picker and Engine confirmation"
     await section.getByRole("button", { name: "Full-body", exact: true }).click();
     await chooseImages([{ ...images[0]!, name: "neutral.png" }]);
     await expect(confirmation.getByText("Import 1 image?", { exact: true })).toBeVisible();
+    await waitForPickerWindow(confirmation);
     await confirmation.getByRole("button", { name: "Import", exact: true }).click();
     await expect.poll(async () => (await (await request.get(`/api/sprites/${character.id}`)).json()).length).toBe(3);
     expect(
@@ -4879,8 +4889,10 @@ test("Character-sheet generation offers the saved neutral full-body sprite as an
     await editor.getByRole("button", { name: "Manage", exact: true }).click();
     await create.click();
     const dialog = page.getByRole("dialog", { name: "Create Character Sheet" });
+    await waitForPickerWindow(dialog);
     await dialog.locator("[data-connection-value]").click();
     const modelPicker = page.getByRole("dialog", { name: "Model for Avatar images", exact: true });
+    await waitForPickerWindow(modelPicker);
     await modelPicker
       .getByRole("region", { name: "All models", exact: true })
       .getByRole("button", { name: /^Sheet reference fixture,/ })
@@ -4941,6 +4953,7 @@ test("Character-sheet generation offers the saved neutral full-body sprite as an
     await expect(editor.locator(".mari-editor-action--save")).toBeDisabled();
     await create.click();
     await expect(neutral).not.toBeChecked();
+    await waitForPickerWindow(dialog);
     await neutral.check();
     await likeness.uncheck();
     await page.evaluate(async () => {
@@ -4951,6 +4964,7 @@ test("Character-sheet generation offers the saved neutral full-body sprite as an
     await dialog.getByRole("button", { name: "Generate", exact: true }).click();
     expect((await previewRequest).postDataJSON().referenceImages).toEqual([sprite]);
     const review = page.getByRole("dialog", { name: "Review Image Prompt", exact: true });
+    await waitForPickerWindow(review);
     await review.getByRole("button", { name: "Generate", exact: true }).click();
     await expect(dialog.getByRole("button", { name: "Save as Character Sheet" })).toBeEnabled();
     expect(sent.at(-1)?.referenceImages).toEqual([sprite]);
@@ -4964,6 +4978,7 @@ test("Character-sheet generation offers the saved neutral full-body sprite as an
     await expect(editor.locator(".mari-editor-action--save")).toBeDisabled();
     await create.click();
     await expect(neutral).not.toBeChecked();
+    await waitForPickerWindow(dialog);
     await neutral.check();
     const referenceUrl = await preview.getAttribute("src");
     if (!referenceUrl) throw new Error("The neutral sprite preview must have a source URL");
@@ -4982,8 +4997,10 @@ test("Character-sheet generation offers the saved neutral full-body sprite as an
     await editor.getByRole("button", { name: "Full-body", exact: true }).click();
     const savedNeutral = editor.getByAltText("full_neutral", { exact: true }).locator("../..");
     await savedNeutral.getByRole("img").click();
+    await waitForPickerWindow(page.getByRole("dialog").last());
     await page.getByRole("dialog").last().getByRole("button", { name: "Delete Sprite", exact: true }).click();
     const deletion = page.getByRole("dialog", { name: "Delete Sprite", exact: true });
+    await waitForPickerWindow(deletion);
     await deletion.getByRole("button", { name: "Delete sprite", exact: true }).click();
     await expect(deletion).not.toBeVisible();
     await create.click();
@@ -5045,6 +5062,7 @@ test("Persona sheets accept neutral full-body references and save the result", a
     await editor.getByRole("button", { name: "Manage", exact: true }).click();
     await create.click();
     const dialog = page.getByRole("dialog", { name: "Create Character Sheet", exact: true });
+    await waitForPickerWindow(dialog);
     await chooseConnection(page, dialog.locator("[data-connection-value]"), connectionId);
     const neutral = dialog.getByRole("checkbox", { name: "Use neutral full-body sprite as a reference" });
     const likeness = dialog.getByRole("checkbox", { name: /Use current avatar as a likeness reference/ });
@@ -5088,13 +5106,16 @@ test("Persona sheets accept neutral full-body references and save the result", a
     await create.click();
     await expect(neutral).not.toBeChecked();
     await expect(likeness).toBeChecked();
+    await waitForPickerWindow(dialog);
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await editor.getByRole("button", { name: "Full-body", exact: true }).click();
     // Personas share the character's sprite tab: delete from the sprite's preview, as the character test does.
     const savedNeutral = editor.getByAltText("full_neutral", { exact: true }).locator("../..");
     await savedNeutral.getByRole("img").click();
+    await waitForPickerWindow(page.getByRole("dialog").last());
     await page.getByRole("dialog").last().getByRole("button", { name: "Delete Sprite", exact: true }).click();
     const deletion = page.getByRole("dialog", { name: "Delete Sprite", exact: true });
+    await waitForPickerWindow(deletion);
     await deletion.getByRole("button", { name: "Delete sprite", exact: true }).click();
     await expect(deletion).not.toBeVisible();
     await create.click();
@@ -5311,7 +5332,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
       .getByRole("button", { name: "Generate with AI", exact: true })
       .click();
     const sheetDialog = page.getByRole("dialog", { name: "Create Character Sheet" });
-    await expect(sheetDialog).toBeVisible();
+    await waitForPickerWindow(sheetDialog);
     await expect(sheetDialog.getByText("Character Sheet Prompt", { exact: true })).toBeVisible();
     // Save shows only once an image exists (#8795).
     await expect(sheetDialog.getByRole("button", { name: "Save as Character Sheet", exact: true })).toHaveCount(0);
@@ -5339,7 +5360,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
       .click();
     // The gallery's Generate with AI has its own title and a Type picker that starts on Character sheet (#9379).
     const galleryCreateDialog = page.getByRole("dialog", { name: "Generate with AI", exact: true });
-    await expect(galleryCreateDialog).toBeVisible();
+    await waitForPickerWindow(galleryCreateDialog);
     await expect(galleryCreateDialog.getByText("Character Sheet Prompt", { exact: true })).toBeVisible();
     await galleryCreateDialog.getByRole("button", { name: "Cancel", exact: true }).click();
 
@@ -5365,7 +5386,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
       .locator('[data-editor-subsection="character-sheet"]')
       .getByRole("button", { name: "Generate with AI", exact: true })
       .click();
-    await expect(sheetDialog).toBeVisible();
+    await waitForPickerWindow(sheetDialog);
     await sheetDialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await openImagesSubsection(personaEditor, "Gallery");
     await expect(personaEditor.getByRole("button", { name: "Select images", exact: true })).toBeVisible();
@@ -5380,7 +5401,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
       .locator('[data-editor-subsection="gallery"]')
       .getByRole("button", { name: "Generate with AI", exact: true })
       .click();
-    await expect(galleryCreateDialog).toBeVisible();
+    await waitForPickerWindow(galleryCreateDialog);
     await galleryCreateDialog.getByRole("button", { name: "Cancel", exact: true }).click();
 
     const exportResponse = await request.get(`/api/characters/${character.id}/export`);
@@ -6885,6 +6906,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
       const regeneration = page.waitForRequest((req) => req.url().endsWith("/api/generate") && req.method() === "POST");
       await row.getByRole("button", { name: "Generate next swipe", exact: true }).click();
       if (mobile) {
+        await waitForPickerWindow(page.getByRole("dialog", { name: "Regenerate Message", exact: true }));
         await page
           .getByRole("dialog", { name: "Regenerate Message", exact: true })
           .getByRole("button", { name: "Regenerate", exact: true })
@@ -7827,7 +7849,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
         await liveThoughtsButton.click();
 
         const thoughtsDialog = page.getByRole("dialog", { name: "Model Thoughts" });
-        await expect(thoughtsDialog).toBeVisible();
+        await waitForPickerWindow(thoughtsDialog);
         await expect(thoughtsDialog).toContainText("First reasoning chunk.");
         const copyThoughtsButton = thoughtsDialog.getByRole("button", { name: "Copy model thoughts" });
         await expect(copyThoughtsButton).toBeVisible();
@@ -9035,7 +9057,7 @@ test("external Agent imports require the Danger Zone gate and explicit capabilit
       ),
     });
 
-    await expect(page.getByRole("dialog", { name: "Review Agent Import Permissions" })).toBeVisible();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Review Agent Import Permissions" }));
     const hapticPermission = page.getByLabel("Control haptic devices");
     await expect(hapticPermission).not.toBeChecked();
     await hapticPermission.check();
@@ -9597,6 +9619,7 @@ for (const owner of ["character", "persona"] as const) {
       // Delete comes first in the footer, just before Cancel. WebKit on macOS uses Option+Tab to visit every control.
       await page.keyboard.press(ios ? "Alt+Shift+Tab" : "Shift+Tab");
       await expect(confirmDelete).toBeFocused();
+      await waitForPickerWindow(confirmation);
       await cancelDelete.click();
       await expect(confirmation).toHaveCount(0);
       await expect(deleteImage).toBeFocused();
@@ -9631,6 +9654,7 @@ for (const owner of ["character", "persona"] as const) {
       }
       await gallery.getByAltText(name, { exact: true }).click();
       await lightbox.getByRole("button", { name: "Delete", exact: true }).click();
+      await waitForPickerWindow(confirmation);
       await confirmation.getByRole("button", { name: "Delete", exact: true }).click();
       await expect(confirmation).toHaveCount(0);
       await expect(lightbox).toHaveCount(0);
@@ -10538,7 +10562,7 @@ test("preset import and save-export feedback follow the active accent", async ({
     });
 
     const importDialog = page.getByRole("dialog", { name: "Import Preset", exact: true });
-    await expect(importDialog).toBeVisible();
+    await waitForPickerWindow(importDialog);
     await chooseFiles(importDialog.getByRole("button", { name: /^Drop one or more preset files/u }), {
       name: "theme-aware-preset.json",
       mimeType: "application/json",
@@ -10574,7 +10598,7 @@ test("preset import and save-export feedback follow the active accent", async ({
     await editor.locator("[data-card-editor-more]").click();
     await page.getByRole("menuitem", { name: "Save current edits before exporting", exact: true }).click();
     const exportDialog = page.getByRole("dialog", { name: /Save before exporting/u });
-    await expect(exportDialog).toBeVisible();
+    await waitForPickerWindow(exportDialog);
     // The saved state is a status chip in the editor header (no toast any more), tinted with the editor's success
     // colour. The export saves through the editor's shared save state, so it reads "Saved" like the Save button.
     const expectedEditorSuccess = await readScopedCssVariableColor(editor, "--marinara-editor-success");
@@ -14349,6 +14373,7 @@ test("Mobile Roleplay quick picker matches the character selector surface", asyn
       const picker = quickSwitcher.locator(".mari-modal-panel");
       await expect(picker).toBeVisible();
       for (const tab of ["Models", "Personas"]) {
+        await waitForPickerWindow(quickSwitcher);
         await quickSwitcher.getByRole("button", { name: tab, exact: true }).click();
         await testInfo.attach(`roleplay-picker-${theme}-${tab}`, {
           body: await page.screenshot(),
@@ -14995,6 +15020,7 @@ test("Character and Persona panels launch card downloads and their local librari
   if (!(await openCharacterLibrary.isVisible())) {
     await clickTopbarPanel(page, "characters");
   }
+  await waitForSidebar(page);
   await openCharacterLibrary.click();
   const characterLibrary = page.locator('[data-component="CharacterLibraryView"]');
   await expect(characterLibrary.getByPlaceholder("Search characters")).toBeVisible();
@@ -15587,6 +15613,7 @@ test("downloadable agent catalog is usable on desktop and mobile", async ({ page
   await customSources.getByRole("button", { name: "Add Repository" }).click();
   const trustConfirmation = page.getByRole("dialog", { name: "Add this custom repository?" });
   await expect(trustConfirmation.getByText(/Custom agents can run tools/u)).toBeVisible();
+  await waitForPickerWindow(trustConfirmation);
   await trustConfirmation.getByRole("button", { name: "Cancel" }).click();
   await expect(customSources).toBeVisible();
   expect(errors).toEqual([]);
@@ -15708,7 +15735,7 @@ test("Agent updates share one dismissible prompt and remain available after Not 
   await page.goto("/");
 
   const updateDialog = page.getByRole("dialog", { name: "Agent updates available" });
-  await expect(updateDialog).toBeVisible();
+  await waitForPickerWindow(updateDialog);
   // Scoped per row, not dialog-wide: a dialog-wide toContainText passes even when
   // a version, a restart tag, or a notable marker is rendered against the wrong
   // agent, which is exactly the regression worth catching here.
@@ -15837,6 +15864,7 @@ test("the finished Agent updates sheet scrolls to the last agent's error and Ret
   });
 
   await page.goto("/");
+  await waitForPickerWindow(page.getByRole("dialog", { name: "Agent updates available" }));
   await page
     .getByRole("dialog", { name: "Agent updates available" })
     .getByRole("button", { name: "Update all", exact: true })
@@ -18599,6 +18627,7 @@ test("Roleplay setup agent category headers never cover agent rows while scrolli
     const choiceDialog = page.getByRole("dialog", { name: "Configure Preset Variables" });
     await expect(choiceDialog.or(participantsHeading).first()).toBeVisible();
     if (await choiceDialog.isVisible()) {
+      await waitForPickerWindow(choiceDialog);
       await choiceDialog.getByRole("button", { name: "Skip", exact: true }).click();
     }
     await expect(participantsHeading).toBeVisible();
@@ -20638,6 +20667,7 @@ test("Home Community and clock widgets are useful, timezone-aware, and optional"
   ]) {
     await expect(widgetManager.getByText(label, { exact: true })).toBeVisible();
   }
+  await waitForPickerWindow(widgetManager);
   await widgetManager.getByRole("switch", { name: "Hide Community — Around the table" }).click();
   await widgetManager.getByRole("switch", { name: "Hide Clock & calendar — Right now" }).click();
   await expect(page.locator('[data-home-widget-id="community"]')).toHaveCount(0);
@@ -20886,6 +20916,7 @@ test("a phone turned sideways keeps the app out from under its camera", async ({
     });
     const panelSheet = page.locator('[data-component="RightPanelMobile"]');
     await expectInside(panelSheet, "the panel sheet");
+    await waitForSidebar(page);
     await panelSheet
       .getByRole("group", { name: "Presets", exact: true })
       .getByRole("button", { name: "Regexes", exact: true })
@@ -21142,6 +21173,7 @@ test("enabling Recent Chats anchors its 2 by 2 footprint and repacks smaller wid
 
   await openHomeBookmark(page, "Widgets");
   const widgetManager = page.getByRole("dialog", { name: "Home Widgets" });
+  await waitForPickerWindow(widgetManager);
   await widgetManager.getByRole("switch", { name: "Show Continue chatting — Recent chats" }).click();
   const recent = page.locator('[data-home-widget-id="recent"]');
   await expect(recent).toBeVisible();
@@ -21211,6 +21243,7 @@ test("enabling Recent Chats anchors its 2 by 2 footprint and repacks smaller wid
   }
 
   await openHomeBookmark(page, "Widgets");
+  await waitForPickerWindow(widgetManager);
   for (const widget of [
     "Discovery desk — Something new for your engine",
     "Daily encounter — Character of the Day",
@@ -21593,7 +21626,7 @@ test("home browser hub scales cleanly and opens FAQ as a bookmark window", async
   await expect(page.getByRole("tab", { name: "FAQ", exact: true })).toHaveCount(0);
   await openHomeBookmark(page, "FAQ");
   const faqWindow = page.getByRole("dialog", { name: "Professor Mari's FAQ" });
-  await expect(faqWindow).toBeVisible();
+  await waitForPickerWindow(faqWindow);
   await expect(faqWindow.getByRole("searchbox", { name: "Search FAQ" })).toBeVisible();
   await faqWindow.getByRole("button", { name: /How do I connect Marinara to a model/ }).click();
   await faqWindow.getByRole("button", { name: "Ask Prof. Mari about this" }).click();
@@ -21617,7 +21650,7 @@ test("home browser hub scales cleanly and opens FAQ as a bookmark window", async
 
   await openHomeBookmark(page, "Widgets");
   const widgetManager = page.getByRole("dialog", { name: "Home Widgets" });
-  await expect(widgetManager).toBeVisible();
+  await waitForPickerWindow(widgetManager);
   // Ten widget rows and the Show URL bar setting, which became a switch with the shared Switch.
   await expect(widgetManager.getByRole("switch")).toHaveCount(11);
   await activateControl(widgetManager.getByRole("switch", { name: "Hide Your shelf — Achievements" }), testInfo);
@@ -21640,6 +21673,7 @@ test("home browser hub scales cleanly and opens FAQ as a bookmark window", async
   await page.keyboard.press("Escape");
   await expect(achievementsWindow).toBeHidden();
   await openHomeBookmark(page, "Widgets");
+  await waitForPickerWindow(widgetManager);
   await activateControl(widgetManager.getByRole("switch", { name: "Show Your shelf — Achievements" }), testInfo);
   const restoredAchievements = page.locator('[data-home-widget-id="achievements"]');
   await expect(restoredAchievements).toBeVisible();
@@ -25962,6 +25996,7 @@ test("Background library organization works with desktop drag and touch drag", a
       backgroundRow.locator("[data-background-move]"),
       "Move to folder",
     );
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Move to folder", exact: true }));
     await page.getByRole("dialog").getByRole("button", { name: "Unfiled", exact: true }).click();
     await expect
       .poll(async () => {
@@ -25976,6 +26011,7 @@ test("Background library organization works with desktop drag and touch drag", a
       backgroundRow.locator("[data-background-move]"),
       "Move to folder",
     );
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Move to folder", exact: true }));
     await page.getByRole("dialog").getByRole("button", { name: createdFolder.name, exact: true }).click();
     await expect
       .poll(async () => {
@@ -26009,6 +26045,7 @@ test("Background library organization works with desktop drag and touch drag", a
     await expect(page.locator(`[data-background-folder-filter-id="${folderId}"]`)).toContainText(`Alleys ${suffix}`);
 
     await page.getByRole("button", { name: `Delete folder Alleys ${suffix}` }).click();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Delete Background Folder", exact: true }));
     await page.getByRole("button", { name: "Delete Folder", exact: true }).click();
     await expect(page.locator(`[data-background-folder-filter-id="${folderId}"]`)).toHaveCount(0);
     await expect

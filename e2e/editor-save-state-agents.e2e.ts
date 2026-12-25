@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { chooseFiles } from "./file-chooser.js";
 
@@ -80,7 +81,7 @@ for (const editor of editors) {
       });
       await revert.click();
       const confirm = page.getByRole("dialog").filter({ hasText: "Discard your changes?" });
-      await expect(confirm).toBeVisible();
+      await waitForPickerWindow(confirm);
       await page.keyboard.press("Control+s");
       await confirm.getByRole("button", { name: "Discard changes", exact: true }).click();
       await expect(field).toHaveValue(original);
@@ -265,6 +266,7 @@ test("a new regex script opened from a preset keeps that preset scope after Reve
   await expect(scope).toBeChecked();
   await title.fill("Edited");
   await page.locator(".mari-editor-header").getByRole("button", { name: "Revert", exact: true }).click();
+  await waitForPickerWindow(page.getByRole("dialog"));
   await page.getByRole("dialog").getByRole("button", { name: "Discard changes", exact: true }).click();
   await expect(title).toHaveValue("New Regex Script");
   await expect(scope).toBeChecked();
@@ -324,7 +326,7 @@ test("agent editor save states: clean, unsaved, reverted, failed and retried", a
     );
     await revert.click();
     const confirm = page.getByRole("dialog").filter({ hasText: "Discard your changes?" });
-    await expect(confirm).toBeVisible();
+    await waitForPickerWindow(confirm);
     await page.keyboard.press("Control+s");
     expect(await page.evaluate(() => (window as { lastSavePrevented?: boolean }).lastSavePrevented)).toBe(true);
     await confirm.getByRole("button", { name: "Discard changes", exact: true }).click();
@@ -624,6 +626,7 @@ async function openAgent(page: Page, id: string) {
     save: header.getByRole("button", { name: "Save", exact: true }),
     revert: async () => {
       await header.getByRole("button", { name: "Revert", exact: true }).click();
+      await waitForPickerWindow(page.getByRole("dialog").filter({ hasText: "Discard your changes?" }));
       await page
         .getByRole("dialog")
         .filter({ hasText: "Discard your changes?" })

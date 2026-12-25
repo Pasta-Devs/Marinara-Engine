@@ -125,6 +125,7 @@ These rules are for agents. See `CONTRIBUTING.md` for the general contributor wo
 
 - Check `README.md`, `android/README.md`, `CONTRIBUTING.md`, `docs/CONFIGURATION.md`, `docs/TROUBLESHOOTING.md`, and `docs/FAQ.md` together when install, update, or release behavior changes.
 - When writing or editing user guides under `docs/`, follow `.agents/skills/docs-writing/SKILL.md`.
+- Keep the docs-writing skill's plain wording and word list inside `docs/` guides. UI copy keeps the terms `en.json` already uses. Code, comments, commits, pull requests, issues and replies use the real technical names (provider, LLM, endpoint).
 - When a change adds, renames, or edits user-facing docs under `docs/`, open the translation pull request against `docs-i18n` right away, in the same workflow as the docs PR and before you report the work done. It updates every language pack, has each pack's manifest rebuilt and validated, and links the docs PR. See `CONTRIBUTING.md § Translated documentation` for the commands.
 - Update the translation PR when the English changes during review, and merge it once the docs PR merges.
 - Mirror renames and deletions on `docs-i18n`, or the translation is silently orphaned.
@@ -146,6 +147,7 @@ The aim: work status is visible from the start, and a PR is ready for review as 
 - Never merge until all repository merge gates pass and merging is authorized.
 - Use an existing PR rather than creating another for follow-up fixes.
 - Never auto-check validation or test-plan checkboxes in a PR, because those boxes are a to-do list for the human contributor, not evidence that work is done. If you generate a test plan, leave every box unchecked.
+- Keep the template's Licence sentence in the description as written. It is a statement of the account that opens the pull request, not a box to tick.
 - List what needs manual verification clearly and explicitly in the PR description. Write entries like "Manually verify X in browser" rather than "Works correctly."
 - Make the why explicit in the description so reviewers can see the user problem or rationale, not just the file changes.
 - If there is no linked issue or feature request, note that one should be opened before the PR is submitted. See `CONTRIBUTING.md § Before You Open a Pull Request`.

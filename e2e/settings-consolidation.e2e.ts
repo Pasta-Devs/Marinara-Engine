@@ -1,6 +1,6 @@
 import { chatSettingsDrawer, drawerToggle, openChatSettings } from "./chat-settings-tools.js";
 import { expect, test } from "@playwright/test";
-import { clickTopbarPanel } from "./topbar-navigation.js";
+import { clickTopbarPanel, waitForSidebar } from "./topbar-navigation.js";
 import { readFileSync } from "node:fs";
 import { chooseOption } from "./select-field.js";
 import { mockLoopbackAccess, seedUIState } from "./ui-state-fixture.js";
@@ -107,6 +107,7 @@ for (const language of ["en", "es"]) {
     });
     const accessStatus = page.waitForResponse((response) => response.url().endsWith("/api/access/status"));
     await page.goto("/");
+    await waitForSidebar(page);
     const pane = page.locator(".mari-settings-panel-chrome");
     await pane.getByRole("button", { name: "Server & Updates", exact: true }).click();
     await accessStatus;
@@ -194,6 +195,7 @@ test("Access shows the address a phone opens and a QR code of it", async ({ page
   const access = page.locator("#settings-section-access-status");
   const openAccess = async () => {
     await page.goto("/");
+    await waitForSidebar(page);
     await page.locator(".mari-settings-panel-chrome").locator("#settings-topic-access-status").click();
     await expect(access.getByText("Open on a phone or tablet", { exact: true })).toBeVisible();
   };
@@ -243,6 +245,7 @@ test("Admin Access migrates the saved secret and keeps manual save and clear in 
     settingsTab: "advanced",
   });
   await page.goto("/");
+  await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("button", { name: "Server & Updates", exact: true }).click();
   await expect.poll(() => saved[0]).toEqual({ method: "PUT", value: "legacy-admin-fixture" });
@@ -297,6 +300,7 @@ test("Admin Access retries migration and keeps the legacy secret until the grant
     settingsTab: "advanced",
   });
   await page.goto("/");
+  await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("button", { name: "Server & Updates", exact: true }).click();
   await expect.poll(() => attempts).toBe(1);
@@ -338,6 +342,7 @@ test("Admin Access clear stops migration even when verification fails", async ({
     settingsTab: "advanced",
   });
   await page.goto("/");
+  await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("button", { name: "Server & Updates", exact: true }).click();
   await expect.poll(() => attempts).toBeGreaterThan(0);
@@ -368,6 +373,7 @@ test("Focused sections keep one title and restore section headings in Show all",
     settingsTab: "general",
   });
   await page.goto("/");
+  await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.locator("#settings-topic-application").click();
   await expect(pane.getByText("App Behavior", { exact: true })).toHaveCount(1);
@@ -402,6 +408,7 @@ test("Empty Personal Extensions shows its guidance once and retains External Ext
     route.fulfill({ json: { externalExtensionsEnabled: true, externalExtensionsEnvEnabled: true } }),
   );
   await page.goto("/");
+  await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.locator("#settings-topic-personal-extensions").click();
   await expect(pane.getByText(extensionAdvice, { exact: true })).toHaveCount(1);
@@ -431,6 +438,7 @@ test("A phone's own Engine says where third-party extensions work, at their swit
     route.fulfill({ json: { externalExtensionsEnabled: false, externalExtensionsEnvEnabled: false } }),
   );
   await page.goto("/");
+  await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.locator("#settings-topic-personal-extensions").click();
   await expect(pane.getByText(extensionAdvice, { exact: true })).toBeVisible();
@@ -548,6 +556,7 @@ test("Advanced topics put debugging and maintenance in their own places", async 
     settingsTab: "advanced",
   });
   await page.goto("/");
+  await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await expect(pane.getByRole("button", { name: "Multiplayer", exact: true })).toBeVisible();
   await expect(pane.getByRole("button", { name: "Model Request Parameters", exact: true })).toBeVisible();
