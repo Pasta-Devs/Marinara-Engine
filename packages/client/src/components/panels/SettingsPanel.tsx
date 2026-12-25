@@ -225,7 +225,12 @@ import { usePersonalExtensionPolicy, useSetExternalExtensionsEnabled } from "../
 import { useAgentImportPolicy, useSetAgentImportsEnabled } from "../../hooks/use-agents";
 import { useCanRestartServer, useRestartServer } from "../../hooks/use-server-restart";
 import { useServerIsDesktopApp, useUpdateChannel } from "../../hooks/use-update-channel";
-import { useProfileImportUndoOffer } from "../../hooks/use-profile-import-undo";
+import {
+  askProfileImportUndoOffer,
+  findLostProfileImport,
+  useProfileImportUndoOffer,
+  type ProfileImportUndoOffer,
+} from "../../hooks/use-profile-import-undo";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { getClientRuntimeDiagnostics } from "../../lib/client-runtime-diagnostics";
@@ -5651,6 +5656,8 @@ type ProfileImportProgressState = {
   elapsedSeconds: number;
   imported?: ProfileImportStats;
   warnings?: ProfileImportWarning[];
+  /** Said in place of the summary when that did not arrive. */
+  note?: string;
   error?: string;
 };
 
@@ -5760,6 +5767,20 @@ function getProfileImportWarningCopy(localizeUi: TFunction): ProfileImportWarnin
     additionalPaths: (count) => localizeUi("ui.panels.importsettings.profileImportAdditionalPaths", { count }),
     additionalMessages: (count) => localizeUi("ui.panels.importsettings.profileImportAdditionalMessages", { count }),
   };
+}
+
+/** The Engine's own word that an import or undo failed. After any other error, it may still have finished. */
+class ProfileImportAnswerError extends Error {}
+
+/**
+ * The error for an import or undo that got a failure in place of its stream. The Engine refuses in JSON. Something else,
+ * or a 502 to 504, is from what stands before it, a proxy or the phone app, and leaves open what the Engine did.
+ */
+async function profileImportRefusal(res: Response, translate?: (reply: unknown) => string | null) {
+  const data = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
+  const message = translate?.(data) ?? data?.message ?? data?.error ?? res.statusText ?? "Unknown error";
+  const fromEngine = data && ![502, 503, 504].includes(res.status);
+  return fromEngine ? new ProfileImportAnswerError(message) : new Error(message);
 }
 
 function getProfileImportErrorMessage(data: unknown) {
@@ -5891,6 +5912,8 @@ function ProfileImportSettings() {
     // Read once, so the preview and the import use the same mode.
     const keepQuery = profileKeepExisting ? "keepExisting=true" : "";
     let previewToken: string | undefined;
+    let sent = false;
+    let undoOfferBefore: ProfileImportUndoOffer | null = null;
     const releaseProfilePreview = async () => {
       if (!previewToken) return;
       const token = previewToken;
@@ -6027,6 +6050,9 @@ function ProfileImportSettings() {
             }
           : current,
       );
+      // An import that only adds items saves no safety copy, so there is nothing to tell it by later.
+      if (preview.undoable !== false) undoOfferBefore = await askProfileImportUndoOffer(qc);
+      sent = true;
       const res = await api.raw(`/backup/import-profile${keepQuery ? `?${keepQuery}` : ""}`, {
         method: "POST",
         headers: {
@@ -6035,18 +6061,17 @@ function ProfileImportSettings() {
         },
         body: previewToken ? undefined : makeImportBody(isZip, profileText),
       });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
-        throw new Error(data.message ?? data.error ?? res.statusText ?? "Unknown error");
-      }
+      if (!res.ok) throw await profileImportRefusal(res);
       await followProfileImportStream(res, startedAt, false);
       previewToken = undefined;
     } catch (err) {
       await releaseProfilePreview();
+      const lost = sent ? await askAboutLostProfileImport(err, undoOfferBefore, false) : null;
+      if (lost === "finished") return showProfileImportFinished(startedAt, false);
       const message =
         err instanceof SyntaxError
           ? "Import failed. Make sure this is a valid profile JSON or ZIP file."
-          : `Import failed: ${err instanceof Error ? err.message : "network/server error"}`;
+          : `Import failed: ${withLostProfileImportAdvice(err instanceof Error ? err.message : "network/server error", lost)}`;
       setProfileImportProgress({
         status: "error",
         label: "Profile import failed",
@@ -6057,14 +6082,97 @@ function ProfileImportSettings() {
         error: message.replace(/^Import failed:\s*/, ""),
       });
       toast.error(message);
-      // A failed import can still have replaced or cleared the safety copy.
-      void qc.invalidateQueries({ queryKey: backupKeys.importProfileUndo() });
+      refreshAfterFailedImport(lost);
     }
   };
 
-  /** Follows an import's progress stream until it finishes; throws when the server reports an error. */
+  /**
+   * For an error without the Engine's word: the page waits and asks what became of the import or undo. Null when the
+   * Engine did answer.
+   */
+  const askAboutLostProfileImport = async (err: unknown, before: ProfileImportUndoOffer | null, undo: boolean) => {
+    if (err instanceof ProfileImportAnswerError) return null;
+    setProfileImportProgress(
+      (current) =>
+        current && {
+          ...current,
+          status: "running",
+          label: localizeUi("ui.panels.importsettings.profileImportConnectionLost"),
+        },
+    );
+    return findLostProfileImport(qc, before, undo);
+  };
+  const withLostProfileImportAdvice = (message: string, lost: "failed" | "unknown" | null) =>
+    lost === "unknown"
+      ? `${message.replace(/[.\s]+$/u, "")}. ${localizeUi("ui.panels.importsettings.profileImportMayHaveFinished")}`
+      : message;
+
+  /**
+   * A failed import can still have replaced or cleared the safety copy. One that may have finished asks the person to
+   * check their data, so the page shows what is there now.
+   */
+  const refreshAfterFailedImport = (lost: "failed" | "unknown" | null) => {
+    void qc.invalidateQueries(lost === "unknown" ? undefined : { queryKey: backupKeys.importProfileUndo() });
+  };
+
+  /** Shows an import or undo as finished; without `result` when its summary did not arrive. */
+  const showProfileImportFinished = (
+    startedAt: number,
+    undo: boolean,
+    result?: { imported?: ProfileImportStats; warnings?: ProfileImportWarning[] },
+  ) => {
+    qc.invalidateQueries();
+    const imported = result?.imported;
+    const warnings = normalizeProfileImportWarnings(result?.warnings);
+    const summary = formatProfileImportStats(imported, localizeUi);
+    // Undo's confirmation already said what stays switched off.
+    const note = result || undo ? undefined : localizeUi("ui.panels.importsettings.profileImportSummaryLost");
+    setProfileImportProgress((current) => {
+      const totalItems = Math.max(1, current?.totalItems ?? 1);
+      return {
+        status: "success",
+        label: undo
+          ? localizeUi("ui.panels.importsettings.undoLastImportComplete")
+          : warnings.length > 0
+            ? localizeUi("ui.panels.importsettings.profileImportCompleteWithWarnings")
+            : "Profile import complete",
+        completedItems: totalItems,
+        totalItems,
+        startedAt,
+        elapsedSeconds: Math.floor((Date.now() - startedAt) / 1000),
+        imported,
+        warnings,
+        note,
+      };
+    });
+    if (note) {
+      toast.warning(note);
+      return;
+    }
+    // Undo's warnings repeat what its confirmation said stays switched off; they stay listed below.
+    if (warnings.length > 0 && !undo) {
+      const warningSummary = formatProfileImportWarningSummary(warnings, profileImportWarningCopy);
+      toast.warning(
+        summary
+          ? localizeUi("ui.panels.importsettings.importedValue1Value2", {
+              value1: summary,
+              value2: warningSummary,
+            })
+          : warningSummary,
+      );
+    } else {
+      toast.success(
+        undo
+          ? localizeUi("ui.panels.importsettings.undoLastImportComplete")
+          : summary
+            ? localizeUi("ui.panels.importsettings.importedValue1", { value1: summary })
+            : localizeUi("ui.panels.importsettings.profileImported"),
+      );
+    }
+  };
+
+  /** Follows an import's progress stream until the Engine says it finished or failed; throws when it does not say so. */
   const followProfileImportStream = async (res: Response, startedAt: number, undo: boolean) => {
-    let importCompleted = false;
     for await (const event of readProfileImportStream(res)) {
       if (event.type === "started") {
         setProfileImportProgress((current) => ({
@@ -6096,57 +6204,17 @@ function ProfileImportSettings() {
         continue;
       }
       if (event.type === "error") {
-        throw new Error(getProfileImportErrorMessage(event.data));
+        throw new ProfileImportAnswerError(getProfileImportErrorMessage(event.data));
       }
       if (event.type === "done") {
-        if (event.data?.success === false) throw new Error(event.data.error ?? event.data.message ?? "Unknown error");
-        importCompleted = true;
-        qc.invalidateQueries();
-        const imported = event.data?.imported;
-        const warnings = normalizeProfileImportWarnings(event.data?.warnings);
-        const summary = formatProfileImportStats(imported, localizeUi);
-        setProfileImportProgress((current) => {
-          const totalItems = Math.max(1, current?.totalItems ?? 1);
-          return {
-            status: "success",
-            label: undo
-              ? localizeUi("ui.panels.importsettings.undoLastImportComplete")
-              : warnings.length > 0
-                ? localizeUi("ui.panels.importsettings.profileImportCompleteWithWarnings")
-                : "Profile import complete",
-            completedItems: totalItems,
-            totalItems,
-            startedAt,
-            elapsedSeconds: Math.floor((Date.now() - startedAt) / 1000),
-            imported,
-            warnings,
-          };
-        });
-        // Undo's warnings repeat what its confirmation said stays switched off; they stay listed below.
-        if (warnings.length > 0 && !undo) {
-          const warningSummary = formatProfileImportWarningSummary(warnings, profileImportWarningCopy);
-          toast.warning(
-            summary
-              ? localizeUi("ui.panels.importsettings.importedValue1Value2", {
-                  value1: summary,
-                  value2: warningSummary,
-                })
-              : warningSummary,
-          );
-        } else {
-          toast.success(
-            undo
-              ? localizeUi("ui.panels.importsettings.undoLastImportComplete")
-              : summary
-                ? localizeUi("ui.panels.importsettings.importedValue1", { value1: summary })
-                : localizeUi("ui.panels.importsettings.profileImported"),
-          );
+        if (event.data?.success === false) {
+          throw new ProfileImportAnswerError(event.data.error ?? event.data.message ?? "Unknown error");
         }
+        // Nothing follows, so a connection that breaks now takes nothing away.
+        return showProfileImportFinished(startedAt, undo, event.data ?? {});
       }
     }
-    if (!importCompleted) {
-      throw new Error("Profile import stream closed before completion.");
-    }
+    throw new Error("Profile import stream closed before completion.");
   };
 
   const undoOffer = useProfileImportUndoOffer().data;
@@ -6185,18 +6253,20 @@ function ProfileImportSettings() {
       startedAt,
       elapsedSeconds: 0,
     });
+    // The copy the person confirmed must still be the one on offer, or its absence later says nothing about this undo.
+    const offered = await askProfileImportUndoOffer(qc);
+    const undoOfferBefore = offered?.copy === undoOffer?.copy ? offered : null;
     try {
       const res = await api.raw(undoUrl, {
         method: "POST",
         headers: { Accept: "text/event-stream" },
       });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
-        throw new Error(safetyCopyRefusal(data) ?? data.message ?? data.error ?? res.statusText ?? "Unknown error");
-      }
+      if (!res.ok) throw await profileImportRefusal(res, safetyCopyRefusal);
       await followProfileImportStream(res, startedAt, true);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "network/server error";
+      const lost = await askAboutLostProfileImport(err, undoOfferBefore, true);
+      if (lost === "finished") return showProfileImportFinished(startedAt, true);
+      const message = withLostProfileImportAdvice(err instanceof Error ? err.message : "network/server error", lost);
       setProfileImportProgress({
         status: "error",
         label: localizeUi("ui.panels.importsettings.undoLastImportFailed"),
@@ -6207,7 +6277,7 @@ function ProfileImportSettings() {
         error: message,
       });
       toast.error(localizeUi("ui.panels.importsettings.undoLastImportFailedValue", { value: message }));
-      void qc.invalidateQueries({ queryKey: backupKeys.importProfileUndo() });
+      refreshAfterFailedImport(lost);
     } finally {
       setProfileUndoRunning(false);
     }
@@ -6373,6 +6443,7 @@ function ProfileImportSettings() {
                   )}
                 </div>
               ) : null}
+              {profileImportProgress.note && <div className="text-[0.6875rem]">{profileImportProgress.note}</div>}
             </>
           )}
 
