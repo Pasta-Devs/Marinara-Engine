@@ -1,34 +1,54 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runNamedCases } from "../fixtures/named-cases.ts";
 
 // The workflow that signs the Android app's APK with the project's key and attaches it to a release
-// (.github/workflows/mobile-android-release.yml, #11548): who gets the key, whose signature passes, and what may be
-// replaced on a release. The steps run here as they are in the workflow, with stand-ins for apksigner and gh.
+// (.github/workflows/mobile-android-release.yml, #11548): who gets the key, which build it signs, whose signature
+// passes, and what may be replaced on a release. The steps run here as they are in the workflow, with stand-ins for
+// apksigner and gh.
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const read = (file) => readFileSync(join(root, file), "utf8").replace(/\r\n/gu, "\n");
 const workflow = read(".github/workflows/mobile-android-release.yml");
+
+const jobs = new Map(
+  workflow
+    .slice(workflow.indexOf("\njobs:\n"))
+    .split(/\n(?= {2}[a-z]+:\n)/u)
+    .slice(1)
+    .map((job) => [job.trim().split(":")[0], job]),
+);
 
 const cases = [
   {
     name: "only the signing job gets a secret, and it runs no action but GitHub's own for artifacts",
     run: () => {
-      const jobs = new Map(
-        workflow
-          .slice(workflow.indexOf("\njobs:\n"))
-          .split(/\n(?= {2}[a-z]+:\n)/u)
-          .slice(1)
-          .map((job) => [job.trim().split(":")[0], job]),
-      );
-      assert.deepEqual([...jobs.keys()], ["build", "sign", "check", "attach"]);
+      assert.deepEqual([...jobs.keys()], ["build", "check", "sign", "verify", "attach"]);
       for (const [name, job] of jobs) assert.equal(job.includes("secrets."), name === "sign", name);
       assert.match(jobs.get("sign"), /\n {4}if: github\.event_name != 'pull_request'\n/u);
       const used = [...jobs.get("sign").matchAll(/uses: ([^@\n]+)/gu)].map(([, action]) => action);
       assert.deepEqual(new Set(used), new Set(["actions/download-artifact", "actions/upload-artifact"]));
+    },
+  },
+  {
+    name: "the signing job waits for the checks of the app's content",
+    run: () => {
+      assert.match(jobs.get("sign"), /\n {4}needs: check\n/u);
+      // Each reads the unsigned APK, in the job before the key's and in no other.
+      for (const [check, given] of [
+        ['aapt2" dump badging', '"$UNSIGNED"'],
+        ["node mobile/scripts/check-android-release.mjs", 'debug/app-debug.apk "$UNSIGNED"'],
+        ["node mobile/scripts/check-backup-rules.mjs", '"$UNSIGNED"'],
+      ]) {
+        const where = [...jobs].filter(([, job]) => job.includes(check)).map(([name]) => name);
+        assert.deepEqual(where, ["check"], check);
+        assert.ok(jobs.get("check").includes(`${check} ${given}`), check);
+      }
     },
   },
 ];
@@ -91,6 +111,74 @@ try {
       assert.equal(checkSigner(signer(ours), "1").status, 1, "a signature that does not verify");
     },
   });
+
+  // Two APKs, as the signing job gets one and gives one back. Signature scheme v2 puts a block between an APK's files
+  // and their list, and moves the list's place, which the end of the file names.
+  const AdmZip = createRequire(join(root, "packages/server/package.json"))("adm-zip");
+  const unsigned = new AdmZip();
+  unsigned.addFile("AndroidManifest.xml", Buffer.from("the manifest"));
+  unsigned.addFile("classes.dex", Buffer.from("the code"));
+  const built = unsigned.toBuffer();
+  const signed = (apk) => {
+    const list = apk.readUInt32LE(apk.length - 6);
+    const block = Buffer.from("APK Sig Block 42".repeat(8));
+    const result = Buffer.concat([apk.subarray(0, list), block, apk.subarray(list)]);
+    result.writeUInt32LE(list + block.length, result.length - 6);
+    return result;
+  };
+  const changed = (change) => {
+    const apk = new AdmZip(built);
+    change(apk);
+    return apk.toBuffer();
+  };
+  const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+  const apks = join(temp, "unsigned");
+  mkdirSync(apks);
+  const UNSIGNED = join(apks, "app-release-unsigned.apk");
+  const SIGNED = join(temp, "app-release.apk");
+  const onApks = (name, CHECKED, bytes = built) => {
+    writeFileSync(SIGNED, bytes);
+    return bash(step(name), { RUNNER_TEMP: temp, UNSIGNED, SIGNED, CHECKED });
+  };
+  cases.push(
+    {
+      name: "the key signs only the file that the check read",
+      run: () => {
+        writeFileSync(UNSIGNED, built);
+        const GITHUB_OUTPUT = join(temp, "output");
+        assert.equal(bash(step("Say which file passed"), { UNSIGNED, GITHUB_OUTPUT }).status, 0);
+        assert.equal(readFileSync(GITHUB_OUTPUT, "utf8"), `sha256=${sha256(built)}\n`);
+        assert.equal(onApks("Check that this is the checked build", sha256(built)).status, 0);
+        assert.notEqual(
+          onApks("Check that this is the checked build", sha256(signed(built))).status,
+          0,
+          "another file",
+        );
+        assert.notEqual(onApks("Check that this is the checked build", "").status, 0, "no check");
+      },
+    },
+    {
+      name: "a signed APK passes only with the checked build's own files",
+      run: () => {
+        writeFileSync(UNSIGNED, built);
+        const compare = (bytes, checked = built) =>
+          onApks("Check that signing changed no file", sha256(checked), bytes);
+        const same = compare(signed(built));
+        assert.equal(same.status, 0, same.output);
+        for (const [what, apk] of Object.entries({
+          "other code of the same length": changed((one) => one.updateFile("classes.dex", Buffer.from("not code"))),
+          "one file more": changed((one) => one.addFile("assets/more.js", Buffer.from("more"))),
+          "one file less": changed((one) => one.deleteFile("classes.dex")),
+        })) {
+          const { status, output } = compare(signed(apk));
+          assert.equal(status, 1, what);
+          assert.match(output, /::error::The signed APK does not hold the same files/u, what);
+        }
+        assert.notEqual(compare(Buffer.from("no APK")).status, 0, "a file that is no APK");
+        assert.notEqual(compare(signed(built), signed(built)).status, 0, "a build that was not checked");
+      },
+    },
+  );
 
   // gh: a release that shows up after a few looks and holds the files in $HELD. It records every upload.
   const bin = join(temp, "bin");

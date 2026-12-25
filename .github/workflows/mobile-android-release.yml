@@ -7,15 +7,17 @@ name: Android App Release
 # - A manual run with a tag does the same for a release that exists, with the workflow of the branch it starts from. With
 #   "replace" on, it takes the place of an APK the release already has. Without a tag it builds that branch, keeps the
 #   signed APK with the run for 5 days and attaches nothing.
-# - A pull request that changes this file only builds. That run is also what lets GitHub start this workflow by hand
-#   from a branch before it reaches the default branch.
+# - A pull request that changes this file builds the APK and checks it, and signs nothing. That run is also what lets
+#   GitHub start this workflow by hand from a branch before it reaches the default branch.
 #
-# Four jobs, so that no job has more than it needs:
+# Five jobs, so that no job has more than it needs, and the key signs only a build that passed the checks:
 # - build runs the app's build, with the code of its packages, and holds no secret.
-# - sign alone gets the ANDROID_SIGNING_* secrets. It checks out nothing and runs only the lines below and the Android
-#   SDK's zipalign and apksigner.
-# - check, without a secret, checks the signed file: its app id, version and build number, what starts the core in it,
-#   its backup rules, and that the project's key signed it.
+# - check, without a secret, checks the unsigned APK: its app id, version and build number, what starts the core in it
+#   and its backup rules. It hands on the SHA-256 of the file it checked.
+# - sign alone gets the ANDROID_SIGNING_* secrets, and signs only the file with that SHA-256. It checks out nothing and
+#   runs only the lines below and the Android SDK's zipalign and apksigner.
+# - verify, without a secret, checks that the signed APK is the checked one with a signature added, and that the
+#   project's key signed it.
 # - attach may write to the release. It holds no signing secret and checks out nothing.
 on:
   push:
@@ -84,7 +86,7 @@ jobs:
       - name: Build the debug and release APKs
         uses: ./.github/actions/build-android-app
 
-      - name: Hand the unsigned APK to the signing job
+      - name: Hand the unsigned APK to the check and to the signing job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-app-unsigned
@@ -103,9 +105,71 @@ jobs:
           retention-days: 1
           compression-level: 0
 
+  check:
+    name: check-unsigned-apk
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.app.outputs.version }}
+      sha256: ${{ steps.checked.outputs.sha256 }}
+    env:
+      UNSIGNED: ${{ github.workspace }}/unsigned/app-release-unsigned.apk
+    steps:
+      # The commit that was built, for its version and its checks.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Download the unsigned APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-app-unsigned
+          path: unsigned
+
+      - name: Download the debug APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-app-debug
+          path: debug
+
+      # The APK must be this app, with the Engine's version up to any - or + and the build number that `pnpm version:sync`
+      # keeps, as in Mobile App.
+      - name: Check the app id, the version and the build number
+        id: app
+        run: |
+          version=$(node -p "require('./package.json').version")
+          phone_version=$(node --input-type=module -e 'import { phoneAppVersion, readCanonicalVersion } from "./scripts/versioning.mjs"; console.log(phoneAppVersion(await readCanonicalVersion()))')
+          build=$(node --input-type=module -e 'import { readAndroidVersionCode } from "./scripts/versioning.mjs"; console.log(await readAndroidVersionCode())')
+          "$ANDROID_HOME/$BUILD_TOOLS/aapt2" dump badging "$UNSIGNED" > "$RUNNER_TEMP/badging.txt"
+          grep '^package:' "$RUNNER_TEMP/badging.txt"
+          wanted="package: name='net.marinaraengine.app' versionCode='$build' versionName='$phone_version'"
+          grep -F -q "$wanted" "$RUNNER_TEMP/badging.txt" || { echo "::error::The APK is not $wanted"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check what starts the core in it
+        run: node mobile/scripts/check-android-release.mjs debug/app-debug.apk "$UNSIGNED"
+
+      - name: Check what it lets Android back up
+        run: node mobile/scripts/check-backup-rules.mjs "$UNSIGNED"
+
+      - name: Say which file passed
+        id: checked
+        run: |
+          echo "sha256=$(sha256sum < "$UNSIGNED" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
   sign:
     name: sign-apk
-    needs: build
+    needs: check
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -116,6 +180,14 @@ jobs:
         with:
           name: android-app-unsigned
           path: ${{ runner.temp }}/unsigned
+
+      # An APK that the check refused never gets this far, and no other file may take the place of the one it read.
+      - name: Check that this is the checked build
+        env:
+          CHECKED: ${{ needs.check.outputs.sha256 }}
+        run: |
+          found=$(sha256sum < "$RUNNER_TEMP/unsigned/app-release-unsigned.apk" | cut -d ' ' -f 1)
+          [ "$found" = "$CHECKED" ] || { echo "::error::This is not the APK that passed the checks."; exit 1; }
 
       # The Android Gradle plugin aligns an APK when it packages it, signed or not: uncompressed files to 4 bytes, and
       # uncompressed native libraries (the app has none today) to 16 KB pages. So this only checks the alignment.
@@ -179,29 +251,29 @@ jobs:
           retention-days: 1
           compression-level: 0
 
-  check:
+  verify:
     name: check-signed-apk
-    needs: [build, sign]
+    needs: [build, check, sign]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
-    outputs:
-      version: ${{ steps.app.outputs.version }}
     env:
+      UNSIGNED: ${{ github.workspace }}/unsigned/app-release-unsigned.apk
       SIGNED: ${{ github.workspace }}/signed/app-release.apk
     steps:
-      # The commit that was built, for its version, its checks and the certificate's value.
+      # The commit that was built, for the certificate's value.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.build.outputs.commit }}
           persist-credentials: false
 
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Download the unsigned APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          node-version: 24
+          name: android-app-unsigned
+          path: unsigned
 
       - name: Download the signed APK
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -209,31 +281,20 @@ jobs:
           name: android-app-signed-unchecked
           path: signed
 
-      - name: Download the debug APK
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: android-app-debug
-          path: debug
-
-      # The APK must be this app, with the Engine's version up to any - or + and the build number that `pnpm version:sync`
-      # keeps, as in Mobile App.
-      - name: Check the app id, the version and the build number
-        id: app
+      # Signature scheme v2 lies between the files in an APK and their list, so signing changes no file. Both APKs must
+      # have the same files in the same order, each with the same size, checksum and date, and the same contents.
+      - name: Check that signing changed no file
+        env:
+          CHECKED: ${{ needs.check.outputs.sha256 }}
         run: |
-          version=$(node -p "require('./package.json').version")
-          phone_version=$(node --input-type=module -e 'import { phoneAppVersion, readCanonicalVersion } from "./scripts/versioning.mjs"; console.log(phoneAppVersion(await readCanonicalVersion()))')
-          build=$(node --input-type=module -e 'import { readAndroidVersionCode } from "./scripts/versioning.mjs"; console.log(await readAndroidVersionCode())')
-          "$ANDROID_HOME/$BUILD_TOOLS/aapt2" dump badging "$SIGNED" > "$RUNNER_TEMP/badging.txt"
-          grep '^package:' "$RUNNER_TEMP/badging.txt"
-          wanted="package: name='net.marinaraengine.app' versionCode='$build' versionName='$phone_version'"
-          grep -F -q "$wanted" "$RUNNER_TEMP/badging.txt" || { echo "::error::The APK is not $wanted"; exit 1; }
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Check what starts the core in it
-        run: node mobile/scripts/check-android-release.mjs debug/app-debug.apk "$SIGNED"
-
-      - name: Check what it lets Android back up
-        run: node mobile/scripts/check-backup-rules.mjs "$SIGNED"
+          found=$(sha256sum < "$UNSIGNED" | cut -d ' ' -f 1)
+          [ "$found" = "$CHECKED" ] || { echo "::error::This is not the APK that passed the checks."; exit 1; }
+          # The first line of unzip's list is the APK's own name.
+          files() { unzip -v "$1" | tail -n +2; unzip -p "$1" | sha256sum; }
+          files "$UNSIGNED" > "$RUNNER_TEMP/checked.txt"
+          files "$SIGNED" > "$RUNNER_TEMP/signed.txt"
+          diff "$RUNNER_TEMP/checked.txt" "$RUNNER_TEMP/signed.txt" ||
+            { echo "::error::The signed APK does not hold the same files as the build that was checked."; exit 1; }
 
       # Android installs an update only when the key that signed the installed app signed it too. Exactly one signer, and
       # its certificate must be the project's.
@@ -248,7 +309,7 @@ jobs:
 
       - name: Name the APK
         env:
-          VERSION: ${{ steps.app.outputs.version }}
+          VERSION: ${{ needs.check.outputs.version }}
         run: |
           mv "$SIGNED" "marinara-engine-${VERSION}-android-app.apk"
           sha256sum "marinara-engine-${VERSION}-android-app.apk" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -256,15 +317,15 @@ jobs:
       - name: Keep the checked, signed APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: marinara-engine-${{ steps.app.outputs.version }}-android-app
-          path: marinara-engine-${{ steps.app.outputs.version }}-android-app.apk
+          name: marinara-engine-${{ needs.check.outputs.version }}-android-app
+          path: marinara-engine-${{ needs.check.outputs.version }}-android-app.apk
           if-no-files-found: error
           retention-days: 5
           compression-level: 0
 
   attach:
     name: attach-to-release
-    needs: [build, check]
+    needs: [build, check, verify]
     if: needs.build.outputs.tag != '' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
