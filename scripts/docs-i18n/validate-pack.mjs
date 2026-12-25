@@ -22,9 +22,10 @@ const FENCE_RE = /^ *(```|~~~)[\s\S]*?^ *\1/gm;
 
 // What a #fragment can land on when GitHub shows the guide: heading slugs and <a id> anchors.
 function fragmentTargets(markdown) {
-  const targets = new Set([...markdown.matchAll(/<a id="([^"]+)"/g)].map((match) => match[1]));
+  const body = markdown.replace(FENCE_RE, "");
+  const targets = new Set([...body.matchAll(/<a id="([^"]+)"/g)].map((match) => match[1]));
   const seen = new Map();
-  for (const [, heading] of markdown.replace(FENCE_RE, "").matchAll(/^#{1,6} +(.+)$/gm)) {
+  for (const [, heading] of body.matchAll(/^#{1,6} +(.+)$/gm)) {
     const text = heading
       .replace(/\]\([^)]*\)/g, "")
       .trim()
