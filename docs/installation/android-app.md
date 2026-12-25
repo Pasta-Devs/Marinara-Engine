@@ -54,15 +54,15 @@ The app opens the Marinara you used last. To switch, go to **Settings → Advanc
 
 Some things do not run when Marinara runs on the phone itself.
 
-| Not on a phone                                                         | What you can do                                                                   |
-| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| The Built-in model, local speech to text and the built-in voices       | Use an account for a service.                                                     |
-| Claude, ChatGPT and Grok subscriptions                                 | Use an API key. The subscriptions need a program on a computer.                   |
-| Agents without a phone version, such as Calls, Noodle and Slurp        | Look in **Agent Organizer**. It shows **No phone version yet** on them.           |
-| Making sprites, removing backgrounds and editing pictures              | Do it on a computer.                                                              |
-| Importing a whole SillyTavern folder                                   | Import characters, chats, presets and lorebooks one by one.                       |
-| Professor Mari's work on program files                                 | Nothing. She still creates and edits characters, personas, lorebooks and presets. |
-| Multiplayer, separate windows and the `.env` file with server settings | Use a Marinara on a computer.                                                     |
+| Not on a phone                                                         | What you can do                                                                                   |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| The Built-in model, local speech to text and the built-in voices       | Use an account for a service.                                                                     |
+| Claude, ChatGPT and Grok subscriptions                                 | Use an API key. The subscriptions need a program on a computer.                                   |
+| Agents without a phone version, such as Calls, Noodle and Slurp        | Look in **Agent Organizer**. It shows **No phone version yet** on them.                           |
+| Making sprites, removing backgrounds and editing pictures              | Do it on a computer.                                                                              |
+| Importing a whole SillyTavern folder                                   | Import characters, chats, presets and lorebooks one by one.                                       |
+| Professor Mari's work on program files                                 | There is no replacement. She still creates and edits characters, personas, lorebooks and presets. |
+| Multiplayer, separate windows and the `.env` file with server settings | Use a Marinara on a computer.                                                                     |
 
 When the app shows a Marinara on another device, that device does the work. Only separate windows are missing then.
 

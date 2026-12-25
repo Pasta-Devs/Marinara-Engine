@@ -136,7 +136,7 @@ docker compose run --rm marinara node scripts/protect-launcher-data.mjs unshard
 
 ### Termux: CANNOT LINK EXECUTABLE "node"
 
-Termux prints `CANNOT LINK EXECUTABLE "node"` with `cannot locate symbol` or `library ... not found`. Node.js was upgraded without the rest of Termux. The Android app may then stop with **Could not verify that this Marinara Android build can safely read your stored data**. Your data is not the cause, and installing the APK again does not fix it.
+Termux prints `CANNOT LINK EXECUTABLE "node"` with `cannot locate symbol` or `library ... not found`. Node.js was upgraded without the rest of Termux. The Termux APK, `marinara-engine-android.apk`, may then stop with **Could not verify that this Marinara Android build can safely read your stored data**. Your data is not the cause, and installing the APK again does not fix it.
 
 1. In Termux, run:
 
@@ -144,9 +144,9 @@ Termux prints `CANNOT LINK EXECUTABLE "node"` with `cannot locate symbol` or `li
    pkg upgrade -y
    ```
 
-2. Tap **Install / Start Marinara** in the Android app. For a manual install, run `cd "$HOME/Marinara-Engine" && ./start-termux.sh`.
+2. Tap **Install / Start Marinara** in the Termux APK. For a manual install, run `cd "$HOME/Marinara-Engine" && ./start-termux.sh`.
 
-If the upgrade asks whether to keep a configuration file, press Enter to keep yours. Current launchers and Android apps run this upgrade by themselves.
+If the upgrade asks whether to keep a configuration file, press Enter to keep yours. Current launchers and Termux APKs run this upgrade by themselves.
 
 ### Termux: JavaScript heap out of memory while building the client
 
@@ -410,7 +410,9 @@ These are about the [Android app](installation/android-app.md), `marinara-engine
 
 These are about Marinara in Termux, with or without the Termux APK, `marinara-engine-android.apk`. "The app" means the Termux APK here. For the Android app that needs no Termux, see [Android app problems](#android-app-problems).
 
-### Android app stuck on Connecting or Waiting for Server
+<a id="android-app-stuck-on-connecting-or-waiting-for-server"></a>
+
+### Termux APK stuck on Connecting or Waiting for Server
 
 The Termux APK is a small shell around Termux, a Linux terminal app for Android that runs the real Marinara server.
 

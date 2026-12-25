@@ -6,16 +6,37 @@
 //
 // Run from the Marinara Engine repo root (it reads docs/ for the English
 // source of truth). Fails when the pack has orphan files that no longer exist
-// in English, files missing a leading H1, rewritten relative link targets, or
-// a stale/missing manifest.json. Missing translations are reported but do not
+// in English, files missing a leading H1, rewritten relative link targets,
+// links whose #fragment lands nowhere in the translated guide, or a
+// stale/missing manifest.json. Missing translations are reported but do not
 // fail the build — the app falls back to English per file.
 // ──────────────────────────────────────────────
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, relative, resolve, sep } from "node:path";
+import { join, posix, relative, resolve, sep } from "node:path";
 
 const EXCLUDED_TOP_DIRS = new Set(["evidence", "pr-evidence", "screenshots", "examples", "i18n"]);
 const LINK_RE = /\]\(([^()\s]+\.md(?:#[^)]*)?)\)/gi;
+const FRAGMENT_LINK_RE = /\]\(([^()\s#:]+\.md)?#([^()\s]+)\)/gi;
+const FENCE_RE = /^ *(```|~~~)[\s\S]*?^ *\1/gm;
+
+// What a #fragment can land on when GitHub shows the guide: heading slugs and <a id> anchors.
+function fragmentTargets(markdown) {
+  const body = markdown.replace(FENCE_RE, "");
+  const targets = new Set([...body.matchAll(/<a id="([^"]+)"/g)].map((match) => match[1]));
+  const seen = new Map();
+  for (const [, heading] of body.matchAll(/^#{1,6} +(.+)$/gm)) {
+    const text = heading
+      .replace(/\]\([^)]*\)/g, "")
+      .trim()
+      .toLowerCase();
+    const slug = text.replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, "").replaceAll(" ", "-");
+    const repeats = seen.get(slug) ?? 0;
+    seen.set(slug, repeats + 1);
+    targets.add(repeats ? `${slug}-${repeats}` : slug);
+  }
+  return targets;
+}
 
 function walkMarkdown(dir, base, skipTopDirs) {
   const out = [];
@@ -52,8 +73,10 @@ for (const orphan of orphans) {
   problems.push(`ORPHAN: ${orphan} has no English counterpart (renamed or deleted upstream? move or remove it)`);
 }
 
-for (const path of packDocs) {
-  const content = readFileSync(join(packDir, ...path.split("/")), "utf8");
+const packContents = new Map(packDocs.map((path) => [path, readFileSync(join(packDir, ...path.split("/")), "utf8")]));
+const packFragments = new Map([...packContents].map(([path, content]) => [path, fragmentTargets(content)]));
+
+for (const [path, content] of packContents) {
   const firstLine = content.split(/\r?\n/).find((line) => line.trim().length > 0) ?? "";
   if (!firstLine.startsWith("# ")) {
     problems.push(`NO-H1: ${path} must keep a leading "# " heading (title extraction depends on it)`);
@@ -74,6 +97,19 @@ for (const path of packDocs) {
       if (!englishImages.has(match[1])) {
         problems.push(`IMAGE: ${path} adds an image "${match[1]}" that the English source does not have`);
       }
+    }
+  }
+}
+
+// A translated heading loses its English slug, so an English #fragment needs an anchor above that heading.
+// Links to a guide the pack does not translate, or to a file outside docs/, are left alone.
+for (const [path, content] of packContents) {
+  for (const [, file, fragment] of content.replace(FENCE_RE, "").matchAll(FRAGMENT_LINK_RE)) {
+    const target = file ? posix.join(posix.dirname(path), file) : path;
+    if (packFragments.has(target) && !packFragments.get(target).has(fragment)) {
+      problems.push(
+        `ANCHOR: ${path} links to ${target}#${fragment}, which has no such heading — put <a id="${fragment}"></a> above the translated one`,
+      );
     }
   }
 }
