@@ -225,6 +225,7 @@ async function licenceFailure(body: string | null, { author = "CONTRIBUTOR", bas
 }
 
 const withoutLicence = template.split("## Licence")[0]!;
+const openInCode = "  <!-- closed -->\n\n```html\n<!-- a\n```\n\n";
 const licenceCases: [string, string | null, "passes" | "fails", Parameters<typeof licenceFailure>[1]?][] = [
   ["the template as it is passes", template, "passes"],
   ["the sentence without the link passes", `Closes #1\n\n${licenceSentence}`, "passes"],
@@ -241,6 +242,8 @@ const licenceCases: [string, string | null, "passes" | "fails", Parameters<typeo
   ["a sentence hidden in a comment fails", `Closes #1\n<!--\n${licenceSentence}\n-->`, "fails"],
   ["a sentence after a comment that is never closed fails", template.replace("UI changes -->", "UI changes"), "fails"],
   ["a sentence after an unclosed <!-- inside a line passes", `Keeps the \`<!--\` text\n\n${licenceSentence}`, "passes"],
+  ["a sentence after a code block with an unclosed <!-- passes", `${openInCode}${licenceSentence}`, "passes"],
+  ["a sentence after a code block and an unclosed comment fails", `${openInCode}<!-- b\n${licenceSentence}`, "fails"],
   ["a pull request created before the date passes without it", withoutLicence, "passes", { createdAt: -1000 }],
   ["a pull request created after the date fails without it", withoutLicence, "fails", { createdAt: 1000 }],
   ["a pull request into main is not asked", withoutLicence, "passes", { base: "main" }],

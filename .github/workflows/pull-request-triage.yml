@@ -236,10 +236,12 @@ jobs:
               return;
             }
             // The page hides HTML comments, so a sentence inside one does not count. One that opens a line and is never
-            // closed hides the rest of the description; an unclosed `<!--` in the middle of a line is plain text.
+            // closed hides the rest of the description. In a code block or inside a line, `<!--` alone is plain text.
             const shown = (body ?? '')
-              .replace(/<!--[\s\S]*?-->/g, ' ')
-              .replace(/^ {0,3}<!--[\s\S]*/m, ' ')
+              .replace(
+                /^ {0,3}(`{3,}|~{3,})[\s\S]*?^ {0,3}\1| {0,3}<!--[\s\S]*?-->|^ {0,3}<!--[\s\S]*/gm,
+                (match, codeFence) => (codeFence ? match : ' '),
+              )
               .replaceAll(`[CONTRIBUTING.md](${section})`, 'CONTRIBUTING.md')
               .replace(/\s+/g, ' ');
             if (!shown.includes(sentence)) {
