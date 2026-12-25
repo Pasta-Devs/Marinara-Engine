@@ -972,7 +972,7 @@ These are translation choices, not a new native-reader review.
 
 - Two headings now name the Termux APK: "Termux APKでインストールする" (`installation/android-termux.md`) and "Termux APKがConnectingまたはWaiting for Serverから進まない" (`TROUBLESHOOTING.md`). Each keeps its old English slug and its old translated slug as `<a id>` anchors on one line above it, so links to either still land there. Do the same when an English heading is renamed.
 - The old **Settings → Advanced → Backup & Export** and **Settings → Imports** are gone from the guides. Glosses: **Data**(データ), **Backup & Restore**(バックアップと復元).
-- "There is no replacement" was already "代わりの方法はありません。" (`installation/android-app.md`, Professor Mari's workspace shell).
+- "There is no replacement" was already "代わりの方法はありません。" (`installation/android-app.md`, Professor Mari's work on program files).
 - 32 English anchors were added above translated headings that English links by fragment, plus `<a id="timeouts"></a>` in `CONFIGURATION.md`. `validate-pack.mjs` now fails on a link whose `#fragment` has no heading or anchor in the pack.
 
 These are translation choices, not a new native-reader review.

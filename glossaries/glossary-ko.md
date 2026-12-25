@@ -1000,7 +1000,7 @@ These are translation choices, not a new native-reader review.
 
 - Two headings now name the Termux APK: "Termux APK로 설치하기" (`installation/android-termux.md`) and "Termux APK가 Connecting이나 Waiting for Server에서 멈출 때" (`TROUBLESHOOTING.md`). Each keeps its old English slug and its old translated slug as `<a id>` anchors on one line above it, so links to either still land there. Do the same when an English heading is renamed.
 - The old **Settings → Advanced → Backup & Export** and **Settings → Imports** are gone from the guides. Glosses: **Data**(데이터), **Backup & Restore**(백업 및 복원).
-- "There is no replacement" was already "대신할 방법이 없습니다." (`installation/android-app.md`, Professor Mari's workspace shell).
+- "There is no replacement" was already "대신할 방법이 없습니다." (`installation/android-app.md`, Professor Mari's work on program files).
 - 21 English anchors were added above translated headings that English links by fragment, plus `<a id="timeouts"></a>` in `CONFIGURATION.md`. `validate-pack.mjs` now fails on a link whose `#fragment` has no heading or anchor in the pack.
 
 These are translation choices, not a new native-reader review.
