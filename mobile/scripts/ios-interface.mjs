@@ -24,7 +24,8 @@
 // - cookies across a restart;
 // - the guards: other hosts, one by one, and frames of every kind, with the app's rule for them and without it;
 // - the core's process ended in the middle of a reply, the interface's process ended, a save on disk right after its answer,
-//   a save that the storage refuses, a lorebook entry's use right before the core closes, and the third end of the core in two minutes;
+//   a save that the storage refuses, a lorebook entry's use right before the core closes, a page that loses its link to the
+//   app as the core closes, and the third end of the core in two minutes;
 // - on a simulator: a reply that runs while the app goes to the background and back, replies of 10 seconds to 3 minutes and
 //   three in a row that go on there, an idle app that iOS stops there, the microphone, another site;
 // - at Home with nothing happening: memory, and the processor time of a minute;
@@ -1199,6 +1200,17 @@ await part("last counts", "a lorebook entry's use, counted just before the core 
   note(js({ counts, coreReadyAfterMs: Math.round((await state()).readyAt - openedAt) }));
   assert.equal(counts[0]?.count, 1, "the use was written as the core closed");
   await api(page, "DELETE", `/api/lorebooks/${book.json.id}`);
+  await page.run(STREAM);
+});
+
+await part("lost link", "the core's page loses its link to the app as it closes, and still gets its time", async () => {
+  // Its page is too busy to answer for two seconds, and the app acts on a lost link after one. It must not end this page
+  // for it, which may still write: open() looks for the line of a close that did not finish.
+  await driver("/interface/js", {
+    page: "core",
+    script: "setTimeout(() => { const end = Date.now() + 2000; while (Date.now() < end); }, 50)",
+  });
+  await open({ loseLink: true });
   await page.run(STREAM);
 });
 

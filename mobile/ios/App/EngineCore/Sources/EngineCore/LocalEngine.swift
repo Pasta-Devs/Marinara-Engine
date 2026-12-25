@@ -192,11 +192,12 @@ public final class LocalEngine: InterfaceHost {
         start()
     }
 
-    /// The page let its link go. When its process ended, CorePage says so at the same moment, and that restart counts.
+    /// The page let its link go. When its process ended, CorePage says so at the same moment, and that restart counts. A
+    /// page that closes keeps its time, since it can write to the files without the link.
     private func linkBroke() {
         let start = starts
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-            if let self, starts == start { restart("its link to the app broke") }
+            if let self, !stopped, starts == start { restart("its link to the app broke") }
         }
     }
 
