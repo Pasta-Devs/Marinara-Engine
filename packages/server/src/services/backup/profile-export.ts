@@ -4,6 +4,7 @@
 import { MemoryZip } from "../../lib/zip-writer.js";
 import { embedLorebookImages, LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../lorebook/lorebook-images.js";
 import { embedCardReferenceImages, embedExportedWardrobeImages } from "../lorebook/wardrobe-images.js";
+import { putCompatibleCardComment } from "../characters/card-export.js";
 import { flatPersonaRow } from "../storage/characters.storage.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
@@ -136,7 +137,10 @@ export async function buildCompatibleProfileZip(db: DB) {
     );
     // Compatible cards carry no gallery, so baked greeting images go back to their web links (#7221).
     const charData = embedded ? restoreBakedGreetingImages(embedded) : embedded;
-    if (charData?.extensions && typeof charData.extensions === "object") delete charData.extensions.bakedGreetingImages;
+    if (charData?.extensions && typeof charData.extensions === "object") {
+      delete charData.extensions.bakedGreetingImages;
+      putCompatibleCardComment(charData.extensions, character.comment);
+    }
     zip.addFile(
       uniqueExportName(
         usedNames,

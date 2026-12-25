@@ -52,7 +52,7 @@ To move a whole SillyTavern install, use the bulk importer in **Settings** on th
 
 ## Update a character you already have
 
-When a card's author releases a newer version, you can update your copy in place instead of adding a second one. The character keeps its chats, memories, gallery, sprites, folder, favorite star, colors and your own tags. Its current card is saved to **Version history** first (even with automatic versioning off), so you can go back.
+When a card's author releases a newer version, you can update your copy in place instead of adding a second one. The character keeps its **Title / comment**, chats, memories, gallery, sprites, folder, favorite star, colors and your own tags. Its current card is saved to **Version history** first (even with automatic versioning off), so you can go back.
 
 ### From the Import window
 
@@ -104,6 +104,8 @@ Open the character, find **Version history** on the **Metadata** tab and restore
 | **Compatible PNG Card** | A card image with the data inside the picture. It carries your sprites but not gallery images. | Apps and sites that expect a PNG card, such as SillyTavern, Chub and Risu. |
 
 Both **Compatible** formats append non-empty **Backstory** and **Appearance** fields to the standard **Description**, so other apps keep that information. Your saved card does not change.
+
+All three formats keep the character's **Title / comment**, the short note under its name. When you or someone you share the card with imports the file into Marinara as a new character, the new character has the same one. Other apps ignore it.
 
 A card's [Player Setup](interactive-onboarding.md) is kept by **Marinara Native** and **Compatible PNG Card**, so the card still asks its questions when someone imports it into Marinara. **Compatible JSON** leaves it out.
 

@@ -139,7 +139,7 @@ try {
   // ── Compatible profile ZIP: two characters named "Alice" and both "World" books are kept ──
   const characters = createCharactersStorage(db);
   for (const description of ["Alice one", "Alice two"]) {
-    await characters.create(characterDataSchema.parse({ name: "Alice", description }));
+    await characters.create(characterDataSchema.parse({ name: "Alice", description }), undefined, null, description);
   }
   const profileFiles = entriesOf(
     await app.inject({ method: "GET", url: "/api/backup/export-profile?format=compatible" }),
@@ -150,6 +150,9 @@ try {
   assert.equal(new Set(profileNames).size, profileNames.length);
   const alices = profileFiles.filter((file) => file.name.startsWith("characters/Alice"));
   assert.deepEqual(alices.map((file) => JSON.parse(file.text).data.description).sort(), ["Alice one", "Alice two"]);
+  for (const { data } of alices.map((file) => JSON.parse(file.text))) {
+    assert.equal(data.extensions.marinara.comment, data.description, "each card carries its Title / comment (#11584)");
+  }
 
   // UTF-8 replaces a lone surrogate with U+FFFD. Number the second file before the writer sees the same path twice.
   const collidingIds = [];
