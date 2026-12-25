@@ -61,6 +61,7 @@ import { openGlobalSearch } from "../../lib/chat-insights";
 import { requestChatSummaryOpen } from "../../lib/chat-floating-ui-events";
 import { resolveTrackerPanelContentScale, resolveTrackerPanelDesktopWidth } from "../../lib/tracker-panel-layout";
 import {
+  canOpenDetachedWindow,
   closeDetachedWindow,
   openDetachedWindow,
   DetachedWindow,
@@ -1523,7 +1524,11 @@ export function AppShell({
               queuePersonaPortraitSave={queuePersonaPortraitSave}
               flushPersonaPortraitSave={flushPersonaPortraitSave}
               onToggleDetached={
-                trackerPanelDetached ? dockTrackerPanel : shellOverlayMode ? undefined : detachTrackerPanel
+                trackerPanelDetached
+                  ? dockTrackerPanel
+                  : shellOverlayMode || !canOpenDetachedWindow()
+                    ? undefined
+                    : detachTrackerPanel
               }
             />
           </Suspense>

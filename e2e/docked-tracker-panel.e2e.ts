@@ -216,3 +216,53 @@ test("between phone and computer widths the Tracker Panel still opens over the c
     await request.delete(`/api/chats/${chat.id}`);
   }
 });
+
+// #11598: the iPhone and Android apps are one web view and open no second browser window, so nothing there offers one.
+for (const inApp of [false, true]) {
+  test(`${inApp ? "the phone apps offer no" : "a browser offers a"} separate browser window`, async ({
+    page,
+    request,
+  }, info) => {
+    test.skip(info.project.name === "mobile-chromium", "Desktop Chromium and iPhone WebKit cover this.");
+    if (inApp) {
+      await page.addInitScript(() => {
+        const userAgent = `${navigator.userAgent} MarinaraEngineApp`;
+        Object.defineProperty(navigator, "userAgent", { get: () => userAgent });
+      });
+    }
+    const chat = await createChat(request);
+    try {
+      // A touch screen docks the panel only when it is wider than 1440px.
+      await openChat(page, chat.id, { width: 1600, height: 900 });
+      const panel = page.locator('[data-component="TrackerDataSidebarDesktop.right"]');
+      await panel.getByRole("button", { name: "Open tracker settings", exact: true }).click();
+      const detach = panel.getByRole("button", { name: "Open tracker panel in a movable window", exact: true });
+      const side = panel.getByRole("button", { name: /^Tracker panel anchored right/u });
+      await expect(side).toBeVisible();
+      await expect(detach).toHaveCount(inApp ? 0 : 1);
+      // The toolbar's one tab stop is its first button, whichever that is.
+      await expect(inApp ? side : detach).toHaveAttribute("tabindex", "0");
+
+      // A section still moves out into a window inside the page.
+      await settingsButton(page).click();
+      await page
+        .locator('[data-window="chat-settings"] [data-drawer="chat-name"] [data-drawer-control="pop-out"]')
+        .click();
+      await expect(page.locator('.mari-window[data-window="drawer:chat-settings:chat-name"]')).toBeVisible();
+
+      await page.evaluate(async () => {
+        const module = (await import("/src/stores/floating-window.store.ts" as string)) as {
+          useFloatingWindowStore: { getState: () => { openWindow: (id: string) => void } };
+        };
+        module.useFloatingWindowStore.getState().openWindow("server-console");
+      });
+      const serverConsole = page.getByRole("dialog", { name: "Server console", exact: true });
+      await expect(serverConsole.getByRole("button", { name: "Close server console", exact: true })).toBeVisible();
+      await expect(
+        serverConsole.getByRole("button", { name: "Open in a separate browser window", exact: true }),
+      ).toHaveCount(inApp ? 0 : 1);
+    } finally {
+      await request.delete(`/api/chats/${chat.id}`);
+    }
+  });
+}
