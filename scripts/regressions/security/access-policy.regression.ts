@@ -1,9 +1,31 @@
 // The server's access decision lives in one pure policy. Pin what it says for each
 // kind of peer so the owner-facing summary and the hooks can never disagree.
 import assert from "node:assert/strict";
+import { once } from "node:events";
+import { connect, type AddressInfo, type Socket } from "node:net";
 import os from "node:os";
 import type { FastifyRequest } from "fastify";
-import { getAccessPolicy, isNonRoutableNetworkIp } from "../../../packages/server/src/middleware/ip-allowlist.js";
+import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
+import {
+  androidLocalAuthHook,
+  isAndroidDeviceRequest,
+} from "../../../packages/server/src/middleware/android-local-auth.js";
+import { basicAuthHook } from "../../../packages/server/src/middleware/basic-auth.js";
+import { csrfProtectionHook } from "../../../packages/server/src/middleware/csrf-protection.js";
+import {
+  getAccessPolicy,
+  getRequestAccess,
+  ipAllowlistHook,
+  isDockerIp,
+  isDockerRuntimeNetworkIp,
+  isInIpAllowlist,
+  isLoopbackIp,
+  isNonRoutableNetworkIp,
+  isPrivateNetworkIp,
+  isTailscaleIp,
+  isTrustedAuthProxyIp,
+} from "../../../packages/server/src/middleware/ip-allowlist.js";
+import { rateLimitHook } from "../../../packages/server/src/middleware/rate-limit.js";
 
 const ENV_KEYS = [
   "ADMIN_SECRET",
@@ -18,6 +40,7 @@ const ENV_KEYS = [
   "HOST",
   "IP_ALLOWLIST",
   "IP_ALLOWLIST_ENABLED",
+  "MARINARA_ANDROID_SECRET",
   "MARINARA_DOCKER",
   "REQUIRE_AUTH_FOR_DOCKER_PROXY",
   "REQUIRE_AUTH_FOR_LOOPBACK_PROXY",
@@ -41,7 +64,7 @@ const network = {
   containerInterfaceNames: new Set(["eth0"]),
 };
 
-function request(ip: string, headers: Record<string, string> = {}) {
+function request(ip: string | undefined, headers: Record<string, string> = {}) {
   return {
     headers: { host: "127.0.0.1:7860", ...headers },
     ip,
@@ -315,6 +338,128 @@ try {
     false,
     "a trusted auth proxy withholds automatic Docker trust like a login does",
   );
+  reset();
+
+  // request.ip is undefined when the client's connection ended before anything read its address. That is an unknown
+  // address: no predicate holds for it, not even where the settings name every address there is.
+  Object.assign(process.env, {
+    IP_ALLOWLIST: "0.0.0.0/0,::/0",
+    TRUSTED_PRIVATE_NETWORKS: "0.0.0.0/0,::/0",
+    TRUSTED_AUTH_PROXY: "127.0.0.1,192.168.0.0/16",
+    MARINARA_ANDROID_SECRET: "a".repeat(64),
+  });
+  for (const [name, holds] of Object.entries({
+    isLoopbackIp,
+    isNonRoutableNetworkIp,
+    isPrivateNetworkIp,
+    isInIpAllowlist,
+    isTailscaleIp,
+    isDockerIp,
+    isTrustedAuthProxyIp,
+    isDockerRuntimeNetworkIp: (ip: string | undefined) =>
+      isDockerRuntimeNetworkIp(ip, network.interfaces, network.gatewayIp, network.containerInterfaceNames),
+    isAndroidDeviceRequest: (ip: string | undefined) => isAndroidDeviceRequest({ ip }),
+  })) {
+    assert.equal(holds(undefined), false, `${name} is false without an address`);
+  }
+  reset();
+
+  // Its policy is the one of a stranger on the internet, whatever the settings trust.
+  const login = { BASIC_AUTH_USER: "mari", BASIC_AUTH_PASS: "secret" };
+  for (const [env, reason] of [
+    [{}, "locked-down"],
+    [login, "password-required"],
+    [{ IP_ALLOWLIST: "203.0.113.0/24", TRUSTED_AUTH_PROXY: "192.168.1.5" }, "locked-down"],
+    [{ ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK: "true" }, "locked-down"],
+    [{ MARINARA_DOCKER: "true" }, "locked-down"],
+    [
+      { MARINARA_DOCKER: "true", BYPASS_AUTH_DOCKER: "true", BYPASS_AUTH_TAILSCALE: "true", ...login },
+      "password-required",
+    ],
+  ] as const) {
+    Object.assign(process.env, env);
+    const unknown = getAccessPolicy(request(undefined), network);
+    const label = `no address with ${Object.keys(env).join(", ") || "nothing set"}`;
+    assert.equal(unknown.reason, reason, label);
+    assert.equal(unknown.trustedPeer, false, label);
+    assert.equal(unknown.ipAllowed, false, label);
+    assert.deepEqual(unknown, getAccessPolicy(request("198.51.100.1"), network), label);
+    assert.deepEqual(getRequestAccess(request(undefined)), getRequestAccess(request("198.51.100.1")), label);
+    reset();
+  }
+
+  // The same through a real server, with app.ts's checks in its order. The open-server opt-in and a right password let
+  // a stranger in, so the route would run for a client that has gone if only the policy decided.
+  const logged: { level: number; msg: string }[] = [];
+  const unhandled: unknown[] = [];
+  const onUnhandled = (error: unknown) => unhandled.push(error);
+  process.on("unhandledRejection", onUnhandled);
+  const app = Fastify({
+    logger: { level: "warn", stream: { write: (line: string) => logged.push(JSON.parse(line)) } },
+  });
+  let waitForClose = false;
+  const addresses: unknown[] = [];
+  const answers: number[] = [];
+  let handled = 0;
+  app.addHook("onRequest", async ({ raw }) => {
+    if (waitForClose && !raw.socket.destroyed) await new Promise((done) => raw.socket.once("close", done));
+  });
+  app.addHook("onRequest", async ({ ip }) => void addresses.push(ip));
+  app.addHook("onSend", async (_request, reply) => void answers.push(reply.statusCode));
+  for (const hook of [ipAllowlistHook, rateLimitHook, basicAuthHook, csrfProtectionHook, androidLocalAuthHook]) {
+    app.addHook("onRequest", hook);
+  }
+  app.get("/api/thing", async () => ({ handled: ++handled }));
+  try {
+    await app.listen({ host: "127.0.0.1", port: 0 });
+    const { port } = app.server.address() as AddressInfo;
+    const leave = async (goAway: (client: Socket) => void) => {
+      const accepted = once(app.server, "connection");
+      const client = connect(port, "127.0.0.1").on("error", () => {});
+      const [[peer]] = (await Promise.all([accepted, once(client, "connect")])) as [[Socket], unknown];
+      const closed = new Promise((done) => peer.once("close", done));
+      const authorization = `Basic ${Buffer.from("mari:secret").toString("base64")}`;
+      client.write(`GET /api/thing HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nAuthorization: ${authorization}\r\n\r\n`);
+      goAway(client);
+      await closed;
+      // Every hook and the reply are promise steps after the close, so they are over by the next turn.
+      await new Promise((done) => setImmediate(done));
+    };
+    for (const env of [{ ALLOW_UNAUTHENTICATED_REMOTE: "true" }, login, { IP_ALLOWLIST: "0.0.0.0/0" }]) {
+      Object.assign(process.env, env);
+      const label = `client gone with ${Object.keys(env).join(", ")}`;
+
+      // The connection closes while an earlier hook waits, before anything has read the address.
+      waitForClose = true;
+      await leave((client) => client.destroy());
+      waitForClose = false;
+      assert.deepEqual(addresses.splice(0), [undefined], label);
+      assert.deepEqual(answers.splice(0), [403], label);
+
+      // The client resets the connection before the server reads the request, as the iOS web view did (#11546). A system
+      // that drops the unread request with the connection has nothing to answer.
+      await leave((client) => client.resetAndDestroy());
+      assert.deepEqual(
+        answers.splice(0),
+        addresses.splice(0).map(() => 403),
+        label,
+      );
+
+      assert.equal(handled, 0, `${label}: the route never runs`);
+      assert.deepEqual(logged, [], `${label}: nothing is logged`);
+      assert.deepEqual(unhandled, [], `${label}: no unhandled rejection`);
+
+      const next = await fetch(`http://127.0.0.1:${port}/api/thing`);
+      assert.equal(next.status, 200, `${label}: the next client is answered as before`);
+      assert.deepEqual(await next.json(), { handled: 1 });
+      handled = 0;
+      addresses.length = answers.length = 0;
+      reset();
+    }
+  } finally {
+    await app.close();
+    process.off("unhandledRejection", onUnhandled);
+  }
 } finally {
   for (const key of ENV_KEYS) {
     if (originalEnv[key] === undefined) delete process.env[key];
