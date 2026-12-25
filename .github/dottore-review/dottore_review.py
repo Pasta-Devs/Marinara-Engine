@@ -613,6 +613,12 @@ def changed_files(base, excluded=False):
     return list(dict.fromkeys(paths))
 
 
+def renamed_from(base):
+    """Each renamed file's old path, by its new one."""
+    rows = [line.split("\t") for line in run_git_raw(diff_command(base, "--find-renames", "--name-status")).splitlines()]
+    return {row[2]: row[1] for row in rows if len(row) == 3 and row[0].startswith("R")}
+
+
 def dottore_prompt_path():
     prompt_path = pathlib.Path(
         os.environ.get("DOTTORE_REVIEW_PROMPT_PATH")
@@ -947,6 +953,23 @@ def shown_in(shown, path, start, end):
     return any(low <= start and end <= high for low, high in shown.get(path, ()))
 
 
+def changes_shown(code, touched):
+    """The files of which quoted code (bundle_code, scout_code) holds a changed line. Read from the lines themselves, as
+    the size limit can cut a section after its heading."""
+    shown, path, side = set(), None, "RIGHT"
+    for text in code.splitlines():
+        if text.startswith("# "):
+            path = None  # The packet's next section.
+        elif heading := re.match(r"## (\S+?):\d+-\d+( at the review base)?", text):
+            path, side = heading.group(1), "LEFT" if heading.group(2) else "RIGHT"
+        elif path and (number := re.match(r"(\d+)[+:] ", text)):
+            if int(number.group(1)) in touched.get(path, {}).get(side, ()):
+                shown.add(path)
+        elif path and text.startswith("-    "):
+            shown.add(path)
+    return shown
+
+
 def unread_code(ctx):
     """The changed code files, tests included, of each packet that shows none of its changed code: no finder read them,
     so the walkthrough names them beside its verdict. A packet of deleted files is one, and one of files the tools
@@ -954,10 +977,10 @@ def unread_code(ctx):
     unread = []
     for chunk, bundle in zip(ctx.chunks, ctx.bundles):
         # Only what follows the code section's heading, so no text in the PR description passes for quoted code.
-        shown = bundle_ranges(bundle.rpartition(f"\n# {CODE_SECTION}\n")[2])
-        changed = {path: set().union(*ctx.allowed.get(path, {}).values()) for path in chunk if path.endswith(CODE_SUFFIXES)}
-        if not any(shown_in(shown, path, line, line) for path, lines in changed.items() for line in lines):
-            unread += [path for path, lines in changed.items() if lines]
+        shown = changes_shown(bundle.rpartition(f"\n# {CODE_SECTION}\n")[2], ctx.allowed)
+        changed = [path for path in chunk if path.endswith(CODE_SUFFIXES) and any(ctx.allowed.get(path, {}).values())]
+        if not shown.intersection(changed):
+            unread += changed
     return unread
 
 
@@ -975,15 +998,22 @@ def build_bundle(base, focus, description):
     removed = removed_lines(base)
     with_tests = shows_tests(focus, touched, removed)
     code = bundle_code(touched, sites, removed, tests=with_tests)
-    # Test files that are not code, such as fixtures. Their diff comes last, so the limit cuts them first.
-    fixtures = [path for path in tests if with_tests and not path.endswith(CODE_SUFFIXES) and reviewable(path)]
+    # Test files that are not code, such as fixtures. One renamed from a name the tools refuse would show the old file's
+    # text as added, so it is left out as well.
+    old_names = renamed_from(base) if with_tests else {}
+    fixtures = [
+        path
+        for path in tests
+        if with_tests and not path.endswith(CODE_SUFFIXES) and reviewable(path) and reviewable(old_names.get(path, path))
+    ]
+    # Literal, so a file named like a pattern cannot bring in one the tools refuse. Last, so the limit cuts them first.
     patch = "\n".join(
         redact_for_model(run_git_raw(diff_command(base, "--find-renames", "--unified=3", paths=paths)))
-        for paths in (other, fixtures)
+        for paths in (other, [f":(literal){path}" for path in fixtures])
         if paths
     )
-    quoted = {*bundle_ranges(code), *fixtures}
-    hidden = [path for path in tests if path not in quoted]
+    shown = changes_shown(code, touched)
+    hidden = [path for path in tests if path not in shown and path not in fixtures]
     # Guidance is indexed, not inlined; readers read_file the sections that bear on a suspicion.
     index = []
     for path in select_guidance(focus):

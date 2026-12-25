@@ -1069,9 +1069,15 @@ class PacketTests(unittest.TestCase):
         """The packet of a pull request that turns the old files into the new ones, None deleting one, and its run."""
         temp = tempfile.TemporaryDirectory(prefix="dottore-packet-tests-")
         self.addCleanup(temp.cleanup)
-        root = pathlib.Path(temp.name).resolve()
+        root = pathlib.Path(temp.name).resolve() / "repo"
+        root.mkdir()
+        config = root.with_name("gitconfig")
+        config.write_text("[core]\n\tautocrlf = false\n[user]\n\tname = t\n\temail = t@t\n", encoding="utf-8")
+        for patcher in (patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": str(config), "GIT_CONFIG_NOSYSTEM": "1"}), patch.object(reviewer, "REPO_ROOT", root)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
         def git(*args):
-            subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false", *args], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
         git("init", "-q")
         for files in ({"AGENTS.md": "# Agents\n", "CONTRIBUTING.md": "# Contributing\n", **old}, new):
             for path, text in files.items():
@@ -1082,9 +1088,6 @@ class PacketTests(unittest.TestCase):
                 (root / path).write_bytes(text.encode("utf-8"))
             git("add", "-A")
             git("commit", "-qm", "commit")
-        patcher = patch.object(reviewer, "REPO_ROOT", root)
-        patcher.start()
-        self.addCleanup(patcher.stop)
         with contextlib.redirect_stdout(io.StringIO()):
             files = reviewer.changed_files("HEAD~1")
             bundle = reviewer.build_bundle("HEAD~1", files, description)
@@ -1212,6 +1215,14 @@ index 5105b2f..e090817 100644
         self.assertIn("4+ shown(4);", bundle)
         self.assertNotIn("hidden", bundle)
         self.assertIn("Test files (3) are listed but not shown.", bundle)
+        # A fixture named like a pattern brings in no other file, and one renamed from a private name is not shown.
+        bundle, ctx = self.review(
+            {"tests/credentials.json": "hidden 1\n", "tests/[c]redentials.json": "shown 1\n", "tests/secrets.txt": "hidden 2\n"},
+            {"tests/credentials.json": "hidden 3\n", "tests/[c]redentials.json": "shown 3\n", "tests/secrets.txt": None, "tests/moved.txt": "hidden 2\n"},
+        )
+        self.assertIn("+shown 3", bundle)
+        self.assertNotIn("hidden", bundle)
+        self.assertIn("Test files (3) are listed but not shown.", bundle)
 
     def test_the_headline_says_when_no_changed_code_was_read(self):
         # A PR description that looks like quoted code does not count as code.
@@ -1221,9 +1232,16 @@ index 5105b2f..e090817 100644
         self.assertIn("Test files (1) are listed but not shown.", bundle)
         self.assertEqual(reviewer.unread_code(ctx), ["tests/old.test.js"])
         # The base version a scout added counts as read, and files without changed lines are not named.
-        ctx.bundles[0] += "\n\n# Code the Scout Added\n\n## tests/old.test.js:1-1 at the review base (gone)"
+        ctx.bundles[0] += "\n\n# Code the Scout Added\n\n## tests/old.test.js:1-1 at the review base (gone)\n1: check(1);"
         self.assertEqual(reviewer.unread_code(ctx), [])
         self.assertEqual(reviewer.unread_code(self.review({"src/a.js": "a();\n"}, {"src/a.js": None, "src/b.js": "a();\n"})[1]), [])
+        # A heading whose changed lines the size limit cut off is no code read.
+        long = "x".ljust(5000, "x") + "();\n"
+        with patch.object(reviewer, "MAX_BUNDLE_CODE_CHARS", 1000):
+            bundle, ctx = self.review({"tests/a.test.js": long + "check(1);\n"}, {"tests/a.test.js": long + "check(2);\n"})
+        self.assertIn("## tests/a.test.js:1-2", bundle)
+        self.assertIn("Test files (1) are listed but not shown.", bundle)
+        self.assertEqual(reviewer.unread_code(ctx), ["tests/a.test.js"])
 
         previous = pathlib.Path.cwd()
         os.chdir(reviewer.REPO_ROOT)
