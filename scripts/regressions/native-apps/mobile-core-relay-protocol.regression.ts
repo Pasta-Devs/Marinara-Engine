@@ -970,14 +970,18 @@ await runNamedCases([
         }
         assert.equal(opened.policy, policy, "the worker gets the page's policy");
         assert.deepEqual(opened.sockets, { port: 4711, secret: "for-this-page" }, "and the app's sockets");
-        // The hand-over reached the worker: host-http.mjs and the files took their objects, and the settings are none.
+        // The hand-over reached the worker: host-http.mjs and the files took their objects, and one setting is the apps' own.
         let handOver: Any;
         while (!(handOver = worker.posted.find((message) => message.t === "handOver"))) {
           assert.ok(Date.now() < until, `the page posted ${JSON.stringify(worker.posted.map((message) => message.t))}`);
           await pause(20);
         }
         assert.equal(handOver.error, undefined, JSON.stringify(handOver.error));
-        assert.deepEqual(handOver.settings, {}, "no settings, so no ENCRYPTION_KEY");
+        assert.deepEqual(
+          handOver.settings,
+          { PROFILE_EXPORT_JSON_LIMIT_BYTES: "8388608" },
+          "a profile above 8 MiB goes out as a ZIP, and no other setting, so no ENCRYPTION_KEY",
+        );
         assert.equal((sent.files![0] as Any)?.op, "hello", "the files opened on the files' object");
         assert.deepEqual(sent.http, [], "the HTTP says nothing until the core asks");
         // The relay's object is the page's port: what the app sends on it reaches the worker's end of the relay.
