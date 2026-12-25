@@ -11,8 +11,8 @@
 // Engine already on this computer (take-over.mjs) before the server starts. Its tray menu can move the data folder to
 // another place later (move-data.mjs), and it says so when the folder it remembers is not there.
 //
-// The installed app looks for a new version at start and once a day, unless that is turned off in the tray menu, and
-// downloads and installs one only when the person says so (updates.mjs).
+// The installed app looks for a new version when it starts, unless that is turned off in the tray menu, and downloads
+// and installs one only when the person says so (updates.mjs).
 //
 // The app's own text is in the language of its window's page, which is the one chosen in Settings (language.mjs and
 // "The language of the app's own text" below).
@@ -753,10 +753,7 @@ function updateItems() {
       label: t("desktop.tray.checkForUpdates"),
       type: "checkbox",
       checked: settings.checkForUpdates,
-      click: (item) => {
-        changeSetting("checkForUpdates", item.checked);
-        scheduleUpdateChecks();
-      },
+      click: (item) => void changeSetting("checkForUpdates", item.checked),
     },
     { type: "separator" },
   ];
@@ -942,7 +939,7 @@ async function superviseServer() {
       if (!ready) {
         showWindow();
         tellTakenOverOnce();
-        startUpdateChecks();
+        checkForUpdatesAtStart();
       }
       // With the window closed there is nothing to move or reload: the next window opens the server's new address.
       else if (window) {
@@ -1991,10 +1988,6 @@ const releases = releasesAddress(process.env.MARINARA_DESKTOP_UPDATE_FEED);
 /** @type {Electron.Session | null} */
 let requests = null;
 const updateRequests = () => (requests ??= updateSession(session, releases, running));
-const UPDATE_CHECK_MS = 24 * 60 * 60 * 1000;
-let checkedAt = 0;
-/** @type {NodeJS.Timeout | undefined} */
-let checkTimer;
 let checking = false;
 /** Someone asked for the check that runs now: it answers in words. */
 let checkAsked = false;
@@ -2002,26 +1995,18 @@ let askingAboutUpdate = false;
 
 const logUpdate = (/** @type {unknown} */ line) => void process.stdout.write(`  [update] ${line}\n`);
 
-/** The server is ready for the first time: from here on the app may look for a new version. */
-function startUpdateChecks() {
+/**
+ * The server is ready for the first time: the one check that the app makes by itself, if the switch is on by now. While
+ * it runs it asks for nothing more and keeps no timer, because people run local models on the same computer. Turning the
+ * switch on later counts from the next start, and Check for updates now is there for the time between.
+ */
+function checkForUpdatesAtStart() {
   if (!app.isPackaged) return;
   const named = process.env.MARINARA_DESKTOP_UPDATE_FEED;
   if (named) logUpdate(`MARINARA_DESKTOP_UPDATE_FEED is ${named}. Updates come from ${releases}`);
   // What the update that brought this version left on the disk. It stays while someone's data may be in there with it.
   if (!updateRefusal()) void removeDownload().catch(() => undefined);
-  scheduleUpdateChecks();
-}
-
-/** While the switch is on: a check when the last one is a day old. Off, no request is made and no timer runs. */
-function scheduleUpdateChecks() {
-  clearInterval(checkTimer);
-  if (!settings.checkForUpdates) return;
-  const checkWhenDue = () => {
-    if (Math.abs(Date.now() - checkedAt) >= UPDATE_CHECK_MS) void checkForUpdates(false);
-  };
-  checkWhenDue();
-  // It looks at the clock every hour: a timer of one day would not count the time the computer sleeps.
-  checkTimer = setInterval(checkWhenDue, 60 * 60 * 1000);
+  if (settings.checkForUpdates) void checkForUpdates(false);
 }
 
 /** One check: by itself it only logs what went wrong, and from the tray menu it answers in words. */
@@ -2030,7 +2015,6 @@ async function checkForUpdates(/** @type {boolean} */ asked) {
   checkAsked ||= asked;
   if (checking) return;
   checking = true;
-  checkedAt = Date.now();
   /** @type {Electron.MessageBoxOptions | null} */
   let answer = null;
   try {
