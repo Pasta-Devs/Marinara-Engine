@@ -91,3 +91,47 @@ assert.deepEqual(
   [true, true, true, false],
   "the hosted room's and the joined chat's messages refresh, another chat's do not",
 );
+
+// Which model embeds a chat's memories follows the chat's connection and that connection's embedding settings, so a
+// change to either refreshes it. Kept as it was, Memory Recall's note that nothing can be saved outlived its cause.
+{
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const { QueryClientProvider } =
+    await import("../../../packages/client/node_modules/@tanstack/react-query/build/modern/index.js");
+  const { useSetChatModel, useUpdateChat } = await import("../../../packages/client/src/hooks/use-chats.ts");
+  const { useUpdateConnection } = await import("../../../packages/client/src/hooks/use-connections.ts");
+  const { api } = await import("../../../packages/client/src/lib/api-client.ts");
+  const { put, patch } = api;
+  api.put = (async () => null) as typeof api.put;
+  api.patch = (async () => null) as typeof api.patch;
+  try {
+    const refreshesSource = async (
+      useSave: () => { mutateAsync: (input: never) => Promise<unknown> },
+      input: Record<string, unknown>,
+    ) => {
+      const client = new QueryClient();
+      client.setQueryData(chatKeys.memoryEmbeddingSource("a"), { ownSearch: false, model: null });
+      let save: ReturnType<typeof useSave>;
+      const Probe = () => {
+        save = useSave();
+        return null;
+      };
+      renderToStaticMarkup(React.createElement(QueryClientProvider, { client }, React.createElement(Probe)));
+      await save!.mutateAsync(input as never);
+      const refreshed = client.getQueryState(chatKeys.memoryEmbeddingSource("a"))?.isInvalidated;
+      client.clear();
+      return refreshed;
+    };
+    assert.equal(await refreshesSource(useSetChatModel, { chatId: "a", connectionId: "b" }), true, "another Model");
+    assert.equal(await refreshesSource(useUpdateChat, { id: "a", connectionId: "b" }), true, "another connection");
+    assert.equal(await refreshesSource(useUpdateChat, { id: "a", name: "New" }), false, "a rename changes no model");
+    assert.equal(
+      await refreshesSource(useUpdateConnection, { id: "b", embeddingModel: "embed" }),
+      true,
+      "a saved connection may have a new embedding model",
+    );
+  } finally {
+    Object.assign(api, { put, patch });
+  }
+}
