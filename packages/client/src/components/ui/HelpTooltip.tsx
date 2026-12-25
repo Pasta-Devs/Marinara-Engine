@@ -142,18 +142,24 @@ export function HelpTooltip({
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        closeSelf();
+      if (event.key !== "Escape") return;
+      // Focus can leave the button while its tip is pinned (a Settings topic takes it two frames after it opens), so
+      // the pinned tip takes the key on its way down, before the panel or dialog around it. A menu above the tip
+      // (`useDismiss`) listens on `window`, so it still goes first.
+      if (pinned && !event.isComposing) {
+        event.preventDefault();
+        event.stopPropagation();
       }
+      closeSelf();
     };
 
     document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown, pinned);
     return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("keydown", handleKeyDown, pinned);
     };
-  }, [show, closeSelf]);
+  }, [show, pinned, closeSelf]);
 
   return (
     <span
