@@ -95,12 +95,15 @@ jobs:
           WAITED: ${{ inputs.policy == 'release' && '2 hours' || '10 minutes' }}
           WORKFLOW: ${{ github.workflow }}
           REF: ${{ github.ref_type }} ${{ github.ref_name }}
+          # Desktop Installers attaches a manual run's installer to a release only when it names the tag. Build Windows
+          # Installer takes the tag it starts from.
+          TAG: ${{ github.workflow == 'Desktop Installers' && (github.event_name == 'push' && github.ref_name || github.event.inputs.tag) || '' }}
         run: |
           if [ -z "$REQUEST_URL" ]; then
             echo "::error::SignPath did not take the signing request (its reason is in the step above). Nothing was signed or published."
             exit 0
           fi
-          echo "::error::SignPath gave back no signed installer for ${REQUEST_URL}, so nothing was published; the step above says why. If the request ran out of time (${WAITED}) before someone approved it, use \"Re-run failed jobs\" on this run: that sends a new signing request, which needs its own approval, so approve the new one. SignPath refuses a re-run if the project's pipeline policy forbids re-runs (disallow_reruns), and once a run has been re-run too often (3 times, by its documentation). In that case start ${WORKFLOW} again from ${REF} with signing ${POLICY} (Actions, ${WORKFLOW}, Run workflow)."
+          echo "::error::SignPath gave back no signed installer for ${REQUEST_URL}, so nothing was published; the step above says why. If the request ran out of time (${WAITED}) before someone approved it, use \"Re-run failed jobs\" on this run: that sends a new signing request, which needs its own approval, so approve the new one. SignPath refuses a re-run if the project's pipeline policy forbids re-runs (disallow_reruns), and once a run has been re-run too often (3 times, by its documentation). In that case start ${WORKFLOW} again from ${REF} with signing ${POLICY}${TAG:+ and tag ${TAG}} (Actions, ${WORKFLOW}, Run workflow)."
 
       - name: Upload the signed installer for the check
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

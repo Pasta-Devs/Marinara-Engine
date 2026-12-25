@@ -18,9 +18,6 @@ import { installerName, updateFileName } from "./updates.mjs";
 
 const folder = resolve(process.argv[2] ?? "");
 const { version } = JSON.parse(readFileSync(join(import.meta.dirname, "../package.json"), "utf8"));
-const require = createRequire(import.meta.url);
-/** The YAML reader the installed app uses. */
-const { load, dump } = createRequire(require.resolve("electron-updater"))("js-yaml");
 
 /** The system and processor each update file is for, and the extension of the file the app downloads there. */
 const updateFiles = /** @type {const} */ ([
@@ -33,6 +30,8 @@ const updateFiles = /** @type {const} */ ([
 if (!process.argv.includes("--check")) {
   const installer = join(folder, installerName(version, "exe", "win32", "x64"));
   const updateFile = join(folder, updateFileName("win32", "x64"));
+  const require = createRequire(import.meta.url);
+  const { load, dump } = createRequire(require.resolve("electron-updater"))("js-yaml");
   // electron-builder's own block maps: package.mjs's came from the same function.
   const { buildBlockMap } = createRequire(require.resolve("electron-builder"))(
     "app-builder-lib/out/targets/blockmap/blockmap",
@@ -43,14 +42,28 @@ if (!process.argv.includes("--check")) {
   writeFileSync(updateFile, dump(written, { lineWidth: -1 }));
 }
 
+/**
+ * What the check needs of an update file, in the layout electron-builder writes. The check reads it without a YAML
+ * package, because the job that attaches the files to a release installs none (attach-release.mjs). An entry in another
+ * layout fails it.
+ * @param {string} text
+ */
+function readUpdateFile(text) {
+  const files = [...text.matchAll(/^ {2}- url: (\S+)\n {4}sha512: (\S+)\n {4}size: (\d+)$/gmu)].map(
+    ([, url, sha512, size]) => ({ url, sha512, size: Number(size) }),
+  );
+  assert.equal(files.length, text.match(/^ *- /gmu)?.length, "every file entry has a url, a sha512 and a size");
+  return { version: /^version: (\S+)$/mu.exec(text)?.[1], files };
+}
+
 let checked = 0;
 for (const [platform, arch, extension] of updateFiles) {
   const name = updateFileName(platform, arch);
   if (!existsSync(join(folder, name))) continue;
-  const info = load(readFileSync(join(folder, name), "utf8"));
+  const info = readUpdateFile(readFileSync(join(folder, name), "utf8"));
   assert.equal(info.version, version, `${name} is for this version`);
   const wanted = installerName(version, extension, platform, arch);
-  const listed = info.files.map((/** @type {{ url: string }} */ { url }) => url);
+  const listed = info.files.map(({ url }) => url);
   assert.ok(listed.includes(wanted), `${name} names ${wanted}, not only ${listed.join(", ")}`);
   for (const { url, sha512, size } of info.files) {
     const file = join(folder, url);
