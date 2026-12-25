@@ -231,6 +231,48 @@ try {
           },
         },
         {
+          name: "a new preview discards the earlier one before it reads its upload (#11575)",
+          run: async () => {
+            const earlier = await previewZip();
+            const [earlierFolder] = await readdir(uploads);
+            const { headers, payload } = multipartUpload("profile.zip", profileZip.toBuffer());
+            const importWithBody = { method: "POST", url: "/api/backup/import-profile", headers, payload } as const;
+            assert.equal((await app.inject(importWithBody)).statusCode, 200);
+            assert.deepEqual(await readdir(uploads), [earlierFolder], "an import of another file leaves the preview");
+
+            // Half of the next upload arrives, and the rest waits until the folder was looked at.
+            const half = payload.length >> 1;
+            let sendTheRest = () => {};
+            const looked = new Promise<void>((resolve) => (sendTheRest = resolve));
+            const uploading = app.inject({
+              method: "POST",
+              url: "/api/backup/import-profile?preview=true",
+              headers,
+              payload: Readable.from(
+                (async function* () {
+                  yield payload.subarray(0, half);
+                  await looked;
+                  yield payload.subarray(half);
+                })(),
+              ),
+            });
+            try {
+              const written = async () => {
+                const folder = (await readdir(uploads)).find((name) => name !== earlierFolder);
+                return folder ? (await readFile(join(uploads, folder, "profile.zip")).catch(() => "")).length : 0;
+              };
+              await until(async () => (await written()) > 0, "the next upload is being written");
+              assert.ok(!(await readdir(uploads)).includes(earlierFolder!), "the earlier archive made room for it");
+            } finally {
+              sendTheRest();
+            }
+            const latest = await uploading;
+            assert.equal(latest.statusCode, 200, latest.body);
+            await assertGone(earlier, "the earlier preview is gone");
+            assert.equal((await importPreviewed(latest.json().previewToken)).statusCode, 200);
+          },
+        },
+        {
           name: "an archive that could not be deleted is tried again with the next preview",
           run: async () => {
             const previews = createProfileImportPreviews();
