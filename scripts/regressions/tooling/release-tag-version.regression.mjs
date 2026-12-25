@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { validateReleaseTag } from "../../check-release-tag.mjs";
+import { isPrereleaseTag, validateReleaseTag } from "../../check-release-tag.mjs";
 
 assert.equal(validateReleaseTag("v2.4.4", "2.4.4"), "2.4.4");
 assert.equal(validateReleaseTag("v2.4.4-beta.1+build.7", "2.4.4-beta.1+build.7"), "2.4.4-beta.1+build.7");
@@ -10,6 +10,11 @@ assert.throws(() => validateReleaseTag("v2.4", "2.4.4"), /must use vX\.Y\.Z/u);
 assert.throws(() => validateReleaseTag("v01.2.3", "01.2.3"), /must use vX\.Y\.Z/u);
 assert.throws(() => validateReleaseTag("v2.4.4-rc.01", "2.4.4-rc.01"), /must use vX\.Y\.Z/u);
 assert.throws(() => validateReleaseTag("v2.4.5", "2.4.4"), /must match package\.json version/u);
+
+// publish-github-release.yml publishes a tag with a pre-release part as a pre-release.
+assert.equal(isPrereleaseTag("v2.6.0"), false);
+assert.equal(isPrereleaseTag("v2.6.0-beta.1"), true);
+assert.equal(isPrereleaseTag("v2.6.0+build-7"), false, "a hyphen in build metadata is not a pre-release part");
 
 for (const { workflow, validationStep, tagSource, invocation, artifactStep } of [
   {
