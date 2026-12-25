@@ -11,6 +11,9 @@
 // - the automatic check: one request with no cookie and no id, nothing on the screen when it fails (no release files,
 //   garbage, an error, a rate limit, a dropped connection), a day between two checks, and none with the switch off;
 // - "Check for updates now", which answers each of those in words;
+// - the notice of an AppImage that started without Chromium's sandbox, which offers the download page too: once on Linux,
+//   and never when the sandbox is on, for another kind of install or on another system. Only its starts have
+//   --no-sandbox;
 // - the notice: the tray entry names the version, one question for each version and only over a visible window, nothing
 //   downloaded before the click, and the download page for a copy that cannot replace itself;
 // - a download that fails or is cancelled: a wrong hash, an update file that names another file, another version or no
@@ -502,6 +505,37 @@ try {
   assert.equal(settings().checkForUpdates, true);
   await quit();
   console.log("[update] With the switch off the stand-in got no request until Check for updates now.");
+
+  // ── An AppImage without Chromium's sandbox ──
+  const linux = process.platform === "linux";
+  const appImageWithout = { installed: true, args: ["--no-sandbox"], answers: ["Open the download page"] };
+  for (const [what, options, tells] of /** @type {[string, Parameters<typeof start>[0], boolean][]} */ ([
+    ["an AppImage with the sandbox", { installed: true }, false],
+    ["another install with --no-sandbox", { args: ["--no-sandbox"] }, false],
+    ["an AppImage without the sandbox", appImageWithout, linux],
+    ["its next start", appImageWithout, false],
+  ])) {
+    const next = what === "its next start";
+    if (!next) writeFileSync(join(profile, "desktop-settings.json"), JSON.stringify({ checkForUpdates: false }));
+    await start(options);
+    if (tells) {
+      const { message, detail, buttons, defaultId } = await nextDialog();
+      assert.equal(message, "Marinara Engine runs without the sandbox on this system");
+      assert.match(detail, /The \.deb file from the download page keeps the sandbox/u);
+      assert.deepEqual(buttons, ["Open the download page", "OK"]);
+      assert.equal(defaultId, 1, "an Enter meant for the page picks OK");
+      await until(() => act("smoke.opened.length > 0"), "the download page opens");
+    } else {
+      const loaded = "require('electron').BrowserWindow.getAllWindows().some((each) => !each.webContents.isLoading())";
+      await until(() => act(loaded), "the window has its page");
+      await sleep(1_000);
+    }
+    assert.deepEqual(await shown(), [], `${what}: nothing else is said`);
+    assert.deepEqual(await act("smoke.opened"), tells ? [DOWNLOAD_PAGE] : [], what);
+    assert.equal(settings().sandboxNoticeShown === true, linux && (tells || next), `${what}: whether it is recorded`);
+    await quit();
+  }
+  console.log(`[update] The notice about the sandbox: ${linux ? "once, for the AppImage without it" : "never here"}.`);
 
   // ── The notice ──
   rmSync(join(profile, "desktop-settings.json"));
