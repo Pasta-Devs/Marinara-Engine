@@ -694,13 +694,17 @@ jobs:
         run: node desktop/attach-release.mjs "$RUNNER_TEMP/release" ${TAG:+--tag "$TAG"} ${REPLACE:+--replace}
 
   # One job for each system, so none waits for another one's signing or fails with it. They may write to the release, so
-  # they get no signing secret, install no package and build nothing.
+  # they get no signing secret, install no package and build nothing. The tag push's run and a manual run for the same tag
+  # take turns at a system: the installers of one must not end up beside the update file of the other.
   attach-linux:
     name: Attach to the release (Linux)
     needs: [release-tag, installers]
     if: ${{ !cancelled() && needs.release-tag.outputs.tag != '' && needs.installers.outputs.linux-x64 != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    concurrency:
+      group: attach-desktop-linux-${{ needs.release-tag.outputs.tag }}
+      cancel-in-progress: false
     permissions:
       contents: write
     env:
@@ -715,6 +719,9 @@ jobs:
     if: ${{ !cancelled() && needs.release-tag.outputs.tag != '' && (needs.signed-windows-smoke.outputs.windows-x64 || needs.installers.outputs.windows-x64) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    concurrency:
+      group: attach-desktop-windows-${{ needs.release-tag.outputs.tag }}
+      cancel-in-progress: false
     permissions:
       contents: write
     env:
@@ -729,6 +736,9 @@ jobs:
     if: ${{ !cancelled() && needs.release-tag.outputs.tag != '' && (needs.signed-macos-smoke.outputs.macos-arm64 || needs.signed-macos-smoke.outputs.macos-x64 || needs.installers.outputs.macos-arm64 || needs.installers.outputs.macos-x64) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    concurrency:
+      group: attach-desktop-macos-${{ needs.release-tag.outputs.tag }}
+      cancel-in-progress: false
     permissions:
       contents: write
     env:
