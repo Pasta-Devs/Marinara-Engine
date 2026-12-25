@@ -84,7 +84,7 @@ const TITLES: Record<StorageBlockedReason["error"], string> = {
 
 const NEXT_STEPS: Record<StorageBlockedReason["error"], string[]> = {
   "storage-format-too-new": [
-    "Update Marinara Engine to the newest version. On Android, install the newest APK.",
+    "Update Marinara Engine to the newest version. On Android with Termux, install the newest APK, marinara-engine-android.apk.",
     "Or restore the backup you made before updating, if you meant to go back to this version.",
     "Then stop this server (close its window, or Ctrl+C in its terminal; on Android, exit the Marinara session in Termux) and start Marinara Engine again.",
     "Your data was not changed.",

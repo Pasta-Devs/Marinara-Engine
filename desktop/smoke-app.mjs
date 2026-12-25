@@ -73,6 +73,17 @@ export const freePort = () =>
  */
 export async function launchApp(executable, args, { stub, cwd, env }) {
   const child = spawn(executable, ["--inspect-brk=0", ...args], { cwd, env });
+  try {
+    return await letStart(child, stub);
+  } catch (error) {
+    // The caller got no app that it could end.
+    child.kill("SIGKILL");
+    throw error;
+  }
+}
+
+/** @param {import("node:child_process").ChildProcessWithoutNullStreams} child @param {string} stub */
+async function letStart(child, stub) {
   let output = "";
   /** @type {Promise<number | null>} */
   const closed = new Promise((done) => child.once("close", (code) => done(code)));

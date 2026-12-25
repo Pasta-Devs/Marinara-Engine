@@ -14,7 +14,7 @@ export function androidApkNotice(version) {
   return `> [!IMPORTANT]
 > **Android APK notice:** Check the file name to see which Android app an APK is.
 >
-> - \`marinara-engine-android-app.apk\` is the Android app. It runs Marinara Engine on the phone by itself and needs no Termux. You can bring the data of a Termux install into it: see [Moving the data over from Termux](https://github.com/Pasta-Devs/Marinara-Engine/blob/v${version}/mobile/README.md#moving-the-data-over-from-termux).
+> - \`marinara-engine-android-app.apk\` is the Android app. It runs Marinara Engine on the phone by itself and needs no Termux. You can bring the data of a Termux install into it: see [Move your data over from Termux](https://github.com/Pasta-Devs/Marinara-Engine/blob/v${version}/docs/installation/android-app.md#move-your-data-over-from-termux).
 > - \`marinara-engine-android.apk\` is a Termux bootstrap + WebView shell, not a native Android server build. It opens an already-running local Marinara server, and on first launch it can download Termux from F-Droid, hand it to Android's installer, and start Marinara through Termux after Android permission prompts. Follow the [Android wrapper guide](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/android/README.md) if Android blocks the bootstrap handoff.
 
 `;

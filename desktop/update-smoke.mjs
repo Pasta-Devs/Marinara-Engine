@@ -8,9 +8,14 @@
 // keeps the windows off the screen while the app takes them for visible, moves the app's clock, and records a page the
 // app opens in the browser. It checks:
 // - what an update may come from, which version counts as newer, and the update file rewritten after signing;
-// - the automatic check: one request with no cookie and no id, nothing on the screen when it fails (no release files,
-//   garbage, an error, a rate limit, a dropped connection), a day between two checks, and none with the switch off;
+// - the automatic check: one request at each start, with no cookie and no id, nothing on the screen when it fails (no
+//   release files, garbage, an error, a rate limit, a dropped connection), none a day later, none at a start with the
+//   switch off or when it is turned off before the server is ready, none when it is turned on while the app runs, and
+//   no second one when someone asked before the server was ready;
 // - "Check for updates now", which answers each of those in words;
+// - the notice of an AppImage that started without Chromium's sandbox, which offers the download page too: once on Linux,
+//   and never when the sandbox is on, for another kind of install or on another system. Only its starts have
+//   --no-sandbox;
 // - the notice: the tray entry names the version, one question for each version and only over a visible window, nothing
 //   downloaded before the click, and the download page for a copy that cannot replace itself;
 // - a download that fails or is cancelled: a wrong hash, an update file that names another file, another version or no
@@ -228,20 +233,19 @@ writeFileSync(
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const smoke = (globalThis.smoke = {
-  answers: JSON.parse(process.env.SMOKE_ANSWERS), shown: [], opened: [], visible: true, clock: 0, hourly: null, servers: 0, pick: null, kill: false,
+  answers: JSON.parse(process.env.SMOKE_ANSWERS), shown: [], opened: [], visible: true, clock: 0, timers: [], servers: 0, pick: null, kill: false,
   unlock: null, cancelAt: null, menuWhileDownloading: null, envForServer: null, readies: 0, ready: (message) => message,
+  hold: Boolean(process.env.SMOKE_HOLD_READY), held: null,
 });
-// The app looks at the clock every hour. The test moves the clock and calls it.
-const { setInterval, clearInterval } = globalThis;
-globalThis.setInterval = (run, wait, ...rest) => {
-  const timer = setInterval(run, wait, ...rest);
-  if (wait === 3600000) smoke.hourly = { run, timer };
-  return timer;
-};
-globalThis.clearInterval = (timer) => {
-  if (smoke.hourly && smoke.hourly.timer === timer) smoke.hourly = null;
-  clearInterval(timer);
-};
+// To look for a new version again while it runs, the app would need a timer. None of its others waits a minute or more, so
+// the test notes each one that does, moves the clock and runs them.
+for (const set of ["setInterval", "setTimeout"]) {
+  const real = globalThis[set];
+  globalThis[set] = (run, wait, ...rest) => {
+    if (wait >= 60000) smoke.timers.push(() => run(...rest));
+    return real(run, wait, ...rest);
+  };
+}
 const { now } = Date;
 Date.now = () => now() + smoke.clock;
 app.focus = () => {};
@@ -273,9 +277,9 @@ app.on("browser-window-created", (_event, window) => {
     return send(code, ...rest);
   };
 });
-// The server: how often it started and said it is ready, what the app hears then, a stop that kills it (it then says
-// nothing about its saves), a folder that is writable again before the next one starts, and a .env that changes after the
-// app read it and before the server does.
+// The server: how often it started and said it is ready, what the app hears then and whether that waits until the test
+// calls smoke.held, a stop that kills it (it then says nothing about its saves), a folder that is writable again before
+// the next one starts, and a .env that changes after the app read it and before the server does.
 const { fork } = childProcess;
 childProcess.fork = (...args) => {
   if (smoke.unlock) fs.chmodSync(smoke.unlock, 0o755);
@@ -287,6 +291,11 @@ childProcess.fork = (...args) => {
   const emit = child.emit.bind(child);
   child.emit = (event, message, ...rest) => {
     if (event !== "message" || message?.type !== "marinara:ready") return emit(event, message, ...rest);
+    if (smoke.hold) {
+      smoke.hold = false;
+      smoke.held = () => void child.emit(event, message, ...rest);
+      return true;
+    }
     const heard = emit(event, smoke.ready(message), ...rest);
     smoke.readies += 1;
     return heard;
@@ -334,8 +343,11 @@ async function start(options) {
   await until(serverUp, "the server answers");
 }
 
-/** @param {{ args?: string[], installed?: boolean, answers?: string[], profile?: string }} [options] */
-async function launch({ args = [], installed = false, answers = [], profile: folder = profile } = {}) {
+/**
+ * holdReady: the app does not hear that its server is ready until the test calls smoke.held.
+ * @param {{ args?: string[], installed?: boolean, answers?: string[], profile?: string, holdReady?: boolean }} [options]
+ */
+async function launch({ args = [], installed = false, answers = [], profile: folder = profile, holdReady } = {}) {
   app = await launchApp(packaged, [...args, `--user-data-dir=${folder}`], {
     ...{ cwd: scratch, stub },
     env: {
@@ -347,6 +359,7 @@ async function launch({ args = [], installed = false, answers = [], profile: fol
       MARINARA_DESKTOP_UPDATE_FEED: `http://127.0.0.1:${address.port}`,
       ...ownHome.env,
       SMOKE_ANSWERS: JSON.stringify(answers),
+      ...(holdReady ? { SMOKE_HOLD_READY: "1" } : {}),
       ...(installed ? { SMOKE_INSTALLED: "1", APPIMAGE: appImage, APPDIR: dirname(packaged) } : {}),
     },
   });
@@ -393,8 +406,11 @@ async function nextDialog() {
   return /** @type {any} */ (dialog);
 }
 const logged = () => (app?.output().match(/^ {2}\[update\].*$/gmu) ?? []).length;
-/** Moves the app's clock on and lets it look at it, as its hourly timer does. */
-const later = (/** @type {number} */ hours) => act(`(smoke.clock += ${hours} * 3600000, smoke.hourly?.run())`);
+/** Moves the app's clock on and runs what the app would run by then, and gives a request the time to arrive. */
+async function later(/** @type {number} */ hours) {
+  await act(`void (smoke.clock += ${hours} * 3600000, smoke.timers.forEach((run) => run()))`);
+  await sleep(500);
+}
 const settings = () => JSON.parse(readFileSync(join(profile, "desktop-settings.json"), "utf8"));
 const quit = async () => {
   if (app) await quitApp(app);
@@ -440,8 +456,8 @@ try {
   await api(`/chats/${chat.id}/messages`, { role: "user", content: "Written before the update." });
 
   await later(23);
-  await sleep(500);
   assert.deepEqual(asked(), [], "no second check within a day");
+  await quit();
   const old = "0.0.1";
   for (const [what, answer, sentence] of /** @type {const} */ ([
     ["no update files", undefined, /The newest release has no update file for this app\./u],
@@ -462,12 +478,15 @@ try {
         response.writeHead(answer).end();
       });
     } else if (answer !== undefined) routes.set(newestPage, /** @type {string | Buffer} */ (answer));
-    let lines = logged();
-    await later(25);
-    await until(() => logged() > lines, `the daily check meets ${what} and logs it`);
+    await start();
+    // The first line names the stand-in.
+    await until(() => logged() >= 2, `the check at the start meets ${what} and logs it`);
     // Chromium sends a request again on its own when a kept-alive connection closes without an answer.
-    assert.deepEqual([...new Set(asked())], [newestPage], `one check a day later (${what})`);
-    lines = logged();
+    assert.deepEqual([...new Set(asked())], [newestPage], `one check at the start (${what})`);
+    await later(25);
+    assert.deepEqual(asked(), [], `no check a day later (${what})`);
+    assert.equal(await act("smoke.timers.length"), 0, `no timer runs after the check (${what})`);
+    assert.deepEqual(await shown(), [], `the automatic check shows nothing (${what})`);
     await click("check-now");
     const dialog = await nextDialog();
     assert.equal(asked().length > 0, true, "Check for updates now asks at once");
@@ -475,23 +494,42 @@ try {
     assert.equal(dialog.message, upToDate ? "Marinara Engine is up to date" : checkFailed);
     assert.match(dialog.detail, sentence, what);
     assert.equal(await entry("update"), null, `no update is offered (${what})`);
+    assert.ok(await serverUp());
+    await quit();
   }
-  assert.ok(await serverUp());
   console.log("[update] A check that fails says so only to someone who asked, and an older version is not offered.");
 
+  // Someone asks before the app hears that its server is ready: the check at the start is not made as well.
+  await launch({ holdReady: true });
+  await until(() => act("smoke.held !== null"), "the server says it is ready");
+  await click("check-now");
+  assert.equal((await nextDialog()).message, "Marinara Engine is up to date");
+  assert.deepEqual(asked(), [newestPage], "one request, for the person who asked");
+  await act("smoke.held()");
+  await until(() => logged() >= 2, "the app hears it and names the stand-in, after the line of the check");
+  await sleep(500);
+  assert.deepEqual(asked(), [], "no check at the start after that one");
+  await quit();
+
+  // ── The switch ──
+  release(newer, Buffer.from("not to be asked for"));
+  await launch({ installed: true, holdReady: true });
+  await until(() => act("smoke.held !== null"), "the server says it is ready");
   assert.equal((await entry("check-for-updates")).checked, true, "the automatic check starts on");
   await click("check-for-updates");
   assert.equal(settings().checkForUpdates, false, "the switch is saved");
-  assert.equal(await act("smoke.hourly"), null, "no timer runs with the switch off");
+  await act("smoke.held()");
+  await until(() => logged() > 0, "the app hears it and names the stand-in");
+  await later(25);
+  assert.deepEqual(asked(), [], "the check that had not started is not made");
+  assert.equal(await act("smoke.timers.length"), 0, "no timer runs with the switch off");
   await quit();
 
-  // ── Off ──
-  release(newer, Buffer.from("not to be asked for"));
   await start({ installed: true });
   await until(async () => (await entry("check-now")) !== null, "the tray menu is there");
   await sleep(5_000);
   assert.deepEqual(asked(), [], "with the switch off the app asks for nothing");
-  assert.equal(await act("smoke.hourly"), null);
+  assert.equal(await act("smoke.timers.length"), 0);
   await click("check-now");
   const byHand = await nextDialog();
   assert.equal(byHand.message, available);
@@ -500,8 +538,42 @@ try {
   assert.deepEqual(asked(), [newestPage], "Check for updates now asks, and downloads nothing");
   await click("check-for-updates");
   assert.equal(settings().checkForUpdates, true);
+  await later(25);
+  assert.deepEqual(asked(), [], "turned on while the app runs, it counts from the next start");
+  assert.equal(await act("smoke.timers.length"), 0, "no timer runs with the switch on either");
   await quit();
   console.log("[update] With the switch off the stand-in got no request until Check for updates now.");
+
+  // ── An AppImage without Chromium's sandbox ──
+  const linux = process.platform === "linux";
+  const appImageWithout = { installed: true, args: ["--no-sandbox"], answers: ["Open the download page"] };
+  for (const [what, options, tells] of /** @type {[string, Parameters<typeof start>[0], boolean][]} */ ([
+    ["an AppImage with the sandbox", { installed: true }, false],
+    ["another install with --no-sandbox", { args: ["--no-sandbox"] }, false],
+    ["an AppImage without the sandbox", appImageWithout, linux],
+    ["its next start", appImageWithout, false],
+  ])) {
+    const next = what === "its next start";
+    if (!next) writeFileSync(join(profile, "desktop-settings.json"), JSON.stringify({ checkForUpdates: false }));
+    await start(options);
+    if (tells) {
+      const { message, detail, buttons, defaultId } = await nextDialog();
+      assert.equal(message, "Marinara Engine runs without the sandbox on this system");
+      assert.match(detail, /The \.deb file from the download page keeps the sandbox/u);
+      assert.deepEqual(buttons, ["Open the download page", "OK"]);
+      assert.equal(defaultId, 1, "an Enter meant for the page picks OK");
+      await until(() => act("smoke.opened.length > 0"), "the download page opens");
+    } else {
+      const loaded = "require('electron').BrowserWindow.getAllWindows().some((each) => !each.webContents.isLoading())";
+      await until(() => act(loaded), "the window has its page");
+      await sleep(1_000);
+    }
+    assert.deepEqual(await shown(), [], `${what}: nothing else is said`);
+    assert.deepEqual(await act("smoke.opened"), tells ? [DOWNLOAD_PAGE] : [], what);
+    assert.equal(settings().sandboxNoticeShown === true, linux && (tells || next), `${what}: whether it is recorded`);
+    await quit();
+  }
+  console.log(`[update] The notice about the sandbox: ${linux ? "once, for the AppImage without it" : "never here"}.`);
 
   // ── The notice ──
   rmSync(join(profile, "desktop-settings.json"));
@@ -520,16 +592,26 @@ try {
   assert.equal(question.defaultId, 1, "an Enter meant for the page picks Later");
   assert.match(question.detail, /cannot replace itself/u);
   assert.equal(settings().updateAskedFor, newer, "the answer is saved");
-  const lines = logged();
-  await later(25);
-  await until(() => logged() > lines, "the next daily check");
-  await act("smoke.visible = false");
-  release("99.0.1", Buffer.from("newer still"));
-  const more = logged();
-  await later(25);
-  await until(() => logged() > more, "the daily check after that");
+  await quit();
+  await start();
+  await until(() => logged() >= 2, "the check at the next start");
   await sleep(500);
-  assert.deepEqual(await shown(), [], "the same version is not asked about again, nor a new one without a window");
+  assert.deepEqual(await shown(), [], "the same version is not asked about again");
+  await quit();
+
+  // The window is minimized before the answer comes.
+  release("99.0.1", Buffer.from("newer still"));
+  const newest = routes.get(newestPage);
+  /** @type {import("node:http").ServerResponse[]} */
+  const waiting = [];
+  routes.set(newestPage, (response) => void waiting.push(response));
+  await start();
+  await until(() => waiting.length > 0, "the check at the start after that");
+  await act("smoke.visible = false");
+  for (const response of waiting) response.end(newest);
+  await until(() => logged() >= 2, "the check gets its answer");
+  await sleep(500);
+  assert.deepEqual(await shown(), [], "nor is a new one asked about without a window");
   assert.equal((await entry("update")).label, "Update to Marinara Engine 99.0.1…");
   await act(
     "((window) => { smoke.visible = true; window.emit('show'); window.emit('show'); })(require('electron').BrowserWindow.getAllWindows()[0])",

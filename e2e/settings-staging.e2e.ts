@@ -137,6 +137,36 @@ test("Appearance controls keep their explanations behind help", async ({ page, i
   }
 });
 
+test("Escape closes a pinned help bubble before Settings when focus has moved off it", async ({ page }) => {
+  const pane = page.locator(".mari-settings-panel-chrome");
+  await pane.waitFor();
+  // A topic takes focus two animation frames after it opens. Hold the app's frames, so that, as on a slow phone, the
+  // focus moves after the help bubble has opened.
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await pane.locator("#settings-topic-application").click();
+  const help = pane.locator("#settings-control-language").getByRole("button", { name: "Show help", exact: true });
+  const tip = page.getByText("Language that Marinara Engine uses. Does not affect chat messages or AI prompts.", {
+    exact: true,
+  });
+  await help.click();
+  await expect(help).toBeFocused();
+  await expect(tip).toBeVisible();
+  await page.clock.resume();
+  await expect(pane.locator("#settings-section-application")).toBeFocused();
+  await expect(tip).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(tip).toBeHidden();
+  // A closing panel stays visible while it slides away on a wide screen, so read the button too.
+  await expect(page.locator('[data-component="TopBar"] [data-tour="panel-settings"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(pane).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(pane).toBeHidden();
+});
+
 test("Language and image settings use the requested wording and language grouping", async ({ page }, info) => {
   const writes: string[] = [];
   page.on("request", (request) => {
@@ -292,6 +322,24 @@ test("UI style preset and reset confirmations preserve data when canceled", asyn
   await styles.getByRole("button", { name: "Reset all", exact: true }).click();
   await waitForPickerWindow(confirmation);
   await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect.poll(saved).toEqual({ app: { opacity: 90 } });
+  // A question opened from the keyboard over a pinned help bubble takes Escape first.
+  const help = pane
+    .locator("#settings-control-dice-rolls-as-text")
+    .getByRole("button", { name: "Show help", exact: true });
+  await help.click();
+  await styles.getByRole("button", { name: "Reset all", exact: true }).press("Enter");
+  await expect.poll(() => confirmation.evaluate((dialog) => dialog.contains(document.activeElement))).toBe(true);
+  await expect(help).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(confirmation).toBeHidden();
+  await expect(help).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(help).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator('[data-component="TopBar"] [data-tour="panel-settings"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect.poll(saved).toEqual({ app: { opacity: 90 } });
   await styles.getByRole("button", { name: "Apply", exact: true }).click();
   await waitForPickerWindow(confirmation);
