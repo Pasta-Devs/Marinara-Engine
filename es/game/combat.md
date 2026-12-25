@@ -1,10 +1,10 @@
 # Game Mode: combate
 
-El combate de Game Mode es de dos tipos: batallas **Turn-Based** con menús y batallas **Tactical** en cuadrícula. Eliges entre ellos con **Combat Preference** (Preferencia de combate) en el paso **World** (Mundo) del asistente de configuración. Para cambiarlo más tarde, abre **Chat Settings** (Ajustes del chat), expande **Combat Style** (Estilo de combate) y elige un **Battle system** (Sistema de batalla). Un conjunto de reglas que resuelve sus propias peleas puede limitar las opciones. El Game Master (GM, la IA que dirige el juego) plantea el encuentro y narra el resultado. Marinara resuelve las acciones de la batalla con matemáticas de dados fijas, así que la IA nunca decide quién golpea.
+El combate de Game Mode es de tres tipos: batallas **Turn-Based** con menús, batallas **Tactical** en cuadrícula y batallas **Narrated** (Narradas), que se cuentan en la historia sin pantalla de batalla. Eliges entre ellos con **Combat Preference** (Preferencia de combate) en el paso **World** (Mundo) del asistente de configuración. Para cambiarlo más tarde, abre **Chat Settings** (Ajustes del chat), expande **Combat Style** (Estilo de combate) y elige un **Battle system** (Sistema de batalla). Un conjunto de reglas que resuelve sus propias peleas puede limitar las opciones. En una batalla Turn-Based o Tactical, el Game Master (GM, la IA que dirige el juego) plantea el encuentro y narra el resultado. Marinara resuelve las acciones de la batalla con matemáticas de dados fijas, así que la IA nunca decide quién golpea. En una batalla Narrated, el GM lo decide todo. Consulta [Batallas Narrated](#narrated-battles).
 
 ## Iniciar un encuentro
 
-Tú no inicias el combate por tu cuenta. El GM inicia una pelea cuando la historia lo pide, por ejemplo cuando provocas a un enemigo o caes en una emboscada. Entonces se abre una pantalla de batalla completa sobre la narración, construida a partir de lo que está ocurriendo en la historia: tu grupo, los enemigos, sus estadísticas y cualquier regla especial.
+Tú no inicias el combate por tu cuenta. El GM inicia una pelea cuando la historia lo pide, por ejemplo cuando provocas a un enemigo o caes en una emboscada. En una partida Turn-Based o Tactical, se abre entonces una pantalla de batalla completa sobre la narración, construida a partir de lo que está ocurriendo en la historia: tu grupo, los enemigos, sus estadísticas y cualquier regla especial.
 
 La pantalla muestra tu grupo en un lado y los enemigos en el otro. Cada luchador tiene una barra de salud (HP, puntos de vida) y, si usa habilidades, una barra de magia (MP, puntos de magia). Arriba se muestra **Next:** seguido del nombre de quien actúa a continuación, y **Round** con el número de ronda.
 
@@ -68,6 +68,24 @@ El combate Tactical sitúa a tu grupo y a los enemigos en un campo de batalla en
 Si el tablero muestra **Resolving…** (Resolviendo…), espera un momento. **Restart** (Reiniciar) vuelve a empezar la batalla desde el principio en el mismo campo de batalla, después de que lo confirmes.
 
 Quién actúa y cuándo depende de **Turn order** (Orden de turnos). Consulta [Orden de turnos](#turn-order). Los tableros hechos a mano y las reglas del terreno están en [Batallas tácticas y terreno](#tactical-battles-and-terrain).
+
+<a id="narrated-battles"></a>
+
+## Batallas Narrated
+
+Elige **Narrated** (Narrada) para escribir tu paso por una pelea en lugar de jugarla en una pantalla de batalla. El GM empieza y termina la pelea en la historia. Sigues escribiendo en el mismo cuadro de texto: di qué hace tu personaje, y el GM cuenta lo que ocurre y decide el resultado. Si tu partida tiene música, suena música de batalla mientras dura la pelea.
+
+- **En una partida nueva**, elige **Narrated** en **Combat Preference**, en el paso **World** del asistente.
+- **En una partida que ya juegas**, abre **Chat Settings**, expande **Combat Style** y pon **Battle system** en **Narrated: no battle screen, told in the story** (sin pantalla de batalla, contada en la historia). El cambio se aplica a partir de la siguiente batalla.
+
+Una batalla Narrated deja fuera todo lo que pertenece a la pantalla de batalla:
+
+- **Números.** No hay barras de vida, menú de acciones, tablero ni registro de combate, y Marinara no tira ningún dado para la pelea.
+- **Battle narration** (Narración de batalla) y **Turn order** (Orden de turnos). Los dos ajustes se ocultan mientras Narrated está elegido.
+- **Recompensas.** Marinara no suelta botín ni da experiencia, así que los personajes con clases MRPG no suben de nivel con estas peleas. El GM sí puede dar objetos en la historia.
+- **Las peleas propias de un conjunto de reglas.** Un conjunto de reglas que resuelve sus propias peleas se las deja al GM. Sus fichas y sus pruebas funcionan como antes.
+
+Si la música de batalla sigue sonando después de una pelea, el GM todavía no la ha terminado. Escribe lo que la termina, por ejemplo: "El último bandido huye y recuperamos el aliento".
 
 <a id="battles-in-an-mrpg-game"></a>
 

@@ -93,7 +93,7 @@ Les mêmes caractéristiques servent aux jets de compétence hors combat. Voir [
 
 ## Niveaux et expérience
 
-**Expérience.** Un combat remporté rapporte de l'expérience pour chaque ennemi vaincu par l'équipe, y compris ceux qui se sont rendus ou ont fui. La moitié est répartie également entre tous les participants, et l'autre selon la contribution de chacun : dégâts, soins et soutien. Les ennemis sous le niveau d'un personnage rapportent moins, ceux au-dessus rapportent davantage, et un personnage sous le niveau moyen de l'équipe gagne 50 pour cent d'expérience en plus. Un combat perdu ou fui ne rapporte rien.
+**Expérience.** Un combat remporté rapporte de l'expérience pour chaque ennemi vaincu par l'équipe, y compris ceux qui se sont rendus ou ont fui. La moitié est répartie également entre tous les participants, et l'autre selon la contribution de chacun : dégâts, soins et soutien. Les ennemis sous le niveau d'un personnage rapportent moins, ceux au-dessus rapportent davantage, et un personnage sous le niveau moyen de l'équipe gagne 50 pour cent d'expérience en plus. Un combat perdu ou fui ne rapporte rien, et une [bataille Narrated](combat.md#narrated-battles) non plus.
 
 **Niveau du personnage.** Chaque tranche de 100 points d'expérience donne un niveau, jusqu'à 30. Le panneau de fin de l'écran de combat, **What the party gained** (ce que l'équipe a gagné), affiche l'expérience, chaque niveau gagné et les caractéristiques qui ont augmenté.
 

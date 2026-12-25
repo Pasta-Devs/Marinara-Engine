@@ -62,6 +62,8 @@ Ce que fait un ensemble de règles dans un combat dépend de la façon dont il a
 | Prête sa fiche aux combats | Combat propre à Marinara, avec la santé, les emplacements de sorts et les capacités de la fiche (voir ci-dessous). |
 | Ne dit rien des combats | Combat propre à Marinara, exactement comme sans ensemble de règles. Voir [Combat](combat.md). |
 
+Quand **Combat Preference** (préférence de combat) est sur **Narrated** (raconté), rien de tout cela ne s'applique : le GM raconte les combats dans l'histoire. Voir [Batailles Narrated](combat.md#narrated-battles).
+
 Quand un ensemble de règles prête sa fiche, le combat de Marinara utilise la fiche ainsi :
 
 - Chaque membre de l'équipe commence le combat avec la réserve de ressources et les emplacements de sorts que l'ensemble de règles a prévus pour les combats, tels que sa fiche les indique à ce moment-là.

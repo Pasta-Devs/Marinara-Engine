@@ -4,6 +4,8 @@ Certains ensembles de règles, comme 5e (SRD 5.1), mènent une bataille entière
 
 Tu ne déclenches pas ces combats. Le Game Master (GM, le maître du jeu) en déclenche un quand l'histoire le demande, comme dans toute partie. Marinara le construit à partir des fiches de l'équipe et des créatures de l'ensemble de règles, ou à partir d'adversaires que le GM décrit dans les termes de l'ensemble de règles.
 
+> **Remarque :** quand **Combat Preference** (préférence de combat) est sur **Narrated** (raconté), aucun combat de l'ensemble de règles ne démarre. Le GM raconte le combat dans l'histoire. Voir [Batailles Narrated](combat.md#narrated-battles).
+
 ## L'écran de combat
 
 L'écran est celui de l'ensemble de règles :

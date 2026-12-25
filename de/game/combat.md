@@ -1,10 +1,10 @@
 # Game Mode: Kampf
 
-Kämpfe gibt es im Game Mode in zwei Arten: **Turn-Based** (Menükämpfe) und **Tactical** (Rasterkämpfe). Du wählst zwischen ihnen mit **Combat Preference** (bevorzugte Kampfart) im Schritt **World** (Welt) des Einrichtungsassistenten. Um das später zu ändern, öffne **Chat Settings** (Chat-Einstellungen), klapp **Combat Style** (Kampfstil) auf und wähle ein **Battle system** (Kampfsystem). Ein Regelsatz, der seine eigenen Kämpfe führt, kann die Auswahl einschränken. Der Game Master (GM, die KI, die das Spiel leitet) legt die Begegnung fest und erzählt das Ergebnis. Marinara wertet die Kampfaktionen mit fester Würfelmathematik aus, die KI entscheidet also nie, wer trifft.
+Kämpfe gibt es im Game Mode in drei Arten: **Turn-Based** (Menükämpfe), **Tactical** (Rasterkämpfe) und **Narrated** (erzählte Kämpfe), die ohne Kampfbildschirm in der Geschichte erzählt werden. Du wählst zwischen ihnen mit **Combat Preference** (bevorzugte Kampfart) im Schritt **World** (Welt) des Einrichtungsassistenten. Um das später zu ändern, öffne **Chat Settings** (Chat-Einstellungen), klapp **Combat Style** (Kampfstil) auf und wähle ein **Battle system** (Kampfsystem). Ein Regelsatz, der seine eigenen Kämpfe führt, kann die Auswahl einschränken. In einem Turn-Based- oder Tactical-Kampf legt der Game Master (GM, die KI, die das Spiel leitet) die Begegnung fest und erzählt das Ergebnis. Marinara wertet die Kampfaktionen mit fester Würfelmathematik aus, die KI entscheidet also nie, wer trifft. In einem Narrated-Kampf entscheidet der GM alles. Siehe [Narrated-Kämpfe](#narrated-battles).
 
 ## Eine Kampfbegegnung beginnt
 
-Den Kampf startest du nicht selbst. Der GM eröffnet ihn, sobald die Geschichte es verlangt, etwa wenn du einen Gegner reizt oder in einen Hinterhalt läufst. Dann legt sich ein vollständiger Kampfbildschirm über die Erzählung, gebaut aus dem, was gerade in der Geschichte passiert: deine Party, die Gegner, deren Werte und etwaige Sonderregeln.
+Den Kampf startest du nicht selbst. Der GM eröffnet ihn, sobald die Geschichte es verlangt, etwa wenn du einen Gegner reizt oder in einen Hinterhalt läufst. In einem Turn-Based- oder Tactical-Spiel legt sich dann ein vollständiger Kampfbildschirm über die Erzählung, gebaut aus dem, was gerade in der Geschichte passiert: deine Party, die Gegner, deren Werte und etwaige Sonderregeln.
 
 Der Bildschirm zeigt deine Party auf der einen Seite und die Gegner auf der anderen. Jeder Kämpfer hat eine Lebensleiste (HP, Trefferpunkte) und, sofern er Fertigkeiten einsetzt, eine Magieleiste (MP, Magiepunkte). Oben stehen **Next:** und der Name dessen, der als Nächstes handelt, sowie **Round** mit der Rundennummer.
 
@@ -68,6 +68,24 @@ Im Tactical-Kampf stehen deine Party und die Gegner auf einem Schlachtfeld mit R
 Zeigt das Spielfeld **Resolving…**, warte einen Moment. **Restart** (Neustart) startet den Kampf nach einer Bestätigung von vorn, auf demselben Schlachtfeld.
 
 Wer wann handelt, hängt von **Turn order** (Zugreihenfolge) ab. Siehe [Zugreihenfolge](#turn-order). Handgemachte Spielfelder und Geländeregeln stehen unter [Taktische Kämpfe und Gelände](#tactical-battles-and-terrain).
+
+<a id="narrated-battles"></a>
+
+## Narrated-Kämpfe
+
+Wähle **Narrated** (erzählt), wenn du dich durch einen Kampf schreiben willst, statt ihn auf einem Kampfbildschirm auszutragen. Der GM beginnt und beendet den Kampf in der Geschichte. Du schreibst weiter im selben Eingabefeld: Sag, was dein Charakter tut, und der GM erzählt, was passiert, und entscheidet, wie es ausgeht. Hat dein Spiel Musik, läuft während des Kampfes Kampfmusik.
+
+- **In einem neuen Spiel** wählst du **Narrated** unter **Combat Preference** im Schritt **World** des Einrichtungsassistenten.
+- **In einem laufenden Spiel** öffnest du **Chat Settings**, klappst **Combat Style** auf und stellst **Battle system** auf **Narrated: no battle screen, told in the story** (kein Kampfbildschirm, in der Geschichte erzählt). Die Änderung gilt ab dem nächsten Kampf.
+
+Ein Narrated-Kampf lässt alles weg, was zum Kampfbildschirm gehört:
+
+- **Zahlen.** Es gibt keine Lebensleisten, kein Aktionsmenü, kein Spielfeld und kein Kampfprotokoll, und Marinara würfelt für den Kampf nicht.
+- **Battle narration** (Kampferzählung) und **Turn order** (Zugreihenfolge). Beide Einstellungen sind ausgeblendet, solange Narrated gewählt ist.
+- **Belohnungen.** Marinara lässt keine Beute fallen und vergibt keine Erfahrung. Charaktere mit MRPG-Klassen steigen durch diese Kämpfe also keine Stufen auf. Der GM kann in der Geschichte weiterhin Gegenstände geben.
+- **Eigene Kämpfe eines Regelsatzes.** Ein Regelsatz, der seine Kämpfe selbst auswertet, überlässt sie dem GM. Seine Bögen und Proben funktionieren wie zuvor.
+
+Läuft die Kampfmusik nach einem Kampf weiter, hat der GM ihn noch nicht beendet. Schreib, was ihn beendet, zum Beispiel „Der letzte Bandit flieht, und wir kommen wieder zu Atem.“
 
 <a id="battles-in-an-mrpg-game"></a>
 

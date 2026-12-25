@@ -4,6 +4,8 @@ Alguns conjuntos de regras, como 5e (SRD 5.1), travam uma batalha inteira segund
 
 Você não inicia essas lutas. O Game Master (GM) inicia uma quando a história pede, como em qualquer partida. Marinara a monta a partir das fichas da equipe e das criaturas do conjunto de regras, ou de oponentes que o GM descreve nos termos do conjunto.
 
+> **Observação:** Com **Combat Preference** (preferência de combate) em **Narrated** (narrado), nenhuma luta do conjunto de regras começa. O GM conta a luta na história. Veja [Batalhas Narrated](combat.md#narrated-battles).
+
 ## A tela de batalha
 
 A tela é a do próprio conjunto de regras:

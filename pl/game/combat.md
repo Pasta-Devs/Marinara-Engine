@@ -1,10 +1,10 @@
 # Game Mode: walka
 
-Walka w trybie Game Mode występuje w dwóch odmianach: **Turn-Based** (walka z menu) i **Tactical** (walka na siatce). Wybierasz między nimi w polu **Combat Preference** (preferowany rodzaj walki) w kroku **World** (świat) kreatora konfiguracji. Aby zmienić wybór później, otwórz **Chat Settings** (ustawienia czatu), rozwiń sekcję **Combat Style** (styl walki) i wybierz **Battle system** (system walki). Zestaw zasad, który prowadzi własne walki, może ograniczyć dostępne opcje. Game Master (GM, czyli AI prowadzące grę) przygotowuje starcie i opisuje wynik. Marinara rozstrzyga akcje bojowe stałą matematyką rzutów kośćmi, więc AI nigdy nie decyduje, kto trafia.
+Walka w trybie Game Mode występuje w trzech odmianach: **Turn-Based** (walka z menu), **Tactical** (walka na siatce) i **Narrated** (walka opowiadana), która toczy się w fabule, bez ekranu bitwy. Wybierasz między nimi w polu **Combat Preference** (preferowany rodzaj walki) w kroku **World** (świat) kreatora konfiguracji. Aby zmienić wybór później, otwórz **Chat Settings** (ustawienia czatu), rozwiń sekcję **Combat Style** (styl walki) i wybierz **Battle system** (system walki). Zestaw zasad, który prowadzi własne walki, może ograniczyć dostępne opcje. W walce Turn-Based lub Tactical Game Master (GM, czyli AI prowadzące grę) przygotowuje starcie i opisuje wynik. Marinara rozstrzyga akcje bojowe stałą matematyką rzutów kośćmi, więc AI nigdy nie decyduje, kto trafia. W walce Narrated o wszystkim decyduje GM. Zobacz [Walki Narrated](#narrated-battles).
 
 ## Początek starcia
 
-Walki nie zaczynasz samodzielnie. Robi to GM, kiedy wymaga tego fabuła – na przykład po sprowokowaniu wroga albo po wejściu w zasadzkę. Wtedy nad narracją otwiera się pełny ekran bitwy, zbudowany na podstawie tego, co dzieje się w fabule: twojej drużyny, przeciwników, ich statystyk i ewentualnych zasad specjalnych.
+Walki nie zaczynasz samodzielnie. Robi to GM, kiedy wymaga tego fabuła – na przykład po sprowokowaniu wroga albo po wejściu w zasadzkę. W grze Turn-Based lub Tactical nad narracją otwiera się wtedy pełny ekran bitwy, zbudowany na podstawie tego, co dzieje się w fabule: twojej drużyny, przeciwników, ich statystyk i ewentualnych zasad specjalnych.
 
 Ekran pokazuje drużynę po jednej stronie, a przeciwników po drugiej. Każdy walczący ma pasek zdrowia (HP, punkty życia), a jeśli korzysta z umiejętności – także pasek many (MP, punkty magii). Na górze widać **Next:** (następny) i imię tego, kto działa jako następny, oraz **Round** (runda) z numerem rundy.
 
@@ -68,6 +68,24 @@ Walka Tactical umieszcza drużynę i wrogów na polu bitwy podzielonym na siatk�
 Jeśli plansza pokazuje **Resolving…** (rozstrzyganie), poczekaj chwilę. **Restart** po potwierdzeniu zaczyna bitwę od początku na tym samym polu bitwy.
 
 To, kto i kiedy działa, zależy od ustawienia **Turn order** (kolejność tur). Zobacz [Kolejność tur](#turn-order). Ręcznie wykonane plansze i zasady terenu opisuje część [Walka taktyczna i teren](#tactical-battles-and-terrain).
+
+<a id="narrated-battles"></a>
+
+## Walki Narrated
+
+Wybierz **Narrated** (walka opowiadana), aby przejść przez walkę, pisząc, zamiast rozgrywać ją na ekranie bitwy. GM zaczyna i kończy walkę w fabule. Piszesz dalej w tym samym polu tekstowym: powiedz, co robi twoja postać, a GM opowie, co się dzieje, i zdecyduje o wyniku. Jeśli gra ma muzykę, podczas walki słychać muzykę bitewną.
+
+- **W nowej grze** wybierz **Narrated** w polu **Combat Preference** w kroku **World** kreatora.
+- **W grze, w którą już grasz**, otwórz **Chat Settings**, rozwiń sekcję **Combat Style** i ustaw **Battle system** na **Narrated: no battle screen, told in the story** (bez ekranu bitwy, opowiadana w fabule). Zmiana obowiązuje od następnej bitwy.
+
+Walka Narrated pomija wszystko, co należy do ekranu bitwy:
+
+- **Liczby.** Nie ma pasków zdrowia, menu akcji, planszy ani dziennika walki, a Marinara nie wykonuje dla tej walki żadnych rzutów.
+- **Battle narration** (narracja bitwy) i **Turn order** (kolejność tur). Oba ustawienia są ukryte, gdy wybrany jest styl Narrated.
+- **Nagrody.** Marinara nie daje łupów ani doświadczenia, więc postacie z klasami MRPG nie zdobywają w tych walkach poziomów. GM nadal może dawać przedmioty w fabule.
+- **Własne walki zestawu zasad.** Zestaw zasad, który rozstrzyga własne walki, zostawia je GM. Jego arkusze i testy działają jak wcześniej.
+
+Jeśli muzyka bitewna gra dalej po walce, GM jeszcze jej nie zakończył. Napisz, co ją kończy, na przykład: "Ostatni bandyta ucieka, a my łapiemy oddech".
 
 <a id="battles-in-an-mrpg-game"></a>
 

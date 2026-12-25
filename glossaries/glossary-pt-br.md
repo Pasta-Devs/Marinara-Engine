@@ -966,3 +966,10 @@ Terms in `connections/subscription-clis.md` and `CONFIGURATION.md`:
 - `CONFIGURATION.md` has `<a id="integrations-and-extras"></a>` above the translated heading, so the guide's link to `#integrations-and-extras` lands there.
 
 These are translation choices, not a new native-reader review.
+
+## Narrated battle system (2026-12-25, #11591)
+
+- The battle system name **Narrated** stays English beside **Turn-Based** and **Tactical**, glossed (narrado) at first use. The section in `game/combat.md` is **Batalhas Narrated**, under `<a id="narrated-battles"></a>`.
+- Gloss for the setting **Battle narration**: (narração da batalha).
+
+These are translation choices, not a new native-reader review.

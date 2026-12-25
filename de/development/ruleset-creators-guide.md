@@ -8,7 +8,7 @@ Eine Zahl in Klammern nach einem Schlüssel, etwa (1.135), gibt die Minorversion
 
 Zwei Begriffe lassen sich leicht verwechseln:
 
-- **Classic und Tactical** sind _Kampfstile_: ein menügesteuerter Kampf mit vorderer und hinterer Reihe oder ein Kampf auf einem Brett. Jedes Spiel nutzt einen davon, mit oder ohne Regelsatz.
+- **Classic und Tactical** sind _Kampfstile_: ein menügesteuerter Kampf mit vorderer und hinterer Reihe oder ein Kampf auf einem Brett. Jedes Spiel nutzt einen davon, mit oder ohne Regelsatz. Der dritte Stil, **Narrated**, hat keinen Kampfbildschirm: Der Game Master erzählt den Kampf, und keine Regeln werten ihn aus.
 - **Marinaras eigene Regeln** verwendet ein Spiel, wenn es keinen Regelsatz hat. Ein Regelsatz ersetzt sie.
 
 ## Aufbau eines Regelsatzes

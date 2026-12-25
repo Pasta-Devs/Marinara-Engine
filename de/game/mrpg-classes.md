@@ -93,7 +93,7 @@ Dieselben Werte werden für Fertigkeitsproben außerhalb eines Kampfes verwendet
 
 ## Stufen und Erfahrung
 
-**Erfahrung.** Ein gewonnener Kampf bringt Erfahrung für jeden besiegten Gegner, auch für Gegner, die sich ergeben haben oder geflohen sind. Die Hälfte wird gleichmäßig unter allen verteilt, die gekämpft haben, die andere Hälfte nach ihrem Beitrag: Schaden, Heilung und Unterstützung. Gegner unter der Stufe eines Charakters bringen weniger, Gegner darüber mehr. Ein Charakter unter der durchschnittlichen Stufe der Party erhält zusätzlich die Hälfte. Ein verlorener Kampf oder eine Flucht bringt nichts.
+**Erfahrung.** Ein gewonnener Kampf bringt Erfahrung für jeden besiegten Gegner, auch für Gegner, die sich ergeben haben oder geflohen sind. Die Hälfte wird gleichmäßig unter allen verteilt, die gekämpft haben, die andere Hälfte nach ihrem Beitrag: Schaden, Heilung und Unterstützung. Gegner unter der Stufe eines Charakters bringen weniger, Gegner darüber mehr. Ein Charakter unter der durchschnittlichen Stufe der Party erhält zusätzlich die Hälfte. Ein verlorener Kampf oder eine Flucht bringt nichts, ein [Narrated-Kampf](combat.md#narrated-battles) ebenso wenig.
 
 **Charakterstufe.** Je 100 Erfahrung ergeben eine Stufe, bis höchstens 30. Das Abschlusspanel des Kampfbildschirms, **What the party gained** (Was die Party erhalten hat), zeigt die Erfahrung, jede gewonnene Stufe und die gestiegenen Werte.
 

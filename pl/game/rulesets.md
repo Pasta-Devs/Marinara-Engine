@@ -62,6 +62,8 @@ To, co zestaw zasad robi w walce, zależy od tego, jak został napisany. Linia p
 | Udostępnia swój arkusz do walk | Własny system walki aplikacji Marinara Engine, korzystający ze zdrowia, komórek zaklęć i zdolności z arkusza (zobacz niżej). |
 | Nic nie mówi o walkach | Własny system walki aplikacji Marinara Engine, dokładnie jak w grze bez zestawu zasad. Zobacz [Game Mode: walka](combat.md). |
 
+Gdy **Combat Preference** (preferowany rodzaj walki) to **Narrated** (walka opowiadana), nic z tego nie ma zastosowania: GM opowiada walki w fabule. Zobacz [Walki Narrated](combat.md#narrated-battles).
+
 Gdy zestaw zasad udostępnia swój arkusz, system walki aplikacji Marinara Engine korzysta z arkusza tak:
 
 - Każdy członek drużyny zaczyna walkę z tą pulą zasobu i tymi komórkami zaklęć, które zestaw przygotował na bitwy, w takim stanie, w jakim ma je teraz w arkuszu.

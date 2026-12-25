@@ -93,7 +93,7 @@ Las mismas estadísticas se usan para las pruebas de habilidad fuera de las bata
 
 ## Niveles y experiencia
 
-**Experiencia.** Una pelea ganada da experiencia por cada enemigo que derrota el grupo, incluidos los que se rindieron o huyeron. La mitad se reparte por igual entre todos los que combatieron, y la otra mitad según lo que hizo cada uno: daño, sanación y apoyo. Los enemigos por debajo del nivel de un personaje dan menos y los que están por encima dan más, y un personaje por debajo del nivel medio del grupo gana un 50% más. Una pelea perdida o de la que se huye no da nada.
+**Experiencia.** Una pelea ganada da experiencia por cada enemigo que derrota el grupo, incluidos los que se rindieron o huyeron. La mitad se reparte por igual entre todos los que combatieron, y la otra mitad según lo que hizo cada uno: daño, sanación y apoyo. Los enemigos por debajo del nivel de un personaje dan menos y los que están por encima dan más, y un personaje por debajo del nivel medio del grupo gana un 50% más. Una pelea perdida o de la que se huye no da nada, y una [batalla Narrated](combat.md#narrated-battles) tampoco.
 
 **Nivel de personaje.** Cada 100 puntos de experiencia se gana un nivel, hasta el 30. El panel final de la pantalla de batalla, **What the party gained** (Lo que ganó el grupo), muestra la experiencia, cada nivel ganado y las estadísticas que aumentaron.
 
