@@ -217,6 +217,7 @@ import { ImageStyleProfilesEditor } from "./settings/ImageStyleProfilesEditor";
 import { PromptOverridesEditor } from "./settings/PromptOverridesEditor";
 import { BackgroundPicker } from "./settings/BackgroundPicker";
 import { AccessStatusSettings, AdminAccessHeading, AdminSecretMaker } from "./settings/AccessStatusSettings";
+import { PhoneSwitchesSettings } from "./settings/PhoneSwitchesSettings";
 import { RequestTimeoutSettings } from "./settings/RequestTimeoutSettings";
 import { FEATURE_SWITCHES_CONTROL_ID, FeatureSwitchesSettings } from "./settings/FeatureSwitchesSettings";
 import { CustomGenerationParametersSettings } from "./settings/CustomGenerationParametersSettings";
@@ -7837,6 +7838,16 @@ function AdvancedSettings() {
           </div>
         </div>
       </SettingsSection>
+
+      {hasSetting("background-requests") && (
+        <SettingsSection
+          title={localizeUi("settings.backgroundRequests.title")}
+          icon={<Download size="0.875rem" />}
+          {...getSettingsSectionAnchorProps("background-requests")}
+        >
+          <PhoneSwitchesSettings />
+        </SettingsSection>
+      )}
 
       {hasSetting("request-timeouts") && (
         <SettingsSection
