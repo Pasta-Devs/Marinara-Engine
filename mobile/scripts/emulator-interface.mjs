@@ -16,7 +16,7 @@
 //   (the link that works once) and a profile, as a ZIP and as JSON, saved to Downloads, the system bars' colours, the
 //   microphone, a link to another site, Back;
 // - a profile that a computer's Engine wrote (this repository's build, run here on a folder of its own), picked from
-//   Downloads: each row and file against the profile, and what an import leaves switched off;
+//   Downloads: each row and file against the profile, what an import leaves switched off, and one default preset;
 // - a reply's pieces as they reach the page; a reply with the app behind Home, and what the page's scripts hear of the
 //   leaving and the return; two replies at once with other requests between; 20 MiB up and down;
 // - the guards: no secret, a wrong Host and their like get an empty 403; the server listens on 127.0.0.1 alone; a
@@ -400,6 +400,10 @@ function fail() {
 // The run
 
 const provider = await startProvider();
+// Before the app's first start: the Engine that a person moves from is the older one, and an import goes by that where
+// both have a Default settings profile.
+say("a computer's Engine writes a profile");
+const written = await profileOfComputer();
 say(`installing ${apk}`);
 await installApp(apk);
 // Asked for by the app's own dialog on a phone; the smoke check goes through that dialog.
@@ -815,6 +819,10 @@ async function profileOfComputer() {
     await post(`/gallery/${chat.id}/upload`, picture);
     const book = await post("/lorebooks", { name: "The pier", characterIds: [character.id] });
     await post(`/lorebooks/${book.id}/entries`, { name: "Lamp", content: "It turns.", keys: ["lamp"] });
+    const preset = await post("/prompts", { name: "QC preset" });
+    await post(`/prompts/${preset.id}/set-default`, {});
+    const settings = await post("/chat-presets", { name: "QC settings", mode: "roleplay" });
+    await post(`/chat-presets/${settings.id}/set-active`, {});
     const theme = await post("/themes", { name: "QC theme", css: ":root { --primary: #336699; }" });
     await post("/themes/active", { id: theme.id }, "PUT");
     await post("/custom-tools", {
@@ -851,9 +859,8 @@ const LEFT_OFF = {
 };
 
 await part("move", "in the client: a profile that a computer's Engine wrote, from Downloads into the app", async () => {
-  const bytes = await profileOfComputer();
   const name = "profile-of-a-computer.zip";
-  writeFileSync(join(out, name), bytes);
+  writeFileSync(join(out, name), written);
   adb("push", join(out, name), `/sdcard/Download/${name}`);
   rmBackup(join(out, name));
   // As for a file that a browser saved, so that the picker lists it.
@@ -880,7 +887,7 @@ await part("move", "in the client: a profile that a computer's Engine wrote, fro
   const tookMs = Date.now() - asked;
   adb("shell", `rm -f '/sdcard/Download/${name}'`);
 
-  const held = profileIn(bytes);
+  const held = profileIn(written);
   const folder = join(out, "phone");
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder, { recursive: true });
@@ -889,16 +896,16 @@ await part("move", "in the client: a profile that a computer's Engine wrote, fro
     input: execFileSync(ADB, ["exec-out", data], { maxBuffer: 256e6, stdio: ["ignore", "pipe", "ignore"] }),
   });
   try {
+    /** @param {string} table @returns {any[]} */
+    const rowsOf = (table) =>
+      globSync(join(folder, "storage/tables", table, "**/*.json")).flatMap((file) =>
+        JSON.parse(readFileSync(file, "utf8")),
+      );
     /** @type {string[]} */
     const wrong = [];
     let rows = 0;
     for (const [table, from] of Object.entries(held.tables)) {
-      /** @type {Map<unknown, any>} */
-      const here = new Map();
-      for (const file of globSync(join(folder, "storage/tables", table, "**/*.json"))) {
-        const content = JSON.parse(readFileSync(file, "utf8"));
-        for (const row of [content].flat()) here.set(row.id ?? row.key, row);
-      }
+      const here = new Map(rowsOf(table).map((row) => [row.id ?? row.key, row]));
       for (const row of from) {
         rows += 1;
         const id = row.id ?? row.key;
@@ -915,7 +922,21 @@ await part("move", "in the client: a profile that a computer's Engine wrote, fro
       if (!existsSync(file) || readFileSync(file).toString("base64") !== data) wrong.push(path);
     }
     assert.deepEqual(wrong, [], "what differs between the computer's profile and the app's folder");
-    report.move = { bytes: bytes.length, rows, files: Object.keys(held.files).length, tookMs };
+    // Those rows kept their marks, so a mark on nothing else means that the app's own preset and settings profiles gave
+    // theirs up (#11559).
+    const starred = rowsOf("prompt_presets").filter((row) => row.isDefault === "true");
+    assert.deepEqual(
+      starred.map((row) => row.name),
+      ["QC preset"],
+      "the default preset is the computer's",
+    );
+    for (const mark of ["isDefault", "isActive"]) {
+      const marked = (/** @type {any[]} */ all) => all.flatMap((row) => (row[mark] === "true" ? [row.id] : [])).sort();
+      const theirs = marked(held.tables.chat_presets);
+      assert.ok(theirs.length > 0, `the computer's settings profiles: ${mark}`);
+      assert.deepEqual(marked(rowsOf("chat_presets")), theirs, `the settings profiles are the computer's: ${mark}`);
+    }
+    report.move = { bytes: written.length, rows, files: Object.keys(held.files).length, tookMs };
     note(JSON.stringify(report.move));
   } finally {
     rmSync(folder, { recursive: true, force: true });
