@@ -218,6 +218,8 @@ The install and the build run on the app's own Node, like the server. They get a
 
 The app sends its two requests (steps 2 and 3) through a session of its own that refuses every other address. It gives up when nothing arrives for a minute, and after an hour in all. **Cancel** ends the running program with everything it started. It removes a copy that this run downloaded, and keeps one that was there before, with the changes in it. When a step fails, the copy stays, and turning source mode on again goes on from there without another download of the source.
 
+An install or a build does not outlive the app on macOS and Linux, also when the app is killed: a small shell process beside pnpm holds a pipe from the app and ends pnpm and all it started when the pipe closes. On Windows pnpm ends with a killed app, and the script it was running goes on to its end.
+
 ### Where the copy is
 
 The copy is in `source/<version>-<first 8 characters of the commit>` in Electron's user-data folder (for example `~/Library/Application Support/Marinara Engine/source/3.0.0-0123abcd` on macOS). An update replaces the app's own folder, and a signed app must not change, so it cannot be there. It is not in the data folder either: backups, profile exports and **Move data folder** leave it alone, and it stays where it is when the data moves. A second copy of the app with another user-data folder has its own. The names are short because Windows loads no library from a path of more than 260 characters.

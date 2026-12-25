@@ -164,6 +164,8 @@ const {
   HOST: _host,
   DATA_DIR: _dataDir,
   MARINARA_ENV_FILE: _envFile,
+  FILE_STORAGE_DIR: _storageDir,
+  MARINARA_FILE_STORAGE_DIR: _storageDirAlias,
   ELECTRON_RUN_AS_NODE: _asNode,
   MARINARA_DESKTOP_SOURCE_FEED: _feed,
   ...inherited
@@ -389,7 +391,13 @@ try {
 
   // ── What the install and the build got ──
   /** @type {{ file: string, args: string[], env: Record<string, string> }[]} */
-  const children = JSON.parse(await act("JSON.stringify(smoke.started)"));
+  const started = JSON.parse(await act("JSON.stringify(smoke.started)"));
+  // On macOS and Linux a shell starts pnpm: its arguments are -c, its few lines, pnpm and pnpm's own arguments.
+  const children = started.map(({ file, args, env }) =>
+    process.platform !== "win32" && file === "/bin/sh"
+      ? { file: args[2], args: args.slice(3), env }
+      : { file, args, env },
+  );
   assert.deepEqual(
     children.map(({ args }) => args.filter((arg) => !arg.startsWith("--reporter")).join(" ")),
     [

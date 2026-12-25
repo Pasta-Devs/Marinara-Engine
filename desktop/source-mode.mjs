@@ -400,6 +400,8 @@ export function createSourceMode(shell) {
         if (!list || !places) throw new SourceError("no-list");
         if (startedAt > 0) {
           const cancelled = new Promise((_done, fail) => signal.addEventListener("abort", () => fail(signal.reason)));
+          // A server that is still starting is waited for first, so that a cancel meanwhile leaves no restart behind.
+          await Promise.race([new Promise((ready) => shell.whenServerReady(() => ready(null))), cancelled]);
           await Promise.race([shell.restartServer(), cancelled]);
         }
         // Only now, so that the built-in Engine runs when the copy is not there any more.

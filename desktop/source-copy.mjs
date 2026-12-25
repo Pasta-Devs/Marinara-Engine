@@ -428,7 +428,17 @@ async function leaveOutNativeSharp(folder) {
 }
 
 /**
- * Runs a program to its end. A cancel or the time limit ends it with everything it started.
+ * Starts a program with a guard beside it in its process group. The guard reads from a pipe that the app holds and ends
+ * the group when that closes, which it also does when the app is killed: what went on would write in a copy that the next
+ * start builds again. The program itself takes the shell's place, and has no input.
+ */
+const GUARDED = `exec 3<&0
+{ read -r _ <&3; kill -KILL 0; } >/dev/null 2>&1 &
+exec "$0" "$@" </dev/null 3<&-`;
+
+/**
+ * Runs a program to its end. A cancel or the time limit ends it with everything it started, and so does the end of the
+ * app on macOS and Linux.
  * @param {string} file @param {string[]} args
  * @param {{ cwd: string, env: Record<string, string>, reason: "install" | "build", limit: number, signal: AbortSignal,
  *   onLine: (line: string) => void }} options
@@ -437,17 +447,19 @@ async function run(file, args, { cwd, env, reason, limit, signal, onLine }) {
   signal.throwIfAborted();
   const windows = process.platform === "win32";
   // A process group of its own on macOS and Linux, which one signal ends.
-  const child = spawn(file, args, {
+  // ponytail: when the app is killed on Windows, Node's job object ends pnpm, but the one script that pnpm is running
+  // goes on to its end. A job object of the app's own would end that too, and Node has none to offer.
+  const child = spawn(windows ? file : "/bin/sh", windows ? args : ["-c", GUARDED, file, ...args], {
     cwd,
     env,
-    stdio: ["ignore", "pipe", "pipe"],
+    stdio: [windows ? "ignore" : "pipe", "pipe", "pipe"],
     detached: !windows,
     windowsHide: true,
   });
   /** @type {string[]} */
   const last = [];
   for (const stream of [child.stdout, child.stderr]) {
-    createInterface({ input: stream }).on("line", (line) => {
+    createInterface({ input: /** @type {Readable} */ (stream) }).on("line", (line) => {
       const plain = stripVTControlCharacters(line).trimEnd().slice(0, 1000);
       if (!plain) return;
       last.push(plain);

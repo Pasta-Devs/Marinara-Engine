@@ -3,7 +3,9 @@
 // hash that the lockfile names, the build gets nothing of the person's, and a copy of another version is not started.
 // A cancel counts until the build's last step, and what source mode tells the person of the running Engine is so.
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
+import { once } from "node:events";
 import {
   copyFileSync,
   existsSync,
@@ -12,12 +14,13 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Readable } from "node:stream";
-import { setImmediate as nextTurn } from "node:timers/promises";
+import { setImmediate as nextTurn, setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import {
@@ -178,8 +181,11 @@ export const session = { fromPartition: () => requests };
     logLocation: () => "",
     busyWithUpdate: false,
     updating: () => shell.busyWithUpdate,
-    whenServerReady: (action: () => void) => action(),
-    restartServer: () => new Promise<void>((ready) => restarts.push({ stopped: () => start(), ready })),
+    /** What waits for a server that is still starting, or null when the server is ready. */
+    waiting: null as (() => void)[] | null,
+    whenServerReady: (action: () => void) => void (shell.waiting ? shell.waiting.push(action) : action()),
+    restartServer: () =>
+      new Promise<void>((ready) => shell.whenServerReady(() => restarts.push({ stopped: () => start(), ready }))),
   };
   const mode = createSourceMode(shell);
   const start = () => void starts.push(mode.toStart() ? "copy" : "built-in");
@@ -189,7 +195,7 @@ export const session = { fromPartition: () => requests };
     await until(() => restarts.length > 0, "source mode asks for a restart of the server");
     return restarts.shift()!;
   };
-  return { mode, shell, places, starts, told, restart };
+  return { mode, shell, places, starts, told, restart, asked: () => restarts.length };
 }
 const BUILT_IN = "Marinara Engine runs its built-in version";
 
@@ -384,13 +390,85 @@ try {
       },
     },
     {
+      name: "a cancel and the end of the app end the install with everything it started",
+      run: async () => {
+        if (process.platform === "win32") {
+          console.log("skipped on Windows: it cannot run a shell script in pnpm's place");
+          return;
+        }
+        for (const end of ["cancel", "killed app"]) {
+          const at = join(scratch, end);
+          const places = { ...copyPlaces(at, list), pnpm: join(at, "pnpm") };
+          mkdirSync(places.folder, { recursive: true });
+          const [written, group] = [join(at, "written"), join(at, "group")];
+          // A program that says nothing, and starts another one that goes on writing.
+          writeFileSync(
+            places.pnpm,
+            `#!/bin/sh\necho $$ > '${group}'\nwhile :; do echo x >> '${written}'; sleep 0.02; done &\nwait\n`,
+            { mode: 0o755 },
+          );
+          const size = () => (existsSync(written) ? statSync(written).size : 0);
+          /** Waits up to ten seconds. */
+          const soon = async (check: () => boolean | Promise<boolean>, what: string) => {
+            for (const last = Date.now() + 10_000; !(await check()); await sleep(20))
+              assert.ok(Date.now() < last, `${end}: ${what}`);
+          };
+          try {
+            if (end === "cancel") {
+              const cancel = new AbortController();
+              const install = installAndBuild(places, {
+                ...{ program: process.execPath, commit, signal: cancel.signal },
+                ...{ onStep: () => {}, onLine: () => {} },
+              });
+              const rejected = assert.rejects(install, { name: "AbortError" });
+              await soon(() => size() > 0, "the install runs");
+              cancel.abort();
+              await rejected;
+            } else {
+              const app = spawn(process.execPath, ["--input-type=module"], { stdio: ["pipe", "ignore", "inherit"] });
+              app.stdin.end(
+                `import { installAndBuild } from ${JSON.stringify(pathToFileURL(join(repositoryRoot, "desktop/source-copy.mjs")).href)};
+await installAndBuild(${JSON.stringify(places)}, { program: process.execPath, commit: "", signal: new AbortController().signal, onStep() {}, onLine() {} });`,
+              );
+              await soon(() => size() > 0, "the install runs");
+              app.kill("SIGKILL");
+              await once(app, "exit");
+            }
+            await soon(async () => {
+              const before = size();
+              await sleep(500);
+              return size() === before;
+            }, "nothing writes any more");
+          } finally {
+            try {
+              process.kill(-Number(readFileSync(group, "utf8")), "SIGKILL");
+            } catch {
+              // It has ended, as it should.
+            }
+          }
+        }
+      },
+    },
+    {
       name: "a rebuild that is cancelled before the build began goes back to the copy, and one during it does not",
       run: async () => {
-        const { mode, shell, places, starts, told, restart } = await builtCopy("rebuild");
+        const { mode, shell, places, starts, told, restart, asked } = await builtCopy("rebuild");
         const state = () => readRecord(places)?.state;
 
-        // While the copy's server is on its way out.
+        // While the copy's server is still starting: it stays once it is ready.
+        shell.waiting = [];
         let result = mode.rebuild();
+        const waits = shell.waiting;
+        await until(() => waits.length > 0, "the rebuild waits for the server");
+        shell.cancel();
+        assert.deepEqual(await waitFor(result, "the rebuild ends"), { outcome: "cancelled" });
+        shell.waiting = null;
+        for (const action of waits) action();
+        await nextTurn();
+        assert.deepEqual([asked(), starts, told, state()], [0, ["copy"], [], "ready"]);
+
+        // While the copy's server is on its way out.
+        result = mode.rebuild();
         let next = await restart();
         shell.cancel();
         assert.deepEqual(await waitFor(result, "the rebuild ends"), { outcome: "cancelled" });
