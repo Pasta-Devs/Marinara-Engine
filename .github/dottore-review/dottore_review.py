@@ -514,7 +514,9 @@ def redact_for_model(text):
     for line, redacted in zip(plain.split("\n"), redact_secret_values(text).split("\n")):
         checked = line
         if line.startswith(("diff --git ", "+++ ", "--- ", "rename from ", "rename to ")):
-            checked = SECRET_FILE_PART_RE.sub(r"\1[REDACTED-SENSITIVE-PATH]\3", line)
+            # A changed line that starts with `++ ` or `-- ` passes for a heading here, and may be long.
+            if SECRET_LINE_RE.search(line):
+                checked = SECRET_FILE_PART_RE.sub(r"\1[REDACTED-SENSITIVE-PATH]\3", line)
         elif line.startswith(("+", "-")) and SECRET_LINE_RE.search(line):
             checked = line[:1] + "[REDACTED-SENSITIVE-LINE]"
         redacted_lines.append(redacted if checked == line else redact_secret_values(checked))

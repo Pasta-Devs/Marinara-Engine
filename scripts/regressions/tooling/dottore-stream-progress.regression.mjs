@@ -1282,6 +1282,10 @@ index 5105b2f..e090817 100644
         self.assertEqual(reviewer.redact_for_model(slashes + ' token: "a"'), slashes + ' token: "[REDACTED]"')
         self.assertEqual(reviewer.redact_for_model(paths), paths)
         self.assertEqual(reviewer.redact_for_model(paths + "id_rsa"), "+[REDACTED-SENSITIVE-LINE]")
+        # An added line whose text starts with two plus signs and a space reads as a file heading, and goes through the
+        # pattern for paths.
+        self.assertEqual(reviewer.redact_for_model("+++ " + paths), "+++ " + paths)
+        self.assertEqual(reviewer.redact_for_model("+++ b/app/.env"), "+++ b/app/[REDACTED-SENSITIVE-PATH]")
         self.assertLess(time.monotonic() - started, 5)
 
     def test_a_changed_line_with_a_sensitive_file_name_is_hidden_as_before(self):
