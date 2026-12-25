@@ -411,7 +411,7 @@ The data of an Engine in Termux comes into the app as a file: the old Engine's b
 4. Enter the API keys again, switch on what you want from the list below, and install your packages.
 5. Look at your chats and pictures before you remove Termux. Its data goes with it.
 
-The numbers below are from the Android 15 emulator with 4 GB of memory, with a debug build of 25 December 2026. Two Engines wrote the files, 2.5.4 and `staging` at 1a520e88ed, both on a Mac and both with the same made-up data: something in every table and every folder of files that a profile holds. A script then compared the app's data folder with theirs. Both came out the same, as a backup, a profile ZIP and a profile JSON. Termux itself was not run, and no phone was tried.
+The numbers below are from the Android 15 emulator with 4 GB of memory, with a debug build of 25 December 2026. Two Engines wrote the files, 2.5.4 and `staging` at 1a520e88ed, both on a Mac and both with the same made-up data: something in every table and every folder of files that a profile holds. A script then compared the app's data folder with theirs. Both came out the same, as a backup, a profile ZIP and a profile JSON of 39 MiB, which the app still took then. Termux itself was not run, and no phone was tried.
 
 - **What comes over.** 268 of 296 rows, unchanged, and all 138 files with their bytes, but for two small notes that the Engine keeps about packages' folders. That is characters with their versions, personas, groups, every chat with its messages, swipes, branches and deleted messages, summaries and memories, lorebooks, presets, settings profiles, regex scripts, agents, games, folders, galleries, backgrounds, sprites, avatars, fonts, emojis, stickers, sounds, knowledge sources and the settings of the interface. Of the other 28 rows, ten came over switched off or without a key, four are in tables of Slurp's own and one is a branch that lost its link, which the items below explain. Six are cards in which the Engine filled in empty fields, one is the old Engine's copy of the preset that comes with it, and six are notes that the Engine or a package writes for itself.
 - **What comes over switched off**, as in every import on a computer, because a file may come from somebody else: connections, which wait until you open, check and save them, with none the default; custom tools that run a script or call a webhook; Professor Mari's instructions; extensions; and the theme that was active.
@@ -419,18 +419,20 @@ The numbers below are from the Android 15 emulator with 4 GB of memory, with a d
 - **Presets and settings profiles.** If you have not chosen a default preset in the app yet, the one of your own that was the default in the old Engine becomes it. The settings profile that was active there is active. The old Engine's copy of Marinara's Universal Preset stays in the list beside the app's own. This item is from a build with #11568, which came after the numbers here.
 - **Sizes.** The time is from picking the file to the end, with one or two seconds for the question between. The memory is the most that the app and its web views' process took together, from 393 to 436 MiB before the import.
 
-  | File              | Time       | Memory         | How it ended                                                    |
-  | ----------------- | ---------- | -------------- | --------------------------------------------------------------- |
-  | ZIP, 29 to 30 MiB | 14 to 20 s | 444 to 481 MiB | Imported (profile ZIPs and backups of both Engines)             |
-  | ZIP, 50 MiB       | 19 s       | 448 MiB        | Imported                                                        |
-  | ZIP, 170 MiB      | 30 s       | 476 MiB        | Imported                                                        |
-  | ZIP, 301 MiB      | 44 s       | 471 MiB        | Imported                                                        |
-  | ZIP, 1,026 MiB    | 2 min 1 s  | 466 MiB        | Imported                                                        |
-  | JSON, 39 MiB      | 16 to 17 s | 788 to 795 MiB | Imported                                                        |
-  | JSON, 67 MiB      | 18 s       | 918 MiB        | Imported                                                        |
-  | JSON, 226 MiB     | 10 s       | Not known      | Android ended the page. It came back without a message (#11560) |
+  | File              | Time       | Memory         | How it ended                                           |
+  | ----------------- | ---------- | -------------- | ------------------------------------------------------ |
+  | ZIP, 29 to 30 MiB | 14 to 20 s | 444 to 481 MiB | Imported (profile ZIPs and backups of both Engines)    |
+  | ZIP, 50 MiB       | 19 s       | 448 MiB        | Imported                                               |
+  | ZIP, 170 MiB      | 30 s       | 476 MiB        | Imported                                               |
+  | ZIP, 301 MiB      | 44 s       | 471 MiB        | Imported                                               |
+  | ZIP, 1,026 MiB    | 2 min 1 s  | 466 MiB        | Imported                                               |
+  | JSON, 39 MiB      | 16 to 17 s | 788 to 795 MiB | Imported                                               |
+  | JSON, 67 MiB      | 18 s       | 918 MiB        | Imported                                               |
+  | JSON, 226 MiB     | 10 s       | Not known      | Android ended the page. It came back without a message |
 
-- **Why the backup.** It is always a ZIP, which the core reads a piece at a time. **Export Profile** gives a JSON up to 256 MiB in 2.5.4, and offers a ZIP only above that. The app's Engine takes at most 256 MiB in one request, except for the ZIP of **Import Profile**, which it writes to the phone's storage as it arrives.
+  The app now refuses a JSON above 32 MiB before it reads it, because of the last row (#11560). A JSON of 39 MiB, the size that an Engine gives before anything is added to it, got the message that names **Download Backup**.
+
+- **Why the backup.** It is always a ZIP, which the core reads a piece at a time. **Export Profile** gives a JSON up to 256 MiB in 2.5.4, and offers a ZIP only above that, so most people would get a JSON that the app refuses. The app's Engine takes at most 256 MiB in one request, except for the ZIP of **Import Profile**, which it writes to the phone's storage as it arrives.
 - **Free space.** The import needs about twice the file's size on the phone, besides the file itself: 2.1 GiB for the largest above. With 1.6 GiB free it failed after two minutes with `Import failed: ENOSPC: no space left on device` and the path it could not write. The app's data was as before, and its copies were gone.
 - **Why not the Termux app's own window.** It has nothing that saves a download from a link. **Download Backup** asked the Engine for the file there, and none appeared in Downloads. **Export Profile** does save there, in `Download/Marinara`: a JSON of 39 MiB arrived, and one of about 80 MiB ended the Termux app with an out-of-memory error.
 
