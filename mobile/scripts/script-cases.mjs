@@ -9,6 +9,8 @@ import assert from "node:assert/strict";
 export const SCRIPT_ARGS = { x: 2, y: 3 };
 /** CUSTOM_TOOL_TIMEOUT_MS's default, which a phone has no way to change. */
 const PHONE_DEADLINE_MS = 60_000;
+/** Far more than a health check takes, on a slow emulator too, and far less than the script that never ends. */
+const HEALTH_DEADLINE_MS = 10_000;
 
 /** What a script may not find: the network, files, the page and the host's timers. */
 const OUTSIDE = [
@@ -171,8 +173,10 @@ export async function runScriptCases({ api, generate, connectionId, characterId,
     while (running) {
       const asked = Date.now();
       assert.equal((await api("GET", "/api/health")).status, 200);
+      const tookMs = Date.now() - asked;
+      assert.ok(tookMs < HEALTH_DEADLINE_MS, `${name}: the core answered a health check only after ${tookMs} ms`);
       healthChecks += 1;
-      healthWorstMs = Math.max(healthWorstMs, Date.now() - asked);
+      healthWorstMs = Math.max(healthWorstMs, tookMs);
       await Promise.race([reply, new Promise((resolve) => setTimeout(resolve, 500))]);
     }
     const events = (await reply)

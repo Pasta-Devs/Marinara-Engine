@@ -602,7 +602,14 @@ export function ToolEditor() {
               })}
             </div>
             {!scriptToolsEnabled && (
-              <div className="mt-3 flex gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-amber-200">
+              <div
+                className={cn(
+                  "mt-3 flex gap-2 rounded-xl border p-3 text-xs",
+                  RUNS_ON_PHONE
+                    ? "border-[var(--marinara-app-accent-static)]/25 bg-[var(--marinara-app-accent-static)]/10 text-[var(--foreground)]"
+                    : "border-amber-500/25 bg-amber-500/10 text-amber-200",
+                )}
+              >
                 <AlertCircle size="0.875rem" className="mt-0.5 shrink-0" />
                 <div>
                   <div className="font-medium">
@@ -613,7 +620,7 @@ export function ToolEditor() {
                     )}
                   </div>
                   {RUNS_ON_PHONE ? (
-                    <div className="mt-1 text-amber-100/80">
+                    <div className="mt-1 text-[var(--muted-foreground)]">
                       {localizeUi("ui.agents.tooleditor.turnOnScriptToolsOnPhone")}
                     </div>
                   ) : (

@@ -139,6 +139,8 @@ try {
   // Filled with small pieces, there is no memory left for the error, which then has the same text.
   const pieces = "const all = []; while (true) all.push({ i: all.length });";
   await assert.rejects(runOnPhone(pieces, 60_000), /^Error: \[object Object\]$/u);
+  // A script that throws null itself keeps that, however much it holds.
+  await assert.rejects(runOnPhone("const held = new Uint8Array(27 * 2 ** 20); throw null;", 60_000), /^Error: null$/u);
 
   // WebKit's terminate() does not stop a worker inside one long step of the interpreter, which calls nothing outside:
   // without it, the worker still ends by itself.

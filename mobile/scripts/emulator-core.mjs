@@ -552,6 +552,7 @@ report.scripts = await runScriptCases({
       body: Buffer.from(JSON.stringify(body)),
     });
     assert.equal(answer.head.status, 200, JSON.stringify(answer.head));
+    assert.equal(answer.broke, null, "the chat's answer broke off");
     return answer.body.toString("utf8");
   },
   connectionId,

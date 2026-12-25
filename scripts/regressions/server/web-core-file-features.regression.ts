@@ -480,7 +480,16 @@ try {
 
           await restart();
           assert.equal(await scripts(), true);
-          assert.deepEqual((await turn(false)).json, NEW_PHONE);
+          // Another switch, saved while storage still writes this one, does not turn them on again.
+          const write = other.write.bind(other);
+          other.write = async (...file) => {
+            await new Promise((done) => setTimeout(done, 100));
+            return write(...file);
+          };
+          await Promise.all([turn(false), ask(phone.core, "PUT", SWITCHES_ROUTE, { modelListRefresh: false })]);
+          other.write = write;
+          assert.deepEqual(await switchesOf(phone.core), { ...NEW_PHONE, modelListRefresh: false });
+          await ask(phone.core, "PUT", SWITCHES_ROUTE, { modelListRefresh: true });
           assert.equal(await scripts(), false);
           await restart();
           assert.equal(await scripts(), false);

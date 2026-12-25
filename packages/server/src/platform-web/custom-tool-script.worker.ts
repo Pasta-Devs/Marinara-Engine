@@ -10,7 +10,7 @@ import {
 
 /** The web's own, which the server's types leave out. */
 declare const WebAssembly: {
-  Memory: new (pages: { initial: number; maximum: number }) => { readonly buffer: ArrayBuffer };
+  Memory: new (pages: { initial: number; maximum: number }) => { grow(pages: number): number };
 };
 
 const PAGE_BYTES = 64 * 1024;
@@ -26,9 +26,17 @@ async function run(input: ScriptInput) {
     initial: INITIAL_BYTES / PAGE_BYTES,
     maximum: (MEMORY_LIMIT_BYTES + INTERPRETER_BYTES) / PAGE_BYTES,
   });
+  /** Whether the last time the interpreter asked for more memory, there was none. */
+  let full = false;
+  const grow = wasmMemory.grow.bind(wasmMemory);
+  wasmMemory.grow = (pages) => {
+    full = true;
+    const before = grow(pages);
+    full = false;
+    return before;
+  };
   const answer = await runScriptInSandbox(input, () => newQuickJSWASMModule(newVariant(RELEASE_SYNC, { wasmMemory })));
   // With no memory left for the error, QuickJS throws null in its place. A computer has the error, whose text this is.
-  const full = wasmMemory.buffer.byteLength > MEMORY_LIMIT_BYTES;
   return full && !answer.ok && answer.error === "null" ? { ok: false, error: "[object Object]" } : answer;
 }
 
