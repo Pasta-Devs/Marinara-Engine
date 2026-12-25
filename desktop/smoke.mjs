@@ -1005,6 +1005,8 @@ async function firstStartIn(language, words, { useMenu = false } = {}) {
     const languages = await run.evaluate("require('electron').session.defaultSession.getSpellCheckerLanguages()");
     if (process.platform !== "darwin")
       assert.equal(languages[0]?.split("-")[0], language.split("-")[0], `the spell-checker checks ${languages}`);
+    // A run that was cut short can have left it there.
+    if (useMenu) await forgetWord(run, words.at(-1) ?? "");
     const misspelled = await misspelledOf(words);
     // When it reports nothing, the same field is tried in English: a test that sees nothing there either proves nothing.
     /** @type {string[] | null} */
@@ -1086,6 +1088,17 @@ async function rightClickAgain() {
   );
   return { word, items };
 }
+
+/**
+ * Takes a word out of the app's dictionary. On Windows and macOS Electron takes it out of the dictionary of the account
+ * that runs the test too, where it also adds one.
+ * @param {Awaited<ReturnType<typeof launchApp>>} run
+ * @param {string} word
+ */
+const forgetWord = (run, word) =>
+  run.evaluate(
+    `require('electron').session.defaultSession.removeWordFromSpellCheckerDictionary(${JSON.stringify(word)})`,
+  );
 
 /**
  * Uses the right-click menu on a misspelled word in the field that reportedMisspelling made: the first suggestion takes
@@ -1174,9 +1187,7 @@ async function useRightClickMenu(run, word, typeAgain) {
           .join("; ")}.`,
     );
   } finally {
-    // Windows and macOS keep it in the dictionary of the account that runs the test.
-    const remove = `session.defaultSession.removeWordFromSpellCheckerDictionary(${JSON.stringify(word)})`;
-    await run.evaluate(`require('electron').${remove}`).catch(() => undefined);
+    await forgetWord(run, word).catch(() => undefined);
   }
 }
 
