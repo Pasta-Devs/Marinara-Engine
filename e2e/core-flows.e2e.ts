@@ -79,6 +79,16 @@ function collectUnexpectedErrors(page: Page) {
   return errors;
 }
 
+/**
+ * Home reads the package catalog, which the server fetches from GitHub. When GitHub does not answer, the server answers
+ * 503 and the browser logs that as a console error. A test that is not about the catalog serves it empty.
+ */
+async function serveEmptyPackageCatalog(page: Page) {
+  await page.route("**/api/capability-packages/catalog", (route) =>
+    route.fulfill({ json: { schemaVersion: 1, generatedAt: "2026-09-17T00:00:00.000Z", packages: [] } }),
+  );
+}
+
 /** Check a sidebar's header help: named after the sidebar, right after its title, its own text on screen, closable. */
 /**
  * The dice in the Chat Settings title bar turns the Tracker Panel on and shows it (#7034); on a phone it
@@ -3300,6 +3310,7 @@ test("NovelAI style plate upload keeps the connection editor mounted", async ({ 
   let testFailure: unknown;
   let cleanupFailure: unknown;
   const errors = collectUnexpectedErrors(page);
+  await serveEmptyPackageCatalog(page);
 
   try {
     const connectionResponse = await page.request.post("/api/connections", {
@@ -10865,6 +10876,7 @@ test("preset token counters stay localized and editable with malformed marker se
   request,
 }, testInfo) => {
   const errors = collectUnexpectedErrors(page);
+  await serveEmptyPackageCatalog(page);
   const suffix = `${testInfo.project.name}-${Date.now().toString(36)}`;
   const presetName = `Token Preset ${suffix}`;
   const presetResponse = await request.post("/api/prompts", { data: { name: presetName } });
@@ -12677,6 +12689,7 @@ test(
   { tag: "@smoke" },
   async ({ page }, testInfo) => {
     const errors = collectUnexpectedErrors(page);
+    await serveEmptyPackageCatalog(page);
     await serveEmptyModelLists(page);
     await page.goto("/");
 
@@ -12857,6 +12870,7 @@ test(
 
 test("every sidebar explains itself with a help tip next to its title", async ({ page }, testInfo) => {
   const errors = collectUnexpectedErrors(page);
+  await serveEmptyPackageCatalog(page);
   await serveEmptyModelLists(page);
   await page.goto("/");
   await expect(page.locator('[data-component="TopBar"]')).toBeVisible();
@@ -12934,6 +12948,7 @@ test("installed Home destinations appear as browser tabs without returning to th
   page,
 }, testInfo) => {
   const errors = collectUnexpectedErrors(page);
+  await serveEmptyPackageCatalog(page);
   const mobile = testInfo.project.name.includes("mobile");
   const refreshMarker = "refresh-fixture:2026-08-09T16:00:00.000Z";
   await page.addInitScript((storageKey) => localStorage.removeItem(storageKey), "marinara:home:noodle-refresh-seen:v1");
@@ -14871,6 +14886,7 @@ test("incomplete synced settings preserve disabled Game text effects and repair 
 
 test("Character and Persona panels launch card downloads and their local libraries", async ({ page }, testInfo) => {
   const errors = collectUnexpectedErrors(page);
+  await serveEmptyPackageCatalog(page);
   await page.route("**/api/bot-browser/chub/search?*", async (route) => {
     await route.fulfill({
       status: 503,
@@ -16044,6 +16060,7 @@ test("Music Player stays unavailable until Music DJ is installed", async ({ page
 
 test("Connections exposes Local Whisper only while Conversation Calls is installed", async ({ page }, testInfo) => {
   const errors = collectUnexpectedErrors(page);
+  await serveEmptyPackageCatalog(page);
   // The Defaults box shows once there is a model, so the test brings its own instead of relying on other tests.
   const modelResponse = await page.request.post("/api/connections", {
     data: { name: `Whisper defaults ${testInfo.project.name}`, provider: "custom", baseUrl: "http://127.0.0.1:1/v1" },
@@ -17986,6 +18003,7 @@ test("Illustrator and Storyboard keep separate visual settings cards while agent
   test.setTimeout(90_000);
 
   const errors = collectUnexpectedErrors(page);
+  await serveEmptyPackageCatalog(page);
   const chatResponse = await request.post("/api/chats", {
     data: { name: "Roleplay Illustrator Agent Card Smoke", mode: "roleplay", characterIds: [] },
   });
@@ -18439,6 +18457,7 @@ test("Roleplay setup points empty agent libraries to the Agents tab", async ({ p
   test.skip(!testInfo.project.name.includes("desktop"), "Roleplay setup empty-state regression is covered on desktop.");
 
   const errors = collectUnexpectedErrors(page);
+  await serveEmptyPackageCatalog(page);
   const beforeResponse = await request.get("/api/chats");
   const beforeChats = (await beforeResponse.json()) as Array<{ id: string }>;
   const existingChatIds = new Set(beforeChats.map((chat) => chat.id));
@@ -18764,6 +18783,7 @@ test("desktop Lorebooks folders expand without a React hook error", async ({ pag
   );
 
   const errors = collectUnexpectedErrors(page);
+  await serveEmptyPackageCatalog(page);
   try {
     await page.goto("/");
 
@@ -21505,6 +21525,7 @@ test("Character of the Day stays vertically centered inside its mobile widget", 
 
 test("home browser hub scales cleanly and opens FAQ as a bookmark window", async ({ page }, testInfo) => {
   const errors = collectUnexpectedErrors(page);
+  await serveEmptyPackageCatalog(page);
   const mobile = testInfo.project.name.includes("mobile");
   // It checks the default Home copy, which a dated Mari pack replaces inside its window; the fixture turns those off.
   await seedUIState(page, {}, "merge");
@@ -22169,6 +22190,7 @@ test("Home lifecycle stays bounded across repeated tab and chat navigation", asy
 test("Home widget order can be dragged and persists across reloads", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "Desktop native dragging complements the touch-pointer path.");
   const errors = collectUnexpectedErrors(page);
+  await serveEmptyPackageCatalog(page);
   await page.setViewportSize({ width: 2560, height: 1440 });
   await page.addInitScript(() => {
     if (localStorage.getItem("marinara:home:widget-visibility:v2") !== null) return;
@@ -22274,6 +22296,7 @@ test("Home widget order can be dragged and persists across reloads", async ({ pa
 
 test("chat mode tabs and new-chat actions stay reachable", { tag: "@smoke" }, async ({ page }) => {
   const errors = collectUnexpectedErrors(page);
+  await serveEmptyPackageCatalog(page);
   await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
   await seedUIState(page, { appAccentColor: "#3b82f6", appAccentRgbMode: true }, "merge");
   const modes = [
@@ -22334,6 +22357,7 @@ test("chat mode tabs and new-chat actions stay reachable", { tag: "@smoke" }, as
 
 test("with no connection, new-chat opens Add connection directly for every mode", async ({ page }) => {
   const errors = collectUnexpectedErrors(page);
+  await serveEmptyPackageCatalog(page);
   await page.route("**/api/connections", async (route) => {
     const request = route.request();
     if (request.method() === "GET" && new URL(request.url()).pathname === "/api/connections") {
@@ -24713,6 +24737,7 @@ test("mobile topbar remains reachable while sidebars switch", async ({ page }, t
   test.skip(!testInfo.project.name.includes("mobile"), "Mobile shell smoke only runs in the mobile project.");
 
   const errors = collectUnexpectedErrors(page);
+  await serveEmptyPackageCatalog(page);
   const musicDjManifest = {
     schemaVersion: 1,
     id: "spotify",
@@ -25104,6 +25129,7 @@ test("mobile Game keeps CYOA usable above four HUD widgets", async ({ page, requ
   test.skip(!testInfo.project.name.includes("mobile"), "The Game viewport-pressure regression is mobile-only.");
 
   const errors = collectUnexpectedErrors(page);
+  await serveEmptyPackageCatalog(page);
   await expect.poll(async () => (await request.get("/api/health")).ok()).toBe(true);
   const chatResponse = await request.post("/api/chats", {
     data: { name: "Mobile Game CYOA Viewport Smoke", mode: "game", characterIds: [] },
