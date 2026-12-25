@@ -14,13 +14,17 @@
 // The installed app looks for a new version when it starts, unless that is turned off in the tray menu, and downloads
 // and installs one only when the person says so (updates.mjs).
 //
+// The installed app can also run the Engine from a copy of its own source (source-mode.mjs, README "Source mode"). While
+// that is off, the app loads and reads nothing for it.
+//
 // The app's own text is in the language of its window's page, which is the one chosen in Settings (language.mjs and
 // "The language of the app's own text" below).
 //
 // Flags: --devtools opens the DevTools; --hidden never shows the window or a dialog (the smoke test);
 // --take-over-from=<folder> copies an old install's data on the first start without a dialog;
 // --move-data-to=<folder> moves the data folder before the server starts without a dialog, and
-// --remove-old-data=<yes or no> answers the question about the old folder.
+// --remove-old-data=<yes or no> answers the question about the old folder;
+// --source-mode=<on or off> turns source mode on or off.
 import {
   app,
   BaseWindow,
@@ -130,6 +134,8 @@ const takeOverFrom = flagValue("--take-over-from");
 const moveDataTo = flagValue("--move-data-to");
 /** --remove-old-data=<yes or no>: the answer to the question after --move-data-to, or null, which leaves it open. */
 const removeOldData = flagValue("--remove-old-data");
+/** --source-mode=<on or off>: turns source mode on or off at this start, or null. */
+const sourceModeTo = flagValue("--source-mode");
 /** A start that shows no message: what it would say goes to stdout and the log only. */
 const quiet = hidden || moveDataTo !== null;
 // The app remembers where its data folder is unless the environment names one, and a checkout uses the checkout's own.
@@ -150,6 +156,7 @@ const defaultSettings = {
   checkForUpdates: true,
   noticeShown: false,
   sandboxNoticeShown: false,
+  sourceMode: false,
 };
 /**
  * @typedef {object} RememberedSettings
@@ -160,6 +167,7 @@ const defaultSettings = {
  *   whether to remove it, with when a file in it was last written to before its copy.
  * @property {string} [updateAskedFor] The new version the app has asked about, which it does once for each.
  * @property {string} [language] The language of the window's page when it is not English (followPageLanguage).
+ * @property {string} [sourceTold] Why there is no copy to run although source mode is on, which the app says once.
  */
 
 /** A language other than English by its code, which is a file's name too. @param {unknown} code @returns {code is string} */
@@ -188,6 +196,7 @@ function readSettings() {
   if (isFolder(saved?.move?.to) && isFolder(saved.move.copy)) settings.move = saved.move;
   if (typeof saved?.updateAskedFor === "string") settings.updateAskedFor = saved.updateAskedFor;
   if (isLanguage(saved?.language)) settings.language = saved.language;
+  if (typeof saved?.sourceTold === "string") settings.sourceTold = saved.sourceTold;
   return settings;
 }
 const settings = readSettings();
@@ -475,6 +484,10 @@ let installing = null;
 let opened = null;
 /** @type {ReturnType<typeof lostInUpdate>} What the app's own reading of the .env said when the server started. */
 let lostAtStart = null;
+/** @type {import("./source-mode.mjs").SourceMode | null} Null until source mode is used (sourceMode). */
+let source = null;
+/** The server is being stopped to start it again on the other Engine: the copy of the source, or the built-in one. */
+let changingEngine = false;
 
 /**
  * Copies everything this process writes to stdout and stderr, its server's output included, into the log file. Once
@@ -896,6 +909,7 @@ async function superviseServer() {
   let lastCode = 0;
   while (true) {
     const startedAt = Date.now();
+    changingEngine = false;
     if (!loadConnection()) return;
     // A link that could not be read then is looked at again before an update.
     const lost = lostInUpdate(readFolders());
@@ -909,15 +923,19 @@ async function superviseServer() {
     // server stops the way the stop message stops it (packages/server/src/platform/shutdown-signals.ts). On Windows
     // the server is detached: Node puts any other child in a job object that ends it at once when this process ends,
     // which drops its pending saves. Its process.ppid still names this process, which in-app restarts need.
-    const child = fork(serverEntry, [], {
+    // Null for the built-in Engine.
+    const copy = source?.toStart() ?? null;
+    const child = fork(copy?.entry ?? serverEntry, [], {
       cwd: dataDir ?? root,
-      execPath: process.execPath,
+      execPath: copy?.program ?? process.execPath,
       execArgv: heapMb ? [`--max-old-space-size=${heapMb}`] : [],
       env: {
         ...supervisedServerEnv(),
         ...packagedServerEnv(),
         ELECTRON_RUN_AS_NODE: "1",
         MARINARA_STOP_WITH_PARENT: "true",
+        // Where the copy of the source is that this server runs from. Undefined, the server does not get it.
+        MARINARA_SOURCE_COPY: copy?.folder,
       },
       stdio: dataDir ? ["ignore", "pipe", "pipe", "ipc"] : ["ignore", "inherit", "inherit", "ipc"],
       detached: process.platform === "win32",
@@ -927,6 +945,7 @@ async function superviseServer() {
     server = child;
     serverReady = false;
     opened = null;
+    if (copy) source?.watch(() => serverReady || server !== child, askServerToStop);
     // It cannot open the data and only says why: it has nothing to save, and an update may be what it needs.
     let blocked = false;
     child.on("message", (/** @type {{ type?: unknown, blocked?: unknown, folders?: any } | null} */ message) => {
@@ -961,9 +980,13 @@ async function superviseServer() {
       for (const action of waiting) action();
     });
     lastCode = await exitCode(child);
+    const wasReady = serverReady;
     server = null;
     serverReady = false;
-    if (quitting) return app.exit(lastCode);
+    if (quitting) {
+      await source?.stop(STOP_TIMEOUT_MS);
+      return app.exit(lastCode);
+    }
     if (move) {
       if (move.placed) goBack(move);
       else await moveDataFolder(move);
@@ -975,6 +998,7 @@ async function superviseServer() {
       if (await installNow(installing, saved)) return;
       continue;
     }
+    if (changingEngine || (copy && source?.stoppedEarly(wasReady, lastCode))) continue;
     if (lastCode === RESTART_EXIT_CODE || restartAfterOutOfMemory(lastCode, startedAt)) continue;
     return fail(
       t(ready ? "desktop.start.serverStopped" : "desktop.start.serverStoppedEarly", {
@@ -993,6 +1017,41 @@ function askServerToStop() {
   // This server only: after a move another one runs by then.
   setTimeout(() => child?.kill("SIGKILL"), STOP_TIMEOUT_MS).unref();
 }
+
+// ── Source mode (README, "Source mode") ──
+// The Engine's page and its server have no way to these functions yet: only --source-mode uses them.
+
+/** Source mode's own code, loaded at the first use. */
+async function sourceMode() {
+  const { createSourceMode } = await import("./source-mode.mjs");
+  return (source ??= createSourceMode({
+    ...{ settings, saveSettings, progressWindow, size, count, logLocation, whenServerReady, restartServer },
+    updating: () => updating !== null,
+    tell(message, detail) {
+      process.stdout.write(`  [source mode] ${message}. ${detail}\n`);
+      if (!quiet) showOnceReady("warning", message, detail);
+    },
+  }));
+}
+
+/** Stops the server once it is ready, and starts it again. Resolves once the new one is ready. @returns {Promise<void>} */
+const restartServer = () =>
+  new Promise((done) =>
+    whenServerReady(() => {
+      changingEngine = true;
+      waitingForServer.add(done);
+      askServerToStop();
+    }),
+  );
+
+/** Downloads, checks and builds the copy of the source, then runs the Engine from it. */
+export const turnOnSourceMode = async () => (await sourceMode()).turnOn();
+/** The next start of the server is the built-in Engine again. The copy stays. Returns the error when that was not saved. */
+export const turnOffSourceMode = async () => (await sourceMode()).turnOff();
+/** Builds the copy again after a change in it, then runs the Engine from it. */
+export const rebuildSourceCopy = async () => (await sourceMode()).rebuild();
+/** Whether source mode is there, on and running, and how its copy is. */
+export const sourceModeState = async () => (await sourceMode()).state();
 
 /** Quit: closes the window and stops the server. The app exits once the server has (superviseServer). */
 function stopServer() {
@@ -2227,6 +2286,8 @@ function lostText(lost) {
 /** Why no update may start or be installed now, or null. */
 function updateRefusal() {
   if (moving()) return t("desktop.update.duringMove");
+  // It runs the program that the update replaces.
+  if (source?.working()) return t("desktop.source.working");
   // Only the server knows what it opened: the .env can have changed between the app's reading of it and the server's.
   if (!opened) return t("desktop.update.dataNotNamed");
   // The app's own readings only add reasons: now, for what the next server would open, and when this one started.
@@ -2366,6 +2427,7 @@ function addWindowSecret() {
 }
 
 async function start() {
+  if (sourceModeTo !== null && !["on", "off"].includes(sourceModeTo)) return refuse(t("desktop.source.flagOnOrOff"));
   if (!existsSync(serverEntry) || !existsSync(clientEntry)) {
     return fail(t(app.isPackaged ? "desktop.start.filesMissing" : "desktop.start.notBuilt", { folder: root }));
   }
@@ -2394,6 +2456,9 @@ async function start() {
   }
   await removeServiceWorker();
   if (dataDir) addWindowSecret();
+  if (sourceModeTo === "off") await turnOffSourceMode();
+  if (settings.sourceMode) await sourceMode();
+  if (sourceModeTo === "on") whenServerReady(() => void turnOnSourceMode());
   void superviseServer();
 }
 
@@ -2426,7 +2491,10 @@ if (!app.requestSingleInstanceLock()) {
   });
   // A server still running when the app exits without its quit gets SIGTERM, which it handles like the stop message.
   // That is a Linux session ending: Electron exits when the display or the session bus goes away.
-  app.on("quit", () => server?.kill("SIGTERM"));
+  app.on("quit", () => {
+    server?.kill("SIGTERM");
+    void source?.stop();
+  });
   // The checkout's own certificate (often self-signed) is trusted for the server's address only.
   app.on("certificate-error", (event, _contents, url, _error, certificate, callback) => {
     const trusted =
