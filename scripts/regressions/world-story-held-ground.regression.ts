@@ -84,7 +84,7 @@ assert.ok(
 );
 assert.ok(checkStoryScript(game, { ...input, heldGround: [{ id: "world" }] }).ok, "the whole world");
 
-const turnOf = (replies: string[]) =>
+const turnOf = (replies: string[], narratedFights?: boolean) =>
   storyTurn(story, {
     game,
     replies,
@@ -93,6 +93,7 @@ const turnOf = (replies: string[]) =>
     told: [],
     day: 0,
     fight: null,
+    narratedFights,
   });
 
 // The first turn there: recorded and told.
@@ -110,6 +111,12 @@ const later = turnOf(replies);
 assert.doesNotMatch(later.prepend, /held=/);
 assert.equal(later.tells.length, 0);
 assert.match(storyTurnPromptText(story, later), /each felled character takes 1 owing/);
+// Fights told in the story (#11583) are not the Engine's to keep it in.
+assert.match(storyTurnPromptText(story, later), /The Engine keeps this in fights\./);
+for (const told of [turnOf([], true), turnOf(replies, true)]) {
+  assert.match(storyTurnPromptText(story, told), /each felled character takes 1 owing\./);
+  assert.doesNotMatch(storyTurnPromptText(story, told), /The Engine keeps this/);
+}
 // What a fight started now is fought on.
 assert.deepEqual(storyHeldGroundNow(story, storyState(story, readStoryLedger(replies))), {
   label: "The Held Autumn",

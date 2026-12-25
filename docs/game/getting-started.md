@@ -37,7 +37,7 @@ If it did not work, see [World generation fails with a JSON or 422 error](#world
 | Step | What you set |
 | --- | --- |
 | **Connection** | **Game Name**, the **Model** that runs the GM, and an optional **Scene effects model**. The **Game Mode** card shows **VN** only for now. |
-| **World** | Genre, setting, tone, difficulty, content rating, story style, violence, content boundaries and language. **Combat Preference** is **Turn-Based** or **Tactical**. Every new game plays on **MRPG** (Marinara RPG) classes (see [MRPG classes](mrpg-classes.md)). When a ruleset is installed, a **Rules** choice appears (see [Choose rules](#choose-rules)). |
+| **World** | Genre, setting, tone, difficulty, content rating, story style, violence, content boundaries and language. **Combat Preference** is **Turn-Based**, **Tactical** or **Narrated** (see [Combat](combat.md)). Every new game plays on **MRPG** (Marinara RPG) classes (see [MRPG classes](mrpg-classes.md)). When a ruleset is installed, a **Rules** choice appears (see [Choose rules](#choose-rules)). |
 | **Party** | Your persona (the character you play), **Game Master Mode**, party members and **GM intro message** (see [The GM intro message](#the-gm-intro-message)). Each member's starting MRPG tree comes from the **Game Mode** section of their card (see [Choose a character's trees](mrpg-classes.md#choose-a-characters-trees)). |
 | **Goals** | What you want from the adventure. |
 | **Lorebooks** | Lorebooks the GM treats as canon. A lorebook is a set of background world facts. See [Lorebooks](../lorebooks/overview.md). |

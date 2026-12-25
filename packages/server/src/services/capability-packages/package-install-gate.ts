@@ -9109,6 +9109,17 @@ function capabilityPackageInstallIssueFor(
   if (!declaresApi(874) && inRulesetOrCatalogs(carriesTargetsStepsEvery874)) {
     return 'A ruleset whose entry spaces out its extra targets ("targetsPerCostStepsEvery") requires schemaVersion 2 and capabilityApi 1.874 or newer';
   }
+  // Narrated as the only built-in style a ruleset lists, 1.878: an older Engine knows only classic and tactical.
+  const styles878 = plainRecord(plainRecord(ruleset)?.combat)?.styles;
+  if (
+    !declaresApi(878) &&
+    Array.isArray(styles878) &&
+    styles878.includes("narrated") &&
+    !styles878.includes("classic") &&
+    !styles878.includes("tactical")
+  ) {
+    return "A ruleset whose only built-in combat style is narrated requires schemaVersion 2 and capabilityApi 1.878 or newer";
+  }
   // A recovery DC off the sheet, a rescue, first aid on the dying, spared wounds and up to 320 fields, 1.876.
   if (!declaresApi(876) && (carriesManyFields876(ruleset) || inRulesetOrCatalogs(carriesDyingDetails876))) {
     return 'A ruleset with a dying recovery DC read off the sheet or a rescue, a contest with "recoveryDc" or "raisesDying", a heal with "sparesWounded", or more than 240 fields requires schemaVersion 2 and capabilityApi 1.876 or newer';

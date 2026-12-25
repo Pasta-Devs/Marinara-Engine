@@ -1631,11 +1631,12 @@ has no such distance.
 **Whether a fight is on a board.** Two things have to agree: your block declares `distance`, and the
 player's game is set to the Tactical combat style. With the Turn-Based style, or on a ruleset without
 `distance`, the fight is theatre of the mind exactly as it was: anybody can be pointed at anybody,
-and nothing below is read at all.
+and nothing below is read at all. With the Narrated style no fight of yours starts: the Game Master
+tells it in the story, and your `combat` block resolves nothing.
 
 **Which styles a game may play.** `combat.styles` names the combat styles a game on your ruleset may
-play, by id: `classic`, `tactical`, or a style a client registered (up to 8, each once, and at least
-one of `classic` and `tactical`). Left out,
+play, by id: `classic`, `tactical`, `narrated`, or a style a client registered (up to 8, each once, and
+at least one of `classic`, `tactical` and `narrated`). Left out,
 every style is offered, as before. A ruleset whose rules need a board (areas, reach, cover, flanking)
 says `"styles": ["tactical"]`: the New Game wizard and the game's settings then offer only Tactical,
 and so its fights always have positions. A game already saved on a style you do not list plays the
@@ -1644,7 +1645,8 @@ registered style you list), and a game cannot be
 made, or switched in its settings, to a style you leave out. A fight already under way keeps the
 style it began on. The list holds whether or not the combat director is on, so it also narrows
 Marinara's own Turn-Based and Tactical battles on your ruleset. A ruleset using `styles` needs
-Capability API 1.379.
+Capability API 1.379, or 1.878 when `narrated` is the only one of the three it lists. List `narrated`
+when your ruleset should leave players that choice.
 
 ```json
 "combat": {

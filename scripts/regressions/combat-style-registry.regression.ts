@@ -1,7 +1,7 @@
 // The combat-style seam (issue #8109): the game surface asks the active style how to start, draw and
-// lay out a battle, and Classic and Tactical are registered through that same seam.
+// lay out a battle, and Classic, Tactical and Narrated are registered through that same seam.
 //
-// What it pins: both built-in styles are known and cannot be replaced; an id this client has not
+// What it pins: the built-in styles are known and cannot be replaced; an id this client has not
 // registered plays as classic; a registered style is listed, resolved and removed again by the
 // function its registration returned (and a later registration under the same id survives the
 // earlier one's removal); only Tactical takes the top chrome; a style that takes a fight's start is
@@ -29,7 +29,8 @@ const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..")
 const readSource = (path: string) => readFileSync(join(repositoryRoot, path), "utf8");
 
 // Built-ins.
-assert.deepEqual(listCombatStyles(), ["classic", "tactical"]);
+const builtIn = ["classic", "tactical", "narrated"];
+assert.deepEqual(listCombatStyles(), builtIn);
 assert.equal(isBuiltInCombatStyle("classic"), true);
 assert.equal(isBuiltInCombatStyle("tactical"), true);
 assert.equal(isBuiltInCombatStyle("duel"), false);
@@ -49,15 +50,32 @@ assert.equal(getCombatStyle("tactical").isActive, undefined);
 assert.throws(() => registerCombatStyle("classic", { render: () => null }), /cannot be replaced/);
 assert.throws(() => registerCombatStyle("tactical", { render: () => null }), /cannot be replaced/);
 
+// Narrated (#11583): the Game Master tells the fight, so the style takes the start and draws nothing.
+{
+  const narrated = getCombatStyle("narrated");
+  assert.equal(isBuiltInCombatStyle("narrated"), true);
+  assert.equal(resolveCombatStyle("narrated"), "narrated");
+  assert.throws(() => registerCombatStyle("narrated", { render: () => null }), /cannot be replaced/);
+  const refs = { inFlight: { current: false }, startedMessageId: { current: null as string | null } };
+  assert.equal(offerCombatStart(narrated, { chatId: "c", messageId: "m1" }, refs), "taken", "no generation pass runs");
+  assert.equal(narrated.render({} as Parameters<CombatStyleSurface["render"]>[0]), null);
+  assert.notEqual(narrated.ownsTopChrome, true);
+  assert.deepEqual(
+    styleOwnedFightFromSnapshot({ party: [], combatStyle: "narrated", startMessageId: "m1" }, "c"),
+    { style: "narrated", startMessageId: "m1" },
+    "a reload comes back to the fight from its saved pin alone",
+  );
+}
+
 // A registered style.
 const duel: CombatStyleSurface = { label: "Duel", ownsTopChrome: true, render: () => null };
 const unregister = registerCombatStyle("duel", duel);
-assert.deepEqual(listCombatStyles(), ["classic", "tactical", "duel"]);
+assert.deepEqual(listCombatStyles(), [...builtIn, "duel"]);
 assert.equal(resolveCombatStyle("duel"), "duel");
 assert.equal(getCombatStyle("duel"), duel);
 unregister();
 assert.equal(resolveCombatStyle("duel"), "classic");
-assert.deepEqual(listCombatStyles(), ["classic", "tactical"]);
+assert.deepEqual(listCombatStyles(), builtIn);
 
 // Re-registration: removing the first leaves the second.
 const first: CombatStyleSurface = { render: () => null };
@@ -171,8 +189,8 @@ assert.match(surface, /styleOwnedFightFromSnapshot\(snapshot, activeChatId\)/);
 // The once-per-message latch is released wherever a fight ends or a start is abandoned.
 assert.equal(
   surface.match(/combatStyleStartedMessageIdRef\.current = null;/g)?.length,
-  6,
-  "released by the five abandon paths and the end of a fight",
+  7,
+  "released by the five abandon paths, the end of a fight and the end of a narrated one",
 );
 // The server enters a style-owned fight only once its snapshot is saved.
 assert.match(surface, /gameCombatState: snapshot \}\)\s*\.then\(\(\) => transitionGameState\.mutate/);

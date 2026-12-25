@@ -81,7 +81,7 @@ The same stats are used for skill checks outside battle. See [Skill checks](#ski
 
 ## Levels and experience
 
-**Experience.** A won fight pays experience for every foe the party beat, including foes that surrendered or fled. Half of it is shared evenly by everyone who fought, and half by how much each did: damage, healing and support. Foes below a character's level pay less and foes above it pay more, and a character below the party's average level earns half as much again. A lost or fled fight pays nothing.
+**Experience.** A won fight pays experience for every foe the party beat, including foes that surrendered or fled. Half of it is shared evenly by everyone who fought, and half by how much each did: damage, healing and support. Foes below a character's level pay less and foes above it pay more, and a character below the party's average level earns half as much again. A lost or fled fight pays nothing, and neither does a [Narrated battle](combat.md#narrated-battles).
 
 **Character level.** Every 100 experience is a level, up to 30. The battle screen's end panel, **What the party gained**, shows the experience, each level gained and the stats that rose.
 

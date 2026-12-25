@@ -1,6 +1,7 @@
 import { isJsonRecord, partialInput } from "@marinara-engine/shared";
 import { filterAudioGenerationConnections, matchesAudioGenerationConnectionId } from "./connection-filters";
 import {
+  BUILT_IN_GAME_COMBAT_STYLES,
   worldGeneratorReads,
   gameWorldSchema,
   gameRouteSetupConfigSchema,
@@ -288,7 +289,10 @@ function parseShareConfig(value: unknown): GameSetupConfig {
     }
   }
 
-  if (value.combatStyle !== undefined && value.combatStyle !== "classic" && value.combatStyle !== "tactical") {
+  if (
+    value.combatStyle !== undefined &&
+    !(BUILT_IN_GAME_COMBAT_STYLES as readonly unknown[]).includes(value.combatStyle)
+  ) {
     throw new Error("This file has an invalid combat style.");
   }
   if (value.tacticalBattlefield !== undefined) {

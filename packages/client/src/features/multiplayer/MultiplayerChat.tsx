@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } 
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
+  gameCombatStyleInPlay,
   multiplayerErrorCodeSchema,
   multiplayerHostBodySchema,
   type Chat,
@@ -24,6 +25,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
 import { chatKeys, useUpdateChatMetadata } from "../../hooks/use-chats";
 import { useCharacters } from "../../hooks/use-characters";
+import { useGameRuleset } from "../../hooks/use-game-ruleset";
 import { parseCharacterDisplayData } from "../../lib/character-display";
 import { readChatMetadata } from "../../lib/chat-wizard-defaults";
 import { showAlertDialog, showConfirmDialog } from "../../lib/app-dialogs";
@@ -289,8 +291,14 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
     !!metadata.gameId &&
     (metadata.gameSessionStatus === "active" || metadata.gameSessionStatus === "concluded") &&
     !!renderGame;
+  // A narrated fight has no battle to play on the Game screen: the round goes on in the room as ever.
+  const gameRuleset = useGameRuleset(metadata);
+  const fightsNarrated =
+    gameCombatStyleInPlay(metadata, gameRuleset.status === "ok" ? gameRuleset.definition : null) === "narrated";
   const fighting =
-    gameOpenable && (host.snapshot.game?.state === "combat" || (!!host.snapshot.fight && !host.snapshot.fight.over));
+    gameOpenable &&
+    ((host.snapshot.game?.state === "combat" && !fightsNarrated) ||
+      (!!host.snapshot.fight && !host.snapshot.fight.over));
   // Outside a fight the host can open the Game screen too, for the party's sheets. A fight starting or ending goes back to the screen it belongs on.
   const [screen, setScreen] = useState<"auto" | "room" | "game">("auto");
   useEffect(() => {

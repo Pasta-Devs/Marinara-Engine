@@ -174,6 +174,14 @@ assert.match(
   five.tells.join("\n"),
   /The story starts the fight "The Granary" \(as set for a party of 5\) now \(The Owed wakes in the loft\.\)\. .*5 creatures\/scarecrow, 1 The Owed/,
 );
+// Told in the story (#11583), it is still set by it, but no Engine fight is promised.
+const told = turnOf([], { narratedFights: true });
+assert.equal(told.prepend, solo.prepend);
+assert.deepEqual(
+  told.tells,
+  solo.tells.map((tell) => tell.replace("the Engine starts it with its own opponents", "its opponents")),
+);
+assert.doesNotMatch(told.tells.join("\n"), /Engine/);
 const started = `${five.prepend}They come.`;
 assert.equal(storyFightIn(story, started)?.id, "granary");
 

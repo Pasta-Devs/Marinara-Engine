@@ -11,6 +11,7 @@ import {
   gameRouteEncounterRollBodySchema,
   normalizeGameDifficulty,
   gameRouteReputationUpdateBodySchema,
+  narratedFightOn,
   type GameNpc,
 } from "@marinara-engine/shared";
 import {
@@ -134,7 +135,11 @@ export function createGameStateActions(db: DB) {
 
     await chats.patchMetadata(chatId, (current) => {
       assertSoloGameSettled(current);
-      return { gameActiveState: validatedState };
+      return {
+        gameActiveState: validatedState,
+        // A narrated fight has no screen that ends it: leaving combat does, and its save goes with it.
+        ...(validatedState !== "combat" && narratedFightOn(current) ? { gameCombatState: null } : {}),
+      };
     });
 
     // Push OOC influence for combat transitions (exciting events)
