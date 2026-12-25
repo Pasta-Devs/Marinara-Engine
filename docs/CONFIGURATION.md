@@ -10,10 +10,12 @@ Marinara creates an empty `.env` the first time it starts. Each line is `KEY=val
 
 | Install | Where `.env` is |
 | --- | --- |
-| Normal install | The project root folder |
+| Desktop app | The app's [data folder](installation/desktop-app.md#find-your-data-and-settings) |
+| Installed from source, with the Windows installer or in Termux | The project root folder |
 | Official Docker or Podman image | `/app/data/.env`, in the same volume as your data |
+| Android app | None. A phone has no such file to edit. |
 
-1. Open `.env.example` in the same folder. It lists every setting with its default.
+1. Open `.env.example` in the project root folder. It lists every setting with its default. With the desktop app or a container, read [`.env.example` on GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
 2. Copy the line you want into `.env`.
 3. Change the value after `=` and save the file.
 
@@ -25,7 +27,9 @@ BASIC_AUTH_PASS=correct-horse-battery-staple
 
 `.env` is data, not a shell script. Marinara does not run `$`, `$(...)` or other shell syntax in a value. A value already set in the launcher's environment wins over the same `.env` entry.
 
-The server reads `.env` however you start it. The launchers (`start.bat`, `start.sh`, `start-termux.sh`) also set `HOST=0.0.0.0` so other devices can connect, and open your browser once the server is ready. `AUTO_OPEN_BROWSER=false` stops that. With bare `pnpm start`, the server listens only on this computer unless you set `HOST`.
+The server reads `.env` however you start it. The launchers (`start.bat`, `start.sh`, `start-termux.sh`) also set `HOST=0.0.0.0` so other devices can connect, and open your browser once the server is ready. `AUTO_OPEN_BROWSER=false` stops that. With bare `pnpm start` and in the desktop app, the server listens only on this computer unless you set `HOST`.
+
+The desktop app sets its data folder and its `.env` file itself. It ignores `DATA_DIR` and `MARINARA_ENV_FILE` in that `.env`. To move the data, see [Move the data folder](installation/desktop-app.md#move-the-data-folder). A relative path in the app's `.env` starts at the folder that holds the `.env`.
 
 ## Restart or hot reload
 
@@ -87,7 +91,7 @@ With no login set, the server accepts only trusted sources: loopback, addresses 
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `DATA_DIR` | `packages/server/data` | Root folder for all user data. Docker images set `/app/data`. |
+| `DATA_DIR` | `packages/server/data` | Root folder for all user data. Docker images set `/app/data`. The desktop app has [its own folder](data/where-data-is-stored.md#find-the-data-folder) and ignores this line in its `.env`. |
 | `FILE_STORAGE_DIR` | `storage` inside `DATA_DIR` | Overrides the file-storage folder. |
 | `ENCRYPTION_KEY` | empty | Key that encrypts saved API keys. |
 | `MARINARA_MAX_RESIDENT_CHATS` | `32`; `8` on SteamOS and Termux | Most chats kept in memory at once. Past the cap, the least recently used chat with no unsaved changes leaves memory (never disk) a moment later. A backup or a search across every chat gives the whole library back after five idle minutes. Invalid text falls back to the platform default. Positive values below `2` become `2`. `0` turns eviction off and keeps everything loaded until restart. |

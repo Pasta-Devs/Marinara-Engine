@@ -171,11 +171,12 @@ const ALL_FAQ_ITEMS: HomeFaqItem[] = [
     id: "android-apk-termux",
     category: "Setup",
     question: "Is the Android APK standalone?",
-    answer: "No. The APK is only a WebView shell for Marinara Engine running locally in Termux.",
+    answer: "Check the file name: the Android app is, the Termux APK is not.",
     bullets: [
-      "Use Install / Start Marinara in the APK, or follow the Android Termux guide so Termux creates the Marinara-Engine folder before running ./start-termux.sh.",
-      "The APK opens the same-device local server at 127.0.0.1, so it cannot work if Termux is closed.",
-      "If it stays on the connection screen, go back to Termux and start the server.",
+      "marinara-engine-android-app.apk is the Android app. It runs Marinara Engine on the phone by itself and needs no Termux.",
+      "marinara-engine-android.apk is the Termux APK. It opens the Marinara Engine that runs in Termux on the same phone, so it cannot work if Termux is closed.",
+      "With the Termux APK, tap Install / Start Marinara. If it stays on the connection screen, go back to Termux and start the server.",
+      "To move from Termux to the Android app, read the Android App Installation Guide in Documentation.",
     ],
   },
   {
