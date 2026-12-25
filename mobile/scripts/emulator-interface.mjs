@@ -44,6 +44,7 @@ import {
   frames,
   homeWatch,
   HOST,
+  installApp,
   INTERFACE,
   lightenDrawing,
   memory,
@@ -55,6 +56,7 @@ import {
   round,
   ROAD,
   SECRET,
+  sendAddress,
   sleep,
   SOCKETS,
   spread,
@@ -396,8 +398,7 @@ function fail() {
 
 const provider = await startProvider();
 say(`installing ${apk}`);
-adb("install", "-r", apk);
-adb("shell", "pm", "clear", PACKAGE);
+await installApp(apk);
 // Asked for by the app's own dialog on a phone; the smoke check goes through that dialog.
 adb("shell", "pm", "grant", PACKAGE, "android.permission.RECORD_AUDIO");
 adb("logcat", "-c");
@@ -911,6 +912,8 @@ await part(
 
     // Again without the page's content security policy: the app's own refusals alone, then what only the policy stops.
     await page.send("Page.setBypassCSP", { enabled: true });
+    // The old page still answers for a moment, and its Home must not count: it has the policy.
+    await page.run("window.qcHome = null");
     await page.send("Page.reload");
     await homeDrawn(page);
     await page.run(tryAll);
@@ -1018,17 +1021,7 @@ await part(
     page = await openPage(`${APP_ORIGIN}/`, DEVTOOLS_PORT);
     assert.equal(pidOf(), app, "the process stayed");
     otherPort.seen.splice(0);
-    // The app can open the other Engine before DevTools has this answer. The question then goes to the new page.
-    await waitFor("the connect screen", () =>
-      page.run(`(() => {
-      if (location.port === "${OTHER_PORT}") return true;
-      const field = document.getElementById("address");
-      if (!field || document.readyState !== "complete") return false;
-      field.value = "127.0.0.1:${OTHER_PORT}";
-      field.form.requestSubmit();
-      return true;
-    })()`),
-    );
+    await sendAddress(page, `127.0.0.1:${OTHER_PORT}`);
     await waitFor("the other Engine's page", () => page.run(`location.port === "${OTHER_PORT}"`), 30_000);
     await sleep(1_000);
     report.guards = { ...report.guards, anotherEngineSaw: otherPort.seen.splice(0) };

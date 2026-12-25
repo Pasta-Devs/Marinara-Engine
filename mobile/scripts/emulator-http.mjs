@@ -20,7 +20,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { driver, forwardDriver, ROAD, SOCKETS } from "./emulator-kit.mjs";
+import { driver, forwardDriver, installApp, ROAD, SOCKETS } from "./emulator-kit.mjs";
 import { GZIP_TEXT, TLS_NAME, pattern, sha256, startCheckServer } from "./http-check-server.mjs";
 
 const PACKAGE = "net.marinaraengine.app";
@@ -403,8 +403,7 @@ step(
 );
 
 step(`installing ${apk}`);
-adb("install", "-r", apk);
-adb("shell", "pm", "clear", PACKAGE);
+await installApp(apk);
 adb("shell", "am", "start", "-W", "-n", ACTIVITY, "--es", "core", "check");
 const page = await openWebView(CORE_ORIGIN, 9334);
 await waitFor("the core's check page", () =>

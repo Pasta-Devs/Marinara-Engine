@@ -56,12 +56,14 @@ import {
   forwardDriver,
   hasPage,
   HOST,
+  installApp,
   isAt,
   memory,
   openPage as openAppPage,
   PACKAGE,
   pidOf,
   ready,
+  readyAgain,
   request,
   ROAD,
   round,
@@ -257,8 +259,7 @@ function pieceArrivals(body, reads) {
 const provider = await startProvider();
 say(`stand-in provider on this machine at port ${provider.port}; the emulator reaches it at ${HOST}`);
 say(`installing ${apk}`);
-adb("install", "-r", apk);
-adb("shell", "pm", "clear", PACKAGE);
+await installApp(apk);
 report.android = adb("shell", "getprop", "ro.build.version.release");
 
 say("the app with the connect screen alone");
@@ -572,11 +573,12 @@ say("a reload of the core's page fails what was in flight, and the page and its 
     provider.calls.slice(calls).find((entry) => entry.prompt.includes("[endless] reload")),
   );
   await waitFor("pieces", () => call.sent.length >= 3);
+  const reloadedAt = await deviceNow();
   await core.send("Page.reload", { ignoreCache: true });
   const ended = await inFlight;
   note(`the exchange in flight: ${ended.trailer?.error ?? ended.head.error}`);
   assert.match(String(ended.trailer?.error ?? ended.head.error), /loaded again/);
-  await ready();
+  await readyAgain(reloadedAt);
   await waitFor("the provider to see its request end", () => call.closedAt !== null, 15_000);
   await sleep(500);
   const others = [...loaded, ...workerLoaded].filter((url) => !url.startsWith(`${CORE_ORIGIN}/`));

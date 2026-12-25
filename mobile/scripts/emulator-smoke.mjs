@@ -26,6 +26,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { installApp, sendAddress } from "./emulator-kit.mjs";
 
 const PACKAGE = "net.marinaraengine.app";
 const ACTIVITY = `${PACKAGE}/.MainActivity`;
@@ -181,7 +182,7 @@ async function typeAddress(page, address) {
       "if (document.querySelector('form').hidden) document.getElementById('open-box').click(); field.focus(); })(), true",
   );
   await page.type(address);
-  await page.run("document.querySelector('form').requestSubmit(); true");
+  await sendAddress(page);
 }
 
 /** @param {Page} page @param {string} origin */
@@ -301,8 +302,7 @@ async function serve(handler) {
 }
 
 step(`installing ${apk}`);
-adb("install", "-r", apk);
-adb("shell", "pm", "clear", PACKAGE);
+await installApp(apk);
 adb("shell", "am", "start", "-W", "-n", ACTIVITY);
 let page = await openWebView();
 
