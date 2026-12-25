@@ -519,14 +519,28 @@ async function macos() {
 /**
  * Starts the AppImage the way a person does and reports whether its window got Chromium's sandbox. The AppImage's
  * launcher (AppRun, from electron-builder) adds --no-sandbox when `unshare -Ur true` fails, that is, where unprivileged
- * user namespaces are blocked. The app then says so once, in a message box that nobody answers here. DATA_DIR keeps the
- * first run's question away, which would hold the server back.
+ * user namespaces are blocked. The app then says so once, in a message box that nobody answers here. A stub lets the box
+ * open and notes that it did. DATA_DIR keeps the first run's question away, which would hold the server back.
  * @param {string} appImage
  */
 async function startAppImage(appImage) {
   const port = await freePort();
   const profile = join(scratch, "appimage-profile");
-  const app = spawn(appImage, [`--user-data-dir=${profile}`], {
+  const stub = join(scratch, "appimage-stub.cjs");
+  writeFileSync(
+    stub,
+    `const { dialog } = require("electron");
+globalThis.boxes = [];
+const { showMessageBox } = dialog;
+dialog.showMessageBox = (...args) => {
+  const box = { message: args.at(-1).message, open: true };
+  boxes.push(box);
+  return showMessageBox.apply(dialog, args).finally(() => (box.open = false));
+};
+`,
+  );
+  const app = await launchApp(appImage, [`--user-data-dir=${profile}`], {
+    ...{ stub, cwd: scratch },
     env: {
       ...process.env,
       ...ownFolders(scratch).env,
@@ -534,32 +548,45 @@ async function startAppImage(appImage) {
       DATA_DIR: join(scratch, "appimage-data"),
       ...NO_UPDATES,
     },
-    stdio: "inherit",
   });
-  const exited = once(app, "exit");
   const health = () =>
     fetch(`http://127.0.0.1:${port}/api/health`).then(
       (response) => response.ok,
       () => false,
     );
-  const started = await Promise.race([waitFor(health, 120_000), exited.then(() => false)]);
-  // The launcher hands its process over to the app (exec), so this is the app's own command line.
-  const commandLine = started ? readFileSync(`/proc/${app.pid}/cmdline`, "utf8").split("\0") : [];
-  const withoutSandbox = commandLine.includes("--no-sandbox");
-  const settingsFile = join(profile, "desktop-settings.json");
-  const recorded = () =>
-    existsSync(settingsFile) && JSON.parse(readFileSync(settingsFile, "utf8")).sandboxNoticeShown === true;
-  const told = started && (await waitFor(recorded, withoutSandbox ? 60_000 : 5_000));
-  // It is recorded just before the message box opens.
-  if (told) await sleep(2_000);
-  const answers = started && (await health());
-  app.kill("SIGTERM");
-  const quit = (await Promise.race([exited, sleep(20_000, "still running")])) !== "still running";
-  if (!quit) app.kill("SIGKILL");
-  assert.ok(started, "the AppImage started and its server answered");
-  assert.match(commandLine[0] ?? "", /\/marinara-engine$/u, "the AppImage's launcher started the app");
-  assert.equal(told, withoutSandbox, "the notice about the sandbox is recorded exactly when the window has none");
-  assert.ok(answers && quit, `with the notice open the server answers (${answers}) and the app quits (${quit})`);
+  let withoutSandbox = false;
+  try {
+    const started = await Promise.race([waitFor(health, 120_000), app.closed.then(() => false)]);
+    assert.ok(started, "the AppImage started and its server answered");
+    // The launcher hands its process over to the app (exec), so this is the app's own command line.
+    const commandLine = readFileSync(`/proc/${app.child.pid}/cmdline`, "utf8").split("\0");
+    assert.match(commandLine[0], /\/marinara-engine$/u, "the AppImage's launcher started the app");
+    withoutSandbox = commandLine.includes("--no-sandbox");
+    await waitFor(() => app.evaluate("boxes.length > 0"), withoutSandbox ? 60_000 : 5_000);
+    // An open box still waits for its answer.
+    await sleep(2_000);
+    const boxes = JSON.parse(await app.evaluate("JSON.stringify(boxes)"));
+    const notice = { message: "Marinara Engine runs without the sandbox on this system", open: true };
+    assert.deepEqual(
+      boxes,
+      withoutSandbox ? [notice] : [],
+      "the notice is open exactly when the window has no sandbox",
+    );
+    const settingsFile = join(profile, "desktop-settings.json");
+    const settings = existsSync(settingsFile) ? JSON.parse(readFileSync(settingsFile, "utf8")) : {};
+    assert.equal(settings.sandboxNoticeShown === true, withoutSandbox, "and it is recorded exactly then");
+    assert.ok(await health(), "the server answers meanwhile");
+    app.child.kill("SIGTERM");
+    // An app with an inspector session waits for it to close before it exits.
+    app.socket.close();
+    const quit = await Promise.race([app.closed, sleep(20_000, "still running")]);
+    assert.notEqual(quit, "still running", "the app quits meanwhile");
+  } catch (error) {
+    console.error(app.output());
+    throw error;
+  } finally {
+    app.child.kill("SIGKILL");
+  }
   let restricted = "not set";
   try {
     restricted = readFileSync("/proc/sys/kernel/apparmor_restrict_unprivileged_userns", "utf8").trim();
@@ -568,7 +595,9 @@ async function startAppImage(appImage) {
   }
   const namespaces = spawnSync("unshare", ["-Ur", "true"]).status === 0 ? "work" : "are blocked";
   const sandbox = withoutSandbox ? "off (its launcher added --no-sandbox)" : "on";
-  const notice = told ? "was shown and recorded, and the app answered and quit while it was open" : "was not shown";
+  const notice = withoutSandbox
+    ? "opened and was recorded, and the app answered and quit while it was open"
+    : "did not open";
   const finding =
     `The AppImage started with Chromium's sandbox ${sandbox}. Unprivileged user namespaces ${namespaces} here ` +
     `(kernel.apparmor_restrict_unprivileged_userns: ${restricted}). The notice about the sandbox ${notice}.`;
