@@ -43,6 +43,14 @@ for (const { workflow, validationStep, tagSource, invocation, artifactStep } of 
     artifactStep: "Build installer",
   },
   {
+    workflow: "mobile-android-release.yml",
+    validationStep: "Resolve release tag",
+    tagSource:
+      /INPUT_TAG: \$\{\{ inputs\.tag \}\}[\s\S]*PUSHED_TAG: \$\{\{ github\.event_name == 'push' && github\.ref_name \|\| '' \}\}/u,
+    invocation: /node scripts\/check-release-tag\.mjs "\$tag"/u,
+    artifactStep: "Build the debug and release APKs",
+  },
+  {
     workflow: "publish-github-release.yml",
     validationStep: "Resolve release tag",
     tagSource: /RELEASE_TAG: \$\{\{ github\.event\.inputs\.tag \|\| github\.ref_name \}\}/u,
