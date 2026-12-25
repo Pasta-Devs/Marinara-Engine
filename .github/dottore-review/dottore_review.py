@@ -314,9 +314,9 @@ QUOTED_SECRET_RE = re.compile(
 )
 # A quote, but not the apostrophe in a word such as don't. Each run of backslashes is read once.
 QUOTE_RE = re.compile(r"(?<!\\)\\*(?!(?<=\w\w)'\w)(?:\"\"\"|'''|[\"'`])")
-# What follows a quote that ends a string: anything that does not start a value. The quote may be the last thing in a
-# string of another kind, which ends too.
-STRING_END_RE = re.compile(r"(\"\"\"|'''|[\"'`])?(?![\w$\"'`\\]|\[REDACTED\])")
+# What follows a quote that ends a string: a space, an operator, an index or the end of the line. The quote may be the
+# last thing in a string of another kind, which ends too.
+STRING_END_RE = re.compile(r"(\"\"\"|'''|[\"'`])?(?:[\s+,;:.?)\]}>|&=]|!=|\[(?!REDACTED\])|$)")
 SECRET_FILE_PART_RE = re.compile(
     r"(?i)(^|[/\\])(\.env[^/\\]*|.*secret.*|.*credential.*|id_rsa|id_ed25519|\.npmrc|\.netrc)([/\\]|$)"
 )

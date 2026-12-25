@@ -1220,6 +1220,7 @@ index 5105b2f..e090817 100644
             """// don't log the token: 'hunter 2'""": """// don't log the token: '[REDACTED]'""",
             """// don't log the token: ' hunter 2'""": """// don't log the token: '[REDACTED]'""",
             'sh -c "run --token "hunter 2""': 'sh -c "run --token "[REDACTED]""',
+            'sh -c "run --token "!hunter 2" --apply"': 'sh -c "run --token "[REDACTED]" --apply"',
             """send('{"token": "hunter 2"}');""": """send('{"token": "[REDACTED]"}');""",
             """// don't send token: "'hunter' 2".""": """// don't send token: "[REDACTED]".""",
         }
@@ -1248,6 +1249,7 @@ index 5105b2f..e090817 100644
             'ask("Password: ");': 'ask("Password: ");',
             'mark = "token:"[0]': 'mark = "token:"[0]',
             'mark = "token:"||id': 'mark = "token:"||id',
+            'found = "token:"!==id': 'found = "token:"!==id',
             """// don't write 'token: ' + id""": """// don't write 'token: ' + id""",
             'body = """token: """ + id': 'body = """token: """ + id',
             """send('{"token": "' + id + '"}');""": """send('{"token": "' + id + '"}');""",
