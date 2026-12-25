@@ -192,6 +192,7 @@ The desktop app answers only its own computer, unless the `HOST` line in its `.e
 - **On a Mac with an Intel processor**, the small local models for Memory Recall, speech to text, voices and the avatar mood reader do not run. For the first three, you can use an account for a service instead.
 - **Speech-to-text**, the microphone button in chat inputs, does not work in the app's window. Choose **Open in browser** in the menu of the tray icon and dictate there, in a browser that supports it, such as Chrome or Safari. On a Mac, the app cannot use the microphone at all.
 - **Spell-check** on Windows and Linux follows your system's language and works without an internet connection in English, French, German, Hindi, Korean, Polish, Portuguese, Russian and Spanish. For any other language, there is no spell-check on Linux, and Windows uses its own if it has that language installed. macOS uses its own spell-checker.
+- **Right-click** an underlined word to pick a suggestion or choose **Add to dictionary**. On macOS and Windows, **Add to dictionary** also puts the word in the system's dictionary, which other programs use. In any text field, a right-click offers **Cut**, **Copy** and **Paste**.
 - **Updates** come from the app itself. **Settings** has no **Release Channel** and no **Apply Update**.
 
 ## Uninstall the app

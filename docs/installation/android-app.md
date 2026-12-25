@@ -67,6 +67,8 @@ Some things do not run when Marinara runs on the phone itself.
 
 When the app shows a Marinara on another device, that device does the work. Only separate windows are missing then.
 
+When Marinara runs on the phone itself, you can turn off two background downloads in **Settings → Advanced → Background Requests**. **Marinara notices** is the hourly download of [warnings from the maintainers](../CONFIGURATION.md#marinara-notices), for example about a security problem. **Background model list refresh** is the daily download of [your online services' model lists](../CONFIGURATION.md#background-model-list-refresh). After you turn the second one on or off, close the app and open it again.
+
 ### Leave the app during a reply
 
 You can use another app or lock the phone while Marinara writes a reply. It finishes in the background. Android can show the notification **Finishing your reply** while it does.
