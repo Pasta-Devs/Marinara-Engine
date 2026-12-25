@@ -246,9 +246,12 @@ try {
         // Someone took the dictionaries' source off the release.
         rmSync(join(release, SOURCE));
         const lost = run(["--tag", tag]);
-        assert.equal(lost.status, 1, lost.output);
-        assert.ok(lost.output.includes(`without ${SOURCE}. A run with "replace" adds it`), lost.output);
-        assert.deepEqual(lost.changes, []);
+        assert.equal(lost.status, 0, lost.output);
+        assert.deepEqual(
+          lost.changes.map(({ verb, name }) => [verb, name]),
+          [["upload", SOURCE]],
+          "it comes back, and the installers and the update file are not touched",
+        );
 
         const replaced = run(["--tag", tag, "--replace"]);
         assert.equal(replaced.status, 0, replaced.output);

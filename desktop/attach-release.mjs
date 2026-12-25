@@ -15,8 +15,8 @@
 // - The update file goes up last, after GitHub has every other file of the system with this file's hash. An installed
 //   app that sees an update file downloads the installer it names.
 // - A system whose update file is on the release already is left alone. With --replace that file is taken off the
-//   release first, and it comes back last. When the release has lost the dictionaries' source, the run fails and says
-//   so, because the installers must not stay there without it. --replace adds it.
+//   release first, and it comes back last. Only the dictionaries' source is put back without --replace when the release
+//   has lost it, because the installers must not stay there without it.
 // - Installers without their update file are what an interrupted run left. The same files are kept and the rest is
 //   added. Files with another content are replaced only with --replace.
 import { spawnSync } from "node:child_process";
@@ -113,9 +113,15 @@ function checkFiles(/** @type {string} */ name) {
 async function attach(/** @type {string} */ tag, /** @type {string} */ name) {
   const { files, updateFile } = systems[name];
   const before = filesOnRelease(tag);
+  const upload = (/** @type {string} */ file) =>
+    gh("release", "upload", tag, join(folder, name, file), ...(before.has(file) ? ["--clobber"] : []));
   if (before.get(updateFile) && !replace) {
     if (files.includes(source) && !before.get(source)) {
-      throw new Error(`the release has its installers without ${source}. A run with "replace" adds it`);
+      upload(source);
+      if (filesOnRelease(tag).get(source) !== (await digestOf(join(folder, name, source)))) {
+        throw new Error(`the release does not have this run's ${source}`);
+      }
+      return `${name}: ${source} was missing on the release ${tag} and is there now. The other files are left alone.`;
     }
     return `${name}: left alone, because the release has its ${updateFile} already. A run with "replace" replaces its files.`;
   }
@@ -129,9 +135,7 @@ async function attach(/** @type {string} */ tag, /** @type {string} */ name) {
     throw new Error(`the release has another ${others.join(" and ")}. A run with "replace" replaces it`);
   }
   if (before.has(updateFile)) gh("release", "delete-asset", tag, updateFile, "--yes");
-  for (const file of toUpload) {
-    gh("release", "upload", tag, join(folder, name, file), ...(before.has(file) ? ["--clobber"] : []));
-  }
+  for (const file of toUpload) upload(file);
   const wrong = differ(filesOnRelease(tag));
   if (wrong.length > 0) throw new Error(`the release does not have this run's ${wrong.join(" and ")}`);
   gh("release", "upload", tag, join(folder, name, updateFile));
