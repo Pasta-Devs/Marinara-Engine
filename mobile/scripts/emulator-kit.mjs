@@ -242,13 +242,18 @@ export async function installApp(apk) {
 
 /** @param {string[]} extras */
 export const startApp = (...extras) => adb("shell", "am", "start", "-W", "-n", ACTIVITY, ...extras);
-export const pidOf = () => {
-  try {
-    return adb("shell", "pidof", PACKAGE);
-  } catch {
-    return "";
-  }
-};
+/**
+ * The id of the app's own process, or "" when the app does not run. When the app runs a program, a child of it has the
+ * app's name for some milliseconds until the program takes over (the debug build's CoreEntry.sockets() runs getprop at
+ * every start of the core). pidof then answers both ids, in either order, so this asks for the parents too.
+ */
+export function pidOf() {
+  const found = adb("shell", "ps", "-A", "-o", "PID,PPID,NAME")
+    .split("\n")
+    .map((line) => line.trim().split(/\s+/))
+    .filter(([, , name]) => name === PACKAGE);
+  return found.find(([, parent]) => !found.some(([pid]) => pid === parent))?.[0] ?? "";
+}
 export const forwardDriver = () => adb("forward", `tcp:${DRIVER_PORT}`, `localabstract:${DRIVER}`);
 
 // DevTools

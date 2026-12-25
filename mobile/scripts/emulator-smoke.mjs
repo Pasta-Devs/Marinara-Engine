@@ -26,7 +26,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { installApp, sendAddress } from "./emulator-kit.mjs";
+import { installApp, pidOf, sendAddress } from "./emulator-kit.mjs";
 
 const PACKAGE = "net.marinaraengine.app";
 const ACTIVITY = `${PACKAGE}/.MainActivity`;
@@ -86,7 +86,7 @@ async function waitFor(what, test, timeoutMs = 90_000) {
 
 /** The app's web view through Chrome DevTools: adb forwards to the socket the debug build opens. */
 async function openWebView() {
-  const pid = await waitFor("the app's process", () => adb("shell", "pidof", PACKAGE));
+  const pid = await waitFor("the app's process", pidOf);
   adb("forward", `tcp:${DEVTOOLS_PORT}`, `localabstract:webview_devtools_remote_${pid}`);
   /** @type {{ type: string, webSocketDebuggerUrl: string }} */
   const target = await waitFor("the web view's page", async () => {
@@ -557,7 +557,8 @@ await page.run(
 await page.run(blobDownload(`${tag}-frozen.txt`, "'frozen'"));
 await waitFor("the app to ask for the first piece", () => page.run("typeof window.qcRead === 'function'"), 30_000);
 // Android freezes an app in the background that was not the last one shown (Home never counts as that one).
-const app = adb("shell", "pidof", PACKAGE);
+const app = pidOf();
+assert.ok(app, "the app runs");
 adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS");
 adb("shell", "input", "keyevent", "KEYCODE_HOME");
 const left = Date.now();

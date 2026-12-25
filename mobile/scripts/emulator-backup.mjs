@@ -18,7 +18,7 @@
 // the Play Store have, to read the transport's folder.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { installApp } from "./emulator-kit.mjs";
+import { installApp, pidOf } from "./emulator-kit.mjs";
 
 const PACKAGE = "net.marinaraengine.app";
 const ACTIVITY = `${PACKAGE}/.MainActivity`;
@@ -84,7 +84,7 @@ function filesOfTheApp() {
 
 /** Runs an expression in the connect screen, through Chrome DevTools. @param {string} expression */
 async function inConnectScreen(expression) {
-  const pid = await waitFor("the app's process", () => shell("pidof", PACKAGE));
+  const pid = await waitFor("the app's process", pidOf);
   adb(["forward", `tcp:${DEVTOOLS_PORT}`, `localabstract:webview_devtools_remote_${pid}`]);
   const page = await waitFor("the connect screen", async () => {
     const pages = await (await fetch(`http://127.0.0.1:${DEVTOOLS_PORT}/json`)).json();
@@ -142,7 +142,7 @@ const cookies = await waitFor("the web view's cookie on disk", () =>
 );
 await waitFor("the app's process to end", () => {
   shell("am", "kill", PACKAGE);
-  return shell(`pidof ${PACKAGE} || true`) === "";
+  return pidOf() === "";
 });
 const added = [...IN_DATA, ...BESIDE];
 asApp(added.map((file) => `mkdir -p "$(dirname '${file}')" && echo '${file}' > '${file}'\n`).join(""));
