@@ -13,8 +13,8 @@ const ARGUMENTS: Record<string, unknown[]> = {
   resolveFromServerRoot: ["data/a.json"],
   resolvePath: ["data", "a.json"],
 };
-/** Writes a file on a computer; its own case covers it. */
-const NOT_READ = new Set(["saveRequestTimeoutSettings"]);
+/** They write a file, on a computer or a phone; web-core-file-features.regression.ts covers them. */
+const NOT_READ = new Set(["saveRequestTimeoutSettings", "savePhoneSwitches"]);
 
 export type Reading = { value: unknown } | { threw: string; code?: string };
 

@@ -21,6 +21,7 @@ export {
   loadMultiplayerTlsOptions,
   loadTlsOptions,
   reloadRuntimeEnv,
+  savePhoneSwitches,
   saveRequestTimeoutSettings,
   type EnvReloadResult,
 } from "../platform/env.js";

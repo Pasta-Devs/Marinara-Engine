@@ -405,3 +405,9 @@ export function saveRequestTimeoutSettings(input: unknown): RequestTimeoutSettin
   applySavedRequestTimeouts();
   return settings;
 }
+
+/**
+ * Saves the switches a phone's own Engine has in Settings (#11607). Null here, where the .env is the only place for
+ * them.
+ */
+export const savePhoneSwitches: ((input: unknown) => Promise<void>) | null = null;
