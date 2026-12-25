@@ -41,7 +41,8 @@ final class MainViewController: UIViewController {
     lazy var opensLast = !ruleRefused
     /// Why the connect screen shows: an error code of connect/strings.mjs, or nil when the user asked for it.
     var reason: String?
-    /// Whether the person asked for another Engine while the one on this phone was theirs: the screen opens its connect box.
+    /// Whether the person asked for another Engine while the one on this phone was theirs, or cancelled a sign-in: the
+    /// screen opens its connect box.
     var change = false
     /// Why the Engine on this phone does not run.
     var phoneFailure: PhoneFailure?
@@ -285,7 +286,7 @@ final class MainViewController: UIViewController {
         Trace.note("The connect screen shows: \(reason ?? "asked for")")
         let onPhone = starting != nil || engine?.isOnThisPhone == true
         self.reason = onPhone ? nil : reason
-        change = reason == nil && (choseThisPhone || engine?.isOnThisPhone == true)
+        change = reason == nil && (choseThisPhone || engine?.isOnThisPhone == true || engine?.signingIn == true)
         phoneFailure = nil
         if onPhone, let reason {
             phoneFailure = PhoneFailure(code: Self.orFull(reason == "crashed" ? reason : "stopped"), detail: detail)

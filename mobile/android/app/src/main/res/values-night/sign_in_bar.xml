@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sign_in_bar">#211F24</color>
+    <color name="sign_in_bar_text">#F4F1EE</color>
+    <color name="sign_in_bar_cancel">#F4A35D</color>
+</resources>
