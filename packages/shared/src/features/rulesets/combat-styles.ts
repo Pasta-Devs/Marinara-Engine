@@ -6,6 +6,7 @@
 
 import type { RulesetDefinition } from "../../schemas/ruleset.schema.js";
 import { BUILT_IN_GAME_COMBAT_STYLES, type GameCombatStyle } from "../../types/game.js";
+import { recordOrNull } from "../../utils/json-record.js";
 
 /** The styles this ruleset allows, in its own order, or null when it allows every one. */
 export function rulesetCombatStyles(definition: RulesetDefinition | null | undefined): readonly string[] | null {
@@ -43,4 +44,34 @@ export function rulesetCombatStyle(
     styles.find((id) => (BUILT_IN_GAME_COMBAT_STYLES as readonly string[]).includes(id)) ??
     styles[0]!
   );
+}
+
+/**
+ * The style a game's fight plays, from its saved metadata: while a fight is on, the style it started
+ * with, so a change in Chat Settings waits for the next one; otherwise the game's own choice.
+ */
+export function gameCombatStyleInPlay(
+  metadata: Record<string, unknown>,
+  definition: RulesetDefinition | null | undefined,
+  known?: readonly string[],
+): GameCombatStyle {
+  if (metadata.gameActiveState === "combat") {
+    const pinned = recordOrNull(metadata.gameCombatState)?.combatStyle;
+    if (typeof pinned === "string" && pinned) return pinned;
+    // Older saves pinned no style: their board says it.
+    if (recordOrNull(metadata.gameTacticalCombatSnapshot)) return "tactical";
+  }
+  return rulesetCombatStyle(
+    definition,
+    (metadata.gameCombatStyle as string) ||
+      (recordOrNull(metadata.gameSetupConfig)?.combatStyle as string) ||
+      "classic",
+    known,
+  );
+}
+
+/** Whether a fight told in the story (`narrated`) is on. Its save holds only the style and the message
+ *  that started it, and goes when the scene's state leaves combat. */
+export function narratedFightOn(metadata: Record<string, unknown>): boolean {
+  return metadata.gameActiveState === "combat" && recordOrNull(metadata.gameCombatState)?.combatStyle === "narrated";
 }

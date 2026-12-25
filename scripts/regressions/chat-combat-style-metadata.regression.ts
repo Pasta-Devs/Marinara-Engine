@@ -133,6 +133,16 @@ try {
     assert.equal(response.statusCode, 400);
     assert.equal((await read(id)).metadata.gameCombatStyle, "tactical");
   });
+  check("Narrated saves where the ruleset allows it and is refused where its list leaves it out", async () => {
+    const free = await create({});
+    assert.equal((await patch(free, { gameCombatStyle: "narrated" })).statusCode, 200);
+    assert.equal((await read(free)).metadata.gameCombatStyle, "narrated");
+    const id = await create({ gameRuleset: pin("tactical"), gameCombatStyle: "tactical" });
+    const response = await patch(id, { gameCombatStyle: "narrated" });
+    assert.equal(response.statusCode, 400, response.body);
+    assert.equal(response.json().code, "combat_style_not_allowed");
+    assert.equal((await read(id)).metadata.gameCombatStyle, "tactical");
+  });
   check("removing the ruleset restores unrestricted style selection", async () => {
     const id = await create({ gameRuleset: pin("tactical"), gameCombatStyle: "tactical" });
     assert.equal((await patch(id, { gameRuleset: null, gameCombatStyle: "classic" })).statusCode, 200);

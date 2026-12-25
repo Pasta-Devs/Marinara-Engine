@@ -13,6 +13,13 @@ for (const attributes of [
 assert.equal(parseGmTags(`[combat: enemies="Goblin" allies=none]`).combatEncounter?.allies, null);
 assert.equal(parseGmTags(`[combat: Goblin:2]`).combatEncounter?.enemies[0]?.level, 2);
 
+// A reply's first [state:] counts, except in a game that tells its fights, where one may start and end in a reply.
+const wholeFight = "[state: combat]\nOne blow and it is done.\n[state: exploration]";
+assert.equal(parseGmTags(wholeFight).stateChange, "combat");
+assert.equal(parseGmTags(wholeFight, { lastState: true }).stateChange, "exploration");
+assert.equal(parseGmTags(wholeFight, { lastState: true }).cleanContent, parseGmTags(wholeFight).cleanContent);
+assert.equal(parseGmTags("Quiet.", { lastState: true }).stateChange, null);
+
 // No equals sign: the old matcher retries the entire remaining word at each
 // offset. Keep a generous linear budget, far below the old quadratic runtime.
 const start = performance.now();

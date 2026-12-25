@@ -26,8 +26,9 @@ export type GameGmMode = "standalone" | "character";
  * The combat styles the engine ships with.
  * - `classic`: existing cinematic JRPG menu combat (GameCombatUI + combat.service).
  * - `tactical`: Fire Emblem / FFT style grid battle (tactical-combat feature engine).
+ * - `narrated`: no battle screen; the Game Master tells the fight in the story.
  */
-export const BUILT_IN_GAME_COMBAT_STYLES = ["classic", "tactical"] as const;
+export const BUILT_IN_GAME_COMBAT_STYLES = ["classic", "tactical", "narrated"] as const;
 export type BuiltInGameCombatStyle = (typeof BUILT_IN_GAME_COMBAT_STYLES)[number];
 
 /**

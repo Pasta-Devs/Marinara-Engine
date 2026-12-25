@@ -148,6 +148,7 @@ const defaultSettings = {
   hardwareAcceleration: true,
   checkForUpdates: true,
   noticeShown: false,
+  sandboxNoticeShown: false,
 };
 /**
  * @typedef {object} RememberedSettings
@@ -938,7 +939,7 @@ async function superviseServer() {
       serverReady = true;
       if (!ready) {
         showWindow();
-        tellTakenOverOnce();
+        void tellNoSandboxOnce(tellTakenOverOnce());
         checkForUpdatesAtStart();
       }
       // With the window closed there is nothing to move or reload: the next window opens the server's new address.
@@ -1309,10 +1310,13 @@ function copiedText() {
   ].join(" ");
 }
 
-/** Tells once, after the first run's copy, that the old install was not changed and may be deleted. */
+/**
+ * Tells once, after the first run's copy, that the old install was not changed and may be deleted. Returns the message,
+ * which ends when the person closes it.
+ */
 function tellTakenOverOnce() {
   if (!takenOver || hidden || takeOverFrom !== null) return;
-  void showMessage({
+  const told = showMessage({
     type: "info",
     message: t("desktop.firstRun.copied"),
     detail: copiedText(),
@@ -1320,6 +1324,42 @@ function tellTakenOverOnce() {
     noLink: true,
   });
   takenOver = null;
+  return told;
+}
+
+/**
+ * An AppImage cannot bring the AppArmor profile that the deb installs. Where unprivileged user namespaces are blocked,
+ * its launcher starts the app with --no-sandbox (README, "Installers"), and the app says so once, with the download page
+ * for the deb. The switch is Chromium's own and tells for certain: on Linux Chromium ends at its start when its sandbox
+ * cannot start and the switch is not there. Another dialog comes first: this waits for the first run's message, and for
+ * the next start while a question is open.
+ * @param {Promise<unknown> | undefined} takenOverTold
+ */
+async function tellNoSandboxOnce(takenOverTold) {
+  if (settings.sandboxNoticeShown || process.platform !== "linux" || !appImageFile()) return;
+  if (!app.commandLine.hasSwitch("no-sandbox")) return;
+  await takenOverTold;
+  await windowLoaded();
+  if (quitting || moving() || askingAboutUpdate) return;
+  const [message, detail] = [t("desktop.sandbox.off"), t("desktop.sandbox.offDetail")];
+  process.stdout.write(`  [sandbox] ${message}. ${detail}\n`);
+  if (quiet) return;
+  settings.sandboxNoticeShown = true;
+  saveSettings();
+  const { response } = await showMessage(
+    {
+      type: "warning",
+      message,
+      detail,
+      buttons: [t("desktop.update.openPage"), t("desktop.button.ok")],
+      // It comes by itself, so it could take an Enter meant for the page.
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+    },
+    visibleWindow(),
+  );
+  if (response === 0 && !quitting) openOutside(DOWNLOAD_PAGE);
 }
 
 /**
