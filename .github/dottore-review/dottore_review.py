@@ -322,6 +322,11 @@ STRING_END_RE = re.compile(r"(\"\"\"|'''|[\"'`])?(?:[\s+,;:.?)\]}>|&=]|!=|\[(?!R
 SECRET_FILE_PART_RE = re.compile(
     r"(?i)(^|[/\\])(\.env[^/\\]*|.*secret.*|.*credential.*|id_rsa|id_ed25519|\.npmrc|\.netrc)([/\\]|$)"
 )
+# SECRET_FILE_PART_RE in two halves for a whole line, each read once: the pattern itself starts over at every slash, so
+# a long line of them took minutes. A line that holds one of the words matches it from its start to its end, and without
+# them only a path part with one of the names does.
+SECRET_WORD_RE = re.compile(r"(?i)secret|credential")
+SECRET_NAME_PART_RE = re.compile(r"(?i)(^|[/\\])(\.env[^/\\]*|id_rsa|id_ed25519|\.npmrc|\.netrc)([/\\]|$)")
 
 
 @dataclass
@@ -509,8 +514,12 @@ def redact_for_model(text):
     for line, redacted in zip(plain.split("\n"), redact_secret_values(text).split("\n")):
         checked = line
         if line.startswith(("diff --git ", "+++ ", "--- ", "rename from ", "rename to ")):
-            checked = SECRET_FILE_PART_RE.sub(r"\1[REDACTED-SENSITIVE-PATH]\3", line)
-        elif SECRET_FILE_PART_RE.search(line) and line.startswith(("+", "-")):
+            # A changed line that starts with `++ ` or `-- ` passes for a heading here, and may be long.
+            if SECRET_WORD_RE.search(line):
+                checked = "[REDACTED-SENSITIVE-PATH]"
+            else:
+                checked = SECRET_NAME_PART_RE.sub(r"\1[REDACTED-SENSITIVE-PATH]\3", line)
+        elif line.startswith(("+", "-")) and (SECRET_WORD_RE.search(line) or SECRET_NAME_PART_RE.search(line)):
             checked = line[:1] + "[REDACTED-SENSITIVE-LINE]"
         redacted_lines.append(redacted if checked == line else redact_secret_values(checked))
     return "\n".join(redacted_lines)
