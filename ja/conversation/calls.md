@@ -151,7 +151,7 @@ Local Whisperは、Marinaraを動かしているコンピューター上で、�
 
 ごみ箱アイコンの**Delete Local Whisper**で、モデルを削除します。Callsをアンインストールすると、ダウンロードしたWhisperモデルも削除されます。再インストールしても、自分で選ぶまで、再ダウンロードはされません。
 
-うまくいかなかった場合: MarinaraのLiteビルドでは、「Local Whisper is disabled in Lite mode. Use a full Marinara install to download and run the local speech model.」と表示されます。「native ONNX runtime」についてのメッセージが表示された場合は、お使いのプラットフォーム用の音声エンジンが見つかりません。Marinaraを動かしているのと同じNodeのビルドで、依存関係を再インストールしてから、再起動してください。
+うまくいかなかった場合: 「This device can't run the local model for this.」(このデバイスでは、これに使うローカルモデルを動かせません)は、その環境のMarinaraに音声エンジンがないという意味です。Liteビルド、Android、Intelプロセッサーを搭載したMacには音声エンジンがないため、代わりに[自分の音声認識サーバーを使ってください](#use-your-own-speech-to-text-server)。そのほかのコンピューターでは、インストールを直す方法もメッセージに表示されます。Marinaraを動かしているのと同じNodeのビルドで、依存関係を再インストールしてから、再起動してください。
 
 <a id="use-your-own-speech-to-text-server"></a>
 

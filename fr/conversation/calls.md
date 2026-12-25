@@ -151,7 +151,7 @@ Local Whisper transforme ta voix en texte sur l'ordinateur qui exécute Marinara
 
 Une icône de corbeille, **Delete Local Whisper**, supprime le modèle. Désinstaller Calls supprime aussi les modèles Whisper téléchargés. Le réinstaller ne télécharge pas à nouveau un modèle tant que tu ne le choisis pas.
 
-Si ça n'a pas marché : sur une build Lite de Marinara, tu vois "Local Whisper is disabled in Lite mode. Use a full Marinara install to download and run the local speech model." Si tu vois un message sur le "native ONNX runtime", le moteur vocal de ta plateforme manque. Réinstalle les dépendances avec la même version de Node que celle avec laquelle tu exécutes Marinara, puis redémarre.
+Si ça n'a pas marché : "This device can't run the local model for this." (Cet appareil ne peut pas faire tourner le modèle local pour ça.) veut dire que Marinara n'a pas de moteur vocal sur cet appareil. La build Lite, Android et les Mac avec un processeur Intel n'en ont pas : [utilise ton propre serveur de reconnaissance vocale](#use-your-own-speech-to-text-server) à la place. Sur les autres ordinateurs, le message dit aussi comment réparer l'installation : réinstalle les dépendances avec la même version de Node que celle avec laquelle tu exécutes Marinara, puis redémarre.
 
 <a id="use-your-own-speech-to-text-server"></a>
 

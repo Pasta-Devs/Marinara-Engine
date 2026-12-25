@@ -1,6 +1,6 @@
 {
   "language": "ko",
-  "sourceCommit": "f49ea4a41202dea63aad60505531a8fed96469ef",
+  "sourceCommit": "2055e6446a4877a4fbc88a5fc260cdff05ab273c",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -24,8 +24,8 @@
     },
     {
       "path": "TROUBLESHOOTING.md",
-      "sha256": "d4b715ce452b502e0851b1344d3af5703eb82e940aaa6771931d1ca8825081fa",
-      "bytes": 68935
+      "sha256": "526b50a8340a55e736ba4508ed9fefb56350161f0224152612a60a6abbb29494",
+      "bytes": 69307
     },
     {
       "path": "UPGRADING.md",
@@ -264,8 +264,8 @@
     },
     {
       "path": "conversation/calls.md",
-      "sha256": "55eddd9a6728ebcd88aaa3cfa1d2020dc6a56fab52edf1c7e931a511bb581f7a",
-      "bytes": 22850
+      "sha256": "00c01180fae3093e8b9937af19248cc42106948974c8523dce760d031c7043e8",
+      "bytes": 23061
     },
     {
       "path": "conversation/emoji-stickers-gifs.md",

@@ -153,7 +153,7 @@ Local Whisper आपकी बोली को उसी कंप्यूट�
 
 ट्रैश आइकन **Delete Local Whisper** मॉडल हटा देता है। Calls अनइंस्टॉल करने से डाउनलोड किए Whisper मॉडल भी डिलीट हो जाते हैं, और दोबारा इंस्टॉल करने पर तब तक कोई डाउनलोड नहीं होता जब तक आप उसे चुनें नहीं।
 
-अगर यह काम नहीं किया: Marinara के Lite बिल्ड पर "Local Whisper is disabled in Lite mode. Use a full Marinara install to download and run the local speech model." दिखता है। "native ONNX runtime" के बारे में कोई संदेश दिखे तो आपके प्लेटफ़ॉर्म का स्पीच इंजन मौजूद नहीं है। उसी Node बिल्ड से डिपेंडेंसी दोबारा इंस्टॉल करें जिससे आप Marinara चलाते हैं, फिर रीस्टार्ट करें।
+अगर यह काम नहीं किया: "This device can't run the local model for this." (यह डिवाइस इसके लिए लोकल मॉडल नहीं चला सकता।) का मतलब है कि वहाँ Marinara के पास स्पीच इंजन नहीं है। Lite बिल्ड, Android और Intel प्रोसेसर वाले Mac में यह नहीं होता, इसलिए इसकी जगह [अपना स्पीच-टू-टेक्स्ट सर्वर इस्तेमाल करें](#use-your-own-speech-to-text-server)। दूसरे कंप्यूटरों पर संदेश यह भी बताता है कि इंस्टॉल कैसे ठीक करें: उसी Node बिल्ड से डिपेंडेंसी दोबारा इंस्टॉल करें जिससे आप Marinara चलाते हैं, फिर रीस्टार्ट करें।
 
 <a id="use-your-own-speech-to-text-server"></a>
 
