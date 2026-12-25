@@ -8,10 +8,11 @@
 // the platform modules without a web version stay Node's and use that folder on disk.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import catalog from "../../../packages/client/src/localization/locales/en.json" with { type: "json" };
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
@@ -258,8 +259,7 @@ function inInstalledApp<T>(read: () => T): T {
 }
 
 /** What the client says of third-party extensions on a phone, from its catalog, with the labels it puts in. */
-const catalog = JSON.parse(readFileSync(join(root, "packages/client/src/localization/locales/en.json"), "utf8"));
-const extensionsOnPhone: string = catalog["settings.externalExtensions.onPhone"]
+const extensionsOnPhone = catalog["settings.externalExtensions.onPhone"]
   .replace("{{section}}", catalog["settings.sections.appEngine.title"])
   .replace("{{control}}", catalog["settings.sections.appEngine.connect"]);
 
