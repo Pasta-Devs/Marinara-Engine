@@ -1274,10 +1274,36 @@ index 5105b2f..e090817 100644
             self.assertTrue(reviewer.redact_for_model(line) == shown, line[:20])
             # About 0.1 seconds here; a pattern that reads the line again for each name takes far longer.
             self.assertLess(time.monotonic() - started, 5)
-        # Without the path check, which takes about a minute for this line.
+        # Lines full of slashes, as changed lines: the check for sensitive file names once started over at each slash, which
+        # took about a minute for the first of these.
+        slashes = "+" + chr(92) * size
+        paths = "+" + "a/b/" * (size // 4)
         started = time.monotonic()
-        self.assertTrue(reviewer.redact_secret_values(chr(92) * size + ' token: "a"').endswith(' token: "[REDACTED]"'))
+        self.assertEqual(reviewer.redact_for_model(slashes + ' token: "a"'), slashes + ' token: "[REDACTED]"')
+        self.assertEqual(reviewer.redact_for_model(paths), paths)
+        self.assertEqual(reviewer.redact_for_model(paths + "id_rsa"), "+[REDACTED-SENSITIVE-LINE]")
         self.assertLess(time.monotonic() - started, 5)
+
+    def test_a_changed_line_with_a_sensitive_file_name_is_hidden_as_before(self):
+        hidden = "[REDACTED-SENSITIVE-LINE]"
+        for line, shown in {
+            "+cp config/.env.local /tmp": "+" + hidden,
+            "-ENV_FILE=app/.env": "-" + hidden,
+            "+read(home + '/.ssh/id_rsa')": "+read(home + '/.ssh/id_rsa')",
+            "+~/.ssh/id_ed25519": "+" + hidden,
+            "+~/.ssh/id_rsa.pub": "+~/.ssh/id_rsa.pub",
+            "+C:" + chr(92) + "Users" + chr(92) + "me" + chr(92) + ".npmrc": "+" + hidden,
+            "+machine example.com in ~/.netrc": "+" + hidden,
+            "+const store = openSecretStore();": "+" + hidden,
+            "-  credentials: include,": "-" + hidden,
+            "+load('.env')": "+load('.env')",
+            "+const id_rsa = 1;": "+const id_rsa = 1;",
+            "+a/b/c.npmrc.bak": "+a/b/c.npmrc.bak",
+            # Only a changed line is hidden as a whole.
+            " cp config/.env.local /tmp": " cp config/.env.local /tmp",
+        }.items():
+            with self.subTest(line):
+                self.assertEqual(reviewer.redact_for_model(line), shown)
 
     def test_a_packet_whose_production_code_is_gone_shows_its_tests(self):
         bundle, ctx = self.review(

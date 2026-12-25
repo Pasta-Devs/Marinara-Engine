@@ -322,6 +322,11 @@ STRING_END_RE = re.compile(r"(\"\"\"|'''|[\"'`])?(?:[\s+,;:.?)\]}>|&=]|!=|\[(?!R
 SECRET_FILE_PART_RE = re.compile(
     r"(?i)(^|[/\\])(\.env[^/\\]*|.*secret.*|.*credential.*|id_rsa|id_ed25519|\.npmrc|\.netrc)([/\\]|$)"
 )
+# Whether a line holds what SECRET_FILE_PART_RE finds, read once. That pattern starts over at every slash of a line, so
+# a long line of them took minutes.
+SECRET_LINE_RE = re.compile(
+    r"(?i)secret|credential|(?:^|[/\\])(?:\.env[^/\\]*|id_rsa|id_ed25519|\.npmrc|\.netrc)(?:[/\\]|$)"
+)
 
 
 @dataclass
@@ -510,7 +515,7 @@ def redact_for_model(text):
         checked = line
         if line.startswith(("diff --git ", "+++ ", "--- ", "rename from ", "rename to ")):
             checked = SECRET_FILE_PART_RE.sub(r"\1[REDACTED-SENSITIVE-PATH]\3", line)
-        elif SECRET_FILE_PART_RE.search(line) and line.startswith(("+", "-")):
+        elif line.startswith(("+", "-")) and SECRET_LINE_RE.search(line):
             checked = line[:1] + "[REDACTED-SENSITIVE-LINE]"
         redacted_lines.append(redacted if checked == line else redact_secret_values(checked))
     return "\n".join(redacted_lines)
