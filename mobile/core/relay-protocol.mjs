@@ -78,10 +78,14 @@
 // Saving
 // ------
 //   relay -> page  {t:"flush", id, close?}     the app is pausing or ending: write every pending save now
+//   page -> relay  {t:"closing", saved}        only with `close`: how far the page is, before its "flushed"
 //   page -> relay  {t:"flushed", id, error?}   once written; `error` says what the storage refused
 // With `close: true` the app ends the page next. Once the saves are written the page ends every exchange as cancelled and
 // closes the core, which also writes what it keeps for a moment on its own (how often a lorebook's entries were used),
-// and says "flushed" when that is done. After it the core answers nothing.
+// and says "flushed" when that is done. After it the core answers nothing. The core's own closing may take seconds, so
+// the page says {t:"closing", saved: false} as it begins, which a core that has not started yet does not, and
+// {t:"closing", saved: true} once the saves are written. By these an app tells a page that is still writing from one that
+// hangs. A relay that does not know the message drops it, as it drops any other.
 // The page also flushes when it is hidden or unloaded, and says {t:"flushed", cause, error?}, with no id.
 //
 // For a person debugging
@@ -540,9 +544,11 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState, 
     let error;
     try {
       const served = await core;
+      if (last) send({ t: "closing", saved: false });
       // First, also when the core closes: close() waits for the answers still open before it saves.
       await served.flush();
       if (last) {
+        send({ t: "closing", saved: true });
         cancelAll("The app ends the core");
         await served.close();
       }

@@ -177,6 +177,15 @@ export async function openCoreApp({ device, app, embedder = "", ready = "", env 
   }
   await start();
 
+  /** The log of the app's launches before this one, which each keeps only while it runs. @type {string[]} */
+  const before = [];
+  /** This launch's, as it was last read. @type {string[]} */
+  let seen = [];
+  /** @returns {Promise<string[]>} */
+  const lines = async () => (seen = device ? (await driver("/state")).lines : printed);
+  /** The app's log from its first launch on; of one that has ended, what was last read. @returns {Promise<string[]>} */
+  const log = async () => [...before, ...(await lines().catch(() => seen))];
+
   return {
     driver,
     run,
@@ -184,13 +193,16 @@ export async function openCoreApp({ device, app, embedder = "", ready = "", env 
     data,
     /** Ends the app, as iOS or a person would, and starts it anew on the same files. */
     async restart() {
+      if (device) before.splice(0, before.length, ...(await log()), "The app starts again");
+      seen = [];
       const ended = stand && once(stand, "exit");
       stand?.kill("SIGKILL");
       await ended;
       await start();
     },
-    /** The app's own log so far. @returns {Promise<string[]>} */
-    lines: async () => (device ? (await driver("/state")).lines : printed),
+    /** The app's own log so far: on a simulator, this launch's. */
+    lines,
+    log,
     /** The process ids of the app and of the core's page. @returns {Promise<{ app: number, page: number }>} */
     processes: () => driver("/core/state"),
     /** Opens the core's page, new, and waits until the embedder is ready. @param {(html: string) => string} [change] the page's HTML */

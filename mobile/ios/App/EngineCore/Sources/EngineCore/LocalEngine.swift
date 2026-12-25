@@ -107,8 +107,13 @@ public final class LocalEngine: InterfaceHost {
     /// files.
     private static var closing = 0
     private static var next: (() -> Void)?
-    /// Ends this one, with what its last flush said; set while it closes.
+    /// Ends this one, with why its last save did not finish, or nil; set while it closes.
     private var leave: ((String?) -> Void)?
+    /// How long a page that was asked to close may say nothing, in seconds.
+    private static let silence = 5.0
+    /// The seconds that a page which answers gets on top: what a computer gives a core's own closing steps, waiting for open
+    /// answers included (SHUTDOWN_FORCE_EXIT_DEADLINE_MS in packages/server/src/lib/shutdown-steps.ts).
+    private static let closingSteps = 8.0
 
     public func start() {
         guard !stopped else { return }
@@ -133,15 +138,26 @@ public final class LocalEngine: InterfaceHost {
     }
 
     /// The person leaves this phone's Engine: its saves are written, the core closes, and then its page goes and `done` is
-    /// called. A page that does not answer goes after five seconds.
+    /// called. A page that does not answer goes after `silence`, and one that does after `closingSteps` more at the latest.
+    /// Only this phone's next Engine waits for that (`next`).
     public func close(_ done: @escaping () -> Void = {}) {
         scheme.close()
         guard !stopped else { return done() }
         stopped = true
         Self.closing += 1
-        leave = { [self] error in
+        let asked = Date()
+        let after = { String(format: "after %.1f s", -asked.timeIntervalSinceNow) }
+        var answered = false
+        var reached = relay.state == "ready" ? "its page did not answer" : "its core was not ready"
+        relay.onClosing = { saved in
+            answered = true
+            reached = saved
+                ? "its page wrote the first save \(after()) and did not finish closing"
+                : "its page answered \(after()) and did not write the first save"
+        }
+        leave = { [self] why in
             leave = nil
-            if let error { note("The core's last save: \(error)") }
+            if let why { note("The core's last save: \(why) \(after()): \(reached)") }
             relay.close("The Engine on this phone was closed")
             page.unload()
             done()
@@ -150,14 +166,23 @@ public final class LocalEngine: InterfaceHost {
             Self.next = nil
             next()
         }
-        relay.flush(closing: true) { [self] in leave?($0) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.leave?("its page did not answer") }
+        relay.flush(closing: true) { [self] error in leave?(error.map { "failed (\($0))" }) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.silence) { [weak self] in
+            if !answered { self?.leave?("given up") }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.silence + Self.closingSteps) { [weak self] in
+            self?.leave?("given up")
+        }
     }
 
     /// The core's page is gone: what was in flight fails, and the page loads again and says hello, after which the
     /// interface's next request is answered. The third time in two minutes it stays down.
     private func restart(_ why: String) {
-        guard !stopped else { return }
+        guard !stopped else {
+            // Gone while it closed: it writes nothing more, so nothing waits for it.
+            leave?(why)
+            return
+        }
         relay.pageLeft("The Engine's core stopped and starts again")
         let now = Date()
         ends = ends.filter { now.timeIntervalSince($0) < 120 } + [now]
@@ -167,11 +192,12 @@ public final class LocalEngine: InterfaceHost {
         start()
     }
 
-    /// The page let its link go. When its process ended, CorePage says so at the same moment, and that restart counts.
+    /// The page let its link go. When its process ended, CorePage says so at the same moment, and that restart counts. A
+    /// page that closes keeps its time, since it can write to the files without the link.
     private func linkBroke() {
         let start = starts
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-            if let self, starts == start { restart("its link to the app broke") }
+            if let self, !stopped, starts == start { restart("its link to the app broke") }
         }
     }
 

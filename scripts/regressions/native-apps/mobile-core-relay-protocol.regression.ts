@@ -17,6 +17,8 @@
 // - a flush the relay asks for, and one the page makes itself, report what the storage refused;
 // - a flush with `close` closes the core once its saves are written, with the requests in flight ended first, and not
 //   when the storage refused them;
+// - for such a flush, and no other, the page says that it has begun and that its saves are written, before the core's own
+//   closing has ended, and nothing while the core still starts;
 // - a relay that cannot send ArrayBuffers gets and sends base64 pieces;
 // - the core's page opens the data folder where the core reads DATA_DIR, a blank or relative one included;
 // - what the core has already written goes out joined, at most 64 KiB a piece, one piece a credit and in order, and a
@@ -763,6 +765,55 @@ await runNamedCases([
       assert.deepEqual(await relay.take(flushed, "flushed"), { t: "flushed", id: 4 });
       assert.deepEqual([core.flushes, core.closes], [3, 1]);
       assert.equal(await inFlight.promise, "ended with 0 closes");
+    },
+  },
+  {
+    name: "a page that closes says that it has begun and that its saves are written, before its core has closed",
+    run: async () => {
+      const said = (relay: ReturnType<typeof openRelay>) =>
+        relay.received
+          .filter((message) => ["closing", "flushed"].includes(message.t))
+          .map((message) => (message.t === "closing" ? message.saved : message.error || message.t));
+      const { relay, core } = await readyPage(async () => ok(null));
+      const written = deferred<void>();
+      const closed = deferred<void>();
+      [core.flushing, core.closing] = [written.promise, closed.promise];
+      relay.send({ t: "flush", id: 1, close: true });
+      await pause(20);
+      assert.deepEqual(said(relay), [false], "it has begun, and its first save is still being written");
+      written.resolve();
+      await pause(20);
+      // What the app waits longer for: an answer that only the core ends holds its close() for seconds.
+      assert.deepEqual(
+        [said(relay), core.closes],
+        [[false, true], 1],
+        "its first save is written, and the core closes",
+      );
+      closed.resolve();
+      await relay.take((message) => message.t === "flushed", "flushed");
+      assert.deepEqual(said(relay), [false, true, "flushed"]);
+
+      const refused = await readyPage(async () => ok(null));
+      refused.core.refuseFlush = "The disk is full";
+      refused.relay.send({ t: "flush", id: 1, close: true });
+      await refused.relay.take((message) => message.t === "flushed", "flushed");
+      assert.deepEqual(said(refused.relay), [false, "The disk is full"], "a refused save is not called written");
+      refused.core.refuseFlush = undefined;
+      refused.relay.send({ t: "flush", id: 2 });
+      await refused.relay.take((message) => message.t === "flushed", "flushed");
+      assert.deepEqual(said(refused.relay).slice(2), ["flushed"], "a flush alone says how it went and nothing else");
+
+      const starting = openRelay();
+      const ready = deferred<typeof core>();
+      serveCore(starting.port, { core: ready.promise });
+      await starting.take((message) => message.t === "hello", "its hello");
+      starting.send({ t: "hello", version: PROTOCOL_VERSION });
+      starting.send({ t: "flush", id: 1, close: true });
+      await pause(20);
+      assert.deepEqual(said(starting), [], "a page whose core still starts has not begun");
+      ready.resolve(core);
+      await starting.take((message) => message.t === "flushed", "flushed");
+      assert.deepEqual(said(starting), [false, true, "flushed"]);
     },
   },
   {

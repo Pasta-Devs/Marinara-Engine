@@ -24,7 +24,8 @@
 // - cookies across a restart;
 // - the guards: other hosts, one by one, and frames of every kind, with the app's rule for them and without it;
 // - the core's process ended in the middle of a reply, the interface's process ended, a save on disk right after its answer,
-//   a save that the storage refuses, a lorebook entry's use right before the core closes, and the third end of the core in two minutes;
+//   a save that the storage refuses, a lorebook entry's use right before the core closes, a page that loses its link to the
+//   app as the core closes, and the third end of the core in two minutes;
 // - on a simulator: a reply that runs while the app goes to the background and back, replies of 10 seconds to 3 minutes and
 //   three in a row that go on there, an idle app that iOS stops there, the microphone, another site;
 // - at Home with nothing happening: memory, and the processor time of a minute;
@@ -118,7 +119,7 @@ if (values.app) {
 }
 const save = async () => {
   writeFileSync(join(out, "ios-interface.json"), `${JSON.stringify({ ...report, failures }, null, 2)}\n`);
-  writeFileSync(join(out, "ios-interface-log.txt"), `${(await app.lines().catch(() => [])).join("\n")}\n`);
+  writeFileSync(join(out, "ios-interface-log.txt"), `${(await app.log()).join("\n")}\n`);
 };
 /** @param {string} name */
 const screenshot = async (name) => {
@@ -143,8 +144,10 @@ const state = async () => {
   asked.push(...now.requests);
   return now;
 };
-/** How many of the app's log lines hold a text. @param {string} text */
-const logged = async (text) => (await app.lines()).filter((line) => line.includes(text)).length;
+/** The app's log lines that hold a text. @param {string} text */
+const linesWith = async (text) => (await app.lines()).filter((line) => line.includes(text));
+/** How many they are. @param {string} text */
+const logged = async (text) => (await linesWith(text)).length;
 
 /** Waits for the connect screen, as a person would: with no saved address its field takes the keyboard. */
 const connectScreen = async () => {
@@ -173,7 +176,8 @@ async function open(check = {}) {
   // The core before this one writes its last changes before this one starts.
   if (before?.state === "ready") {
     await waitFor("the core to start", async () => (await logged(STARTS)) > starts);
-    soft((await logged(LAST_SAVE)) === unsaved, "the core before this one wrote its last changes");
+    const last = await linesWith(LAST_SAVE);
+    soft(last.length === unsaved, `the core before this one wrote its last changes: ${last.slice(unsaved).join("; ")}`);
   }
   return { openedAt, drawn };
 }
@@ -1196,6 +1200,17 @@ await part("last counts", "a lorebook entry's use, counted just before the core 
   note(js({ counts, coreReadyAfterMs: Math.round((await state()).readyAt - openedAt) }));
   assert.equal(counts[0]?.count, 1, "the use was written as the core closed");
   await api(page, "DELETE", `/api/lorebooks/${book.json.id}`);
+  await page.run(STREAM);
+});
+
+await part("lost link", "the core's page loses its link to the app as it closes, and still gets its time", async () => {
+  // Its page is too busy to answer for two seconds, and the app acts on a lost link after one. It must not end this page
+  // for it, which may still write: open() looks for the line of a close that did not finish.
+  await driver("/interface/js", {
+    page: "core",
+    script: "setTimeout(() => { const end = Date.now() + 2000; while (Date.now() < end); }, 50)",
+  });
+  await open({ loseLink: true });
   await page.run(STREAM);
 });
 
