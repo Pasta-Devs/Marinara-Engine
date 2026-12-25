@@ -101,15 +101,19 @@ export function markStagedPackageDownloaded(folder: string, manifest: Capability
   return writeStagedPackageFile(folder, DOWNLOAD_MARK, downloadMark(manifest, key));
 }
 
-/** Whether this device downloaded the installed version `manifest` describes. Never with an empty `key`, and not when
- *  its mark cannot be read. */
-export async function isPackageDownloadedHere(manifest: CapabilityPackageManifest, key: string): Promise<boolean> {
+/** Whether this device downloaded the installed version `manifest` describes. Never with an empty `key`. `unreadable`
+ *  is the answer when its mark is there and cannot be read. */
+export async function isPackageDownloadedHere(
+  manifest: CapabilityPackageManifest,
+  key: string,
+  unreadable = false,
+): Promise<boolean> {
   if (!key) return false;
   try {
     const mark = await readFile(packagePathInside(VERSIONS, manifest.id, manifest.version, DOWNLOAD_MARK), "utf8");
     return safeCompareString(mark, downloadMark(manifest, key));
-  } catch {
-    return false;
+  } catch (error) {
+    return unreadable && (error as NodeJS.ErrnoException).code !== "ENOENT";
   }
 }
 

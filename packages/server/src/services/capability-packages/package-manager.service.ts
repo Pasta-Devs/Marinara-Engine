@@ -728,10 +728,11 @@ const hasPackageCode = ({ entrypoints }: CapabilityPackageManifest) =>
  * Whether this version's code stays off because this device did not download it from the official catalog (#11634): the
  * iPhone app's rule (getOfficialPackagesKey), so always false on a computer and on Android. The version came with the
  * data folder, out of another iPhone's backup for one. Its hashes prove nothing then, since installed.json came along.
+ * `whenUnreadable` is the answer when the mark of its download is there and cannot be read.
  */
-async function isCodeFromElsewhere(manifest: CapabilityPackageManifest): Promise<boolean> {
+async function isCodeFromElsewhere(manifest: CapabilityPackageManifest, whenUnreadable = true): Promise<boolean> {
   const key = getOfficialPackagesKey();
-  return key !== null && hasPackageCode(manifest) && !(await isPackageDownloadedHere(manifest, key));
+  return key !== null && hasPackageCode(manifest) && !(await isPackageDownloadedHere(manifest, key, !whenUnreadable));
 }
 
 async function resolveServableInstalledPackage(
@@ -1312,9 +1313,10 @@ async function commitPackageInstall(
       readiness: manifest.entrypoints.server ? "pending" : "ready",
       readinessError: null,
       legacy: false,
+      // One whose mark cannot be read now stays the version to go back to: it is checked again before it runs.
       ...(activePrevious &&
       activePrevious.version !== manifest.version &&
-      !(await isCodeFromElsewhere(activePrevious.manifest))
+      !(await isCodeFromElsewhere(activePrevious.manifest, false))
         ? { previousVersion: activePrevious.version, previousManifest: activePrevious.manifest }
         : {}),
     };

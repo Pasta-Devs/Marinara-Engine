@@ -280,7 +280,13 @@ await runNamedCases([
         publish(GITHUB, [
           { id: "lantern", version: "1.2.0", phoneServer: 'exports.activate = () => { throw new Error("broken"); };' },
         ]);
-        assert.equal((await install(core, "lantern")).status, 200);
+        // Storage that fails to read the running version's mark during the update costs no version to go back to.
+        let refused = 0;
+        own.refuse = (call) => call === `read ${STORE}versions/lantern/1.1.0/.downloaded-here` && ++refused > 0;
+        const broken = await install(core, "lantern");
+        own.refuse = null;
+        assert.equal(broken.status, 200, broken.text);
+        assert.ok(refused > 0, "the mark was asked for");
       });
       takeRuns();
       offline = true;
