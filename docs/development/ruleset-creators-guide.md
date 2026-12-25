@@ -8,7 +8,7 @@ A number in brackets after a key, such as (1.135), is the Capability API minor t
 
 Two terms are easy to mix up:
 
-- **Classic and Tactical** are _combat styles_: a menu battle with front and back rows, or a battle on a board. Any game, with or without a ruleset, plays one of them.
+- **Classic and Tactical** are _combat styles_: a menu battle with front and back rows, or a battle on a board. Any game, with or without a ruleset, plays one of them. The third style, **Narrated**, has no battle screen: the Game Master tells the fight, and no rules resolve it.
 - **Marinara's own rules** are what a game uses when it has no ruleset. A ruleset replaces them.
 
 ## Anatomy of a ruleset

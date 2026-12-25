@@ -4,6 +4,8 @@
 import assert from "node:assert/strict";
 import {
   BUILT_IN_GAME_COMBAT_STYLES,
+  gameCombatStyleInPlay,
+  narratedFightOn,
   parseRulesetDefinition,
   rulesetAllowsCombatStyle,
   rulesetCombatStyle,
@@ -100,6 +102,36 @@ for (const known of [["classic", "tactical"], ["classic", "tactical", "hex-board
   }
 }
 
+// ── Narrated (#11583, 1.878): offered only where it is listed, by the same rule ──
+const narratedOnly = parse(fixture(["narrated"]));
+const withNarrated = parse(fixture(["tactical", "narrated"]));
+assert.equal(rulesetAllowsCombatStyle(open, "narrated"), true);
+assert.equal(rulesetAllowsCombatStyle(withNarrated, "narrated"), true);
+assert.equal(rulesetAllowsCombatStyle(tactical, "narrated"), false);
+assert.equal(rulesetCombatStyle(tactical, "narrated"), "tactical", "a ruleset that leaves it out plays its own");
+assert.equal(rulesetCombatStyle(narratedOnly, "classic", [...BUILT_IN_GAME_COMBAT_STYLES]), "narrated");
+
+// The style a game's fight plays: a fight keeps the one it started with, the next takes the saved choice.
+const narratedFight = {
+  gameActiveState: "combat",
+  gameCombatState: { party: [], enemies: [], combatStyle: "narrated" },
+  gameCombatStyle: "classic",
+};
+assert.equal(narratedFightOn(narratedFight), true);
+assert.equal(gameCombatStyleInPlay(narratedFight, null), "narrated");
+assert.equal(gameCombatStyleInPlay({ ...narratedFight, gameActiveState: "exploration" }, null), "classic");
+assert.equal(narratedFightOn({ ...narratedFight, gameActiveState: "exploration" }), false);
+assert.equal(gameCombatStyleInPlay({ gameSetupConfig: { combatStyle: "narrated" } }, null), "narrated");
+assert.equal(gameCombatStyleInPlay({ gameCombatStyle: "narrated" }, tactical), "tactical");
+assert.equal(
+  gameCombatStyleInPlay(
+    { ...narratedFight, gameCombatState: { combatStyle: "classic" }, gameCombatStyle: "narrated" },
+    null,
+  ),
+  "classic",
+  "a battle on a screen keeps its screen when the player picks Narrated for the next",
+);
+
 // ── The gate ──
 const gate = /capabilityApi 1\.379 or newer/;
 const issueAt = (minor: number, doc: unknown) =>
@@ -107,5 +139,9 @@ const issueAt = (minor: number, doc: unknown) =>
 assert.doesNotMatch(issueAt(378, fixture()), gate, "the example asks for nothing new");
 assert.match(issueAt(378, fixture(["tactical"])), gate);
 assert.doesNotMatch(issueAt(778, fixture(["tactical"])), gate);
+const narratedGate = /only built-in combat style is narrated .*capabilityApi 1\.878 or newer/;
+assert.match(issueAt(877, fixture(["narrated"])), narratedGate, "an older Engine refuses a list it knows nothing of");
+assert.doesNotMatch(issueAt(877, fixture(["tactical", "narrated"])), narratedGate);
+assert.doesNotMatch(issueAt(878, fixture(["narrated"])), narratedGate);
 
 console.log("Ruleset combat styles: the list, the fallbacks and the gate.");
