@@ -114,10 +114,20 @@ binary file, a submodule, or a file against a folder.
 
 Code then builds a bundle for each packet of the pull request: the PR description, the changed code at the head with
 its changes marked and the code around it, the definitions it reads, the same-file functions it calls two hops deep,
-where changed names are used elsewhere, the path rules and a guidance index. It lists by name, without contents, the
-tracked tests named after a changed file, and, when the pull request changes a file under `.github/`, the repository's
-Actions variables (never its secrets). Then three roles run on two models (see Models): the small model reads, the
-large one judges.
+where changed names are used elsewhere, the diff of changed files that are not code, the path rules and a guidance
+index. It lists by name, without contents, the tracked tests named after a changed file, and, when the pull request
+changes a file under `.github/`, the repository's Actions variables (never its secrets). Then three roles run on two
+models (see Models): the small model reads, the large one judges.
+
+Changed test files are listed by name and not shown while the packet has changed production code to quote, which keeps a
+normal review's cost down. A packet without any, such as that of a pull request that changes only tests, shows its changed
+tests in the same way and within the same size limits: test code with its changes marked, and other test files, such as
+fixtures, as a diff. A production file that is deleted or only renamed has nothing to quote. The packet still says how
+many of its tests are not shown, such as a deleted one or one whose name the reading tools refuse.
+
+A packet that shows none of its changed code, such as one that only deletes files, is still reviewed. The walkthrough
+then says beneath its verdict that the changed code was not read, and names the files. The verdict and the
+**Dottore Review** status are set as for any other review.
 
 The finder and checker, but not the scouts, also see the first two issues the description closes (`Closes #N`,
 `Fixes #N`, `Resolves #N`). GitHub links closing issues only on pull requests into the default branch, so the keywords
@@ -409,14 +419,14 @@ before the checker's reserve. So a finder's packet is cut in parts, a large one 
 reply runs into the cap.
 
 **A packet with more than 150 changed lines of code** (`MAX_FINDER_LINES`) goes in parts from the start. The lines are
-counted as for the scouts' shares, so tests and files that are not code add none. In the logs of 216 reviews from 21 to 23
-December 2026, 60 of the 62 packets over that size reached the cap when sent whole at `high`. None of the 90 parts of up
-to 150 lines did at `low`, and the smallest part that did had 204 lines. The size was measured on Sonnet 5.5 and 5.6; a
-model whose calls set no output cap (any but Claude) gets every packet whole.
+counted as for the scouts' shares, so files that are not code add none, and tests count only in a packet that shows them.
+In the logs of 216 reviews from 21 to 23 December 2026, 60 of the 62 packets over that size reached the cap when sent
+whole at `high`. None of the 90 parts of up to 150 lines did at `low`, and the smallest part that did had 204 lines. The
+size was measured on Sonnet 5.5 and 5.6; a model whose calls set no output cap (any but Claude) gets every packet whole.
 
 - The parts are runs of changed functions of about equal size, as many as leave each at most 150 lines. Code outside a
   function, which is a file's top-level code or a class's own, is cut by lines. A function is never cut, so one with more
-  changed lines is a part over the size. A test or a file that is not code goes whole to one part.
+  changed lines is a part over the size. A test the packet only lists, or a file that is not code, goes whole to one part.
 - Every part has the same bundle in view. A note after it names the part's files and, for a file that other parts share,
   its functions with their lines.
 - Parts run at `low` (or with no effort, when the role has none): at `high`, a call reached the cap on 17 of 29 packets of

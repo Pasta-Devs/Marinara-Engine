@@ -86,10 +86,11 @@ assert.doesNotMatch(
   "retention is one record, never a list",
 );
 // Captured for every round with mutating commands, via a RUN-LOCAL reference
-// so a superseded run can never stamp or relabel another run's record.
+// so a superseded run can never stamp or relabel another run's record. Not for
+// a round whose change gave way to its lookups (#11470): it is sent again.
 assert.match(
   workspaceAgent,
-  /if \(parsedAction\.commands\.some\(isMutatingWorkspaceCommand\)\) \{\s*\n\s*recordUnderstood\(/u,
+  /if \(!lookupsFirst && parsedAction\.commands\.some\(isMutatingWorkspaceCommand\)\) \{\s*\n\s*recordUnderstood\(/u,
 );
 // The outcome is OBSERVED, never asserted up front: the record starts as
 // held/interrupted and only the command batch's own results upgrade it -

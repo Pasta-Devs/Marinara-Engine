@@ -11,15 +11,18 @@ interface PickFilesOptions {
   onSelect: (files: FileList) => void;
 }
 
-/** Extensions of the client's that iOS has no type for (UTType(filenameExtension:) makes one up). */
-const NO_IOS_TYPE = /\.(?:marinara|charx|jsonl|pmx|vmd|vrma?|vroid|mavatar|save)\b/;
+/** Extensions of the client's that iOS and Android have no type for (UTType(filenameExtension:) makes one up). */
+const NO_PHONE_TYPE = /\.(?:marinara|charx|jsonl|pmx|vmd|vrma?|vroid|mavatar|save)\b/;
 
 /**
- * A file input's `accept` for this browser. Beside a type that iOS knows, its file picker greys out the files of an
- * extension it has no type for, so such a list takes any file there.
+ * A file input's `accept` for this browser. Beside a type that the phone knows, the file pickers of iOS and of Android's
+ * web view grey out the files of an extension it has no type for, so such a list takes any file there. Android knows no
+ * .fbx either.
  */
 export function fileInputAccept(accept: string): string {
-  return isIosDevice() && NO_IOS_TYPE.test(accept) ? `${accept},application/octet-stream` : accept;
+  if (isIosDevice()) return NO_PHONE_TYPE.test(accept) ? `${accept},application/octet-stream` : accept;
+  const android = /Android/u.test(navigator.userAgent);
+  return android && (NO_PHONE_TYPE.test(accept) || accept.includes(".fbx")) ? `${accept},*/*` : accept;
 }
 
 /** Opens a hidden native file input and hands the picked files to `onSelect`. A canceled pick calls nothing. */

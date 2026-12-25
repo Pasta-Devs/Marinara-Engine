@@ -492,8 +492,16 @@ test("a change that waits on you is brought into view in a chat you switched to"
     const composer = mariPane.locator(".mari-workspace-composer textarea").first();
 
     // Opened from Search before her window has the card: the first to come is the one asked for, unless you type first.
-    for (const typed of ["", "a question"]) {
-      const lateId = typed ? "e2e-late-typing" : "e2e-late";
+    // #11417: her window polls behind Search too, so it can have the card by then, for a moment or for longer than the
+    // jump looks for one (3 s). The card opened still takes the focus, after her field got it with her window. Back by
+    // the shortcut nobody opened a card: the jump reaches it, and her field keeps the focus.
+    for (const { lateId, listedFor, back, typed } of [
+      { lateId: "e2e-late" },
+      { lateId: "e2e-listed", listedFor: 0 },
+      { lateId: "e2e-listed-long", listedFor: 3_100 },
+      { lateId: "e2e-listed-back", listedFor: 3_100, back: true },
+      { lateId: "e2e-late-typing", typed: "a question" },
+    ] as Array<{ lateId: string; listedFor?: number; back?: boolean; typed?: string }>) {
       const late = [waitingInstall(lateId)];
       pendingApprovals = [];
       topBarApprovals = late;
@@ -503,7 +511,22 @@ test("a change that waits on you is brought into view in a chat you switched to"
       const waitingRow = omnibar.getByText("Professor Mari is waiting for your review.");
       await expect(waitingRow).toBeVisible();
       if (!typed) pendingApprovals = late;
-      await waitingRow.click();
+      if (listedFor !== undefined) {
+        const listed = page.waitForResponse(
+          async (response) => response.url().includes("/workspace/status?") && (await response.text()).includes(lateId),
+        );
+        await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+        await listed;
+        await page.waitForTimeout(listedFor);
+      }
+      if (back) {
+        const reached = page.waitForFunction(
+          (id) => !!document.querySelector(`#mari-workspace-review-${id}.mari-inline-review--jump`),
+          lateId,
+        );
+        await page.keyboard.press("Control+j");
+        await reached;
+      } else await waitingRow.click();
       if (typed) await composer.fill(typed);
       pendingApprovals = late;
       const lateCard = page.locator(`#mari-workspace-review-${lateId}`);
@@ -514,9 +537,126 @@ test("a change that waits on you is brought into view in a chat you switched to"
       if (typed) {
         await page.keyboard.type(" goes on");
         await expect(composer).toHaveValue(`${typed} goes on`);
-      } else await expect(firstButton(lateId)).toBeFocused();
+      } else await expect(back ? composer : firstButton(lateId)).toBeFocused();
     }
   } finally {
+    await Promise.all(
+      chats.map((id) => request.delete(`/api/chats/internal/professor-mari/chats/${id}`).catch(() => undefined)),
+    );
+  }
+});
+
+test("a waiting change opened from Search takes the focus when her window had not listed it yet", async ({
+  page,
+  request,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.includes("desktop"), "The status handling is the same on mobile.");
+  test.setTimeout(120_000);
+  // #11530: her window starts anew on a page load and each time Search closes, and the first list a chat loads was
+  // read as history, so nothing asked for the card.
+  const chats: string[] = [];
+  try {
+    for (const name of ["Other thread", "First thread"]) {
+      const restart = await request.post(`/api/chats/internal/professor-mari/restart?name=${encodeURIComponent(name)}`);
+      expect(restart.ok(), await restart.text()).toBeTruthy();
+      const { id } = (await restart.json()) as { id: string };
+      chats.push(id);
+      for (const role of ["user", "assistant"] as const) {
+        const message = await request.post(`/api/chats/${id}/messages`, {
+          data: { role, content: `${role} in ${name}.`, characterId: role === "assistant" ? "professor-mari" : null },
+        });
+        expect(message.ok(), await message.text()).toBeTruthy();
+      }
+    }
+    const [otherId, firstId] = chats;
+    let waiting = [waitingInstall("e2e-first-open")];
+    const elsewhere = [{ ...waitingInstall("e2e-elsewhere"), requestedAt: new Date(Date.now() + 1_000).toISOString() }];
+    let listing = Promise.resolve();
+    await page.route("**/api/professor-mari/workspace/status*", async (route) => {
+      // Asked without a chat (the top bar, and her window until it knows its chat), the server lists every chat's.
+      const chat = new URL(route.request().url()).searchParams.get("chatId");
+      if (chat) await listing;
+      const response = await route.fetch();
+      const pendingApprovals = chat === firstId ? waiting : chat === otherId ? elsewhere : [...waiting, ...elsewhere];
+      await route.fulfill({ response, json: { ...(await response.json()), pendingApprovals } });
+    });
+    let routing: Promise<unknown> = Promise.resolve();
+    await page.route(/\/api\/chats\/internal\/professor-mari(\?|$)/, async (route) => {
+      await routing;
+      await route.continue();
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), APP_VERSION);
+    await isolateSyncedUISettings(page);
+    await seedUIState(page, { hasCompletedOnboarding: true, rightPanelOpen: false, sidebarOpen: false });
+    const omnibar = page.locator('[data-component="GlobalOmnibar"]');
+    const composer = page.locator('[data-component="GlobalOmnibar.Mari"] .mari-workspace-composer textarea').first();
+    const card = page.locator("#mari-workspace-review-e2e-first-open");
+    const waitingRow = omnibar.getByText("Professor Mari is waiting for your review.");
+    const close = async () => {
+      await omnibar.getByRole("button", { name: "Close", exact: true }).first().click();
+      await expect(omnibar).toHaveCount(0);
+    };
+
+    // A page load. The list of every chat comes first here, with a newer change of the other chat: not the one to
+    // look for.
+    await page.goto("/");
+    await page
+      .locator("main")
+      .first()
+      .click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("Control+k");
+    let chatKnown = () => {};
+    routing = new Promise<void>((resolve) => (chatKnown = resolve));
+    const everyChat = page.waitForResponse((response) => response.url().endsWith("/workspace/status"));
+    await waitingRow.click();
+    await everyChat;
+    chatKnown();
+    await expect(card.getByRole("button").first()).toBeFocused();
+    await expect(card).toBeInViewport();
+
+    // Closed and opened again, with her thread kept from before.
+    await close();
+    await page.keyboard.press("Control+k");
+    await waitingRow.click();
+    await expect(card.getByRole("button").first()).toBeFocused();
+
+    // Nobody asked for the card: opened with the shortcut, her field keeps the focus.
+    await close();
+    await page.keyboard.press("Control+j");
+    await expect(card).toBeVisible();
+    await page.keyboard.type("not asked for", { delay: 40 });
+    await expect(composer).toHaveValue("not asked for");
+
+    // Asked for, but typing when the list comes: the field keeps it too.
+    await close();
+    let list = () => {};
+    listing = new Promise((resolve) => (list = resolve));
+    await page.keyboard.press("Control+k");
+    await waitingRow.click();
+    await composer.fill("a question");
+    list();
+    await expect(card).toBeVisible();
+    await page.keyboard.type(" goes on", { delay: 40 });
+    await expect(composer).toHaveValue("a question goes on");
+
+    // Search spoke of the other chat's change, so this chat has none. Opened later, that chat has only history.
+    waiting = [];
+    await close();
+    await page.keyboard.press("Control+k");
+    await waitingRow.click();
+    await expect(omnibar.getByText("assistant in First thread.")).toBeVisible();
+    await page.waitForTimeout(3_100);
+    await omnibar.getByRole("tab", { name: "Chats", exact: true }).click();
+    await omnibar.locator(`[data-professor-mari-chat-id="${otherId}"] button`).first().click();
+    const otherCard = page.locator("#mari-workspace-review-e2e-elsewhere");
+    await expect(otherCard).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(otherCard.getByRole("button").first()).not.toBeFocused();
+  } finally {
+    // Her window polls until the page closes: a poll answered then would fail the test from the route above.
+    await page.unrouteAll({ behavior: "ignoreErrors" });
     await Promise.all(
       chats.map((id) => request.delete(`/api/chats/internal/professor-mari/chats/${id}`).catch(() => undefined)),
     );

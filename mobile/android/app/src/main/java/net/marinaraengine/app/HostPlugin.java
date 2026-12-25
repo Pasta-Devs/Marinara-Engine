@@ -541,6 +541,11 @@ public class HostPlugin extends Plugin {
         });
     }
 
+    /** Tells the Engine's page that the person is away while the core works on, or that they are back. UI thread. */
+    void tellAway(boolean away) {
+        channel.tell(away ? "away" : "back", null);
+    }
+
     /** Whether the Engine the web view shows is the one on this phone. */
     boolean onThisPhone() {
         return onHost && device != null;

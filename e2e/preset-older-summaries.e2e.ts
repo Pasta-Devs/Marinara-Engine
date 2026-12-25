@@ -31,32 +31,51 @@ const cases = [
 for (const { name, sections, expected } of cases) {
   test(`Older Summaries is added ${name}`, async ({ page, request }, info) => {
     await prepareApp(page, { ui: { theme: info.project.name.includes("mobile") ? "light" : "dark" } });
-    const preset = (await (
-      await request.post("/api/prompts", {
-        data: { name: `Older ${info.project.name}-${Date.now().toString(36)}`, description: "" },
-      })
-    ).json()) as { id: string };
-    try {
-      const ids: string[] = [];
-      // The last one is stored but left out of the order, so it is never sent. Adding a section must not bring it back.
-      for (const type of [...sections, "persona"]) {
-        const created = await request.post(`/api/prompts/${preset.id}/sections`, {
-          data: {
+    // The last one is stored but left out of the order, so it is never sent. Adding a section must not bring it back.
+    // It comes from a preset file, because a reorder keeps the sections its list leaves out (#11385).
+    const imported = await request.post("/api/import/marinara", {
+      data: {
+        type: "marinara_preset",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        data: {
+          preset: { name: `Older ${info.project.name}-${Date.now().toString(36)}`, sectionOrder: sections },
+          sections: [...sections, "persona"].map((type) => ({
+            id: type,
             identifier: type,
             name: type,
             content: "",
             role: "system",
+            enabled: true,
             isMarker: true,
             markerConfig: { type },
-          },
-        });
-        expect(created.ok(), await created.text()).toBeTruthy();
-        ids.push(((await created.json()) as { id: string }).id);
-      }
-      const reordered = await request.put(`/api/prompts/${preset.id}/sections/reorder`, {
-        data: { sectionIds: ids.slice(0, -1) },
-      });
-      expect(reordered.ok(), await reordered.text()).toBeTruthy();
+          })),
+        },
+      },
+    });
+    expect(imported.ok(), await imported.text()).toBeTruthy();
+    const preset = (await imported.json()) as { id: string };
+    const readTypes = async () => {
+      const full = (await (await request.get(`/api/prompts/${preset.id}/full`)).json()) as {
+        preset: { sectionOrder: string | string[] };
+        sections: Array<{ id: string; markerConfig: string | { type: string } }>;
+      };
+      const order = full.preset.sectionOrder;
+      const types = new Map<string, string>(
+        full.sections.map(({ id, markerConfig }) => [
+          id,
+          (typeof markerConfig === "string" ? JSON.parse(markerConfig) : markerConfig).type,
+        ]),
+      );
+      return {
+        stored: [...types.values()],
+        order: (typeof order === "string" ? (JSON.parse(order) as string[]) : order).map((id) => types.get(id)),
+      };
+    };
+    try {
+      const before = await readTypes();
+      expect(before.order).toEqual(sections);
+      expect(before.stored).toContain("persona");
       await openPreset(page, preset.id);
       await page.locator(".mari-editor-toolbar").getByRole("button", { name: "Add Section", exact: true }).click();
       const row = page.locator('[data-pick-row][title="Older Summaries"]');
@@ -65,22 +84,8 @@ for (const { name, sections, expected } of cases) {
       await page.screenshot({ path: info.outputPath("add-section.png") });
       await row.click();
 
-      await expect
-        .poll(async () => {
-          const full = (await (await request.get(`/api/prompts/${preset.id}/full`)).json()) as {
-            preset: { sectionOrder: string | string[] };
-            sections: Array<{ id: string; markerConfig: string | { type: string } }>;
-          };
-          const order = full.preset.sectionOrder;
-          const types = new Map(
-            full.sections.map(({ id, markerConfig }) => [
-              id,
-              (typeof markerConfig === "string" ? JSON.parse(markerConfig) : markerConfig).type,
-            ]),
-          );
-          return (typeof order === "string" ? (JSON.parse(order) as string[]) : order).map((id) => types.get(id));
-        })
-        .toEqual(expected);
+      await expect.poll(async () => (await readTypes()).order).toEqual(expected);
+      expect((await readTypes()).stored).toContain("persona");
 
       const added = page.locator(".mari-editor-shell").getByText("Older Summaries", { exact: true }).first();
       await added.click();

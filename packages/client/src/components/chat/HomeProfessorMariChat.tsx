@@ -3717,6 +3717,14 @@ export function HomeProfessorMariChat({
       if (!loaded || loaded === staleReviewListRef.current) return;
       for (const approval of loaded) seen.add(approval.id);
       reviewsPrimedRef.current = true;
+      // #11530: opened from Search as her window started, so before any list came to name it: the newest that waits is
+      // the one they asked for. Not in a list read before her chat is known (it has every chat's), and not once the
+      // jump would no longer count it as opened by hand: a chat they switch to later has only history.
+      const opened = reviewOpenedRef.current;
+      if (chatId && opened && !opened.id && Date.now() - opened.at < REVIEW_JUMP_MS) {
+        opened.id = newestReview(loaded.filter(isMariReviewWaiting))?.id ?? null;
+        setRequestedReviewId(opened.id);
+      }
       return;
     }
     const fresh = visiblePendingChangeReviews.filter((approval) => !seen.has(approval.id));
@@ -3730,7 +3738,7 @@ export function HomeProfessorMariChat({
     // the review comes into view once they are back in the chat.
     const field = deepActiveElement();
     if (!(isTypingTarget(field) && sidePanelRef.current?.contains(field))) setWorkspaceDestination("chat");
-  }, [visiblePendingChangeReviews, workspaceStatus?.pendingApprovals]);
+  }, [chatId, visiblePendingChangeReviews, workspaceStatus?.pendingApprovals]);
 
   // The newest unresolved failure is one card at the end of the turn: what broke, Retry, Retry with
   // another model, and Dismiss. Older failures are one quiet "Failed · reason" line (runFailedLine).
@@ -3789,7 +3797,9 @@ export function HomeProfessorMariChat({
   // click. Driven by state rather than a direct DOM class mutation, so a React re-render (the refresh below
   // triggers one) cannot silently wipe it before the user sees it.
   useEffect(() => {
-    if (workspaceDestination !== "chat" || !requestedReviewId) return;
+    // Her window polls behind Search too. A card that comes then waits for the window: its field takes the focus as it
+    // opens, and a jump already under way ran before that, or had given up (#11417).
+    if (!chatWindowOpen || workspaceDestination !== "chat" || !requestedReviewId) return;
     const targetId = requestedReviewId;
     // A cold open (the omnibar jumping here before this pane's own transcript has ever
     // rendered) can still be mounting the review's card a few frames after `chatWindowOpen`
@@ -3839,7 +3849,7 @@ export function HomeProfessorMariChat({
       cancelled = true;
       cancelAnimationFrame(rafId);
     };
-  }, [reduceMotion, requestedReviewId, visiblePendingChangeReviewKey, workspaceDestination]);
+  }, [chatWindowOpen, reduceMotion, requestedReviewId, visiblePendingChangeReviewKey, workspaceDestination]);
 
   // #5740: on the turn the latest mutating round produced, its first line is the goal Mari
   // reported acting on - user-visible by default so people can self-correct ("that wasn't a request!")
