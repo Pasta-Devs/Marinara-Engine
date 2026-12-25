@@ -655,6 +655,8 @@ test("a waiting change opened from Search takes the focus when her window had no
     await page.waitForTimeout(500);
     await expect(otherCard.getByRole("button").first()).not.toBeFocused();
   } finally {
+    // Her window polls until the page closes: a poll answered then would fail the test from the route above.
+    await page.unrouteAll({ behavior: "ignoreErrors" });
     await Promise.all(
       chats.map((id) => request.delete(`/api/chats/internal/professor-mari/chats/${id}`).catch(() => undefined)),
     );
