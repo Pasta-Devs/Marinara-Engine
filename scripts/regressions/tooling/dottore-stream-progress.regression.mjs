@@ -1211,6 +1211,8 @@ index 5105b2f..e090817 100644
             """token: "it's hunter 2", port: 1""": 'token: "[REDACTED]", port: 1',
             r'token: "a \"hunter\" 2", port: 1': 'token: "[REDACTED]", port: 1',
             r'send("{\"token\":\"hunter 2\",\"port\":1}")': r'send("{\"token\":\"[REDACTED]\",\"port\":1}")',
+            r'send("{\"token\":\"a \\\"hunter\\\" 2\",\"port\":1}")': r'send("{\"token\":\"[REDACTED]\",\"port\":1}")',
+            r'send("{\"token\":\"hunter 2\\\\\",\"port\":1}")': r'send("{\"token\":\"[REDACTED]\",\"port\":1}")',
             'token = """hunter 2"""': 'token = """[REDACTED]"""',
             # An opening quote that the line does not close.
             "secret = " + tick + "hunter 2, port: 1": "secret = " + tick + "[REDACTED]",

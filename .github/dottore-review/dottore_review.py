@@ -307,10 +307,12 @@ REVIEW_DEADLINE_SECONDS = 30 * 60
 SECRET_NAME = r"(?i)(api[_-]?key|token|secret|password|passwd|authorization|bearer|client[_-]?secret)"
 SECRET_VALUE_RE = re.compile(SECRET_NAME + r"(\s*[:=]\s*|\s+)([^\s'\"`;&|]+)")
 # The same names before a value in quotes, which runs to the closing quote or the end of the line. The name may end a
-# quoted key, as in JSON, and the quotes may be escaped, as in JSON held in a string.
+# quoted key, as in JSON, and the quotes may be escaped, as in JSON held in a string. A quote with more backslashes than
+# the opening one is part of the value, unless those backslashes only escape each other.
 QUOTED_SECRET_RE = re.compile(
     SECRET_NAME + r"(?:(?:\\{0,3}[\"'`])?\s*(?P<mark>[:=])\s*|\s+)"
-    r"(?P<quote>\\{0,3}(?:\"\"\"|'''|[\"'`]))(?P<value>(?:(?!(?P=quote))(?:\\.?|[^\\\n]))+)"
+    r"(?P<quote>(?P<escape>\\{0,3})(?:\"\"\"|'''|[\"'`]))"
+    r"(?P<value>(?:(?:\\(?P=escape)){2}|(?!(?P=quote))(?:\\+.?|[^\\\n]))+)"
 )
 # A quote, but not the apostrophe in a word such as don't. Each run of backslashes is read once.
 QUOTE_RE = re.compile(r"(?<!\\)\\*(?!(?<=\w\w)'\w)(?:\"\"\"|'''|[\"'`])")
