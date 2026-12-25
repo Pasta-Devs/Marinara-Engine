@@ -583,7 +583,7 @@ jobs:
     needs: check
     if: needs.check.outputs.ios == 'true'
     runs-on: xcode-27
-    timeout-minutes: 95
+    timeout-minutes: 105
     env:
       ONNXRUNTIME_NODE_INSTALL: skip
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
