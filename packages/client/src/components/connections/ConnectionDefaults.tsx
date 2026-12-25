@@ -308,7 +308,11 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
         // Chosen on another computer whose data was brought here: nothing speaks until another voice is picked.
         warning:
           tts.source === BUILTIN_TTS_SOURCE && !smallModelsRun
-            ? { text: localModelUnavailableText(t, "voice"), short: t("connections.device.state.cannotRun") }
+            ? {
+                text: localModelUnavailableText(t, "voice"),
+                // Short, so the job's name keeps its room in a narrow panel.
+                short: t("connections.defaults.warning.cannotRunShort"),
+              }
             : null,
       };
     }
