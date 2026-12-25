@@ -1374,6 +1374,12 @@ index 5105b2f..e090817 100644
         for text, shown in {
             "+token:\n+  hunter2": f"+token:\n+  {hid}",
             "-token:\n+token:\n+  hunter2\n-  hunter1": f"-token:\n+token:\n+  {hid}\n-  {hid}",
+            # What stays hidden: the very next line's first word, whichever version it is in, and what follows a name in it.
+            "-token:\n+hunter2": f"-token:\n+{hid}",
+            "5+ token:\n6+   access_token hunter2": f"5+ token:\n6+   {hid} {hid}",
+            "+the token\n+password: access_token hunter2": f"+the token\n+password: {hid} {hid}",
+            "+token:\n+  a secret plan": "+token:\n+[REDACTED-SENSITIVE-LINE]",
+            "5+ token =\n6+ ; port": "5+ token =\n6+ ; port",
             "+the token\n@@ -5,2 +5,2 @@ port\n+a": "+the token\n@@ -5,2 +5,2 @@ port\n+a",
             "-the token\n\\ No newline at end of file\n+a": "-the token\n\\ No newline at end of file\n+a",
             # Search hits, which are not one after the other in a file, and a heading of the guidance index.
@@ -1409,7 +1415,7 @@ index 5105b2f..e090817 100644
             "7+ f(token:\n" * (size // 5): "7+ f(token:" + "\n7+ [REDACTED]" * (size // 5 - 1),
             "a token\n" * (size // 5): "a token" + "\n[REDACTED] token" * (size // 5 - 1),
             "token" + "\n" * size: "token" + "\n" * (size - 1),
-            "7+ token:" + "\n" * size + "8+ a": "7+ token:" + "\n" * size + "8+ a",
+            "7+ token:" + "\n" * size + "8+ a": "7+ token:" + "\n" * size + "8+ [REDACTED]",
         }.items():
             started = time.monotonic()
             self.assertTrue(reviewer.redact_for_model(line) == shown, line[:20])

@@ -334,8 +334,8 @@ LETTER_OR_DIGIT_RE = re.compile(r"[^\W_]")
 LINE_PREFIX_RE = re.compile(
     r"(?m)^(?:(?P<mark>[+-]|(?:  )?\d+[+:](?!\S))|[^\s:=]+:\d+:(?!\S)|diff --git |@@ -|\\ No newline at end of file)"
 )
-# A name, or a quoted key that ends in one, with its sign at the end of the line, so that its value is on the next line.
-NAME_AT_END_RE = re.compile(SECRET_NAME + r"(?:\\{0,3}[\"'`])?(?P<space>[^\S\n]*)[:=](?=[^\S\n]*\n?\Z)")
+# A name, or a quoted key that ends in one, at a line's end. With a sign after it, its value is on the next line.
+NAME_AT_END_RE = re.compile(SECRET_NAME + r"(?:\\{0,3}[\"'`])?(?P<space>\s*)(?:(?P<sign>[:=])\s*)?\Z")
 # A line that holds no such value: an empty one, or one that is a key itself, as `required: true` under a workflow's secret.
 KEY_OR_EMPTY_RE = re.compile(r"[^\S\n]*(?:[\w.-]+:(?!\S)|\n|\Z)")
 # A quote, but not the apostrophe in a word such as don't. Each run of backslashes is read once.
@@ -562,34 +562,43 @@ def redact_bare_values(text):
     return SECRET_VALUE_RE.sub(r"\1\2[REDACTED]", text)
 
 
-def redact_lines(redact, text):
-    """Redact a packet or a diff, where lines have a prefix, which stays as it is. A name takes no value from a line with a
-    prefix, unless `:` or `=` ends the name's line: then what follows is read as text without prefixes would be. The next
-    line is the one of the same version of the file, so a value is found on both sides of a change."""
+def redact_lines(text):
+    """redact_bare_values and redact_secret_values of a packet or a diff, where lines have a prefix, which stays as it is.
+    A name takes no value from a line with a prefix, unless `:` or `=` ends the name's line. Its value is then on the next
+    line, and on the next one of the same version of the file, so it is found on both sides of a change."""
     lines = [(0, 0, ""), *((match.start(), match.end(), match["mark"]) for match in LINE_PREFIX_RE.finditer(text))]
-    parts, names = [], {"-": "", "+": ""}
+    plain, values = [], []
+    # The names that wait for a value: for the next line of all, of the version before the change and of the one after it.
+    names, name = {"": "", "-": "", "+": ""}, None
     for (start, body, mark), (end, *_) in zip(lines, [*lines[1:], (len(text),)]):
-        # The line with its line break, and any lines without a prefix that follow it.
-        name = NAME_AT_END_RE.search(text, body, end)
-        # After a space, the sign before the next line would pass for the name's value.
-        stop = name.end() - 1 if name and name["space"] and end < len(text) else end
+        # From the line's prefix to the next one, with any lines without a prefix between the two.
+        above, name = name, NAME_AT_END_RE.search(text, body, end)
+        signed = name and name["sign"]
+        # After a space, a sign with no value behind it would pass for the name's value, so it is left out here and below.
+        stop = name.start("sign") if signed and name["space"] and end < len(text) else end
         shown = text[body:stop]
-        sides = mark if mark == "-" else "+" if mark and mark.endswith("+") else "-+"
-        above = {names[side] for side in sides} if mark and not KEY_OR_EMPTY_RE.match(shown) else ()
-        for lead in sorted(above) or [""]:
-            shown = redact(lead + shown)[len(lead) :]
-        parts += text[start:body], shown, text[stop:end]
+        # After a diff's mark, a word right behind it may be the value of the name above. What follows that word is read by
+        # itself as well, so that a name in it is not passed over as the word's own value.
+        if word := above and re.match(BARE_VALUE, shown):
+            shown = word[0] + redact_secret_values(shown[word.end() :])
+        shown = redact_secret_values(shown)
+        sides = ("", "-") if mark == "-" else ("", "+") if mark and mark.endswith("+") else ("", "-", "+")
+        if mark and not KEY_OR_EMPTY_RE.match(text, body, end):
+            for lead in dict.fromkeys(names[side] for side in sides if names[side]):
+                shown = redact_secret_values(lead + shown)[len(lead) :]
+        plain += text[start:body], redact_bare_values(text[body:end])
+        values += text[start:body], shown, text[stop:end]
         if "\n" in text[body : end - 1]:
-            sides = "-+"
-        names.update(dict.fromkeys(sides, name[0] + "\n" if name else ""))
-    return "".join(parts)
+            sides = names
+        names.update(dict.fromkeys(sides, "".join(name[0].split()) + "\n" if signed else ""))
+    return "".join(plain), "".join(values)
 
 
 def redact_for_model(text, prose=False):
     """The text without secret values and sensitive file names. It is read as a packet or a diff, whose lines have a prefix
     (redact_lines); prose, such as a description or a comment, has none, and a line in it may start with a mark of its own."""
     text = "\n".join(str(text or "").splitlines())
-    plain, values = (redact(text) if prose else redact_lines(redact, text) for redact in (redact_bare_values, redact_secret_values))
+    plain, values = (redact_bare_values(text), redact_secret_values(text)) if prose else redact_lines(text)
     redacted_lines, hunk = [], False
     # The path checks read a line with its quoted values still in place: one that holds the word secret hides the line.
     for line, redacted in zip(plain.split("\n"), values.split("\n")):
