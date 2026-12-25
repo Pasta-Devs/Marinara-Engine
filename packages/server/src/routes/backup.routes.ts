@@ -475,7 +475,7 @@ export async function backupRoutes(app: FastifyInstance) {
       const { warnings, totalItems } = plan;
 
       if (plan.preview) {
-        const previewToken = profileImportPreviews.keep(importInput);
+        const previewToken = await profileImportPreviews.keep(importInput);
         retainInputForPreview = true;
         return {
           success: true,

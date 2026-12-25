@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { Readable } from "node:stream";
+import { mock } from "node:test";
+import { setTimeout as wait } from "node:timers/promises";
 import AdmZip from "adm-zip";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
 import multipart from "../../../packages/server/node_modules/@fastify/multipart/index.js";
@@ -12,6 +14,7 @@ import {
   formatProfileImportWarningSummary,
   type ProfileImportWarningCopy,
 } from "../../../packages/client/src/lib/profile-import-warnings.js";
+import { runNamedCases } from "../fixtures/named-cases.js";
 
 // A profile holds API keys, so the client sends one only where nobody can read it on the way. The iPhone app shows the
 // interface at marinara-ui://app, which is neither HTTPS nor a loopback host and reaches no network (#11270).
@@ -88,6 +91,7 @@ try {
     import("../../../packages/server/src/services/storage/themes.storage.js"),
     import("../../../packages/server/src/services/storage/connections.storage.js"),
   ]);
+  const { acquirePackageMigrationLock } = await import("../../../packages/server/src/platform/package-file-store.js");
   const db = await dbModule.getDB();
   const app = Fastify();
   app.decorate("db", db);
@@ -159,6 +163,94 @@ try {
       headers: { "x-profile-preview-token": zipPreview.previewToken },
     });
     assert.equal(replayedZipImport.statusCode, 410, "a staged profile preview token must be single-use");
+
+    // A preview no import used gives up its archive (#11565). The uploads of these cases go to a temporary folder of
+    // their own, so what is listed there is theirs.
+    const uploads = join(storageRoot, "uploads");
+    await mkdir(uploads);
+    const temporaryFolder = ["TMPDIR", "TMP", "TEMP"].map((key) => [key, process.env[key]] as const);
+    for (const [key] of temporaryFolder) process.env[key] = uploads;
+    const stagedArchives = async () =>
+      (await readdir(uploads)).filter((name) => name.startsWith("marinara-profile-import-")).length;
+    const previewZip = async (): Promise<string> => {
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/backup/import-profile?preview=true",
+        ...multipartUpload("profile.zip", profileZip.toBuffer()),
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      return response.json().previewToken;
+    };
+    const importPreviewed = async (previewToken: string) =>
+      app.inject({
+        method: "POST",
+        url: "/api/backup/import-profile",
+        headers: { "x-profile-preview-token": previewToken },
+      });
+    const until = async (done: () => Promise<boolean>, what: string) => {
+      for (let tries = 0; !(await done()); tries++) {
+        assert.ok(tries < 500, what);
+        await wait(10);
+      }
+    };
+    const assertGone = async (previewToken: string, message: string) => {
+      const response = await importPreviewed(previewToken);
+      assert.equal(response.statusCode, 410, message);
+      assert.match(response.json().message, /Select the file again before importing/u);
+    };
+    try {
+      await runNamedCases([
+        {
+          name: "a new preview discards the earlier one, but not one that an import has taken",
+          run: async () => {
+            await rm(join(storageRoot, ...zipAssetPath.split("/")));
+            const taken = await previewZip();
+            // An import waits for this lock once it has taken its preview, and is reported as running from there on.
+            const release = await acquirePackageMigrationLock(storageRoot);
+            const importing = importPreviewed(taken);
+            let abandoned: string;
+            let latest: string;
+            try {
+              const undoOffer = () => app.inject({ method: "GET", url: "/api/backup/import-profile/undo" });
+              await until(async () => (await undoOffer()).json().running, "the import takes its preview");
+              abandoned = await previewZip();
+              latest = await previewZip();
+              assert.equal(await stagedArchives(), 2, "the archives of the running import and of the latest preview");
+            } finally {
+              release();
+            }
+            const imported = await importing;
+            assert.equal(imported.statusCode, 200, imported.body);
+            assert.deepEqual(await readFile(join(storageRoot, ...zipAssetPath.split("/"))), validPng);
+            await assertGone(abandoned, "the earlier preview is gone");
+            assert.equal((await importPreviewed(latest)).statusCode, 200, "the latest preview still imports");
+            assert.equal(await stagedArchives(), 0);
+          },
+        },
+        {
+          name: "a preview is discarded after an hour",
+          run: async () => {
+            const before = await stagedArchives();
+            mock.timers.enable({ apis: ["setTimeout"] });
+            try {
+              const abandoned = await previewZip();
+              mock.timers.tick(60 * 60 * 1_000 - 1);
+              assert.equal(await stagedArchives(), before + 1, "the archive is there until the hour is over");
+              mock.timers.tick(1);
+              await assertGone(abandoned, "the preview is gone after the hour");
+            } finally {
+              mock.timers.reset();
+            }
+            await until(async () => (await stagedArchives()) === before, "its archive is deleted");
+          },
+        },
+      ]);
+    } finally {
+      for (const [key, value] of temporaryFolder) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
 
     const sourceOverOneMiB = `/*${"x".repeat(1024 * 1024)}*/`;
     const connectionFixture = (id: string, overrides: Record<string, unknown> = {}): Record<string, unknown> => ({

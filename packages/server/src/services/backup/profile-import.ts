@@ -639,13 +639,25 @@ async function importProfileStorageSnapshot(
   return longTermMemoryVaultMutation ? longTermMemoryVaultMutation(runProfileImport) : runProfileImport();
 }
 
-/** The profiles Import Profile previewed, kept until the import that names their token, a discard or shutdown. */
+const PREVIEW_KEPT_MS = 60 * 60 * 1000;
+
+/**
+ * The profile Import Profile previewed last, kept until the import that names its token, a discard, the next preview, an
+ * hour or shutdown. Never more than one: a ZIP's copy on disk is as large as the backup, and a client that never got the
+ * answer with the token can't discard it (#11565).
+ */
 export function createProfileImportPreviews() {
-  const profileImportPreviews = new Map<string, ProfileImportInput>();
-  const discardProfileImportPreview = async (token: string) => {
-    const input = profileImportPreviews.get(token);
+  let kept: { token: string; input: ProfileImportInput; expiry: ReturnType<typeof setTimeout> } | null = null;
+  const take = async (token: string | undefined) => {
+    if (!kept || kept.token !== token) return null;
+    const { input, expiry } = kept;
+    clearTimeout(expiry);
+    kept = null;
+    return input;
+  };
+  const discard = async (token = kept?.token) => {
+    const input = await take(token);
     if (!input) return false;
-    profileImportPreviews.delete(token);
     try {
       await input.cleanup?.();
     } catch (error) {
@@ -654,23 +666,21 @@ export function createProfileImportPreviews() {
     return true;
   };
   return {
-    /** Keeps a previewed profile and returns the token that imports it. */
-    keep(input: ProfileImportInput) {
-      const previewToken = crypto.randomUUID();
-      profileImportPreviews.set(previewToken, input);
-      return previewToken;
+    /** Keeps a previewed profile in place of the one before it, and returns the token that imports it. */
+    async keep(input: ProfileImportInput) {
+      // Takes the earlier one off at once and deletes its copy after that.
+      const discarded = discard();
+      const token = crypto.randomUUID();
+      const expiry = setTimeout(() => void discard(token), PREVIEW_KEPT_MS);
+      expiry.unref?.();
+      kept = { token, input, expiry };
+      await discarded;
+      return token;
     },
-    /** The previewed profile, taken off the list so it imports once; null when the token is unknown. */
-    async take(token: string) {
-      const input = profileImportPreviews.get(token);
-      if (!input) return null;
-      profileImportPreviews.delete(token);
-      return input;
-    },
-    discard: discardProfileImportPreview,
-    async close() {
-      await Promise.all([...profileImportPreviews.keys()].map(discardProfileImportPreview));
-    },
+    /** The previewed profile, no longer kept so it imports once; null when the token is not the kept one's. */
+    take,
+    discard,
+    close: () => discard(),
   };
 }
 
