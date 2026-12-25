@@ -1236,6 +1236,48 @@ index 5105b2f..e090817 100644
         # A changed line that its value hid as a whole stays hidden.
         self.assertEqual(reviewer.redact_for_model('+password: "a secret", hunter: 2'), "+[REDACTED-SENSITIVE-LINE]")
 
+    def test_a_credential_after_a_scheme_word_or_a_second_name_stays_out_of_a_packet(self):
+        hid, end = "[REDACTED]", chr(10)
+        lines = {
+            # The scheme word of an authorization header, which is replaced as it was before.
+            "Authorization: Bearer hunter2": f"Authorization: {hid} {hid}",
+            "Authorization: token hunter2": f"Authorization: {hid} {hid}",
+            "authorization: Basic hunter2": f"authorization: {hid} {hid}",
+            "AUTHORIZATION=Negotiate hunter2; run": f"AUTHORIZATION={hid} {hid}; run",
+            "Proxy-Authorization: Digest hunter2": f"Proxy-Authorization: {hid} {hid}",
+            "Authorization: x-access-token hunter2": f"Authorization: {hid} {hid}",
+            "Authorization: Basic (7)": f"Authorization: {hid} {hid}",
+            "Authorization: Basic ==x": f"Authorization: {hid} {hid}",
+            'curl -H "Authorization: Bearer hunter2" -v': f'curl -H "Authorization: {hid} {hid}" -v',
+            "curl -H 'Authorization: token hunter2' -v": f"curl -H 'Authorization: {hid} {hid}' -v",
+            'curl -H "Authorization: Basic hunter2" -v': f'curl -H "Authorization: {hid} {hid}" -v',
+            "curl -H 'Authorization: Basic hunter2' -v": f"curl -H 'Authorization: {hid} {hid}' -v",
+            'Authorization: Bearer "hunter 2" -v': f'Authorization: {hid} "{hid}" -v',
+            "Authorization: Basic 'hunter 2' -v": f"Authorization: {hid} '{hid}' -v",
+            # A name after a name.
+            "bearer token: hunter2": f"bearer {hid} {hid}",
+            "bearer token = hunter2": f"bearer {hid} = {hid}",
+            "secret password hunter2": f"secret {hid} {hid}",
+            """run 'password token: hunter2' -v""": f"run 'password {hid} {hid}' -v",
+            'run "bearer token: hunter2" -v': f'run "bearer {hid} {hid}" -v',
+            "bearer access_token: hunter2": f"bearer {hid} {hid}",
+            "password: {token: hunter2}": f"password: {hid} {hid}",
+            "bearer: api_key=token hunter2": f"bearer: {hid} {hid}",
+            # Three names, a header in a header, and a header as another name's value.
+            "Authorization: Bearer token: hunter2": f"Authorization: {hid} {hid} {hid}",
+            "Authorization: Basic Authorization: Basic hunter2": f"Authorization: {hid} {hid} {hid} {hid}",
+            "token=authorization:Basic hunter2": f"token={hid} {hid}",
+        }
+        bundle, _ = self.review({"tests/a.test.js": "check(1);" + end}, {"tests/a.test.js": end.join(["check(1);", *lines, ""])})
+        for number, shown in enumerate(lines.values(), 2):
+            with self.subTest(shown):
+                self.assertIn(f"{end}{number}+ {shown}{end}", bundle)
+        self.assertNotIn("hunter", bundle)
+        # A value in quotes that starts in a credential is still replaced to its end.
+        self.assertEqual(reviewer.redact_for_model("""Authorization: Basic "a token: 'b" hunter'"""), f"""Authorization: {hid} "{hid}'""")
+        # An added line that reads as a file heading and holds a sensitive path.
+        self.assertEqual(reviewer.redact_for_model("+++ Authorization: Basic hunter2 app/.env"), "[REDACTED-SENSITIVE-PATH]")
+
     def test_other_lines_are_redacted_as_before(self):
         for line, shown in {
             "token: abc123": "token: [REDACTED]",
@@ -1257,6 +1299,23 @@ index 5105b2f..e090817 100644
             """send('{"token": "' + id + '"}');""": """send('{"token": "' + id + '"}');""",
             """expect(packet).toContain('"token": "');""": """expect(packet).toContain('"token": "');""",
             'value.startsWith("bearer ") ? "a" : "b"': 'value.startsWith("bearer ") ? "a" : "b"',
+            # Nothing after a scheme word or a second name, or code that is not a credential.
+            "Authorization: Basic": "Authorization: [REDACTED]",
+            "Authorization: Bearer": "Authorization: [REDACTED]",
+            "Authorization: Basic" + chr(10) + "2+ port": "Authorization: [REDACTED]" + chr(10) + "2+ port",
+            "Authorization: Bearer" + chr(10) + "2+ port": "Authorization: [REDACTED]" + chr(10) + "2+ port",
+            "bearer token:" + chr(10) + "2+ port": "bearer [REDACTED]" + chr(10) + "2+ port",
+            "password: secret": "password: [REDACTED]",
+            'curl -H "Authorization: Basic" -v': 'curl -H "Authorization: [REDACTED]" -v',
+            'send("Authorization: Basic " + id)': 'send("Authorization: [REDACTED] " + id)',
+            "send('Authorization: Bearer ' + id)": "send('Authorization: [REDACTED] ' + id)",
+            "Authorization: Basic, or none": "Authorization: [REDACTED] or none",
+            "get(url, { authorization: basic });": "get(url, { authorization: [REDACTED] });",
+            "get({ headers: { authorization: basic } }, 1)": "get({ headers: { authorization: [REDACTED] } }, 1)",
+            'Authorization: Basic "***"': 'Authorization: [REDACTED] "***"',
+            '{"Authorization": "Bearer abc123"}': '{"Authorization": "[REDACTED]"}',
+            "apiKey: input.apiKey ?? null": "apiKey: [REDACTED] ?? null",
+            "token = this.token === id": "token = [REDACTED] === id",
         }.items():
             with self.subTest(line):
                 self.assertEqual(reviewer.redact_for_model(line), shown)
@@ -1269,6 +1328,11 @@ index 5105b2f..e090817 100644
             'token:"a",' * (size // 10): 'token:"[REDACTED]",' * (size // 10),
             '"token: ", ' * (size // 11): '"token: ", ' * (size // 11),
             "token" + " " * size + '"': "token" + " " * size + '"',
+            # A name after a name, where following each one to the end of the line would read it thousands of times.
+            "token=" * (size // 6): "token=[REDACTED]",
+            "token " * (size // 6): "token" + " [REDACTED]" * (size // 6 - 1) + " ",
+            "authorization: " * (size // 15): "authorization:" + " [REDACTED]" * (size // 15 - 1) + " ",
+            "Authorization: " + "a " * (size // 2): "Authorization: [REDACTED] [REDACTED]" + " a" * (size // 2 - 2) + " ",
         }.items():
             started = time.monotonic()
             self.assertTrue(reviewer.redact_for_model(line) == shown, line[:20])

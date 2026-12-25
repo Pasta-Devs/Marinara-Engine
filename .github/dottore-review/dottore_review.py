@@ -305,15 +305,30 @@ MAX_CONCURRENCY = 16
 # one-call finder thinking silently for minutes and the checker run in turn, so each needs its whole slot.
 REVIEW_DEADLINE_SECONDS = 30 * 60
 SECRET_NAME = r"(?i)(api[_-]?key|token|secret|password|passwd|authorization|bearer|client[_-]?secret)"
-SECRET_VALUE_RE = re.compile(SECRET_NAME + r"(\s*[:=]\s*|\s+)([^\s'\"`;&|]+)")
+BARE_VALUE = r"([^\s'\"`;&|]+)"
+SECRET_VALUE_RE = re.compile(SECRET_NAME + r"(\s*[:=]\s*|\s+)" + BARE_VALUE)
+# One of the names at the end of a value, as in `Authorization: Bearer value` and `bearer token: value`. Only there can
+# the name's own value lie past the one it is in. In code a longer word such as `input.apiKey` ends in a name too, mostly
+# before an operator, so it counts only when it is given a value itself.
+LAST_NAME_RE = re.compile(SECRET_NAME + r"[:=]?\Z")
+NAMED_VALUE_RE = re.compile(SECRET_NAME + r"\s*[:=](?!=)")
 # The same names before a value in quotes, which runs to the closing quote or the end of the line. The name may end a
 # quoted key, as in JSON, and the quotes may be escaped, as in JSON held in a string. A quote with more backslashes than
 # the opening one is part of the value, unless those backslashes only escape each other.
-QUOTED_SECRET_RE = re.compile(
-    SECRET_NAME + r"(?:(?:\\{0,3}[\"'`])?\s*(?P<mark>[:=])\s*|\s+)"
+QUOTED_VALUE = (
     r"(?P<quote>(?P<escape>\\{0,3})(?:\"\"\"|'''|[\"'`]))"
     r"(?P<value>(?:(?:\\(?P=escape)){2}|(?!(?P=quote))(?:\\+.?|[^\\\n]))+)"
 )
+QUOTED_SECRET_RE = re.compile(
+    SECRET_NAME + r"(?:(?:\\{0,3}[\"'`])?\s*(?P<mark>[:=])\s*|\s+)" + QUOTED_VALUE
+)
+# The credential after the scheme word of an authorization header, such as Basic, on the same line. Without quotes it is
+# only looked at, not consumed, because it may be the next header's name. Any word counts as a scheme, so a credential
+# must hold a letter or a digit: the brackets after `{ authorization: basic })` are code.
+AUTH_SCHEME = r"(?i)authorization\s*[:=]\s*[a-z][\w-]*"
+CREDENTIAL_RE = re.compile(AUTH_SCHEME + r"(?=[^\S\n]+" + BARE_VALUE + ")")
+QUOTED_CREDENTIAL_RE = re.compile(AUTH_SCHEME + r"[^\S\n]+" + QUOTED_VALUE)
+LETTER_OR_DIGIT_RE = re.compile(r"[^\W_]")
 # A quote, but not the apostrophe in a word such as don't. Each run of backslashes is read once.
 QUOTE_RE = re.compile(r"(?<!\\)\\*(?!(?<=\w\w)'\w)(?:\"\"\"|'''|[\"'`])")
 # What follows a quote that ends a string: a space, an operator, an index or the end of the line. The quote may be the
@@ -474,12 +489,11 @@ def truncate(text, limit):
     )
 
 
-def redact_secret_values(text):
-    """Replace what follows a secret name with [REDACTED], keeping the quotes around a value that has them."""
-    spans, marks = [], set()
+def quoted_values(pattern, text):
+    """The matches of a name and its value in quotes, without those whose quote ends a string."""
     position = counted = 0
     quotes = Counter()
-    while match := QUOTED_SECRET_RE.search(text, position):
+    while match := pattern.search(text, position):
         # In "?token=" + id and '{"token": "' + id a string ends at the quote and what follows is code: that string was
         # opened earlier on the line, and no value starts right after it. Counted as the search goes on, so a long line
         # is read once.
@@ -494,15 +508,44 @@ def redact_secret_values(text):
             position = match.start("value")
             continue
         position = match.end()
-        spans.append(match.span("value"))
-        marks.add(match.start("mark"))
+        yield match
+
+
+def redact_secret_values(text):
+    """Replace what follows a secret name with [REDACTED], keeping the quotes around a value that has them. After an
+    authorization header's scheme word, and after a value that is itself a secret name, what follows is replaced too."""
+    quoted = list(quoted_values(QUOTED_SECRET_RE, text))
     # Without quotes, `name = "value"` reads as the value `=`.
-    spans += [match.span(3) for match in SECRET_VALUE_RE.finditer(text) if match.start(3) not in marks]
-    parts, end = [], 0
+    marks = {match.start("mark") for match in quoted}
+    values = list(SECRET_VALUE_RE.finditer(text))
+    spans = [match.span("value") for match in quoted]
+    spans += [match.span(3) for match in values if match.start(3) not in marks]
+    more = [match.span("value") for match in quoted_values(QUOTED_CREDENTIAL_RE, text)]
+    more += [match.span(1) for match in CREDENTIAL_RE.finditer(text)]
+    more = [span for span in more if LETTER_OR_DIGIT_RE.search(text, *span)]
+    # Each name at a value's end is followed once, so a long line of names is read once.
+    followed = set()
+    for match in values:
+        while (name := LAST_NAME_RE.search(text, *match.span(3))) and name.start() not in followed:
+            followed.add(name.start())
+            alone = name.start() == match.start(3) or text[name.start() - 1] in ":="
+            match = (alone or NAMED_VALUE_RE.match(text, name.start())) and SECRET_VALUE_RE.match(text, name.start())
+            # The next line starts with its number in a packet, and a changed line without one counts as not read.
+            if not match or "\n" in match[2]:
+                break
+            if match.start(3) not in marks:
+                more.append(match.span(3))
+    # A value inside a longer one is part of it.
+    kept, end = [], 0
     for start, stop in sorted(spans):
         if start >= end:
-            parts += text[end:start], "[REDACTED]"
+            kept.append((start, stop))
             end = stop
+    parts, end = [], 0
+    for start, stop in sorted(kept + more):
+        if start >= end:
+            parts += text[end:start], "[REDACTED]"
+        end = max(end, stop)
     return "".join(parts) + text[end:]
 
 
@@ -514,8 +557,9 @@ def redact_for_model(text):
     for line, redacted in zip(plain.split("\n"), redact_secret_values(text).split("\n")):
         checked = line
         if line.startswith(("diff --git ", "+++ ", "--- ", "rename from ", "rename to ")):
-            # A changed line that starts with `++ ` or `-- ` passes for a heading here, and may be long.
-            if SECRET_WORD_RE.search(line):
+            # A changed line that starts with `++ ` or `-- ` passes for a heading here, and may be long. One with a value
+            # is hidden as a whole: the scheme word or name before a credential is replaced in it already.
+            if SECRET_WORD_RE.search(line) or ("[REDACTED]" in line and SECRET_NAME_PART_RE.search(line)):
                 checked = "[REDACTED-SENSITIVE-PATH]"
             else:
                 checked = SECRET_NAME_PART_RE.sub(r"\1[REDACTED-SENSITIVE-PATH]\3", line)
