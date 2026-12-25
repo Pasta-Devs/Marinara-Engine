@@ -35,12 +35,16 @@ import {
   WINDOW_KEYBOARD_STEP_PX,
   WINDOW_BUBBLE_SIZE_PX,
   WINDOW_MARGIN_PX,
+  anchorWindowBubble,
   clampWindowBubble,
   clampWindowGeometry,
   getPhoneBubbleSlot,
   moveWindowGeometry,
   placeWindowBesideBubble,
+  readSavedWindowBubble,
+  readSavedWindowLayoutBubble,
   resizeWindowGeometry,
+  resolveWindowBubble,
   type FloatingWindowId,
   type WindowPoint,
   type ResizeEdge,
@@ -194,10 +198,13 @@ export function findFreeBubble(
     .filter((element) => element.dataset.window !== except && element.getClientRects().length > 0)
     .map((element) => {
       const rect = element.getBoundingClientRect();
-      const saved = placements[element.dataset.window ?? ""];
+      const saved = readSavedWindowBubble(placements[element.dataset.window ?? ""]);
       if (!saved) return rect;
       // Earlier siblings may have reserved a slot in this layout effect before React paints it.
-      const point = clampWindowBubble(saved, bounds, { width: rect.width, height: rect.height });
+      const point = clampWindowBubble(resolveWindowBubble(saved, bounds), bounds, {
+        width: rect.width,
+        height: rect.height,
+      });
       return { left: point.x, top: point.y, right: point.x + rect.width, bottom: point.y + rect.height };
     });
   const free = (x: number, y: number) =>
@@ -559,7 +566,7 @@ export function FloatingWindow({
     };
   }, [dockHead, dockHeadPaneId]);
   const savedLayout = useFloatingWindowStore((state) => state.layouts[id]);
-  const savedDesktopBubble = useFloatingWindowStore((state) => state.bubbles[id]);
+  const savedDesktopBubble = useFloatingWindowStore((state) => readSavedWindowBubble(state.bubbles[id]));
   const resetRevision = useFloatingWindowStore((state) => state.resetRevision);
   const stackIndex = useFloatingWindowStore((state) => state.stack.indexOf(id));
   const saveLayout = useFloatingWindowStore((state) => state.saveLayout);
@@ -600,7 +607,7 @@ export function FloatingWindow({
   // tracker strip) the lock did nothing and read as a second lock beside a tracker's own (Dec 12).
   const positionLockShown = !sheet || (phoneBubble && !phoneMenu);
   const openInStore = useFloatingWindowStore((state) => state.open[id] === true);
-  const savedPhoneBubble = useFloatingWindowStore((state) => state.phoneBubbles[id]);
+  const savedPhoneBubble = useFloatingWindowStore((state) => readSavedWindowBubble(state.phoneBubbles[id]));
   const phoneBounds = usePhoneBubbleBounds(phoneBubble);
   const [bubbleSize, setBubbleSize] = useState(phoneBubble ? PHONE_BUBBLE_SIZE_PX : WINDOW_BUBBLE_SIZE_PX);
   const menuIcon = minimizable?.icon;
@@ -677,8 +684,10 @@ export function FloatingWindow({
   const concealed = hidden || minimized || (docked && !dockedPane?.active);
   const chatBubbleBounds = useLiveBounds(readWindowBubbleBounds, minimized && !phoneBubble && layer === "chat");
   const desktopBubbleBounds = layer === "chat" && minimized && !phoneBubble ? chatBubbleBounds : bounds;
+  // A window's own bubble place (one the app picked when it was minimized) counts only once it remembers its side.
+  const savedLayoutBubble = readSavedWindowLayoutBubble(savedLayout?.bubble);
   const bubblePoint = savedDesktopBubble ??
-    savedLayout?.bubble ?? {
+    savedLayoutBubble ?? {
       ...(defaultLayout.bubble ?? { x: desktopBubbleBounds.right - bubbleSize, y: desktopBubbleBounds.top }),
       automatic: true as const,
     };
@@ -711,19 +720,32 @@ export function FloatingWindow({
     phoneBubble && !phoneMenu && minimized && !hidden && !savedPhoneBubble && !minimizable?.getPhoneBubble;
   useLayoutEffect(() => {
     if (!needsPhonePlace) return;
-    useFloatingWindowStore.getState().savePhoneBubble(id, {
-      ...findFreeBubble(readPhoneBubbleBounds(), { size: bubbleSize, except: id }),
-      automatic: true,
-    });
+    const phoneBubbleBounds = readPhoneBubbleBounds();
+    useFloatingWindowStore
+      .getState()
+      .savePhoneBubble(
+        id,
+        anchorWindowBubble(
+          { ...findFreeBubble(phoneBubbleBounds, { size: bubbleSize, except: id }), automatic: true },
+          phoneBubbleBounds,
+          bubbleSize,
+        ),
+      );
   }, [bubbleSize, id, needsPhonePlace]);
 
   // Drawers migrated from old toolbar buttons have no saved window geometry yet.
-  const needsDesktopPlace = canMinimize && minimized && !hidden && !savedDesktopBubble && !layout.bubble;
+  const needsDesktopPlace =
+    canMinimize &&
+    minimized &&
+    !hidden &&
+    !savedDesktopBubble &&
+    !(savedLayout ? savedLayoutBubble : defaultLayout.bubble);
   useLayoutEffect(() => {
     if (!needsDesktopPlace) return;
-    useFloatingWindowStore
-      .getState()
-      .saveBubble(id, { ...findFreeBubble(readBounds(), { size: bubbleSize, except: id }), automatic: true });
+    // Remembered against the bounds its button is drawn in, so it keeps that side of the chat on any screen.
+    const place = { ...findFreeBubble(readBounds(), { size: bubbleSize, except: id }), automatic: true as const };
+    const drawnIn = layer === "chat" ? readWindowBubbleBounds() : readBounds();
+    useFloatingWindowStore.getState().saveBubble(id, anchorWindowBubble(place, drawnIn, bubbleSize));
     // Read live, not `bounds`: those are still from before the window was shown in this same commit. readBounds is a
     // fresh function each render and only reads the DOM, so it is not a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -735,10 +757,17 @@ export function FloatingWindow({
   minimizeRef.current = (focusBubble) => {
     restoreFocusOnUnmountRef.current = false;
     focusBubbleRef.current = focusBubble;
-    const current = layoutRef.current;
+    const { bubble: _bubble, ...current } = layoutRef.current;
     // A window with no bubble place of its own (a popped-out drawer) gets one beside the other bubbles.
     const bubble =
-      current.bubble ?? (defaultLayout.bubble ? undefined : findFreeBubble(bounds, { size: bubbleSize, except: id }));
+      savedLayoutBubble ??
+      (defaultLayout.bubble
+        ? undefined
+        : anchorWindowBubble(
+            { ...findFreeBubble(bounds, { size: bubbleSize, except: id }), automatic: true },
+            desktopBubbleBounds,
+            bubbleSize,
+          ));
     saveLayout(id, { ...current, minimized: true, ...(bubble ? { bubble } : {}) });
     useFloatingWindowStore.getState().closeWindow(id);
   };

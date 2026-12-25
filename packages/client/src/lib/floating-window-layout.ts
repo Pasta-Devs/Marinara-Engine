@@ -49,6 +49,13 @@ export interface WindowPoint {
   y: number;
   /** A device-chosen starting slot; moving the button replaces it with an explicit point. */
   automatic?: true;
+  /**
+   * Its distance from the left or right edge of its bounds, whichever was nearer when it was saved. It wins
+   * over `x`, so a button keeps to its side of the chat on a wider or narrower screen (a laptop, then a
+   * tablet or a phone held sideways, then the laptop again). `x` stays saved for versions that only read it.
+   */
+  fromLeft?: number;
+  fromRight?: number;
 }
 
 /** A window bubble is a square this size (px), like the chat's toolbar buttons. */
@@ -72,6 +79,47 @@ function readBubbleSize(size: BubbleSize) {
  */
 export function getBannerPoint(point: WindowPoint, size: { width: number; height: number }): WindowPoint {
   return point.automatic ? { ...point, x: point.x + size.height - size.width } : point;
+}
+
+/** A point to save: it remembers its distance from the nearer side of `bounds` as well as its `x`. */
+export function anchorWindowBubble(
+  point: WindowPoint,
+  bounds: WindowBounds,
+  size: BubbleSize = WINDOW_BUBBLE_SIZE_PX,
+): WindowPoint {
+  const { width } = readBubbleSize(size);
+  const { fromLeft: _left, fromRight: _right, ...rest } = point;
+  const x = Math.round(point.x);
+  if (!Number.isFinite(x)) return rest;
+  return x + width / 2 > (bounds.left + bounds.right) / 2
+    ? { ...rest, x, fromRight: Math.round(bounds.right) - x }
+    : { ...rest, x, fromLeft: x - Math.round(bounds.left) };
+}
+
+/** Where a saved point sits in `bounds` today (viewport pixels). */
+export function resolveWindowBubble(point: WindowPoint, bounds: WindowBounds): WindowPoint {
+  const { fromLeft, fromRight, ...rest } = point;
+  if (fromRight !== undefined) return { ...rest, x: bounds.right - fromRight };
+  if (fromLeft !== undefined) return { ...rest, x: bounds.left + fromLeft };
+  return rest;
+}
+
+/**
+ * A saved place still worth using. An automatic place saved before places remembered their side holds the
+ * width of whichever screen first showed the button (four buttons stuck mid-chat on a wider screen, or piled
+ * up on a narrower one), so it is chosen again. A place the user picked is kept as it was.
+ */
+export function readSavedWindowBubble(point: WindowPoint | undefined): WindowPoint | undefined {
+  return point?.automatic && !isAnchoredWindowBubble(point) ? undefined : point;
+}
+
+/** A window's own `bubble` is only ever placed by the app, never dragged there, so it counts as automatic. */
+export function readSavedWindowLayoutBubble(point: WindowPoint | undefined): WindowPoint | undefined {
+  return point && isAnchoredWindowBubble(point) ? point : undefined;
+}
+
+function isAnchoredWindowBubble(point: WindowPoint): boolean {
+  return point.fromLeft !== undefined || point.fromRight !== undefined;
 }
 
 /** Keeps a bubble inside `bounds`, so it can never be lost off-screen. */
@@ -403,10 +451,20 @@ function readStoredLayout(value: unknown): WindowLayout | null {
 
 function readStoredPoint(value: unknown): WindowPoint | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const { x, y, automatic } = value as Record<string, unknown>;
+  const { x, y, automatic, fromLeft, fromRight } = value as Record<string, unknown>;
   if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) return null;
   if (Math.abs(x) > MAX_STORED_COORDINATE || Math.abs(y) > MAX_STORED_COORDINATE) return null;
-  return { x, y, ...(automatic === true ? { automatic: true as const } : {}) };
+  const inset = (value: unknown) =>
+    typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= MAX_STORED_COORDINATE ? value : undefined;
+  const right = inset(fromRight);
+  const left = right === undefined ? inset(fromLeft) : undefined;
+  return {
+    x,
+    y,
+    ...(automatic === true ? { automatic: true as const } : {}),
+    ...(right !== undefined ? { fromRight: right } : {}),
+    ...(left !== undefined ? { fromLeft: left } : {}),
+  };
 }
 
 /**

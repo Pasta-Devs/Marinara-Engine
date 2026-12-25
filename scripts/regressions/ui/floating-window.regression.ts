@@ -30,6 +30,10 @@ import {
   getPhoneBubbleSlot,
   placeWindowBesideBubble,
   PHONE_BUBBLE_SIZE_PX,
+  anchorWindowBubble,
+  resolveWindowBubble,
+  readSavedWindowBubble,
+  readSavedWindowLayoutBubble,
 } from "../../../packages/client/src/lib/floating-window-layout.js";
 import {
   CHAT_SETTINGS_WINDOW_ID,
@@ -1220,5 +1224,41 @@ assert.equal(store.getState().buttonLayout, "horizontal");
 store.getState().resetView();
 assert.equal(store.getState().buttonLayout, undefined);
 assert.equal(parseWindowLayoutSnapshot({ ...arrangedSnapshot, buttonLayout: "invalid" }).buttonLayout, undefined);
+
+// Tester report (Dec 24): buttons placed on one screen width were stranded mid-chat on a wider screen and piled
+// up on a narrower one (a phone held sideways, then the laptop again). Places remember their side of the chat.
+{
+  const narrow = { left: 0, top: 48, right: 1040, bottom: 800 };
+  const wide = { left: 0, top: 48, right: 1500, bottom: 1000 };
+  const rightSide = anchorWindowBubble({ x: 960, y: 48, automatic: true }, narrow, 32);
+  assert.deepEqual(rightSide, { x: 960, y: 48, automatic: true, fromRight: 80 }, "x stays for older versions");
+  assert.deepEqual(resolveWindowBubble(rightSide, wide), { x: 1420, y: 48, automatic: true });
+  const leftSide = anchorWindowBubble({ x: 340, y: 200 }, { ...narrow, left: 300 }, 32);
+  assert.deepEqual(leftSide, { x: 340, y: 200, fromLeft: 40 });
+  assert.deepEqual(resolveWindowBubble(leftSide, { ...wide, left: 0 }), { x: 40, y: 200 });
+  assert.deepEqual(
+    anchorWindowBubble({ x: 100, y: 0, fromRight: 5 }, narrow),
+    { x: 100, y: 0, fromLeft: 100 },
+    "saving again picks the nearer side afresh",
+  );
+  // Stored and read back with the layout; a bad inset is dropped and the point falls back to its x.
+  const stored = parseWindowLayoutSnapshot({
+    version: FLOATING_WINDOW_LAYOUT_VERSION,
+    windows: {
+      [TRACKER_WINDOW_ID]: { x: 1, y: 2, width: 300, height: 200, pinned: false, locked: false, bubble: rightSide },
+    },
+    bubbles: { one: rightSide, two: { x: 5, y: 6, fromRight: "far" } },
+  });
+  assert.deepEqual(stored.bubbles?.one, rightSide);
+  assert.deepEqual(stored.bubbles?.two, { x: 5, y: 6 });
+  assert.deepEqual(stored.windows[TRACKER_WINDOW_ID]?.bubble, rightSide);
+  // Older automatic places hold the width of the first screen that showed them: chosen again. User places stay.
+  assert.equal(readSavedWindowBubble({ x: 708, y: 59, automatic: true }), undefined);
+  assert.deepEqual(readSavedWindowBubble({ x: 708, y: 59 }), { x: 708, y: 59 });
+  assert.deepEqual(readSavedWindowBubble(rightSide), rightSide);
+  // A window's own bubble place is only ever picked by the app, so an old one is chosen again too.
+  assert.equal(readSavedWindowLayoutBubble({ x: 708, y: 59 }), undefined);
+  assert.deepEqual(readSavedWindowLayoutBubble(rightSide), rightSide);
+}
 
 console.log("floating window regression passed");

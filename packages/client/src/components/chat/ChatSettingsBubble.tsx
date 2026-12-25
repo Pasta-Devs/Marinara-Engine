@@ -25,6 +25,7 @@ import {
   WINDOW_BUBBLE_SIZE_PX,
   clampWindowBubble,
   getTopRightBubblePoint,
+  resolveWindowBubble,
 } from "../../lib/floating-window-layout";
 import {
   CHAT_SETTINGS_BUTTON_ID,
@@ -78,7 +79,7 @@ export function ChatSettingsBubble({
     trackerPanelOnRight ? bounds.right - trackerClearance : bounds.right,
   );
   // Saved places take precedence over the default.
-  const point = clampWindowBubble(saved ?? defaultPoint, bounds, size);
+  const point = clampWindowBubble(resolveWindowBubble(saved ?? defaultPoint, bounds), bounds, size);
   const showTip = !phone && mode === "roleplay" && !tipDismissed;
   const tipLeft = Math.max(8, Math.min(point.x + size / 2 - 24, window.innerWidth - TIP_WIDTH_PX - 8));
 

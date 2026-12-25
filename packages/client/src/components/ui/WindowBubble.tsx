@@ -24,10 +24,12 @@ import {
   WINDOW_BUBBLE_SIZE_PX,
   WINDOW_KEYBOARD_LARGE_STEP_PX,
   WINDOW_KEYBOARD_STEP_PX,
+  anchorWindowBubble,
   clampWindowBubble,
   dropWindowBubble,
   getBannerPoint,
   placeWindowBubbles,
+  resolveWindowBubble,
   type BubbleSize,
   type FloatingWindowId,
   type WindowBounds,
@@ -79,7 +81,7 @@ type BubbleDrag = {
 
 export interface WindowBubbleProps {
   id: FloatingWindowId;
-  /** Where it sits (its top-left corner, viewport pixels); clamped to `bounds` here. */
+  /** Where it sits (its top-left corner, viewport pixels, or its saved side of `bounds`); clamped to `bounds` here. */
   point: WindowPoint;
   bounds: WindowBounds;
   /** Its size before it is measured (px). */
@@ -114,7 +116,7 @@ export interface WindowBubbleProps {
 
 export function WindowBubble({
   id,
-  point,
+  point: savedPoint,
   bounds,
   size = WINDOW_BUBBLE_SIZE_PX,
   onSizeChange,
@@ -130,7 +132,7 @@ export function WindowBubble({
   zIndex,
   attributes,
   buttonRef,
-  onMove,
+  onMove: saveMove,
   onOpen,
   children,
 }: WindowBubbleProps) {
@@ -149,6 +151,9 @@ export function WindowBubble({
   const [renderedWidth, setRenderedWidth] = useState(size);
   const [renderedHeight, setRenderedHeight] = useState(size);
   const renderedSize = { width: renderedWidth, height: renderedHeight };
+  // Saved places keep to their side of the chat, so another screen width never strands or piles them up.
+  const point = resolveWindowBubble(savedPoint, bounds);
+  const onMove = (next: WindowPoint) => saveMove(anchorWindowBubble(next, bounds, renderedSize));
   const hasBanner = Boolean(banner);
   // A banner's text (what it shows, for screen readers) describes the button; its name stays "Open …".
   const bannerId = `mari-window-bubble-banner-${useId().replace(/:/gu, "")}`;
