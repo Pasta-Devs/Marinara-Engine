@@ -15,7 +15,7 @@ import {
 } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { text } from "node:stream/consumers";
 import { mock } from "node:test";
 import { logger } from "../../../packages/server/src/lib/logger.js";
@@ -39,6 +39,7 @@ import {
 } from "../../../packages/server/src/services/professor-mari/workspace-change-review.service.js";
 import {
   ProfessorMariWorkspaceService,
+  shellEmbedsMariWrite,
   workspaceCommandProtocolPrompt,
 } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
@@ -778,6 +779,47 @@ if (!status.available) {
     } finally {
       if (existsSync(locked)) chmodSync(locked, 0o700);
       rmSync(sandboxTemp, { recursive: true, force: true });
+    }
+    // #11471: `mari` cannot reach the server from the sandbox, and the rest of the line can still end with exit code 0.
+    // These lines get past the check of their text, so only what happened tells.
+    const mariWorkspace = realpathSync(mkdtempSync(join(tmpdir(), "marinara-mari-in-a-line-")));
+    const previousPath = process.env.PATH;
+    try {
+      const service = new ProfessorMariWorkspaceService({} as never);
+      service.setEnabled(true, mariWorkspace);
+      const runLine = (command: string) =>
+        service.executeWorkspaceCommand(
+          { id: "line", name: "bash", arguments: { command } },
+          new AbortController().signal,
+          [],
+          () => undefined,
+          [],
+        );
+      for (const command of [
+        "echo 'mari presets update nobody --apply' > s.txt; . ./s.txt; echo done",
+        "echo 'mari presets update nobody --apply' > s.txt; source s.txt; echo done",
+        `echo 'system("mari presets update nobody --apply");' > s.pl; perl s.pl; echo done`,
+        "M='mari images'; $M generate x; echo done",
+        "echo 'mari presets update nobody --apply' > s.txt; . ./s.txt >/dev/null 2>&1 || true",
+        "mari presets list | head -5",
+      ]) {
+        assert.equal(shellEmbedsMariWrite(command), false, `${command}: the text check does not see it`);
+        const { success, output } = await runLine(command);
+        assert.match(output, /^mari CLI commands cannot run inside the shell sandbox/u, command);
+        assert.match(output, /^Exit code: 0$/mu, `${command}: the line itself ended well`);
+        assert.equal(success, false, command);
+      }
+      // A line that only names mari is not touched. The sandbox hides .git, so this git only prints its words.
+      mkdirSync(join(mariWorkspace, "bin"));
+      writeFileSync(join(mariWorkspace, "bin", "git"), '#!/bin/sh\necho "git $*"\n', { mode: 0o755 });
+      writeFileSync(join(mariWorkspace, "gen.mjs"), "console.log('generated');\n");
+      process.env.PATH = [join(mariWorkspace, "bin"), previousPath].join(delimiter);
+      const commit = await runLine("git commit -m 'feat: mari --apply' && node gen.mjs");
+      assert.match(commit.output, /^git commit -m feat: mari --apply\ngenerated$/mu);
+      assert.equal(commit.success, true, commit.output);
+    } finally {
+      process.env.PATH = previousPath;
+      rmSync(mariWorkspace, { recursive: true, force: true });
     }
     console.log(`Professor Mari shell sandbox regression passed with ${sandboxed.backend}.`);
   } finally {
