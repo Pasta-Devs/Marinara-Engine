@@ -377,9 +377,11 @@ export function createSourceMode(shell) {
 
     /**
      * Turns source mode off: the next start of the server is the built-in Engine. It deletes nothing, and the copy is
-     * used again when source mode is turned on. Returns the error when the setting could not be saved.
+     * used again when source mode is turned on. Returns the error when the setting could not be saved, and it is then on
+     * as before.
      */
     turnOff() {
+      if (!settings.sourceMode) return null;
       settings.sourceMode = false;
       const notSaved = shell.saveSettings();
       if (notSaved) settings.sourceMode = true;
@@ -389,26 +391,34 @@ export function createSourceMode(shell) {
     /**
      * Builds the copy again after a change in it, and installs its libraries if they changed, then starts the Engine
      * from it. The built-in Engine runs meanwhile, because the build replaces the files that a server of the copy reads.
+     * Cancelled or refused before the build began, it leaves the copy as it was, and the Engine runs from that.
      * @returns {Promise<SourceOutcome>}
      */
     async rebuild() {
       const result = await run("rebuilding", t("desktop.source.rebuilding"), async (signal, show) => {
         refuseDuringUpdate();
         if (!list || !places) throw new SourceError("no-list");
-        const record = readRecord(places);
-        const problem = whyNotStarted(record, list);
-        if (problem?.reason === "gone" || problem?.reason === "other-version")
-          throw new SourceError(problem.reason, problem.detail, { copy: record?.version ?? "" });
         if (startedAt > 0) {
           const cancelled = new Promise((_done, fail) => signal.addEventListener("abort", () => fail(signal.reason)));
           await Promise.race([shell.restartServer(), cancelled]);
         }
+        // Only now, so that the built-in Engine runs when the copy is not there any more.
+        const record = readRecord(places);
+        const problem = whyNotStarted(record, list);
+        if (problem?.reason === "gone" || problem?.reason === "other-version")
+          throw new SourceError(problem.reason, problem.detail, { copy: record?.version ?? "" });
         await build(list, places, signal, show);
       });
-      if (!settings.sourceMode) return result;
-      if (result.outcome === "done") await shell.restartServer();
-      if (result.outcome === "failed") tellBuiltIn(result.problem.message);
-      if (result.outcome === "cancelled") tellBuiltIn(sentence({ reason: "cancelled", detail: "" }));
+      if (!settings.sourceMode || result.outcome === "busy") return result;
+      // The copy can run: it was built now, or this build has not begun and the copy is as it was. The built-in Engine
+      // hands over to it then (startedAt is 0). A server of the copy runs on, or the next one is the copy's again.
+      const works = !givenUp && !!list && !!places && !whyNotStarted(readRecord(places), list);
+      if (works && startedAt === 0) await shell.restartServer();
+      if (result.outcome === "failed") {
+        if (works) shell.tell(t("desktop.source.notRebuilt"), result.problem.message);
+        else tellBuiltIn(result.problem.message);
+      }
+      if (result.outcome === "cancelled" && !works) tellBuiltIn(sentence({ reason: "cancelled", detail: "" }));
       return result;
     },
 

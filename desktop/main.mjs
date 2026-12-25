@@ -2462,7 +2462,14 @@ async function start() {
   }
   await removeServiceWorker();
   if (dataDir) addWindowSecret();
-  if (sourceModeTo === "off") await turnOffSourceMode();
+  if (sourceModeTo === "off") {
+    const notSaved = await turnOffSourceMode();
+    if (notSaved) {
+      // This start keeps to the flag all the same. The next one would not.
+      settings.sourceMode = false;
+      if (!quiet) showOnceReady("warning", t("desktop.settingNotSaved"), String(notSaved));
+    }
+  }
   if (settings.sourceMode) await sourceMode();
   if (sourceModeTo === "on") whenServerReady(() => void turnOnSourceMode());
   void superviseServer();

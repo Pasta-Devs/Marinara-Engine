@@ -18,8 +18,10 @@
 // - turned on, the Engine runs from the copy, in-app restarts included, and the app's own folder is unchanged. The
 //   install and the build got nothing of the person's environment. Every native module for this system loads on the
 //   program that runs the copy. The step's summary has the sizes, the times and the memory;
-// - a change in the copy is in the page after a rebuild, and the built-in Engine runs meanwhile;
-// - turned off, the built-in Engine answers, and the copy stays. Turned on again, the copy runs with no request;
+// - a change in the copy is in the page after a rebuild, and the built-in Engine runs meanwhile. Cancelled before the build
+//   began, the rebuild leaves the Engine on the copy as it was;
+// - turned off, the built-in Engine answers, and the copy stays, also when the setting cannot be saved. Turned on again,
+//   the copy runs with no request;
 // - a copy that stops early twice, one that does not build and one of another version: the built-in Engine runs, the
 //   person is told once, and the change in the copy is still there;
 // - with source mode off, a start loads none of its code.
@@ -101,7 +103,7 @@ writeFileSync(
   stub,
   `const { app, BrowserWindow, dialog, shell } = require("electron");
 const childProcess = require("node:child_process");
-const smoke = (globalThis.smoke = { shown: [], servers: [], started: [], modules: [], progress: [], cancelAt: 0 });
+const smoke = (globalThis.smoke = { shown: [], servers: [], started: [], modules: [], progress: [], cancelAt: 0, cancelAtStop: false });
 require("node:module").registerHooks({
   load(url, context, next) { smoke.modules.push(url.split("/").pop()); return next(url, context); },
 });
@@ -137,6 +139,15 @@ childProcess.fork = (entry, args, options) => {
   child.on("message", (message) => {
     if (message?.type === "marinara:ready") smoke.servers.find(({ pid }) => pid === child.pid).ready = true;
   });
+  const send = child.send.bind(child);
+  child.send = (message, ...rest) => {
+    if (smoke.cancelAtStop && message?.type === "marinara:stop") {
+      smoke.cancelAtStop = false;
+      for (const { webContents } of BrowserWindow.getAllWindows())
+        webContents.executeJavaScript("document.getElementById('cancel')?.click()").catch(() => {});
+    }
+    return send(message, ...rest);
+  };
   return child;
 };
 childProcess.spawn = (file, args, options) => {
@@ -456,12 +467,21 @@ sharp({ create: { width: 8, height: 8, channels: 3, background: "red" } }).webp(
   const index = join(copy, "packages/client/index.html");
   const CHANGE = '<meta name="smoke" content="changed in the copy">';
   writeFileSync(index, readFileSync(index, "utf8").replace("<head>", `<head>${CHANGE}`));
+  // Cancelled while the copy's server stops for it, a rebuild changes nothing: the next server is the copy's again.
+  const servedBefore = (await servers()).length;
+  await act("void (smoke.cancelAtStop = true)");
+  assert.deepEqual(await call("rebuildSourceCopy"), { outcome: "cancelled" });
+  const copyAgain = async () => (await servers()).length > servedBefore && (await readyServer())?.copy === copy;
+  await until(copyAgain, "the copy runs again");
+  assert.equal((await call("sourceModeState")).copy.state, "ready");
+  assert.deepEqual(await shown(), [], "nothing says that the built-in Engine runs");
   assert.ok(!(await page("/")).includes(CHANGE));
+  const served = (await servers()).length;
   const rebuildAt = performance.now();
   assert.deepEqual(await call("rebuildSourceCopy"), { outcome: "done" });
   await until(readyServer, "the server is ready again");
   assert.deepEqual(
-    (await servers()).slice(3).map((server) => server.copy),
+    (await servers()).slice(served).map((server) => server.copy),
     [null, copy],
     "the built-in Engine ran meanwhile",
   );
@@ -472,6 +492,15 @@ sharp({ create: { width: 8, height: 8, channels: 3, background: "red" } }).webp(
   say(`A change in the copy is in the page ${seconds(rebuildAt, performance.now())} after the rebuild began.`);
 
   // ── Off and on again ──
+  // A folder in the way of the new settings file: this start keeps to the flag, and the person hears of the next one.
+  const inTheWay = join(profile, "desktop-settings.json.tmp");
+  mkdirSync(inTheWay);
+  await start(["--source-mode=off"]);
+  await isBuiltIn();
+  await told("Marinara Engine could not save this setting, so it is unchanged.");
+  assert.equal(settings().sourceMode, true);
+  await quit();
+  rmSync(inTheWay, { recursive: true, maxRetries: 10 });
   await start(["--source-mode=off"]);
   await isBuiltIn();
   assert.ok(!(await page("/")).includes(CHANGE));

@@ -3684,6 +3684,7 @@
   "desktop.source.notFound": "GitHub does not have the source that this app was made from ({{commit}}).",
   "desktop.source.notOn": "Source mode was not turned on",
   "desktop.source.notOnDetail": "{{reason}} Marinara Engine runs its built-in version, and nothing in your data was changed. {{log}}",
+  "desktop.source.notRebuilt": "The changed source was not built",
   "desktop.source.offline": "{{server}} could not be reached. Check the internet connection, then try again.",
   "desktop.source.otherVersion": "The copy of the source is from version {{copy}}, and this app is version {{running}}.",
   "desktop.source.pnpm": "The program that installs the libraries (pnpm) did not match the hash in the source, so the app did not run it. Try again later.",

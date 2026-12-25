@@ -1,17 +1,30 @@
 // Source mode of the desktop app (desktop/source-copy.mjs, #11632): a copy of the source is used only when every file of
 // the download is the one in the app's list, nothing of a download lands outside its folder, pnpm runs only with the
 // hash that the lockfile names, the build gets nothing of the person's, and a copy of another version is not started.
+// A cancel counts until the build's last step, and what source mode tells the person of the running Engine is so.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Readable } from "node:stream";
+import { setImmediate as nextTurn } from "node:timers/promises";
+import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import {
   buildEnv,
   copiedVersions,
   copyPlaces,
+  installAndBuild,
   listSource,
   makeDownloadFolder,
   placeCopy,
@@ -24,7 +37,7 @@ import {
   whyNotStarted,
   writeRecord,
 } from "../../../desktop/source-copy.mjs";
-import { runNamedCases } from "../fixtures/named-cases.ts";
+import { runNamedCases, waitFor } from "../fixtures/named-cases.ts";
 
 const repositoryRoot = resolve(import.meta.dirname, "../../..");
 const scratch = mkdtempSync(join(tmpdir(), "marinara-source-copy-"));
@@ -104,6 +117,81 @@ const refused = (error: unknown, says: RegExp) => {
 /** The source with one entry changed. */
 const changed = (path: string, change: Partial<Entry>) =>
   SOURCE.map((entry) => (entry.path === path ? { ...entry, ...change } : entry));
+
+async function until(check: () => boolean, what: string) {
+  for (let turn = 0; !check(); turn++) {
+    assert.ok(turn < 1000, what);
+    await nextTurn();
+  }
+}
+
+/**
+ * source-mode.mjs as a packaged app has it, with the list and the texts beside it, for a copy that is built. Electron,
+ * which only the app has, is a stand-in whose downloads never answer. `starts` has the Engine of each start of the server.
+ */
+async function builtCopy(name: string) {
+  const root = join(scratch, name);
+  const userData = join(root, "profile");
+  const places = copyPlaces(join(userData, "source"), list);
+  placeCopy(await makeDownloadFolder(join(userData, "source")), places, list);
+  for (const file of ["package.json", "pnpm-lock.yaml"])
+    copyFileSync(join(repositoryRoot, file), join(places.folder, file));
+  writeRecord(places, { version, commit, state: "ready" });
+
+  for (const folder of ["desktop", "scripts", "node_modules/electron"])
+    mkdirSync(join(root, folder), { recursive: true });
+  for (const folder of ["desktop", "scripts"]) {
+    for (const file of readdirSync(join(repositoryRoot, folder)))
+      if (file.endsWith(".mjs")) copyFileSync(join(repositoryRoot, folder, file), join(root, folder, file));
+  }
+  const text = join(root, "desktop/text.json");
+  copyFileSync(join(repositoryRoot, "packages/client/src/localization/locales/en.json"), text);
+  writeFileSync(join(root, "desktop/source-files.json"), JSON.stringify(list));
+  writeFileSync(join(root, "node_modules/electron/package.json"), '{ "type": "module", "exports": "./index.js" }');
+  writeFileSync(
+    join(root, "node_modules/electron/index.js"),
+    `export const app = { getPath: () => ${JSON.stringify(userData)}, getVersion: () => "${version}" };
+const fetch = (address, { signal }) =>
+  new Promise((done, fail) => signal.addEventListener("abort", () => fail(signal.reason)));
+const requests = { setUserAgent() {}, webRequest: { onBeforeRequest() {} }, fetch };
+export const session = { fromPartition: () => requests };
+`,
+  );
+  const { createSourceMode } = await import(pathToFileURL(join(root, "desktop/source-mode.mjs")).href);
+
+  const starts: string[] = [];
+  const told: string[] = [];
+  /** Each wait for a new server: the test says when the old one has stopped, and when the new one is ready. */
+  const restarts: { stopped: () => void; ready: () => void }[] = [];
+  const shell = {
+    settings: { sourceMode: true },
+    unsaved: null as Error | null,
+    saveSettings: () => shell.unsaved,
+    tell: (message: string) => told.push(message),
+    cancel: () => {},
+    progressWindow: async ({ onCancel }: { onCancel: () => void }) => {
+      shell.cancel = onCancel;
+      return { show() {}, close() {} };
+    },
+    size: String,
+    count: String,
+    logLocation: () => "",
+    busyWithUpdate: false,
+    updating: () => shell.busyWithUpdate,
+    whenServerReady: (action: () => void) => action(),
+    restartServer: () => new Promise<void>((ready) => restarts.push({ stopped: () => start(), ready })),
+  };
+  const mode = createSourceMode(shell);
+  const start = () => void starts.push(mode.toStart() ? "copy" : "built-in");
+  start();
+  /** Waits for the restart that source mode asks for. */
+  const restart = async () => {
+    await until(() => restarts.length > 0, "source mode asks for a restart of the server");
+    return restarts.shift()!;
+  };
+  return { mode, shell, places, starts, told, restart };
+}
+const BUILT_IN = "Marinara Engine runs its built-in version";
 
 try {
   await runNamedCases([
@@ -266,6 +354,98 @@ try {
         }
         const linux = buildEnv(scratch, "program", commit, mine, "linux");
         assert.equal(linux.LD_LIBRARY_PATH, "/tmp/.mount/usr/lib", "an AppImage's own libraries stay");
+      },
+    },
+    {
+      name: "a cancel after the build's last program still ends the build",
+      run: async () => {
+        const places = copyPlaces(join(scratch, "cancelled"), list);
+        mkdirSync(join(places.folder, ".pnpm"), { recursive: true });
+        for (const file of [places.entry, places.client]) {
+          mkdirSync(join(file, ".."), { recursive: true });
+          writeFileSync(file, "");
+        }
+        // A program that ends well whatever it is asked to do: cmd reads its commands from the empty input.
+        const pnpm =
+          process.platform === "win32" ? `${process.env.SystemRoot}\\System32\\cmd.exe` : join(scratch, "ends-well");
+        if (process.platform !== "win32") writeFileSync(pnpm, "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+        const build = (cancel: AbortController, at: typeof places) =>
+          installAndBuild(at, {
+            ...{ program: process.execPath, commit, signal: cancel.signal },
+            ...{ onStep: () => {}, onLine: () => {} },
+          });
+        await build(new AbortController(), { ...places, pnpm });
+        const cancel = new AbortController();
+        // The page's file is looked for once the last program has ended.
+        const cancelled = Object.defineProperty({ ...places, pnpm }, "client", {
+          get: () => (cancel.abort(), places.client),
+        });
+        await assert.rejects(build(cancel, cancelled), { name: "AbortError" });
+      },
+    },
+    {
+      name: "a rebuild that is cancelled before the build began goes back to the copy, and one during it does not",
+      run: async () => {
+        const { mode, shell, places, starts, told, restart } = await builtCopy("rebuild");
+        const state = () => readRecord(places)?.state;
+
+        // While the copy's server is on its way out.
+        let result = mode.rebuild();
+        let next = await restart();
+        shell.cancel();
+        assert.deepEqual(await waitFor(result, "the rebuild ends"), { outcome: "cancelled" });
+        next.stopped();
+        assert.deepEqual([starts.splice(0), told, state()], [["copy", "copy"], [], "ready"]);
+
+        // Once the built-in Engine is starting.
+        result = mode.rebuild();
+        next = await restart();
+        next.stopped();
+        shell.cancel();
+        const back = await restart();
+        back.stopped();
+        back.ready();
+        assert.deepEqual(await waitFor(result, "the rebuild ends"), { outcome: "cancelled" });
+        assert.deepEqual([starts.splice(0), told, state()], [["built-in", "copy"], [], "ready"]);
+
+        // An update stands in the way, and the copy runs on.
+        shell.busyWithUpdate = true;
+        assert.equal((await mode.rebuild()).outcome, "failed");
+        shell.busyWithUpdate = false;
+        assert.deepEqual([starts, told.splice(0)], [[], ["The changed source was not built"]]);
+
+        // During the build, which waits here for pnpm's download.
+        result = mode.rebuild();
+        next = await restart();
+        next.stopped();
+        next.ready();
+        await until(() => state() === "building", "the build begins");
+        shell.cancel();
+        assert.deepEqual(await waitFor(result, "the rebuild ends"), { outcome: "cancelled" });
+        assert.deepEqual([starts, told, state()], [["built-in"], [BUILT_IN], "failed"]);
+
+        // The copy is gone while its server runs: the built-in Engine takes over before the person is told so.
+        const lost = await builtCopy("gone");
+        rmSync(lost.places.folder, { recursive: true });
+        result = lost.mode.rebuild();
+        next = await lost.restart();
+        next.stopped();
+        next.ready();
+        assert.equal((await waitFor(result, "the rebuild ends")).problem.reason, "gone");
+        assert.deepEqual([lost.starts, lost.told], [["copy", "built-in"], [BUILT_IN]]);
+      },
+    },
+    {
+      name: "source mode that is off stays off when the setting cannot be saved, and one that is on stays on",
+      run: async () => {
+        const { mode, shell, starts } = await builtCopy("unsaved");
+        shell.unsaved = new Error("the disk is full");
+        assert.equal(mode.turnOff(), shell.unsaved);
+        assert.equal(shell.settings.sourceMode, true);
+        shell.settings.sourceMode = false;
+        mode.turnOff();
+        assert.equal(mode.toStart(), null, "the built-in Engine starts");
+        assert.deepEqual(starts, ["copy"]);
       },
     },
   ]);

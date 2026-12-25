@@ -410,6 +410,8 @@ export async function installAndBuild(places, { program, commit, signal, onStep,
     if (!(await stat(file).catch(() => null))) throw new SourceError("build", `the build made no ${file}`);
   }
   await remove(join(own, "tmp"));
+  // A cancel since the last program ended: the caller would go on and start the copy.
+  signal.throwIfAborted();
 }
 
 /**

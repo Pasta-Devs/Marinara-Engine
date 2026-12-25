@@ -196,7 +196,7 @@ To take a release back, first cancel every **Desktop Installers** run for that t
 
 A packaged app can run the Engine from a copy of its own source, which it downloads, checks, installs and builds. It is there so that Professor Mari can change the Engine's code in the installed app (#11632). Nothing in the window or the tray turns it on yet. While it is off, the app loads none of its code, reads nothing for it and makes no request for it.
 
-To try it, start a packaged app with `--source-mode=on`. The built-in Engine starts first, a progress window with **Cancel** shows the steps, and at the end the server starts again from the copy. `--source-mode=off` starts the built-in Engine again. Both are remembered in `desktop-settings.json`, so the next start needs no flag. A checkout has no source mode.
+To try it, start a packaged app with `--source-mode=on`. The built-in Engine starts first, a progress window with **Cancel** shows the steps, and at the end the server starts again from the copy. `--source-mode=off` starts the built-in Engine again. Both are remembered in `desktop-settings.json`, so the next start needs no flag. When `off` cannot be saved, this start runs the built-in Engine all the same and a message says that the setting is unchanged. A checkout has no source mode.
 
 The code is in two files. `source-copy.mjs` does the work on the disk: the archive, the list, pnpm, the install and the build. `source-mode.mjs` has the requests, the windows, the switch and the way back to the built-in Engine. `main.mjs` loads them at the first use and exports the functions for whoever turns it on: `turnOnSourceMode`, `turnOffSourceMode`, `rebuildSourceCopy` and `sourceModeState`.
 
@@ -216,7 +216,7 @@ GitHub does not promise that an archive of a commit always has the same bytes, s
 
 The install and the build run on the app's own Node, like the server. They get a short list of environment variables that `buildEnv` in `source-copy.mjs` writes: no setting of the person's, no key from the app's `.env` or from the environment, and not the window's secret. They also get a home folder of their own, so they read no `.npmrc` and share no cache. A proxy or a certificate that the person set for the server does not reach them either, so on a network that needs one the install fails.
 
-The app sends its two requests (steps 2 and 3) through a session of its own that refuses every other address. It gives up when nothing arrives for a minute, and after an hour in all. **Cancel** ends the running program with everything it started and removes the copy. When a step fails, the copy stays, and turning source mode on again goes on from there without another download of the source.
+The app sends its two requests (steps 2 and 3) through a session of its own that refuses every other address. It gives up when nothing arrives for a minute, and after an hour in all. **Cancel** ends the running program with everything it started. It removes a copy that this run downloaded, and keeps one that was there before, with the changes in it. When a step fails, the copy stays, and turning source mode on again goes on from there without another download of the source.
 
 ### Where the copy is
 
@@ -234,13 +234,14 @@ On macOS the server of the copy and the build run on Electron's helper for plug-
 
 On Linux the app removes sharp's native build after each install, for the reason in [Pictures on Linux](#pictures-on-linux), and sharp uses its WebAssembly build.
 
-`rebuildSourceCopy` builds the copy again after a change in it. The built-in Engine runs meanwhile, because the build replaces files that a server of the copy reads.
+`rebuildSourceCopy` builds the copy again after a change in it. The built-in Engine runs meanwhile, because the build replaces files that a server of the copy reads. If **Cancel** or an update that is under way stops it before the build begins, the copy stays as it was and the Engine runs from it.
 
 ### When something fails
 
 The built-in Engine runs, and the app says once what failed and where the log is. Source mode stays on, and nothing in the copy is deleted. This is so for:
 
 - a download, a check, an install or a build that failed. If that happens while source mode is being turned on, it stays off;
+- a rebuild that **Cancel** ended during the build;
 - a build that was cut off, because the app was closed during it;
 - a copy whose server stopped twice in a row before it was ready or within a minute, or was not ready after five minutes. The app does not try that copy again until it is built again;
 - a copy of another version or commit than the app's, as after an update, or a copy that is gone.
@@ -364,8 +365,8 @@ The same run then tests [moving the data folder](#moving-the-data-folder) with t
 - An archive with one changed byte in a script that the install would run: the app starts no program, keeps nothing of the download and says why. The built-in Engine keeps running.
 - **Cancel** in the middle of the download leaves nothing.
 - Turned on, the Engine runs from the copy with the same data, also after an in-app restart. The app made two requests, and the install and the build got none of the test's keys. Every native module for this system loads on the program that runs the copy.
-- A change in the copy is in the page after a rebuild, and the built-in Engine runs meanwhile.
-- Turned off, the built-in Engine answers and the copy stays. Turned on again, the copy runs without a download.
+- A change in the copy is in the page after a rebuild, and the built-in Engine runs meanwhile. A rebuild that is cancelled before the build begins leaves the Engine on the copy as it was, with no message.
+- Turned off, the built-in Engine answers and the copy stays, also when the setting cannot be saved. Turned on again, the copy runs without a download.
 - With a copy that stops early twice, one that does not build and one of another version, the built-in Engine runs and the app says so once.
 - With source mode off, a start loads neither of its files. The app's own folder is unchanged at the end.
 
