@@ -25994,7 +25994,7 @@ test("Background library organization works with desktop drag and touch drag", a
       backgroundRow.locator("[data-background-move]"),
       "Move to folder",
     );
-    await waitForPickerWindow(page.getByRole("dialog"));
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Move to folder", exact: true }));
     await page.getByRole("dialog").getByRole("button", { name: "Unfiled", exact: true }).click();
     await expect
       .poll(async () => {
@@ -26009,7 +26009,7 @@ test("Background library organization works with desktop drag and touch drag", a
       backgroundRow.locator("[data-background-move]"),
       "Move to folder",
     );
-    await waitForPickerWindow(page.getByRole("dialog"));
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Move to folder", exact: true }));
     await page.getByRole("dialog").getByRole("button", { name: createdFolder.name, exact: true }).click();
     await expect
       .poll(async () => {

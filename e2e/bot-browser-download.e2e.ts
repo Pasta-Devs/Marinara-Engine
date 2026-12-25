@@ -272,7 +272,8 @@ for (const action of ["Import", "Download as PNG"] as const) {
       if (action === "Import") {
         await button.click();
         const dialog = page.locator('[data-component="BotBrowserImportDialog"]');
-        await waitForPickerWindow(dialog);
+        await expect(dialog).toBeVisible();
+        await waitForPickerWindow(page.getByRole("dialog", { name: "Import Card", exact: true }));
         await dialog.getByRole("button", { name: /Import as Character/u }).click();
         await expect(page.getByRole("dialog", { name: "Import Card", exact: true })).toBeHidden();
         expect(imports).toBe(attempt + 1);
