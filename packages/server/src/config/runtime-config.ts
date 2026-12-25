@@ -675,6 +675,10 @@ export function getProfileExportJsonLimitSetting() {
   return Number(process.env.PROFILE_EXPORT_JSON_LIMIT_BYTES);
 }
 
+export function getProfileImportJsonLimitSetting() {
+  return Number(process.env.PROFILE_IMPORT_JSON_LIMIT_BYTES);
+}
+
 export function getMarinaraNoticesUrlSetting() {
   return process.env.MARINARA_NOTICES_URL?.trim();
 }
