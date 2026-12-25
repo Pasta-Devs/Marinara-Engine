@@ -30,7 +30,15 @@ import {
   type MovedPackageFolder,
 } from "./moved-package-folders.js";
 /** What one import wrote: row keys by table, and file paths. Undo restores only these from the safety copy. */
-export type ProfileImportWrites = { rows: Record<string, string[]>; files: string[] };
+export type ProfileImportWrites = {
+  rows: Record<string, string[]>;
+  files: string[];
+  /**
+   * The prompt preset and settings profiles that were the default and active ones until the import. Undo makes them so
+   * again. They are not in `rows` for that: the import wrote nothing else in them, so edits made since stay.
+   */
+  replacedDefaults: string[];
+};
 
 export type ProfileImportUndoRecord = ProfileImportWrites & {
   copy: string;
@@ -62,7 +70,13 @@ export function parseUndoRecord(value: string | null | undefined): ProfileImport
       typeof parsed.rows === "object" &&
       parsed.rows !== null &&
       Array.isArray(parsed.files)
-      ? { copy: parsed.copy, rows: parsed.rows, files: parsed.files }
+      ? {
+          copy: parsed.copy,
+          rows: parsed.rows,
+          files: parsed.files,
+          // Records from before #11559 have none.
+          replacedDefaults: Array.isArray(parsed.replacedDefaults) ? parsed.replacedDefaults : [],
+        }
       : null;
   } catch {
     return null;
