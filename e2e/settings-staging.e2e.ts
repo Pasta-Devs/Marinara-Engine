@@ -315,6 +315,18 @@ test("UI style preset and reset confirmations preserve data when canceled", asyn
   await styles.getByRole("button", { name: "Reset all", exact: true }).click();
   await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect.poll(saved).toEqual({ app: { opacity: 90 } });
+  // A question opened from the keyboard over a pinned help bubble takes Escape first.
+  const help = pane
+    .locator("#settings-control-dice-rolls-as-text")
+    .getByRole("button", { name: "Show help", exact: true });
+  await help.click();
+  await styles.getByRole("button", { name: "Reset all", exact: true }).press("Enter");
+  await expect.poll(() => confirmation.evaluate((dialog) => dialog.contains(document.activeElement))).toBe(true);
+  await expect(help).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(confirmation).toBeHidden();
+  await expect(pane).toBeVisible();
+  await expect.poll(saved).toEqual({ app: { opacity: 90 } });
   await styles.getByRole("button", { name: "Apply", exact: true }).click();
   await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect.poll(saved).toEqual({ app: { opacity: 90 } });
