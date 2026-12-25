@@ -71,6 +71,8 @@ Gdy Marinara działa na samym telefonie, niektóre rzeczy są niedostępne.
 | Rozszerzenia od innych osób | Użyj aplikacji Marinara na komputerze. Te, które Professor Mari pisze dla ciebie na telefonie, działają. |
 | Gra wieloosobowa, osobne okna i plik `.env` z ustawieniami serwera | Użyj aplikacji Marinara na komputerze. |
 
+Własne narzędzia, które uruchamiają skrypt, działają na telefonie, ale na początku są wyłączone. Włącz **Run custom script tools** (uruchamianie własnych narzędzi skryptowych) w **Settings → Advanced → Custom Script Tools** (ustawienia, zaawansowane, własne narzędzia skryptowe).
+
 Gdy aplikacja jest połączona z innym urządzeniem, pracę wykonuje tamto urządzenie. Brakuje wtedy tylko osobnych okien.
 
 <a id="leave-the-app-during-a-reply"></a>
@@ -144,7 +146,7 @@ Jeśli to nie zadziałało:
 Plik może pochodzić od kogoś innego, więc każdy import wyłącza poniższe rzeczy. Sprawdź je, a potem włącz te, których chcesz używać.
 
 - Konta w panelu **Connections** (Połączenia). Każde czeka, aż je otworzysz, sprawdzisz i zapiszesz, a żadne nie jest domyślne.
-- Własne narzędzia, które uruchamiają skrypt lub wywołują webhook.
+- Własne narzędzia, które uruchamiają skrypt lub wywołują webhook. Narzędzie, które uruchamia skrypt, wymaga też włączenia **Run custom script tools** w **Settings → Advanced → Custom Script Tools**. Zobacz [Script](../extending/custom-tools.md#script).
 - Instrukcje asystentki Professor Mari.
 - Rozszerzenia. Nie można ich włączyć, gdy Marinara działa na telefonie, nawet jeśli napisała je dla ciebie Professor Mari. Marinara traktuje każde zaimportowane rozszerzenie jak rozszerzenie od kogoś innego.
 - Używany motyw.

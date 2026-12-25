@@ -139,6 +139,8 @@ Les outils de type script sont désactivés par défaut. Si ton serveur ne les a
 CUSTOM_TOOL_SCRIPT_ENABLED=true
 ```
 
+Quand l'application mobile fait tourner Marinara sur le téléphone lui-même, active plutôt **Run custom script tools** (exécuter les outils de script personnalisés) dans **Settings → Advanced → Custom Script Tools** (Paramètres → Avancé → Outils de script personnalisés). C'est pris en compte immédiatement.
+
 Le seul champ est **Script Body** (corps du script). Le script lit `args` (les valeurs envoyées par l'IA) et doit faire un `return` d'un résultat. `JSON`, `Math` et `Date` sont disponibles.
 
 Exemple : un outil nommé `add_numbers` avec deux paramètres numériques obligatoires, `x` et `y`, et ce **Script Body** :
@@ -158,7 +160,7 @@ Un script exécute du vrai code sur ton serveur, dans un bac à sable (un espace
 
 Le bac à sable n'est pas une isolation complète au niveau du système d'exploitation. Quelqu'un qui peut créer des outils reste capable d'écrire un script qui gaspille le processeur ou la mémoire. N'active les outils de type script que sur des serveurs de confiance, et sois prudent avec les scripts écrits par d'autres personnes.
 
-Si ça n'a pas marché : quand la carte **Script** est grisée, demande à l'administrateur de définir `CUSTOM_TOOL_SCRIPT_ENABLED=true` et de redémarrer.
+Si ça n'a pas marché : quand la carte **Script** est grisée, demande à l'administrateur de définir `CUSTOM_TOOL_SCRIPT_ENABLED=true` et de redémarrer. Quand Marinara tourne sur ton téléphone, active plutôt **Run custom script tools**.
 
 ### Inclure le contexte caché du chat
 

@@ -71,6 +71,8 @@ Algunas cosas no funcionan cuando Marinara se ejecuta en el propio teléfono.
 | Las extensiones de otras personas | Usa un Marinara en una computadora. Las que Professor Mari escribe para ti en el teléfono sí se ejecutan. |
 | El multijugador, las ventanas separadas y el archivo `.env` con los ajustes del servidor | Usa un Marinara en una computadora. |
 
+Las herramientas personalizadas que ejecutan un script funcionan en el teléfono, pero al principio están desactivadas. Activa **Run custom script tools** (Ejecutar herramientas de script personalizadas) en **Settings → Advanced → Custom Script Tools** (Configuración → Avanzado → Herramientas de script personalizadas).
+
 Cuando la app muestra un Marinara de otro dispositivo, ese dispositivo hace el trabajo. Entonces solo faltan las ventanas separadas.
 
 <a id="leave-the-app-during-a-reply"></a>
@@ -144,7 +146,7 @@ Si no funcionó:
 Un archivo puede venir de otra persona, así que toda importación desactiva esto. Revísalo y luego activa lo que quieras.
 
 - Tus cuentas en **Connections** (Conexiones). Cada una espera hasta que la abras, la revises y la guardes, y ninguna es la predeterminada.
-- Las herramientas personalizadas que ejecutan un script o llaman a un webhook.
+- Las herramientas personalizadas que ejecutan un script o llaman a un webhook. Una herramienta que ejecuta un script también necesita **Run custom script tools** en **Settings → Advanced → Custom Script Tools**. Consulta [Script](../extending/custom-tools.md#script).
 - Las instrucciones de Professor Mari.
 - Las extensiones. No puedes activarlas mientras Marinara se ejecuta en el teléfono, aunque las haya escrito Professor Mari para ti. Marinara trata cada extensión importada como si fuera de otra persona.
 - El tema que usabas.

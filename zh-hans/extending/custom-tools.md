@@ -139,6 +139,8 @@ AI 以 `city` 为 Tokyo 调用它时，你的服务会查好天气并回复，AI
 CUSTOM_TOOL_SCRIPT_ENABLED=true
 ```
 
+如果手机应用直接在手机上运行 Marinara，请改为在 **Settings → Advanced → Custom Script Tools**(设置 → 高级 → 自定义脚本工具) 中开启 **Run custom script tools**(运行自定义脚本工具)。设置立即生效。
+
 唯一的字段是 **Script Body**(脚本正文)。脚本读取 `args`(AI 传来的值)，并且必须 `return` 一个结果。可以使用 `JSON`、`Math` 和 `Date`。
 
 示例：一个名为 `add_numbers` 的工具，带两个必填的数字参数 `x` 和 `y`，**Script Body** 填写如下：
@@ -158,7 +160,7 @@ AI 以 `x` 为 2、`y` 为 3 调用它时，工具返回的和为 5。如果脚�
 
 沙箱并不是完整的操作系统级隔离。能创建工具的人仍然可以写出浪费 CPU 或内存的脚本。只在你信任的服务器上开启脚本工具，对别人写的脚本也要多加小心。
 
-如果没有成功：**Script** 卡片显示为灰色时，请管理员设置 `CUSTOM_TOOL_SCRIPT_ENABLED=true` 并重启。
+如果没有成功：**Script** 卡片显示为灰色时，请管理员设置 `CUSTOM_TOOL_SCRIPT_ENABLED=true` 并重启。如果 Marinara 在手机上运行，请改为开启 **Run custom script tools**。
 
 ### 附带隐藏的聊天上下文
 
