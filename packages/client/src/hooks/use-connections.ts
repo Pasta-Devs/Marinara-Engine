@@ -67,7 +67,9 @@ export function invalidateEmbeddingDefault(qc: QueryClient) {
   return Promise.all([
     qc.invalidateQueries({ queryKey: connectionKeys.defaultEmbedding() }),
     qc.invalidateQueries({ queryKey: knowledgePageStatusKey }),
-    qc.invalidateQueries({ predicate: (query) => query.queryKey.includes("summaryVectors") }),
+    qc.invalidateQueries({
+      predicate: (query) => query.queryKey.includes("summaryVectors") || query.queryKey.includes("embedding-source"),
+    }),
   ]);
 }
 

@@ -5,9 +5,12 @@ import { decisionCannotRun, useDecisionSidecar } from "../../../hooks/use-decisi
 import { useUIStore } from "../../../stores/ui.store";
 import { ListStatus } from "../../connections/ListFrame";
 import { SearchInput } from "../../ui/SearchInput";
+import { localModelUnavailableText } from "../../connections/LocalModelUnavailable";
 import { ProviderIcon } from "../../connections/ProviderIcon";
 import { recommendedBuiltinTtsModel } from "@marinara-engine/shared";
 import { useBuiltinTts } from "../../../hooks/use-builtin-tts";
+import { useSmallModelsRun } from "../../../hooks/use-local-models";
+import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 import {
   DECISION_BUILTIN,
   isDevice,
@@ -77,6 +80,7 @@ export function ServiceListStep({
 }: ServiceListStepProps) {
   const { t, i18n } = useTranslation();
   const builtinTts = useBuiltinTts(true);
+  const ttsRuns = useSmallModelsRun() && builtinTts.data?.supported !== false;
   const [type, setType] = useState<ModelType | "all">(
     kind === "chat" ? "text" : kind === "decision" || !kind ? "all" : kind,
   );
@@ -99,6 +103,8 @@ export function ServiceListStep({
     icon: React.ReactNode;
     open: () => void;
     good?: boolean;
+    /** Why it can't be used on this device: the tile stays, says this and does nothing. */
+    unavailable?: string;
     types: ModelType[];
   };
   const tiles: Tile[] = [];
@@ -108,12 +114,17 @@ export function ServiceListStep({
   // The built-in voice model runs inside Marinara: free, offline, nothing to host. Its tag names the model that
   // suits the Engine's language (Supertonic 3 for Korean, Japanese, German, Polish and Russian).
   const ttsName = t("connections.builtinTts.name");
-  if (builtinTts.data?.supported && matches(`${ttsName} kokoro supertonic voice tts speech offline`)) {
+  // A phone's own Engine never had one to add, so its list starts with the services; the Voice job says why.
+  if (
+    (builtinTts.data || (!ttsRuns && !RUNS_ON_PHONE)) &&
+    matches(`${ttsName} kokoro supertonic voice tts speech offline`)
+  ) {
     const model = recommendedBuiltinTtsModel(i18n.language);
     tiles.push({
       id: "device:builtin-tts",
       name: ttsName,
-      tag: builtinTts.data.models.find((entry) => entry.id === model)?.label ?? null,
+      tag: (ttsRuns && builtinTts.data?.models.find((entry) => entry.id === model)?.label) || null,
+      unavailable: ttsRuns ? undefined : localModelUnavailableText(t, "voice"),
       good: true,
       icon: <ProviderIcon provider="builtin-tts" size="add" />,
       open: () => useUIStore.getState().openModal("device-detail", { item: "builtin-tts" }),
@@ -192,7 +203,8 @@ export function ServiceListStep({
               type="button"
               className={TILE}
               data-add-connection-service={tile.id}
-              onClick={tile.open}
+              aria-disabled={tile.unavailable ? true : undefined}
+              onClick={tile.unavailable ? undefined : tile.open}
             >
               {tile.icon}
               <span className="flex min-w-0 flex-col gap-1">
@@ -211,6 +223,7 @@ export function ServiceListStep({
                     </span>
                   )}
                 </span>
+                {tile.unavailable && <span className="text-xs">{tile.unavailable}</span>}
                 {tile.types.length > 0 && (
                   <span className="flex flex-wrap gap-1">
                     {tile.types.map((option) => (

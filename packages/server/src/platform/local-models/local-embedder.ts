@@ -38,9 +38,20 @@ export function resolveOnnxRuntimeBindingPath(): string | null {
   }
 }
 
-function hasNativeOnnxRuntimeBinding(): boolean {
+/**
+ * Why this device can't run the small models that run inside the server (Marinara's own search, the built-in voices,
+ * Local Whisper and the avatars' mood reader), or null when it can. They all need ONNX Runtime's add-on, which has no
+ * build for some devices, such as a Mac with an Intel processor. The larger built-in models run as a separate program,
+ * so this says nothing about them. GET /api/local-models tells the client.
+ */
+export function smallModelsUnsupportedReason(): "lite" | "no-runtime" | null {
+  if (!getHostCapabilities().localModels) return "lite";
   const bindingPath = resolveOnnxRuntimeBindingPath();
-  if (bindingPath && existsSync(bindingPath)) return true;
+  return bindingPath && existsSync(bindingPath) ? null : "no-runtime";
+}
+
+function hasNativeOnnxRuntimeBinding(): boolean {
+  if (smallModelsUnsupportedReason() === null) return true;
 
   if (!nativeBindingChecked) {
     nativeBindingChecked = true;

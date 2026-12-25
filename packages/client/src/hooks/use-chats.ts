@@ -40,6 +40,7 @@ import { lorebookKeys } from "./use-lorebooks";
 import { characterKeys } from "./use-characters";
 import { personaCacheKeys } from "../lib/persona-cache";
 import { achievementKeys, trackAchievementEvent } from "./use-achievements";
+import { useSmallModelsRun } from "./use-local-models";
 import {
   agentLorebookAttachmentPatchesSchema,
   mergeAgentLorebookAttachments,
@@ -818,6 +819,16 @@ export function useChatMemoryEmbeddingSource(chatId: string | null, enabled = tr
     enabled: !!chatId && enabled,
     staleTime: 30_000,
   });
+}
+
+/**
+ * True when nothing can embed this chat's memories because this device can't run Marinara's own search and no
+ * embedding model is chosen: Memory Recall then saves and finds nothing.
+ */
+export function useMemoryRecallCannotRun(chatId: string | null, enabled = true): boolean {
+  const smallModelsRun = useSmallModelsRun();
+  const { data } = useChatMemoryEmbeddingSource(chatId, enabled && !smallModelsRun);
+  return !smallModelsRun && !!data && !data.ownSearch && !data.model;
 }
 
 export function useRefreshChatMemories(chatId: string | null) {

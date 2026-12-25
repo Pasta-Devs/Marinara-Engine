@@ -43,6 +43,12 @@ export interface LocalModelsStatus {
   memory: { system: LocalModelMemoryReading | null; gpu: LocalModelMemoryReading | null };
   /** The built-in chat model's slot count. Filled in by the route. */
   parallel?: SidecarParallelInfo;
+  /**
+   * False when this device can't run the small models that run inside the server: Marinara's own search, the built-in
+   * voices, Local Whisper and the avatars' mood reader. The models in `slots` are a separate program and may still run.
+   * Filled in by the route.
+   */
+  smallModels?: boolean;
 }
 
 /** How many replies the built-in chat model works on at once, and why. */

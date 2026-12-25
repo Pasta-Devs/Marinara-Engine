@@ -7,6 +7,7 @@ import type * as Web from "./local-embedder.js";
 export type Shape = WebVersionOf<typeof Web, typeof Platform>;
 
 export const resolveOnnxRuntimeBindingPath: typeof Platform.resolveOnnxRuntimeBindingPath = () => null;
+export const smallModelsUnsupportedReason: typeof Platform.smallModelsUnsupportedReason = () => "lite";
 /** No texts need no model; otherwise null, which means "unavailable" to every caller. */
 export const localEmbed: typeof Platform.localEmbed = async (texts) => (texts.length === 0 ? [] : null);
 export const isLocalEmbedderAvailable: typeof Platform.isLocalEmbedderAvailable = () => false;

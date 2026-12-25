@@ -15,12 +15,14 @@ import {
   useExportChatMemories,
   useImportChatMemories,
   useChatMemoryEmbeddingSource,
+  useMemoryRecallCannotRun,
 } from "../../hooks/use-chats";
 import { useUIStore } from "../../stores/ui.store";
 import { useMemo } from "react";
 import { toast } from "sonner";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { LocalModelUnavailable } from "../../components/connections/LocalModelUnavailable";
 import { Modal } from "../../components/ui/Modal";
 import { Upload, Download, RefreshCw, Trash2, Languages } from "lucide-react";
 import { cn } from "../../lib/utils";
@@ -72,6 +74,7 @@ export function MemoryRecallMemoriesModal({
   const memories = useMemo(() => memoriesQuery.data ?? [], [memoriesQuery.data]);
   const totalTokens = useMemo(() => estimateMemoryTokens(memories), [memories]);
   const embeddingSourceQuery = useChatMemoryEmbeddingSource(chatId, open && memories.length > 0);
+  const cannotRun = useMemoryRecallCannotRun(chatId, open);
   // Marinara's own search was trained on English; memories in another language match poorly with it. The notice offers
   // the built-in embedding model, which a phone cannot run.
   const showLanguageNotice = useMemo(
@@ -243,7 +246,8 @@ export function MemoryRecallMemoriesModal({
             <button
               type="button"
               onClick={() => void handleRevectorize()}
-              disabled={memoriesQuery.isFetching || refreshMemories.isPending || importMemories.isPending}
+              // With nothing to make the vectors it could only fail; the note under this row says why.
+              disabled={cannotRun || memoriesQuery.isFetching || refreshMemories.isPending || importMemories.isPending}
               className="max-sm:min-h-11 inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-2 py-1.5 text-[0.625rem] max-sm:text-[13px] font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)]/80 disabled:opacity-50"
               title={localizeUi("ui.chat.memoryrecallmemoriesmodal.reVectorizeAllMemoriesDescription")}
               aria-label={localizeUi("ui.chat.memoryrecallmemoriesmodal.reVectorizeAllMemories")}
@@ -265,6 +269,8 @@ export function MemoryRecallMemoriesModal({
             </button>
           </div>
         </div>
+
+        {cannotRun && <LocalModelUnavailable use="memoryRecall" />}
 
         {showLanguageNotice && (
           <div

@@ -697,6 +697,7 @@ const CHECKS: Record<string, Record<string, Check>> = {
   },
   "local-models/local-embedder": {
     resolveOnnxRuntimeBindingPath: asks(null),
+    smallModelsUnsupportedReason: asks("lite"),
     localEmbed: async (value) => {
       assert.deepEqual(await value([]), []);
       assert.equal(await value(["a sentence"]), null);

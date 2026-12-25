@@ -6,7 +6,7 @@
  * first line it speaks and unloads after 15 minutes unused. The model in use, saved voice blends and Supertonic's
  * reading language live in its own small settings file.
  */
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { Worker } from "node:worker_threads";
 import {
@@ -32,9 +32,8 @@ import { writeFileAtomicSync } from "../atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../data-layout.js";
 import { pcm16ToWav } from "../../utils/wav.js";
-import { resolveOnnxRuntimeBindingPath } from "./local-embedder.js";
+import { smallModelsUnsupportedReason } from "./local-embedder.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
-import { getHostCapabilities } from "../host.js";
 
 export const BUILTIN_TTS_IDLE_MS = 15 * 60_000;
 /** A long reply can take a while on a slow processor; a worker that says nothing for this long is stuck. */
@@ -198,9 +197,13 @@ class BuiltinTtsService {
   }
 
   isSupported(): boolean {
-    if (!getHostCapabilities().localModels) return false;
-    const binding = resolveOnnxRuntimeBindingPath();
-    return binding !== null && existsSync(binding);
+    return smallModelsUnsupportedReason() === null;
+  }
+
+  /** Said in plain words, also for a voice chosen on another computer whose data was brought here. */
+  private requireSupport(): void {
+    if (this.isSupported()) return;
+    throw new Error("This device can't run the local model for this. Choose a connection to a voice service instead.");
   }
 
   /** The model in use: the chosen one while installed, else any installed one. */
@@ -210,8 +213,9 @@ class BuiltinTtsService {
     return BUILTIN_TTS_MODELS.find((model) => isInstalled(model.id))?.id ?? null;
   }
 
+  /** Files brought from a computer that can run them don't count on a device that can't. */
   isDownloaded(): boolean {
-    return this.getActiveModel() !== null;
+    return this.isSupported() && this.getActiveModel() !== null;
   }
 
   getStatus(): BuiltinTtsStatus {
@@ -235,7 +239,7 @@ class BuiltinTtsService {
    * in use when none is, or when `use` says the person picked it.
    */
   startDownload(id: BuiltinTtsModelId, options: { use?: boolean } = {}): void {
-    if (!this.isSupported()) throw new Error("The built-in voice model cannot run on this machine.");
+    this.requireSupport();
     if (this.downloadAbort) throw new Error("A built-in voice model is already downloading.");
     const info = modelInfo(id);
     const files = modelFiles(id);
@@ -316,6 +320,7 @@ class BuiltinTtsService {
 
   /** Loads the model in use now (it also loads by itself on the first line it speaks). */
   async ensureLoaded(): Promise<LoadedModel> {
+    this.requireSupport();
     const id = this.getActiveModel();
     if (!id) throw new Error("Download a built-in voice model in Connections first.");
     if (this.model?.id === id) return this.model;
@@ -349,6 +354,7 @@ class BuiltinTtsService {
    * the model in use's default voice instead of failing.
    */
   async speak(text: string, voice: string, speed = 1): Promise<Buffer> {
+    this.requireSupport();
     const id = this.getActiveModel();
     if (!id) throw new Error("Download a built-in voice model in Connections first.");
     const spec =

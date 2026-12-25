@@ -18,6 +18,21 @@ export function useLocalModels(enabled = true) {
   });
 }
 
+/**
+ * Whether this device can run the small models inside Marinara: its own search, the built-in voices, Local Whisper and
+ * the avatars' mood reader. True until the server says no, so a computer that runs them never shows otherwise. It
+ * can't change while the server runs, so nothing asks twice.
+ */
+export function useSmallModelsRun(): boolean {
+  const { data } = useQuery({
+    queryKey: localModelsKey,
+    queryFn: () => api.get<LocalModelsStatus>("/local-models"),
+    enabled: HAS_LOCAL_MODELS,
+    staleTime: Infinity,
+  });
+  return HAS_LOCAL_MODELS && data?.smallModels !== false;
+}
+
 export function useUpdateLocalModelSettings() {
   const qc = useQueryClient();
   return useMutation({

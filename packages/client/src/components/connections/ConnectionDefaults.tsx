@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import {
   BUILTIN_EMBEDDING_CONNECTION_ID,
+  BUILTIN_TTS_SOURCE,
   LOCAL_SIDECAR_CONNECTION_ID,
   isAgentConfigDeleted,
   isChatProvider,
@@ -48,6 +49,7 @@ import { useBuiltinEmbedding } from "../../hooks/use-builtin-embedding";
 import { useBuiltinTts } from "../../hooks/use-builtin-tts";
 import { useDecisionOptions } from "../../hooks/use-decision-model";
 import { useDeviceSetup, type DeviceItem } from "../../hooks/use-device-setup";
+import { useSmallModelsRun } from "../../hooks/use-local-models";
 import { useFollowVoiceJob, useMigrateVoiceJob, useTTSConfig } from "../../hooks/use-tts";
 import { useSidecarStore } from "../../stores/sidecar.store";
 import { useUIStore } from "../../stores/ui.store";
@@ -82,6 +84,7 @@ import { EmbeddingDefaultControl } from "./EmbeddingDefaultControl";
 import { DecisionDefaultControl } from "./DecisionDefaultControl";
 import { ImageReadingSettings } from "./ImageReadingSettings";
 import { LocalWhisper, SMALL_ACTION } from "./DeviceDetail";
+import { LocalModelUnavailable, localModelUnavailableText } from "./LocalModelUnavailable";
 import { ROW_BUTTON, type ConnectionRowData } from "./ConnectionRow";
 import { JobRow, isUnset } from "./JobRow";
 import { mediaSources } from "../../lib/media-source";
@@ -155,6 +158,7 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
   const sidecarModelDisplayName = useSidecarStore((s) => s.modelDisplayName);
   const sidecarAsAgentsDefault = useSidecarStore((s) => s.config.useAsAgentsDefault);
   const embeddingDefault = useDefaultEmbeddingConnection();
+  const smallModelsRun = useSmallModelsRun();
   const builtinEmbedding = useBuiltinEmbedding();
   const builtinEmbeddingActive =
     builtinEmbedding.data?.models.find((model) => model.id === builtinEmbedding.data?.activeModelId) ?? null;
@@ -297,7 +301,16 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
     }
     // With no Audio connection, text to speech reads with a built-in source.
     if (role.key === "voice" && tts?.enabled) {
-      return { ...tile, value: t(`connections.device.ttsSource.${tts.source}`), hint: t("connections.add.device.tts") };
+      return {
+        ...tile,
+        value: t(`connections.device.ttsSource.${tts.source}`),
+        hint: t("connections.add.device.tts"),
+        // Chosen on another computer whose data was brought here: nothing speaks until another voice is picked.
+        warning:
+          tts.source === BUILTIN_TTS_SOURCE && !smallModelsRun
+            ? { text: localModelUnavailableText(t, "voice"), short: t("connections.device.state.cannotRun") }
+            : null,
+      };
     }
     // Agents follow the chat's model; a new chat uses Main.
     if (isAgents)
@@ -519,7 +532,8 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
     return {
       count: found.count + saved.length + builtin,
       accounts: [...new Set([...found.accounts, ...names])],
-      unknown,
+      // The picker says that Marinara's own search can't run here, so an empty Embeddings job opens it, not Add.
+      unknown: unknown || (job.key === "embeddings" && !smallModelsRun),
     };
   };
   return all.map((tile) => (isEmpty(tile) ? { ...tile, find: findFor(JOB[tile.key]) } : tile));
@@ -535,6 +549,7 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
   const { t } = useTranslation();
   const { data: tts } = useTTSConfig();
   const builtinTts = useBuiltinTts();
+  const smallModelsRun = useSmallModelsRun();
   const followVoiceJob = useFollowVoiceJob();
   const updateConnection = useUpdateConnection();
   const sidecarAsAgentsDefault = useSidecarStore((s) => s.config.useAsAgentsDefault);
@@ -646,8 +661,10 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
       ? []
       : [
           ...new Set([
-            ...voiceSources(tts, !!builtinTts.data?.activeModelId),
+            ...voiceSources(tts, smallModelsRun && !!builtinTts.data?.activeModelId),
             ...(voiceValue && !primary ? [tts.source] : []),
+            // Listed as unavailable, so it is not missing without a word.
+            ...(smallModelsRun ? [] : [BUILTIN_TTS_SOURCE]),
           ]),
         ];
     const set = (currentId: string | null, id: string | null) => {
@@ -692,6 +709,9 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
         ? sources.map((source) => ({
             value: `${DEVICE_VOICE}${source}`,
             label: t("connections.defaults.onThisDevice", { name: t(`connections.device.ttsSource.${source}`) }),
+            ...(source === BUILTIN_TTS_SOURCE && !smallModelsRun
+              ? { unavailable: localModelUnavailableText(t, "voice") }
+              : {}),
           }))
         : [],
       includeLocalSidecar: (isAgents || isMain) && HAS_LOCAL_MODELS,
@@ -828,7 +848,7 @@ export function DictationSettings() {
       {/* ponytail: the speech-to-text server keeps its own address and key here; an account for it comes later. */}
       {callsInstalled && <SpeechToTextCard inDictation />}
       {/* The same Local Whisper card as the This device page, so Dictation can download its model here. */}
-      {callsInstalled && HAS_LOCAL_MODELS && <LocalWhisper />}
+      {callsInstalled && <LocalWhisper />}
     </>
   );
 }
@@ -1056,9 +1076,22 @@ export function VoiceJobSettings({ onChooseModel }: { onChooseModel: () => void 
   const connectionSaving = useUIStore((s) => s.connectionSaving);
   const connectionsList = (useConnections().data ?? []) as ConnectionRowData[];
   const { data: tts } = useTTSConfig();
+  const smallModelsRun = useSmallModelsRun();
   const row = voiceRowOf(connectionsList, tts?.connectionId).row;
   return (
     <>
+      {tts?.enabled && !row && tts.source === BUILTIN_TTS_SOURCE && !smallModelsRun && (
+        <LocalModelUnavailable use="voice">
+          <button
+            type="button"
+            disabled={connectionSaving}
+            onClick={() => void closeIfClean(onChooseModel)}
+            className={cn(SMALL_ACTION, "mt-2")}
+          >
+            {t("connections.defaults.chooseModel")}
+          </button>
+        </LocalModelUnavailable>
+      )}
       {tts && !tts.enabled && (
         <Button
           variant="primary"
