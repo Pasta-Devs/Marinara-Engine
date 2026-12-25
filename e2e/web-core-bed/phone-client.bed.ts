@@ -81,6 +81,8 @@ const tab = (name: string): Find => {
 const text = (words: string | RegExp): Find => {
   return (page) => page.getByText(words, { exact: typeof words === "string" });
 };
+/** Where third-party extensions work. A quote in the pattern would break Playwright's selector, hence `don.t`. */
+const extensionsOnPhone = text(/^Third-party extensions don.t run when the Engine is on this phone\./u);
 
 /** Opens one of the panels: from More on a phone, from its own button in the top bar on a tablet. */
 async function openPanel(page: Page, name: string) {
@@ -619,6 +621,7 @@ const SCREENS: Screen[] = [
     open: settings("Addons"),
     stays: text("Personal Extensions"),
     both: [text("Ask Professor Mari to create an extension.")],
+    says: [text("External Extensions"), extensionsOnPhone],
   },
   {
     name: "Settings, Data",
@@ -631,7 +634,11 @@ const SCREENS: Screen[] = [
     open: settings("Advanced"),
     stays: text("Danger Zone"),
     // The field comes with the limits, so it shows that the core answered with them.
-    both: [text("Request timeouts"), (page) => page.getByRole("textbox", { name: "Text generation", exact: true })],
+    both: [
+      text("Request timeouts"),
+      (page) => page.getByRole("textbox", { name: "Text generation", exact: true }),
+      (page) => page.getByRole("switch", { name: "Allow third-party extension imports", exact: true, disabled: true }),
+    ],
     hidden: [
       text("Multiplayer"),
       text("Access"),
@@ -640,11 +647,12 @@ const SCREENS: Screen[] = [
       button("Check for Updates"),
       button("Restart Server"),
       text(/^Restart to apply media/u),
-      text("Allow third-party extension imports"),
+      text(/^Third-party extensions run code in your browser or server\./u),
     ],
     says: [
       text(/^Close the app and open it again to apply media/u),
       text("This phone runs its own Engine."),
+      extensionsOnPhone,
       changeEngine("Connect to another device"),
     ],
     absent: [changeEngine("Switch Engine")],

@@ -220,7 +220,11 @@ import { AccessStatusSettings, AdminAccessHeading, AdminSecretMaker } from "./se
 import { RequestTimeoutSettings } from "./settings/RequestTimeoutSettings";
 import { FEATURE_SWITCHES_CONTROL_ID, FeatureSwitchesSettings } from "./settings/FeatureSwitchesSettings";
 import { CustomGenerationParametersSettings } from "./settings/CustomGenerationParametersSettings";
-import { ExtensionRevisionHistorySettings, PersonalExtensionsSettings } from "./settings/PersonalExtensionsSettings";
+import {
+  ExtensionRevisionHistorySettings,
+  ExternalExtensionsPhoneNote,
+  PersonalExtensionsSettings,
+} from "./settings/PersonalExtensionsSettings";
 import { usePersonalExtensionPolicy, useSetExternalExtensionsEnabled } from "../../hooks/use-personal-extensions";
 import { useAgentImportPolicy, useSetAgentImportsEnabled } from "../../hooks/use-agents";
 import { useCanRestartServer, useRestartServer } from "../../hooks/use-server-restart";
@@ -7051,6 +7055,7 @@ function AdvancedSettings() {
   const canRestartServer = useCanRestartServer();
   const { data: extensionPolicy, isLoading: extensionPolicyLoading } = usePersonalExtensionPolicy();
   const setExternalExtensionsEnabled = useSetExternalExtensionsEnabled();
+  const externalExtensionsNoteId = React.useId();
   const { data: agentImportPolicy, isLoading: agentImportPolicyLoading } = useAgentImportPolicy();
   const setAgentImportsEnabled = useSetAgentImportsEnabled();
   const consoleHelp = localizeUi("serverConsole.settingsHelp");
@@ -8117,30 +8122,34 @@ function AdvancedSettings() {
               <ShieldAlert size="0.875rem" className="mt-0.5 shrink-0" />
               <p>{t("settings.agentImports.warning")}</p>
             </div>
-            {/* Needs a line in the .env file, which a phone does not have. */}
-            {!RUNS_ON_PHONE && (
-              <>
-                <div className="my-1 border-t border-[var(--border)]" />
-                <ToggleSetting
-                  label={t("settings.externalExtensions.toggle.label")}
-                  checked={extensionPolicy?.externalExtensionsEnabled ?? false}
-                  onChange={(enabled) => void handleExternalExtensionsToggle(enabled)}
-                  disabled={
-                    extensionPolicyLoading ||
-                    setExternalExtensionsEnabled.isPending ||
-                    !extensionPolicy?.externalExtensionsEnvEnabled
-                  }
-                  help={
-                    extensionPolicy?.externalExtensionsEnvEnabled
-                      ? t("settings.externalExtensions.toggle.help")
-                      : t("settings.externalExtensions.toggle.locked")
-                  }
-                />
-                <div className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[var(--primary)]">
-                  <ShieldAlert size="0.875rem" className="mt-0.5 shrink-0" />
-                  <p>{t("settings.externalExtensions.warning")}</p>
-                </div>
-              </>
+            <div className="my-1 border-t border-[var(--border)]" />
+            <ToggleSetting
+              label={t("settings.externalExtensions.toggle.label")}
+              checked={extensionPolicy?.externalExtensionsEnabled ?? false}
+              onChange={(enabled) => void handleExternalExtensionsToggle(enabled)}
+              disabled={
+                RUNS_ON_PHONE ||
+                extensionPolicyLoading ||
+                setExternalExtensionsEnabled.isPending ||
+                !extensionPolicy?.externalExtensionsEnvEnabled
+              }
+              describedBy={RUNS_ON_PHONE ? externalExtensionsNoteId : undefined}
+              help={
+                // A phone has no .env file to change, so the note under the switch says why it is locked.
+                RUNS_ON_PHONE
+                  ? undefined
+                  : extensionPolicy?.externalExtensionsEnvEnabled
+                    ? t("settings.externalExtensions.toggle.help")
+                    : t("settings.externalExtensions.toggle.locked")
+              }
+            />
+            {RUNS_ON_PHONE ? (
+              <ExternalExtensionsPhoneNote id={externalExtensionsNoteId} />
+            ) : (
+              <div className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[var(--primary)]">
+                <ShieldAlert size="0.875rem" className="mt-0.5 shrink-0" />
+                <p>{t("settings.externalExtensions.warning")}</p>
+              </div>
             )}
           </div>
         </div>

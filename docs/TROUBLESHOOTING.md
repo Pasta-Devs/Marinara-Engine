@@ -531,6 +531,8 @@ The section stays hidden until both gates are open.
 
 If the switch is disabled, the host flag is still false or the app has not seen the change. Confirm you edited the active `.env` described in [Server Configuration](CONFIGURATION.md). On Docker it is normally `/app/data/.env`.
 
+When Marinara runs on your phone in the [Android app](installation/android-app.md), the switch always stays disabled, and **External Extensions** shows a message in place of the import buttons. To use extensions from other people, open **Settings → Advanced → Engine in This App**, tap **Connect to another device** and connect to a Marinara on a computer.
+
 While either gate is closed, external extension records do not appear and cannot run. Reopening the gates does not turn them back on.
 
 ### An imported browser extension appears but does not work

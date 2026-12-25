@@ -4,13 +4,15 @@ import { clickTopbarPanel } from "./topbar-navigation.js";
 import { readFileSync } from "node:fs";
 import { chooseOption } from "./select-field.js";
 import { mockLoopbackAccess, seedUIState } from "./ui-state-fixture.js";
+import { markPhoneClient } from "../mobile/phone-client.mjs";
 
 test.use({ serviceWorkers: "block" });
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
-const extensionAdvice = JSON.parse(
+const catalog = JSON.parse(
   readFileSync(new URL("../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
-)["settings.personalExtensions.empty.description"];
+);
+const extensionAdvice = catalog["settings.personalExtensions.empty.description"];
 const illustrator = {
   id: "illustrator",
   name: "Illustrator",
@@ -407,6 +409,54 @@ test("Empty Personal Extensions shows its guidance once and retains External Ext
   await expect(pane.locator("#settings-section-external-extensions button").first()).toBeVisible();
   await pane.getByRole("button", { name: "All settings", exact: true }).click();
   await expect(pane.getByText(extensionAdvice, { exact: true })).toHaveCount(1);
+});
+
+test("A phone's own Engine says where third-party extensions work, at their switch and under Addons", async ({
+  page,
+}) => {
+  // The page as the phone app packs it, on this server.
+  await page.route("/", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: markPhoneClient(await response.text()) });
+  });
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: true,
+    rightPanel: "settings",
+    settingsTab: "addons",
+  });
+  await page.route("**/api/personal-extensions", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/personal-extensions/policy", (route) =>
+    route.fulfill({ json: { externalExtensionsEnabled: false, externalExtensionsEnvEnabled: false } }),
+  );
+  await page.goto("/");
+  const pane = page.locator(".mari-settings-panel-chrome");
+  await pane.locator("#settings-topic-personal-extensions").click();
+  await expect(pane.getByText(extensionAdvice, { exact: true })).toBeVisible();
+  const addons = pane.locator("#settings-section-external-extensions");
+  const note = addons.getByText(/^Third-party extensions don't run/u);
+  await expect(note).toBeVisible();
+  const message = await note.innerText();
+  await expect(addons.getByRole("button", { name: /^Import Extension/u })).toHaveCount(0);
+
+  await pane.getByRole("tab", { name: "Advanced", exact: true }).click();
+  await pane.getByRole("button", { name: "All settings", exact: true }).click();
+  const importSwitch = pane.getByRole("switch", { name: "Allow third-party extension imports", exact: true });
+  await expect(importSwitch).toBeDisabled();
+  await expect(importSwitch).toHaveAccessibleDescription(message);
+  await expect(pane.locator("#settings-section-danger-zone").getByText(message, { exact: true })).toBeVisible();
+  await expect(pane.getByText(catalog["settings.externalExtensions.toggle.locked"])).toHaveCount(0);
+
+  // The control the message names is there, under the labels it uses.
+  const engine = pane.locator("#settings-section-app-engine");
+  const section = catalog["settings.sections.appEngine.title"];
+  const control = catalog["settings.sections.appEngine.connect"];
+  await expect(engine.getByText(section, { exact: true })).toBeVisible();
+  await expect(engine.getByRole("link", { name: control, exact: true })).toBeVisible();
+  expect(message).toContain(
+    `Marinara Engine on a computer: go to Settings → Advanced → ${section} and tap ${control}.`,
+  );
 });
 
 test("Chat Image and Video shortcuts open their specific generation topics", async ({ page, request }) => {
