@@ -308,8 +308,10 @@ SECRET_NAME = r"(?i)(api[_-]?key|token|secret|password|passwd|authorization|bear
 BARE_VALUE = r"([^\s'\"`;&|]+)"
 SECRET_VALUE_RE = re.compile(SECRET_NAME + r"(\s*[:=]\s*|\s+)" + BARE_VALUE)
 # One of the names at the end of a value, as in `Authorization: Bearer value` and `bearer token: value`. Only there can
-# the name's own value lie past the one it is in.
+# the name's own value lie past the one it is in. In code a longer word such as `input.apiKey` ends in a name too, mostly
+# before an operator, so it counts only when it is given a value itself.
 LAST_NAME_RE = re.compile(SECRET_NAME + r"[:=]?\Z")
+NAMED_VALUE_RE = re.compile(SECRET_NAME + r"\s*[:=](?!=)")
 # The same names before a value in quotes, which runs to the closing quote or the end of the line. The name may end a
 # quoted key, as in JSON, and the quotes may be escaped, as in JSON held in a string. A quote with more backslashes than
 # the opening one is part of the value, unless those backslashes only escape each other.
@@ -523,7 +525,8 @@ def redact_secret_values(text):
     for match in values:
         while match and (name := LAST_NAME_RE.search(text, *match.span(3))) and name.start() not in followed:
             followed.add(name.start())
-            match = SECRET_VALUE_RE.match(text, name.start())
+            alone = name.start() == match.start(3) or text[name.start() - 1] in ":="
+            match = (alone or NAMED_VALUE_RE.match(text, name.start())) and SECRET_VALUE_RE.match(text, name.start())
             if match and match.start(3) not in marks:
                 more.append(match.span(3))
     # A value inside a longer one is part of it.
