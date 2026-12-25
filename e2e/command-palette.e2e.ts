@@ -15,8 +15,12 @@ async function openOmnibar(page: Page) {
   await page.keyboard.press(shortcut);
 }
 
-/** Result rows without the promoted "Ask Mari: …" row, which also contains the query. */
-const RESULT_ROWS = '[data-command-center-result-row]:not([data-result-id="ask-professor-mari"])';
+/**
+ * Result rows without two that can also contain a searched name: the promoted "Ask Mari: …" row, and the "Try …"
+ * examples. With no lorebook saved, an example quotes a character, and it stays on a slow page after the text is typed.
+ */
+const RESULT_ROWS =
+  '[data-command-center-result-row]:not([data-result-id="ask-professor-mari"], [data-result-id^="try:"])';
 
 test.beforeEach(async ({ page }) => {
   const resetUiSettings = await page.request.put("/api/app-settings/ui", { data: { value: "" } });

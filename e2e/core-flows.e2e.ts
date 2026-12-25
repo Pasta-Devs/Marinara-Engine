@@ -29,7 +29,7 @@ import { mockUILanguagePacks, selectUILanguage, uiLanguageRow } from "./ui-langu
 import { chooseConnection } from "./connection-picker.js";
 import { chooseOption } from "./select-field.js";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
-import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
+import { prepareApp, seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
 import {
   chatSettingsDrawer,
   chatSettingsWindow,
@@ -7107,12 +7107,12 @@ test("mobile transcript swipes navigate Conversation and Roleplay alternatives",
 
   try {
     // Registered on the CONTEXT so the per-fixture pages below inherit it.
-    // Safe alongside each page's own chat-id writer: the two scripts touch
+    // Safe alongside each page's own chat-id writer: the scripts touch
     // disjoint keys, so their (documented-as-undefined) relative order
-    // cannot matter.
-    await seedUIState(page.context(), {
-      intuitiveSwipeNavigation: true,
-      intuitiveSwipeRerollLatest: false,
+    // cannot matter. Someone who finished the tutorial: for a new person a
+    // phone starts it on Home and leaves the open chat (#11517).
+    await prepareApp(page.context(), {
+      ui: { intuitiveSwipeNavigation: true, intuitiveSwipeRerollLatest: false },
     });
 
     for (const fixture of fixtures) {
