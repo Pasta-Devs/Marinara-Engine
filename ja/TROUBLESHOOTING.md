@@ -336,7 +336,7 @@ pnpm backgroundremover:install
 - **通話でキャラクターが話さない。** **Voice**(音声)の役割にモデルが設定されていません。**Connections**(接続)を開き、**All jobs**(すべての役割)をクリックし、**Voice**をクリックして音声モデルを選びます。次に歯車をクリックして声を選びます。声がないキャラクターはテキストだけで表示されます。
 - **音声が「No audio after N s」で止まる。** 音声サーバーの応答が、Marinaraの待ち時間より遅くなっています。ノートパソコン上のローカルサーバーでは、よくあることです。`N`は、現在のタイムアウトの値です。**Voice settings**(音声の設定)の**More**(その他)にある**Request timeout (seconds)**(リクエストのタイムアウト、秒単位)を大きくしてください。このウィンドウは**Jobs**(役割)ページの**Voice**の横にある歯車で開きます。または、メッセージに記載された音声モデルの**Edit model**(モデルの編集)でタイムアウトを変更します。[リクエストのタイムアウト](media/tts-setup.md#request-timeout)を参照してください。
 - **マイクが動かない。** **Agents → Agent Organizer**から**Calls**をインストールします。次に**Connections**(接続)を開き、**On this device**(このデバイス上)のカードで**Local speech model**(ローカル音声モデル)を探して、Whisperのモデルを選び、**Download Whisper**(Whisperをダウンロード)をクリックします。Firefoxにはブラウザーの音声認識がないため、この手順が必要です。Callsをアンインストールすると、そのWhisperのモデルも削除されます。自分のサーバーを使うこともできます。[自分の音声認識サーバーを使う](conversation/calls.md#use-your-own-speech-to-text-server)を参照してください。
-- **「This device can't run the local model for this.」**(このデバイスでは、これに使うローカルモデルを動かせません)と表示される。Liteビルド、Android、Intelプロセッサーを搭載したMacでは、Marinaraの小さなモデル(独自の検索、内蔵の音声、ローカル音声モデル、アバターの気分リーダー)を動かせません。代わりに使えるもの([自分の音声認識サーバー](conversation/calls.md#use-your-own-speech-to-text-server)など)は、メッセージに書かれています。
+- **「This device can't run the local model for this.」**(このデバイスでは、これに使うローカルモデルを動かせません)と表示される。Androidと、Intelプロセッサーを搭載したMacでは、Marinaraの小さなモデル(独自の検索、内蔵の音声、ローカル音声モデル、アバターの気分リーダー)を動かせません。代わりに使えるもの([自分の音声認識サーバー](conversation/calls.md#use-your-own-speech-to-text-server)など)は、メッセージに書かれています。Liteビルドにはこれらのモデルが含まれていないため、通常のインストールが必要だというメッセージが表示されます。
 
 ### リモートやネットワーク越しのインストールでMusic DJのSpotifyログインが失敗する
 

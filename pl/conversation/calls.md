@@ -153,7 +153,7 @@ Zanim zaczniesz: zainstaluj pakiet Calls. Bez niego ta sekcja jest ukryta.
 
 Ikona kosza, **Delete Local Whisper**, usuwa model. Odinstalowanie Calls usuwa też pobrane modele Whisper, a ponowna instalacja nie pobiera ich znowu, dopóki jednego nie wybierzesz.
 
-Jeśli to nie zadziałało: komunikat "This device can't run the local model for this." (To urządzenie nie może uruchomić lokalnego modelu do tego zadania.) oznacza, że aplikacja Marinara Engine nie ma tam silnika mowy. Nie mają go wersja Lite, Android ani komputery Mac z procesorem Intel, więc [użyj własnego serwera zamiany mowy na tekst](#use-your-own-speech-to-text-server). Na innych komputerach komunikat mówi też, jak naprawić instalację: zainstaluj zależności ponownie tą samą wersją Node, której używasz do uruchamiania aplikacji, a potem uruchom ją ponownie.
+Jeśli to nie zadziałało: komunikat "This device can't run the local model for this." (To urządzenie nie może uruchomić lokalnego modelu do tego zadania.) oznacza, że dla twojego urządzenia nie ma silnika mowy. Tak jest na przykład w systemie Android i na komputerze Mac z procesorem Intel. [Użyj własnego serwera zamiany mowy na tekst](#use-your-own-speech-to-text-server). Wersja Lite nie zawiera silnika mowy, więc jej komunikat mówi, że potrzebujesz pełnej instalacji. Jeśli komunikat mówi, że w twojej instalacji brakuje jakiejś części, zainstaluj zależności ponownie tą samą wersją Node, której używasz do uruchamiania aplikacji, a potem uruchom ją ponownie.
 
 <a id="use-your-own-speech-to-text-server"></a>
 

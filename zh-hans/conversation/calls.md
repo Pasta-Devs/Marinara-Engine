@@ -151,7 +151,7 @@ Local Whisper 会在运行 Marinara 的电脑上把你的语音转换为文字�
 
 垃圾桶图标 **Delete Local Whisper**(删除 Local Whisper) 会删除该模型。卸载 Calls 也会删除已下载的 Whisper 模型；重新安装时，除非你再次选择，否则不会重新下载。
 
-如果没有成功：“This device can't run the local model for this.”(此设备无法运行用于这项功能的本地模型。) 表示 Marinara 在这台设备上没有语音引擎。Lite 版本、Android 和使用 Intel 处理器的 Mac 都没有语音引擎，所以请改为[使用你自己的语音识别服务器](#use-your-own-speech-to-text-server)。在其他电脑上，提示还会说明如何修复安装：使用运行 Marinara 时所用的同一 Node 版本重新安装依赖，然后重启。
+如果没有成功：“This device can't run the local model for this.”(此设备无法运行用于这项功能的本地模型。) 表示没有适用于你的设备的语音引擎，例如 Android 或使用 Intel 处理器的 Mac。请改为[使用你自己的语音识别服务器](#use-your-own-speech-to-text-server)。Lite 版本不包含语音引擎，所以它的提示会说明你需要完整安装。如果提示说你的安装缺少某个部分，请使用运行 Marinara 时所用的同一 Node 版本重新安装依赖，然后重启。
 
 <a id="use-your-own-speech-to-text-server"></a>
 ### 使用你自己的语音识别服务器

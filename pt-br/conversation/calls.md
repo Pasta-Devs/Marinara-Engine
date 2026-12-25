@@ -153,7 +153,7 @@ Antes de começar: instale o Calls. A seção fica escondida sem ele.
 
 Um ícone de lixeira, **Delete Local Whisper**, remove o modelo. Desinstalar o Calls também exclui os modelos Whisper baixados. Reinstalar não baixa um de novo até você escolhê-lo.
 
-Se não funcionou: "This device can't run the local model for this." (Este dispositivo não consegue rodar o modelo local para isso.) significa que o Marinara não tem mecanismo de fala ali. A versão Lite, o Android e os Macs com processador Intel não têm nenhum, então [use o seu próprio servidor de speech-to-text](#use-your-own-speech-to-text-server) no lugar. Em outros computadores, a mensagem também diz como consertar a instalação: reinstale as dependências com a mesma versão do Node com que você executa o Marinara e depois reinicie.
+Se não funcionou: "This device can't run the local model for this." (Este dispositivo não consegue rodar o modelo local para isso.) significa que não existe mecanismo de fala para o seu dispositivo, como no Android ou em um Mac com processador Intel. [Use o seu próprio servidor de speech-to-text](#use-your-own-speech-to-text-server) no lugar. Uma versão Lite não inclui o mecanismo de fala, então a mensagem dela diz que você precisa de uma instalação completa. Se a mensagem diz que falta uma parte na sua instalação, reinstale as dependências com a mesma versão do Node com que você executa o Marinara e depois reinicie.
 
 <a id="use-your-own-speech-to-text-server"></a>
 

@@ -151,7 +151,7 @@ Local Whisperは、Marinaraを動かしているコンピューター上で、�
 
 ごみ箱アイコンの**Delete Local Whisper**で、モデルを削除します。Callsをアンインストールすると、ダウンロードしたWhisperモデルも削除されます。再インストールしても、自分で選ぶまで、再ダウンロードはされません。
 
-うまくいかなかった場合: 「This device can't run the local model for this.」(このデバイスでは、これに使うローカルモデルを動かせません)は、その環境のMarinaraに音声エンジンがないという意味です。Liteビルド、Android、Intelプロセッサーを搭載したMacには音声エンジンがないため、代わりに[自分の音声認識サーバーを使ってください](#use-your-own-speech-to-text-server)。そのほかのコンピューターでは、インストールを直す方法もメッセージに表示されます。Marinaraを動かしているのと同じNodeのビルドで、依存関係を再インストールしてから、再起動してください。
+うまくいかなかった場合: 「This device can't run the local model for this.」(このデバイスでは、これに使うローカルモデルを動かせません)は、AndroidやIntelプロセッサーを搭載したMacのように、お使いのデバイス用の音声エンジンがないという意味です。代わりに[自分の音声認識サーバーを使ってください](#use-your-own-speech-to-text-server)。Liteビルドには音声エンジンが含まれていないため、通常のインストールが必要だというメッセージが表示されます。インストールに足りない部分があるというメッセージが表示された場合は、Marinaraを動かしているのと同じNodeのビルドで、依存関係を再インストールしてから、再起動してください。
 
 <a id="use-your-own-speech-to-text-server"></a>
 
