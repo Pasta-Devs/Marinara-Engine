@@ -34,7 +34,7 @@ Pick the section that matches how you installed Marinara. A git copy is a copy i
 
 ### Desktop app
 
-The app looks for a new version when it starts and once a day.
+The app looks for a new version when it starts.
 
 1. When the app says that a new version is available, click **Install and restart**.
 2. Wait while it downloads the new version, stops Marinara and starts again.

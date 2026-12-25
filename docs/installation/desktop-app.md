@@ -26,6 +26,8 @@ If the release has no file for your computer, install Marinara with the [Windows
 1. Open the downloaded `.exe` file. It installs the app for your Windows account. It asks no questions and needs no administrator rights.
 2. Open **Marinara Engine** from the Start menu or the desktop shortcut.
 
+The desktop shortcut has the same name as the one from the earlier [Windows installer](windows.md). After you install the app, the **Marinara Engine** shortcut on the desktop opens the app, and the earlier install still starts with `start.bat` in its own folder. If you uninstall the earlier install, that desktop shortcut goes too. The app's Start menu entry stays, and you can make a new shortcut from it.
+
 ### macOS
 
 1. Open the downloaded `.dmg` file. A window shows the app and the Applications folder.
@@ -121,7 +123,7 @@ The menu and the app's own messages use the language you choose in **Settings â†
 
 ## Update the app
 
-The app looks for a new version when it starts and once a day. It downloads nothing until you agree, and an update does not touch your data folder.
+The app looks for a new version when it starts. If you leave it running, **Check for updates now** in the menu of the tray icon looks at once. The app downloads nothing until you agree, and an update does not touch your data folder.
 
 1. When the app says that a new version is available, click **Install and restart**. With **Later**, the new version stays in the menu of the tray icon.
 2. Wait while the app downloads it. Marinara keeps running. Then it stops, which cuts off a reply it is writing, and starts again on the new version.
@@ -145,7 +147,7 @@ Two more things are in it:
 - `.env`, the text file with the server settings. See the [Server Configuration Reference](../CONFIGURATION.md).
 - `logs/server.log`, the log that error messages point to.
 
-If you moved the folder and forgot where, open `desktop-settings.json` in the `Marinara Engine` folder of the table above. The `dataDir` line names the place.
+If you moved the folder and forgot where, open `desktop-settings.json`. It stays in the `Marinara Engine` folder of your system, for example `%APPDATA%\Marinara Engine` on Windows. The `dataDir` line names the place.
 
 For what the other folders hold, see [Where Marinara Stores Your Data](../data/where-data-is-stored.md).
 
