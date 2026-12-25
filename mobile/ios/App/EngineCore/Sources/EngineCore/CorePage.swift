@@ -17,6 +17,8 @@ public final class CorePage: NSObject, WKNavigationDelegate {
     static let address = URL(string: "\(CoreScheme.name)://\(CoreScheme.host)/index.html")!
     /// Where the page's main frame finds the key, and its first script takes it (mobile/core/ios-app.mjs).
     private static let keyName = "marinaraCoreKey"
+    /// Where it finds the secret this iPhone marks its downloaded packages with (PackageKey.swift).
+    private static let packageKeyName = "marinaraPackageKey"
 
     public let webView: WKWebView
     private let scheme: CoreScheme
@@ -54,7 +56,8 @@ public final class CorePage: NSObject, WKNavigationDelegate {
         let scripts = webView.configuration.userContentController
         scripts.removeAllUserScripts()
         scripts.addUserScript(WKUserScript(
-            source: "window.\(Self.keyName) = '\(key)'", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            source: "window.\(Self.keyName) = '\(key)'; window.\(Self.packageKeyName) = '\(PackageKey.read(note: note))'",
+            injectionTime: .atDocumentStart, forMainFrameOnly: true))
         ownLoad = webView.load(URLRequest(url: Self.address))
     }
 

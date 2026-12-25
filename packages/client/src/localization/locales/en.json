@@ -10530,6 +10530,7 @@
   "ui.agents.organizer.needsCheckHint": "Update or reinstall this agent to start it again.",
   "ui.agents.organizer.noNotes": "No notes for this update.",
   "ui.agents.organizer.noPhoneVersion": "No phone version yet",
+  "ui.agents.organizer.notDownloadedHere": "Not downloaded on this device. Get it again to use it.",
   "ui.agents.organizer.notInstalledTitle": "Not installed",
   "ui.agents.organizer.onInChats_one": "On in {{count}} chat",
   "ui.agents.organizer.onInChats_other": "On in {{count}} chats",
