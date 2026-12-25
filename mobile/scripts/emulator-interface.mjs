@@ -755,7 +755,7 @@ async function profileOfComputer() {
   writeFileSync(join(data, "fonts", "Made Up.ttf"), "not a font, and copied as it is");
   const engine = spawn(process.execPath, ["packages/server/dist/index.js"], {
     cwd: root,
-    stdio: "ignore",
+    stdio: ["ignore", "ignore", "ignore", "ipc"],
     env: {
       PATH: process.env.PATH,
       HOME: data,
@@ -771,8 +771,9 @@ async function profileOfComputer() {
   const ended = once(engine, "exit");
   try {
     const origin = `http://127.0.0.1:${ENGINE_PORT}`;
+    // Its own word that it listens: what answers at the port may be another Engine, with a person's data in it.
     await Promise.race([
-      waitFor("the computer's Engine", async () => (await fetch(`${origin}/api/health`)).ok, 120_000, 500),
+      once(engine, "message", { signal: AbortSignal.timeout(120_000) }),
       ended.then(([code]) => assert.fail(`the computer's Engine ended as it started (${code})`)),
     ]);
     /** @param {string} path @param {object | FormData} body @returns {Promise<any>} */
