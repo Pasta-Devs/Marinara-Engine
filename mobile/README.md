@@ -407,7 +407,7 @@ The steps for users are in the guide, under [Move your data over from Termux](..
 
 The data of an Engine in Termux comes into the app as a file: the old Engine's backup, read by the app's **Import Profile**. Both apps can be on the phone at the same time. The one in Termux answers at `http://127.0.0.1:7860` and the one in this app at `http://127.0.0.1:27860`.
 
-1. Start the Engine in Termux and open `http://127.0.0.1:7860` in Chrome on the same phone, not in the Termux app's own window.
+1. Start the Engine in Termux and open `http://127.0.0.1:7860` in Chrome on the same phone, not in the Termux app's own window. With another `PORT` or a certificate, open the address that `start-termux.sh` prints after `Local browser URL`.
 2. Wait until that Engine has finished what it is writing, such as a reply or a picture. Then go to **Settings > Data > Backup & Restore** and tap **Download Backup**. Chrome saves `marinara-backup-<date>.zip` in Downloads.
 3. Open this app, tap **Start Marinara Engine**, go to the same place in its settings, tap **Import Profile (JSON/ZIP)** and pick that file. The app lists what it found. If it says that an asset file is missing from the ZIP, tap **Cancel** and go back to step 2. If it then names the same file again, the old Engine cannot read it: go on, and the rest comes over without that file. Tap **Import** and wait for **Profile import complete with warnings**. The warnings name what came over switched off.
 4. Enter the API keys again, switch on what you want from the list below, and install your packages.

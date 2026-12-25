@@ -200,7 +200,7 @@ The desktop app answers only its own computer, unless the `HOST` line in its `.e
 - **Linux, `.deb` file:** run `sudo apt-get remove marinara-engine-desktop`.
 - **Linux, AppImage:** quit the app, then delete the file.
 
-Your data stays on the computer, so a later install finds it again. To delete it too, delete the `Marinara Engine` folder that holds the data folder (see [Find your data and settings](#find-your-data-and-settings)). If you moved the data folder, delete that one as well.
+Your data stays on the computer, so a later install finds it again. To delete it too, delete the `Marinara Engine` folder that holds the data folder (see [Find your data and settings](#find-your-data-and-settings)). If you moved the data folder, delete that one as well. Before you do, look for `FILE_STORAGE_DIR` in the `.env` file in the data folder. If it names a folder elsewhere, your characters and chats are in that folder, so delete it too.
 
 > **Warning:** Deleting these folders deletes your characters and chats. [Download a backup](../data/backup-and-restore.md#download-backup) first.
 

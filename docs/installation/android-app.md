@@ -107,7 +107,7 @@ Your data in Termux comes into the app as a backup file. Both apps can be on the
 
 Before you start, [install the app](#install-the-app). Free some space: the import needs about twice the size of the backup file, besides the file itself.
 
-1. Start Marinara in Termux and open `http://127.0.0.1:7860` in Chrome on the same phone. If you set another `PORT`, use that number in place of `7860`.
+1. Start Marinara in Termux and open `http://127.0.0.1:7860` in Chrome on the same phone. If you set another `PORT` or a certificate (`SSL_CERT`), open the address that Termux prints after `Local browser URL` instead.
    If you use the Termux APK, tap **Open in browser** on its launcher, then **Retry connection**. Do not use the APK's own window, because it cannot save the backup.
 2. Wait until Marinara has finished its replies and pictures. Then open **Settings → Data → Backup & Restore** and tap **Download Backup**. Chrome saves a file named `marinara-backup-` and the date in Downloads.
 3. Open the Android app and tap **Start Marinara Engine**. Go to **Settings → Data → Backup & Restore**, tap **Import Profile (JSON/ZIP)** and choose the file. The app lists what it found. Tap **Import** and wait for **Profile import complete with warnings**. The warnings name what came over switched off.
