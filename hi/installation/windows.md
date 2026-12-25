@@ -1,6 +1,8 @@
 # Windows इंस्टॉलेशन गाइड
 
-Marinara Engine को Windows PC पर इंस्टॉलर से (सबसे कम स्टेप) या सोर्स से इंस्टॉल करें। इसके बाद Marinara आपके अपने PC पर चलता है।
+> **Note:** नया इंस्टॉल करना हो, तो [डेस्कटॉप ऐप](desktop-app.md) इस्तेमाल करें। उसे Node.js, Git या ब्राउज़र की ज़रूरत नहीं है, और वह आपके मौजूदा इंस्टॉल से डेटा कॉपी कर सकता है। Windows इंस्टॉलर और `start.bat` इस रिलीज़ में अब भी काम करते हैं, और आगे आने वाला कोई रिलीज़ इन्हें हटा देगा। [मैन्युअल सेटअप](#manual-setup-without-the-launcher) बना रहेगा।
+
+Marinara Engine को Windows PC पर Windows इंस्टॉलर से या सोर्स से इंस्टॉल करें। इसके बाद Marinara आपके अपने PC पर चलता है।
 
 ## शुरू करने से पहले
 
@@ -81,6 +83,8 @@ Marinara पहले से चल रहा हो, तो शॉर्टक�
 
 अगर यह काम नहीं किया: `[ERROR] Node.js 24 LTS or newer is required` का मतलब है कि आपका Node.js बहुत पुराना है। [nodejs.org](https://nodejs.org) से Node.js 24 या उससे नया वर्ज़न इंस्टॉल करें, फिर `start.bat` दोबारा चलाएँ।
 
+<a id="manual-setup-without-the-launcher"></a>
+
 ### लॉन्चर के बिना मैन्युअल सेटअप
 
 इस रास्ते के लिए `pnpm` कमांड चाहिए। ये कमांड `Marinara-Engine` फ़ोल्डर के अंदर से चलाएँ।
@@ -145,6 +149,7 @@ BACKGROUNDREMOVER_AUTO_INSTALL=true
 ## मिलती-जुलती गाइड
 
 - [Marinara Engine इंस्टॉलेशन](../INSTALLATION.md)
+- [डेस्कटॉप ऐप इंस्टॉलेशन गाइड](desktop-app.md)
 - [Marinara Engine को अपडेट करना](../UPGRADING.md)
 - [Marinara Engine की समस्याएँ सुलझाना](../TROUBLESHOOTING.md)
 - [अक्सर पूछे जाने वाले सवाल](../FAQ.md)

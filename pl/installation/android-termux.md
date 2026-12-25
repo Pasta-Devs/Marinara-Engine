@@ -1,18 +1,22 @@
 # Przewodnik instalacji na Android (Termux)
 
-Uruchom aplikację Marinara Engine na telefonie lub tablecie z systemem Android. Marinara działa wewnątrz aplikacji Termux. Ta darmowa aplikacja daje telefonowi mały system Linux. Konfigurację da się przeprowadzić przez aplikację Marinara na system Android (najprościej) albo ręcznie w środowisku Termux.
+> **Uwaga:** Przy nowej instalacji użyj [aplikacji na system Android](android-app.md). Działa ona na telefonie samodzielnie, bez aplikacji Termux. Jak przenieść do niej czaty i postacie, opisuje sekcja [Przenoszenie danych ze środowiska Termux](android-app.md#move-your-data-over-from-termux). Termux nadal działa w tym wydaniu, a późniejsze wydanie usunie ten sposób.
+
+Uruchom aplikację Marinara Engine na telefonie lub tablecie z systemem Android wewnątrz aplikacji Termux. Ta darmowa aplikacja daje telefonowi mały system Linux. Konfigurację da się przeprowadzić przez plik APK dla środowiska Termux, czyli aplikację, która wykonuje większość kroków, albo ręcznie w środowisku Termux.
+
+Poniżej "aplikacja" i "plik APK" oznaczają plik APK dla środowiska Termux, `marinara-engine-android.apk`. Aplikacja na system Android to inny plik, `marinara-engine-android-app.apk`.
 
 ## O środowisku Termux i sklepie F-Droid
 
-Marinara to serwer linuksowy, a nie natywna aplikacja na system Android, więc do działania potrzebuje aplikacji Termux. F-Droid to darmowy sklep z aplikacjami o otwartym kodzie źródłowym. Konfiguracja w aplikacji na system Android pobiera stabilną wersję aplikacji Termux ze sklepu F-Droid. Termux ma też eksperymentalną wersję w sklepie Google Play. Jeśli jest już zainstalowana, Marinara ją akceptuje, ale ten przewodnik zaleca sklep F-Droid.
+Przy tym sposobie instalacji Marinara to serwer linuksowy, więc do działania potrzebuje aplikacji Termux. F-Droid to darmowy sklep z aplikacjami o otwartym kodzie źródłowym. Plik APK dla środowiska Termux pobiera stabilną wersję aplikacji Termux ze sklepu F-Droid. Termux ma też eksperymentalną wersję w sklepie Google Play. Jeśli jest już zainstalowana, Marinara ją akceptuje, ale ten przewodnik zaleca sklep F-Droid.
 
 Zainstaluj aplikację Termux ze strony [Termux w sklepie F-Droid](https://f-droid.org/en/packages/com.termux/). Nie mieszaj aplikacji Termux ani jej aplikacji dodatkowych z różnych źródeł, ponieważ ich podpisy muszą być zgodne. Zobacz [oficjalne uwagi instalacyjne projektu Termux](https://github.com/termux/termux-app#installation).
 
 ## Instalacja przez aplikację na system Android
 
-Aplikacja Marinara Engine na system Android konfiguruje środowisko Termux, a potem, gdy lokalny serwer już działa, otwiera aplikację Marinara Engine. Po drodze Android prosi o zatwierdzenie kilku komunikatów systemowych.
+Plik APK dla środowiska Termux konfiguruje to środowisko, a potem, gdy lokalny serwer już działa, otwiera aplikację Marinara Engine. Po drodze Android prosi o zatwierdzenie kilku komunikatów systemowych.
 
-1. Dotknij [Pobierz najnowszy plik APK dla Androida](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk). APK to plik instalacyjny aplikacji na system Android.
+1. Dotknij [Pobierz najnowszy plik APK dla środowiska Termux](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk). APK to plik instalacyjny aplikacji na system Android.
 2. Zainstaluj plik APK, a potem otwórz aplikację.
 3. Dotknij przycisku **Install / Start Marinara** (instalacja i uruchomienie).
 4. Jeśli aplikacja Termux nie jest zainstalowana, zatwierdź komunikaty instalacyjne systemu Android, w tym pozwolenie na instalowanie aplikacji przez tę aplikację, żeby mogła zainstalować aplikację Termux ze sklepu F-Droid.
@@ -87,6 +91,7 @@ cd "$HOME/Marinara-Engine" && node scripts/reset-login.mjs
 ## Powiązane przewodniki
 
 - [Instalacja aplikacji Marinara Engine](../INSTALLATION.md)
+- [Przewodnik instalacji aplikacji na system Android](android-app.md)
 - [Przewodnik po PWA na iOS / iPadOS](ios-pwa.md)
 - [Aktualizacja aplikacji Marinara Engine](../UPGRADING.md)
 - [Najczęściej zadawane pytania](../FAQ.md)

@@ -4,15 +4,21 @@
 
 Marinara는 내 컴퓨터에서 직접 실행되고, 캐릭터, 채팅, 설정을 그 컴퓨터에 저장합니다. 다만 답변을 생성할 때는 연결해 둔 AI 서비스로 채팅 내용을 보냅니다.
 
+<a id="find-the-data-folder"></a>
+
 ## 데이터 폴더 찾기
 
 만든 모든 것은 서버를 실행하는 컴퓨터의 폴더 한 곳에 모입니다. 이 폴더가 데이터 폴더입니다. 이 폴더의 설정 이름은 `DATA_DIR`이며, 서버를 시작하기 전에 서버에 전달하는 값(환경 변수)입니다. **Settings**(설정)에서는 찾을 수 없습니다.
 
-- 기본적으로는 서버 파일 옆에 있는 `data`라는 폴더입니다.
+- 데스크톱 앱에서는 폴더를 옮기지 않았다면 Windows에서 `%APPDATA%\Marinara Engine\data`, macOS에서 `~/Library/Application Support/Marinara Engine/data`, Linux에서 `~/.config/Marinara Engine/data`입니다.
+- Android 앱에서는 앱 전용 저장 공간 안에 있으며, 직접 열 수 없습니다. [Android에서 데이터 복사하기](#copy-your-data-from-android)를 참고하세요.
+- 다른 방식으로 설치했다면 기본적으로 서버 파일 옆에 있는 `data`라는 폴더입니다. `DATA_DIR`을 설정했다면 `DATA_DIR`이 가리키는 폴더입니다.
 - 공식 Docker 컨테이너에서는 `/app/data`입니다.
 - 정확한 경로를 보려면 Marinara를 시작한 창(터미널 또는 콘솔)을 확인하세요. 시작할 때 `[storage] DATA_DIR=`로 시작하고 경로가 이어지는 줄이 출력됩니다. 그 창을 찾을 수 없다면 Marinara 폴더 안에서 `data`라는 폴더를 찾아보세요.
 
-폴더를 옮기려면 `DATA_DIR`을 설정하고 Marinara를 다시 시작하세요. [서버 설정 참고 문서](../CONFIGURATION.md)를 참고하세요.
+데스크톱 앱에서 폴더를 옮기려면 [데이터 폴더 옮기기](../installation/desktop-app.md#move-the-data-folder)를 참고하세요. 다른 방식으로 설치했다면 `DATA_DIR`을 설정하고 Marinara를 다시 시작하세요. [서버 설정 참고 문서](../CONFIGURATION.md)를 참고하세요.
+
+데스크톱 앱은 다른 설치 방식에서는 다른 위치에 두는 두 가지도 데이터 폴더에 보관합니다. 서버 설정이 담긴 `.env` 파일과 `logs`에 있는 로그입니다.
 
 ## 폴더 안에 들어 있는 것
 
@@ -48,11 +54,15 @@ Marinara는 저장한 API 키를 암호화합니다. 이때 쓰는 키는 데이
 
 일부 환경에서는 파일 대신 `ENCRYPTION_KEY` 환경 변수로 키를 전달합니다. 그 경우에는 복사할 파일이 없습니다. 그 값을 따로 안전하게 보관하세요. [서버 설정 참고 문서](../CONFIGURATION.md)를 참고하세요.
 
+<a id="copy-your-data-from-android"></a>
+
 ## Android에서 데이터 복사하기
 
-Android에서는 데이터 폴더가 루팅 없이는 접근할 수 없는 앱 저장 영역에 있으므로 폴더를 복사할 수 없습니다. **Settings** → **Advanced**(고급) → **Backup & Export**(백업 및 내보내기) → **Download Backup**을 사용하세요. `.zip`에는 `.encryption-key` 파일이 있으면 함께 들어갑니다. [Marinara 백업과 복원](backup-and-restore.md)을 참고하세요.
+Android에서는 데이터 폴더가 루팅 없이는 접근할 수 없는 앱 저장 영역에 있으므로 폴더를 복사할 수 없습니다. Android 앱도 Termux도 마찬가지입니다. **Settings → Data → Backup & Restore → Download Backup**(설정 → 데이터 → 백업 및 복원 → 백업 다운로드)을 사용하세요. `.zip`에는 `.encryption-key` 파일이 있으면 함께 들어갑니다. [Marinara 백업과 복원](backup-and-restore.md)을 참고하세요.
 
 자동 백업도 같은 앱 저장 영역에 저장됩니다. 앱을 제거하거나 초기화하면 실제 데이터와 함께 사라질 수 있으니 사본을 다른 곳에도 보관하세요.
+
+Termux의 데이터를 Android 앱으로 옮기려면 [Termux에서 데이터 옮겨 오기](../installation/android-app.md#move-your-data-over-from-termux)를 참고하세요.
 
 ## 관련 가이드
 

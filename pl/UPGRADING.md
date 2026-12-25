@@ -6,11 +6,15 @@ Zaktualizuj aplikację Marinara Engine do nowszej wersji, sprawdzaj dostępnoś�
 
 | Sposób instalacji | Sposób aktualizacji |
 | --- | --- |
-| Instalator dla systemu Windows lub `start.bat` | Zamknij aplikację Marinara i otwórz ją ponownie. Zobacz [Windows](#windows). |
-| macOS lub Linux | Uruchom ponownie `./start.sh`. Zobacz [macOS i Linux](#macos-and-linux). |
+| Aplikacja desktopowa | Kliknij **Install and restart** (Zainstaluj i uruchom ponownie), gdy aplikacja o to zapyta. Zobacz [Aplikacja desktopowa](#desktop-app). |
+| Aplikacja na system Android | Pobierz najnowszy plik APK i go otwórz. Zobacz [Aplikacja na system Android](#android-app). |
 | Docker lub Podman | Pobierz nowy obraz i uruchom kontener ponownie. Zobacz [Docker lub Podman](#docker-or-podman). |
-| Aplikacja na system Android | Zaktualizuj plik APK, a potem dotknij **Install / Start Marinara**. Zobacz [Android (Termux)](#android-termux). |
+| Instalator dla systemu Windows lub `start.bat` | Zamknij aplikację Marinara i otwórz ją ponownie. Zobacz [Windows](#windows). |
+| `start.sh` w systemie macOS lub Linux | Uruchom ponownie `./start.sh`. Zobacz [macOS i Linux](#macos-and-linux). |
+| Termux w systemie Android | Uruchom program uruchamiający albo użyj pliku APK dla środowiska Termux. Zobacz [Android (Termux)](#android-termux). |
 | iPhone lub iPad | Zaktualizuj urządzenie, na którym działa serwer. Zobacz [iPhone i iPad](#iphone-and-ipad). |
+
+Instalator dla systemu Windows, programy uruchamiające `start.bat` i `start.sh` oraz Termux to wcześniejsze sposoby korzystania z aplikacji Marinara. W tym wydaniu nadal działają i się aktualizują, a późniejsze wydanie je usunie. Zobacz [Przeniesienie istniejącej instalacji do aplikacji](#move-an-existing-install-into-an-app).
 
 <a id="back-up-first"></a>
 
@@ -29,6 +33,28 @@ Na czas pracy przycisk pokazuje **Creating backup…**. Po zakończeniu przeglą
 ## Aktualizacja według platformy
 
 Wybierz sekcję pasującą do sposobu, w jaki aplikacja Marinara została zainstalowana. Kopia Git to kopia zainstalowana narzędziem Git. Obejmuje to instalację z instalatora dla systemu Windows i każdą kopię utworzoną poleceniem `git clone`.
+
+<a id="desktop-app"></a>
+
+### Aplikacja desktopowa
+
+Aplikacja szuka nowej wersji przy uruchomieniu.
+
+1. Gdy aplikacja poinformuje o nowej wersji, kliknij **Install and restart**.
+2. Poczekaj, aż pobierze nową wersję, zatrzyma aplikację Marinara i uruchomi się ponownie.
+
+Instalacja z pliku `.deb` w systemie Linux nie potrafi podmienić się sama. Proponuje wtedy **Open the download page** (Otwórz stronę pobierania). Ten przypadek, sprawdzanie od razu i wyłączanie sprawdzania opisuje sekcja [Aktualizacja aplikacji](installation/desktop-app.md#update-the-app).
+
+<a id="android-app"></a>
+
+### Aplikacja na system Android
+
+Aplikacja nie szuka nowych wersji sama.
+
+1. Na telefonie [pobierz najnowszą aplikację na system Android](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk).
+2. Otwórz pobrany plik i pozwól systemowi Android zainstalować go na obecnej aplikacji.
+
+> **Ostrzeżenie:** Nie usuwaj najpierw aplikacji. Razem z nią Android usuwa twoje czaty i postacie.
 
 ### Windows
 
@@ -82,7 +108,7 @@ cd Marinara-Engine
 
 Program uruchamiający aktualizuje kod, w razie potrzeby podnosi wersję środowiska Node.js, przebudowuje aplikację i uruchamia serwer. Jeśli aktualizacja coś psuje i chcesz zostać na obecnej kopii, dodaj `--skip-update`. Żeby wyłączyć automatyczne aktualizacje, ustaw `AUTO_UPDATE_ENABLED=false` w pliku `.env` projektu.
 
-Jeśli korzystasz z aplikacji na system Android (plik APK), [pobierz najnowszy plik APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk) i otwórz go, żeby Android zaktualizował aplikację. Następnie otwórz aplikację Marinara Engine i dotknij **Install / Start Marinara**, żeby zaktualizować i uruchomić kopię w środowisku Termux. Aktualizacja nigdy nie prosi o poświadczenia podpisu ani o sekret.
+Jeśli korzystasz z pliku APK dla środowiska Termux, [pobierz jego najnowszą wersję](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk), `marinara-engine-android.apk`, i otwórz ją, żeby Android zaktualizował aplikację. Następnie otwórz aplikację Marinara Engine i dotknij **Install / Start Marinara**, żeby zaktualizować i uruchomić kopię w środowisku Termux. Aktualizacja nigdy nie prosi o poświadczenia podpisu ani o sekret.
 
 <a id="iphone-and-ipad"></a>
 
@@ -130,9 +156,27 @@ git checkout -B staging origin/staging
 
 > **Ostrzeżenie:** Wersje staging to przedpremierowe wersje testowe. Zanim ich użyjesz, zrób kopię zapasową danych.
 
+<a id="move-an-existing-install-into-an-app"></a>
+
+## Przeniesienie istniejącej instalacji do aplikacji
+
+Aplikacje kopiują twoje dane. Istniejąca instalacja zostaje bez zmian, więc możesz do niej wrócić, dopóki jej nie usuniesz.
+
+### Z instalatora dla systemu Windows lub programu uruchamiającego do aplikacji desktopowej
+
+1. Zamknij aplikację Marinara.
+2. Zainstaluj aplikację desktopową. Zobacz [Przewodnik instalacji aplikacji desktopowej](installation/desktop-app.md).
+3. Uruchom ją. Gdy zapyta **Do you already use Marinara Engine on this computer?** (Czy używasz już Marinara Engine na tym komputerze?), kliknij **Bring my data** (Skopiuj moje dane) i wybierz folder istniejącej instalacji.
+
+Co aplikacja kopiuje i co warto sprawdzić, opisuje sekcja [Kopiowanie danych z wcześniejszej instalacji](installation/desktop-app.md#bring-your-data-from-an-earlier-install). Jeśli otwierasz na telefonie aplikację Marinara z tego komputera, wykonaj też kroki z sekcji [Dostęp dla innych urządzeń](installation/desktop-app.md#let-other-devices-connect).
+
+### Ze środowiska Termux do aplikacji na system Android
+
+Tworzysz kopię zapasową w środowisku Termux i importujesz ją w aplikacji na system Android. Zobacz [Przenoszenie danych ze środowiska Termux](installation/android-app.md#move-your-data-over-from-termux).
+
 ## Aktualizacja z poziomu aplikacji
 
-Marinara potrafi sprawdzić w serwisie GitHub, czy jest nowsza wersja. Część instalacji potrafi też wgrać aktualizację prosto z przeglądarki.
+Marinara potrafi sprawdzić w serwisie GitHub, czy jest nowsza wersja. Część instalacji potrafi też wgrać aktualizację prosto z przeglądarki. Aplikacja desktopowa aktualizuje się zamiast tego sama, a aplikacja na system Android nie sprawdza aktualizacji, więc ta sekcja ich nie dotyczy.
 
 1. Otwórz panel **Settings**.
 2. Przejdź do zakładki **Advanced**.
@@ -254,6 +298,8 @@ Komunikaty błędów i rozwiązania znajdziesz w przewodniku [Rozwiązywanie pro
 
 - [Kopia zapasowa i przywracanie danych aplikacji Marinara](data/backup-and-restore.md)
 - [Rozwiązywanie problemów w aplikacji Marinara Engine](TROUBLESHOOTING.md)
+- [Przewodnik instalacji aplikacji desktopowej](installation/desktop-app.md)
+- [Przewodnik instalacji aplikacji na system Android](installation/android-app.md)
 - [Przewodnik instalacji w systemie Windows](installation/windows.md)
 - [Przewodnik instalacji na macOS i Linux](installation/macos-linux.md)
 - [Uruchamianie w kontenerze (Docker / Podman)](installation/containers.md)

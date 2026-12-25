@@ -1,5 +1,7 @@
 # Guía de instalación para macOS / Linux
 
+> **Nota:** Para una instalación nueva, usa la [app de escritorio](desktop-app.md). No necesita Node.js, Git ni un navegador, y puede copiar tus datos desde una instalación que ya tienes. El lanzador `start.sh` todavía funciona en esta versión, y una versión posterior lo quitará. La [configuración manual](#manual-setup-without-the-launcher) se mantiene.
+
 Instala Marinara Engine en una Mac o en una computadora con Linux e inícialo con el lanzador `start.sh`. Marinara se ejecuta entonces en tu propia computadora.
 
 ## Antes de empezar
@@ -109,6 +111,8 @@ AUTO_OPEN_BROWSER=false
 
 Ejecutar `./start.sh` primero actualiza Marinara. Tus chats, personajes y opciones se conservan. Si cambiaste el código tú mismo, el lanzador aparta tus cambios y los vuelve a poner después de la actualización. Para omitir una actualización, el botón **Apply Update** (Aplicar actualización) dentro de la app y los comandos manuales, consulta [Actualizar Marinara Engine](../UPGRADING.md#macos-and-linux).
 
+<a id="manual-setup-without-the-launcher"></a>
+
 ## Configuración manual sin el lanzador
 
 La mayoría de las personas deberían usar el lanzador. Para ejecutar cada paso tú mismo, necesitas pnpm. Node.js 24 incluye Corepack, una herramienta que activa pnpm. Node.js 25 no lo incluye.
@@ -186,6 +190,7 @@ Para más soluciones, consulta [Solución de problemas de Marinara Engine](../TR
 ## Guías relacionadas
 
 - [Instalación de Marinara Engine](../INSTALLATION.md)
+- [Guía de instalación de la app de escritorio](desktop-app.md)
 - [Actualizar Marinara Engine](../UPGRADING.md)
 - [Acceso remoto: inicio de sesión y lista de IP permitidas](../REMOTE_ACCESS.md)
 - [Solución de problemas de Marinara Engine](../TROUBLESHOOTING.md)

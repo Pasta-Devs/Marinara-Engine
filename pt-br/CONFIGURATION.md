@@ -12,10 +12,12 @@ Marinara cria um arquivo `.env` vazio na primeira vez que inicia. Cada linha seg
 
 | Instalação | Onde fica o `.env` |
 | --- | --- |
-| Instalação normal | A pasta raiz do projeto |
+| Aplicativo para computador | A [pasta de dados](installation/desktop-app.md#find-your-data-and-settings) do aplicativo |
+| Instalado a partir do código-fonte, com o instalador do Windows ou no Termux | A pasta raiz do projeto |
 | Imagem oficial de Docker ou Podman | `/app/data/.env`, no mesmo volume dos seus dados |
+| Aplicativo Android | Não existe. Um celular não tem um arquivo desses para editar. |
 
-1. Abra o arquivo `.env.example` na mesma pasta. Ele lista todas as configurações com o valor padrão.
+1. Abra o arquivo `.env.example` na pasta raiz do projeto. Ele lista todas as configurações com o valor padrão. Com o aplicativo para computador ou um contêiner, leia o [`.env.example` no GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
 2. Copie a linha que você quer para o arquivo `.env`.
 3. Mude o valor depois do `=` e salve o arquivo.
 
@@ -25,9 +27,11 @@ BASIC_AUTH_USER=alice
 BASIC_AUTH_PASS=correct-horse-battery-staple
 ```
 
-O arquivo `.env` guarda dados, não é um script de shell. Marinara não executa `$`, `$(...)` nem outra sintaxe de shell em um valor. Um valor já definido no ambiente do inicializador tem prioridade sobre a mesma entrada do `.env`.
+O arquivo `.env` guarda dados, não é um script de shell. Marinara não executa `$`, `$(...)` nem outra sintaxe de shell em um valor. Quando o servidor inicia, um valor já definido no ambiente do inicializador ou do aplicativo para computador tem prioridade sobre a mesma entrada do `.env`. Quando você salva o `.env` com o servidor em execução, todas as entradas do arquivo passam a valer, inclusive no lugar de um valor desses. As configurações que são [lidas só na inicialização](#restart-or-hot-reload) mantêm o valor do ambiente.
 
-O servidor lê o `.env` não importa como você o inicia. Os inicializadores (`start.bat`, `start.sh`, `start-termux.sh`) também definem `HOST=0.0.0.0`, para que outros dispositivos se conectem, e abrem o navegador quando o servidor fica pronto. `AUTO_OPEN_BROWSER=false` desativa essa abertura. Com o `pnpm start` puro, o servidor escuta só neste computador, a não ser que você defina `HOST`.
+O servidor lê o `.env` não importa como você o inicia. Os inicializadores (`start.bat`, `start.sh`, `start-termux.sh`) também definem `HOST=0.0.0.0`, para que outros dispositivos se conectem, e abrem o navegador quando o servidor fica pronto. `AUTO_OPEN_BROWSER=false` desativa essa abertura. Com o `pnpm start` puro e no aplicativo para computador, o servidor escuta só neste computador, a não ser que você defina `HOST`.
+
+O aplicativo para computador define sozinho a pasta de dados e o arquivo `.env` dele. Ele ignora `DATA_DIR` e `MARINARA_ENV_FILE` nesse `.env`. Para mover os dados, veja [Mover a pasta de dados](installation/desktop-app.md#move-the-data-folder). Um caminho relativo no `.env` do aplicativo parte da pasta que contém esse `.env`.
 
 <a id="restart-or-hot-reload"></a>
 
@@ -95,7 +99,7 @@ Sem nenhum login definido, o servidor aceita só origens confiáveis: o loopback
 
 | Variável | Padrão | O que faz |
 | --- | --- | --- |
-| `DATA_DIR` | `packages/server/data` | Pasta raiz de todos os dados do usuário. As imagens Docker definem `/app/data`. |
+| `DATA_DIR` | `packages/server/data` | Pasta raiz de todos os dados do usuário. As imagens Docker definem `/app/data`. O aplicativo para computador tem [a própria pasta](data/where-data-is-stored.md#find-the-data-folder) e ignora esta linha no `.env` dele. |
 | `FILE_STORAGE_DIR` | `storage` dentro de `DATA_DIR` | Substitui a pasta de armazenamento de arquivos. |
 | `ENCRYPTION_KEY` | vazio | Chave que criptografa as chaves de API salvas. |
 | `MARINARA_MAX_RESIDENT_CHATS` | `32`; `8` no SteamOS e no Termux | Número máximo de chats mantidos em memória ao mesmo tempo. Passado o limite, o chat usado menos recentemente e sem alterações não salvas é descartado da memória (nunca do disco) pouco depois. Um backup ou uma busca em todos os chats libera a memória de toda a biblioteca após cinco minutos de inatividade. Um texto inválido volta ao padrão da plataforma. Valores positivos abaixo de `2` viram `2`. `0` desativa o descarte e mantém tudo carregado até o reinício. |

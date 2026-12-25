@@ -1,18 +1,22 @@
 # Android (Termux) 설치 가이드
 
-이 가이드에서는 Android 휴대폰이나 태블릿에서 Marinara Engine을 실행하는 방법을 설명합니다. Marinara는 휴대폰에 작은 Linux 시스템을 만들어 주는 무료 앱인 Termux 안에서 실행됩니다. Marinara Android 앱으로 설정할 수도 있고(가장 쉬운 방법), Termux에서 직접 설정할 수도 있습니다.
+> **참고:** 새로 설치한다면 [Android 앱](android-app.md)을 쓰세요. Termux 없이 휴대폰만으로 Marinara를 실행합니다. 채팅과 캐릭터를 앱으로 옮기려면 [Termux에서 데이터 옮겨 오기](android-app.md#move-your-data-over-from-termux)를 참고하세요. Termux를 쓰는 방식은 이번 릴리스에서는 계속 작동하지만, 이후 릴리스에서 제거됩니다.
+
+이 가이드에서는 Android 휴대폰이나 태블릿의 Termux 안에서 Marinara Engine을 실행하는 방법을 설명합니다. Termux는 휴대폰에 작은 Linux 시스템을 만들어 주는 무료 앱입니다. 대부분의 단계를 대신해 주는 앱인 Termux APK로 설정할 수도 있고, Termux에서 직접 설정할 수도 있습니다.
+
+아래에서 "앱"과 "APK"는 Termux APK(`marinara-engine-android.apk`)를 뜻합니다. Android 앱은 다른 파일(`marinara-engine-android-app.apk`)입니다.
 
 ## Termux와 F-Droid란
 
-Marinara는 Android 네이티브 앱이 아니라 Linux 서버라서 실행하려면 Termux가 필요합니다. F-Droid는 무료 오픈 소스 앱 스토어입니다. Android 앱의 설정 과정은 안정적인 Termux F-Droid 빌드를 다운로드합니다. Termux에는 실험적인 Google Play 빌드도 있습니다. 이미 설치되어 있다면 Marinara가 그 빌드를 받아들이지만, 이 가이드에서는 F-Droid를 권장합니다.
+이 방식으로 설치한 Marinara는 Linux 서버라서 실행하려면 Termux가 필요합니다. F-Droid는 무료 오픈 소스 앱 스토어입니다. Termux APK는 안정적인 Termux F-Droid 빌드를 다운로드합니다. Termux에는 실험적인 Google Play 빌드도 있습니다. 이미 설치되어 있다면 Marinara가 그 빌드를 받아들이지만, 이 가이드에서는 F-Droid를 권장합니다.
 
 [F-Droid의 Termux](https://f-droid.org/en/packages/com.termux/)에서 Termux를 설치하세요. 서명이 일치해야 하므로 Termux나 플러그인 앱을 서로 다른 출처에서 섞어 설치하지 마세요. [Termux 공식 설치 안내](https://github.com/termux/termux-app#installation)를 참고하세요.
 
 ## Android 앱으로 설치하기
 
-Marinara Engine Android 앱은 Termux를 설정한 다음, 로컬 서버가 실행되면 Marinara를 엽니다. 그 과정에서 Android가 몇 가지 시스템 확인 창을 승인하라고 요청합니다.
+Termux APK는 Termux를 설정한 다음, 로컬 서버가 실행되면 Marinara를 엽니다. 그 과정에서 Android가 몇 가지 시스템 확인 창을 승인하라고 요청합니다.
 
-1. [최신 Android APK 다운로드](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk)를 누르세요. APK는 Android 앱 설치 파일입니다.
+1. [최신 Termux APK 다운로드](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk)를 누르세요. APK는 Android 앱 설치 파일입니다.
 2. APK를 설치한 다음 앱을 여세요.
 3. **Install / Start Marinara**(Marinara 설치/시작)를 누르세요.
 4. Termux가 설치되어 있지 않다면 이 앱의 앱 설치 허용을 포함해 Android의 설치 확인 창을 승인하세요. 그래야 앱이 F-Droid에서 Termux를 설치할 수 있습니다.
@@ -87,6 +91,7 @@ cd "$HOME/Marinara-Engine" && node scripts/reset-login.mjs
 ## 관련 가이드
 
 - [Marinara Engine 설치](../INSTALLATION.md)
+- [Android 앱 설치 가이드](android-app.md)
 - [iOS / iPadOS PWA 가이드](ios-pwa.md)
 - [Marinara Engine 업데이트](../UPGRADING.md)
 - [자주 묻는 질문](../FAQ.md)

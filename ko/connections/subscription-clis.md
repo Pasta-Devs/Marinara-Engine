@@ -44,6 +44,8 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 
 모델 편집기(**Edit model**(모델 편집))에는 이 서비스용 추가 컨트롤 세 가지가 있습니다. 프롬프트 캐싱, **Fast mode**(빠른 모드), **Diagnose model routing**(모델 라우팅 진단)입니다. 아래에서 설명합니다. 채팅하는 데는 필요하지 않습니다.
 
+<a id="when-marinara-downloads-claude-code"></a>
+
 ### Marinara의 Claude Code 다운로드
 
 컴퓨터에 소스로 설치한 Marinara와 Docker 버전에는 Marinara 자체의 Claude Code 사본이 들어 있습니다. 데스크톱 앱에는 없으며, 그만큼 약 400 MB 더 작습니다. 데스크톱 앱은 이 컴퓨터에서 충분히 새로운 Claude Code를 찾지 못하면, 계정을 처음 테스트하거나 그 계정으로 처음 메시지를 보낼 때 사본을 다운로드합니다. Android에는 다운로드할 사본이 없으므로 Marinara는 Termux에 설치한 Claude Code를 씁니다.

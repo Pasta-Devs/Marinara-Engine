@@ -1,6 +1,8 @@
 # Windows 安装指南
 
-用安装程序（步骤最少）或从源码在 Windows 电脑上安装 Marinara Engine。装好后，Marinara 就运行在你自己的电脑上。
+> **注意：** 全新安装时，请使用[桌面应用](desktop-app.md)。它不需要 Node.js、Git 或浏览器，还可以从你已有的安装复制数据。Windows 安装程序和 `start.bat` 在这个版本里仍然可用，以后的某个版本会移除它们。[手动搭建](#manual-setup-without-the-launcher)的方式会保留。
+
+用 Windows 安装程序或从源码在 Windows 电脑上安装 Marinara Engine。装好后，Marinara 就运行在你自己的电脑上。
 
 ## 准备工作
 
@@ -81,6 +83,8 @@
 
 如果没有成功：`[ERROR] Node.js 24 LTS or newer is required` 表示 Node.js 版本太旧。从 [nodejs.org](https://nodejs.org) 安装 Node.js 24 或更新版本，然后再运行一次 `start.bat`。
 
+<a id="manual-setup-without-the-launcher"></a>
+
 ### 不用启动脚本的手动搭建
 
 这种方式需要 `pnpm` 命令。下面的命令都在 `Marinara-Engine` 文件夹里运行。
@@ -145,6 +149,7 @@ BACKGROUNDREMOVER_AUTO_INSTALL=true
 ## 相关指南
 
 - [Marinara Engine 安装](../INSTALLATION.md)
+- [桌面应用安装指南](desktop-app.md)
 - [升级 Marinara Engine](../UPGRADING.md)
 - [Marinara Engine 故障排查](../TROUBLESHOOTING.md)
 - [常见问题](../FAQ.md)

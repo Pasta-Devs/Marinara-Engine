@@ -44,6 +44,8 @@ Ta usługa korzysta z twojego planu Claude przez Claude Code. Marinara uruchamia
 
 W edytorze modelu (**Edit model**) ta usługa ma trzy dodatkowe kontrolki: zapisywanie promptów w pamięci podręcznej, **Fast mode** (tryb szybki) i **Diagnose model routing** (diagnoza kierowania do modelu). Są opisane niżej. Do czatowania nie są potrzebne.
 
+<a id="when-marinara-downloads-claude-code"></a>
+
 ### Kiedy Marinara pobiera Claude Code
 
 Instalacja ze źródeł na komputerze albo w Dockerze zawiera własną kopię narzędzia Claude Code. Aplikacja desktopowa jej nie zawiera, dzięki czemu jest mniejsza o około 400 MB. Jeśli aplikacja desktopowa nie znajdzie na twoim komputerze wystarczająco nowego narzędzia Claude Code, pobierze swoją kopię, gdy pierwszy raz przetestujesz konto albo wyślesz przez nie wiadomość. Na Androidzie nie ma kopii do pobrania, więc Marinara używa narzędzia Claude Code zainstalowanego w aplikacji Termux.

@@ -1,5 +1,7 @@
 # Guia de instalação no macOS / Linux
 
+> **Observação:** para uma instalação nova, use o [aplicativo para computador](desktop-app.md). Ele não precisa de Node.js, de Git nem de navegador e pode copiar os dados de uma instalação que você já tem. O inicializador `start.sh` ainda funciona nesta versão, e uma versão futura vai removê-lo. A [instalação manual](#manual-setup-without-the-launcher) continua.
+
 Instale Marinara Engine em um Mac ou em um computador Linux e inicie-o com o inicializador `start.sh`. Depois disso, Marinara roda no seu próprio computador.
 
 ## Antes de começar
@@ -109,6 +111,8 @@ AUTO_OPEN_BROWSER=false
 
 Executar `./start.sh` atualiza Marinara antes de iniciar. Os seus chats, personagens e configurações continuam no lugar. Se você mesmo alterou o código, o inicializador deixa as suas alterações de lado e as devolve depois da atualização. Para pular uma atualização, para o botão **Apply Update** (aplicar a atualização) dentro do aplicativo e para os comandos manuais, veja [Atualizando Marinara Engine](../UPGRADING.md#macos-and-linux).
 
+<a id="manual-setup-without-the-launcher"></a>
+
 ## Instalação manual sem o inicializador
 
 A maioria das pessoas deve usar o inicializador. Para executar cada etapa por conta própria, você precisa do pnpm. O Node.js 24 inclui o Corepack, uma ferramenta que ativa o pnpm. O Node.js 25 não inclui.
@@ -186,6 +190,7 @@ Para mais soluções, veja [Solução de problemas do Marinara Engine](../TROUBL
 ## Guias relacionados
 
 - [Instalação do Marinara Engine](../INSTALLATION.md)
+- [Guia de instalação do aplicativo para computador](desktop-app.md)
 - [Atualizando Marinara Engine](../UPGRADING.md)
 - [Acesso remoto: login e lista de IPs permitidos](../REMOTE_ACCESS.md)
 - [Solução de problemas do Marinara Engine](../TROUBLESHOOTING.md)

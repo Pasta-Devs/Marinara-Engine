@@ -1,11 +1,15 @@
 # Marinara Engine 故障排查
 
-找到和你的症状相符的小节，然后按里面的办法处理。大多数问题只要通过启动脚本（`start.bat`、`start.sh` 或 `start-termux.sh`）重新启动 Marinara 就能解决。
+找到和你的症状相符的小节，然后按里面的办法处理。大多数问题只要重新启动 Marinara 就能解决。
+
+- **桌面应用：** 在托盘图标的菜单里选择 **Quit Marinara Engine**(退出 Marinara Engine)，然后重新启动应用。在没有托盘图标的 Linux 桌面上，在窗口里按 <kbd>Ctrl</kbd>+<kbd>Q</kbd>。
+- **Android 应用：** 在最近任务列表里划掉它，然后重新打开。如果应用连接的是另一台设备，就在那台设备上重新启动 Marinara。
+- **其他安装方式：** 使用启动脚本（`start.bat`、`start.sh` 或 `start-termux.sh`）。
 
 ## 先试这几步
 
 1. 强制刷新页面：Windows 或 Linux 上按 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>，Mac 上按 <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>。
-2. 看服务器控制台（运行 Marinara 的那个终端窗口）里有没有红色报错行。这些行通常会点明真正的问题。 如果服务器运行在别处（NAS、VPS 或 Docker），打开 **Settings → Advanced → Open Console**(设置 → 高级 → 打开控制台)，即可在应用里查看同样的日志行。
+2. 看服务器控制台（运行 Marinara 的那个终端窗口）里有没有红色报错行。这些行通常会点明真正的问题。 如果服务器运行在别处（NAS、VPS 或 Docker），打开 **Settings → Advanced → Open Console**(设置 → 高级 → 打开控制台)，即可在应用里查看同样的日志行。桌面应用没有控制台窗口。它把这些行写到[数据文件夹](installation/desktop-app.md#find-your-data-and-settings)里的 `logs/server.log`。
 3. 要求助的话，先打开 **Debug mode**(调试模式)。见[获取更多帮助](#get-more-help)。
 
 <a id="my-character-does-not-reply"></a>
@@ -28,7 +32,7 @@
 
 最常见的是下面三种原因之一：
 
-- **地址。** 服务器默认只监听 `127.0.0.1`(仅限本机)。启动脚本会设置 `HOST=0.0.0.0`。如果是用 `pnpm start` 启动的，先在 `.env` 里设置 `HOST=0.0.0.0`。
+- **地址。** 服务器默认只监听 `127.0.0.1`(仅限本机)。启动脚本会设置 `HOST=0.0.0.0`。如果是用 `pnpm start` 启动的，先在 `.env` 里设置 `HOST=0.0.0.0`。桌面应用见[让其他设备连接](installation/desktop-app.md#let-other-devices-connect)。在 Android 应用里运行的 Marinara 只响应那个应用。
 - **网络。** 两台设备必须连在同一个 Wi-Fi 网络上，而且不能有防火墙拦住端口。默认端口是 `7860`，或者你设置的 `PORT`。
 - **登录。** 给服务器设置一个登录。在被拦住的设备上，输入服务器日志里的一次性设置码，并设一个新的用户名和密码。在 Docker 里，用 `docker logs <container> 2>&1 | grep "setup code"` 找到设置码。也可以在已经登录的浏览器里，到 **Settings → Advanced → Access**(设置 → 高级 → 访问) 里设置。在无头服务器上，运行 `ssh -L 7860:127.0.0.1:7860 user@server`，打开 `http://localhost:7860`，然后使用 **Settings**。见[远程访问](REMOTE_ACCESS.md#option-1-login-recommended)。
 
@@ -107,7 +111,7 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 
 ### 更新之后数据像是丢了
 
-不要删除任何数据文件夹。Marinara 把正在用的数据放在数据文件夹里的 `storage` 文件夹中。到 `packages/server/data/` 和 `data/` 里找找有没有 `storage`。服务器启动时会打印它解析出的文件夹。
+不要删除任何数据文件夹。Marinara 把正在用的数据放在数据文件夹里的 `storage` 文件夹中。到 `packages/server/data/` 和 `data/` 里找找有没有 `storage`。桌面应用的数据文件夹[在另一个位置](data/where-data-is-stored.md#find-the-data-folder)。服务器启动时会打印它解析出的文件夹。
 
 <a id="chats-show-no-messages-after-switching-to-an-older-version"></a>
 
@@ -371,7 +375,7 @@ Music DJ 智能体的 Spotify 模式使用 OAuth。这是一种登录交接方�
 
 Marinara 只把数据保存在它的数据文件夹里，SillyTavern 文件夹导入也只读取服务器允许的文件夹。按下面任一方式设置，网络共享或其他驱动器就能用：
 
-- **数据放在网络共享上。** 把 `.env` 里的 `DATA_DIR` 指向共享里的某个文件夹，然后重启 Marinara。见[存储](CONFIGURATION.md#storage)。要移动就移动整个数据文件夹：如果只把其中某个文件夹（例如 `avatars` 或 `backgrounds`）链接到另一个驱动器，里面的图片会加载不出来，Marinara 对这些图片的回应是 **Not found**。
+- **数据放在网络共享上。** 把 `.env` 里的 `DATA_DIR` 指向共享里的某个文件夹，然后重启 Marinara。见[存储](CONFIGURATION.md#storage)。桌面应用会忽略 `.env` 里的 `DATA_DIR`，它有[自己移动文件夹的方式](installation/desktop-app.md#move-the-data-folder)。要移动就移动整个数据文件夹：如果只把其中某个文件夹（例如 `avatars` 或 `backgrounds`）链接到另一个驱动器，里面的图片会加载不出来，Marinara 对这些图片的回应是 **Not found**。
 - **从共享导入 SillyTavern 文件夹。** 手动输入的路径必须位于运行服务器的用户的主文件夹内，否则会看到 **Marinara can only read folders inside your home folder**。在服务器所在的电脑上，可以改为点击 **Browse**(浏览) 选取该文件夹。也可以把该文件夹加入 `.env` 里的 `IMPORT_ALLOWED_ROOTS`，多个文件夹用逗号分隔，然后重启 Marinara。设置了这个变量后，就只允许其中列出的文件夹，选取的文件夹也不例外；如果仍要从主文件夹导入，记得把主文件夹也加进去。
 - **应用内的文件夹浏览器打开的是主文件夹。** 无论 `IMPORT_ALLOWED_ROOTS` 怎么设置，它都只列出主文件夹内的文件夹。主文件夹里的链接如果指向主文件夹之外，也算在主文件夹之外。如果共享在主文件夹之外，就把共享的文件夹加入 `IMPORT_ALLOWED_ROOTS` 并重启 Marinara，然后在 **SillyTavern folder path**(SillyTavern 文件夹路径) 中输入它的路径。
 - **共享已断开。** 启动 Marinara 之前先重新连接它，然后重试。
@@ -392,11 +396,53 @@ Conversation 日程要在 Conversation 的 Chat Settings 或角色的日程编�
 
 如果是 Noodle 或其他服务器任务，把 `.env` 里空的 `TZ=` 行删掉，然后重启 Marinara，让它使用主机时区。要指定时区，就用一个 IANA 名称，例如 `TZ=Europe/Warsaw`。
 
+<a id="desktop-app-problems"></a>
+
+## 桌面应用相关问题
+
+这一节介绍[桌面应用](installation/desktop-app.md)的问题。它的报错信息会提到日志文件，也就是数据文件夹里的 `logs/server.log`。分享之前，先删掉其中的私人内容。
+
+| 消息或症状 | 解决办法 |
+| --- | --- |
+| **Marinara Engine could not start**(Marinara Engine 无法启动)，而且端口已被占用 | 另一个 Marinara 正在运行。关闭它。或者在消息提到的 `.env` 文件里，把 `PORT` 设为其他数字。 |
+| **Marinara Engine cannot copy this data**(Marinara Engine 无法复制这些数据) | 消息会写明原因。最常见的是旧的 Marinara 还在运行。关闭它，然后再试一次。 |
+| **Marinara Engine cannot find its data folder**(Marinara Engine 找不到它的数据文件夹) | 接上存放这个文件夹的驱动器，然后点击 **Try again**(重试)。如果你移动过这个文件夹，点击 **Choose where it is now**(选择它现在的位置)。 |
+| **Marinara Engine was not updated**(Marinara Engine 没有更新) | 消息会写明原因。你仍在使用之前的版本，其中没有任何改动。 |
+| **The newest release has no update file for this app**(最新版本没有适用于这个应用的更新文件) | 这个版本还没有适合你系统的文件。稍后再试。 |
+| 手机打不开 Marinara | 应用一开始只响应它所在的电脑。见[让其他设备连接](installation/desktop-app.md#let-other-devices-connect)。 |
+| 窗口关闭了，又没有托盘图标 | 再启动一次应用，窗口就会重新出现。 |
+| 点击麦克风按钮后出现报错 | 语音转文字在应用的窗口里不能用。在托盘图标的菜单里选择 **Open in browser**(在浏览器中打开)，在浏览器里听写。 |
+
+> **警告：** 数据文件夹那条消息里的 **Use the default folder**(使用默认文件夹)，会以默认文件夹里现有的内容启动，里面也可能什么都没有。之后应用就不再记得另一个文件夹。
+
+<a id="android-app-problems"></a>
+
+## Android 应用相关问题
+
+这一节介绍 [Android 应用](installation/android-app.md) `marinara-engine-android-app.apk` 的问题。在 Termux 里运行的 Marinara，见 [Android 相关问题](#android-problems)。
+
+| 消息或症状 | 解决办法 |
+| --- | --- |
+| 没有 **Start Marinara Engine**(启动 Marinara Engine) 按钮，屏幕要求你更新 Android System WebView 或 Chrome | 在 Google Play 里更新屏幕上提到的那个应用，然后重新打开 Marinara Engine。在那之前，你可以连接到另一台设备上的 Marinara。 |
+| **This phone's storage is full.** | 腾出一些空间，然后点击 **Try again**。 |
+| **Marinara Engine stopped three times in a row** | 手机内存不足。关闭其他应用，然后点击 **Try again**。 |
+| **Nothing answered there.** | 确认 Marinara 正在另一台设备上运行、它允许其他设备连接，而且手机在同一个网络上。 |
+| **Android keeps the app off your network.** | 点击 **Open the app's settings**(打开应用设置)。在权限里允许 **Nearby devices**(附近的设备)。然后点击 **Try again**。 |
+| **This phone does not trust the Engine's certificate.** | 使用受信任机构颁发的证书，或者在家庭网络里使用 `http://` 地址。 |
+| 离开应用时回复中断 | 见[在生成回复时离开应用](installation/android-app.md#leave-the-app-during-a-reply)。 |
+| 其他网站的登录页面在浏览器里打开，而应用仍未登录 | 浏览器不会和应用共享登录状态。请改用 Marinara 自己的登录。 |
+| JSON 文件太大，无法导入 | 在生成这个文件的 Marinara 里使用 **Download Backup**(下载备份)，然后导入得到的 ZIP 文件。 |
+| `Import failed: ENOSPC: no space left on device` | 导入需要大约两倍于文件大小的可用空间。腾出一些空间，然后重新导入。 |
+
+<a id="android-problems"></a>
+
 ## Android 相关问题
+
+这一节介绍在 Termux 里运行的 Marinara，不管有没有使用 Termux APK(`marinara-engine-android.apk`)。这里的“应用”指 Termux APK。不需要 Termux 的 Android 应用，见 [Android 应用相关问题](#android-app-problems)。
 
 ### Android 应用卡在 Connecting 或 Waiting for Server
 
-Android 应用只是套在 Termux 外面的一层轻壳。Termux 是 Android 上的 Linux 终端应用，真正的 Marinara 服务器跑在它里面。
+Termux APK 只是套在 Termux 外面的一层轻壳。Termux 是 Android 上的 Linux 终端应用，真正的 Marinara 服务器跑在它里面。
 
 1. 点击 **Install / Start Marinara**。
 2. 如果 Android 要求安装 Termux，同意这些提示。
@@ -411,7 +457,7 @@ Android 应用只是套在 Termux 外面的一层轻壳。Termux 是 Android 上
 
 ### Android localhost 打开登录页面或返回 401/503
 
-由 APK 管理的 Termux 安装会用每次安装独有的私密密钥保护 localhost，应用会自动登录。如果应用里出现了登录页面，请安装[最新 APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk)，再次点击 **Install / Start Marinara**，等 Termux 完成后再返回应用。
+由 APK 管理的 Termux 安装会用每次安装独有的私密密钥保护 localhost，应用会自动登录。如果应用里出现了登录页面，请安装[最新 Termux APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk)，再次点击 **Install / Start Marinara**，等 Termux 完成后再返回应用。
 
 提到来源 `null` 的错误，说明你用的是较旧的 APK 和服务器组合。编辑 `.env` 解决不了。请更新 APK 和 Marinara。
 

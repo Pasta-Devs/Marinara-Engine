@@ -4,15 +4,21 @@ Finde den Ordner, in dem Marinara Engine deine Daten speichert, und erfahre, was
 
 Marinara läuft auf deinem eigenen Rechner und speichert dort deine Charaktere, Chats und Einstellungen. Wenn du eine Antwort erzeugst, sendet Marinara den Chat-Inhalt trotzdem an den verbundenen KI-Dienst.
 
+<a id="find-the-data-folder"></a>
+
 ## Den Datenordner finden
 
 Alles, was du erstellst, liegt in einem Ordner auf dem Rechner, auf dem der Server läuft. Das ist der Datenordner. Die Einstellung dafür heißt `DATA_DIR`: eine Umgebungsvariable, die du vor dem Start des Servers setzt. Sie steht nicht unter **Settings**.
 
-- Standardmäßig heißt der Ordner `data` und liegt neben den Server-Dateien.
+- In der Desktop-App ist es unter Windows `%APPDATA%\Marinara Engine\data`, unter macOS `~/Library/Application Support/Marinara Engine/data` und unter Linux `~/.config/Marinara Engine/data`, sofern du ihn nicht verschoben hast.
+- In der Android-App liegt er im privaten Speicher der App, den du nicht öffnen kannst. Siehe [Daten von Android kopieren](#copy-your-data-from-android).
+- In anderen Installationen heißt der Ordner standardmäßig `data` und liegt neben den Server-Dateien. Ist `DATA_DIR` gesetzt, ist es der Ordner, den `DATA_DIR` nennt.
 - Im offiziellen Docker-Container lautet der Pfad `/app/data`.
 - Den genauen Pfad findest du im Fenster, in dem du Marinara gestartet hast (Terminal oder Konsole). Beim Start erscheint eine Zeile, die mit `[storage] DATA_DIR=` beginnt; danach folgt der Pfad. Findest du das Fenster nicht mehr, suche im Marinara-Ordner nach einem Ordner namens `data`.
 
-Um den Ordner zu verlegen, setze `DATA_DIR` und starte Marinara neu. Siehe die [Referenz zur Server-Konfiguration](../CONFIGURATION.md).
+Wie du den Ordner in der Desktop-App verlegst, steht unter [Datenordner verschieben](../installation/desktop-app.md#move-the-data-folder). In anderen Installationen setzt du `DATA_DIR` und startest Marinara neu. Siehe die [Referenz zur Server-Konfiguration](../CONFIGURATION.md).
+
+Die Desktop-App hat in ihrem Datenordner außerdem zwei Dinge, die bei anderen Installationen woanders liegen: die `.env`-Datei mit den Server-Einstellungen und das Log im Ordner `logs`.
 
 ## Was im Datenordner liegt
 
@@ -48,11 +54,15 @@ Kopierst du deine Daten ohne diese Datei auf einen neuen Rechner, kann Marinara 
 
 Manche Installationen beziehen den Schlüssel stattdessen aus der Umgebungsvariable `ENCRYPTION_KEY`. Dann gibt es keine Datei zum Kopieren. Bewahre den Wert separat sicher auf. Siehe die [Referenz zur Server-Konfiguration](../CONFIGURATION.md).
 
+<a id="copy-your-data-from-android"></a>
+
 ## Daten von Android kopieren
 
-Unter Android liegt der Datenordner im App-Speicher. Ohne Root-Zugriff kannst du ihn nicht öffnen und daher nicht kopieren. Nutze **Settings → Advanced → Backup & Export → Download Backup**. Die `.zip` enthält die Datei `.encryption-key`, sofern vorhanden. Siehe [Marinara sichern und wiederherstellen](backup-and-restore.md).
+Unter Android liegt der Datenordner im App-Speicher. Ohne Root-Zugriff kannst du ihn nicht öffnen und daher nicht kopieren. Das gilt für die Android-App und für Termux. Nutze **Settings → Advanced → Backup & Export → Download Backup**. Die `.zip` enthält die Datei `.encryption-key`, sofern vorhanden. Siehe [Marinara sichern und wiederherstellen](backup-and-restore.md).
 
 Automatische Backups liegen im selben App-Speicher. Wenn du die App deinstallierst oder zurücksetzt, können sie zusammen mit den aktiven Daten verloren gehen. Bewahre deshalb eine Kopie an einem anderen Ort auf.
+
+Wie du deine Daten aus Termux in die Android-App holst, steht unter [Daten aus Termux übernehmen](../installation/android-app.md#move-your-data-over-from-termux).
 
 ## Verwandte Anleitungen
 

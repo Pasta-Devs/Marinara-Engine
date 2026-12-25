@@ -1,0 +1,163 @@
+# Android 앱 설치 가이드
+
+이 가이드에서는 Marinara Engine Android 앱을 설치하고 사용하는 방법을 설명합니다. 이 앱은 휴대폰이나 태블릿만으로 Marinara를 실행합니다. 컴퓨터도 Termux도 필요 없습니다. 컴퓨터 같은 다른 기기에서 실행 중인 Marinara를 열 수도 있습니다.
+
+<a id="before-you-start"></a>
+
+## 시작하기 전에
+
+- Android 8 이상이 필요합니다.
+- 휴대폰 자체에서 Marinara를 실행하려면 **Android System WebView** 버전 124 이상도 필요합니다. 앱 안에 웹 페이지를 표시하는 Android의 구성 요소이며, Google Play에서 업데이트됩니다. 일부 휴대폰에서는 Chrome이 이 역할을 합니다. 어느 쪽을 업데이트해야 하는지는 앱이 알려 줍니다.
+
+이보다 오래된 버전이라도 다른 기기의 Marinara는 앱으로 열 수 있습니다.
+
+<a id="install-the-app"></a>
+
+## 앱 설치하기
+
+1. 휴대폰에서 [Android 앱 다운로드](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk)를 누르세요. 파일 이름은 `marinara-engine-android-app.apk`입니다. APK는 Android 앱 설치 파일입니다.
+2. 다운로드한 파일을 열고 Android가 앱을 설치하도록 허용하세요.
+3. **Marinara Engine**을 여세요.
+
+> **참고:** 이름에 `-app`이 없는 `marinara-engine-android.apk`는 Termux APK입니다. Android에서 Marinara를 실행하던 이전 방식이며, 이 앱과는 별개의 앱입니다. [Android (Termux) 설치 가이드](android-termux.md)를 참고하세요.
+
+## 휴대폰에서 Marinara 시작하기
+
+1. **Start Marinara Engine**(Marinara Engine 시작)을 누르세요.
+2. Marinara 홈 화면이 열릴 때까지 기다리세요.
+3. AI 서비스 계정을 추가하세요. [AI 제공자에 연결하기](../connections/connecting-to-a-provider.md)를 참고하세요.
+
+다음부터는 앱을 열면 Marinara가 저절로 시작됩니다.
+
+채팅과 캐릭터는 휴대폰에 남습니다. 이 Marinara는 앱에서만 열 수 있으며, 브라우저나 다른 기기에서는 열 수 없습니다.
+
+작동하지 않는 경우:
+
+- **Start Marinara Engine 버튼이 없습니다.** Android System WebView나 Chrome이 너무 오래된 버전입니다. 화면에 표시된 앱을 Google Play에서 업데이트한 다음 Marinara Engine을 다시 여세요.
+- **This is taking longer than usual.** 평소보다 오래 걸린다는 뜻입니다. 계속 기다리거나 **Try again**(다시 시도)을 누르세요.
+
+다른 메시지는 [Android 앱 문제](../TROUBLESHOOTING.md#android-app-problems)를 참고하세요.
+
+<a id="connect-to-marinara-on-another-device"></a>
+
+## 다른 기기의 Marinara에 연결하기
+
+시작하기 전에 그 기기가 휴대폰의 접속을 허용하는지, 로그인이 설정되어 있는지 확인하세요. [원격 접근](../REMOTE_ACCESS.md#option-1-login-recommended)을 참고하세요. [Tailscale](../REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale)을 쓰지 않는다면 두 기기가 같은 네트워크에 있어야 합니다.
+
+1. 시작 화면에서 **Click here to connect to it**(여기를 눌러 연결)을 누르세요. **Connect to your Engine**(내 Engine에 연결) 상자가 열립니다.
+2. 다른 기기의 주소를 입력하세요. 예를 들면 `192.168.1.50:7860`입니다.
+   또는 **Scan**(스캔)을 누르고, 다른 기기의 **Settings → Advanced → Access**(설정 → 고급 → 접근)에 있는 QR 코드를 휴대폰으로 비추세요. 그러면 앱이 알아서 연결합니다.
+3. **Connect**(연결)를 누르세요.
+4. Marinara가 로그인을 요구하면 로그인하세요.
+
+**Scan**을 누르면 앱이 카메라 권한을 요청합니다. Android 17 이상에서는 처음에 **Nearby devices**(근처 기기) 권한도 묻습니다. 이 권한이 없으면 앱이 네트워크에 접근할 수 없으므로 허용하세요.
+
+### 휴대폰과 다른 기기 사이에서 전환하기
+
+앱은 마지막으로 사용한 Marinara를 엽니다. 전환하려면 **Settings → Advanced → Engine in This App**(설정 → 고급 → 이 앱의 Engine)으로 이동하세요. Marinara가 휴대폰에서 실행 중이면 **Connect to another device**(다른 기기에 연결)를, 다른 기기에서 실행 중이면 **Switch Engine**(Engine 전환)을 누르세요. 앱 아이콘을 길게 누른 다음 **Change server**(서버 변경)를 눌러도 됩니다.
+
+## 휴대폰에서 다르게 작동하는 기능
+
+Marinara를 휴대폰 자체에서 실행하면 일부 기능은 작동하지 않습니다.
+
+| 휴대폰에서 쓸 수 없는 기능 | 대신 할 수 있는 일 |
+| --- | --- |
+| **Built-in model**(내장 모델), 로컬 음성 인식, 내장 음성 | 서비스 계정을 쓰세요. |
+| Claude, ChatGPT, Grok 구독 | API 키를 쓰세요. 구독을 쓰려면 컴퓨터에서 실행되는 프로그램이 필요합니다. |
+| Calls, Noodle, Slurp처럼 휴대폰 버전이 없는 에이전트 | **Agent Organizer**에서 확인하세요. 이런 에이전트에는 **No phone version yet**이 표시됩니다. |
+| 스프라이트 만들기, 배경 제거, 그림 편집 | 컴퓨터에서 하세요. |
+| SillyTavern 폴더 전체 가져오기 | 캐릭터, 채팅, 프리셋, 로어북을 하나씩 가져오세요. |
+| Professor Mari의 프로그램 파일 작업 | 대신할 방법이 없습니다. 캐릭터, 페르소나, 로어북, 프리셋은 똑같이 만들고 편집할 수 있습니다. |
+| 멀티플레이어, 별도 창, 서버 설정이 담긴 `.env` 파일 | 컴퓨터에서 실행하는 Marinara를 쓰세요. |
+
+앱에서 다른 기기의 Marinara를 열었다면 작업은 그 기기가 합니다. 이때 쓸 수 없는 것은 별도 창뿐입니다.
+
+<a id="leave-the-app-during-a-reply"></a>
+
+### 답변을 쓰는 동안 앱에서 나가기
+
+Marinara가 답변을 쓰는 동안 다른 앱을 쓰거나 휴대폰을 잠가도 됩니다. 답변은 백그라운드에서 끝까지 작성됩니다. 그동안 Android에 **Finishing your reply**(답변을 마무리하는 중) 알림이 표시될 수 있습니다.
+
+최근 앱 목록에서 앱을 밀어서 닫지 말고, Android의 활성 앱 목록에서 **Stop**(중지)을 누르지 마세요. 끝나지 않은 답변이 사라집니다. Android 설정에서 앱의 배터리 사용이 **Restricted**(제한됨)로 되어 있을 때도 답변이 끊길 수 있습니다.
+
+## 앱 업데이트하기
+
+앱은 새 버전이 있는지 스스로 확인하지 않습니다. 지금 버전을 보려면 **Settings → Advanced → App Version**(설정 → 고급 → 앱 버전)을 여세요.
+
+1. [Android 앱 다운로드](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk)를 다시 누르세요. 이 링크로는 항상 최신 릴리스를 받습니다.
+2. 다운로드한 파일을 열고 Android가 지금 앱 위에 덮어 설치하도록 허용하세요.
+
+채팅과 설정은 그대로 남습니다.
+
+> **경고:** 업데이트하려고 앱을 제거하지 마세요. 앱을 제거하면 Android가 채팅과 캐릭터도 함께 삭제합니다.
+
+앱에서 다른 기기의 Marinara를 열어 쓴다면 그 기기의 Marinara도 업데이트하세요. [Marinara Engine 업데이트](../UPGRADING.md)를 참고하세요.
+
+## 데이터 사본 보관하기
+
+데이터는 다른 앱이 읽을 수 없는 앱 전용 저장 공간에 있습니다. 앱을 제거하거나 **Clear storage**(저장 공간 비우기)를 쓰면 Android가 이 데이터를 삭제합니다. 자동 백업도 같은 저장 공간에 있으므로 함께 삭제됩니다.
+
+1. **Settings → Data → Backup & Restore**(설정 → 데이터 → 백업 및 복원)를 여세요.
+2. **Download Backup**(백업 다운로드)을 누르세요. 앱이 다운로드 폴더에 ZIP 파일을 저장합니다.
+3. 그 파일을 다른 기기로 복사하세요.
+
+> **경고:** 백업에는 저장된 API 키와 그 키를 푸는 파일이 들어 있습니다. 절대 남에게 공유하지 마세요.
+
+### 새 휴대폰으로 옮기기
+
+Android 12부터는 휴대폰 사이에서 데이터를 옮기는 Android 자체 기능이 Marinara 데이터도 2 GB까지 함께 옮깁니다. 2 GB를 넘으면 아무것도 옮기지 않으며, 그 사실을 알려 주지도 않습니다. Google 클라우드 백업에는 이 데이터가 절대 들어가지 않습니다. 먼저 백업을 만들고, 새 휴대폰에서 채팅이 보일 때까지 이전 휴대폰을 그대로 두세요.
+
+다른 기기에 있는 Marinara의 주소와 로그인은 옮겨지지 않습니다. 새 휴대폰에서 다시 연결하세요.
+
+<a id="move-your-data-over-from-termux"></a>
+
+## Termux에서 데이터 옮겨 오기
+
+Termux에 있는 데이터는 백업 파일로 앱에 옮깁니다. 두 앱을 휴대폰에 동시에 둘 수 있으므로, 처음부터 다시 하게 되더라도 잃는 것은 없습니다.
+
+시작하기 전에 [앱을 설치](#install-the-app)하고 여유 공간을 확보하세요. 가져올 때는 백업 파일 자체 외에 그 파일 크기의 약 두 배가 더 필요합니다.
+
+1. Termux에서 Marinara를 시작하고, 같은 휴대폰의 Chrome에서 `http://127.0.0.1:7860`을 여세요. `PORT`나 `HOST`를 바꿨거나 인증서(`SSL_CERT`)를 설정했다면, 대신 Termux가 `Local browser URL` 뒤에 출력하는 주소를 여세요. 그 줄이 없으면 `Starting Marinara Engine on` 뒤의 주소를 여세요.
+   Termux APK를 쓴다면 APK의 런처에서 **Open in browser**(브라우저에서 열기)를 누른 다음 **Retry connection**(연결 다시 시도)을 누르세요. APK 자체 창에서는 백업을 저장할 수 없으므로 그 창은 쓰지 마세요.
+2. Marinara가 답변과 그림을 모두 끝낼 때까지 기다리세요. 그런 다음 **Settings → Data → Backup & Restore**를 열고 **Download Backup**을 누르세요. Chrome이 다운로드 폴더에 파일을 저장합니다. 파일 이름은 `marinara-backup-` 뒤에 날짜가 붙은 형태입니다.
+3. Android 앱을 열고 **Start Marinara Engine**을 누르세요. **Settings → Data → Backup & Restore**로 이동해 **Import Profile (JSON/ZIP)**(프로필 가져오기 (JSON/ZIP))을 누르고 그 파일을 고르세요. 앱이 찾은 내용을 보여 줍니다. **Import**(가져오기)를 누르고 **Profile import complete with warnings**(경고가 있는 상태로 프로필 가져오기 완료) 메시지가 나올 때까지 기다리세요. 경고에는 꺼진 상태로 옮겨진 항목이 표시됩니다.
+4. API 키를 다시 입력하고, 쓰고 싶은 항목을 켜고, 에이전트를 다시 설치하세요.
+5. Termux를 제거하면 그 안의 데이터도 사라지므로, 제거하기 전에 모두 옮겨졌는지 확인하세요. 먼저 채팅과 그림을 살펴보세요. 그런 다음 파일 관리 앱에서 백업 파일을 열고 그 안의 `RESTORE.txt`를 읽으세요. Marinara가 읽지 못한 파일이나 폴더가 있으면 이 메모의 끝에 그 이름이 적힌 경고가 있으며, 그 부분은 옮겨지지 않은 것입니다. 빠진 것이 없으면 다운로드 폴더에서 백업 파일을 삭제하거나 안전한 곳으로 옮기세요. 이 파일에는 모든 채팅과 저장된 API 키가 들어 있습니다.
+
+작동하지 않는 경우:
+
+- **앱이 ZIP에 에셋 파일이 빠져 있다고 합니다.** **Cancel**(취소)을 누르고 백업을 새로 만드세요. 앱이 같은 파일을 다시 알리면 Termux의 Marinara가 그 파일을 읽지 못하는 것입니다. 이때는 그대로 가져오세요. 나머지는 옮겨집니다.
+- **`Import failed: ENOSPC: no space left on device`.** 휴대폰의 저장 공간이 가득 찼습니다. 앱에 있는 데이터는 전과 같습니다. 공간을 확보한 다음 다시 가져오세요.
+- **JSON 파일이 너무 큽니다.** **Export Profile**(프로필 내보내기)로 만든 파일을 고른 것입니다. 대신 **Download Backup**을 쓰세요.
+
+### 옮겨지는 것
+
+- 캐릭터, 페르소나, 그룹.
+- 모든 채팅과 그 메시지, 스와이프, 분기, 요약, 기억.
+- 로어북, 프리셋, 설정 프로필, 정규식 스크립트, 에이전트, 게임.
+- 갤러리, 배경, 스프라이트, 아바타, 글꼴, 이모지, 스티커, 소리, 지식 소스.
+- 설정. 단, 푸시 알림이나 음성 서버의 주소처럼 한 설치에만 속하는 몇 가지는 옮겨지지 않습니다. [목록](../data/backup-and-restore.md#enter-your-keys-again)을 참고하세요.
+
+### 꺼진 상태로 옮겨지는 것
+
+파일은 다른 사람이 만든 것일 수도 있으므로, 가져올 때마다 다음 항목이 꺼집니다. 내용을 확인한 다음 원하는 것을 켜세요.
+
+- **Connections**(연결)에 있는 계정. 각 계정은 열어서 확인하고 저장할 때까지 쓰이지 않으며, 기본으로 지정된 계정도 없습니다.
+- 스크립트를 실행하거나 웹훅을 호출하는 사용자 지정 도구.
+- Professor Mari의 지침.
+- 확장.
+- 사용하던 테마.
+
+### 옮겨지지 않는 것
+
+- API 키, 계정에 따로 추가한 헤더의 값, 웹훅 주소, 에이전트의 키.
+- 분기와 원래 채팅을 잇는 링크. 분기는 이름과 함께 그대로 있습니다.
+- 설치한 에이전트. 에이전트의 데이터는 대부분 옮겨지며, 그 에이전트를 설치하면 다시 나타납니다. Slurp의 데이터는 옮겨지지 않습니다.
+- 다운로드한 모델, 예전 백업, 로그.
+
+## 관련 가이드
+
+- [Marinara Engine 설치](../INSTALLATION.md)
+- [Marinara Engine 업데이트](../UPGRADING.md)
+- [Marinara 백업과 복원](../data/backup-and-restore.md)
+- [원격 접근: 로그인과 IP 허용 목록](../REMOTE_ACCESS.md)

@@ -44,6 +44,8 @@ Este servicio usa tu plan de Claude a través de Claude Code. Marinara usa el Cl
 
 El editor del modelo (**Edit model**, Editar modelo) tiene tres controles adicionales para este servicio: la caché de prompts, **Fast mode** (Modo rápido) y **Diagnose model routing** (Diagnosticar el enrutamiento del modelo). Se describen más abajo. No los necesitas para chatear.
 
+<a id="when-marinara-downloads-claude-code"></a>
+
 ### Cuándo Marinara descarga Claude Code
 
 Marinara instalado desde el código fuente en una computadora, o en Docker, incluye su propia copia de Claude Code. La app de escritorio no la incluye, y por eso ocupa unos 400 MB menos. Si la app de escritorio no encuentra en tu computadora un Claude Code lo bastante reciente, descarga su copia la primera vez que pruebas la cuenta o envías un mensaje con ella. En Android no hay copia que descargar, así que Marinara usa el Claude Code instalado en Termux.

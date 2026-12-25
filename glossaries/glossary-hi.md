@@ -1101,3 +1101,27 @@ These are translation choices, not a new native-reader review.
 - Gloss for the setting **Battle narration**: (लड़ाई का नैरेशन).
 
 These are translation choices, not a new native-reader review.
+
+## Desktop app and Android app guides (2026-12-25, #11588)
+
+New guides `installation/desktop-app.md` and `installation/android-app.md`, and the passages that link them in `INSTALLATION.md`, `UPGRADING.md`, `FAQ.md`, `TROUBLESHOOTING.md`, `CONFIGURATION.md`, `data/where-data-is-stored.md` and the other installation guides.
+
+| English | Pack term | Note |
+| --- | --- | --- |
+| desktop app / Android app / Termux APK | **डेस्कटॉप ऐप** / **Android ऐप** / **Termux APK** | Three separate programs, never swapped. In `installation/android-termux.md` and the Termux part of `TROUBLESHOOTING.md`, a bare ऐप is the Termux APK, and the file says so once. |
+| earlier install / earlier ways | **पुराना इंस्टॉल** / **पुराने तरीके** | The install you already have is **मौजूदा इंस्टॉल**. |
+| tray icon / notification area / system tray / menu bar | **ट्रे आइकन** / **नोटिफ़िकेशन एरिया** / **सिस्टम ट्रे** / **मेन्यू बार** | **Dock**, **Start Menu** and the Applications folder stay Latin. |
+| let other devices connect | **दूसरे डिवाइस को जुड़ने देना** | Heading and link text in every guide. The app *answers only its own computer* is **सिर्फ़ अपने कंप्यूटर को जवाब देता है**. |
+| comes over / comes over switched off | **आता है** / **बंद होकर आता है** | The move from Termux to the Android app. |
+| private storage (Android) | **निजी स्टोरेज** | |
+| speech to text (local model) / built-in voices / avatar mood reader | **स्पीच-टू-टेक्स्ट** / **बिल्ट-इन आवाज़ें** / **अवतार का मूड पढ़ने वाला मॉडल** | |
+| by itself (runs on the phone) | **अपने दम पर** | *By itself* in the sense of automatically stays **अपने आप**. |
+
+- Desktop labels and messages (`desktop.*` in `ui/hi.json`) are glossed with the shipped string, whole questions and error titles included, because the app shows them in the chosen language: **Start fresh** (नए सिरे से शुरू करें), **Bring my data** (मेरा डेटा लाएँ), **Your data is in the app** (आपका डेटा ऐप में आ गया है), **Keep running when the window is closed** (विंडो बंद होने पर भी चलता रहे), **Quit Marinara Engine** (Marinara Engine बंद करें), **Check for updates now** (अभी अपडेट जाँचें), **Check for updates automatically** (अपडेट अपने आप जाँचें), **Hardware acceleration** (हार्डवेयर एक्सेलरेशन), **Move data folder…** (डेटा फ़ोल्डर ले जाएँ…), **Make the folder** (फ़ोल्डर बनाएँ), **Install and restart** (इंस्टॉल करके रीस्टार्ट करें), **Later** (बाद में), **Open the download page** (डाउनलोड पेज खोलें), **Choose where it is now** (अभी वह कहाँ है, यह चुनें), **Use the default folder** (डिफ़ॉल्ट फ़ोल्डर इस्तेमाल करें).
+- **Try again** is (फिर कोशिश करें) in these guides, after `desktop.dataFolder.tryAgain`. `connections/subscription-clis.md` keeps (फिर से कोशिश करें).
+- The Android app's start screen is English only, so its glosses are coined: **Start Marinara Engine** (Marinara Engine शुरू करें), **Click here to connect to it** (उससे कनेक्ट करने के लिए यहाँ क्लिक करें), **Connect to your Engine** (अपने Engine से कनेक्ट करें), **Scan** (स्कैन करें), **Open the app's settings** (ऐप की सेटिंग्स खोलें), **Change server** (सर्वर बदलें), **Finishing your reply** (आपका जवाब पूरा हो रहा है). Its error sentences stay bare (Pattern B).
+- Coined because `ui/hi.json` has no value yet, or an older one: **Engine in This App** (इस ऐप में Engine), **Connect to another device** (दूसरे डिवाइस से कनेक्ट करें), **Switch Engine** (Engine बदलें), **App Version** (ऐप का वर्ज़न), **No phone version yet** (फ़ोन वाला वर्ज़न अभी नहीं है), **Server & Updates** (सर्वर और अपडेट), **Settings → Data → Backup & Restore** (सेटिंग्स → डेटा → बैकअप और रिस्टोर). Recheck them when the UI pack ships those keys.
+- Android and Windows settings: **Nearby devices** (आस-पास के डिवाइस), **Restricted** (प्रतिबंधित), **Clear storage** (स्टोरेज मिटाएँ), **Stop** (रोकें), **Installed apps** (इंस्टॉल किए गए ऐप्स).
+- New English anchors sit above every translated heading that a guide links to by fragment, among them `<a id="manual-setup-without-the-launcher"></a>` in `installation/windows.md` and `installation/macos-linux.md`, `<a id="find-the-data-folder"></a>` in `data/where-data-is-stored.md` and `<a id="when-marinara-downloads-claude-code"></a>` in `connections/subscription-clis.md`.
+
+These are translation choices, not a new native-reader review.

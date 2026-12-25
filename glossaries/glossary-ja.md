@@ -936,3 +936,34 @@ These are translation choices, not a new native-reader review.
 - Gloss for the setting **Battle narration**: (戦闘の語り).
 
 These are translation choices, not a new native-reader review.
+
+## Desktop app and Android app guides (2026-12-25, #11588)
+
+Precedents from the two new guides (`installation/desktop-app.md`, `installation/android-app.md`) and the nine guides changed with them. The manifest source commit stays as it was.
+
+- **The desktop app's own text is translated.** `ui/ja.json` ships the `desktop.*` keys, so the tray menu, the dialogs and the messages can show in Japanese. These labels, dialog questions and message titles are therefore glossed with the shipped string, also in `TROUBLESHOOTING.md`, as an exception to "do not gloss status strings" (§5). The connect screen of the Android app is English only: its buttons are glossed, its error messages stay bare and the fix column explains them.
+- Shipped glosses, byte-exact: **Start fresh**(新しく始める), **Bring my data**(データを引き継ぐ), **Your data is in the app**(データをアプリに取り込みました), **Install and restart**(インストールして再起動), **Later**(あとで), **Open the download page**(ダウンロードページを開く), **Check for updates now**(今すぐアップデートを確認), **Check for updates automatically**(アップデートを自動的に確認), **Keep running when the window is closed**(ウィンドウを閉じても動作を続ける), **Hardware acceleration**(ハードウェアアクセラレーション), **Move data folder…**(データフォルダーを移動…, with the label's U+2026), **Make the folder**(フォルダーを作成), **Choose where it is now**(今ある場所を選択), **Open Marinara Engine**(Marinara Engineを開く), **Quit Marinara Engine**(Marinara Engineを終了), **Restart Server**(サーバーを再起動), **Export Profile**(プロファイルをエクスポート). **Use the default folder**(既定のフォルダーを使う) keeps the shipped 既定; prose stays デフォルト (§3).
+- **Speech-to-text** has the shipped gloss (音声入力のマイク) (`settings.controls.speechToText.label`). In prose, dictating is 音声入力, the local model's *speech to text* 音声認識, and the *mood reader* 気分リーダー, as in `agents/avatars.md`.
+
+| English | Translation |
+| --- | --- |
+| desktop app / Android app | デスクトップアプリ / Androidアプリ. The H1s are デスクトップアプリのインストールガイド and Androidアプリのインストールガイド |
+| Termux APK | Termux APK, Latin. Since #11588 "the Android app" is `marinara-engine-android-app.apk`; the Termux shell is never called Androidアプリ in new text |
+| tray icon / notification area / menu bar / system tray | トレイアイコン / 通知領域 / メニューバー / システムトレイ |
+| earlier install / existing install | 以前のインストール (the shipped word for *old install*) / 既存のインストール |
+| earlier way to install | 以前からのインストール方法 |
+| a later release removes it | 今後のリリースで削除されます |
+| to bring data / to move data into an app | データを引き継ぐ / データを移す, アプリに移行する |
+| let other devices connect (heading) | ほかのデバイスから接続できるようにする |
+| Applications folder (macOS) | アプリケーションフォルダー |
+| separate windows | 別ウィンドウでの表示 |
+| comes over switched off | オフの状態で移される |
+| **Server & Updates** | (サーバーとアップデート). `settings.sections.updates.title` still ships アップデート for the older label; recheck |
+| **Settings → Data → Backup & Restore** | (設定 → データ → バックアップと復元), after `settings/settings-overview.md`. `ui/ja.json` still ships the older インポート and バックアップとエクスポート for these keys |
+| **Import Profile (JSON/ZIP)** | (プロファイルをインポート); the gloss drops the label's own parenthesis |
+
+Coined, because `ui/ja.json` has no value or the text is not in a catalog (recheck when it ships): **Start Marinara Engine**(Marinara Engineを起動), **Click here to connect to it**(ここをクリックして接続), **Connect to your Engine**(Engineに接続), **Scan**(スキャン), **Change server**(サーバーを変更), **Open the app's settings**(アプリの設定を開く), **Engine in This App**(このアプリのEngine), **Connect to another device**(別のデバイスに接続), **Switch Engine**(Engineを切り替え), **App Version**(アプリのバージョン), **Finishing your reply**(返信を仕上げています). **No phone version yet** is a status and stays bare. System labels are glossed with the words of the Japanese system: **Nearby devices**(付近のデバイス), **Restricted**(制限), **Clear storage**(ストレージを消去), **Installed apps**(インストールされているアプリ).
+
+New anchors, because the new links point at translated headings: `find-the-data-folder` and `copy-your-data-from-android` in `data/where-data-is-stored.md`, `manual-setup-without-the-launcher` in `installation/windows.md` and `installation/macos-linux.md`, `when-marinara-downloads-claude-code` in `connections/subscription-clis.md`, `android-problems` in `TROUBLESHOOTING.md`, and one on each new heading that a link targets.
+
+These are translation choices, not a new native-reader review.

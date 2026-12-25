@@ -44,6 +44,8 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 
 它在模型编辑器（**Edit model**(编辑模型)）里多出三项控件：提示词缓存、**Fast mode**(快速模式) 和 **Diagnose model routing**(诊断模型路由)。下文会逐一介绍，不用它们也能聊天。
 
+<a id="when-marinara-downloads-claude-code"></a>
+
 ### Marinara 何时下载 Claude Code
 
 在电脑上从源码安装的 Marinara 和 Docker 版都自带一份 Claude Code。桌面应用不带，因此小了约 400 MB。如果桌面应用在你的电脑上找不到足够新的 Claude Code，就会在你第一次测试这个账号或用它发送消息时下载自己的那份。Android 上没有可下载的版本，所以 Marinara 会使用 Termux 里安装的 Claude Code。

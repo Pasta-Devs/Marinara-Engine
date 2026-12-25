@@ -8,6 +8,8 @@ Marinara Engineについてのよくある質問に、短く答えます。各�
 
 Marinaraは1台のコンピューターでサーバーとして動き、ブラウザーで開いて使います。起動スクリプトはほかのデバイスからもサーバーに届くようにしますが、ホストのコンピューターでログイン(ユーザー名とパスワード)を設定するまでは、アクセス制御がブロックします。それまでは、離れたデバイスには**Access blocked**ページだけが表示されます。
 
+デスクトップアプリは、最初は自分のコンピューターからの接続にしか応答しません。下の手順の前に、[ほかのデバイスから接続できるようにする](installation/desktop-app.md#let-other-devices-connect)の手順を行ってください。Androidでは、ブラウザーの代わりに[Androidアプリ](installation/android-app.md#connect-to-marinara-on-another-device)を使えます。
+
 1. ホストのコンピューターでMarinaraを起動したままにします。
 2. ホストのコンピューターのMarinaraで**Settings → Advanced → Access**(設定 → 詳細設定 → アクセス)を開きます。**Open on a phone or tablet**(スマートフォンやタブレットで開く)に、アドレスとそのQRコードが表示されます。アドレスが複数ある場合は、ほかのデバイスが使っているネットワークのものを選びます。アドレスが表示されない場合(Dockerの場合や、Marinaraがホストのコンピューターだけに応答する場合)は、[スマートフォンやタブレットからのアクセス](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)の手順に従います。
 3. ほかのデバイスのカメラでQRコードを読み取るか、ブラウザーでそのアドレス(たとえば`http://192.168.1.42:7860`)を開きます。
@@ -18,11 +20,26 @@ Marinaraは1台のコンピューターでサーバーとして動き、ブラ�
 
 ## Marinaraのモバイルアプリはありますか?
 
-専用のネイティブアプリはありません。スマートフォンやタブレットでは、ブラウザーでWebアプリを使います。多くのブラウザーには**Add to Home Screen**(ホーム画面に追加)や**Install App**(アプリをインストール)があり、これでPWA(ブラウザーのバーがなく、アプリのように開くWebサイト)として保存できます。
+はい、Android用があります。[Androidアプリ](installation/android-app.md)は、スマートフォンだけでMarinaraを動かします。別のデバイスのMarinaraを開くこともできます。
 
-Androidでは、[最新のAPKをダウンロード](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk)することもできます。Termuxを通じて、スマートフォン上でMarinaraを動かします。[Androidのインストール](installation/android-termux.md)を参照してください。iPhoneとiPadについては、[iOS PWAガイド](installation/ios-pwa.md)を参照してください。
+どのスマートフォンやタブレットでも、別のデバイスのMarinaraをブラウザーで開けます。多くのブラウザーには**Add to Home Screen**(ホーム画面に追加)や**Install App**(アプリをインストール)があり、これでPWA(ブラウザーのバーがなく、アプリのように開くWebサイト)として保存できます。iPhoneとiPadについては、[iOS PWAガイド](installation/ios-pwa.md)を参照してください。
 
-Androidアプリでは、ランチャーに**Open in browser**(ブラウザーで開く)、**Retry connection**(接続を再試行)、**Install / Start Marinara**(Marinaraのインストール/起動)が表示されます。あとで選択を変えるには、**Settings → General → App Behavior → Open Android launcher (app or browser)**(設定 → 一般 → アプリの動作 → Androidランチャーを開く(アプリまたはブラウザー))を使います。古いAPKでは、`/android-login`で手動でサインインします。
+## Marinaraのデスクトップアプリはありますか?
+
+はい、Windows、macOS、Linux用があります。Marinaraを専用のウィンドウで動かし、ブラウザー、Node.js、Gitは必要ありません。[デスクトップアプリのインストールガイド](installation/desktop-app.md)を参照してください。
+
+## Androidではどのファイルを使えばよいですか?
+
+1つのリリースにAndroid用のファイルが2つあることがあり、それぞれ別のアプリです。
+
+- `marinara-engine-android-app.apk`はAndroidアプリです。スマートフォンだけでMarinaraを動かします。こちらを使ってください。
+- `marinara-engine-android.apk`はTermux APKで、以前からの方法です。Termuxで動くMarinaraを開くもので、Termuxのセットアップも代わりに行えます。[Android(Termux)インストールガイド](installation/android-termux.md)を参照してください。
+
+Termux APKでは、ランチャーに**Open in browser**(ブラウザーで開く)、**Retry connection**(接続を再試行)、**Install / Start Marinara**(Marinaraのインストール/起動)が表示されます。あとで選択を変えるには、**Settings → General → App Behavior → Open Android launcher (app or browser)**(設定 → 一般 → アプリの動作 → Androidランチャーを開く(アプリまたはブラウザー))を使います。古いAPKでは、`/android-login`で手動でサインインします。
+
+## Windowsインストーラー、起動スクリプト、Termuxは使い続けられますか?
+
+はい、このリリースではまだ使えます。今後のリリースで削除されます。Windowsインストーラーと起動スクリプトにはデスクトップアプリが、TermuxにはAndroidアプリが取って代わります。チャットとキャラクターを引き継ぐには、[既存のインストールからアプリに移行する](UPGRADING.md#move-an-existing-install-into-an-app)を参照してください。Docker、Podman、`pnpm start`を使ったソースからの実行は、これからも使えます。
 
 <a id="can-i-play-with-other-people"></a>
 
@@ -106,7 +123,7 @@ Noodleは、キャラクターのための、ローカルで動く架空のソ�
 
 ## データはどこに保存されますか?
 
-Marinaraを動かしているコンピューターの、インストール先の`data`フォルダーに保存されます。クラウドには何も保存されません。[データの保存場所](data/where-data-is-stored.md)を参照してください。
+Marinaraを動かしているデバイスに保存されます。デスクトップアプリとAndroidアプリには、専用のデータフォルダーがあります。そのほかのインストールでは、インストール先の`data`フォルダーを使います。クラウドには何も保存されません。[データの保存場所](data/where-data-is-stored.md)を参照してください。
 
 ## アップデートするとデータは消えますか?
 

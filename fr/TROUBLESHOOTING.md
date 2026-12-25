@@ -1,11 +1,15 @@
 # Résoudre les problèmes de Marinara Engine
 
-Trouve ton symptôme, puis applique la solution. La plupart des problèmes disparaissent quand tu redémarres Marinara avec son lanceur (`start.bat`, `start.sh` ou `start-termux.sh`).
+Trouve ton symptôme, puis applique la solution. La plupart des problèmes disparaissent quand tu redémarres Marinara.
+
+- **Application de bureau :** choisis **Quit Marinara Engine** (quitter Marinara Engine) dans le menu de l'icône de notification, puis relance l'application. Sur un bureau Linux qui n'affiche pas d'icône de notification, appuie sur <kbd>Ctrl</kbd>+<kbd>Q</kbd> dans la fenêtre.
+- **Application Android :** balaie-la hors de la liste des applications récentes, puis rouvre-la. Si l'application est connectée à un autre appareil, redémarre Marinara sur cet appareil.
+- **Autres installations :** utilise le lanceur (`start.bat`, `start.sh` ou `start-termux.sh`).
 
 ## Les premiers réflexes
 
 1. Force le rafraîchissement de la page : <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> sous Windows ou Linux, <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> sur un Mac.
-2. Regarde la console du serveur (la fenêtre de terminal qui fait tourner Marinara) et cherche les lignes d'erreur en rouge. Elles désignent en général le vrai problème. Si le serveur tourne ailleurs (sur un NAS, un VPS ou dans Docker), ouvre **Settings → Advanced → Open Console** (Paramètres → Avancé → Ouvrir la console) pour lire les mêmes lignes dans l'application.
+2. Regarde la console du serveur (la fenêtre de terminal qui fait tourner Marinara) et cherche les lignes d'erreur en rouge. Elles désignent en général le vrai problème. Si le serveur tourne ailleurs (sur un NAS, un VPS ou dans Docker), ouvre **Settings → Advanced → Open Console** (Paramètres → Avancé → Ouvrir la console) pour lire les mêmes lignes dans l'application. L'application de bureau n'a pas de fenêtre de console. Elle écrit ces lignes dans `logs/server.log`, dans son [dossier de données](installation/desktop-app.md#find-your-data-and-settings).
 3. Pour demander de l'aide, active d'abord le **Debug mode** (mode débogage). Voir [Obtenir de l'aide](#get-more-help).
 
 <a id="my-character-does-not-reply"></a>
@@ -28,7 +32,7 @@ Tu n'arrives pas à ouvrir Marinara depuis un téléphone, une tablette ou un au
 
 Le plus souvent, c'est l'une de ces trois causes :
 
-- **Adresse.** Par défaut, le serveur écoute sur `127.0.0.1` (cet ordinateur seulement). Les lanceurs définissent `HOST=0.0.0.0`. Si tu as démarré avec `pnpm start`, définis d'abord `HOST=0.0.0.0` dans `.env`.
+- **Adresse.** Par défaut, le serveur écoute sur `127.0.0.1` (cet ordinateur seulement). Les lanceurs définissent `HOST=0.0.0.0`. Si tu as démarré avec `pnpm start`, définis d'abord `HOST=0.0.0.0` dans `.env`. Pour l'application de bureau, voir [Laisser d'autres appareils se connecter](installation/desktop-app.md#let-other-devices-connect). Un Marinara qui tourne dans l'application Android ne répond qu'à cette application.
 - **Réseau.** Les deux appareils doivent être sur le même réseau Wi-Fi, et aucun pare-feu ne doit bloquer le port. Le port par défaut est `7860`, ou ton `PORT`.
 - **Connexion.** Définis-en une. Sur l'appareil bloqué, saisis le code de configuration à usage unique affiché dans le log du serveur, avec un nouveau nom d'utilisateur et un nouveau mot de passe. Dans Docker, trouve le code avec `docker logs <container> 2>&1 | grep "setup code"`. Tu peux aussi la définir dans **Settings → Advanced → Access** (Paramètres → Avancé → Accès), dans un navigateur déjà connecté. Sur un serveur sans interface graphique, lance `ssh -L 7860:127.0.0.1:7860 user@server`, ouvre `http://localhost:7860` et utilise **Settings**. Voir [Accès à distance](REMOTE_ACCESS.md#option-1-login-recommended).
 
@@ -107,7 +111,7 @@ Si ça échoue encore, signale l'URL complète du fichier en échec, le statut H
 
 ### Des données semblent manquer après une mise à jour
 
-Ne supprime aucun dossier de données. Marinara conserve les données actives dans un dossier `storage`, à l'intérieur de son dossier de données. Cherche `storage` dans `packages/server/data/` et dans `data/`. Le serveur affiche au démarrage les dossiers qu'il a retenus.
+Ne supprime aucun dossier de données. Marinara conserve les données actives dans un dossier `storage`, à l'intérieur de son dossier de données. Cherche `storage` dans `packages/server/data/` et dans `data/`. L'application de bureau garde son dossier de données [ailleurs](data/where-data-is-stored.md#find-the-data-folder). Le serveur affiche au démarrage les dossiers qu'il a retenus.
 
 <a id="chats-show-no-messages-after-switching-to-an-older-version"></a>
 
@@ -371,7 +375,7 @@ Marinara libère de lui-même un bail d'écriture laissé par un processus plant
 
 Marinara conserve tes données uniquement dans son dossier de données, et l'import d'un dossier SillyTavern ne lit que les dossiers que le serveur autorise. Un partage réseau ou un autre disque fonctionne si tu le configures de l'une de ces façons :
 
-- **Tes données se trouvent sur un partage réseau.** Fais pointer `DATA_DIR` dans `.env` vers un dossier du partage, puis redémarre Marinara. Voir [Stockage](CONFIGURATION.md#storage). Déplace le dossier de données en entier : si tu relies à un autre disque un seul des dossiers qu'il contient, comme `avatars` ou `backgrounds`, ses images ne se chargent pas et Marinara répond **Not found** pour elles.
+- **Tes données se trouvent sur un partage réseau.** Fais pointer `DATA_DIR` dans `.env` vers un dossier du partage, puis redémarre Marinara. Voir [Stockage](CONFIGURATION.md#storage). L'application de bureau ignore `DATA_DIR` dans `.env` et a [sa propre façon de déplacer le dossier](installation/desktop-app.md#move-the-data-folder). Déplace le dossier de données en entier : si tu relies à un autre disque un seul des dossiers qu'il contient, comme `avatars` ou `backgrounds`, ses images ne se chargent pas et Marinara répond **Not found** pour elles.
 - **Tu importes un dossier SillyTavern depuis un partage.** Un chemin saisi doit se trouver dans le dossier personnel de l'utilisateur qui exécute le serveur, sinon tu vois **Marinara can only read folders inside your home folder**. Sur l'ordinateur du serveur lui-même, clique plutôt sur **Browse** (parcourir) et choisis le dossier. Tu peux aussi ajouter le dossier à `IMPORT_ALLOWED_ROOTS` dans `.env`, en séparant les dossiers par des virgules, puis redémarrer Marinara. Dès que ce réglage est défini, seuls ses dossiers sont autorisés, même pour un dossier choisi : ajoute donc aussi ton dossier personnel si tu continues d'importer depuis celui-ci.
 - **Le navigateur de dossiers intégré s'ouvre sur ton dossier personnel.** Il ne liste que les dossiers situés dans le dossier personnel, quelle que soit la valeur de `IMPORT_ALLOWED_ROOTS`. Un lien placé dans le dossier personnel qui mène hors de celui-ci compte comme situé à l'extérieur. Pour un partage situé hors de celui-ci, ajoute le dossier du partage à `IMPORT_ALLOWED_ROOTS` et redémarre Marinara, puis saisis son chemin dans **SillyTavern folder path** (chemin du dossier SillyTavern).
 - **Le partage est déconnecté.** Reconnecte-le avant de démarrer Marinara, puis réessaie.
@@ -392,11 +396,53 @@ Pour les emplois du temps de Conversation, choisis **Schedule timezone** (fuseau
 
 Pour Noodle ou d'autres tâches du serveur, supprime toute ligne `TZ=` vide du `.env` et redémarre Marinara pour qu'il utilise le fuseau horaire de l'hôte. Pour en définir un, utilise un nom IANA comme `TZ=Europe/Warsaw`.
 
+<a id="desktop-app-problems"></a>
+
+## Problèmes de l'application de bureau
+
+Cette section concerne l'[application de bureau](installation/desktop-app.md). Ses messages d'erreur donnent l'emplacement du fichier de log, `logs/server.log`, dans le dossier de données. Retires-en les textes privés avant de le partager.
+
+| Message ou symptôme | Solution |
+| --- | --- |
+| **Marinara Engine could not start**, et le port est déjà utilisé | Un autre Marinara tourne. Ferme-le. Ou change le numéro de `PORT` dans le fichier `.env` que le message indique. |
+| **Marinara Engine cannot copy this data** | Le message donne la raison. Le plus souvent, l'ancien Marinara tourne encore. Ferme-le, puis réessaie. |
+| **Marinara Engine cannot find its data folder** | Connecte le disque qui contient le dossier, puis clique sur **Try again** (réessayer). Si tu as déplacé le dossier, clique sur **Choose where it is now** (indiquer où il est maintenant). |
+| **Marinara Engine was not updated** | Le message donne la raison. Tu as toujours la version précédente, et rien n'y a été modifié. |
+| **The newest release has no update file for this app** | Cette version n'a pas encore de fichier pour ton système. Réessaie plus tard. |
+| Ton téléphone ne peut pas ouvrir Marinara | L'application ne répond d'abord qu'à son propre ordinateur. Voir [Laisser d'autres appareils se connecter](installation/desktop-app.md#let-other-devices-connect). |
+| La fenêtre est fermée et il n'y a pas d'icône de notification | Relance l'application. La fenêtre revient. |
+| Le bouton du microphone affiche une erreur | La reconnaissance vocale ne fonctionne pas dans la fenêtre de l'application. Choisis **Open in browser** (ouvrir dans le navigateur) dans le menu de l'icône de notification et dicte ton texte là. |
+
+> **Avertissement :** **Use the default folder** (utiliser le dossier par défaut), dans le message sur le dossier de données, démarre avec ce que contient ce dossier à ce moment-là, peut-être rien. L'application oublie alors l'autre dossier.
+
+<a id="android-app-problems"></a>
+
+## Problèmes de l'application Android
+
+Cette section concerne l'[application Android](installation/android-app.md), `marinara-engine-android-app.apk`. Pour Marinara dans Termux, voir [Problèmes Android](#android-problems).
+
+| Message ou symptôme | Solution |
+| --- | --- |
+| Il n'y a pas de bouton **Start Marinara Engine** (démarrer Marinara Engine), et l'écran te dit de mettre à jour Android System WebView ou Chrome | Mets à jour l'application indiquée dans Google Play, puis rouvre Marinara Engine. En attendant, tu peux te connecter à un Marinara qui tourne sur un autre appareil. |
+| **This phone's storage is full.** | Libère de la place, puis touche **Try again**. |
+| **Marinara Engine stopped three times in a row** | Le téléphone manque de mémoire. Ferme d'autres applications, puis touche **Try again**. |
+| **Nothing answered there.** | Vérifie que Marinara tourne sur l'autre appareil, qu'il laisse entrer d'autres appareils et que le téléphone est sur le même réseau. |
+| **Android keeps the app off your network.** | Touche **Open the app's settings** (ouvrir les réglages de l'application). Là, sous Autorisations, autorise **Nearby devices** (appareils à proximité). Touche ensuite **Try again**. |
+| **This phone does not trust the Engine's certificate.** | Utilise un certificat d'une autorité reconnue, ou une adresse en `http://` sur ton réseau domestique. |
+| Une réponse s'interrompt quand tu quittes l'application | Voir [Passer à une autre application pendant une réponse](installation/android-app.md#leave-the-app-during-a-reply). |
+| Une page de connexion sur un autre site web s'ouvre dans le navigateur, et l'application reste déconnectée | Le navigateur ne partage pas sa connexion avec l'application. Utilise plutôt la connexion propre à Marinara. |
+| Un fichier JSON est trop volumineux pour être importé | Dans le Marinara d'où il vient, utilise **Download Backup** (télécharger la sauvegarde), puis importe ce fichier ZIP. |
+| `Import failed: ENOSPC: no space left on device` | L'import a besoin d'environ deux fois la taille du fichier en espace libre. Libère de la place, puis relance l'import. |
+
+<a id="android-problems"></a>
+
 ## Problèmes Android
+
+Cette section concerne Marinara dans Termux, avec ou sans l'APK Termux, `marinara-engine-android.apk`. Ici, "l'application" désigne l'APK Termux. Pour l'application Android, qui n'a pas besoin de Termux, voir [Problèmes de l'application Android](#android-app-problems).
 
 ### L'application Android reste bloquée sur Connecting ou Waiting for Server
 
-L'application Android est une petite enveloppe autour de Termux, une application de terminal Linux pour Android qui fait tourner le vrai serveur Marinara.
+L'APK Termux est une petite enveloppe autour de Termux, une application de terminal Linux pour Android qui fait tourner le vrai serveur Marinara.
 
 1. Appuie sur **Install / Start Marinara**.
 2. Si Android demande d'installer Termux, accepte les demandes.
@@ -411,7 +457,7 @@ Vérifie aussi que l'application et Termux utilisent le même port. Par défaut,
 
 ### Android localhost ouvre la page de connexion ou renvoie 401/503
 
-Les installations Termux gérées par l'APK protègent localhost avec un secret privé propre à chaque installation, et l'application se connecte automatiquement. Si la page de connexion apparaît dans l'application, installe le [dernier APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk), appuie de nouveau sur **Install / Start Marinara** et reviens une fois Termux terminé.
+Les installations Termux gérées par l'APK protègent localhost avec un secret privé propre à chaque installation, et l'application se connecte automatiquement. Si la page de connexion apparaît dans l'application, installe le [dernier APK Termux](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk), appuie de nouveau sur **Install / Start Marinara** et reviens une fois Termux terminé.
 
 Une erreur qui nomme l'origine `null` signale une ancienne paire APK et serveur. Modifier `.env` ne peut pas la corriger. Mets à jour l'APK et Marinara.
 

@@ -6,11 +6,15 @@ Marinara Engineを新しいバージョンにアップデートする方法、�
 
 | インストールした方法 | アップデートの方法 |
 | --- | --- |
-| Windowsインストーラーまたは`start.bat` | Marinaraを終了して、もう一度開きます。[Windows](#windows)を参照してください。 |
-| macOSまたはLinux | `./start.sh`をもう一度実行します。[macOSとLinux](#macos-and-linux)を参照してください。 |
+| デスクトップアプリ | アプリに表示されたら、**Install and restart**(インストールして再起動)をクリックします。[デスクトップアプリ](#desktop-app)を参照してください。 |
+| Androidアプリ | 最新のAPKをダウンロードして開きます。[Androidアプリ](#android-app)を参照してください。 |
 | DockerまたはPodman | 新しいイメージを取得して再起動します。[DockerまたはPodman](#docker-or-podman)を参照してください。 |
-| Androidアプリ | APKをアップデートしてから、**Install / Start Marinara**(Marinaraのインストール/起動)をタップします。[Android (Termux)](#android-termux)を参照してください。 |
+| Windowsインストーラーまたは`start.bat` | Marinaraを終了して、もう一度開きます。[Windows](#windows)を参照してください。 |
+| macOSまたはLinuxの`start.sh` | `./start.sh`をもう一度実行します。[macOSとLinux](#macos-and-linux)を参照してください。 |
+| AndroidのTermux | ランチャーを実行するか、Termux APKを使います。[Android (Termux)](#android-termux)を参照してください。 |
 | iPhoneまたはiPad | サーバーを動かしているデバイスをアップデートします。[iPhoneとiPad](#iphone-and-ipad)を参照してください。 |
+
+Windowsインストーラー、`start.bat`と`start.sh`のランチャー、Termuxは、Marinaraを動かす以前からの方法です。このリリースではまだ使えて、アップデートもできますが、今後のリリースで削除されます。[既存のインストールからアプリに移行する](#move-an-existing-install-into-an-app)を参照してください。
 
 <a id="back-up-first"></a>
 
@@ -29,6 +33,28 @@ Marinara Engineを新しいバージョンにアップデートする方法、�
 ## プラットフォーム別のアップデート
 
 Marinaraをインストールした方法に合う節を選んでください。gitのコピーとは、Gitというツールでインストールしたコピーのことです。Windowsインストーラーでのインストールや、`git clone`で取得したものも含みます。
+
+<a id="desktop-app"></a>
+
+### デスクトップアプリ
+
+アプリは、起動時に新しいバージョンがあるかを確認します。
+
+1. 新しいバージョンがあるとアプリに表示されたら、**Install and restart**(インストールして再起動)をクリックします。
+2. アプリが新しいバージョンをダウンロードし、Marinaraを停止して再び起動するまで待ちます。
+
+Linuxで`.deb`からインストールしたアプリは、自分自身を置き換えられません。代わりに**Open the download page**(ダウンロードページを開く)が表示されます。この場合の手順、すぐに確認する方法、自動の確認をオフにする方法は、[アプリをアップデートする](installation/desktop-app.md#update-the-app)を参照してください。
+
+<a id="android-app"></a>
+
+### Androidアプリ
+
+アプリは、新しいバージョンがあるかを自分では確認しません。
+
+1. スマートフォンで[最新のAndroidアプリをダウンロード](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk)します。
+2. ダウンロードしたファイルを開き、Androidに今のアプリへ上書きインストールさせます。
+
+> **Warning:** 先にアプリを削除しないでください。アプリを削除すると、Androidがチャットとキャラクターも一緒に削除します。
 
 ### Windows
 
@@ -82,7 +108,7 @@ cd Marinara-Engine
 
 ランチャーはコードをアップデートし、必要に応じてNode.jsをアップグレードし、ビルドし直してサーバーを起動します。アップデートで問題が起き、今のコピーのまま使いたいときは、`--skip-update`を付けます。自動アップデートをオフにするには、プロジェクトの`.env`に`AUTO_UPDATE_ENABLED=false`を設定します。
 
-Androidアプリ(APK)を使っている場合は、[最新のAPKをダウンロード](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk)して開き、Androidにアプリをアップデートさせます。その後Marinara Engineを開き、**Install / Start Marinara**(Marinaraのインストール/起動)をタップして、Termux側のコピーをアップデートして起動します。アップデートの際に、署名の認証情報やシークレットを求められることはありません。
+Termux APKを使っている場合は、[最新のTermux APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk)(`marinara-engine-android.apk`)をダウンロードして開き、Androidにアプリをアップデートさせます。その後Marinara Engineを開き、**Install / Start Marinara**(Marinaraのインストール/起動)をタップして、Termux側のコピーをアップデートして起動します。アップデートの際に、署名の認証情報やシークレットを求められることはありません。
 
 <a id="iphone-and-ipad"></a>
 
@@ -130,9 +156,27 @@ git checkout -B staging origin/staging
 
 > **Warning:** stagingのビルドは、リリース前のテスター向けビルドです。使う前にデータをバックアップしてください。
 
+<a id="move-an-existing-install-into-an-app"></a>
+
+## 既存のインストールからアプリに移行する
+
+どちらのアプリも、データをコピーします。既存のインストールはそのまま残るので、削除するまではいつでも戻れます。
+
+### Windowsインストーラーまたはランチャーからデスクトップアプリへ
+
+1. Marinaraを終了します。
+2. デスクトップアプリをインストールします。[デスクトップアプリのインストールガイド](installation/desktop-app.md)を参照してください。
+3. アプリを起動します。**Do you already use Marinara Engine on this computer?**(このコンピューターですでにMarinara Engineを使っていますか?)と表示されたら、**Bring my data**(データを引き継ぐ)をクリックし、既存のインストールのフォルダーを選びます。
+
+アプリがコピーするものと確認することについては、[以前のインストールからデータを引き継ぐ](installation/desktop-app.md#bring-your-data-from-an-earlier-install)を参照してください。スマートフォンでこのコンピューターのMarinaraを開いている場合は、[ほかのデバイスから接続できるようにする](installation/desktop-app.md#let-other-devices-connect)の手順も行ってください。
+
+### TermuxからAndroidアプリへ
+
+Termuxでバックアップを作成し、Androidアプリでインポートします。[Termuxからデータを移す](installation/android-app.md#move-your-data-over-from-termux)を参照してください。
+
 ## アプリ内からのアップデート
 
-MarinaraはGitHubを確認して、新しいバージョンがあるかを調べられます。インストールによっては、ブラウザーからアップデートを適用することもできます。
+MarinaraはGitHubを確認して、新しいバージョンがあるかを調べられます。インストールによっては、ブラウザーからアップデートを適用することもできます。デスクトップアプリは自分自身をアップデートし、Androidアプリにはアップデートの確認機能がありません。そのため、このセクションはどちらのアプリにも当てはまりません。
 
 1. **Settings**(設定)を開きます。
 2. **Advanced**(詳細設定)タブを開きます。
@@ -254,6 +298,8 @@ MarinaraはGitHubを確認して、新しいバージョンがあるかを調べ
 
 - [Marinaraのバックアップと復元](data/backup-and-restore.md)
 - [Marinara Engineのトラブルシューティング](TROUBLESHOOTING.md)
+- [デスクトップアプリのインストールガイド](installation/desktop-app.md)
+- [Androidアプリのインストールガイド](installation/android-app.md)
 - [Windowsインストールガイド](installation/windows.md)
 - [macOS / Linuxインストールガイド](installation/macos-linux.md)
 - [コンテナーでの実行(Docker / Podman)](installation/containers.md)
