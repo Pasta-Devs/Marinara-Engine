@@ -492,8 +492,14 @@ test("a change that waits on you is brought into view in a chat you switched to"
     const composer = mariPane.locator(".mari-workspace-composer textarea").first();
 
     // Opened from Search before her window has the card: the first to come is the one asked for, unless you type first.
-    for (const typed of ["", "a question"]) {
-      const lateId = typed ? "e2e-late-typing" : "e2e-late";
+    // #11417: her window polls behind Search too, so it can have the card by then, for a moment or for longer than the
+    // jump looks for one (3 s). The card opened still takes the focus, after her field got it with her window.
+    for (const { lateId, listedFor, typed } of [
+      { lateId: "e2e-late" },
+      { lateId: "e2e-listed", listedFor: 0 },
+      { lateId: "e2e-listed-long", listedFor: 3_100 },
+      { lateId: "e2e-late-typing", typed: "a question" },
+    ] as Array<{ lateId: string; listedFor?: number; typed?: string }>) {
       const late = [waitingInstall(lateId)];
       pendingApprovals = [];
       topBarApprovals = late;
@@ -503,6 +509,14 @@ test("a change that waits on you is brought into view in a chat you switched to"
       const waitingRow = omnibar.getByText("Professor Mari is waiting for your review.");
       await expect(waitingRow).toBeVisible();
       if (!typed) pendingApprovals = late;
+      if (listedFor !== undefined) {
+        const listed = page.waitForResponse(
+          async (response) => response.url().includes("/workspace/status?") && (await response.text()).includes(lateId),
+        );
+        await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+        await listed;
+        await page.waitForTimeout(listedFor);
+      }
       await waitingRow.click();
       if (typed) await composer.fill(typed);
       pendingApprovals = late;
