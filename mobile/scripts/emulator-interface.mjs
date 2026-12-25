@@ -573,18 +573,24 @@ await part("streams", "a reply's pieces as they reach the page: 20, sent 200 ms 
 // The app tells the page's script that the person is away and back (engine_page.js), beside the engine's own events.
 await part("away", "a reply with the app behind Home, and back: the page's scripts hear of each once", async () => {
   const chat = await makeChat("QC away");
+  const calls = provider.calls.length;
   await page.run(`(() => {
     window.qcSight = [document.visibilityState];
     document.addEventListener("visibilitychange", () => qcSight.push(document.visibilityState));
     window.qcAway = qcStream(${js(chat)}, "away [for 8]");
   })(), true`);
-  await sleep(2_000);
+  const call = await waitFor("the provider's call", () => provider.calls[calls], 30_000, 50);
+  await waitFor("the reply's first pieces", () => call.sent.length > 2, 10_000, 50);
+  /** The page has heard of `last`, and of nothing more a second later. @param {string[]} before @param {string} last */
+  const hears = async (before, last) => {
+    await waitFor(`the page to hear that it is ${last}`, () => page.run(`qcSight.length > ${before.length}`), 30_000);
+    await sleep(1_000);
+    assert.deepEqual(await page.run("[...qcSight, document.hidden]"), [...before, last, last === "hidden"]);
+  };
   adb("shell", "input", "keyevent", "KEYCODE_HOME");
-  await sleep(3_000);
-  assert.deepEqual(await page.run("qcSight"), ["visible", "hidden"], "after Home");
+  await hears(["visible"], "hidden");
   startApp();
-  await sleep(3_000);
-  assert.deepEqual(await page.run("[...qcSight, document.hidden]"), ["visible", "hidden", "visible", false], "back");
+  await hears(["visible", "hidden"], "visible");
   await page.run("qcAway.then(() => true)");
 });
 
