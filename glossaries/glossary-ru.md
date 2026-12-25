@@ -1062,6 +1062,7 @@ Precedents from `installation/desktop-app.md`, `installation/android-app.md` and
 - Coined, because `ui/ru.json` has no value yet: **Engine in This App** (Marinara Engine в этом приложении), **Connect to another device** (подключиться к другому устройству), **Switch Engine** (сменить устройство), **App Version** (версия приложения), **No phone version yet** (версии для телефона пока нет). Recheck them when the UI pack ships those keys. **Data** (данные), **Backup & Restore** (резервное копирование и восстановление) and **Server & Updates** (сервер и обновления) follow the current English section names.
 - System labels: **Nearby devices** (устройства поблизости), **Restricted** (с ограничениями), **Clear storage** (очистить хранилище), **Installed apps** (установленные приложения).
 - English anchors: every heading of the two new guides that another guide links carries one, and so do `move-an-existing-install-into-an-app`, `desktop-app` and `android-app` in `UPGRADING.md`, `desktop-app-problems`, `android-app-problems` and `android-problems` in `TROUBLESHOOTING.md`, `find-the-data-folder` and `copy-your-data-from-android` in `data/where-data-is-stored.md`, `manual-setup-without-the-launcher` in `installation/windows.md` and `installation/macos-linux.md`, `when-marinara-downloads-claude-code` in `connections/subscription-clis.md` and `download-backup` in `data/backup-and-restore.md`.
+- *Spell-check* (`installation/desktop-app.md`, #11624) is **проверка орфографии**.
 
 These are translation choices, not a new native-reader review.
 

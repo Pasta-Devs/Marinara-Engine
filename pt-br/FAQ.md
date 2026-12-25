@@ -119,7 +119,7 @@ Abra **Settings → Data → Backup & Restore** (Configurações → Dados → B
 
 ## Como funcionam as extensões e posso importar código de terceiros?
 
-Por padrão, só a Professor Mari cria rascunhos de Personal Extension. Um rascunho começa desativado, e você aprova o código exato dele antes que ele rode. As importações de terceiros ficam ocultas até o anfitrião definir `ENABLE_EXTERNAL_EXTENSIONS=true` no `.env` e você aceitar o aviso em **Settings → Advanced → Danger Zone** (Configurações → Avançado → Zona de perigo). Veja [Extensões pessoais](extending/personal-extensions.md).
+Por padrão, só a Professor Mari cria rascunhos de Personal Extension. Um rascunho começa desativado, e você aprova o código exato dele antes que ele rode. As importações de terceiros ficam ocultas até o anfitrião definir `ENABLE_EXTERNAL_EXTENSIONS=true` no `.env` e você aceitar o aviso em **Settings → Advanced → Danger Zone** (Configurações → Avançado → Zona de perigo). Quando Marinara roda no celular pelo aplicativo Android, as extensões de outras pessoas não rodam. Para usá-las, conecte o aplicativo a um Marinara em um computador. Veja [Extensões pessoais](extending/personal-extensions.md).
 
 ## Onde meus dados ficam guardados?
 

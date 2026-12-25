@@ -80,6 +80,8 @@ Windows와 Android에는 지원되는 프로세스 샌드박스가 없으므로 
 1. Marinara를 실행하는 컴퓨터의 `.env` 파일에 `ENABLE_EXTERNAL_EXTENSIONS=true`를 설정한 다음 Marinara를 다시 시작하세요. [서버 설정 참고 문서](../CONFIGURATION.md)를 참고하세요.
 2. **Settings → Advanced → Danger Zone**(설정 → 고급 → 위험 구역)을 열고, 데이터 삭제 컨트롤 아래로 스크롤한 다음, 경고를 읽고 **Allow third-party extension imports**(서드파티 확장 가져오기 허용)를 켜세요.
 
+> **참고:** 휴대폰의 [Android 앱](../installation/android-app.md)에서 Marinara를 실행하는 경우에는 이 단계를 사용할 수 없습니다. 스위치는 꺼진 상태로 유지됩니다. 다른 사람이 만든 확장을 쓰려면 앱을 컴퓨터의 Marinara에 연결하세요. **Settings → Advanced → Engine in This App**(설정 → 고급 → 이 앱의 Engine)으로 이동해 **Connect to another device**(다른 기기에 연결)를 누르면 됩니다. 휴대폰에서 Professor Mari가 작성해 준 Browser Extension은 실행됩니다.
+
 그러면 **Settings → Addons**에 파일과 폴더 가져오기 컨트롤이 있는 **External Extensions**가 표시됩니다. 지원 형식은 다음과 같습니다.
 
 - `.personal-extension.zip` 및 호환되는 `.zip` 패키지

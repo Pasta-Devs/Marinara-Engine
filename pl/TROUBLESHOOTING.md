@@ -565,6 +565,8 @@ Sekcja pozostaje ukryta, dopóki obie blokady nie zostaną otwarte.
 
 Jeśli przełącznik jest nieaktywny, flaga hosta nadal ma wartość false albo aplikacja nie zauważyła jeszcze zmiany. Upewnij się, że edytowany plik `.env` jest tym aktywnym, opisanym w przewodniku [Konfiguracja serwera](CONFIGURATION.md). W kontenerze Docker jest to zwykle `/app/data/.env`.
 
+Gdy Marinara działa na telefonie w [aplikacji na system Android](installation/android-app.md), przełącznik jest zawsze nieaktywny, a sekcja **External Extensions** zamiast przycisków importu pokazuje komunikat. Żeby używać rozszerzeń od innych osób, otwórz **Settings → Advanced → Engine in This App** (ustawienia, zaawansowane, Marinara Engine w tej aplikacji), dotknij **Connect to another device** (połączenie z innym urządzeniem) i połącz się z aplikacją Marinara na komputerze.
+
 Gdy któraś blokada jest zamknięta, wpisy rozszerzeń zewnętrznych się nie pojawiają i nie mogą działać. Ponowne otwarcie blokad nie włącza ich z powrotem.
 
 ### Zaimportowane rozszerzenie przeglądarki jest widoczne, ale nie działa

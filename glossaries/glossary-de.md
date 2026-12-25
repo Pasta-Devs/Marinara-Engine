@@ -1375,6 +1375,7 @@ Terms in `installation/desktop-app.md`, `installation/android-app.md` and the gu
 - Android's own labels: **Nearby devices** (Geräte in der Nähe), **Clear storage** (Speicherinhalt löschen), **Stop** (Stoppen), **Restricted** (Eingeschränkt). Windows: **Installed apps** (Installierte Apps).
 - Messages stay bare bold English, with the meaning in the sentence: **Your data is in the app**, **This is taking longer than usual.**, **Profile import complete with warnings**, **Finishing your reply**, **No phone version yet** and the messages in the two new tables of `TROUBLESHOOTING.md`. **Import Profile (JSON/ZIP)** stays bare because of its own parentheses.
 - New anchors above translated headings: `desktop-app-problems`, `android-app-problems` and `android-problems` in `TROUBLESHOOTING.md`; `move-an-existing-install-into-an-app` in `UPGRADING.md`; `find-the-data-folder` and `copy-your-data-from-android` in `data/where-data-is-stored.md`; `manual-setup-without-the-launcher` in `installation/windows.md` and `installation/macos-linux.md`; `when-marinara-downloads-claude-code` in `connections/subscription-clis.md`.
+- *Spell-check* (`installation/desktop-app.md`, #11624) is **die Rechtschreibprüfung**.
 
 These are translation choices, not a new native-reader review.
 

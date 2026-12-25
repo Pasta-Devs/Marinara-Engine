@@ -565,6 +565,8 @@ La section reste masquée tant que les deux verrous ne sont pas ouverts.
 
 Si l'interrupteur est désactivé, l'indicateur de l'hôte est encore à faux, ou l'application n'a pas vu le changement. Vérifie que tu as modifié le `.env` actif décrit dans [Configuration du serveur](CONFIGURATION.md). Sur Docker, c'est normalement `/app/data/.env`.
 
+Quand Marinara tourne sur ton téléphone dans l'[application Android](installation/android-app.md), l'interrupteur reste toujours désactivé, et **External Extensions** affiche un message à la place des boutons d'import. Pour utiliser les extensions d'autres personnes, ouvre **Settings → Advanced → Engine in This App** (Paramètres → Avancé → Engine dans cette application), touche **Connect to another device** (se connecter à un autre appareil) et connecte-toi à un Marinara sur un ordinateur.
+
 Tant que l'un des verrous est fermé, les enregistrements d'extensions externes n'apparaissent pas et ne peuvent pas s'exécuter. Rouvrir les verrous ne les réactive pas.
 
 ### Une extension de navigateur importée s'affiche mais ne fonctionne pas

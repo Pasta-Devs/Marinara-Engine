@@ -68,6 +68,7 @@ Certaines choses ne fonctionnent pas quand Marinara tourne sur le téléphone lu
 | Créer des sprites, supprimer des arrière-plans et retoucher des images | Fais-le sur un ordinateur. |
 | Importer un dossier SillyTavern entier | Importe les personnages, les chats, les presets et les lorebooks un par un. |
 | Le travail de Professor Mari sur les fichiers du programme | Il n'y a pas de solution de remplacement. Elle crée et modifie toujours des personnages, des personas, des lorebooks et des presets. |
+| Les extensions d'autres personnes | Utilise un Marinara sur un ordinateur. Celles que Professor Mari écrit pour toi sur le téléphone fonctionnent. |
 | Le multijoueur, les fenêtres séparées et le fichier `.env` des réglages du serveur | Utilise un Marinara sur un ordinateur. |
 
 Quand l'application affiche un Marinara qui tourne sur un autre appareil, c'est cet appareil qui fait le travail. Seules les fenêtres séparées manquent alors.
@@ -145,7 +146,7 @@ Un fichier peut venir de quelqu'un d'autre : chaque import désactive donc les �
 - Tes comptes dans **Connections** (Connexions). Chacun attend que tu l'ouvres, le vérifies et l'enregistres, et aucun n'est le compte par défaut.
 - Les outils personnalisés qui exécutent un script ou appellent un webhook.
 - Les instructions de Professor Mari.
-- Les extensions.
+- Les extensions. Tu ne peux pas les activer tant que Marinara tourne sur le téléphone, même si Professor Mari les a écrites pour toi. Marinara traite chaque extension importée comme celle de quelqu'un d'autre.
 - Le thème que tu utilisais.
 
 ### Ce qui n'arrive pas

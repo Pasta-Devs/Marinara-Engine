@@ -1,6 +1,6 @@
 {
   "language": "es",
-  "sourceCommit": "982851eed9a2207427fd8be1b9af795ef8854bc0",
+  "sourceCommit": "e814eb63cd751f6e972a5c5b17b464bda3ed8caa",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -9,8 +9,8 @@
     },
     {
       "path": "FAQ.md",
-      "sha256": "e876ff460469673d8089f85a9b8527e9a1e6fcc3cef8b431779ac5054445503b",
-      "bytes": 16011
+      "sha256": "ca3af65a47c42bb58281b5478498aead05e41a2a5b6f0d4d30bac2b8349c1d77",
+      "bytes": 16188
     },
     {
       "path": "INSTALLATION.md",
@@ -24,8 +24,8 @@
     },
     {
       "path": "TROUBLESHOOTING.md",
-      "sha256": "d9f7a27b53dafa44a5c8eba8b0d586cb0cd10ca903286edce68f841e8614b0ea",
-      "bytes": 62705
+      "sha256": "3316bc0cac36ec9ae2bf8ca8ae395c66470bac32b925de796a32e36423493a98",
+      "bytes": 63191
     },
     {
       "path": "UPGRADING.md",
@@ -149,7 +149,7 @@
     },
     {
       "path": "characters/personas.md",
-      "sha256": "fbd15fed859fdd11abda542ec2db4ba178fe00cb42e93b23c81854c59c883dab",
+      "sha256": "99db194941129f47fc30a9fe6f6e19a35fee23d518734a22184f8279ab37b75c",
       "bytes": 15570
     },
     {
@@ -424,8 +424,8 @@
     },
     {
       "path": "extending/personal-extensions.md",
-      "sha256": "a410a5e64df33289975a4bf33999f8f499e109c2f3d49f6c938834d9a5afbaf9",
-      "bytes": 10361
+      "sha256": "2f05cb76feb16ad13a1e60aff988f8d8ecdccec358ba57937068ca5563e39da3",
+      "bytes": 10897
     },
     {
       "path": "extending/regex-scripts.md",
@@ -574,8 +574,8 @@
     },
     {
       "path": "installation/android-app.md",
-      "sha256": "07ff87eddf99e0518a7689fbf78be4611ff8d8762f2efb0fbd68b1d3edea020f",
-      "bytes": 12759
+      "sha256": "db7ed4b1271047f9c01d410d61c74a5263402686f3feab16825380905968ca22",
+      "bytes": 13094
     },
     {
       "path": "installation/android-termux.md",
@@ -589,8 +589,8 @@
     },
     {
       "path": "installation/desktop-app.md",
-      "sha256": "a76494486e5b5414a009c824eafaf56f60089fb78a76725d639eacc3e1c97b40",
-      "bytes": 16469
+      "sha256": "f4f5c9e2883fec7ebe89e51298b41f4277de61d9292979b1237841bdb3ce89d5",
+      "bytes": 16833
     },
     {
       "path": "installation/ios-pwa.md",

@@ -1095,6 +1095,7 @@ New guides `installation/desktop-app.md` and `installation/android-app.md`, and 
 - Coined because `ui/zh-Hans.json` has no value yet, or an older one: **Engine in This App**(此应用中的 Engine), **Connect to another device**(连接到其他设备), **Switch Engine**(切换 Engine), **App Version**(应用版本), **No phone version yet**(暂无手机版), **Server & Updates**(服务器与更新), **Settings → Data → Backup & Restore**(设置 → 数据 → 备份与恢复). Recheck them when the UI pack ships those keys.
 - Android and Windows settings: **Nearby devices**(附近的设备), **Restricted**(受限), **Clear storage**(清除存储空间), **Stop**(停止), **Installed apps**(已安装的应用).
 - New English anchors sit above every translated heading that a guide links to by fragment, among them `<a id="manual-setup-without-the-launcher"></a>` in `installation/windows.md` and `installation/macos-linux.md`, `<a id="find-the-data-folder"></a>` in `data/where-data-is-stored.md` and `<a id="when-marinara-downloads-claude-code"></a>` in `connections/subscription-clis.md`.
+- *Spell-check* (`installation/desktop-app.md`, #11624) is **拼写检查**.
 
 These are translation choices, not a new native-reader review.
 

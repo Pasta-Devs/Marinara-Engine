@@ -565,6 +565,8 @@ Windows、Android 和其他不受支持的宿主环境会拒绝执行服务器�
 
 如果这个开关是禁用状态，说明宿主机的标志仍然是 false，或者应用还没察觉到这次改动。确认你改的是[服务器配置](CONFIGURATION.md)里说明的那个生效中的 `.env`。在 Docker 上，它通常是 `/app/data/.env`。
 
+如果 Marinara 是在手机上的 [Android 应用](installation/android-app.md)里运行的，这个开关始终是禁用状态，**External Extensions** 里显示的是一条消息，而不是导入按钮。要使用别人写的扩展，打开 **Settings → Advanced → Engine in This App**(设置 → 高级 → 此应用中的 Engine)，点击 **Connect to another device**(连接到其他设备)，然后连接到电脑上的 Marinara。
+
 只要有一道开关是关的，外部扩展记录就不会显示，也无法运行。重新打开开关也不会让它们自动重新启用。
 
 ### 导入的浏览器扩展出现了却不工作
