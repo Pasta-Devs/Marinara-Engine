@@ -77,7 +77,7 @@ Zakładka **Metadata** pokazuje:
 - **Name** i **Creator** (autor).
 - **Other names** (inne nazwy), czyli przezwiska, pełne imiona i nazwiska lub tytuły, których używa persona. W czatach Roleplay mogą przybierać kolor imienia. Zobacz [Kolor imienia w wiadomościach](choosing-your-persona.md#color-your-name-in-messages).
 - **Phonetic name** (nazwa fonetyczna), używany tylko wtedy, gdy synteza mowy (text-to-speech) czyta twoje imię.
-- **Title / Comment** (tytuł / komentarz), krótka etykieta.
+- **Title / comment** (tytuł / komentarz), krótka etykieta.
 - **Version** (wersja), domyślnie `1.0`, z przełącznikiem **Automatic versioning** (automatyczne wersjonowanie).
 - **Tags**.
 - **Creator Notes** (notatki autora), nigdy niewysyłane do AI.

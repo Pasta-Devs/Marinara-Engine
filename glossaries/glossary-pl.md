@@ -1652,6 +1652,7 @@ Precedents from `installation/desktop-app.md`, `installation/android-app.md` and
 - Coined, because `ui/pl.json` has no value yet: **Engine in This App** (Marinara Engine w tej aplikacji), **Connect to another device** (połączenie z innym urządzeniem), **Switch Engine** (zmiana urządzenia), **App Version** (wersja aplikacji), **No phone version yet** (jeszcze bez wersji na telefon). Recheck them when the UI pack ships those keys. **Data** (dane), **Backup & Restore** (kopia zapasowa i przywracanie) and **Server & Updates** (serwer i aktualizacje) follow the current English, not the older `ui/pl.json` values.
 - System labels: **Nearby devices** (urządzenia w pobliżu), **Restricted** (z ograniczeniami), **Clear storage** (wyczyść pamięć), **Installed apps** (zainstalowane aplikacje). The macOS Applications folder is **folder Aplikacje**.
 - English anchors: every heading of the two new guides that another guide links carries one, and so do `move-an-existing-install-into-an-app`, `desktop-app` and `android-app` in `UPGRADING.md`, `desktop-app-problems`, `android-app-problems` and `android-problems` in `TROUBLESHOOTING.md`, `find-the-data-folder` and `copy-your-data-from-android` in `data/where-data-is-stored.md`, `manual-setup-without-the-launcher` in `installation/windows.md` and `installation/macos-linux.md`, and `when-marinara-downloads-claude-code` in `connections/subscription-clis.md`.
+- *Spell-check* (`installation/desktop-app.md`, #11624) is **sprawdzanie pisowni**.
 
 These are translation choices, not a new native-reader review.
 

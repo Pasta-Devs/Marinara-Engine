@@ -201,6 +201,7 @@ Depois disso, **Settings → Advanced → Access** (Configurações → Avançad
 - **Claude Code** não faz parte do aplicativo. Marinara usa o do seu computador quando ele é novo o bastante. Caso contrário, baixa a própria cópia na primeira vez que você testar ou usar a conta. Veja [Quando Marinara baixa o Claude Code](../connections/subscription-clis.md#when-marinara-downloads-claude-code).
 - **Em um Mac com processador Intel**, os modelos locais pequenos do Memory Recall (que traz de volta mensagens antigas), da conversão de fala em texto, das vozes e do leitor de humor dos avatares não rodam. Para os três primeiros, você pode usar a conta de um serviço.
 - **Speech-to-text** (fala para texto), o botão de microfone nos campos de texto do chat, não funciona na janela do aplicativo. Escolha **Open in browser** no menu do ícone da bandeja e dite ali, em um navegador com suporte a isso, como o Chrome ou o Safari. Em um Mac, o aplicativo não consegue usar o microfone de jeito nenhum.
+- **O corretor ortográfico** segue o idioma do seu sistema no Windows e no Linux e funciona sem conexão com a internet em inglês, francês, alemão, hindi, coreano, polonês, português, russo e espanhol. Para qualquer outro idioma, não há corretor ortográfico no Linux, e o Windows usa o dele se tiver esse idioma instalado. O macOS usa o próprio corretor ortográfico.
 - **As atualizações** vêm do próprio aplicativo. **Settings** não tem **Release Channel** (canal de versão) nem **Apply Update** (aplicar a atualização).
 
 ## Desinstalar o aplicativo

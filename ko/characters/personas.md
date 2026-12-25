@@ -77,7 +77,7 @@ Persona Editor는 [캐릭터 편집기](creating-and-editing-characters.md)와 �
 - **Name**과 **Creator**(제작자).
 - **Other names**(다른 이름). 페르소나가 쓰는 별명, 전체 이름, 호칭입니다. Roleplay 채팅에서는 이 이름에도 이름 색상을 적용할 수 있습니다. [메시지 속 페르소나 이름에 색상 적용](choosing-your-persona.md#color-your-name-in-messages)을 참고하세요.
 - **Phonetic name**(발음 표기 이름). 음성 합성이 내 이름을 읽을 때만 쓰입니다.
-- **Title / Comment**(제목 / 설명). 짧은 라벨입니다.
+- **Title / comment**(제목 / 설명). 짧은 라벨입니다.
 - **Version**(버전). 기본값은 `1.0`이고 **Automatic versioning**(자동 버전 관리) 스위치가 있습니다.
 - **Tags**.
 - **Creator Notes**(제작자 노트). AI에는 절대 전송되지 않습니다.

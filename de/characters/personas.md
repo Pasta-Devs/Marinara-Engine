@@ -77,7 +77,7 @@ Der Tab **Metadata** zeigt:
 - **Name** und **Creator**.
 - **Other names** (Weitere Namen), Spitznamen, vollständige Namen oder Titel, unter denen die Persona auch bekannt ist. In Roleplay-Chats können sie in der Namensfarbe erscheinen. Siehe [Den Namen in Nachrichten einfärben](choosing-your-persona.md#color-your-name-in-messages).
 - **Phonetic name**, das nur verwendet wird, wenn Text to Speech deinen Namen vorliest.
-- **Title / Comment**, eine kurze Bezeichnung.
+- **Title / comment**, eine kurze Bezeichnung.
 - **Version**, standardmäßig `1.0`, mit dem Schalter **Automatic versioning** (automatische Versionierung).
 - **Tags**.
 - **Creator Notes**, die nie an die KI gehen.

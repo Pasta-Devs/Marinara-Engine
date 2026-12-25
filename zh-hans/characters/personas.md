@@ -77,7 +77,7 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 - **Name** 和 **Creator**(作者)。
 - **Other names**(其他名字)。用户角色还会用到的昵称、全名或头衔。在 Roleplay 聊天中，这些名字也可以显示为名字颜色。见[为消息中的用户角色名字着色](choosing-your-persona.md#color-your-name-in-messages)。
 - **Phonetic name**(读音名)，只在语音合成朗读你的名字时使用。
-- **Title / Comment**(标题/备注)，一段简短的标签。
+- **Title / comment**(标题/备注)，一段简短的标签。
 - **Version**(版本)，默认是 `1.0`，带一个 **Automatic versioning**(自动版本号) 开关。
 - **Tags**。
 - **Creator Notes**(创作者备注)，永远不会发给 AI。

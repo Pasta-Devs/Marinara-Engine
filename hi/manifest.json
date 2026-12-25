@@ -149,7 +149,7 @@
     },
     {
       "path": "characters/personas.md",
-      "sha256": "755185ca4c338a103e2412869559ad4a8c848559fc9e070c9bfef820f102c125",
+      "sha256": "b006efc2c42d0f597cce9c78977fff2b95906837b5879e4a2e43a70da02d92cc",
       "bytes": 27381
     },
     {
@@ -589,8 +589,8 @@
     },
     {
       "path": "installation/desktop-app.md",
-      "sha256": "565bfe0368f81fa0e35ceac037671e0f89be75cacc07af85486cacc5f05705af",
-      "bytes": 32157
+      "sha256": "986853e2348ecc6030645b7fa25c51bcf0f9542e7bdf6b90d3c6863011692b37",
+      "bytes": 33029
     },
     {
       "path": "installation/ios-pwa.md",

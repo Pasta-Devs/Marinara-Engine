@@ -993,6 +993,7 @@ Coined, because `ui/ko.json` has no value or the text is not in a catalog (reche
 - §A-2 applies to the new labels: **Bring my data**를 (데이터), **Start fresh**를 (프레시), **Install and restart**를 (리스타트), **Move**(이동)를 (무브), **Scan**(스캔)을 (스캔), **Click here to connect to it**을 (잇), **Engine in This App**으로 (앱), **App Version**을 (버전), **Restricted**로 (리스트릭티드), **No phone version yet**이 (옛). A label that ends in a mark takes a carrier noun, so that the bold also renders on GitHub: **Move data folder…** 항목을, **Claude (Subscription)** 계정에는.
 - `TROUBLESHOOTING.md` glosses **Open in browser** twice: in the new desktop table and in the older Termux paragraph, which the English change does not touch.
 - New anchors, because the new links point at translated headings: `find-the-data-folder` and `copy-your-data-from-android` in `data/where-data-is-stored.md`, `manual-setup-without-the-launcher` in `installation/windows.md` and `installation/macos-linux.md`, `when-marinara-downloads-claude-code` in `connections/subscription-clis.md`, `android-problems` in `TROUBLESHOOTING.md`, and one on each new heading that a link targets.
+- *Spell-check* (`installation/desktop-app.md`, #11624) is **맞춤법 검사**, always spaced that way.
 
 These are translation choices, not a new native-reader review.
 
