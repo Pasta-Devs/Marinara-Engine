@@ -28,6 +28,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { strings } from "../connect/strings.mjs";
 import {
+  ACTIVITY,
   adb,
   ADB,
   forwardDriver,
@@ -40,6 +41,7 @@ import {
   pidOf,
   ready,
   request,
+  screenTree,
   sendAddress,
   sleep,
   startApp,
@@ -93,9 +95,7 @@ async function forget() {
 }
 /** The middle of the view on the screen that has `attribute`, or null. @param {string} attribute */
 function middleOf(attribute) {
-  adb("shell", "uiautomator", "dump", "/data/local/tmp/ui.xml");
-  const tree = adb("shell", "cat", "/data/local/tmp/ui.xml");
-  const bounds = new RegExp(`${attribute}[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`).exec(tree);
+  const bounds = new RegExp(`${attribute}[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`).exec(screenTree());
   if (!bounds) return null;
   const [left = 0, top = 0, right = 0, bottom = 0] = bounds.slice(1).map(Number);
   return [String((left + right) >> 1), String((top + bottom) >> 1)];
@@ -210,17 +210,39 @@ const swipe = (...places) =>
   );
 const swipeBack = () => swipe(0, 0.5, 0.5, 0.5);
 const appInFront = () => inFront().startsWith(PACKAGE);
-/** As a person starts it. When Back leaves the app, Android keeps what the launcher started and ends what adb did. */
+/** The last line in Android's log that says it was asked to start the app. */
+const lastStart = () =>
+  adb("logcat", "-d", "-b", "system", "-s", "ActivityTaskManager:I")
+    .split("\n")
+    .findLast((line) => line.includes("START ") && line.includes(`cmp=${ACTIVITY} `));
+/**
+ * As a person starts it. When Back leaves the app, Android keeps what the launcher started and ends what adb did.
+ * A tap can miss: the launcher's window takes none while Android makes it again after a change of the overlays. So this
+ * looks for the icon and taps again until Android says that it was asked to start the app. From then on it only waits:
+ * an app that is started and does not come to the front fails.
+ */
 async function tapIcon() {
-  const icon = await waitFor("the app's icon among the launcher's apps", async () => {
+  const before = lastStart();
+  const asked = () => ![undefined, before].includes(lastStart());
+  let taps = 0;
+  await waitFor("a tap on the app's icon to start it", async () => {
     adb("shell", "input", "keyevent", "KEYCODE_HOME");
     await sleep(1_500);
     swipe(0.5, 0.85, 0.5, 0.25);
     await sleep(1_500);
-    return middleOf(`text="${strings.title}"`);
+    const icon = middleOf(`text="${strings.title}"`);
+    if (icon) {
+      adb("shell", "input", "tap", ...icon);
+      taps += 1;
+      if (await waitFor("the start", asked, 10_000).catch(() => false)) return true;
+    }
+    throw new Error(`${taps} taps, the icon ${icon ? "shows" : "is not there"}, in front is ${inFront()}`);
   });
-  adb("shell", "input", "tap", ...icon);
-  await waitFor("the app", appInFront);
+  if (taps > 1) say(`the app's icon took ${taps} taps: the others missed`);
+  await waitFor("the app", () => {
+    if (appInFront()) return true;
+    throw new Error(`in front is ${inFront()}`);
+  });
 }
 
 await installApp(apk);

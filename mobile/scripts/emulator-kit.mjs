@@ -256,6 +256,14 @@ export function pidOf() {
 }
 export const forwardDriver = () => adb("forward", `tcp:${DRIVER_PORT}`, `localabstract:${DRIVER}`);
 
+/** The views on the screen now, as XML. A dump that fails leaves no file, rather than the last screen's. */
+export function screenTree() {
+  const file = "/data/local/tmp/ui.xml";
+  const xml = adb("shell", `rm -f ${file}; uiautomator dump ${file} >/dev/null; cat ${file}`);
+  if (!xml.includes("<hierarchy")) throw new Error("no screen dump");
+  return xml;
+}
+
 // DevTools
 
 /**
