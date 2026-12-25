@@ -162,6 +162,7 @@ const CATALOG = {
 const NO_PHONE_VERSION = text("No phone version yet");
 const PHONE_VERSION_IN_UPDATE = text("Runs on a phone after this update");
 const NOT_DOWNLOADED_HERE = text("Not downloaded on this device. Get it again to use it.");
+const NOT_DOWNLOADED_HERE_GONE = text("Not downloaded on this device, and the catalog no longer has this version.");
 
 /** Jobs a computer left on the models it runs itself, none of them downloaded here. */
 const JOBS_ON_BUILT_IN = {
@@ -522,6 +523,35 @@ const SCREENS: Screen[] = [
     says: [NOT_DOWNLOADED_HERE],
     absent: [button("Open Almanac"), button("Update Almanac"), NO_PHONE_VERSION],
   },
+  // The three it cannot get again: it says why, and shows no button.
+  ...(
+    [
+      ["that left the catalog", FROM_OTHER_IPHONE, CATALOG, NOT_DOWNLOADED_HERE_GONE],
+      [
+        "at a newer version than the catalog's",
+        FROM_OTHER_IPHONE,
+        almanacCatalog(ALMANAC_LEFT.manifest),
+        NOT_DOWNLOADED_HERE_GONE,
+      ],
+      [
+        "with no version for phones",
+        { ...ALMANAC_LEFT, notDownloadedHere: true },
+        almanacCatalog(ALMANAC_LEFT.manifest),
+        NO_PHONE_VERSION,
+      ],
+    ] as const
+  ).map(([which, installed, catalog, says]): Screen => ({
+    name: `an app another iPhone downloaded, ${which}`,
+    ui: () => ({ agentCatalogOpen: true }),
+    saved: {
+      "/api/capability-packages/installed": [installed],
+      "/api/capability-packages/catalog": catalog,
+    },
+    open: organizerPage("Installed"),
+    stays: button("More for Almanac"),
+    says: [says],
+    absent: [NOT_DOWNLOADED_HERE, button("Update Almanac")],
+  })),
   {
     // It keeps its place in the catalogue, and the phone keeps the version it runs.
     name: "an agent a phone runs, whose next version it does not",

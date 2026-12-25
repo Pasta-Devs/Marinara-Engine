@@ -96,7 +96,10 @@ export function getsAgain(entry: OrganizerEntry, installed?: InstalledCapability
  *  Read from the installed version, else from the one the catalog would install. */
 export function offReasonKey(entry: OrganizerEntry, installed?: InstalledCapabilityPackage): string | null {
   if (packageRunsHere(installed ?? entry)) return null;
-  if (installed?.notDownloadedHere) return "ui.agents.organizer.notDownloadedHere";
+  if (getsAgain(entry, installed)) return "ui.agents.organizer.notDownloadedHere";
+  if (installed?.notDownloadedHere && packageRunsHere({ manifest: installed.manifest })) {
+    return "ui.agents.organizer.notDownloadedHereGone";
+  }
   return hasUpdate(entry, installed)
     ? "ui.agents.organizer.phoneVersionInUpdate"
     : "ui.agents.organizer.noPhoneVersion";
