@@ -20,6 +20,7 @@ const { createLorebooksStorage } = await import("../../../packages/server/src/se
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { characterDataSchema } = await import("../../../packages/shared/src/index.ts");
+const { characters: characterRows } = await import("../../../packages/server/src/db/schema/index.js");
 
 function checkZip(files: [string, Buffer][], method: "deflate" | "store" = "deflate") {
   const zip = new MemoryZip(method);
@@ -141,6 +142,15 @@ try {
   for (const description of ["Alice one", "Alice two"]) {
     await characters.create(characterDataSchema.parse({ name: "Alice", description }), undefined, null, description);
   }
+  // A profile import writes its rows as they are, so a stored card may have no extensions.
+  const writtenAt = new Date().toISOString();
+  await db.insert(characterRows).values({
+    id: "bare-card",
+    data: JSON.stringify({ name: "Bare" }),
+    comment: "Bare one",
+    createdAt: writtenAt,
+    updatedAt: writtenAt,
+  });
   const profileFiles = entriesOf(
     await app.inject({ method: "GET", url: "/api/backup/export-profile?format=compatible" }),
   );
@@ -153,6 +163,8 @@ try {
   for (const { data } of alices.map((file) => JSON.parse(file.text))) {
     assert.equal(data.extensions.marinara.comment, data.description, "each card carries its Title / comment (#11584)");
   }
+  const bare = JSON.parse(profileFiles.find((file) => file.name === "characters/Bare.json")!.text);
+  assert.deepEqual(bare.data, { name: "Bare", extensions: { marinara: { comment: "Bare one" } } });
 
   // UTF-8 replaces a lone surrogate with U+FFFD. Number the second file before the writer sees the same path twice.
   const collidingIds = [];

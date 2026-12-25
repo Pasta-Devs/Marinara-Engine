@@ -20,6 +20,7 @@ import {
 import { getDataDir } from "../../utils/data-dir.js";
 import { uniqueExportName } from "../../utils/export-stream.js";
 import { getProfileExportJsonLimitSetting } from "../../config/runtime-config.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 import { resolveInside, toSafeExportName } from "../../utils/security.js";
 import type { DB } from "../../db/connection.js";
 import {
@@ -137,7 +138,9 @@ export async function buildCompatibleProfileZip(db: DB) {
     );
     // Compatible cards carry no gallery, so baked greeting images go back to their web links (#7221).
     const charData = embedded ? restoreBakedGreetingImages(embedded) : embedded;
-    if (charData?.extensions && typeof charData.extensions === "object") {
+    if (charData) {
+      // A card restored from an old profile may have no extensions.
+      charData.extensions = { ...parseJsonRecord(charData.extensions) };
       delete charData.extensions.bakedGreetingImages;
       putCompatibleCardComment(charData.extensions, character.comment);
     }
