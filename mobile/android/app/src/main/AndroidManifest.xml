@@ -27,6 +27,18 @@
         android:maxSdkVersion="28" />
 
     <!--
+      FOREGROUND_SERVICE and FOREGROUND_SERVICE_DATA_SYNC (no dialog): the Engine on this phone finishes a reply after the
+      person has left the app (BackgroundWork.java). Android 14 and later want the second one, for the service's type.
+      WAKE_LOCK (no dialog): the processor stays awake for that reply while the screen is off, an hour at most.
+      POST_NOTIFICATIONS (Android 13 and later): the app never asks for it, and the service runs without it. Without this
+      line nobody could switch the service's notification on in Android's settings.
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!--
       usesCleartextTraffic: an Engine on a home network is reached over plain http (for example
       http://192.168.1.50:7860), because a local address cannot get a certificate the phone trusts. Android refuses
       http unless the app allows it. https hosts still need a certificate the system trusts.
@@ -63,5 +75,11 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- Runs only while the Engine on this phone finishes a reply with the app off the screen (WorkService.java). -->
+        <service
+            android:name=".WorkService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
     </application>
 </manifest>
