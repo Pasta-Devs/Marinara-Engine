@@ -493,13 +493,15 @@ test("a change that waits on you is brought into view in a chat you switched to"
 
     // Opened from Search before her window has the card: the first to come is the one asked for, unless you type first.
     // #11417: her window polls behind Search too, so it can have the card by then, for a moment or for longer than the
-    // jump looks for one (3 s). The card opened still takes the focus, after her field got it with her window.
-    for (const { lateId, listedFor, typed } of [
+    // jump looks for one (3 s). The card opened still takes the focus, after her field got it with her window. Back by
+    // the shortcut nobody opened a card: the jump reaches it, and her field keeps the focus.
+    for (const { lateId, listedFor, back, typed } of [
       { lateId: "e2e-late" },
       { lateId: "e2e-listed", listedFor: 0 },
       { lateId: "e2e-listed-long", listedFor: 3_100 },
+      { lateId: "e2e-listed-back", listedFor: 3_100, back: true },
       { lateId: "e2e-late-typing", typed: "a question" },
-    ] as Array<{ lateId: string; listedFor?: number; typed?: string }>) {
+    ] as Array<{ lateId: string; listedFor?: number; back?: boolean; typed?: string }>) {
       const late = [waitingInstall(lateId)];
       pendingApprovals = [];
       topBarApprovals = late;
@@ -517,7 +519,14 @@ test("a change that waits on you is brought into view in a chat you switched to"
         await listed;
         await page.waitForTimeout(listedFor);
       }
-      await waitingRow.click();
+      if (back) {
+        const reached = page.waitForFunction(
+          (id) => !!document.querySelector(`#mari-workspace-review-${id}.mari-inline-review--jump`),
+          lateId,
+        );
+        await page.keyboard.press("Control+j");
+        await reached;
+      } else await waitingRow.click();
       if (typed) await composer.fill(typed);
       pendingApprovals = late;
       const lateCard = page.locator(`#mari-workspace-review-${lateId}`);
@@ -528,7 +537,7 @@ test("a change that waits on you is brought into view in a chat you switched to"
       if (typed) {
         await page.keyboard.type(" goes on");
         await expect(composer).toHaveValue(`${typed} goes on`);
-      } else await expect(firstButton(lateId)).toBeFocused();
+      } else await expect(back ? composer : firstButton(lateId)).toBeFocused();
     }
   } finally {
     await Promise.all(
