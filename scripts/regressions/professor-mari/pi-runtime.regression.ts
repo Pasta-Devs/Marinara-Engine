@@ -1839,7 +1839,7 @@ try {
       );
       await plan.done;
       assert.equal(requests.length, 2);
-      assert.match(sent(1), /Plan mode is active/u);
+      assert.match(sent(1), /Only plan\\?" mode is active/u);
       assert.match(sent(1), /hi from the workspace file/u, `${runtime}: Plan mode runs the lookup`);
       assert.equal(wrote(planned), false);
       assert.equal((await lastAssistant(plan.chat.id))?.extra.mariDeferredMutations, undefined);
