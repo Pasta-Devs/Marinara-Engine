@@ -211,10 +211,9 @@ final class ThisPhoneTests: QCTestCase {
     private func makeFolder() throws {
         let newFolder = app.webViews.buttons["New Folder"].firstMatch
         try openCharacters(until: newFolder)
-        newFolder.tap()
         let name = app.webViews.textFields
             .matching(NSPredicate(format: "placeholderValue == %@ OR label == %@", "Folder name", "Folder name")).firstMatch
-        XCTAssertTrue(name.waitForExistence(timeout: 15), "the new folder's name")
+        try tap(newFolder, until: "the new folder's name", timeout: 30) { name.exists }
         name.tap()
         name.typeText(folder + "\n")
         XCTAssertTrue(shownFolder.waitForExistence(timeout: 30), "the new folder")
@@ -229,19 +228,27 @@ final class ThisPhoneTests: QCTestCase {
         if !shownFolder.waitForExistence(timeout: 20) { try openCharacters(until: shownFolder) }
     }
 
-    /// Opens the client's list of characters from its menu. One of the client's notices can lie over the menu for some
-    /// seconds and take the tap.
+    /// Opens the client's list of characters from its menu, unless it is open: the menu's entry would then close it, as
+    /// More closes a menu that is open. So a second tap comes only while the screen shows that the first one was lost.
     private func openCharacters(until element: XCUIElement) throws {
-        for _ in 1...3 {
+        let list = named("Characters, region")
+        if !list.exists {
             let more = named("More")
             try waitFor("the client's menu", timeout: 30) { more.isHittable }
-            more.tap()
-            let characters = named("Characters")
+            let menu = named("More destinations")
+            try tap(more, until: "the menu to open", timeout: 30) { menu.exists }
+            let characters = menu.buttons["Characters"]
             XCTAssertTrue(characters.waitForExistence(timeout: 15), "the menu's Characters")
-            characters.tap()
-            if element.waitForExistence(timeout: 10) { return }
+            try tap(characters, until: "the list of characters", timeout: 30) { list.exists }
+            // The client can open the list by itself just after the look above. Then the menu stays open over it, and a tap
+            // on Characters would close the list.
+            if !menu.waitForNonExistence(timeout: 5) {
+                try tap(more, until: "the menu to close", timeout: 30) { !menu.exists }
+            }
         }
-        throw QCError("The client's list of characters does not show \(element)")
+        guard element.waitForExistence(timeout: 30) else {
+            throw QCError("The client's list of characters does not show \(element)")
+        }
     }
 
     // MARK: Settings, Advanced
