@@ -253,7 +253,7 @@ for (const [name, body, expected, pullRequest] of licenceCases) {
       if (expected === "passes") return assert.equal(failure, undefined);
       // The author reads what to put back, and where it is explained.
       assert.ok(failure?.includes(licenceSentence), `expected a failure that quotes the sentence, got ${failure}`);
-      assert.match(failure, /\/CONTRIBUTING\.md#licence-of-your-contribution$/u);
+      assert.match(failure ?? "", /\/CONTRIBUTING\.md#licence-of-your-contribution$/u);
     },
   });
 }
