@@ -1,7 +1,7 @@
 // The safety copy Undo Last Import and Delete Safety Copy act on, read by Backup & Restore and by the banner for an
 // import that did not finish. Browsers without privileged access get 403 once and show nothing.
 import { queryOptions, QueryObserver, useQuery, type QueryClient } from "@tanstack/react-query";
-import { api } from "../lib/api-client";
+import { api, requestTimeoutSignal } from "../lib/api-client";
 import { backupKeys } from "../lib/query-keys";
 
 export type ProfileImportUndoOffer = {
@@ -22,8 +22,12 @@ const UNANSWERED_ASKS = 4;
 
 const profileImportUndoOffer = queryOptions({
   queryKey: backupKeys.importProfileUndo(),
-  queryFn: () => api.get<ProfileImportUndoOffer>("/backup/import-profile/undo"),
+  // An import waits for this answer before it is sent, so an ask always ends. An Engine that imports can be slow.
+  queryFn: () =>
+    api.get<ProfileImportUndoOffer>("/backup/import-profile/undo", { signal: requestTimeoutSignal(30_000) }),
   retry: false,
+  // The Engine may run on this device, where it answers without a network.
+  networkMode: "always",
 });
 
 export function useProfileImportUndoOffer() {
@@ -69,6 +73,8 @@ export async function findLostProfileImport(
   const now = await askUntilNothingRuns(qc);
   // An import that already ran back then leaves its own new copy.
   if (!now || !before || before.running) return "unknown";
+  // The undo's record goes when it commits, its copy just after. A copy that could not be deleted stays without one.
+  if (undo && now.copy === before.copy && !now.available) return "unknown";
   const finished = undo
     ? // Copies sort by time. A newer one is from another import since, and an older one is offered once this one is gone.
       (now.copy ?? "") < (before.copy ?? "")

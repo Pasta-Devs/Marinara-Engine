@@ -508,6 +508,8 @@ const mayHaveFinished = "This may have finished anyway, so check your data befor
 test("An import the Engine refuses or never got is shown as failed", async ({ page }) => {
   try {
     const { status } = await openImportOverPicture(page);
+    // An Engine on the same device answers without a network too.
+    await page.evaluate(() => window.dispatchEvent(new Event("offline")));
     await importProfileFile(page, profileWithPicture(2, { characters: [{ data: "{}" }] }));
     await expect(status).toContainText("Profile import failed");
     await expect(status).toContainText("Profile table characters contains a row without id.");

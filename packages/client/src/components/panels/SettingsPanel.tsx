@@ -6082,8 +6082,7 @@ function ProfileImportSettings() {
         error: message.replace(/^Import failed:\s*/, ""),
       });
       toast.error(message);
-      // A failed import can still have replaced or cleared the safety copy.
-      void qc.invalidateQueries({ queryKey: backupKeys.importProfileUndo() });
+      refreshAfterFailedImport(lost);
     }
   };
 
@@ -6107,6 +6106,14 @@ function ProfileImportSettings() {
     lost === "unknown"
       ? `${message.replace(/[.\s]+$/u, "")}. ${localizeUi("ui.panels.importsettings.profileImportMayHaveFinished")}`
       : message;
+
+  /**
+   * A failed import can still have replaced or cleared the safety copy. One that may have finished asks the person to
+   * check their data, so the page shows what is there now.
+   */
+  const refreshAfterFailedImport = (lost: "failed" | "unknown" | null) => {
+    void qc.invalidateQueries(lost === "unknown" ? undefined : { queryKey: backupKeys.importProfileUndo() });
+  };
 
   /** Shows an import or undo as finished; without `result` when its summary did not arrive. */
   const showProfileImportFinished = (
@@ -6270,7 +6277,7 @@ function ProfileImportSettings() {
         error: message,
       });
       toast.error(localizeUi("ui.panels.importsettings.undoLastImportFailedValue", { value: message }));
-      void qc.invalidateQueries({ queryKey: backupKeys.importProfileUndo() });
+      refreshAfterFailedImport(lost);
     } finally {
       setProfileUndoRunning(false);
     }
