@@ -39,9 +39,13 @@ const MANUAL_PNPM_COMMAND = `corepack pnpm@${DEFAULT_PNPM_DESCRIPTOR}`;
 const DOCKER_IMAGE = "ghcr.io/pasta-devs/marinara-engine";
 const MANUAL_GIT_UPDATE_COMMAND = `git fetch origin +refs/heads/main:refs/remotes/origin/main && (git merge --ff-only origin/main || git checkout --detach origin/main) && ${MANUAL_PNPM_COMMAND} --config.trustPolicy=off --config.confirmModulesPurge=false install --force --frozen-lockfile && ${MANUAL_PNPM_COMMAND} --filter @marinara-engine/shared build && ${MANUAL_PNPM_COMMAND} --filter @marinara-engine/server --filter @marinara-engine/client --parallel run build && ${MANUAL_PNPM_COMMAND} start`;
 export const DOCKER_UPDATE_COMMAND = "docker compose pull && docker compose up -d";
+// The notice that scripts/render-release-notes.mjs (androidApkNotice) puts above a release's notes. Keep the two alike.
 const ANDROID_APK_NOTICE =
   "> [!IMPORTANT]\n" +
-  "> **Android APK notice:** The APK is a Termux bootstrap + WebView shell, not a native Android server build. It opens an already-running local Marinara server, and on first launch it can download Termux from F-Droid, hand it to Android's installer, and start Marinara through Termux after Android permission prompts.";
+  "> **Android APK notice:** Check the file name to see which Android app an APK is.\n" +
+  ">\n" +
+  "> - `marinara-engine-android-app.apk` is the Android app. It runs Marinara Engine on the phone by itself and needs no Termux. You can bring the data of a Termux install into it: see [Move your data over from Termux](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/installation/android-app.md#move-your-data-over-from-termux).\n" +
+  "> - `marinara-engine-android.apk` is a Termux bootstrap + WebView shell, not a native Android server build. It opens an already-running local Marinara server, and on first launch it can download Termux from F-Droid, hand it to Android's installer, and start Marinara through Termux after Android permission prompts. Follow the [Android wrapper guide](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/android/README.md) if Android blocks the bootstrap handoff.";
 
 // Cached release info (15-min TTL)
 let cachedRelease: {

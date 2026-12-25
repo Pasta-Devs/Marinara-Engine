@@ -65,10 +65,13 @@ for (const notes of [short, long, oversized]) {
   assert.match(notes, /^> - `marinara-engine-android\.apk` is a Termux bootstrap \+ WebView shell/mu);
   assert.ok(
     notes.includes(
-      "(https://github.com/Pasta-Devs/Marinara-Engine/blob/v9.9.9/mobile/README.md#moving-the-data-over-from-termux)",
+      "(https://github.com/Pasta-Devs/Marinara-Engine/blob/v9.9.9/docs/installation/android-app.md#move-your-data-over-from-termux)",
     ),
   );
 }
+// The section behind that link: a renamed heading would send people to the top of the guide.
+const androidGuide = await readFile(new URL("../../../docs/installation/android-app.md", import.meta.url), "utf8");
+assert.match(androidGuide, /^## Move your data over from Termux\r?$/mu);
 
 // build-apk.yml gives a release without the notice the same text: what its inline script prints starts the notes here.
 const workflow = await readFile(new URL("../../../.github/workflows/build-apk.yml", import.meta.url), "utf8");
