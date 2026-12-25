@@ -116,14 +116,22 @@ assert.ok(
 );
 assert.doesNotMatch(workspaceAgent, /private runAskedForApproval/u, "the latch is run-local, never an instance field");
 // The latch is written false exactly once (the declaration) and true exactly
-// once (the arming) - any added reset inside the loop reverts the fix while
-// keeping every other pin intact, so pin the write counts.
+// twice (the streamed ask, and #11470 below) - any added reset inside the loop
+// reverts the fix while keeping every other pin intact, so pin the write counts.
 assert.equal(
   (flat.match(/runAskedForApproval = false/gu) ?? []).length,
   1,
   "the latch is initialized once and NEVER reset mid-run",
 );
-assert.equal((flat.match(/runAskedForApproval = true/gu) ?? []).length, 1, "one arming site only");
+assert.equal((flat.match(/runAskedForApproval = true/gu) ?? []).length, 2, "two arming sites only");
+// #11470: a round whose change gave way to its lookups hides the ask, but the
+// ask was the reason the change did not run, so it still binds the run.
+assert.ok(
+  flatNoLineComments.includes(
+    'if (lookupsFirst) { lookupsRanFirst = true; if (permissionsMode !== "manual") runAskedForApproval = true; }',
+  ),
+  "outside Manual, a change that gave way to its lookups must not follow silently",
+);
 
 // Armed by the STRICT detector, at the exact point the text streams to the
 // user - lexically adjacent to the append, so a discarded repair round (whose
@@ -132,7 +140,7 @@ assert.ok(
   flatNoLineComments.includes(
     "if (parsedAction.awaitingAuthorization || visibleTextAsksApplyPermission(action.visibleText)) { runAskedForApproval = true; } assistantText = action.visibleText.trim();",
   ),
-  "arming must sit immediately before the visible-text assignment - only streamed asks bind the run",
+  "arming must sit immediately before the visible-text assignment - a discarded round's ask never binds the run",
 );
 assert.ok(
   !flat.includes("visibleTextRequestsUserApproval(action.visibleText)) { runAskedForApproval"),
