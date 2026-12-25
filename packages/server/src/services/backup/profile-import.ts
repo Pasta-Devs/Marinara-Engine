@@ -658,6 +658,7 @@ const PREVIEW_KEPT_MS = 60 * 60 * 1000;
  */
 export function createProfileImportPreviews() {
   let kept: { token: string; input: ProfileImportInput; expiry: ReturnType<typeof setTimeout> } | null = null;
+  let expired: Promise<unknown> | undefined;
   const take = async (token: string | undefined) => {
     if (!kept || kept.token !== token) return null;
     const { input, expiry } = kept;
@@ -681,7 +682,7 @@ export function createProfileImportPreviews() {
       // Takes the earlier one off at once and deletes its copy after that.
       const discarded = discard();
       const token = crypto.randomUUID();
-      const expiry = setTimeout(() => void discard(token), PREVIEW_KEPT_MS);
+      const expiry = setTimeout(() => (expired = discard(token)), PREVIEW_KEPT_MS);
       expiry.unref?.();
       kept = { token, input, expiry };
       await discarded;
@@ -690,7 +691,8 @@ export function createProfileImportPreviews() {
     /** The previewed profile, no longer kept so it imports once; null when the token is not the kept one's. */
     take,
     discard,
-    close: () => discard(),
+    /** Discards what is kept, and waits for a copy that is still being deleted because its hour ended. */
+    close: () => Promise.all([expired, discard()]),
   };
 }
 
