@@ -42,6 +42,8 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 
 यह सेवा Claude Code के ज़रिए आपका Claude प्लान इस्तेमाल करती है। अगर आपके कंप्यूटर पर मौजूद Claude Code कम से कम उतना नया है जितना Marinara को चाहिए, और `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` `false` नहीं है, तो Marinara उसे चलाता है। नहीं तो Marinara, Claude Code की अपनी कॉपी चलाता है।
 
+Marinara, Claude Code को उसके इस्तेमाल के आँकड़े, एरर रिपोर्ट और अपडेट की जाँच बंद रखकर चलाता है। इन्हें फिर से चालू करने के लिए, Marinara चलाने वाले कंप्यूटर की [`.env` फ़ाइल](../CONFIGURATION.md#edit-the-env-file) में `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=` लाइन जोड़ें और `=` के बाद कुछ न लिखें।
+
 मॉडल एडिटर (**Edit model**) में इस सेवा के तीन अतिरिक्त कंट्रोल हैं: प्रॉम्प्ट कैशिंग, **Fast mode** (फ़ास्ट मोड) और **Diagnose model routing** (मॉडल रूटिंग की जाँच करें)। इनके बारे में नीचे बताया गया है। चैट करने के लिए इनकी ज़रूरत नहीं है।
 
 <a id="when-marinara-downloads-claude-code"></a>
