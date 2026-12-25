@@ -223,9 +223,10 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
-            // GitHub takes this workflow and the pull request template from main. Keep this date later than the
-            // promotion that first brings both there, so that no pull request already open starts to fail.
-            const requiredFrom = '2027-02-01T00:00:00Z';
+            // GitHub takes this workflow and the pull request template from main, so the check starts with the
+            // promotion that brings both there. The date is the maintainer's choice of 2026-12-25: a pull request
+            // opened from the old template on or after it is asked for the sentence at its next push or edit.
+            const requiredFrom = '2026-12-25T00:00:00Z';
             const sentence =
               'By opening this pull request I agree that my contribution is under AGPL-3.0 with the app store permission in CONTRIBUTING.md.';
             const section = 'https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/CONTRIBUTING.md#licence-of-your-contribution';
