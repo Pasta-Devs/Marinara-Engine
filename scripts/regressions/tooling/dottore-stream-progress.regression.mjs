@@ -1304,7 +1304,8 @@ index 5105b2f..e090817 100644
             "Authorization: Bearer": "Authorization: [REDACTED]",
             "Authorization: Basic" + chr(10) + "2+ port": "Authorization: [REDACTED]" + chr(10) + "2+ port",
             "Authorization: Bearer" + chr(10) + "2+ port": "Authorization: [REDACTED]" + chr(10) + "2+ port",
-            "bearer token:" + chr(10) + "2+ port": "bearer [REDACTED]" + chr(10) + "2+ port",
+            # The sign that ends the line gives the name the next line's value.
+            "bearer token:" + chr(10) + "2+ port": "bearer [REDACTED]" + chr(10) + "2+ [REDACTED]",
             "password: secret": "password: [REDACTED]",
             'curl -H "Authorization: Basic" -v': 'curl -H "Authorization: [REDACTED]" -v',
             'send("Authorization: Basic " + id)': 'send("Authorization: [REDACTED] " + id)',
@@ -1320,6 +1321,86 @@ index 5105b2f..e090817 100644
             with self.subTest(line):
                 self.assertEqual(reviewer.redact_for_model(line), shown)
 
+    def test_a_line_after_a_secret_name_keeps_its_number_and_mark(self):
+        hid = "[REDACTED]"
+        lines = [
+            # A name that ends a line without a sign takes nothing from the next one.
+            ("// refresh the token", "// refresh the token"),
+            ("export const port = 1;", "export const port = 1;"),
+            # With a sign its value is on the next line, and is read as it is on the name's own line.
+            ("token:", "token:"),
+            ("  hunter2", f"  {hid}"),
+            ("const token =", "const token ="),
+            ("  hunter2 ?? port;", f"  {hid} ?? port;"),
+            ('"password":', '"password":'),
+            ('  "hunter 2",', f'  "{hid}",'),
+            ("Authorization: ", "Authorization: "),
+            ("  Basic hunter2", f"  {hid} {hid}"),
+            ("bearer token:", f"bearer {hid}"),
+            ("hunter2", hid),
+            # An empty line is passed over, as in text. A line that is a key itself is no value.
+            ("token:", "token:"),
+            ("", ""),
+            ("hunter2", hid),
+            ("SIGNING_TOKEN:", "SIGNING_TOKEN:"),
+            ("  required: true", "  required: true"),
+            ("port", "port"),
+        ]
+        bundle, ctx = self.review(
+            {"tests/a.test.js": "check(1);\nconst apiKey =\n  hunter1;\n", "docs/a.yml": "token:\n  hunter1\nport: 1\n" + "a: 1\n" * 9,
+             "docs/b.sql": "-- drop the secret\n-- of app/.env\n", "docs/secret.md": "Old.\n"},
+            {"tests/a.test.js": "check(1);\nconst apiKey =\n  hunter2;\n" + "".join(line + "\n" for line, _ in lines),
+             "docs/a.yml": "token:\n  hunter2\n# the token\nport: 2\n" + "a: 1\n" * 9 + "# the token\n", "docs/b.sql": "++ keep the secret\n", "docs/secret.md": "New.\n"},
+            "It drops the token\n- and the port",
+        )
+        code = bundle.split("## tests/a.test.js:")[1].split(chr(96) * 3)[1]
+        for number, (_, shown) in enumerate(lines, 4):
+            with self.subTest(shown, number=number):
+                self.assertIn(f"\n{number}+ {shown}\n", code)
+        # A changed value under an unchanged name, on both sides of the change.
+        self.assertIn(f"\n2: const apiKey =\n-      {hid};\n3+   {hid};\n", code)
+        self.assertNotIn("hunter", bundle)
+        # Every changed line is counted as shown, and so is every file: the next hunk and file keep their headings too.
+        self.assertEqual({int(number) for number in reviewer.re.findall(r"(?m)^(\d+)\+ ", code)}, ctx.allowed["tests/a.test.js"]["RIGHT"])
+        self.assertEqual(reviewer.changes_shown(bundle, ctx.allowed), {"tests/a.test.js", "docs/a.yml", "docs/b.sql"})
+        diff = bundle.split(chr(96) * 3 + "diff\n")[1]
+        self.assertIn(f" token:\n-  {hid}\n-port: 1\n+  {hid}\n+# the token\n+port: 2\n a: 1\n", diff)
+        self.assertIn("\n+# the token\ndiff --git a/docs/b.sql b/docs/b.sql\n", diff)
+        # A changed line that reads as a file heading is hidden behind its mark; a file heading is hidden as a whole.
+        line, path = "[REDACTED-SENSITIVE-LINE]", "[REDACTED-SENSITIVE-PATH]"
+        self.assertIn(f"--- a/docs/b.sql\n+++ b/docs/b.sql\n@@ -1,2 +1 @@\n-{line}\n-{line}\n+{line}\n{path}\n", diff)
+        self.assertIn(f"\n{path}\n{path}\n@@ -1 +1 @@\n-Old.\n+New.\n", diff)
+        # The description is text: its lines have no prefix, and come out as before.
+        self.assertIn(f"\nIt drops the token\n{hid} and the port\n", bundle)
+        for text, shown in {
+            "+token:\n+  hunter2": f"+token:\n+  {hid}",
+            "-token:\n+token:\n+  hunter2\n-  hunter1": f"-token:\n+token:\n+  {hid}\n-  {hid}",
+            # The next line of the other version holds no value, but a word right behind its mark stays hidden, as does what
+            # follows a name in the next line.
+            "-  const token =\n+  const port = 1;": "-  const token =\n+  const port = 1;",
+            "-token:\n+hunter2": f"-token:\n+{hid}",
+            "5+ token:\n6+   access_token hunter2": f"5+ token:\n6+   {hid} {hid}",
+            "+the token\n+password: access_token hunter2": f"+the token\n+password: {hid} {hid}",
+            "+token : Authorization:\n+secret = " + chr(96) + "hunter 1" + chr(96) + " hunter2": f"+token : {hid}\n+[REDACTED-SENSITIVE-LINE]",
+            "+token:\n+  a secret plan": "+token:\n+[REDACTED-SENSITIVE-LINE]",
+            "5+ token =\n6+ ; port": "5+ token =\n6+ ; port",
+            "+the token\n@@ -5,2 +5,2 @@ port\n+a": "+the token\n@@ -5,2 +5,2 @@ port\n+a",
+            "-the token\n\\ No newline at end of file\n+a": "-the token\n\\ No newline at end of file\n+a",
+            # Search hits, which are not one after the other in a file, and a heading of the guidance index.
+            "src/a.ts:5: // the token\nsrc/b.ts:7: port": "src/a.ts:5: // the token\nsrc/b.ts:7: port",
+            "src/a.ts:5: token:\nsrc/b.ts:7: port": "src/a.ts:5: token:\nsrc/b.ts:7: port",
+            "docs/a.md (9 lines)\n  1: # The token\n  7: ## Port": "docs/a.md (9 lines)\n  1: # The token\n  7: ## Port",
+            # Lines without a prefix, as before.
+            "the token\n  port": f"the token\n  {hid}",
+            "token:\n\n  hunter2": f"token:\n\n  {hid}",
+            "+token:\n   hunter2": f"+token:\n   {hid}",
+            "SIGNING_TOKEN:\n  required: true": f"SIGNING_TOKEN:\n  {hid} true",
+        }.items():
+            with self.subTest(text):
+                self.assertEqual(reviewer.redact_for_model(text), shown)
+        for text in ("password\n-hunter2", "password:\n+hunter2", "password\n5: hunter2"):
+            self.assertEqual(reviewer.redact_for_model(text, prose=True).split("\n")[1].split()[0], hid)
+
     def test_a_long_line_is_redacted_in_no_noticeable_time(self):
         size = 100_000
         for line, shown in {
@@ -1333,6 +1414,12 @@ index 5105b2f..e090817 100644
             "token " * (size // 6): "token" + " [REDACTED]" * (size // 6 - 1) + " ",
             "authorization: " * (size // 15): "authorization:" + " [REDACTED]" * (size // 15 - 1) + " ",
             "Authorization: " + "a " * (size // 2): "Authorization: [REDACTED] [REDACTED]" + " a" * (size // 2 - 2) + " ",
+            # Lines that each end in a name, in a packet and in text, and a name before a long run of empty lines.
+            "7+ the token\n" * (size // 5): ("7+ the token\n" * (size // 5))[:-1],
+            "7+ f(token:\n" * (size // 5): "7+ f(token:" + "\n7+ [REDACTED]" * (size // 5 - 1),
+            "a token\n" * (size // 5): "a token" + "\n[REDACTED] token" * (size // 5 - 1),
+            "token" + "\n" * size: "token" + "\n" * (size - 1),
+            "7+ token:" + "\n" * size + "8+ a": "7+ token:" + "\n" * size + "8+ [REDACTED]",
         }.items():
             started = time.monotonic()
             self.assertTrue(reviewer.redact_for_model(line) == shown, line[:20])
