@@ -80,7 +80,7 @@ WindowsとAndroidには対応するプロセスサンドボックスがないた
 1. Marinaraを動かしているコンピューターで、`.env`ファイルに`ENABLE_EXTERNAL_EXTENSIONS=true`を設定し、Marinaraを再起動します。[サーバー設定リファレンス](../CONFIGURATION.md)を参照してください。
 2. **Settings → Advanced → Danger Zone**(設定 → 詳細設定 → 危険な操作)を開き、データ削除の操作より下までスクロールして、警告を読んでから**Allow third-party extension imports**(サードパーティー製拡張機能のインポートを許可)をオンにします。
 
-> **Note:** スマートフォンの[Androidアプリ](../installation/android-app.md)でMarinaraを動かしている場合、この手順は使えません。スイッチはオフのままです。他の人が作った拡張機能を使うには、アプリをコンピューターのMarinaraに接続します。**Settings → Advanced → Engine in This App**(設定 → 詳細設定 → このアプリのEngine)を開き、**Connect to another device**(別のデバイスに接続)をタップしてください。Professor Mariが書いてくれたBrowser Extensionは、スマートフォンでも動きます。
+> **Note:** スマートフォンの[Androidアプリ](../installation/android-app.md)でMarinaraを動かしている場合、この手順は使えません。スイッチはオフのままです。他の人が作った拡張機能を使うには、アプリをコンピューターのMarinaraに接続します。**Settings → Advanced → Engine in This App**(設定 → 詳細設定 → このアプリのEngine)を開き、**Connect to another device**(別のデバイスに接続)をタップしてください。スマートフォンでProfessor Mariが書いてくれたBrowser Extensionは動きます。
 
 すると、**Settings → Addons**(設定 → アドオン)に**External Extensions**(外部拡張機能)が表示され、ファイルとフォルダーのインポート操作が使えるようになります。対応形式は次のとおりです。
 

@@ -68,7 +68,7 @@ Algunas cosas no funcionan cuando Marinara se ejecuta en el propio teléfono.
 | Crear sprites (imágenes del personaje), quitar fondos y editar imágenes | Hazlo en una computadora. |
 | Importar una carpeta entera de SillyTavern | Importa los personajes, chats, presets (ajustes guardados) y lorebooks (libros de trasfondo) uno por uno. |
 | El trabajo de Professor Mari con archivos del programa | No hay alternativa. Ella sigue creando y editando personajes, personas, lorebooks y presets. |
-| Las extensiones de otras personas | Usa un Marinara en una computadora. Las que Professor Mari escribe para ti sí se ejecutan. |
+| Las extensiones de otras personas | Usa un Marinara en una computadora. Las que Professor Mari escribe para ti en el teléfono sí se ejecutan. |
 | El multijugador, las ventanas separadas y el archivo `.env` con los ajustes del servidor | Usa un Marinara en una computadora. |
 
 Cuando la app muestra un Marinara de otro dispositivo, ese dispositivo hace el trabajo. Entonces solo faltan las ventanas separadas.

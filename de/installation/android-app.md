@@ -68,7 +68,7 @@ Einiges funktioniert nicht, wenn Marinara auf dem Handy selbst läuft.
 | Sprites erstellen, Hintergründe entfernen und Bilder bearbeiten | Mach das auf einem Computer. |
 | Einen ganzen SillyTavern-Ordner importieren | Importier Charaktere, Chats, Presets und Lorebooks einzeln. |
 | Professor Maris Arbeit an Programmdateien | Dafür gibt es keinen Ersatz. Charaktere, Personas, Lorebooks und Presets erstellt und bearbeitet sie weiterhin. |
-| Erweiterungen von anderen Leuten | Nutz ein Marinara auf einem Computer. Erweiterungen, die Professor Mari für dich schreibt, laufen. |
+| Erweiterungen von anderen Leuten | Nutz ein Marinara auf einem Computer. Erweiterungen, die Professor Mari auf dem Handy für dich schreibt, laufen. |
 | Mehrspielermodus, separate Fenster und die `.env`-Datei mit den Server-Einstellungen | Nutz ein Marinara auf einem Computer. |
 
 Zeigt die App ein Marinara auf einem anderen Gerät, erledigt dieses Gerät die Arbeit. Dann fehlen nur die separaten Fenster.

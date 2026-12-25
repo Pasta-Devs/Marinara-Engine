@@ -68,7 +68,7 @@ Gdy Marinara działa na samym telefonie, niektóre rzeczy są niedostępne.
 | Tworzenie sprite'ów, usuwanie tła i edycja obrazów | Zrób to na komputerze. |
 | Import całego folderu SillyTavern | Importuj postacie, czaty, presety i lorebooki pojedynczo. |
 | Praca asystentki Professor Mari na plikach programu | Nie da się tego obejść. Asystentka nadal tworzy i edytuje postacie, persony, lorebooki i presety. |
-| Rozszerzenia od innych osób | Użyj aplikacji Marinara na komputerze. Te, które pisze dla ciebie Professor Mari, działają. |
+| Rozszerzenia od innych osób | Użyj aplikacji Marinara na komputerze. Te, które Professor Mari pisze dla ciebie na telefonie, działają. |
 | Gra wieloosobowa, osobne okna i plik `.env` z ustawieniami serwera | Użyj aplikacji Marinara na komputerze. |
 
 Gdy aplikacja jest połączona z innym urządzeniem, pracę wykonuje tamto urządzenie. Brakuje wtedy tylko osobnych okien.
