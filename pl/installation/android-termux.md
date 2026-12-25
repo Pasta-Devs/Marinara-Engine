@@ -12,7 +12,9 @@ Przy tym sposobie instalacji Marinara to serwer linuksowy, więc do działania p
 
 Zainstaluj aplikację Termux ze strony [Termux w sklepie F-Droid](https://f-droid.org/en/packages/com.termux/). Nie mieszaj aplikacji Termux ani jej aplikacji dodatkowych z różnych źródeł, ponieważ ich podpisy muszą być zgodne. Zobacz [oficjalne uwagi instalacyjne projektu Termux](https://github.com/termux/termux-app#installation).
 
-## Instalacja przez aplikację na system Android
+<a id="install-with-the-android-app"></a><a id="instalacja-przez-aplikację-na-system-android"></a>
+
+## Instalacja przez plik APK dla środowiska Termux
 
 Plik APK dla środowiska Termux konfiguruje to środowisko, a potem, gdy lokalny serwer już działa, otwiera aplikację Marinara Engine. Po drodze Android prosi o zatwierdzenie kilku komunikatów systemowych.
 

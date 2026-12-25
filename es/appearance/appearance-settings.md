@@ -61,6 +61,8 @@ Si tu dispositivo pide reducir el movimiento, ambas animaciones se omiten.
 
 **Tint menus with the accent color** (teñir los menús con el color de acento; desactivado de forma predeterminada) coloca una capa translúcida de tu acento sobre todos los menús, listas y ventanas emergentes, también en el teléfono. La capa es más intensa arriba a la izquierda y se desvanece hacia abajo a la derecha. Cambia de color junto con **Pulse accent colors** y **RGB Mode**. Si ninguno está activado y tu acento es un degradado, la capa usa el color principal del degradado. Los acentos muy claros se atenúan en Dark, y los muy oscuros en Light, para que el texto siga siendo legible. Las ventanas flotantes conservan su propio color.
 
+<a id="other-app-style-controls"></a>
+
 ### Otros controles de App Style
 
 - **Custom Mouse Pointer** (puntero del ratón personalizado, activado de forma predeterminada) usa el cursor de Marinara con el color de acento. Desactívalo para usar el cursor de tu sistema, o para dejar que un tema personalizado lo controle.

@@ -12,7 +12,9 @@ AndroidのスマートフォンやタブレットのTermuxの中で、Marinara E
 
 Termuxは[Termux on F-Droid](https://f-droid.org/en/packages/com.termux/)からインストールします。署名が一致する必要があるため、Termuxやそのプラグインアプリを異なる配布元から混在させないでください。[Termuxの公式インストールノート](https://github.com/termux/termux-app#installation)を参照してください。
 
-## Androidアプリでインストールする
+<a id="install-with-the-android-app"></a><a id="androidアプリでインストールする"></a>
+
+## Termux APKでインストールする
 
 Termux APKはTermuxを準備し、ローカルサーバーが動き出したらMarinaraを開きます。途中で、Androidからいくつかのシステム確認画面の承認を求められます。
 

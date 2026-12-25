@@ -154,7 +154,7 @@ docker compose run --rm marinara node scripts/protect-launcher-data.mjs unshard
 
 ### Termux: CANNOT LINK EXECUTABLE "node"
 
-Środowisko Termux wypisuje `CANNOT LINK EXECUTABLE "node"` razem z `cannot locate symbol` lub `library ... not found`. Node.js zaktualizowano bez reszty pakietów środowiska Termux. Aplikacja na system Android może się wtedy zatrzymać z komunikatem **Could not verify that this Marinara Android build can safely read your stored data**. Przyczyną nie są twoje dane, a ponowna instalacja pliku APK tego nie naprawi.
+Środowisko Termux wypisuje `CANNOT LINK EXECUTABLE "node"` razem z `cannot locate symbol` lub `library ... not found`. Node.js zaktualizowano bez reszty pakietów środowiska Termux. Aplikacja z pliku APK dla środowiska Termux, `marinara-engine-android.apk`, może się wtedy zatrzymać z komunikatem **Could not verify that this Marinara Android build can safely read your stored data**. Przyczyną nie są twoje dane, a ponowna instalacja pliku APK tego nie naprawi.
 
 1. W środowisku Termux uruchom:
 
@@ -162,9 +162,9 @@ docker compose run --rm marinara node scripts/protect-launcher-data.mjs unshard
    pkg upgrade -y
    ```
 
-2. Dotknij **Install / Start Marinara** (instalacja i uruchomienie) w aplikacji na system Android. Przy instalacji ręcznej uruchom `cd "$HOME/Marinara-Engine" && ./start-termux.sh`.
+2. Dotknij **Install / Start Marinara** (instalacja i uruchomienie) w aplikacji z pliku APK dla środowiska Termux. Przy instalacji ręcznej uruchom `cd "$HOME/Marinara-Engine" && ./start-termux.sh`.
 
-Jeśli aktualizacja zapyta, czy zachować plik konfiguracyjny, naciśnij Enter, żeby zachować obecny. Aktualne programy uruchamiające i aplikacje na system Android same przeprowadzają tę aktualizację.
+Jeśli aktualizacja zapyta, czy zachować plik konfiguracyjny, naciśnij Enter, żeby zachować obecny. Aktualne programy uruchamiające i aplikacje z plików APK dla środowiska Termux same przeprowadzają tę aktualizację.
 
 ### Termux: brak pamięci podczas budowania klienta
 
@@ -321,7 +321,7 @@ Storyboardy zamieniają zakończoną narrację w obrazy klatek kluczowych i opcj
 - Tryb Roleplay: dodaj do czatu agenta **Storyboard**. Wybierz **Still images** (obrazy statyczne) albo **Animations** (animacje), ustaw **Messages per episode** (wiadomości na odcinek) i wybierz konto do generowania obrazów. Opcja **Manual only** (tylko ręcznie) uruchamia storyboard przyciskiem **Create storyboard** (utworzenie storyboardu) w sekcji **Gallery** w **Chat Settings**.
 - Jeśli własny prompt działa lepiej ze wszystkimi postaciami naraz, wyłącz **Use NovelAI Character Prompts**.
 - Wolne usługi mogą przekroczyć limit czasu. Zwiększ `IMAGE_GEN_TIMEOUT_MS` lub `VIDEO_GEN_TIMEOUT_MS` w pliku `.env`, a potem uruchom aplikację Marinara ponownie.
-- `Outbound response exceeded 31457280 bytes`: odpowiedź z obrazem większa niż 30 MiB domyślnie kończy się błędem. Taki rozmiar mogą osiągnąć pliki ComfyUI, które zapisują w sobie workflow i obrazy referencyjne. Zwiększ `IMAGE_GEN_MAX_RESPONSE_BYTES` w pliku `.env` i uruchom aplikację ponownie albo wyłącz metadane w ComfyUI.
+- Jeśli widzisz `Outbound response exceeded 31457280 bytes`, odpowiedź usługi obrazów przekroczyła domyślny limit 30 MiB dla odpowiedzi, które Marinara wczytuje do pamięci. ComfyUI może osiągnąć ten limit, gdy zapisuje w pliku workflow lub obrazy referencyjne. Wyłącz metadane w ComfyUI albo zwiększ `IMAGE_GEN_MAX_RESPONSE_BYTES` w pliku `.env` i uruchom aplikację Marinara ponownie. O osobnych limitach dla obrazów 4K, które napływają strumieniowo z natywnego API Gemini, zobacz [Limity czasu i limity odpowiedzi z obrazem](CONFIGURATION.md#timeouts).
 
 ### Generowanie świata w trybie Game Mode pokazuje błąd JSON
 
@@ -440,7 +440,9 @@ Ta sekcja dotyczy [aplikacji na system Android](installation/android-app.md), `m
 
 Ta sekcja dotyczy aplikacji Marinara w środowisku Termux, z plikiem APK dla środowiska Termux, `marinara-engine-android.apk`, albo bez niego. "Aplikacja" oznacza tu aplikację z tego pliku APK. Aplikację na system Android, która nie potrzebuje środowiska Termux, opisuje sekcja [Problemy z aplikacją na system Android](#android-app-problems).
 
-### Aplikacja na system Android stoi na Connecting albo Waiting for Server
+<a id="android-app-stuck-on-connecting-or-waiting-for-server"></a><a id="aplikacja-na-system-android-stoi-na-connecting-albo-waiting-for-server"></a>
+
+### Aplikacja z pliku APK dla środowiska Termux stoi na Connecting albo Waiting for Server
 
 Aplikacja z pliku APK dla środowiska Termux to niewielka nakładka na środowisko Termux, linuksową aplikację terminala dla systemu Android, w której działa właściwy serwer aplikacji Marinara.
 

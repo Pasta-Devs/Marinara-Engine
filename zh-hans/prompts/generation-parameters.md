@@ -120,6 +120,8 @@ Send 开关关闭时，输入框里照样显示这个值。打开开关之前，
 
 在开启了 **Advanced Memory Recall**(高级记忆功能) 的 Roleplay 聊天里，这个限制不起作用。Advanced Memory Recall 用 **Maximum allowed context before compression (tokens)**(压缩前允许的最大上下文 Token 数) 决定发送多少历史。想少发一些，就到 **Chat Settings → Memory Recall**(聊天设置 → 记忆功能) 里调低那项设置。参见 [Advanced Memory Recall](../agents/memory.md#advanced-memory-recall-roleplay-and-game-mode)。
 
+<a id="drop-old-messages-in-steps"></a>
+
 ## 分批移除旧消息
 
 **分批移除旧消息** 默认关闭。开启后，旧消息会按指定数量成批移出提示词，而不是每条回复移除一条。数量从 10 起步，可以设为 2 到 100。
@@ -154,6 +156,8 @@ Send 开关关闭时，输入框里照样显示这个值。打开开关之前，
 3. 可选：编辑 **Captioning Prompt**(图像描述提示词)，也就是随每张图片一起发送的指令。点重置按钮或清空输入框，就会回到 Engine 全局的 Image reading 提示词。这段提示词只保存在当前聊天里，**Save as Connection Default**(保存为连接默认值) 也不会复制它。
 
 即使开关已关闭，只要在 **Connections**(连接) 面板的 **Jobs**(分工) 页面上设置了 **Image reading**(图片识别) 模型，也会显示这个输入框：当聊天自身的模型无法看图时，该模型会为这个聊天的图片生成描述。
+
+<a id="what-the-reading-model-is-asked"></a>
 
 ### 向读图模型提出什么要求
 

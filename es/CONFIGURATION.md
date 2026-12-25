@@ -139,6 +139,8 @@ Para guardar tus datos en un recurso compartido de red, apunta `DATA_DIR` a una 
 
 En una terminal, el servidor imprime líneas legibles. En otros lugares, como los registros de Docker, un servidor de producción imprime líneas JSON. El lanzador de Termux pide líneas legibles. El registro del navegador es aparte y no lo controla `LOG_LEVEL`.
 
+<a id="timeouts"></a>
+
 ## Tiempos de espera
 
 Un tiempo de espera es lo máximo que el servidor aguarda por un trabajo lento. Abre **Settings → Advanced → Request timeouts** para cambiar en segundos los límites de texto, agentes, prompts de imagen de Game, imágenes, video, ComfyUI y embeddings. Los límites más altos ayudan a los backends locales lentos. No pueden anular un límite que imponga el servicio. Guardar necesita acceso de administración del servidor.
@@ -150,6 +152,7 @@ Los valores están en milisegundos a menos que el nombre diga lo contrario. Los 
 | Variable | Predeterminado | Qué hace |
 | --- | --- | --- |
 | `CHAT_GENERATION_TIMEOUT_MS` | `300000` (5 min) | Tiempo hasta el primer token (un fragmento de texto) y entre fragmentos para las respuestas de Conversation, Roleplay y Game. También es el presupuesto de los trabajos en segundo plano sin tiempo de espera propio (Professor Mari, actualización de Noodle, respuestas de Slurp). Rango `10000`-`3600000`. No cambia los tiempos de espera de agentes, medios, embeddings ni herramientas. |
+| `FALLBACK_FIRST_OUTPUT_TIMEOUT_MS` | `90000` (90 s) | Solo para un modelo que tiene un modelo **If it fails** (Si falla): cuánto tiempo puede quedarse en silencio antes de sus primeras palabras. Después responde en su lugar el modelo **If it fails**. El razonamiento que un modelo envía con streaming cuenta como palabras. Solo las respuestas con streaming tienen este plazo; una respuesta sin streaming conserva los tiempos de espera normales. Rango `10000`-`3600000`. Los modelos sin un modelo **If it fails** conservan `CHAT_GENERATION_TIMEOUT_MS`. |
 | `AGENT_CALL_TIMEOUT_MS` | `300000` (5 min) | Silencio máximo antes o durante una llamada al modelo de un agente, incluidos los agentes descargables. Los datos entrantes lo reinician. Rango `10000`-`3600000`. El Illustrator mantiene al menos su presupuesto integrado de 30 minutos de inactividad. |
 | `GAME_DYNAMIC_IMAGE_PROMPT_TIMEOUT_MS` | `45000` (45 s) | Límite de tiempo total para la llamada al modelo que convierte una escena de Game en un prompt de imagen. Rango `10000`-`3600000`. |
 | `EMBEDDING_TIMEOUT_MS` | `300000` (5 min) | Tiempo para una solicitud de embedding. |
@@ -415,7 +418,7 @@ Las tablas de arriba cubren el control de acceso, el almacenamiento, el registro
 | --- | --- | --- |
 | `PORT` | `7860` | Puerto en el que escucha el servidor. Mantén Android, Docker y Termux en el mismo valor. |
 | `HOST` | `127.0.0.1` (`0.0.0.0` en los lanzadores y las imágenes de Docker) | Interfaz de red a la que enlazarse. Usa `0.0.0.0` para el acceso por LAN. El archivo Compose predeterminado publica el puerto de Docker solo en `127.0.0.1`. |
-| `MARINARA_ANDROID_SECRET` | vacío | Secreto interno para las instalaciones de Termux gestionadas por el APK. La app de Android lo crea y el lanzador de Termux lo exporta. Nunca pidas a los usuarios que lo establezcan. Debe tener exactamente 64 caracteres hexadecimales. Un valor no vacío que no sea válido hace que las solicitudes locales del dispositivo fallen con HTTP 503. |
+| `MARINARA_ANDROID_SECRET` | vacío | Secreto interno para las instalaciones de Termux gestionadas por el APK. El APK para Termux lo crea y el lanzador de Termux lo exporta. Nunca pidas a los usuarios que lo establezcan. Debe tener exactamente 64 caracteres hexadecimales. Un valor no vacío que no sea válido hace que las solicitudes locales del dispositivo fallen con HTTP 503. |
 | `MARINARA_ANDROID_SECRET_FILE` | `~/.marinara-engine/android-secret` | Archivo de secreto que usan el lanzador de Termux y el comando local `mari`. El APK y el lanzador lo gestionan. |
 | `AUTO_OPEN_BROWSER` | `true` | Si los lanzadores abren la URL de la app. `false` lo impide. La configuración gestionada por el APK lo desactiva. |
 | `AUTO_UPDATE_ENABLED` | `true` | Si los lanzadores basados en Git obtienen y aplican actualizaciones antes de arrancar. `false` lo desactiva a partir del próximo arranque. El lanzador aún comprueba en modo de solo lectura si hay versiones nuevas e imprime un recordatorio. `--skip-update` salta ambas comprobaciones en un arranque. |

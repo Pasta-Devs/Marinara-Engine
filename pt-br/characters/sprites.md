@@ -48,6 +48,8 @@ O nome de cada arquivo, sem a extensão, vira o nome do sprite. Uma linha de pro
 
 Se não funcionou: uma importação com falha ou parcial informa a falha, em vez de mostrar sucesso com zero imagens. Confira os tipos de arquivo acima.
 
+<a id="name-variants"></a>
+
 ### Variantes de nome
 
 | Nome do arquivo | O que significa |
@@ -96,6 +98,8 @@ Assim que um dono de sprites está ativado, o cartão **Expression Engine** most
 **Reset** limpa as suas posições e volta à disposição automática. **Default Side** é **Left** ou **Right** e começa em Left. Mudar essa opção inverte a disposição atual. **Apply to** permite definir a disposição para todos os personagens ou para um só.
 
 Quatro controles deslizantes definem o tamanho e o nível de transparência. **Expression Size** e **Full-body Size** vão de 5% a 200%. **Expression Opacity** e **Full-body Opacity** vão de 0% a 100%. Os tamanhos e as opacidades começam em 100%.
+
+<a id="generate-sprites-with-ai"></a>
 
 ## Gere sprites com IA
 

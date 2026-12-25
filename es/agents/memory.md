@@ -71,6 +71,8 @@ La barra de herramientas tiene iconos para exportar, importar, reconstruir y bor
 - El icono de actualizar reconstruye cada fragmento a partir de los mensajes actuales. Úsalo después de cambiar el modelo de embeddings.
 - Exportar guarda un archivo `.marinara.json`. Importar acepta archivos `.json` o `.marinara` y los fusiona con las memorias existentes.
 
+<a id="what-memory-recall-adds"></a>
+
 ### Qué agrega Memory Recall
 
 Memory Recall solo recupera mensajes que el prompt ya no contiene. Mientras todo el chat quepa en la ventana de contexto, no agrega nada, porque la IA ya lee todos los mensajes. Cuando se dejan fuera mensajes antiguos para que el prompt quepa, busca entre ellos.

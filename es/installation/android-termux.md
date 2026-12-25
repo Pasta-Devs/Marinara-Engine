@@ -12,7 +12,9 @@ Instalada de esta forma, Marinara es un servidor Linux, así que necesita Termux
 
 Instala Termux desde [Termux en F-Droid](https://f-droid.org/en/packages/com.termux/). No mezcles Termux ni sus apps complementarias de fuentes distintas, porque sus firmas deben coincidir. Consulta las [notas oficiales de instalación de Termux](https://github.com/termux/termux-app#installation).
 
-## Instalar con la app de Android
+<a id="install-with-the-android-app"></a><a id="instalar-con-la-app-de-android"></a>
+
+## Instalar con el APK para Termux
 
 El APK para Termux configura Termux y luego abre Marinara cuando el servidor local está funcionando. Por el camino, Android te pide que apruebes algunos avisos del sistema.
 

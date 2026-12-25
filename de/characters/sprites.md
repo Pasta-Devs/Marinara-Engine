@@ -48,6 +48,8 @@ Jeder Dateiname wird ohne Endung zum Sprite-Namen. Eine Fortschrittszeile meldet
 
 Wenn es nicht funktioniert hat: Ein fehlgeschlagener oder unvollständiger Import meldet den Fehler, statt einen Erfolg mit null Bildern anzuzeigen. Prüf die Dateitypen oben.
 
+<a id="name-variants"></a>
+
 ### Namensvarianten
 
 | Dateiname | Bedeutung |
@@ -96,6 +98,8 @@ Sobald ein Sprite-Besitzer eingeschaltet ist, zeigt die Karte **Expression Engin
 **Reset** (Zurücksetzen) verwirft deine Positionen und kehrt zur automatischen Anordnung zurück. **Default Side** ist **Left** oder **Right** und steht anfangs auf Left. Ein Wechsel spiegelt deine aktuelle Anordnung. Mit **Apply to** legst du die Anordnung für alle Charaktere oder für einen einzelnen fest.
 
 Vier Regler bestimmen Größe und Durchsichtigkeit. **Expression Size** und **Full-body Size** reichen von 5 % bis 200 %. **Expression Opacity** und **Full-body Opacity** reichen von 0 % bis 100 %. Größe und Deckkraft stehen anfangs auf 100 %.
+
+<a id="generate-sprites-with-ai"></a>
 
 ## Sprites per KI generieren
 

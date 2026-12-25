@@ -228,6 +228,8 @@ Les embeddings transforment le texte en listes de nombres pour que Marinara puis
 
 Pour utiliser une même source d'embeddings pour tous les comptes qui n'ont pas leurs propres réglages d'embedding, clique sur **Embeddings** sur la page **Jobs**. L'option **Marinara's own search** (recherche propre à Marinara) garde le modèle d'embedding intégré. Le modèle d'embedding propre à un compte, ou son **Embedding provider**, reste prioritaire. Revectorise tes lorebooks et tes souvenirs après ce changement. Consulte [Recherche sémantique pour les lorebooks](../lorebooks/semantic-search.md).
 
+<a id="built-in-embedding-model"></a>
+
 ### Modèle d'embedding intégré
 
 Marinara peut exécuter un modèle d'embedding sur ton propre ordinateur, sans compte. Ouvre **Connexions**, va dans l'onglet **Intégré** et ouvre **Modèle intégré**. Descends jusqu'à **Modèle intégré (embeddings)**, choisis un modèle dans **Modèle** et télécharge-le. **Utiliser pour les embeddings** l'affecte à la tâche **Embeddings**.

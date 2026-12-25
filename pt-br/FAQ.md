@@ -115,7 +115,7 @@ Os modelos só leem uma quantidade limitada de texto de uma vez, então as mensa
 
 ## Como faço backup dos meus dados?
 
-Abra **Settings → Advanced → Backup & Export** (Configurações → Avançado → Backup e exportação) e clique em **Download Backup** (baixar o backup). Isso salva um `.zip` com os seus dados e os arquivos que você enviou. Para restaurar, use **Import Profile (JSON/ZIP)** em **Settings → Imports** (Configurações → Importações). A mesma seção pode fazer um backup diário, semanal ou mensal. Veja [Fazer backup e restaurar](data/backup-and-restore.md).
+Abra **Settings → Data → Backup & Restore** (Configurações → Dados → Backup e restauração) e clique em **Download Backup** (baixar o backup). Isso salva um `.zip` com os seus dados e os arquivos que você enviou. Para restaurar, clique em **Import Profile (JSON/ZIP)** na mesma seção. Ela também pode fazer um backup diário, semanal ou mensal. Veja [Fazer backup e restaurar](data/backup-and-restore.md).
 
 ## Como funcionam as extensões e posso importar código de terceiros?
 

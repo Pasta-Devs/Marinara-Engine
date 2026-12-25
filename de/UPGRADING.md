@@ -23,8 +23,8 @@ Der Windows-Installer, die Launcher `start.bat` und `start.sh` und Termux sind d
 Leg vor jedem großen Versionssprung ein Backup an, und immer dann, wenn du vielleicht zu einer älteren Version zurückkehren willst.
 
 1. Öffne **Settings** (Einstellungen).
-2. Wechsle zum Tab **Advanced** (Erweitert).
-3. Such den Abschnitt **Backup & Export**.
+2. Wechsle zum Tab **Data** (Daten).
+3. Such den Abschnitt **Backup & Restore** (Backup und Wiederherstellung).
 4. Klick auf **Download Backup** (Backup herunterladen).
 5. Speichere die `.zip`-Datei an einem sicheren Ort.
 

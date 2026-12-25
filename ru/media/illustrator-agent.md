@@ -141,6 +141,8 @@ Illustrator также рисует фоны. На карточке Illustrator 
 
 Все эти настройки по умолчанию выключены. См. [Погодные варианты фонов](../roleplay/backgrounds.md#weather-versions-of-backgrounds).
 
+<a id="check-pictures-with-a-decision-model"></a>
+
 ## Проверка изображений моделью решений
 
 Если встроенная [модель решений понимает изображения](../connections/decision-models.md#features-that-look-at-pictures) (Liquid d1, Valen или Winnow), на карточке Illustrator появляются еще три настройки. По умолчанию все выключены; без такой модели они недоступны и отмечены значком ⓘ.

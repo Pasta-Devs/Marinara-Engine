@@ -75,6 +75,8 @@
 - **Roleplay Mode**(角色扮演模式) 在这里不能编辑。Roleplay 用的是你的 **Sections** 组装出来的提示词。
 - **Game Mode**(游戏模式) 是一个文本框，用来写这个预设的 Game 提示词。留空就用内置提示词。
 
+<a id="game-story-settings"></a>
+
 #### 游戏故事设置
 
 预设可以把故事风格、暴力程度和内容边界带入 Game Mode，不必每局游戏都重新设置。见[故事风格、暴力程度和内容边界](../game/getting-started.md#story-style-violence-and-content-boundaries)。
@@ -102,6 +104,8 @@
 如果某次更新带来了这个预设的新版本，只有在你没有编辑过这个预设时，Marinara 才会应用新版本。如果编辑过，你的改动会保留，用 **Restore defaults** 就能换上新版本。
 
 这个预设只提供提示词文字，不提供生成参数，所以它的 **Parameters** 选项卡里没有任何设置。它旧版保存的采样、推理、格式和 Token 设置会被忽略，改用你的账号设置、聊天覆盖值和应用默认值。
+
+<a id="sections-and-markers"></a>
 
 ## 小节与标记
 
@@ -207,6 +211,8 @@ XML 适合大多数模型。只有某个模型在没有标签时回答得更好�
 文本框里显示正在使用的提示词。编辑它，就会生成一份只属于这个聊天的副本。如果你写的内容和预设或默认值完全一样，Marinara 就当作没有自定义。存在自定义修改时，会出现一个重置图标（提示文字是 **Reset to default prompt**(重置为默认提示词)）。
 
 Game 聊天还提供更多控件。**Story style**、**Violence**、**Content boundaries** 和 **Rating guidelines**(分级指南) 决定游戏故事可以包含什么内容。见[在游戏中修改这些设置](../game/getting-started.md#change-them-during-a-game)。另外两个控件用于调整提示词。**GM prompt style**(GM 提示词风格) 只替换 Game 提示词，而聊天本地的修改仍然优先。**Extra instructions**(额外指令) 会把文字追加到 Game 提示词里，上限 2000 个字符，比如“Write in the style of Terry Pratchett.”
+
+<a id="order-sections-for-prompt-caching"></a>
 
 ## 为提示词缓存安排小节顺序
 

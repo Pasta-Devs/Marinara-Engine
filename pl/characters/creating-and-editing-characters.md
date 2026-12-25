@@ -145,6 +145,8 @@ Różdżka używa domyślnego połączenia tekstowego agentów, a jeśli go nie 
 
 Różdżka zastępuje tylko wybrane pole w niezapisanej wersji roboczej. Jeśli generowanie się nie powiedzie, twój tekst zostaje. Jeśli podczas oczekiwania edytujesz to pole albo przełączysz się na inną kartę, spóźniony wynik nie nadpisze twojej pracy. Do używania różdżki nie potrzebujesz asystentki Professor Mari.
 
+<a id="image-tags-from-the-wand"></a>
+
 #### Tagi obrazów z różdżki
 
 Różdżka na zakładce **Tagi obrazów** pola **Wygląd** tworzy tagi z opisu wyglądu na karcie, głównie z samego pola **Wygląd**. Zaznacza **Używaj do promptów obrazów**.

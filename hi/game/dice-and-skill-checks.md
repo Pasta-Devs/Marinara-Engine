@@ -101,6 +101,8 @@ GM अपने नैरेशन में `[dice: 3d8+2]` लिखकर भ
 
 बैनर **CRITICAL SUCCESS**, **SUCCESS**, **FAILURE** या **CRITICAL FAILURE** दिखाता है।
 
+<a id="skill-checks-in-a-gentle-game"></a>
+
 ### Gentle गेम में स्किल चेक
 
 **Gentle** (सौम्य) कहानी की शैली वाले गेम में GM कम चेक माँगता है, और डाइस रोल खुद उसी तरह काम करता है। देखें [Gentle कहानी की शैली](getting-started.md#the-gentle-story-style)।

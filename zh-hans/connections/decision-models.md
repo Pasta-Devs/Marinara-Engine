@@ -6,6 +6,8 @@ Decision 模型是一种小模型，替 Marinara 回答关于聊天的简短问�
 
 我们的建议：拿不准就保持 **None**(无)。想用判定的话，就用你可能已经有的内置模型，或者你已在运行的服务器上的聊天模型。两者都不产生额外费用。
 
+<a id="what-a-decision-model-can-answer"></a>
+
 ## 判定模型能回答什么
 
 每个答案返回的都是一个 0 到 1 的数字，表示模型有多大把握。Marinara 会把这个数字转成各项功能需要的答案。
@@ -41,6 +43,8 @@ Kaelen speaks normally.
 
 有些功能直接使用这个数字，不把它转成是或否。[Smart 回复顺序](../chats/group-chats.md#response-order-individual-only)会给每个角色接下来发言的可能性打分，选出分数最高的角色。[Advanced Memory](../agents/memory.md#optional-decision-model) 会给过去各个场景的相关性打分。Peek Prompt 的 **Test decisions**(测试决策) 会显示每条陈述的分数，帮助选择阈值。见[测试判定陈述](../chats/peek-prompt.md#testing-decision-statements)。
 
+<a id="pictures-and-clips"></a>
+
 ### 图片和视频片段
 
 能读取图片的内置判定模型，也可以针对聊天里的图片回答同样类型的问题，例如 `The picture shows the character at the beach`。Liquid d1、Valen 和 Winnow 能读取图片，Valen 完整版还可以读取短视频片段。其他模型，以及所有托管服务或服务器账号，都只读取文本，从不会收到图片。
@@ -51,6 +55,8 @@ Kaelen speaks normally.
 - 在世界书条目的 **Decision** 字段下设置 **Show the decision model**(向决策模型展示)。见[Decision 激活](../lorebooks/entries.md#decision-activation)。
 - 在自定义智能体的激活问题里设置 **Show the decision model**。见[激活问题](../agents/custom-agents.md#activation-questions)。
 - Marinara 自带的图片功能：见[会查看图片的功能](#features-that-look-at-pictures)。
+
+<a id="what-a-model-page-lists"></a>
 
 ### 模型页面列出什么
 
@@ -209,6 +215,8 @@ OpenRouter 和 Google Gemini 账号也会列出各自的判定模型，Marinara 
 
 <a id="what-the-model-sees"></a>
 
+<a id="features-that-look-at-pictures"></a>
+
 ### 会查看图片的功能
 
 这些功能需要能读取图片的内置判定模型（Liquid d1、Valen 或 Winnow）。手动开启之前，它们全部关闭。没有这类模型时，选项会显示为灰色，旁边的 ⓘ 会说明原因。之前已经开启的选项仍可以关闭。
@@ -310,6 +318,8 @@ OpenRouter 和 Google Gemini 账号也会列出各自的判定模型，Marinara 
 
 **Built-in decision model** 是一个专用判定模型，由 Marinara 下载并在你的电脑上与聊天模型一起运行。所有内容都不会离开电脑。它占用的内存会叠加在聊天模型之上。如果已经在运行本地模型，先试试它的判定能力。
 
+<a id="which-built-in-decision-model"></a>
+
 ### 选择哪种内置判定模型
 
 | 模型 | 下载 | 读取内容 | 语言 | 运行环境 |
@@ -349,6 +359,8 @@ OpenRouter 和 Google Gemini 账号也会列出各自的判定模型，Marinara 
 - 已安装的模型因为文件或运行时缺失、过期而无法启动时（通常发生在更新之后），会出现 **Reinstall**(重新安装)。这时模型会标记为 **Needs reinstall**。重新安装会保留已经完整下载的文件，所以通常只需重新下载运行时。
 
 模型启动后的第一次回答较慢，所以 Marinara 会在加载时问一个预热问题。预热失败时，模型照样启动，只是延迟落到第一个真正的问题上。如果模型刚启动就停止，页面会说明原因，例如处理器缺少它需要的某项功能。
+
+<a id="run-strands-decider-yourself"></a>
 
 ### 自行运行 Strands decider
 

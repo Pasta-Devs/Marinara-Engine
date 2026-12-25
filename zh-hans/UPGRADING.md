@@ -23,8 +23,8 @@ Windows 安装程序、`start.bat` 和 `start.sh` 启动脚本以及 Termux，�
 跨版本大幅升级之前先做一次备份；只要之后可能退回旧版本，就一定要先备份。
 
 1. 打开 **Settings**(设置)。
-2. 切换到 **Advanced**(高级) 选项卡。
-3. 找到 **Backup & Export**(备份与导出) 一节。
+2. 切换到 **Data**(数据) 选项卡。
+3. 找到 **Backup & Restore**(备份与恢复) 一节。
 4. 点击 **Download Backup**(下载备份)。
 5. 把 `.zip` 文件保存到安全的位置。
 

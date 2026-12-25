@@ -257,6 +257,8 @@ Quand un plan de prompt contient plus d'énoncés que le budget **Decision state
 - Un énoncé écrit à plusieurs endroits utilise la priorité la plus haute.
 - Les énoncés propres au prompt (preset, fiches, persona, notes d'auteur) sont planifiés en premier. Les énoncés de lorebook utilisent les places restantes, quelle que soit leur priorité.
 
+<a id="pictures-and-clips"></a>
+
 ### Images et clips
 
 Un modèle de décision intégré qui lit les images (Liquid d1, Valen, Winnow) peut aussi examiner les images et les clips du chat. Il ne le fait que si l'énoncé le demande : `pictures:N` envoie les N dernières images (au plus 3), et `clips:1` envoie le dernier clip (version complète de Valen uniquement). Sans ces modificateurs, seul le texte est envoyé.

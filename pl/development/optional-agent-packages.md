@@ -1744,6 +1744,8 @@ const [queryVector] = (await embeddings?.embed([query], signal, "query")) ?? [];
 
 To miękki interfejs: starsze wersje aplikacji Marinara Engine nie mają tej metody, więc przed wywołaniem sprawdź jej istnienie i zastosuj rozwiązanie zastępcze jak w przykładzie. Zadeklaruj 1.818 tylko wtedy, gdy pakiet nie może bez niej działać. Nie wymaga uprawnienia.
 
+<a id="capability-api-1820-showing-a-package-in-agent-activity"></a>
+
 ### Capability API 1.820: pokazywanie pakietu w aktywności agentów
 
 Slot `chat-activity` umieszcza twoją własną kartę w panelu Aktywność agentów czatu, otwieranym ikoną aktywności agentów w szufladzie czatu i panelu trackera. Zadeklaruj go w `contributions.slots` i zarejestruj widok `activity`; aplikacja montuje jeden element dla każdego aktywnego pakietu, który ma punkt wejścia klienta i działa w czacie (identyfikator pakietu należy do włączonych agentów czatu). Pojawia się za stanem i wynikami agentów, a przed zapisanymi wynikami własnych agentów.

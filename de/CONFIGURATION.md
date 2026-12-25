@@ -139,6 +139,8 @@ Willst du deine Daten auf einer Netzwerkfreigabe ablegen, richte `DATA_DIR` auf 
 
 In einem Terminal gibt der Server lesbare Zeilen aus. Anderswo, etwa in Docker-Logs, gibt ein Produktionsserver JSON-Zeilen aus. Der Termux-Launcher fordert lesbare Zeilen an. Das Browser-Logging läuft getrennt davon und richtet sich nicht nach `LOG_LEVEL`.
 
+<a id="timeouts"></a>
+
 ## Zeitlimits
 
 Ein Zeitlimit ist die längste Zeit, die der Server auf einen langsamen Auftrag wartet. Unter **Settings → Advanced → Request timeouts** stellst du die Limits für Text, Agenten, Game-Bildprompts, Bilder, Videos, ComfyUI und Embeddings in Sekunden ein. Höhere Limits helfen langsamen lokalen Backends. Ein Limit, das der Dienst selbst setzt, können sie nicht aufheben. Zum Speichern brauchst du Administrationszugriff auf den Server.
@@ -150,6 +152,7 @@ Die Werte sind in Millisekunden angegeben, sofern der Name nichts anderes sagt. 
 | Variable | Standard | Wirkung |
 | --- | --- | --- |
 | `CHAT_GENERATION_TIMEOUT_MS` | `300000` (5 Minuten) | Zeit bis zum ersten Token und Pause zwischen zwei Chunks bei Antworten in Conversation, Roleplay und Game. Auch das Zeitbudget für Hintergrundaufträge ohne eigenes Zeitlimit (Professor Mari, Noodle-Aktualisierung, Slurp-Antworten). Bereich `10000`–`3600000`. Ändert keine Zeitlimits für Agenten, Medien, Embeddings oder Tools. |
+| `FALLBACK_FIRST_OUTPUT_TIMEOUT_MS` | `90000` (90 Sekunden) | Nur für ein Modell, das ein Modell unter **If it fails** (falls es fehlschlägt) hat: wie lange es vor seinen ersten Worten schweigen darf. Danach antwortet stattdessen das Modell unter **If it fails**. Gestreamtes Reasoning zählt als Worte. Diese Frist gilt nur für gestreamte Antworten; für eine Antwort, die nicht gestreamt wird, gelten weiter die normalen Zeitlimits. Bereich `10000`–`3600000`. Für Modelle ohne ein Modell unter **If it fails** gilt weiter `CHAT_GENERATION_TIMEOUT_MS`. |
 | `AGENT_CALL_TIMEOUT_MS` | `300000` (5 Minuten) | Längste Stille vor oder während eines einzelnen Modellaufrufs eines Agenten, auch bei herunterladbaren Agenten. Eingehende Daten setzen das Limit zurück. Bereich `10000`–`3600000`. Der Illustrator behält mindestens sein eingebautes Zeitbudget von 30 Minuten ohne Aktivität. |
 | `GAME_DYNAMIC_IMAGE_PROMPT_TIMEOUT_MS` | `45000` (45 Sekunden) | Obergrenze für die Gesamtdauer des Modellaufrufs, der eine Game-Szene in einen Bild-Prompt übersetzt. Bereich `10000`–`3600000`. |
 | `EMBEDDING_TIMEOUT_MS` | `300000` (5 Minuten) | Zeit für eine Embedding-Anfrage. |
@@ -415,7 +418,7 @@ Die Tabellen weiter oben decken Zugriffskontrolle, Speicherung, Logging, Zeitlim
 | --- | --- | --- |
 | `PORT` | `7860` | Der Port, auf dem der Server lauscht. Halte Android, Docker und Termux auf demselben Wert. |
 | `HOST` | `127.0.0.1` (`0.0.0.0` in den Launchern und Docker-Images) | Die Netzwerkschnittstelle, an die gebunden wird. Für LAN-Zugriff `0.0.0.0` nehmen. Die Standard-Compose-Datei veröffentlicht den Docker-Port nur auf `127.0.0.1`. |
-| `MARINARA_ANDROID_SECRET` | leer | Interner Geheimwert für APK-verwaltete Termux-Installationen. Die Android-App erzeugt ihn, der Termux-Launcher exportiert ihn. Fordere Nutzer nie auf, ihn zu setzen. Muss aus genau 64 Hexadezimalzeichen bestehen. Ein ungültiger, nicht leerer Wert lässt lokale Anfragen des Geräts mit HTTP 503 fehlschlagen. |
+| `MARINARA_ANDROID_SECRET` | leer | Interner Geheimwert für APK-verwaltete Termux-Installationen. Die Termux-APK erzeugt ihn, der Termux-Launcher exportiert ihn. Fordere Nutzer nie auf, ihn zu setzen. Muss aus genau 64 Hexadezimalzeichen bestehen. Ein ungültiger, nicht leerer Wert lässt lokale Anfragen des Geräts mit HTTP 503 fehlschlagen. |
 | `MARINARA_ANDROID_SECRET_FILE` | `~/.marinara-engine/android-secret` | Geheimwertdatei, die der Termux-Launcher und der lokale Befehl `mari` nutzen. APK und Launcher verwalten sie. |
 | `AUTO_OPEN_BROWSER` | `true` | Ob die Launcher die App-URL öffnen. `false` schaltet das ab. Die APK-verwaltete Einrichtung schaltet es aus. |
 | `AUTO_UPDATE_ENABLED` | `true` | Ob Git-basierte Launcher vor dem Start Updates holen und einspielen. `false` schaltet das ab dem nächsten Start ab. Der Launcher prüft weiterhin nur lesend auf neuere Releases und gibt eine Erinnerung aus. `--skip-update` überspringt beide Prüfungen für einen Start. |

@@ -6,6 +6,8 @@ Decisionモデルとは、「最新のメッセージでシーンが新しい場
 
 迷ったら、**None**(なし)のままにしておくのがおすすめです。判定を使いたい場合は、すでに持っているかもしれない内蔵モデルか、すでに動かしているサーバー上のチャットモデルを使ってください。どちらも追加の費用はかかりません。
 
+<a id="what-a-decision-model-can-answer"></a>
+
 ## 判定モデルが答えられること
 
 どの回答も、モデルの確信度を表す0から1の数値で返ります。Marinaraは、その数値を各機能が必要とする回答に変換します。
@@ -41,6 +43,8 @@ Kaelen speaks normally.
 
 はい・いいえではなく、数値そのものを使う機能もあります。[Smart応答順](../chats/group-chats.md#response-order-individual-only)は、各キャラクターが次に発言する可能性を採点し、最も高いキャラクターを選びます。[Advanced Memory](../agents/memory.md#optional-decision-model)は、過去の各シーンの関連度を採点します。Peek Promptの**Test decisions**(判断をテスト)は、すべての判定文のスコアを表示するため、しきい値を選ぶのに役立ちます。[判定文のテスト](../chats/peek-prompt.md#testing-decision-statements)を参照してください。
 
+<a id="pictures-and-clips"></a>
+
 ### 画像とクリップ
 
 画像を読み取れる内蔵判定モデルは、`The picture shows the character at the beach`のように、チャットの画像についても同じ種類の質問に答えられます。Liquid d1、Valen、Winnowは画像を読み取り、Valenの完全版は短いクリップも読み取れます。それ以外のモデルや、すべてのホスト型またはサーバーのアカウントは、テキストだけを読み取り、画像が送られることはありません。
@@ -51,6 +55,8 @@ Kaelen speaks normally.
 - ロアブックエントリーでは、**Decision**欄の下の**Show the decision model**(判断モデルに見せるもの)を設定します。[Decisionによる起動](../lorebooks/entries.md#decision-activation)を参照してください。
 - カスタムエージェントの起動質問では、**Show the decision model**を設定します。[起動質問](../agents/custom-agents.md#activation-questions)を参照してください。
 - Marinara自身の画像機能については、[画像を参照する機能](#features-that-look-at-pictures)を参照してください。
+
+<a id="what-a-model-page-lists"></a>
 
 ### モデルのページに表示される情報
 
@@ -207,6 +213,8 @@ OpenRouterアカウントでは、その下の**Chat models**に対数確率を�
 
 起動質問はエージェントを実行するかどうかを決め、プロンプト内の判定文は、実行中のそのエージェントに何を伝えるかを決めます。はい・いいえの条件には`{{#if decision:"..."}}`を、複数の回答からの選択には`{{#if decision_choice:"..." == "..."}}`を使います。
 
+<a id="features-that-look-at-pictures"></a>
+
 ### 画像を参照する機能
 
 これらには、画像を読み取れる内蔵判定モデル(Liquid d1、Valen、Winnow)が必要です。すべて、オンにするまではオフです。対応するモデルがない場合はグレー表示になり、ⓘに理由が表示されます。以前オンにしたものは、その状態でもオフにできます。
@@ -309,6 +317,8 @@ Custom System Oneのアカウントの背後で自分で動かしているOpen-J
 ## Marinaraによる判定モデルのインストール
 
 **Built-in decision model**(内蔵の判定モデル)は、Marinaraがダウンロードして、自分のコンピューターでチャットモデルと並行して動かす判定専用モデルです。情報はコンピューターの外に出ません。使用メモリーは、チャットモデルの使用分に加算されます。ローカルモデルがすでにあるなら、まずそのモデルの判定を試してください。
+
+<a id="which-built-in-decision-model"></a>
 
 ### 内蔵判定モデルの選択
 

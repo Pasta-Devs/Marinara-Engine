@@ -141,6 +141,8 @@ O Illustrator também cria planos de fundo. No cartão do Illustrator em **Chat 
 
 Todas essas opções ficam desativadas por padrão. Veja [Versões de clima dos fundos](../roleplay/backgrounds.md#weather-versions-of-backgrounds).
 
+<a id="check-pictures-with-a-decision-model"></a>
+
 ## Verificar imagens com um modelo de decisão
 
 Com um [modelo de decisão embutido que lê imagens](../connections/decision-models.md#features-that-look-at-pictures) (Liquid d1, Valen ou Winnow), o cartão do Illustrator oferece mais três configurações. Todas começam desligadas e ficam desativadas com um ⓘ sem um modelo assim.

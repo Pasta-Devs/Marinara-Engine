@@ -48,6 +48,8 @@ Nazwa każdego pliku bez rozszerzenia staje się nazwą sprite'a. Wiersz postęp
 
 Jeśli to nie zadziałało: nieudany lub częściowy import zgłasza błąd zamiast sukcesu z zerem obrazów. Sprawdź typy plików wymienione wyżej.
 
+<a id="name-variants"></a>
+
 ### Warianty nazw
 
 | Nazwa pliku | Co oznacza |
@@ -96,6 +98,8 @@ Kiedy właściciel sprite'ów jest już włączony, na kafelku **Expression Engi
 **Reset** czyści twoje pozycje i przywraca układ automatyczny. **Default Side** (domyślna strona) to **Left** (lewa) albo **Right** (prawa), a na start ustawiona jest Left. Zmiana tego ustawienia odwraca bieżący układ. **Apply to** (zastosowanie do) pozwala ustawić układ dla wszystkich postaci albo dla jednej.
 
 Rozmiar i stopień przezroczystości ustawiają cztery suwaki. **Expression Size** i **Full-body Size** działają w zakresie od 5% do 200%. **Expression Opacity** i **Full-body Opacity** działają w zakresie od 0% do 100%. Rozmiary i krycie startują na 100%.
+
+<a id="generate-sprites-with-ai"></a>
 
 ## Generowanie sprite'ów przy pomocy AI
 

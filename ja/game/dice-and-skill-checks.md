@@ -101,6 +101,8 @@ GMは物語の中で`[dice: 3d8+2]`を使ってロールを求めることもで
 
 バナーには**CRITICAL SUCCESS**、**SUCCESS**、**FAILURE**、**CRITICAL FAILURE**のどれかが表示されます。
 
+<a id="skill-checks-in-a-gentle-game"></a>
+
 ### Gentleのゲームでのスキル判定
 
 物語のスタイルが**Gentle**(穏やか)のゲームでは、GMが判定を求める回数が減りますが、ダイスロール自体の仕組みは変わりません。[Gentleの物語のスタイル](getting-started.md#the-gentle-story-style)を参照してください。

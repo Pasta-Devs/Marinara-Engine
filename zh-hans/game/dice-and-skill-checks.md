@@ -101,6 +101,8 @@ GM 也可以在叙述里用 `[dice: 3d8+2]` 请求掷骰。Marinara 会给出真
 
 横幅会显示 **CRITICAL SUCCESS**、**SUCCESS**(成功)、**FAILURE**(失败) 或 **CRITICAL FAILURE**。
 
+<a id="skill-checks-in-a-gentle-game"></a>
+
 ### 温和游戏中的技能检定
 
 使用 **Gentle**(温和) 故事风格时，GM 会减少检定次数，但掷骰本身的运作方式不变。见[温和故事风格](getting-started.md#the-gentle-story-style)。

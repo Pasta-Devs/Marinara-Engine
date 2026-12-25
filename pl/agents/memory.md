@@ -71,6 +71,8 @@ Na pasku narzędzi są ikony eksportu, importu, przebudowy i wyczyszczenia wspom
 - Ikona odświeżania przebudowuje każdy fragment z bieżących wiadomości. Użyj jej po zmianie modelu embeddingów.
 - Eksport zapisuje plik `.marinara.json`. Import przyjmuje pliki `.json` lub `.marinara` i dołącza ich zawartość.
 
+<a id="what-memory-recall-adds"></a>
+
 ### Co dodaje Memory Recall
 
 Memory Recall przywołuje tylko wiadomości, których prompt już nie zawiera. Dopóki cały czat mieści się w oknie kontekstu, nic nie dodaje, bo AI już czyta każdą wiadomość. Gdy starsze wiadomości zostają pominięte, żeby prompt się zmieścił, przywoływanie przeszukuje właśnie je.

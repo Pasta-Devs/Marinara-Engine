@@ -19,6 +19,8 @@ Une nouvelle partie se joue dans l'un de deux modes de jeu, choisi à la premiè
 
 Overworld est verrouillé tant que la personne qui exploite le serveur ne définit pas `MARINARA_OVERWORLD_GAMES`. Tant qu'il est verrouillé, son encart est grisé avec la note "Les parties Overworld, avec un kit d'univers et un monde généré, ne sont pas encore prêtes. Les nouvelles parties commencent comme des parties VN." Toute nouvelle partie est alors une partie VN, et les choix de kit d'univers et de monde n'apparaissent pas. Une partie créée avant l'existence de ce choix continue de se jouer comme avant : avec un monde, c'est une partie Overworld ; sans monde, une partie VN.
 
+<a id="choosing-a-setting-kit"></a>
+
 ### Choisir un kit d'univers
 
 Un **Kit d'univers** donne au GM (le maître du jeu) les mots dans lesquels s'écrit ton type de monde : les noms de lieux et les tailles d'agglomération, les types de groupes, la façon dont on voyage, le nom d'une année et d'un jour, la façon dont les peuples se nomment, la monnaie et les marchandises, les éléments, les lieux de combat et la famille d'illustrations et de musiques qu'il utilise (voir [Ressources de jeu](#art-and-music-families)). Il indique aussi quels types de changements le monde autorise, comme les rivalités, le crime, les guerres ou les catastrophes, et à quelle vitesse il change. Un type désactivé n'est jamais introduit : une querelle peut donc rester une querelle.
@@ -31,6 +33,8 @@ Il y a huit kits : high fantasy, wuxia et xianxia, époque moderne, moderne surn
 - **Télécharger ce kit** enregistre un fichier `.worldkit.json` à partager. **Importer un fichier de kit** en relit un.
 
 La partie garde le kit avec lequel elle a été créée, et un fichier de configuration partagé l'inclut. Une Experience peut fournir son propre pack de carte (un kit, des cartes toutes prêtes et des tuiles). Avec cette Experience activée, la configuration affiche son kit comme déjà défini et, si elle fournit des cartes, une **Carte** à choisir. Désactiver l'Experience te rend tes choix.
+
+<a id="making-a-world"></a>
 
 ### Créer un monde
 
@@ -58,6 +62,8 @@ Un monde se crée à partir d'une **Graine du monde**. La même graine, le même
 Une partie avec un monde s'ouvre sur l'**overworld**, la carte du monde en pixels où tu fais marcher l'équipe d'une agglomération à l'autre et où tu entres dans les villes. Voir [La carte du monde](#the-overworld).
 
 ## Cartes
+
+<a id="the-overworld"></a>
 
 ### La carte du monde
 
@@ -99,6 +105,8 @@ Dans **Agents → Icon packs**, clique sur le nom d'un pack pour revoir l'aperç
 
 Si aucune image ne correspond à un objet, tu vois la première lettre de son nom. Si tu vois **Missing pack**, importe de nouveau le pack manquant ou choisis-en un autre. Si la même version existe déjà avec d'autres images, donne au nouveau fichier un numéro de version plus élevé.
 
+<a id="the-town"></a>
+
 ### La ville
 
 Dans une localité, choisis-la sur la carte du monde puis **Entrer** pour voir la ville. Elle est disposée à partir du monde : des rues et une place, les lieux que le monde ou l'histoire y placent (nommés sur leurs bâtiments), une grande salle dans un lieu plus important, des ateliers pour les métiers qui font la réputation du lieu, et des habitations. Les habitants sont là où l'heure les place : au travail le jour, sur la place au crépuscule, chez eux la nuit.
@@ -112,6 +120,8 @@ Une ville peut être **disposée à la main** avec un éditeur de monde comme Pi
 - Qui vit et travaille où ne change jamais, et la durée de la marche vers un bâtiment déplacé se compte depuis sa nouvelle porte.
 - L'éditeur refuse une disposition qui ne convient pas à la ville et explique pourquoi. Les lieux que l'histoire ajoute en cours de partie trouvent toujours une parcelle.
 - Une disposition peut aussi placer des bâtiments hors des parcelles, peindre des champs, des chemins de terre, de l'eau enjambée de ponts, et des haies, et placer des décorations. La vue de la ville les dessine tous (les décorations seulement avec un pack d'images qui les contient).
+
+<a id="dungeons-caves-and-stations"></a>
 
 ### Donjons, grottes et stations
 
@@ -173,6 +183,8 @@ L'onglet **Monde** montre où tu te trouves et à quel point l'équipe est connu
 Une partie sans ensemble de règles a elle aussi de l'argent et un marché quand son kit d'univers en prévoit. C'est le cas de chaque kit de départ, par exemple le cuivre, l'argent et l'or en high fantasy, les sapèques de cuivre et les taels d'argent en wuxia, les dollars et les cents à l'époque moderne, et les crédits en cyberpunk et en space opera. La boutique du kit liste des objets du quotidien, chacun avec un prix et le plus petit lieu qui le vend : un village a un café, mais seule une ville a une trousse de premiers secours. Tu peux changer l'argent et la boutique sous **Modifier ses mots** dans le kit, ou retirer l'argent. Voir [Choisir un kit d'univers](#choosing-a-setting-kit).
 
 Dans une partie avec un monde généré, le monde reprend là où il en était : les jours écoulés, les actes et la réputation de l'équipe, les lieux et groupes ajoutés par l'histoire, et les déplacements de l'équipe.
+
+<a id="art-and-music-families"></a>
 
 ## Familles d'images et de musique
 

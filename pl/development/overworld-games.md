@@ -19,6 +19,8 @@ Nowa gra toczy się w jednym z dwóch trybów gry, wybieranym w pierwszym kroku 
 
 Overworld jest zablokowany, dopóki właściciel serwera nie ustawi `MARINARA_OVERWORLD_GAMES`. Gdy jest zablokowany, jego karta jest wyszarzona z informacją "Gry Overworld, z zestawem realiów i wygenerowanym światem, nie są jeszcze gotowe. Nowe gry zaczynają się jako gry VN." Każda nowa gra jest wtedy grą VN, a wybory zestawu realiów i świata się nie pojawiają. Gra utworzona, zanim pojawił się ten wybór, działa tak jak dotąd: ze światem jest grą Overworld, bez świata – grą VN.
 
+<a id="choosing-a-setting-kit"></a>
+
 ### Wybór zestawu realiów
 
 **Zestaw realiów** daje postaci GM słownictwo, którym opisany jest twój rodzaj świata: nazwy miejsc i wielkości osad, rodzaje grup, sposoby podróżowania, nazwy roku i dnia, to, jak ludy nazywają same siebie, pieniądze i towary, żywioły, miejsca walk oraz rodzinę grafiki i muzyki, z której korzysta (zobacz [Zasoby gry](#art-and-music-families)). Określa też, jakie rodzaje zmian dopuszcza świat, na przykład rywalizacje, przestępczość, wojny albo katastrofy, i jak szybko się zmienia. Wyłączony rodzaj zmian nigdy się nie pojawia, więc kłótnia może pozostać kłótnią.
@@ -31,6 +33,8 @@ Jest osiem zestawów: high fantasy, wuxia i xianxia, współczesność, współc
 - **Pobierz ten zestaw** zapisuje plik `.worldkit.json` do udostępnienia. **Importuj plik zestawu** wczytuje go z powrotem.
 
 Gra zachowuje zestaw, z którym ją utworzono, a udostępniony plik konfiguracji go zawiera. Experience może dostarczać własny pakiet map (zestaw realiów, gotowe mapy i kafelki). Gdy to Experience jest włączone, konfiguracja pokazuje jego zestaw jako ustawiony, a jeśli dostarcza mapy – pole **Mapa** do wyboru. Wyłączenie Experience przywraca twoje wybory.
+
+<a id="making-a-world"></a>
 
 ### Tworzenie świata
 
@@ -58,6 +62,8 @@ Po wybraniu zestawu sekcja **Twój świat** rozkłada przed startem gry świat w
 Gra ze światem otwiera się na **mapie świata** (overworld), czyli mapie pikselowej, na której prowadzisz drużynę od osady do osady i wchodzisz do miast. Zobacz [Mapa świata](#the-overworld).
 
 ## Mapy
+
+<a id="the-overworld"></a>
 
 ### Mapa świata
 
@@ -99,6 +105,8 @@ W sekcji **Agents → Icon packs** kliknij nazwę pakietu, żeby ponownie otworz
 
 Jeśli do przedmiotu nie pasuje żaden obrazek, zobaczysz pierwszą literę jego nazwy. Gdy pojawi się komunikat **Missing pack**, zaimportuj brakujący pakiet ponownie lub wybierz inny. Jeśli ta sama wersja już istnieje i zawiera inne obrazki, nadaj nowemu plikowi wyższy numer wersji.
 
+<a id="the-town"></a>
+
 ### Miasto
 
 Gdy drużyna jest w osadzie, wybierz ją na mapie świata i kliknij **Wejdź**, żeby zobaczyć miasto. Jego układ wynika ze świata: ulice i plac, miejsca, które ma w nim świat albo opowieść (podpisane na budynkach), ratusz w większej miejscowości, warsztaty rzemiosł, z których miejscowość słynie, oraz domy. Mieszkańcy są tam, gdzie o tej godzinie powinni być: w pracy za dnia, na placu o zmierzchu, w domu nocą.
@@ -112,6 +120,8 @@ Miasto można **ułożyć ręcznie** w edytorze świata takim jak Pixelforge, w 
 - To, kto gdzie mieszka i pracuje, nigdy się nie zmienia, a czas dojścia do przeniesionego budynku liczy się od jego nowych drzwi.
 - Edytor odrzuca układ, który nie pasuje do miasta, i podaje powód. Miejsca dodane przez opowieść w trakcie gry nadal znajdują działkę.
 - Układ może też stawiać budynki poza działkami, malować pola, polne drogi, wodę z mostami i żywopłoty oraz rozmieszczać ozdoby. Widok miasta rysuje je wszystkie (ozdoby tylko z pakietem obrazów, który je zawiera).
+
+<a id="dungeons-caves-and-stations"></a>
 
 ### Lochy, jaskinie i stacje
 
@@ -173,6 +183,8 @@ Zakładka **Świat** pokazuje, gdzie jesteś i jak dobrze znana jest drużyna, j
 Gra bez zestawu zasad też ma pieniądze i rynek, gdy ma je jej zestaw realiów. Ma je każdy startowy zestaw realiów, na przykład miedź, srebro i złoto w high fantasy, miedziane monety i taele srebra w wuxia, dolary i centy we współczesności oraz kredyty w cyberpunku i space operze. Sklep zestawu realiów wymienia codzienne towary z ceną i najmniejszym miejscem, w którym sprzedaje się każdy z nich, więc wioska ma kawiarnię, ale apteczkę ma dopiero miasteczko. Pieniądze i sklep możesz zmienić w opcji **Zmień jego słowa** zestawu albo usunąć pieniądze. Zobacz [Wybór zestawu realiów](#choosing-a-setting-kit).
 
 W grze z wygenerowanym światem świat toczy się dalej od miejsca, w którym go zostawiono: dni, które minęły, czyny i reputacja drużyny, miejsca i grupy dodane przez opowieść oraz to, dokąd drużyna dotarła.
+
+<a id="art-and-music-families"></a>
 
 ## Rodziny stylistyczne grafiki i muzyki
 

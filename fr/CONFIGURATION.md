@@ -139,6 +139,8 @@ Pour garder tes données sur un partage réseau, fais pointer `DATA_DIR` vers un
 
 Dans un terminal, le serveur affiche des lignes lisibles. Ailleurs, par exemple dans les logs Docker, un serveur de production affiche des lignes JSON. Le lanceur Termux demande des lignes lisibles. Le log du navigateur est séparé et ne dépend pas de `LOG_LEVEL`.
 
+<a id="timeouts"></a>
+
 ## Délais d'expiration
 
 Un délai d'expiration est la durée maximale pendant laquelle le serveur attend une tâche lente. Ouvre **Settings → Advanced → Request timeouts** (Paramètres → Avancé → Délais des requêtes) pour modifier, en secondes, les limites du texte, des agents, des prompts d'images Game, des images, des vidéos, de ComfyUI et des embeddings (des représentations numériques du texte). Des limites plus élevées aident les backends locaux lents. Elles ne peuvent pas contourner une limite fixée par le service. L'enregistrement demande l'accès d'administration du serveur.
@@ -150,6 +152,7 @@ Les valeurs sont en millisecondes, sauf si le nom indique autre chose. Pour les 
 | Variable | Par défaut | Ce que ça fait |
 | --- | --- | --- |
 | `CHAT_GENERATION_TIMEOUT_MS` | `300000` (5 min) | Temps jusqu'au premier token et intervalle entre deux fragments pour les réponses Conversation, Roleplay et Game. Un token est un petit morceau de texte. C'est aussi le budget des tâches d'arrière-plan qui n'ont pas de délai propre (Professor Mari, actualisation de Noodle, réponses de Slurp). Plage : `10000`-`3600000`. Ne change pas les délais des agents, des médias, des embeddings ni des outils. |
+| `FALLBACK_FIRST_OUTPUT_TIMEOUT_MS` | `90000` (90 s) | Uniquement pour un modèle qui a un modèle **If it fails** (en cas d'échec) : combien de temps il peut rester silencieux avant ses premiers mots. Ensuite, le modèle **If it fails** répond à sa place. Le raisonnement qu'un modèle envoie en streaming compte comme des mots. Seules les réponses en streaming ont cette échéance ; une réponse sans streaming garde les délais habituels. Plage : `10000`-`3600000`. Les modèles sans modèle **If it fails** gardent `CHAT_GENERATION_TIMEOUT_MS`. |
 | `AGENT_CALL_TIMEOUT_MS` | `300000` (5 min) | Durée maximale sans données avant ou pendant un appel de modèle d'agent, y compris les agents téléchargeables. Les données reçues renouvellent ce délai. Plage : `10000`-`3600000`. L'Illustrator garde au minimum son budget d'inactivité intégré de 30 minutes. |
 | `GAME_DYNAMIC_IMAGE_PROMPT_TIMEOUT_MS` | `45000` (45 s) | Durée totale maximale de l'appel au modèle qui transforme une scène de Game en prompt d'image. Plage : `10000`-`3600000`. |
 | `EMBEDDING_TIMEOUT_MS` | `300000` (5 min) | Temps accordé à une requête d'embedding. |
@@ -417,7 +420,7 @@ Les tableaux ci-dessus couvrent le contrôle d'accès, le stockage, le log, les 
 | --- | --- | --- |
 | `PORT` | `7860` | Port sur lequel le serveur écoute. Garde la même valeur sur Android, Docker et Termux. |
 | `HOST` | `127.0.0.1` (`0.0.0.0` dans les lanceurs et les images Docker) | Interface réseau sur laquelle écouter. Utilise `0.0.0.0` pour un accès depuis le réseau local. Le fichier Compose par défaut ne publie le port Docker que sur `127.0.0.1`. |
-| `MARINARA_ANDROID_SECRET` | vide | Secret interne pour les installations Termux gérées par l'APK. L'application Android le crée et le lanceur Termux l'exporte. Ne demande jamais aux utilisateurs de le définir. Doit faire exactement 64 caractères hexadécimaux. Une valeur non vide invalide fait échouer les requêtes locales de l'appareil avec HTTP 503. |
+| `MARINARA_ANDROID_SECRET` | vide | Secret interne pour les installations Termux gérées par l'APK. L'APK Termux le crée et le lanceur Termux l'exporte. Ne demande jamais aux utilisateurs de le définir. Doit faire exactement 64 caractères hexadécimaux. Une valeur non vide invalide fait échouer les requêtes locales de l'appareil avec HTTP 503. |
 | `MARINARA_ANDROID_SECRET_FILE` | `~/.marinara-engine/android-secret` | Fichier de secret utilisé par le lanceur Termux et la commande `mari` locale. L'APK et le lanceur le gèrent. |
 | `AUTO_OPEN_BROWSER` | `true` | Indique si les lanceurs ouvrent l'URL de l'application. `false` empêche cette ouverture. L'installation gérée par l'APK la désactive. |
 | `AUTO_UPDATE_ENABLED` | `true` | Indique si les lanceurs basés sur Git récupèrent et appliquent les mises à jour avant le démarrage. `false` les désactive à partir du lancement suivant. Le lanceur vérifie quand même, en lecture seule, s'il existe des versions plus récentes et affiche un rappel. `--skip-update` ignore les deux vérifications pour un seul démarrage. |

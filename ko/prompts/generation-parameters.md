@@ -120,6 +120,8 @@ NanoGPT의 MiniMax M3.1 Flash는 항상 추론합니다. **Low**(낮음)부터 *
 
 **Advanced Memory Recall**(고급 기억 회상)을 켠 Roleplay 채팅에서는 이 제한을 쓰지 않습니다. Advanced Memory Recall은 **Maximum allowed context before compression (tokens)**(압축 전 최대 허용 컨텍스트)로 보낼 기록의 양을 정합니다. 보내는 기록을 줄이려면 **Chat Settings → Memory Recall**(채팅 설정 → 기억 회상)에서 그 설정을 낮추세요. [Advanced Memory Recall](../agents/memory.md#advanced-memory-recall-roleplay-and-game-mode)을 참고하세요.
 
+<a id="drop-old-messages-in-steps"></a>
+
 ## 오래된 메시지를 묶어서 제외하기
 
 **Drop Old Messages in Steps**는 기본적으로 꺼져 있습니다. 켜면 응답마다 하나씩 제외하는 대신 지정한 수만큼 오래된 메시지를 프롬프트에서 한꺼번에 제외합니다. 개수는 10에서 시작하며, 2에서 100까지 지정할 수 있습니다.
@@ -154,6 +156,8 @@ NanoGPT의 MiniMax M3.1 Flash는 항상 추론합니다. **Low**(낮음)부터 *
 3. 필요하면 이미지마다 함께 보내는 지시인 **Captioning Prompt**(캡션 프롬프트)를 고치세요. 초기화 버튼을 누르거나 입력란을 비우면 엔진 전체의 이미지 판독 프롬프트로 돌아갑니다. 프롬프트는 이 채팅에만 저장되며, **Save as Connection Default**(연결 기본값으로 저장)로는 복사되지 않습니다.
 
 스위치가 꺼져 있어도 **Connections**(연결) 패널의 **Jobs**(작업) 페이지에 **Image reading**(이미지 판독) 모델이 설정되어 있으면 입력란이 표시됩니다. 그러면 채팅 자체 모델이 이미지를 볼 수 없을 때마다 그 모델이 이 채팅의 이미지를 설명합니다.
+
+<a id="what-the-reading-model-is-asked"></a>
 
 ### 판독 모델에 요청하는 내용
 

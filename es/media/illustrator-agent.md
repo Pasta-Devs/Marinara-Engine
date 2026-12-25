@@ -141,6 +141,8 @@ Illustrator también pinta fondos. En la tarjeta de Illustrator en **Chat Settin
 
 Todas están desactivadas por defecto. Consulta [Versiones de fondos según el clima](../roleplay/backgrounds.md#weather-versions-of-backgrounds).
 
+<a id="check-pictures-with-a-decision-model"></a>
+
 ## Comprobar imágenes con un modelo de decisión
 
 Con un [modelo de decisión integrado que lee imágenes](../connections/decision-models.md#features-that-look-at-pictures) (Liquid d1, Valen o Winnow), la tarjeta del Illustrator ofrece tres ajustes más. Todos están desactivados de forma predeterminada y aparecen en gris con un ⓘ si no hay un modelo así.

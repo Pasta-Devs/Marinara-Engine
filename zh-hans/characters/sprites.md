@@ -48,6 +48,8 @@
 
 如果没有成功：导入失败或只成功一部分时，会报告失败，而不是显示成功导入了 0 张图片。检查一下上面列出的文件类型。
 
+<a id="name-variants"></a>
+
 ### 名称变体
 
 | 文件名 | 含义 |
@@ -96,6 +98,8 @@ Expression Engine 既能看到表情（`happy`），也能看到完整名称（`
 **Reset**(重置) 会清掉你设置的位置，回到自动布局。**Default Side**(默认方位) 可选 **Left**(左) 或 **Right**(右)，初始是 Left。改动它会让当前布局左右翻转。**Apply to**(应用于) 可以把布局设置给所有角色，或者只给某一个角色。
 
 四个滑块控制大小和透明程度。**Expression Size**(表情大小) 和 **Full-body Size**(全身大小) 的范围是 5% 到 200%。**Expression Opacity**(表情不透明度) 和 **Full-body Opacity**(全身不透明度) 的范围是 0% 到 100%。大小和不透明度都从 100% 起步。
+
+<a id="generate-sprites-with-ai"></a>
 
 ## 用 AI 生成立绘
 

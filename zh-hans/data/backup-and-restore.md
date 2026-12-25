@@ -9,14 +9,14 @@
 | **Download Backup**(下载备份) | 一个包含全部数据和文件的 `.zip`。 | 完整保存一份所有内容的副本。 |
 | **Export Profile**(导出档案) | 一个较小的文件，包含你的账号数据（角色、聊天、世界书等）。 | 不含密钥的副本，或供其他工具使用的文件。 |
 
-`.zip` 是一个能装下许多文件的压缩文件。两个选项都在 **Settings → Advanced → Backup & Export**(设置 → 高级 → 备份与导出) 里。恢复数据在 **Settings → Imports → Profile & Marinara**(设置 → 导入 → 档案与 Marinara) 里。
+`.zip` 是一个能装下许多文件的压缩文件。下载、导出和恢复都在 **Settings → Data → Backup & Restore**(设置 → 数据 → 备份与恢复) 里。
 
 **开始之前：** 在运行 Marinara 的电脑上，这些工具可以直接使用。从手机、平板或其他任何设备访问时，请先在服务器上设置管理员密钥，然后把同样的值填入 **Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问)。管理员密钥是服务器 `.env` 文件中的一个密码，对应的设置项是 `ADMIN_SECRET`。参见 [服务器配置参考](../CONFIGURATION.md) 中的“授权 API(ADMIN_SECRET)”一节，以及 [远程访问](../REMOTE_ACCESS.md)。
 
 ## Download Backup
 
-1. 打开 **Settings → Advanced**。
-2. 在 **Backup & Export** 中点击 **Download Backup**。按钮会显示 **Creating backup…**。
+1. 打开 **Settings → Data → Backup & Restore**。
+2. 点击 **Download Backup**。按钮会显示 **Creating backup…**。
 3. 浏览器询问时保存该文件，或到下载文件夹中找到它。
 
 `.zip` 包含：
@@ -39,7 +39,7 @@
 
 Marinara 可以在运行它的电脑上按计划自动创建完整备份。
 
-1. 打开 **Settings → Advanced → Backup & Export**。
+1. 打开 **Settings → Data → Backup & Restore**。
 2. 开启 **Automatic backups**(自动备份)。
 3. 选择 **Daily**、**Weekly** 或 **Monthly**。
 4. 把 **Automatic backups kept**(保留的自动备份数量) 设为 1 到 9999 之间的数字。
@@ -56,7 +56,7 @@ Marinara 可以在运行它的电脑上按计划自动创建完整备份。
 
 ## 导出档案
 
-1. 打开 **Settings → Advanced → Backup & Export**。
+1. 打开 **Settings → Data → Backup & Restore**。
 2. 点击 **Export Profile**。随即打开一个同名窗口。
 3. 选择一种格式。
 4. 浏览器会下载该文件。
@@ -74,8 +74,8 @@ Marinara 可以在运行它的电脑上按计划自动创建完整备份。
 
 **Import Profile**(导入档案) 可以加载档案文件，或者 **Download Backup** 生成的 `.zip`。
 
-1. 打开 **Settings → Imports**。
-2. 在 **Profile & Marinara** 中点击 **Import Profile (JSON/ZIP)**。
+1. 打开 **Settings → Data**。
+2. 在 **Backup & Restore** 中点击 **Import Profile (JSON/ZIP)**。
 3. 选择 `marinara-profile.json`、`marinara-profile.zip` 或备份用的 `.zip`。按钮会显示 **Scanning Profile...**。
 4. 阅读 **Import Profile** 窗口。窗口列出 Marinara 找到的内容。Marinara 里已有的项目会被文件中的版本替换，除非你选择[只添加缺少的内容](#only-add-whats-missing)。
 5. 点击 **Import** 开始导入，或点击 **Cancel** 停止。按钮会显示 **Importing Profile...**。Marinara 会先为你的数据保存一份安全副本，然后出现进度条。完成后，会有一条提示说明档案已导入。
@@ -102,8 +102,8 @@ Marinara 可以在运行它的电脑上按计划自动创建完整备份。
 
 每次会替换项目的导入开始之前，Marinara 都会把你的数据完整复制一份，保存在数据文件夹的 `backups/` 文件夹里，文件名以 `marinara-before-import-` 开头，后面跟着日期和时间。导入完成后，上一次导入留下的副本会被删除，所以只保留最新的一份。
 
-1. 打开 **Settings → Imports**。
-2. 在 **Profile & Marinara** 中点击 **Undo Last Import**。按钮下方的一行显示安全副本的保存时间。
+1. 打开 **Settings → Data → Backup & Restore**。
+2. 点击 **Undo Last Import**。按钮下方的一行显示安全副本的保存时间。
 3. 在窗口中点击 **Undo Last Import** 确认。
 
 撤销会把上次导入替换掉的项目和文件恢复成你原来的版本。如果你在导入之后改动过其中某个项目，这个改动会丢失。其他内容都保持原样，包括导入添加的项目。每次导入只能撤销一次，之后安全副本会被删除。
@@ -123,7 +123,7 @@ Marinara 可以在运行它的电脑上按计划自动创建完整备份。
 
 如果 Marinara 在导入或撤销的过程中停止，例如遇到停电，你的项目可能有一部分已被替换，另一部分没有。下次打开 Marinara 时，会出现一条消息：“The last profile import or undo did not finish”。点击其中的 **Open Backup & Restore**(打开备份与恢复)，然后按上面的步骤使用 **Undo Last Import**，恢复你原来的版本。
 
-安全副本占用的空间和一份完整备份一样大。如果想腾出这些空间又不撤销导入，在 **Profile & Marinara** 中点击 **Delete Safety Copy**(删除安全副本)，然后确认。你的数据保持原样，但你将无法再撤销那次导入。如果较旧版本的 Marinara 在导入过程中停止，**Delete Safety Copy** 可能会单独出现；这时这份副本不能用于撤销，但你仍然可以删除它。
+安全副本占用的空间和一份完整备份一样大。如果想腾出这些空间又不撤销导入，在 **Backup & Restore** 中点击 **Delete Safety Copy**(删除安全副本)，然后确认。你的数据保持原样，但你将无法再撤销那次导入。如果较旧版本的 Marinara 在导入过程中停止，**Delete Safety Copy** 可能会单独出现；这时这份副本不能用于撤销，但你仍然可以删除它。
 
 <a id="enter-your-keys-again"></a>
 ## 恢复之后：重新填写密钥
@@ -148,7 +148,7 @@ Marinara 可以在运行它的电脑上按计划自动创建完整备份。
 ## 迁移到新电脑
 
 1. 在新电脑上安装并启动 Marinara。参见 [安装指南](../INSTALLATION.md)。
-2. 打开 **Settings → Imports → Profile & Marinara**，点击 **Import Profile (JSON/ZIP)**。
+2. 打开 **Settings → Data → Backup & Restore**，点击 **Import Profile (JSON/ZIP)**。
 3. 选择你的 **Download Backup** `.zip` 或档案文件，然后点击 **Import**。
 4. 按上文所述，重新填写你的 API 密钥。
 
@@ -166,7 +166,7 @@ Marinara 可以在运行它的电脑上按计划自动创建完整备份。
 
 请把 `.encryption-key` 文件和 `storage` 文件夹放在一起保存，否则已保存的 API 密钥将无法读取。
 
-**Backup & Export** 里的 **Existing backups**(已有备份) 列表通常是空的，你不需要它。
+**Backup & Restore** 里的 **Existing backups**(已有备份) 列表通常是空的，你不需要它。
 
 ## 相关指南
 

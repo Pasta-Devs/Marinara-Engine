@@ -75,6 +75,8 @@ Deux cartes en lecture seule affichent le nombre de **Sections** et de **Groups*
 - **Roleplay Mode** n'est pas modifiable ici. Le Roleplay utilise le prompt assemblé à partir de tes **Sections**.
 - **Game Mode** est un champ de texte pour le prompt Game de ce preset. Laisse-le vide pour utiliser le prompt intégré.
 
+<a id="game-story-settings"></a>
+
 #### Réglages d'histoire du jeu
 
 Un preset peut apporter un style d'histoire, un niveau de violence et des limites de contenu au Game Mode, pour t'éviter de les définir à chaque partie. Voir [Style de l'histoire, violence et limites de contenu](../game/getting-started.md#story-style-violence-and-content-boundaries).
@@ -102,6 +104,8 @@ Supprimer le preset depuis le panneau **Presets** rétablit aussi ses valeurs pa
 Quand une mise à jour apporte une nouvelle version du preset, Marinara ne l'applique que si tu n'as pas modifié le preset. Si tu l'as modifié, tes modifications sont conservées, et **Restore defaults** applique la nouvelle version.
 
 Le preset fournit le texte du prompt, mais aucun paramètre de génération, si bien que son onglet **Parameters** n'a aucun réglage. Ses anciens réglages enregistrés d'échantillonnage, de raisonnement, de mise en forme et de tokens sont ignorés : ce sont les réglages de ton compte, les remplacements du chat et les valeurs par défaut de l'application qui s'appliquent.
+
+<a id="sections-and-markers"></a>
 
 ## Sections et marqueurs
 

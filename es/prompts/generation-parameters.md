@@ -120,6 +120,8 @@ Un valor sigue mostrándose en la casilla cuando su interruptor de envío está 
 
 En un chat de Roleplay con **Advanced Memory Recall** (Recuperación avanzada de memoria) activado, este límite no se usa. Advanced Memory Recall fija cuánto historial se envía con **Maximum allowed context before compression (tokens)** (Contexto máximo permitido antes de la compresión: tokens). Para enviar menos, baja ese ajuste en **Chat Settings → Memory Recall**. Consulta [Advanced Memory Recall](../agents/memory.md#advanced-memory-recall-roleplay-and-game-mode).
 
+<a id="drop-old-messages-in-steps"></a>
+
 ## Descartar mensajes antiguos por bloques
 
 **Descartar mensajes antiguos por bloques** está desactivado de forma predeterminada. Al activarlo, los mensajes antiguos salen del prompt en bloques de esta cantidad en lugar de uno por respuesta. El conteo empieza en 10, y puedes fijar de 2 a 100.
@@ -154,6 +156,8 @@ Al desactivarlo aparece **Past reasoning blocks** (Bloques de razonamiento anter
 3. Si quieres, edita el **Captioning Prompt** (Prompt de descripción), las instrucciones que se envían con cada imagen. El botón de restablecer, o vaciar el cuadro, vuelve al prompt de Image reading de todo el motor. El prompt se guarda solo para este chat, y **Save as Connection Default** (Guardar como predeterminado de la conexión) no lo copia.
 
 El cuadro también aparece cuando el interruptor está desactivado pero hay un modelo de **Image reading** (Lectura de imágenes) configurado en la página **Jobs** (Tareas) del panel **Connections** (Conexiones): ese modelo describe las imágenes de este chat cuando el propio modelo del chat no puede verlas.
+
+<a id="what-the-reading-model-is-asked"></a>
 
 ### Qué se le pide al modelo de lectura
 

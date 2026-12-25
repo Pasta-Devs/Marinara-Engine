@@ -144,6 +144,8 @@ La baguette utilise ta connexion texte par défaut pour les agents ou, s'il n'y 
 
 La baguette remplace uniquement le champ choisi dans ton brouillon non enregistré. Si la génération échoue, ton texte reste intact. Si tu modifies ce champ pendant l'attente, ou si tu passes à une autre fiche, un résultat tardif n'écrase pas ton travail. Tu n'as pas besoin de Professor Mari pour utiliser la baguette.
 
+<a id="image-tags-from-the-wand"></a>
+
 #### Tags d'image avec la baguette
 
 La baguette de l'onglet **Tags d'image** de **Apparence** écrit les tags à partir du texte d'apparence de ta fiche, principalement **Apparence** lui-même. Elle coche **Utiliser pour les prompts d'image**.

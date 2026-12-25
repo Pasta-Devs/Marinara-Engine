@@ -141,6 +141,8 @@ Illustratorは背景も描きます。**Chat Settings → Agents**(チャット�
 
 すべてデフォルトではオフです。[背景の天気別の版](../roleplay/backgrounds.md#weather-versions-of-backgrounds)を参照してください。
 
+<a id="check-pictures-with-a-decision-model"></a>
+
 ## 判定モデルで画像を確認する
 
 内蔵の[画像を読み取れる判定モデル](../connections/decision-models.md#features-that-look-at-pictures)(Liquid d1、Valen、Winnow)があると、Illustratorのカードに3つの設定が追加されます。すべてデフォルトではオフで、対応するモデルがない場合はⓘ付きのグレー表示になります。

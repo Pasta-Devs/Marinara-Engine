@@ -141,6 +141,8 @@ Illustrator maluje też tła. Na karcie agenta Illustrator w **Ustawienia czatu 
 
 Wszystkie te opcje są domyślnie wyłączone. Zobacz [Pogodowe wersje teł](../roleplay/backgrounds.md#weather-versions-of-backgrounds).
 
+<a id="check-pictures-with-a-decision-model"></a>
+
 ## Sprawdzanie obrazów modelem decyzyjnym
 
 Z wbudowanym [modelem decyzyjnym odczytującym obrazy](../connections/decision-models.md#features-that-look-at-pictures) (Liquid d1, Valen lub Winnow) sekcja Illustrator oferuje trzy dodatkowe ustawienia. Wszystkie są domyślnie wyłączone, a bez takiego modelu są wyszarzone i mają ikonę ⓘ.
