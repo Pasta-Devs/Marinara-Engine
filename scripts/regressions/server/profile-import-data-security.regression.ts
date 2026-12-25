@@ -91,6 +91,8 @@ try {
     import("../../../packages/server/src/services/storage/themes.storage.js"),
     import("../../../packages/server/src/services/storage/connections.storage.js"),
   ]);
+  const { createProfileImportPreviews } =
+    await import("../../../packages/server/src/services/backup/profile-import.js");
   const { acquirePackageMigrationLock } = await import("../../../packages/server/src/platform/package-file-store.js");
   const db = await dbModule.getDB();
   const app = Fastify();
@@ -228,20 +230,37 @@ try {
           },
         },
         {
-          name: "a preview is discarded after an hour",
+          name: "an archive that could not be deleted is tried again with the next preview",
           run: async () => {
-            const before = await stagedArchives();
-            mock.timers.enable({ apis: ["setTimeout"] });
+            const previews = createProfileImportPreviews();
+            const left = new Set(["first", "second"]);
+            let busy = true;
+            const preview = (name: string) => ({
+              envelope: {} as never,
+              cleanup: async () => {
+                if (busy) throw Object.assign(new Error("resource busy"), { code: "EBUSY" });
+                left.delete(name);
+              },
+            });
+            await previews.keep(preview("first"));
+            await previews.keep(preview("second"));
+            assert.deepEqual([...left], ["first", "second"]);
+            busy = false;
+            await previews.keep(preview("third"));
+            assert.deepEqual([...left], []);
+          },
+        },
+        {
+          name: "a preview still imports after a week (#5627)",
+          run: async () => {
+            mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"], now: Date.now() });
             try {
-              const abandoned = await previewZip();
-              mock.timers.tick(60 * 60 * 1_000 - 1);
-              assert.equal(await stagedArchives(), before + 1, "the archive is there until the hour is over");
-              mock.timers.tick(1);
-              await assertGone(abandoned, "the preview is gone after the hour");
+              const previewed = await previewZip();
+              mock.timers.tick(7 * 24 * 60 * 60 * 1_000);
+              assert.equal((await importPreviewed(previewed)).statusCode, 200);
             } finally {
               mock.timers.reset();
             }
-            await until(async () => (await stagedArchives()) === before, "its archive is deleted");
           },
         },
       ]);

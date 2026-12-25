@@ -649,50 +649,48 @@ async function importProfileStorageSnapshot(
   return longTermMemoryVaultMutation ? longTermMemoryVaultMutation(runProfileImport) : runProfileImport();
 }
 
-const PREVIEW_KEPT_MS = 60 * 60 * 1000;
-
 /**
- * The profile Import Profile previewed last, kept until the import that names its token, a discard, the next preview, an
- * hour or shutdown. Never more than one: a ZIP's copy on disk is as large as the backup, and a client that never got the
- * answer with the token can't discard it (#11565).
+ * The profile Import Profile previewed last, kept until the import that names its token, a discard, the next preview or
+ * shutdown. Never more than one: a ZIP's copy on disk is as large as the backup, and a client that never got the answer
+ * with the token can't discard it (#11565). It has no time limit, since coming back late would mean uploading a large
+ * profile again (#5627).
  */
 export function createProfileImportPreviews() {
-  let kept: { token: string; input: ProfileImportInput; expiry: ReturnType<typeof setTimeout> } | null = null;
-  let expired: Promise<unknown> | undefined;
+  let kept: { token: string; input: ProfileImportInput } | null = null;
+  /** Discarded profiles whose copy is still on disk: one that could not be deleted is tried again with the next. */
+  const discarded = new Set<ProfileImportInput>();
   const take = async (token: string | undefined) => {
     if (!kept || kept.token !== token) return null;
-    const { input, expiry } = kept;
-    clearTimeout(expiry);
+    const { input } = kept;
     kept = null;
     return input;
   };
   const discard = async (token = kept?.token) => {
     const input = await take(token);
-    if (!input) return false;
-    try {
-      await input.cleanup?.();
-    } catch (error) {
-      logger.warn(error, "[backup] Failed to remove a staged profile preview");
+    if (input) discarded.add(input);
+    for (const each of discarded) {
+      try {
+        await each.cleanup?.();
+        discarded.delete(each);
+      } catch (error) {
+        logger.warn(error, "[backup] Failed to remove a staged profile preview");
+      }
     }
-    return true;
   };
   return {
     /** Keeps a previewed profile in place of the one before it, and returns the token that imports it. */
     async keep(input: ProfileImportInput) {
       // Takes the earlier one off at once and deletes its copy after that.
-      const discarded = discard();
+      const discarding = discard();
       const token = crypto.randomUUID();
-      const expiry = setTimeout(() => (expired = discard(token)), PREVIEW_KEPT_MS);
-      expiry.unref?.();
-      kept = { token, input, expiry };
-      await discarded;
+      kept = { token, input };
+      await discarding;
       return token;
     },
     /** The previewed profile, no longer kept so it imports once; null when the token is not the kept one's. */
     take,
     discard,
-    /** Discards what is kept, and waits for a copy that is still being deleted because its hour ended. */
-    close: () => Promise.all([expired, discard()]),
+    close: () => discard(),
   };
 }
 
