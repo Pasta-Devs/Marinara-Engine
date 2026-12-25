@@ -1300,7 +1300,9 @@ index 5105b2f..e090817 100644
             # Nothing after a scheme word or a second name, or code that is not a credential.
             "Authorization: Basic": "Authorization: [REDACTED]",
             "Authorization: Bearer": "Authorization: [REDACTED]",
-            "Authorization: Basic" + chr(10) + "port: 1": "Authorization: [REDACTED]" + chr(10) + "port: 1",
+            "Authorization: Basic" + chr(10) + "2+ port": "Authorization: [REDACTED]" + chr(10) + "2+ port",
+            "Authorization: Bearer" + chr(10) + "2+ port": "Authorization: [REDACTED]" + chr(10) + "2+ port",
+            "bearer token:" + chr(10) + "2+ port": "bearer [REDACTED]" + chr(10) + "2+ port",
             "password: secret": "password: [REDACTED]",
             'curl -H "Authorization: Basic" -v': 'curl -H "Authorization: [REDACTED]" -v',
             'send("Authorization: Basic " + id)': 'send("Authorization: [REDACTED] " + id)',

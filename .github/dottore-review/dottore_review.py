@@ -523,11 +523,14 @@ def redact_secret_values(text):
     # Each name at a value's end is followed once, so a long line of names is read once.
     followed = set()
     for match in values:
-        while match and (name := LAST_NAME_RE.search(text, *match.span(3))) and name.start() not in followed:
+        while (name := LAST_NAME_RE.search(text, *match.span(3))) and name.start() not in followed:
             followed.add(name.start())
             alone = name.start() == match.start(3) or text[name.start() - 1] in ":="
             match = (alone or NAMED_VALUE_RE.match(text, name.start())) and SECRET_VALUE_RE.match(text, name.start())
-            if match and match.start(3) not in marks:
+            # The next line starts with its number in a packet, and a changed line without one counts as not read.
+            if not match or "\n" in match[2]:
+                break
+            if match.start(3) not in marks:
                 more.append(match.span(3))
     # A value inside a longer one is part of it.
     kept, end = [], 0
