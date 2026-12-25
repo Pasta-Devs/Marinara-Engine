@@ -44,6 +44,7 @@ on:
       - mobile/**
       - scripts/build-qr-decoder.mjs
       - scripts/build-web-core.mjs
+      - scripts/interruptible-wasm.mjs
       - scripts/web-core-switch.mjs
       # What the phone bundle holds and the computer's server does not, then the headers both apps' interface goes out with.
       - packages/server/src/core-entry.ts
@@ -183,6 +184,7 @@ jobs:
                   mobile/build-client.mjs | \
                   scripts/build-qr-decoder.mjs | \
                   scripts/build-web-core.mjs | \
+                  scripts/interruptible-wasm.mjs | \
                   scripts/web-core-switch.mjs | \
                   packages/server/src/core-entry.ts | \
                   packages/server/src/host-router/* | \

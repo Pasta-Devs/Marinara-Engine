@@ -64,6 +64,8 @@ Some things do not run when Marinara runs on the phone itself.
 | Professor Mari's work on program files                                 | There is no replacement. She still creates and edits characters, personas, lorebooks and presets. |
 | Multiplayer, separate windows and the `.env` file with server settings | Use a Marinara on a computer.                                                                     |
 
+Custom tools that run a script work on the phone, but they are off at first. Turn on **Run custom script tools** in **Settings → Advanced → Custom Script Tools**.
+
 When the app shows a Marinara on another device, that device does the work. Only separate windows are missing then.
 
 ### Leave the app during a reply
@@ -133,7 +135,7 @@ If it did not work:
 A file can come from somebody else, so every import switches these off. Check them, then turn on the ones you want.
 
 - Your accounts in **Connections**. Each one waits until you open, check and save it, and none is the default.
-- Custom tools that run a script or call a webhook.
+- Custom tools that run a script or call a webhook. A tool that runs a script also needs **Run custom script tools** in **Settings → Advanced → Custom Script Tools**. See [Script](../extending/custom-tools.md#script).
 - Professor Mari's instructions.
 - Extensions.
 - The theme you used.

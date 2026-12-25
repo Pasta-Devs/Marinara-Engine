@@ -60,14 +60,14 @@ export const SCRIPT_CASES = [
 /** How many arrays of 1 MB a script gets before it is out of memory. */
 export const HELD_SCRIPT = `let all = [];
   try { while (true) all.push(new Uint8Array(1e6)); }
-  catch (error) { const held = all.length; all = null; return { held, error: String(error) }; }`;
+  catch (error) { const held = all.length; all = null; return { held, ended: String(error) }; }`;
 /**
  * The limit is 32 MiB, and the interpreter has a little over it for itself. A computer's Engine is not held to this: its
  * interpreter counts 8 bytes for an array of any size.
  * @param {any} answer
  */
-export function assertHeld({ held, error }) {
-  assert.equal(error, "InternalError: out of memory");
+export function assertHeld({ held, ended }) {
+  assert.equal(ended, "InternalError: out of memory");
   assert.ok(held >= 30 && held <= 38, `a script held ${held} MB`);
 }
 
@@ -101,10 +101,30 @@ export const toolCallEvents = (name) =>
     { delta: {}, finish_reason: "tool_calls" },
   ].map((choice) => `data: ${JSON.stringify({ choices: [{ index: 0, ...choice }] })}\n\n`);
 
+/** @typedef {(method: string, path: string, json?: unknown) => Promise<{ status: number, json: any }>} Api */
+
+/** Whether the core runs scripts. @param {Api} api */
+export const scriptsOn = async (api) =>
+  (await api("GET", "/api/custom-tools/capabilities")).json.scriptExecutionEnabled;
+
+/** Script tools are off on a new phone, and the refusal names the switch in Settings; then turns that on. @param {Api} api */
+export async function turnScriptsOn(api) {
+  assert.equal(await scriptsOn(api), false, "script tools are off until a person turns them on");
+  const { name, what, script } = SCRIPT_CASES[0];
+  const tool = { name, description: what, executionType: "script", scriptBody: script };
+  const refused = await api("POST", "/api/custom-tools", tool);
+  assert.equal(refused.status, 403, JSON.stringify(refused.json));
+  assert.match(refused.json.error, /Run custom script tools in Settings, under Advanced/u);
+  assert.doesNotMatch(refused.json.error, /\.env/u);
+  const saved = await api("PUT", "/api/admin/phone-switches", { customToolScripts: true });
+  assert.deepEqual([saved.status, saved.json.customToolScripts], [200, true], JSON.stringify(saved.json));
+  assert.equal(await scriptsOn(api), true, "on at once");
+}
+
 /**
  * Runs each case on a phone's core, in a chat of its own. Script tools have to be on.
  * @param {object} core
- * @param {(method: string, path: string, json?: unknown) => Promise<{ status: number, json: any }>} core.api
+ * @param {Api} core.api
  * @param {(body: object) => Promise<string>} core.generate POST /api/generate, read to its end
  * @param {string} core.connectionId the stand-in provider's
  * @param {string} core.characterId

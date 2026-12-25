@@ -21,6 +21,7 @@ on:
       - scripts/build-package-phone-server.mjs
       - scripts/build-qr-decoder.mjs
       - scripts/build-web-core.mjs
+      - scripts/interruptible-wasm.mjs
       - scripts/web-core-switch.mjs
       - scripts/regressions/fixtures/device-files-backend.ts
       - scripts/regressions/fixtures/fake-provider.ts
