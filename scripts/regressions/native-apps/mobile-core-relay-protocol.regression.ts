@@ -8,7 +8,7 @@
 // - the relay's cancel aborts the core's request before and after the head, and a page whose port goes away aborts
 //   what was in flight; an answer that breaks off reaches the relay as an error;
 // - a body larger than the page takes is refused 413 before any of it travels when its length is known, and as soon as
-//   it passes the limit when not;
+//   it passes the limit when not; a form is not, because the router bounds its files as the route says;
 // - a body longer than its Content-Length, a text piece that is not base64 and a header that is not a pair end their
 //   exchange with an error, and the core sees its client go;
 // - a piece of a body the page did not ask for ends its exchange, the core's read of the body failing, and the page
@@ -571,6 +571,36 @@ await runNamedCases([
       assert.match(JSON.parse(new TextDecoder().decode(streamed.bytes)).error, /larger than the 2 MiB/u);
       assert.ok(sent <= 2 + 4, `it stopped asking soon after the limit (${sent} MiB sent)`);
       assert.equal(core.seen[0]!.signal.aborted, true, "the core sees its client go");
+    },
+  },
+  {
+    name: "a form larger than the page takes in one body goes through, for the router to bound its files",
+    run: async () => {
+      const { relay } = await readyPage(
+        async (request) => ok(String((await new Response(request.body).arrayBuffer()).byteLength)),
+        { maxBodyBytes: 2 * MiB },
+      );
+      const type: Pair = ["Content-Type", "multipart/form-data; boundary=made-up"];
+      const lengths: Array<[number, Pair[]]> = [
+        [1, [type, ["content-length", String(5 * MiB)]]],
+        [2, [type]],
+      ];
+      for (const [id, headers] of lengths) {
+        relay.send({ t: "request", id, method: "POST", path: "/api/backup/import-profile", headers, body: true });
+        let head: FromPage;
+        for (let sent = 0; ;) {
+          head = await relay.take(
+            (message) => message.id === id && (message.t === "pull" || message.t === "head"),
+            "a pull or the head",
+          );
+          if (head.t === "head") break;
+          for (let index = 0; index < head.n && sent < 5; index += 1) relay.sendBytes(id, bytesOf(MiB, sent++));
+          if (sent === 5) relay.send({ t: "end", id });
+        }
+        const answer = await relay.readAnswer(id, 16, head);
+        assert.equal(answer.head.status, 200);
+        assert.equal(new TextDecoder().decode(answer.bytes), String(5 * MiB), "the core read all of it");
+      }
     },
   },
   {
