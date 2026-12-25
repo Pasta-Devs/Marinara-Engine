@@ -1261,6 +1261,8 @@ index 5105b2f..e090817 100644
         self.assertIn("## tests/a.test.js:1-2", bundle)
         self.assertIn("Test files (1) are listed but not shown.", bundle)
         self.assertEqual(reviewer.unread_code(ctx), ["tests/a.test.js"])
+        # Nor is a packet cut off before its code, whatever its description holds.
+        self.assertEqual(reviewer.changes_shown("# Pull Request\n## tests/a.test.js:1-2\n2+ check(2);", ctx.allowed), set())
 
         previous = pathlib.Path.cwd()
         os.chdir(reviewer.REPO_ROOT)

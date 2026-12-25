@@ -961,9 +961,10 @@ def shown_in(shown, path, start, end):
 def changes_shown(packet, touched):
     """The files of which a packet holds a changed line, in its code or in its diff of other files. Read from the lines
     themselves, as a size limit can cut a file off after its heading. The search starts at the code section, so no text
-    in the PR description passes for quoted code."""
+    in the PR description passes for quoted code, and a packet cut off before it shows none."""
     shown, path, side, hunk = set(), None, "RIGHT", False
-    for text in packet.rpartition(f"\n# {CODE_SECTION}\n")[2].splitlines():
+    _, found, sections = packet.rpartition(f"\n# {CODE_SECTION}\n")
+    for text in sections.splitlines() if found else ():
         if text.startswith("# "):
             path, hunk = None, False  # The packet's next section.
         elif text.startswith("diff --git "):
