@@ -144,7 +144,7 @@ test("Starred orders across accounts by drag, reopens where it was left, and fol
   };
 
   await agents.click();
-  await expect(dialog).toBeVisible();
+  await waitForPickerWindow(dialog);
   const starred = dialog.locator('[data-switcher-section="starred"]').first();
   await expect(starred.locator("[data-switcher-entry]")).toHaveCount(4);
   // Before: each account's stars form a block (accounts in the panel's order), in pinnedModels order.

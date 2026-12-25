@@ -6,7 +6,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { ttsConfigSchema } from "../packages/shared/src/types/tts.js";
 import { SETTINGS_SECTION_BY_ID } from "../packages/shared/src/constants/settings-registry.js";
-import { pressGlobalSearchShortcut } from "./topbar-navigation.js";
+import { pressGlobalSearchShortcut, waitForSidebar } from "./topbar-navigation.js";
 import { mockLoopbackAccess, seedUIState } from "./ui-state-fixture.js";
 
 test.use({ serviceWorkers: "block" });
@@ -36,6 +36,7 @@ test("Moved settings retain their controls and old section destinations", async 
   expect(SETTINGS_SECTION_BY_ID.get("conversation-theme")?.id).toBe("chat-display");
   expect(SETTINGS_SECTION_BY_ID.get("image-generation")?.id).toBe("style-profiles");
   await page.goto("/");
+  await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("tab", { name: "General", exact: true }).click();
   await expect(pane.locator("#settings-topic-text-rules, #settings-topic-game-playback")).toHaveCount(0);
@@ -95,6 +96,7 @@ test("Images and video remain configurable without Illustrator and prompt lists 
     });
   });
   await page.goto("/");
+  await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("tab", { name: "Images & Video", exact: true }).click();
   await pane.getByRole("button", { name: "All settings", exact: true }).click();
@@ -150,6 +152,7 @@ test("A template that may be blank saves blank only once it has loaded", async (
   const save = overrides.getByRole("button", { name: "Save", exact: true });
   const draft = overrides.locator("textarea");
   const openTemplates = async () => {
+    await waitForSidebar(page);
     await pane.getByRole("tab", { name: "Images & Video", exact: true }).click();
     await pane.locator("#settings-topic-prompt-overrides").click();
     await overrides.getByRole("button", { name: "Image prompt templates", exact: true }).click();
@@ -186,6 +189,7 @@ test("TTS search opens its existing Connections control without changing configu
   });
   await page.goto("/");
   const topic = page.locator("#settings-topic-application");
+  await waitForSidebar(page);
   await topic.click();
   const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
   await search.fill("text to speech");
@@ -260,6 +264,7 @@ test("Choosing a Voice model from Jobs discards the draft only after confirmatio
 
 test("Prerequisite hints appear only while relevant and global defaults remain editable", async ({ page }) => {
   await page.goto("/");
+  await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("tab", { name: "Appearance", exact: true }).click();
   await pane.locator("#settings-topic-roleplay-messages").click();
@@ -305,6 +310,7 @@ test("Data keeps backup settings and storage cleanup confirmation", async ({ pag
     return route.fulfill({ json: {} });
   });
   await page.goto("/");
+  await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("tab", { name: "Data", exact: true }).click();
   await pane.locator("#settings-topic-backup-export").click();
@@ -365,6 +371,7 @@ test("An import that did not finish leads to its safety copy, and Undo and Delet
   const pane = page.locator(".mari-settings-panel-chrome");
   const unfinished = pane.getByText(/The last import or undo did not finish/);
   await expect(unfinished).toBeVisible();
+  await waitForSidebar(page);
 
   const answer = async (name: string) => {
     await pane.getByRole("button", { name, exact: true }).click();
@@ -416,6 +423,7 @@ async function openImportOverPicture(page: Page) {
   const earlier = await page.request.post("/api/backup/import-profile", { data: profileWithPicture(1) });
   expect(earlier.ok()).toBeTruthy();
   await page.goto("/");
+  await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("tab", { name: "Data", exact: true }).click();
   await pane.locator("#settings-topic-backup-export").click();
@@ -568,6 +576,7 @@ test("An import nobody can say the end of is shown as failed, with a warning to 
 
 test("A theme draft stays in its topic and survives a topic change", async ({ page }) => {
   await page.goto("/");
+  await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("tab", { name: "Appearance", exact: true }).click();
   await pane.locator("#settings-topic-theme-library").click();
@@ -697,6 +706,7 @@ test("Global Search has one voice result and keeps inline toggles and Settings n
   await page.route("**/api/tts/config", (route) => route.fulfill({ json: ttsConfigSchema.parse({}) }));
   await page.goto("/");
   await expect(page.getByRole("searchbox", { name: "Search all settings", exact: true })).toBeVisible();
+  await waitForSidebar(page);
   await page.getByRole("button", { name: "All settings", exact: true }).click();
   await pressGlobalSearchShortcut(page);
   const dialog = page.locator('[data-component="GlobalOmnibar"]');

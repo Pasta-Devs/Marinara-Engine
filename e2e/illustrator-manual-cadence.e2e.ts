@@ -257,7 +257,7 @@ test("Illustrator manual-only interval saves and survives reopening and chat set
     const agentsSection = drawer.locator('[data-drawer="roleplay-agents"]');
     await agentsSection.getByRole("button").filter({ hasText: "Illustrator" }).last().click();
     const add = page.getByRole("dialog", { name: "Add Illustrator" });
-    await expect(add).toBeVisible();
+    await waitForPickerWindow(add);
     const addInterval = add.locator('input[type="number"][max="100"]');
     await expect(addInterval).toHaveValue("0");
     await expect(addInterval).toHaveAttribute("min", "0");

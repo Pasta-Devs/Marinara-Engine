@@ -320,6 +320,7 @@ test("switching unfinished games opens the new campaign's GM voice", async ({ pa
       useChatStore.getState().setActiveChatId(row.id);
     }, second);
     await expect(wizard.getByText(/This game's last setup is filled in/)).toBeVisible();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
     await stepTo(wizard, "Party");
     await expect(wizard.getByText("GM voice: Automatic (alloy)")).toBeVisible();
   } finally {

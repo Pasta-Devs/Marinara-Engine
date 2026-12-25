@@ -1,5 +1,5 @@
 import { waitForPickerWindow } from "./character-picker.js";
-import { clickTopbarPanel } from "./topbar-navigation.js";
+import { clickTopbarPanel, waitForSidebar } from "./topbar-navigation.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import { test, expect, type Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -1249,6 +1249,7 @@ test("Notification position is selectable, moves errors, and survives reload", a
   await page.goto("/");
   const selector = page.getByRole("combobox", { name: /Notification position/ });
   const openNotificationPosition = async () => {
+    await waitForSidebar(page);
     await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("notification position");
     await page.locator("#settings-search-results button").filter({ hasText: "Notification position" }).first().click();
   };

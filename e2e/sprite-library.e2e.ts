@@ -118,6 +118,7 @@ test("sprite metadata stays optional and folder moves work without dragging", as
       // Both libraries render the shared CardSpritesTab, so the folder move lives in the sprite's preview.
       await library.getByRole("button", { name: "Preview sad", exact: true }).press("Enter");
       const dialog = page.getByRole("dialog").last();
+      await waitForPickerWindow(dialog);
       const folder = dialog.getByRole("combobox", { name: "Folder", exact: true });
       await expect(folder).toBeEnabled();
       await chooseOption(page, folder, "Front");
@@ -819,6 +820,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
     const details = page.getByRole("dialog").last();
     await expect(details.getByRole("button", { name: "Rename", exact: true })).toBeVisible();
     await expect(details.getByRole("button", { name: "Frame", exact: true })).toBeVisible();
+    await waitForPickerWindow(details);
     // Delay a real save response: Escape and the editor's own X must not expose
     // replacement/deletion while that save is pending.
     let frameSaveStarted = () => {};
@@ -837,6 +839,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
       await route.fulfill({ response });
     });
     await details.getByRole("button", { name: "Frame", exact: true }).click();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Frame", exact: true }));
     await details.getByRole("button", { name: "Apply Frame", exact: true }).click();
     await frameStarted;
     await expect(details.getByRole("button", { name: "Close frame editor", exact: true })).toBeDisabled();
@@ -845,12 +848,14 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
     await expect(details.getByRole("button", { name: "Apply Frame", exact: true })).toBeDisabled();
     releaseFrameSave();
     await expect(details.getByRole("button", { name: "Rename", exact: true })).toBeVisible();
+    await waitForPickerWindow(details);
     await page.unroute(`**${path}`);
     await chooseOption(page, details.getByRole("combobox", { name: "Folder", exact: true }), "Alternate");
     await expectFolder("full_idle", alternate);
     await details.getByRole("button", { name: "Delete Sprite", exact: true }).click();
     const singleDelete = page.getByRole("dialog").last();
     await expect(singleDelete.getByRole("button", { name: /Delete (these|selected|all)/i })).toHaveCount(0);
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Delete Sprite", exact: true }));
     await singleDelete.getByRole("button", { name: "Cancel", exact: true }).click();
     expect((await catalog()).sprites).toHaveLength(4);
     await library

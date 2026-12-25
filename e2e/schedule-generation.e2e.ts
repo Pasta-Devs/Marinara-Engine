@@ -1,5 +1,5 @@
 import { waitForPickerWindow } from "./character-picker.js";
-import { clickTopbarPanel } from "./topbar-navigation.js";
+import { clickTopbarPanel, waitForSidebar } from "./topbar-navigation.js";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { CONVERSATION_SCHEDULE_DAYS, type WeekSchedule } from "@marinara-engine/shared";
@@ -117,6 +117,7 @@ for (const theme of ONE_THEME) {
     };
     try {
       await page.goto("/");
+      await waitForSidebar(page);
       await page.getByRole("button", { name: "Character Schedule Manager", exact: true }).click();
       const manager = page.getByRole("dialog", { name: "Character schedule manager", exact: true });
       await manager.getByRole("button", { name: `Edit ${name} schedule`, exact: true }).click();

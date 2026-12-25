@@ -244,8 +244,14 @@ async function capture(page: Page, testInfo: TestInfo, name: string) {
 // These tests read an account's whole model list. A long list below models of yours starts folded behind
 // "Browse all N models" (covered in connections-quick-wins.e2e.ts), so it is opened whenever it shows folded.
 test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.locator('[data-switcher-browse][aria-expanded="false"]').first(), (browse) =>
-    browse.click(),
+  await page.addLocatorHandler(
+    page.locator('[data-switcher-browse][aria-expanded="false"]').first(),
+    async (browse) => {
+      // It shows while a phone's sheet still slides up.
+      const sheet = page.locator(".mari-modal-panel").filter({ has: page.locator("[data-switcher-browse]") });
+      if (await sheet.count()) await expect(sheet).toHaveCSS("transform", "none");
+      await browse.click();
+    },
   );
 });
 
@@ -321,6 +327,8 @@ test("quick picker lists scroll in chat and Professor Mari", async ({ page, requ
     // Phone mode renders the picker in Modal's body portal, outside the Mari pane.
     const mari = page.locator(".mari-connection-picker").last();
     await expect(mari).toBeVisible();
+    if (isPhone(testInfo))
+      await waitForPickerWindow(page.getByRole("dialog", { name: "Model for Prof. Mari", exact: true }));
     const mariCatalog = await showModels(mari, testInfo, accountId);
     await expect(mariCatalog.locator(scrollRowSelector)).toHaveCount(18);
     await assertScroll(mariCatalog.locator("[data-connection-switcher-scroll]"), "mari-catalog-scrolled");

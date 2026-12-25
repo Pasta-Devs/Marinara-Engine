@@ -93,7 +93,7 @@ test("typed illustration prompts wait for review and send only the confirmed sub
     // A closing review dialog switches to the plural title at once and hands focus back a frame later, which can take
     // focus from the composer during a fill. Wait until the dialog, under either title, has left the page.
     const reviewGone = () => expect(page.getByRole("dialog", { name: /^Review Image Prompts?$/ })).toHaveCount(0);
-    await expect(dialog).toBeVisible();
+    await waitForPickerWindow(dialog);
     await expect(dialog.getByRole("textbox")).toHaveValue("cup of tea");
     expect(calls).toHaveLength(0);
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -101,6 +101,7 @@ test("typed illustration prompts wait for review and send only the confirmed sub
     expect(calls).toHaveLength(0);
     await reviewGone();
     await send();
+    await waitForPickerWindow(dialog);
     await dialog.getByRole("textbox").fill("cup of green tea");
     await dialog.getByRole("button", { name: "Generate", exact: true }).click();
     await expect.poll(() => calls.length).toBe(1);
@@ -149,7 +150,7 @@ test("typed illustration prompts wait for review and send only the confirmed sub
     await input.fill("/illustrate template=default range=1 cup of tea");
     await expect(input).toHaveValue("/illustrate template=default range=1 cup of tea");
     await page.locator(".mari-chat-send-btn").click();
-    await expect(dialog).toBeVisible();
+    await waitForPickerWindow(dialog);
     await expect(dialog.getByRole("textbox")).toHaveValue("Historical room");
     expect(calls[4]).toMatchObject({
       agentPromptTemplateIds: { illustrator: "default" },
@@ -189,7 +190,7 @@ test("typed illustration prompts wait for review and send only the confirmed sub
         ),
       conversation.id,
     );
-    await expect(dialog).toBeVisible();
+    await waitForPickerWindow(dialog);
     await expect(dialog.getByRole("textbox")).toHaveValue("A reviewed scene");
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(dialog).not.toBeVisible();

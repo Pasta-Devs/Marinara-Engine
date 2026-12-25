@@ -33,6 +33,8 @@ async function launch(page: Page, mode: "conversation" | "roleplay" | "game") {
   const chat = (await response.json()) as { id: string };
   const wizard = page.locator(`[data-component="${mode === "game" ? "GameSetupWizard" : "ChatSetupWizard"}"]`);
   await expect(wizard).toBeVisible();
+  // The game wizard is a dialog, so a sheet on a phone. The chat wizard is a card in the page.
+  if (mode === "game") await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
   return { chat, wizard };
 }
 
@@ -132,6 +134,7 @@ test("Home cancel and Skip discard only the untouched new chat in every mode", a
     await sidebar.getByRole("button", { name: "New Game", exact: true }).click();
     const sidebarChat = (await (await created).json()) as { id: string };
     await expect(existingWizard).toBeVisible();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
     await existingWizard.getByRole("button", { name: "Close setup", exact: true }).click();
     await expect.poll(async () => (await page.request.get(`/api/chats/${sidebarChat.id}`)).status()).toBe(404);
   } finally {

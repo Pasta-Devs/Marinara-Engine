@@ -278,7 +278,7 @@ test("Start Game starts the game, and the starting widgets sheet is optional", a
     // Reviewing is asked for: the sheet is then the one Start Game on screen.
     await review.click();
     const sheet = page.getByRole("dialog", { name: "Review Starting Widgets" });
-    await expect(sheet).toBeVisible();
+    await waitForPickerWindow(sheet);
     await expect(start).toHaveCount(1);
     await expect(sheet.getByRole("button", { name: "Start Game", exact: true })).toBeVisible();
     if (testInfo.project.name === "desktop-chromium") {

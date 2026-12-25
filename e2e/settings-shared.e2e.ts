@@ -7,6 +7,7 @@ import {
   MARI_PERMISSIONS_MODES,
   MARI_PERMISSIONS_MODE_LABELS,
 } from "@marinara-engine/shared";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { mockLoopbackAccess, seedUIState } from "./ui-state-fixture.js";
 import { SETTINGS_SEARCHABLE_CONTROLS } from "../packages/client/src/lib/settings-registry.js";
 
@@ -92,6 +93,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function openFromGeneral(page: Page) {
+  await waitForSidebar(page);
   await page.locator("#settings-topic-omnibar").click();
   const sheet = page.locator('[data-component="GlobalOmnibar.Settings"]');
   await expect(sheet.getByRole("button", { name: "Back to Settings", exact: true })).toBeFocused();

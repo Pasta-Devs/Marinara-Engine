@@ -4997,6 +4997,7 @@ test("Character-sheet generation offers the saved neutral full-body sprite as an
     await editor.getByRole("button", { name: "Full-body", exact: true }).click();
     const savedNeutral = editor.getByAltText("full_neutral", { exact: true }).locator("../..");
     await savedNeutral.getByRole("img").click();
+    await waitForPickerWindow(page.getByRole("dialog").last());
     await page.getByRole("dialog").last().getByRole("button", { name: "Delete Sprite", exact: true }).click();
     const deletion = page.getByRole("dialog", { name: "Delete Sprite", exact: true });
     await waitForPickerWindow(deletion);
@@ -5111,6 +5112,7 @@ test("Persona sheets accept neutral full-body references and save the result", a
     // Personas share the character's sprite tab: delete from the sprite's preview, as the character test does.
     const savedNeutral = editor.getByAltText("full_neutral", { exact: true }).locator("../..");
     await savedNeutral.getByRole("img").click();
+    await waitForPickerWindow(page.getByRole("dialog").last());
     await page.getByRole("dialog").last().getByRole("button", { name: "Delete Sprite", exact: true }).click();
     const deletion = page.getByRole("dialog", { name: "Delete Sprite", exact: true });
     await waitForPickerWindow(deletion);
