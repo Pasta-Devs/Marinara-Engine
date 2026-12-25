@@ -74,6 +74,8 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         phone?.attach(to: configuration)
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init(nibName: nil, bundle: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(windowShowed(_:)), name: UIWindow.didBecomeVisibleNotification, object: nil)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -343,6 +345,20 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         webView.uiDelegate = nil
         webView.uiDelegate = self
         main?.setNeedsStatusBarAppearanceUpdate()
+    }
+
+    /// WebKit shows a page's video full screen in a window of its own, over the bar of a sign-in. It closes a video only
+    /// once that is in there, so the app asks until the window is gone. The keyboard's windows have classes of their own.
+    @objc private func windowShowed(_ note: Notification) {
+        guard signingIn, let window = note.object as? UIWindow, type(of: window) == UIWindow.self, window != view.window
+        else { return }
+        Trace.note("Closed a video that covered a sign-in's bar")
+        Task { [weak self, weak window] in
+            while let self, let window, signingIn, !window.isHidden {
+                webView.closeAllMediaPresentations(completionHandler: nil)
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+        }
     }
 
     /// Whether the main frame's load has come to an address by a redirect of the server's. WebKit then gives the web

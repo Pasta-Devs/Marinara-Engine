@@ -651,6 +651,8 @@ final class IPhoneTests: QCTestCase {
             XCTAssertEqual(try connectView(), "box")
             XCTAssertFalse(host.exists, "no bar over the connect screen")
         }
+        // The stand-in sites keep what an earlier run left them in.
+        try expire()
         app.launch()
         try showConnectScreen()
 
@@ -696,6 +698,31 @@ final class IPhoneTests: QCTestCase {
                 try js("return document.fullscreenEnabled || document.webkitFullscreenEnabled || false") as? Bool, false,
                 "no page covers the bar"
             )
+            // A video needs no such leave: WebKit shows it in a window of its own, which the app has it close.
+            try js(
+                """
+                const canvas = document.createElement('canvas');
+                setInterval(() => canvas.getContext('2d').fillRect(0, 0, 300, 150), 50);
+                const video = document.createElement('video');
+                video.id = 'video';
+                video.muted = video.playsInline = true;
+                video.srcObject = canvas.captureStream(10);
+                document.body.append(video);
+                video.play().catch(() => {});
+                return true;
+                """
+            )
+            try waitFor("the page's video", timeout: 30) {
+                try js("return document.getElementById('video').readyState >= 2") as? Bool == true
+            }
+            // In a call of its own: WebKit wants a tap for this, and takes the driver's call for one for a short time.
+            try js("document.getElementById('video').webkitEnterFullscreen(); return true")
+            try waitFor("the app to close the video", timeout: 30) {
+                try logged("Closed a video that covered a sign-in's bar") > 0
+                    && js("return document.getElementById('video').webkitDisplayingFullscreen") as? Bool == false
+                    && cancel.isHittable
+            }
+            try js("document.getElementById('video').remove(); return true")
             if #available(iOS 18.4, *) {
                 app.webViews.buttons["Picture"].tap()
                 try waitFor("the app to refuse the file field", timeout: 15) {

@@ -761,7 +761,7 @@ Where the time goes:
 - **Signing in on another site** works as on Android (see that point above), in `EngineViewController.swift` (`startSigningIn`) and `SignInBar.swift`. The differences:
   - WebKit does not say that a load was redirected. The app can tell because WebKit gives the web view the new address before it asks the app about a redirect. For a link or a script it asks first (`isRedirect(to:)`).
   - From the second page of a sign-in on, the bar has a way back, because an iPhone has no Back button.
-  - A sign-in page cannot fill the screen, which would cover the bar.
+  - A sign-in page cannot fill the screen, which would cover the bar. WebKit shows a page's video full screen in a window of its own, so the app has it close that one (`windowShowed`). Android's app lets no page fill the screen at any time.
   - iOS 18.4 and later ask the app about a file field, which it refuses. Earlier versions show their own picker to every page, a sign-in page included, and it hands over only what the person picks.
   - The app has no reason for the location in its `Info.plist`, so a page that asks for it gets no answer.
 - **Change server** is a Home Screen quick action: touch and hold the app's icon.
