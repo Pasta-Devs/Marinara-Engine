@@ -172,11 +172,11 @@ export async function runScriptCases({ api, generate, connectionId, characterId,
     let healthWorstMs = 0;
     while (running) {
       const asked = Date.now();
-      assert.equal((await api("GET", "/api/health")).status, 200);
-      const tookMs = Date.now() - asked;
-      assert.ok(tookMs < HEALTH_DEADLINE_MS, `${name}: the core answered a health check only after ${tookMs} ms`);
+      const late = new Promise((resolve) => void setTimeout(resolve, HEALTH_DEADLINE_MS).unref());
+      const health = await Promise.race([api("GET", "/api/health"), late.then(() => null)]);
+      assert.equal(health?.status, 200, `${name}: the core answers a health check in ${HEALTH_DEADLINE_MS} ms`);
       healthChecks += 1;
-      healthWorstMs = Math.max(healthWorstMs, tookMs);
+      healthWorstMs = Math.max(healthWorstMs, Date.now() - asked);
       await Promise.race([reply, new Promise((resolve) => setTimeout(resolve, 500))]);
     }
     const events = (await reply)
