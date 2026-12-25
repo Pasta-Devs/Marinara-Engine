@@ -203,9 +203,11 @@ test.describe("on a 1440px desktop", () => {
         const sidebarPanel = page.locator('[data-component="SidebarSlotPanel"]');
         const before = (await sidebarPanel.boundingBox())!.width;
         const handle = page.getByRole("separator", { name: "Resize sidebar", exact: true });
+        // Chat Settings covers the handle until the sidebar has pushed it aside, and on a slow page that can be after the
+        // inset is published. hover() waits until the pointer would reach the handle.
+        await handle.hover();
         const grip = (await handle.boundingBox())!;
         const startX = grip.x + grip.width / 2;
-        await page.mouse.move(startX, grip.y + grip.height / 2);
         await page.mouse.down();
         // A hand drags the edge a little every frame. AppShell's published insets wait 220ms for the drag to pause (a
         // root style write restyles the whole app), so only a dialog that measures the sidebar itself keeps pace. The

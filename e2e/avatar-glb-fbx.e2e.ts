@@ -265,7 +265,10 @@ test("a rig whose bones can't be matched is refused in setup, in plain words", a
     const importButton = setup.getByRole("button", { name: "Import GLB or FBX", exact: true });
     await expect(importButton).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), importButton.click()]);
-    expect(await chooser.element().getAttribute("accept")).toBe(".glb,.fbx");
+    // Android has no type for .fbx and would grey such a file out, so there the list takes any file (#11526).
+    expect(await chooser.element().getAttribute("accept")).toBe(
+      info.project.name === "mobile-chromium" ? ".glb,.fbx,*/*" : ".glb,.fbx",
+    );
     await chooser.setFiles({ name: "Blob.glb", mimeType: "model/gltf-binary", buffer: unnamedRigGlb() });
     const refusal = setup.locator("[data-glb-fbx-refusal]");
     await expect(refusal).toContainText(
