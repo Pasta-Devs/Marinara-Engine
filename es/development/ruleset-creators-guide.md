@@ -8,7 +8,7 @@ Un número entre paréntesis después de una clave, como (1.135), indica la vers
 
 Es fácil confundir dos términos:
 
-- **Classic y Tactical** son _estilos de combate_: una batalla con menús y filas delanteras y traseras, o una batalla sobre un tablero. Cualquier partida, con o sin conjunto de reglas, usa uno de ellos.
+- **Classic y Tactical** son _estilos de combate_: una batalla con menús y filas delanteras y traseras, o una batalla sobre un tablero. Cualquier partida, con o sin conjunto de reglas, usa uno de ellos. El tercer estilo, **Narrated**, no tiene pantalla de batalla: el Game Master cuenta la pelea y ninguna regla la resuelve.
 - **Las reglas propias de Marinara** son las que usa una partida cuando no tiene conjunto de reglas. Un conjunto de reglas las sustituye.
 
 ## Anatomía de un conjunto de reglas

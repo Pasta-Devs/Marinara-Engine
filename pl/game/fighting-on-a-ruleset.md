@@ -4,6 +4,8 @@ Niektóre zestawy zasad, na przykład 5e (SRD 5.1), rozstrzygają całą bitwę 
 
 Tych walk nie rozpoczynasz. Game Master (GM, mistrz gry) rozpoczyna walkę, gdy wymaga tego fabuła, jak w każdej grze. Marinara buduje ją na podstawie arkuszy postaci z drużyny i stworzeń z zestawu zasad albo z przeciwników, których GM opisuje w terminach zestawu zasad.
 
+> **Uwaga:** Gdy **Combat Preference** (preferowany rodzaj walki) to **Narrated** (walka opowiadana), walka według zestawu zasad się nie zaczyna. GM opowiada ją w fabule. Zobacz [Walki Narrated](combat.md#narrated-battles).
+
 ## Ekran walki
 
 Ekran należy do zestawu zasad:

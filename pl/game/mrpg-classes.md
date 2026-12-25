@@ -93,7 +93,7 @@ Te same statystyki są używane w testach umiejętności poza walką. Zobacz [Te
 
 ## Poziomy i doświadczenie
 
-**Doświadczenie.** Wygrana walka daje doświadczenie za każdego pokonanego przeciwnika, w tym takiego, który się poddał albo uciekł. Połowa jest dzielona równo między wszystkich uczestników walki, a druga połowa według wkładu każdej postaci: obrażeń, leczenia i wsparcia. Przeciwnicy poniżej poziomu postaci dają mniej doświadczenia, a powyżej jej poziomu więcej. Postać poniżej średniego poziomu drużyny dostaje dodatkowo połowę tej wartości. Przegrana walka lub ucieczka nie daje nic.
+**Doświadczenie.** Wygrana walka daje doświadczenie za każdego pokonanego przeciwnika, w tym takiego, który się poddał albo uciekł. Połowa jest dzielona równo między wszystkich uczestników walki, a druga połowa według wkładu każdej postaci: obrażeń, leczenia i wsparcia. Przeciwnicy poniżej poziomu postaci dają mniej doświadczenia, a powyżej jej poziomu więcej. Postać poniżej średniego poziomu drużyny dostaje dodatkowo połowę tej wartości. Przegrana walka lub ucieczka nie daje nic, podobnie jak [walka Narrated](combat.md#narrated-battles).
 
 **Poziom postaci.** Każde 100 punktów doświadczenia daje poziom, maksymalnie do 30. Panel końcowy ekranu walki **What the party gained** (co zdobyła drużyna) pokazuje doświadczenie, każdy zdobyty poziom i statystyki, które wzrosły.
 

@@ -4,6 +4,8 @@ Algunos conjuntos de reglas, como 5e (SRD 5.1), libran una batalla completa con 
 
 Estas peleas no las inicias tú. El Game Master (GM) inicia una cuando la historia lo requiere, como en cualquier partida. Marinara la construye a partir de las fichas del grupo y las criaturas del conjunto de reglas, o a partir de oponentes que el GM describe en los términos del conjunto de reglas.
 
+> **Nota:** Con **Combat Preference** (Preferencia de combate) en **Narrated** (Narrada), no empieza ninguna pelea del conjunto de reglas. El GM cuenta la pelea en la historia. Consulta [Batallas Narrated](combat.md#narrated-battles).
+
 ## La pantalla de batalla
 
 La pantalla es la propia del conjunto de reglas:

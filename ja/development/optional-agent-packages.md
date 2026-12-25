@@ -183,7 +183,7 @@ Capability API 1.10では、パッケージ所有の静的アセットを一般�
 
 ### Capability API 1.11のExperience戦闘インターフェース
 
-Capability API 1.11では、`game-surface`のCapability Propsに戦闘インターフェースが追加されます。`combatActive`は、組み込み戦闘UIが実際にマウントされた瞬間を通知します。GMの物語上のシーン状態である`chatMeta.gameActiveState`は切り替えより遅れ、エンカウンターがないのに"combat"を示す場合がありますが、`combatActive`にはその問題がありません。`combatStyle`は有効なスタイル(`classic`または`tactical`)を示します。`requestCombat()`は、手動のStart Combatボタンと同じ処理でEngineへエンカウンター生成を要求します。ExperienceのUIですでに意図を表しているため、確認ダイアログだけは省かれます。エンカウンターの内容は、引き続きEngineの生成処理が決定します。パッケージが戦闘参加者や戦闘状態を直接渡す方法は意図的にありません。戦闘はEngineが所有します。
+Capability API 1.11では、`game-surface`のCapability Propsに戦闘インターフェースが追加されます。`combatActive`は、組み込み戦闘UIが実際にマウントされた瞬間を通知します。GMの物語上のシーン状態である`chatMeta.gameActiveState`は切り替えより遅れ、エンカウンターがないのに"combat"を示す場合がありますが、`combatActive`にはその問題がありません。`combatStyle`は有効なスタイル(`classic`、`tactical`、または1.878以降の`narrated`)を示します。`narrated`のゲームには戦闘UIがないため、`combatActive`はfalseのままで、戦闘中かどうかはGMのシーン状態が示します。その場合の`requestCombat()`は、エンカウンターなしで戦闘を始めます。`requestCombat()`は、手動のStart Combatボタンと同じ処理でEngineへエンカウンター生成を要求します。ExperienceのUIですでに意図を表しているため、確認ダイアログだけは省かれます。エンカウンターの内容は、引き続きEngineの生成処理が決定します。パッケージが戦闘参加者や戦闘状態を直接渡す方法は意図的にありません。戦闘はEngineが所有します。
 
 `requestCombat()`は同一性が安定し、パッケージ側では通知を表示せず、Experienceが独自のフィードバックを描画するためのコードを返します。成功時は`"started"`、拒否時は`"combat-active"`、`"pending"`(すでに生成中)、`"no-turn"`(GMがまだターンを書いていない)、`"unavailable"`(終了済みセッションまたはリプレイ)です。`combatPending`と`combatError`は生成の進行と失敗を反映するため、生成失敗後にパッケージが`combatActive`を待ち続けることはありません。1.7と1.8のインターフェースと同様に、厳格なゲートがある1.10の`contributions.assets`とは異なり、これらのPropsは宣言した`capabilityApi`に関係なくすべての`game-surface`パッケージへ渡されます。1.11というラベルは導入時期を示します。必要とするパッケージは1.11を宣言し、古いEngineでは明確に拒否されます。
 
@@ -1221,7 +1221,7 @@ Experienceの手作業のマップは、ライブラリーの洞窟、地下墓�
 - `genre`と`tone`: それぞれ1から12個の名前で、各60文字まで、カンマは使えません。結合した各リストは200文字以内に収めます。
 - `difficulty`: `Casual`、`Normal`、`Hard`、`Brutal`です。
 - `rating`: `sfw`か`nsfw`です。
-- `combatStyle`: `classic`か`tactical`です。
+- `combatStyle`: `classic`、`tactical`、`narrated`(1.878)のいずれかです。
 - テキストの上限: `setting`は4,000文字、`language`は100文字、`playerGoals`と`preferences`は2,000文字、`gameSpecialInstructions`は2,000文字、`artStylePrompt`は500文字です。
 
 `intro`はGame Masterの導入メッセージ(1.339)で、ストーリースクリプトの`intro`と同じルールです([ストーリースクリプトの作成](writing-story-scripts.md#the-intro-message)を参照)。固定されるのはこの値だけです。固定された導入はウィザードで読み取り専用になり、設定から何が送られてもその内容でゲームが始まります。ゲームは開始時の導入を保持します(`chat.metadata.gameExperienceIntro`)。ストーリー自身の`intro`より先に読みます。設定ファイルをインポートした場合は、そのファイル自身の値を保ちます。Experienceをオフにしても、入力された値はそのままです。

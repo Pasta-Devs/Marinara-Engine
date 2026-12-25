@@ -62,6 +62,8 @@ O que um conjunto de regras faz em uma luta depende de como ele foi escrito. A l
 | Empresta a ficha para as batalhas | O combate do próprio Marinara, usando a saúde, os espaços de magia e as habilidades da ficha (veja abaixo). |
 | Não diz nada sobre batalhas | O combate do próprio Marinara, exatamente como sem conjunto de regras. Veja [Combate](combat.md). |
 
+Com **Combat Preference** (preferência de combate) em **Narrated** (narrado), nada disso se aplica: o GM conta as batalhas na história. Veja [Batalhas Narrated](combat.md#narrated-battles).
+
 Quando um conjunto empresta a ficha, o combate do Marinara a usa assim:
 
 - Cada integrante da equipe começa a luta com a reserva de recursos e os espaços de magia que o conjunto preparou para batalhas, como estão na ficha naquele momento.

@@ -8,7 +8,7 @@ Un nombre entre parenthèses après une clé, comme (1.135), indique la version 
 
 Deux termes se confondent facilement :
 
-- **Classic et Tactical** sont des _styles de combat_ : une bataille à menus avec des rangées avant et arrière, ou une bataille sur un plateau. Toute partie, avec ou sans ensemble de règles, utilise l'un des deux.
+- **Classic et Tactical** sont des _styles de combat_ : une bataille à menus avec des rangées avant et arrière, ou une bataille sur un plateau. Toute partie, avec ou sans ensemble de règles, utilise l'un des deux. Le troisième style, **Narrated**, n'a pas d'écran de combat : le Game Master raconte le combat, et aucune règle ne le résout.
 - **Les règles propres à Marinara** sont celles qu'une partie utilise quand elle n'a pas d'ensemble de règles. Un ensemble de règles les remplace.
 
 ## Anatomie d'un ensemble de règles

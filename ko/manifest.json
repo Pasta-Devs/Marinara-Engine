@@ -394,8 +394,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "9dc633c4988e5c8fd48edd651cd4bf75990931d50d1c5dc851a8cddee99292d4",
-      "bytes": 277967
+      "sha256": "3e53afcc78edfdc503f8c04bc853699a24add02956651ce7ad229ff553879459",
+      "bytes": 278238
     },
     {
       "path": "development/overworld-games.md",
@@ -409,8 +409,8 @@
     },
     {
       "path": "development/ruleset-creators-guide.md",
-      "sha256": "90d15dddd0970c1a1572b5711476b1be172bc867ddf2586a6449b44cfc787153",
-      "bytes": 37541
+      "sha256": "757b450649eefd21cd9c5cf6a4901c254630824c87360514af68d6ca44f7dd31",
+      "bytes": 37708
     },
     {
       "path": "development/writing-story-scripts.md",
@@ -449,8 +449,8 @@
     },
     {
       "path": "extending/ruleset-combat.md",
-      "sha256": "b430f385fea11f52da668cf3a38f1e3614d06033f69bb53141ef0e32d8027cbf",
-      "bytes": 215526
+      "sha256": "99fb834bfed58de30e105ab786b8de2e1adf3feaadde5d5ad990a8cfc26f1053",
+      "bytes": 215886
     },
     {
       "path": "extending/ruleset-items.md",
@@ -489,8 +489,8 @@
     },
     {
       "path": "game/combat.md",
-      "sha256": "761adbef06360511b4b07c6451b77cd63e89a1902d2a1cfa355c1e5e9541b19d",
-      "bytes": 26046
+      "sha256": "5b95ec5ba6f39ef8a15bb6a5c8ba223d9d069ce9886802bf64c260455c53f634",
+      "bytes": 28195
     },
     {
       "path": "game/dice-and-skill-checks.md",
@@ -499,8 +499,8 @@
     },
     {
       "path": "game/fighting-on-a-ruleset.md",
-      "sha256": "36ee3f626bb5385d02b697dd3377c79055fdee461141efac21fbbb17b7bf767c",
-      "bytes": 19541
+      "sha256": "15879ad6cf87caadb689fb37824137585ee156e039733030d332b3477d0987f5",
+      "bytes": 19810
     },
     {
       "path": "game/game-assets.md",
@@ -509,8 +509,8 @@
     },
     {
       "path": "game/getting-started.md",
-      "sha256": "e61789d0392b4c12701bef7c7213f10cc297136025711dc7ba225641f8ecee0a",
-      "bytes": 31345
+      "sha256": "c3deed0f86b542f286f91a396009e32444f67d789820c92e25c06689d18e2db4",
+      "bytes": 31395
     },
     {
       "path": "game/hud-widgets.md",
@@ -529,8 +529,8 @@
     },
     {
       "path": "game/mrpg-classes.md",
-      "sha256": "603005c9415cd826033855f64f7d2c47553d20e28439c68fa014cf258eecc2c4",
-      "bytes": 18073
+      "sha256": "5469c95243feb597d443655ee4269ae02eae559b161f14a2674cbae0c87ed48e",
+      "bytes": 18142
     },
     {
       "path": "game/party-and-npcs.md",
@@ -539,8 +539,8 @@
     },
     {
       "path": "game/rulesets.md",
-      "sha256": "ba9a13dddbc801c539adc269f5f2227d20570e7c2d9f54711eefe6b25fd52467",
-      "bytes": 25551
+      "sha256": "07a45d98c974d3dc64c72ddad4555d28d66c08e7d25885fd8595df208517ab86",
+      "bytes": 25794
     },
     {
       "path": "game/sessions-and-saves.md",

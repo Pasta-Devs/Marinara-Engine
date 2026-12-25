@@ -62,6 +62,8 @@ Was ein Regelsatz im Kampf tut, hängt davon ab, wie er geschrieben wurde. Die Z
 | Stellt Kämpfen seinen Bogen bereit | Marinaras eigenes Kampfsystem mit Gesundheit, Zauberplätzen und Fähigkeiten aus dem Bogen (siehe unten). |
 | Macht keine Angaben zu Kämpfen | Marinaras eigenes Kampfsystem, genau wie ohne Regelsatz. Siehe [Kampf](combat.md). |
 
+Steht **Combat Preference** (bevorzugte Kampfart) auf **Narrated** (erzählt), gilt nichts davon: Der GM erzählt Kämpfe in der Geschichte. Siehe [Narrated-Kämpfe](combat.md#narrated-battles).
+
 Stellt ein Regelsatz seinen Bogen bereit, nutzt Marinaras Kampfsystem den Bogen so:
 
 - Jedes Partymitglied beginnt den Kampf mit dem Ressourcenpool und den Zauberplätzen, die der Regelsatz für Kämpfe vorgesehen hat, so wie sein Bogen sie gerade hat.

@@ -62,6 +62,8 @@ Lo que hace un conjunto de reglas en una pelea depende de cómo se haya escrito.
 | Presta su ficha a las batallas | El combate propio de Marinara, usando la salud, los espacios de conjuro y las capacidades de la ficha (consulta más abajo). |
 | No dice nada sobre las batallas | El combate propio de Marinara, exactamente como sin conjunto de reglas. Consulta [Combate](combat.md). |
 
+Con **Combat Preference** (Preferencia de combate) en **Narrated** (Narrada), nada de esto se aplica: el GM cuenta las batallas en la historia. Consulta [Batallas Narrated](combat.md#narrated-battles).
+
 Cuando un conjunto de reglas presta su ficha, el combate de Marinara usa la ficha así:
 
 - Cada miembro del grupo empieza la pelea con la reserva de recursos y los espacios de conjuro que el conjunto de reglas haya configurado para las batallas, tal como los tiene en su ficha en ese momento.

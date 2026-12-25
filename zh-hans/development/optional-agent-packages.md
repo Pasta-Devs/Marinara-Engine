@@ -156,7 +156,7 @@ Capability API 1.10 增加了包自有静态资源的通用交付方式。清单
 
 ### Capability API 1.11 的 Experience 战斗接口
 
-Capability API 1.11 向 `game-surface` 功能属性添加了战斗接口。`combatActive` 会在内置战斗 UI 真正挂载的那一刻报告状态；而 GM 的叙事场景状态 `chatMeta.gameActiveState` 会落后于切换，甚至可能在没有任何遭遇时显示 "combat"。`combatStyle` 会传递有效样式(`classic` 或 `tactical`)。`requestCombat()` 要求 Engine 通过与手动 Start Combat 按钮完全相同的流程生成遭遇，只省略确认对话框，因为 Experience 自己的界面已经表达了意图。遭遇的内容仍由 Engine 的生成流程决定。包有意无法直接提供战斗人员或战斗状态，战斗仍归 Engine 管理。
+Capability API 1.11 向 `game-surface` 功能属性添加了战斗接口。`combatActive` 会在内置战斗 UI 真正挂载的那一刻报告状态；而 GM 的叙事场景状态 `chatMeta.gameActiveState` 会落后于切换，甚至可能在没有任何遭遇时显示 "combat"。`combatStyle` 会传递有效样式(`classic`、`tactical`，或自 1.878 起的 `narrated`)。`narrated` 游戏没有战斗 UI，因此 `combatActive` 在其中始终为 false，是否正在战斗由 GM 的场景状态说明；此时 `requestCombat()` 会直接开始战斗，不生成遭遇。`requestCombat()` 要求 Engine 通过与手动 Start Combat 按钮完全相同的流程生成遭遇，只省略确认对话框，因为 Experience 自己的界面已经表达了意图。遭遇的内容仍由 Engine 的生成流程决定。包有意无法直接提供战斗人员或战斗状态，战斗仍归 Engine 管理。
 
 `requestCombat()` 的身份稳定，在包路径上不会显示消息，并返回一个由 Experience 自行渲染反馈的代码：成功为 `"started"`；拒绝为 `"combat-active"`、`"pending"`（已有生成正在进行）、`"no-turn"`（GM 尚未写出回合）或 `"unavailable"`（已结束的会话或重放）。`combatPending` 和 `combatError` 会反映生成进度和失败，让包不会在生成失败后继续等待 `combatActive`。与 1.7/1.8 接口一样，但不同于受到严格门控的 1.10 `contributions.assets`，无论包声明的 `capabilityApi` 是什么，这些属性都会提供给所有 `game-surface` 包。1.11 标签表示它们何时出现；依赖这些属性的包声明 1.11，旧版 Engine 就能明确拒绝它。
 
@@ -1194,7 +1194,7 @@ Experience 的手绘地图可以采用自己的外观，不限于库中的洞穴
 - `genre` 和 `tone`：各有 1 到 12 个名称，每个最多 60 个字符，不含逗号。各列表拼接后不超过 200 个字符。
 - `difficulty`：`Casual`、`Normal`、`Hard` 或 `Brutal`。
 - `rating`：`sfw` 或 `nsfw`。
-- `combatStyle`：`classic` 或 `tactical`。
+- `combatStyle`：`classic`、`tactical` 或 `narrated`(1.878)。
 - 文本上限：`setting` 4,000 个字符，`language` 100 个，`playerGoals` 和 `preferences` 2,000 个，`gameSpecialInstructions` 2,000 个，`artStylePrompt` 500 个。
 
 `intro` 是 Game Master 的开场消息（1.339），规则与故事脚本的 `intro` 相同（见[编写故事脚本](writing-story-scripts.md#the-intro-message)）。只有这个值可以锁定。锁定的开场消息在向导中只读，无论设置提交什么，游戏都会用它开场。游戏保留开始时的开场消息（`chat.metadata.gameExperienceIntro`）。它优先于故事自身的 `intro`。导入设置文件时保留文件自己的值，关闭 Experience 也不会清空已填入的值。

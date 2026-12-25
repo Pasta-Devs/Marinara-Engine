@@ -37,7 +37,7 @@ Game Mode(게임 모드)는 Marinara Engine을 AI 게임 마스터가 진행하�
 | 단계 | 설정하는 항목 |
 |---|---|
 | **Connection** | **Game Name**(게임 이름), GM을 구동할 **Model**, 선택 사항인 **Scene effects model**입니다. **Game Mode** 카드에는 지금은 **VN**만 표시됩니다. |
-| **World** | 장르, 배경, 분위기, 난이도, 콘텐츠 등급, 스토리 스타일, 폭력 묘사, 콘텐츠 제한 사항, 언어입니다. **Combat Preference**(전투 방식 설정)는 **Turn-Based** 또는 **Tactical**(전술)입니다. 새 게임은 모두 **MRPG**(Marinara RPG) 클래스로 플레이합니다([MRPG 클래스](mrpg-classes.md) 참고). 규칙 집합이 설치되어 있으면 **Rules**(규칙) 선택지가 나타납니다([규칙 선택](#choose-rules) 참고). |
+| **World** | 장르, 배경, 분위기, 난이도, 콘텐츠 등급, 스토리 스타일, 폭력 묘사, 콘텐츠 제한 사항, 언어입니다. **Combat Preference**(전투 방식 설정)는 **Turn-Based**, **Tactical**(전술) 또는 **Narrated**(서술)입니다([전투](combat.md) 참고). 새 게임은 모두 **MRPG**(Marinara RPG) 클래스로 플레이합니다([MRPG 클래스](mrpg-classes.md) 참고). 규칙 집합이 설치되어 있으면 **Rules**(규칙) 선택지가 나타납니다([규칙 선택](#choose-rules) 참고). |
 | **Party** | 내 페르소나(직접 연기할 캐릭터), **Game Master Mode**, 파티원, **GM intro message**(GM 도입 메시지)입니다([GM 도입 메시지](#the-gm-intro-message) 참고). 파티원마다 시작할 MRPG 트리는 카드의 **Game Mode** 섹션에서 가져옵니다([캐릭터의 트리 고르기](mrpg-classes.md#choose-a-characters-trees) 참고). |
 | **Goals** | 이 모험에서 바라는 것입니다. |
 | **Lorebooks** | GM이 정해진 사실로 다루는 로어북입니다. 로어북은 세계의 배경 사실을 모아 둔 것입니다. [로어북](../lorebooks/overview.md)을 참고하세요. |

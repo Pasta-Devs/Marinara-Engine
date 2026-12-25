@@ -185,7 +185,7 @@ Chaque élément de capacité reçoit sa propre identité à cet effet : `capabi
 
 ### Capability API 1.11 : interface de combat des expériences
 
-Capability API 1.11 ajoute une interface de combat aux propriétés de capacité `game-surface`. `combatActive` indique l'instant où l'interface de combat intégrée est réellement montée, contrairement à `chatMeta.gameActiveState`, l'état narratif de la scène du GM, qui réagit plus tard et peut indiquer "combat" sans rencontre existante. `combatStyle` contient le style effectif (`classic` ou `tactical`). `requestCombat()` demande au moteur de générer une rencontre par le même processus que le bouton manuel Start Combat, sans boîte de confirmation puisque l'interface de l'expérience a déjà exprimé l'intention. Le processus de génération du moteur décide toujours du contenu de la rencontre. Un package ne peut volontairement pas fournir directement les combattants ou l'état du combat : le combat reste géré par le moteur.
+Capability API 1.11 ajoute une interface de combat aux propriétés de capacité `game-surface`. `combatActive` indique l'instant où l'interface de combat intégrée est réellement montée, contrairement à `chatMeta.gameActiveState`, l'état narratif de la scène du GM, qui réagit plus tard et peut indiquer "combat" sans rencontre existante. `combatStyle` contient le style effectif (`classic`, `tactical` ou, depuis 1.878, `narrated`). Une partie `narrated` n'a pas d'interface de combat : `combatActive` y reste donc à false, et l'état de la scène du GM indique si un combat est en cours ; `requestCombat()` en lance un sans rencontre. `requestCombat()` demande au moteur de générer une rencontre par le même processus que le bouton manuel Start Combat, sans boîte de confirmation puisque l'interface de l'expérience a déjà exprimé l'intention. Le processus de génération du moteur décide toujours du contenu de la rencontre. Un package ne peut volontairement pas fournir directement les combattants ou l'état du combat : le combat reste géré par le moteur.
 
 `requestCombat()` garde une identité stable, reste silencieux sur le chemin du package et renvoie un code dont l'expérience tire son propre retour : `"started"`, ou un refus, `"combat-active"`, `"pending"` (une génération est déjà en cours), `"no-turn"` (le GM n'a encore écrit aucun tour) ou `"unavailable"` (session terminée ou rediffusion). `combatPending` et `combatError` reflètent l'avancement et l'échec de la génération pour qu'un package n'attende pas indéfiniment `combatActive` après un échec. Comme les interfaces 1.7 et 1.8, mais à la différence de `contributions.assets` de 1.10, strictement contrôlé, ces propriétés sont remises à tous les packages `game-surface`, quel que soit le `capabilityApi` déclaré. L'étiquette 1.11 indique leur date d'apparition ; un package qui en dépend déclare 1.11 et les anciens moteurs le refusent proprement.
 
@@ -1326,7 +1326,7 @@ toujours modifier chaque valeur :
 - `genre` et `tone` : de 1 à 12 noms chacun, de 60 caractères au plus, sans virgules. Une fois réunie, chaque liste reste dans la limite de 200 caractères.
 - `difficulty` : `Casual`, `Normal`, `Hard` ou `Brutal`.
 - `rating` : `sfw` ou `nsfw`.
-- `combatStyle` : `classic` ou `tactical`.
+- `combatStyle` : `classic`, `tactical` ou `narrated` (1.878).
 - Limites de texte : `setting` 4 000 caractères, `language` 100, `playerGoals` et `preferences` 2 000, `gameSpecialInstructions` 2 000, `artStylePrompt` 500.
 
 `intro` est le message d'introduction du Game Master (1.339), avec les mêmes règles que l'`intro` d'un

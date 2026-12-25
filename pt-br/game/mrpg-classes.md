@@ -93,7 +93,7 @@ Os mesmos status são usados nos testes de perícia fora da batalha. Veja [Teste
 
 ## Níveis e experiência
 
-**Experiência.** Uma luta vencida concede experiência por cada inimigo que a equipe derrotou, inclusive os que se renderam ou fugiram. Metade é dividida igualmente entre todos que lutaram, e metade conforme a contribuição de cada um: dano, cura e suporte. Inimigos abaixo do nível de um personagem concedem menos, e os que estão acima concedem mais; um personagem abaixo do nível médio da equipe ganha metade a mais. Uma luta perdida ou da qual a equipe fugiu não concede nada.
+**Experiência.** Uma luta vencida concede experiência por cada inimigo que a equipe derrotou, inclusive os que se renderam ou fugiram. Metade é dividida igualmente entre todos que lutaram, e metade conforme a contribuição de cada um: dano, cura e suporte. Inimigos abaixo do nível de um personagem concedem menos, e os que estão acima concedem mais; um personagem abaixo do nível médio da equipe ganha metade a mais. Uma luta perdida ou da qual a equipe fugiu não concede nada, e uma [batalha Narrated](combat.md#narrated-battles) também não.
 
 **Nível do personagem.** Cada 100 pontos de experiência rendem um nível, até o 30. O painel final da tela de batalha, **What the party gained** (o que a equipe ganhou), mostra a experiência, cada nível ganho e os status que aumentaram.
 
