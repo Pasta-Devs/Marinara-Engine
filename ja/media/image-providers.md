@@ -217,6 +217,8 @@ NovelAIの**Steps**と**Prompt guidance**はデフォルトでは空欄で、こ
 
 NovelAIには、デフォルトでオフの**Background dataset for backgrounds**(背景に背景データセットを使う)もあります。オンにすると、V4.5とV5のモデルでは、背景画像(キャラクターやペルソナのGalleryの背景、チャットやIllustratorのシーン背景、チャットのギャラリーの場所の画像、ゲームの背景)のプロンプトの先頭に、NovelAIの`background dataset`タグが追加されます。NovelAIの背景データセットは写真風の画像になりやすいため、アニメ調のチャットに背景を合わせたい場合は、オフのままにしてください。
 
+<a id="transparent-backgrounds"></a>
+
 ## 透過背景
 
 スプライトやステッカー、絵文字のシートは、背景が透明な状態がいちばんきれいです。各画像モデルには、透明な背景を描けるかどうかを指定する**Transparent backgrounds**(透過背景)設定があります。

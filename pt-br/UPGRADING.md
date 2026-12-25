@@ -23,8 +23,8 @@ O instalador do Windows, os inicializadores `start.bat` e `start.sh` e o Termux 
 Faça um backup antes de qualquer salto grande entre versões, e sempre que houver a chance de você voltar para uma versão anterior.
 
 1. Abra **Settings** (Configurações).
-2. Vá até a aba **Advanced** (avançado).
-3. Localize a seção **Backup & Export**.
+2. Vá até a aba **Data** (dados).
+3. Localize a seção **Backup & Restore** (backup e restauração).
 4. Clique em **Download Backup** (baixar o backup).
 5. Salve o arquivo `.zip` em um lugar seguro.
 

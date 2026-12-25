@@ -85,10 +85,10 @@ Avant de commencer, ferme l'ancien Marinara. Une copie faite pendant qu'il enreg
 
 Bon à savoir :
 
-- Le disque qui contient les données de l'application doit avoir assez de place pour la copie, plus un dixième de sa taille, avec un minimum de 512 Mio.
+- Le disque qui contient les données de l'application doit avoir assez de place pour la copie, plus un dixième de sa taille ou 512 Mio, la plus grande des deux valeurs.
 - Les clés API enregistrées continuent de fonctionner quand l'ancienne installation a sa clé de chiffrement. Si l'application dit qu'elle n'a trouvé aucune clé, saisis à nouveau tes clés API.
 - Les réglages du fichier `.env` de l'ancienne installation viennent aussi : Marinara utilise donc le même port qu'avant. Une seule des deux installations peut tourner à la fois.
-- Si le message nomme des réglages qui utilisent encore des fichiers de l'ancienne installation, garde ces fichiers.
+- Si le message **Your data is in the app** nomme des réglages qui utilisent encore des fichiers de l'ancienne installation, garde ces fichiers.
 
 Si ça n'a pas marché, le message indique quoi faire, par exemple fermer l'ancien Marinara ou libérer de la place. Une copie annulée ou ratée ne laisse rien derrière elle, et l'application repose sa question.
 

@@ -9,14 +9,14 @@
 | **Download Backup**(백업 다운로드) | 모든 데이터와 파일이 든 `.zip` 파일 하나. | 모든 것을 한 번에 담은 완전한 사본이 필요할 때. |
 | **Export Profile**(프로필 내보내기) | 계정 데이터(캐릭터, 채팅, 로어북 등)를 담은 더 작은 파일. | 비밀 값이 없는 사본이나 다른 도구용 파일이 필요할 때. |
 
-`.zip`은 여러 파일을 담고 있는 파일 하나입니다. 두 방법 모두 **Settings**(설정) → **Advanced**(고급) → **Backup & Export**(백업 및 내보내기)에 있습니다. 복원은 **Settings** → **Imports**(가져오기) → **Profile & Marinara**(프로필 및 Marinara)에서 합니다.
+`.zip`은 여러 파일을 담고 있는 파일 하나입니다. 다운로드, 내보내기, 복원은 모두 **Settings**(설정) → **Data**(데이터) → **Backup & Restore**(백업 및 복원)에서 할 수 있습니다.
 
 **시작하기 전에:** Marinara를 실행하는 컴퓨터에서는 이 도구들을 바로 쓸 수 있습니다. 휴대폰, 태블릿 등 다른 기기에서는 서버에 관리자 시크릿을 설정하고, 같은 값을 **Settings** → **Advanced** → **Admin Access**(관리자 접근)에 입력하세요. 관리자 시크릿은 서버의 `.env` 파일에 `ADMIN_SECRET` 설정으로 넣는 비밀번호입니다. [서버 설정 참고 문서](../CONFIGURATION.md)의 "관리자 권한 API(ADMIN_SECRET)" 섹션과 [원격 접근](../REMOTE_ACCESS.md)을 참고하세요.
 
 ## Download Backup
 
-1. **Settings** → **Advanced**를 여세요.
-2. **Backup & Export**에서 **Download Backup**을 클릭하세요. 버튼에 **Creating backup…**(백업 만드는 중…)이 표시됩니다.
+1. **Settings** → **Data** → **Backup & Restore**를 여세요.
+2. **Download Backup**을 클릭하세요. 버튼에 **Creating backup…**(백업 만드는 중…)이 표시됩니다.
 3. 브라우저가 물으면 파일을 저장하세요. 묻지 않으면 다운로드 폴더에서 찾으세요.
 
 `.zip`에는 다음이 들어 있습니다.
@@ -40,7 +40,7 @@ Android에서는 앱의 데이터 폴더에 접근할 수 없으므로, 기기 �
 
 Marinara는 Marinara를 실행하는 컴퓨터에서 일정에 맞춰 전체 백업을 만들 수 있습니다.
 
-1. **Settings** → **Advanced** → **Backup & Export**를 여세요.
+1. **Settings** → **Data** → **Backup & Restore**를 여세요.
 2. **Automatic backups**(자동 백업)를 켜세요.
 3. **Daily**(매일), **Weekly**(매주), **Monthly**(매달) 중 하나를 고르세요.
 4. **Automatic backups kept**(보관할 자동 백업 수)를 1에서 9999 사이로 정하세요.
@@ -57,7 +57,7 @@ Marinara는 이 기능을 켠 직후에 첫 백업을 만듭니다. 실행이 �
 
 ## 프로필 내보내기
 
-1. **Settings** → **Advanced** → **Backup & Export**를 여세요.
+1. **Settings** → **Data** → **Backup & Restore**를 여세요.
 2. **Export Profile**을 클릭하세요. 같은 제목의 창이 열립니다.
 3. 형식을 고르세요.
 4. 브라우저가 파일을 다운로드합니다.
@@ -75,8 +75,8 @@ Marinara는 이 기능을 켠 직후에 첫 백업을 만듭니다. 실행이 �
 
 **Import Profile**(프로필 가져오기)은 프로필 파일이나 **Download Backup** `.zip`을 불러옵니다.
 
-1. **Settings** → **Imports**를 여세요.
-2. **Profile & Marinara**에서 **Import Profile (JSON/ZIP)**(프로필 가져오기 (JSON/ZIP))을 클릭하세요.
+1. **Settings** → **Data**를 여세요.
+2. **Backup & Restore**에서 **Import Profile (JSON/ZIP)**(프로필 가져오기 (JSON/ZIP))을 클릭하세요.
 3. `marinara-profile.json`, `marinara-profile.zip`, 백업 `.zip` 중 하나를 고르세요. 버튼에 **Scanning Profile...**(프로필 스캔 중...)이 표시됩니다.
 4. **Import Profile** 창을 읽으세요. Marinara가 찾은 내용을 보여 줍니다. Marinara에 이미 있는 항목은 파일에 든 버전으로 교체됩니다. 단, [없는 항목만 추가하는](#only-add-whats-missing) 경우에는 교체되지 않습니다.
 5. **Import**(가져오기)를 클릭하세요. 중단하려면 **Cancel**(취소)을 클릭하세요. 버튼에 **Importing Profile...**(프로필 가져오는 중...)이 표시됩니다. Marinara는 먼저 데이터의 안전용 사본을 저장하고, 그다음 진행 막대가 따라옵니다. 끝나면 프로필을 가져왔다는 메시지가 나타납니다.
@@ -104,8 +104,8 @@ Marinara는 이 기능을 켠 직후에 첫 백업을 만듭니다. 실행이 �
 
 항목을 교체하는 가져오기를 할 때마다 Marinara는 그 전에 데이터 전체의 사본을 데이터 폴더 안의 `backups/` 폴더에 저장합니다. 파일 이름은 `marinara-before-import-`로 시작하고 그 뒤에 날짜와 시각이 붙습니다. 가져오기가 끝나면 그 전 가져오기 때의 사본은 지워지므로 최신 사본 하나만 남습니다.
 
-1. **Settings** → **Imports**를 여세요.
-2. **Profile & Marinara**에서 **Undo Last Import**를 클릭하세요. 그 아래 줄에 안전용 사본을 저장한 시각이 표시됩니다.
+1. **Settings** → **Data** → **Backup & Restore**를 여세요.
+2. **Undo Last Import**를 클릭하세요. 그 아래 줄에 안전용 사본을 저장한 시각이 표시됩니다.
 3. 창에서 **Undo Last Import**를 클릭해 확인하세요.
 
 되돌리면 마지막 가져오기로 교체된 항목과 파일이 가져오기 전의 버전으로 돌아갑니다. 가져온 뒤에 그런 항목을 바꿨다면 그 변경은 사라집니다. 나머지는 모두 그대로 남으며, 가져오기로 추가된 항목도 남습니다. 가져오기는 한 번만 되돌릴 수 있고, 되돌린 뒤에는 안전용 사본이 지워집니다.
@@ -125,7 +125,7 @@ Marinara는 이 기능을 켠 직후에 첫 백업을 만듭니다. 실행이 �
 
 정전 등으로 Marinara가 가져오기나 되돌리기 도중에 멈추면 일부 항목만 교체되었을 수 있습니다. 다음에 Marinara를 열면 "The last profile import or undo did not finish"라는 메시지가 표시됩니다. 거기에서 **Open Backup & Restore**(백업 및 복원 열기)를 클릭한 다음, 위와 같이 **Undo Last Import**를 사용해 항목을 원래 버전으로 되돌리세요.
 
-안전용 사본은 전체 백업만큼 공간을 차지합니다. 가져오기를 되돌리지 않고 그 공간을 비우려면 **Profile & Marinara**에서 **Delete Safety Copy**(안전용 사본 삭제)를 클릭하고 확인하세요. 데이터는 그대로 남지만, 그 가져오기는 더 이상 되돌릴 수 없습니다. 이전 버전의 Marinara가 가져오기 도중에 멈췄다면 **Delete Safety Copy**만 따로 나타날 수 있습니다. 이때 사본은 되돌리기에 쓸 수 없지만, 삭제는 할 수 있습니다.
+안전용 사본은 전체 백업만큼 공간을 차지합니다. 가져오기를 되돌리지 않고 그 공간을 비우려면 **Backup & Restore**에서 **Delete Safety Copy**(안전용 사본 삭제)를 클릭하고 확인하세요. 데이터는 그대로 남지만, 그 가져오기는 더 이상 되돌릴 수 없습니다. 이전 버전의 Marinara가 가져오기 도중에 멈췄다면 **Delete Safety Copy**만 따로 나타날 수 있습니다. 이때 사본은 되돌리기에 쓸 수 없지만, 삭제는 할 수 있습니다.
 
 <a id="enter-your-keys-again"></a>
 
@@ -151,7 +151,7 @@ Marinara는 이 기능을 켠 직후에 첫 백업을 만듭니다. 실행이 �
 ## 새 컴퓨터로 옮기기
 
 1. 새 컴퓨터에 Marinara를 설치하고 시작하세요. [설치](../INSTALLATION.md)를 참고하세요.
-2. **Settings** → **Imports** → **Profile & Marinara**를 열고 **Import Profile (JSON/ZIP)**을 클릭하세요.
+2. **Settings** → **Data** → **Backup & Restore**를 열고 **Import Profile (JSON/ZIP)**을 클릭하세요.
 3. **Download Backup** `.zip`이나 프로필 파일을 고르고 **Import**를 클릭하세요.
 4. 위에서 설명한 대로 API 키를 다시 입력하세요.
 
@@ -170,7 +170,7 @@ Marinara는 이 기능을 켠 직후에 첫 백업을 만듭니다. 실행이 �
 
 `.encryption-key` 파일은 `storage` 폴더와 함께 두세요. 그렇지 않으면 저장된 API 키를 읽을 수 없습니다.
 
-**Backup & Export**의 **Existing backups**(기존 백업) 목록은 평소에 비어 있습니다. 이 목록은 필요하지 않습니다.
+**Backup & Restore**의 **Existing backups**(기존 백업) 목록은 평소에 비어 있습니다. 이 목록은 필요하지 않습니다.
 
 ## 관련 가이드
 

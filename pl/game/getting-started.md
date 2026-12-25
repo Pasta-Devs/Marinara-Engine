@@ -72,6 +72,8 @@ Gdy agent **Hierarchical Maps** jest pobrany (teraz nazywa się World Maps, zoba
 | Start Muted | Off | Gra zaczyna się z wyciszonym całym dźwiękiem. |
 | Game Presentation | Standard | Zobacz niżej. |
 
+<a id="story-style-violence-and-content-boundaries"></a>
+
 ### Styl historii, przemoc i granice treści
 
 Krok **World** zawiera cztery ustawienia, które określają, co może się pojawić w historii i jak mocno będzie oddziaływać. Znajdują się razem pod **Content Rating (sexual content)**. Po rozpoczęciu gry możesz zmienić je wszystkie poza kategorią treści. Zobacz [Zmiana ustawień podczas gry](#change-them-during-a-game).
@@ -82,6 +84,8 @@ Krok **World** zawiera cztery ustawienia, które określają, co może się poja
 | **Story style** | **Standard**: błędy i pech mają rzeczywiste konsekwencje. **Gentle**: prawdziwe wyzwania, ale niepowodzenia nie prowadzą do karania ani traumy. |
 | **Violence** | **Mild**, **Serious** albo **Graphic**: sposób pokazywania przemocy. Początkowo ustawiona na **Serious** dla SFW i **Graphic** dla NSFW, zgodnie z dotychczasowym znaczeniem tych kategorii. |
 | **Content boundaries** | Tematy, których nigdy nie chcesz w historii, po jednym w wierszu, na przykład `harm to animals`. |
+
+<a id="the-gentle-story-style"></a>
 
 #### Łagodny styl historii
 
@@ -102,6 +106,8 @@ Wpisz jeden temat w wierszu, maksymalnie 40 tematów i łącznie 2 000 znaków. 
 #### Edycja wytycznych kategorii treści
 
 Pod przyciskami kategorii treści rozwiń **Edit rating guidelines** (Edytuj wytyczne kategorii treści), aby zobaczyć tekst przekazywany GM dla wybranej kategorii treści, przemocy i stylu historii. Edytuj go, aby ustalić własne zasady dotyczące treści w tej grze, albo kliknij **Reset to default** (Przywróć domyślne), aby wrócić do wbudowanego tekstu. Dopóki pozostawiasz go bez zmian, dostosowuje się do wybranej kategorii treści, przemocy i stylu.
+
+<a id="change-them-during-a-game"></a>
 
 #### Zmiana ustawień podczas gry
 
@@ -230,6 +236,8 @@ Jeśli zapytanie prawie się udało, Marinara proponuje okno dialogowe **Repair 
 ### Postać GM opowiada pogodnie mimo wybranego mrocznego tonu
 
 Sprawdź, czy ustawienie **Story style** gry ma wartość **Standard**: **Gentle** celowo łagodzi niepowodzenia (zobacz [Łagodny styl historii](#the-gentle-story-style)). Część modeli pozostaje radosna. Dopisz wyraźną instrukcję w polu preferencji w kreatorze, na przykład "utrzymuj ponury ton narracji, nie łagodź porażek". Albo przełącz się na model, którego domyślny głos pasuje do tonu.
+
+<a id="the-model-declines-a-turn"></a>
 
 ### Model odmawia napisania tury
 

@@ -808,3 +808,12 @@ Terms in `installation/desktop-app.md`, `installation/android-app.md` and the gu
 - New anchors above translated headings: `desktop-app-problems`, `android-app-problems` and `android-problems` in `TROUBLESHOOTING.md`; `desktop-app`, `android-app` and `move-an-existing-install-into-an-app` in `UPGRADING.md`; `find-the-data-folder` and `copy-your-data-from-android` in `data/where-data-is-stored.md`; `manual-setup-without-the-launcher` in `installation/windows.md` and `installation/macos-linux.md`; `when-marinara-downloads-claude-code` in `connections/subscription-clis.md`.
 
 These are translation choices, not a new native-reader review.
+
+## Termux APK wording and missing anchors (2026-12-25, #11610, #11611)
+
+- Two headings now name the Termux APK: "Installer avec l'APK Termux" (`installation/android-termux.md`) and "L'APK Termux reste bloqué sur Connecting ou Waiting for Server" (`TROUBLESHOOTING.md`). Each keeps its old English slug and its old translated slug as `<a id>` anchors on one line above it, so links to either still land there. Do the same when an English heading is renamed.
+- The old **Settings → Advanced → Backup & Export** and **Settings → Imports** are gone from the guides. Glosses: **Data** (données), **Backup & Restore** (sauvegarde et restauration).
+- "There is no replacement" is "Il n'y a pas de solution de remplacement." (`installation/android-app.md`, Professor Mari's workspace shell).
+- 29 English anchors were added above translated headings that English links by fragment, plus `<a id="timeouts"></a>` in `CONFIGURATION.md`. `validate-pack.mjs` now fails on a link whose `#fragment` has no heading or anchor in the pack.
+
+These are translation choices, not a new native-reader review.

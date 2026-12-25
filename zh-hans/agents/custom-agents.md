@@ -201,6 +201,8 @@ Marinara 把 `editedText` 换进回复里。`changes` 里的说明会显示为�
 
 激活问题对可下载的智能体也同样适用，但[激活关键词和问题](built-in-agents.md#activation-keywords-and-questions)中列出的例外除外。
 
+<a id="decision-statements-in-the-agents-prompt"></a>
+
 ## 智能体提示词中的判定陈述
 
 激活问题决定智能体是否运行。**Prompt Template** 里的判定陈述决定运行中的智能体会收到什么指示。语法见[条件提示词](../prompts/conditional-prompts.md#asking-the-decision-model)：

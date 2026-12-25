@@ -117,7 +117,7 @@ Les modèles ne lisent qu'une quantité limitée de texte à la fois : dans les 
 
 ## Comment sauvegarder mes données ?
 
-Ouvre **Settings → Advanced → Backup & Export** (Paramètres → Avancé → Sauvegarde et export) et clique sur **Download Backup** (télécharger la sauvegarde). Marinara enregistre un `.zip` de tes données et de tes fichiers téléversés. Pour restaurer, utilise **Import Profile (JSON/ZIP)** dans **Settings → Imports** (Paramètres → Imports). La même section peut lancer une sauvegarde quotidienne, hebdomadaire ou mensuelle. Voir [Sauvegarder et restaurer Marinara](data/backup-and-restore.md).
+Ouvre **Settings → Data → Backup & Restore** (Paramètres → Données → Sauvegarde et restauration) et clique sur **Download Backup** (télécharger la sauvegarde). Marinara enregistre un `.zip` de tes données et de tes fichiers téléversés. Pour restaurer, clique sur **Import Profile (JSON/ZIP)** dans la même section. Cette section peut aussi lancer une sauvegarde quotidienne, hebdomadaire ou mensuelle. Voir [Sauvegarder et restaurer Marinara](data/backup-and-restore.md).
 
 ## Comment fonctionnent les extensions, et puis-je importer du code tiers ?
 

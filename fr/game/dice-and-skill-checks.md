@@ -101,6 +101,8 @@ Si le total atteint ou dépasse le DC, le jet réussit. Deux résultats passent 
 
 Le bandeau affiche **CRITICAL SUCCESS**, **SUCCESS**, **FAILURE** ou **CRITICAL FAILURE**.
 
+<a id="skill-checks-in-a-gentle-game"></a>
+
 ### Jets de compétence dans une partie Gentle
 
 Dans une partie dont le style d'histoire est **Gentle** (doux), le GM demande moins de jets de compétence, et le jet lui-même fonctionne de la même façon. Voir [Le style d'histoire Gentle](getting-started.md#the-gentle-story-style).

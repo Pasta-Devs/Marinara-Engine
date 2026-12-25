@@ -120,6 +120,8 @@ Um valor continua aparecendo na caixa quando o botão de envio dele está deslig
 
 Em um chat de Roleplay com **Advanced Memory Recall** (recuperação avançada de memória) ativado, esse limite não é usado. Advanced Memory Recall define quanto histórico é enviado com **Maximum allowed context before compression (tokens)** (contexto máximo permitido antes da compressão, em tokens). Para enviar menos, diminua essa configuração em **Chat Settings → Memory Recall**. Veja [Advanced Memory Recall](../agents/memory.md#advanced-memory-recall-roleplay-and-game-mode).
 
+<a id="drop-old-messages-in-steps"></a>
+
 ## Remover mensagens antigas em blocos
 
 **Remover mensagens antigas em blocos** vem desligado por padrão. Quando está ligado, as mensagens antigas saem do prompt nessa quantidade de cada vez, em vez de uma por resposta. A contagem começa em 10, e você pode definir de 2 a 100.
@@ -154,6 +156,8 @@ Desligar essa opção mostra **Past reasoning blocks** (blocos de raciocínio an
 3. Se quiser, edite o **Prompt de descrição**, as instruções enviadas com cada imagem. O botão de redefinir, ou esvaziar a caixa, restaura o prompt de Leitura de imagens usado em todo o motor. O prompt fica salvo só neste chat, e **Salvar como padrão da conexão** não o copia.
 
 A caixa também aparece quando o botão liga/desliga está desativado, mas há um modelo de **Leitura de imagens** definido na página **Jobs** (tarefas) do painel **Conexões**: esse modelo então descreve as imagens deste chat sempre que o modelo do próprio chat não consegue vê-las.
+
+<a id="what-the-reading-model-is-asked"></a>
 
 ### O que é perguntado ao modelo de leitura
 

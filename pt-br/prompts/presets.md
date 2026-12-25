@@ -75,6 +75,8 @@ Dois cartões somente leitura mostram as contagens de **Sections** e **Groups**.
 - **Roleplay Mode** não é editável aqui. O Roleplay usa o prompt montado a partir das suas **Sections**.
 - **Game Mode** é uma caixa de texto para o prompt de Game deste preset. Deixe vazia para usar o prompt integrado.
 
+<a id="game-story-settings"></a>
+
 #### Configurações de história do jogo
 
 Um preset pode levar um estilo de história, um nível de violência e limites de conteúdo para o Game Mode, para que você não precise defini-los em cada jogo. Veja [Estilo da história, violência e limites de conteúdo](../game/getting-started.md#story-style-violence-and-content-boundaries).
@@ -102,6 +104,8 @@ Excluir o preset pelo painel **Presets** também restaura os padrões dele, em v
 Quando uma atualização traz uma nova versão do preset, Marinara só a aplica se você não tiver editado o preset. Se tiver, as suas edições são mantidas, e **Restore defaults** traz a nova versão.
 
 O preset fornece o texto do prompt, mas nenhum parâmetro de geração, então a aba **Parameters** dele não tem configurações. As configurações antigas de amostragem, raciocínio, formatação e tokens salvas nele são ignoradas, e no lugar delas valem as configurações da sua conta, as substituições do chat e os padrões do aplicativo.
+
+<a id="sections-and-markers"></a>
 
 ## Seções e marcadores
 
@@ -207,6 +211,8 @@ Abaixo do menu suspenso, um selo mostra de onde vem o prompt.
 A caixa de texto mostra o prompt em uso. Edite-a para criar uma cópia local deste chat. Se o seu texto for idêntico ao do preset ou ao padrão, Marinara o considera não personalizado. Enquanto existe uma edição personalizada, aparece um ícone de redefinir (dica **Reset to default prompt**).
 
 Os chats de Game acrescentam mais controles. **Story style**, **Violence**, **Content boundaries** e **Rating guidelines** (Diretrizes da classificação) definem o que a história do jogo pode conter. Veja [Mudar durante um jogo](../game/getting-started.md#change-them-during-a-game). Outros dois moldam o prompt. **GM prompt style** (estilo de prompt do GM) substitui só o prompt de Game, e uma edição local do chat ainda prevalece. **Extra instructions** (instruções extras) acrescenta texto ao prompt de Game, até 2000 caracteres, como "Write in the style of Terry Pratchett."
+
+<a id="order-sections-for-prompt-caching"></a>
 
 ## Ordenar as seções para o cache de prompts
 

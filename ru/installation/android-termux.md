@@ -12,7 +12,9 @@
 
 Установите Termux со страницы [Termux в F-Droid](https://f-droid.org/en/packages/com.termux/). Не смешивайте Termux и его приложения-плагины из разных источников: их подписи должны совпадать. См. [официальные инструкции по установке Termux](https://github.com/termux/termux-app#installation).
 
-## Установка через приложение для Android
+<a id="install-with-the-android-app"></a><a id="установка-через-приложение-для-android"></a>
+
+## Установка через APK для Termux
 
 APK для Termux настраивает Termux, а затем открывает Marinara, когда локальный сервер запущен. По ходу дела Android попросит подтвердить несколько системных запросов.
 

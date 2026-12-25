@@ -85,10 +85,10 @@ Schließ das frühere Marinara, bevor du anfängst. Eine Kopie, die entsteht, w�
 
 Gut zu wissen:
 
-- Das Laufwerk mit den Daten der App braucht Platz für die Kopie und zusätzlich ein Zehntel ihrer Größe, mindestens aber 512 MiB.
+- Das Laufwerk mit den Daten der App braucht Platz für die Kopie und zusätzlich ein Zehntel ihrer Größe oder 512 MiB, je nachdem, was mehr ist.
 - Gespeicherte API-Keys funktionieren weiter, wenn die frühere Installation ihren Verschlüsselungsschlüssel hat. Meldet die App, dass sie keinen Schlüssel gefunden hat, gib deine API-Keys neu ein.
 - Die Einstellungen aus der `.env`-Datei der früheren Installation kommen mit, Marinara nutzt also denselben Port wie vorher. Deshalb kann immer nur eine der beiden Installationen laufen.
-- Nennt die Meldung Einstellungen, die noch Dateien in der früheren Installation verwenden, behalte diese Dateien.
+- Nennt die Meldung **Your data is in the app** Einstellungen, die noch Dateien in der früheren Installation verwenden, behalte diese Dateien.
 
 Hat es nicht funktioniert, sagt dir die Meldung, was zu tun ist, etwa das frühere Marinara zu schließen oder Platz zu schaffen. Ein abgebrochenes oder fehlgeschlagenes Kopieren hinterlässt nichts, und die App stellt ihre Frage erneut.
 

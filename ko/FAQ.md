@@ -115,7 +115,7 @@ Noodle은 캐릭터들을 위한 가상의 로컬 소셜 네트워크입니다. 
 
 ## 데이터는 어떻게 백업하나요?
 
-**Settings → Advanced → Backup & Export**(설정 → 고급 → 백업 및 내보내기)를 열고 **Download Backup**(백업 다운로드)을 클릭하세요. 데이터와 업로드한 파일이 담긴 `.zip` 파일이 저장됩니다. 복원하려면 **Settings → Imports**(설정 → 가져오기)의 **Import Profile (JSON/ZIP)**(프로필 가져오기 (JSON/ZIP))을 쓰세요. 같은 섹션에서 매일, 매주, 매월 백업을 실행하도록 설정할 수도 있습니다. [백업과 복원](data/backup-and-restore.md)을 참고하세요.
+**Settings → Data → Backup & Restore**(설정 → 데이터 → 백업 및 복원)를 열고 **Download Backup**(백업 다운로드)을 클릭하세요. 데이터와 업로드한 파일이 담긴 `.zip` 파일이 저장됩니다. 복원하려면 같은 섹션에서 **Import Profile (JSON/ZIP)**(프로필 가져오기 (JSON/ZIP))을 클릭하세요. 이 섹션에서 매일, 매주, 매월 백업을 실행하도록 설정할 수도 있습니다. [백업과 복원](data/backup-and-restore.md)을 참고하세요.
 
 ## 확장 기능은 어떻게 동작하며, 외부 코드를 가져올 수 있나요?
 

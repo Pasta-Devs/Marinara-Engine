@@ -75,6 +75,8 @@ Zwei schreibgeschützte Karten zeigen die Anzahl der **Sections** und **Groups**
 - **Roleplay Mode** lässt sich hier nicht bearbeiten. Roleplay nutzt den Prompt, der aus deinen **Sections** zusammengesetzt wird.
 - **Game Mode** ist ein Textfeld für den Game-Prompt dieses Presets. Lass es leer, um den eingebauten Prompt zu nutzen.
 
+<a id="game-story-settings"></a>
+
 #### Erzähleinstellungen für Game Mode
 
 Ein Preset kann einen Erzählstil, eine Gewaltstufe und inhaltliche Grenzen in Game Mode übernehmen, damit du sie nicht für jedes Spiel neu festlegen musst. Siehe [Erzählstil, Gewalt und inhaltliche Grenzen](../game/getting-started.md#story-style-violence-and-content-boundaries).
@@ -102,6 +104,8 @@ Löschst du das Preset im Panel **Presets**, wird es nicht entfernt, sondern ebe
 Bringt ein Update eine neue Version des Presets mit, spielt Marinara sie nur ein, wenn du das Preset nicht bearbeitet hast. Hast du es bearbeitet, bleiben deine Änderungen erhalten, und **Restore defaults** holt die neue Version.
 
 Das Preset liefert Prompt-Text, aber keine Generierungsparameter, deshalb hat sein Tab **Parameters** keine Einstellungen. Seine älteren gespeicherten Einstellungen für Sampling, Reasoning, Formatierung und Tokens werden ignoriert; stattdessen gelten deine Kontoeinstellungen, Chat-Überschreibungen und die Standardwerte der App.
+
+<a id="sections-and-markers"></a>
 
 ## Abschnitte und Marker
 
@@ -206,6 +210,8 @@ Unter dem Dropdown-Menü zeigt ein Abzeichen, woher der Prompt stammt.
 Das Textfeld zeigt den Prompt, der gerade gilt. Bearbeite ihn, um eine chatlokale Kopie anzulegen. Stimmt dein Text exakt mit dem Preset oder dem Standard überein, wertet Marinara ihn nicht als Anpassung. Solange eine eigene Bearbeitung existiert, erscheint ein Symbol zum Zurücksetzen (Tooltip **Reset to default prompt**).
 
 Game-Chats haben weitere Bedienelemente. **Story style**, **Violence**, **Content boundaries** und **Rating guidelines** (Richtlinien zur Altersfreigabe) legen fest, was in der Geschichte des Spiels vorkommen darf. Siehe [Während eines Spiels ändern](../game/getting-started.md#change-them-during-a-game). Zwei weitere gestalten den Prompt. **GM prompt style** (GM-Prompt-Stil) ersetzt nur den Game-Prompt, und eine chatlokale Bearbeitung hat weiterhin Vorrang. **Extra instructions** (zusätzliche Anweisungen) ergänzt den Game-Prompt um Text, bis zu 2.000 Zeichen, etwa „Write in the style of Terry Pratchett.“
+
+<a id="order-sections-for-prompt-caching"></a>
 
 ## Abschnitte für Prompt-Caching anordnen
 

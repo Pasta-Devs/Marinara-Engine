@@ -23,8 +23,8 @@ El instalador de Windows, los lanzadores `start.bat` y `start.sh` y Termux son l
 Haz una copia de seguridad antes de cualquier salto grande, y siempre antes de que puedas volver a una versión anterior.
 
 1. Abre **Settings** (Configuración).
-2. Ve a la pestaña **Advanced** (Avanzado).
-3. Busca la sección **Backup & Export** (Copia de seguridad y exportación).
+2. Ve a la pestaña **Data** (Datos).
+3. Busca la sección **Backup & Restore** (Copia de seguridad y restauración).
 4. Haz clic en **Download Backup** (Descargar copia de seguridad).
 5. Guarda el archivo `.zip` en un lugar seguro.
 

@@ -85,10 +85,10 @@ Antes de começar, feche o Marinara antigo. Uma cópia feita enquanto ele salva 
 
 Bom saber:
 
-- O disco que guarda os dados do aplicativo precisa de espaço para a cópia e de uma folga a mais: um décimo do tamanho dela, mas nunca menos de 512 MiB.
+- O disco que guarda os dados do aplicativo precisa de espaço para a cópia e de uma folga a mais: um décimo do tamanho dela ou 512 MiB, o que for maior.
 - As chaves de API salvas continuam funcionando quando a instalação antiga tem a chave de criptografia dela. Se o aplicativo disser que não encontrou nenhuma chave, informe as suas chaves de API de novo.
 - As configurações do arquivo `.env` da instalação antiga também vêm, então Marinara usa a mesma porta de antes. Só uma das duas instalações pode rodar por vez.
-- Se a mensagem citar configurações que ainda usam arquivos da instalação antiga, guarde esses arquivos.
+- Se a mensagem **Your data is in the app** citar configurações que ainda usam arquivos da instalação antiga, guarde esses arquivos.
 
 Se não funcionou, a mensagem diz o que fazer, como fechar o Marinara antigo ou liberar espaço. Uma cópia cancelada ou que falhou não deixa nada para trás, e o aplicativo volta a fazer a pergunta inicial.
 

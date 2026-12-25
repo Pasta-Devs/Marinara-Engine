@@ -217,6 +217,8 @@ Pola **Steps** i **Prompt guidance** w usłudze NovelAI są domyślnie puste, co
 
 NovelAI ma też ustawienie **Zbiór danych teł do generowania tła**, domyślnie wyłączone. Gdy jest włączone, w modelach V4.5 i V5 prompty obrazów tła (teł w galeriach postaci i person, teł scen w czacie i tworzonych przez agenta Illustrator, obrazów lokacji w galerii czatu oraz teł gry) zaczynają się od tagu NovelAI `background dataset`. Zbiór danych tła NovelAI sprzyja stylowi fotograficznemu, więc zostaw to ustawienie wyłączone, jeśli tła mają pasować do czatu w stylu anime.
 
+<a id="transparent-backgrounds"></a>
+
 ## Przezroczyste tła
 
 Sprite'y oraz arkusze naklejek lub emoji wyglądają najlepiej z przezroczystym tłem. Każdy model obrazów ma ustawienie **Przezroczyste tła**, które określa, czy potrafi takie tło narysować:

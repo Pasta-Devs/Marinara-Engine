@@ -23,8 +23,8 @@ Instalator dla systemu Windows, programy uruchamiające `start.bat` i `start.sh`
 Zrób kopię zapasową przed każdym większym skokiem między wersjami i zawsze przed ewentualnym powrotem do starszej wersji.
 
 1. Otwórz panel **Settings** (Ustawienia).
-2. Przejdź do zakładki **Advanced** (Zaawansowane).
-3. Znajdź sekcję **Backup & Export** (kopia zapasowa i eksport).
+2. Przejdź do zakładki **Data** (Dane).
+3. Znajdź sekcję **Backup & Restore** (kopia zapasowa i przywracanie).
 4. Kliknij przycisk **Download Backup** (pobranie kopii zapasowej).
 5. Zapisz plik `.zip` w bezpiecznym miejscu.
 

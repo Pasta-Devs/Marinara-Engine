@@ -217,6 +217,8 @@ Los campos **Steps** y **Prompt guidance** de NovelAI están vacíos de forma pr
 
 NovelAI también tiene el ajuste **Background dataset for backgrounds** (Conjunto de datos de fondos para las imágenes de fondo), desactivado de forma predeterminada. Cuando está activado, las imágenes de fondo (los fondos de la Gallery de personajes y personas, los fondos de escena del chat y del Illustrator, las imágenes de ubicaciones de la galería del chat y los fondos del juego) llevan al principio la etiqueta `background dataset` de NovelAI en los modelos V4.5 y V5. El conjunto de datos de fondos de NovelAI tiende al estilo fotográfico, así que deja el ajuste desactivado si quieres que tus fondos combinen con un chat de estilo anime.
 
+<a id="transparent-backgrounds"></a>
+
 ## Fondos transparentes
 
 Los sprites y las hojas de stickers o emojis se ven mejor con un fondo transparente. Cada modelo de imágenes tiene un ajuste **Transparent backgrounds** (Fondos transparentes) que indica si puede dibujarlo:

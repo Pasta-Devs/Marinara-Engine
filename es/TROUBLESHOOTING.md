@@ -154,7 +154,7 @@ docker compose run --rm marinara node scripts/protect-launcher-data.mjs unshard
 
 ### Termux: CANNOT LINK EXECUTABLE "node"
 
-Termux muestra `CANNOT LINK EXECUTABLE "node"` con `cannot locate symbol` o `library ... not found`. Node.js se actualizó sin el resto de Termux. Entonces la app de Android puede detenerse con **Could not verify that this Marinara Android build can safely read your stored data**. Tus datos no son la causa, y volver a instalar el APK no lo soluciona.
+Termux muestra `CANNOT LINK EXECUTABLE "node"` con `cannot locate symbol` o `library ... not found`. Node.js se actualizó sin el resto de Termux. Entonces el APK para Termux, `marinara-engine-android.apk`, puede detenerse con **Could not verify that this Marinara Android build can safely read your stored data**. Tus datos no son la causa, y volver a instalar el APK no lo soluciona.
 
 1. En Termux, ejecuta:
 
@@ -162,9 +162,9 @@ Termux muestra `CANNOT LINK EXECUTABLE "node"` con `cannot locate symbol` o `lib
    pkg upgrade -y
    ```
 
-2. Toca **Install / Start Marinara** en la app de Android. En una instalación manual, ejecuta `cd "$HOME/Marinara-Engine" && ./start-termux.sh`.
+2. Toca **Install / Start Marinara** en el APK para Termux. En una instalación manual, ejecuta `cd "$HOME/Marinara-Engine" && ./start-termux.sh`.
 
-Si la actualización te pregunta si quieres conservar un archivo de configuración, pulsa Enter para conservar el tuyo. Los lanzadores y las apps de Android actuales ejecutan esta actualización por sí solos.
+Si la actualización te pregunta si quieres conservar un archivo de configuración, pulsa Enter para conservar el tuyo. Los lanzadores y los APK para Termux actuales ejecutan esta actualización por sí solos.
 
 ### Termux: JavaScript heap out of memory al compilar el cliente
 
@@ -321,7 +321,7 @@ Los storyboards convierten la narración terminada en imágenes de fotograma cla
 - Modo Roleplay: añade el agente **Storyboard** al chat. Elige **Still images** o **Animations**, fija **Messages per episode** y elige la cuenta de imagen. **Manual only** se ejecuta desde **Create storyboard** en la sección **Gallery** de **Chat Settings**.
 - Si un prompt personalizado funciona mejor con todos los personajes combinados, desactiva **Use NovelAI Character Prompts**.
 - Los servicios lentos pueden agotar el tiempo de espera. Sube `IMAGE_GEN_TIMEOUT_MS` o `VIDEO_GEN_TIMEOUT_MS` en `.env` y luego reinicia Marinara.
-- `Outbound response exceeded 31457280 bytes`: de forma predeterminada, una respuesta de imagen de más de 30 MiB falla. Los archivos de ComfyUI que incrustan el flujo de trabajo y las imágenes de referencia pueden llegar a ese tamaño. Sube `IMAGE_GEN_MAX_RESPONSE_BYTES` en `.env` y reinicia, o desactiva los metadatos en ComfyUI.
+- Si ves `Outbound response exceeded 31457280 bytes`, la respuesta del servicio de imágenes superó el límite predeterminado de 30 MiB para las respuestas que Marinara lee en la memoria. ComfyUI puede llegar a este límite cuando incrusta el flujo de trabajo o las imágenes de referencia en el archivo. Desactiva los metadatos en ComfyUI, o sube `IMAGE_GEN_MAX_RESPONSE_BYTES` en `.env` y reinicia Marinara. Consulta [Tiempos de espera y límites de las respuestas de imagen](CONFIGURATION.md#timeouts) para ver los límites aparte de las imágenes 4K que llegan con streaming desde la API nativa de Gemini.
 
 ### La generación del mundo del Game Mode muestra un error de JSON
 
@@ -440,7 +440,9 @@ Estos problemas son de la [app de Android](installation/android-app.md), `marina
 
 Estos problemas son de Marinara en Termux, con o sin el APK para Termux, `marinara-engine-android.apk`. Aquí, "la app" significa el APK para Termux. Para la app de Android que no necesita Termux, consulta [Problemas de la app de Android](#android-app-problems).
 
-### La app de Android se queda en Connecting o Waiting for Server
+<a id="android-app-stuck-on-connecting-or-waiting-for-server"></a><a id="la-app-de-android-se-queda-en-connecting-o-waiting-for-server"></a>
+
+### El APK para Termux se queda en Connecting o Waiting for Server
 
 El APK para Termux es una pequeña carcasa alrededor de Termux, una app de terminal Linux para Android que ejecuta el servidor real de Marinara.
 

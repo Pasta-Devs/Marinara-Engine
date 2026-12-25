@@ -56,6 +56,8 @@ Les types pris en charge sont `.txt`, `.md`, `.csv`, `.json`, `.xml`, `.html`, `
 - Tout fichier autre qu'un PDF est lu comme du texte brut. Un fichier qui n'est pas du texte, par exemple une image renommée en `.txt`, se téléverse mais n'apporte qu'un contenu illisible.
 - Un PDF scanné ou composé uniquement d'images n'a pas de couche de texte. L'agent insère alors un texte de remplacement au lieu du contenu. Utilise un PDF dont le texte est sélectionnable, ou active **Rechercher dans les fichiers par page** avec un modèle d'embedding qui lit les images (voir ci-dessous).
 
+<a id="search-files-by-page"></a>
+
 ## Rechercher dans les fichiers par page
 
 Par défaut, Knowledge Retrieval envoie chaque fichier choisi en entier à chaque tour. Un long fichier remplit alors le contexte de l'agent et coûte plus cher. **Rechercher dans les fichiers par page** envoie uniquement les pages qui correspondent aux derniers messages : jusqu'à 6 pages ou sections, choisies selon leur sens.

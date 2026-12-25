@@ -75,6 +75,8 @@ Dwa kafelki tylko do odczytu pokazują liczniki **Sections** i **Groups**.
 - **Roleplay Mode** nie da się tu edytować. Tryb Roleplay korzysta z promptu złożonego z twoich sekcji w **Sections**.
 - **Game Mode** to pole tekstowe na prompt trybu Game w tym presecie. Zostaw je puste, żeby używać wbudowanego promptu.
 
+<a id="game-story-settings"></a>
+
 #### Ustawienia historii gry
 
 Preset może przenosić styl historii, poziom przemocy i granice treści do trybu Game Mode, aby nie trzeba było ustawiać ich dla każdej gry. Zobacz [Styl historii, przemoc i granice treści](../game/getting-started.md#story-style-violence-and-content-boundaries).
@@ -100,6 +102,8 @@ Usunięcie presetu w panelu **Presets** również przywraca jego wartości domy�
 Gdy aktualizacja przynosi nową wersję presetu, Marinara wprowadza ją tylko wtedy, gdy preset nie ma twoich zmian. Jeśli je ma, twoje zmiany zostają, a **Restore defaults** wczytuje nową wersję.
 
 Ten preset dostarcza tekst promptu, ale żadnych parametrów generowania, więc jego zakładka **Parameters** nie ma żadnych ustawień. Jego starsze zapisane ustawienia próbkowania, rozumowania, formatowania i tokenów są ignorowane, a zamiast nich obowiązują ustawienia twojego konta, nadpisania czatu i wartości domyślne aplikacji.
+
+<a id="sections-and-markers"></a>
 
 ## Sekcje i znaczniki
 
@@ -205,6 +209,8 @@ Pod listą rozwijaną plakietka pokazuje, skąd pochodzi prompt.
 Pole tekstowe pokazuje prompt, który jest w użyciu. Edytuj je, żeby utworzyć lokalną kopię dla tego czatu. Jeśli twój tekst dokładnie odpowiada presetowi lub wartości domyślnej, Marinara traktuje go jako niezmieniony. Dopóki istnieje własna zmiana, widać ikonę resetowania (podpowiedź **Reset to default prompt**).
 
 Czaty Game mają więcej kontrolek. **Story style**, **Violence**, **Content boundaries** i **Rating guidelines** (Wytyczne kategorii treści) określają, co może zawierać historia gry. Zobacz [Zmiana ustawień podczas gry](../game/getting-started.md#change-them-during-a-game). Dwie kolejne kształtują prompt. **GM prompt style** (styl promptu mistrza gry) zastępuje tylko prompt trybu Game, a lokalna zmiana w czacie nadal ma pierwszeństwo. **Extra instructions** (dodatkowe instrukcje) dodaje tekst do promptu trybu Game, do 2000 znaków, na przykład "Write in the style of Terry Pratchett."
+
+<a id="order-sections-for-prompt-caching"></a>
 
 ## Kolejność sekcji a pamięć podręczna promptów
 

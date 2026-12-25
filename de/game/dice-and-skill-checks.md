@@ -101,6 +101,8 @@ Erreicht oder übertrifft die Summe die DC, gelingt die Probe. Zwei Würfe setze
 
 Das Banner zeigt **CRITICAL SUCCESS**, **SUCCESS**, **FAILURE** oder **CRITICAL FAILURE**.
 
+<a id="skill-checks-in-a-gentle-game"></a>
+
 ### Fertigkeitsproben in einem Gentle-Spiel
 
 In einem Spiel mit dem Erzählstil **Gentle** (Behutsam) verlangt der GM weniger Proben. Der Wurf selbst funktioniert genauso. Siehe [Der Erzählstil Gentle](getting-started.md#the-gentle-story-style).

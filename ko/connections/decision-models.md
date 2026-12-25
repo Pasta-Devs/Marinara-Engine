@@ -6,6 +6,8 @@ Decision 모델은 "최신 메시지에서 장면이 새 장소로 이동하나�
 
 권장 사항: 잘 모르겠다면 **None**(없음)으로 두세요. 판정을 쓰고 싶다면 이미 있을 수도 있는 내장 모델이나, 이미 실행 중인 서버의 채팅 모델을 사용하세요. 둘 다 추가 비용이 들지 않습니다.
 
+<a id="what-a-decision-model-can-answer"></a>
+
 ## 판단 모델이 답할 수 있는 질문
 
 모든 답은 모델이 얼마나 확신하는지를 나타내는 0부터 1까지의 숫자로 돌아옵니다. Marinara는 이 숫자를 각 기능에 필요한 답으로 바꿉니다.
@@ -41,6 +43,8 @@ Kaelen speaks normally.
 
 일부 기능은 예 또는 아니요 대신 숫자 자체를 사용합니다. [Smart 응답 순서](../chats/group-chats.md#response-order-individual-only)는 각 캐릭터가 다음에 말할 가능성을 점수로 매겨 가장 높은 캐릭터를 고릅니다. [Advanced Memory](../agents/memory.md#optional-decision-model)는 과거 장면마다 관련성을 점수로 매깁니다. Peek Prompt의 **Test decisions**(결정 테스트)는 모든 판정문의 점수를 보여 주므로 임계값을 고르는 데 도움이 됩니다. [판정문 테스트하기](../chats/peek-prompt.md#testing-decision-statements)를 참고하세요.
 
+<a id="pictures-and-clips"></a>
+
 ### 이미지와 클립
 
 이미지를 읽는 내장 판단 모델은 `The picture shows the character at the beach`처럼 채팅의 이미지에 대해서도 같은 유형의 질문에 답할 수 있습니다. Liquid d1, Valen, Winnow는 이미지를 읽으며, Valen 정식 릴리스는 짧은 클립도 읽습니다. 다른 모델과 모든 호스팅 또는 서버 계정은 텍스트만 읽으며, 이미지를 보내지 않습니다.
@@ -51,6 +55,8 @@ Kaelen speaks normally.
 - 로어북 항목에서는 **Decision** 필드 아래의 **Show the decision model**(결정 모델에 보여줄 항목)을 설정하세요. [Decision 활성화](../lorebooks/entries.md#decision-activation)를 참고하세요.
 - 사용자 지정 에이전트의 활성화 질문에서는 **Show the decision model**을 설정하세요. [활성화 질문](../agents/custom-agents.md#activation-questions)을 참고하세요.
 - Marinara 자체 이미지 기능은 [이미지를 확인하는 기능](#features-that-look-at-pictures)을 참고하세요.
+
+<a id="what-a-model-page-lists"></a>
 
 ### 모델 페이지의 정보
 
@@ -207,6 +213,8 @@ OpenRouter 계정에서는 로그 확률을 반환하는 채팅 모델이 아래
 
 활성화 질문은 에이전트의 실행 여부를 정합니다. 프롬프트 안의 판정문은 실행 중인 에이전트에 무엇을 전달할지 정합니다. 예/아니요 조건에는 `{{#if decision:"..."}}`을, 여러 답 중 선택에는 `{{#if decision_choice:"..." == "..."}}`을 사용하세요.
 
+<a id="features-that-look-at-pictures"></a>
+
 ### 이미지를 확인하는 기능
 
 이 기능에는 이미지를 읽는 내장 판단 모델(Liquid d1, Valen 또는 Winnow)이 필요합니다. 모두 직접 켜기 전까지 꺼져 있습니다. 이런 모델이 없으면 비활성화되고 ⓘ에 이유가 표시됩니다. 이전에 켜 둔 기능은 계속 끌 수 있습니다.
@@ -309,6 +317,8 @@ Custom System One 계정 뒤에서 직접 호스팅하는 Open-Jev도 0.5를 사
 ## Marinara로 판정 모델 설치하기
 
 **Built-in decision model**은 판단 전용 모델로, Marinara가 다운로드해 내 컴퓨터에서 채팅 모델과 함께 실행합니다. 정보가 컴퓨터 밖으로 나가지 않습니다. 메모리 사용량은 채팅 모델의 사용량에 더해집니다. 이미 로컬 모델을 실행하고 있다면 먼저 그 모델의 판정을 시험해 보세요.
+
+<a id="which-built-in-decision-model"></a>
 
 ### 내장 판단 모델 선택 기준
 

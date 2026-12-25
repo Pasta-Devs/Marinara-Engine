@@ -12,7 +12,9 @@ Marinara Engine को Android फ़ोन या टैबलेट पर Ter
 
 Termux को [Termux on F-Droid](https://f-droid.org/en/packages/com.termux/) से इंस्टॉल करें। Termux या उसके प्लगइन ऐप अलग-अलग सोर्स से न मिलाएँ, क्योंकि उनके सिग्नेचर मेल खाने चाहिए। [Termux के आधिकारिक इंस्टॉलेशन नोट](https://github.com/termux/termux-app#installation) देखें।
 
-## Android ऐप से इंस्टॉल करना
+<a id="install-with-the-android-app"></a><a id="android-ऐप-से-इंस्टॉल-करना"></a>
+
+## Termux APK से इंस्टॉल करना
 
 Termux APK, Termux को सेट करता है, फिर लोकल सर्वर चालू होने पर Marinara खोल देता है। इस दौरान Android आपसे कुछ सिस्टम प्रॉम्प्ट मंज़ूर करने को कहता है।
 

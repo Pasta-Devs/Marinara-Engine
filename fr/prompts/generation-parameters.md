@@ -120,6 +120,8 @@ Une valeur reste affichée dans le champ quand son interrupteur Send est désact
 
 Dans un chat Roleplay où **Advanced Memory Recall** (rappel de mémoire avancé) est activé, cette limite n'est pas utilisée. Advanced Memory Recall décide de la quantité d'historique envoyée avec **Maximum allowed context before compression (tokens)** (contexte maximal autorisé avant compression, en tokens). Pour envoyer moins, baisse ce réglage dans **Chat Settings → Memory Recall**. Voir [Advanced Memory Recall](../agents/memory.md#advanced-memory-recall-roleplay-and-game-mode).
 
+<a id="drop-old-messages-in-steps"></a>
+
 ## Retirer les anciens messages par lots
 
 **Retirer les anciens messages par lots** est désactivé par défaut. Quand ce réglage est activé, les anciens messages quittent le prompt par lots de cette taille au lieu d'un seul par réponse. Le compteur démarre à 10, et tu peux choisir de 2 à 100.

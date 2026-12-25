@@ -257,6 +257,8 @@ Quando um plano de prompt tem mais declarações que o orçamento de **Decision 
 - Uma declaração escrita em vários lugares usa a maior prioridade.
 - As declarações do próprio prompt (preset, cards, persona, notas do autor) são planejadas primeiro. As declarações de lorebook usam as vagas que sobram, qualquer que seja a prioridade delas.
 
+<a id="pictures-and-clips"></a>
+
 ### Imagens e clipes
 
 Um modelo de decisão embutido que lê imagens (Liquid d1, Valen, Winnow) também pode analisar as imagens e os clipes do chat. Ele só faz isso quando a declaração pede: `pictures:N` envia as N imagens mais recentes (até 3), e `clips:1` envia o clipe mais recente (somente na versão completa do Valen). Sem esses modificadores, só o texto é enviado.

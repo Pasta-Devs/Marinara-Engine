@@ -61,6 +61,8 @@ Jeśli urządzenie prosi o ograniczenie ruchu, obie animacje są pomijane.
 
 **Tint menus with the accent color** (podbarwianie menu kolorem akcentu; domyślnie wyłączone) kładzie półprzezroczystą warstwę koloru akcentu na każde menu, każdą listę i każde okno wyskakujące, także na telefonach. Warstwa jest mocniejsza w lewym górnym rogu i zanika ku prawemu dolnemu. Zmienia kolor razem z **Pulse accent colors** i **RGB Mode**. Gdy żaden z nich nie jest włączony, a akcent to gradient, warstwa używa głównego koloru gradientu. Bardzo jasne akcenty są łagodzone w trybie Dark, a bardzo ciemne w trybie Light, żeby tekst pozostał czytelny. Pływające okna zachowują własny kolor.
 
+<a id="other-app-style-controls"></a>
+
 ### Pozostałe kontrolki sekcji App Style
 
 - **Custom Mouse Pointer** (własny wskaźnik myszy, domyślnie włączony) wyświetla kursor aplikacji Marinara Engine w kolorze akcentu. Wyłącz go, żeby korzystać z kursora systemowego albo żeby o kursorze decydował własny motyw.

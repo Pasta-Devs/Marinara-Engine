@@ -72,6 +72,8 @@ Com o agente **Hierarchical Maps** baixado (agora chamado World Maps, veja [Worl
 | Start Muted | Off | Começa o jogo com todo o áudio no mudo. |
 | Game Presentation | Standard | Veja abaixo. |
 
+<a id="story-style-violence-and-content-boundaries"></a>
+
 ### Estilo da história, violência e limites de conteúdo
 
 A etapa **World** tem quatro configurações que decidem o que a história pode conter e a intensidade do que acontece nela. Elas ficam juntas em **Content Rating (sexual content)** (Classificação de conteúdo: conteúdo sexual). Você pode mudar todas elas, exceto a classificação de conteúdo, depois que o jogo começa. Veja [Mudar durante um jogo](#change-them-during-a-game).
@@ -82,6 +84,8 @@ A etapa **World** tem quatro configurações que decidem o que a história pode 
 | **Story style** (Estilo da história) | **Standard**: erros e azar trazem consequências reais. **Gentle**: desafios reais, mas os contratempos não viram punição ou trauma. |
 | **Violence** (Violência) | **Mild**, **Serious** ou **Graphic**: como a violência é mostrada. Começa em **Serious** para SFW e **Graphic** para NSFW, que é o que cada classificação sempre significou. |
 | **Content boundaries** (Limites de conteúdo) | Assuntos que você nunca quer na história, um por linha, como `harm to animals`. |
+
+<a id="the-gentle-story-style"></a>
 
 #### O estilo de história Suave
 
@@ -102,6 +106,8 @@ Escreva um assunto por linha, até 40 assuntos e 2.000 caracteres no total. Tudo
 #### Editar as diretrizes da classificação
 
 Abaixo dos botões de classificação, expanda **Edit rating guidelines** (Editar as diretrizes da classificação) para ver o texto que o GM recebe para a classificação, a violência e o estilo de história escolhidos. Edite-o para definir as suas próprias regras de conteúdo para este jogo, ou clique em **Reset to default** (Redefinir para o padrão) para voltar ao texto embutido. Enquanto você o deixa sem alterações, ele acompanha a classificação, a violência e o estilo escolhidos.
+
+<a id="change-them-during-a-game"></a>
 
 #### Mudar durante um jogo
 
@@ -230,6 +236,8 @@ Se a chamada quase deu certo, Marinara oferece a janela **Repair JSON**, com a s
 ### O GM narra de forma alegre mesmo com o tom sombrio que você escolheu
 
 Confira se o **Story style** do jogo está em **Standard**: **Gentle** mantém os contratempos leves de propósito (veja [O estilo de história Suave](#the-gentle-story-style)). Alguns modelos continuam animados. Acrescente uma instrução clara no campo de preferências do assistente, como "mantenha a narração sombria, não suavize os fracassos". Ou troque por um modelo cuja voz padrão combine com o tom.
+
+<a id="the-model-declines-a-turn"></a>
 
 ### O modelo recusa um turno
 

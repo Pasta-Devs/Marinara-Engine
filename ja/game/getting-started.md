@@ -72,6 +72,8 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 | Start Muted | Off | すべての音声をミュートした状態でゲームを始めます。 |
 | Game Presentation | Standard | 下記を参照してください。 |
 
+<a id="story-style-violence-and-content-boundaries"></a>
+
 ### 物語のスタイル、暴力表現、コンテンツの制限
 
 **World**(世界)のステップには、物語に何を含めるか、どれほど厳しい展開にするかを決める4つの設定があります。**Content Rating (sexual content)**(コンテンツのレーティング(性的な内容))の下にまとまっています。コンテンツのレーティング以外は、ゲーム開始後も変更できます。[ゲーム中の変更](#change-them-during-a-game)を参照してください。
@@ -82,6 +84,8 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 | **Story style**(物語のスタイル) | **Standard**(標準): ミスや不運は、実際の不利益につながります。**Gentle**(穏やか): 本物の困難はありますが、挫折が罰やトラウマにまで発展することはありません。 |
 | **Violence**(暴力表現) | **Mild**(軽度)、**Serious**(深刻)、**Graphic**(生々しい): 暴力の描写方法です。初期値はSFWでは**Serious**、NSFWでは**Graphic**で、それぞれのレーティングが従来含んでいた表現に相当します。 |
 | **Content boundaries**(コンテンツの制限) | `harm to animals`のように、物語に絶対に出したくない題材を1行に1つずつ書きます。 |
+
+<a id="the-gentle-story-style"></a>
 
 #### Gentleの物語のスタイル
 
@@ -102,6 +106,8 @@ Game Modeは、3つのチャットモード(Conversation、Roleplay、Game Mode)
 #### レーティングのガイドラインの編集
 
 レーティングのボタンの下にある**Edit rating guidelines**(レーティングのガイドラインを編集)を展開すると、選択したレーティング、暴力表現、物語のスタイルに応じてGMに送られる文章を確認できます。編集すると、このゲーム独自のコンテンツルールを設定できます。内蔵の文章に戻すには、**Reset to default**(デフォルトに戻す)をクリックしてください。変更しない間は、選んだレーティング、暴力表現、スタイルに合わせて内容が変わります。
+
+<a id="change-them-during-a-game"></a>
 
 #### ゲーム中の変更
 
@@ -230,6 +236,8 @@ ClaudeとGrokのサブスクリプションのアカウントは、ネイティ�
 ### 暗いトーンを選んだのにGMが明るく語る
 
 ゲームの**Story style**(物語のスタイル)が**Standard**(標準)になっているか確認してください。**Gentle**(穏やか)は、意図的に挫折の影響を軽くします([Gentleの物語のスタイル](#the-gentle-story-style)を参照)。明るい調子のままのモデルもあります。ウィザードの希望欄に、「語りは重い調子を保ち、失敗を和らげないこと」のようなはっきりした指示を書き足してください。または、もともとの語り口がそのトーンに合うモデルに切り替えます。
+
+<a id="the-model-declines-a-turn"></a>
 
 ### モデルがターンの生成を拒否する
 

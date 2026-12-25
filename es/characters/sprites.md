@@ -48,6 +48,8 @@ El nombre de cada archivo sin su sufijo se convierte en el nombre del sprite. Un
 
 Si no funcionó: una importación fallida o parcial informa del fallo en lugar de mostrar un éxito con cero imágenes. Revisa los tipos de archivo de arriba.
 
+<a id="name-variants"></a>
+
 ### Variantes de nombre
 
 | Nombre de archivo | Qué significa |
@@ -96,6 +98,8 @@ Una vez que hay un propietario de sprites activado, la tarjeta **Expression Engi
 **Reset** (restablecer) borra tus posiciones y vuelve a la disposición automática. **Default Side** (lado predeterminado) es **Left** (izquierda) o **Right** (derecha) y empieza en Left. Cambiarlo invierte tu disposición actual. **Apply to** (aplicar a) te permite definir la disposición para todos los personajes o para uno.
 
 Cuatro controles deslizantes ajustan el tamaño y el nivel de transparencia. **Expression Size** (tamaño de expresión) y **Full-body Size** (tamaño de cuerpo completo) van del 5% al 200%. **Expression Opacity** (opacidad de expresión) y **Full-body Opacity** (opacidad de cuerpo completo) van del 0% al 100%. Los tamaños y las opacidades empiezan en 100%.
+
+<a id="generate-sprites-with-ai"></a>
 
 ## Generar sprites con IA
 

@@ -56,6 +56,8 @@ Los tipos admitidos son `.txt`, `.md`, `.csv`, `.json`, `.xml`, `.html`, `.htm`,
 - Todos los archivos excepto los PDF se leen como texto plano. Un archivo que no es texto, como una imagen renombrada a `.txt`, se sube pero añade contenido ilegible.
 - Un PDF escaneado o solo de imagen no tiene capa de texto. El agente inserta un marcador de posición en lugar de contenido. Usa un PDF con texto seleccionable, o activa **Buscar en archivos por página** con un modelo de embeddings que lea imágenes (más abajo).
 
+<a id="search-files-by-page"></a>
+
 ## Buscar en archivos por página
 
 De forma predeterminada, Knowledge Retrieval envía cada archivo elegido completo en cada turno. Así, un archivo largo llena el contexto del agente y cuesta más. **Buscar en archivos por página** envía solo las páginas relacionadas con los últimos mensajes: hasta 6 páginas o secciones, elegidas por su significado.

@@ -257,6 +257,8 @@ Enthält ein Prompt-Plan mehr Aussagen, als das Kontingent **Decision statements
 - Steht eine Aussage an mehreren Stellen, gilt die höchste Priorität.
 - Die eigenen Aussagen des Prompts (Preset, Karten, Persona, Autorennotizen) werden zuerst geplant. Lorebook-Aussagen nutzen die verbleibenden Plätze, unabhängig von ihrer Priorität.
 
+<a id="pictures-and-clips"></a>
+
 ### Bilder und Clips
 
 Ein eingebautes Decision-Modell, das Bilder liest (Liquid d1, Valen, Winnow), kann auch Bilder und Clips im Chat ansehen. Das tut es nur, wenn die Aussage es verlangt: `pictures:N` sendet die neuesten N Bilder (höchstens 3), und `clips:1` sendet den neuesten Clip (nur mit der vollständigen Version von Valen). Ohne diese Zusätze wird nur der Text gesendet.

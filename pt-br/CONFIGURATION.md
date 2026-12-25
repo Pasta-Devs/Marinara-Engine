@@ -139,6 +139,8 @@ Para manter os seus dados em um compartilhamento de rede, aponte `DATA_DIR` para
 
 Em um terminal, o servidor imprime linhas legíveis. Em outros lugares, como os logs do Docker, um servidor de produção imprime linhas JSON. O inicializador do Termux pede linhas legíveis. O log do navegador é separado e não é controlado por `LOG_LEVEL`.
 
+<a id="timeouts"></a>
+
 ## Tempos limite
 
 Um tempo limite é o máximo que o servidor espera por uma tarefa lenta. Abra **Settings → Advanced → Request timeouts** (Configurações → Avançado → Tempos limite das requisições) para mudar, em segundos, os limites de texto, agentes, prompts de imagem do Game, imagens, vídeos, ComfyUI e embeddings. Limites maiores ajudam backends locais lentos. Eles não podem substituir um limite que o próprio serviço impõe. Para salvar, é preciso ter acesso de administração do servidor.
@@ -150,6 +152,7 @@ Os valores são em milissegundos, salvo quando o nome diz outra coisa. Valores i
 | Variável | Padrão | O que faz |
 | --- | --- | --- |
 | `CHAT_GENERATION_TIMEOUT_MS` | `300000` (5 min) | Tempo até o primeiro token e intervalo entre pedaços da resposta nas respostas de Conversation, Roleplay e Game. Também é o prazo das tarefas em segundo plano sem tempo limite próprio (Professor Mari, atualização do Noodle, respostas do Slurp). Faixa `10000`-`3600000`. Não altera os tempos limite de agentes, mídia, embeddings ou ferramentas. |
+| `FALLBACK_FIRST_OUTPUT_TIMEOUT_MS` | `90000` (90 s) | Só para um modelo que tem um modelo **If it fails** (se falhar): quanto tempo ele pode ficar em silêncio antes das primeiras palavras. Depois disso, o modelo **If it fails** responde no lugar dele. O raciocínio que um modelo envia em streaming conta como palavras. Só as respostas em streaming têm esse prazo; uma resposta sem streaming mantém os tempos limite normais. Faixa `10000`-`3600000`. Modelos sem um modelo **If it fails** mantêm `CHAT_GENERATION_TIMEOUT_MS`. |
 | `AGENT_CALL_TIMEOUT_MS` | `300000` (5 min) | Tempo máximo sem dados antes ou durante uma chamada de modelo feita por um agente, inclusive agentes para download. Os dados recebidos renovam esse prazo. Faixa `10000`-`3600000`. O Illustrator mantém pelo menos o seu prazo interno de 30 minutos de inatividade. |
 | `GAME_DYNAMIC_IMAGE_PROMPT_TIMEOUT_MS` | `45000` (45 s) | Limite de tempo total da chamada ao modelo que transforma uma cena do Game em um prompt de imagem. Faixa `10000`-`3600000`. |
 | `EMBEDDING_TIMEOUT_MS` | `300000` (5 min) | Tempo para uma requisição de embedding. |
@@ -417,7 +420,7 @@ As tabelas anteriores cobrem controle de acesso, armazenamento, log, tempos limi
 | --- | --- | --- |
 | `PORT` | `7860` | A porta em que o servidor escuta. Use o mesmo valor no Android, no Docker e no Termux. |
 | `HOST` | `127.0.0.1` (`0.0.0.0` nos inicializadores e nas imagens Docker) | A interface de rede a que o servidor se associa. Use `0.0.0.0` para acesso pela rede local. O arquivo Compose padrão publica a porta do Docker apenas em `127.0.0.1`. |
-| `MARINARA_ANDROID_SECRET` | vazio | Segredo interno para instalações do Termux gerenciadas pelo APK. O aplicativo Android o cria e o inicializador do Termux o exporta. Nunca peça aos usuários que o definam. Precisa ter exatamente 64 caracteres hexadecimais. Um valor inválido e não vazio faz as requisições locais do dispositivo falharem com HTTP 503. |
+| `MARINARA_ANDROID_SECRET` | vazio | Segredo interno para instalações do Termux gerenciadas pelo APK. O APK para Termux o cria e o inicializador do Termux o exporta. Nunca peça aos usuários que o definam. Precisa ter exatamente 64 caracteres hexadecimais. Um valor inválido e não vazio faz as requisições locais do dispositivo falharem com HTTP 503. |
 | `MARINARA_ANDROID_SECRET_FILE` | `~/.marinara-engine/android-secret` | Arquivo de segredo usado pelo inicializador do Termux e pelo comando local `mari`. O APK e o inicializador gerenciam esse arquivo. |
 | `AUTO_OPEN_BROWSER` | `true` | Define se os inicializadores abrem a URL do aplicativo. `false` desativa isso. A configuração gerenciada pelo APK desliga essa opção. |
 | `AUTO_UPDATE_ENABLED` | `true` | Define se os inicializadores baseados em Git buscam e aplicam atualizações antes de iniciar. `false` desliga isso a partir do próximo início. O inicializador ainda faz uma checagem somente leitura de versões publicadas mais novas e imprime um lembrete. `--skip-update` pula as duas checagens em um único início. |

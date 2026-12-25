@@ -19,6 +19,8 @@ Uma partida nova é jogada em um de dois modos de jogo, escolhido na primeira et
 
 Overworld fica travado, a menos que o dono do servidor defina `MARINARA_OVERWORLD_GAMES`. Enquanto estiver travado, o cartão aparece esmaecido com o aviso "Os jogos Overworld, com kit de cenário e mundo gerado, ainda não estão prontos. Os novos jogos começam como jogos VN." Toda partida nova é então uma partida VN, e as opções de kit de cenário e de mundo não aparecem. Uma partida criada antes de essa escolha existir continua jogando como antes: com um mundo, é uma partida Overworld; sem mundo, é uma partida VN.
 
+<a id="choosing-a-setting-kit"></a>
+
 ### Escolher um kit de cenário
 
 Um **Kit de cenário** dá ao GM as palavras em que o seu tipo de mundo é escrito: os nomes dos lugares e os tamanhos dos assentamentos, os tipos de grupo, como as pessoas viajam, os nomes para um ano e um dia, como os povos dão nome a si mesmos, o dinheiro e as mercadorias, os elementos, os lugares de batalha e qual família de arte e música ele usa (veja [Recursos do jogo](#art-and-music-families)). Ele também diz quais tipos de mudança o mundo permite, como rivalidades, crimes, guerras ou desastres, e com que rapidez ele muda. Um tipo desligado nunca entra, então uma briga pode continuar sendo só uma briga.
@@ -31,6 +33,8 @@ Há oito kits: alta fantasia, wuxia e xianxia, dias atuais, sobrenatural moderno
 - **Baixar este kit** salva um arquivo `.worldkit.json` para compartilhar. **Importar um arquivo de kit** lê um de volta.
 
 A partida mantém o kit com que foi criada, e um arquivo de configuração compartilhado o leva junto. Uma Experience pode trazer o próprio pacote de mapas (um kit, mapas prontos e tiles). Com essa Experience ligada, a configuração mostra o kit dela como definido e, se ela traz mapas, um **Mapa** para escolher. Desligar a Experience devolve as suas escolhas.
+
+<a id="making-a-world"></a>
 
 ### Criar um mundo
 
@@ -58,6 +62,8 @@ Um mundo vem de uma **Semente do mundo**. A mesma semente, o mesmo kit e o mesmo
 Uma partida com mundo abre no **overworld**, um mapa de pixels onde você leva a equipe de assentamento em assentamento e entra nas cidades. Veja [O overworld](#the-overworld).
 
 ## Mapas
+
+<a id="the-overworld"></a>
 
 ### O overworld
 
@@ -99,6 +105,8 @@ Em **Agents → Icon packs**, clique no nome do pacote para abrir a prévia outr
 
 Quando não há uma imagem correspondente a um item, você vê a primeira letra do nome dele. Se aparecer **Missing pack**, importe novamente o pacote que falta ou escolha outro. Se a mesma versão já existe com imagens diferentes, dê ao novo arquivo um número de versão maior.
 
+<a id="the-town"></a>
+
 ### A cidade
 
 Em um assentamento, escolha-o no overworld e escolha **Entrar** para ver a cidade. Ela é disposta a partir do mundo: ruas e uma praça, os lugares que o mundo ou a história colocaram nela (com o nome nos prédios), um salão em um lugar maior, locais de trabalho dos ofícios pelos quais o lugar é conhecido e casas. As pessoas estão onde a hora as coloca: no trabalho de dia, na praça ao entardecer, em casa à noite.
@@ -112,6 +120,8 @@ Uma cidade pode ser **disposta à mão** com um editor de mundo como o Pixelforg
 - Quem mora e trabalha onde nunca muda, e uma caminhada até um prédio movido é contada a partir da nova porta.
 - O editor recusa uma disposição que não cabe na cidade e diz o motivo. Os lugares que a história acrescenta durante o jogo continuam encontrando um lote.
 - Uma disposição também pode colocar prédios fora dos lotes, pintar campos, trilhas de terra, água com pontes e cercas vivas, e espalhar decorações. A visualização da cidade desenha tudo isso (as decorações, só com um pacote de imagens que as tenha).
+
+<a id="dungeons-caves-and-stations"></a>
 
 ### Masmorras, cavernas e estações
 
@@ -173,6 +183,8 @@ A aba **Mundo** mostra onde vocês estão e quanto a equipe é conhecida, a posi
 Uma partida sem conjunto de regras também tem dinheiro e mercado quando o kit de cenário dela os tem. Todo kit inicial tem, por exemplo, cobre, prata e ouro na alta fantasia, moedas de cobre e taéis de prata no wuxia, dólares e centavos nos dias atuais, e créditos no cyberpunk e na space opera. A loja do kit lista as coisas do dia a dia, cada uma com um preço e o menor lugar que a vende, então um vilarejo tem um café, mas só uma cidade tem um kit de primeiros socorros. Você pode mudar o dinheiro e a loja em **Mudar as palavras**, no kit, ou remover o dinheiro. Veja [Escolher um kit de cenário](#choosing-a-setting-kit).
 
 Em um jogo com mundo gerado, o mundo continua de onde parou: os dias que passaram, os feitos e a reputação da equipe, os lugares e grupos que a história acrescentou e os lugares por onde a equipe andou.
+
+<a id="art-and-music-families"></a>
 
 ## Famílias de arte e música
 

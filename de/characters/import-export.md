@@ -52,6 +52,8 @@ Ein Lorebook ist eine Sammlung von Hintergrundwissen, das die KI während eines 
 
 Um eine komplette SillyTavern-Installation zu übernehmen, nimm den Massenimport unter **Settings** (Einstellungen) im Tab **Imports**. Er bringt Charaktere, Chats, Presets und Lorebooks gemeinsam mit. Siehe [Aus SillyTavern importieren](../data/importing-from-sillytavern.md).
 
+<a id="update-a-character-you-already-have"></a>
+
 ## Einen vorhandenen Charakter aktualisieren
 
 Wenn der Autor einer Karte eine neuere Version veröffentlicht, kannst du deine Kopie aktualisieren, statt eine zweite hinzuzufügen. Der Charakter behält sein Feld **Title / comment** (Titel / Kommentar), seine Chats, Erinnerungen, Galerie, Sprites, seinen Ordner, Favoritenstern, seine Farben und deine eigenen Tags. Seine aktuelle Karte wird zuerst im **Versionsverlauf** gespeichert (auch bei ausgeschalteter automatischer Versionierung), damit du zurückwechseln kannst.

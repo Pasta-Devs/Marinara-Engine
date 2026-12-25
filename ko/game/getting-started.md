@@ -72,6 +72,8 @@ Game Mode(게임 모드)는 Marinara Engine을 AI 게임 마스터가 진행하�
 | Start Muted | Off | 모든 소리를 끈 상태로 게임을 시작합니다. |
 | Game Presentation | Standard | 아래를 참고하세요. |
 
+<a id="story-style-violence-and-content-boundaries"></a>
+
 ### 스토리 스타일, 폭력 묘사, 콘텐츠 제한 사항
 
 **World** 단계에는 이야기에 무엇이 들어갈 수 있는지와 그 강도를 정하는 설정 네 가지가 있습니다. **Content Rating (sexual content)** 아래에 함께 모여 있습니다. 콘텐츠 등급을 제외한 나머지는 게임을 시작한 뒤에도 바꿀 수 있습니다. [게임 도중 변경하기](#change-them-during-a-game)를 참고하세요.
@@ -82,6 +84,8 @@ Game Mode(게임 모드)는 Marinara Engine을 AI 게임 마스터가 진행하�
 | **Story style** | **Standard**: 실수와 불운에 실질적인 결과가 따릅니다. **Gentle**: 실질적인 도전은 있지만 좌절이 처벌이나 트라우마로 번지지 않습니다. |
 | **Violence** | **Mild**, **Serious**, **Graphic**: 폭력을 묘사하는 방식입니다. SFW는 **Serious**, NSFW는 **Graphic**으로 시작하며, 이는 각 등급이 원래 뜻하던 수준입니다. |
 | **Content boundaries** | `harm to animals`처럼 이야기에서 절대 다루지 않았으면 하는 주제를 한 줄에 하나씩 적습니다. |
+
+<a id="the-gentle-story-style"></a>
 
 #### Gentle 스토리 스타일
 
@@ -102,6 +106,8 @@ GM이 작은 실수마다 벌을 주는 일 없이 이야기와 캐릭터를 즐
 #### 등급 지침 편집하기
 
 등급 버튼 아래에서 **Edit rating guidelines**(등급 지침 편집)를 펼치면 선택한 등급, 폭력 묘사, 스토리 스타일에 따라 GM이 받는 텍스트를 볼 수 있습니다. 편집해서 이 게임의 콘텐츠 규칙을 직접 정하거나, **Reset to default**(기본값으로 초기화)를 클릭해 내장 텍스트로 돌아가세요. 텍스트를 바꾸지 않는 동안에는 선택한 등급, 폭력 묘사, 스타일을 따릅니다.
+
+<a id="change-them-during-a-game"></a>
 
 #### 게임 도중 변경하기
 
@@ -230,6 +236,8 @@ Claude와 Grok 구독 계정은 네이티브 도구 호출을 지원하지 않�
 ### 어두운 톤을 골랐는데 GM이 밝게 서술합니다
 
 게임의 **Story style**이 **Standard**인지 확인하세요. **Gentle**은 의도적으로 좌절의 강도를 낮춥니다([Gentle 스토리 스타일](#the-gentle-story-style) 참고). 계속 밝은 어조를 유지하는 모델이 있습니다. 마법사의 선호 사항 입력란에 "서술을 음울하게 유지하고 실패를 미화하지 마세요"처럼 분명한 지시를 넣으세요. 아니면 기본 어조가 원하는 톤에 맞는 모델로 바꾸세요.
+
+<a id="the-model-declines-a-turn"></a>
 
 ### 모델의 턴 작성 거부
 

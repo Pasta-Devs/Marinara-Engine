@@ -1735,6 +1735,8 @@ const [queryVector] = (await embeddings?.embed([query], signal, "query")) ?? [];
 
 これはソフトなインターフェースです。古いEngineにはこのメソッドがないため、呼び出す前に存在を確認し、例のようにフォールバックしてください。1.818を宣言するのは、この機能なしではパッケージが動作しない場合だけにしてください。権限は不要です。
 
+<a id="capability-api-1820-showing-a-package-in-agent-activity"></a>
+
 ### Capability API 1.820: Agent activityへのパッケージの表示
 
 `chat-activity`スロットは、チャットドロワーとTracker PanelでAgent activity(エージェントの動作状況)アイコンから開くパネルに、独自のカードを配置します。`contributions.slots`で宣言し、`activity`ビューを登録してください。Engineは、クライアントのエントリーポイントを持ち、そのチャットで実行されるアクティブなパッケージ(チャットの有効なエージェントにIDが含まれるパッケージ)ごとに要素を1つマウントします。エージェントの状態と出力の後、カスタムエージェントの保存済み出力の前に配置されます。

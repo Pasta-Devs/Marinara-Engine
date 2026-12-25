@@ -72,6 +72,8 @@ Ist der Agent **Hierarchical Maps** heruntergeladen (er heißt jetzt World Maps,
 | Start Muted | Off | Startet das Spiel mit stummgeschaltetem Audio. |
 | Game Presentation | Standard | Siehe unten. |
 
+<a id="story-style-violence-and-content-boundaries"></a>
+
 ### Erzählstil, Gewalt und inhaltliche Grenzen
 
 Im Schritt **World** gibt es vier Einstellungen, die festlegen, was in der Geschichte vorkommen darf und wie belastend es wird. Sie stehen zusammen unter **Content Rating (sexual content)**. Nach dem Spielstart kannst du alle außer der Altersfreigabe ändern. Siehe [Während eines Spiels ändern](#change-them-during-a-game).
@@ -82,6 +84,8 @@ Im Schritt **World** gibt es vier Einstellungen, die festlegen, was in der Gesch
 | **Story style** | **Standard**: Fehler und Pech haben spürbare Konsequenzen. **Gentle**: echte Herausforderungen, aber Rückschläge eskalieren nicht zu Bestrafung oder Trauma. |
 | **Violence** | **Mild**, **Serious** oder **Graphic**: wie Gewalt dargestellt wird. Der Anfangswert ist **Serious** bei SFW und **Graphic** bei NSFW, wie es der jeweiligen Altersfreigabe schon immer entsprach. |
 | **Content boundaries** | Themen, die du nie in der Geschichte haben möchtest, eines pro Zeile, etwa `harm to animals`. |
+
+<a id="the-gentle-story-style"></a>
 
 #### Der Erzählstil Gentle
 
@@ -102,6 +106,8 @@ Schreib ein Thema pro Zeile, bis zu 40 Themen und insgesamt 2.000 Zeichen. Alles
 #### Die Richtlinien zur Altersfreigabe bearbeiten
 
 Klapp unter den Schaltflächen für die Altersfreigabe **Edit rating guidelines** (Richtlinien zur Altersfreigabe bearbeiten) auf. Dort siehst du den Text, den der GM für die gewählte Altersfreigabe, Gewaltstufe und den Erzählstil erhält. Bearbeite ihn, um eigene Inhaltsregeln für dieses Spiel festzulegen, oder klick auf **Reset to default** (Auf Standard zurücksetzen), um zum eingebauten Text zurückzukehren. Solange du ihn unverändert lässt, folgt er deiner Auswahl von Altersfreigabe, Gewalt und Stil.
+
+<a id="change-them-during-a-game"></a>
 
 #### Während eines Spiels ändern
 
@@ -230,6 +236,8 @@ Hat ein Aufruf fast geklappt, bietet Marinara das Fenster **Repair JSON** (JSON 
 ### Der GM erzählt fröhlich, obwohl du einen düsteren Ton gewählt hast
 
 Prüfe, ob **Story style** für das Spiel auf **Standard** steht: **Gentle** hält Rückschläge absichtlich leicht (siehe [Der Erzählstil Gentle](#the-gentle-story-style)). Manche Modelle bleiben gut gelaunt. Trag im Vorlieben-Feld des Assistenten eine klare Anweisung ein, etwa „keep narration grim, do not soften failures“. Oder wechsle auf ein Modell, dessen Grundton zum Ton passt.
+
+<a id="the-model-declines-a-turn"></a>
 
 ### Das Modell lehnt einen Zug ab
 

@@ -120,6 +120,8 @@ Sendスイッチがオフでも、値は入力欄に表示されます。スイ�
 
 **Advanced Memory Recall**(高度な記憶の呼び出し)がオンのRoleplayチャットでは、この上限は使われません。Advanced Memory Recallは、**Maximum allowed context before compression (tokens)**(圧縮前に許容する最大コンテキスト、トークン単位)で送る履歴の量を決めます。送る量を減らすには、**Chat Settings → Memory Recall**(チャット設定 → 記憶の呼び出し)でその設定を下げてください。[Advanced Memory Recall](../agents/memory.md#advanced-memory-recall-roleplay-and-game-mode)を参照してください。
 
+<a id="drop-old-messages-in-steps"></a>
+
 ## 古いメッセージをまとめて除外
 
 **古いメッセージをまとめて除外**は、デフォルトでオフです。オンにすると、返信ごとに1件ずつではなく、指定した件数の古いメッセージがまとめてプロンプトから外されます。件数は10から始まり、2から100まで設定できます。
@@ -154,6 +156,8 @@ Sendスイッチがオフでも、値は入力欄に表示されます。スイ�
 3. 必要に応じて、**キャプション生成プロンプト**を編集します。これは画像ごとに一緒に送る指示です。リセットボタンを押すか欄を空にすると、Engine全体の画像の読み取りプロンプトに戻ります。プロンプトはこのチャットにだけ保存され、**接続のデフォルトとして保存**でもコピーされません。
 
 スイッチがオフでも、**Connections**(接続)パネルの**Jobs**(役割)ページで**Image reading**(画像の読み取り)モデルが設定されていれば、この欄が表示されます。そのモデルは、チャット自体のモデルが画像を見られない場合に、このチャットの画像を説明します。
+
+<a id="what-the-reading-model-is-asked"></a>
 
 ### 読み取り用モデルへの指示
 

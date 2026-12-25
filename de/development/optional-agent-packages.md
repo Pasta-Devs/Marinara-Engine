@@ -1752,6 +1752,8 @@ const [queryVector] = (await embeddings?.embed([query], signal, "query")) ?? [];
 
 Dies ist eine weiche Schnittstelle: Ältere Engines lassen die Methode weg. Prüfe deshalb vor dem Aufruf, ob sie existiert, und nutze eine Ausweichlösung wie im Beispiel. Deklariere 1.818 nur, wenn das Paket ohne sie nicht funktioniert. Eine Berechtigung ist nicht nötig.
 
+<a id="capability-api-1820-showing-a-package-in-agent-activity"></a>
+
 ### Capability API 1.820: ein Paket in der Agentenaktivität anzeigen
 
 Der Slot `chat-activity` fügt eine eigene Karte in das Panel Agentenaktivität eines Chats ein, das über das Symbol für Agentenaktivität

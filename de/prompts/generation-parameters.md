@@ -120,6 +120,8 @@ Ein Wert bleibt im Feld sichtbar, auch wenn sein Send-Schalter aus ist. Gesendet
 
 In einem Roleplay-Chat mit eingeschaltetem **Advanced Memory Recall** (erweiterter Erinnerungsabruf) gilt diese Grenze nicht. Wie viel Verlauf mitgeht, legt Advanced Memory Recall über **Maximum allowed context before compression (tokens)** fest. Willst du weniger senden, senk diesen Wert unter **Chat Settings → Memory Recall**. Siehe [Advanced Memory Recall](../agents/memory.md#advanced-memory-recall-roleplay-and-game-mode).
 
+<a id="drop-old-messages-in-steps"></a>
+
 ## Alte Nachrichten schrittweise entfernen
 
 **Alte Nachrichten schrittweise entfernen** ist standardmäßig aus. Ist die Option an, werden so viele alte Nachrichten auf einmal aus dem Prompt entfernt statt einer pro Antwort. Die Anzahl beginnt bei 10; möglich sind 2 bis 100.
@@ -154,6 +156,8 @@ Mit **Image captioning** (Bildbeschreibung) beschreibt Marinara jedes angehängt
 3. Optional: Bearbeite **Prompt für Bildbeschreibungen**, die Anweisungen, die mit jedem Bild gesendet werden. Die Schaltfläche zum Zurücksetzen oder das Leeren des Felds stellt den engineweiten Prompt für „Bilder lesen“ wieder her. Der Prompt wird nur für diesen Chat gespeichert; **Als Verbindungsstandard speichern** kopiert ihn nicht.
 
 Das Feld erscheint auch bei ausgeschaltetem Schalter, wenn auf der Seite **Jobs** (Aufgaben) des Panels **Connections** ein Modell für **Image reading** (Bilder lesen) festgelegt ist: Dieses Modell beschreibt dann die Bilder des Chats, wenn dessen eigenes Modell sie nicht sehen kann.
+
+<a id="what-the-reading-model-is-asked"></a>
 
 ### Was das Modell beim Lesen gefragt wird
 

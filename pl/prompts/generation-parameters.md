@@ -120,6 +120,8 @@ Ustawienie **Limit Context Messages** (limit wiadomości w kontekście; podpisan
 
 W czacie w trybie Roleplay z włączoną funkcją **Advanced Memory Recall** (zaawansowane przywoływanie pamięci) ten limit nie jest używany. Advanced Memory Recall ustala, ile historii jest wysyłane, za pomocą ustawienia **Maximum allowed context before compression (tokens)** (maksymalny kontekst przed kompresją). Aby wysyłać mniej, zmniejsz to ustawienie w **Chat Settings → Memory Recall**. Zobacz [Advanced Memory Recall](../agents/memory.md#advanced-memory-recall-roleplay-and-game-mode).
 
+<a id="drop-old-messages-in-steps"></a>
+
 ## Usuwanie starych wiadomości partiami
 
 Opcja **Usuwaj stare wiadomości partiami** jest domyślnie wyłączona. Po jej włączeniu stare wiadomości opuszczają prompt po tyle naraz zamiast po jednej przy każdej odpowiedzi. Początkowa wartość to 10, a ustawić można od 2 do 100.
@@ -154,6 +156,8 @@ Ustawienie **Image captioning** (opisywanie obrazów) sprawia, że Marinara opis
 3. Opcjonalnie edytuj **Prompt opisywania obrazów**, czyli instrukcje wysyłane razem z każdym obrazem. Przycisk resetowania albo wyczyszczenie pola przywraca prompt odczytywania obrazów wspólny dla całej aplikacji. Prompt jest zapisywany tylko dla tego czatu, a **Zapisz jako domyślne dla połączenia** go nie kopiuje.
 
 Sekcja pojawia się też, gdy przełącznik jest wyłączony, ale na stronie **Jobs** (zadania) panelu **Connections** ustawiono model **Image reading** (odczytywanie obrazów): ten model opisuje wtedy obrazy z tego czatu, gdy jego własny model nie potrafi ich zobaczyć.
+
+<a id="what-the-reading-model-is-asked"></a>
 
 ### O co pytany jest model odczytujący obrazy
 

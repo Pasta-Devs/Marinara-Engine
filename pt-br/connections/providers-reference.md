@@ -231,6 +231,8 @@ Os embeddings transformam texto em listas de números para que Marinara encontre
 
 Para usar uma mesma fonte de embedding em todas as contas que não têm configurações de embedding próprias, clique em **Embeddings** na página **Jobs**. **Marinara's own search** (a busca do próprio Marinara) mantém o modelo de embedding embutido. O modelo de embedding próprio de uma conta, ou o **Embedding provider** dela, continua tendo prioridade. Vetorize de novo os seus lorebooks e memórias depois de mudar essa opção. Veja [Busca semântica para lorebooks](../lorebooks/semantic-search.md).
 
+<a id="built-in-embedding-model"></a>
+
 ### Modelo de embedding embutido
 
 Marinara pode executar um modelo de embedding no seu computador, sem uma conta. Abra **Conexões**, vá para a aba **Built-in** e abra **Modelo embutido**. Role até **Modelo embutido (embeddings)**, escolha um modelo em **Modelo** e baixe-o. **Usar para embeddings** o define para a tarefa **Embeddings**.

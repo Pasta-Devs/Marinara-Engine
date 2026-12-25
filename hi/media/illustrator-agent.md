@@ -141,6 +141,8 @@ Illustrator बैकग्राउंड भी बनाता है। **�
 
 ये सभी डिफ़ॉल्ट रूप से बंद हैं। देखें [बैकग्राउंड के मौसम वाले वर्ज़न](../roleplay/backgrounds.md#weather-versions-of-backgrounds)।
 
+<a id="check-pictures-with-a-decision-model"></a>
+
 ## निर्णय मॉडल से तस्वीरें जाँचना
 
 [तस्वीरें पढ़ने वाला बिल्ट-इन निर्णय मॉडल](../connections/decision-models.md#features-that-look-at-pictures) (Liquid d1, Valen या Winnow) हो, तो Illustrator कार्ड में तीन और सेटिंग्स मिलती हैं। सभी डिफ़ॉल्ट रूप से बंद रहती हैं, और ऐसा मॉडल न हो तो ⓘ के साथ ग्रे रहती हैं।

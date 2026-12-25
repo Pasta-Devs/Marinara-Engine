@@ -139,6 +139,8 @@ Marinara 把数据保存为普通的 JSON 文件，所以备份可以直接复�
 
 在终端里，服务器打印便于阅读的行。在其他地方，比如 Docker 日志里，生产环境的服务器打印 JSON 行。Termux 启动脚本会要求打印便于阅读的行。浏览器端的日志是独立的，不受 `LOG_LEVEL` 控制。
 
+<a id="timeouts"></a>
+
 ## 超时
 
 超时是服务器等待一个慢任务的最长时间。打开 **Settings → Advanced → Request timeouts**(设置 → 高级 → 请求超时)，即可按秒修改文本、智能体、Game 图像提示词、图像、视频、ComfyUI 和嵌入的时限。提高时限对较慢的本地后端有帮助，但不能突破服务本身设定的限制。保存需要服务器管理权限。
@@ -150,6 +152,7 @@ Marinara 把数据保存为普通的 JSON 文件，所以备份可以直接复�
 | 变量 | 默认值 | 作用 |
 | --- | --- | --- |
 | `CHAT_GENERATION_TIMEOUT_MS` | `300000`(5 分钟) | Conversation(对话模式)、Roleplay(角色扮演) 和 Game 回复的首个 Token 等待时间以及分块间隔。也是那些自身没有超时设置的后台任务（Professor Mari、Noodle 刷新、Slurp 回复）的时间额度。范围 `10000`-`3600000`。不影响智能体、媒体、嵌入或工具的超时。 |
+| `FALLBACK_FIRST_OUTPUT_TIMEOUT_MS` | `90000`(90 秒) | 只用于设置了 **If it fails**(失败时) 模型的模型：在输出最初几个字之前，它最多可以沉默多久。超过这个时间，就改由 **If it fails** 模型回答。模型流式输出的推理内容也算作文字。只有流式回复受这个时限约束；非流式回复仍使用普通的超时。范围 `10000`-`3600000`。没有设置 **If it fails** 模型的模型仍使用 `CHAT_GENERATION_TIMEOUT_MS`。 |
 | `AGENT_CALL_TIMEOUT_MS` | `300000`(5 分钟) | 单次智能体模型调用开始前或进行中允许的最长无数据时间，也适用于可下载的智能体。收到数据会重新计时。范围 `10000`-`3600000`。Illustrator 至少保留其内置的 30 分钟无数据时限。 |
 | `GAME_DYNAMIC_IMAGE_PROMPT_TIMEOUT_MS` | `45000`(45 秒) | 把 Game 场景转换成图像提示词的那次模型调用的总时长上限。范围 `10000`-`3600000`。 |
 | `EMBEDDING_TIMEOUT_MS` | `300000`(5 分钟) | 单次嵌入请求允许的时间。 |
@@ -417,7 +420,7 @@ Conversation 的日程由房主运行。部分命令和工具只能在本地使�
 | --- | --- | --- |
 | `PORT` | `7860` | 服务器监听的端口。Android、Docker 和 Termux 上保持同一个值。 |
 | `HOST` | `127.0.0.1`(启动脚本和 Docker 镜像里是 `0.0.0.0`) | 要绑定的网络接口。局域网访问用 `0.0.0.0`。默认的 Compose 文件只把 Docker 端口发布到 `127.0.0.1`。 |
-| `MARINARA_ANDROID_SECRET` | 空 | APK 管理的 Termux 安装使用的内部密钥。Android 应用会生成它，Termux 启动脚本会导出它。绝不要让用户去设置。必须正好是 64 个十六进制字符。非空值无效时，设备本地请求会以 HTTP 503 失败。 |
+| `MARINARA_ANDROID_SECRET` | 空 | APK 管理的 Termux 安装使用的内部密钥。Termux APK 会生成它，Termux 启动脚本会导出它。绝不要让用户去设置。必须正好是 64 个十六进制字符。非空值无效时，设备本地请求会以 HTTP 503 失败。 |
 | `MARINARA_ANDROID_SECRET_FILE` | `~/.marinara-engine/android-secret` | Termux 启动脚本和本地 `mari` 命令使用的密钥文件。由 APK 和启动脚本管理。 |
 | `AUTO_OPEN_BROWSER` | `true` | 启动脚本是否打开应用 URL。设为 `false` 即可关闭。APK 管理的安装会关闭它。 |
 | `AUTO_UPDATE_ENABLED` | `true` | 基于 Git 的启动脚本是否在启动前拉取并应用更新。设为 `false` 从下次启动起不再自动更新。启动脚本仍会只读地检查有没有更新的正式版本，并打印一条提醒。`--skip-update` 让本次启动跳过这两项检查。 |

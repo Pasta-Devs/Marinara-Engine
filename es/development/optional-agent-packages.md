@@ -1858,6 +1858,8 @@ const [queryVector] = (await embeddings?.embed([query], signal, "query")) ?? [];
 
 Es una interfaz flexible: los Engines anteriores no incluyen el método, así que comprueba que exista antes de llamarlo y usa un respaldo como en el ejemplo. Declara 1.818 solo cuando el paquete no pueda funcionar sin él. No se necesita ningún permiso.
 
+<a id="capability-api-1820-showing-a-package-in-agent-activity"></a>
+
 ### Capability API 1.820: mostrar un paquete en Agent activity
 
 El espacio `chat-activity` coloca una tarjeta propia en el panel Agent activity de un chat, el que abre el icono Agent activity,

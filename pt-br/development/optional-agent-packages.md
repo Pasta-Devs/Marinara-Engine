@@ -1746,6 +1746,8 @@ const [queryVector] = (await embeddings?.embed([query], signal, "query")) ?? [];
 
 É uma integração opcional: versões mais antigas do Engine não têm o método, então verifique se ele existe antes de chamá-lo e use uma alternativa como no exemplo. Declare 1.818 apenas quando o pacote não puder funcionar sem ele. Nenhuma permissão é necessária.
 
+<a id="capability-api-1820-showing-a-package-in-agent-activity"></a>
+
 ### Capability API 1.820: mostrar um pacote na atividade dos agentes
 
 O slot `chat-activity` coloca um cartão próprio no painel de atividade dos agentes de um chat, aberto pelo ícone de atividade dos agentes, no painel lateral do chat e no Tracker Panel. Declare-o em `contributions.slots` e registre uma visualização `activity`; o Engine monta um elemento para cada pacote ativo que tenha um ponto de entrada do cliente e que o chat execute (o ID do pacote está entre os agentes ativados do chat). Ele aparece depois do status e das saídas dos agentes, antes das saídas salvas dos agentes personalizados.

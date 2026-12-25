@@ -229,6 +229,8 @@ Embeddings verwandeln Text in Zahlenlisten, damit Marinara verwandten Text finde
 
 Um eine Embedding-Quelle für jedes Konto ohne eigene Embedding-Einstellungen zu nutzen, klick auf der Seite **Jobs** auf **Embeddings**. **Marinara's own search** (Marinaras eigene Suche) behält das eingebaute Embedding-Modell bei. Das eigene Embedding-Modell oder der **Embedding provider** eines Kontos hat weiterhin Vorrang. Vektorisiere deine Lorebooks und Erinnerungen neu, nachdem du die Quelle geändert hast. Siehe [Semantische Suche für Lorebooks](../lorebooks/semantic-search.md).
 
+<a id="built-in-embedding-model"></a>
+
 ### Integriertes Embedding-Modell
 
 Marinara kann ein Embedding-Modell auf deinem eigenen Computer ausführen, ganz ohne Konto. Öffne **Verbindungen**, wechsle zum Tab **Built-in** und öffne **Integriertes Modell**. Scrolle zu **Integriertes Modell (Embeddings)**, wähle unter **Modell** ein Modell aus und lade es herunter. **Für Embeddings verwenden** weist es der Aufgabe **Embeddings** zu.

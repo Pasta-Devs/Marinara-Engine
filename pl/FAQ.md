@@ -115,7 +115,7 @@ Modele czytają naraz tylko ograniczoną ilość tekstu, więc w długich czatac
 
 ## Jak utworzyć kopię zapasową danych?
 
-Otwórz **Settings → Advanced → Backup & Export** (ustawienia, zaawansowane, kopie zapasowe i eksport) i kliknij **Download Backup** (pobranie kopii zapasowej). Zapisuje to plik `.zip` z twoimi danymi i wgranymi plikami. Żeby przywrócić dane, użyj funkcji **Import Profile (JSON/ZIP)** w **Settings → Imports** (ustawienia, import). Ta sama sekcja może też tworzyć kopię zapasową codziennie, co tydzień albo co miesiąc. Zobacz [Kopia zapasowa i przywracanie danych aplikacji Marinara](data/backup-and-restore.md).
+Otwórz **Settings → Data → Backup & Restore** (ustawienia, dane, kopia zapasowa i przywracanie) i kliknij **Download Backup** (pobranie kopii zapasowej). Zapisuje to plik `.zip` z twoimi danymi i wgranymi plikami. Żeby przywrócić dane, kliknij **Import Profile (JSON/ZIP)** w tej samej sekcji. Ta sama sekcja może też tworzyć kopię zapasową codziennie, co tydzień albo co miesiąc. Zobacz [Kopia zapasowa i przywracanie danych aplikacji Marinara](data/backup-and-restore.md).
 
 ## Jak działają rozszerzenia i czy da się importować kod z zewnątrz?
 

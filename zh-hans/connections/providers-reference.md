@@ -232,6 +232,8 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI 和 Google 的图像和视�
 
 想让所有没有自己嵌入设置的账号都使用同一个嵌入来源，在 **Jobs** 页面上点击 **Embeddings**(嵌入)。**Marinara's own search**(Marinara 自带的搜索) 会保留内置的嵌入模型。账号自己的嵌入模型或 **Embedding provider** 仍然优先。更改之后，请重新向量化你的世界书和记忆。见[世界书的语义搜索](../lorebooks/semantic-search.md)。
 
+<a id="built-in-embedding-model"></a>
+
 ### 内置嵌入模型
 
 Marinara 可以在你的电脑上运行嵌入模型，不需要账号。打开**连接**，切到**内置**选项卡，再打开**内置模型**。向下滚动到**内置模型（嵌入）**，在**模型**里选一个模型并下载。**用于嵌入**会把它设为**嵌入**工作所用的模型。

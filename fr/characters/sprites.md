@@ -48,6 +48,8 @@ Chaque nom de fichier, extension mise à part, devient le nom du sprite. Une lig
 
 Si ça n'a pas marché : un import échoué ou partiel signale l'échec au lieu d'annoncer une réussite avec zéro image. Vérifie les types de fichier ci-dessus.
 
+<a id="name-variants"></a>
+
 ### Variantes de nom
 
 | Nom de fichier | Ce qu'il signifie |
@@ -96,6 +98,8 @@ Dès qu'un porteur de sprites est activé, la carte **Expression Engine** affich
 **Reset** (réinitialiser) efface tes positions et rétablit la disposition automatique. **Default Side** (côté par défaut) vaut **Left** ou **Right**, et démarre sur Left. Le changer retourne ta disposition actuelle. **Apply to** (appliquer à) permet de régler la disposition pour tous les personnages ou pour un seul.
 
 Quatre curseurs règlent la taille et la transparence. **Expression Size** et **Full-body Size** vont de 5 % à 200 %. **Expression Opacity** et **Full-body Opacity** vont de 0 % à 100 %. Les tailles et les opacités démarrent à 100 %.
+
+<a id="generate-sprites-with-ai"></a>
 
 ## Générer des sprites avec l'IA
 

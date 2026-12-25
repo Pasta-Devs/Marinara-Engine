@@ -6,6 +6,8 @@ Jego odpowiedzi sterują działaniem aplikacji Marinara Engine i nigdy nie pojaw
 
 Nasza rada: jeśli nie masz pewności, zostaw ustawienie **None** (brak). Jeśli chcesz korzystać z decyzji, użyj modelu wbudowanego, który być może już masz, albo modelu czatu na serwerze, który już uruchamiasz. Żadna z tych opcji nie kosztuje nic dodatkowo.
 
+<a id="what-a-decision-model-can-answer"></a>
+
 ## Na co może odpowiedzieć model decyzyjny
 
 Każda odpowiedź wraca jako liczba od 0 do 1: określa, jak pewny jest model. Marinara zamienia tę liczbę na odpowiedź potrzebną danej funkcji.
@@ -41,6 +43,8 @@ Inne listy, które dobrze się sprawdzają: rodzaj sceny (`combat`, `dialogue`, 
 
 Niektóre funkcje używają samej liczby zamiast odpowiedzi tak lub nie. [Inteligentna kolejność odpowiedzi](../chats/group-chats.md#response-order-individual-only) ocenia prawdopodobieństwo, że każda postać zabierze głos jako następna, i wybiera najwyższą ocenę. [Advanced Memory](../agents/memory.md#optional-decision-model) ocenia istotność każdej wcześniejszej sceny. Opcja **Testuj decyzje** w podglądzie promptu pokazuje ocenę każdego stwierdzenia, co pomaga wybrać próg. Zobacz [Testowanie stwierdzeń decyzyjnych](../chats/peek-prompt.md#testing-decision-statements).
 
+<a id="pictures-and-clips"></a>
+
 ### Obrazy i klipy
 
 Wbudowany model decyzyjny odczytujący obrazy może odpowiadać na te same rodzaje pytań o obrazy z czatu, na przykład `The picture shows the character at the beach`. Liquid d1, Valen i Winnow odczytują obrazy, a pełna wersja Valen odczytuje też krótkie klipy. Pozostałe modele oraz wszystkie konta usług hostowanych i serwerów odczytują tylko tekst i nigdy nie otrzymują obrazów.
@@ -51,6 +55,8 @@ Obrazy są wysyłane wyłącznie na twoje żądanie, bo każdy z nich spowalnia 
 - We wpisie lorebooka ustaw **Pokaż modelowi decyzyjnemu** pod polem **Decyzja**. Zobacz [Aktywacja decyzyjna](../lorebooks/entries.md#decision-activation).
 - W pytaniu aktywacyjnym własnego agenta ustaw **Pokaż modelowi decyzyjnemu**. Zobacz [Pytania aktywacyjne](../agents/custom-agents.md#activation-questions).
 - Własne funkcje obrazów aplikacji Marinara Engine: zobacz [Funkcje oglądające obrazy](#features-that-look-at-pictures).
+
+<a id="what-a-model-page-lists"></a>
 
 ### Co pokazuje strona modelu
 
@@ -209,6 +215,8 @@ Usunięcie konta, którego klucz służy do decyzji, pokazuje ostrzeżenie. Kont
 
 Pytanie aktywacyjne decyduje, czy agent się uruchomi. Stwierdzenie decyzyjne w jego prompcie decyduje, jakie instrukcje dostanie uruchomiony agent. Używaj `{{#if decision:"..."}}` do warunków tak/nie i `{{#if decision_choice:"..." == "..."}}` do wyboru spośród odpowiedzi.
 
+<a id="features-that-look-at-pictures"></a>
+
 ### Funkcje oglądające obrazy
 
 Wymagają wbudowanego modelu decyzyjnego odczytującego obrazy (Liquid d1, Valen lub Winnow). Wszystkie pozostają wyłączone, dopóki ich nie włączysz. Bez takiego modelu są wyszarzone, a ⓘ wyjaśnia dlaczego. Wcześniej włączoną opcję nadal można wyłączyć.
@@ -311,6 +319,8 @@ Każdy model może odpowiedzieć błędnie, a poprawne odpowiedzi tak mogą wypa
 ## Instalacja modelu decyzyjnego przez aplikację Marinara
 
 **Wbudowany model decyzyjny** to model przeznaczony specjalnie do decyzji, który Marinara pobiera i uruchamia na twoim komputerze obok modelu czatu. Nic nie opuszcza twojego komputera. Jego zużycie pamięci dodaje się do zużycia modelu czatu. Jeśli już uruchamiasz model lokalny, najpierw wypróbuj jego decyzje.
+
+<a id="which-built-in-decision-model"></a>
 
 ### Który wbudowany model decyzyjny wybrać
 

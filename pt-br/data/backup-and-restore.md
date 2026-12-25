@@ -9,14 +9,14 @@ Salve uma cópia dos dados do seu Marinara Engine e restaure-a depois. Faça iss
 | **Download Backup** | Um `.zip` com todos os seus dados e arquivos. | Uma cópia completa de tudo. |
 | **Export Profile** | Um arquivo menor com os dados da sua conta (personagens, chats, lorebooks e mais). | Uma cópia sem segredos, ou arquivos para outras ferramentas. |
 
-Um `.zip` é um único arquivo que guarda vários arquivos. As duas opções ficam em **Settings → Advanced → Backup & Export**. A restauração fica em **Settings → Imports → Profile & Marinara**.
+Um `.zip` é um único arquivo que guarda vários arquivos. Você pode baixar, exportar e restaurar em **Settings → Data → Backup & Restore** (Configurações → Dados → Backup e restauração).
 
 **Antes de começar:** no computador que executa o Marinara, essas ferramentas funcionam de imediato. Em um celular, um tablet ou qualquer outro dispositivo, defina o segredo de administrador no servidor e digite o mesmo valor em **Settings → Advanced → Admin Access**. O segredo de administrador é uma senha no arquivo `.env` do servidor, com o nome `ADMIN_SECRET`. Veja a seção "Privileged APIs (ADMIN_SECRET)" da [Referência de configuração do servidor](../CONFIGURATION.md) e o guia de [Acesso remoto](../REMOTE_ACCESS.md).
 
 ## Download Backup
 
-1. Abra **Settings → Advanced**.
-2. Em **Backup & Export**, clique em **Download Backup**. O botão mostra **Creating backup...**.
+1. Abra **Settings → Data → Backup & Restore**.
+2. Clique em **Download Backup**. O botão mostra **Creating backup…**.
 3. Salve o arquivo quando o navegador pedir, ou encontre-o na sua pasta de downloads.
 
 O `.zip` contém:
@@ -38,7 +38,7 @@ No Android, você não consegue acessar a pasta de dados do aplicativo. Por isso
 
 O Marinara pode fazer um backup completo em uma agenda, no computador que o executa.
 
-1. Abra **Settings → Advanced → Backup & Export**.
+1. Abra **Settings → Data → Backup & Restore**.
 2. Ative **Automatic backups**.
 3. Escolha **Daily**, **Weekly** ou **Monthly**.
 4. Defina **Automatic backups kept** de 1 a 9999.
@@ -55,7 +55,7 @@ Cada execução precisa de espaço livre para mais um arquivo completo, porque o
 
 ## Exportar um perfil
 
-1. Abra **Settings → Advanced → Backup & Export**.
+1. Abra **Settings → Data → Backup & Restore**.
 2. Clique em **Export Profile**. Uma janela com o mesmo título se abre.
 3. Escolha um formato.
 4. O seu navegador baixa o arquivo.
@@ -73,8 +73,8 @@ Um perfil nativo mantém o código de Personal Extension, mas não mantém o est
 
 **Import Profile** carrega um arquivo de perfil ou um `.zip` de **Download Backup**.
 
-1. Abra **Settings → Imports**.
-2. Em **Profile & Marinara**, clique em **Import Profile (JSON/ZIP)**.
+1. Abra **Settings → Data**.
+2. Em **Backup & Restore**, clique em **Import Profile (JSON/ZIP)**.
 3. Escolha `marinara-profile.json`, `marinara-profile.zip` ou um `.zip` de backup. O botão mostra **Scanning Profile...**.
 4. Leia a janela **Import Profile**. Ela lista o que o Marinara encontrou. Os itens que já estão no Marinara são substituídos pelas versões do arquivo, a menos que você [só adicione o que falta](#only-add-whats-missing).
 5. Clique em **Import**, ou em **Cancel** para parar. O botão mostra **Importing Profile...**. Primeiro, o Marinara salva uma cópia de proteção dos seus dados, e depois uma barra de progresso aparece. Quando a importação termina, uma mensagem diz que o perfil foi importado.
@@ -102,8 +102,8 @@ Perfis de versões muito antigas não conseguem fazer isso: eles sempre adiciona
 
 Antes de cada importação que substitui itens, o Marinara salva uma cópia completa dos seus dados na pasta `backups/` da pasta de dados, em um arquivo cujo nome começa com `marinara-before-import-` seguido da data e da hora. Quando a importação termina, a cópia da importação anterior é excluída, então só a mais recente é mantida.
 
-1. Abra **Settings → Imports**.
-2. Em **Profile & Marinara**, clique em **Undo Last Import**. A linha abaixo dele mostra quando a cópia de proteção foi salva.
+1. Abra **Settings → Data → Backup & Restore**.
+2. Clique em **Undo Last Import**. A linha abaixo dele mostra quando a cópia de proteção foi salva.
 3. Clique em **Undo Last Import** na janela para confirmar.
 
 Desfazer devolve as suas versões dos itens e arquivos que a última importação substituiu. Se você alterou um desses itens depois da importação, essa alteração se perde. Todo o resto fica como está, inclusive os itens que a importação adicionou. Você pode desfazer uma importação uma vez, e depois a cópia de proteção é excluída.
@@ -123,7 +123,7 @@ Perfis de versões muito antigas só adicionam itens, então o Marinara não sal
 
 Se o Marinara parar no meio de uma importação ou ao desfazê-la, por exemplo por falta de energia, alguns dos seus itens podem ter sido substituídos e outros não. Na próxima vez que você abrir o Marinara, uma mensagem diz "The last profile import or undo did not finish". Clique em **Open Backup & Restore** (abrir o backup e a restauração) nessa mensagem e depois use **Undo Last Import** como explicado acima para recuperar as suas versões.
 
-A cópia de proteção ocupa tanto espaço quanto um backup completo. Para liberar esse espaço sem desfazer a importação, clique em **Delete Safety Copy** (excluir a cópia de proteção) em **Profile & Marinara** e confirme. Os seus dados ficam como estão, mas você não consegue mais desfazer essa importação. Se uma versão mais antiga do Marinara parou no meio de uma importação, **Delete Safety Copy** pode aparecer sozinho; nesse caso, a cópia não pode ser usada para desfazer, mas você ainda pode excluí-la.
+A cópia de proteção ocupa tanto espaço quanto um backup completo. Para liberar esse espaço sem desfazer a importação, clique em **Delete Safety Copy** (excluir a cópia de proteção) em **Backup & Restore** e confirme. Os seus dados ficam como estão, mas você não consegue mais desfazer essa importação. Se uma versão mais antiga do Marinara parou no meio de uma importação, **Delete Safety Copy** pode aparecer sozinho; nesse caso, a cópia não pode ser usada para desfazer, mas você ainda pode excluí-la.
 
 <a id="enter-your-keys-again"></a>
 
@@ -149,7 +149,7 @@ Importar nunca apaga chaves que você já tem na mesma instalação.
 ## Mudar para um novo computador
 
 1. Instale o Marinara no novo computador e inicie-o. Veja [Instalação](../INSTALLATION.md).
-2. Abra **Settings → Imports → Profile & Marinara** e clique em **Import Profile (JSON/ZIP)**.
+2. Abra **Settings → Data → Backup & Restore** e clique em **Import Profile (JSON/ZIP)**.
 3. Escolha o seu **Download Backup** `.zip` ou o seu arquivo de perfil e clique em **Import**.
 4. Informe as suas chaves de API de novo, como descrito acima.
 
@@ -168,7 +168,7 @@ Use isto só se **Import Profile** não puder ser usado. O `.zip` tem uma pasta 
 
 Mantenha o arquivo `.encryption-key` na pasta `storage`, ou as chaves de API salvas não podem ser lidas.
 
-A lista **Existing backups** em **Backup & Export** normalmente fica vazia. Você não precisa dela.
+A lista **Existing backups** em **Backup & Restore** normalmente fica vazia. Você não precisa dela.
 
 ## Guias relacionados
 

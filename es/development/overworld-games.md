@@ -19,6 +19,8 @@ Una partida nueva se juega en uno de dos modos de juego, que se elige en el prim
 
 Overworld está bloqueado salvo que quien administra el servidor defina `MARINARA_OVERWORLD_GAMES`. Mientras está bloqueado, su tarjeta aparece atenuada con la nota "Las partidas Overworld, con un kit de ambientación y un mundo generado, todavía no están listas. Las partidas nuevas empiezan como partidas VN." Entonces todas las partidas nuevas son VN, y las opciones de kit de ambientación y de mundo no aparecen. Una partida creada antes de que existiera esta opción sigue jugándose como antes: con un mundo es una partida Overworld; sin él, una partida VN.
 
+<a id="choosing-a-setting-kit"></a>
+
 ### Elegir un kit de ambientación
 
 Un **Setting kit** (Kit de ambientación) le da al GM las palabras con las que se escribe tu tipo de mundo: los nombres de los lugares y los tamaños de los asentamientos, los tipos de facción, cómo viaja la gente, cómo se llaman un año y un día, cómo nombra cada cultura a su gente, el dinero y los bienes, los elementos, los lugares de batalla y qué familia de arte y música usa (consulta [Recursos del juego](#art-and-music-families)). También indica qué tipos de cambio permite el mundo, como rivalidades, crímenes, guerras o desastres, y lo rápido que cambia. Un tipo desactivado nunca se introduce, así que una riña puede quedarse en una riña.
@@ -31,6 +33,8 @@ Hay ocho kits: alta fantasía, wuxia y xianxia, época actual, época actual sob
 - **Download this kit** (Descargar este kit) guarda un archivo `.worldkit.json` para compartirlo. **Import a kit file** (Importar un archivo de kit) vuelve a leer uno.
 
 La partida conserva el kit con el que se creó, y un archivo de configuración compartido lo lleva consigo. Una Experience puede incluir su propio paquete de mapa (un kit, mapas ya hechos y mosaicos). Con esa Experience activada, la configuración muestra su kit como fijado y, si incluye mapas, un **Map** (Mapa) que elegir. Desactivar la Experience te devuelve tus opciones.
+
+<a id="making-a-world"></a>
 
 ### Crear un mundo
 
@@ -58,6 +62,8 @@ Un mundo se crea a partir de una **World seed** (Semilla del mundo). La misma se
 Una partida con un mundo se abre en el **overworld** (el mapa del mundo): un mapa de píxeles donde llevas al grupo de un asentamiento a otro y entras en los pueblos. Consulta [El overworld](#the-overworld).
 
 ## Mapas
+
+<a id="the-overworld"></a>
 
 ### El overworld
 
@@ -99,6 +105,8 @@ En **Agents → Icon packs**, haz clic en el nombre del paquete para volver a ve
 
 Si un objeto no tiene una imagen que le corresponda, verás la primera letra de su nombre. Si ves **Missing pack**, vuelve a importar el paquete que falta o elige otro. Si esa versión ya existe con otras imágenes, asigna un número de versión más alto al nuevo archivo.
 
+<a id="the-town"></a>
+
 ### El pueblo
 
 En un asentamiento, elígelo en el overworld y elige **Enter** para ver el pueblo. Está trazado a partir del mundo: calles y una plaza, los lugares que el mundo o la historia tienen en él (con su nombre en sus edificios), un gran salón en un lugar más grande, talleres de los oficios por los que es conocido el lugar, y casas. La gente está donde la pone la hora: trabajando de día, en la plaza al atardecer, en casa de noche.
@@ -112,6 +120,8 @@ Un pueblo se puede **trazar a mano** con un editor de mundos como Pixelforge, co
 - Quién vive y trabaja dónde nunca cambia, y una caminata hasta un edificio movido se cronometra desde su nueva puerta.
 - El editor rechaza un trazado que no encaja con el pueblo y explica por qué. Los lugares que la historia añade durante la partida siguen encontrando una parcela.
 - Un trazado también puede colocar edificios fuera de las parcelas, pintar campos, caminos de tierra, agua con puentes y setos, y colocar decoraciones. La vista del pueblo los dibuja todos (las decoraciones, solo con un paquete de imágenes que las tenga).
+
+<a id="dungeons-caves-and-stations"></a>
 
 ### Mazmorras, cuevas y estaciones
 
@@ -173,6 +183,8 @@ La pestaña **World** muestra dónde estás y lo conocido que es el grupo, su re
 Una partida sin conjunto de reglas también tiene dinero y mercado cuando su kit de ambientación los tiene. Todos los kits iniciales los tienen, por ejemplo cobre, plata y oro en alta fantasía, monedas de cobre y taeles de plata en wuxia, dólares y centavos en la época actual, y créditos en cyberpunk y ópera espacial. La tienda del kit enumera bienes cotidianos con un precio y el lugar más pequeño que vende cada uno, así que una aldea tiene una cafetería pero solo un pueblo tiene un botiquín. Puedes cambiar el dinero y la tienda en **Change its words** del kit, o quitar el dinero. Consulta [Elegir un kit de ambientación](#choosing-a-setting-kit).
 
 En un juego con un mundo generado, el mundo continúa desde donde se dejó: los días que pasaron, las hazañas y la reputación del grupo, los lugares y las agrupaciones que añadió la historia, y adónde fue el grupo.
+
+<a id="art-and-music-families"></a>
 
 ## Familias de arte y música
 

@@ -12,7 +12,9 @@
 
 从 [Termux on F-Droid](https://f-droid.org/en/packages/com.termux/) 安装 Termux。不要混用不同来源的 Termux 或它的插件应用，因为它们的签名必须匹配。参见 [Termux 官方安装说明](https://github.com/termux/termux-app#installation)。
 
-## 用 Android 应用安装
+<a id="install-with-the-android-app"></a><a id="用-android-应用安装"></a>
+
+## 用 Termux APK 安装
 
 Termux APK 会帮你配好 Termux，等本地服务器跑起来之后再打开 Marinara。过程中 Android 会弹出几个系统提示，要你同意。
 

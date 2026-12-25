@@ -6,6 +6,8 @@ Seine Antworten steuern, was Marinara tut, und erscheinen nie im Chat. Die Arten
 
 Unser Rat: Lass es auf **None** (keines), wenn du unsicher bist. Willst du Decisions nutzen, nimm das eingebaute Modell, das du vielleicht schon hast, oder ein Chat-Modell auf einem Server, den du bereits betreibst. Beides kostet nichts extra.
 
+<a id="what-a-decision-model-can-answer"></a>
+
 ## Was ein Decision-Modell beantworten kann
 
 Jede Antwort kommt als Zahl von 0 bis 1 zurück: Sie gibt an, wie sicher sich das Modell ist. Marinara macht daraus die Antwort, die eine Funktion braucht.
@@ -41,6 +43,8 @@ Weitere geeignete Listen: die Art der Szene (`combat`, `dialogue`, `exploration`
 
 Manche Funktionen nutzen die Zahl selbst statt eines Ja oder Nein. Die [Smart-Antwortreihenfolge](../chats/group-chats.md#response-order-individual-only) bewertet, wie wahrscheinlich jeder Charakter als Nächstes spricht, und wählt den höchsten Wert. [Advanced Memory](../agents/memory.md#optional-decision-model) bewertet, wie relevant jede frühere Szene ist. **Entscheidungen testen** in Peek Prompt zeigt den Wert jeder Aussage. Das hilft dir, einen Schwellenwert zu wählen. Siehe [Entscheidungsaussagen testen](../chats/peek-prompt.md#testing-decision-statements).
 
+<a id="pictures-and-clips"></a>
+
 ### Bilder und Clips
 
 Ein eingebautes Decision-Modell, das Bilder liest, kann dieselben Arten von Fragen zu Bildern im Chat beantworten, etwa `The picture shows the character at the beach`. Liquid d1, Valen und Winnow lesen Bilder, und die vollständige Version von Valen liest auch kurze Clips. Andere Modelle sowie alle gehosteten Konten und Serverkonten lesen nur Text und bekommen nie Bilder.
@@ -51,6 +55,8 @@ Bilder werden nur gesendet, wenn du sie anforderst, weil jedes die Antwort verla
 - Stell bei einem Lorebook-Eintrag **Dem Entscheidungsmodell zeigen** unter dem Feld **Entscheidung** ein. Siehe [Decision-Aktivierung](../lorebooks/entries.md#decision-activation).
 - Stell bei der Aktivierungsfrage eines eigenen Agenten **Dem Entscheidungsmodell zeigen** ein. Siehe [Aktivierungsfragen](../agents/custom-agents.md#activation-questions).
 - Marinaras eigene Bildfunktionen: siehe [Funktionen, die Bilder ansehen](#features-that-look-at-pictures).
+
+<a id="what-a-model-page-lists"></a>
 
 ### Was eine Modellseite auflistet
 
@@ -209,6 +215,8 @@ Löschst du ein Konto, dessen Key für Decisions verwendet wird, erscheint eine 
 
 Eine Aktivierungsfrage entscheidet, ob ein Agent läuft. Eine Decision-Aussage in seinem Prompt entscheidet, was dieser laufende Agent gesagt bekommt. Verwende `{{#if decision:"..."}}` für Ja/Nein-Bedingungen und `{{#if decision_choice:"..." == "..."}}` für die Wahl zwischen mehreren Antworten.
 
+<a id="features-that-look-at-pictures"></a>
+
 ### Funktionen, die Bilder ansehen
 
 Dafür brauchst du ein eingebautes Decision-Modell, das Bilder liest (Liquid d1, Valen oder Winnow). Alle sind aus, bis du sie einschaltest. Ohne ein solches Modell sind sie ausgegraut. Ein ⓘ nennt den Grund. Eine zuvor eingeschaltete Funktion kannst du weiterhin ausschalten.
@@ -311,6 +319,8 @@ Um Decision-Werte und -Ausgaben während der Generierung zu sehen, schalte Debug
 ## Marinara ein Decision-Modell installieren lassen
 
 Das **Built-in decision model** ist ein eigens dafür entwickeltes Decision-Modell, das Marinara herunterlädt und auf deinem Rechner neben deinem Chat-Modell ausführt. Nichts verlässt deinen Rechner. Sein Speicherbedarf kommt zu dem deines Chat-Modells hinzu. Läuft bei dir schon ein lokales Modell, probier zuerst dessen Decisions.
+
+<a id="which-built-in-decision-model"></a>
 
 ### Welches eingebaute Decision-Modell passt?
 

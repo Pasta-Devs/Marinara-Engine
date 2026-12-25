@@ -141,6 +141,8 @@ Illustrator는 배경도 그립니다. **Chat Settings → Agents**(채팅 설�
 
 모두 기본값은 꺼짐입니다. [배경의 날씨 버전](../roleplay/backgrounds.md#weather-versions-of-backgrounds)을 참고하세요.
 
+<a id="check-pictures-with-a-decision-model"></a>
+
 ## 판단 모델로 이미지 확인하기
 
 이미지를 읽는 내장 [판단 모델](../connections/decision-models.md#features-that-look-at-pictures)(Liquid d1, Valen 또는 Winnow)이 있으면 Illustrator 카드에 설정 세 가지가 더 생깁니다. 모두 기본적으로 꺼져 있으며, 이런 모델이 없으면 비활성화되고 ⓘ가 표시됩니다.

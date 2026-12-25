@@ -71,6 +71,8 @@ Die Symbolleiste hat Symbole zum Exportieren, Importieren, Neuaufbauen und Leere
 - Das Aktualisieren-Symbol baut jeden Chunk aus den aktuellen Nachrichten neu auf. Nutze es, nachdem du das Embedding-Modell gewechselt hast.
 - Der Export speichert eine `.marinara.json`-Datei. Der Import akzeptiert `.json`- oder `.marinara`-Dateien und führt sie mit den vorhandenen Erinnerungen zusammen.
 
+<a id="what-memory-recall-adds"></a>
+
 ### Was Memory Recall hinzufügt
 
 Memory Recall holt nur Nachrichten zurück, die nicht mehr im Prompt stehen. Solange der ganze Chat ins Kontextfenster passt, fügt es nichts hinzu, weil die KI bereits jede Nachricht liest. Sobald ältere Nachrichten weggelassen werden, damit der Prompt hineinpasst, durchsucht der Erinnerungsabruf diese Nachrichten.

@@ -72,6 +72,8 @@ Avec l'agent **Hierarchical Maps** téléchargé (désormais appelé World Maps,
 | Start Muted | Off | Démarre la partie avec tout le son coupé. |
 | Game Presentation | Standard | Voir plus bas. |
 
+<a id="story-style-violence-and-content-boundaries"></a>
+
 ### Style de l'histoire, violence et limites de contenu
 
 L'étape **World** propose quatre réglages qui déterminent ce que l'histoire peut contenir et l'intensité de ses conséquences. Ils sont regroupés sous **Content Rating (sexual content)**. Tu peux tous les modifier après le début de la partie, sauf la classification du contenu. Voir [Les modifier pendant une partie](#change-them-during-a-game).
@@ -82,6 +84,8 @@ L'étape **World** propose quatre réglages qui déterminent ce que l'histoire p
 | **Story style** | **Standard** : les erreurs et la malchance ont de vraies conséquences. **Gentle** : de vrais défis, mais les revers ne tournent pas à la punition ou au traumatisme. |
 | **Violence** | **Mild**, **Serious** ou **Graphic** : la façon de représenter la violence. Le réglage initial est **Serious** pour SFW et **Graphic** pour NSFW, ce qui correspond depuis toujours à ces classifications. |
 | **Content boundaries** | Sujets que tu ne veux jamais voir dans l'histoire, un par ligne, comme `harm to animals`. |
+
+<a id="the-gentle-story-style"></a>
 
 #### Le style d'histoire Gentle
 
@@ -102,6 +106,8 @@ Choisis **Gentle** si tu veux profiter de l'histoire et de ses personnages sans 
 #### Modifier les règles de classification
 
 Sous les boutons de classification, déplie **Edit rating guidelines** (modifier les règles de classification) pour voir le texte que le GM reçoit pour la classification, la violence et le style d'histoire choisis. Modifie-le pour définir tes propres règles de contenu pour cette partie, ou clique sur **Reset to default** (réinitialiser par défaut) pour revenir au texte intégré. Tant que tu le laisses inchangé, il suit la classification, la violence et le style que tu choisis.
+
+<a id="change-them-during-a-game"></a>
 
 #### Les modifier pendant une partie
 
@@ -230,6 +236,8 @@ Si un appel a presque abouti, Marinara propose une fenêtre **Repair JSON** (ré
 ### Le GM narre gaiement alors que tu as choisi un ton sombre
 
 Vérifie que **Story style** est réglé sur **Standard** dans la partie : **Gentle** atténue volontairement les revers (voir [Le style d'histoire Gentle](#the-gentle-story-style)). Certains modèles restent enjoués. Ajoute une consigne claire dans le champ de préférences de l'assistant, par exemple "garde une narration sombre, n'adoucis pas les échecs". Ou passe à un modèle dont la voix par défaut colle au ton.
+
+<a id="the-model-declines-a-turn"></a>
 
 ### Le modèle refuse un tour
 

@@ -144,6 +144,8 @@ La varita usa tu conexión de texto predeterminada para agentes o, si no hay nin
 
 La varita solo reemplaza el campo elegido en tu borrador sin guardar. Si la generación falla, tu texto se queda. Si editas ese campo mientras esperas, o cambias a otra tarjeta, un resultado tardío no sobrescribe tu trabajo. No necesitas Professor Mari para usar la varita.
 
+<a id="image-tags-from-the-wand"></a>
+
 #### Etiquetas de imagen con la varita
 
 La varita de la pestaña **Etiquetas de imagen** de **Apariencia** escribe las etiquetas a partir del texto de apariencia de tu tarjeta, principalmente del propio campo **Apariencia**. Marca **Usar para los prompts de imagen**.
