@@ -24983,7 +24983,7 @@ test("Updates explains the desktop app's own update check instead of offering a 
   await panel.getByRole("tab", { name: "Advanced" }).click();
   await panel.locator("#settings-topic-updates").click();
   const section = panel.locator("#settings-section-updates");
-  await expect(section.getByText(/looks for a new version when it starts and once a day, and asks/)).toBeVisible();
+  await expect(section.getByText(/looks for a new version when it starts, and asks/)).toBeVisible();
   // The two entries of the app's tray menu, by the names it gives them (desktop/main.mjs).
   for (const key of ["desktop.tray.checkNow", "desktop.tray.checkForUpdates"] as const) {
     await expect(section.locator("b").getByText(EN_MESSAGES[key]!, { exact: true })).toBeVisible();

@@ -9718,7 +9718,7 @@
   "settings.updates.branchHelp": "Update this development branch manually to protect work in progress.",
   "settings.updates.channelPending": "Select a release channel",
   "settings.updates.containerHelp": "Pull the updated image and recreate the container. With Docker Compose, run docker compose pull, then docker compose up -d.",
-  "settings.updates.desktopApp.automatic": "The Marinara Engine desktop app runs this server and updates itself. It looks for a new version when it starts and once a day, and asks before it installs one.",
+  "settings.updates.desktopApp.automatic": "The Marinara Engine desktop app runs this server and updates itself. It looks for a new version when it starts, and asks before it installs one.",
   "settings.updates.desktopApp.checkNow": "To look now, go to the computer the app runs on. Open the menu of the Marinara Engine icon in the system tray (on a Mac, in the menu bar) and choose <b>{{entry}}</b>.",
   "settings.updates.desktopApp.turnOff": "To stop the automatic checks, turn off <b>{{entry}}</b> in the same menu.",
   "settings.updates.manualGitHelp": "Use the command below to update. For a Git install, set UPDATES_APPLY_ENABLED=true to allow browser updates.",
