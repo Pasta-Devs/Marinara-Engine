@@ -15219,15 +15219,6 @@ input.ov-edhead__title:not(#ov-x) {
 /* Conversation header (theming round 4): messages scrolling under the "Juno · Online" chip fade out
    behind it instead of running into it. --mari-chat-header-bg restyles the fade (`none` removes it);
    over a theme's backdrop it's off unless the theme sets it. */
-:root[data-overhaul] [data-mari-part="chat-header"][data-chat-mode="conversation"] {
-  background: var(
-    --mari-chat-header-bg,
-    linear-gradient(to bottom, color-mix(in srgb, var(--background) 88%, transparent) 60%, transparent)
-  );
-}
-:root[data-overhaul][data-mari-app-backdrop] [data-mari-part="chat-header"][data-chat-mode="conversation"] {
-  background: var(--mari-chat-header-bg, none);
-}
 
 .ov-vw__row .ov-kit-more {
   flex: none;
@@ -16341,15 +16332,19 @@ input.ov-edhead__title:not(#ov-x) {
   > .mari-window__header {
   padding-left: 1.875rem;
 }
-/* Conversation header: the fade behind the "Juno · Online" chip stays solid down to the chip's
-   bottom edge, so a message scrolling under it is hidden cleanly instead of showing through half
-   the chip (DM16). Themes still restyle it with --mari-chat-header-bg. */
+/* Conversation header: no full-width band (testers read it as a large bar, Dec 24). Only the
+   "Juno · Online" chip is backed, solid, so a message scrolling under it never shows through the
+   chip (DM16) while the rest of the line stays in view. Themes still restyle the header with
+   --mari-chat-header-bg and the chip with --mari-chat-identity-bg. */
 :root[data-overhaul] [data-mari-part="chat-header"][data-chat-mode="conversation"] {
-  padding-bottom: 1rem;
-  background: var(--mari-chat-header-bg, linear-gradient(to bottom, var(--background) calc(100% - 1rem), transparent));
-}
-:root[data-overhaul][data-mari-app-backdrop] [data-mari-part="chat-header"][data-chat-mode="conversation"] {
   background: var(--mari-chat-header-bg, none);
+}
+:root[data-overhaul]
+  [data-mari-part="chat-header"][data-chat-mode="conversation"]
+  [data-conversation-header-identity]
+  > button[data-chat-help="identity"] {
+  background: var(--mari-chat-identity-bg, color-mix(in srgb, var(--background) 94%, var(--foreground) 6%));
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
 }
 /* Docs: section counts readable (they fell to the browser's "smaller", 9px) and the chevron
    centred on the label (DM15). */
