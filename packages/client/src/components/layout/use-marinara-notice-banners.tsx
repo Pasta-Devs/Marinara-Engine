@@ -22,7 +22,8 @@ const POLL_MS = 60 * 60_000;
 export function useMarinaraNoticeBanners(): AppBannerCandidate[] {
   const { t: localizeUi } = useUiTranslation();
   const [notices, setNotices] = useState<MarinaraNotice[]>([]);
-  // Asks again when a phone turns notices off or on in Settings, so the banner goes or comes back at once.
+  // Asks again when a phone turns notices off or on in Settings: off, the banner goes at once; on, the notices the Engine
+  // already has come back. An Engine that started with notices off has none until its next hourly download.
   const turnedOff = useSavedPhoneSwitches()?.notices === false;
 
   useEffect(() => {
