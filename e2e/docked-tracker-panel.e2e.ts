@@ -217,18 +217,21 @@ test("between phone and computer widths the Tracker Panel still opens over the c
   }
 });
 
-// #11598: the iPhone and Android apps are one web view and open no second browser window, so nothing there offers one.
-for (const inApp of [false, true]) {
-  test(`${inApp ? "the phone apps offer no" : "a browser offers a"} separate browser window`, async ({
-    page,
-    request,
-  }, info) => {
+// #11598: the iPhone and Android apps and the Termux APK are one web view and open no second browser window, so nothing
+// there offers one. Each adds its own word to the User-Agent.
+for (const { where, appWord } of [
+  { where: "a browser offers a", appWord: "" },
+  { where: "the phone apps offer no", appWord: "MarinaraEngineApp" },
+  { where: "the Termux APK offers no", appWord: "MarinaraEngine/Android" },
+]) {
+  test(`${where} separate browser window`, async ({ page, request }, info) => {
     test.skip(info.project.name === "mobile-chromium", "Desktop Chromium and iPhone WebKit cover this.");
+    const inApp = appWord !== "";
     if (inApp) {
-      await page.addInitScript(() => {
-        const userAgent = `${navigator.userAgent} MarinaraEngineApp`;
+      await page.addInitScript((word) => {
+        const userAgent = `${navigator.userAgent} ${word}`;
         Object.defineProperty(navigator, "userAgent", { get: () => userAgent });
-      });
+      }, appWord);
     }
     const chat = await createChat(request);
     try {

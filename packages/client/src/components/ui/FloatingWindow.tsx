@@ -113,7 +113,7 @@ export interface FloatingWindowProps {
    * The window can pop out into a separate browser window beside the app (`[data-popped-out="true"]`),
    * where it fills that window: no move, resize, pin or lock, and Escape leaves it be. The same button
    * puts it back; closing the browser window counts as its close button. `title` names it in the
-   * browser's frame. Not offered on phones, in the iPhone and Android apps or with `minimizable`.
+   * browser's frame. Not offered on phones, in the apps (`canOpenDetachedWindow()`) or with `minimizable`.
    */
   poppable?: { title: string };
   /**
