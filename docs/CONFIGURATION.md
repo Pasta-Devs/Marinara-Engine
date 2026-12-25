@@ -390,7 +390,7 @@ The tables above cover access control, storage, logging, timeouts, privileged ac
 | --- | --- | --- |
 | `PORT` | `7860` | Port the server listens on. Keep Android, Docker and Termux on the same value. |
 | `HOST` | `127.0.0.1` (`0.0.0.0` in the launchers and Docker images) | Network interface to bind. Use `0.0.0.0` for LAN access. The default Compose file publishes the Docker port on `127.0.0.1` only. |
-| `MARINARA_ANDROID_SECRET` | empty | Internal secret for APK-managed Termux installs. The Android app creates it and the Termux launcher exports it. Never ask users to set it. Must be exactly 64 hex characters. An invalid non-empty value makes device-local requests fail with HTTP 503. |
+| `MARINARA_ANDROID_SECRET` | empty | Internal secret for APK-managed Termux installs. The Termux APK creates it and the Termux launcher exports it. Never ask users to set it. Must be exactly 64 hex characters. An invalid non-empty value makes device-local requests fail with HTTP 503. |
 | `MARINARA_ANDROID_SECRET_FILE` | `~/.marinara-engine/android-secret` | Secret file used by the Termux launcher and the local `mari` command. The APK and launcher manage it. |
 | `AUTO_OPEN_BROWSER` | `true` | Whether the launchers open the app URL. `false` stops it. APK-managed setup turns it off. |
 | `AUTO_UPDATE_ENABLED` | `true` | Whether Git-based launchers fetch and apply updates before startup. `false` opts out from the next launch. The launcher still checks read-only for newer releases and prints a reminder. `--skip-update` skips both checks for one start. |

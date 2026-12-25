@@ -83,10 +83,10 @@ Before you start, close the earlier Marinara. A copy made while it saves could b
 
 Good to know:
 
-- The disk with the app's data needs room for the copy, plus a tenth of its size and at least 512 MiB.
+- The disk with the app's data needs room for the copy, plus a tenth of its size or 512 MiB, whichever is more.
 - Saved API keys keep working when the earlier install has its encryption key. If the app says that it found no key, enter your API keys again.
 - The settings in the earlier install's `.env` file come too, so Marinara uses the same port as before. Only one of the two can run at a time.
-- If the message names settings that still use files in the earlier install, keep those files.
+- If the message **Your data is in the app** names settings that still use files in the earlier install, keep those files.
 
 If it did not work, the message says what to do, such as closing the earlier Marinara or making room. A copy that was cancelled or failed leaves nothing behind, and the app asks its question again.
 
