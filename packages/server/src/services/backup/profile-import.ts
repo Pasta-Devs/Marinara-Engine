@@ -5,14 +5,15 @@ import { saveLinkedRoleplayChoices } from "../../db/linked-roleplay-in-story-mig
 import { migrateLegacyNoodleAccountRow } from "../../db/noodle-platform-migration.js";
 import { migrateLegacyPersonaRow } from "../../db/persona-card-migration.js";
 import { LEGACY_PERSONA_TABLE_NAMES, type LegacyPersonaTableName } from "../../db/legacy-persona-tables.js";
-import { eq } from "../../db/file-query.js";
+import { and, eq, notInArray } from "../../db/file-query.js";
 import { isSameMovedRow, mapLegacyPersonaRow } from "../../db/persona-library-migration.js";
 import { migrateLegacyNoodlePostAccessRow } from "../../db/noodle-access-migration.js";
 import * as schema from "../../db/schema/index.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
+import { createChatPresetsStorage } from "../storage/chat-presets.storage.js";
 import { linkConnectionAccounts } from "../storage/connection-accounts.storage.js";
 import { loadFeatureSettings } from "../features/feature-settings.js";
-import { isStockMarinaraUniversalPreset, type ExportEnvelope } from "@marinara-engine/shared";
+import { isStockMarinaraUniversalPreset, type ChatPreset, type ExportEnvelope } from "@marinara-engine/shared";
 import { getDataDir } from "../../utils/data-dir.js";
 import { flushDB, type DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
@@ -191,6 +192,58 @@ async function crossesCardLibrary(
   return false;
 }
 
+/**
+ * Imported prompt presets and settings profiles are written with the default and active marks they had, next to this
+ * install's (#11559). This leaves one default preset: the one chosen on this install, else the one chosen on the
+ * profile's, else this install's stock preset (a stock preset as default is no choice, and the profile's copy of it may
+ * be older). Settings profiles end as they would after a start. An undo gives back the marks the import took.
+ */
+async function settleDefaults(
+  tx: DB,
+  before: { presets: Array<typeof schema.promptPresets.$inferSelect>; profiles: ChatPreset[] },
+  importedPresets: Array<Record<string, unknown>>,
+  options: { keepExisting: boolean; undoRecord: ProfileImportUndoRecord | null; writes?: ProfileImportWrites },
+) {
+  const { keepExisting, undoRecord, writes } = options;
+  const isDefault = (preset: Record<string, unknown>) => preset.isDefault === "true";
+  const presets = await tx.select().from(schema.promptPresets);
+  const own = before.presets.find(isDefault);
+  const imported = importedPresets.find(isDefault);
+  let chosen: { id?: unknown } | undefined;
+  if (undoRecord) {
+    chosen = presets.find((preset) => undoRecord.replacedDefaults.includes(preset.id)) ?? imported ?? own;
+  } else if (own && (keepExisting || !isStockMarinaraUniversalPreset(own))) {
+    chosen = own;
+  } else if (imported && !isStockMarinaraUniversalPreset(imported)) {
+    chosen = imported;
+  } else {
+    chosen = presets.find(isStockMarinaraUniversalPreset);
+  }
+  if (chosen) {
+    const { promptPresets } = schema;
+    // "Keep my current versions" changes nothing on this install's own rows.
+    const kept = keepExisting ? before.presets.filter(isDefault).map((preset) => preset.id) : [];
+    await tx
+      .update(promptPresets)
+      .set({ isDefault: "false" })
+      .where(and(eq(promptPresets.isDefault, "true"), notInArray(promptPresets.id, [chosen.id, ...kept])));
+    await tx.update(promptPresets).set({ isDefault: "true" }).where(eq(promptPresets.id, chosen.id));
+    if (own && own.id !== chosen.id) writes?.replacedDefaults.push(own.id);
+  }
+
+  const storage = createChatPresetsStorage(tx);
+  for (const id of undoRecord?.replacedDefaults ?? []) await storage.setActive(id);
+  await storage.ensureDefaults();
+  const profiles = await storage.list();
+  for (const active of before.profiles.filter((profile) => profile.isActive)) {
+    // ensureDefaults() deletes the newer of two Defaults: where that was this install's, the other one stands for it.
+    const now =
+      profiles.find((profile) => profile.id === active.id) ??
+      profiles.find((profile) => profile.isDefault && profile.mode === active.mode);
+    if (now && !now.isActive) writes?.replacedDefaults.push(now.id);
+  }
+}
+
 function previewProfileStorageSnapshotStats(
   snapshot: ProfileStorageSnapshot,
   readAsset: ProfileAssetReader | undefined,
@@ -327,7 +380,8 @@ async function importProfileStorageSnapshot(
   keepExisting = false,
   /** Profile paths written elsewhere: into the folder a package copied their old folder to (movedProfileAssetPaths). */
   restoreAt: ReadonlyMap<string, string> = new Map(),
-  undo = false,
+  /** The record an undo runs from; null for an import. */
+  undoRecord: ProfileImportUndoRecord | null = null,
 ) {
   validateProfileStorageTableInputs(snapshot);
   const assetInputs = buildProfileImportAssetInputs(snapshot, readAsset, warnings, restoreAt);
@@ -379,8 +433,11 @@ async function importProfileStorageSnapshot(
     let rollbackFailed = false;
     try {
       await db.transaction(async (tx) => {
-        const localStockPresetId =
-          ((await tx.select().from(schema.promptPresets)).find(isStockMarinaraUniversalPreset)?.id as string) ?? null;
+        const before = {
+          presets: await tx.select().from(schema.promptPresets),
+          profiles: await createChatPresetsStorage(tx).list(),
+        };
+        const localStockPresetId = (before.presets.find(isStockMarinaraUniversalPreset)?.id as string) ?? null;
         const plannedSnapshot = await planProfileNoodleImport(
           tx,
           snapshot,
@@ -520,10 +577,16 @@ async function importProfileStorageSnapshot(
 
         // Imported rows arrive without a trusted account; group them by credential identity.
         await linkConnectionAccounts(tx);
+        // In the transaction, and before the journal: both of Undo's records list what this takes from this install.
+        await settleDefaults(tx, before, plannedSnapshot.tables.prompt_presets ?? [], {
+          keepExisting,
+          undoRecord,
+          writes,
+        });
 
         if (writes) writes.files = stagedAssets.assets.map((asset) => asset.path);
         await steps.beforeReplacing?.(stagedAssets);
-        await promoteStagedProfileAssets(stagedAssets, undo, keepExisting);
+        await promoteStagedProfileAssets(stagedAssets, undoRecord !== null, keepExisting);
         for (const asset of stagedAssets.assets) {
           if (asset.emptyIndex) continue;
           files++;
@@ -769,7 +832,7 @@ export async function importProfile(
         throw safetyCopyFailure(err);
       }
     }
-    const writes: ProfileImportWrites = { rows: {}, files: [] };
+    const writes: ProfileImportWrites = { rows: {}, files: [], replacedDefaults: [] };
     let replacedCopy: string | undefined;
     let imported: Awaited<ReturnType<typeof importProfileStorageSnapshot>>;
     try {
@@ -827,7 +890,7 @@ export async function importProfile(
         keepExisting,
         // Undo puts each file back at the path the import wrote it to.
         undo ? undefined : plan.restoreAt,
-        undo,
+        undoRecord,
       );
     } catch (error) {
       // The rollback kept the previous record, so its Undo still works, and what this run saved goes. If the rollback
