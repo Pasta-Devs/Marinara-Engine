@@ -407,7 +407,7 @@ The data of an Engine in Termux comes into the app as a file: the old Engine's b
 
 1. Start the Engine in Termux and open `http://127.0.0.1:7860` in Chrome on the same phone, not in the Termux app's own window.
 2. Wait until that Engine has finished what it is writing, such as a reply or a picture. Then go to **Settings > Data > Backup & Restore** and tap **Download Backup**. Chrome saves `marinara-backup-<date>.zip` in Downloads.
-3. Open this app, tap **Start Marinara Engine**, go to the same place in its settings, tap **Import Profile (JSON/ZIP)** and pick that file. The app lists what it found. If it says that an asset file is missing from the ZIP, tap **Cancel** and go back to step 2. Otherwise tap **Import** and wait for **Profile import complete with warnings**. The warnings name what came over switched off.
+3. Open this app, tap **Start Marinara Engine**, go to the same place in its settings, tap **Import Profile (JSON/ZIP)** and pick that file. The app lists what it found. If it says that an asset file is missing from the ZIP, tap **Cancel** and go back to step 2. If it then names the same file again, the old Engine cannot read it: go on, and the rest comes over without that file. Tap **Import** and wait for **Profile import complete with warnings**. The warnings name what came over switched off.
 4. Enter the API keys again, switch on what you want from the list below, and install your packages.
 5. Look at your chats and pictures before you remove Termux. Its data goes with it. Then delete the ZIP from Downloads or move it somewhere safe: it holds every chat, and your saved API keys with the file that unlocks them.
 
