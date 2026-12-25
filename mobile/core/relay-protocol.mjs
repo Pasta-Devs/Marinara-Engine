@@ -73,7 +73,9 @@
 // no length is counted as it arrives and answered 413 when it passes the limit, unless the core answered first; the
 // core sees its client go. The router refuses a JSON or text body larger than the route allows on its own, with the
 // same 413, as soon as its count passes the route's limit; it reads a multipart body as the route takes its files
-// (host-router/multipart.ts), so an upload waits with the relay rather than in the page.
+// (host-router/multipart.ts), so an upload waits with the relay rather than in the page. One form has no limit here, as
+// it has none on a computer: the profile ZIP (STREAMED_FORM), which its route writes to disk as it arrives. Most other
+// routes hold the files they are sent, some of them many files, and the page's limit is what bounds those.
 //
 // Saving
 // ------
@@ -98,6 +100,11 @@
 export const PROTOCOL_VERSION = 1;
 /** The largest request body the page takes by default: the router's own (MAX_UPLOAD_BYTES in core-startup.ts). */
 export const MAX_BODY_BYTES = 256 * 1024 * 1024;
+/**
+ * The route whose form may be larger: importing a profile, which writes its ZIP to disk as it arrives
+ * (readProfileImportRequest() in backup.routes.ts). A route may be let past the limit only if it holds no file whole.
+ */
+const STREAMED_FORM = "/api/backup/import-profile";
 /** The most bytes of an answer in one message. */
 const ANSWER_PIECE = 64 * 1024;
 /** The most bytes of a request's body the relay may send in one message. */
@@ -388,9 +395,9 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState, 
 
   /**
    * The request's body as the core reads it: asks the relay for pieces as the core takes them.
-   * @param {Exchange} exchange @param {number | null} declared
+   * @param {Exchange} exchange @param {number | null} declared @param {number} limit
    */
-  const bodyOf = (exchange, declared) => {
+  const bodyOf = (exchange, declared, limit) => {
     let received = 0;
     let asked = 0;
     /** @type {(() => void) | undefined} */
@@ -420,7 +427,7 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState, 
               );
             } else if (declared !== null && received > declared) {
               fail(exchange, new Error(`The relay sent more of the body than its Content-Length of ${declared} bytes`));
-            } else if (received > maxBodyBytes) {
+            } else if (received > limit) {
               tooLarge(exchange);
             } else controller.enqueue(piece);
             woken();
@@ -486,10 +493,17 @@ export function serveCore(port, { core, maxBodyBytes = MAX_BODY_BYTES, onState, 
     exchanges.set(id, exchange);
     /** @type {Array<[string, string]>} */
     const headers = Array.isArray(message.headers) ? message.headers : [];
-    const length = headers.find(([name]) => String(name).toLowerCase() === "content-length")?.[1];
+    const header = (/** @type {string} */ wanted) =>
+      headers.find(([name]) => String(name).toLowerCase() === wanted)?.[1];
+    const length = header("content-length");
     const declared = length === undefined ? null : Number(length);
-    if (declared !== null && declared > maxBodyBytes) return tooLarge(exchange);
-    const body = message.body ? bodyOf(exchange, Number.isFinite(declared) ? declared : null) : null;
+    const streamed =
+      message.method === "POST" &&
+      String(message.path).split("?", 1)[0] === STREAMED_FORM &&
+      /^multipart\/form-data\b/iu.test(header("content-type") ?? "");
+    const limit = streamed ? Infinity : maxBodyBytes;
+    if (declared !== null && declared > limit) return tooLarge(exchange);
+    const body = message.body ? bodyOf(exchange, Number.isFinite(declared) ? declared : null, limit) : null;
     let served;
     try {
       served = await core;
