@@ -14,11 +14,12 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { dictionariesFor, dictionaryRegion, placeDictionaries } from "../../../desktop/spelling.mjs";
+import { dictionariesFor, dictionaryRegion, dictionarySource, placeDictionaries } from "../../../desktop/spelling.mjs";
 import { UI_LANGUAGE_CODES } from "../../../packages/shared/src/utils/ui-locales.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
-const licenses = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "desktop", "spelling-licenses");
+const desktop = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "desktop");
+const licenses = join(desktop, "spelling-licenses");
 const temp = mkdtempSync(join(tmpdir(), "spelling-dictionaries-"));
 
 /** Names from Electron's hunspell_dictionaries.zip: every one for a language of the Engine, and others beside them. */
@@ -63,6 +64,21 @@ try {
         for (const name of CARRIED) {
           const license = `README_${dictionaryRegion(name).replaceAll("-", "_")}.txt`;
           assert.ok(existsSync(join(licenses, license)), `${license} for ${name}`);
+        }
+      },
+    },
+    {
+      name: "the notice names the exact source of the dictionaries for the pinned Electron, and for no other version",
+      run: () => {
+        const notice = readFileSync(join(licenses, "README.txt"), "utf8");
+        const pinned: string = JSON.parse(readFileSync(join(desktop, "package.json"), "utf8")).devDependencies.electron;
+        assert.match(
+          dictionarySource(notice, pinned) ?? "",
+          /^https:\/\/chromium\.googlesource\.com\/chromium\/deps\/hunspell_dictionaries\/\+\/[0-9a-f]{40}$/u,
+          `the source for Electron ${pinned}`,
+        );
+        for (const other of [`${pinned}0`, pinned.slice(0, -1), "1.0.0"]) {
+          assert.equal(dictionarySource(notice, other), null, `a build with Electron ${other} stops`);
         }
       },
     },

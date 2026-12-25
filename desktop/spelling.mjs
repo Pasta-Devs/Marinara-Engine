@@ -9,6 +9,18 @@ import { join } from "node:path";
 export const dictionaryRegion = (name) => name.replace(/-\d+-\d+\.bdic$/u, "");
 
 /**
+ * The address of the carried dictionaries' source, as spelling-licenses/README.txt names it for a version of Electron.
+ * Null when it names none for that version, which must not go out with another version's dictionaries.
+ * @param {string} notice The file's text.
+ * @param {string} electronVersion
+ */
+export function dictionarySource(notice, electronVersion) {
+  const start = `Electron ${electronVersion}: `;
+  const line = notice.split(/\r?\n/u).find((text) => text.startsWith(start));
+  return line?.slice(start.length) ?? null;
+}
+
+/**
  * The dictionary files for a language: the one for exactly this code, or every regional variant of its language. "en-GB"
  * has a file of its own, "en" takes the American one and the others, and "de-AT" takes the German one.
  * @param {string} language

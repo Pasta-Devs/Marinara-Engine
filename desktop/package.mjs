@@ -46,7 +46,7 @@ import { basename, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "electron-builder";
 import { ENGLISH } from "./language.mjs";
-import { dictionariesFor, dictionaryRegion } from "./spelling.mjs";
+import { dictionariesFor, dictionaryRegion, dictionarySource } from "./spelling.mjs";
 import { installerName, RELEASE_PUBLISHER, RELEASES, updateChannel } from "./updates.mjs";
 
 const desktop = import.meta.dirname;
@@ -391,6 +391,12 @@ try {
 async function fetchDictionaries(folder) {
   const ofElectron = createRequire(createRequire(import.meta.url).resolve("electron/package.json"));
   const { version: electronVersion } = ofElectron("./package.json");
+  if (!dictionarySource(readFileSync(join(desktop, "spelling-licenses", "README.txt"), "utf8"), electronVersion)) {
+    throw new Error(
+      `desktop/spelling-licenses/README.txt does not name the source of the spelling dictionaries for Electron ` +
+        `${electronVersion}. desktop/README.md, "Spelling", says where to find it.`,
+    );
+  }
   const unpacked = join(stage, "hunspell");
   mkdirSync(unpacked);
   try {
