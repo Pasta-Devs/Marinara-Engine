@@ -850,6 +850,25 @@ async function profileOfComputer() {
   }
 }
 
+/** Something of each thing that profileOfComputer() made, as the profile holds it: a text of its row, or its file's path. */
+const MADE = {
+  rows: {
+    characters: "Bram",
+    api_connections: "Computer's provider",
+    chats: "What if",
+    messages: "The lamp stands still.",
+    message_swipes: "The lamp turns.",
+    chat_images: ".png",
+    lorebooks: "The pier",
+    lorebook_entries: "It turns.",
+    prompt_presets: "QC preset",
+    chat_presets: "QC settings",
+    custom_themes: "QC theme",
+    custom_tools: "qc_hook",
+    mari_instructions: "QC",
+  },
+  files: [/^fonts\/Made Up\.ttf$/u, /^avatars\/.+\.png$/u, /^gallery\/.+\.png$/u],
+};
 /** What an import leaves switched off or takes out, by table (services/backup/profile-import-security.ts). */
 const LEFT_OFF = {
   api_connections: { profileImportReviewRequired: "true", isDefault: "false" },
@@ -889,6 +908,16 @@ await part("move", "in the client: a profile that a computer's Engine wrote, fro
   adb("shell", `rm -f '/sdcard/Download/${name}'`);
 
   const held = profileIn(written);
+  // Everything below goes by what the profile holds, and would pass over what is missing there.
+  for (const [table, text] of Object.entries(MADE.rows)) {
+    assert.ok(js(held.tables[table] ?? []).includes(text), `the profile has the computer's ${table}: ${text}`);
+  }
+  for (const path of MADE.files) {
+    assert.ok(
+      Object.keys(held.files).some((one) => path.test(one)),
+      `the profile has the computer's file ${path}`,
+    );
+  }
   const folder = join(out, "phone");
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder, { recursive: true });
