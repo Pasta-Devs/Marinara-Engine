@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { useSavedPhoneSwitches } from "../../hooks/use-phone-switches";
 import { api } from "../../lib/api-client";
 import type { AppBannerCandidate } from "../ui/AppBanner";
 
@@ -21,6 +22,8 @@ const POLL_MS = 60 * 60_000;
 export function useMarinaraNoticeBanners(): AppBannerCandidate[] {
   const { t: localizeUi } = useUiTranslation();
   const [notices, setNotices] = useState<MarinaraNotice[]>([]);
+  // Asks again when a phone turns notices off or on in Settings, so the banner goes or comes back at once.
+  const turnedOff = useSavedPhoneSwitches()?.notices === false;
 
   useEffect(() => {
     let cancelled = false;
@@ -40,7 +43,7 @@ export function useMarinaraNoticeBanners(): AppBannerCandidate[] {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, []);
+  }, [turnedOff]);
 
   // Remote text renders as React text nodes only, never as HTML.
   return notices.map((notice) => ({
