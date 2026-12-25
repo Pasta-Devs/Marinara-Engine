@@ -118,6 +118,13 @@ final class HostHttpPlugin implements CoreLink.Receiver {
     private boolean arrayBuffers;
     /** The page that said hello last, whichever road it came over: the only one answered. Written on `own`. */
     private volatile CoreLink page;
+    /**
+     * Counts the pages: one more with every hello, and when the last page goes. What outlives its page (a name being
+     * looked up, the last message of a request) is sent only while the count is still the one it began with: a reloaded
+     * page may get the same reply proxy as the page before it, so `page` does not tell the two apart, and its ids start
+     * again at 1. On `own`.
+     */
+    private int turn;
     /** Whether the core has stopped. On `own`. */
     private boolean left;
 
@@ -126,6 +133,8 @@ final class HostHttpPlugin implements CoreLink.Receiver {
 
         final int id;
         final CoreLink page;
+        /** The count (`turn`) it began with. */
+        final int turn;
         /** Whether its bytes travel as base64 text. */
         final boolean text;
         final String url;
@@ -148,9 +157,19 @@ final class HostHttpPlugin implements CoreLink.Receiver {
         volatile String reached;
         volatile Response answer;
 
-        Exchange(int id, CoreLink page, boolean text, String url, String method, JSONArray headers, InetAddress connectTo) {
+        Exchange(
+            int id,
+            CoreLink page,
+            int turn,
+            boolean text,
+            String url,
+            String method,
+            JSONArray headers,
+            InetAddress connectTo
+        ) {
             this.id = id;
             this.page = page;
+            this.turn = turn;
             this.text = text;
             this.url = url;
             this.method = method;
@@ -271,8 +290,7 @@ final class HostHttpPlugin implements CoreLink.Receiver {
         }
         String type = data.optString("t");
         if (type.equals("hello")) {
-            // A page says hello once, when its module loads: whatever was running is an earlier page's. A reloaded page
-            // may get the same reply proxy as the page before it, and its ids start again at 1.
+            // A page says hello once, when its module loads: whatever was running is an earlier page's.
             stopAll();
             page = from;
             from.took("HTTP");
@@ -325,6 +343,7 @@ final class HostHttpPlugin implements CoreLink.Receiver {
         for (Exchange exchange : exchanges.values()) exchange.cancel();
         exchanges.clear();
         page = null;
+        turn += 1;
     }
 
     /** A request's first message. Its body, if any, follows in pieces; the request goes out once it is whole. */
@@ -344,6 +363,7 @@ final class HostHttpPlugin implements CoreLink.Receiver {
         Exchange exchange = new Exchange(
             id,
             reply,
+            turn,
             data.optBoolean("text") || !reply.bytes,
             data.optString("url"),
             data.optString("method", "GET"),
@@ -565,9 +585,10 @@ final class HostHttpPlugin implements CoreLink.Receiver {
 
     /**
      * The name's addresses as the system resolver gives them, in its order. A name without addresses answers an empty
-     * list; a resolver that cannot answer (no network, a time limit) answers EAI_AGAIN.
+     * list; a resolver that cannot answer (no network, a time limit) answers EAI_AGAIN. On `own`.
      */
     private void lookUp(CoreLink reply, int id, String name) {
+        int asked = turn;
         network.execute(() -> {
             JSONObject answer;
             try {
@@ -586,7 +607,7 @@ final class HostHttpPlugin implements CoreLink.Receiver {
             }
             JSONObject done = answer;
             own.execute(() -> {
-                if (reply.equals(page)) send(reply, done);
+                if (asked == turn) send(reply, done);
             });
         });
     }
@@ -648,7 +669,7 @@ final class HostHttpPlugin implements CoreLink.Receiver {
         exchanges.remove(exchange.id, exchange);
         exchange.cancel();
         own.execute(() -> {
-            if (exchange.page.equals(page)) send(exchange.page, failure(exchange.id, code, message));
+            if (exchange.turn == turn) send(exchange.page, failure(exchange.id, code, message));
         });
     }
 
@@ -661,7 +682,7 @@ final class HostHttpPlugin implements CoreLink.Receiver {
     /** Sends a request's message, unless the request was stopped meanwhile. */
     private void send(Exchange exchange, Object message) {
         own.execute(() -> {
-            if (exchange.cancelled || !exchange.page.equals(page)) return;
+            if (exchange.cancelled || exchange.turn != turn) return;
             if (message instanceof byte[]) exchange.page.send((byte[]) message);
             else exchange.page.send((String) message);
         });
