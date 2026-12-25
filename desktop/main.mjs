@@ -83,7 +83,7 @@ import {
   roomRefusal,
   takeLeases,
 } from "./move-data.mjs";
-import { placeDictionaries } from "./spelling.mjs";
+import { placeDictionaries, rightClickMenu } from "./spelling.mjs";
 import {
   copyFolderOf,
   copyOldInstall,
@@ -652,6 +652,12 @@ function createWindow() {
   window.webContents.on("will-redirect", stayOnOrigin);
   const { webContents } = window;
   webContents.on("dom-ready", () => void followPageLanguage(webContents));
+  // Electron shows no menu for a right-click. It reports each one that the page left alone, and the menu is made then.
+  webContents.on("context-menu", (_event, click) => {
+    const items = rightClickMenu(click, webContents);
+    if (!window || items.length === 0) return;
+    Menu.buildFromTemplate(items).popup({ window, x: click.x, y: click.y, sourceType: click.menuSourceType });
+  });
   if (!hidden) window.once("ready-to-show", () => window?.show());
   // A new version that was found while the window was closed or minimized is asked about now.
   window.on("show", () => void askAboutUpdate());

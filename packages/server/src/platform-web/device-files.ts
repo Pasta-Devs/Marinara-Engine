@@ -372,13 +372,15 @@ const KEPT_READABLE = (root: string) => [
 ];
 
 /**
- * The request time limits saved in Settings (platform-web/env.ts), relative to the data folder: where the packaged
- * desktop app keeps them too, whose .env is in its data folder. A profile, a backup and a data clear each name what
- * they take, and none names this file, so it outlasts them and is in no archive. Only the phone's own backup or transfer
- * to a new phone takes it along, with the whole data folder. Read at open with the files above, but one storage cannot
- * read does not stop the start: the core then runs on the default limits.
+ * What the core keeps of its own settings (platform-web/env.ts), relative to the data folder: the request time limits
+ * saved in Settings, where the packaged desktop app keeps them too, whose .env is in its data folder, and the switches
+ * that take the place of a computer's .env lines. A profile, a backup and a data clear each name what they take, and
+ * none names these files, so they outlast them and are in no archive. Only the phone's own backup or transfer to a new
+ * phone takes them along, with the whole data folder. Read at open with the files above, but one storage cannot read
+ * does not stop the start: the core then runs on the defaults.
  */
 export const REQUEST_TIMEOUTS_FILE = ".env.timeouts.json";
+export const PHONE_SWITCHES_FILE = ".phone-switches.json";
 
 /**
  * Reads the backend's file list and makes the layer answer for the folder `root`, the core's data folder (DATA_DIR,
@@ -433,7 +435,8 @@ export async function openDeviceFiles(backend: DeviceFileBackend, root: string):
   state = next;
   await emptyTemporaryFolder(next);
   try {
-    await makeReadable([...KEPT_READABLE(next.root), absoluteOf(next, REQUEST_TIMEOUTS_FILE)]);
+    const settings = [REQUEST_TIMEOUTS_FILE, PHONE_SWITCHES_FILE].map((file) => absoluteOf(next, file));
+    await makeReadable([...KEPT_READABLE(next.root), ...settings]);
     // Their readers would take its error as "no file": one the storage cannot read stops the start instead.
     for (const path of KEPT_READABLE(next.root)) {
       const place = placeOf(path);
