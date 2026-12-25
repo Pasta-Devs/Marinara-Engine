@@ -209,9 +209,10 @@ test("package and Engine share typed selection without changing chats or default
     // the account's Turn on, rather than being disabled.
     await request.patch(`/api/connection-accounts/${account.account.id}`, { data: { enabled: false } });
     await page.reload();
-    if (page.viewportSize()!.width < 768)
+    if (page.viewportSize()!.width < 768) {
       await page.locator('.mari-window-bubble[data-tracker-panel-toggle="bubble"]').click();
-    await waitForTrackerPanel(page);
+      await waitForTrackerPanel(page);
+    }
     await trigger.click();
     const offRow = dialog.locator(`[data-switcher-entry="${image.id}"]`).filter({ visible: true });
     await expect(offRow).toHaveAttribute("aria-label", /^Fixture image, .*\bOff\b/);
