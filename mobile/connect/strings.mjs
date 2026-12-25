@@ -16,9 +16,29 @@ export const strings = {
   connect: "Connect",
   retry: "Try again",
   back: "Back to the start",
-  /** Opens the app's page in Android's settings, beside the error nearby_devices. */
+  /** Opens the app's page in the phone's settings, beside the error nearby_devices and a refused camera. */
   openSettings: "Open the app's settings",
   connecting: "Connecting to {address}…",
+  /** The box's Scan button and the scanner (scan.mjs). The Engine's own names for the place: settings.* in en.json. */
+  scan: {
+    button: "Scan",
+    /** The button's name for a screen reader. It starts with the word it shows, for whoever says that word to press it. */
+    label: "Scan the Engine's QR code",
+    hint: "In the Engine on the other device, open Settings > Advanced > Access. Then point this phone at the QR code there.",
+    cancel: "Cancel",
+    /** The code holds something else than an address. The scanner stays open. */
+    other: "That code does not hold an Engine's address. Scan the one that the Engine shows.",
+    /** Why there is no picture: in the box, once the scanner has closed. */
+    errors: {
+      refused:
+        "Android keeps the app off the camera. In the app's settings, under Permissions, allow Camera. Or type the address.",
+      refused_ios:
+        "This phone keeps the app off the camera. In the app's settings, turn on Camera. Or type the address.",
+      missing: "The app found no camera on this device. Type the address.",
+      failed:
+        "The scanner did not start. Close other apps that may use the camera, then scan again. Or type the address.",
+    },
+  },
   /** The Engine on this phone, in an app that can run it. */
   phone: {
     start: "Start Marinara Engine",

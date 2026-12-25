@@ -4,10 +4,10 @@
 // The app's builds minify that text away. mobile/build-notices.mjs runs this script at the end of each app's build, so
 // the file is written from what the app holds, never by hand:
 //   node scripts/third-party-notices.mjs --app <Android|iPhone> --out <file> [--core <list>] [--interface <list>]
-//     [--native <file>]
+//     [--connect <list>] [--native <file>]
 // - a list is JSON: the files a bundle holds, relative to the repository. scripts/build-web-core.mjs writes the core's
 //   from esbuild's metafile (MODULES_FILE), the client's build writes the interface's from Rollup's output
-//   (packages/client/scripts/list-modules.mjs);
+//   (packages/client/scripts/list-modules.mjs), scripts/build-qr-decoder.mjs that of the connect screen's QR decoder;
 // - the native file names what the app links beside them: { "projects": folders of npm packages, "libraries": the
 //   Android libraries from Maven, as mobile/android/app/build.gradle lists them }.
 // An entry's text is the package's own licence and NOTICE files. A package without a licence file gets the standard
@@ -49,6 +49,7 @@ const NATIVE_SOURCE = /\.(?:java|kt|swift|m|h|js)$/u;
 /** Where a notice belongs, as its "In:" line says it: the bundles, and what the app links beside them. */
 const CORE = "the Engine's core";
 const INTERFACE = "the interface";
+const CONNECT = "the connect screen";
 const NATIVE = "the native part";
 
 const toPosix = (path) => path.split(sep).join("/");
@@ -347,13 +348,14 @@ export function noticesText(entries, app, commit = resolveCommit()) {
 
 function main() {
   const options = Object.fromEntries(
-    ["app", "out", "core", "interface", "native"].map((name) => [name, { type: "string" }]),
+    ["app", "out", "core", "interface", "connect", "native"].map((name) => [name, { type: "string" }]),
   );
-  const { app, out, core, interface: client, native } = parseArgs({ options }).values;
+  const { app, out, core, interface: client, connect, native } = parseArgs({ options }).values;
   if (!app || !out) throw new Error("Usage: third-party-notices.mjs --app <name> --out <file> (see the top of it)");
   const parts = [];
   if (core) parts.push({ name: CORE, modules: readJson(core) });
   if (client) parts.push({ name: INTERFACE, modules: readJson(client) });
+  if (connect) parts.push({ name: CONNECT, modules: readJson(connect) });
   const entries = collectNotices({ root: repositoryRoot, parts, ...(native ? readJson(native) : {}) });
   const text = noticesText(entries, app);
   writeFileSync(out, text);

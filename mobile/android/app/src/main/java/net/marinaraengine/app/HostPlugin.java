@@ -20,6 +20,8 @@ import android.webkit.PermissionRequest;
 import android.webkit.ServiceWorkerClient;
 import android.webkit.ServiceWorkerController;
 import android.webkit.SslErrorHandler;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -55,6 +57,7 @@ import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 import javax.net.ssl.SSLException;
@@ -67,7 +70,8 @@ import javax.net.ssl.SSLException;
  * script and its message listener to that origin alone. The chosen Engine loads into the same web view without the
  * bridge. The web view's pages stay on those two origins: any other page opens in the system browser. The Engine's page
  * gets one narrow channel of its own instead (EngineChannel): saving the files it downloads, and its colors for the
- * system bars. Its microphone requests over https go to Android's permission dialog when they come.
+ * system bars. Its microphone requests over https go to Android's permission dialog when they come. The camera is the
+ * connect screen's alone, for its scanner.
  *
  * <p>The Engine can also be the one on this phone (openInterface()): its interface at InterfaceServer's address on
  * 127.0.0.1, with its files from the APK (InterfaceFiles). Everything above then holds for that origin in place of the
@@ -139,8 +143,7 @@ public class HostPlugin extends Plugin {
     private Ask microphone;
     private Ask storage;
     private Ask localNetwork;
-    /** Whether the person answered Android's question about the local network without a yes. UI thread. */
-    private boolean localNetworkRefused;
+    private Ask camera;
     /** Whether the Engine's page is light, so the icons of the bars it draws under are dark. UI thread. */
     private boolean lightBars;
     /** Which bars SystemBars last padded the window for (1 the status bar, 2 the navigation bar); -1 before a layout. */
@@ -159,6 +162,7 @@ public class HostPlugin extends Plugin {
         microphone = new Ask(getActivity(), Manifest.permission.RECORD_AUDIO);
         storage = new Ask(getActivity(), Manifest.permission.WRITE_EXTERNAL_STORAGE);
         localNetwork = new Ask(getActivity(), LocalNetwork.PERMISSION);
+        camera = new Ask(getActivity(), Manifest.permission.CAMERA);
         channel = new EngineChannel(this, pageScript());
         if (saved != null && bridgeStaysHome()) channel.attach(saved);
         getBridge().getWebView().setDownloadListener(channel::onDownloadStart);
@@ -187,6 +191,9 @@ public class HostPlugin extends Plugin {
     protected void handleOnPause() {
         // The Engine's sign-in cookie lasts a year: write it to disk before Android may stop the app.
         CookieManager.getInstance().flush();
+        // The connect screen's scanner lets go of the camera (scan.mjs). The page is hidden only when Android stops the
+        // activity, which waits for whatever opens in its place, up to 10 seconds.
+        if (!onHost) getBridge().triggerDocumentJSEvent("pause");
     }
 
     @Override
@@ -585,7 +592,7 @@ public class HostPlugin extends Plugin {
         }
     }
 
-    // The system bars, the storage permission and the microphone
+    // The system bars, the permissions and what a page may use
 
     /** Light icons on a dark page, dark icons on a light one, in the status bar and the navigation bar. UI thread. */
     void setLightBars(boolean light) {
@@ -627,21 +634,25 @@ public class HostPlugin extends Plugin {
         else storage.then(getContext(), then);
     }
 
-    /**
-     * Asks for Android 17's local network permission, for an address that LocalNetwork.blocks(). Once: after a no the
-     * answer stays no, without Android's dialog, until the person allows it in Android's settings, which holds at once.
-     * Android itself remembers a "Don't allow", and the app remembers a dialog closed with Back until its screen goes.
-     * With the app in the background there is no screen to ask on, and the answer is no for this time. UI thread.
-     */
+    /** Asks for Android 17's local network permission, for an address that LocalNetwork.blocks(). UI thread. */
     void askForLocalNetwork(Consumer<Boolean> then) {
-        boolean refused =
-            localNetworkRefused || getActivity().shouldShowRequestPermissionRationale(LocalNetwork.PERMISSION);
-        if (refused || !getBridge().getApp().isActive()) {
+        askOnce(localNetwork, then);
+    }
+
+    /**
+     * Asks for a permission once: after a no the answer stays no, without Android's dialog, until the person allows it in
+     * Android's settings, which holds at once. Android itself remembers a "Don't allow", and the app remembers a dialog
+     * closed with Back until its screen goes. With the app in the background there is no screen to ask on, and the answer
+     * is no for this time. UI thread.
+     */
+    private void askOnce(Ask ask, Consumer<Boolean> then) {
+        boolean refused = ask.refused || getActivity().shouldShowRequestPermissionRationale(ask.permission);
+        if (!ask.granted(getContext()) && (refused || !getBridge().getApp().isActive())) {
             then.accept(false);
             return;
         }
-        localNetwork.then(getContext(), granted -> {
-            localNetworkRefused = !granted;
+        ask.then(getContext(), granted -> {
+            ask.refused = !granted;
             then.accept(granted);
         });
     }
@@ -652,6 +663,8 @@ public class HostPlugin extends Plugin {
         private final String permission;
         private final ActivityResultLauncher<String> launcher;
         private final List<Consumer<Boolean>> waiting = new ArrayList<>();
+        /** Whether the person answered Android's question without a yes (askOnce()). UI thread. */
+        private boolean refused;
 
         Ask(AppCompatActivity activity, String permission) {
             this.permission = permission;
@@ -664,8 +677,12 @@ public class HostPlugin extends Plugin {
             for (Consumer<Boolean> then : answered) then.accept(granted);
         }
 
+        boolean granted(Context context) {
+            return ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED;
+        }
+
         void then(Context context, Consumer<Boolean> then) {
-            if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
+            if (granted(context)) {
                 then.accept(true);
                 return;
             }
@@ -676,7 +693,7 @@ public class HostPlugin extends Plugin {
 
     /**
      * Capacitor's chrome client, which also lets the Engine's page use the microphone: over https, or on this phone's own
-     * core, whose page is at 127.0.0.1.
+     * core, whose page is at 127.0.0.1. The camera is for the connect screen's scanner and for no other page.
      */
     private class HostChromeClient extends BridgeWebChromeClient {
 
@@ -688,6 +705,11 @@ public class HostPlugin extends Plugin {
         public void onPermissionRequest(PermissionRequest request) {
             String[] resources = request.getResources();
             Uri from = request.getOrigin();
+            if (Arrays.asList(resources).contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) {
+                if (onHost || resources.length != 1 || !sameOrigin(from, getBridge().getLocalUrl())) request.deny();
+                else askOnce(camera, granted -> answer(request, granted));
+                return;
+            }
             boolean engineMicrophone =
                 onHost &&
                 resources.length == 1 &&
@@ -696,15 +718,67 @@ public class HostPlugin extends Plugin {
                 ("https".equalsIgnoreCase(from.getScheme()) || device != null) &&
                 sameOrigin(from, engine());
             if (!engineMicrophone) {
-                // Capacitor's rules, unchanged: the camera and the microphone for the app's own origin only.
+                // Capacitor's rules, unchanged: the microphone for the app's own origin only.
                 super.onPermissionRequest(request);
                 return;
             }
             // Android asks the user now, unless the app already has the permission or the user said not to ask again.
-            microphone.then(getContext(), granted -> {
-                if (granted) request.grant(resources);
-                else request.deny();
-            });
+            microphone.then(getContext(), granted -> answer(request, granted));
+        }
+
+        private void answer(PermissionRequest request, boolean granted) {
+            if (granted) request.grant(request.getResources());
+            else request.deny();
+        }
+
+        /**
+         * A file field that wants a new photo or video ("capture") gets Android's picker unless the person has allowed the
+         * camera. With the permission in the manifest Capacitor would ask for it here, and after a no the field would get
+         * nothing; another app's camera refuses an app that names the permission and does not have it.
+         */
+        @Override
+        public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> chosen, FileChooserParams asked) {
+            return super.onShowFileChooser(view, chosen, camera.granted(getContext()) ? asked : new WithoutCapture(asked));
+        }
+    }
+
+    /** What a page's file field asks for, but for the camera. */
+    private static final class WithoutCapture extends WebChromeClient.FileChooserParams {
+
+        private final WebChromeClient.FileChooserParams asked;
+
+        WithoutCapture(WebChromeClient.FileChooserParams asked) {
+            this.asked = asked;
+        }
+
+        @Override
+        public boolean isCaptureEnabled() {
+            return false;
+        }
+
+        @Override
+        public int getMode() {
+            return asked.getMode();
+        }
+
+        @Override
+        public String[] getAcceptTypes() {
+            return asked.getAcceptTypes();
+        }
+
+        @Override
+        public CharSequence getTitle() {
+            return asked.getTitle();
+        }
+
+        @Override
+        public String getFilenameHint() {
+            return asked.getFilenameHint();
+        }
+
+        @Override
+        public Intent createIntent() {
+            return asked.createIntent();
         }
     }
 

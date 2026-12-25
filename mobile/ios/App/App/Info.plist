@@ -34,7 +34,7 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Marinara Engine uses the camera when you take a photo to attach in the Engine.</string>
+	<string>Marinara Engine uses the camera when you scan the QR code with your Engine's address, and when you take a photo to attach in the Engine.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Marinara Engine connects to an Engine or an AI model running on your own network.</string>
 	<key>NSMicrophoneUsageDescription</key>

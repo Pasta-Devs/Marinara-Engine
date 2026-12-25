@@ -1,5 +1,6 @@
 // @ts-check
-// The Engine address typed on the connect screen, turned into the origin the app checks, saves and opens.
+// The Engine address typed on the connect screen, or read from a code there, turned into the origin the app checks, saves
+// and opens.
 
 /**
  * @typedef {{ ok: true, origin: string }
@@ -32,4 +33,15 @@ export function normalizeAddress(input) {
   // A password in the address would be saved in plain text; the app asks for it when the Engine wants one.
   if (url.username || url.password) return { ok: false, reason: "credentials" };
   return { ok: true, origin: url.origin };
+}
+
+/**
+ * The address in a scanned code, held to the rules for a typed one, or "" when the code holds anything else. The code
+ * that an Engine shows names http or https, so nothing is assumed here: any word would pass as the name of a device.
+ * @param {string} text
+ * @returns {string}
+ */
+export function scannedAddress(text) {
+  const address = /^\s*https?:\/\//i.test(text) ? normalizeAddress(text) : undefined;
+  return address && address.ok ? address.origin : "";
 }

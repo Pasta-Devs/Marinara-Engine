@@ -46,6 +46,7 @@ const PERMISSIONS = [
   "name='android.permission.INTERNET'",
   "name='android.permission.ACCESS_NETWORK_STATE'",
   "name='android.permission.ACCESS_LOCAL_NETWORK'",
+  "name='android.permission.CAMERA'",
   "name='android.permission.RECORD_AUDIO'",
   "name='android.permission.MODIFY_AUDIO_SETTINGS'",
   "name='android.permission.WRITE_EXTERNAL_STORAGE' maxSdkVersion='28'",
@@ -143,10 +144,14 @@ for (const [name, apk] of /** @type {const} */ ([
 }
 
 // Last, both builds must carry their third-party notices (mobile/build-notices.mjs), with an entry for Capacitor, for the
-// libraries the app links and for every package that the core or the interface in the APK holds.
+// libraries the app links and for every package that the core, the interface or the connect screen in the APK holds.
 const NOTICES = "assets/public/third-party-notices.txt";
 /** What each bundle is made of: the files of a package by their path in node_modules, or the package's folder. */
-const MODULES = ["assets/core/web-core/modules.json", "assets/client-modules.json"];
+const MODULES = [
+  "assets/core/web-core/modules.json",
+  "assets/client-modules.json",
+  "assets/public/qr-decoder-modules.json",
+];
 for (const [name, apk, { files }] of /** @type {const} */ ([
   ["debug", debugApk, debug],
   ["release", releaseApk, release],

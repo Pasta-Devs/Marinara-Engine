@@ -8,6 +8,7 @@
 // scripts. So they keep to iOS 16 and Android WebView 61 ("connectFloor" in scripts/web-core-features.json), which
 // `pnpm web-features:check` holds them to: no ?., ?? or top-level await.
 import { normalizeAddress } from "./address.mjs";
+import { scan } from "./scan.mjs";
 import { format, helpUrl, strings } from "./strings.mjs";
 
 /**
@@ -61,6 +62,7 @@ const box = find("form");
 const backButton = find("#back");
 /** @type {HTMLInputElement} */
 const input = find("#address");
+const scanButton = find("#scan");
 const errorText = find("#error");
 const connectButton = find("form [type=submit]");
 const settingsButton = find("#settings");
@@ -76,6 +78,8 @@ backButton.setAttribute("aria-label", strings.back);
 find("#box-title").textContent = strings.heading;
 input.setAttribute("aria-label", strings.addressLabel);
 input.placeholder = strings.addressPlaceholder;
+scanButton.setAttribute("aria-label", strings.scan.label);
+find("#scan span").textContent = strings.scan.button;
 settingsButton.textContent = strings.openSettings;
 find("#hint span").textContent = strings.hint;
 help.textContent = strings.hintLink;
@@ -262,8 +266,10 @@ function showError(code, httpStatus) {
 function setConnecting(address) {
   const busy = address !== "";
   input.readOnly = busy;
-  if (busy) connectButton.setAttribute("aria-disabled", "true");
-  else connectButton.removeAttribute("aria-disabled");
+  for (const button of [connectButton, scanButton]) {
+    if (busy) button.setAttribute("aria-disabled", "true");
+    else button.removeAttribute("aria-disabled");
+  }
   say(busy ? format(strings.connecting, { address }) : "");
 }
 
@@ -299,6 +305,23 @@ box.addEventListener("submit", (event) => {
   if (!connectButton.hasAttribute("aria-disabled")) void connect(input.value);
 });
 input.addEventListener("input", () => showError());
+
+// The address in a code goes the way of a typed one.
+scanButton.addEventListener("click", async () => {
+  if (scanButton.hasAttribute("aria-disabled")) return;
+  showError();
+  const { address, error } = await scan();
+  if (address) {
+    void connect(address);
+    return;
+  }
+  // Not the field, which would bring the keyboard up.
+  scanButton.focus();
+  if (!error) return;
+  const isIos = capacitor && capacitor.getPlatform && capacitor.getPlatform() === "ios";
+  errorText.textContent = strings.scan.errors[error === "refused" && isIos ? "refused_ios" : error];
+  settingsButton.hidden = error !== "refused";
+});
 settingsButton.addEventListener("click", () => void callHost("openSettings"));
 
 /** Asks the app what to show, and shows it. */
