@@ -128,22 +128,30 @@
 
 Current stable release: **[v2.5.4](https://github.com/Pasta-Devs/Marinara-Engine/releases/tag/v2.5.4)**.
 
-See [CHANGELOG.md](CHANGELOG.md) for detailed release notes. Tagged releases use the `vX.Y.Z` format and are published on the [Releases](https://github.com/Pasta-Devs/Marinara-Engine/releases) page with a Windows installer, Android bootstrap APK, and named versioned source ZIP. Android APKs are Termux bootstrap + WebView shells: they can download Termux from F-Droid, launch Android's installer, start the Termux setup flow after required permission prompts, then open the local Marinara server on the same device. **[Download the latest Android APK directly](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk).**
+See [CHANGELOG.md](CHANGELOG.md) for detailed release notes. Tagged releases use the `vX.Y.Z` format and are published on the [Releases](https://github.com/Pasta-Devs/Marinara-Engine/releases) page with the desktop app's installers for Windows, macOS and Linux, the Android app, and a named versioned source ZIP. The earlier Windows installer and the Termux APK are there too. There are two Android files: `marinara-engine-android-app.apk` is the Android app, which runs Marinara on the phone by itself, and `marinara-engine-android.apk` is the Termux APK, which needs Termux. **[Download the latest Android app directly](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk).**
 
 ---
 
 ## Installation
 
-| Platform                 | Guide                                                                                                                                           |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🐳 Docker / Podman       | [Container Installation Guide](docs/installation/containers.md) — recommended                                                                   |
-| 🪟 Windows               | [Windows Installation Guide](docs/installation/windows.md)                                                                                      |
-| 🍎🐧 macOS / Linux       | [macOS / Linux Installation Guide](docs/installation/macos-linux.md)                                                                            |
-| 🤖 Android APK Bootstrap | [Download APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk) · [Guide](android/README.md) |
-| 🤖 Android Manual Termux | [Android (Termux) Installation Guide](docs/installation/android-termux.md) — manual fallback                                                    |
-| 📱 iOS / iPadOS          | [iOS / iPadOS PWA Guide](docs/installation/ios-pwa.md)                                                                                          |
+| Platform                    | Guide                                                                                                                                                                              |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🪟🍎🐧 Windows, macOS, Linux | [Desktop App Installation Guide](docs/installation/desktop-app.md) — recommended                                                                                                   |
+| 🤖 Android                  | [Download APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk) · [Android App Installation Guide](docs/installation/android-app.md) — recommended |
+| 🐳 Docker / Podman          | [Container Installation Guide](docs/installation/containers.md) — to host Marinara without a window                                                                                    |
+| 📱 iOS / iPadOS             | [iOS / iPadOS PWA Guide](docs/installation/ios-pwa.md)                                                                                                                             |
 
-> **Recommended Android path:** tap **Download APK** above, open it, then tap **Install / Start Marinara**. Choose app or browser on its launcher; the APK remembers the choice and signs in automatically. It creates and uses its private localhost credential automatically; users never provide a signing key or local-access secret. Android still shows its required app-install and Termux permission prompts. If Android blocks the automatic handoff, the [Android APK Guide](android/README.md) has the manual fallback.
+The desktop app opens Marinara in its own window and needs no browser, Node.js or Git. If you already have Marinara on the computer, it offers to copy your data. The Android app runs Marinara on the phone by itself, and it can also open a Marinara on another device.
+
+To edit the code or start Marinara with a plain command, run it from source: see the manual setup in the [Windows](docs/installation/windows.md#manual-setup-without-the-launcher) or [macOS / Linux](docs/installation/macos-linux.md#manual-setup-without-the-launcher) guide.
+
+**Earlier ways.** These still work in this release, and a later release removes them. To take your data along, see [Move an existing install into an app](docs/UPGRADING.md#move-an-existing-install-into-an-app).
+
+| Earlier way                      | Guide                                                                                                                                                                                |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Windows installer or `start.bat` | [Windows Installation Guide](docs/installation/windows.md)                                                                                                                           |
+| `start.sh` on macOS / Linux      | [macOS / Linux Installation Guide](docs/installation/macos-linux.md)                                                                                                                 |
+| Termux on Android                | [Android (Termux) Installation Guide](docs/installation/android-termux.md) · [Termux APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk) · [Termux APK guide](android/README.md) |
 
 Each guide covers installation, updating, and LAN access for that platform. See [Configuration Reference](docs/CONFIGURATION.md) for environment variables setup. Having trouble? See [FAQ](docs/FAQ.md) and [Troubleshooting](docs/TROUBLESHOOTING.md).
 
@@ -222,6 +230,8 @@ The full guide library is browsable inside the app: open **Documentation** from 
 | Document                                                                             | Description                                                                                                        |
 | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
 | [docs/INSTALLATION.md](docs/INSTALLATION.md)                                         | Installation guide index (all platforms)                                                                           |
+| [docs/installation/desktop-app.md](docs/installation/desktop-app.md)                 | Desktop app for Windows, macOS and Linux: install, tray icon, updates, data folder                                 |
+| [docs/installation/android-app.md](docs/installation/android-app.md)                 | Android app: install, connect to another device, move data over from Termux                                        |
 | [docs/CONFIGURATION.md](docs/CONFIGURATION.md)                                       | Environment variables and `.env` reference                                                                         |
 | [docs/conversation/getting-started.md](docs/conversation/getting-started.md)         | Conversation Mode setup, DMs, groups, profiles (display name, about me, behavior), calls, selfies, and table games |
 | [docs/roleplay/getting-started.md](docs/roleplay/getting-started.md)                 | Roleplay Mode setup, sprites, HUD, agents, and connected chats                                                     |
@@ -254,7 +264,7 @@ The full guide library is browsable inside the app: open **Documentation** from 
 | [docs/development/frontend.md](docs/development/frontend.md)                         | Frontend architecture, components, hooks, and API reference                                                        |
 | [docs/development/architecture-map.md](docs/development/architecture-map.md)         | Code ownership map and module-boundary refactor groundwork                                                         |
 | [docs/development/ruleset-creators-guide.md](docs/development/ruleset-creators-guide.md) | Planning a Game Mode ruleset: how the parts fit, combat depth, fight AI keys, and publishing |
-| [android/README.md](android/README.md)                                               | Android Termux bootstrap + WebView shell guide                                                                     |
+| [android/README.md](android/README.md)                                               | The Termux APK, a Termux bootstrap + WebView shell and the earlier way to run Marinara on Android                  |
 | [CONTRIBUTING.md](CONTRIBUTING.md)                                                   | Contributor workflow, validation, versioning, and release steps                                                    |
 | [CHANGELOG.md](CHANGELOG.md)                                                         | Release notes                                                                                                      |
 | [AGENTS.md](AGENTS.md)                                                               | Maintainer notes for coding agents                                                                                 |

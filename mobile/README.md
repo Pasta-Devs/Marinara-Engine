@@ -1,6 +1,6 @@
 # Phone app (developer notes)
 
-This folder holds Marinara Engine's phone app (issue #11270), built with Capacitor. It is an Android, iPhone and iPad app that connects to an Engine running on another machine, a desktop or a server, and shows the client that Engine serves. Both apps can also run the whole Engine on the phone, and their first screen starts that one or connects to another (see **The connect screen and the web view**, **The core in the app** and **The interface on the phone's own core**, and for the iPhone **Offering this phone on the iPhone** and **The interface on the iPhone's own core**). Nothing here ships to users yet: the **Mobile App** workflow builds a debug APK and a simulator build for testing. The sections up to **iPhone and iPad** describe the Android app, apart from the ones with the iPhone in their name; that section gives what differs on iOS.
+This folder holds Marinara Engine's phone app (issue #11270), built with Capacitor. It is an Android, iPhone and iPad app that connects to an Engine running on another machine, a desktop or a server, and shows the client that Engine serves. Both apps can also run the whole Engine on the phone, and their first screen starts that one or connects to another (see **The connect screen and the web view**, **The core in the app** and **The interface on the phone's own core**, and for the iPhone **Offering this phone on the iPhone** and **The interface on the iPhone's own core**). A release carries the Android app as a signed APK (see **The release APK**), and its user guide is [`docs/installation/android-app.md`](../docs/installation/android-app.md). No release carries the iPhone app yet. The **Mobile App** workflow builds a debug APK and a simulator build for testing. The sections up to **iPhone and iPad** describe the Android app, apart from the ones with the iPhone in their name; that section gives what differs on iOS.
 
 This is not the Termux wrapper in `android/` (app id `com.marinara.engine`), which starts the Engine inside Termux. This app's id is `net.marinaraengine.app`, and Android treats the two as separate apps.
 
@@ -403,13 +403,15 @@ The Engine will run inside the app, in the app's own page, with no Node. Its dat
 
 ### Moving the data over from Termux
 
+The steps for users are in the guide, under [Move your data over from Termux](../docs/installation/android-app.md#move-your-data-over-from-termux), and the release notice links them there. This section has the same steps with what was measured. When a step changes, change both.
+
 The data of an Engine in Termux comes into the app as a file: the old Engine's backup, read by the app's **Import Profile**. Both apps can be on the phone at the same time. The one in Termux answers at `http://127.0.0.1:7860` and the one in this app at `http://127.0.0.1:27860`.
 
-1. Start the Engine in Termux and open `http://127.0.0.1:7860` in Chrome on the same phone, not in the Termux app's own window.
+1. Start the Engine in Termux and open `http://127.0.0.1:7860` in Chrome on the same phone, not in the Termux app's own window. With another `PORT` or `HOST` or a certificate, open the address that `start-termux.sh` prints after `Local browser URL`, or after `Starting Marinara Engine on` when that line is missing.
 2. Wait until that Engine has finished what it is writing, such as a reply or a picture. Then go to **Settings > Data > Backup & Restore** and tap **Download Backup**. Chrome saves `marinara-backup-<date>.zip` in Downloads.
 3. Open this app, tap **Start Marinara Engine**, go to the same place in its settings, tap **Import Profile (JSON/ZIP)** and pick that file. The app lists what it found. If it says that an asset file is missing from the ZIP, tap **Cancel** and go back to step 2. If it then names the same file again, the old Engine cannot read it: go on, and the rest comes over without that file. Tap **Import** and wait for **Profile import complete with warnings**. The warnings name what came over switched off.
 4. Enter the API keys again, switch on what you want from the list below, and install your packages.
-5. Look at your chats and pictures before you remove Termux. Its data goes with it. Then delete the ZIP from Downloads or move it somewhere safe: it holds every chat, and your saved API keys with the file that unlocks them.
+5. Look at your chats and pictures before you remove Termux, because removing it deletes its data. Read `RESTORE.txt` in the ZIP too: it names what the old Engine could not read. Then delete the ZIP from Downloads or move it somewhere safe: it holds every chat, and your saved API keys with the file that unlocks them.
 
 The numbers below are from the Android 15 emulator with 4 GB of memory, with a debug build of 25 December 2026. Two Engines wrote the files, 2.5.4 and `staging` at 1a520e88ed, both on a Mac and both with the same made-up data: something in every table and every folder of files that a profile holds. A script then compared the app's data folder with theirs. Both came out the same, as a backup, a profile ZIP and a profile JSON of 39 MiB, which the app still took then. Termux itself was not run, and no phone was tried.
 

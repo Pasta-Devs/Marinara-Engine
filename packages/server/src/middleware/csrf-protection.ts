@@ -159,7 +159,8 @@ function appendOriginHint(origin: string): string {
   if (origin.trim().toLowerCase() === "null") {
     return (
       "Origin 'null' is opaque and cannot be added to CSRF_TRUSTED_ORIGINS. " +
-      "Open Marinara from its HTTP(S) server URL; Android APK users should install the latest APK and retry setup."
+      "Open Marinara from its HTTP(S) server URL; with the Android app that uses Termux, install the latest " +
+      "marinara-engine-android.apk and retry setup."
     );
   }
   // Non-destructive instruction: tell the operator to APPEND the offending
