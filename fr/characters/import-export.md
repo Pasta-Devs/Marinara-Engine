@@ -54,7 +54,7 @@ Pour déplacer une installation SillyTavern entière, utilise l'importateur par 
 
 ## Mettre à jour un personnage que tu as déjà
 
-Quand l'auteur d'une fiche publie une nouvelle version, tu peux mettre à jour ta copie sur place au lieu d'en ajouter une deuxième. Le personnage conserve ses chats, ses souvenirs, sa galerie, ses sprites, son dossier, son étoile de favori, ses couleurs et tes propres tags. Sa fiche actuelle est d'abord enregistrée dans **Historique des versions** (même si l'enregistrement automatique des versions est désactivé), pour que tu puisses revenir en arrière.
+Quand l'auteur d'une fiche publie une nouvelle version, tu peux mettre à jour ta copie sur place au lieu d'en ajouter une deuxième. Le personnage conserve son **Title / comment** (titre / commentaire), ses chats, ses souvenirs, sa galerie, ses sprites, son dossier, son étoile de favori, ses couleurs et tes propres tags. Sa fiche actuelle est d'abord enregistrée dans **Historique des versions** (même si l'enregistrement automatique des versions est désactivé), pour que tu puisses revenir en arrière.
 
 ### Depuis la fenêtre d'import
 
@@ -106,6 +106,8 @@ Ouvre le personnage, trouve **Historique des versions** dans l'onglet **Métadon
 | **Compatible PNG Card** | Une image de fiche avec les données intégrées à l'image. Elle emporte tes sprites, mais pas les images de la galerie. | Les applications et les sites qui attendent une fiche PNG, comme SillyTavern, Chub et Risu. |
 
 Les deux formats **Compatible** ajoutent les champs **Backstory** (histoire du personnage) et **Appearance** (apparence) non vides à la **Description** standard, pour que les autres applications conservent ces informations. Ta fiche enregistrée ne change pas.
+
+Les trois formats conservent le **Title / comment** du personnage, la courte note sous son nom. Si tu importes le fichier dans Marinara comme nouveau personnage, ou si quelqu'un avec qui tu partages la fiche le fait, ce personnage a la même note. Les autres applications l'ignorent.
 
 Le [Player Setup](interactive-onboarding.md) d'une fiche est conservé par **Marinara Native** et **Compatible PNG Card** : la fiche pose donc toujours ses questions quand quelqu'un l'importe dans Marinara. **Compatible JSON** le laisse de côté.
 

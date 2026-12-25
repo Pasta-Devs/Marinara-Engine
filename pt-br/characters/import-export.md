@@ -56,7 +56,7 @@ Para trazer uma instalação inteira do SillyTavern, use o importador em lote em
 
 ## Atualizar um personagem que você já tem
 
-Quando o autor de um card lança uma versão mais nova, você pode atualizar a sua cópia no próprio lugar em vez de adicionar outra. O personagem mantém os chats, as memórias, a galeria, os sprites, a pasta, a estrela de favorito, as cores e as suas próprias tags. O card atual é salvo primeiro no **Histórico de versões** (mesmo com o versionamento automático desligado), para você poder voltar atrás.
+Quando o autor de um card lança uma versão mais nova, você pode atualizar a sua cópia no próprio lugar em vez de adicionar outra. O personagem mantém o **Title / comment** (título / comentário), os chats, as memórias, a galeria, os sprites, a pasta, a estrela de favorito, as cores e as suas próprias tags. O card atual é salvo primeiro no **Histórico de versões** (mesmo com o versionamento automático desligado), para você poder voltar atrás.
 
 ### Pela janela de importação
 
@@ -108,6 +108,8 @@ Abra o personagem, encontre **Histórico de versões** na aba **Metadados** e re
 | **Compatible PNG Card** | Uma imagem de card com os dados dentro da figura. Ela leva os seus sprites, mas não as imagens da galeria. | Aplicativos e sites que esperam um card em PNG, como SillyTavern, Chub e Risu. |
 
 Os dois formatos **Compatible** acrescentam os campos **Backstory** (história do personagem) e **Appearance** (aparência) que não estejam vazios à **Description** padrão, para que outros aplicativos mantenham essas informações. O card salvo não muda.
+
+Os três formatos mantêm o **Title / comment** do personagem, a nota curta abaixo do nome dele. Quando você ou alguém com quem você compartilhar o card importa o arquivo no Marinara como um personagem novo, esse personagem fica com a mesma nota. Outros aplicativos a ignoram.
 
 O [Player Setup](interactive-onboarding.md) de um card é mantido por **Marinara Native** e **Compatible PNG Card**, então o card continua fazendo as perguntas quando alguém o importa no Marinara. **Compatible JSON** deixa o Player Setup de fora.
 

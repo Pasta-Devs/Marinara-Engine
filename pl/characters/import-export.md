@@ -54,7 +54,7 @@ Aby przenieść całą instalację SillyTavern, użyj importera zbiorczego w pan
 
 ## Aktualizowanie posiadanej postaci
 
-Gdy autor karty opublikuje nowszą wersję, możesz zaktualizować swoją kopię zamiast dodawać drugą. Postać zachowuje czaty, wspomnienia, galerię, sprite'y, folder, gwiazdkę ulubionych, kolory i twoje tagi. Jej obecna karta najpierw trafia do sekcji **Historia wersji** (nawet przy wyłączonym automatycznym wersjonowaniu), więc możesz do niej wrócić.
+Gdy autor karty opublikuje nowszą wersję, możesz zaktualizować swoją kopię zamiast dodawać drugą. Postać zachowuje pole **Title / comment** (tytuł / komentarz), czaty, wspomnienia, galerię, sprite'y, folder, gwiazdkę ulubionych, kolory i twoje tagi. Jej obecna karta najpierw trafia do sekcji **Historia wersji** (nawet przy wyłączonym automatycznym wersjonowaniu), więc możesz do niej wrócić.
 
 ### Z okna importu
 
@@ -106,6 +106,8 @@ Otwórz postać, znajdź sekcję **Historia wersji** na zakładce **Metadane** i
 | **Compatible PNG Card** | Obrazek karty z danymi wewnątrz obrazu. Zawiera twoje sprite'y, ale nie obrazy z galerii. | Aplikacji i stron, które oczekują karty PNG, takich jak SillyTavern, Chub i Risu. |
 
 Oba formaty **Compatible** dopisują niepuste pola **Backstory** (historia postaci) i **Appearance** (wygląd) do standardowego pola **Description**, żeby inne aplikacje zachowały te informacje. Twoja zapisana karta pozostaje bez zmian.
+
+Wszystkie trzy formaty zachowują pole **Title / comment** postaci, czyli krótką notatkę pod jej nazwą. Gdy ty albo osoba, której udostępnisz kartę, zaimportuje plik do aplikacji Marinara Engine jako nową postać, ta postać będzie mieć tę samą notatkę. Inne aplikacje ją ignorują.
 
 Funkcja [Player Setup](interactive-onboarding.md) zapisana w karcie zostaje zachowana w formatach **Marinara Native** i **Compatible PNG Card**, więc karta nadal zadaje swoje pytania, gdy ktoś zaimportuje ją do aplikacji Marinara Engine. Format **Compatible JSON** ją pomija.
 
