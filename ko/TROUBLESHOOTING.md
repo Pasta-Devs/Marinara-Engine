@@ -565,6 +565,8 @@ Windows, Android를 비롯해 지원되지 않는 호스트에서는 Server Exte
 
 스위치가 비활성화되어 있다면 호스트 플래그가 아직 false이거나 앱이 변경을 아직 감지하지 못한 것입니다. [서버 설정 참고 문서](CONFIGURATION.md)에서 설명하는, 실제로 사용 중인 `.env`를 편집했는지 확인하세요. Docker에서는 보통 `/app/data/.env`입니다.
 
+휴대폰의 [Android 앱](installation/android-app.md)에서 Marinara를 실행하는 경우 이 스위치는 항상 비활성화되어 있고, **External Extensions**에는 가져오기 버튼 대신 메시지가 표시됩니다. 다른 사람이 만든 확장을 쓰려면 **Settings → Advanced → Engine in This App**(설정 → 고급 → 이 앱의 Engine)을 열고 **Connect to another device**(다른 기기에 연결)를 누른 다음 컴퓨터의 Marinara에 연결하세요.
+
 관문 중 하나라도 닫혀 있으면 외부 확장 기록은 표시되지도 실행되지도 않습니다. 관문을 다시 열어도 다시 켜지지는 않습니다.
 
 ### 가져온 브라우저 확장이 나타나지만 동작하지 않을 때

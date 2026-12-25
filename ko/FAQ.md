@@ -119,7 +119,7 @@ Noodle은 캐릭터들을 위한 가상의 로컬 소셜 네트워크입니다. 
 
 ## 확장 기능은 어떻게 동작하며, 외부 코드를 가져올 수 있나요?
 
-기본 상태에서는 Professor Mari만 Personal Extension 초안을 만듭니다. 초안은 꺼진 상태로 시작하며, 실행되기 전에 정확한 코드를 직접 승인해야 합니다. 외부 코드 가져오기는 호스트가 `.env`에 `ENABLE_EXTERNAL_EXTENSIONS=true`를 설정하고 **Settings → Advanced → Danger Zone**(설정 → 고급 → 위험 구역)에서 경고에 동의하기 전까지 숨겨져 있습니다. [개인 확장](extending/personal-extensions.md)을 참고하세요.
+기본 상태에서는 Professor Mari만 Personal Extension 초안을 만듭니다. 초안은 꺼진 상태로 시작하며, 실행되기 전에 정확한 코드를 직접 승인해야 합니다. 외부 코드 가져오기는 호스트가 `.env`에 `ENABLE_EXTERNAL_EXTENSIONS=true`를 설정하고 **Settings → Advanced → Danger Zone**(설정 → 고급 → 위험 구역)에서 경고에 동의하기 전까지 숨겨져 있습니다. 휴대폰의 Android 앱에서 Marinara를 실행하는 경우 다른 사람이 만든 확장은 실행되지 않습니다. 사용하려면 앱을 컴퓨터의 Marinara에 연결하세요. [개인 확장](extending/personal-extensions.md)을 참고하세요.
 
 ## 데이터는 어디에 저장되나요?
 

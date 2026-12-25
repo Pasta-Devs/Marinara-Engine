@@ -68,6 +68,7 @@ Algumas coisas não funcionam quando Marinara roda no próprio celular.
 | Criar sprites (imagens do personagem), remover planos de fundo e editar imagens | Faça isso em um computador. |
 | Importar uma pasta inteira do SillyTavern | Importe os personagens, chats, presets (configurações salvas) e lorebooks (conjuntos de fatos do mundo) um por um. |
 | O trabalho da Professor Mari com arquivos do programa | Não há substituto. Ela continua criando e editando personagens, personas, lorebooks e presets. |
+| Extensões de outras pessoas | Use um Marinara em um computador. As que a Professor Mari escreve para você rodam. |
 | O multijogador, as janelas separadas e o arquivo `.env` com as configurações do servidor | Use um Marinara em um computador. |
 
 Quando o aplicativo mostra um Marinara de outro dispositivo, é esse dispositivo que faz o trabalho. Aí só faltam as janelas separadas.
@@ -145,7 +146,7 @@ Um arquivo pode vir de outra pessoa, então toda importação desliga estes iten
 - As suas contas em **Connections** (Conexões). Cada uma espera até você a abrir, conferir e salvar, e nenhuma é a padrão.
 - Ferramentas personalizadas que executam um script ou chamam um webhook.
 - As instruções da Professor Mari.
-- Extensões.
+- Extensões. Você não pode ativá-las enquanto Marinara roda no celular, mesmo que a Professor Mari as tenha escrito para você. Marinara trata toda extensão importada como se fosse de outra pessoa.
 - O tema que você usava.
 
 ### O que não é transferido

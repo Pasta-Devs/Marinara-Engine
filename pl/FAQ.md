@@ -119,7 +119,7 @@ Otwórz **Settings → Data → Backup & Restore** (ustawienia, dane, kopia zapa
 
 ## Jak działają rozszerzenia i czy da się importować kod z zewnątrz?
 
-Domyślnie szkice rozszerzeń Personal Extension tworzy tylko Professor Mari. Szkic na starcie jest wyłączony, a przed jego uruchomieniem zatwierdzasz dokładny kod. Import z zewnątrz jest ukryty, dopóki host nie ustawi `ENABLE_EXTERNAL_EXTENSIONS=true` w pliku `.env`, a ty nie zaakceptujesz ostrzeżenia w **Settings → Advanced → Danger Zone** (ustawienia, zaawansowane, strefa zagrożenia). Zobacz [Rozszerzenia osobiste](extending/personal-extensions.md).
+Domyślnie szkice rozszerzeń Personal Extension tworzy tylko Professor Mari. Szkic na starcie jest wyłączony, a przed jego uruchomieniem zatwierdzasz dokładny kod. Import z zewnątrz jest ukryty, dopóki host nie ustawi `ENABLE_EXTERNAL_EXTENSIONS=true` w pliku `.env`, a ty nie zaakceptujesz ostrzeżenia w **Settings → Advanced → Danger Zone** (ustawienia, zaawansowane, strefa zagrożenia). Gdy Marinara działa na telefonie w aplikacji na system Android, rozszerzenia od innych osób nie działają. Żeby ich używać, połącz aplikację z aplikacją Marinara na komputerze. Zobacz [Rozszerzenia osobiste](extending/personal-extensions.md).
 
 ## Gdzie przechowywane są moje dane?
 

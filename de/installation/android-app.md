@@ -68,6 +68,7 @@ Einiges funktioniert nicht, wenn Marinara auf dem Handy selbst läuft.
 | Sprites erstellen, Hintergründe entfernen und Bilder bearbeiten | Mach das auf einem Computer. |
 | Einen ganzen SillyTavern-Ordner importieren | Importier Charaktere, Chats, Presets und Lorebooks einzeln. |
 | Professor Maris Arbeit an Programmdateien | Dafür gibt es keinen Ersatz. Charaktere, Personas, Lorebooks und Presets erstellt und bearbeitet sie weiterhin. |
+| Erweiterungen von anderen Leuten | Nutz ein Marinara auf einem Computer. Erweiterungen, die Professor Mari für dich schreibt, laufen. |
 | Mehrspielermodus, separate Fenster und die `.env`-Datei mit den Server-Einstellungen | Nutz ein Marinara auf einem Computer. |
 
 Zeigt die App ein Marinara auf einem anderen Gerät, erledigt dieses Gerät die Arbeit. Dann fehlen nur die separaten Fenster.
@@ -145,7 +146,7 @@ Eine Datei kann von jemand anderem stammen, deshalb schaltet jeder Import Folgen
 - Deine Konten unter **Connections** (Verbindungen). Jedes wartet, bis du es öffnest, prüfst und speicherst, und keines davon ist der Standard.
 - Eigene Tools, die ein Skript ausführen oder einen Webhook aufrufen.
 - Die Anweisungen von Professor Mari.
-- Erweiterungen.
+- Erweiterungen. Du kannst sie nicht einschalten, solange Marinara auf dem Handy läuft, auch wenn Professor Mari sie für dich geschrieben hat. Marinara behandelt jede importierte Erweiterung wie eine von jemand anderem.
 - Das Theme, das du genutzt hast.
 
 ### Was nicht mitkommt

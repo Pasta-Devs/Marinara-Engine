@@ -119,7 +119,7 @@ Noodleは、キャラクターのための、ローカルで動く架空のソ�
 
 ## 拡張機能はどのような仕組みですか? 第三者のコードをインポートできますか?
 
-デフォルトでは、Personal Extensionの下書きを作れるのはProfessor Mariだけです。下書きは最初はオフで、実行する前に、そのコードそのものを自分で承認します。第三者のインポートは、ホストが`.env`で`ENABLE_EXTERNAL_EXTENSIONS=true`を設定し、**Settings → Advanced → Danger Zone**(設定 → 詳細設定 → 危険な操作)の警告に同意するまで表示されません。[個人用拡張機能](extending/personal-extensions.md)を参照してください。
+デフォルトでは、Personal Extensionの下書きを作れるのはProfessor Mariだけです。下書きは最初はオフで、実行する前に、そのコードそのものを自分で承認します。第三者のインポートは、ホストが`.env`で`ENABLE_EXTERNAL_EXTENSIONS=true`を設定し、**Settings → Advanced → Danger Zone**(設定 → 詳細設定 → 危険な操作)の警告に同意するまで表示されません。スマートフォンのAndroidアプリでMarinaraを動かしている場合、他の人が作った拡張機能は動きません。使うには、アプリをコンピューターのMarinaraに接続します。[個人用拡張機能](extending/personal-extensions.md)を参照してください。
 
 ## データはどこに保存されますか?
 

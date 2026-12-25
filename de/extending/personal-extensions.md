@@ -80,6 +80,8 @@ Importe von Fremdanbietern sind standardmäßig gesperrt und ausgeblendet, weil 
 1. Setze auf dem Rechner, auf dem Marinara läuft, `ENABLE_EXTERNAL_EXTENSIONS=true` in der Datei `.env` und starte Marinara danach neu. Siehe die [Referenz zur Server-Konfiguration](../CONFIGURATION.md).
 2. Öffne **Settings → Advanced → Danger Zone**, scroll unter die Bedienelemente zum Löschen von Daten, lies die Warnung und schalte **Allow third-party extension imports** (Importe von Fremdanbietern erlauben) ein.
 
+> **Hinweis:** Diese Schritte funktionieren nicht, wenn Marinara auf deinem Handy in der [Android-App](../installation/android-app.md) läuft. Der Schalter bleibt dort aus. Um Erweiterungen von anderen Leuten zu nutzen, verbinde die App mit einem Marinara auf einem Computer: Geh zu **Settings → Advanced → Engine in This App** (Einstellungen → Erweitert → Engine in dieser App) und tipp auf **Connect to another device** (mit einem anderen Gerät verbinden). Browser Extensions, die Professor Mari für dich schreibt, laufen auch auf dem Handy.
+
 Danach zeigt **Settings → Addons** den Bereich **External Extensions** mit Bedienelementen für den Import von Dateien und Ordnern. Unterstützte Formate:
 
 - `.personal-extension.zip` und kompatible `.zip`-Pakete

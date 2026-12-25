@@ -80,6 +80,8 @@ Windows 和 Android 上没有受支持的进程沙箱，所以服务器扩展不
 1. 在运行 Marinara 的电脑上，在 `.env` 文件里设置 `ENABLE_EXTERNAL_EXTENSIONS=true`，然后重启 Marinara。参见[服务器配置参考](../CONFIGURATION.md)。
 2. 打开 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域)，滚动到数据删除控件下方，阅读警告，然后开启 **Allow third-party extension imports**(允许导入第三方扩展)。
 
+> **注意：** 如果 Marinara 是在手机上的 [Android 应用](../installation/android-app.md)里运行的，这些步骤不起作用，开关会一直保持关闭。要使用别人写的扩展，请把应用连接到电脑上的 Marinara：打开 **Settings → Advanced → Engine in This App**(设置 → 高级 → 此应用中的 Engine)，然后点击 **Connect to another device**(连接到其他设备)。Professor Mari 为你写的 Browser Extension 可以在手机上运行。
+
 之后，**Settings → Addons** 里会显示 **External Extensions**，其中有文件和文件夹导入控件。支持的格式：
 
 - `.personal-extension.zip` 和兼容的 `.zip` 扩展包
