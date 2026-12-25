@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForModelEditor } from "./connections-panel.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { ONE_THEME, prepareApp } from "./ui-state-fixture.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
@@ -19,6 +21,7 @@ async function openConnection(page: Page, id: string) {
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
     useUIStore.getState().openConnectionDetail(connectionId);
   }, id);
+  await waitForModelEditor(page);
   const editor = page.locator(".mari-editor-shell");
   await expect(editor).toBeVisible();
   return editor;
@@ -723,6 +726,7 @@ test("Game setup enables only the configured compatible audio capabilities", asy
   });
   const wizard = page.locator('[data-component="GameSetupWizard"]');
   await expect(wizard).toBeVisible();
+  await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
   for (const heading of ["World", "Party", "Goals", "Lorebooks", "Features"]) {
     await wizard.getByRole("button", { name: "Next", exact: true }).click();
     await expect(wizard.getByRole("heading", { name: heading, exact: true })).toBeVisible();

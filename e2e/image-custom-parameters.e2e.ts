@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForModelEditor } from "./connections-panel.js";
 import { seedUIState } from "./ui-state-fixture";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -38,11 +39,13 @@ test("Image API custom parameters validate, save, export, and survive copying", 
       { version },
     );
     await page.goto("/");
-    const open = (id: string) =>
-      page.evaluate(async (id) => {
+    const open = async (id: string) => {
+      await page.evaluate(async (id) => {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().openConnectionDetail(id);
       }, id);
+      await waitForModelEditor(page);
+    };
     await open(connection.id);
     const editor = page.locator(".mari-editor-shell");
     const field = editor.getByRole("textbox", { name: "Custom Parameters", exact: true });

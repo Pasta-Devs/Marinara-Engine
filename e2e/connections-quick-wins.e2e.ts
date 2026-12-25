@@ -4,6 +4,7 @@
 import { expect, test, type APIRequestContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { hideExistingItems, openConnectionsPanel, openJobsPage } from "./connections-panel.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
@@ -87,6 +88,7 @@ const panelOf = (page: Page) => page.locator("[data-connections-panel]").filter(
 /** The model chooser's pane for one account; a phone shows one pane at a time, so Back leads to the accounts. */
 async function showAccount(picker: Locator, accountId: string) {
   await expect(picker.locator("[data-switcher-search]")).toBeVisible();
+  await waitForPickerWindow(picker);
   const back = picker.locator("[data-switcher-back]");
   if (await back.isVisible()) await back.click();
   await picker.locator(`[data-switcher-pane="${accountId}"]`).click();
@@ -237,6 +239,7 @@ test("the chat's model chooser lists this device's recent picks after Starred", 
     const openChooser = async () => {
       await page.getByRole("button", { name: phone ? "Quick Switcher" : /^Model:/, exact: phone }).click();
       const menu = page.locator(phone ? "[data-quick-switcher-mobile-menu]" : "[data-quick-connection-menu]");
+      await waitForPickerWindow(page.getByRole("dialog", { name: "Quick Switcher", exact: true }).or(menu).first());
       await expect(menu).toBeVisible();
       return menu;
     };
@@ -332,6 +335,7 @@ test("a job keeps its place while its picker is open, then moves and keeps focus
     await expect(picker).toBeVisible();
 
     // Closing the picker moves Images to its own row, and focus follows it there.
+    await waitForPickerWindow(picker);
     await picker.getByRole("button", { name: /^Close Model for Images/u }).click();
     await expect(picker).toBeHidden();
     const ownImages = jobs.locator('[data-jobs-section="own"] [data-defaults-tile="images"]');
@@ -350,6 +354,7 @@ test("a job keeps its place while its picker is open, then moves and keeps focus
       element.blur();
       element.click();
     });
+    await waitForPickerWindow(picker);
     await expect(picker.locator("[data-switcher-search]")).toBeVisible();
     if (await picker.locator("[data-switcher-back]").isVisible()) await picker.locator("[data-switcher-back]").click();
     await picker.getByRole("button", { name: /None/u }).click();

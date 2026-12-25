@@ -1,6 +1,7 @@
 import { expect, test, request as createRequest, type CDPSession, type Page, type Locator } from "@playwright/test";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { isSpriteImageFile } from "../packages/client/src/lib/sprite-folder-import.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { openEditorSection } from "./editor-sections.js";
 import { chooseOption } from "./select-field.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
@@ -27,11 +28,13 @@ async function importCharacterImages(page: Page, library: Locator, directory: st
   await upload.click();
   const files = readdirSync(directory);
   await (await opened).setFiles(files.map((name) => `${directory}/${name}`));
-  if (files.some((name) => isSpriteImageFile({ name })))
+  if (files.some((name) => isSpriteImageFile({ name }))) {
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Import images", exact: true }));
     await page
       .getByRole("dialog", { name: "Import images", exact: true })
       .getByRole("button", { name: "Import", exact: true })
       .click();
+  }
 }
 
 test("sprite metadata stays optional and folder moves work without dragging", async ({ page, request }, info) => {
@@ -398,6 +401,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
       .locator("xpath=ancestor::section[1]")
       .getByRole("button", { name: "Remove folder", exact: true })
       .click();
+    await waitForPickerWindow(page.getByRole("dialog").last());
     await page.getByRole("dialog").last().getByRole("button", { name: "Remove folder", exact: true }).click();
     await expect.poll(folderOrder).toEqual([front, alternate]);
     await page.reload();
@@ -433,6 +437,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
 
     await addPanel.getByRole("button", { name: "Generate Sprite", exact: true }).click();
     const generation = page.getByRole("dialog").last();
+    await waitForPickerWindow(generation);
     await generation.getByRole("checkbox", { name: /^Match existing expression sprites/ }).check();
     await expect(generation.getByText("pleased", { exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
@@ -927,6 +932,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
     await library.getByRole("button", { name: "Delete selected", exact: true }).click();
     const bulkDelete = page.getByRole("dialog").last();
     await expect(bulkDelete.getByText("Delete 2 selected sprites?", { exact: true })).toBeVisible();
+    await waitForPickerWindow(bulkDelete);
     await bulkDelete.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(library.locator("[data-sprite-card]")).toHaveCount(1);
     expect((await catalog()).sprites).toHaveLength(2);
@@ -954,6 +960,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
       { name: "smile.png", mimeType: "image/png", buffer: png },
       { name: "sad.png", mimeType: "image/png", buffer: png },
     ]);
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Import images", exact: true }));
     await page
       .getByRole("dialog", { name: "Import images", exact: true })
       .getByRole("button", { name: "Import", exact: true })
@@ -982,6 +989,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
     for (const id of [alternate, front]) {
       const folder = library.locator('[data-sprite-folder="' + id + '"]');
       await folder.getByRole("button", { name: "Remove folder", exact: true }).click();
+      await waitForPickerWindow(page.getByRole("dialog").last());
       await page.getByRole("dialog").last().getByRole("button", { name: "Remove folder", exact: true }).click();
       await section.getByRole("button", { name: "Facial Expressions", exact: true }).click();
       await expect(expressionSection).toBeVisible();

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createServer } from "node:http";
 import { ONE_THEME, seedUIState, prepareApp } from "./ui-state-fixture.js";
-import { chooseCharacter } from "./character-picker.js";
+import { chooseCharacter, waitForPickerWindow } from "./character-picker.js";
 import { openJobSettings, ttsConfigCard } from "./connections-panel.js";
 
 const prepare = (page: Page, theme: "light" | "dark") => prepareApp(page, { ui: { theme }, mode: "if-missing" });
@@ -115,6 +115,7 @@ for (const theme of ONE_THEME) {
       await expect(setup.locator("[data-preset-picker-trigger]")).toHaveText("None");
       await chooseCharacter(page, setup.locator("[data-preset-picker-trigger]"), "Prompt preset", preset.name);
       await expect(choices.getByRole("button", { name: /^Detailed/ })).toHaveAttribute("aria-pressed", "true");
+      await waitForPickerWindow(choices);
       await choices.getByRole("button", { name: /^Brief/ }).click();
       await expect(choices).toHaveCSS("opacity", "1");
       await page.screenshot({ path: testInfo.outputPath(`scene-preset-variables-${theme}.png`) });

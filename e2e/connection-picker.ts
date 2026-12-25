@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { waitForPickerWindow } from "./character-picker.js";
 
 /**
  * Open a ConnectionSelect trigger and choose the saved Model `id` in its "Model for …" picker (#8456). The picker
@@ -8,7 +9,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 export async function chooseConnection(page: Page, trigger: Locator, id: string) {
   await trigger.click();
   const dialog = page.getByRole("dialog").filter({ has: page.locator("[data-switcher-accounts]") });
-  await expect(dialog).toBeVisible();
+  await waitForPickerWindow(dialog);
   const row = dialog.locator(`[data-switcher-entry="${id}"]`).filter({ visible: true });
   const back = dialog.locator("[data-switcher-back]").filter({ visible: true });
   const panes = dialog.locator("[data-switcher-pane]");

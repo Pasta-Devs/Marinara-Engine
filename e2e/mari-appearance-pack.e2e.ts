@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
 import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
 
@@ -177,6 +178,7 @@ test("Halloween picks Raccoon temporarily and remembers a manual switch for the 
     useUIStore.getState().setSettingsTab("appearance");
     useUIStore.getState().openRightPanel("settings");
   });
+  await waitForSidebar(page);
   await page.locator("#settings-topic-app-style").click();
   // The topic scrolls to its section two animation frames later, later still on WebKit. A click before then lands
   // where the switch was before that scroll (run 49740429114).

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForSidebar } from "./topbar-navigation.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
@@ -79,6 +80,7 @@ for (const testCase of [
       const panel = page.locator("[data-connections-panel]").filter({ visible: true });
       const failedRow = panel.locator(`[data-connection-account-id="${account.account.id}"]`);
       const disabledRow = panel.locator(`[data-connection-account-id="${disabled.account.id}"]`);
+      await waitForSidebar(page);
       await failedRow.getByRole("button", { name: `Actions for ${account.account.name}`, exact: true }).click();
       await page.getByRole("menuitem", { name: "Test", exact: true }).click();
       await expect(failedRow).toContainText(`Last test failed: ${testCase.expectedFailure}`);

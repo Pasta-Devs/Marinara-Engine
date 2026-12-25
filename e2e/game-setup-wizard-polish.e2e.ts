@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { chooseCharacter, runName } from "./character-picker.js";
+import { chooseCharacter, runName, waitForPickerWindow } from "./character-picker.js";
 import { chooseConnection } from "./connection-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
@@ -82,6 +82,7 @@ async function mountWizard(page: Page, testInfo: TestInfo, lorebooksAnswered: Pr
   const wizard = page.locator('[data-component="GameSetupWizard"]');
   await expect(wizard).toBeVisible();
   // The GM model <select> became a ConnectionSelect and its picker in #8456.
+  await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
   await chooseConnection(page, wizard.locator("[data-connection-value]").first(), "wizard-connection");
   return wizard;
 }
@@ -167,6 +168,7 @@ test("a card imported from the Party step joins the party, and the setup keeps w
     await page.goto("/");
     const wizard = page.locator('[data-component="GameSetupWizard"]');
     await expect(wizard).toBeVisible({ timeout: 40_000 });
+    await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
     const gameName = wizard.getByPlaceholder("Name your adventure...");
     await gameName.fill("The Ashen Choir");
     await stepTo(wizard, "Party");
@@ -176,7 +178,7 @@ test("a card imported from the Party step joins the party, and the setup keeps w
 
     await wizard.getByRole("button", { name: "Import character", exact: true }).click();
     const importWindow = page.getByRole("dialog", { name: "Import character", exact: true });
-    await expect(importWindow).toBeVisible();
+    await waitForPickerWindow(importWindow);
     // The modal adds ?library=character (#10439), so match the path alone.
     const imported = page.waitForResponse(
       (response) => new URL(response.url()).pathname === "/api/import/st-character/batch",
@@ -206,6 +208,8 @@ test("a card imported from the Party step joins the party, and the setup keeps w
     await chooseCharacter(page, wizard.getByRole("button", { name: "Choose a character" }), "Characters", name);
     await expect(wizard.getByText("Party Members (1 selected)", { exact: true })).toBeVisible();
     await wizard.getByRole("button", { name: "Back", exact: true }).click();
+    // Back leaves the step on screen, so a second press waits for the step before it, as stepTo does for Next.
+    await expect(wizard.getByRole("heading", { level: 4 }).first()).toHaveText("World");
     await wizard.getByRole("button", { name: "Back", exact: true }).click();
     await expect(gameName).toHaveValue("The Ashen Choir");
   } finally {

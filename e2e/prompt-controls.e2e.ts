@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { chooseOption } from "./select-field.js";
 
@@ -114,7 +115,7 @@ test("typed illustration prompts wait for review and send only the confirmed sub
     // WebKit once sent an empty composer here (37469221766). Fail on the composer, not on the missing review dialog.
     await expect(input).toHaveValue("/illustrate range=1 cup of tea");
     await page.locator(".mari-chat-send-btn").click();
-    await expect(dialog).toBeVisible();
+    await waitForPickerWindow(dialog);
     expect(calls).toHaveLength(1);
     // A new message during review must not move the selected image to the newest reply.
     await request.post(`/api/chats/${chat.id}/messages`, { data: { role: "assistant", content: "A later scene." } });
@@ -137,7 +138,7 @@ test("typed illustration prompts wait for review and send only the confirmed sub
     await input.fill("/illustrate range=1");
     await expect(input).toHaveValue("/illustrate range=1");
     await page.locator(".mari-chat-send-btn").click();
-    await expect(dialog).toBeVisible();
+    await waitForPickerWindow(dialog);
     await dialog.getByRole("button", { name: "Generate", exact: true }).click();
     await expect.poll(() => calls.length).toBe(4);
     expect(calls[2]?.illustratorMessageRange).toEqual([historicalMessage.id, historicalMessage.id]);

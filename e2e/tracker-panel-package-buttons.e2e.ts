@@ -1,6 +1,7 @@
 // Issue #7280: with the Tracker Panel on, a tracker agent's own button (Quartermaster's dock button) showed
 // nowhere, so its dock could not be opened. The button now sits in the panel's top bar on computers and phones.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { waitForTrackerPanel } from "./topbar-navigation.js";
 import { prepareApp } from "./ui-state-fixture.js";
 import { createChat as createApiChat } from "./chat-fixture.js";
 
@@ -90,6 +91,7 @@ test("a tracker agent's own button sits in the Tracker Panel's top bar", async (
       await page.locator('.mari-window-bubble[data-tracker-panel-toggle="bubble"]').click();
     }
     await expect(panel).toBeVisible();
+    await waitForTrackerPanel(page);
     await expect(panel.getByText("Dock fixture section", { exact: true })).toBeVisible();
 
     const header = panel.locator(".mari-tracker-panel-header");

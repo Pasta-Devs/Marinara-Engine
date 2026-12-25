@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
 import { ONE_THEME, isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 import { chooseFiles } from "./file-chooser.js";
@@ -232,6 +233,7 @@ test("Retry follows the queue or the saved turn when regeneration advances", asy
         { times: 1 },
       );
       await regenerate.click();
+      await waitForPickerWindow(page.getByRole("dialog", { name: "Regenerate response", exact: true }));
       await page.getByRole("button", { name: "Regenerate", exact: true }).last().click();
       const retry = pane.getByRole("button", { name: "Retry", exact: true });
       await expect(retry).toBeVisible();

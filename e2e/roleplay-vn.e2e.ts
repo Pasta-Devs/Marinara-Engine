@@ -1,6 +1,8 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createServer, type ServerResponse } from "node:http";
+import { waitForSidebar } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { showMessageActions } from "./message-actions.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { ttsConfigSchema } from "../packages/shared/src/types/tts.js";
@@ -470,7 +472,10 @@ test("Roleplay VN starts an inactive chat's completed regenerated swipe at its f
     await showMessageActions(page.locator(`[data-chat-scroll] [data-message-id="${data.message.id}"]`).first());
     await page.getByRole("button", { name: "Regenerate", exact: true }).last().click();
     const confirmRegenerate = page.getByRole("dialog").getByRole("button", { name: "Regenerate", exact: true });
-    if (await confirmRegenerate.isVisible().catch(() => false)) await confirmRegenerate.click();
+    if (await confirmRegenerate.isVisible().catch(() => false)) {
+      await waitForPickerWindow(page.getByRole("dialog"));
+      await confirmRegenerate.click();
+    }
     await expect(page.locator("button.mari-chat-send-btn svg.lucide-circle-stop")).toBeVisible();
     await page.evaluate(async (chatId) => {
       const { useChatStore } = (await import("/src/stores/chat.store.ts" as string)) as PageChatStoreModule;
@@ -663,7 +668,10 @@ test("Roleplay VN keeps each swipe's own text when a held rewrite finishes", asy
     await showMessageActions(message);
     await page.getByRole("button", { name: "Regenerate", exact: true }).last().click();
     const confirmRegenerate = page.getByRole("dialog").getByRole("button", { name: "Regenerate", exact: true });
-    if (await confirmRegenerate.isVisible().catch(() => false)) await confirmRegenerate.click();
+    if (await confirmRegenerate.isVisible().catch(() => false)) {
+      await waitForPickerWindow(page.getByRole("dialog"));
+      await confirmRegenerate.click();
+    }
     await provider.write("A rewritten opening.\n\nThe rewritten ending.");
     await provider.finish();
     await expect(message).toContainText("The rewritten ending.");
@@ -730,6 +738,7 @@ test("Roleplay wizard and Appearance persist the VN choice and art scales", asyn
       ui.setSettingsTab("appearance");
       ui.setSettingsTargetControlId("roleplay-vn-display");
     });
+    await waitForSidebar(page);
     const toggle = page.getByRole("switch", { name: "Visual Novel display", exact: true });
     await expect(toggle).not.toBeChecked();
     await page

@@ -1,4 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
+import { waitForSidebar } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { APP_VERSION, seedUIState } from "./ui-state-fixture.js";
 
 test("chat and branch Delete actions are reachable by keyboard, mouse and touch", async ({
@@ -33,6 +35,7 @@ test("chat and branch Delete actions are reachable by keyboard, mouse and touch"
     }, APP_VERSION);
     await page.goto("/");
     const sidebar = page.locator('[data-component="ChatSidebar"]');
+    await waitForSidebar(page);
     await sidebar.locator('[data-tour="chat-mode-roleplay"]').click();
     const row = sidebar.locator(`[data-chat-id="${root.id}"]`);
     const branch = sidebar.locator(`[data-chat-id="${child.id}"]`);
@@ -89,6 +92,7 @@ test("chat and branch Delete actions are reachable by keyboard, mouse and touch"
     if (hasTouch) await remove.tap();
     else await remove.press("Enter");
     const dialog = page.getByRole("dialog", { name: "Delete chat", exact: true });
+    await waitForPickerWindow(dialog);
     await expect(dialog).toContainText("Side story");
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(branch).toBeVisible();

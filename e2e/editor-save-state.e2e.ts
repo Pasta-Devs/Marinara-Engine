@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForPickerWindow } from "./character-picker.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
@@ -61,6 +62,7 @@ test("editor save states: clean, unsaved, reverted, failed and retried", async (
       const pathname = new URL(req.url()).pathname;
       if (req.method() === "PATCH" && (pathname === savePath || pathname === path)) patches += 1;
     });
+    await waitForPickerWindow(confirm);
     await page.keyboard.press("Control+s");
     await confirm.getByRole("button", { name: "Discard changes", exact: true }).click();
     await expect(title).toHaveValue(name);
@@ -99,6 +101,7 @@ test("editor save states: clean, unsaved, reverted, failed and retried", async (
     await title.fill(name);
     await expect(status).toHaveAttribute("data-state", "dirty");
     await revert.click();
+    await waitForPickerWindow(confirm);
     await confirm.getByRole("button", { name: "Discard changes", exact: true }).click();
     await expect(title).toHaveValue(finalName);
     await expect(status).toBeEmpty();

@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { waitForSidebar } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -45,6 +47,7 @@ test("the Presets tabs mark built-ins and let profiles and prompts move into fol
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openRightPanel("presets");
     });
+    await waitForSidebar(page);
     const panel = page.locator('[data-panel-key="presets"]');
     const tabs = panel.getByRole("group", { name: "Presets", exact: true });
     const prompts = panel.locator('[data-touch-drag-card="preset"]');
@@ -106,6 +109,7 @@ test("the Presets tabs mark built-ins and let profiles and prompts move into fol
     await conversationFilter.click();
     await page.getByRole("button", { name: "New Folder", exact: true }).click();
     const folderPrompt = page.getByRole("dialog", { name: "New folder", exact: true });
+    await waitForPickerWindow(folderPrompt);
     await folderPrompt.getByRole("textbox").fill("Filed profiles");
     await folderPrompt.getByRole("button", { name: "Create", exact: true }).click();
     const profileFolder = page.locator("[data-profile-folder]");

@@ -1,4 +1,4 @@
-import { chooseCharacter, runName } from "./character-picker.js";
+import { chooseCharacter, runName, waitForPickerWindow } from "./character-picker.js";
 import { chooseConnection } from "./connection-picker.js";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -597,7 +597,10 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     const dialog = page.getByRole("dialog", { name: "Generate Sprites" });
     const reference = dialog.getByRole("checkbox", { name: "Use current avatar as a reference image" });
     const makeFaces = setup.getByRole("button", { name: "Make faces from the avatar", exact: true });
-    const useConnection = (id: string) => chooseConnection(page, dialog.locator("[data-connection-value]").first(), id);
+    const useConnection = async (id: string) => {
+      await waitForPickerWindow(dialog);
+      await chooseConnection(page, dialog.locator("[data-connection-value]").first(), id);
+    };
     const face = (name: string) => dialog.getByRole("button", { name, exact: true });
 
     // ── A character without sprites ──
@@ -879,6 +882,7 @@ test("Making faces, a failed picture's prompt can be edited for its retry alone"
     const makeAllFaces = async () => {
       await pickOwner(page, setup, characterName);
       await setup.getByRole("button", { name: "Make faces from the avatar", exact: true }).click();
+      await waitForPickerWindow(dialog);
       await chooseConnection(page, dialog.locator("[data-connection-value]").first(), connection.id);
       await dialog.getByRole("button", { name: "All faces", exact: true }).click();
       await expect(dialog.getByText("29 faces in 5 pictures.", { exact: true })).toBeVisible();

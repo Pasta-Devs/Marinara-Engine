@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { WORLD_GENERATOR_VERSION, WORLD_STARTER_KITS, parseWorldKit } from "@marinara-engine/shared";
+import { waitForSidebar } from "./topbar-navigation.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { openGame } from "./game-ruleset-fight-fixture.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { chooseOption } from "./select-field.js";
@@ -40,6 +42,7 @@ test("a tile pack is imported, chosen for its family, drawn on the overworld, ex
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openRightPanel("agents");
     });
+    await waitForSidebar(page);
 
     // Import.
     const importPack = page.getByRole("button", { name: "Import a tile pack", exact: true });
@@ -118,7 +121,9 @@ test("a tile pack is imported, chosen for its family, drawn on the overworld, ex
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openRightPanel("agents");
     });
+    await waitForSidebar(page);
     await page.getByRole("button", { name: "Remove Night meadows", exact: true }).click();
+    await waitForPickerWindow(page.getByRole("dialog"));
     await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
     await expect(page.getByText("Fantasy, version 1", { exact: true })).toHaveCount(0);
     expect((await (await request.get("/api/game-tile-packs")).json()).selection).toEqual({});

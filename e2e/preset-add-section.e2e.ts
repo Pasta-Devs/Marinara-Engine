@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { waitForPickerWindow } from "./character-picker.js";
 import { openEditorSection } from "./editor-sections.js";
 import { prepareApp } from "./ui-state-fixture.js";
 
@@ -61,7 +62,7 @@ test("Add Section groups, searches and adds preset sections", async ({ page, req
     const picker = page.getByRole("dialog", { name: "Add Section", exact: true });
     const row = (title: string) => picker.locator(`[data-pick-row][title="${title}"]`);
     await trigger.click();
-    await expect(picker).toBeVisible();
+    await waitForPickerWindow(picker);
 
     await expect(picker.locator("[data-pick-row]").first()).toHaveAttribute("title", "Prompt Block");
     const groups = picker.getByRole("group");
@@ -99,9 +100,11 @@ test("Add Section groups, searches and adds preset sections", async ({ page, req
     await expect(picker).toBeHidden();
     await expect(trigger).toBeFocused();
     await trigger.click();
+    await waitForPickerWindow(picker);
     await search.fill(agentName);
     await row(agentName).click();
     await trigger.click();
+    await waitForPickerWindow(picker);
     await row("Prompt Block").click();
     await expect
       .poll(async () =>

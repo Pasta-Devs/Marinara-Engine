@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { waitForPickerWindow } from "./character-picker.js";
 import { prepareApp } from "./ui-state-fixture.js";
 import { openChatMessageSearch } from "./chat-settings-tools.js";
 import { clickTopbarChats } from "./topbar-navigation.js";
@@ -294,6 +295,7 @@ test("a message deleted in the chat shows again when restored from the trash", a
     if (isMobile) await row.click({ position: { x: 80, y: 24 } });
     else await row.hover();
     await row.getByRole("button", { name: "Delete" }).click();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Delete message" }));
     await page
       .getByRole("dialog", { name: "Delete message" })
       .getByRole("button", { name: "Delete message", exact: true })

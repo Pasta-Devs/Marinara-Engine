@@ -1,5 +1,6 @@
+import { waitForPickerWindow } from "./character-picker.js";
 import { chooseOption } from "./select-field.js";
-import { pressGlobalSearchShortcut } from "./topbar-navigation.js";
+import { pressGlobalSearchShortcut, waitForSidebar } from "./topbar-navigation.js";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
@@ -67,7 +68,7 @@ for (const theme of ONE_THEME) {
     await expect(styles).toBeVisible();
     await chooseOption(page, styles.getByRole("combobox", { name: "What to change" }), "Whole app");
     const editor = page.getByRole("dialog", { name: "Whole app", exact: true });
-    await expect(editor).toBeVisible();
+    await waitForPickerWindow(editor);
     const opacity = editor.getByRole("slider", { name: "Opacity", exact: true });
     await opacity.fill("80");
     await editor.getByRole("button", { name: "Revert", exact: true }).click();
@@ -84,6 +85,7 @@ for (const theme of ONE_THEME) {
     await expect(screenPicker).toHaveCount(0);
     const pickedEditor = page.locator('[role="dialog"][data-ui-style-editor]');
     await expect(pickedEditor.getByRole("combobox", { name: "What to change" })).not.toHaveAttribute("data-value", "");
+    await waitForPickerWindow(pickedEditor);
     await pickedEditor.getByRole("button", { name: "Close", exact: true }).click();
     // Mobile deliberately steps aside for the editor; reopen the existing Settings pane.
     await pressGlobalSearchShortcut(page);
@@ -91,6 +93,7 @@ for (const theme of ONE_THEME) {
     await global.getByRole("searchbox", { name: "Search Marinara" }).fill("UI Editor");
     await global.locator('[data-result-id="settings-control:ui-element-styles"]').click();
     await expect(styles).toBeVisible();
+    await waitForSidebar(page);
     await styles.getByRole("button", { name: "Pick on screen", exact: true }).click();
     const picker = page.getByRole("dialog", { name: "Pick on screen", exact: true });
     await expect(picker).toBeVisible();
@@ -219,6 +222,7 @@ for (const theme of ONE_THEME) {
       await editor.evaluate((node) => Number(getComputedStyle(node).zIndex)),
     );
     await page.screenshot({ path: info.outputPath(`ui-editor-confirm-${theme}.png`), animations: "disabled" });
+    await waitForPickerWindow(confirmation);
     await confirmation.getByRole("button", { name: "Keep editing", exact: true }).click();
     await expect(confirmation).toHaveCount(0);
     await expect(close).toBeFocused();
@@ -233,6 +237,7 @@ for (const theme of ONE_THEME) {
     await expect(confirmation).toHaveCount(0);
     await expect(opacity).toHaveValue("80");
     await close.click();
+    await waitForPickerWindow(confirmation);
     await confirmation.getByRole("button", { name: "Discard", exact: true }).click();
     await expect(editor).toHaveCount(0);
     await expect(confirmation).toHaveCount(0);
@@ -246,12 +251,14 @@ for (const theme of ONE_THEME) {
     const global = page.locator('[data-component="GlobalOmnibar"]');
     await global.getByRole("searchbox", { name: "Search Marinara" }).fill("UI Editor");
     await global.locator('[data-result-id="settings-control:ui-element-styles"]').click();
+    await waitForSidebar(page);
     await chooseOption(
       page,
       pane.locator("#settings-control-ui-element-styles").getByRole("combobox", { name: "What to change" }),
       "Whole app",
     );
     await expect(opacity).toHaveValue("90");
+    await waitForPickerWindow(editor);
     await close.click();
     await expect(editor).toHaveCount(0);
     await expect(confirmation).toHaveCount(0);
@@ -283,22 +290,28 @@ test("UI style preset and reset confirmations preserve data when canceled", asyn
   const saved = () =>
     page.evaluate((name) => JSON.parse(localStorage.getItem(name)!).state.uiStyleOverrides, UI_PERSISTENCE.name);
   await styles.getByRole("button", { name: "Reset all", exact: true }).click();
+  await waitForPickerWindow(confirmation);
   await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect.poll(saved).toEqual({ app: { opacity: 90 } });
   await styles.getByRole("button", { name: "Apply", exact: true }).click();
+  await waitForPickerWindow(confirmation);
   await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect.poll(saved).toEqual({ app: { opacity: 90 } });
   await styles.getByRole("button", { name: "Apply", exact: true }).click();
+  await waitForPickerWindow(confirmation);
   await confirmation.getByRole("button", { name: "Apply", exact: true }).click();
   await expect.poll(saved).toEqual({ app: { opacity: 65 } });
   await styles.getByRole("button", { name: "Delete preset", exact: true }).click();
+  await waitForPickerWindow(confirmation);
   await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(styles.getByText("Test preset", { exact: true })).toBeVisible();
   await styles.getByRole("button", { name: "Delete preset", exact: true }).click();
+  await waitForPickerWindow(confirmation);
   await confirmation.getByRole("button", { name: "Delete preset", exact: true }).click();
   await expect(styles.getByText("Test preset", { exact: true })).toHaveCount(0);
   await expect.poll(saved).toEqual({ app: { opacity: 65 } });
   await styles.getByRole("button", { name: "Reset all", exact: true }).click();
+  await waitForPickerWindow(confirmation);
   await confirmation.getByRole("button", { name: "Reset all", exact: true }).click();
   await expect.poll(saved).toEqual({});
   await expect(styles.getByRole("button", { name: "Reset all", exact: true })).toBeDisabled();
@@ -434,6 +447,7 @@ for (const storedUnfocusedOnly of [false, true]) {
   }, info) => {
     await seedUIState(page, { notificationSoundsOnlyWhenUnfocused: storedUnfocusedOnly }, "merge");
     await page.reload();
+    await waitForSidebar(page);
     await page.locator("#settings-topic-notifications").click();
     const row = page.locator("#settings-control-notification-unfocused-only");
     const input = row.getByRole("switch");
@@ -453,6 +467,7 @@ for (const storedUnfocusedOnly of [false, true]) {
     await mockLoopbackAccess(restored);
     await isolateSyncedUISettings(restored);
     await restored.goto("/");
+    await waitForSidebar(restored);
     await restored.locator("#settings-topic-notifications").click();
     await expect(restored.locator("#settings-control-notification-unfocused-only").getByRole("switch")).toBeChecked({
       checked: !original,
@@ -497,6 +512,7 @@ test("System notifications share a positive focus setting and keep delivery swit
   });
   await page.reload();
   const pane = page.locator(".mari-settings-panel-chrome");
+  await waitForSidebar(page);
   await pane.locator("#settings-topic-notifications").click();
   const sounds = pane.getByRole("group", { name: "Message Reply Sounds", exact: true });
   await expect(sounds.locator("#settings-control-notification-unfocused-only")).toBeVisible();
@@ -571,6 +587,7 @@ test("System notifications share a positive focus setting and keep delivery swit
   await mockLoopbackAccess(restored);
   await isolateSyncedUISettings(restored);
   await restored.goto("/");
+  await waitForSidebar(restored);
   await restored.locator("#settings-topic-notifications").click();
   await expect(restored.locator("#settings-control-notifications-when-focused").getByRole("switch")).toBeChecked();
   await restored.close();
