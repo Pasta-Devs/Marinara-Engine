@@ -73,6 +73,8 @@ Marinara Engine का Android ऐप Marinara को आपके फ़ोन 
 
 जब ऐप किसी दूसरे डिवाइस का Marinara दिखाता है, तो सारा काम वही डिवाइस करता है। तब सिर्फ़ अलग विंडो नहीं मिलतीं।
 
+जब Marinara फ़ोन पर ही चलता है, तो आप **Settings → Advanced → Background Requests** (सेटिंग्स → एडवांस्ड → बैकग्राउंड रिक्वेस्ट) में दो बैकग्राउंड डाउनलोड बंद कर सकते हैं। **Marinara notices** (Marinara नोटिस) से हर घंटे [मेंटेनर्स की चेतावनियाँ](../CONFIGURATION.md#marinara-notices) डाउनलोड होती हैं, जैसे किसी सुरक्षा समस्या के बारे में। **Background model list refresh** (बैकग्राउंड में मॉडल लिस्ट रिफ़्रेश) से दिन में एक बार [आपकी ऑनलाइन सेवाओं की मॉडल लिस्ट](../CONFIGURATION.md#background-model-list-refresh) डाउनलोड होती हैं। दूसरे को चालू या बंद करने के बाद ऐप बंद करके दोबारा खोलें।
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### जवाब के बीच में ऐप से बाहर जाना

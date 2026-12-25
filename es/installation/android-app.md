@@ -73,6 +73,8 @@ Algunas cosas no funcionan cuando Marinara se ejecuta en el propio teléfono.
 
 Cuando la app muestra un Marinara de otro dispositivo, ese dispositivo hace el trabajo. Entonces solo faltan las ventanas separadas.
 
+Cuando Marinara se ejecuta en el propio teléfono, puedes desactivar dos descargas en segundo plano en **Settings → Advanced → Background Requests** (Configuración → Avanzado → Solicitudes en segundo plano). **Marinara notices** (Avisos de Marinara) es la descarga, cada hora, de [advertencias de los mantenedores](../CONFIGURATION.md#marinara-notices), por ejemplo sobre un problema de seguridad. **Background model list refresh** (Actualización de las listas de modelos en segundo plano) es la descarga diaria de [las listas de modelos de tus servicios en línea](../CONFIGURATION.md#background-model-list-refresh). Después de activar o desactivar la segunda, cierra la app y vuelve a abrirla.
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### Salir de la app durante una respuesta
