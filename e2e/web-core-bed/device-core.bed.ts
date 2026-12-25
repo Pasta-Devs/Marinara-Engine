@@ -1068,6 +1068,10 @@ test("in Manual mode Professor Mari's change waits: Apply saves it, Don't apply 
   await answerOf("professor-mari/workspace/permissions-mode", "PUT", { mode: "manual" });
   bed.provider.mariCommands.set("Make me a persona who sails.", makesPersona("Mona"));
   bed.provider.mariCommands.set("Make me a persona who bakes.", makesPersona("Otto"));
+  // The handbook she reads beside the change comes first, and she is told to send the change again (#11470).
+  const sendsAgain = (name: string) =>
+    bed.provider.mariCommands.set("The change beside them is not held", makesPersona(name).slice(1));
+  sendsAgain("Mona");
   const mari = await askMari("Make me a persona who sails.");
   const apply = mari.getByRole("button", { name: "Apply", exact: true });
   await expect(apply).toBeVisible({ timeout: 30_000 });
@@ -1079,6 +1083,7 @@ test("in Manual mode Professor Mari's change waits: Apply saves it, Don't apply 
     timeout: 30_000,
   });
 
+  sendsAgain("Otto");
   await askMari("Make me a persona who bakes.");
   await expect(apply).toBeVisible({ timeout: 30_000 });
   await mari.getByRole("button", { name: "Don't apply", exact: true }).click();

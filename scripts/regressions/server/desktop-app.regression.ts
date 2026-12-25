@@ -265,7 +265,7 @@ try {
       },
     },
     {
-      name: "her shell's environment on plain Node is unchanged, and on Electron's it ends PATH with the app's node",
+      name: "her shell's PATH starts with the stand-in for mari, and on Electron's Node it ends with the app's node",
       run: async () => {
         const status = getWorkspaceShellSandboxStatus();
         if (!status.available) {
@@ -286,8 +286,16 @@ try {
         const withoutTemp = ({ env }: { env: NodeJS.ProcessEnv }) =>
           Object.fromEntries(Object.entries(env).filter(([, value]) => value !== env.TMPDIR));
         const plain: NodeJS.ProcessEnv = { ...sanitizeWorkspaceShellEnv(process.env), HOME: workspace };
-        for (const started of [await shell(), await transform()]) {
-          assert.deepEqual(withoutTemp(started), plain);
+        // #11471: only a shell line can call mari, so only her shell gets the stand-in.
+        const standIn = ({ env }: { env: NodeJS.ProcessEnv }) => join(env.TMPDIR!, "mari-stand-in");
+        const plainShell = await shell();
+        const plainTransform = await transform();
+        assert.deepEqual(withoutTemp(plainShell), {
+          ...plain,
+          PATH: [standIn(plainShell), plain.PATH].filter(Boolean).join(delimiter),
+        });
+        assert.deepEqual(withoutTemp(plainTransform), plain);
+        for (const started of [plainShell, plainTransform]) {
           assert.equal(started.node, null, "plain Node gets no other node");
         }
 
@@ -299,7 +307,7 @@ try {
         const folder = inShell.env.PATH!.split(delimiter).at(-1);
         assert.equal(
           inShell.env.PATH,
-          [process.env.PATH, folder].filter(Boolean).join(delimiter),
+          [standIn(inShell), process.env.PATH, folder].filter(Boolean).join(delimiter),
           "a Node on PATH stays the first",
         );
         const { PATH: _path, ...rest } = withoutTemp(inShell);
