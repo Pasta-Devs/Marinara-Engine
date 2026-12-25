@@ -8128,6 +8128,7 @@ function AdvancedSettings() {
               checked={extensionPolicy?.externalExtensionsEnabled ?? false}
               onChange={(enabled) => void handleExternalExtensionsToggle(enabled)}
               disabled={
+                RUNS_ON_PHONE ||
                 extensionPolicyLoading ||
                 setExternalExtensionsEnabled.isPending ||
                 !extensionPolicy?.externalExtensionsEnvEnabled
