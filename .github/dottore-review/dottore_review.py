@@ -323,10 +323,12 @@ QUOTED_SECRET_RE = re.compile(
     SECRET_NAME + r"(?:(?:\\{0,3}[\"'`])?\s*(?P<mark>[:=])\s*|\s+)" + QUOTED_VALUE
 )
 # The credential after the scheme word of an authorization header, such as Basic, on the same line. Without quotes it is
-# only looked at, not consumed, because it may be the next header's name.
+# only looked at, not consumed, because it may be the next header's name. Any word counts as a scheme, so a credential
+# must hold a letter or a digit: the brackets after `{ authorization: basic })` are code.
 AUTH_SCHEME = r"(?i)authorization\s*[:=]\s*[a-z][\w-]*"
 CREDENTIAL_RE = re.compile(AUTH_SCHEME + r"(?=[^\S\n]+" + BARE_VALUE + ")")
 QUOTED_CREDENTIAL_RE = re.compile(AUTH_SCHEME + r"[^\S\n]+" + QUOTED_VALUE)
+LETTER_OR_DIGIT_RE = re.compile(r"[^\W_]")
 # A quote, but not the apostrophe in a word such as don't. Each run of backslashes is read once.
 QUOTE_RE = re.compile(r"(?<!\\)\\*(?!(?<=\w\w)'\w)(?:\"\"\"|'''|[\"'`])")
 # What follows a quote that ends a string: a space, an operator, an index or the end of the line. The quote may be the
@@ -520,6 +522,7 @@ def redact_secret_values(text):
     spans += [match.span(3) for match in values if match.start(3) not in marks]
     more = [match.span("value") for match in quoted_values(QUOTED_CREDENTIAL_RE, text)]
     more += [match.span(1) for match in CREDENTIAL_RE.finditer(text)]
+    more = [span for span in more if LETTER_OR_DIGIT_RE.search(text, *span)]
     # Each name at a value's end is followed once, so a long line of names is read once.
     followed = set()
     for match in values:
