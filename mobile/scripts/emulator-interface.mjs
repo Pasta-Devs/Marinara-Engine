@@ -756,15 +756,21 @@ async function profileOfComputer() {
       PATH: process.env.PATH,
       HOME: data,
       DATA_DIR: data,
+      // Its own, as the checkout's .env may name another storage folder.
+      MARINARA_ENV_FILE: join(data, ".env"),
       HOST: "127.0.0.1",
       PORT: String(ENGINE_PORT),
       NODE_ENV: "production",
       AUTO_OPEN_BROWSER: "false",
     },
   });
+  const ended = once(engine, "exit");
   try {
     const origin = `http://127.0.0.1:${ENGINE_PORT}`;
-    await waitFor("the computer's Engine", async () => (await fetch(`${origin}/api/health`)).ok, 120_000, 500);
+    await Promise.race([
+      waitFor("the computer's Engine", async () => (await fetch(`${origin}/api/health`)).ok, 120_000, 500),
+      ended.then(([code]) => assert.fail(`the computer's Engine ended as it started (${code})`)),
+    ]);
     /** @param {string} path @param {object | FormData} body @returns {Promise<any>} */
     const post = async (path, body, method = "POST") => {
       const form = body instanceof FormData;
@@ -829,7 +835,6 @@ async function profileOfComputer() {
     assert.equal(answer.status, 200, "the computer's Engine exports a ZIP");
     return Buffer.from(await answer.arrayBuffer());
   } finally {
-    const ended = once(engine, "exit");
     engine.kill();
     await ended;
     rmSync(data, { recursive: true, force: true });
