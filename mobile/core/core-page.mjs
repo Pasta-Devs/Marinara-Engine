@@ -38,6 +38,14 @@ import { FLOOR, format, strings, tooOld } from "./strings.mjs";
 const CORE_WORKER = "./core-worker.mjs";
 
 /**
+ * The settings both apps hand over; the others stay at the core's defaults. A profile whose JSON would be larger than
+ * this goes out as a ZIP, which the client offers then. The core writes a ZIP a piece at a time and holds a JSON whole,
+ * several times over. A fresh install's 39 MiB took the core's page to 1.6 GiB on an iPhone and added 0.5 GiB to the web
+ * views' process on Android, and a phone short of memory may end either for that.
+ */
+export const APP_SETTINGS = { PROFILE_EXPORT_JSON_LIMIT_BYTES: String(8 * 1024 * 1024) };
+
+/**
  * Starts the page: serves the relay over `port` at once, and starts the core once the hand-over arrives. Returns what
  * the embedder's own script may ask of the core: the test bed times requests with no relay between.
  * @param {Port} port the page's end of the relay's port
