@@ -1,5 +1,5 @@
 // platform/local-models/local-embedder.ts for the phone build (#11270). Local models need a computer, so there is no
-// local embedder: the answers are the Lite build's, and callers fall back to their own embedding connection.
+// local embedder: the reason is always the device, and callers fall back to their own embedding connection.
 import type * as Platform from "../../platform/local-models/local-embedder.js";
 import type { WebVersionOf } from "../shape.js";
 import type * as Web from "./local-embedder.js";

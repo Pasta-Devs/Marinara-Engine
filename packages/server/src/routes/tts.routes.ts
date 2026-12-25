@@ -156,7 +156,8 @@ export async function ttsRoutes(app: FastifyInstance) {
   app.get("/models", async (req, reply) => {
     const { connectionId } = (req.query ?? {}) as { connectionId?: string };
     const cfg = await resolveAudioConfig(storage, connections, connectionId || LEGACY_TTS_CONFIG_SENTINEL);
-    if (cfg.connectionUnavailable) return reply.status(409).send({ error: TTS_CONNECTION_UNAVAILABLE });
+    if (cfg.connectionUnavailable)
+      return reply.status(409).send({ error: cfg.unavailableText ?? TTS_CONNECTION_UNAVAILABLE });
 
     try {
       return await fetchProviderModels(cfg);

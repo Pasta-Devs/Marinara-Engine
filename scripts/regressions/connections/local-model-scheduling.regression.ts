@@ -375,8 +375,17 @@ Pages purgeable:                           1000.`;
       assert.match(spoken.json().error, plain, "a voice chosen on another computer says why it stays silent");
       const voice = { ...(await app.inject({ method: "GET", url: "/api/tts/config" })).json(), enabled: true };
       await app.inject({ method: "PUT", url: "/api/tts/config", payload: { ...voice, source: "builtin" } });
-      const asked = await post("/api/tts/speak", { text: "Hello.", connectionId: "tts-source:builtin" });
-      assert.match(asked.json().error, plain, "so does the built-in voice when a request names it");
+      const own = "tts-source:builtin";
+      const saved = await post("/api/tts/speak", { text: "Hello." });
+      assert.match(saved.json().error, plain, "so does the built-in voice the Voice job still points at");
+      for (const asked of [
+        await post("/api/tts/speak", { text: "Hello.", audioConnectionId: own }),
+        await app.inject({ method: "GET", url: `/api/tts/voices?connectionId=${own}` }),
+        await app.inject({ method: "GET", url: `/api/tts/models?connectionId=${own}` }),
+      ]) {
+        assert.equal(asked.statusCode, 409);
+        assert.match(asked.json().error, plain, "and when a request names it");
+      }
       await assert.rejects(sidecarSpeechService.transcribeWav(Buffer.alloc(0)), { message: plain });
       await assert.rejects(sidecarSpeechService.download("whisper_tiny"), { message: plain });
 

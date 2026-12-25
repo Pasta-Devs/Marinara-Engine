@@ -16,14 +16,14 @@ export function useLocalModelUnavailableText(): (use: SmallModelUse) => string {
     `${t(`connections.localModelUnavailable.why.${why}`)} ${t(`connections.localModelUnavailable.${use}`)}`;
 }
 
-/** The message as a box, beside what it is about. `children` go under it. */
+/** The message as a box in the theme's accent held steady, beside what it is about. `children` go under it. */
 export function LocalModelUnavailable({ use, children }: { use: SmallModelUse; children?: ReactNode }) {
   const text = useLocalModelUnavailableText();
   return (
     <div
       role="note"
       data-local-model-unavailable={use}
-      className="mari-device-warn rounded-lg border border-[var(--warning)]/30 bg-[var(--warning)]/10 p-2.5 text-[0.6875rem]"
+      className="mari-device-warn rounded-lg border border-[var(--marinara-app-accent-static)]/20 bg-[var(--marinara-app-accent-static)]/5 p-2.5 text-[0.6875rem]"
     >
       <p className="text-[var(--foreground)]">{text(use)}</p>
       {children}
