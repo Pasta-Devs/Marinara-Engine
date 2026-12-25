@@ -20,6 +20,8 @@ async function prepare(page: Page) {
       json: {
         loopbackOnly: true,
         host: "127.0.0.1",
+        phoneOrigins: [],
+        docker: false,
         basicAuth: false,
         adminSecret: false,
         allowlist: false,
@@ -606,6 +608,8 @@ for (const peer of ["privateNetwork", "internet"] as const) {
         json: {
           loopbackOnly: false,
           host: "0.0.0.0",
+          phoneOrigins: [],
+          docker: false,
           basicAuth: false,
           adminSecret: false,
           allowlist: false,

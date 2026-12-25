@@ -16,8 +16,8 @@ That's it. The rest of this guide is for setting up the server yourself. See als
 
 1. Install and start Marinara on a computer, home server or Android phone (see the list below). Keep it running.
 2. Set a login on that computer. See [Remote Access](../REMOTE_ACCESS.md#option-1-login-recommended).
-3. Find the computer's IP address (see below).
-4. On your iPhone or iPad, open **Safari** and go to `http://` followed by that IP address and `:7860`.
+3. In Marinara on that computer, go to **Settings → Advanced → Access**. Under **Open on a phone or tablet**, you see the address and a QR code of it. If it shows no address, see [Find the address yourself](#find-the-address-yourself) below.
+4. On your iPhone or iPad, scan the QR code with the camera, or open **Safari** and go to the address.
 
 Do not use `127.0.0.1` on your iPhone or iPad. That address means the iPhone itself.
 
@@ -35,23 +35,29 @@ The server can run on:
 Before you start: the server must be running and allow your device in, usually with a login. See [Remote Access](../REMOTE_ACCESS.md).
 
 1. Put the server device and your iPhone or iPad on the same network, such as your home Wi-Fi. To connect from elsewhere, use Tailscale, a free tool that links your devices in a private network over the internet.
-2. Find the server device's IP address. On the server computer, run one command in a terminal (a window where you type commands) and read the address, which looks like `192.168.1.42`.
-
-   - Windows (Command Prompt): `ipconfig`. Read the **IPv4 Address**.
-   - Linux: `hostname -I`.
-   - macOS: `ipconfig getifaddr en0`.
-
-3. Open **Safari** and go to this address. Replace `<host-ip>` with that IP address. The default port is `7860`.
-
-```text
-http://<host-ip>:7860
-```
-
+2. In Marinara on the server device, go to **Settings → Advanced → Access**. Under **Open on a phone or tablet**, you see the address, for example `http://192.168.1.42:7860`, and a QR code of it. If there are several addresses, pick the one for the network your iPhone or iPad uses. If it shows no address, see [Find the address yourself](#find-the-address-yourself) below.
+3. On your iPhone or iPad, scan the QR code with the camera, or open **Safari** and go to the address.
 4. The Marinara home screen loads.
 
 If you see a sign-in page, sign in with the server's username and password. If you see a setup page, type the one-time setup code from the server's log and choose a username and password. See [Remote Access](../REMOTE_ACCESS.md).
 
 If it did not work: check that the server is still running and that both devices are on the same network or Tailscale. Check the IP address and port. See [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
+
+### Find the address yourself
+
+Do this when **Access** shows no address, for example in Docker, or when the server has no browser. If **Access** says that Marinara answers only this computer, follow [Open Marinara on your phone](../REMOTE_ACCESS.md#open-marinara-on-your-phone-same-wi-fi) instead. In Docker, publish the port first: see [Open Marinara from another device](containers.md#open-marinara-from-another-device).
+
+1. On the server computer, run one command in a terminal (a window where you type commands) and read the address, which looks like `192.168.1.42`. In Termux, you need no command: the launcher prints the whole address after `LAN access:`. Open that address in **Safari** and skip step 2. These addresses work on the same network. From another network, use the server's Tailscale address in step 2: see [Connect from anywhere with Tailscale](../REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale).
+
+   - Windows (Command Prompt): `ipconfig`. Read the **IPv4 Address**.
+   - Linux: `hostname -I`.
+   - macOS: `ipconfig getifaddr en0`.
+
+2. On your iPhone or iPad, open **Safari** and go to this address. Replace `<host-ip>` with that IP address. The default port is `7860`.
+
+```text
+http://<host-ip>:7860
+```
 
 ## Add to Home Screen
 

@@ -30,7 +30,7 @@ import {
 import { catalogOf, createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { saveConnectionImage } from "./connections.routes.js";
 import { resetMemoryRecallVectorizerCache } from "../services/memory-recall-embedding.js";
-import { decryptApiKey } from "../utils/crypto.js";
+import { decryptConnectionKey, withCleanKeys } from "../utils/crypto.js";
 import { modelKeepReason } from "../services/connections/model-stars.js";
 import { apiConnections, connectionAccounts } from "../db/schema/index.js";
 import { eq } from "../db/file-query.js";
@@ -152,15 +152,18 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
 
   // Create the account and its first Model together (the add flow).
   app.post("/", async (req, reply) => {
-    const { model, maxContext, audioGenerationSource, ...input } = createAccountBodySchema.parse(req.body);
+    const { model, maxContext, audioGenerationSource, ...input } = withCleanKeys(
+      createAccountBodySchema.parse(req.body),
+    );
     // An automatic name is told apart from another Connection of the same service by the key's end.
-    const keyless = !input.apiKey?.trim();
+    const keyless = !input.apiKey;
     const label = accountLabel(input, keyless);
     const sibling =
       !input.name &&
       (await accounts.list()).some(
         (account) =>
-          accountSiblingKey(account, !decryptApiKey(account.apiKeyEncrypted)) === accountSiblingKey(input, keyless),
+          accountSiblingKey(account, !decryptConnectionKey(account.apiKeyEncrypted)) ===
+          accountSiblingKey(input, keyless),
       );
     const name = input.name ?? (sibling ? withKeyTail(label, input.apiKey) : label);
     const created = await app.db.transaction(async () => {
@@ -185,9 +188,9 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
   });
 
   app.patch<{ Params: { id: string } }>("/:id", async (req, reply) => {
-    const input = updateConnectionAccountSchema.parse(req.body);
+    const input = withCleanKeys(updateConnectionAccountSchema.parse(req.body));
     const before = input.apiKey ? await accounts.getById(req.params.id) : null;
-    const oldKey = before ? decryptApiKey(before.apiKeyEncrypted) : "";
+    const oldKey = before ? decryptConnectionKey(before.apiKeyEncrypted) : "";
     const updated = await accounts.update(req.params.id, input);
     if (!updated) return notFound(reply, "Connection not found");
     forgetConnectionBalance(updated.id);
@@ -196,7 +199,7 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
     const sameKey =
       oldKey && oldKey !== input.apiKey
         ? (await accounts.list())
-            .filter((other) => other.id !== updated.id && decryptApiKey(other.apiKeyEncrypted) === oldKey)
+            .filter((other) => other.id !== updated.id && decryptConnectionKey(other.apiKeyEncrypted) === oldKey)
             .map((other) => ({ id: other.id, name: other.name }))
         : [];
     return { ...(await listItem(updated)), ...(sameKey.length ? { sameKeyAccounts: sameKey } : {}) };
@@ -204,12 +207,12 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
 
   /** A Connection's own balance read: its key and address, kept 5 minutes. Null when it has no balance source. */
   function ownBalance(account: ConnectionAccountRow, refresh: boolean) {
-    const apiKey = decryptApiKey(account.apiKeyEncrypted);
+    const apiKey = decryptConnectionKey(account.apiKeyEncrypted);
     const creds = {
       provider: account.provider,
       baseUrl: account.baseUrl,
       apiKey,
-      balanceToken: decryptApiKey(account.managementTokenEncrypted),
+      balanceToken: decryptConnectionKey(account.managementTokenEncrypted),
       balanceUserId: account.balanceUserId,
     };
     if (accountBlocksRows(account) || !connectionBalanceSource({ ...account, apiKey })) return null;
@@ -252,11 +255,11 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
         // A deleted Connection, or one of another service, reads as no balance.
         const sameService =
           !!linked &&
-          connectionBalanceSource({ ...linked, apiKey: decryptApiKey(linked.apiKeyEncrypted) }) ===
+          connectionBalanceSource({ ...linked, apiKey: decryptConnectionKey(linked.apiKeyEncrypted) }) ===
             upstreamBalanceSource(upstream);
         return sendBalance(reply, account.id, () => (sameService ? ownBalance(linked!, refresh) : null));
       }
-      const key = decryptApiKey(entry.tokenEncrypted ?? "");
+      const key = decryptConnectionKey(entry.tokenEncrypted ?? "");
       return sendBalance(reply, account.id, () =>
         key
           ? readConnectionBalance(`${account.id}:${upstream}`, refresh, () => fetchUpstreamBalance(upstream, key))
@@ -273,7 +276,10 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
     const input = connectionUsageKeySchema.parse(req.body);
     if ("accountId" in input) {
       const linked = input.accountId !== req.params.id ? await accounts.getById(input.accountId) : null;
-      if (!linked || connectionBalanceSource({ ...linked, apiKey: decryptApiKey(linked.apiKeyEncrypted) }) !== source) {
+      if (
+        !linked ||
+        connectionBalanceSource({ ...linked, apiKey: decryptConnectionKey(linked.apiKeyEncrypted) }) !== source
+      ) {
         return reply.status(400).send({ error: "Pick a Connection of the same service" });
       }
     }
@@ -306,8 +312,8 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
       name,
       provider: source.provider as CreateConnectionAccountInput["provider"],
       baseUrl: source.baseUrl,
-      apiKey: decryptApiKey(source.apiKeyEncrypted),
-      managementToken: decryptApiKey(source.managementTokenEncrypted),
+      apiKey: decryptConnectionKey(source.apiKeyEncrypted),
+      managementToken: decryptConnectionKey(source.managementTokenEncrypted),
       balanceUserId: source.balanceUserId ?? "",
       showUsageWidget: source.showUsageWidget === "true",
       showUsageFiveHour: source.showUsageFiveHour === "true",

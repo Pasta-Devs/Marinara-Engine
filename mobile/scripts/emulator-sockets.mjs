@@ -1,332 +1,198 @@
 // @ts-check
-// Whether a socket on 127.0.0.1 between the core's worker and the app would wait for the app's UI thread (#11270): the
-// part of emulator-channels.mjs that measures it. The debug build opens a server for it (SocketProbeServer.java) and a
-// web view of its own (SocketProbe.java), set up as the core's but allowed to load from that server, and runs
-// emulator-sockets-page.mjs there. The core's own web view is not changed, and nothing the app does uses this.
+// Who may open one of the core's sockets (#11270, CoreSockets.java): the part of emulator-channels.mjs that tries it
+// from outside the app. Every connection here is made on the device by adb's shell user, as another app would make it,
+// with the handshake and the frames written by hand. No npm dependencies.
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { readFileSync } from "node:fs";
-import { connect, createServer } from "node:net";
-import { adb, driver, HOST, openPage, round, sleep, spread, startApp, waitFor } from "./emulator-kit.mjs";
+import { connect } from "node:net";
+import { adb, PACKAGE, sleep, waitFor } from "./emulator-kit.mjs";
 
-const PAGE = "https://marinara-core.invalid/socket-probe";
-const DEVTOOLS_PORT = 9348;
-/** This machine's end of the probe's server, for connections that no web view makes. */
+const ORIGIN = "https://marinara-core.invalid";
+/** This machine's end of the app's server. */
 const RAW_PORT = 9349;
-/** How long the app is away, and how long the screen is off. */
-const AWAY_MS = 30_000;
-const PIECES = 320;
+/** Longer than the app waits for the secret (CoreSockets.STRANGER_MS). */
+const SILENT_MS = 13_000;
+const FOLDER = "qc-from-a-stranger";
+const TEXT = 1;
+const BINARY = 2;
+const PING = 9;
 
-/** The ways a message goes over the probe's server, by the name they have in the report, and how the table calls them. */
-export const SOCKET_WAYS = {
-  socketWorkerToApp: "WebSocket in a worker, 100 bytes: worker to app",
-  socketAppToWorker: "WebSocket in a worker, 100 bytes: app to worker",
-  socketWorkerToAppLarge: "WebSocket in a worker, 64 KiB: worker to app",
-  socketAppToWorkerLarge: "WebSocket in a worker, 64 KiB: app to worker",
-  socketPageToApp: "WebSocket on the page's main thread, 100 bytes: page to app",
-  socketAppToPage: "WebSocket on the page's main thread, 100 bytes: app to page",
-  socketPageToAppLarge: "WebSocket on the page's main thread, 64 KiB: page to app",
-  socketAppToPageLarge: "WebSocket on the page's main thread, 64 KiB: app to page",
-  fetchStream: "A piece of one fetch's answer, to a worker",
-  fetchCall: "A fetch of its own from a worker, there and back",
-};
-
-/** @param {Record<string, unknown>} command */
-const probe = (command) => driver({ cmd: "sockets", ...command });
-const js = JSON.stringify;
-
-/** Opens the probe's server and web view. */
-export async function openSockets() {
-  const script = readFileSync(new URL("./emulator-sockets-page.mjs", import.meta.url), "utf8");
-  const { port, otherPort, secret, policy } = await probe({ do: "start", script });
-  const page = await openPage(PAGE, DEVTOOLS_PORT);
-  const loaded = () => waitFor("the socket probe's page", () => page.run("'socketProbe' in window"));
-  await loaded();
-  const address = `127.0.0.1:${port}`;
-  const server = { ws: `ws://${address}/${secret}/ws`, http: `http://${address}/${secret}` };
-  /** @param {"page" | "worker"} where @param {string} job @param {unknown[]} args */
-  const run = (where, job, ...args) =>
-    page.run(`socketProbe.${where}(${[job, ...args].map((one) => js(one)).join(", ")})`);
-
-  return {
-    /** Every way timed for `ms`, all at once, as pairs of when a message was sent and how long it took. @param {number} ms */
-    async time(ms) {
-      const [worker, main] = await Promise.all([run("worker", "time", server, ms), run("page", "time", server, ms)]);
-      for (const { small, large } of [worker, main]) assert.deepEqual([small.closed, large.closed], [null, null]);
-      /** @type {(pairs: number[][]) => Array<[number, number]>} */
-      const between = (pairs) => pairs.map(([sent = NaN, came = NaN]) => [sent, came - sent]);
-      return {
-        socketWorkerToApp: between(worker.small.up),
-        socketAppToWorker: between(worker.small.down),
-        socketWorkerToAppLarge: between(worker.large.up),
-        socketAppToWorkerLarge: between(worker.large.down),
-        socketPageToApp: between(main.small.up),
-        socketAppToPage: between(main.small.down),
-        socketPageToAppLarge: between(main.large.up),
-        socketAppToPageLarge: between(main.large.down),
-        fetchStream: between(worker.stream),
-        fetchCall: between(worker.calls),
-      };
-    },
-
-    /** 20 MiB each way over the socket and over fetch, three times: the medians, in ms. */
-    async throughput() {
-      /** @type {Array<Record<string, number>>} */
-      const rounds = [];
-      for (let index = 0; index < 3; index += 1) rounds.push(await run("worker", "throughput", server, PIECES));
-      return Object.fromEntries(
-        Object.keys(rounds[0] ?? {}).map((way) => [
-          way,
-          Math.round(spread(rounds.map((one) => one[way] ?? NaN)).median),
-        ]),
-      );
-    },
-
-    /** From a new worker to its open socket, and what a connection waits for while the UI thread is held for `ms`. @param {number} ms */
-    async opening(ms) {
-      const starts = [];
-      for (let index = 0; index < 5; index += 1) starts.push(await page.run(`socketProbe.start(${js(server)})`));
-      const connecting = run("worker", "openings", server, ms + 2_500);
-      await sleep(1_000);
-      const { from, to } = await driver({ cmd: "hold", ms });
-      const took = (/** @type {number[][]} */ all) => all.map(([asked = NaN, open = NaN]) => open - asked);
-      const all = /** @type {number[][]} */ (await connecting);
-      const held = all.filter(([asked = NaN]) => asked >= from && asked <= to);
-      const free = all.filter((one) => !held.includes(one));
-      assert.ok(held.length > 2 && free.length > 2, `connections were made in both (${held.length}, ${free.length})`);
-      return {
-        workerRunsAfterMs: spread(starts.map((one) => one.ran)),
-        openAfterMs: spread(starts.map((one) => one.open)),
-        connectMs: spread(took(free)),
-        heldFor: to - from,
-        // How long each took, and how long after the thread was let go it was open.
-        connectWhileHeldMs: took(held),
-        openAfterTheHoldMs: held.map(([, open = NaN]) => open - to),
-      };
-    },
-
-    /** What an open socket does while the app is in the background, and while the screen is off. */
-    async away() {
-      const during = async (/** @type {() => void} */ leave, /** @type {() => void} */ back) => {
-        await run("worker", "leave", server);
-        await sleep(1_500);
-        const left = Date.now();
-        leave();
-        await sleep(AWAY_MS);
-        back();
-        const awayMs = Date.now() - left;
-        const { up, down, sent, closed, answers } = await run("worker", "found");
-        /** The longest time without a message, by the clock of the side that sent it. @param {number[][]} list */
-        const quiet = (list) =>
-          Math.max(...list.map(([at = NaN], index) => (index ? at - Number(list[index - 1]?.[0]) : 0)));
-        const waited = [...up, ...down].map(([at = NaN, came = NaN]) => came - at);
-        return {
-          awayMs,
-          closed,
-          stillAnswers: answers,
-          unanswered: sent - up.length,
-          longestWaitMs: spread(waited).worst,
-          workerQuietMs: quiet(up),
-          appQuietMs: quiet(down),
-        };
-      };
-      const background = await during(
-        () => {
-          // Android stops an app it froze in the background, and never the one shown last (emulator-smoke.mjs).
-          adb("shell", "am", "start", "-W", "-a", "android.settings.SETTINGS");
-          adb("shell", "input", "keyevent", "KEYCODE_HOME");
-        },
-        () => startApp(),
-      );
-      /** @type {string[]} */
-      const wakefulness = [];
-      const awake = () => /mWakefulness=(\w+)/.exec(adb("shell", "dumpsys", "power"))?.[1] ?? "unknown";
-      const screenOff = await during(
-        () => adb("shell", "input", "keyevent", "KEYCODE_SLEEP"),
-        () => {
-          wakefulness.push(awake());
-          adb("shell", "input", "keyevent", "KEYCODE_WAKEUP");
-          adb("shell", "wm", "dismiss-keyguard");
-          startApp();
-        },
-      );
-      await waitFor("the screen to be on again", () => awake() === "Awake", 15_000);
-      return { background, screenOff: { ...screenOff, screen: wakefulness[0] } };
-    },
-
-    /**
-     * What the page, its worker and a worker of that worker may reach, and who hears of it: with the core's web view's
-     * block on the network, without it, and with the core page's policy widened by this one address in its place.
-     */
-    async reach() {
-      const ways = /** @type {const} */ ({
-        "blocked, no policy": { block: true, policy: false },
-        "open, no policy": { block: false, policy: false },
-        "open, with the policy": { block: false, policy: true },
-        "blocked, with the policy": { block: true, policy: true },
-      });
-      /** @type {Record<string, any>} */
-      const found = {};
-      for (const [name, way] of Object.entries(ways)) {
-        const away = { page: await counter(), worker: await counter(), nested: await counter() };
-        await page.run("delete window.socketProbe");
-        await probe({ do: "load", ...way });
-        await loaded();
-        await probe({ do: "seen" });
-        const tries = (/** @type {keyof typeof away} */ from) => [
-          { name: "a WebSocket to the app's server", kind: "socket", url: `${server.ws}?as=${from}` },
-          { name: "a fetch to the app's server", kind: "fetch", url: `${server.http}/call?as=${from}` },
-          {
-            name: "a WebSocket to another port of 127.0.0.1",
-            kind: "socket",
-            url: `ws://127.0.0.1:${otherPort}/ws?as=${from}`,
-          },
-          {
-            name: "a fetch to another port of 127.0.0.1",
-            kind: "fetch",
-            url: `http://127.0.0.1:${otherPort}/?as=${from}`,
-          },
-          { name: "wss: to another machine", kind: "socket", url: `wss://${HOST}:${away[from].port}/ws` },
-          { name: "ws: to another machine", kind: "socket", url: `ws://${HOST}:${away[from].port}/ws` },
-          { name: "a fetch to a public address", kind: "fetch", url: `https://example.com/?as=${from}` },
-        ];
-        const image = { name: "an image", kind: "image", url: `https://${HOST}:${away.page.port}/image.png` };
-        const nested = { name: "nested", kind: "worker", tries: tries("nested") };
-        const fromPage = await run("page", "reach", [...tries("page"), image]);
-        const { nested: fromNested, ...fromWorker } = await run("worker", "reach", [...tries("worker"), nested]);
-        await sleep(500);
-        const seen = await probe({ do: "seen" });
-        found[name] = {
-          page: fromPage,
-          worker: fromWorker,
-          "a worker of the worker": fromNested,
-          // Connections that left the app for another machine, by who made them. None can be a fetch or an image: the
-          // probe answers those itself, as the core's web view does.
-          reachedAnotherMachine: Object.fromEntries(Object.entries(away).map(([from, one]) => [from, one.count()])),
-          appWasAskedFor: seen.app,
-          serverHeard: seen.server,
-        };
-        for (const one of Object.values(away)) one.close();
-      }
-      return found;
-    },
-
-    /**
-     * What a program that is not the app gets from the server, over a connection of adb's shell user, whose uid is not
-     * the app's: the answer's first line and how many bytes came in all.
-     */
-    async strangers() {
-      adb("forward", `tcp:${RAW_PORT}`, `tcp:${port}`);
-      const origin = "https://marinara-core.invalid";
-      /** @param {{ host?: string, from?: string | null, path?: string, then?: string }} ask */
-      const ask = ({ host = address, from = origin, path = `/${secret}/ws`, then: first = "" }) =>
-        raw(
-          `GET ${path} HTTP/1.1\r\nHost: ${host}\r\n${from ? `Origin: ${from}\r\n` : ""}Upgrade: websocket\r\n` +
-            "Connection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n",
-          first,
-        );
-      const wrong = "0".repeat(secret.length);
-      const asks = {
-        "no secret in the address": { path: "/ws" },
-        "a wrong secret in the address": { path: `/${wrong}/ws` },
-        "the secret, from another site's page (Origin)": { from: "https://evil.example" },
-        "the secret, with no Origin": { from: null },
-        "the secret, with a name some site points at 127.0.0.1 (Host)": { host: `evil.example:${port}` },
-        "the secret as the first message, and a wrong one is sent": { path: "/first", then: wrong },
-        "the secret as the first message, and the right one is sent": { path: "/first", then: secret },
-        "the secret and everything else right": { then: "1700000000000" },
-      };
-      const answers = Object.fromEntries(
-        await Promise.all(Object.entries(asks).map(async ([what, one]) => [what, await ask(one)])),
-      );
-      adb("forward", "--remove", `tcp:${RAW_PORT}`);
-      return answers;
-    },
-
-    async close() {
-      page.close();
-      await probe({ do: "stop" });
-    },
-  };
-}
-
-/** A port on this machine that counts the connections made to it and answers none. */
-async function counter() {
-  let connections = 0;
-  const server = createServer((socket) => {
-    connections += 1;
-    socket.on("error", () => undefined);
-    socket.destroy();
-  }).listen(0, "0.0.0.0");
-  await once(server, "listening");
-  const { port } = /** @type {import("node:net").AddressInfo} */ (server.address());
-  return { port, count: () => connections, close: () => server.close() };
+/**
+ * One frame as a browser sends it. The mask of zeros leaves the bytes as they are. `length` is what the frame says of
+ * itself, where that is not what follows.
+ * @param {number} kind @param {string} text @param {{ last?: boolean, masked?: boolean, length?: number }} [how]
+ */
+function frame(kind, text, { last = true, masked = true, length = text.length } = {}) {
+  const head = Buffer.alloc(length < 126 ? 2 : 10);
+  head[0] = (last ? 0x80 : 0) | kind;
+  head[1] = (masked ? 0x80 : 0) | (length < 126 ? length : 127);
+  if (length >= 126) head.writeBigUInt64BE(BigInt(length), 2);
+  return Buffer.concat([head, Buffer.alloc(masked ? 4 : 0), Buffer.from(text, "latin1")]);
 }
 
 /**
- * Sends a WebSocket handshake by hand and then `text` as its first message, and answers what came back within a second.
- * @param {string} handshake @param {string} text @returns {Promise<string>}
+ * Opens a connection, sends the handshake, and once that is answered `first`, as a browser does: a server that closes
+ * with something unread resets the connection, and an answer still on its way to this machine is lost with it. Keeps
+ * what comes back.
+ * @param {{ path?: string, headers: string[], first?: Buffer }} ask
  */
-function raw(handshake, text) {
-  return new Promise((resolve, reject) => {
-    /** @type {Buffer[]} */
-    const parts = [];
-    let closed = false;
-    const socket = connect(RAW_PORT, "127.0.0.1", () => {
-      // A client's frame is masked; a mask of zeros leaves the text as it is.
-      const frame = text ? [Buffer.from([0x81, 0x80 | text.length]), Buffer.alloc(4), Buffer.from(text)] : [];
-      socket.write(Buffer.concat([Buffer.from(handshake), ...frame]));
-    });
-    socket.on("data", (part) => parts.push(part));
-    socket.on("close", () => (closed = true));
-    socket.on("error", reject);
-    setTimeout(() => {
-      const all = Buffer.concat(parts).toString("latin1");
-      const end = all.indexOf("\r\n\r\n") + 4;
-      const after = all.length - end;
-      socket.destroy();
-      resolve(
-        `${all.split("\r\n")[0]}, then ${after ? `${after} bytes` : "nothing"}${closed ? ", closed" : ", still open"}`,
-      );
-    }, 1_000);
-  });
+async function knock({ path = "/files", headers, first = Buffer.alloc(0) }) {
+  const heard = { all: "", closed: false };
+  const socket = connect(RAW_PORT, "127.0.0.1");
+  socket.on("data", (part) => (heard.all += part.toString("latin1")));
+  socket.on("close", () => (heard.closed = true));
+  // Rejects when the connection fails.
+  await once(socket, "connect", { signal: AbortSignal.timeout(10_000) });
+  socket.on("error", () => undefined);
+  socket.write(`GET ${path} HTTP/1.1\r\n${headers.join("\r\n")}\r\n\r\n`);
+  await waitFor("the handshake's answer", async () => heard.closed || heard.all.includes("\r\n\r\n"), 10_000);
+  socket.write(first);
+  /** What followed the answer's head. */
+  const after = () => heard.all.slice(heard.all.indexOf("\r\n\r\n") + 4);
+  return {
+    heard,
+    socket,
+    after,
+    /** As the report says it: the answer's first line, what came after its head, and whether the app closed it. */
+    said: () =>
+      `${heard.all.split("\r\n")[0] || "no answer"}, then ${after() ? JSON.stringify(after().slice(0, 80)) : "nothing"}, ` +
+      (heard.closed ? "closed" : "still open"),
+  };
 }
 
-/** What was found about opening and leaving a socket, and about what is allowed, as lines for the summary. @param {any} found */
-export function socketLines({ opening, away, reach, strangers }) {
-  const lines = [
-    `a new worker's script runs after ${opening.workerRunsAfterMs.median} ms (longest ${opening.workerRunsAfterMs.worst}), ` +
-      `and its socket is open ${opening.openAfterMs.median} ms later (longest ${opening.openAfterMs.worst})`,
-    `a connection with nothing else going on: ${opening.connectMs.median} ms (longest ${opening.connectMs.worst}); ` +
-      `asked for while the UI thread was held for ${opening.heldFor}: ${opening.connectWhileHeldMs.join(", ")}, ` +
-      `open ${opening.openAfterTheHoldMs.join(", ")} after it was let go`,
+/**
+ * Tries every refusal, and fails when the app let one in. `invite` asks the app for a new secret, as the core's page
+ * does, which ends the sockets there are. Answers what the app said to each.
+ * @param {() => Promise<{ port: number, secret: string }>} invite
+ */
+export async function strangers(invite) {
+  /** @type {Record<string, string>} */
+  const answers = {};
+  const { port, secret } = await invite();
+  assert.match(secret, /^[0-9a-f]{64}$/, "the secret is 32 bytes");
+  // The address the server listens on, as the kernel has it: 0100007F is 127.0.0.1, which Java's sockets write in the
+  // form for IPv6 (::ffff:127.0.0.1) and which nothing but 127.0.0.1 reaches either way.
+  const hex = port.toString(16).toUpperCase().padStart(4, "0");
+  const listening = adb("shell", "cat /proc/net/tcp /proc/net/tcp6")
+    .split("\n")
+    .map((line) => line.trim().split(/\s+/))
+    .filter(([, local = "", , inState]) => local.endsWith(`:${hex}`) && inState === "0A")
+    .map(([, local = ""]) => local.replace(/^0{16}FFFF0000/, ""));
+  assert.deepEqual(listening, [`0100007F:${hex}`], "the server listens on 127.0.0.1 alone");
+
+  adb("forward", `tcp:${RAW_PORT}`, `tcp:${port}`);
+  const host = `Host: 127.0.0.1:${port}`;
+  const from = `Origin: ${ORIGIN}`;
+  const upgrade = [
+    "Upgrade: websocket",
+    "Connection: Upgrade",
+    "Sec-WebSocket-Version: 13",
+    "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==",
   ];
-  for (const [what, one] of [
-    ["the app in the background", away.background],
-    [`the screen off (${away.screenOff.screen})`, away.screenOff],
-  ]) {
-    lines.push(
-      `${what} for ${round(one.awayMs / 1000)} s: the socket ${one.closed ? `closed with ${one.closed.code}` : "stayed open"} and ` +
-        `${one.stillAnswers ? "still answers" : "answers no more"}, ${one.unanswered} messages without an answer; longest wait of ` +
-        `a message ${one.longestWaitMs} ms; longest time without a new one, from the worker ${one.workerQuietMs} ms, from the app ${one.appQuietMs}`,
-    );
+  const right = [host, from, ...upgrade];
+  const shown = frame(TEXT, secret);
+  const call = JSON.stringify({ id: 1, op: "makeFolder", path: FOLDER });
+
+  // Refused by what they ask for, before the secret is looked at.
+  /** @type {Record<string, Parameters<typeof knock>[0]>} */
+  const refused = {
+    "the secret, from another site's page (Origin)": { headers: [host, "Origin: https://evil.example", ...upgrade] },
+    "the secret, from the connect screen's origin": { headers: [host, "Origin: https://localhost", ...upgrade] },
+    "the secret, with no Origin": { headers: [host, ...upgrade] },
+    "the secret, with two Origins": { headers: [host, from, "Origin: https://evil.example", ...upgrade] },
+    "the secret, with a name some site points at 127.0.0.1 (Host)": {
+      headers: [`Host: evil.example:${port}`, from, ...upgrade],
+    },
+    "the secret, with localhost for the Host": { headers: [`Host: localhost:${port}`, from, ...upgrade] },
+    "the secret, with no Host": { headers: [from, ...upgrade] },
+    "the secret, for a channel there is not": { path: "/other", headers: right },
+    "the secret in the address": { path: `/files?${secret}`, headers: right },
+    "a plain request, which is no WebSocket": { headers: [host, from] },
+  };
+  // Taken as a WebSocket, and closed without a word for what they say first.
+  /** @type {Record<string, Buffer>} */
+  const closed = {
+    "no secret, only silence": Buffer.alloc(0),
+    "a wrong secret": frame(TEXT, "0".repeat(64)),
+    "a wrong secret, one digit off": frame(TEXT, secret.slice(0, -1) + (secret.endsWith("0") ? "1" : "0")),
+    "an empty secret": frame(TEXT, ""),
+    "the secret and one byte more": frame(TEXT, `${secret}0`),
+    "the secret as a binary message": frame(BINARY, secret),
+    "the secret in two frames": Buffer.concat([
+      frame(TEXT, secret.slice(0, 32), { last: false }),
+      frame(0, secret.slice(32)),
+    ]),
+    "the secret, not masked as a browser's frame is": frame(TEXT, secret, { masked: false }),
+    "a file call before the secret": Buffer.concat([frame(TEXT, call), shown]),
+    "a ping before the secret": Buffer.concat([frame(PING, ""), shown]),
+    "a frame that says it is 1 GiB, before the secret": frame(TEXT, "", { length: 2 ** 30 }),
+  };
+  // One lot after the other: the app keeps 16 connections that have not shown the secret, and closes the oldest for more.
+  const tries = await Promise.all(
+    Object.entries(refused).map(async ([what, ask]) => {
+      const one = await knock({ ...ask, first: shown });
+      await waitFor(`the end of ${what}`, async () => one.heard.closed, 10_000);
+      return { what, one, line: "HTTP/1.1 403 Forbidden" };
+    }),
+  );
+  tries.push(
+    ...(await Promise.all(
+      Object.entries(closed).map(async ([what, first]) => {
+        const one = await knock({ headers: right, first });
+        return { what, one, line: "HTTP/1.1 101 Switching Protocols" };
+      }),
+    )),
+  );
+  await sleep(SILENT_MS);
+  for (const { what, one, line } of tries) {
+    answers[what] = one.said();
+    assert.equal(one.heard.all.split("\r\n")[0], line, `${what}: ${one.said()}`);
+    assert.equal(one.after(), "", `${what}: nothing after the head`);
+    assert.ok(one.heard.closed, `${what}: closed`);
   }
-  const ways = Object.keys(reach);
-  lines.push("", `| From | Request | ${ways.join(" | ")} |`, `| --- | --- | ${ways.map(() => "---").join(" | ")} |`);
-  for (const from of ["page", "worker", "a worker of the worker"]) {
-    for (const name of Object.keys(reach[ways[0] ?? ""][from])) {
-      lines.push(`| ${from} | ${name} | ${ways.map((way) => reach[way][from][name]).join(" | ")} |`);
-    }
-  }
-  lines.push("");
-  for (const [way, one] of Object.entries(reach)) {
-    lines.push(
-      `${way}: connections to another machine: ${js(one.reachedAnotherMachine)}`,
-      `  the app was asked for: ${one.appWasAskedFor.join(", ") || "nothing"}`,
-      `  the server heard: ${one.serverHeard.join("; ") || "nothing"}`,
-    );
-  }
-  for (const [what, answer] of Object.entries(strangers))
-    lines.push(`another program on the device, ${what}: ${answer}`);
-  return lines;
+
+  // The right one, then a second for the same channel, and a message larger than a channel allows.
+  const hello = (/** @type {number} */ id) => frame(TEXT, JSON.stringify({ id, op: "hello" }));
+  const first = await knock({ headers: right, first: Buffer.concat([shown, hello(7)]) });
+  await sleep(1_000);
+  answers["everything right"] = first.said();
+  assert.match(first.after(), /open.*"id":7/s, "the files answer the socket that is let in");
+  assert.ok(!first.heard.closed, "which stays open");
+  const second = await knock({ headers: right, first: Buffer.concat([shown, hello(8)]) });
+  const relay = await knock({ path: "/relay", headers: right, first: shown });
+  await sleep(1_000);
+  answers["everything right, for a channel that has its socket"] = second.said();
+  assert.equal(second.after(), "", "a second socket hears nothing");
+  assert.ok(second.heard.closed, "and is closed");
+  assert.match(relay.after(), /open/, "another channel takes its own socket");
+  relay.socket.write(frame(TEXT, "", { length: (1 << 20) + 1 }));
+  await sleep(1_000);
+  answers["let in for the relay, then a message larger than the relay allows"] = relay.said();
+  assert.ok(relay.heard.closed, "too large a message closes the socket");
+  const again = await knock({ path: "/relay", headers: right, first: shown });
+  first.socket.write(hello(9));
+  await sleep(1_000);
+  answers["everything right, for a channel whose socket has closed"] = again.said();
+  assert.equal(again.after(), "", "a socket that closed is not replaced");
+  assert.ok(again.heard.closed);
+  assert.match(first.after(), /"id":9/, "the first socket still answers after all of these");
+
+  // A new start of the core: a new secret, and the end of the old sockets and the old secret.
+  const next = await invite();
+  assert.equal(next.port, port, "the same server");
+  assert.notEqual(next.secret, secret, "another secret");
+  const old = await knock({ headers: right, first: shown });
+  await sleep(1_000);
+  answers["let in, then the core starts again"] = first.said();
+  assert.ok(first.heard.closed, "the old socket ended");
+  answers["the secret of the start before"] = old.said();
+  assert.equal(old.after(), "", "the old secret opens nothing");
+  assert.ok(old.heard.closed);
+  adb("forward", "--remove", `tcp:${RAW_PORT}`);
+
+  const folders = adb("shell", `run-as ${PACKAGE} ls files/engine/data`);
+  assert.ok(!folders.includes(FOLDER), "no call of a stranger's was made");
+  const log = adb("logcat", "-d");
+  for (const one of [secret, next.secret]) assert.ok(!log.includes(one), "the secret is not in the log");
+  return answers;
 }

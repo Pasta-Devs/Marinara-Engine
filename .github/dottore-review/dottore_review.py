@@ -291,6 +291,7 @@ MAX_VERIFIED_CANDIDATES = 20
 MAX_OPEN_QUESTIONS = 2
 MAX_NITPICKS = 2
 MAX_REVIEW_LIMITATIONS = 2
+MAX_UNREAD_NAMED = 5
 MAX_GUIDANCE_HEADINGS = 40
 EVIDENCE_WINDOW = 3
 # Each model is reached through OpenAI's Chat Completions format, which most providers and gateways offer, Claude's
@@ -303,10 +304,21 @@ MAX_CONCURRENCY = 16
 # The review step times out at 40 minutes; after this, agents submit and no new verifier starts. The scout, a
 # one-call finder thinking silently for minutes and the checker run in turn, so each needs its whole slot.
 REVIEW_DEADLINE_SECONDS = 30 * 60
-SECRET_VALUE_RE = re.compile(
-    r"(?i)(api[_-]?key|token|secret|password|passwd|authorization|bearer|client[_-]?secret)"
-    r"(\s*[:=]\s*|\s+)([^\s'\"`;&|]+)"
+SECRET_NAME = r"(?i)(api[_-]?key|token|secret|password|passwd|authorization|bearer|client[_-]?secret)"
+SECRET_VALUE_RE = re.compile(SECRET_NAME + r"(\s*[:=]\s*|\s+)([^\s'\"`;&|]+)")
+# The same names before a value in quotes, which runs to the closing quote or the end of the line. The name may end a
+# quoted key, as in JSON, and the quotes may be escaped, as in JSON held in a string. A quote with more backslashes than
+# the opening one is part of the value, unless those backslashes only escape each other.
+QUOTED_SECRET_RE = re.compile(
+    SECRET_NAME + r"(?:(?:\\{0,3}[\"'`])?\s*(?P<mark>[:=])\s*|\s+)"
+    r"(?P<quote>(?P<escape>\\{0,3})(?:\"\"\"|'''|[\"'`]))"
+    r"(?P<value>(?:(?:\\(?P=escape)){2}|(?!(?P=quote))(?:\\+.?|[^\\\n]))+)"
 )
+# A quote, but not the apostrophe in a word such as don't. Each run of backslashes is read once.
+QUOTE_RE = re.compile(r"(?<!\\)\\*(?!(?<=\w\w)'\w)(?:\"\"\"|'''|[\"'`])")
+# What follows a quote that ends a string: a space, an operator, an index or the end of the line. The quote may be the
+# last thing in a string of another kind, which ends too.
+STRING_END_RE = re.compile(r"(\"\"\"|'''|[\"'`])?(?:[\s+,;:.?)\]}>|&=]|!=|\[(?!REDACTED\])|$)")
 SECRET_FILE_PART_RE = re.compile(
     r"(?i)(^|[/\\])(\.env[^/\\]*|.*secret.*|.*credential.*|id_rsa|id_ed25519|\.npmrc|\.netrc)([/\\]|$)"
 )
@@ -457,18 +469,50 @@ def truncate(text, limit):
     )
 
 
+def redact_secret_values(text):
+    """Replace what follows a secret name with [REDACTED], keeping the quotes around a value that has them."""
+    spans, marks = [], set()
+    position = counted = 0
+    quotes = Counter()
+    while match := QUOTED_SECRET_RE.search(text, position):
+        # In "?token=" + id and '{"token": "' + id a string ends at the quote and what follows is code: that string was
+        # opened earlier on the line, and no value starts right after it. Counted as the search goes on, so a long line
+        # is read once.
+        opening = match.start("quote")
+        line = text.rfind("\n", counted, opening) + 1
+        if line:
+            quotes.clear()
+        quotes.update(QUOTE_RE.findall(text, max(line, counted), opening))
+        counted = opening
+        ends = STRING_END_RE.match(text, match.start("value"))
+        if ends and quotes[ends[1] or match["quote"]] % 2:
+            position = match.start("value")
+            continue
+        position = match.end()
+        spans.append(match.span("value"))
+        marks.add(match.start("mark"))
+    # Without quotes, `name = "value"` reads as the value `=`.
+    spans += [match.span(3) for match in SECRET_VALUE_RE.finditer(text) if match.start(3) not in marks]
+    parts, end = [], 0
+    for start, stop in sorted(spans):
+        if start >= end:
+            parts += text[end:start], "[REDACTED]"
+            end = stop
+    return "".join(parts) + text[end:]
+
+
 def redact_for_model(text):
-    text = str(text or "")
-    text = SECRET_VALUE_RE.sub(lambda match: match.group(1) + match.group(2) + "[REDACTED]", text)
+    text = "\n".join(str(text or "").splitlines())
+    plain = SECRET_VALUE_RE.sub(lambda match: match.group(1) + match.group(2) + "[REDACTED]", text)
     redacted_lines = []
-    for line in text.splitlines():
+    # The path checks read a line with its quoted values still in place: one that holds the word secret hides the line.
+    for line, redacted in zip(plain.split("\n"), redact_secret_values(text).split("\n")):
+        checked = line
         if line.startswith(("diff --git ", "+++ ", "--- ", "rename from ", "rename to ")):
-            redacted_lines.append(SECRET_FILE_PART_RE.sub(r"\1[REDACTED-SENSITIVE-PATH]\3", line))
-            continue
-        if SECRET_FILE_PART_RE.search(line) and line.startswith(("+", "-")):
-            redacted_lines.append(line[:1] + "[REDACTED-SENSITIVE-LINE]")
-            continue
-        redacted_lines.append(line)
+            checked = SECRET_FILE_PART_RE.sub(r"\1[REDACTED-SENSITIVE-PATH]\3", line)
+        elif SECRET_FILE_PART_RE.search(line) and line.startswith(("+", "-")):
+            checked = line[:1] + "[REDACTED-SENSITIVE-LINE]"
+        redacted_lines.append(redacted if checked == line else redact_secret_values(checked))
     return "\n".join(redacted_lines)
 
 
@@ -612,6 +656,18 @@ def changed_files(base, excluded=False):
     return list(dict.fromkeys(paths))
 
 
+def renamed_from(base):
+    """Each renamed file's old path, by its new one. Read with -z, as git otherwise quotes a name that is not plain ASCII
+    and a quoted name can pass the tools' refusal (reviewable)."""
+    fields = iter(run_git_raw(diff_command(base, "--find-renames", "--name-status", "-z")).split("\0"))
+    renamed = {}
+    for kind in fields:
+        old = next(fields, "")
+        if kind.startswith(("R", "C")):
+            renamed[next(fields, "")] = old
+    return renamed
+
+
 def dottore_prompt_path():
     prompt_path = pathlib.Path(
         os.environ.get("DOTTORE_REVIEW_PROMPT_PATH")
@@ -729,9 +785,15 @@ BUNDLE_NOTE = (
     "function when short, where the values the changed lines read are defined, and the same-file functions that code "
     "calls, two calls deep; where each changed function and each name declared on a changed line is used outside the "
     "diff; the diff of files other than code (docs, changelog, strings); and, when scouts ran, the code they added "
-    "from other files: callers, imported definitions and what the changed values flow into. Test files are listed, "
-    "not shown, and so are the tracked tests named after a changed file."
+    "from other files: callers, imported definitions and what the changed values flow into. "
 )
+# How the note ends, by whether the packet shows its changed tests (shows_tests).
+TESTS_LISTED_NOTE = "Test files are listed, not shown, and so are the tracked tests named after a changed file."
+TESTS_SHOWN_NOTE = (
+    "This packet has no changed production code to quote, so its changed test files are shown the same way, within the "
+    "same limits. The tracked tests named after a changed file are listed, not shown."
+)
+CODE_SECTION = "Code at the PR Head"
 SCOUT_NOTE = (
     "Places the scouts read and kept, quoted by code from the PR head (or from the review base where marked), "
     "with the PR's changed lines marked `+`."
@@ -809,11 +871,15 @@ def repository_variables(files):
 def removed_lines(base):
     """The PR's removed lines by path and the head line they stood before: {path: {line: [text, ...]}}."""
     removed, path, line = {}, None, None
+    old_names = renamed_from(base)
     for text in run_git_raw(diff_command(base, "--find-renames", "--unified=0")).splitlines():
         if text.startswith("diff --git "):
             path = line = None
         elif line is None and text.startswith("+++ "):
             path = text.removeprefix("+++ b/") if text.startswith("+++ b/") else None
+            # What a test held under a name the tools refuse stays out of the packets that show tests.
+            if path and TEST_PATH_RE.search(path) and not reviewable(old_names.get(path, path)):
+                path = None
         elif match := re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", text):
             # A hunk that adds nothing names the head line before the removal.
             line = int(match.group(1)) + (match.group(2) == "0")
@@ -824,16 +890,38 @@ def removed_lines(base):
     return removed
 
 
+def quoted_as_code(path, tests=False):
+    """Whether a packet quotes this file's changes as code: production code, and with tests (shows_tests) a test too."""
+    return path.endswith(CODE_SUFFIXES) and (tests or not TEST_PATH_RE.search(path))
+
+
+def shows_tests(focus, touched, removed):
+    """Whether a packet shows its changed tests the way it shows production code: when it has no changed production
+    code to quote, since the tests are then what there is to review. In any other packet they are listed by name, which
+    keeps a normal review's cost where it is."""
+    if not any(TEST_PATH_RE.search(path) for path in focus):
+        return False
+    for path in filter(quoted_as_code, focus):
+        try:
+            last = len(head_file_text(path).splitlines())
+        except Exception:
+            continue  # Deleted, or a file the tools refuse: bundle_code cannot quote it either.
+        if any(line <= last for line in (*touched.get(path, {}).get("RIGHT", ()), *removed.get(path, ()))):
+            return False
+    return True
+
+
 # ponytail: same-file and by name only. A call through an import or an overload is not followed; the scout reads
 # those with its tools and submits them, and a language server would resolve them properly.
-def bundle_code(touched, sites, removed, marked=None, kind="bundle"):
+def bundle_code(touched, sites, removed, marked=None, kind="bundle", tests=False):
     """The production code that decides the change, quoted per file from the PR head with changed lines marked: each
     change with BUNDLE_WINDOW lines either side and its short enclosing block, the definitions value_definitions
     follows, and the same-file functions any of that calls, BUNDLE_CALL_HOPS deep. Files in path order, cut at the
     limit. The lines in touched are quoted; the lines in marked (touched by default) are marked `+`, so the checker's
-    candidate slices quote unchanged lines with the PR's changes still marked."""
+    candidate slices quote unchanged lines with the PR's changes still marked. With tests, for a packet that shows them
+    (shows_tests), test files are quoted too."""
     try:
-        found = value_definitions(touched, sites)
+        found = value_definitions(touched, sites, tests)
     except Exception as exc:
         print(f"Dottore definitions failed: {error_text(exc)}", flush=True)
         found = []
@@ -842,7 +930,7 @@ def bundle_code(touched, sites, removed, marked=None, kind="bundle"):
         definitions.setdefault(path, []).append((start, end, f"`{name}` defined, read at line {read_at}"))
     sections, callees = [], 0
     for path in sorted(set(touched) | set(definitions)):
-        if not path.endswith(CODE_SUFFIXES) or TEST_PATH_RE.search(path):
+        if not quoted_as_code(path, tests):
             continue
         try:
             lines = head_file_text(path).splitlines()
@@ -913,17 +1001,75 @@ def shown_in(shown, path, start, end):
     return any(low <= start and end <= high for low, high in shown.get(path, ()))
 
 
+def changes_shown(packet, touched):
+    """The files of which a packet holds a changed line, in its code or in its diff of other files. Read from the lines
+    themselves, as a size limit can cut a file off after its heading. The search starts at the code section, so no text
+    in the PR description passes for quoted code, and a packet cut off before it shows none."""
+    shown, path, side, hunk = set(), None, "RIGHT", False
+    _, found, sections = packet.rpartition(f"\n# {CODE_SECTION}\n")
+    for text in sections.splitlines() if found else ():
+        if text.startswith("# "):
+            path, hunk = None, False  # The packet's next section.
+        elif text.startswith("diff --git "):
+            path, hunk = None, False
+        elif text.startswith("@@ "):
+            hunk = True
+        elif hunk:
+            if text.startswith(("+", "-")):
+                shown.add(path)
+        elif text.startswith(("--- a/", "+++ b/")):
+            path = text[6:].rstrip("\t")  # Git ends a name that holds a space with a tab.
+        elif heading := re.match(r"## (\S+?):\d+-\d+( at the review base)?", text):
+            path, side = heading.group(1), "LEFT" if heading.group(2) else "RIGHT"
+        elif path and (number := re.match(r"(\d+)[+:] ", text)):
+            if int(number.group(1)) in touched.get(path, {}).get(side, ()):
+                shown.add(path)
+        elif path and text.startswith("-    "):
+            shown.add(path)
+    return shown
+
+
+def unread_code(ctx):
+    """The changed code files, tests included, of each packet that shows none of its changed code: no finder read them,
+    so the walkthrough names them beside its verdict. A packet of deleted files is one, and one of files the tools
+    refuse."""
+    unread = []
+    for chunk, bundle in zip(ctx.chunks, ctx.bundles):
+        shown = changes_shown(bundle, ctx.allowed)
+        changed = [path for path in chunk if path.endswith(CODE_SUFFIXES) and any(ctx.allowed.get(path, {}).values())]
+        if not shown.intersection(changed):
+            unread += changed
+    return unread
+
+
 def build_bundle(base, focus, description):
     """One packet's bundle, everything its finder and checker share, built by code: the PR description, the
     changed files and path rules, the guidance index, the production code that decides the change with its changes
-    marked (bundle_code), where changed names are used outside the diff, and the diff of files other than code."""
+    marked (bundle_code), where changed names are used outside the diff, and the diff of files other than code. Changed
+    tests are listed, and shown only in a packet without changed production code to quote (shows_tests)."""
     files = changed_files(base)
     tests = [path for path in focus if TEST_PATH_RE.search(path)]
     every = touched_lines(base)
     touched = {path: sides for path, sides in every.items() if path in focus}
     seeds, _, sites = trace_seeds(touched, every)
     other = [path for path in focus if path not in tests and not path.endswith(CODE_SUFFIXES)]
-    patch = redact_for_model(run_git_raw(diff_command(base, "--find-renames", "--unified=3", paths=other))) if other else ""
+    removed = removed_lines(base)
+    with_tests = shows_tests(focus, touched, removed)
+    code = bundle_code(touched, sites, removed, tests=with_tests)
+    # Test files that are not code, such as fixtures. One renamed from a name the tools refuse would show the old file's
+    # text as added, so it is left out as well.
+    old_names = renamed_from(base) if with_tests else {}
+    fixtures = [
+        path
+        for path in tests
+        if with_tests and not path.endswith(CODE_SUFFIXES) and reviewable(path) and reviewable(old_names.get(path, path))
+    ]
+    # Literal, so a file named like a pattern cannot bring in one the tools refuse. Last, so the limit cuts them first.
+    patch = "\n".join(
+        redact_for_model(run_git_raw(diff_command(base, "--find-renames", "--unified=3", paths=paths)))
+        for paths in (other, [f":(literal){path}" for path in fixtures])
+        if paths
+    )
     # Guidance is indexed, not inlined; readers read_file the sections that bear on a suspicion.
     index = []
     for path in select_guidance(focus):
@@ -938,7 +1084,7 @@ def build_bundle(base, focus, description):
     on_disk = tests_on_disk(focus)
     sections = [
         ("Pull Request", description or "No description could be read."),
-        ("Changed Files", listed + (f"\n\nTest files ({len(tests)}) are listed but not shown." if tests else "")),
+        ("Changed Files", listed),
         (
             "Tests on Disk",
             "Tracked test files named after a file in this packet, listed by name and not shown; read_file one when a "
@@ -953,7 +1099,7 @@ def build_bundle(base, focus, description):
         ("Diff Stat", run_git(diff_command(base, "--stat", paths=focus), 20_000) if focus else "No included changes."),
         ("Path Rules", matching_path_rules(focus)),
         ("Guidance Index", "\n\n".join(index) or "No guidance selected."),
-        ("Code at the PR Head", bundle_code(touched, sites, removed_lines(base)) or "No code could be quoted."),
+        (CODE_SECTION, code or "No code could be quoted."),
         (
             "Uses Outside the Diff",
             "Where each changed function, and each name declared on a changed line, is used outside the diff.\n\n"
@@ -964,8 +1110,19 @@ def build_bundle(base, focus, description):
         sections.append(("Repository Variables", "The DOTTORE_* Actions variables (not secrets) the workflows read.\n\n" + variables))
     if patch:
         sections.append(("Diff of Files Other Than Code", f"```diff\n{truncate(patch, MAX_SECTION_CHARS)}\n```"))
-    bundle = f"# Bundle\n{BUNDLE_NOTE}\n\n" + "\n\n".join(f"# {title}\n{redact_for_model(body)}" for title, body in sections)
-    return truncate(bundle, MAX_REVIEW_PACKET_CHARS)
+
+    def packet(hidden, note):
+        sections[1] = ("Changed Files", listed + (f"\n\nTest files ({len(hidden)}) are listed but not shown." if hidden else ""))
+        bundle = f"# Bundle\n{BUNDLE_NOTE}{note}\n\n" + "\n\n".join(f"# {title}\n{redact_for_model(body)}" for title, body in sections)
+        return truncate(bundle, MAX_REVIEW_PACKET_CHARS)
+
+    if not with_tests:
+        return packet(tests, TESTS_LISTED_NOTE)
+    # Which tests are shown is read from the packet itself, after its size limits. This first one opens with the longest
+    # text it can have, so the packet returned holds at least as much of them.
+    shown = changes_shown(packet(tests, TESTS_SHOWN_NOTE), touched)
+    hidden = [path for path in tests if path not in shown]
+    return packet(hidden, TESTS_LISTED_NOTE if hidden == tests else TESTS_SHOWN_NOTE)
 
 
 def chunk_changed_files(base, files):
@@ -1373,12 +1530,16 @@ def numbered_lines(text, start=None, end=None):
     return truncate(body, MAX_TOOL_CHARS)
 
 
-def searchable_hit(hit):
+def reviewable(path):
     try:
-        tool_path(hit.split(":", 1)[0])
+        tool_path(path)
     except ValueError:
         return False
     return True
+
+
+def searchable_hit(hit):
+    return reviewable(hit.split(":", 1)[0])
 
 
 def run_tool(ctx, name, arguments):
@@ -2283,17 +2444,19 @@ def scout_code(ctx, places):
 
 
 def changed_areas(ctx, index, limit=0):
-    """The packet's changed production code as areas, one per changed function: [(path, name, first changed line, last,
-    changed lines), ...] in path and line order.
+    """The packet's changed production code, and its tests' when the packet shows them (shows_tests), as areas, one per
+    changed function: [(path, name, first changed line, last, changed lines), ...] in path and line order.
 
-    With limit, for the finder's parts, every changed file is in the list: one without such code (a test, a file that is
-    not code, a deleted or only renamed one) is one area of no lines, its name empty. Code outside a function, which is a
-    file's top-level code or a class's own, is then cut into areas of at most limit lines."""
+    With limit, for the finder's parts, every changed file is in the list: one without such code (a test the packet only
+    lists, a file that is not code, a deleted or only renamed one) is one area of no lines, its name empty. Code outside
+    a function, which is a file's top-level code or a class's own, is then cut into areas of at most limit lines."""
     removed = removed_lines(ctx.base)
+    focus = ctx.chunks[index] if ctx.chunks else sorted(ctx.allowed)
+    tests = shows_tests(focus, ctx.allowed, removed)
     areas = []
-    for path in ctx.chunks[index] if ctx.chunks else sorted(ctx.allowed):
+    for path in focus:
         numbers = []
-        if path.endswith(CODE_SUFFIXES) and not TEST_PATH_RE.search(path):
+        if quoted_as_code(path, tests):
             try:
                 lines = head_file_text(path).splitlines()
                 numbers = sorted({*ctx.allowed.get(path, {}).get("RIGHT", ()), *removed.get(path, {})})
@@ -2321,7 +2484,7 @@ def area_line(area):
 
 
 def scout_shares(ctx, index, count):
-    """The packet's changed production code split into at most count shares of about equal size, each a run of
+    """The packet's changed code split into at most count shares of about equal size, each a run of
     changed functions in path and line order (changed_areas)."""
     areas = changed_areas(ctx, index)
     total = sum(area[4] for area in areas)
@@ -2420,7 +2583,7 @@ def finder_parts(areas, size=0):
     """A packet's areas (changed_areas with a limit), or a part's, in two runs of about equal changed lines, or with size
     in as many as leave each run at most size lines or one function. A single run when only one area has changed lines.
     Areas without changed lines stay with the one before them."""
-    # Without changed code, as in a packet of tests and docs, each file counts the same.
+    # Without changed code, as in a packet of docs, each file counts the same.
     lines = [area[4] for area in areas] if any(area[4] for area in areas) else [1] * len(areas)
     total = sum(lines)
     for count in itertools.count(max(2, math.ceil(total / size)) if size else 2):
@@ -2808,7 +2971,7 @@ def enclosing_chain(lines, number):
     return chain
 
 
-def value_definitions(touched, sites):
+def value_definitions(touched, sites, tests=False):
     """Where each local value read at the change is defined, then where that definition's inputs are, as
     (path, start, end, name, read_at) spans.
 
@@ -2823,7 +2986,7 @@ def value_definitions(touched, sites):
         readers.setdefault(path, []).extend(range(line, line + SITE_LINES_AFTER + 1))
     found = []
     for path, numbers in sorted(readers.items()):
-        if not path.endswith(CODE_SUFFIXES) or TEST_PATH_RE.search(path):
+        if not quoted_as_code(path, tests):
             continue
         try:
             lines = head_file_text(path).splitlines()
@@ -3010,8 +3173,10 @@ def candidate_code(ctx, packet, places):
             touched.setdefault(path, {"RIGHT": set(), "LEFT": set()})["RIGHT"].add(line)
     if not touched:
         return ""
+    # A packet that shows its tests has their code around a candidate shown as well.
+    tests = any(TEST_PATH_RE.search(path) for path in shown)
     try:
-        return bundle_code(touched, [], {}, marked=ctx.allowed, kind="candidate")
+        return bundle_code(touched, [], {}, marked=ctx.allowed, kind="candidate", tests=tests)
     except Exception as exc:
         print(f"Dottore candidate code failed for {', '.join(touched)}: {error_text(exc)}", flush=True)
         return ""
@@ -3838,11 +4003,16 @@ def merge_signal(review_obj, findings, nitpicks, pre_merge):
 
 
 def render_merge_signal(review_obj, defects, notes, pre_merge, head_sha):
-    """The verdict once: in the title, with its one-line reason, and a row of counts."""
+    """The verdict once: in the title, with its one-line reason, the changed code no reviewer read (unread_code) and a
+    row of counts."""
     signal = merge_signal(review_obj, defects, notes, pre_merge)
     controls = control_summary(pre_merge)
     mode = review_obj.get("mode") or "unknown"
     base = review_obj.get("review_base") or review_obj.get("base_ref") or "unknown"
+    unread = review_obj.get("unread_code") or []
+    named = ", ".join(f"`{md_cell(path)}`" for path in unread[:MAX_UNREAD_NAMED])
+    if len(unread) > MAX_UNREAD_NAMED:
+        named += f" and {plural(len(unread) - MAX_UNREAD_NAMED, 'more file')}"
     body = [
         f"## 🎭 Dottore Review: {signal['title']}",
         "",
@@ -3852,6 +4022,7 @@ def render_merge_signal(review_obj, defects, notes, pre_merge, head_sha):
         f"> [!{signal['admonition']}]",
         f"> {signal['detail']}",
         ">",
+        *([f"> **The changed code was not read** in {named}: none of it could be quoted, so the verdict does not cover it.", ">"] if unread else []),
         f"> *{dottore_remark(signal['label'], head_sha)}*",
         "",
         "| Defects | Notes | Controls | Mode | Head | Base |",
@@ -5190,6 +5361,7 @@ def produce_review(args):
     review_obj.setdefault("review_base", base)
     review_obj.setdefault("base_ref", base_ref)
     review_obj.setdefault("mode", effective_mode)
+    review_obj["unread_code"] = unread_code(ctx)
     if effective_mode == "incremental":
         try:
             review_obj["prior_summary"] = prior_walkthrough_summary(pr_num)

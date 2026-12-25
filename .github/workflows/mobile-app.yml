@@ -8,27 +8,46 @@ name: Mobile App
 # files in the app's own folder: the contract's cases through the app's channel, timings, who can reach the files, and a
 # write cut short by stopping the app. Then the choice between the Engine on this phone and one on another device, made
 # on the screen as a person does, in the debug build and in the release build. Then the core itself in its own web view,
-# driven through the app's relay: its start, requests, streams, the app's life and the numbers. Then what a message
-# between the core and the app waits for, in numbers. Then the Engine's own interface on that core: Home, a chat, files
-# in and out, and the guards around its server. Then the client: connect to an Engine started on the runner, relaunch
-# straight into it, sign in through the app's own dialog, save files from a stand-in site into Downloads, then change
-# server and see the Engine's Home. Beside that job, Android 17's local network permission on an Android 17 emulator
-# (android-17). The iPhone and iPad app gets the checks of the Engine's files, of the core's HTTP, of the Engine's
-# interface on its core and of the choice, and the same client checks, on iOS simulators (ios-simulator, see
-# mobile/README.md). Runs when the app, the core bundle's build or this workflow changes. The check job runs the
-# type-check and Prettier for every such change and works out which app the pull request's files reach, from the lists
-# in its step "Find the apps the change reaches": the Android jobs run only for a change that reaches the Android app
-# and the iPhone job only for one that reaches the iPhone app. A job left out shows as skipped. The manual run runs
-# every job, on the branch picked under "Use workflow from".
+# driven through the app's relay: its start, requests, streams, the app's life and the numbers. Then that a message
+# between the core and the app does not wait for the app's UI thread, with the numbers, and who may open a socket for
+# one. Then the Engine's own interface on that core: Home, a chat, files in and out, and the guards around its server.
+# Then the client: connect to an Engine started on the runner, relaunch straight into it, sign in through the app's own
+# dialog, save files from a stand-in site into Downloads, then change server and see the Engine's Home. Beside that job,
+# Android 17's local network permission and its Back gesture on an Android 17 emulator (android-17). The iPhone and iPad
+# app gets the checks of the Engine's files, of the core's HTTP, of the Engine's interface on its core and of the choice,
+# and the same client checks, on iOS simulators (ios-simulator, see mobile/README.md).
+#
+# On a pull request it runs when the app, the core bundle's build, the server's files that only a phone uses or this
+# workflow change. The check job runs the type-check and Prettier for every such change and works out which app the pull
+# request's files reach, from the lists in its step "Find the apps the change reaches": the Android jobs run only for a
+# change that reaches the Android app and the iPhone job only for one that reaches the iPhone app. A job left out shows
+# as skipped. The manual run runs every job, on the branch picked under "Use workflow from".
+#
+# Both apps also carry the rest of packages/, and a pull request there does not wait for these jobs. So every night the
+# schedule starts this workflow on staging, with every job, unless nothing that reaches the apps has changed there since
+# the last run on staging that passed. A failure shows in the Actions tab.
 on:
   workflow_dispatch:
+    inputs:
+      nightly:
+        description: "As at night: stop early when nothing that reaches the apps has changed since the last run on staging that passed"
+        type: boolean
+        default: false
+  schedule:
+    # GitHub reads the schedule on main and runs it there. All it does is start this workflow on staging (the job nightly).
+    # Clear of the other scheduled runs: a run takes up to an hour and a half, and playwright.yml's matrix starts at 08:17.
+    - cron: "47 5 * * *"
   pull_request:
     branches: [staging, main]
+    # Not packages/ as a whole: every pull request to the server or the client would then wait for the phone jobs.
     paths:
       - mobile/**
       - scripts/build-web-core.mjs
       - scripts/web-core-switch.mjs
+      # What the phone bundle holds and the computer's server does not, then the headers both apps' interface goes out with.
       - packages/server/src/core-entry.ts
+      - packages/server/src/host-router/**
+      - packages/server/src/platform-web/**
       - packages/server/src/middleware/security-headers.ts
       - scripts/perf/setup-android.sh
       - scripts/versioning.mjs
@@ -37,8 +56,9 @@ on:
 permissions:
   contents: read
 
+# A nightly run has a name of its own, so that it and a run started by hand on staging do not cancel each other.
 concurrency:
-  group: mobile-app-${{ github.ref }}
+  group: mobile-app-${{ inputs.nightly && 'nightly' || github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -46,14 +66,34 @@ defaults:
     shell: bash
 
 jobs:
+  # The scheduled run belongs to main, and so would every cache its jobs save, which all branches read. So it checks out
+  # nothing and runs no code of the repository: it starts this workflow on staging, as playwright.yml does. Every job
+  # below skips the scheduled run.
+  nightly:
+    name: dispatch-nightly-mobile
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the nightly run on staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh api --method POST "repos/$GH_REPO/actions/workflows/mobile-app.yml/dispatches" \
+            -f ref=staging -f 'inputs[nightly]=true'
+
   # The type-check and Prettier, for every change, and which app the change reaches, for the jobs below.
   check:
     name: check
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      android: ${{ steps.apps.outputs.android }}
-      ios: ${{ steps.apps.outputs.ios }}
+      android: ${{ steps.nightly.outputs.changed || steps.apps.outputs.android }}
+      ios: ${{ steps.nightly.outputs.changed || steps.apps.outputs.ios }}
     steps:
       # Two commits deep: on a pull request the checkout is GitHub's merge commit, its first parent the base branch.
       - name: Checkout
@@ -61,6 +101,33 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
+
+      # A run on staging carries the commit it checked (head_sha). The last one that passed may itself have stopped here:
+      # then nothing had changed up to its commit either, back to a run that ran every job. When GitHub gives no such run
+      # or no such commit, everything runs.
+      - name: Stop early when nothing that reaches the apps has changed since the last run on staging that passed
+        id: nightly
+        if: inputs.nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          changed=true
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/mobile-app.yml/runs"
+          passed=$(gh api "$runs?branch=staging&event=workflow_dispatch&status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // empty') || passed=
+          if [ -z "$passed" ]; then
+            said="No run on staging is known to have passed, so this one checks both apps."
+          elif git fetch --quiet --depth=1 origin "$passed" &&
+            git diff --quiet --no-renames "$passed" HEAD -- mobile packages scripts ':!scripts/regressions' \
+              package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc tsconfig.json tsconfig.base.json \
+              .github/workflows/mobile-app.yml; then
+            changed=false
+            said="Nothing that reaches the apps has changed since $passed, which passed, so this run stops here."
+          else
+            said="Since the last run that passed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$passed...$GITHUB_SHA"
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          printf '%s\n\n' "$GITHUB_REF_NAME at $GITHUB_SHA" "$said" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # The files the merge commit changes against the base branch, read with git: no limit on their number (GitHub's
       # API lists 3,000 at most), no permission beyond reading the code, and the same for a pull request from a fork.
@@ -71,6 +138,7 @@ jobs:
       # mobile/ reaches neither unless it is listed, so a path added to the workflow's triggers goes in a list too.
       - name: Find the apps the change reaches
         id: apps
+        if: ${{ !inputs.nightly }}
         run: |
           android=true ios=true
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
@@ -100,16 +168,18 @@ jobs:
                   mobile/scripts/check-backup-rules.mjs | \
                   scripts/perf/setup-android.sh)
                   android=true ;;
-                # Both: the connect screen both apps copy in, the core's page, its bundle and the interface with what
-                # they are built from, the cases both files' checks run, the test server of both HTTP checks, the cases
-                # of both interface checks, Capacitor's config, the app's packages, the version checks and this
-                # workflow. Then any other file under mobile/.
+                # Both: the connect screen both apps copy in, the core's page, its bundle and the interface with their
+                # build and the server's files that only they use, the cases both files' checks run, the test server of
+                # both HTTP checks, the cases of both interface checks, Capacitor's config, the app's packages, the
+                # version checks and this workflow. Then any other file under mobile/.
                 mobile/connect/* | \
                   mobile/core/* | \
                   mobile/build-client.mjs | \
                   scripts/build-web-core.mjs | \
                   scripts/web-core-switch.mjs | \
                   packages/server/src/core-entry.ts | \
+                  packages/server/src/host-router/* | \
+                  packages/server/src/platform-web/* | \
                   packages/server/src/middleware/security-headers.ts | \
                   mobile/scripts/device-files-cases.mjs | \
                   mobile/scripts/http-check-server.mjs | \
@@ -400,8 +470,8 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           node mobile/scripts/emulator-core.mjs "$APK" --out "$RUNNER_TEMP/mobile-qc" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Numbers only: how long a message between the core and the app waits for the app's UI thread, and what web message
-      # ports would change.
+      # How long a message between the core and the app waits for the app's UI thread, over the web view's listeners and
+      # over the core's sockets. It fails when a socket waits for that thread, or lets in who may not open one.
       - name: Measure what the core's channels wait for on the emulator
         timeout-minutes: 10
         env:
@@ -452,8 +522,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Android 17's local network permission (mobile/android/.../LocalNetwork.java). A job of its own beside android-emulator,
-  # which boots Android 15 and takes over half an hour: this one takes 6 minutes, and neither's failure hides the other.
+  # Android 17's local network permission (mobile/android/.../LocalNetwork.java) and its Back gesture. A job of its own
+  # beside android-emulator, which boots Android 15 and takes over half an hour: this one takes 6 minutes, and neither's
+  # failure hides the other.
   android-17:
     name: android-17
     needs: apk
@@ -510,7 +581,7 @@ jobs:
           ANDROID_QC_API: "37.2"
         run: scripts/perf/setup-android.sh --no-smoke
 
-      - name: Ask for the local network on the emulator
+      - name: Ask for the local network, and go back, on the emulator
         timeout-minutes: 15
         env:
           APK: ${{ runner.temp }}/apk/${{ needs.apk.outputs.file }}
@@ -539,7 +610,8 @@ jobs:
 
   # The iPhone and iPad app (mobile/ios/): built for the simulator with signing off, then the checks of the Engine's
   # files (mobile/scripts/ios-device-files.mjs), of the core's HTTP (mobile/scripts/ios-http.mjs) and of the Engine's
-  # interface on its core (mobile/scripts/ios-interface.mjs) on an iPhone simulator, then its UI tests
+  # interface on its core (mobile/scripts/ios-interface.mjs) and the times of its starts
+  # (mobile/scripts/ios-launch-times.mjs) on an iPhone simulator, then its UI tests
   # (mobile/ios/App/AppUITests/): the choice of the Engine on this phone, in the debug build and in the release build, and
   # the client on an iPhone and an iPad simulator against an Engine on this runner and the stand-in sites of
   # mobile/scripts/ios-sites.mjs. Capacitor 9.2.0 needs Xcode 27, which the xcode-27 image has.
@@ -726,6 +798,16 @@ jobs:
             --app "$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app" --out "$QC_OUT" \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # The times of a first start and a later one, for an Engine at an address and for this phone's own: for the next slow
+      # start, and it fails only when a start takes longer than any runner's. Before the UI tests, which slow a start down.
+      - name: Time the app's starts on the iPhone
+        id: check-launch
+        if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
+        timeout-minutes: 10
+        run: |
+          node mobile/scripts/ios-launch-times.mjs --device "$IPHONE" --engine "http://127.0.0.1:$QC_PORT" \
+            --app "$RUNNER_TEMP/debug/Build/Products/Debug-iphonesimulator/App.app" | tee -a "$GITHUB_STEP_SUMMARY"
+
       # UI tests on an app that was never opened: the debug build, then the release build, which has no driver and is seen
       # through the screen alone. Xcode tests a folder of products, so this uses a copy of it, in which the release build,
       # signed to run on this machine, takes the debug build's place. Pictures of the screen take Xcode less time to put
@@ -733,7 +815,7 @@ jobs:
       - name: Choose the Engine on this phone, as a person does
         id: check-this-phone
         if: ${{ !cancelled() && steps.iphone.outcome == 'success' }}
-        timeout-minutes: 15
+        timeout-minutes: 30
         env:
           TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:${{ env.QC_PORT }}
         run: |
@@ -749,6 +831,7 @@ jobs:
               -derivedDataPath "$RUNNER_TEMP/this-phone" -resultBundlePath "$RUNNER_TEMP/$1.xcresult" || failed=1
           }
           run this-phone -only-testing:AppUITests/ThisPhoneTests/testTheChoice
+          run files -only-testing:AppUITests/FilesTests
           rm -r "$app"
           cp -cR "$RUNNER_TEMP/release/Build/Products/Release-iphonesimulator/App.app" "$app"
           codesign --force --deep --sign - "$app"
@@ -778,12 +861,19 @@ jobs:
         env:
           TEST_RUNNER_ENGINE_LOCAL: http://127.0.0.1:${{ env.QC_PORT }}
         run: |
+          failed=0
           xcrun simctl shutdown "$IPHONE" || true
           xcrun simctl boot "$IPAD"
           xcrun simctl bootstatus "$IPAD" -b
           xcodebuild test-without-building -project "$PROJECT" -scheme App -destination "id=$IPAD" \
             -derivedDataPath "$RUNNER_TEMP/debug" -only-testing:AppUITests/IPadTests \
-            -resultBundlePath "$RUNNER_TEMP/ipad.xcresult"
+            -resultBundlePath "$RUNNER_TEMP/ipad.xcresult" || failed=1
+          # The test of this phone's own Engine starts with an app that was never opened. A share sheet is a popover here.
+          xcrun simctl uninstall "$IPAD" net.marinaraengine.app || true
+          xcodebuild test-without-building -project "$PROJECT" -scheme App -destination "id=$IPAD" \
+            -derivedDataPath "$RUNNER_TEMP/debug" -only-testing:AppUITests/FilesTests/testPictures \
+            -resultBundlePath "$RUNNER_TEMP/files-ipad.xcresult" || failed=1
+          exit "$failed"
 
       - name: Collect the screenshots and logs
         if: always()
@@ -791,7 +881,7 @@ jobs:
         run: |
           mkdir -p "$QC_OUT"
           cp "$RUNNER_TEMP/server.log" "$RUNNER_TEMP/sites.log" "$QC_OUT/" 2>/dev/null || true
-          for device in this-phone this-phone-release iphone ipad; do
+          for device in this-phone files this-phone-release iphone ipad files-ipad; do
             bundle="$RUNNER_TEMP/$device.xcresult"
             [ -d "$bundle" ] || continue
             xcrun xcresulttool export attachments --path "$bundle" --output-path "$QC_OUT/$device" || continue

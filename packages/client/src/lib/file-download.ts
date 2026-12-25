@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import { getAndroidBridgeToken } from "./android-bridge";
+import { RUNS_ON_PHONE } from "./build-flags";
 import { dataImageUrlToFile } from "./data-image-file";
 import { isIosWebKitBrowser } from "./generation-stream-policy";
 
@@ -27,11 +28,9 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
   return window.btoa(binary);
 }
 
-/** Trigger the standard browser download path and retain the object URL long enough for mobile browsers. */
-function triggerBrowserDownload(blob: Blob, filename: string) {
-  const objectUrl = URL.createObjectURL(blob);
+function clickDownloadLink(url: string, filename: string) {
   const anchor = document.createElement("a");
-  anchor.href = objectUrl;
+  anchor.href = url;
   anchor.download = filename;
   // WebKit can display downloads instead of saving them, especially without the share API.
   anchor.target = "_blank";
@@ -39,14 +38,44 @@ function triggerBrowserDownload(blob: Blob, filename: string) {
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
+}
+
+/** Trigger the standard browser download path and retain the object URL long enough for mobile browsers. */
+function triggerBrowserDownload(blob: Blob, filename: string) {
+  const objectUrl = URL.createObjectURL(blob);
+  clickDownloadLink(objectUrl, filename);
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
 }
 
-function isIosDevice(): boolean {
+export function isIosDevice(): boolean {
   return (
     typeof navigator !== "undefined" &&
     isIosWebKitBrowser(navigator.userAgent, navigator.platform, navigator.maxTouchPoints)
   );
+}
+
+/**
+ * The iPhone and iPad app on its own core saves every export with the system's save dialog, from a file it writes as the
+ * answer comes. Its page never holds the export, which a share sheet would need, and nothing waits for a second tap.
+ * Pictures keep the share sheet, the way into Photos.
+ */
+function appSavesExports(): boolean {
+  return RUNS_ON_PHONE && isIosDevice();
+}
+
+/** On a request, asks the app to save the answer under this name if it has none; on an answer, says that the app does. */
+const SAVE_HEADER = "X-Marinara-Save";
+
+/** The headers of a request whose answer is an export to save, by the name for an answer without one. */
+export function exportRequestHeaders(fallbackFilename: string): Record<string, string> {
+  return appSavesExports() ? { [SAVE_HEADER]: encodeURIComponent(fallbackFilename) } : {};
+}
+
+/** Whether the app saves this answer, whose body stays empty until the app has all of it. The app itself says a failure. */
+export async function savedByApp(response: Response): Promise<boolean> {
+  if (!response.headers.has(SAVE_HEADER)) return false;
+  await response.arrayBuffer().catch(() => undefined);
+  return true;
 }
 
 export interface PreparedImageSave {
@@ -158,8 +187,18 @@ async function saveWithFilePicker(blob: Blob, filename: string): Promise<ExportS
   return "saved";
 }
 
+/**
+ * WebKit reads a shared file whole, and gives a large one up with the AbortError of a cancelled sheet: 64 MiB passed on
+ * iOS 27.3 and 128 MiB did not. A larger export is downloaded instead.
+ */
+const MAX_SHARED_FILE_BYTES = 64 * 1024 * 1024;
+
 function canShareFile(file: File): boolean {
-  return typeof navigator.share === "function" && navigator.canShare?.({ files: [file] }) === true;
+  return (
+    file.size <= MAX_SHARED_FILE_BYTES &&
+    typeof navigator.share === "function" &&
+    navigator.canShare?.({ files: [file] }) === true
+  );
 }
 
 /** What decides the page on screen: the chat, an editor, a Library page, the Docs, Mari's page or another app page. */
@@ -259,14 +298,16 @@ export async function showExportError(error: unknown): Promise<void> {
 }
 
 /**
- * How an export save ended: "saved" (written, shared, or a download started), "prompted" (iOS shows a
- * Save file toast, finished by a later tap), "cancelled" by the user, or "failed" (an error toast is shown).
+ * How an export save ended: "saved" (written, shared, or a download started), "prompted" (the person finishes it: iOS
+ * shows a Save file toast, or the iPhone app its save dialog), "cancelled" by the user, or "failed" (an error toast is
+ * shown).
  */
 export type ExportSaveStatus = "saved" | "prompted" | "cancelled" | "failed";
 
 /**
- * Save an exported file: the Android shell bridge, the iOS share sheet (or a Save file toast when the
- * export's fetch used up the tap), the desktop save dialog when requested, or a plain browser download.
+ * Save an exported file: the Android shell bridge, the iPhone app's save dialog on its own core, the iOS share sheet
+ * (or a Save file toast when the export's fetch used up the tap), the desktop save dialog when requested, or a plain
+ * browser download.
  * Never rejects; a failure shows an error and resolves "failed".
  */
 export async function saveExportFile(
@@ -278,6 +319,10 @@ export async function saveExportFile(
     if (typeof getAndroidFileBridge()?.saveFile === "function") {
       await saveBlobToDevice(blob, filename);
       return "saved";
+    }
+    if (appSavesExports()) {
+      triggerBrowserDownload(blob, filename);
+      return "prompted";
     }
     if (isIosDevice()) {
       const file = new File([blob], filename, { type: blob.type || "application/octet-stream" });
@@ -308,6 +353,10 @@ export async function saveExportFile(
 
 /** Fetch a same-origin file and save it like an export. Call it straight from the tap; it never rejects. */
 export async function saveExportUrl(url: string, filename: string): Promise<ExportSaveStatus> {
+  if (appSavesExports()) {
+    clickDownloadLink(url, filename);
+    return "prompted";
+  }
   let blob: Blob;
   try {
     blob = await readUrlBlob(url);

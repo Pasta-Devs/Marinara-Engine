@@ -23,6 +23,7 @@ import {
   type SettingsSectionMeta,
 } from "@marinara-engine/shared";
 import { RUNS_ON_PHONE } from "./build-flags";
+import { isInPhoneApp } from "./phone-app";
 
 export type { SettingsTabId, SettingsSectionId, SettingsSectionMeta } from "@marinara-engine/shared";
 export { SETTINGS_TABS } from "@marinara-engine/shared";
@@ -58,14 +59,32 @@ const PHONE_UPDATES_SECTION: SettingsSectionMeta = {
   descriptionKey: "settings.sections.updates.phoneDescription",
   aliases: ["version", "release", "updates", "refresh app"],
 };
+/** In the phone apps: which Engine the app opens, the one on this phone or one on another device. */
+const APP_ENGINE_SECTION: SettingsSectionMeta = {
+  id: "app-engine",
+  tab: "advanced",
+  label: "Engine in this app",
+  description: "Which Marinara Engine this app opens: the one on this phone, or one on another device.",
+  descriptionKey: "settings.sections.appEngine.description",
+  aliases: ["switch engine", "change server", "connect", "another device", "address", "remote", "host"],
+};
 const onPhone = (section: SettingsSectionMeta): SettingsSectionMeta[] =>
   NOT_ON_PHONE.has(section.id) ? [] : [section.id === "updates" ? PHONE_UPDATES_SECTION : section];
 
-export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = RUNS_ON_PHONE
-  ? ALL_SETTINGS_SECTIONS.flatMap(onPhone)
+const inApp = (section: SettingsSectionMeta) => (RUNS_ON_PHONE ? onPhone(section) : [section]);
+const IN_PHONE_APP = RUNS_ON_PHONE || isInPhoneApp();
+
+export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = IN_PHONE_APP
+  ? ALL_SETTINGS_SECTIONS.flatMap((section) =>
+      // The first of the Advanced tab.
+      section.id === "updates" ? [APP_ENGINE_SECTION, ...inApp(section)] : inApp(section),
+    )
   : ALL_SETTINGS_SECTIONS;
-export const SETTINGS_SECTION_BY_ID: ReadonlyMap<string, SettingsSectionMeta> = RUNS_ON_PHONE
-  ? new Map([...ALL_SECTION_BY_ID].flatMap(([id, section]) => onPhone(section).map((kept) => [id, kept] as const)))
+export const SETTINGS_SECTION_BY_ID: ReadonlyMap<string, SettingsSectionMeta> = IN_PHONE_APP
+  ? new Map([
+      [APP_ENGINE_SECTION.id as string, APP_ENGINE_SECTION] as const,
+      ...[...ALL_SECTION_BY_ID].flatMap(([id, section]) => inApp(section).map((kept) => [id, kept] as const)),
+    ])
   : ALL_SECTION_BY_ID;
 
 /**
@@ -2278,7 +2297,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS = RUNS_ON_PHONE
   : ALL_SETTINGS_CONTROLS;
 
 /** Whether this device has the setting at all; the panel leaves out a control or a section that it does not. */
-export const hasSetting = (id: string) => !(RUNS_ON_PHONE && NOT_ON_PHONE.has(id));
+export const hasSetting = (id: string) =>
+  id === APP_ENGINE_SECTION.id ? IN_PHONE_APP : !(RUNS_ON_PHONE && NOT_ON_PHONE.has(id));
 
 export function searchSettings(
   query: string,

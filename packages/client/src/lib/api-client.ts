@@ -1,7 +1,13 @@
 import { CSRF_HEADER, CSRF_HEADER_VALUE, isJsonRecord } from "@marinara-engine/shared";
 import { toast } from "sonner";
 import { i18n } from "../localization/i18n";
-import { saveExportFile, showExportError, type ExportSaveStatus } from "./file-download";
+import {
+  exportRequestHeaders,
+  savedByApp,
+  saveExportFile,
+  showExportError,
+  type ExportSaveStatus,
+} from "./file-download";
 import { showGenerationFallbackHeader, showGenerationFallbackToast } from "./generation-fallback-notice";
 import { trackRequest } from "./network-activity";
 
@@ -462,20 +468,21 @@ async function readDownloadFilename(res: Response, fallbackFilename: string) {
 
 /**
  * Fetch and save an export. A failed request or body read shows one error toast and rejects; otherwise the
- * save's status says whether the file was saved, offered for a later tap on iOS, cancelled or failed.
+ * save's status says whether the file was saved, left for the person to finish on iOS, cancelled or failed.
  */
 async function saveDownload(
-  fetchResponse: () => Promise<Response>,
+  fetchResponse: (headers: Record<string, string>) => Promise<Response>,
   fallbackFilename: string,
 ): Promise<ExportSaveStatus> {
   let blob: Blob;
   let filename: string;
   try {
-    const res = await fetchResponse();
+    const res = await fetchResponse(exportRequestHeaders(fallbackFilename));
     if (!res.ok) {
       const payload = await res.json().catch(() => ({ error: res.statusText }));
       throw new ApiError(res.status, payload.error ?? "Download failed", payload);
     }
+    if (await savedByApp(res)) return "prompted";
     filename = await readDownloadFilename(res, fallbackFilename);
     blob = await res.blob();
   } catch (error) {
@@ -523,12 +530,12 @@ export const api = {
 
   /** Download a JSON endpoint as a file (triggers browser save-as). */
   download: (path: string, fallbackFilename = "export.json", init?: RequestInit) =>
-    saveDownload(() => apiFetch(path, init), fallbackFilename),
+    saveDownload((headers) => apiFetch(path, { headers, ...init }), fallbackFilename),
 
   /** Download a POST endpoint as a file (useful for bulk exports). */
   downloadPost: (path: string, body: unknown, fallbackFilename = "export.bin") =>
-    saveDownload(async () => {
-      const res = await apiFetch(path, { method: "POST", body: JSON.stringify(body) });
+    saveDownload(async (headers) => {
+      const res = await apiFetch(path, { method: "POST", body: JSON.stringify(body), headers });
       showGenerationFallbackHeader(res);
       return res;
     }, fallbackFilename),

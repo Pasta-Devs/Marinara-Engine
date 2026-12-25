@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <!-- Only this page gets Capacitor's bridge, so it runs nothing but its own files. -->
+    <!-- Only this page gets Capacitor's bridge, so it runs nothing but its own files. Its one picture is logo.png. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <title>Marinara Engine</title>
     <link rel="stylesheet" href="style.css" />
@@ -15,30 +15,28 @@
   </head>
   <body>
     <main>
+      <img id="logo" src="logo.png" alt="" width="600" height="479" decoding="sync" />
       <header>
-        <span class="badge" id="heading"></span>
         <h1 id="title"></h1>
+        <p id="tagline" hidden></p>
+        <!-- What the app is doing. Always there, and empty while it waits, so that a screen reader hears its first words. -->
+        <p id="status" role="status"></p>
       </header>
       <!--
-        What the screen adds when the app says that it can run the Engine on this phone: the choice of this phone, and a
-        title for the form below, which is then the other choice. An app that says nothing about it shows the form
-        alone.
+        One of these two shows: the button that starts the Engine on this phone, or the box that connects to one on
+        another device. Neither does until the app has said what to show, nor while it opens the Engine chosen last.
       -->
-      <template>
-        <section class="panel" id="phone" aria-labelledby="phone-title" hidden>
-          <h2 id="phone-title"></h2>
-          <p class="text" id="phone-text"></p>
-          <p class="error" id="phone-error" role="alert"></p>
-          <p class="hint" id="phone-detail"></p>
-          <button type="button" aria-describedby="phone-text"></button>
-          <p class="status" id="phone-status" role="status"></p>
-          <p class="hint" id="phone-hint"></p>
-        </section>
-        <h2 id="other-title"></h2>
-      </template>
-      <!-- Hidden until the app says what to show, so opening the saved Engine shows only "Connecting". -->
-      <form class="panel" novalidate hidden>
-        <label for="address" id="address-label"></label>
+      <section id="phone" aria-labelledby="title" hidden>
+        <div id="phone-failure" role="alert">
+          <p id="phone-error"></p>
+          <p id="phone-detail" tabindex="0"></p>
+        </div>
+        <button type="button" id="start"></button>
+        <p id="elsewhere"><span></span> <button type="button" id="open-box"></button></p>
+      </section>
+      <form aria-labelledby="box-title" novalidate hidden>
+        <button type="button" id="back" hidden></button>
+        <h2 id="box-title"></h2>
         <input
           id="address"
           type="text"
@@ -53,15 +51,17 @@
         <p class="error" id="error" role="alert"></p>
         <button type="submit"></button>
         <button type="button" id="settings" hidden></button>
-        <p class="hint" id="hint"><span></span> <a target="_blank" rel="noopener noreferrer"></a></p>
+        <p id="hint"><span></span> <a target="_blank" rel="noopener noreferrer"></a></p>
+        <p id="needs"></p>
       </form>
-      <p class="status" id="status" role="status"></p>
-      <p class="foot"><a id="notices-link" href="#third-party-notices"></a></p>
+      <p id="foot" hidden><a id="notices-link" href="#third-party-notices"></a></p>
     </main>
     <section id="notices" aria-labelledby="notices-title" hidden>
       <div class="bar"><button type="button"></button></div>
-      <h1 id="notices-title"></h1>
-      <pre></pre>
+      <div class="text">
+        <h1 id="notices-title"></h1>
+        <pre></pre>
+      </div>
     </section>
   </body>
 </html>

@@ -12,7 +12,7 @@ import { useBackDismiss } from "../../hooks/use-back-dismiss";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { useWalkthroughDevice } from "../../lib/walkthroughs";
-import { APP_VERSION, SETTINGS_SECTIONS, type SettingsSectionId } from "@marinara-engine/shared";
+import { APP_VERSION, type SettingsSectionId } from "@marinara-engine/shared";
 import { useThemes } from "../../hooks/use-themes";
 import { useShallow } from "zustand/react/shallow";
 import { useUIStore } from "../../stores/ui.store";
@@ -34,7 +34,7 @@ import {
   overhaulSettingsTabsFor,
 } from "./settings-tabs";
 import { useHasKeyboard } from "../../lib/hardware-keyboard";
-import { SETTINGS_SEARCHABLE_CONTROLS } from "../../lib/settings-registry";
+import { SETTINGS_SEARCHABLE_CONTROLS, SETTINGS_SECTIONS } from "../../lib/settings-registry";
 import { useMainAreaLevel } from "./ultrawide/main-area-level";
 import { UwShowPanel, useUwPanelHidden } from "./ultrawide/UwPanel";
 import { SETTINGS_PREVIEW_PAGE_KEY, SETTINGS_PREVIEW_TABS } from "./ultrawide/settings-home-layout";

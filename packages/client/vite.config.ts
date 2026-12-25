@@ -180,6 +180,9 @@ function manualChunks(id: string) {
   if (/\/node_modules\/(?:@takahirox\/three-mmd|mmd-parser)\//u.test(id)) return "vendor-three-mmd";
   if (/\/node_modules\/(?:mesh-avatar|fflate)\//u.test(id)) return "vendor-mesh-avatar";
 
+  // The QR code in Settings (Access) loads with the Settings panel, never in vendor-misc, which the entry imports.
+  if (/\/node_modules\/lean-qr\//u.test(id)) return "vendor-qr";
+
   // Keep dynamically selected Lucide glyphs in small alphabetical chunks
   // instead of pulling the complete icon catalog into one eager vendor file.
   const lucideIcon = id.match(/lucide-react\/dist\/esm\/icons\/([^/]+)\.m?js$/u);

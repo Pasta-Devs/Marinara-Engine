@@ -4,7 +4,7 @@
 import { noteReachable, reachabilityKey } from "./reachability.js";
 import { OUTSIDE_READS_SETTINGS_KEY, connectionBilling, modelCost } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
-import { decryptApiKey } from "../../utils/crypto.js";
+import { decryptConnectionKey } from "../../utils/crypto.js";
 import {
   cachedPlanActive,
   fetchNanoGptSubscriptionUsage,
@@ -36,7 +36,7 @@ export function createModelListService(db: DB) {
         const row = await storage.getById(accountId);
         const usage = await fetchNanoGptSubscriptionUsage({
           managementToken: await storage.getManagementToken(accountId),
-          apiKey: row?.apiKeyEncrypted ? decryptApiKey(row.apiKeyEncrypted) : "",
+          apiKey: row?.apiKeyEncrypted ? decryptConnectionKey(row.apiKeyEncrypted) : "",
           timeoutMs: 3_000,
         });
         return usage ? usage.active : null;
@@ -102,7 +102,7 @@ export function createModelListService(db: DB) {
       model: "",
       accountId: account.id,
       apiKeyEncrypted: account.apiKeyEncrypted,
-      apiKey: decryptApiKey(account.apiKeyEncrypted),
+      apiKey: decryptConnectionKey(account.apiKeyEncrypted),
       treatAsLocalEndpoint: account.treatAsLocalEndpoint,
     });
     if (!discovered.ok) return { catalog: null, error: discovered.error };

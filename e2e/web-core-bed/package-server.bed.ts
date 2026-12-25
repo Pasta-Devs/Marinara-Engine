@@ -10,7 +10,7 @@
 //   trust, and to any other address by the app's HTTP;
 // - a queued job runs with the values of the caller that queued it, zlib data goes both ways between it and Node, and
 //   the home folder holds no file;
-// - it adds to a file of its own, and starts again with that file once the app was closed and opened.
+// - it adds to a file and a table of its own, and starts again with both once the app was closed and opened.
 // scripts/regressions/capability-packages/package-files-and-web-routes.regression.ts has the cases that need no browser.
 import { createHash } from "node:crypto";
 import { deflateSync, inflateSync } from "node:zlib";
@@ -218,12 +218,22 @@ test("a queued job keeps its caller's values, zlib data opens on both sides, and
   expect(inflateSync(Buffer.from(deflated, "base64")).toString("utf8")).toBe(text);
 });
 
-test("it adds to a file of its own, and starts again with that file once the app was closed and opened", async () => {
+test("it adds to a file and a table of its own, and starts again with both once the app was closed and opened", async () => {
+  const [one, two] = [
+    { id: "one", body: "Written before the app closed" },
+    { id: "two", body: "Written after" },
+  ];
   expect(await askPackage("POST", "/journal", { line: "first" })).toEqual(["first"]);
+  expect(await askPackage("POST", "/notes", one)).toEqual([one]);
   await bed.relay.flush();
   await core.close();
   core = await context.newPage();
   await core.goto(bed.coreUrl);
   await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready /u);
   expect(await askPackage("POST", "/journal", { line: "second" })).toEqual(["first", "second"]);
+  expect(await askPackage("POST", "/notes", two)).toEqual([one, two]);
+  // The row from before is still in storage after the save that wrote the new one.
+  await bed.relay.flush();
+  const stored = [...bed.files.files.keys()].filter((path) => /\/phone_package_notes\/[^/]+\.json$/u.test(path));
+  expect(stored.sort()).toEqual(["one", "two"].map((id) => `storage/tables/phone_package_notes/${id}.json`));
 });

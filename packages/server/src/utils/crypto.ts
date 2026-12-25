@@ -113,3 +113,26 @@ export function decryptApiKey(encrypted: string): string {
     return "";
   }
 }
+
+/**
+ * An API key or token without the line breaks a paste brought along (a key wrapped over two lines in an email) and the
+ * spaces around it. A request header cannot carry a line break, and no key needs one: Google Cloud's service account
+ * key is a JSON file, where a line break between two values means nothing.
+ */
+export function cleanApiKey(value: string): string {
+  return value.replace(/[\r\n]/gu, "").trim();
+}
+
+/** What a person saves for a connection or its account, its key and management token clean. */
+export function withCleanKeys<T extends { apiKey?: string; managementToken?: string }>(input: T): T {
+  return {
+    ...input,
+    ...(input.apiKey && { apiKey: cleanApiKey(input.apiKey) }),
+    ...(input.managementToken && { managementToken: cleanApiKey(input.managementToken) }),
+  };
+}
+
+/** The saved key or token of a connection or its account. One saved before keys were cleaned on save is cleaned here. */
+export function decryptConnectionKey(encrypted: string): string {
+  return cleanApiKey(decryptApiKey(encrypted));
+}

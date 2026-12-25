@@ -25,10 +25,12 @@
 		A1B2C3D40000000000000105 /* SignInViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000005 /* SignInViewController.swift */; };
 		A1B2C3D40000000000000106 /* Strings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000006 /* Strings.swift */; };
 		A1B2C3D40000000000000107 /* DebugDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000007 /* DebugDriver.swift */; };
+		A1B2C3D4000000000000010B /* BackgroundWork.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000000B /* BackgroundWork.swift */; };
 		A1B2C3D40000000000000108 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000008 /* PrivacyInfo.xcprivacy */; };
 		A1B2C3D40000000000000111 /* QCTestCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000011 /* QCTestCase.swift */; };
 		A1B2C3D40000000000000112 /* AppUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000012 /* AppUITests.swift */; };
 		A1B2C3D40000000000000114 /* ThisPhoneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000014 /* ThisPhoneTests.swift */; };
+		A1B2C3D40000000000000115 /* FilesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000015 /* FilesTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -60,10 +62,12 @@
 		A1B2C3D40000000000000005 /* SignInViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInViewController.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000006 /* Strings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000007 /* DebugDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugDriver.swift; sourceTree = "<group>"; };
+		A1B2C3D4000000000000000B /* BackgroundWork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundWork.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000008 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A1B2C3D40000000000000011 /* QCTestCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QCTestCase.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000012 /* AppUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUITests.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000014 /* ThisPhoneTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThisPhoneTests.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000015 /* FilesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilesTests.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000013 /* AppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -117,6 +121,7 @@
 				A1B2C3D40000000000000005 /* SignInViewController.swift */,
 				A1B2C3D40000000000000006 /* Strings.swift */,
 				A1B2C3D40000000000000007 /* DebugDriver.swift */,
+				A1B2C3D4000000000000000B /* BackgroundWork.swift */,
 				A1B2C3D40000000000000008 /* PrivacyInfo.xcprivacy */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
@@ -136,6 +141,7 @@
 				A1B2C3D40000000000000011 /* QCTestCase.swift */,
 				A1B2C3D40000000000000012 /* AppUITests.swift */,
 				A1B2C3D40000000000000014 /* ThisPhoneTests.swift */,
+				A1B2C3D40000000000000015 /* FilesTests.swift */,
 			);
 			path = AppUITests;
 			sourceTree = "<group>";
@@ -264,6 +270,7 @@
 				A1B2C3D40000000000000105 /* SignInViewController.swift in Sources */,
 				A1B2C3D40000000000000106 /* Strings.swift in Sources */,
 				A1B2C3D40000000000000107 /* DebugDriver.swift in Sources */,
+				A1B2C3D4000000000000010B /* BackgroundWork.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -274,6 +281,7 @@
 				A1B2C3D40000000000000111 /* QCTestCase.swift in Sources */,
 				A1B2C3D40000000000000112 /* AppUITests.swift in Sources */,
 				A1B2C3D40000000000000114 /* ThisPhoneTests.swift in Sources */,
+				A1B2C3D40000000000000115 /* FilesTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

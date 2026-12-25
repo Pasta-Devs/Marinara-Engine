@@ -226,6 +226,7 @@ import {
   RotateCcw,
   ExternalLink,
   ScrollText,
+  Smartphone,
   UserCheck,
   WandSparkles,
   Terminal,
@@ -283,6 +284,7 @@ import { TrackerSizeTierIcon } from "../ui/TrackerSizeTierIcon";
 import {
   ConversationSoundSetting,
   SETTINGS_BUTTON_CLASS,
+  SETTINGS_HINT_CLASS,
   SETTINGS_PRIMARY_FULL_BUTTON_CLASS,
   DeviceScopeTag,
   SettingsChoiceRow,
@@ -329,7 +331,7 @@ import { showConfirmDialog } from "../../lib/app-dialogs";
 import type { STChatImportNote } from "../../lib/st-import-report";
 import { showChatImportReport } from "../../lib/show-chat-import-report";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
-import { saveExportFile } from "../../lib/file-download";
+import { exportRequestHeaders, savedByApp, saveExportFile } from "../../lib/file-download";
 import {
   HOST_DEVICE_FILE_MANAGER_MESSAGE,
   HostDeviceFileManagerError,
@@ -365,6 +367,7 @@ import {
   professorMariKeys,
 } from "../../lib/query-keys";
 import { formatNumber, uiLocale } from "../../lib/format";
+import { APP_CHANGE_ENGINE_URL } from "../../lib/phone-app";
 import { pickFiles } from "../../lib/pick-files";
 
 type CustomFontFace = {
@@ -8927,7 +8930,9 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
     setExportingProfile(true);
     setExportProfileDialogOpen(false);
     try {
-      const res = await api.raw(`/backup/export-profile?format=${format}`);
+      const res = await api.raw(`/backup/export-profile?format=${format}`, {
+        headers: exportRequestHeaders(profileExportFallbackNames[format]),
+      });
       if (!res.ok) {
         const failure = await readProfileExportFailure(res, "Export failed");
         if (
@@ -8948,6 +8953,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
         }
         throw new Error(failure.message);
       }
+      if (await savedByApp(res)) return;
       const saveStatus = await saveExportFile(
         await res.blob(),
         getDownloadFilename(res, profileExportFallbackNames[format]),
@@ -9414,6 +9420,26 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
       <SettingsIntro>
         {localizeUi("ui.panels.advancedsettings.serverMaintenanceMessageUtilitiesBackupsAndDataRemoval")}
       </SettingsIntro>
+      {hasSetting("app-engine") && (
+        <SettingsSection
+          title={localizeUi("settings.sections.appEngine.title")}
+          description={localizeUi("settings.sections.appEngine.description")}
+          icon={<Smartphone size="0.875rem" />}
+          {...getSettingsSectionAnchorProps("app-engine")}
+        >
+          <div className="flex flex-col gap-2">
+            <p className={SETTINGS_HINT_CLASS}>
+              {localizeUi(
+                RUNS_ON_PHONE ? "settings.sections.appEngine.onPhone" : "settings.sections.appEngine.elsewhere",
+              )}
+            </p>
+            {/* The app takes this link and shows its first screen (lib/phone-app.ts). */}
+            <a href={APP_CHANGE_ENGINE_URL} className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}>
+              {localizeUi(RUNS_ON_PHONE ? "settings.sections.appEngine.connect" : "settings.sections.appEngine.switch")}
+            </a>
+          </div>
+        </SettingsSection>
+      )}
       <SettingsSection
         title={localizeUi(RUNS_ON_PHONE ? "settings.sections.updates.phoneTitle" : "commandCenter.system.updates")}
         description={localizeUi(

@@ -7,8 +7,8 @@ Short answers to common questions about Marinara Engine. Each one links to the g
 Marinara runs as a server on one computer, and you open it in a browser. The start scripts let other devices reach the server, but access control blocks them until you set a login (a username and password) on the host computer. Until then, a remote device only sees an **Access blocked** page.
 
 1. Keep Marinara running on the host computer.
-2. Find the host's local IP address. On Windows, run `ipconfig` and read **IPv4 Address**. On macOS or Linux, run `hostname -I`.
-3. On the other device, open `http://<host IP>:7860` in a browser, for example `http://192.168.1.42:7860`. `7860` is the default port.
+2. In Marinara on the host computer, go to **Settings → Advanced → Access**. Under **Open on a phone or tablet**, you see the address and a QR code of it. If there are several addresses, pick the one for the network your other device uses. If it shows no address (in Docker, or when Marinara answers only the host computer), follow [Open Marinara on your phone](REMOTE_ACCESS.md#open-marinara-on-your-phone-same-wi-fi).
+3. On the other device, scan the QR code with the camera, or open the address in a browser, for example `http://192.168.1.42:7860`.
 4. Set a login. From the other device, open Marinara: the blocked page has a **Setup code** form. Find the one-time code in the server log on the host computer (in Docker, run `docker logs <container> 2>&1 | grep "setup code"`), then type it with a new username and password. Or, in a browser that is already signed in on the host, open **Settings → Advanced → Access**.
 5. Sign in. To add more devices without typing the password, use **Add a device** in **Settings → Advanced → Access**.
 

@@ -11,6 +11,7 @@ import { useUIStore } from "../../../stores/ui.store";
 import { useAccessStatus, visiblePasswordlessPeers } from "../../diagnostics/use-access-warning-banner";
 import { useLoginSetupCode } from "../../../hooks/use-remote-login";
 import { Popover } from "../../ui/Popover";
+import { PhoneAddress } from "./PhoneAddress";
 import { LOGIN_USER_INPUT_ID, RemoteLoginSettings, SetupCodeLoginForm } from "./RemoteLoginSettings";
 import { SettingsSection, SettingsButton } from "./SettingControls";
 import { accessKeys } from "../../../lib/query-keys";
@@ -77,6 +78,21 @@ export function AccessStatusSettings({ anchorId }: { anchorId: string }) {
     ],
   ];
 
+  const setLoginButton = (
+    <button type="button" onClick={focusLoginForm} className={LINK_BUTTON_CLASS}>
+      {t("settings.accessStatus.setBelow")}
+    </button>
+  );
+  const guideButton = (
+    <button
+      type="button"
+      onClick={() => useUIStore.getState().openModal("docs-viewer", { initialDoc: "REMOTE_ACCESS.md" })}
+      className={LINK_BUTTON_CLASS}
+    >
+      {t("settings.accessStatus.guide")}
+    </button>
+  );
+
   return (
     <SettingsSection
       title={t("settings.accessStatus.title")}
@@ -99,9 +115,7 @@ export function AccessStatusSettings({ anchorId }: { anchorId: string }) {
             {keptOpen.length < peers.length && (
               <>
                 <p className="mt-2 text-[var(--muted-foreground)]">{t("settings.accessStatus.nextStep")}</p>
-                <button type="button" onClick={focusLoginForm} className={LINK_BUTTON_CLASS}>
-                  {t("settings.accessStatus.setBelow")}
-                </button>
+                {setLoginButton}
               </>
             )}
             {keptOpen.map((peer) => (
@@ -109,15 +123,7 @@ export function AccessStatusSettings({ anchorId }: { anchorId: string }) {
                 {t(`settings.accessStatus.fix.${peer}`)}
               </p>
             ))}
-            {keptOpen.length > 0 && (
-              <button
-                type="button"
-                onClick={() => useUIStore.getState().openModal("docs-viewer", { initialDoc: "REMOTE_ACCESS.md" })}
-                className={LINK_BUTTON_CLASS}
-              >
-                {t("settings.accessStatus.guide")}
-              </button>
-            )}
+            {keptOpen.length > 0 && guideButton}
           </div>
         ) : (
           <p className="text-[var(--muted-foreground)]">{t("settings.accessStatus.closed")}</p>
@@ -133,6 +139,7 @@ export function AccessStatusSettings({ anchorId }: { anchorId: string }) {
         <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
           {t("settings.accessStatus.unknown")}
         </p>
+        <PhoneAddress status={data} guideButton={guideButton} setLoginButton={setLoginButton} />
         <RemoteLoginSettings status={data} />
       </div>
     </SettingsSection>

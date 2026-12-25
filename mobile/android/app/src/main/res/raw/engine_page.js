@@ -1,11 +1,15 @@
 // @ts-check
 // The Engine page's half of the app's one channel to it; EngineChannel.java is the other half. The web view runs this
 // at document start in pages of the saved Engine origin only, the only pages that also get the channel's object. It
-// takes that object away from the page's own scripts, does nothing in frames, and tells the app two things: which file
-// a download that this page started holds, and whether the page is light or dark (for the system bar icons). It cannot
-// start a save: the app asks only after the web view reports a download.
+// takes that object away from the page's own scripts, does nothing in frames, and tells the app three things: which file
+// a download that this page started holds, whether the page is light or dark (for the system bar icons), and that the
+// person tapped the page's link for another Engine (Settings > Advanced). It cannot start a save: the app asks only
+// after the web view reports a download. And it keeps from the page's scripts that the app counts the page as in sight
+// now and then while the person is away.
 (() => {
   const CHANNEL = "marinaraAppChannel";
+  /** The address of the client's link that shows the connect screen (APP_CHANGE_ENGINE_URL in lib/phone-app.ts). */
+  const CHANGE = "marinara-engine-app:change";
   /** Bytes per message. A backup can be hundreds of megabytes, and a message is a string. */
   const PIECE = 1 << 20;
   /** How long a download this page started waits for the app's question, and how long a revoked blob stays. */
@@ -18,6 +22,35 @@
   // Scripts of the page run after this one, so they never see the object and cannot post to the app.
   delete page[CHANNEL];
   if (!channel || window !== window.top) return;
+  // A newer web view (145 has it, 124 does not) offers pages a save dialog, and the Engine's client uses it for exports.
+  // In an app the dialog comes up without the file's name. Without it the client starts a download, which goes to Downloads.
+  delete page.showSaveFilePicker;
+
+  // While the app finishes a reply with the person away, it tells the web view for a moment every 45 seconds that this
+  // page is in sight, or the engine would stop it (BackgroundWork.java). Nobody is there, so until the app says that the
+  // person is back, the page's scripts find the page hidden and hear no event of the engine's. The app's word may come
+  // before the engine's own event about the same leaving or return, or after it. The scripts hear one event for each.
+  let away = false;
+  for (const [name, hidden] of Object.entries({ hidden: true, visibilityState: "hidden" })) {
+    Object.defineProperty(document, name, {
+      configurable: true,
+      get: () => (away ? hidden : Reflect.get(Document.prototype, name, document)),
+    });
+  }
+  // On the window and before any listener of the page's, so it hears the engine's event first.
+  addEventListener(
+    "visibilitychange",
+    (event) => {
+      if (away && event.isTrusted) event.stopImmediatePropagation();
+    },
+    true,
+  );
+  /** @param {boolean} now */
+  const setAway = (now) => {
+    const before = document.visibilityState;
+    away = now;
+    if (document.visibilityState !== before) document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+  };
 
   /** @param {Record<string, unknown>} message */
   const tell = (message) => channel.postMessage(JSON.stringify(message));
@@ -60,7 +93,13 @@
     "click",
     (event) => {
       const link = event.composedPath().find((node) => node instanceof HTMLAnchorElement && node.href !== "");
-      if (link instanceof HTMLAnchorElement) remember(link.href, link.getAttribute("download"));
+      if (!(link instanceof HTMLAnchorElement)) return;
+      remember(link.href, link.getAttribute("download"));
+      if (link.href !== CHANGE) return;
+      // The web view opens no such link (HostPlugin.java), but would first ask about unsaved edits, as the app does.
+      event.preventDefault();
+      // A click that a script made is not trusted.
+      if (event.isTrusted) tell({ type: "change" });
     },
     true,
   );
@@ -74,6 +113,7 @@
   channel.onmessage = (event) => {
     const message = JSON.parse(event.data);
     if (message.type === "save") void answer(message.id, message.url);
+    else if (message.type === "away" || message.type === "back") setAway(message.type === "away");
     else waiting.get(message.id)?.(message.type === "next");
   };
 

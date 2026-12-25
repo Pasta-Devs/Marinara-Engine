@@ -35,6 +35,15 @@ assert.equal(firstControl("retry")?.id, "provider-retry");
 assert.equal(firstControl("retry")?.sectionId, "request-timeouts", "retry no longer lands on the lorebook switches");
 assert.equal(firstControl("vectors")?.sectionId, "features");
 
+for (const query of ["phone", "tablet", "qr", "QR code", "address"]) {
+  assert.ok(
+    searchSettings(query, localize, t).some(
+      (result) => result.type === "section" && result.section.id === "access-status",
+    ),
+    `${query} finds the address and QR code in Access`,
+  );
+}
+
 const recover = searchSettings("recover deleted", localize, t).flatMap((result) =>
   result.type === "control" ? [result.control.id] : [],
 );

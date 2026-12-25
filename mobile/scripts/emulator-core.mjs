@@ -17,21 +17,32 @@
 //   the driver leaves unread let go;
 // - a reply streamed from the stand-in provider through the app's HTTP, with each piece's delay; a cancel in mid-stream
 //   reaching the provider; a reload of the core's page failing what was in flight, and loading only the app's files;
+// - the three channels on sockets (CoreSockets.java), still so after the timer below, Home and a reload; the one address
+//   the page's content security policy then has more, and that the page and its worker reach no other;
 // - the memory with the core ready and idle; a 100 ms timer on the core's page for --timer-minutes with the connect
 //   screen in front;
-// - Home: the flush on pause, and how long the page runs after; a change, Home, then am kill, and again with am
-//   force-stop: the change is there after the next start; the renderer ended: the core answers again;
+// - Home: the flush on pause, and how long the page runs after; Home with a reply in hand: the app finishes it behind a
+//   service (BackgroundWork.java), which goes with its wake lock as the reply ends, when the app opens again, when the
+//   renderer ends and when a save waits for a page that never comes back, and which an idle app never starts; a change,
+//   Home, then am kill, and again with am force-stop: the change is there after the next start; the renderer ended: the
+//   core answers again;
+// - the sockets ended while changes are made and a reply streams: what was in flight fails but a flush, which is asked
+//   again, every change that was answered is there once, and the core goes on over the web view's listeners without a
+//   new start; the app stops the core with a change unsaved, and the sockets end while the core's answer to that last
+//   flush is held back: the change is there after the next start;
+// - 20 starts in a row, each ending the core before it, in one process of the app;
 // - a second start; base64 text in place of ArrayBuffers: the same bodies and the streamed reply;
 // - the checks' page (check.html): a hello with another version refused with both named; the injected object takes a
 //   "close" listener; the network block; frames that get no answer; a 300 MiB answer read slowly while the relay
-//   holds at most its window; then the core stopped.
+//   holds at most its window; a write that the storage refuses while a change is open; then the core stopped.
+// With `adb shell setprop debug.marinara.sockets off` it runs on the listeners alone and leaves out the sockets' parts.
 // The numbers come from an emulator on a PC processor: they compare runs with each other, not a phone's speed. It
 // prints a line per check and a table, and writes core.json to --out.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer as createTcpServer } from "node:net";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -52,8 +63,10 @@ import {
   pidOf,
   ready,
   request,
+  ROAD,
   round,
   sleep,
+  SOCKETS,
   spread,
   startApp,
   startProvider,
@@ -161,7 +174,45 @@ async function api(method, path, json) {
   return { status: answer.head.status, json: parsed, trailer: answer.trailer };
 }
 
+/** The road each channel of the running core took; the HTTP takes one with its first request. @param {string} when */
+async function onRoad(when, road = ROAD) {
+  const { roads } = await state();
+  note(`${when}: the relay over ${roads.relay}, the files over ${roads.files}, the HTTP over ${roads.http}`);
+  assert.deepEqual([roads.relay, roads.files, roads.http ?? road], [road, road, road], `the channels' roads ${when}`);
+}
+
 // DevTools
+
+/**
+ * Keeps the core's answers to a flush from its sockets until its page goes, so that every flush the app asks over them
+ * is still open when they end. Answers a function that says how many it has kept back.
+ * @param {boolean} [hello] keeps back its hello over the page as well, so that the page never comes back once they end
+ */
+async function holdFlushes(hello = false) {
+  let worker = "";
+  core.on((message) => {
+    if (message.method === "Target.attachedToTarget" && message.params.targetInfo.type === "worker")
+      worker = message.params.sessionId;
+  });
+  await core.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
+  await waitFor("the core's worker", () => worker);
+  /** @param {string} expression */
+  const run = async (expression) =>
+    (await core.send("Runtime.evaluate", { expression, returnByValue: true }, 30_000, worker)).result.value;
+  await run(`(() => {
+    const { send } = WebSocket.prototype;
+    self.qcHeld = 0;
+    WebSocket.prototype.send = function (message) {
+      if (typeof message === "string" && message.startsWith('{"t":"flushed"')) self.qcHeld += 1;
+      else send.call(this, message);
+    };
+    const { postMessage } = MessagePort.prototype;
+    if (${hello}) MessagePort.prototype.postMessage = function (message, ...rest) {
+      if (!String(message).startsWith('{"t":"hello"')) postMessage.call(this, message, ...rest);
+    };
+  })()`);
+  return () => run("self.qcHeld");
+}
 
 /** The objects of the core's channels that a page has. */
 const OBJECTS = `["marinaraCoreRelay", "marinaraDeviceFiles", "marinaraHostHttp"].filter((name) => name in window)`;
@@ -453,6 +504,7 @@ async function streamed(/** @type {string} */ label) {
   return result;
 }
 report.streamedReply = await streamed("ArrayBuffers");
+await onRoad("after a reply");
 
 say("a cancel in mid-stream reaches the provider");
 /**
@@ -491,6 +543,7 @@ say("a reload of the core's page fails what was in flight, and the page and its 
   const loaded = [];
   /** @type {string[]} */
   const workerLoaded = [];
+  let worker = "";
   core.on((message) => {
     if (message.method === "Network.requestWillBeSent") {
       (message.sessionId ? workerLoaded : loaded).push(message.params.request.url);
@@ -498,6 +551,7 @@ say("a reload of the core's page fails what was in flight, and the page and its 
     if (message.method === "Target.attachedToTarget" && message.params.targetInfo.type === "worker") {
       // The worker waits for this, so its first request is seen too.
       const { sessionId } = message.params;
+      worker = sessionId;
       void core
         .send("Network.enable", {}, 30_000, sessionId)
         .finally(() => core.send("Runtime.runIfWaitingForDebugger", {}, 30_000, sessionId))
@@ -537,11 +591,93 @@ say("a reload of the core's page fails what was in flight, and the page and its 
     workerLoaded.some((url) => url.endsWith("/web-core/core-entry.js")),
     JSON.stringify(workerLoaded),
   );
+  if (SOCKETS) await reach(worker);
   core.close();
   core = await openPage(CORE_ORIGIN, CORE_DEVTOOLS_PORT);
   assert.equal((await api("GET", "/api/health")).status, 200);
+  await onRoad("after the reload");
 }
 saveReport();
+
+/**
+ * What the core page's content security policy lets the page and its worker (a DevTools session) reach: the policy that
+ * mobile/core/index.html writes with the address of the app's socket server added, and nothing else. The web view's own
+ * block on the network does not stop a WebSocket in every version (CoreView.java).
+ * @param {string} worker
+ */
+async function reach(worker) {
+  const policyOf = (/** @type {string} */ html) =>
+    /http-equiv="Content-Security-Policy"\s+content="([^"]+)"/.exec(html)?.[1] ?? "";
+  const written = policyOf(readFileSync(new URL("../core/index.html", import.meta.url), "utf8"));
+  const served = await core.run(`document.querySelector('meta[http-equiv="Content-Security-Policy"]').content`);
+  const own = / (ws:\/\/127\.0\.0\.1:\d+)/.exec(served)?.[1] ?? "";
+  note(`the page's policy: ${served}`);
+  assert.equal(
+    served,
+    written.replace("connect-src 'self'", `connect-src 'self' ${own}`),
+    "the page's policy has one address more than the one it is built with",
+  );
+  const header = await core.run(
+    `fetch("/core-worker.mjs").then((response) => response.headers.get("content-security-policy"))`,
+  );
+  assert.equal(header, served, "the worker's script comes with the page's policy");
+
+  const net = await startNetProbe();
+  // The same port on the phone's own 127.0.0.1, which adb carries here.
+  adb("reverse", `tcp:${net.port}`, `tcp:${net.port}`);
+  try {
+    adb("shell", `echo | nc -w 1 127.0.0.1 ${net.port} || true`);
+    await waitFor("a connection of the shell's to arrive", () => net.connections() > 0, 10_000);
+    const before = net.connections();
+    const tries = {
+      own: `${own}/files`,
+      otherPort: `ws://127.0.0.1:${net.port}/files`,
+      ownByName: `${own.replace("127.0.0.1", "localhost")}/files`,
+      otherMachine: `wss://${HOST}:${net.port}/`,
+      otherMachinePlain: `ws://${HOST}:${net.port}/`,
+      fetchOwn: `${own.replace("ws:", "http:")}/files`,
+      fetchOtherPort: `http://127.0.0.1:${net.port}/`,
+    };
+    const expression = `(async () => {
+      const socket = (address) => new Promise((resolve) => {
+        try {
+          const one = new WebSocket(address);
+          one.onopen = () => (resolve("open"), one.close());
+          one.onerror = () => resolve("refused");
+          setTimeout(() => resolve("no answer"), 5000);
+        } catch (error) {
+          resolve("refused: " + error.name);
+        }
+      });
+      const answers = {};
+      for (const [name, address] of Object.entries(${JSON.stringify(tries)})) {
+        answers[name] = name.startsWith("fetch")
+          ? await fetch(address, { mode: "no-cors" }).then(() => "answered", (error) => "refused: " + error.name)
+          : await socket(address);
+      }
+      return answers;
+    })()`;
+    const ask = { expression, returnByValue: true, awaitPromise: true };
+    const [fromPage, fromWorker] = [
+      await core.run(expression),
+      (await core.send("Runtime.evaluate", ask, 60_000, worker)).result.value,
+    ];
+    await sleep(1_000);
+    note(`from the page: ${JSON.stringify(fromPage)}`);
+    note(`from its worker: ${JSON.stringify(fromWorker)}`);
+    note(`connections that reached another port or machine: ${net.connections() - before}`);
+    report.reach = { policy: served, fromPage, fromWorker, reached: net.connections() - before };
+    for (const { own: opened, ...others } of [fromPage, fromWorker]) {
+      // It opens, and says nothing more without the secret.
+      assert.equal(opened, "open", "the app's own server is reached");
+      for (const [name, answer] of Object.entries(others)) assert.match(answer, /^refused/, `${name}: ${answer}`);
+    }
+    assert.equal(net.connections(), before, "nothing else was reached");
+  } finally {
+    adb("reverse", "--remove", `tcp:${net.port}`);
+    net.close();
+  }
+}
 
 say("memory with the core ready and idle for 30 s");
 await sleep(30_000);
@@ -587,6 +723,7 @@ say(`a 100 ms timer on the core's page for ${timerMinutes} minutes, the connect 
     `the core page's timers were never throttled to a second (worst lateness ${worst} ms; ticks a minute ${ticks.join(", ")})`,
   );
 }
+await onRoad("after the timer");
 saveReport();
 
 say("Home: the core writes on pause, and its page runs on for a while");
@@ -621,6 +758,125 @@ say("Home: the core writes on pause, and its page runs on for a while");
         : `then stopped ${report.background.ranAfterHomeMs} ms after Home for ${gaps[firstLong]} ms`),
   );
   assert.ok(paused.lastFlushMs >= 0, `the pause's flush completed (${paused.lastFlushError})`);
+  assert.equal((await api("GET", "/api/health")).status, 200);
+  await onRoad("after 60 s behind Home");
+}
+
+/** What keeps the app going behind another one: its foreground service and its wake lock. */
+const keeping = () => ({
+  service: /isForeground=true/.test(adb("shell", "dumpsys", "activity", "services", `${PACKAGE}/.WorkService`)),
+  awake: adb("shell", "dumpsys", "power").includes("'MarinaraEngine:reply'"),
+});
+/** @param {string} what @param {boolean} kept @param {number} timeoutMs */
+const keeps = (what, kept, timeoutMs) =>
+  waitFor(
+    what,
+    () => {
+      const { service, awake } = keeping();
+      return service === kept && awake === kept;
+    },
+    timeoutMs,
+    500,
+  );
+/** Asks for a reply of so many seconds, and leaves the app once the provider writes it. @param {number} seconds */
+async function leaveWithReply(seconds) {
+  const calls = provider.calls.length;
+  const asked = request({
+    method: "POST",
+    path: "/api/generate",
+    headers: [["content-type", "application/json"]],
+    body: Buffer.from(JSON.stringify({ chatId, userMessage: `behind Home [for ${seconds}]` })),
+    discard: true,
+  }).catch((/** @type {Error} */ error) => ({ trailer: { error: error.message } }));
+  const call = await waitFor("the provider's call", () => provider.calls[calls], 30_000, 50);
+  await waitFor("the reply's first pieces", () => call.sent.length > 2, 10_000, 50);
+  await home();
+  const away = Date.now();
+  await keeps("the service and its wake lock", true, 5_000);
+  return { asked, call, away };
+}
+
+say("Home with a reply in hand: the app finishes it, and keeps nothing running afterwards");
+{
+  // Longer than Android 15 leaves the connections of an app behind another one, which is about five seconds.
+  const seconds = 20;
+  const { asked, call, away } = await leaveWithReply(seconds);
+  const { trailer } = await asked;
+  const wholeMs = Date.now() - away;
+  assert.deepEqual([trailer.error, call.finished], [null, true], "the reply came whole while the app was away");
+  await keeps("the service and its wake lock to go after the reply", false, 20_000);
+  const goneMs = Date.now() - away - wholeMs;
+  const saved = adb(
+    "shell",
+    `run-as ${PACKAGE} sh -c 'grep -rl "the end of ${seconds} s" files/engine/data | head -1'`,
+  );
+  assert.ok(saved, "the whole reply is on the phone while the app is still away");
+
+  startApp();
+  const back = await leaveWithReply(8);
+  startApp();
+  await keeps("the service and its wake lock to go as the app opens again", false, 5_000);
+  assert.deepEqual([(await back.asked).trailer.error, back.call.finished], [null, true], "the reply went on");
+
+  const cut = await leaveWithReply(30);
+  const killedAt = await deviceNow();
+  await driver({ cmd: "killRenderer" });
+  await keeps("the service and its wake lock to go with the renderer", false, 5_000);
+  await cut.asked;
+  startApp();
+  await ready(killedAt);
+  app.close();
+  core.close();
+  app = await openPage(APP_ORIGIN, APP_DEVTOOLS_PORT);
+  core = await openPage(CORE_ORIGIN, CORE_DEVTOOLS_PORT);
+
+  let stuckMs = null;
+  if (SOCKETS) {
+    // The write after a change is on its way when the socket closes, and the page never says hello over the listener.
+    const held = await holdFlushes(true);
+    const change = request({
+      method: "POST",
+      path: "/api/lorebooks",
+      headers: [["content-type", "application/json"]],
+      body: Buffer.from(JSON.stringify({ name: "QC stuck" })),
+      discard: true,
+    });
+    await waitFor("the answer to the write held back", async () => (await held()) > 0, 15_000, 20);
+    adb("shell", "input", "keyevent", "KEYCODE_HOME");
+    await keeps("the service and its wake lock", true, 10_000);
+    const stuckAt = Date.now();
+    await driver({ cmd: "endSockets" });
+    const failed = await change;
+    assert.ok(failed.trailer?.error ?? failed.head.error, "the change failed for its caller");
+    // The 30 seconds a request waits for a page, and the 5 that the app's own last write may take.
+    await keeps("the service and its wake lock to go though the page never came back", false, 50_000);
+    stuckMs = Date.now() - stuckAt;
+    note(`a write whose page never came back held the service for ${stuckMs} ms`);
+    core.close();
+    const after = await deviceNow();
+    startApp("--es", "core", "restart");
+    await ready(after);
+    core = await openPage(CORE_ORIGIN, CORE_DEVTOOLS_PORT);
+  }
+
+  // Nothing in hand for more than the pause that ends the work.
+  await sleep(6_000);
+  await home();
+  const seen = [];
+  for (let look = 0; look < 8; look += 1) {
+    await sleep(500);
+    seen.push(keeping());
+  }
+  assert.ok(!seen.some((one) => one.service || one.awake), "an idle app starts no service and holds no wake lock");
+  startApp();
+  report.behindHome = {
+    seconds,
+    wholeAfterHomeMs: wholeMs,
+    keptAfterTheReplyMs: goneMs,
+    keptWithoutThePageMs: stuckMs,
+  };
+  note(`a reply of ${seconds} s was whole ${wholeMs} ms after Home, and the service went ${goneMs} ms later`);
+  await sleep(1_000);
 }
 
 /** Presses Home and answers the driver's state once the pause's flush has completed. */
@@ -746,6 +1002,170 @@ say("the renderer ends: every exchange fails, both web views are made again, and
       `${report.rendererEnded.changeMadeJustBeforeKept ? "there" : "LOST"}; the connect screen is back`,
   );
   soft(report.rendererEnded.changeMadeJustBeforeKept, "the change made just before the renderer ended is there");
+  await onRoad("after the renderer ended");
+}
+saveReport();
+
+if (SOCKETS) {
+  say("the sockets end while changes are made and a reply streams: nothing answered is lost, nothing is made twice");
+  const ends = [];
+  for (let round = 0; round < 5; round += 1) {
+    const after = await deviceNow();
+    startApp("--es", "core", "restart");
+    const started = await ready(after);
+    await onRoad(`round ${round + 1}`);
+    const calls = provider.calls.length;
+    const streaming = request({
+      method: "POST",
+      path: "/api/generate/raw",
+      headers: [["content-type", "application/json"]],
+      body: Buffer.from(
+        JSON.stringify({ connectionId, streaming: true, messages: [{ role: "user", content: "[endless] sockets" }] }),
+      ),
+      discard: true,
+    });
+    const call = await waitFor("the provider's call", () =>
+      provider.calls.slice(calls).find((entry) => entry.prompt.includes("[endless] sockets")),
+    );
+    await waitFor("pieces", () => call.sent.length >= 2);
+    const marker = `QC sockets ${round} ${Date.now()}`;
+    /** @type {Array<{ name: string, id: string | null, error: string | null }>} */
+    const changes = [];
+    let ended = false;
+    const changing = (async () => {
+      for (let left = 3; left > 0;) {
+        if (ended) left -= 1;
+        const name = `${marker} #${changes.length}`;
+        try {
+          const made = await api("POST", "/api/lorebooks", { name });
+          assert.equal(made.status, 200, JSON.stringify(made.json));
+          changes.push({ name, id: made.json.id, error: null });
+        } catch (error) {
+          changes.push({ name, id: null, error: error instanceof Error ? error.message : String(error) });
+        }
+      }
+    })();
+    await waitFor("changes", () => changes.length >= 3, 30_000, 5);
+    await sleep(Math.random() * 60);
+    const { now: endedOnDevice } = await driver({ cmd: "clock" });
+    await driver({ cmd: "endSockets", pause: true });
+    ended = true;
+    const endedAt = Date.now();
+    await changing;
+    const reply = await streaming;
+    await waitFor("the provider to see its request end", () => call.closedAt !== null, 15_000);
+    const failed = changes.filter((change) => change.error);
+    const now = await ready();
+    assert.equal(now.startedAt, started.startedAt, "the core was not started again");
+    /** @type {{ id: string, name: string }[]} */
+    const books = (await api("GET", "/api/lorebooks")).json;
+    for (const { name, id, error } of changes) {
+      const found = books.filter((book) => book.name === name);
+      if (id) assert.deepEqual([name, found.map((book) => book.id)], [name, [id]], "an answered change is there once");
+      else assert.ok(found.length <= 1, `a change that failed (${error}) was not made twice`);
+    }
+    assert.ok(reply.trailer?.error ?? reply.head.error, "the reply in flight failed");
+    // As the app pauses or ends: the core still has its saves, so the flush is asked of it again.
+    const paused = await waitFor("the flush asked as the sockets ended", async () => {
+      const one = await state();
+      return one.lastFlushStartedAt >= endedOnDevice && one.lastFlushMs !== -1 && one;
+    });
+    assert.ok(paused.lastFlushMs >= 0, `a flush outlives the socket it went over (${paused.lastFlushError})`);
+    // At most the change in flight, and the next when it came before the core had said hello again.
+    assert.ok(failed.length <= 2, `the changes went on (${failed.length} of ${changes.length} failed)`);
+    await onRoad("after the sockets ended", "listener");
+    ends.push({
+      changes: changes.length,
+      failed: failed.map(({ name, error }) => ({ error, there: books.some((book) => book.name === name) })),
+      reply: reply.trailer?.error ?? reply.head.error,
+      flushMs: paused.lastFlushMs,
+      providerSawEndMs: /** @type {number} */ (call.closedAt) - endedAt,
+    });
+    note(
+      `round ${round + 1}: ${changes.length} changes, ${failed.length} failed (${failed.map((one) => one.error).join("; ") || "none"}); ` +
+        `the reply: ${ends.at(-1)?.reply}; a flush asked just before took ${paused.lastFlushMs} ms`,
+    );
+    // The changes are on disk, as files of the app's own.
+    const last = changes.filter((change) => change.id).at(-1);
+    const onDisk = adb("shell", `run-as ${PACKAGE} sh -c 'grep -rl "${last?.name}" files/engine/data | head -1'`);
+    assert.ok(onDisk, "the last answered change is on disk");
+  }
+  report.socketsEnded = ends;
+  // What the core read back came from its memory: the same after a start from the files alone.
+  const kept = (await api("GET", "/api/lorebooks")).json.map((/** @type {{ id: string }} */ book) => book.id).sort();
+  await changeHomeKill("am force-stop after the sockets ended", ["am", "force-stop", PACKAGE]);
+  const read = (await api("GET", "/api/lorebooks")).json.map((/** @type {{ id: string }} */ book) => book.id);
+  assert.deepEqual(
+    kept.filter((/** @type {string} */ id) => !read.includes(id)),
+    [],
+    "every change is in the files",
+  );
+
+  say(
+    "the app stops the core while a change is unsaved, and the sockets end under that last flush: the change is there",
+  );
+  const chat = await api("POST", "/api/chats", { name: "Stopped", mode: "roleplay", characterIds: [characterId] });
+  assert.equal(chat.status, 200, JSON.stringify(chat.json));
+  const path = `/api/chats/${chat.json.id}/messages`;
+  const stops = [];
+  for (let round = 0; round < 3; round += 1) {
+    const marker = `QC stopped ${round} ${Date.now()}`;
+    const held = await holdFlushes();
+    // One flush to see that its answer is held. The app has it open, with its own last one, when the sockets end.
+    void driver({ cmd: "flush" }).catch(() => undefined);
+    await waitFor("the answer to a flush held back", async () => (await held()) > 0, 15_000, 20);
+    core.close();
+    // Before the request, so that the app's whole wait for the flush counts.
+    const askedAt = Date.now();
+    const made = await request({
+      method: "POST",
+      path,
+      headers: [["content-type", "application/json"]],
+      body: Buffer.from(JSON.stringify({ role: "user", content: `${marker} ${"x".repeat(2 * MIB)}` })),
+      discard: true,
+      stopAtHead: true,
+    });
+    assert.equal(made.head.status, 200, JSON.stringify(made.head));
+    await waitFor("the core's page to go", async () => !(await hasPage(CORE_ORIGIN, CORE_DEVTOOLS_PORT)), 15_000, 50);
+    const goneMs = Date.now() - askedAt;
+    assert.equal((await state()).core, false, "the core has stopped");
+    const onDisk = adb("shell", `run-as ${PACKAGE} sh -c 'grep -rl "${marker}" files/engine/data | head -1'`);
+    const after = await deviceNow();
+    startApp("--es", "core", "start");
+    await ready(after);
+    await onRoad(`the start after stop ${round + 1}`);
+    const messages = (await api("GET", path)).json;
+    const found = messages.filter((/** @type {{ content: string }} */ one) => one.content.startsWith(marker)).length;
+    core = await openPage(CORE_ORIGIN, CORE_DEVTOOLS_PORT);
+    stops.push({ goneMs, onDisk, found });
+    note(
+      `stop ${round + 1}: the core's page went ${goneMs} ms after the change was sent; it is ${found === 1 ? "there" : `there ${found} times`}, in ${onDisk || "no file"}`,
+    );
+    assert.ok(onDisk, "the change is on disk once the core has gone");
+    assert.equal(found, 1, "the next start reads it, once");
+    // CoreView's FLUSH_MS: the flush was answered over the listener, not given up on.
+    assert.ok(goneMs < 5_000, `the core went when its saves were written (${goneMs} ms)`);
+  }
+  report.socketsEndedAtStop = stops;
+}
+saveReport();
+
+say("the core starts again 20 times in one process");
+{
+  // Each start ends the core before it, whose page may still be sending: CoreView.release() has how that crashed the
+  // app at one start in eight.
+  const pid = pidOf();
+  const took = [];
+  for (let round = 0; round < 20; round += 1) {
+    const after = await deviceNow();
+    startApp("--es", "core", "restart");
+    const now = await ready(after);
+    took.push(now.readyAt - now.startedAt);
+    await sleep(Math.random() * 300);
+  }
+  assert.equal(pidOf(), pid, "the app's process is the one it was");
+  report.startsInARow = spread(took);
+  note(`from the intent to ready: median ${report.startsInARow.median} ms, longest ${report.startsInARow.worst} ms`);
 }
 saveReport();
 
@@ -765,6 +1185,7 @@ say("base64 text in place of ArrayBuffers on every channel");
   startApp("--es", "core", "restart", "--ez", "coreText", "true");
   const now = await ready(after);
   assert.equal(now.buffers, false, "the channels carry text");
+  await onRoad("with text", "listener");
   core.close();
   core = await openPage(CORE_ORIGIN, CORE_DEVTOOLS_PORT);
   assert.equal((await api("GET", "/api/health")).status, 200);
@@ -778,6 +1199,7 @@ say("base64 text in place of ArrayBuffers on every channel");
   const back = await deviceNow();
   startApp("--es", "core", "restart");
   await ready(back);
+  await onRoad("after the next start");
 }
 saveReport();
 
@@ -895,6 +1317,7 @@ await reloadCheckPage();
     window.marinaraCoreRelay?.postMessage(JSON.stringify({ t: "hello", version: 1 }));
     window.marinaraDeviceFiles?.postMessage(JSON.stringify({ id: 1, op: "hello" }));
     window.marinaraDeviceFiles?.postMessage(JSON.stringify({ id: 2, op: "makeFolder", path: "qc-from-a-frame" }));
+    window.marinaraDeviceFiles?.postMessage(JSON.stringify({ id: 0, op: "sockets" }));
     window.marinaraHostHttp?.postMessage(JSON.stringify({ t: "hello" }));
     await new Promise((resolve) => setTimeout(resolve, 3000));
     return { origin: location.origin, names, answers };
@@ -951,12 +1374,31 @@ async function startNetProbe() {
   };
 }
 
-/** Serves a fake core on the checks' page whose /big answers `size` bytes, made as the relay asks for them. */
+/**
+ * Serves a fake core on the checks' page, over a socket where the app has a server for one. Its /big answers `size`
+ * bytes, made as the relay asks for them. Its /short answers one byte, and so does its /held, whose answer ends when the
+ * check runs what it put in qcEnds. Its next flush says what the check put in qcRefused, once, as the core's does.
+ */
 const FAKE_CORE = (/** @type {number} */ size) => `(async () => {
+  const { askForSockets, openSockets } = await import("/android-sockets.mjs");
+  const invitation = await askForSockets(marinaraDeviceFiles);
+  const port = (invitation && (await openSockets(invitation)).relay) ?? marinaraCoreRelay;
   const { serveCore } = await import("/relay-protocol.mjs");
   const piece = new Uint8Array(256 * 1024).map((_, index) => (index * 7 + 3) & 255);
+  window.qcEnds = [];
+  window.qcRefused = null;
   const core = {
     async handleRelayed(request) {
+      if (request.path !== "/big") {
+        const body = new ReadableStream({
+          start(controller) {
+            controller.enqueue(new Uint8Array(1));
+            if (request.path === "/held") qcEnds.push(() => controller.close());
+            else controller.close();
+          },
+        });
+        return { status: 200, statusText: "OK", headers: [], body };
+      }
       let sent = 0;
       return {
         status: 200,
@@ -972,9 +1414,13 @@ const FAKE_CORE = (/** @type {number} */ size) => `(async () => {
         }, { highWaterMark: 0 }),
       };
     },
-    async flush() {},
+    async flush() {
+      const refused = qcRefused;
+      qcRefused = null;
+      if (refused) throw new Error(refused);
+    },
   };
-  window.qcServed = serveCore(marinaraCoreRelay, { core: Promise.resolve(core) });
+  window.qcServed = serveCore(port, { core: Promise.resolve(core) });
   return true;
 })()`;
 
@@ -1035,9 +1481,51 @@ async function slowBig(/** @type {string} */ label, /** @type {number} */ size, 
   return result;
 }
 
+/**
+ * A write that the storage refuses while a change and a read are open, on the fake core's page: the change ends as not
+ * saved, whichever flush heard of it. The read does not, nor a change that starts later.
+ */
+async function refusedWrites() {
+  const short = (/** @type {string} */ method) => request({ method, path: "/short" });
+  const NO_ROOM = "No space left on the phone";
+  /** @type {Record<string, () => Promise<unknown>>} */
+  const flushes = {
+    "the flush after another change": async () =>
+      assert.equal((await short("POST")).broke?.error, `The Engine's core could not write the change: ${NO_ROOM}`),
+    "a flush of the page's own": async () => {
+      await core.run(`qcServed.flush("hidden").catch(() => true)`);
+      // The page's messages come in order: with this answer the app has that flush's too.
+      await short("GET");
+    },
+    "a flush the app asks for": async () => assert.equal((await driver({ cmd: "flush" })).error, NO_ROOM),
+  };
+  /** @type {Record<string, any>} */
+  const found = {};
+  for (const [whose, flush] of Object.entries(flushes)) {
+    const open = ["POST", "GET"].map((method) => request({ method, path: "/held" }));
+    await waitFor("both requests to reach the core", () => core.run("qcEnds.length === 2"), 15_000, 50);
+    await core.run(`(qcRefused = ${JSON.stringify(NO_ROOM)}, true)`);
+    await flush();
+    const later = await short("POST");
+    await core.run("(qcEnds.splice(0).forEach((end) => end()), true)");
+    const answers = [...(await Promise.all(open)), later];
+    const [change, read, after] = answers.map(({ head, broke }) => head.error ?? broke?.error ?? "whole");
+    found[whose] = { change, read, later: after };
+    note(`${whose} heard of it: ${JSON.stringify(found[whose])}`);
+    soft(/could not write the change/.test(change), `the open change is not called saved when ${whose} hears of it`);
+    soft(read === "whole" && after === "whole", `a read, and a later change, end well when ${whose} hears of it`);
+  }
+  return found;
+}
+
 say("300 MiB read slowly through the relay, ArrayBuffers");
 await reloadCheckPage();
 report.slowRead = await slowBig("ArrayBuffers", 300 * MIB, 5);
+assert.equal((await state()).roads.relay, ROAD, "the road that answer took");
+saveReport();
+
+say("a write that the storage refuses while a change is open");
+report.refusedWrites = await refusedWrites();
 saveReport();
 
 say("64 MiB read slowly through the relay, base64 text");
@@ -1102,6 +1590,7 @@ const table = [
       ? `${report.text.streamedReply.median} / ${report.text.streamedReply.worst} ms`
       : "failed",
   ],
+  ["The road the core's channels took", ROAD],
   ["Cancel to the provider seeing the end", `${report.cancel.ms} ms`],
   [
     "A change's answer (POST /api/lorebooks), of it the flush",
@@ -1113,6 +1602,10 @@ const table = [
     report.background.ranAfterHomeMs === null
       ? `ran all 60 s (median tick ${report.background.medianGapMs} ms)`
       : `stopped after ${report.background.ranAfterHomeMs} ms`,
+  ],
+  [
+    `A reply of ${report.behindHome.seconds} s behind Home: whole after, service gone after that`,
+    `${report.behindHome.wholeAfterHomeMs} ms, ${report.behindHome.keptAfterTheReplyMs} ms`,
   ],
   ["Renderer ended to the core answering again", `${report.rendererEnded.readyAgainMs} ms`],
   [`100 ms timer over ${timerMinutes} min, worst lateness`, `${report.timer.worstLateMs} ms`],

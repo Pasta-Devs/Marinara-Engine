@@ -170,8 +170,13 @@ import {
   runStartExtra,
 } from "./workspace-message-store.js";
 import {
+  CHANGE_AFTER_LOOKUPS_PROMPT,
+  CHANGE_AFTER_LOOKUPS_STATUS,
+  claimsHeldChangeInVain,
   closingAnswerGetsNotice,
   newRoundReviewState,
+  NOTHING_HELD,
+  NOTHING_HELD_PROMPT,
   reviewRepeatedFailures,
   reviewRoundClaim,
   shouldDeferRoundMutations,
@@ -2860,6 +2865,18 @@ export function isMutatingWorkspaceCommand(command: WorkspaceCommandCall): boole
   return commandEmbedsMariCliMutation(rawCommand.toLowerCase()) || mariCommandWrites(rawCommand);
 }
 
+/**
+ * #11470: a call that looks something up. It changes nothing, so it does not wait for Accept, and a change beside it was
+ * written before its result was known.
+ */
+export function isLookupCommand(command: WorkspaceCommandCall): boolean {
+  return (
+    isReadOnlyWorkspaceCommand(command) ||
+    isPreviewOnlyAppDataCommand(command) ||
+    (command.name === "bash" && !isMutatingWorkspaceCommand(command))
+  );
+}
+
 /** #8711: a call that tries a change, whatever comes of it: a change, a preview of one, or any shell command. */
 export function isChangeAttemptCommand(command: WorkspaceCommandCall): boolean {
   return command.name === "bash" || isMutatingWorkspaceCommand(command) || isPreviewOnlyAppDataCommand(command);
@@ -4712,6 +4729,9 @@ export class ProfessorMariWorkspaceService {
         ? MAX_PROTOCOL_REPAIR_ROUNDS_LOCAL_SIDECAR
         : MAX_PROTOCOL_REPAIR_ROUNDS;
       const reviewState = newRoundReviewState();
+      // #11470: a round's change gave way to the lookups beside it once in this run.
+      let lookupsRanFirst = false;
+      let heldClaimRepaired = false;
       let protocolRepairRounds = 0;
       // protocolRepairRounds resets on every productive round, so a model that alternates malformed
       // and good frames could otherwise refund the round budget indefinitely. Cap the TOTAL refunds
@@ -5068,7 +5088,25 @@ export class ProfessorMariWorkspaceService {
         // #8711: a change this round sent counts even if it never runs: held, set aside, rejected or discarded.
         if (parsedFrame.triedChange) reviewState.changeTried = true;
         const parsedAction = parsedFrame;
-        const shouldDeferMutations = shouldDeferRoundMutations({ permissionsMode, parsedAction, runAskedForApproval });
+        const wouldDeferMutations = shouldDeferRoundMutations({ permissionsMode, parsedAction, runAskedForApproval });
+        const truncated = isLengthFinishReason(result.finishReason);
+        // #11470: only once in a run, and only with a round left, so a model that always mixes the two ends too.
+        const lookupsFirst =
+          wouldDeferMutations &&
+          !lookupsRanFirst &&
+          !truncated &&
+          round < MAX_COMMAND_ROUNDS - 1 &&
+          parsedAction.commands.some(isLookupCommand);
+        const shouldDeferMutations = wouldDeferMutations && !lookupsFirst;
+        // Everything beside the change of such a round. None of it changes anything, so none of it waits.
+        const besideChange = wouldDeferMutations
+          ? parsedAction.commands.filter((command) => !isMutatingWorkspaceCommand(command))
+          : [];
+        if (lookupsFirst) {
+          lookupsRanFirst = true;
+          // Outside Manual she asked for approval in the words the user will not see, so a silent change must not follow.
+          if (permissionsMode !== "manual") runAskedForApproval = true;
+        }
         const action = shouldDeferMutations
           ? {
               ...parsedAction,
@@ -5083,14 +5121,16 @@ export class ProfessorMariWorkspaceService {
                 stop: true,
               }),
             }
-          : parsedAction;
+          : lookupsFirst
+            ? { ...parsedAction, visibleText: "", commands: besideChange, suggestions: [], stop: false }
+            : parsedAction;
         // #5740: record what Mari reported acting on, for every round that
         // carries mutating commands (deferred or executed). Last round wins -
         // retention is deliberately the latest record only. The outcome starts
         // as "interrupted" and is upgraded AFTER the command batch reports -
         // never asserted up front (a Plan-floor refusal must not read as an
         // execution in a pasted diagnostics report).
-        if (parsedAction.commands.some(isMutatingWorkspaceCommand)) {
+        if (!lookupsFirst && parsedAction.commands.some(isMutatingWorkspaceCommand)) {
           recordUnderstood(
             parsedAction.understoodRequest,
             permissionsMode,
@@ -5142,7 +5182,8 @@ export class ProfessorMariWorkspaceService {
         }
         // Execute this frame before judging its claim; never execute a truncated frame.
         let commandResults: WorkspaceCommandResult[] = [];
-        if (action.commands.length > 0 && !isLengthFinishReason(result.finishReason)) {
+        const commandsToRun = shouldDeferMutations ? besideChange : action.commands;
+        if (commandsToRun.length > 0 && !truncated) {
           // #5725 Manual mode floor: a mutating command in a SILENT frame (no
           // visible text, so the deferral above cannot describe anything) is
           // only allowed in a run the user just approved. The flag is
@@ -5158,13 +5199,13 @@ export class ProfessorMariWorkspaceService {
           this.activeRoundAskLatchSilentMutationBlocked =
             runAskedForApproval && !action.visibleText && permissionsMode !== "manual" && permissionsMode !== "bypass";
           commandResults = await this.executeWorkspaceCommandBatch(
-            action.commands,
+            commandsToRun,
             controller.signal,
             workspaceTrace,
             args.onEvent,
             workspaceActionResults,
           );
-          commandResultsForContinuity.push(...commandResults);
+          if (!shouldDeferMutations) commandResultsForContinuity.push(...commandResults);
           // #5740: upgrade the record's outcome to what the batch actually
           // reported (results align 1:1 with the commands). Gated on this round
           // carrying mutating commands so a later read-only round can never
@@ -5186,11 +5227,26 @@ export class ProfessorMariWorkspaceService {
             );
           }
         }
-        const claimDecision = reviewRoundClaim(reviewState, {
-          action,
-          commandResultsForContinuity,
-          truncated: isLengthFinishReason(result.finishReason),
-        });
+        let claimDecision = reviewRoundClaim(reviewState, { action, commandResultsForContinuity, truncated });
+        // Kept for her next turn, but only after the check above: a lookup beside a held change is no proof of it.
+        if (shouldDeferMutations) commandResultsForContinuity.push(...commandResults);
+        // #11470: she was told that the change she sent beside the lookups does not wait, so it must not read as if.
+        if (
+          lookupsRanFirst &&
+          !runEndedWithDeferral &&
+          action.stop &&
+          action.commands.length === 0 &&
+          claimDecision.kind === "continue" &&
+          claimsHeldChangeInVain(action.visibleText, commandResultsForContinuity)
+        ) {
+          if (heldClaimRepaired) {
+            emitBlockedDraft(workspaceTrace, action.visibleText, args.onEvent);
+            action.visibleText = NOTHING_HELD;
+          } else {
+            heldClaimRepaired = true;
+            claimDecision = { kind: "repair", prompt: NOTHING_HELD_PROMPT };
+          }
+        }
         if (claimDecision.kind === "repair" || claimDecision.kind === "stop") {
           emitBlockedDraft(workspaceTrace, action.visibleText, args.onEvent);
         }
@@ -5355,6 +5411,11 @@ export class ProfessorMariWorkspaceService {
         }
 
         messages.push(commandResultMessage(commandResults));
+        if (lookupsFirst) {
+          appendTraceStatus(workspaceTrace, CHANGE_AFTER_LOOKUPS_STATUS);
+          args.onEvent({ type: "status", data: { content: CHANGE_AFTER_LOOKUPS_STATUS, kind: "info", level: "info" } });
+          messages.push(guardrailMessage(withWithheldNotice(CHANGE_AFTER_LOOKUPS_PROMPT, parsedAction.visibleText)));
+        }
 
         capRunImages(messages);
 

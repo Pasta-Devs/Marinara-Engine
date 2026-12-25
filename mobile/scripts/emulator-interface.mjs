@@ -15,7 +15,8 @@
 // - in the client: a chat whose reply streams in from the provider, a picture that goes up and comes back, a backup
 //   (the link that works once) and a profile saved to Downloads, the system bars' colours, the microphone, a link to
 //   another site, Back;
-// - a reply's pieces as they reach the page; two replies at once with other requests between; 20 MiB up and down;
+// - a reply's pieces as they reach the page; a reply with the app behind Home, and what the page's scripts hear of the
+//   leaving and the return; two replies at once with other requests between; 20 MiB up and down;
 // - the guards: no secret, a wrong Host and their like get an empty 403; the server listens on 127.0.0.1 alone; a
 //   request to another port of this device leaves the app from no element, frame, redirect or WebSocket; a frame of
 //   another origin gets 403; a changing request from another origin is refused by the core; no channel of the core's;
@@ -52,8 +53,10 @@ import {
   ready,
   renderers,
   round,
+  ROAD,
   SECRET,
   sleep,
+  SOCKETS,
   spread,
   startApp,
   startProvider,
@@ -260,10 +263,13 @@ async function savedFile(name) {
     2_000,
   );
   const bytes = execFileSync(ADB, ["exec-out", `cat '/sdcard/Download/${file}'`], { maxBuffer: 256e6 });
+  // When its last byte was written, on this machine's clock: 2026-12-24 05:49:53.123456789 +0100.
+  const [day, time = "", zone] = adb("shell", `stat -c %y '/sdcard/Download/${file}'`).split(" ");
+  const writtenAt = Date.parse(`${day}T${time.slice(0, 12)}${zone}`) - offset;
   screenshot("saved-dialog");
   await tapView("android:id/button2");
   adb("shell", `rm -f '/sdcard/Download/${file}'`);
-  return { file, bytes };
+  return { file, bytes, writtenAt };
 }
 
 /** Bytes written by hand to the interface's server; answers everything it sent until it closed or went quiet. @param {string} text */
@@ -510,7 +516,8 @@ await part("idle", "Home with nothing happening", async () => {
   page = await attach(`${INTERFACE}/`);
 });
 
-// Every message between the core and the app crosses the UI thread, which draws the page (emulator-channels.mjs).
+// On the core's sockets a request does not wait for the UI thread, which draws the page; on the web view's listeners each
+// of its messages does (emulator-channels.mjs).
 await part("turning", "the same Home still, then with something turning on it: a request to the core", async () => {
   const sample = async () => {
     const { result, frameMs } = await whileDrawing(async () => ({
@@ -523,8 +530,10 @@ await part("turning", "the same Home still, then with something turning on it: a
   await turn(page, true);
   const turning = await sample();
   await turn(page, false);
-  report.turning = { still, turning };
+  const { roads } = await state();
+  report.turning = { still, turning, roads };
   note(JSON.stringify(report.turning));
+  assert.deepEqual([roads.relay, roads.files], [ROAD, ROAD], "the roads the core's channels took");
 });
 
 await part("chat", "in the client: a chat whose reply streams in from the provider", async () => {
@@ -561,6 +570,30 @@ await part("streams", "a reply's pieces as they reach the page: 20, sent 200 ms 
   note(JSON.stringify(report.stream));
 });
 
+// The app tells the page's script that the person is away and back (engine_page.js), beside the engine's own events.
+await part("away", "a reply with the app behind Home, and back: the page's scripts hear of each once", async () => {
+  const chat = await makeChat("QC away");
+  const calls = provider.calls.length;
+  await page.run(`(() => {
+    window.qcSight = [document.visibilityState];
+    document.addEventListener("visibilitychange", () => qcSight.push(document.visibilityState));
+    window.qcAway = qcStream(${js(chat)}, "away [for 8]");
+  })(), true`);
+  const call = await waitFor("the provider's call", () => provider.calls[calls], 30_000, 50);
+  await waitFor("the reply's first pieces", () => call.sent.length > 2, 10_000, 50);
+  /** The page has heard of `last`, and of nothing more a second later. @param {string[]} before @param {string} last */
+  const hears = async (before, last) => {
+    await waitFor(`the page to hear that it is ${last}`, () => page.run(`qcSight.length > ${before.length}`), 30_000);
+    await sleep(1_000);
+    assert.deepEqual(await page.run("[...qcSight, document.hidden]"), [...before, last, last === "hidden"]);
+  };
+  adb("shell", "input", "keyevent", "KEYCODE_HOME");
+  await hears(["visible"], "hidden");
+  startApp();
+  await hears(["visible", "hidden"], "visible");
+  await page.run("qcAway.then(() => true)");
+});
+
 await part("two streams", "two replies at once, and other requests between", async () => {
   report.twoStreams = await twoStreams(page, await makeChat("QC stream A"), await makeChat("QC stream B"));
   note(JSON.stringify(report.twoStreams));
@@ -587,19 +620,24 @@ await part(
   "in the client: a backup through its link that works once, and a profile, saved to Downloads",
   async () => {
     const place = await page.run("location.href");
-    // Every file the core reads or writes passes through the app's UI thread. This emulator draws a frame in 100 ms and
-    // more on its processor and holds that thread meanwhile, so the button's spinner would make a backup take minutes.
-    await page.run(`(() => {
-      const still = document.createElement("style");
-      still.id = "qc-still";
-      still.textContent = "* { animation: none !important; }";
-      document.head.append(still);
-      return true;
-    })()`);
+    // Without the sockets every file the core reads or writes passes through the app's UI thread. CI's emulator draws a
+    // frame in 100 ms and more on its processor and holds that thread meanwhile, so the button's spinner would make a
+    // backup take minutes, and stands still for it. With them it turns, and so does something else, however short a time
+    // the backup takes.
+    if (SOCKETS) await turn(page, true);
+    else {
+      await page.run(`(() => {
+        const still = document.createElement("style");
+        still.id = "qc-still";
+        still.textContent = "* { animation: none !important; }";
+        document.head.append(still);
+        return true;
+      })()`);
+    }
     await clickThrough(page, "More", "Settings", "Data", "Backup & Restore", "Download Backup");
     const asked = Date.now();
-    const backup = await savedFile(/^marinara-backup-.*\.zip$/);
-    const savedAfterMs = Date.now() - asked;
+    const { result: backup, frameMs } = await whileDrawing(() => savedFile(/^marinara-backup-.*\.zip$/));
+    const savedAfterMs = Math.round(backup.writtenAt - asked);
     assert.equal(backup.bytes.subarray(0, 4).toString("latin1"), "PK\x03\x04", "the backup is a ZIP");
     const path = join(out, "backup.zip");
     writeFileSync(path, backup.bytes);
@@ -609,9 +647,17 @@ await part(
     await clickThrough(page, "Export Profile", "Marinara Native");
     const profile = await savedFile(/^marinara-profile.*\.json$/);
     assert.ok(JSON.parse(profile.bytes.toString("utf8")), "the profile is JSON");
-    await page.run(`document.getElementById("qc-still").remove(), true`);
+    if (SOCKETS) await turn(page, false);
+    else await page.run(`document.getElementById("qc-still").remove(), true`);
     report.saves = {
-      backup: { name: backup.file, bytes: backup.bytes.length, entries: listed, savedAfterMs },
+      backup: {
+        name: backup.file,
+        bytes: backup.bytes.length,
+        entries: listed,
+        spinner: SOCKETS ? "turning" : "still",
+        frameMs,
+        savedAfterMs,
+      },
       profile: { name: profile.file, bytes: profile.bytes.length },
     };
     note(JSON.stringify(report.saves));
@@ -907,8 +953,10 @@ await part(
     page = await openPage(`${APP_ORIGIN}/`, DEVTOOLS_PORT);
     assert.equal(pidOf(), app, "the process stayed");
     otherPort.seen.splice(0);
+    // The app can open the other Engine before DevTools has this answer. The question then goes to the new page.
     await waitFor("the connect screen", () =>
       page.run(`(() => {
+      if (location.port === "${OTHER_PORT}") return true;
       const field = document.getElementById("address");
       if (!field || document.readyState !== "complete") return false;
       field.value = "127.0.0.1:${OTHER_PORT}";

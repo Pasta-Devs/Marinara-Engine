@@ -1,6 +1,7 @@
 // @ts-check
-// Android 17's local network permission (LocalNetwork.java, #11433), on an Android 17 emulator. No npm dependencies. CI
-// runs it (.github/workflows/mobile-app.yml, android-17) after scripts/perf/setup-android.sh boots one.
+// What Android 17 does differently, on an Android 17 emulator: its local network permission (LocalNetwork.java, #11433),
+// and Back, which reaches an app as a gesture's callback and no longer as a key. No npm dependencies. CI runs it
+// (.github/workflows/mobile-app.yml, android-17) after scripts/perf/setup-android.sh boots one.
 //
 //   node mobile/scripts/emulator-local-network.mjs <debug apk> --engine http://10.0.2.2:7860 [--out <dir>]
 //
@@ -11,6 +12,9 @@
 //   gives the message and the button for the settings, and Try again gives them again without the dialog; once the
 //   permission is on, Try again opens the Engine without a restart; a launch without the permission asks nothing, and
 //   Try again then asks, and Allow opens the Engine;
+// - Back, swiped from the screen's edge in an app started from its icon: it closes the connect box and shows the start
+//   button, goes through the history of a page in an Engine's place, and on the first page leaves the app, whose process
+//   and page are still there when the icon is tapped again;
 // - the core's HTTP on the debug build's check page: this phone's own address and a public one ask nothing; two requests
 //   at once share one dialog and wait for it, both fail with the message after "Don't allow", and later ones without a
 //   dialog; Test connection and a reply in the Engine on the phone say the same; once the permission is on, the same
@@ -19,6 +23,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { strings } from "../connect/strings.mjs";
@@ -26,7 +31,9 @@ import {
   adb,
   ADB,
   forwardDriver,
+  HOST,
   lightenDrawing,
+  ON_ROAD,
   openPage,
   PACKAGE,
   pidOf,
@@ -34,6 +41,7 @@ import {
   request,
   sleep,
   startApp,
+  state,
   waitFor,
 } from "./emulator-kit.mjs";
 
@@ -81,25 +89,34 @@ async function forget() {
   adb("shell", "pm", "clear-permission-flags", PACKAGE, PERMISSION, "user-set", "user-fixed");
   await waitFor("the app to end", () => !pidOf());
 }
-function install() {
+async function install() {
   try {
     adb("uninstall", PACKAGE);
   } catch {
     // It was not installed.
   }
   adb("install", apk ?? "");
+  // Android gives a new app the system's overlays (the gesture bar's among them) a moment after the install, seconds on
+  // an emulator that has just booted, and starts the screen of an app that already runs over again.
+  await waitFor("Android's overlays for the app", () =>
+    adb("shell", "dumpsys", "package", PACKAGE).includes("overlay paths:"),
+  );
+}
+/** The middle of the view on the screen that has `attribute`, or null. @param {string} attribute */
+function middleOf(attribute) {
+  adb("shell", "uiautomator", "dump", "/data/local/tmp/ui.xml");
+  const tree = adb("shell", "cat", "/data/local/tmp/ui.xml");
+  const bounds = new RegExp(`${attribute}[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`).exec(tree);
+  if (!bounds) return null;
+  const [left = 0, top = 0, right = 0, bottom = 0] = bounds.slice(1).map(Number);
+  return [String((left + right) >> 1), String((top + bottom) >> 1)];
 }
 /** @param {"allow" | "deny"} answer @param {string} [picture] */
 async function answerDialog(answer, picture) {
   await waitFor("Android's dialog", asking, 8_000);
-  const bounds = await waitFor(`the dialog's button to ${answer}`, () => {
-    adb("shell", "uiautomator", "dump", "/data/local/tmp/ui.xml");
-    const tree = adb("shell", "cat", "/data/local/tmp/ui.xml");
-    return new RegExp(`permission_${answer}_button"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`).exec(tree);
-  });
+  const button = await waitFor(`the dialog's button to ${answer}`, () => middleOf(`permission_${answer}_button"`));
   if (picture) screenshot(picture);
-  const [left = 0, top = 0, right = 0, bottom = 0] = bounds.slice(1).map(Number);
-  adb("shell", "input", "tap", String((left + right) >> 1), String((top + bottom) >> 1));
+  adb("shell", "input", "tap", ...button);
   await waitFor("the dialog to go", () => !asking());
 }
 /** Android's dialog does not come up. @param {string} what */
@@ -115,15 +132,20 @@ async function asksNothing(what) {
 async function openScreen() {
   startApp();
   const screen = await openPage(APP_ORIGIN, DEVTOOLS_PORT);
-  await waitFor("the connect screen", () => screen.run("document.querySelector('form')?.hidden === false"));
+  await waitFor("the connect screen", () => screen.run("Boolean(document.documentElement.dataset.view)"));
   return screen;
 }
-const connect = () =>
-  page.run(`(() => {
-    document.getElementById("address").value = ${JSON.stringify(ENGINE)};
+/** The app can open the Engine before DevTools has the answer. The question then goes to the new page, which has no form. */
+const connect = (address = ENGINE) =>
+  page
+    .run(
+      `(() => {
+    document.getElementById("address").value = ${JSON.stringify(address)};
     document.querySelector("form").requestSubmit();
     return true;
-  })()`);
+  })()`,
+    )
+    .catch(() => undefined);
 /** What the form says, once it says why it could not connect, and whether it offers the settings. */
 const failure = () =>
   waitFor(
@@ -135,9 +157,9 @@ const failure = () =>
       })()`),
     20_000,
   );
-async function engineOpens() {
+async function engineOpens(address = ENGINE) {
   page.close();
-  const engine = await openPage(ENGINE, DEVTOOLS_PORT);
+  const engine = await openPage(address, DEVTOOLS_PORT);
   await waitFor("the Engine's page", () => engine.run("document.readyState === 'complete' && !!document.title"));
   assert.ok(granted());
   return engine;
@@ -146,7 +168,7 @@ async function engineOpens() {
 say(`Android ${adb("shell", "getprop", "ro.build.version.release")}, ${lightenDrawing()}`);
 assert.ok(Number(adb("shell", "getprop", "ro.build.version.sdk")) >= 37, "this check needs Android 17");
 
-install();
+await install();
 let page = await openScreen();
 await asksNothing("a fresh install's first launch");
 say("a fresh install asks nothing when it starts");
@@ -195,6 +217,78 @@ screenshot("4-engine");
 page.close();
 say("Try again asks, and Allow opens the Engine");
 
+// Back
+
+const [width = 0, height = 0] = (adb("shell", "wm", "size").match(/\d+/g) ?? []).slice(-2).map(Number);
+/** @param {number[]} places x and y of the start, x and y of the end, as parts of the screen */
+const swipe = (...places) =>
+  adb(
+    "shell",
+    "input",
+    "swipe",
+    ...places.map((part, at) => String(Math.round(part * (at % 2 ? height : width)))),
+    "150",
+  );
+const swipeBack = () => swipe(0, 0.5, 0.5, 0.5);
+const appInFront = () => inFront().startsWith(PACKAGE);
+/** As a person starts it. When Back leaves the app, Android keeps what the launcher started and ends what adb did. */
+async function tapIcon() {
+  const icon = await waitFor("the app's icon among the launcher's apps", async () => {
+    adb("shell", "input", "keyevent", "KEYCODE_HOME");
+    await sleep(1_500);
+    swipe(0.5, 0.85, 0.5, 0.25);
+    await sleep(1_500);
+    return middleOf(`text="${strings.title}"`);
+  });
+  adb("shell", "input", "tap", ...icon);
+  await waitFor("the app", appInFront);
+}
+
+await install();
+allowInSettings();
+adb("shell", "cmd", "overlay", "enable-exclusive", "--category", "com.android.internal.systemui.navbar.gestural");
+await tapIcon();
+page = await openPage(APP_ORIGIN, DEVTOOLS_PORT);
+const view = () => page.run("document.documentElement.dataset.view");
+await waitFor("the start button", async () => (await view()) === "start");
+await page.run("document.getElementById('open-box').click(), true");
+await waitFor("the connect box", async () => (await view()) === "box");
+// With the keyboard up, Back closes that first.
+await page.run("document.activeElement?.blur(), true");
+await waitFor("the keyboard to go", () => !/mInputShown=true/.test(adb("shell", "dumpsys", "input_method")));
+await sleep(1_000);
+swipeBack();
+await waitFor("Back to close the connect box", async () => (await view()) === "start", 15_000);
+assert.ok(appInFront(), "the app is still in front");
+say("Back closes the connect box and shows the start button");
+
+// A page in an Engine's place: the Engine's own adds to its history by itself while it starts.
+const site = createServer((_request, response) =>
+  response.writeHead(200, { "Content-Type": "text/html" }).end("<!doctype html><title>In an Engine's place</title>"),
+);
+await new Promise((resolve) => site.listen(0, "127.0.0.1", () => resolve(undefined)));
+const sitePort = /** @type {import("node:net").AddressInfo} */ (site.address()).port;
+const standIn = `http://${HOST}:${sitePort}`;
+await connect(standIn);
+page = await engineOpens(standIn);
+await page.run("window.qcSame = true, history.pushState({}, '', '/second'), true");
+await sleep(1_000);
+swipeBack();
+await waitFor("Back to return to the first page", () => page.run("location.pathname === '/'"), 15_000);
+assert.ok(appInFront(), "the app is still in front");
+await sleep(1_000);
+const running = pidOf();
+swipeBack();
+await waitFor("Back to leave the app", () => !appInFront(), 15_000);
+await sleep(2_000);
+assert.equal(pidOf(), running, "the app still runs");
+await tapIcon();
+assert.equal(await page.run("window.qcSame"), true, "the page is the one that was left");
+assert.equal(pidOf(), running, "the app was not started again");
+page.close();
+site.close();
+say("Back goes through the history of an Engine's page, then leaves the app, and the icon returns to the same page");
+
 // The core's HTTP
 
 const helpers = `(async () => {
@@ -229,7 +323,7 @@ const wasRefused = (answer) => {
   assert.ok(answer.message.startsWith(REFUSED), answer.message);
 };
 
-install();
+await install();
 const { port } = new URL(ENGINE);
 adb("reverse", `tcp:${port}`, `tcp:${port}`);
 page = await openCheckPage();
@@ -295,6 +389,12 @@ const chat = JSON.parse(
 const reply = await post("/api/generate", { chatId: chat.id, userMessage: "Hello" });
 assert.ok(reply.includes(`{"type":"error","data":"${REFUSED}`), reply);
 await asksNothing("the Engine on the phone after a no");
+// This is the check that runs on the newest Android, so it also says which road the core's channels take there.
+const { roads, webView } = await state();
+assert.deepEqual(roads, ON_ROAD, "the roads the core's channels took");
+say(
+  `with WebView ${webView} the relay goes over ${roads.relay}, the files over ${roads.files}, the HTTP over ${roads.http}`,
+);
 say("Test connection and a reply in the Engine on the phone say why, without the dialog");
 say(`  "${test.message}"`);
 

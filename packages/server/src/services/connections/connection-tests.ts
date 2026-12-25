@@ -26,7 +26,7 @@ import {
 import type { DB } from "../../db/connection.js";
 import { logDebugOverride, logDebugOverrideError, logger } from "../../lib/logger.js";
 import { ttsCatalogHeaders } from "../audio/tts-catalog-headers.js";
-import { decryptApiKey } from "../../utils/crypto.js";
+import { cleanApiKey, decryptConnectionKey } from "../../utils/crypto.js";
 import { errorMessageWithReason } from "../../utils/error-reason.js";
 import { isRecord, parseJsonRecord } from "../../utils/large-json.js";
 import { requestHeadersWithDefaultUserAgent, safeFetch } from "../../utils/security.js";
@@ -470,7 +470,7 @@ export async function checkConnectionAccess(
 ) {
   const provider = account?.provider ?? check.provider;
   if (!Object.hasOwn(PROVIDERS, provider) || UNCHECKED_ACCESS_PROVIDERS.has(provider)) return { supported: false };
-  const typedKey = check.apiKey?.trim();
+  const typedKey = cleanApiKey(check.apiKey ?? "");
   const baseUrl =
     check.baseUrl?.trim() || account?.baseUrl || PROVIDERS[provider as keyof typeof PROVIDERS].defaultBaseUrl || "";
   // The saved key only goes to the saved address, never to one that is half typed.
@@ -479,7 +479,7 @@ export async function checkConnectionAccess(
     "",
   );
   const useSavedKey = !!account && baseUrl.replace(/\/+$/, "") === savedUrl;
-  const apiKey = typedKey || (account && useSavedKey ? decryptApiKey(account.apiKeyEncrypted ?? "") : "");
+  const apiKey = typedKey || (account && useSavedKey ? decryptConnectionKey(account.apiKeyEncrypted ?? "") : "");
   if (!baseUrl) return { supported: true, reachable: false, keyOk: null, modelCount: null, status: null, error: null };
 
   // ponytail: this only stops waiting; the fetch runs on until the OS gives up. Pass a signal into discovery if that matters.

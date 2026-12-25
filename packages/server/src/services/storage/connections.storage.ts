@@ -2,7 +2,7 @@ import { eq, desc, and, ne } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { apiConnections, chats, connectionAccounts } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
-import { encryptApiKey, decryptApiKey } from "../../utils/crypto.js";
+import { decryptConnectionKey, encryptApiKey, withCleanKeys } from "../../utils/crypto.js";
 import { maskConnectionHeaderSecrets, sealConnectionHeaderSecrets } from "../../utils/stored-secrets.js";
 import {
   MAX_PINNED_MODELS,
@@ -76,7 +76,7 @@ function withDecryptedKey<
   return {
     ...row,
     ...(own ? { baseUrl: own, connectionBaseUrl: row.baseUrl } : {}),
-    apiKey: decryptApiKey(row.apiKeyEncrypted),
+    apiKey: decryptConnectionKey(row.apiKeyEncrypted),
   };
 }
 
@@ -680,7 +680,7 @@ export function createConnectionsStorage(db: DB) {
       const conn = await this.getById(id);
       if (!conn || conn.profileImportReviewRequired === "true" || (await isBlockedByAccount(db, conn))) return null;
       if (conn.provider !== "nanogpt") return null;
-      const token = decryptApiKey(conn.managementTokenEncrypted ?? "");
+      const token = decryptConnectionKey(conn.managementTokenEncrypted ?? "");
       return token ? token : null;
     },
 
@@ -907,6 +907,7 @@ export function createConnectionsStorage(db: DB) {
     },
 
     async create(input: CreateConnectionInput) {
+      input = withCleanKeys(input);
       const id = newId();
       const timestamp = now();
       const providerCategory = defaultCategoryForProvider(input.provider);
@@ -1100,6 +1101,7 @@ export function createConnectionsStorage(db: DB) {
     },
 
     async update(id: string, input: Partial<CreateConnectionInput>) {
+      input = withCleanKeys(input);
       const existing = await this.getById(id);
       if (!existing) return null;
       // A linked row takes its credentials from the account: those fields are ignored here, and the account
@@ -1192,7 +1194,7 @@ export function createConnectionsStorage(db: DB) {
       // keeps only what this save sends.
       if (movedOffAccount) {
         updateFields.apiKeyEncrypted = encryptApiKey(
-          input.apiKey ?? (keepsKeyOnMove ? decryptApiKey(existing.apiKeyEncrypted) : ""),
+          input.apiKey ?? (keepsKeyOnMove ? decryptConnectionKey(existing.apiKeyEncrypted) : ""),
         );
         updateFields.managementTokenEncrypted = encryptApiKey(
           effectiveProvider === "nanogpt" ? (input.managementToken ?? "") : "",
@@ -1207,7 +1209,7 @@ export function createConnectionsStorage(db: DB) {
       if (
         (data.provider !== undefined && data.provider !== existing.provider) ||
         (data.baseUrl !== undefined && data.baseUrl !== existing.baseUrl) ||
-        (data.apiKey !== undefined && data.apiKey !== decryptApiKey(existing.apiKeyEncrypted))
+        (data.apiKey !== undefined && data.apiKey !== decryptConnectionKey(existing.apiKeyEncrypted))
       ) {
         updateFields.savedModels = null;
       }
@@ -1733,7 +1735,7 @@ export function createConnectionsStorage(db: DB) {
           .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
         const sameServer =
           !!representative &&
-          decryptApiKey(row.apiKeyEncrypted) === decryptApiKey(account.apiKeyEncrypted) &&
+          decryptConnectionKey(row.apiKeyEncrypted) === decryptConnectionKey(account.apiKeyEncrypted) &&
           sameEndpoint(row, representative);
         // Another key can serve another model list. Without a same-kind peer the Model's catalog still applies when
         // key and address are unchanged (the same server), so it becomes the Connection's catalog for that provider.

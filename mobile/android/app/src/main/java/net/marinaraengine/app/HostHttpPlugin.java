@@ -5,6 +5,7 @@ import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.system.ErrnoException;
 import android.system.OsConstants;
 import android.util.Base64;
@@ -27,6 +28,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
@@ -58,12 +60,12 @@ import org.json.JSONObject;
  * and make one HTTP exchange to a chosen address with its reply streamed back. The contract is the header of
  * packages/server/src/platform-web/host-http.ts; connect/host-http.mjs is the page's half.
  *
- * <p>Who can reach it. CoreView adds the channel's listener (marinaraHostHttp) to the core's own web view, for the
- * core's origin alone (CoreView.ORIGIN), and this class answers that origin's main frame alone. No page in Capacitor's
- * web view (the connect screen, the Engine the app shows) has the object or any way to this class. A new page of the
- * core's origin takes the channel over with its hello, and the requests of the page before it stop; they stop too
- * when the core's page goes away (leave()). One module instance per page: a second hello stops the first one's
- * requests.
+ * <p>Who can reach it. The core's worker over its socket (CoreSockets), or, without one, the core's page: CoreView adds
+ * the channel's listener (marinaraHostHttp) to the core's own web view, for the core's origin alone (CoreView.ORIGIN),
+ * and this class answers that origin's main frame alone. No page in Capacitor's web view (the connect screen, the Engine
+ * the app shows) has the object or any way to this class. A new page of the core's origin takes the channel over with its
+ * hello, and the requests of the page before it stop; they stop too when the core's page goes away (leave()) or its
+ * socket closes. One hello per page and road: a second one stops the first one's requests.
  *
  * <p>How it travels. Messages about a request are JSON strings. A request's body and its reply travel as ArrayBuffer
  * messages that start with the request's id (4 bytes, little-endian), or as base64 in JSON where the web view cannot
@@ -78,13 +80,18 @@ import org.json.JSONObject;
  * <p>The home network. On Android 17 the first request to an address that needs the local network permission asks the
  * person for it (CoreView.Owner) and waits for the answer. Without a yes it fails with EPERM and a message that says
  * what to allow, and so does every later one, without a question.
+ *
+ * <p>Threads. What the page says is taken on one thread of this class's own, `own`, and what goes to it is sent from
+ * there (CoreLink). A request runs on a thread of its own while it lasts.
  */
-final class HostHttpPlugin {
+final class HostHttpPlugin implements CoreLink.Receiver {
 
     /** The message object's name in the app's page. */
     static final String CHANNEL = "marinaraHostHttp";
     /** The most bytes of a reply in one message. */
     private static final int PIECE = 64 * 1024;
+    /** The most bytes in one message from the core over a socket: a piece of a body (BODY_PIECE in host-http.mjs) and its id. */
+    static final int MOST_IN_A_MESSAGE = 1024 * 1024 + 4;
     /** The app's own connect time limit; it answers UND_ERR_CONNECT_TIMEOUT, as undici's does. */
     private static final int CONNECT_TIMEOUT_S = 10;
     /** The methods OkHttp sends only with a body; without one from the core, they go with an empty one. */
@@ -95,6 +102,7 @@ final class HostHttpPlugin {
     private static final Pattern DIGITS = Pattern.compile("\\d+");
 
     private final Handler main = new Handler(Looper.getMainLooper());
+    private final Executor own = CoreLink.thread("marinara-core-http");
     private final Context context;
     /** Asks the person for the local network permission and answers whether the app has it. Called on the UI thread. */
     private final Consumer<Consumer<Boolean>> askForLocalNetwork;
@@ -104,16 +112,32 @@ final class HostHttpPlugin {
     private final OkHttpClient client;
     /** The core page's origin. */
     private String origin;
-    /** Whether bodies travel as ArrayBuffers: the web view has WEB_MESSAGE_ARRAY_BUFFER and the checks do not force text. */
+    /**
+     * Whether bodies travel as ArrayBuffers through the listener: the web view has WEB_MESSAGE_ARRAY_BUFFER and the checks
+     * do not force text.
+     */
     private boolean arrayBuffers;
-    /** The page that said hello last: the only one answered. UI thread. */
-    private JavaScriptReplyProxy page;
+    /** The page that said hello last, whichever road it came over: the only one answered. Written on `own`. */
+    private volatile CoreLink page;
+    /**
+     * Counts the pages: one more with every hello, and when the last page goes. What outlives its page (a name being
+     * looked up, the last message of a request) is sent only while the count is still the one it began with: a reloaded
+     * page may get the same reply proxy as the page before it, so `page` does not tell the two apart, and its ids start
+     * again at 1. On `own`.
+     */
+    private int turn;
+    /** Whether the core has stopped. On `own`. */
+    private boolean left;
+    /** When the core last waited for a request (SystemClock.elapsedRealtime), or 0; see workedAt(). */
+    private volatile long workedAt;
 
     /** One request, from its first message to the end of its reply. */
     private static final class Exchange {
 
         final int id;
-        final JavaScriptReplyProxy page;
+        final CoreLink page;
+        /** The count (`turn`) it began with. */
+        final int turn;
         /** Whether its bytes travel as base64 text. */
         final boolean text;
         final String url;
@@ -121,11 +145,13 @@ final class HostHttpPlugin {
         final JSONArray headers;
         /** The address to connect to, or null to resolve the URL's host as for any request. */
         final InetAddress connectTo;
-        /** The request's body while it arrives (UI thread), then whole; null when it has none. */
+        /** The request's body while it arrives (on `own`), then whole; null when it has none. */
         byte[] body;
         int received;
         /** Pieces of the reply the page asked for and has not been sent. */
         final Semaphore credits = new Semaphore(0);
+        /** Whether the reply waits for the page to ask for its next piece. */
+        volatile boolean unread;
         /** The person's answer about the local network, when the request waits for it. A cancelled request waits no more. */
         final CompletableFuture<Boolean> localNetwork = new CompletableFuture<>();
         volatile Call call;
@@ -136,9 +162,19 @@ final class HostHttpPlugin {
         volatile String reached;
         volatile Response answer;
 
-        Exchange(int id, JavaScriptReplyProxy page, boolean text, String url, String method, JSONArray headers, InetAddress connectTo) {
+        Exchange(
+            int id,
+            CoreLink page,
+            int turn,
+            boolean text,
+            String url,
+            String method,
+            JSONArray headers,
+            InetAddress connectTo
+        ) {
             this.id = id;
             this.page = page;
+            this.turn = turn;
             this.text = text;
             this.url = url;
             this.method = method;
@@ -216,38 +252,71 @@ final class HostHttpPlugin {
         return built;
     }
 
+    /** The road the core's requests come over, or null before its first one and after the last page went. */
+    CoreLink road() {
+        return page;
+    }
+
+    /**
+     * When the core last waited for an answer of a provider's or another site's (SystemClock.elapsedRealtime), now while
+     * it does, or 0: a model's reply, a picture, a download. A request whose reply the core left unread is open too, and
+     * may stay so, and is not work. Any thread.
+     */
+    long workedAt() {
+        for (Exchange exchange : exchanges.values()) if (!exchange.unread) return SystemClock.elapsedRealtime();
+        return workedAt;
+    }
+
     // Messages from the page
 
+    /** The web view's listener, on the UI thread. */
     private void onMessage(WebView view, WebMessageCompat message, Uri source, boolean isMainFrame, JavaScriptReplyProxy reply) {
         // The web view gives the object to the core's origin only; a frame of that origin is not answered.
         if (!isMainFrame || !HostPlugin.sameOrigin(source, origin)) return;
-        if (message.getType() == WebMessageCompat.TYPE_ARRAY_BUFFER) {
-            if (reply == page) {
-                byte[] frame = message.getArrayBuffer();
-                if (frame.length >= 4) bodyPiece(idOf(frame), frame, 4, frame.length - 4);
-            }
+        byte[] bytes = message.getType() == WebMessageCompat.TYPE_ARRAY_BUFFER ? message.getArrayBuffer() : null;
+        receive(new CoreLink.Page(reply, arrayBuffers), bytes == null ? String.valueOf(message.getData()) : null, bytes);
+    }
+
+    @Override
+    public void receive(CoreLink from, String text, byte[] bytes) {
+        own.execute(() -> take(from, text, bytes));
+    }
+
+    /** The page's socket has closed: nobody is left to answer. The core's next request comes over the listener. */
+    @Override
+    public void gone(CoreLink from) {
+        own.execute(() -> {
+            if (from.equals(page)) stopAll();
+        });
+    }
+
+    /** One message of a page's. On `own`. */
+    private void take(CoreLink from, String text, byte[] frame) {
+        if (left) return;
+        if (text == null) {
+            if (from.equals(page) && frame.length >= 4) bodyPiece(idOf(frame), frame, 4, frame.length - 4);
             return;
         }
         JSONObject data;
         try {
-            data = new JSONObject(message.getData());
+            data = new JSONObject(text);
         } catch (JSONException e) {
             return;
         }
         String type = data.optString("t");
         if (type.equals("hello")) {
-            // A page says hello once, when its module loads: whatever was running is an earlier page's. A reloaded page
-            // may get the same reply proxy as the page before it, and its ids start again at 1.
-            leave();
-            page = reply;
-            send(reply, json("ready").put("arrayBuffers", arrayBuffers));
+            // A page says hello once, when its module loads: whatever was running is an earlier page's.
+            stopAll();
+            page = from;
+            from.took("HTTP");
+            send(from, json("ready").put("arrayBuffers", from.bytes));
             return;
         }
-        if (reply != page) return;
+        if (!from.equals(page)) return;
         int id = data.optInt("id", -1);
         switch (type) {
             case "request":
-                open(reply, id, data);
+                open(from, id, data);
                 break;
             case "body":
                 byte[] piece;
@@ -265,26 +334,38 @@ final class HostHttpPlugin {
                 if (pulled != null && more > 0 && more <= 1024) pulled.credits.release(more);
                 break;
             case "cancel":
-                Exchange cancelled = exchanges.remove(id);
-                if (cancelled != null) cancelled.cancel();
+                Exchange cancelled = exchanges.get(id);
+                if (cancelled != null) {
+                    over(cancelled);
+                    cancelled.cancel();
+                }
                 break;
             case "resolve":
-                lookUp(reply, id, data.optString("name"));
+                lookUp(from, id, data.optString("name"));
                 break;
             default:
                 break;
         }
     }
 
-    /** Stops every request: the page that made them has gone. UI thread. */
+    /** The core stops: ends every request, and takes nothing more of what its page still sends. Any thread. */
     void leave() {
+        own.execute(() -> {
+            left = true;
+            stopAll();
+        });
+    }
+
+    /** On `own`. */
+    private void stopAll() {
         for (Exchange exchange : exchanges.values()) exchange.cancel();
         exchanges.clear();
         page = null;
+        turn += 1;
     }
 
     /** A request's first message. Its body, if any, follows in pieces; the request goes out once it is whole. */
-    private void open(JavaScriptReplyProxy reply, int id, JSONObject data) {
+    private void open(CoreLink reply, int id, JSONObject data) {
         if (id < 0 || exchanges.containsKey(id)) {
             send(reply, failure(id, null, "The page sent a request without a new id"));
             return;
@@ -300,7 +381,8 @@ final class HostHttpPlugin {
         Exchange exchange = new Exchange(
             id,
             reply,
-            data.optBoolean("text") || !arrayBuffers,
+            turn,
+            data.optBoolean("text") || !reply.bytes,
             data.optString("url"),
             data.optString("method", "GET"),
             headers,
@@ -368,8 +450,13 @@ final class HostHttpPlugin {
         } catch (IOException | IllegalArgumentException | IllegalStateException e) {
             if (!exchange.cancelled) fail(exchange, e instanceof IOException ? codeOf((IOException) e, answered) : null, messageOf(e));
         } finally {
-            exchanges.remove(exchange.id, exchange);
+            over(exchange);
         }
+    }
+
+    private void over(Exchange exchange) {
+        if (!exchange.unread) workedAt = SystemClock.elapsedRealtime();
+        exchanges.remove(exchange.id, exchange);
     }
 
     /**
@@ -388,12 +475,17 @@ final class HostHttpPlugin {
      * connection has, without waiting to fill a buffer, so each piece reaches the page as soon as it came.
      */
     private void stream(Exchange exchange, BufferedSource source) throws IOException {
-        // ponytail: a piece is one read of the connection, which okio caps at one 8 KiB segment, and each goes to the
-        // page through the UI thread: 20 MiB took under a second on the CI emulator once it had settled after its boot.
-        // To go faster, send what the connection already holds in one piece.
+        // ponytail: a piece is one read of the connection, which okio caps at one 8 KiB segment: 20 MiB took under a
+        // second on the CI emulator, each piece through the UI thread. To go faster, send what the connection already
+        // holds in one piece.
         byte[] buffer = new byte[PIECE];
         while (true) {
-            exchange.credits.acquireUninterruptibly();
+            if (!exchange.credits.tryAcquire()) {
+                workedAt = SystemClock.elapsedRealtime();
+                exchange.unread = true;
+                exchange.credits.acquireUninterruptibly();
+                exchange.unread = false;
+            }
             if (exchange.cancelled) return;
             int read = source.read(buffer, 0, PIECE);
             if (read == -1) {
@@ -521,9 +613,10 @@ final class HostHttpPlugin {
 
     /**
      * The name's addresses as the system resolver gives them, in its order. A name without addresses answers an empty
-     * list; a resolver that cannot answer (no network, a time limit) answers EAI_AGAIN.
+     * list; a resolver that cannot answer (no network, a time limit) answers EAI_AGAIN. On `own`.
      */
-    private void lookUp(JavaScriptReplyProxy reply, int id, String name) {
+    private void lookUp(CoreLink reply, int id, String name) {
+        int asked = turn;
         network.execute(() -> {
             JSONObject answer;
             try {
@@ -541,8 +634,8 @@ final class HostHttpPlugin {
                 answer = failure(id, "EAI_AGAIN", messageOf(e));
             }
             JSONObject done = answer;
-            main.post(() -> {
-                if (reply == page) send(reply, done);
+            own.execute(() -> {
+                if (asked == turn) send(reply, done);
             });
         });
     }
@@ -601,10 +694,10 @@ final class HostHttpPlugin {
 
     private void fail(Exchange exchange, String code, String message) {
         if (exchange == null) return;
-        exchanges.remove(exchange.id, exchange);
+        over(exchange);
         exchange.cancel();
-        main.post(() -> {
-            if (exchange.page == page) send(exchange.page, failure(exchange.id, code, message));
+        own.execute(() -> {
+            if (exchange.turn == turn) send(exchange.page, failure(exchange.id, code, message));
         });
     }
 
@@ -614,17 +707,17 @@ final class HostHttpPlugin {
 
     // Sending to the page
 
-    /** Sends a request's message on the UI thread, unless the request was stopped meanwhile. */
+    /** Sends a request's message, unless the request was stopped meanwhile. */
     private void send(Exchange exchange, Object message) {
-        main.post(() -> {
-            if (exchange.cancelled || exchange.page != page) return;
-            if (message instanceof byte[]) exchange.page.postMessage((byte[]) message);
-            else exchange.page.postMessage((String) message);
+        own.execute(() -> {
+            if (exchange.cancelled || exchange.turn != turn) return;
+            if (message instanceof byte[]) exchange.page.send((byte[]) message);
+            else exchange.page.send((String) message);
         });
     }
 
-    private static void send(JavaScriptReplyProxy reply, JSONObject message) {
-        reply.postMessage(message.toString());
+    private static void send(CoreLink to, JSONObject message) {
+        to.send(message.toString());
     }
 
     /** A message of a type; JSONObject.put never fails for the strings, numbers and arrays put here. */

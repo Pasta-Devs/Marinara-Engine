@@ -5,7 +5,7 @@
 // server so the key never reaches the browser. No OAuth, no playback control.
 import type { FastifyInstance } from "fastify";
 import { createAgentsStorage } from "../services/storage/agents.storage.js";
-import { decryptApiKey, encryptApiKey } from "../utils/crypto.js";
+import { cleanApiKey, decryptApiKey, encryptApiKey } from "../utils/crypto.js";
 import { logger } from "../lib/logger.js";
 import { notFound } from "../utils/not-found.js";
 
@@ -159,7 +159,7 @@ export async function youtubeRoutes(app: FastifyInstance) {
    */
   app.post<{ Body: { agentId?: string; apiKey?: string } }>("/save-key", async (req, reply) => {
     const { agentId, apiKey } = req.body ?? {};
-    const trimmed = typeof apiKey === "string" ? apiKey.trim() : "";
+    const trimmed = typeof apiKey === "string" ? cleanApiKey(apiKey) : "";
     if (!trimmed) return reply.status(400).send({ error: "apiKey is required" });
 
     const agent = (agentId ? await storage.getById(agentId) : null) ?? (await storage.ensureBuiltinConfig("spotify"));

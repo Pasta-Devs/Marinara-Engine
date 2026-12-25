@@ -567,7 +567,7 @@ try {
         ]) {
           const { success, output } = await run(command);
           assert.equal(success, false, command);
-          assert.match(output, /^mari CLI mutations cannot run inside the shell sandbox/u, command);
+          assert.match(output, /^mari CLI commands cannot run inside the shell sandbox/u, command);
         }
         // Text to print or record: nothing in these lines runs the CLI.
         for (const command of [

@@ -13,11 +13,12 @@ final class IPhoneTests: QCTestCase {
 
         try step("first launch shows the connect screen") {
             try waitFor("the connect screen") { try connectScreenReady() }
+            XCTAssertEqual(try connectView(), "start")
             XCTAssertEqual(try connectField(), "")
             shot("01-connect-screen")
         }
 
-        try step("the link at its foot shows the third-party notices, and Back returns to both choices as they were") {
+        try step("the link at its foot shows the third-party notices, and Back returns to the screen as it was") {
             let field = "document.getElementById('address').value"
             try js("\(field) = 'typed before'; document.getElementById('notices-link').click(); return true", in: "connect")
             try waitFor("the notices", timeout: 15) {
@@ -32,21 +33,21 @@ final class IPhoneTests: QCTestCase {
             pause(1)
             shot("01b-third-party-notices")
             back.tap()
-            try waitFor("the form again", timeout: 15) {
+            try waitFor("the start button again", timeout: 15) {
                 try js("return !document.querySelector('main').hidden", in: "connect") as? Bool == true
             }
-            XCTAssertTrue(app.webViews.buttons["Use Marinara Engine on this phone"].isEnabled, "the choice of this phone")
-            XCTAssertEqual(try connectField(), "typed before", "the form keeps what was typed")
+            XCTAssertTrue(startButton.isEnabled, "the start button")
+            XCTAssertEqual(try connectField(), "typed before", "the connect box keeps what was typed")
             try js("\(field) = ''; return true", in: "connect")
         }
 
         try step("an address where nothing answers, typed with the keyboard, gives a plain error and a way to retry") {
-            let field = app.webViews.textFields.firstMatch
-            XCTAssertTrue(field.waitForExistence(timeout: 15), "the address field")
-            field.tap()
-            field.typeText("127.0.0.1:9\n")
+            elsewhereButton.tap()
+            XCTAssertTrue(addressField.waitForExistence(timeout: 15), "the address field")
+            try waitFor("the keyboard, without a tap on the field", timeout: 15) { app.keyboards.firstMatch.exists }
+            addressField.typeText("127.0.0.1:9\n")
             try waitFor("the error", timeout: 30) { try !connectError().isEmpty }
-            let button = try js("return document.querySelector('form button').textContent", in: "connect") as? String
+            let button = try js("return document.querySelector('form [type=submit]').textContent", in: "connect") as? String
             XCTAssertEqual(button, "Try again")
             shot("02-unreachable")
             try checkConnectScreenFits("after the first try")
@@ -55,13 +56,16 @@ final class IPhoneTests: QCTestCase {
         // The simulator does not zoom the page for a tap on a field that already has the focus, so this tap is on a field
         // without it.
         try step("a tap on the address field, and typing, leave the page as wide as the screen") {
-            let field = app.webViews.textFields.firstMatch
+            let field = addressField
             try js("document.getElementById('address').blur(); return true", in: "connect")
             field.tap()
             try waitFor("the keyboard", timeout: 15) { app.keyboards.firstMatch.exists }
             pause(2)
             shot("02b-address-field")
             try checkConnectScreenFits("after the tap")
+            try checkNothingScrolls("with the keyboard and an error")
+            let retry = app.webViews.buttons["Try again"].frame
+            XCTAssertLessThanOrEqual(retry.maxY, app.keyboards.firstMatch.frame.minY, "Try again is above the keyboard")
             field.typeText("9")
             try checkConnectScreenFits("after typing")
         }
@@ -203,7 +207,8 @@ final class IPhoneTests: QCTestCase {
             }
         }
 
-        try step("Change server, the Home Screen quick action, shows both choices with the saved address") {
+        try step("Change server, the Home Screen quick action, shows the start button, and the saved address behind it") {
+            try markConnectPage()
             XCUIDevice.shared.press(.home)
             let icon = springboard.icons["Marinara Engine"]
             XCTAssertTrue(icon.waitForExistence(timeout: 15), "the app's icon")
@@ -214,13 +219,19 @@ final class IPhoneTests: QCTestCase {
             }
             icon.press(forDuration: 1.5)
             let action = springboard.buttons["Change server"]
+            if !action.waitForExistence(timeout: 10) {
+                // A slow Home Screen takes the hold for "edit the Home Screen". Home ends that.
+                XCUIDevice.shared.press(.home)
+                icon.press(forDuration: 1)
+            }
             XCTAssertTrue(action.waitForExistence(timeout: 10), "the quick action")
             shot("09-quick-action")
             action.tap()
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
             try waitFor("the connect screen") { try connectScreenReady() }
             XCTAssertEqual(try connectField(), remote)
-            XCTAssertTrue(app.webViews.buttons["Use Marinara Engine on this phone"].isEnabled, "the choice of this phone")
+            XCTAssertEqual(try connectView(), "start")
+            XCTAssertTrue(startButton.isEnabled, "the start button")
             shot("10-change-server")
         }
     }
@@ -620,7 +631,9 @@ final class IPadTests: QCTestCase {
         app.launch()
         try step("first launch shows the connect screen") {
             try waitFor("the connect screen") { try connectScreenReady() }
+            XCTAssertEqual(try connectView(), "start")
             shot("ipad-1-connect-screen")
+            try checkNothingScrolls("on an iPad")
         }
         try homeAndRotation(local, prefix: "ipad-2")
     }
@@ -643,6 +656,7 @@ extension QCTestCase {
                 }
                 return false
             }
+            try checkUserAgent()
             pause(3)
             shot("\(prefix)-engine-home")
             let insets = try pageInsets()

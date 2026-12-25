@@ -264,6 +264,13 @@ export function isTypingTarget(target: unknown): boolean {
   return !!element.closest?.('[contenteditable=""], [contenteditable="true"], [role="textbox"]');
 }
 
+/** The focused element, looking inside open shadow roots (a field in one leaves its host as document.activeElement). */
+export function deepActiveElement(): Element | null {
+  let active = document.activeElement;
+  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+  return active;
+}
+
 /**
  * True when `target` takes the letter keys itself: a text field, or a Select (role="combobox") that jumps to the
  * option starting with the letter. Not for layout code, which asks isTypingTarget: a Select raises no software keyboard.

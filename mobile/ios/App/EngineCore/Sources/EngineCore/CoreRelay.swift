@@ -125,6 +125,11 @@ final class RequestBody {
 /// that ended meanwhile. When the flush fails or the page goes first, the exchange fails, as one in flight does. A
 /// changing request that fails or is cancelled is flushed too, with nothing waiting for it.
 ///
+/// A refused write. The page says what the storage refused once, at the first flush after it, and not whose write it was.
+/// So whichever flush that is (one of the above, the app's or the page's own), every changing request open at that moment
+/// fails at its end, also one whose own flush goes through; one that starts later does not. The cost: while the storage
+/// refuses writes, a change that was written may be called not saved.
+///
 /// Memory. Of a request's body the core gets a piece of at most 1 MiB when it asks. Of an answer this class asks for
 /// ANSWER_WINDOW pieces of at most 64 KiB and for more only as the sink takes them, so no more than 1 MiB of one answer
 /// is on its way in the app. A file takes a piece once it is written. A page takes it at once: WebKit offers no way to
@@ -165,6 +170,8 @@ final class CoreRelay: CorePlugin {
     private var changedSince = false
     /// Changing exchanges whose answer has ended and that wait for the next flush to end for the interface.
     private var unsaved: [Exchange] = []
+    /// When a request that can change something last ended.
+    private var changedAt = Date.distantPast
 
     /// The page's relay/next, while it waits, and the messages it has not been given.
     private var next: CoreReply?
@@ -179,6 +186,10 @@ final class CoreRelay: CorePlugin {
     var onTimed: ((_ request: String, _ own: Bool, _ waited: TimeInterval, _ headed: TimeInterval) -> Void)?
 
     // MARK: What the rest of the app calls
+
+    /// A request of the interface's that can change something is work until its answer is written: a reply, an import, a
+    /// save. One that only reads is not, because some of those stay open for as long as the interface does.
+    var workedAt: Date { flushing || exchanges.values.contains { $0.changes } ? .distantFuture : changedAt }
 
     /// Sends a request to the core; the answer goes to `sink`. The request waits for a core page when there is none, up
     /// to 30 seconds. `path` is the path and query, such as /api/chats?limit=20. Send Content-Length when the body's
@@ -315,6 +326,10 @@ final class CoreRelay: CorePlugin {
             if state != "starting" { onState?() }
             return
         case "flushed", "stats":
+            if type == "flushed", let error = data["error"] as? String {
+                // Whoever asked for the flush, it is for every change in flight: the page does not say whose write it was.
+                for exchange in exchanges.values where exchange.changes { exchange.refused = exchange.refused ?? error }
+            }
             // A flush the page made on its own (hidden, unloaded) has no id.
             if let id { asked.removeValue(forKey: id)?(data) }
             return
@@ -397,7 +412,7 @@ final class CoreRelay: CorePlugin {
         flush { [self] error in
             flushing = false
             for exchange in covered {
-                if let error { exchange.fail("The Engine's core could not write the change: \(error)") } else { exchange.finish() }
+                if let error = error ?? exchange.refused { exchange.fail("The Engine's core could not write the change: \(error)") } else { exchange.finish() }
             }
             if changedSince || !unsaved.isEmpty { changed() }
         }
@@ -420,13 +435,16 @@ final class CoreRelay: CorePlugin {
         fileprivate var waits = false
         fileprivate var sentAt = 0.0
         fileprivate private(set) var done = false
+        /// What the storage refused, as any flush heard while this change was in flight. The core does not make a refused
+        /// file change again, so the exchange fails with it, also when its own flush goes through.
+        fileprivate var refused: String?
 
         private static var made: UInt64 = 0
         private let madeAt = Date().timeIntervalSince1970
         private let sink: AnswerSink
         private unowned let relay: CoreRelay
         /// Whether the request can change something, and whether a flush after it was asked for.
-        private let changes: Bool
+        fileprivate let changes: Bool
         private var settled = false
         private var headed = false
         private var ended = false
@@ -525,6 +543,7 @@ final class CoreRelay: CorePlugin {
         private func close() {
             done = true
             relay.exchanges[id] = nil
+            if changes { relay.changedAt = Date() }
             body?.drop()
             // A change that failed or was cancelled is written too, with nothing waiting for it.
             guard changes, sent, !settled, relay.open else { return }

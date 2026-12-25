@@ -17,7 +17,7 @@ import {
 import { isProviderLocalUrlsEnabled } from "../../config/runtime-config.js";
 import { logger } from "../../lib/logger.js";
 import { getHostCapabilities } from "../../platform/host.js";
-import { errorMessageWithReason } from "../../utils/error-reason.js";
+import { errorMessageWithReason, isRefusedHeaderValue } from "../../utils/error-reason.js";
 import { isRecord } from "../../utils/large-json.js";
 import { requestHeadersWithDefaultUserAgent, safeFetch } from "../../utils/security.js";
 import { fetchNanoGptSpeechModels, NanoGptSpeechListError } from "../audio/tts-provider.js";
@@ -733,6 +733,11 @@ export async function discoverConnectionModels(
     }
     return { models };
   } catch (err) {
+    // The request was never sent, so nothing says that the provider is out of reach.
+    if (isRefusedHeaderValue(err)) {
+      logger.warn(err, "Model discovery was not sent for connection %s", conn.id ?? "(unsaved)");
+      return discoveryFailure(502, { error: `Failed to fetch models: ${errorMessageWithReason(err)}` });
+    }
     // Node's fetch hides socket/DNS failures in Error.cause. Keep the code (or without one the reason, see
     // error-reason.ts) visible without exposing provider headers, credentials or response bodies.
     const cause = err instanceof Error ? err.cause : undefined;

@@ -1,7 +1,7 @@
 // Connection Test failures keep their real cause. A private host the server guard refuses
 // must surface its own code (the client words it, naming the flag), not a bare "network"; and a
 // speech row's Test must send the row's key the same way the voice path does. A request that gets no
-// answer says why, from the error's cause, without a key or what the server sent.
+// answer says why, from the error's cause, without a key or what the server sent. A refused header is not quoted.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,7 +10,7 @@ import Fastify from "../../packages/server/node_modules/fastify/fastify.js";
 import { connectionsRoutes } from "../../packages/server/src/routes/connections.routes.js";
 import { connectionAccountsRoutes } from "../../packages/server/src/routes/connection-accounts.routes.js";
 import { createConnectionsStorage } from "../../packages/server/src/services/storage/connections.storage.js";
-import { errorMessageWithReason } from "../../packages/server/src/utils/error-reason.js";
+import { errorMessageWithCause, errorMessageWithReason } from "../../packages/server/src/utils/error-reason.js";
 import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const previousDirectory = process.env.FILE_STORAGE_DIR;
@@ -139,6 +139,33 @@ try {
   const unreadable = new Error("Unreadable reply", { cause: new SyntaxError('Unexpected token, "the reply"') });
   assert.equal(errorMessageWithReason(unreadable), "Unreadable reply");
   assert.equal(failed(new Error("Unexpected status line: the reply")), "fetch failed: Unexpected status line");
+
+  // A header value with a line break is refused before anything is sent, and Node and Safari quote it whole.
+  const halves = ["sk-madeupfirsthalf", "madeupsecondhalf"];
+  const value = `Bearer ${halves.join("\n")}`;
+  const refusals: Error[] = [];
+  for (const build of [() => new Headers({ authorization: value }), () => new Headers().set("x-api-key", value)]) {
+    assert.throws(build, (error: Error) => refusals.push(error) > 0 && error.message.includes(value));
+  }
+  refusals.push(new TypeError(`Header 'authorization' has invalid value: '${value}'`));
+  const plain =
+    "A request header holds a character it cannot carry, often a line break pasted with an API key or a custom header. " +
+    "Paste the key or the header again.";
+  for (const error of refusals) {
+    assert.equal(errorMessageWithReason(error), plain);
+    assert.equal(errorMessageWithCause(error, 300_000), plain);
+    assert.equal(
+      errorMessageWithCause(new Error("Captioning failed", { cause: error })),
+      `Captioning failed: ${plain}`,
+    );
+    // Under fetch's own failure it is one of the reply's headers that a phone's web view refused.
+    assert.equal(errorMessageWithCause(new TypeError("fetch failed", { cause: error })), "fetch failed");
+  }
+  // A key that reaches an error another way is not shown whole; other messages stay as they are.
+  for (const say of [errorMessageWithReason, errorMessageWithCause]) {
+    assert.equal(say(new Error(`Wrong key ${halves.join("")}`)), "Wrong key sk-[redacted]");
+    assert.equal(say(new Error("OpenAI API error 401: Incorrect key")), "OpenAI API error 401: Incorrect key");
+  }
 } finally {
   await app.close();
   await provider.close();

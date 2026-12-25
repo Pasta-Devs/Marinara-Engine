@@ -48,6 +48,7 @@ import {
   isChangeAttemptCommand,
   isLengthFinishReason,
   isLocalSidecarConnection,
+  isLookupCommand,
   isMutatingWorkspaceCommand,
   isStagedSensitiveMutation,
   withWithheldNotice,
@@ -59,7 +60,6 @@ import {
   scrubInternalNames,
   scrubMariLabel,
   visibleTextAsksApplyPermission,
-  workspaceTextClaimsHeldChange,
   workspaceTextClaimsMutationCompletion,
   MARI_RUN_IMAGE_LIMIT,
   workspaceToolDefinitions,
@@ -70,8 +70,13 @@ import {
 } from "./workspace-agent.service.js";
 import type { WorkspaceCommands } from "./workspace-commands.js";
 import {
+  CHANGE_AFTER_LOOKUPS_PROMPT,
+  CHANGE_AFTER_LOOKUPS_STATUS,
+  claimsHeldChangeInVain,
   closingAnswerGetsNotice,
   newRoundReviewState,
+  NOTHING_HELD,
+  NOTHING_HELD_PROMPT,
   reviewRepeatedFailures,
   reviewRoundClaim,
   shouldDeferRoundMutations,
@@ -97,7 +102,6 @@ const PARALLEL_TOOLS = new Set([
 const UI_TOOLS = ["suggestions", "ask"] as const;
 const HELD_RESULT =
   "HELD for the user's approval; NOT applied. When the user accepts, repeat exactly this call with the same input.";
-const NOTHING_HELD = "I did not make or hold any change. Ask me again if you want it made.";
 /** A reply cut at the output limit is redone in smaller steps this many times per run, then the run stops. */
 export const MAX_OUTPUT_LIMIT_REPAIRS = 2;
 const OUTPUT_LIMIT_RETRY =
@@ -195,6 +199,8 @@ type Round = {
   calls: WorkspaceCommandCall[];
   results: WorkspaceCommandResult[];
   deferred: boolean | null;
+  /** #11470: this round's change gave way to the lookups beside it. She sends it again once she has read them. */
+  lookupsFirst: boolean;
   /** The one chips-only round a question without chips gets; only UI tools run in it and its words are dropped. */
   truncated: boolean;
   /** A truncated turn whose cut-off calls included a change: the user gets a chip to continue. */
@@ -460,6 +466,7 @@ export async function runPiLoop(input: PiRunInput & { commands: WorkspaceCommand
   // A model that keeps sending a card it can't get right would otherwise retry up to the round limit.
   let invalidAsks = 0;
   let heldClaimRepaired = false;
+  let lookupsRanFirst = false;
   let toolRounds = 0;
   let limitReached = false;
   let lookupRetried = false;
@@ -749,6 +756,7 @@ export async function runPiLoop(input: PiRunInput & { commands: WorkspaceCommand
             calls: workspaceCalls,
             results: [],
             deferred: null,
+            lookupsFirst: false,
             truncated,
             droppedMutating,
             cut: isLengthFinishReason(result.finishReason)
@@ -868,8 +876,8 @@ export async function runPiLoop(input: PiRunInput & { commands: WorkspaceCommand
       stopRequested = true;
     }
     // A change beside a question, even an invalid one, never ran, so it is neither a failed attempt nor something the
-    // audit may credit.
-    const workspaceCalls = workspaceCallsForRound(current, askCalled);
+    // audit may credit. So is a change that gave way to the lookups beside it.
+    const workspaceCalls = workspaceCallsForRound(current, askCalled || current.lookupsFirst);
     const hasWorkspaceCalls = workspaceCalls.length > 0;
     // Words plus `todo` alone are not a final answer: she updated her list and carries on to the next round.
     const todoOnly =
@@ -901,6 +909,17 @@ export async function runPiLoop(input: PiRunInput & { commands: WorkspaceCommand
         input.commandResults.push(result);
         current.results.push(result);
       }
+    }
+    if (current.lookupsFirst) {
+      const repeatedFailure = reviewRepeatedFailures(reviewState, current.results);
+      if (repeatedFailure !== null) {
+        addNote(repeatedFailure, "retry", "warning");
+        stopRequested = true;
+        return "done" as const;
+      }
+      appendTraceStatus(trace, CHANGE_AFTER_LOOKUPS_STATUS);
+      onEvent({ type: "status", data: { content: CHANGE_AFTER_LOOKUPS_STATUS, kind: "info", level: "info" } });
+      return { kind: "repair" as const, prompt: withheld(CHANGE_AFTER_LOOKUPS_PROMPT) };
     }
     const action = {
       visibleText: current.text,
@@ -945,29 +964,18 @@ export async function runPiLoop(input: PiRunInput & { commands: WorkspaceCommand
       return "done" as const;
     }
     // A final answer that says a change is held, when nothing was held, is false: one repair, then an honest line.
-    // Not after an applied change: a summary of real work must not be replaced by "nothing changed". Not in a run that
-    // tried no change either (#8711): there the claim review kept the words with the notice.
-    const appliedAny = input.commandResults.some(
-      (result) =>
-        result.success && isMutatingWorkspaceCommand({ id: result.id, name: result.name, arguments: result.input }),
-    );
+    // Not in a run that tried no change (#8711): there the claim review kept the words with the notice.
     if (
       reviewState.changeTried &&
       !hasWorkspaceCalls &&
       !todoOnly &&
       !state.endedWithDeferral &&
-      !appliedAny &&
-      workspaceTextClaimsHeldChange(current.text)
+      claimsHeldChangeInVain(current.text, input.commandResults)
     ) {
       emitBlockedDraft(trace, current.text, onEvent);
       if (!heldClaimRepaired) {
         heldClaimRepaired = true;
-        return {
-          kind: "repair" as const,
-          prompt: withheld(
-            "Nothing is held and no change card exists. Either make the change now with the tools, or say plainly that it was not made.",
-          ),
-        };
+        return { kind: "repair" as const, prompt: withheld(NOTHING_HELD_PROMPT) };
       }
       state.assistantText = NOTHING_HELD;
       state.nothingChanged = false;
@@ -1152,7 +1160,20 @@ export async function runPiLoop(input: PiRunInput & { commands: WorkspaceCommand
             parsedAction: { visibleText: current.text, awaitingAuthorization: false, commands: mutating },
             runAskedForApproval,
           });
-      if (mutating.length > 0)
+      // Once in a run, and only with a round left, so a model that always mixes the two ends too.
+      if (
+        current.deferred &&
+        !lookupsRanFirst &&
+        toolRounds < maxToolRounds &&
+        current.calls.some((entry) => !isUiTool(entry.name) && isLookupCommand(entry))
+      ) {
+        lookupsRanFirst = true;
+        current.deferred = false;
+        current.lookupsFirst = true;
+        // Outside Manual she asked for approval in the words the user will not see, so a silent change must not follow.
+        if (input.permissionsMode !== "manual") runAskedForApproval = true;
+      }
+      if (mutating.length > 0 && !current.lookupsFirst)
         input.understood?.record(current.text.trim().slice(0, 2000) || null, mutating, current.deferred);
       if (current.deferred) {
         state.endedWithDeferral = true;
@@ -1181,6 +1202,8 @@ export async function runPiLoop(input: PiRunInput & { commands: WorkspaceCommand
     let isError = false;
     if (name === "suggestions" && asking) {
       text = "Skipped: the question card is showing.";
+    } else if (name === "suggestions" && current.lookupsFirst) {
+      text = "Skipped: send the chips with your next answer.";
     } else if (name === "suggestions") {
       const chips = sanitizeSuggestionChips(params.chips).map((chip) => ({
         ...chip,
@@ -1212,7 +1235,9 @@ export async function runPiLoop(input: PiRunInput & { commands: WorkspaceCommand
         ? "Question card shown. Your turn ends here; the user's answer arrives as their next message."
         : "No valid questions; nothing was shown. Each question needs its text and 2-4 options.";
       isError = !asking;
-    } else if (current.deferred) {
+    } else if (current.lookupsFirst && isMutatingWorkspaceCommand(call)) {
+      text = "Not held and not applied.";
+    } else if (current.deferred && isMutatingWorkspaceCommand(call)) {
       text = "Held: this change waits for the user's Accept and was not applied. Do not repeat it.";
     } else {
       const result = await commands.executeWorkspaceCommand(call, signal, trace, onEvent, input.actionResults);

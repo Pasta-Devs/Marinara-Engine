@@ -17,7 +17,7 @@ import {
   MIN_LOGIN_PASSWORD_LENGTH,
   setStoredLogin,
 } from "../config/login-credential.js";
-import { getHost, getIpAllowlist, isDockerRuntime } from "../config/runtime-config.js";
+import { getHost, getIpAllowlist, getPort, isDockerRuntime } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
 import {
   createPairingCode,
@@ -31,6 +31,7 @@ import {
 import {
   getAccessPolicy,
   getPasswordlessPeers,
+  getPhoneOrigins,
   getTrustedAuthProxies,
   hasProxyForwardingHeaders,
   isLoopbackBind,
@@ -55,12 +56,16 @@ export async function accessStatusRoutes(app: FastifyInstance) {
   app.get("/status", { config: { rateLimit: RUNTIME_DIAGNOSTICS_RATE_LIMIT } }, async (request, reply) => {
     if (!requirePrivilegedAccess(request, reply, { feature: "Access status", signedIn: true })) return;
     const policy = getAccessPolicy(request);
-    // The address the server really listens on; HOST in .env can change without a restart.
+    // The address and port the server really listens on; HOST and PORT in .env can change without a restart.
     const bound = request.server.server.address();
     const host = bound && typeof bound === "object" ? bound.address : getHost();
+    const port = bound && typeof bound === "object" ? bound.port : getPort();
     return {
       loopbackOnly: isLoopbackBind(host),
       host,
+      // The Engine sets no trustProxy, so the protocol is this server's own: https only when it serves TLS itself.
+      phoneOrigins: getPhoneOrigins(host, port, request.protocol === "https"),
+      docker: isDockerRuntime(),
       basicAuth: policy.basicAuthConfigured,
       loginSource: getLoginConfig()?.source ?? null,
       loginUser: getLoginConfig()?.user ?? null,

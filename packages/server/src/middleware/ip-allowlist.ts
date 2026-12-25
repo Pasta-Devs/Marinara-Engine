@@ -807,9 +807,48 @@ export function dockerTrustWarning(peers: PasswordlessPeer[]): string | null {
   return "[access] Marinara trusts the Docker gateway without a login. On Docker Desktop, OrbStack and rootless Docker, every device that reaches a published port arrives from that gateway. Keep the port on 127.0.0.1 (the default Compose setup) or set a login before you publish it to your network.";
 }
 
+/** Bind addresses that listen on every address of the machine. */
+const ANY_ADDRESS = ["0.0.0.0", "::", ""];
+
 /** True when a bind address is loopback only, so other devices reach it only through a local proxy. */
 export function isLoopbackBind(host: string): boolean {
   return host === "localhost" || isLoopbackIp(host);
+}
+
+// Home routers hand out these ranges, most often the first. The bridges Docker makes on a computer sit in the last.
+const HOME_NETWORKS = ["192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12"];
+const IPV4_LINK_LOCAL = "169.254.0.0/16";
+const MAX_PHONE_ORIGINS = 4;
+
+/**
+ * Origins another device on the network can try, for the owner's Settings (Access): the one address the server is bound
+ * to, or with every address bound the machine's own, home networks first. They say where Marinara listens, not who gets
+ * in. A container's addresses are not the computer's, so Docker gives none.
+ */
+export function getPhoneOrigins(
+  bindHost: string,
+  port: number,
+  tls: boolean,
+  interfaces: NetworkInterfaces = listNetworkInterfaces(),
+  docker: boolean = isDockerRuntime(),
+): string[] {
+  if (docker || isLoopbackBind(bindHost)) return [];
+  const homeRank = (address: string) => {
+    const index = HOME_NETWORKS.findIndex((range) => matchesIp(address, range));
+    return index === -1 ? HOME_NETWORKS.length : index;
+  };
+  const addresses = ANY_ADDRESS.includes(bindHost)
+    ? Object.values(interfaces)
+        .flatMap((entries = []) => entries.filter((entry) => !entry.internal).map((entry) => entry.address))
+        .filter((address) => !matchesIp(address, IPV4_LINK_LOCAL))
+        .sort((a, b) => homeRank(a) - homeRank(b))
+    : [bindHost];
+  // ponytail: IPv4 only. A network with IPv6 alone gets no address here. Upgrade: list the global and unique local IPv6
+  // addresses too, in brackets, leaving out link-local ones, which need a zone no other device knows.
+  return [...new Set(addresses)]
+    .filter((address) => isIP(address) === 4)
+    .slice(0, MAX_PHONE_ORIGINS)
+    .map((address) => new URL(`${tls ? "https" : "http"}://${address}:${port}`).origin);
 }
 
 /** IPv4 allowlist entries shorter than /16 (or IPv6 shorter than /32) are reported as the open internet: they admit whole ISPs, not a home or office. */
@@ -871,7 +910,7 @@ export function getPasswordlessPeers(
   const config = withLogin ? { ...getAccessConfig(), basicAuthConfigured: true } : getAccessConfig();
   const direct = !isLoopbackBind(bindHost);
   // A tailnet device connects directly only when the bind covers the tailnet address.
-  const anyAddress = ["0.0.0.0", "::", ""].includes(bindHost);
+  const anyAddress = ANY_ADDRESS.includes(bindHost);
   const tailscaleBind = anyAddress || isTailscaleIp(bindHost);
   const tailscaleHere =
     tailscaleBind &&

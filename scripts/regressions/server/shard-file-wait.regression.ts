@@ -6,7 +6,8 @@
 // given, waits a tick, and only then lets them be read, for the synchronous stretch that follows. A guard on
 // readFileSync fails every read of a shard file under tables/ that the double did not let through, the way a host's
 // file stand-in would. Every kind of operation runs on chats that start on disk and unloaded, and each case checks
-// that the files waited for are exactly the files read. The last case checks that a store without the step (Node)
+// that the files waited for are exactly the files read. A package's tables wait in the same way: registerTables answers
+// a promise there, and a table is in no registry before its rows are in memory. The last case checks that a store without the step (Node)
 // still loads synchronously, with not one asynchronous turn more than before the step existed.
 import assert from "node:assert/strict";
 import fs, { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -17,6 +18,7 @@ import { eq, inArray } from "../../../packages/server/src/db/file-query.js";
 import {
   createFileNativeDB,
   encodeShardKey,
+  FILE_BACKED_TABLES,
   fileNativeDBForStore,
   ShardFilesNotReadyError,
   STORAGE_VERSION,
@@ -34,6 +36,7 @@ import {
   messages,
   spatialContextSnapshots,
 } from "../../../packages/server/src/db/schema/index.js";
+import { fileTable, text } from "../../../packages/server/src/db/file-schema.js";
 import { FileTableDiskStore } from "../../../packages/server/src/platform/file-table-disk.js";
 import { createAdvancedMemoryService } from "../../../packages/server/src/services/advanced-memory.js";
 import {
@@ -60,6 +63,8 @@ const guard = {
   readable: new Map<string, number>(),
   reads: [] as string[],
   violations: [] as string[],
+  /** Files the host's storage refuses to read, by path. */
+  refused: new Set<string>(),
 };
 
 const realReadFileSync = fs.readFileSync;
@@ -74,6 +79,7 @@ fs.readFileSync = function guardedReadFileSync(this: unknown, ...args: Parameter
         throw new ShardFilesNotReadyError(`Read without waiting for it: ${file}`);
       }
       guard.reads.push(file);
+      if (guard.refused.has(path)) throw Object.assign(new Error(`EIO: i/o error, open '${path}'`), { code: "EIO" });
     }
   }
   return realReadFileSync.apply(this, args);
@@ -212,6 +218,24 @@ const readTableIds = (dir: string, table: string) =>
       (JSON.parse(realReadFileSync(join(dir, "tables", table, name), "utf8")) as Row[]).map((row) => row.id),
     )
     .sort();
+/** Each file of the table's folder with its text. */
+const tableFiles = (dir: string, table: string) =>
+  Object.fromEntries(
+    readdirSync(join(dir, "tables", table)).map((name) => [
+      name,
+      realReadFileSync(join(dir, "tables", table, name), "utf8"),
+    ]),
+  );
+/**
+ * A package's table with rows an earlier start saved. A registered name stays for the whole process, so each case
+ * brings its own.
+ */
+const packageTable = (name: string) => ({
+  table: fileTable(name, { id: text("id").primaryKey(), body: text("body").notNull() }),
+  seedMore: (dir: string) => {
+    for (const id of ["one", "two"]) writeShard(dir, name, id, [{ id, body: `saved ${id}` }]);
+  },
+});
 /** Every row a reopened store would load from the table: each shard's primary, or its .bak when there is none. */
 const readTableIdsAsLoaded = (dir: string, table: string) =>
   [...new Set(readdirSync(join(dir, "tables", table)).map((name) => name.replace(/\.bak$/u, "")))]
@@ -927,10 +951,181 @@ await runNamedCases([
       }),
   })),
   {
-    name: "package table registration cannot wait and fails with the named error",
+    name: "a package's table is registered with the rows an earlier start saved, and a save keeps them",
+    run: () => {
+      const { table, seedMore } = packageTable("package_wait_rows");
+      return withWaitingStore("package-rows", { seedMore }, async ({ db, dir, store }) => {
+        const before = tableFiles(dir, "package_wait_rows");
+        const registering = db._fileStore.registerTables([table]);
+        assert.ok(registering instanceof Promise, "the call answers a promise");
+        await registering;
+        assertWaitedForExactlyWhatWasRead(store, "package rows");
+        assert.deepEqual(await db.select().from(table).where(eq(table.id, "two")), [{ id: "two", body: "saved two" }]);
+        await db.insert(table).values({ id: "three", body: "new" });
+        await db._fileStore.flush();
+        assert.deepEqual(readTableIds(dir, "package_wait_rows"), ["one", "three", "two"]);
+        const { "one.json": one, "two.json": two } = tableFiles(dir, "package_wait_rows");
+        assert.deepEqual({ "one.json": one, "two.json": two }, before, "the saved rows' files were not written");
+      });
+    },
+  },
+  {
+    name: "a flush while a package table's files are read writes nothing over them, and the table is not there yet",
+    run: () => {
+      const { table, seedMore } = packageTable("package_wait_flush");
+      return withWaitingStore("package-flush", { seedMore }, async ({ db, dir, store }) => {
+        const before = tableFiles(dir, "package_wait_flush");
+        const release = store.hold(fileKey("package_wait_flush", "two"));
+        const registering = db._fileStore.registerTables([table]);
+        await waitUntil(() => store.waits === 1, "the table's files are waited for");
+        assert.ok(!FILE_BACKED_TABLES.includes("package_wait_flush"), "no registry has the table yet");
+        // What a caller that did not await the promise gets.
+        await assert.rejects(async () => {
+          await db.insert(table).values({ id: "early", body: "too early" });
+        }, /Unsupported table: package_wait_flush/u);
+        await db.update(chats).set({ name: "renamed" }).where(eq(chats.id, "a"));
+        await db._fileStore.flush();
+        assert.deepEqual(tableFiles(dir, "package_wait_flush"), before);
+        const manifest = JSON.parse(realReadFileSync(join(dir, "manifest.json"), "utf8")) as { tables: Row };
+        assert.ok(!("package_wait_flush" in manifest.tables), "the manifest does not count it as empty");
+        release();
+        await registering;
+        assert.deepEqual(ids(await db.select().from(table)), ["one", "two"]);
+        await db._fileStore.flush();
+        assert.deepEqual(tableFiles(dir, "package_wait_flush"), before);
+        assertWaitedForExactlyWhatWasRead(store, "package flush");
+      });
+    },
+  },
+  {
+    name: "one name registered twice at once gives one table, with the first definition",
+    run: () => {
+      const { table, seedMore } = packageTable("package_wait_twice");
+      const other = fileTable("package_wait_twice", { id: text("id").primaryKey(), other: text("other") });
+      return withWaitingStore("package-twice", { seedMore }, async ({ db, store }) => {
+        const release = store.hold(fileKey("package_wait_twice", "one"));
+        const registering = [table, other, table].map((definition) => db._fileStore.registerTables([definition]));
+        await waitUntil(() => store.waits > 0, "the table's files are waited for");
+        release();
+        await Promise.all(registering);
+        assert.equal(count([...FILE_BACKED_TABLES], "package_wait_twice"), 1);
+        assert.equal(store.waits, 1, "the files were read once");
+        assert.deepEqual(await db.select().from(table).where(eq(table.id, "one")), [{ id: "one", body: "saved one" }]);
+        // A package started again, with the table in use.
+        await db.insert(table).values({ id: "three", body: "new" });
+        await db._fileStore.registerTables([table]);
+        assert.deepEqual(ids(await db.select().from(table)), ["one", "three", "two"]);
+        assert.equal(store.waits, 1);
+      });
+    },
+  },
+  ...(
+    [
+      {
+        what: "the host cannot fetch",
+        slug: "fetch",
+        fail: (store) => (store.rejectNext = new Error("files unavailable")),
+        error: /files unavailable/u,
+      },
+      {
+        what: "the host left out",
+        slug: "left_out",
+        fail: (store) => store.leftOut.add(fileKey("package_wait_left_out", "two")),
+        error: ShardFilesNotReadyError,
+      },
+      {
+        what: "the host's storage refuses to read",
+        slug: "refused",
+        fail: (_, dir) => guard.refused.add(shardPath(dir, "package_wait_refused", "two")),
+        error: /EIO/u,
+      },
+    ] satisfies {
+      what: string;
+      slug: string;
+      fail: (store: WaitingStore, dir: string) => unknown;
+      error: RegExp | typeof ShardFilesNotReadyError;
+    }[]
+  ).map(({ what, slug, fail, error }) => ({
+    name: `a package table with a file ${what} stays unregistered, its files as they were, and a later call registers it`,
+    run: () => {
+      const name = `package_wait_${slug}`;
+      const { table, seedMore } = packageTable(name);
+      const [earlier, later] = ["before", "after"].map((at) => packageTable(`${name}_${at}`).table);
+      const seedDamaged = (dir: string) => {
+        seedMore(dir);
+        // Read before the one that fails: alone it would be moved aside. The one that fails has a .bak.
+        writeFileSync(shardPath(dir, name, "damaged"), "{not json", "utf8");
+        writeFileSync(`${shardPath(dir, name, "two")}.bak`, JSON.stringify([{ id: "two", body: "older" }]), "utf8");
+      };
+      return withWaitingStore(`package-${slug}`, { seedMore: seedDamaged }, async ({ db, dir, store }) => {
+        const before = tableFiles(dir, name);
+        // `earlier` has no file, so nothing is waited for and `fail` meets the table's own wait.
+        fail(store, dir);
+        await assert.rejects(async () => db._fileStore.registerTables([earlier, table, later]), error);
+        assert.ok(!FILE_BACKED_TABLES.includes(name), "the name is in no registry");
+        assert.ok(FILE_BACKED_TABLES.includes(`${name}_before`), "the table before it is registered");
+        assert.ok(!FILE_BACKED_TABLES.includes(`${name}_after`), "the one after it is not");
+        await db._fileStore.flush();
+        assert.deepEqual(tableFiles(dir, name), before, "no file was moved, written or removed");
+        store.leftOut.clear();
+        guard.refused.clear();
+        guard.violations.length = 0;
+        await db._fileStore.registerTables([table]);
+        assert.deepEqual(ids(await db.select().from(table)), ["one", "two"]);
+        assert.deepEqual(await db.select().from(table).where(eq(table.id, "two")), [{ id: "two", body: "saved two" }]);
+        // Now the damaged file is moved aside, as on a computer.
+        assert.deepEqual(
+          db._fileStore.getQuarantinedTables().map((entry) => entry.table),
+          [name],
+        );
+      });
+    },
+  })),
+  {
+    name: "a damaged package table file whose backup the host's storage refuses to read stays, and is recovered later",
+    run: () => {
+      const name = "package_wait_backup";
+      const { table, seedMore } = packageTable(name);
+      const seedDamaged = (dir: string) => {
+        seedMore(dir);
+        writeFileSync(shardPath(dir, name, "two"), "{not json", "utf8");
+        writeFileSync(`${shardPath(dir, name, "two")}.bak`, JSON.stringify([{ id: "two", body: "older" }]), "utf8");
+        // A sound file needs no backup, so a refused one does not keep the table out.
+        writeFileSync(`${shardPath(dir, name, "one")}.bak`, "[]", "utf8");
+        guard.refused.add(`${shardPath(dir, name, "one")}.bak`);
+      };
+      return withWaitingStore("package-backup", { seedMore: seedDamaged }, async ({ db, dir }) => {
+        const before = tableFiles(dir, name);
+        const backup = `${shardPath(dir, name, "two")}.bak`;
+        guard.refused.add(backup);
+        await assert.rejects(async () => db._fileStore.registerTables([table]), /EIO/u);
+        assert.ok(!FILE_BACKED_TABLES.includes(name), "the name is in no registry");
+        await db._fileStore.flush();
+        assert.deepEqual(tableFiles(dir, name), before, "no file was moved, written or removed");
+        guard.refused.delete(backup);
+        await db._fileStore.registerTables([table]);
+        assert.deepEqual(await db.select().from(table).where(eq(table.id, "two")), [{ id: "two", body: "older" }]);
+        assert.deepEqual(ids(await db.select().from(table)), ["one", "two"]);
+        assert.deepEqual(db._fileStore.getQuarantinedTables(), []);
+        guard.refused.clear();
+      });
+    },
+  },
+  {
+    name: "a package's table is checked before anything is waited for",
     run: () =>
-      withWaitingStore("sync-paths", {}, async ({ db }) => {
-        assert.throws(() => db._fileStore.registerTables([]), ShardFilesNotReadyError);
+      withWaitingStore("package-names", {}, async ({ db, dir, store }) => {
+        const names = readdirSync(join(dir, "tables"));
+        await db._fileStore.registerTables([
+          fileTable("../chats", { id: text("id").primaryKey() }),
+          fileTable("package_wait_keyless", { body: text("body").notNull() }),
+          fileTable("messages", { id: text("id").primaryKey() }),
+          "not a table",
+        ]);
+        assert.equal(store.waits, 0);
+        assert.ok(!FILE_BACKED_TABLES.includes("../chats") && !FILE_BACKED_TABLES.includes("package_wait_keyless"));
+        await db._fileStore.flush();
+        assert.deepEqual(readdirSync(join(dir, "tables")), names);
       }),
   },
   {
@@ -1004,8 +1199,13 @@ await runNamedCases([
       const dir = mkdtempSync(join(tmpdir(), "marinara-shard-wait-node-"));
       process.env.FILE_STORAGE_DIR = dir;
       seed(dir);
+      const { table, seedMore } = packageTable("package_wait_node");
+      seedMore(dir);
       const db = await waitFor(createFileNativeDB(), "the store opens");
       try {
+        // Packages built for older Engines do not await the call.
+        assert.equal(db._fileStore.registerTables([table]), undefined);
+        assert.equal(db.count(table), 2, "the table is there with its rows as the call returns");
         /** Microtask turns until the operation settles: the asynchronous steps it takes. */
         const turns = (operation: () => PromiseLike<unknown>) =>
           new Promise<number>((resolve, reject) => {

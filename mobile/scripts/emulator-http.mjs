@@ -7,16 +7,20 @@
 // It starts a test server of its own on this machine (http-check-server.mjs), which the emulator reaches at 10.0.2.2
 // and at --lan, installs the app and runs each case in the core's web view, on the debug build's check page
 // (adb shell am start ... --es core check, src/debug/), against the real plugin: the page's module asks, the app sends,
-// and the server records what arrived. Then it checks that the connect screen has no way to the plugin, connects the
-// app to a stand-in Engine page on the same server and checks that the page there, and frames in it, have none either. Every request goes to the test server, apart
-// from one lookup of a real name (example.com). The page is read through Chrome DevTools, which the debug build opens
-// to adb.
+// and the server records what arrived. The messages go over a socket of the page's (CoreSockets.java), as the core's do.
+// Then that socket ends with requests in flight, and the HTTP goes on over the web view's object, where the streams and
+// the large bodies are checked again. With the sockets off (adb shell setprop debug.marinara.sockets off) every case
+// runs over the object. Last it checks that the connect screen has no way to the plugin, connects the app to a stand-in
+// Engine page on the same server and checks that the page there, and frames in it, have none either. Every request goes
+// to the test server, apart from one lookup of a real name (example.com). The page is read through Chrome DevTools,
+// which the debug build opens to adb.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { driver, forwardDriver, ROAD, SOCKETS } from "./emulator-kit.mjs";
 import { GZIP_TEXT, TLS_NAME, pattern, sha256, startCheckServer } from "./http-check-server.mjs";
 
 const PACKAGE = "net.marinaraengine.app";
@@ -237,12 +241,18 @@ function pageHelpers() {
   });
 
   page.httpCheck = {
-    async load() {
-      // The module the core's page imports, as the app serves it in the core's web view.
-      const address = "/connect/host-http.mjs";
+    /** With `overSocket`, "binary" goes over a socket until it closes. Answers whether it does. */
+    async load(overSocket = false) {
+      // The modules the core's page and worker import, as the app serves them in the core's web view.
+      const [address, sockets] = ["/connect/host-http.mjs", "/android-sockets.mjs"];
       const { createHostHttp } = await import(address);
       page.hostHttp = { binary: createHostHttp(), text: createHostHttp({ text: true }) };
-      return true;
+      const { askForSockets, httpOverSocket, openSockets } = await import(sockets);
+      const invitation = overSocket && (await askForSockets(page.marinaraDeviceFiles));
+      if (!invitation) return false;
+      const { http } = await openSockets(invitation);
+      if (http) page.hostHttp.binary = httpOverSocket(http, page.hostHttp.binary);
+      return http !== null;
     },
     /** One request, read to the end: its head, its body's size and hash, and when each piece arrived. @param {Ask} ask */
     async fetch(ask) {
@@ -404,7 +414,7 @@ await waitFor("the core's check page", () =>
 step("the core's web view has the channel's object, and loads the module");
 assert.equal(await page.run("typeof window.marinaraHostHttp"), "object");
 await page.run(`(${pageHelpers.toString()})(), true`);
-assert.equal(await page.run("httpCheck.load()"), true);
+assert.equal(await page.run("httpCheck.load(true)"), SOCKETS, "whether the page has a socket for the HTTP");
 /** @param {Record<string, unknown>} ask @param {number} [timeoutMs] @returns {Promise<any>} */
 const pageFetch = (ask, timeoutMs) => page.run(`httpCheck.fetch(${JSON.stringify(ask)})`, timeoutMs);
 // Just after boot the emulator can have no route yet (ENETUNREACH in one CI run): wait until the page reaches the server.
@@ -413,6 +423,10 @@ await waitFor(
   async () => (await pageFetch({ url: `${origin}/echo` })).status === 200,
   90_000,
 );
+forwardDriver();
+const road = async () => (await driver({ cmd: "state" })).roads.http;
+assert.equal(await road(), ROAD, "the road the HTTP took");
+note(`the HTTP goes over ${SOCKETS ? "a socket" : "the web view's object"}`);
 
 /** The page's clock minus this machine's, from the DevTools round trip that took least time. */
 async function clockOffset() {
@@ -826,17 +840,6 @@ step("resolve: a real name answers addresses; a name that does not exist answers
   await waitFor("the network back", async () => (await pageFetch({ url: `${origin}/echo` })).status === 200, 90_000);
 }
 
-// 15. Base64 on the same channel
-step("base64 on the same channel, where a web view cannot send ArrayBuffers (forced here)");
-{
-  await checkStream("text");
-  await checkBodies("text", [MIB, 20 * MIB]);
-  const size = 20 * MIB;
-  const down = await pageFetch({ mode: "text", url: `${origin}/bytes?size=${size}` });
-  assert.equal(down.sha256, sha256(pattern(size)));
-  note(`text: 20 MiB down in ${down.ms} ms (${down.pieces} pieces), same SHA-256 on both sides`);
-}
-
 // The first cases run while the emulator may still be busy after its boot. The ArrayBuffer path once more, to compare.
 step("the ArrayBuffer path again, at the end of the run");
 await checkStream("binary");
@@ -847,9 +850,87 @@ await checkBodies("binary", [20 * MIB]);
   assert.equal(down.sha256, sha256(pattern(size)));
   note(`binary: 20 MiB down in ${down.ms} ms (${down.pieces} pieces), same SHA-256 on both sides`);
 }
+// 15. A socket that ends
+if (SOCKETS) {
+  step("a socket that ends: what is in flight fails once, and the HTTP goes on over the web view's object");
+  const slowBefore = server.hits("/slow").length;
+  const hangBefore = server.hits("/hang").length;
+  const answer = await page.run(`httpCheck.start("cut", ${JSON.stringify({ url: `${origin}/slow` })})`);
+  assert.equal(answer.status, 200, JSON.stringify(answer));
+  await page.run(
+    `httpCheck.start("unanswered", ${JSON.stringify({ url: `${origin}/hang`, method: "POST", body: "once" })}, false)`,
+  );
+  const inFlight = [
+    await waitFor("the server to get the slow request", () => server.hits("/slow")[slowBefore]?.connection, 30_000),
+    await waitFor("the server to get the other request", () => server.hits("/hang")[hangBefore]?.connection, 30_000),
+  ];
+  assert.equal((await page.run(`httpCheck.read("cut", 2)`)).length, 2);
+  const reading = page.run(`httpCheck.readToEnd("cut")`);
+  const since = Date.now();
+  await driver({ cmd: "endSockets" });
+  const cut = await reading;
+  const unanswered = await waitFor("the request to fail", () => page.run(`httpCheck.outcome("unanswered")`), 10_000);
+  const closed = [];
+  for (const connection of inFlight) closed.push(await closedWithin(connection, since));
+  note(
+    `a reply half read ended with ${cut.error?.code}, a request without an answer with ${unanswered.error?.code}; ` +
+      `the server saw their connections close after ${closed.join(" and ")} ms`,
+  );
+  assert.equal(cut.error?.code, "UND_ERR_SOCKET", JSON.stringify(cut));
+  assert.equal(unanswered.error?.code, "UND_ERR_SOCKET", JSON.stringify(unanswered));
+  await checkStream("binary");
+  await checkBodies("binary", [1, 20 * MIB]);
+  assert.equal(await road(), "listener", "the HTTP goes over the web view's object");
+  assert.equal(server.hits("/hang").length, hangBefore + 1, "the request that had no answer was not sent again");
+  assert.equal(server.hits("/slow").length, slowBefore + 1, "nor was the one half read");
+}
+
+// 16. Base64 over the web view's object
+step("base64 over the web view's object, where a web view cannot send ArrayBuffers (forced here)");
+{
+  await checkStream("text");
+  await checkBodies("text", [MIB, 20 * MIB]);
+  const size = 20 * MIB;
+  const down = await pageFetch({ mode: "text", url: `${origin}/bytes?size=${size}` });
+  assert.equal(down.sha256, sha256(pattern(size)));
+  note(`text: 20 MiB down in ${down.ms} ms (${down.pieces} pieces), same SHA-256 on both sides`);
+}
+
 screenshot("1-app-page");
 
-// 16. Who can reach it
+// 17. Two pages with one reply proxy
+step("a lookup that outlives its page's hello is answered to nobody, though the next page's ids start at 1 again");
+{
+  // The page says hello twice over the web view's object, which looks to the app like a page loaded again that got the
+  // same reply proxy. The lookup is still going at the second hello: it needs the network, and the hello does not. Both
+  // pages ask for one name: Android's resolver keeps the second question until the first has its answer, so the second
+  // answer says that the first lookup has ended, and a second later its own answer would have come.
+  const name = JSON.stringify(`nx-twice-${Date.now()}.example.com`);
+  const heard = await page.run(`new Promise((resolve) => {
+    const heard = [];
+    const say = (message) => marinaraHostHttp.postMessage(JSON.stringify(message));
+    const listen = ({ data }) => {
+      const { t, id } = JSON.parse(data);
+      heard.push(id === undefined ? t : t + " " + id);
+      if (id !== 2) return;
+      setTimeout(() => {
+        marinaraHostHttp.removeEventListener("message", listen);
+        resolve(heard);
+      }, 1000);
+    };
+    marinaraHostHttp.addEventListener("message", listen);
+    say({ t: "hello" });
+    say({ t: "resolve", id: 1, name: ${name} });
+    say({ t: "hello" });
+    say({ t: "resolve", id: 2, name: ${name} });
+  })`);
+  note(`the page heard: ${heard.join(", ")}`);
+  // An answer from before the second hello went to the page that asked.
+  const second = heard.slice(heard.lastIndexOf("ready"));
+  assert.deepEqual(second, ["ready", "addresses 2"], "the second page was answered its own question alone");
+}
+
+// 18. Who can reach it
 step("the connect screen and the Engine's page have no way to the plugin, nor frames inside the Engine's page");
 {
   const ui = await openWebView(APP_ORIGIN, 9335);

@@ -3,10 +3,11 @@
 // Request, Response), so a native build can keep the same calls over its own storage.
 import { createHash } from "node:crypto";
 import { createReadStream, type Stats } from "node:fs";
-import { link, mkdir, readdir, rm, utimes, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { safeRelativeAssetParts } from "../services/import/profile-import-assets.js";
 import { ProfileImportRequestError } from "../services/import/profile-import-errors.js";
+import { keepFileTimes, publishFile } from "./adopted-file.js";
 import { temporaryPathFor, writeFileAtomic } from "./atomic-write.js";
 import { resolveInside } from "../utils/security.js";
 import { sha256Hex } from "../utils/sha256.js";
@@ -314,7 +315,8 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
 
     // Keep the imported record until the merge finishes. A retry must never clear a restored destination.
     if (!restored) await writeAdoptions({ ...remaining, [folder]: { state: "copying", into } });
-    const added: string[] = [];
+    const added: { path: string; hash: string }[] = [];
+    let recording = false;
     try {
       const skipped: string[] = [];
       const sources = await walkFiles(join(dataDir, ...sourceSegments), "", skipped);
@@ -341,23 +343,40 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
         const staged = restored ? temporaryPathFor(join(dirname(adoptionsPath), "adopted")) : target;
         try {
           await writeFile(staged, data, { flag: "wx" });
-          await utimes(staged, source.stats.atime, source.stats.mtime);
+          await keepFileTimes(staged, source.stats);
           const copy = await readFileBytes(staged);
           if (copy.byteLength !== data.byteLength || sha256Hex(copy) !== hash) {
             throw new Error(`The copy of ${folder}/${source.path} does not match the original`);
           }
-          if (restored) await link(staged, target);
-          added.push(target);
+          if (restored) await publishFile(staged, target);
+          added.push({ path: target, hash });
         } finally {
           if (restored) await rm(staged, { force: true });
         }
         bytes += data.byteLength;
       }
+      recording = true;
       await finish(added.length, bytes, skipped);
       return { status: "copied", files: added.length, bytes, skipped };
     } catch (error) {
+      // A phone's storage may put the finished record in place and still refuse the rename. The next call believes that
+      // record and copies nothing, so its files stay. They also stay when the record cannot be read.
+      if (recording) {
+        const finished = await readAdoptionRecords(adoptionsPath).then(
+          (now) => now[folder]?.state === "done",
+          () => true,
+        );
+        if (finished) throw error;
+      }
       if (restored) {
-        for (const path of added) await rm(path, { force: true }).catch(() => undefined);
+        // The package may have written one of these files since: remove only what still holds the bytes this merge copied.
+        // ponytail: a write between the check and the removal is still lost. api.files.write would have to take the
+        // migration lock to prevent that.
+        for (const { path, hash } of added) {
+          await readFileBytes(path)
+            .then((data) => (sha256Hex(data) === hash ? rm(path, { force: true }) : undefined))
+            .catch(() => undefined);
+        }
         throw error;
       }
       // Leave everything as it was: no copy, no record, and the old folder untouched. Should this cleanup fail, the

@@ -30,7 +30,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { join } from "node:path";
 import { Readable } from "node:stream";
-import { expect, test, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import {
   CLIENT_DIST,
   CORE_BUNDLE,
@@ -292,6 +292,18 @@ function getFromRelay(path: string) {
   });
 }
 
+/**
+ * Loads the core's page again on the same files, and says how long it took to be ready. The apps end the answer to a
+ * change only once it is on disk. The bed's relay does not, so what is still to be written is written first.
+ */
+async function reloadCore() {
+  await bed.relay.flush();
+  const opened = Date.now();
+  await core.reload();
+  await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready/u);
+  return Date.now() - opened;
+}
+
 function attach(testInfo: TestInfo) {
   return Promise.all([
     testInfo.attach("numbers", { body: JSON.stringify(numbers, null, 2), contentType: "application/json" }),
@@ -521,10 +533,7 @@ test("the core's page reloaded on the same files finds the chat, and the interfa
   step = "reload";
   await ui.evaluate(() => Object.assign(window, { __bedStillHere: true }));
   const left = now();
-  const opened = Date.now();
-  await core.reload();
-  await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready/u);
-  numbers.coreReloadReadyMs = Date.now() - opened;
+  numbers.coreReloadReadyMs = await reloadCore();
   await closeChatHelp(ui);
   await ui.getByRole("button", { name: "Home", exact: true }).first().click();
   await recentChatCard(ui).click();
@@ -562,8 +571,7 @@ test("a request time limit changed in Settings is saved, and is there after the 
 
   step = "limits restart";
   const left = now();
-  await core.reload();
-  await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready/u);
+  await reloadCore();
   // Loaded again, so that the limit comes from the core and not from what the page remembers.
   await ui.reload();
   await openLimits();
@@ -1000,6 +1008,27 @@ async function askMari(question: string) {
   return mari;
 }
 
+/**
+ * Types into her field from before `card` arrives until a third of a second after it, as a person who writes the next
+ * question while she works, and checks that the field kept every letter and the focus (#11482).
+ */
+async function typeWhileItArrives(mari: Locator, card: Locator) {
+  const composer = mari.getByPlaceholder("Ask Professor Mari… @ to link, / for commands");
+  await composer.fill("");
+  let typed = "";
+  let shown = 0;
+  const until = Date.now() + 30_000;
+  while (shown < 10 && Date.now() < until) {
+    const letter = String.fromCharCode(97 + (typed.length % 26));
+    typed += letter;
+    await ui.keyboard.type(letter, { delay: 30 });
+    if (shown > 0 || (await card.isVisible())) shown += 1;
+  }
+  await expect(card).toBeVisible();
+  await expect(composer).toHaveValue(typed);
+  await expect(composer).toBeFocused();
+}
+
 test("Professor Mari saves a persona: it is on her Changes page, outlasts a restart of the core, and Undo removes it", async () => {
   step = "mari saves";
   const asked = now();
@@ -1024,8 +1053,7 @@ test("Professor Mari saves a persona: it is on her Changes page, outlasts a rest
   const history = async () =>
     ((await answerOf("professor-mari/workspace/history")) as Array<{ reason: string }>).map(({ reason }) => reason);
   expect(await history()).toEqual(["Iris"]);
-  await core.reload();
-  await expect(core.locator("#state")).toHaveText(/^The Engine's core is ready/u);
+  await reloadCore();
   expect(await history()).toEqual(["Iris"]);
   expect(await personas()).toEqual(["Iris"]);
   await undo.click();
@@ -1040,6 +1068,10 @@ test("in Manual mode Professor Mari's change waits: Apply saves it, Don't apply 
   await answerOf("professor-mari/workspace/permissions-mode", "PUT", { mode: "manual" });
   bed.provider.mariCommands.set("Make me a persona who sails.", makesPersona("Mona"));
   bed.provider.mariCommands.set("Make me a persona who bakes.", makesPersona("Otto"));
+  // The handbook she reads beside the change comes first, and she is told to send the change again (#11470).
+  const sendsAgain = (name: string) =>
+    bed.provider.mariCommands.set("The change beside them is not held", makesPersona(name).slice(1));
+  sendsAgain("Mona");
   const mari = await askMari("Make me a persona who sails.");
   const apply = mari.getByRole("button", { name: "Apply", exact: true });
   await expect(apply).toBeVisible({ timeout: 30_000 });
@@ -1051,6 +1083,7 @@ test("in Manual mode Professor Mari's change waits: Apply saves it, Don't apply 
     timeout: 30_000,
   });
 
+  sendsAgain("Otto");
   await askMari("Make me a persona who bakes.");
   await expect(apply).toBeVisible({ timeout: 30_000 });
   await mari.getByRole("button", { name: "Don't apply", exact: true }).click();
@@ -1122,7 +1155,7 @@ test("Professor Mari deletes a character, a persona and a lorebook with a mari c
     await apply.click();
     // Each message has a Delete too, an icon with no text.
     const remove = mari.getByRole("button", { name: "Delete", exact: true }).filter({ hasText: "Delete" });
-    await expect(remove).toBeVisible({ timeout: 30_000 });
+    await typeWhileItArrives(mari, remove);
     await remove.click();
     await expect(remove).toHaveCount(0);
     expect(await there(path), `${name} is deleted`).toBe(false);

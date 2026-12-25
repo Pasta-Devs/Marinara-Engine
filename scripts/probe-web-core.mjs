@@ -189,7 +189,7 @@ export const PLATFORM_NEEDS = [
   {
     group: "Package files",
     need: "web",
-    modules: ["capability-package-folders.ts", "package-file-store.ts"],
+    modules: ["adopted-file.ts", "capability-package-folders.ts", "package-file-store.ts"],
     reason:
       "Installed packages' verified files and each package's own data. Running a package's server code is a separate " +
       "group below; packages on phones are phase 4 of the tracking issue.",

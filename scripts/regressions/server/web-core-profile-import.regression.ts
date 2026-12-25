@@ -3,9 +3,8 @@
 // The whole core runs as the phone app gets it (scripts/build-web-core.mjs), over an in-memory store for the phone's
 // files (fixtures/device-files-backend.ts), and each feature is compared with the same feature on Node:
 // - the three modules are on platform-web/runs-unchanged.txt, none is left out, and no module is on both lists;
-// - adoptLegacyFolder, the one function that sets file times and makes hard links, is reached only through a
-//   package's server code: on Node a start copies the package's old folder, on the phone the same start runs no
-//   package code and copies nothing;
+// - adoptLegacyFolder is reached only through a package's server code: on Node a start copies the package's old
+//   folder, on the phone the same start runs no package code and copies nothing;
 // - a profile exported on Node, holding every kind of file an archive carries and a package's files with its copy
 //   record, imports on the phone as on Node, file for file, and the core answers for what it brought;
 // - the safety copy the import made is there, holds every file from before, is offered for Undo and opens on Node;
@@ -14,9 +13,10 @@
 // - an import that storage refuses in the middle, and one that fills storage, leave the data folder as it was, as on
 //   Node, and the temporary folders empty;
 // - a 200 MiB profile is exported and imported with the most bytes the page held asserted;
-// - on the phone, utimes and link answer as Node does where a file system cannot set times or link, and
-//   adoptLegacyFolder fails there with that answer and leaves the old folder, the copy's folder and the record as they
-//   were, for a first copy and for a restored one, as on Node when utimes fails.
+// - on the phone, utimes and link answer as Node does where a file system cannot set times or link;
+// - adoptLegacyFolder over the phone's files, for a first copy and for a merge after an import: it copies and checks
+//   every file as on Node, but with the time of the copy, never replaces a file written meanwhile, keeps its copies when
+//   storage refused the finished record but made it, and starts again without loss after a stop before any of its changes.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -119,6 +119,12 @@ const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom", "
 
 // ── Data folders as trees ──
 
+/**
+ * What a start keeps of the message files for the next one. It is written five seconds after a start, so a slow case has
+ * it and a quick one does not, and no profile holds it: the trees leave it out.
+ */
+const isKeptIndex = (path: string) => path.startsWith(`storage/${MESSAGE_INDEX_CACHE_FILENAME}`);
+
 /** The files and folders under `dir` on this computer's disk, links left out: the phone's storage holds none. */
 function treeOnDisk(dir: string): Tree {
   const tree: Tree = { files: new Map(), folders: new Set() };
@@ -130,7 +136,7 @@ function treeOnDisk(dir: string): Tree {
       if (entry.isDirectory()) {
         tree.folders.add(path);
         walk(absolute, path);
-      } else if (entry.isFile()) {
+      } else if (entry.isFile() && !isKeptIndex(path)) {
         tree.files.set(path, contentOf(path, readFileSync(absolute)));
       }
     }
@@ -141,7 +147,7 @@ function treeOnDisk(dir: string): Tree {
 
 /** The phone's data folder as a tree, its temporary folder left out. */
 function treeOnPhone(backend: MemoryBackend): Tree {
-  const kept = (path: string) => path !== TEMPORARY && !path.startsWith(`${TEMPORARY}/`);
+  const kept = (path: string) => path !== TEMPORARY && !path.startsWith(`${TEMPORARY}/`) && !isKeptIndex(path);
   return {
     files: new Map(
       [...backend.files].filter(([path]) => kept(path)).map(([path, bytes]) => [path, contentOf(path, bytes)]),
@@ -201,6 +207,7 @@ const { capabilityModuleRuntime } =
 const { inspectStoredBackupArchiveForRegression, readProfileImportArchive } =
   await import("../../../packages/server/src/platform/backup/profile-archive.ts");
 const { BACKUP_FOLDERS } = await import("../../../packages/server/src/platform/data-layout.ts");
+const { MESSAGE_INDEX_CACHE_FILENAME } = await import("../../../packages/server/src/platform/message-index-cache.ts");
 const { PROFILE_ASSET_DIRS } = await import("../../../packages/server/src/services/backup/profile-archive-rules.ts");
 type App = Awaited<ReturnType<typeof buildApp>>;
 let nodeApp: App | undefined;
@@ -746,6 +753,57 @@ async function bundleSmallPhone(): Promise<string> {
   assert.deepEqual(found.missing, []);
   (globalThis as Any).__shippedFiles = appFiles;
   return result.outputFiles[0]!.text;
+}
+
+/** A package's old folder, for the cases that call adoptLegacyFolder on the small phone. */
+const OLD_FOLDER = {
+  "gallery/slurp2-media/a.png": png(1),
+  "gallery/slurp2-media/b.png": png(2),
+  "gallery/slurp2-media/sub/c.png": png(3),
+};
+const RECORD = "package-data/slurp2/.marinara/legacy-folders.json";
+const recorded = (records: object) => Buffer.from(JSON.stringify(records, null, 2));
+/** The package has copied another folder before, and this one never. */
+const FIRST_COPY: Record<string, Buffer> = {
+  ...OLD_FOLDER,
+  [RECORD]: recorded({ "old-media": { state: "done", into: "old", files: 0, bytes: 0, at: "x" } }),
+};
+/** An import brought the package's copy from another install: a.png is there, with other bytes, the rest is not. */
+const RESTORED: Record<string, Buffer> = {
+  ...OLD_FOLDER,
+  "package-data/slurp2/media/a.png": png(9),
+  [RECORD]: recorded({ "gallery/slurp2-media": { state: "restored", into: "media", abandoned: {} } }),
+};
+
+/** The app's storage holding `files`. */
+function phoneStorage(files: Record<string, Buffer>): MemoryBackend {
+  const backend = new MemoryBackend();
+  for (const [path, bytes] of Object.entries(files)) {
+    const parts = path.split("/");
+    for (let depth = 1; depth < parts.length; depth += 1) backend.folders.add(parts.slice(0, depth).join("/"));
+    backend.files.set(path, new Uint8Array(bytes));
+  }
+  return backend;
+}
+
+/** `backend` for an app that is stopped: after `stopAfter(changes)`, that many more are made and no later call ends. */
+function stoppable(backend: MemoryBackend) {
+  let stop!: () => void;
+  const stopped = new Promise<void>((resolve) => (stop = resolve));
+  const reads = new Set<PropertyKey>(["list", "read", "readPart", "sync"]);
+  let left = Number.POSITIVE_INFINITY;
+  const storage = new Proxy(backend, {
+    get(target, name) {
+      const member = Reflect.get(target, name);
+      if (typeof member !== "function") return member;
+      return (...args: unknown[]) => {
+        if (reads.has(name) ? left >= 0 : left-- > 0) return member.apply(target, args);
+        stop();
+        return new Promise<never>(() => undefined);
+      };
+    },
+  });
+  return { storage, stopped, stopAfter: (changes: number) => void (left = changes) };
 }
 
 /** The most bytes the page may hold while a large file goes through an export or an import: a few storage parts. */
@@ -1570,78 +1628,238 @@ try {
       },
     },
     {
-      name: "adoptLegacyFolder on the phone fails at the first file and leaves everything as it was, as on Node",
+      name: "adoptLegacyFolder on the phone copies and checks every file as on Node, each with the time of its copy",
       run: async () => {
         const { openPackageFileStore: openOnNode } =
           await import("../../../packages/server/src/platform/package-file-store.ts");
-        const RECORD = "package-data/slurp2/.marinara/legacy-folders.json";
-        const firstCopy = {
-          "gallery/slurp2-media/a.png": png(1),
-          "gallery/slurp2-media/sub/b.png": png(2),
-          [RECORD]: JSON.stringify(
-            { "old-media": { state: "done", into: "old", files: 0, bytes: 0, at: "x" } },
-            null,
-            2,
-          ),
-        };
-        // An import brought the package's copy from another install: a.png is there, b.png is not.
-        const restored = {
-          ...firstCopy,
-          "package-data/slurp2/media/a.png": png(9),
-          [RECORD]: JSON.stringify(
-            { "gallery/slurp2-media": { state: "restored", into: "media", abandoned: {} } },
-            null,
-            2,
-          ),
-        };
-        // Node, where utimes fails as it does on such a file system.
-        const utimes = fsPromises.utimes;
-        Object.assign(fsPromises, {
-          utimes: (path: string) => Promise.reject(errnoError("EPERM", "operation not permitted", "utime", path)),
-        });
-        syncBuiltinESMExports();
-        try {
-          for (const [name, files] of Object.entries({ firstCopy, restored })) {
-            const small = await smallPhone();
-            const { openPackageFileStore: openOnPhone } = await small.loadStore();
-            const dir = join(scratch, `adopt-${name}`);
-            for (const [path, bytes] of Object.entries(files)) {
-              mkdirSync(join(dir, ...path.split("/").slice(0, -1)), { recursive: true });
-              writeFileSync(join(dir, ...path.split("/")), bytes);
-            }
-            const backend = new MemoryBackend();
-            for (const path of treeOnDisk(dir).folders) backend.folders.add(path);
-            for (const [path, bytes] of Object.entries(files))
-              backend.files.set(path, new Uint8Array(Buffer.from(bytes)));
-            await small.deviceFiles.openDeviceFiles(backend, "/data");
-            const [nodeBefore, phoneBefore] = [treeOnDisk(dir), treeOnPhone(backend)];
-            const node = await outcome(
-              () => openOnNode(dir, "slurp2").adoptLegacyFolder("gallery/slurp2-media", "media"),
-              dir,
-            );
-            const onPhone = await outcome(
-              () => openOnPhone("/data", "slurp2").adoptLegacyFolder("gallery/slurp2-media", "media"),
-              "/data",
-            );
-            await small.deviceFiles.flushDeviceFiles();
-            assert.deepEqual(onPhone, node, `${name}: the answer`);
-            assert.equal((onPhone as Any).code, "EPERM", `${name}: ${JSON.stringify(onPhone)}`);
-            const nodeChanges = changes(nodeBefore, treeOnDisk(dir));
-            const phoneChanges = changes(phoneBefore, treeOnPhone(backend));
-            assert.deepEqual(phoneChanges, nodeChanges, `${name}: what changed`);
+        for (const [name, files] of Object.entries({ firstCopy: FIRST_COPY, restored: RESTORED })) {
+          const dir = join(scratch, `adopt-${name}`);
+          for (const [path, bytes] of Object.entries(files)) {
+            mkdirSync(join(dir, ...path.split("/").slice(0, -1)), { recursive: true });
+            writeFileSync(join(dir, ...path.split("/")), bytes);
+          }
+          const saved = new Date("2025-01-02T03:04:05Z");
+          for (const path of Object.keys(OLD_FOLDER)) {
+            await fsPromises.utimes(join(dir, ...path.split("/")), saved, saved);
+          }
+          const backend = MemoryBackend.fromFolder(dir);
+          const small = await smallPhone();
+          await small.deviceFiles.openDeviceFiles(backend, "/data");
+          const onPhone = (await small.loadStore()).openPackageFileStore("/data", "slurp2");
+          const onNode = openOnNode(dir, "slurp2");
+          const [nodeBefore, phoneBefore] = [treeOnDisk(dir), treeOnPhone(backend)];
+          const started = Date.now();
+          const answer = await onPhone.adoptLegacyFolder("gallery/slurp2-media", "media");
+          await small.deviceFiles.flushDeviceFiles();
+          assert.deepEqual(
+            answer,
+            await onNode.adoptLegacyFolder("gallery/slurp2-media", "media"),
+            `${name}: the answer`,
+          );
+          const [nodeAfter, phoneAfter] = [treeOnDisk(dir), treeOnPhone(backend)];
+          const record = (text: string) => JSON.parse(text, (key, value) => (key === "at" ? undefined : value));
+          assert.deepEqual(
+            record(readOnPhone(backend, RECORD)),
+            record(readFileSync(join(dir, ...RECORD.split("/")), "utf8")),
+            `${name}: the record`,
+          );
+          for (const tree of [nodeAfter, phoneAfter]) tree.files.delete(RECORD);
+          assert.deepEqual(phoneAfter, nodeAfter, `${name}: what the data folder holds`);
+          const copied = name === "restored" ? ["b.png", "sub/c.png"] : ["a.png", "b.png", "sub/c.png"];
+          for (const [before, after] of [
+            [nodeBefore, nodeAfter],
+            [phoneBefore, phoneAfter],
+          ] as const) {
+            const { added, removed, changed } = changes(before, after);
             assert.deepEqual(
-              { ...phoneChanges, foldersAdded: [] },
-              { added: [], removed: [], changed: [], foldersAdded: [], foldersRemoved: [] },
-              `${name}: no file changed`,
-            );
-            const folders = phoneChanges.foldersAdded.join(", ") || "none";
-            console.log(
-              `# adoptLegacyFolder, ${name}: "${(onPhone as Any).message}"; folders added as on Node: ${folders}`,
+              { added, removed, changed },
+              { added: copied.map((path) => `package-data/slurp2/media/${path}`), removed: [RECORD], changed: [] },
+              `${name}: only the copies are new (the record is compared above)`,
             );
           }
-        } finally {
-          Object.assign(fsPromises, { utimes });
-          syncBuiltinESMExports();
+          for (const path of copied) {
+            assert.equal(
+              (await onNode.stat(`media/${path}`))?.lastModified,
+              saved.getTime(),
+              `${name}: ${path} on Node`,
+            );
+            const time = (await onPhone.stat(`media/${path}`))!.lastModified;
+            assert.ok(time >= started && time <= Date.now(), `${name}: ${path} has the time of its copy, not ${time}`);
+          }
+          assert.equal(
+            (await onPhone.adoptLegacyFolder("gallery/slurp2-media", "media")).status,
+            "already-done",
+            `${name}: a later start`,
+          );
+        }
+      },
+    },
+    {
+      name: "adoptLegacyFolder on the phone leaves everything as it was when a copy is not the original's bytes",
+      run: async () => {
+        for (const [name, files] of Object.entries({ firstCopy: FIRST_COPY, restored: RESTORED })) {
+          const backend = phoneStorage(files);
+          const before = treeOnPhone(backend);
+          const write = backend.write.bind(backend);
+          backend.write = (path, bytes) =>
+            write(path, sha(bytes) === sha(png(3)) ? bytes.subarray(0, bytes.byteLength - 1) : bytes);
+          const small = await smallPhone();
+          await small.deviceFiles.openDeviceFiles(backend, "/data");
+          const store = (await small.loadStore()).openPackageFileStore("/data", "slurp2");
+          await assert.rejects(
+            () => store.adoptLegacyFolder("gallery/slurp2-media", "media"),
+            /^Error: The copy of gallery\/slurp2-media\/sub\/c\.png does not match the original$/u,
+            name,
+          );
+          await small.deviceFiles.flushDeviceFiles();
+          assert.deepEqual(treeOnPhone(backend).files, before.files, `${name}: every file is as it was`);
+          backend.write = write;
+          assert.equal((await store.adoptLegacyFolder("gallery/slurp2-media", "media")).status, "copied", name);
+        }
+      },
+    },
+    {
+      name: "adoptLegacyFolder on the phone never replaces a file written while it merges into an imported copy",
+      run: async () => {
+        const backend = phoneStorage(RESTORED);
+        const small = await smallPhone();
+        await small.deviceFiles.openDeviceFiles(backend, "/data");
+        const store = (await small.loadStore()).openPackageFileStore("/data", "slurp2");
+        // The package writes sub/c.png once the merge has seen that the name is free and is making its copy.
+        const theirs = "package-data/slurp2/media/sub/c.png";
+        const write = backend.write.bind(backend);
+        let written: Promise<void> | undefined;
+        backend.write = (path, bytes) => {
+          if (path !== theirs && sha(bytes) === sha(png(3))) {
+            assert.equal(backend.files.has(theirs), false, "the name is free while the copy is made");
+            written ??= small.fsp.writeFile(`/data/${theirs}`, png(7));
+          }
+          return write(path, bytes);
+        };
+        const before = treeOnPhone(backend);
+        await assert.rejects(
+          () => store.adoptLegacyFolder("gallery/slurp2-media", "media"),
+          (error: NodeJS.ErrnoException) => error.code === "EEXIST",
+        );
+        await written;
+        await small.deviceFiles.flushDeviceFiles();
+        assert.deepEqual(
+          changes(before, treeOnPhone(backend)),
+          {
+            added: [theirs],
+            removed: [],
+            changed: [],
+            foldersAdded: ["package-data/slurp2/media/sub"],
+            foldersRemoved: [],
+          },
+          "only the package's own file is new",
+        );
+        assert.equal(sha(backend.files.get(theirs)!), sha(png(7)), "the package's file is as it wrote it");
+        // The next start finishes the merge around it.
+        const { status, files, skipped } = await store.adoptLegacyFolder("gallery/slurp2-media", "media");
+        assert.deepEqual({ status, files, skipped }, { status: "copied", files: 1, skipped: ["a.png", "sub/c.png"] });
+        await small.deviceFiles.flushDeviceFiles();
+        assert.equal(sha(backend.files.get(theirs)!), sha(png(7)), "the package's file is still there");
+      },
+    },
+    {
+      name: "adoptLegacyFolder on the phone keeps its copies unless storage certainly refused the finished record",
+      run: async () => {
+        const copy = "package-data/slurp2/media/sub/c.png";
+        for (const [name, files] of Object.entries({ restored: RESTORED, firstCopy: FIRST_COPY })) {
+          for (const how of ["refused", "made, then refused", "made, then refused and unreadable"]) {
+            const when = `${name}, the record ${how}`;
+            const backend = phoneStorage(files);
+            const before = treeOnPhone(backend);
+            const small = await smallPhone();
+            await small.deviceFiles.openDeviceFiles(backend, "/data");
+            const store = (await small.loadStore()).openPackageFileStore("/data", "slurp2");
+            // The record's one rename while the copies are there is the one that says they are finished.
+            let refusals = 0;
+            const refused = (call: string) => {
+              if (!call.startsWith("rename ") || !call.endsWith(` ${RECORD}`) || !backend.files.has(copy)) return false;
+              refusals += 1;
+              return true;
+            };
+            if (how === "refused") backend.refuse = refused;
+            else backend.refuseAfter = refused;
+            if (how.endsWith("unreadable")) {
+              backend.refuse = (call) => refusals > 0 && /^read(Part)? /u.test(call) && call.includes(RECORD);
+            }
+            await assert.rejects(() => store.adoptLegacyFolder("gallery/slurp2-media", "media"), undefined, when);
+            await small.deviceFiles.flushDeviceFiles();
+            backend.refuse = null;
+            backend.refuseAfter = null;
+            assert.ok(refusals > 0, `${when}: storage refused it`);
+            if (how === "refused") assert.deepEqual(treeOnPhone(backend).files, before.files, `${when}: as it was`);
+            // The next start opens what storage held then.
+            const next = await smallPhone();
+            await next.deviceFiles.openDeviceFiles(backend, "/data");
+            const again = await (
+              await next.loadStore()
+            )
+              .openPackageFileStore("/data", "slurp2")
+              .adoptLegacyFolder("gallery/slurp2-media", "media");
+            await next.deviceFiles.flushDeviceFiles();
+            assert.equal(again.status, how === "refused" ? "copied" : "already-done", when);
+            for (const [path, bytes] of Object.entries(OLD_FOLDER)) {
+              const copied = path.replace("gallery/slurp2-media", "package-data/slurp2/media");
+              const expected = name === "restored" && path.endsWith("/a.png") ? png(9) : bytes;
+              assert.ok(backend.files.has(copied), `${when}: ${copied} is there`);
+              assert.equal(sha(backend.files.get(copied)!), sha(expected), `${when}: ${copied}`);
+              assert.equal(sha(backend.files.get(path)!), sha(bytes), `${when}: the old ${path}`);
+            }
+          }
+        }
+      },
+    },
+    {
+      name: "adoptLegacyFolder on the phone starts again without loss when the app was stopped before any of its changes",
+      run: async () => {
+        for (const [name, files] of Object.entries({ firstCopy: FIRST_COPY, restored: RESTORED })) {
+          let stops = 0;
+          for (let finished = false; !finished;) {
+            const backend = phoneStorage(files);
+            const first = await smallPhone();
+            const app = stoppable(backend);
+            await first.deviceFiles.openDeviceFiles(app.storage, "/data");
+            app.stopAfter(stops);
+            const store = (await first.loadStore()).openPackageFileStore("/data", "slurp2");
+            finished = await Promise.race([
+              store
+                .adoptLegacyFolder("gallery/slurp2-media", "media")
+                .then(() => first.deviceFiles.flushDeviceFiles())
+                .then(() => true),
+              app.stopped.then(() => false),
+            ]);
+            // The next start opens what storage held then.
+            const next = await smallPhone();
+            await next.deviceFiles.openDeviceFiles(backend, "/data");
+            const again = await (
+              await next.loadStore()
+            )
+              .openPackageFileStore("/data", "slurp2")
+              .adoptLegacyFolder("gallery/slurp2-media", "media");
+            await next.deviceFiles.flushDeviceFiles();
+            const when = `${name}, stopped before change ${stops + 1}: ${again.status}`;
+            const held: Record<string, string> = {};
+            for (const [path, bytes] of backend.files) {
+              if (!path.startsWith("package-data/slurp2/.marinara/")) held[path] = sha(bytes);
+            }
+            const expected: Record<string, string> = {};
+            for (const [path, bytes] of Object.entries(OLD_FOLDER)) {
+              expected[path] = sha(bytes);
+              expected[path.replace("gallery/slurp2-media", "package-data/slurp2/media")] = sha(bytes);
+            }
+            if (name === "restored") expected["package-data/slurp2/media/a.png"] = sha(png(9));
+            assert.deepEqual(held, expected, `${when}: the old folder, a full copy and nothing else`);
+            const records = JSON.parse(readOnPhone(backend, RECORD));
+            assert.equal(records["gallery/slurp2-media"].state, "done", when);
+            if (!finished) stops += 1;
+          }
+          // The record, each file and the record again, at the least.
+          assert.ok(stops >= 4, `${name}: the adoption was stopped before each of its ${stops} changes`);
+          console.log(`# adoptLegacyFolder, ${name}: started again after a stop before each of its ${stops} changes`);
         }
       },
     },

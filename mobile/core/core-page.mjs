@@ -12,8 +12,8 @@
 //   app right after;
 // - shows its state on one line for a person debugging, and tells the relay the same;
 // - answers every request 503 with the reason when the core cannot start, and when its worker does not load, throws
-//   or cannot read a message: the worker is stopped, every exchange in flight ends, and the app's relay reloads the
-//   page to start again;
+//   or cannot read a message: the worker is stopped and every exchange in flight ends. The page stays like that until
+//   the app starts the core again;
 // - first checks that the web view is not older than the floor the on-device core needs (belowFloor()), and refuses
 //   with a plain line that says what to do (strings.mjs) when it is, as the core would otherwise throw somewhere or
 //   not load at all. The apps check their web view before they offer to run the Engine on the device; this is the
@@ -42,17 +42,18 @@ const CORE_WORKER = "./core-worker.mjs";
  * the embedder's own script may ask of the core: the test bed times requests with no relay between.
  * @param {Port} port the page's end of the relay's port
  * @param {HandOver | Promise<HandOver>} handOver
+ * @param {{ sockets?: Promise<import("./android-sockets.mjs").Invitation | null> }} [options] sockets: the Android app's
+ *   answer about its sockets (android-sockets.mjs)
  */
-export function startCorePage(port, handOver) {
+export function startCorePage(port, handOver, { sockets } = {}) {
   const line = document.getElementById("state");
-  const opened = performance.now();
   /** @param {string} text */
   const show = (text) => {
     if (line) line.textContent = text;
   };
   /** @type {(state: CoreState, reason?: string) => void} */
   const onState = (state, reason) => {
-    const after = `${Math.round(performance.now() - opened)} ms after the page opened`;
+    const after = `${Math.round(performance.now())} ms after the page opened`;
     if (state === "ready") show(`The Engine's core is ready (${after}).`);
     else if (state === "failed") show(`The Engine's core stopped: ${reason} (${after}).`);
     else show("The Engine's core is starting.");
@@ -81,6 +82,7 @@ export function startCorePage(port, handOver) {
     worker,
     handOver,
     onState,
+    sockets,
     policy: document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute("content") ?? "",
     whyStopped: (event, started) =>
       started

@@ -1680,6 +1680,172 @@ try {
     }
   }
 
+  // #11470: a lookup sent beside a change that waits for Accept runs first, once in a run, and the change is held when
+  // she sends it again. Both runtimes.
+  {
+    const target = makeService(false);
+    const look = (id: string): Call => ({ id, name: "read", args: { path: "hello.txt" } });
+    const change = (id: string, path: string, content = "a guess"): Call => ({
+      id,
+      name: "write",
+      args: { path, content, reason: "test" },
+    });
+    const answer = (runtime: "pi" | "classic", text: string, calls: Call[] = []) =>
+      runtime === "pi"
+        ? reply(text, calls)
+        : reply(
+            JSON.stringify({
+              say: text,
+              commands: calls.map((call) => ({ name: call.name, arguments: call.args })),
+              stop: calls.length === 0,
+            }),
+          );
+    const sent = (index: number) => JSON.stringify(requests[index]?.messages);
+    const never = () => reply("This must never be requested.");
+    const wrote = (path: string) => existsSync(join(workspaceDir, path));
+    const shown = (events: Array<{ type: string; data?: unknown }>) =>
+      events.flatMap((event) => (event.type === "token" ? [String(event.data)] : [])).join("");
+
+    for (const runtime of ["pi", "classic"] as const) {
+      mode = "manual";
+      const file = `looked-${runtime}.txt`;
+      const first = "The change to the file waits for your Accept.";
+      const second = "The file says hi, so I will write hi. Shall I go ahead?";
+      const mixed = await start(
+        `lookup first ${runtime}`,
+        [
+          answer(runtime, first, [change("mix-1", file), look("mix-2")]),
+          answer(runtime, second, [change("mix-3", file, "hi")]),
+          never(),
+        ],
+        runtime,
+        target,
+      );
+      await mixed.done;
+      assert.equal(requests.length, 2, `${runtime}: one more round for the change`);
+      assert.match(sent(1), /hi from the workspace file/u, `${runtime}: the result reaches her before the hold`);
+      assert.match(sent(1), /The change beside them is not held and not applied/u);
+      const held = await lastAssistant(mixed.chat.id);
+      assert.equal(held?.content, second);
+      assert.ok(!shown(mixed.events).includes(first), `${runtime}: no word of a change that does not wait yet`);
+      assert.ok(!JSON.stringify(held?.extra).includes(first), `${runtime}: nor in the saved reply`);
+      assert.deepEqual(
+        (held?.extra.mariHeldCalls as Call[]).map(({ name, arguments: args }: any) => [name, args.content]),
+        [["write", "hi"]],
+        `${runtime}: only the change she sent after the lookup is held`,
+      );
+      assert.equal(wrote(file), false, `${runtime}: nothing runs before Accept`);
+      const accepted = await start(
+        "unused",
+        [never()],
+        runtime,
+        target,
+        mixed.chat.id,
+        "I accept the proposed change.",
+      );
+      await accepted.done;
+      assert.equal(requests.length, 0);
+      assert.equal(readFileSync(join(workspaceDir, file), "utf8"), "hi", `${runtime}: Accept applies what was held`);
+
+      // A model that mixes them every time ends: the second round is held, and its lookup waits for her next turn.
+      const always = `always-${runtime}.txt`;
+      writeFileSync(join(workspaceDir, "second.txt"), "the second lookup\n");
+      const mixes = await start(
+        `always mixes ${runtime}`,
+        [
+          answer(runtime, "I will write it.", [look("always-1"), change("always-2", always)]),
+          answer(runtime, "I will write it.", [
+            { id: "always-3", name: "read", args: { path: "second.txt" } },
+            change("always-4", always),
+          ]),
+          never(),
+        ],
+        runtime,
+        target,
+      );
+      await mixes.done;
+      assert.equal(requests.length, 2, `${runtime}: at most one more round in a run`);
+      const saved = await lastAssistant(mixes.chat.id);
+      assert.equal(saved?.extra.mariDeferredMutations, true);
+      assert.equal((saved?.extra.mariHeldCalls as unknown[]).length, 1, `${runtime}: the lookup is not held`);
+      assert.equal(wrote(always), false);
+      const next = await start("unused", [answer(runtime, "Noted.")], runtime, target, mixes.chat.id, "Wait.");
+      await next.done;
+      assert.match(sent(0), /the second lookup/u, `${runtime}: her next turn has the result`);
+
+      // A change on its own is held at once, with no request more.
+      const alone = await start(
+        `change alone ${runtime}`,
+        [answer(runtime, "I will write it.", [change("alone-1", `alone-${runtime}.txt`)]), never()],
+        runtime,
+        target,
+      );
+      await alone.done;
+      assert.equal(requests.length, 1, `${runtime}: a round without a lookup makes no extra request`);
+      assert.equal((await lastAssistant(alone.chat.id))?.extra.mariDeferredMutations, true);
+
+      // She says the change waits and sends none: one repair, then an honest line.
+      const vain = await start(
+        `lookup then claim ${runtime}`,
+        [
+          answer(runtime, first, [look("vain-1"), change("vain-2", `vain-${runtime}.txt`)]),
+          answer(runtime, "The change is waiting for your approval."),
+          answer(runtime, "The change is waiting for your approval."),
+          never(),
+        ],
+        runtime,
+        target,
+      );
+      await vain.done;
+      assert.equal(requests.length, 3);
+      assert.match(sent(2), /Nothing is held and no change card exists/u);
+      const claimed = await lastAssistant(vain.chat.id);
+      assert.equal(claimed?.content, "I did not make or hold any change. Ask me again if you want it made.");
+      assert.equal(claimed?.extra.mariDeferredMutations, undefined);
+
+      // Outside Manual she held the change by asking, so it cannot follow without words after the lookup either.
+      mode = "auto";
+      const quiet = `quiet-${runtime}.txt`;
+      const asked = await start(
+        `lookup after asking ${runtime}`,
+        [
+          answer(runtime, "Shall I save it now?", [look("quiet-1"), change("quiet-2", quiet)]),
+          answer(runtime, "", [change("quiet-3", quiet)]),
+          answer(runtime, "Shall I save it now?", [change("quiet-4", quiet)]),
+          never(),
+        ],
+        runtime,
+        target,
+      );
+      await asked.done;
+      assert.equal(requests.length, 3);
+      assert.match(sent(1), /hi from the workspace file/u);
+      assert.match(sent(2), /already asked the user for approval/u);
+      assert.equal(wrote(quiet), false, `${runtime}: the change still waits for the answer`);
+      assert.equal((await lastAssistant(asked.chat.id))?.extra.mariDeferredMutations, true);
+
+      // Plan mode refuses the change and runs the lookup beside it.
+      mode = "plan";
+      const planned = `planned-${runtime}.txt`;
+      const plan = await start(
+        `lookup in plan ${runtime}`,
+        [
+          answer(runtime, "I look first.", [change("plan-1", planned), look("plan-2")]),
+          answer(runtime, "I would write hi."),
+          never(),
+        ],
+        runtime,
+        target,
+      );
+      await plan.done;
+      assert.equal(requests.length, 2);
+      assert.match(sent(1), /Plan mode is active/u);
+      assert.match(sent(1), /hi from the workspace file/u, `${runtime}: Plan mode runs the lookup`);
+      assert.equal(wrote(planned), false);
+      assert.equal((await lastAssistant(plan.chat.id))?.extra.mariDeferredMutations, undefined);
+    }
+  }
+
   // #11453: what the card says about a held shell command, and which held calls Accept may run.
   {
     const acceptPrompt = "I accept the proposed change.";

@@ -49,12 +49,13 @@ import org.json.JSONObject;
  * of the saved Engine origin: the same origin rules that keep Capacitor's bridge on the app's own origin. The app reads
  * messages from the main frame alone. attach() makes the channel again whenever the saved Engine changes.
  *
- * <p>What the page can do with it: answer the app's question about a download the web view reported, and say whether
- * it is light or dark. A file is saved only after the web view reports a download and the page says it started it:
- * a blob: or data: file then comes over the channel in pieces, and an http(s) file on the Engine's origin the app
- * requests itself with the web view's cookies. Every file is new in the Downloads folder, under a name that is never a
- * path. A main-frame page load under /api/ on the Engine's origin the app requests itself too, once, and saves a file
- * it answers with: the Engine's backup link works only once, so the web view's own request would use it up.
+ * <p>What the page can do with it: answer the app's question about a download the web view reported, say whether it is
+ * light or dark, and ask for the screen that Change server shows, after a tap on its link for that. A file is saved
+ * only after the web view reports a download and the page says it started it: a blob: or data: file then comes over the
+ * channel in pieces, and an http(s) file on the Engine's origin the app requests itself with the web view's cookies.
+ * Every file is new in the Downloads folder, under a name that is never a path. A main-frame page load under /api/ on
+ * the Engine's origin the app requests itself too, once, and saves a file it answers with: the Engine's backup link
+ * works only once, so the web view's own request would use it up.
  */
 final class EngineChannel {
 
@@ -162,6 +163,10 @@ final class EngineChannel {
             host.setLightBars(light);
             return;
         }
+        if (type.equals("change")) {
+            host.changeEngine();
+            return;
+        }
         String id = data.optString("id");
         Download download = downloads.get(id);
         if (download == null) return;
@@ -207,12 +212,13 @@ final class EngineChannel {
         }
     }
 
-    private void tell(String type, String id) {
+    /** Tells the page something, about the download `id` unless that is null. UI thread. */
+    void tell(String type, String id) {
         if (page == null) return;
         try {
             page.postMessage(new JSONObject().put("type", type).put("id", id).toString());
         } catch (JSONException ignored) {
-            // A string and a string always make JSON.
+            // Strings always make JSON.
         }
     }
 

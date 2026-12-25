@@ -15,7 +15,7 @@ on:
       - packages/client/**
       - mobile/core/**
       - mobile/phone-client.mjs
-      - mobile/connect/host-http.mjs
+      - mobile/connect/**
       - e2e/web-core-bed/**
       - playwright.web-core.config.ts
       - scripts/build-package-phone-server.mjs

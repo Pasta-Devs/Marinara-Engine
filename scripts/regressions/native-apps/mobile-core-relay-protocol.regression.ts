@@ -30,7 +30,12 @@
 // - a web view below the floor (scripts/web-core-features.json) is refused with one plain line that says what to do,
 //   and a core bundle that does not load says the same, then what the engine said;
 // - the Android app's embedder (mobile/core/android-embedder.mjs) takes the web view's three objects off the page,
-//   gives the relay's to the page as its port, the files' to the files and the HTTP's to host-http.mjs before it goes;
+//   gives the relay's to the page as its port, the files' to the files and the HTTP's to host-http.mjs before it goes,
+//   and passes the app's answer about its sockets to the worker;
+// - the worker's sockets on Android (mobile/core/android-sockets.mjs): it opens the three before the core starts, with
+//   the secret as the first message of each and in no address; one that does not open leaves its channel on the page's
+//   path; one that closes moves its channel there, where the relay says hello again, the HTTP's requests have failed and
+//   been sent no second time, and the file call it cut off is made again only when the app says that it did not run;
 // - the iPhone app's port (mobile/core/ios-relay.mjs) keeps the messages' order and their kind, one call at a time, and
 //   closes when the app refuses it.
 import assert from "node:assert/strict";
@@ -38,7 +43,7 @@ import { readFileSync } from "node:fs";
 import { posix } from "node:path";
 import { MessagePort, Worker } from "node:worker_threads";
 import { countTransfers } from "../../../e2e/web-core-bed/transfers.mjs";
-import { hostCoreWorker } from "../../../mobile/core/core-hop.mjs";
+import { hostCoreWorker, serveCoreWorker } from "../../../mobile/core/core-hop.mjs";
 import { belowFloor, startCorePage } from "../../../mobile/core/core-page.mjs";
 import { checkPolicy, dataFolderOf, startCore } from "../../../mobile/core/core-worker.mjs";
 import { openRelay as openIosRelay } from "../../../mobile/core/ios-relay.mjs";
@@ -274,6 +279,9 @@ const ended = (worker: Worker) =>
     if (worker.threadId === -1) resolve();
     else worker.once("exit", () => resolve());
   });
+
+/** Loaded by the cases that use it: it loads host-http.mjs, which takes the page's object as it loads (the embedder's case). */
+const androidSockets = () => import("../../../mobile/core/android-sockets.mjs");
 
 await runNamedCases([
   {
@@ -840,6 +848,10 @@ await runNamedCases([
               heard.files!.forEach((listener) => listener({ data: JSON.stringify({ id, buffers: true }) })),
             );
           }
+          if (name === "files" && typeof message === "string" && JSON.parse(message).op === "sockets") {
+            const answer = JSON.stringify({ id: JSON.parse(message).id, port: 4711, secret: "for-this-page" });
+            queueMicrotask(() => heard.files!.forEach((listener) => listener({ data: answer })));
+          }
         },
         addEventListener(type: string, listener: (event: { data: unknown }) => void) {
           listening[name]!.push(type);
@@ -899,10 +911,15 @@ await runNamedCases([
         const worker = workers[0]!;
         assert.match(worker.address, /\/core-worker\.mjs$/u);
         assert.equal(worker.type, "module");
-        const opened = worker.posted.find((message) => message.t === "open");
-        assert.equal(opened?.policy, policy, "the worker gets the page's policy");
-        // The hand-over reached the worker: host-http.mjs and the files took their objects, and the settings are none.
         const until = Date.now() + 5000;
+        let opened: Any;
+        while (!(opened = worker.posted.find((message) => message.t === "open"))) {
+          assert.ok(Date.now() < until, "the page opened the worker once the app had answered");
+          await pause(20);
+        }
+        assert.equal(opened.policy, policy, "the worker gets the page's policy");
+        assert.deepEqual(opened.sockets, { port: 4711, secret: "for-this-page" }, "and the app's sockets");
+        // The hand-over reached the worker: host-http.mjs and the files took their objects, and the settings are none.
         let handOver: Any;
         while (!(handOver = worker.posted.find((message) => message.t === "handOver"))) {
           assert.ok(Date.now() < until, `the page posted ${JSON.stringify(worker.posted.map((message) => message.t))}`);
@@ -933,6 +950,322 @@ await runNamedCases([
       } finally {
         Object.assign(scope, before);
       }
+    },
+  },
+  {
+    name: "on Android the worker opens its sockets before the core starts, and the relay goes over them until one closes",
+    run: async () => {
+      type Made = {
+        address: string;
+        sent: unknown[];
+        fire(type: string, event?: Any): void;
+        readyState: number;
+      };
+      const made: Made[] = [];
+      const scope = globalThis as Any;
+      const before = scope.WebSocket;
+      scope.WebSocket = class {
+        static CLOSED = 3;
+        readyState = 0;
+        sent: unknown[] = [];
+        listeners: Array<{ type: string; listener: (event: Any) => void; once?: boolean }> = [];
+        constructor(readonly address: string) {
+          made.push(this as unknown as Made);
+        }
+        addEventListener(type: string, listener: (event: Any) => void, options?: { once?: boolean }) {
+          this.listeners.push({ type, listener, once: options?.once });
+        }
+        fire(type: string, event: Any = {}) {
+          for (const one of [...this.listeners]) {
+            if (one.type !== type) continue;
+            if (one.once) this.listeners.splice(this.listeners.indexOf(one), 1);
+            one.listener(event);
+          }
+        }
+        send(message: unknown) {
+          this.sent.push(message);
+        }
+        close() {
+          this.readyState = 3;
+        }
+      };
+      const warn = console.warn;
+      const warned: string[] = [];
+      console.warn = (text: string) => void warned.push(text);
+      const relay = new MessageChannel();
+      try {
+        const posted: Any[] = [];
+        const worker = {
+          postMessage: (message: Any) => void posted.push(message),
+          onmessage: null as ((event: { data: Any }) => void) | null,
+        };
+        const steps: string[] = [];
+        const aborted: unknown[] = [];
+        serveCoreWorker(worker as Any, async ({ handOver, opened }: Any) => {
+          await opened;
+          steps.push("started");
+          const { files } = await handOver;
+          assert.equal(typeof files.write, "function");
+          return {
+            flush: async () => undefined,
+            close: async () => undefined,
+            handleRelayed: ({ signal }: Relayed) =>
+              new Promise(() => signal.addEventListener("abort", () => aborted.push(signal.reason))),
+          };
+        });
+        const SECRET = "0f".repeat(32);
+        const onPort: Any[] = [];
+        relay.port1.onmessage = ({ data }) => void onPort.push(JSON.parse(String(data)));
+        worker.onmessage!({
+          data: { t: "open", relay: relay.port2, policy: "", sockets: { port: 4711, secret: SECRET } },
+        });
+        const [filesEnd, httpEnd] = [new MessageChannel(), new MessageChannel()];
+        worker.onmessage!({ data: { t: "handOver", settings: {}, files: filesEnd.port2, http: httpEnd.port2 } });
+        // Before a socket is open there is no core to flush, and the page may ask all the same.
+        worker.onmessage!({ data: { t: "flush", id: 1, cause: "hidden" } });
+        const until = async (what: string, test: () => boolean) => {
+          const end = Date.now() + 2000;
+          while (!test()) {
+            assert.ok(Date.now() < end, what);
+            await pause(5);
+          }
+        };
+        await until("three sockets", () => made.length === 3);
+        assert.deepEqual(
+          made.map((one) => one.address),
+          ["ws://127.0.0.1:4711/relay", "ws://127.0.0.1:4711/files", "ws://127.0.0.1:4711/http"],
+          "the secret is in no address",
+        );
+        await until("an answer to the flush", () => posted.length === 1);
+        assert.deepEqual(posted, [{ t: "answer", id: 1, value: undefined }]);
+        for (const one of made) one.fire("open");
+        assert.deepEqual(
+          made.map((one) => one.sent),
+          [[SECRET], [SECRET], [SECRET]],
+          "the first message is the secret",
+        );
+        const [relaySocket, filesSocket, httpSocket] = made as [Made, Made, Made];
+        relaySocket.fire("message", { data: "open" });
+        httpSocket.fire("message", { data: "open" });
+        await pause(20);
+        assert.deepEqual(steps, [], "the core waits for the last socket");
+        // The files' is refused: they stay on the page's path.
+        filesSocket.fire("close", { code: 1006 });
+        await until("the core to start", () => steps.length === 1);
+        assert.match(warned.join(), /^The core's files goes through its page: its socket closed with 1006$/u);
+        const said = () => relaySocket.sent.slice(1).map((message) => JSON.parse(String(message)));
+        await until("its hello on the socket", () => said().some((message) => message.t === "hello"));
+        relaySocket.fire("message", { data: JSON.stringify({ t: "hello", version: PROTOCOL_VERSION }) });
+        await until("ready on the socket", () => said().some((message) => message.state === "ready"));
+        assert.deepEqual(onPort, [], "the page's port hears nothing of it");
+        relaySocket.fire("message", {
+          data: JSON.stringify({ t: "request", id: 1, method: "GET", path: "/api/slow", headers: [], body: false }),
+        });
+        await pause(20);
+        assert.deepEqual(aborted, []);
+        // The socket breaks: what was in flight ends in the core, and the relay starts over on the page's port.
+        relaySocket.readyState = 3;
+        relaySocket.fire("close", { code: 1006 });
+        await until("the request to be aborted", () => aborted.length === 1);
+        await until("a hello on the page's port", () => onPort.some((message) => message.t === "hello"));
+        relay.port1.postMessage(JSON.stringify({ t: "hello", version: PROTOCOL_VERSION }));
+        await until("ready on the page's port", () => onPort.some((message) => message.state === "ready"));
+        assert.deepEqual(steps, ["started"], "the core was started once");
+        for (const end of [filesEnd, httpEnd]) end.port1.close();
+      } finally {
+        relay.port1.close();
+        console.warn = warn;
+        scope.WebSocket = before;
+      }
+    },
+  },
+  {
+    name: "a file call that a closing socket cut off is made again over the page only when it did not run",
+    run: async () => {
+      const { filesOverSocket } = await androidSockets();
+      /** What the app does with a call before the socket closes on it. */
+      type Fate = "answered" | "ran" | "refused" | "lost";
+      const outcome = async (op: string, args: unknown[], fate: Fate) => {
+        const overSocket: string[] = [];
+        const overPage: string[] = [];
+        const messages: Array<(event: Any) => void> = [];
+        const closes: Array<(event: Any) => void> = [];
+        const answer = (data: unknown) => queueMicrotask(() => messages.forEach((listener) => listener({ data })));
+        let last = 0;
+        const socket = {
+          postMessage(message: string | ArrayBuffer) {
+            let header: Any;
+            if (typeof message === "string") header = JSON.parse(message);
+            else {
+              const length = new DataView(message).getUint32(0);
+              header = JSON.parse(new TextDecoder().decode(new Uint8Array(message, 4, length)));
+            }
+            if (header.op === "hello") return answer(JSON.stringify({ id: header.id, buffers: true }));
+            if (fate !== "lost") {
+              overSocket.push(header.op);
+              last = header.id;
+            }
+            if (fate === "answered") return answer(JSON.stringify({ id: header.id }));
+            queueMicrotask(() => closes.forEach((listener) => listener({})));
+          },
+          addEventListener: (type: string, listener: (event: Any) => void) =>
+            void (type === "close" ? closes : messages).push(listener),
+        };
+        const page = new Proxy({} as Any, {
+          get:
+            (_, name: string) =>
+            async (...given: unknown[]) => {
+              if (name !== "moved") return overPage.push(name) && `${name} over the page`;
+              if (fate === "refused") throw Object.assign(new Error("ENOENT: no such file"), { code: "ENOENT" });
+              return given[0] === last;
+            },
+        });
+        const files = (await filesOverSocket(socket, page)) as Any;
+        const value = await files[op](...args).catch((error: Error & { code?: string }) => error.code);
+        const cut = [...overSocket, ...overPage];
+        // Whatever became of that call, the next goes over the page once the socket has closed.
+        await files.remove("next");
+        return { made: cut.length, value, next: overPage.at(-1) === "remove" ? "page" : "socket" };
+      };
+      const bytes = bytesOf(10);
+      const changes: Array<[string, unknown[]]> = [
+        ["write", ["a.json", bytes]],
+        ["writePart", ["a.json", 0, bytes]],
+        ["setSize", ["a.json", 5]],
+        ["sync", ["a.json"]],
+        ["remove", ["a.json"]],
+        ["rename", ["a.json", "b.json"]],
+        ["copy", ["a.json", "b.json"]],
+        ["makeFolder", ["folder"]],
+      ];
+      for (const [op, args] of changes) {
+        assert.deepEqual(await outcome(op, args, "answered"), { made: 1, value: undefined, next: "socket" }, op);
+        assert.deepEqual(await outcome(op, args, "ran"), { made: 1, value: undefined, next: "page" }, `${op} that ran`);
+        const again = { made: 1, value: `${op} over the page`, next: "page" };
+        assert.deepEqual(await outcome(op, args, "lost"), again, `${op} that never ran`);
+        const refused = { made: 1, value: "ENOENT", next: "page" };
+        assert.deepEqual(await outcome(op, args, "refused"), refused, `${op} that the app refused`);
+      }
+      for (const [op, args] of [
+        ["list", []],
+        ["read", ["a.json"]],
+        ["readPart", ["a.json", 0, 5]],
+      ] as Array<[string, unknown[]]>) {
+        // A read that ran is read again, for its bytes.
+        const again = { made: 2, value: `${op} over the page`, next: "page" };
+        assert.deepEqual(await outcome(op, args, "ran"), again, `${op} that ran`);
+        assert.deepEqual(await outcome(op, args, "lost"), { ...again, made: 1 }, `${op} that never ran`);
+      }
+    },
+  },
+  {
+    name: "a file call made while the one a closing socket cut off is settled takes effect after it",
+    run: async () => {
+      const { filesOverSocket } = await androidSockets();
+      const messages: Array<(event: Any) => void> = [];
+      const closes: Array<(event: Any) => void> = [];
+      const socket = {
+        postMessage(message: string | ArrayBuffer) {
+          // The write is a frame of bytes, which never gets its answer.
+          if (typeof message !== "string") return queueMicrotask(() => closes.forEach((listener) => listener({})));
+          const { id } = JSON.parse(message);
+          queueMicrotask(() =>
+            messages.forEach((listener) => listener({ data: JSON.stringify({ id, buffers: true }) })),
+          );
+        },
+        addEventListener: (type: string, listener: (event: Any) => void) =>
+          void (type === "close" ? closes : messages).push(listener),
+      };
+      const overPage: string[] = [];
+      const said = deferred<boolean>();
+      const page = {
+        moved: () => said.promise,
+        write: async (path: string) => {
+          await pause(5);
+          overPage.push(`write ${path}`);
+        },
+        rename: async (from: string, to: string) => void overPage.push(`rename ${from} ${to}`),
+        remove: async (path: string) => void overPage.push(`remove ${path}`),
+      };
+      const files = (await filesOverSocket(socket, page as Any)) as Any;
+      const write = files.write("a.json", bytesOf(10));
+      await pause(5);
+      const rename = files.rename("a.json", "b.json");
+      const remove = files.remove("c.json");
+      await pause(5);
+      assert.deepEqual(overPage, [], "nothing goes over the page before the app has said what became of the write");
+      said.resolve(false);
+      await Promise.all([write, rename, remove]);
+      assert.deepEqual(overPage, ["write a.json", "rename a.json b.json", "remove c.json"]);
+    },
+  },
+  {
+    name: "a closing socket fails the HTTP's requests and lookups as a broken connection does, and the page sends the next",
+    run: async () => {
+      const { httpOverSocket } = await androidSockets();
+      const sent: Any[] = [];
+      const messages: Array<(event: Any) => void> = [];
+      const closes: Array<(event: Any) => void> = [];
+      const answer = (message: object) =>
+        queueMicrotask(() => messages.forEach((listener) => listener({ data: JSON.stringify(message) })));
+      const socket = {
+        postMessage(message: string | ArrayBuffer) {
+          sent.push(JSON.parse(String(message)));
+          const { t, id, url } = sent.at(-1);
+          if (t === "hello") answer({ t: "ready", arrayBuffers: true });
+          else if (t === "request" && url.endsWith("/streams"))
+            answer({ t: "head", id, status: 200, statusText: "OK", headers: [], reachedAddress: null, body: true });
+        },
+        addEventListener: (type: string, listener: (event: Any) => void) =>
+          void (type === "close" ? closes : messages).push(listener),
+      };
+      const overPage: string[] = [];
+      const http = httpOverSocket(socket, {
+        resolve: async (name: string) => void overPage.push(name),
+        request: async ({ url }: { url: string }) => void overPage.push(url),
+      } as Any);
+      const ask = (url: string) =>
+        http.request({
+          url,
+          method: "POST",
+          headers: [],
+          body: null,
+          connectTo: "192.0.2.1",
+          headersTimeoutMs: 0,
+          idleTimeoutMs: 0,
+          signal: new AbortController().signal,
+        });
+      const streams = await ask("http://made.up/streams");
+      const reading = streams.body!.getReader().read();
+      const waits = ask("http://made.up/waits");
+      const looks = http.resolve("made.up");
+      await pause(5);
+      closes.forEach((listener) => listener({}));
+      for (const [what, work, code] of [
+        ["a reply half read", reading, "UND_ERR_SOCKET"],
+        ["a request without an answer", waits, "UND_ERR_SOCKET"],
+        ["a lookup", looks, "EAI_AGAIN"],
+      ] as const) {
+        await assert.rejects(work as Promise<unknown>, (error: Any) => error.code === code, what);
+      }
+      assert.deepEqual(overPage, [], "nothing in flight was sent again");
+      await ask("http://made.up/next");
+      await http.resolve("next.made.up");
+      assert.deepEqual(overPage, ["http://made.up/next", "next.made.up"]);
+      assert.equal(sent.filter(({ t }) => t === "request").length, 2);
+
+      // A socket that closes before the app has answered its hello.
+      const { createHostHttp } = await import("../../../mobile/connect/host-http.mjs");
+      const early: Array<() => void> = [];
+      const silent = {
+        postMessage: () => undefined,
+        addEventListener: (type: string, listener: (event: Any) => void) =>
+          void (type === "close" && early.push(() => listener({}))),
+      };
+      const first = createHostHttp({ channel: silent }).resolve("made.up");
+      early.forEach((close) => close());
+      await assert.rejects(first, (error: Any) => error.code === "EAI_AGAIN", "a lookup that waits for the hello");
+      assert.throws(() => createHostHttp({ channel: silent, text: true }), /carries bytes/u);
     },
   },
   {

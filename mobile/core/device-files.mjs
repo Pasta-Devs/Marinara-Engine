@@ -1,9 +1,9 @@
 // @ts-check
 // The phone build's file backend on Android (#11270): the DeviceFileBackend that the core's file layer
 // (packages/server/src/platform-web/device-files.ts) asks for its list, reads and changes, over the app's channel to
-// android/.../DeviceFilesPlugin.java. Only a page of the app's own origin has the channel; the core's page imports this
-// module when it starts. The iPhone's page half is ios-files.mjs, which reads a list and checks numbers with this one's
-// functions. File contents travel as ArrayBuffers, or as base64 strings where the web view cannot send an
+// android/.../DeviceFilesPlugin.java: a socket of the core's worker (android-sockets.mjs), or the object the web view gives
+// a page of the app's own origin. The iPhone's page half is ios-files.mjs, which reads a list and checks numbers with
+// this one's functions. File contents travel as ArrayBuffers, or as base64 strings where the web view cannot send an
 // ArrayBuffer, and never through Capacitor's bridge or JSON. The message format is described in DeviceFilesPlugin.
 
 /** @typedef {{ path: string, folder: boolean, size: number, mtimeMs: number }} DeviceFileEntry */
@@ -36,8 +36,14 @@
  * @property {(path: string) => Promise<void>} makeFolder one folder; its parent exists; a folder there is kept
  */
 /**
- * The object the web view gives the app's own page for the channel.
- * @typedef {{ postMessage(message: string | ArrayBuffer): void, addEventListener(type: "message", listener: (event: { data: string | ArrayBuffer }) => void): void }} Channel
+ * What openAppFiles() gives: the backend, and what became of a call that a socket closed on before its answer came
+ * (android-sockets.mjs). moved(call) resolves with true when it ran and with false when it did not and never will, and
+ * rejects as the call did when the app refused it. From then on the app takes no call from that socket.
+ * @typedef {DeviceFileBackend & { moved(call: number): Promise<boolean> }} AppFiles
+ */
+/**
+ * The object the web view gives the app's own page for the channel, or a socket (android-sockets.mjs), which can close.
+ * @typedef {{ postMessage(message: string | ArrayBuffer): void, addEventListener(type: "message" | "close", listener: (event: any) => void): void }} Channel
  */
 /** @typedef {{ header: any, contents?: Uint8Array }} Answer */
 /** @typedef {{ id: number, header?: any, resolve(answer: Answer): void, reject(error: Error): void }} Waiting */
@@ -52,8 +58,9 @@ let lastId = 0;
  * Opens the app's files. Rejects when the page has no channel: outside the app, on another origin, or in a web view
  * without web message listeners.
  * @param {{ base64?: boolean, channel?: Channel }} [options] `base64` sends contents as base64 even where ArrayBuffers
- *   work (the checks use it); `channel` replaces the web view's object (the checks' stand-in)
- * @returns {Promise<DeviceFileBackend>}
+ *   work (the checks use it); `channel` replaces the web view's object. Once it closes, every call that has
+ *   no answer, and every later one, rejects with an error whose `unanswered` is the call's id.
+ * @returns {Promise<AppFiles>}
  */
 export async function openAppFiles(options = {}) {
   const channel = options.channel ?? /** @type {Channel | undefined} */ (/** @type {any} */ (globalThis)[CHANNEL]);
@@ -101,6 +108,18 @@ export async function openAppFiles(options = {}) {
     else call.resolve({ header });
   });
 
+  let closed = false;
+  const unanswered = (/** @type {number} */ id) =>
+    Object.assign(new Error("EIO: The channel to the app's files closed before it answered"), {
+      code: "EIO",
+      unanswered: id,
+    });
+  channel.addEventListener("close", () => {
+    closed = true;
+    for (const call of waiting.values()) call.reject(unanswered(call.id));
+    waiting.clear();
+  });
+
   let base64 = true;
   /**
    * Sends a call, with a write's bytes in the same message.
@@ -110,6 +129,7 @@ export async function openAppFiles(options = {}) {
   const send = (call, bytes) =>
     new Promise((resolve, reject) => {
       const id = ++lastId;
+      if (closed) return reject(unanswered(id));
       waiting.set(id, { id, resolve, reject });
       const header = JSON.stringify({ ...call, id, ...(base64 ? { base64 } : {}) });
       if (!bytes) channel.postMessage(header);
@@ -162,6 +182,9 @@ export async function openAppFiles(options = {}) {
     },
     async makeFolder(path) {
       await send({ op: "makeFolder", path });
+    },
+    async moved(call) {
+      return (await send({ op: "moved", call })).header.ran === true;
     },
   };
 }

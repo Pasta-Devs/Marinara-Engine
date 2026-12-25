@@ -38,29 +38,37 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /**
  * The Engine's core in a web view of its own (#11270): the core's page (mobile/core/) from the app's assets, with the
- * channels to the app's files (DeviceFilesPlugin), the app's HTTP (HostHttpPlugin) and the relay (CoreRelay). The
- * interface stays in Capacitor's web view, which shares no page, origin or channel with this one.
+ * channels to the app's files (DeviceFilesPlugin), the app's HTTP (HostHttpPlugin) and the relay (CoreRelay). Each
+ * channel is a socket of the core's worker (CoreSockets), or a web message listener of this web view where a socket does
+ * not open. The interface stays in Capacitor's web view, which shares no page, origin or channel with this one.
  *
  * <p>Where the page comes from. The page and everything it loads are the app's own files, in assets/core/ (the build
  * writes them, mobile/build-core.mjs), served at ORIGIN: an https origin of the core's own, under the .invalid name that
  * no real site can ever have (RFC 6761), and not https://localhost, where Capacitor serves the connect screen from
  * assets/public/. shouldInterceptRequest answers every GET of that origin from assets/core/ and refuses every other
  * request with 403, and the settings block network loads besides, so nothing the page loads comes from the network.
+ * Neither sees a WebSocket: the web view asks nobody about one, and WebView 124 and 149 open one under that setting too
+ * (#11421; Chromium 160 refuses it). What holds those back is the page's content security policy, which allows the
+ * page's own scripts and connections to its own origin and nothing else. The app adds one address to it as it serves the
+ * page, the one its own socket server listens on (CoreSockets).
  * The core runs in a module worker of the page (core-worker.mjs), whose requests come here too. A worker takes the
  * content security policy its script is served with, not the page's, so core-worker.mjs is served with the page's
  * policy as its header, and the worker starts no core without it.
- * The page cannot leave: every navigation is refused, and the page's own content security policy allows its own
- * scripts and nothing else. Its one way out is the app's HTTP.
+ * The page cannot leave: every navigation is refused. Its one way out is the app's HTTP.
  *
  * <p>Who reaches the channels. The three web message listeners are added to this web view alone, for ORIGIN alone, and
  * each answers that origin's main frame and nothing else. No page in Capacitor's web view (the connect screen, the
- * Engine's page or any frame) has any of them.
+ * Engine's page or any frame) has any of them. The files' listener also tells that main frame the socket server's port
+ * and the secret a socket must show, so that nothing else can open one.
  *
  * <p>Never shown. The web view lies under Capacitor's in the activity's window, 1 pixel square, so the web view counts
  * its page as visible and keeps its timers at full speed while the connect screen or the interface is in front. It is
@@ -88,6 +96,8 @@ final class CoreView {
     private static final String WORKER = "core-worker.mjs";
     /** The policy in index.html's meta element, as the test bed reads it (e2e/web-core-bed/bed.ts). */
     private static final Pattern POLICY = Pattern.compile("http-equiv=\"Content-Security-Policy\"\\s+content=\"([^\"]+)\"");
+    /** What the policy says of connections, after which the socket server's address goes. */
+    private static final String CONNECTIONS = "connect-src 'self'";
     private static final Map<String, String> TYPES = new HashMap<>();
 
     static {
@@ -149,8 +159,12 @@ final class CoreView {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final DeviceFilesPlugin files;
     private final HostHttpPlugin http;
+    /** The server for the core's sockets, or null when there is none: every channel then uses its listener. */
+    private final CoreSockets sockets;
     private final boolean debuggable;
     /** index.html's content security policy, or null when it sets none (then the worker refuses to start the core). */
+    private final String written;
+    /** The same with the socket server's address added: what the app's pages and the core's worker are served with. */
     private final String policy;
     private WebView webView;
     private boolean destroyed;
@@ -189,7 +203,8 @@ final class CoreView {
      * first. UI thread.
      *
      * @param page    the page in assets/core/ to load: PAGE, or a debug build's check page
-     * @param text    everything in base64 text, as in a web view without WEB_MESSAGE_ARRAY_BUFFER (the checks force it)
+     * @param text    everything in base64 text over the listeners, as in a web view without WEB_MESSAGE_ARRAY_BUFFER, and
+     *                no sockets (the checks force it)
      * @param listener hears the core's state
      */
     CoreView(Context context, View above, String page, boolean text, CoreRelay.StateListener listener, Owner owner) {
@@ -197,26 +212,70 @@ final class CoreView {
         this.owner = owner;
         this.debuggable = (context.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         buffers = !text && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER);
-        relay = new CoreRelay(ORIGIN, !buffers, listener);
-        files = new DeviceFilesPlugin(context);
+        relay = new CoreRelay(ORIGIN, buffers, listener);
+        files = new DeviceFilesPlugin(context, this::invite);
         http = new HostHttpPlugin(context, owner::askForLocalNetwork);
-        policy = pagePolicy(context);
+        written = pagePolicy(context);
+        sockets = !text && CoreEntry.sockets() && written != null && written.contains(CONNECTIONS) ? openSockets() : null;
+        policy = sockets == null ? written : written.replace(CONNECTIONS, CONNECTIONS + " ws://" + CoreSockets.HOST + ":" + sockets.port);
         webView = make(above);
         webView.loadUrl(ORIGIN + "/" + page);
     }
 
-    /** The core's web view, for a debug build's checks. */
+    private CoreSockets openSockets() {
+        try {
+            return new CoreSockets(ORIGIN, relay, files, http);
+        } catch (IOException e) {
+            Log.w(TAG, "The core's socket server did not open, so the core uses the web view's listeners", e);
+            return null;
+        }
+    }
+
+    /**
+     * A new secret for the core's sockets with the server's port, for the page that asks (DeviceFilesPlugin); it ends the
+     * sockets there were. {} when there is no server. Any thread.
+     */
+    JSONObject invite() {
+        try {
+            return sockets == null ? new JSONObject() : sockets.invite();
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The road each channel took, or null before it was used, for a debug build's checks. */
+    Map<String, CoreLink> roads() {
+        Map<String, CoreLink> roads = new HashMap<>();
+        roads.put("relay", relay.road());
+        roads.put("files", files.road());
+        roads.put("http", http.road());
+        return roads;
+    }
+
+    /** The core's web view, for BackgroundWork and a debug build's checks. */
     WebView webView() {
         return webView;
     }
 
-    /** Asks the core to write its pending saves; the web view keeps running. UI thread. */
-    void pause() {
-        if (destroyed) return;
+    /**
+     * The time in ms since the core last had something in hand that breaks off when Android stops the app: a request of its
+     * own to a provider or another site, or one of the interface's that can change something. 0 while it has. Any thread.
+     */
+    long sinceWork() {
+        long last = Math.max(relay.workedAt(), http.workedAt());
+        return last == 0 ? Long.MAX_VALUE : Math.max(0, SystemClock.elapsedRealtime() - last);
+    }
+
+    /**
+     * Asks the core to write its pending saves; the web view keeps running. Completes as CoreRelay.flush() does. UI
+     * thread.
+     */
+    CompletableFuture<String> pause() {
+        if (destroyed) return CompletableFuture.completedFuture(null);
         long started = SystemClock.elapsedRealtime();
         flushStartedAt = started;
         flushMs = -1;
-        relay
+        return relay
             .flush()
             .whenComplete((error, failure) -> {
                 if (flushStartedAt != started) return;
@@ -275,6 +334,8 @@ final class CoreView {
         destroyed = true;
         relay.close("The Engine's core page's process ended");
         http.leave();
+        files.leave();
+        if (sockets != null) sockets.close();
         if (webView != null) {
             ViewGroup parent = (ViewGroup) webView.getParent();
             if (parent != null) parent.removeView(webView);
@@ -283,15 +344,20 @@ final class CoreView {
         }
     }
 
+    /**
+     * Lets go of the page. The three channels take nothing more of it from here on. Its web message listeners stay on the
+     * web view until that is destroyed, which happens a moment after destroy() returns: WebView 124 frees a listener that
+     * is removed, though the page may still send its first message to it, and then the app crashes on that message. A page
+     * whose sockets close does just that, as it goes on over the listeners.
+     */
     private void release() {
         relay.close("The Engine's core has stopped");
         http.leave();
+        files.leave();
+        if (sockets != null) sockets.close();
         if (webView == null) return;
         WebView gone = webView;
         webView = null;
-        for (String channel : new String[] { CoreRelay.CHANNEL, DeviceFilesPlugin.CHANNEL, HostHttpPlugin.CHANNEL }) {
-            WebViewCompat.removeWebMessageListener(gone, channel);
-        }
         ViewGroup parent = (ViewGroup) gone.getParent();
         if (parent != null) parent.removeView(gone);
         gone.destroy();
@@ -305,7 +371,8 @@ final class CoreView {
         // The core is JavaScript.
         settings.setJavaScriptEnabled(true);
         // Nothing from the network: every request is answered from assets/core/ or refused (shouldInterceptRequest),
-        // and with these the web view refuses any network load that was not answered there, images included.
+        // and with these the web view refuses any network load that was not answered there, images included. They do not
+        // stop a WebSocket in WebView 124 or 149: the page's content security policy does (see the class's comment).
         settings.setBlockNetworkLoads(true);
         settings.setBlockNetworkImage(true);
         // No file:// and no content:// addresses (Android's own defaults for the first two since API 30, set for older
@@ -373,6 +440,14 @@ final class CoreView {
             headers.put("Cache-Control", "no-store");
             headers.put("X-Content-Type-Options", "nosniff");
             if (WORKER.equals(path) && policy != null) headers.put("Content-Security-Policy", policy);
+            if (extension.equals("html") && sockets != null) {
+                // The page names its policy in a meta element, where the socket server's address goes too.
+                try (InputStream page = in) {
+                    in = new ByteArrayInputStream(textOf(page).replace(written, policy).getBytes(StandardCharsets.UTF_8));
+                } catch (IOException e) {
+                    return refused(404);
+                }
+            }
             boolean textual = type.startsWith("text/") || type.equals("application/json");
             return new WebResourceResponse(type, textual ? "utf-8" : null, 200, "OK", headers, in);
         }
@@ -388,14 +463,18 @@ final class CoreView {
     /** The content security policy index.html sets in its meta element, or null when it sets none or cannot be read. */
     static String pagePolicy(Context context) {
         try (InputStream in = context.getAssets().open(ASSETS + PAGE)) {
-            ByteArrayOutputStream page = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            for (int read; (read = in.read(buffer)) != -1;) page.write(buffer, 0, read);
-            Matcher found = POLICY.matcher(new String(page.toByteArray(), StandardCharsets.UTF_8));
+            Matcher found = POLICY.matcher(textOf(in));
             return found.find() ? found.group(1) : null;
         } catch (IOException e) {
             return null;
         }
+    }
+
+    private static String textOf(InputStream in) throws IOException {
+        ByteArrayOutputStream text = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        for (int read; (read = in.read(buffer)) != -1;) text.write(buffer, 0, read);
+        return new String(text.toByteArray(), StandardCharsets.UTF_8);
     }
 
     /**

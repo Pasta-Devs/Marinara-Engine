@@ -71,7 +71,7 @@ import { extensionFromImageMime, isAllowedImageBuffer } from "../utils/security.
 import { parseImageUpload } from "../utils/image-sniffing.js";
 import { openMediaStore } from "../platform/media-store.js";
 import { sendStoredPicture } from "../utils/media-file-security.js";
-import { decryptApiKey } from "../utils/crypto.js";
+import { cleanApiKey, decryptConnectionKey } from "../utils/crypto.js";
 import { fetchNanoGptSubscriptionUsage } from "../services/nanogpt/subscription-usage.js";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import { fetchClaudePlanUsage } from "../services/llm/providers/claude-subscription/plan-usage.js";
@@ -141,7 +141,7 @@ function readTestDraft(body: unknown) {
   const parsed = testDraftSchema.safeParse({ apiKey: body.apiKey, baseUrl: body.baseUrl });
   if (!parsed.success) return null;
   const draft: { apiKey?: string; baseUrl?: string } = {};
-  if (parsed.data.apiKey) draft.apiKey = parsed.data.apiKey.trim();
+  if (parsed.data.apiKey) draft.apiKey = cleanApiKey(parsed.data.apiKey);
   if (parsed.data.baseUrl !== undefined) draft.baseUrl = parsed.data.baseUrl.trim();
   return draft;
 }
@@ -440,7 +440,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
 
     if (hasPlanUsageWindows(conn.provider)) {
       // An API key moves a Claude (Subscription) connection to API billing, which has no plan windows.
-      if (conn.provider === "claude_subscription" && decryptApiKey(conn.apiKeyEncrypted ?? "")) {
+      if (conn.provider === "claude_subscription" && decryptConnectionKey(conn.apiKeyEncrypted ?? "")) {
         return reply
           .status(400)
           .send({ error: "This connection bills through its API key, so Claude plan limits do not apply to it" });
@@ -462,7 +462,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
 
     try {
       const managementToken = await storage.getManagementToken(req.params.id);
-      const apiKey = managementToken ? "" : decryptApiKey(conn.apiKeyEncrypted ?? "");
+      const apiKey = managementToken ? "" : decryptConnectionKey(conn.apiKeyEncrypted ?? "");
       if (!managementToken && !apiKey) {
         return reply.status(400).send({ error: "Add an API key or management token to read NanoGPT usage" });
       }

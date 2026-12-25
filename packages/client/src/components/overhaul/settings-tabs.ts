@@ -5,14 +5,17 @@
 // pick the right tab without loading the page.
 // ──────────────────────────────────────────────
 import { SETTINGS_SECTIONS, type SettingsSectionId } from "@marinara-engine/shared";
+import { hasSetting } from "../../lib/settings-registry";
 import type { OverhaulSettingsTab } from "../../stores/overhaul.store";
 
-export const OVERHAUL_SETTINGS_TABS: {
+type OverhaulSettingsTabEntry = {
   id: OverhaulSettingsTab;
   label: string;
   blurb: string;
   sections: SettingsSectionId[];
-}[] = [
+};
+
+const ALL_TABS: OverhaulSettingsTabEntry[] = [
   {
     id: "general",
     label: "General",
@@ -98,6 +101,7 @@ export const OVERHAUL_SETTINGS_TABS: {
     label: "Advanced",
     blurb: "Updates, server, requests, lorebooks, security, multiplayer and troubleshooting",
     sections: [
+      "app-engine",
       "updates",
       "server",
       "request-timeouts",
@@ -111,7 +115,11 @@ export const OVERHAUL_SETTINGS_TABS: {
   },
 ];
 
-type OverhaulSettingsTabEntry = (typeof OVERHAUL_SETTINGS_TABS)[number];
+/** Without the sections this device does not have: some are only in the phone apps, others need a computer. */
+export const OVERHAUL_SETTINGS_TABS: OverhaulSettingsTabEntry[] = ALL_TABS.map((tab) => ({
+  ...tab,
+  sections: tab.sections.filter(hasSetting),
+}));
 
 /**
  * A tablet without a keyboard: no Shortcuts tab (there are no keys to look up, and the nine other tabs then fit one

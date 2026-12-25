@@ -246,8 +246,11 @@ export type FileNativeStoreController = {
    * than one store at a time. Until then: a test that constructs several stores
    * MUST give each scenario a distinct table name, or its second store will
    * silently exercise the boot loader instead of this method.
+   *
+   * Await it: with waitForShardFiles (the phone apps) it answers a promise, and the tables are there once that
+   * resolves. Without the step it registers them before it returns and answers undefined.
    */
-  registerTables: (tables: readonly unknown[]) => void;
+  registerTables: (tables: readonly unknown[]) => void | Promise<void>;
 };
 
 export type FileNativeDB = {
@@ -633,6 +636,8 @@ export abstract class FileTableStore {
    * with those rows alone. Always empty without waitForShardFiles, where one synchronous load pulls them in at once.
    */
   private unitsAwaitingFiles = new Set<string>();
+  /** With waitForShardFiles, ends when the last registerTables call does: the next one starts reading after it. */
+  private packageTablesTurn: Promise<void> = Promise.resolve();
 
   constructor(protected readonly testHooks?: FileNativeStoreTestHooks) {
     for (const table of FILE_BACKED_TABLES) {
@@ -652,7 +657,12 @@ export abstract class FileTableStore {
   protected abstract loadShardFileSync(table: string, encoded: string): Row[];
   /** Bytes on disk of a chat unit's shard files, for the load timing line only. */
   protected abstract unitShardBytes(encoded: string): number;
-  /** Reads a newly registered package table's existing shards. */
+  /** The shard files a package table has on disk, for the wait before they are read. */
+  protected abstract packageTableFiles(table: string): ShardFileRef[];
+  /**
+   * Reads a package table's existing shards just before the table is registered. With waitForShardFiles, a file that
+   * cannot be read throws before anything is changed.
+   */
   protected abstract loadRegisteredTableRows(meta: TableMeta): Row[];
   /**
    * The wait before a chat's first read, for hosts whose file reads are asynchronous (the phone apps, #11270). Node
@@ -1334,90 +1344,123 @@ export abstract class FileTableStore {
    * names, or a name registered by an earlier case makes a later one pass
    * without exercising this method at all. Per-instance registries are the
    * correct fix if the Engine ever runs several stores at once.
+   *
+   * Without waitForShardFiles this is synchronous and answers undefined: packages built for older Engines call it
+   * without `await`. With the step (the phone apps) it answers a promise, which resolves once every table is
+   * registered with its rows in memory. A name enters a registry only with its rows, so a flush meanwhile knows
+   * nothing of the table and writes nothing over its files. When a table's files cannot be read, the promise rejects
+   * with the error of that read, its name stays unregistered and its files stay as they were; the tables before it in
+   * the list are registered and those after it are not, as when the synchronous call throws.
+   *
+   * A caller that does not await the promise goes on before its tables are there. Until they are, every query on one
+   * throws "Unsupported table", which loses nothing, and a failed read reaches only the host's unhandled rejections.
    */
-  registerTables(tables: readonly unknown[]) {
-    // ponytail: refused with waitForShardFiles, before any registry changes. The method reads a whole folder
-    // synchronously, and a table registered with its rows unread would later save over them. Ceiling: no package
-    // tables where file reads are asynchronous. Upgrade: an async registerTables that lists the folder and waits for
-    // its files first (no production caller uses this method yet).
-    if (this.waitForShardFiles) {
-      throw new ShardFilesNotReadyError(
-        "[file-storage] Package tables cannot be registered before their files are read",
-      );
-    }
+  registerTables(tables: readonly unknown[]): void | Promise<void> {
+    if (this.waitForShardFiles) return this.registerTablesOnceRead(tables);
     for (const candidate of tables) {
-      if (!isFileTable(candidate)) {
-        logger.warn("[file-storage] Ignored a package table registration that is not a file table definition.");
-        continue;
-      }
-      // isFileTable only proves the metadata symbol is present, not that it
-      // holds a usable object. A package-supplied value carrying a null or
-      // malformed metadata makes tableNameOf throw, so read the name inside the
-      // guard too: one bad definition must be skipped, not abort the loop and
-      // strand every later table in the same package.
-      let name: string;
-      try {
-        name = tableNameOf(candidate);
-      } catch (err) {
-        logger.error(err, "[file-storage] Ignored a package table registration with unreadable metadata.");
-        continue;
-      }
-      // The one non-negotiable check. tableFilePath/shardDirPath join this name
-      // straight into the storage tree with no sanitisation; that was safe only
-      // while every name came from the Engine's own hardcoded allowlist. A
-      // package-supplied "../../.ssh/authorized_keys" would otherwise be a write
-      // primitive outside the data directory.
-      const rejection = fileBackedTableNameRejection(name);
-      if (rejection) {
-        logger.error({ table: name }, "[file-storage] Rejected package table registration: %s", rejection);
-        continue;
-      }
-      const existing = getRegisteredFileTable(name);
-      if (existing) {
-        // Idempotent by design (re-registration on package reload) and a hard
-        // shadowing guard: the first definition of a name — always the Engine's
-        // own, since those are built at module load — keeps the name. Silently
-        // redefining it would repoint live queries at foreign column metadata.
-        if (existing !== candidate) {
-          logger.warn(
-            { table: name },
-            "[file-storage] A table named %s is already registered; keeping the existing definition.",
-            name,
-          );
-        }
-        continue;
-      }
-      let meta: TableMeta;
-      try {
-        meta = buildFileTableMetadata(candidate, name);
-      } catch (err) {
-        logger.error(err, "[file-storage] Package table %s has invalid metadata and was not registered.", name);
-        continue;
-      }
-      if (!meta.primaryKey) {
-        // Registered tables shard by primary key (no SHARD_KEY_COLUMNS entry),
-        // so a keyless table would register cleanly and then throw "no stable
-        // shard key" on its first insert — long after the package author could
-        // connect the failure to the definition. Refuse it here, before the name
-        // enters any registry.
-        logger.error(
-          { table: name },
-          "[file-storage] Rejected package table registration: table has no primary key column",
-        );
-        continue;
-      }
-
-      registerFileTableMetadata(candidate, name, meta);
-      // Never lazy: the lazy tier is keyed on chat units, which a package table
-      // has no part in. Fully resident is also what saveShardedTable's
-      // shard-deletion gate requires before it will unlink an emptied shard.
-      this.fullyResidentTables.add(name);
-      this.tables.set(name, this.loadRegisteredTableRows(meta));
-      logger.info(
-        { table: name, rows: this.tables.get(name)?.length ?? 0 },
-        "[file-storage] Registered package table.",
-      );
+      const meta = this.newPackageTable(candidate);
+      if (meta) this.addPackageTable(meta);
     }
+  }
+
+  /**
+   * registerTables with waitForShardFiles. The checks run in the caller's own stretch, before anything is waited for.
+   * Calls then take turns, so of two that bring one name the first call's definition gets it.
+   */
+  private async registerTablesOnceRead(tables: readonly unknown[]): Promise<void> {
+    const accepted = [...tables].filter((candidate) => this.newPackageTable(candidate));
+    const turn = this.packageTablesTurn.then(async () => {
+      for (const candidate of accepted) {
+        // Checked again: an earlier table of this call or of the one before may have taken the name.
+        const meta = this.newPackageTable(candidate);
+        if (!meta) continue;
+        const files = this.packageTableFiles(meta.name);
+        if (files.length > 0) await this.waitForShardFiles?.(files);
+        // The same synchronous stretch as the end of the wait, in which the files can be read.
+        this.addPackageTable(meta);
+      }
+    });
+    this.packageTablesTurn = turn.catch(() => undefined);
+    return turn;
+  }
+
+  /** The metadata of a package table that can be registered now, or null, with the reason logged. */
+  private newPackageTable(candidate: unknown): TableMeta | null {
+    if (!isFileTable(candidate)) {
+      logger.warn("[file-storage] Ignored a package table registration that is not a file table definition.");
+      return null;
+    }
+    // isFileTable only proves the metadata symbol is present, not that it
+    // holds a usable object. A package-supplied value carrying a null or
+    // malformed metadata makes tableNameOf throw, so read the name inside the
+    // guard too: one bad definition must be skipped, not abort the loop and
+    // strand every later table in the same package.
+    let name: string;
+    try {
+      name = tableNameOf(candidate);
+    } catch (err) {
+      logger.error(err, "[file-storage] Ignored a package table registration with unreadable metadata.");
+      return null;
+    }
+    // The one non-negotiable check. tableFilePath/shardDirPath join this name
+    // straight into the storage tree with no sanitisation; that was safe only
+    // while every name came from the Engine's own hardcoded allowlist. A
+    // package-supplied "../../.ssh/authorized_keys" would otherwise be a write
+    // primitive outside the data directory.
+    const rejection = fileBackedTableNameRejection(name);
+    if (rejection) {
+      logger.error({ table: name }, "[file-storage] Rejected package table registration: %s", rejection);
+      return null;
+    }
+    const existing = getRegisteredFileTable(name);
+    if (existing) {
+      // Idempotent by design (re-registration on package reload) and a hard
+      // shadowing guard: the first definition of a name — always the Engine's
+      // own, since those are built at module load — keeps the name. Silently
+      // redefining it would repoint live queries at foreign column metadata.
+      if (existing !== candidate) {
+        logger.warn(
+          { table: name },
+          "[file-storage] A table named %s is already registered; keeping the existing definition.",
+          name,
+        );
+      }
+      return null;
+    }
+    let meta: TableMeta;
+    try {
+      meta = buildFileTableMetadata(candidate, name);
+    } catch (err) {
+      logger.error(err, "[file-storage] Package table %s has invalid metadata and was not registered.", name);
+      return null;
+    }
+    if (!meta.primaryKey) {
+      // Registered tables shard by primary key (no SHARD_KEY_COLUMNS entry),
+      // so a keyless table would register cleanly and then throw "no stable
+      // shard key" on its first insert — long after the package author could
+      // connect the failure to the definition. Refuse it here, before the name
+      // enters any registry.
+      logger.error(
+        { table: name },
+        "[file-storage] Rejected package table registration: table has no primary key column",
+      );
+      return null;
+    }
+    return meta;
+  }
+
+  /** Registers a table newPackageTable allowed, with its rows, in one synchronous stretch. */
+  private addPackageTable(meta: TableMeta) {
+    const { name, table } = meta;
+    // First: a table must never be in a registry with its rows unread, or a save would write over them.
+    const rows = this.loadRegisteredTableRows(meta);
+    registerFileTableMetadata(table, name, meta);
+    // Never lazy: the lazy tier is keyed on chat units, which a package table
+    // has no part in. Fully resident is also what saveShardedTable's
+    // shard-deletion gate requires before it will unlink an emptied shard.
+    this.fullyResidentTables.add(name);
+    this.tables.set(name, rows);
+    logger.info({ table: name, rows: rows.length }, "[file-storage] Registered package table.");
   }
 
   contextForRow(meta: TableMeta, row: Row): RowContext {

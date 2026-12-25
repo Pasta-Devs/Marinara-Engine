@@ -13,6 +13,10 @@ import WebKit
 final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
     typealias Answer = (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
 
+    /// The address of the page's link that shows the connect screen, as Change server does (Settings > Advanced in the
+    /// Engine's client). iOS does not know its scheme: the web view asks the app about the link, and opens no such one.
+    private static let changeEngine = "marinara-engine-app:change"
+
     let origin: String
     let webView: WKWebView
     /// The Engine on this phone, or nil for one at an address.
@@ -36,6 +40,8 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     /// Answers the page's open alert, confirm or prompt as cancelled.
     private var closePanel: (() -> Void)?
     private(set) var closed = false
+    /// Who waits for the page to have left (leave).
+    private var whenLeft: (() -> Void)?
     /// Whether the Engine is the one on this phone.
     var isOnThisPhone: Bool { phone != nil }
 
@@ -53,6 +59,10 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.preferences.isElementFullscreenEnabled = true
+        // By this name, without a version, the Engine's client knows that it is in the app, as on Android
+        // (capacitor.config.json). What is there is WebKit's own "Mobile/15E148".
+        configuration.applicationNameForUserAgent = [configuration.applicationNameForUserAgent, "MarinaraEngineApp"]
+            .compactMap { $0 }.joined(separator: " ")
         phone?.attach(to: configuration)
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init(nibName: nil, bundle: nil)
@@ -116,12 +126,33 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         }
     }
 
-    /// Before the app takes the web view away: answers what waits and stops downloads.
+    /// The page leaves, as when a browser goes to another one, and saves what it has not yet: a draft, a setting. The
+    /// page of a web view that is only taken away hears nothing. `done` once it has left, or when it takes longer than
+    /// a second. Then the app closes the view.
+    func leave(_ done: @escaping () -> Void) {
+        stop()
+        whenLeft = done
+        webView.load(URLRequest(url: URL(string: "about:blank")!))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.left() }
+    }
+
+    private func left() {
+        let done = whenLeft
+        whenLeft = nil
+        done?()
+    }
+
+    /// Before the app takes the web view away.
     func close() {
-        closed = true
-        observations = []
+        stop()
         webView.stopLoading()
         phone?.detach()
+    }
+
+    /// Answers what waits and stops downloads.
+    private func stop() {
+        closed = true
+        observations = []
         files.close()
         let waiting = signIns
         signIns = []
@@ -164,6 +195,15 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
     ) {
         guard let url = action.request.url else { return decisionHandler(.cancel) }
+        if url.scheme?.lowercased() == "marinara-engine-app" {
+            decisionHandler(.cancel)
+            // A link of the Engine's own page. A frame that leads the main frame there is not that page.
+            guard url.absoluteString == Self.changeEngine, action.navigationType == .linkActivated,
+                  action.targetFrame?.isMainFrame == true, Self.source(of: action) != nil, startedByEngine(action), !closed
+            else { return Trace.note("Refused to show the connect screen") }
+            main?.showConnectScreen(reason: nil)
+            return
+        }
         if let policy = phone?.decide(action, byApp: ownLoad != nil) { return decisionHandler(policy) }
         if action.shouldPerformDownload {
             return decisionHandler(mayDownload(url, offeredBy: Self.source(of: action)) ? .download : .cancel)
@@ -295,6 +335,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     /// The app's own load ends here: its navigation actions and its answer, redirects included, all come before.
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         ended(navigation)
+        if closed { left() }
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -337,8 +378,10 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     }
 
     /// iOS ends the page's process when memory runs short, which leaves a blank page. The app loads the Engine again,
-    /// and after the third time in two minutes shows the connect screen with an error instead.
+    /// and after the third time in two minutes shows the connect screen with an error instead. A page on its way out has
+    /// given way to another screen already.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        guard !closed else { return }
         let now = Date()
         crashes = crashes.filter { now.timeIntervalSince($0) < 120 } + [now]
         Trace.note("The Engine page's process ended (\(crashes.count) in two minutes)")

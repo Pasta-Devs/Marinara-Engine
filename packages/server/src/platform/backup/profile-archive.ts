@@ -8,11 +8,11 @@ import { chmod, mkdir, copyFile, readFile, readdir, stat, mkdtemp, rm } from "no
 import { tmpdir } from "node:os";
 import { StringDecoder } from "node:string_decoder";
 import { createInflateRaw, inflateRawSync } from "node:zlib";
-import { FILE_BACKED_TABLES, STORAGE_WRITER_LEASE_FILENAME } from "../../db/file-backed-store.js";
+import { FILE_BACKED_TABLES } from "../../db/file-backed-store.js";
 import { isProfileCardTable } from "../../services/backup/profile-card-tables.js";
 import type { ExportEnvelope } from "@marinara-engine/shared";
 import { getDataDir } from "../../utils/data-dir.js";
-import { BACKUP_FOLDERS, DATA_FOLDERS } from "../data-layout.js";
+import { BACKUP_FOLDERS, DATA_FOLDERS, isWriterLeaseFolder } from "../data-layout.js";
 import { getFileStorageDir } from "../../config/runtime-config.js";
 import type { DB } from "../../db/connection.js";
 import { resolveInside } from "../../utils/security.js";
@@ -926,7 +926,7 @@ async function collectDirectoryZipSources(
       const fullPath = join(current, entry.name);
       if (entry.isDirectory()) {
         // The writer lease is per-process runtime state; a restored copy blocks startup on another host (#6083).
-        if (current === sourceDir && entry.name === STORAGE_WRITER_LEASE_FILENAME) continue;
+        if (current === sourceDir && isWriterLeaseFolder(entry.name)) continue;
         stack.push(fullPath);
         continue;
       }

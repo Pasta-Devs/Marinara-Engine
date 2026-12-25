@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 
-/// The choice between the Engine on this phone and one on another device, made on the screen as a person makes it, which
+/// The Engine on this phone and one on another device, each reached on the screen as a person reaches it, which
 /// mobile/scripts/emulator-this-phone.mjs checks on Android. The workflow runs each test on an app that was never opened:
 /// the first on a debug build, the second on the release build, which has no driver to ask. How long a start takes is timed in mobile/scripts/ios-interface.mjs: a UI test
 /// reads the screen through the system's accessibility, and a start takes several times longer while one runs.
@@ -9,30 +9,40 @@ final class ThisPhoneTests: QCTestCase {
     private let folder = "From the couch"
     private let started = "The Engine on this phone starts"
 
-    private var phoneButton: XCUIElement { app.webViews.buttons["Use Marinara Engine on this phone"] }
-    private var connectButton: XCUIElement { app.webViews.buttons["Connect"] }
-
-    /// Something of the page by its whole label, of whatever kind: a button that is on or off is a switch to iOS, and one
-    /// that opens a menu is no button.
-    private func named(_ label: String) -> XCUIElement {
-        app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
-    }
+    /// The address of the client's link that shows the connect screen (packages/client/src/lib/phone-app.ts).
+    private let change = "marinara-engine-app:change"
+    private let drafts = (phone: "To the lighthouse", other: "And back again")
 
     func testTheChoice() throws {
         let engine = try setting("ENGINE_LOCAL")
         app.launch()
 
-        try step("a fresh install offers this phone first, and an Engine on another device second") {
-            try waitForChoices("1-choices")
-            XCTAssertLessThan(phoneButton.frame.minY, connectButton.frame.minY, "this phone comes first")
-            XCTAssertFalse(app.keyboards.firstMatch.exists, "no keyboard over the choices")
+        try step("a fresh install shows one button, and nothing to type into") {
+            try waitForStart("1-start")
+            XCTAssertFalse(addressField.exists, "the connect box is not there yet")
+            XCTAssertFalse(app.keyboards.firstMatch.exists, "no keyboard over the screen")
             XCTAssertEqual(try connectField(), "")
-            XCTAssertEqual(try process("core"), 0, "nothing starts the core before the choice")
+            try checkNothingScrolls("with the start button")
+            XCTAssertEqual(try process("core"), 0, "nothing starts the core before a tap")
             XCTAssertEqual(try logged(started), 0)
         }
 
-        try step("a tap on this phone's button leads to the Home of the phone's Engine") {
-            phoneButton.tap()
+        try step("the small text opens the connect box in its place, with the keyboard, and the box leads back") {
+            elsewhereButton.tap()
+            XCTAssertTrue(addressField.waitForExistence(timeout: 15), "the address field")
+            try waitFor("the keyboard", timeout: 15) { app.keyboards.firstMatch.exists }
+            XCTAssertFalse(startButton.exists, "the start button gave its place")
+            try checkNothingScrolls("with the connect box and the keyboard")
+            pause(1)
+            shot("this-phone-1-box")
+            backToStart.tap()
+            try waitForStart("1-start-again")
+            XCTAssertFalse(addressField.exists, "the connect box has gone")
+            try waitFor("the keyboard to go", timeout: 15) { !app.keyboards.firstMatch.exists }
+        }
+
+        try step("a tap on the start button leads to the Home of the phone's Engine") {
+            startButton.tap()
             try waitForPhoneHome()
             let bridge = try js("return [window.Capacitor, window.webkit?.messageHandlers?.bridge].map(String).join()")
             XCTAssertEqual(bridge as? String, "undefined,undefined", "the interface cannot call the app's plugins")
@@ -51,13 +61,32 @@ final class ThisPhoneTests: QCTestCase {
 
         // IPhoneTests picks the quick action on the Home Screen itself, where XCTest waits two minutes for the system's
         // animations to end.
-        try step("Change server shows both choices, and an Engine on another device opens from its address") {
+        try step("Change server opens the connect box here, without the keyboard, and the phone's Engine runs on") {
             try showConnectScreen()
-            try waitForChoices("4-change-server")
+            XCTAssertEqual(try connectView(), "box")
+            XCTAssertTrue(addressField.waitForExistence(timeout: 15), "the address field")
+            XCTAssertFalse(app.keyboards.firstMatch.exists, "no keyboard that nobody asked for")
             XCTAssertEqual(try connectField(), "", "no address is saved yet")
-            let field = app.webViews.textFields.firstMatch
-            field.tap()
-            field.typeText(String(engine.dropFirst("http://".count)) + "\n")
+            shot("this-phone-4-change-server")
+            backToStart.tap()
+            try waitForStart("4-back-to-the-start")
+            startButton.tap()
+            try waitForPhoneHome()
+            XCTAssertEqual(try logged(started), 1, "Change server leaves the core running")
+        }
+
+        let phoneChat = try makeChat()
+        try step("Settings, Advanced leads from this phone's Engine to one on another device") {
+            try checkUserAgent()
+            try openAdvanced("Connect to another device", "marinara-ui://app")
+            shot("this-phone-4-settings")
+            try refuseChange("marinara-ui://app")
+            try markConnectPage()
+            try typeAndLeave(drafts.phone, "Connect to another device")
+            XCTAssertEqual(try connectView(), "box")
+            XCTAssertNotEqual(try process("core"), 0, "the phone's Engine goes on behind the screen")
+            addressField.tap()
+            addressField.typeText(String(engine.dropFirst("http://".count)) + "\n")
             try waitFor("the other Engine's Home", timeout: 180) { try engineHomeLoaded(engine) }
             try waitFor("the core on this phone to stop", timeout: 20) { try process("core") == 0 }
             relaunch()
@@ -65,17 +94,21 @@ final class ThisPhoneTests: QCTestCase {
             XCTAssertEqual(try logged(started), 0, "the Engine chosen last opens, and only that one")
         }
 
-        try step("Change server and this phone's button lead back to its Engine, with its data") {
-            try showConnectScreen()
-            XCTAssertTrue(phoneButton.exists && connectButton.exists)
+        let otherChat = try makeChat()
+        try step("Settings, Advanced leads from the other Engine to the start button, and that to this phone's data") {
+            try checkUserAgent()
+            try openAdvanced("Switch Engine", engine)
+            shot("this-phone-4-settings-other-engine")
+            try refuseChange(engine)
+            try markConnectPage()
+            try typeAndLeave(drafts.other, "Switch Engine")
+            XCTAssertEqual(try connectView(), "start")
             XCTAssertEqual(try connectField(), engine, "the address stays saved")
-            phoneButton.tap()
+            try waitForStart("4-start-with-an-address")
+            startButton.tap()
             try waitForPhoneHome()
+            XCTAssertEqual(try draft(of: phoneChat), drafts.phone, "the draft typed just before the switch")
             try waitForFolder()
-            try showConnectScreen()
-            phoneButton.tap()
-            try waitForPhoneHome()
-            XCTAssertEqual(try logged(started), 1, "Change server leaves the core running")
         }
 
         try step("when iOS ends the core's page three times in a row, the screen says so and waits for a tap") {
@@ -86,6 +119,8 @@ final class ThisPhoneTests: QCTestCase {
             }
             try waitFor("the reason") { try phoneError().contains("three times in a row") }
             XCTAssertEqual(try process("core"), 0, "the core gave its memory back")
+            XCTAssertTrue(app.webViews.buttons["Try again"].waitForExistence(timeout: 15), "the way to start again")
+            pause(1)
             shot("this-phone-5-crashed")
         }
 
@@ -95,6 +130,7 @@ final class ThisPhoneTests: QCTestCase {
             retry.tap()
             try waitFor("the reason") { try phoneError().contains("could not start") }
             shot("this-phone-6-start-failed")
+            try checkNothingScrolls("with a failed start")
             try setFilesFault(["open": "ENOSPC"])
             retry.tap()
             try waitFor("the full storage as the reason") { try phoneError().contains("storage is full") }
@@ -104,15 +140,25 @@ final class ThisPhoneTests: QCTestCase {
             try waitForFolder()
         }
 
-        try step("a phone whose iOS is too old gets the reason and the address form") {
+        try step("a phone whose iOS is too old gets the connect box alone, with the reason") {
             app.launchEnvironment["MARINARA_DRIVER_OLD_SYSTEM"] = "1"
             relaunch()
-            try waitForChoices("7-old-system")
-            XCTAssertFalse(phoneButton.isEnabled, "this phone cannot be chosen")
-            let text = try js("return document.getElementById('phone-text').textContent", in: "connect") as? String ?? ""
+            try waitFor("the connect box", timeout: 120) { addressField.exists }
+            shot("this-phone-7-old-system")
+            XCTAssertFalse(backToStart.exists, "no way back to a button that is not there")
+            XCTAssertFalse(startButton.exists)
+            let text = try js("return document.getElementById('needs').textContent", in: "connect") as? String ?? ""
             print("[mobile-qc] the screen says: \(text)")
-            XCTAssertTrue(text.contains("once iOS is version 17.4 or newer"), text)
+            XCTAssertTrue(text.contains("update iOS to version 17.4 or newer"), text)
+            try checkNothingScrolls("on a phone that is too old")
             XCTAssertEqual(try logged(started), 0, "though this phone was chosen last")
+        }
+
+        try step("the draft typed on the other Engine is still there") {
+            addressField.tap()
+            addressField.typeText("\n")
+            try waitFor("the other Engine's Home", timeout: 180) { try engineHomeLoaded(engine) }
+            XCTAssertEqual(try draft(of: otherChat), drafts.other)
         }
     }
 
@@ -120,15 +166,15 @@ final class ThisPhoneTests: QCTestCase {
     func testTheReleaseBuild() throws {
         app.launch()
 
-        try step("the release build offers both choices, listens on no port and has not started the core") {
-            try waitForChoices("release-1-choices")
+        try step("the release build shows the start button, listens on no port and has not started the core") {
+            try waitForStart("release-1-start")
             pause(3)
             XCTAssertThrowsError(try http(Self.driverPort, "GET", "/state"), "something listens on the driver's port")
             XCTAssertEqual(try host("/qc/app")["engineFolder"] as? Bool, false, "the core made its folder before the choice")
         }
 
-        try step("a tap on this phone's button leads to the Home of the phone's Engine") {
-            phoneButton.tap()
+        try step("a tap on the start button leads to the Home of the phone's Engine") {
+            startButton.tap()
             try waitFor("Home", timeout: 180) { named("Home").exists }
             skipTutorial()
             shot("this-phone-release-2-home")
@@ -140,7 +186,7 @@ final class ThisPhoneTests: QCTestCase {
             try makeFolder()
             leaveAndOpen()
             try waitFor("Home", timeout: 180) { named("Home").exists }
-            XCTAssertFalse(phoneButton.exists)
+            XCTAssertFalse(startButton.exists)
             try waitForFolder()
             shot("this-phone-release-3-relaunched")
         }
@@ -156,16 +202,9 @@ final class ThisPhoneTests: QCTestCase {
         relaunch()
     }
 
-    private func waitForChoices(_ name: String) throws {
-        try waitFor("both choices", timeout: 120) { phoneButton.exists && connectButton.exists }
+    private func waitForStart(_ name: String) throws {
+        try waitFor("the start button", timeout: 120) { startButton.exists && elsewhereButton.exists }
         shot("this-phone-\(name)")
-    }
-
-    /// The first start shows the client's tutorial over Home.
-    private func skipTutorial() {
-        let skip = app.webViews.buttons["Skip Tutorial"]
-        XCTAssertTrue(skip.waitForExistence(timeout: 30), "the tutorial of a first start")
-        skip.tap()
     }
 
     /// Makes a folder for characters, as something small that the phone's Engine keeps.
@@ -205,11 +244,98 @@ final class ThisPhoneTests: QCTestCase {
         throw QCError("The client's list of characters does not show \(element)")
     }
 
-    // MARK: Through the driver
+    // MARK: Settings, Advanced
 
-    private func waitForPhoneHome() throws {
-        try waitFor("the Home of this phone's Engine", timeout: 180) { try engineHomeLoaded("marinara-ui://app") }
+    /// Makes a chat, which the page opens at its next load, and answers its id.
+    private func makeChat() throws -> String {
+        // The tutorial of a first visit closes whatever chat is open.
+        try waitFor("the end of the tutorial", timeout: 60) {
+            try js(
+                "[...document.querySelectorAll('button')].find((one) => one.innerText.trim() === 'Skip Tutorial')?.click(); "
+                    + "return JSON.parse(localStorage.getItem('marinara-engine-ui'))?.state.hasCompletedOnboarding === true"
+            ) as? Bool == true
+        }
+        let id = try js(
+            "const answer = await fetch('/api/chats', { method: 'POST', "
+                + "headers: { 'content-type': 'application/json', 'x-marinara-csrf': '1' }, "
+                + "body: JSON.stringify({ name: 'A draft', mode: 'roleplay', characterIds: [] }) }); "
+                + "const { id } = await answer.json(); localStorage.setItem('marinara-active-chat-id', id); return id")
+        return try XCTUnwrap(id as? String)
     }
+
+    /// Opens that chat, and Settings, Advanced over it, up to the link of this name.
+    private func openAdvanced(_ link: String, _ origin: String) throws {
+        try js("setTimeout(() => location.reload(), 0); return true")
+        pause(2)
+        try waitFor("the chat's message box", timeout: 120) {
+            try enginePage(origin) && js("return !!document.querySelector('textarea')") as? Bool == true
+        }
+        for (what, name) in [
+            ("button", "More"), ("[role=menuitem]", "Settings"), ("[role=tab]", "Advanced"), ("button", "All settings"),
+        ] {
+            try waitFor("\"\(name)\"", timeout: 30) {
+                try js(
+                    "const one = [...document.querySelectorAll(\(quote(what)))].find((one) => one.getClientRects().length && "
+                        + "(one.getAttribute('aria-label') || one.innerText).trim() === \(quote(name))); one?.click(); return !!one"
+                ) as? Bool == true
+            }
+        }
+        try waitFor("the link, with no welcome over it", timeout: 30) {
+            try js(
+                "const welcome = [...document.querySelectorAll('button')].find((one) => one.getClientRects().length && "
+                    + "['Skip Tutorial', 'Got it'].includes(one.innerText.trim())); if (welcome) return void welcome.click(); "
+                    + "const link = document.querySelector('a[href=\(quote(change))]'); link?.scrollIntoView({ block: 'center' }); "
+                    + "return link?.innerText.trim()"
+            ) as? String == link
+        }
+        pause(1)
+    }
+
+    /// A script that goes to the address, a link to another address of the scheme and a tap on a link in a frame lead
+    /// nowhere.
+    private func refuseChange(_ origin: String) throws {
+        let refused = "Refused to show the connect screen"
+        let before = try logged(refused)
+        try js(
+            "const other = document.createElement('a'); other.href = '\(change)?now'; other.click(); "
+                + "await new Promise((resolve) => setTimeout(resolve, 500)); location.href = '\(change)'; return true")
+        try waitFor("the app to refuse the script and the other address", timeout: 15) { try logged(refused) == before + 2 }
+        try js(
+            "const frame = document.createElement('iframe'); frame.id = 'qc-frame'; "
+                + "frame.srcdoc = '<a href=\"\(change)\" target=\"_top\">In a frame</a>'; frame.style.cssText = "
+                + "'position: fixed; top: 160px; left: 0; width: 240px; height: 90px; z-index: 2147483647; background: #fff'; "
+                + "const loaded = new Promise((resolve) => (frame.onload = resolve)); document.body.append(frame); await loaded; "
+                + "frame.contentDocument.querySelector('a').style.cssText = 'display: block; height: 70px'; return true")
+        let link = app.webViews.links["In a frame"]
+        XCTAssertTrue(link.waitForExistence(timeout: 15), "the frame's link")
+        link.tap()
+        try waitFor("the app to refuse the frame", timeout: 15) { try logged(refused) == before + 3 }
+        try js("document.getElementById('qc-frame').remove(); return true")
+        XCTAssertTrue(try enginePage(origin), "the Engine's page is still in front")
+        XCTAssertEqual(app.state, .runningForeground, "no other app came to the front")
+    }
+
+    /// Types a draft and taps the link in one go, before the client would have saved the draft by itself.
+    private func typeAndLeave(_ draft: String, _ link: String) throws {
+        let button = named(link)
+        try waitFor("the link on the screen", timeout: 15) { button.isHittable }
+        // The tap itself, a moment before the page sees it: the UI test's own steps are far apart.
+        try js(
+            "document.querySelector('a[href=\(quote(change))]').addEventListener('click', () => { "
+                + "const box = document.querySelector('textarea'); "
+                + "Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(box, \(quote(draft))); "
+                + "box.dispatchEvent(new Event('input', { bubbles: true })) }, true); return true")
+        button.tap()
+        try waitFor("the connect screen", timeout: 30) { try connectScreenReady() }
+    }
+
+    private func draft(of chat: String) throws -> String? {
+        try js(
+            "return Object.fromEntries(JSON.parse(localStorage.getItem('marinara-input-drafts') || '[]'))[\(quote(chat))]"
+        ) as? String
+    }
+
+    // MARK: Through the driver
 
     private func process(_ name: String) throws -> Int {
         (try state()["processes"] as? [String: Int])?[name] ?? 0

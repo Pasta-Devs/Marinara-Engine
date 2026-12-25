@@ -69,11 +69,14 @@ const scratch = mkdtempSync(join(tmpdir(), "ios-device-files-"));
 const sleep = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const say = (/** @type {string} */ text) => console.log(`[ios-files] ${text}`);
 const round = (/** @type {number} */ value) => Math.round(value * 10) / 10;
-/** @param {string} command @param {string[]} args @param {NodeJS.ProcessEnv} [env] @returns {Promise<string>} */
+/**
+ * What a command prints. When it fails, the error has what it printed until then, as `stdout`.
+ * @param {string} command @param {string[]} args @param {NodeJS.ProcessEnv} [env] @returns {Promise<string>}
+ */
 const sh = (command, args, env = process.env) =>
   new Promise((resolve, reject) => {
     execFile(command, args, { encoding: "utf8", timeout: 180_000, maxBuffer: 64e6, env }, (error, stdout) =>
-      error ? reject(error) : resolve(stdout.trim()),
+      error ? reject(Object.assign(error, { stdout })) : resolve(stdout.trim()),
     );
   });
 const simctl = (/** @type {string[]} */ ...args) => sh("xcrun", ["simctl", ...args]);
@@ -622,12 +625,16 @@ await run("/core/js", {}, `await qc.files.remove("crash")`);
 const told = new Map();
 /** What a page asked for: the addresses this script's site was asked for. @type {string[]} */
 const asked = [];
+/** The same with the time, and what each page said while it ran: for a page that never tells its results. @type {string[]} */
+const seen = [];
+const saw = (/** @type {string} */ text) => seen.push(`${new Date().toISOString().slice(11, 23)} ${text}`);
 /**
  * What a page without the key tries, as a function's text: calls that list, make and write, and other kinds of request.
  * @param {string} key the real key, for a page in another web view
  * @param {boolean} [frames] whether to try a frame, over which Safari may put up a message of its own
+ * @param {(text: string) => void} [step] hears of each try as it starts and as it ends
  */
-async function attempts(key, frames = true) {
+async function attempts(key, frames = true, step = () => {}) {
   const base = "marinara-core://app/files/";
   /** @param {string} address @param {RequestInit} [init] */
   const call = async (address, init) => {
@@ -660,18 +667,23 @@ async function attempts(key, frames = true) {
   /** @type {Record<string, string>} */
   const results = {};
   for (const [name, way] of Object.entries(ways)) {
+    step(`${name} starts`);
     results[name] = await way().then(String, (error) => `${error.name}: ${error.message}`);
+    step(`${name} ended: ${results[name]}`);
   }
   return results;
 }
 const site = createServer((request, response) => {
   const url = new URL(request.url ?? "/", "http://site");
   asked.push(url.pathname + url.search);
+  if (request.method !== "POST") saw(`asked for ${request.url}`);
   if (request.method === "POST") {
     let body = "";
     request.on("data", (chunk) => (body += chunk));
     request.on("end", () => {
-      if (url.pathname === "/told") told.set(String(url.searchParams.get("who")), JSON.parse(body));
+      const who = String(url.searchParams.get("who"));
+      saw(`${who} at ${url.pathname}: ${body}`);
+      if (url.pathname === "/told") told.set(who, JSON.parse(body));
       response.writeHead(204).end();
     });
     return;
@@ -681,8 +693,16 @@ const site = createServer((request, response) => {
   response.writeHead(200, { "Content-Type": "text/html" }).end(
     `<!doctype html><title>a site</title><p>A site that stands in for an Engine and for another app's page.</p><script>
       const who = new URLSearchParams(location.search).get("who");
-      if (who) (${attempts.toString()})("", who !== "safari").then((results) =>
-        fetch("/told?who=" + who, { method: "POST", mode: "no-cors", body: JSON.stringify(results) }));
+      const tell = (path, body) => fetch(path + "?who=" + who, { method: "POST", mode: "no-cors", body });
+      const step = (text) =>
+        void tell("/step", Math.round(performance.now()) + " ms, " + document.visibilityState + ", " + text).catch(() => {});
+      if (who) {
+        step("the script runs");
+        document.addEventListener("visibilitychange", () => step("the visibility changed"));
+        addEventListener("pagehide", () => step("the page goes"));
+        if (who === "safari") setInterval(() => step("still running"), 10000);
+        (${attempts.toString()})("", who !== "safari", step).then((results) => tell("/told", JSON.stringify(results)));
+      }
     </script>`,
   );
 });
@@ -761,8 +781,8 @@ if (!values.mac) {
   };
   say("the interface's pages have no way to the scheme, even with the key");
   refusedCalls = await logged(REFUSED);
-  await waitFor("the connect screen's form", () =>
-    run("/js", { target: "connect" }, "return !document.querySelector('form').hidden"),
+  await waitFor("the connect screen", () =>
+    run("/js", { target: "connect" }, "return Boolean(document.documentElement.dataset.view)"),
   );
   await interfacePage("connect", "the connect screen");
   await run(
@@ -797,10 +817,31 @@ if (!values.mac) {
   const send = () => {
     sends += 1;
     sentAt = Date.now();
+    saw("the address sent to Safari");
     return simctl("openurl", String(values.device), `${siteOrigin}/?who=safari`);
   };
   const counts = () =>
     `the address sent ${sends} times${refused}, the page asked for ${asked.filter((address) => address === "/?who=safari").length} times`;
+  /** Keeps what tells why no page told its results: the screen, what the site saw, and Safari's part of the system's log. */
+  const keepSafari = async () => {
+    const device = String(values.device);
+    const files = ["png", "txt", "log"].map((type) => join(out, `ios-files-safari.${type}`));
+    say("  the end of what the site saw, for Safari:");
+    for (const line of seen.filter((line) => /safari/i.test(line)).slice(-20)) say(`    ${line}`);
+    writeFileSync(files[1], `${seen.join("\n")}\n`);
+    const failure = (/** @type {Error} */ error) => String(error.message).slice(0, 500);
+    say(`  the screen: ${await simctl("io", device, "screenshot", files[0]).then(() => files[0], failure)}`);
+    // The second half is what the system says of the same processes: that it suspends one, or that one has ended.
+    const ofSafari =
+      'process == "MobileSafari" OR process BEGINSWITH "com.apple.WebKit" OR ' +
+      '(process == "runningboardd" AND (eventMessage CONTAINS "mobilesafari" OR eventMessage CONTAINS "WebKit"))';
+    const options = ["--last", "4m", "--info", "--style", "compact", "--predicate", ofSafari];
+    const log = await simctl("spawn", device, "log", "show", ...options).catch(
+      (/** @type {Error & { stdout: string }} */ error) => `${error.stdout}\n${failure(error)}`,
+    );
+    writeFileSync(files[2], log);
+    say(`  all that the site saw: ${files[1]}, and Safari's log: ${files[2]}`);
+  };
   await send();
   /** @type {Promise<unknown>} */
   let sending = Promise.resolve();
@@ -815,7 +856,10 @@ if (!values.mac) {
       return results;
     },
     120_000,
-  );
+  ).catch(async (error) => {
+    await keepSafari().catch((problem) => say(`  could not keep all of it: ${problem.message}`));
+    throw error;
+  });
   // A send that is still under way would open Safari again, over the app of the next check.
   await sending;
   say(`  a page in Safari (${counts()}): ${JSON.stringify(safari)}`);

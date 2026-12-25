@@ -9,6 +9,7 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, wri
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
 const BUNDLE = "net.marinaraengine.app";
@@ -49,6 +50,15 @@ export async function launchApp(device, port) {
     }
   }
 }
+
+/** A port of this Mac's that nothing listens on. @returns {Promise<number>} */
+export const freePort = () =>
+  new Promise((resolve) => {
+    const probe = createServer().listen(0, "127.0.0.1", () => {
+      const { port } = /** @type {import("node:net").AddressInfo} */ (probe.address());
+      probe.close(() => resolve(port));
+    });
+  });
 
 /** @template T @param {string} what @param {() => T | Promise<T>} test @returns {Promise<NonNullable<T>>} */
 export async function waitFor(what, test, timeoutMs = 60_000) {
@@ -99,12 +109,7 @@ function compileForMac(scratch) {
  */
 export async function openCoreApp({ device, app, embedder = "", ready = "", env = {} }) {
   const scratch = mkdtempSync(join(tmpdir(), "ios-core-app-"));
-  const port = await new Promise((resolve) => {
-    const probe = createServer().listen(0, "127.0.0.1", () => {
-      const { port: free } = /** @type {import("node:net").AddressInfo} */ (probe.address());
-      probe.close(() => resolve(free));
-    });
-  });
+  const port = await freePort();
   /** @type {import("node:child_process").ChildProcess | undefined} */
   let stand;
   process.once("exit", () => {
@@ -199,6 +204,72 @@ export async function openCoreApp({ device, app, embedder = "", ready = "", env 
         run(`return location.pathname === "/index.html" && ${ready} !== undefined`),
       );
     },
+  };
+}
+
+/**
+ * Makes a simulator stop the pages' processes as a phone does. Its iOS decides about them as a phone's (the log's
+ * "Suspending task." and "Resuming task.") but may not touch WebKit's processes ("pid_suspend() failed with error 1:
+ * Operation not permitted"), so a page would run on where a phone's stands still. This stops and continues them in its
+ * place.
+ * @param {string} device
+ * @param {number} app the app's process: iOS names it in the line of each process it stops with the app
+ */
+export async function stopPagesLikeAPhone(device, app) {
+  const predicate = 'process == "runningboardd" AND eventMessage ENDSWITH "ing task."';
+  const log = spawn(
+    "xcrun",
+    ["simctl", "spawn", device, "log", "stream", "--style", "compact", "--predicate", predicate],
+    {
+      stdio: ["ignore", "pipe", "ignore"],
+    },
+  );
+  /** When iOS stopped a process (`runs` false) or let it go on, the app's own among them. @type {{ pid: number, runs: boolean, at: number }[]} */
+  const changes = [];
+  /** @param {number} pid @param {NodeJS.Signals} signal */
+  const send = (pid, signal) => {
+    try {
+      process.kill(pid, signal);
+    } catch {
+      // It ended.
+    }
+  };
+  /** The processes that this stopped and has not let go on. @type {Set<number>} */
+  const held = new Set();
+  const goOn = () => held.forEach((pid) => send(pid, "SIGCONT"));
+  const ofTheApp = new RegExp(`:${app}[)\\]]`);
+  const lines = createInterface({ input: log.stdout }).on("line", (line) => {
+    const [, pid, what] = /:(\d+)\] (Suspending|Resuming) task\.$/.exec(line) ?? [];
+    if (!pid || !ofTheApp.test(line)) return;
+    changes.push({ pid: Number(pid), runs: what === "Resuming", at: Date.parse(line.slice(0, 23).replace(" ", "T")) });
+    if (!line.includes("com.apple.WebKit.")) return;
+    send(Number(pid), what === "Resuming" ? "SIGCONT" : "SIGSTOP");
+    if (what === "Resuming") held.delete(Number(pid));
+    else held.add(Number(pid));
+  });
+  process.once("exit", goOn);
+  const end = () => {
+    // First, as a line that is here already would stop a page again.
+    lines.close();
+    log.kill();
+    goOn();
+  };
+  await Promise.race([
+    once(log.stdout, "data", { signal: AbortSignal.timeout(60_000) }),
+    once(log, "exit").then(([code]) => {
+      throw new Error(`The simulator's log ended at once (${code})`);
+    }),
+  ]).catch((error) => {
+    end();
+    throw error;
+  });
+  return {
+    /** The first time after `since` that iOS stopped a process, in ms from then, or null. @param {number} pid @param {number} since */
+    stoppedAfter: (pid, since) => {
+      const stop = changes.find((one) => one.pid === pid && !one.runs && one.at >= since);
+      return stop ? stop.at - since : null;
+    },
+    end,
   };
 }
 

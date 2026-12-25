@@ -33,11 +33,11 @@ export function dataFolderOf(settings) {
 
 /**
  * Loads the core bundle while the hand-over comes, then hands the core what it needs and starts it, once it found that
- * it runs under the page's policy.
- * @param {{ handOver: Promise<HandOver>, policy: string }} started
+ * it runs under the page's policy and the app's sockets, where it has any, are open (core-hop.mjs).
+ * @param {{ handOver: Promise<HandOver>, policy: string, opened?: Promise<unknown> }} started
  */
-export async function startCore({ handOver, policy }) {
-  await checkPolicy(policy);
+export async function startCore({ handOver, policy, opened }) {
+  await Promise.all([checkPolicy(policy), opened]);
   /** @type {[any, HandOver]} */
   const [entry, { settings, http, files }] = await Promise.all([loadBundle(), handOver]);
   entry.provideHostSettings(settings);

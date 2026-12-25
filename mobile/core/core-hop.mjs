@@ -13,6 +13,10 @@
 // storage answers, and a redirect sends a request's body again. An error crosses as its message, name and code, which
 // the core reads; a structured clone would drop the code.
 //
+// On Android the app also gives the worker a socket for the relay, the files and the HTTP (android-sockets.mjs), and what
+// travels on one passes this page no more. The three paths above stay for a channel whose socket did not open or has
+// closed. The page asks the app for the sockets and passes the answer to the worker before anything else.
+//
 // Should the worker stop (its script does not load, it throws, it cannot read a message), the page answers in its
 // place: it ends every exchange in flight and answers every later request 503, as a core that could not start does.
 // For that it reads, of what passes, only the relay's hello and which exchanges are open. It also aborts the app's HTTP
@@ -66,6 +70,8 @@ const FILE_CALLS = new Set([
   "rename",
   "copy",
   "makeFolder",
+  // Android's: what became of a call that went over a socket (device-files.mjs).
+  "moved",
 ]);
 
 /**
@@ -91,7 +97,7 @@ export function answerFiles(channel, files) {
 
 /**
  * The worker's half of the files: the app's backend, over the channel.
- * @param {Channel} channel @returns {DeviceFileBackend}
+ * @param {Channel} channel @returns {import("./device-files.mjs").AppFiles}
  */
 export function filesOverChannel(channel) {
   /** @type {Map<number, { resolve(value: any): void, reject(error: Error): void }>} */
@@ -125,6 +131,7 @@ export function filesOverChannel(channel) {
     rename: (from, to) => call("rename", [from, to]),
     copy: (from, to) => call("copy", [from, to]),
     makeFolder: (path) => call("makeFolder", [path]),
+    moved: (sent) => call("moved", [sent]),
   };
 }
 
@@ -305,16 +312,19 @@ export function httpOverChannel(channel) {
  * @param {(event: { message?: string }, started: boolean) => string} options.whyStopped the reason the page gives when
  *   the worker stops, from its error event, and whether its script had loaded
  * @param {string} options.policy the page's content security policy, which the worker must run under (core-worker.mjs)
+ * @param {Promise<import("./android-sockets.mjs").Invitation | null>} [options.sockets] the Android app's answer about its
+ *   sockets, or null when it has none; the worker waits for it
  */
-export function hostCoreWorker({ port, worker, handOver, onState, whyStopped, policy }) {
+export function hostCoreWorker({ port, worker, handOver, onState, whyStopped, policy, sockets }) {
   const relay = new MessageChannel();
   /** What the page reads of what passes, to answer in the worker's place: the relay's last hello, the exchanges open. */
   /** @type {Resume["hello"]} */
   let relayHello = null;
   /** @type {Set<number>} */
   const open = new Set();
-  /** Whether the worker said hello to the relay, and so loaded. */
+  /** Whether the worker has said anything, and so loaded, and whether it said hello to the relay through this page. */
   let started = false;
+  let helloed = false;
   /** The page's own answers once the worker has stopped. @type {ReturnType<typeof serveCore> | null} */
   let fallback = null;
   /** The page's questions to the worker not answered yet. @type {Map<number, { resolve(value: any): void, reject(error: Error): void }>} */
@@ -345,7 +355,7 @@ export function hostCoreWorker({ port, worker, handOver, onState, whyStopped, po
     // relay-protocol.mjs writes a piece's type first.
     if (data.startsWith('{"t":"piece"')) return;
     const message = parse(data);
-    if (message?.t === "hello") started = true;
+    if (message?.t === "hello") started = helloed = true;
     else if (message?.t === "end" || message?.t === "error") open.delete(message.id);
   };
 
@@ -361,7 +371,8 @@ export function hostCoreWorker({ port, worker, handOver, onState, whyStopped, po
     fallback = serveCore(port, {
       core: Promise.reject(new Error(reason)),
       onState,
-      ...(started ? { resume: { hello: relayHello, open: [...open], why: reason } } : {}),
+      // A relay that spoke to the worker over a socket has lost it and all that was in flight: the page says hello anew.
+      ...(helloed ? { resume: { hello: relayHello, open: [...open], why: reason } } : {}),
     });
   };
 
@@ -382,6 +393,7 @@ export function hostCoreWorker({ port, worker, handOver, onState, whyStopped, po
   };
   relay.port1.onmessageerror = () => stopped("The core's worker sent the page a message it could not read");
   worker.addEventListener("message", ({ data }) => {
+    started = true;
     if (data.t === "state") onState(data.state, data.reason);
     else if (data.t === "answer") {
       const question = asked.get(data.id);
@@ -393,7 +405,11 @@ export function hostCoreWorker({ port, worker, handOver, onState, whyStopped, po
   worker.addEventListener("error", (event) => stopped(whyStopped(event, started)));
   worker.addEventListener("messageerror", () => stopped("The core's worker could not read a message from the page"));
 
-  worker.postMessage({ t: "open", relay: relay.port2, policy }, [relay.port2]);
+  /** @param {import("./android-sockets.mjs").Invitation | null} [invitation] */
+  const openWorker = (invitation) =>
+    worker.postMessage({ t: "open", relay: relay.port2, policy, sockets: invitation ?? null }, [relay.port2]);
+  if (sockets) void sockets.then(openWorker);
+  else openWorker();
   Promise.resolve(handOver).then(
     ({ settings, http, files }) => {
       if (fallback) return;
@@ -434,8 +450,9 @@ export function hostCoreWorker({ port, worker, handOver, onState, whyStopped, po
  * and answers the page's questions.
  * @param {{ postMessage(message: unknown): void, onmessage: ((event: MessageEvent) => void) | null }} scope the
  *   worker's own scope (or, in the checks, a port standing in for it)
- * @param {(started: { handOver: Promise<HandOver>, policy: string }) => Promise<ServedCore & { handleRelayed: Function }>} start
- *   starts the core once the hand-over comes; `policy` is the page's content security policy
+ * @param {(started: { handOver: Promise<HandOver>, policy: string, opened: Promise<unknown> }) => Promise<ServedCore & { handleRelayed: Function }>} start
+ *   starts the core once the hand-over comes; `policy` is the page's content security policy; `opened` resolves once the
+ *   app's sockets are open or have failed, which comes before loading the core: that would hold up the worker, and so them
  */
 export function serveCoreWorker(scope, start) {
   /** @type {ReturnType<typeof serveCore> | null} */
@@ -473,17 +490,40 @@ export function serveCoreWorker(scope, start) {
           for (const listener of listeners) listener({ data: message });
         } else if (message?.close) served?.close(message.close);
       };
-      core = start({ handOver, policy: String(data.policy) });
-      served = serveCore(port, {
-        core,
-        onState: (state, reason) => scope.postMessage({ t: "state", state, ...(reason ? { reason } : {}) }),
+      const serve = (/** @type {Port} */ over) => {
+        served = serveCore(over, {
+          core: /** @type {NonNullable<typeof core>} */ (core),
+          onState: (state, reason) => scope.postMessage({ t: "state", state, ...(reason ? { reason } : {}) }),
+        });
+      };
+      if (!data.sockets) {
+        core = start({ handOver, policy: String(data.policy), opened: Promise.resolve() });
+        return serve(port);
+      }
+      const loaded = import("./android-sockets.mjs");
+      const opened = loaded.then(({ openSockets }) => openSockets(data.sockets));
+      const over = Promise.all([loaded, handOver, opened]);
+      core = start({
+        handOver: over.then(([{ overSockets }, given, sockets]) => overSockets(given, sockets)),
+        policy: String(data.policy),
+        opened,
+      });
+      void opened.then(({ relay }) => {
+        if (!relay) return serve(port);
+        serve(relay);
+        // The relay starts over on the page's port, as it does for a page that loaded again.
+        relay.addEventListener("close", () => {
+          served?.close("The relay's socket closed");
+          serve(port);
+        });
       });
     } else if (data.t === "handOver") {
       if (data.error) refused(takeError(data.error));
       else
         handedOver({ settings: data.settings, files: filesOverChannel(data.files), http: httpOverChannel(data.http) });
     } else if (data.t === "flush") {
-      answer(data.id, () => /** @type {NonNullable<typeof served>} */ (served).flush(data.cause));
+      // Before the app's sockets have opened there is no core yet, and nothing to write.
+      answer(data.id, async () => served?.flush(data.cause));
     } else if (data.t === "time") {
       answer(data.id, async () => {
         const ready = await /** @type {NonNullable<typeof core>} */ (core);

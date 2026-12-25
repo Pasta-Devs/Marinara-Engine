@@ -227,6 +227,9 @@ const DIRECT_MARI_TEXT_FILE_FLAGS = new Set(["--json-file", "--file", "--css-fil
 
 const DRY_RUN_FOOTER =
   '\n\nNOT SAVED. Nothing changed and the user sees nothing. If the user asked for this change, send this same call again with top-level "apply": true to save it.';
+/** `mari` in a longer shell line, whether the text check or the stand-in in the sandbox found it. */
+const MARI_IN_SANDBOX_REFUSAL =
+  "mari CLI commands cannot run inside the shell sandbox (its network access is denied, so the CLI cannot reach the server). Run the mari command by itself - no ; | && or redirection around it - so it uses the direct runtime, and pass --apply when you want the change saved.";
 // Guards read these on an output's first line only (see isDryRunResult, the read-back check and the
 // bash "Command: " header in isStagedSensitiveMutation).
 // Built per call: workspace-agent.service imports this module, so its constants are not set at load.
@@ -966,11 +969,8 @@ export class WorkspaceCommands {
     // #5776: past this point the command runs in the sandbox, where the mari
     // CLI can never reach the server (network denied) - a mutation embedded
     // in a compound would fail silently and still count as applied.
-    if (shellEmbedsMariWrite(command)) {
-      throw new Error(
-        "mari CLI mutations cannot run inside the shell sandbox (its network access is denied, so the CLI cannot reach the server). Run the mari command by itself - no ; | && or redirection around it - so it uses the direct runtime, and pass --apply when you want the change saved.",
-      );
-    }
+    // The usual forms are refused here; the stand-in catches any other once the line has run (#11471).
+    if (shellEmbedsMariWrite(command)) throw new Error(MARI_IN_SANDBOX_REFUSAL);
     // #5777: the sandbox denies these writes SILENTLY - in a compound command
     // the denial is swallowed and exit 0 would count as an applied mutation.
     // Refuse loudly before running instead, pointing at the reviewed path.
@@ -1101,6 +1101,10 @@ export class WorkspaceCommands {
         run.stderr ? `\nstderr:\n${run.stderr.trimEnd()}` : "",
       ].join("\n"),
     );
+    // #11471: whatever the exit code says, a `mari` command in the line did not run.
+    if (sandboxed.mariCalled?.()) {
+      throw new Error(`${MARI_IN_SANDBOX_REFUSAL}\n\nOther parts of the line may have run:\n${output}`);
+    }
     if (run.timedOut || run.exitCode !== 0) throw new Error(output);
     return output;
   }

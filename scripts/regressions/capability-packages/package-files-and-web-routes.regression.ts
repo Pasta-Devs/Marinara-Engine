@@ -798,6 +798,60 @@ try {
       },
     },
     {
+      name: "a failed merge into an imported copy removes only the files that still hold what it copied",
+      async run() {
+        const dataDir = newDataDir();
+        const legacy = join(dataDir, "slurp-checkpoints");
+        mkdirSync(legacy);
+        const names = ["a.json", "b.json", "c.json", "d.json"];
+        for (const name of names) writeFileSync(join(legacy, name), `old ${name}`);
+        const store = join(dataDir, "package-data", "slurp2");
+        const record = join(store, ".marinara", "legacy-folders.json");
+        const imported = { "slurp-checkpoints": { state: "restored", into: "checkpoints", abandoned: {} } };
+        mkdirSync(dirname(record), { recursive: true });
+        writeFileSync(record, JSON.stringify(imported));
+        const files = filesFor(dataDir, installed("slurp2", { legacyDataFolders: ["slurp-checkpoints"] }));
+        const copies = join(store, "checkpoints");
+        // The last file fails once the others are published, in whatever order the folder lists them. By then the
+        // package has written one of them again, and another cannot be read.
+        let published: string[] = [];
+        await withFsReplaced(
+          "open",
+          (original, ...args) => {
+            if (published[1] && args[0] === join(copies, published[1])) {
+              throw Object.assign(new Error("Fixture read failure"), { code: "EIO" });
+            }
+            return Reflect.apply(original, fsPromises, args);
+          },
+          () =>
+            withFsReplaced(
+              "utimes",
+              async (original, ...args) => {
+                const now = existsSync(copies) ? readdirSync(copies) : [];
+                if (now.length < names.length - 1) return Reflect.apply(original, fsPromises, args);
+                await files.write(`checkpoints/${now[0]}`, "written by the package");
+                published = now;
+                throw Object.assign(new Error("Fixture copy failure"), { code: "EIO" });
+              },
+              () =>
+                assert.rejects(
+                  () => files.adoptLegacyFolder("slurp-checkpoints", { into: "checkpoints" }),
+                  /copy failure/u,
+                ),
+            ),
+        );
+        const [rewritten, unreadable, untouched] = published as [string, string, string];
+        assert.equal(await files.readText(`checkpoints/${rewritten}`), "written by the package", "its file is kept");
+        assert.equal(await files.readText(`checkpoints/${unreadable}`), `old ${unreadable}`, "so is an unreadable one");
+        assert.equal(existsSync(join(copies, untouched)), false, "a copy nobody touched is removed");
+        assert.deepEqual(JSON.parse(readFileSync(record, "utf8")), imported, "the record stays for the next start");
+        const { status, files: count } = await files.adoptLegacyFolder("slurp-checkpoints", { into: "checkpoints" });
+        assert.deepEqual({ status, count }, { status: "copied", count: 2 }, "the next start copies what is missing");
+        assert.equal(await files.readText(`checkpoints/${rewritten}`), "written by the package");
+        for (const name of names) assert.equal(readFileSync(join(legacy, name), "utf8"), `old ${name}`);
+      },
+    },
+    {
       name: "adoption refuses, before copying, a file api.files could not reach afterwards",
       async run() {
         const dataDir = newDataDir();

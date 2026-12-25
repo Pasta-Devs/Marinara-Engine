@@ -952,7 +952,10 @@ export function OnboardingTutorial() {
   // Whether the tour was seen is a synced setting: a fresh browser on a lived-in install reads "not seen" until the
   // server's settings arrive, and showed the welcome tour over Home meanwhile (QC panel 7, p2-27). Wait for them.
   const settingsSyncReady = useUIStore((s) => s.settingsSyncReady);
-  if (!hasCompleted) return settingsSyncReady ? <OnboardingTutorialInner kind="full" device={device} /> : null;
+  // The tour goes to Home and closes open editors, so it doesn't start while one holds unsaved changes.
+  const editorDirty = useUIStore((s) => s.editorDirty);
+  if (!hasCompleted)
+    return settingsSyncReady && !editorDirty ? <OnboardingTutorialInner kind="full" device={device} /> : null;
   if (deviceTourShowing) return <OnboardingTutorialInner key={device} kind="device" device={device} />;
   return null;
 }

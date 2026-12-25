@@ -8,6 +8,7 @@ import android.util.Log;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Scanner;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -27,6 +28,9 @@ import org.json.JSONObject;
  *   with --ez coreText true   base64 text on every channel, as a WebView without WEB_MESSAGE_ARRAY_BUFFER
  *        --ei coreFloor 125   another WebView floor than CoreView.WEBVIEW_FLOOR, to see the refusal; without --es core,
  *                             the floor of the connect screen, which then says that this phone cannot run the Engine
+ * adb shell setprop debug.marinara.sockets off       before the app starts: the core's channels go over the web view's
+ *                                                    listeners, as in a WebView that refuses sockets, however the
+ *                                                    core is started, until the phone starts again or it is set to on
  * </pre>
  *
  * When the activity is made again (after its renderer ended), the core starts again as it last did, and so does the
@@ -37,6 +41,7 @@ final class CoreEntry {
     static final String EXTRA = "core";
     private static final String TAG = "MarinaraCoreEntry";
     private static final int MAX_EVENTS = 200;
+    private static final String SOCKETS = "debug.marinara.sockets";
 
     /** The activity on screen, for the driver. */
     static volatile MainActivity activity;
@@ -118,6 +123,15 @@ final class CoreEntry {
 
     static int floor() {
         return screenFloor;
+    }
+
+    /** Whether the core's channels may go over sockets (CoreSockets): unless the check switched them off. */
+    static boolean sockets() {
+        try (Scanner answer = new Scanner(Runtime.getRuntime().exec(new String[] { "getprop", SOCKETS }).getInputStream())) {
+            return !(answer.hasNext() && answer.next().equals("off"));
+        } catch (IOException e) {
+            return true;
+        }
     }
 
     static void onDestroy(MainActivity destroyed) {

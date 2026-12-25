@@ -8,15 +8,20 @@
 // --engine: an Engine on this machine that needs no login (see emulator-smoke.mjs), for the other choice.
 // --release: the release build, signed with any key so that the emulator installs it. Without it that part is left out.
 // It checks, in this order:
-// - a fresh install shows both choices and starts nothing; TalkBack's tree names them; at 360 dp nothing scrolls
-//   sideways, in portrait and landscape, light and dark, with the keyboard open;
-// - a tap on the phone's button: the Engine's Home, and Home again after the app was killed, without the choices;
-// - Change server, then the Engine on this machine: the phone's Engine stops, and neither that Engine's page nor a
-//   frame of the app's own page inside it can start it again; the next launch opens that Engine;
+// - a fresh install shows the start button alone and starts nothing; the small text under it opens the connect box in its
+//   place, with the keyboard, and Back and the box's own button close it; TalkBack's tree names what shows, and no more;
+//   at 360 dp nothing scrolls, in portrait and landscape, with the keyboard open;
+// - a tap on the button: the Engine's Home, and Home again after the app was killed, without the button;
+// - Settings > Advanced in the phone's Engine leads to the connect box, and from the Engine on this machine to the start
+//   button: only by a tap, not from a script, another address or a frame, and a draft just typed is still there after;
+//   the User-Agent holds the app's name;
+// - the Engine on this machine: the phone's Engine stops, and neither that Engine's page nor a frame of the app's own
+//   page inside it can start it again; the next launch opens that Engine;
 // - back to the phone; the renderer ended three times in a row; a start that fails, then the other Engine and back; a
 //   WebView that is too old;
-// - the release build: an adb extra starts nothing, the button reaches Home, and so does the next launch. It has no
-//   driver. The emulator's Android opens every app's web views to DevTools; a phone's keeps a release build's shut.
+// - the release build: an adb extra starts nothing, the button reaches Home, and so does the next launch. Its core's
+//   channels go over sockets (CoreSockets.java). It has no driver. The emulator's Android opens every app's web views to
+//   DevTools; a phone's keeps a release build's shut.
 // The times come from an emulator on a PC processor: they compare runs with each other, not a phone's speed.
 // It prints a line per check and writes this-phone.json, the pages' console and screenshots to --out.
 import assert from "node:assert/strict";
@@ -37,6 +42,8 @@ import {
   lightenDrawing,
   openPage,
   PACKAGE,
+  pidOf,
+  ROAD,
   SECRET,
   sleep,
   startApp,
@@ -46,6 +53,8 @@ import {
 
 const APP_ORIGIN = "https://localhost";
 const DEVTOOLS_PORT = 9346;
+/** The address of the client's link that shows the connect screen (packages/client/src/lib/phone-app.ts). */
+const CHANGE = "marinara-engine-app:change";
 const text = strings.phone;
 
 const { values, positionals } = parseArgs({
@@ -148,27 +157,47 @@ const home = (origin) =>
     100,
   );
 
-/** What the connect screen shows, once it has drawn the choices. */
+/** What the connect screen shows, once it shows the start button or the connect box. */
 const choices = () =>
   waitFor(
-    "the choices",
+    "the start button or the connect box",
     () =>
       shown().run(`(async () => {
-        const [form, panel] = [document.querySelector("form"), document.getElementById("phone")];
-        if (location.origin !== ${js(APP_ORIGIN)} || !form || form.hidden || !panel || panel.hidden) return null;
+        const { view } = document.documentElement.dataset;
+        if (location.origin !== ${js(APP_ORIGIN)} || !view) return null;
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const says = (id) => document.getElementById(id).textContent;
-        const start = panel.querySelector("button");
+        const start = document.getElementById("start");
         return {
-          heading: says("heading"), text: says("phone-text"), button: start.textContent, off: start.disabled,
-          error: says("phone-error"), detail: says("phone-detail"), hint: says("phone-hint"),
-          formOff: form.querySelector("button").disabled, formError: says("error"),
-          address: document.getElementById("address").value, focus: document.activeElement?.id || document.activeElement?.tagName,
+          view, button: start.textContent, off: start.hasAttribute("aria-disabled"),
+          error: says("phone-error"), detail: says("phone-detail"), needs: says("needs"),
+          formError: says("error"), address: document.getElementById("address").value,
+          back: !document.getElementById("back").hidden,
+          focus: document.activeElement?.id || document.activeElement?.tagName,
         };
       })()`),
     30_000,
     100,
   );
+/** Taps the small text under the start button, when that shows. */
+async function openBox() {
+  if ((await choices()).view === "start") await tap(text.connect);
+  await waitFor("the connect box", async () => (await choices()).view === "box", 10_000);
+}
+/** Types an address into the connect box and taps Connect. */
+async function connectTo(/** @type {string} */ address) {
+  await openBox();
+  await shown().run(
+    `(() => { const field = document.getElementById("address"); field.value = ""; field.focus(); })(), true`,
+  );
+  await shown().send("Input.insertText", { text: address });
+  await tap(strings.connect);
+}
+/** Whether the keyboard is up. */
+const keyboard = () => /mInputShown=true/.test(adb("shell", "dumpsys", "input_method"));
+const pressBack = () => adb("shell", "input", "keyevent", "KEYCODE_BACK");
+const inFront = () =>
+  new RegExp(`topResumedActivity=.*${PACKAGE}/`).test(adb("shell", "dumpsys", "activity", "activities"));
 
 /**
  * What TalkBack reaches on the screen, through uiautomator: each view's name, state and middle. Android's own "isn't
@@ -213,10 +242,11 @@ async function tap(name) {
 }
 
 /**
- * Taps the phone's button and waits for Home; answers how long that took. The release build has no driver to ask, and
- * its Engine does not run yet.
+ * Taps the start button, behind the box when that shows, and waits for Home; answers how long that took. The release
+ * build has no driver to ask, and its Engine does not run yet.
  */
 async function tapToHome({ button = text.start, release = false } = {}) {
+  if ((await choices()).view === "box") await tap(strings.back);
   /**
    * The tap's time and what the screen said then. The page tells them itself: it may be gone soon after the tap.
    * @type {[number, string] | undefined}
@@ -229,7 +259,7 @@ async function tapToHome({ button = text.start, release = false } = {}) {
   await shown().run(`(() => {
     let down = 0;
     addEventListener("pointerdown", () => { down = Date.now(); }, true);
-    addEventListener("click", () => qcTapped(JSON.stringify([down, document.getElementById("phone-status").textContent])));
+    addEventListener("click", () => qcTapped(JSON.stringify([down, document.getElementById("status").textContent])));
   })(), true`);
   const running = !release && (await state()).core;
   await tap(button);
@@ -240,7 +270,7 @@ async function tapToHome({ button = text.start, release = false } = {}) {
   return drawn - down;
 }
 
-/** One part of the check. When it fails the run goes on from the choices, and fails at its end. @param {string} title @param {() => Promise<void>} run */
+/** One part of the check. When it fails the run goes on from the connect screen, and fails at its end. @param {string} title @param {() => Promise<void>} run */
 async function part(title, run) {
   say(title);
   try {
@@ -272,6 +302,93 @@ async function part(title, run) {
   save();
 }
 
+// Settings > Advanced, in an Engine's own page
+
+/** Clicks what is named so in the page, once it is there. @param {string} what @param {string} name */
+const click = (what, name) =>
+  waitFor(
+    `"${name}"`,
+    () =>
+      shown().run(`(() => {
+        const one = [...document.querySelectorAll(${js(what)})].find((one) => one.getClientRects().length &&
+          (one.getAttribute("aria-label") || one.innerText).trim() === ${js(name)});
+        one?.click();
+        return Boolean(one);
+      })()`),
+    30_000,
+    100,
+  );
+/** Makes a chat in the Engine that shows, opens it, and opens Settings > Advanced over it. Answers the chat's id. */
+async function openAdvanced(/** @type {string} */ origin) {
+  // The tutorial of a first visit closes whatever chat is open.
+  await waitFor(
+    "the end of the tutorial",
+    () =>
+      shown().run(`(() => {
+        [...document.querySelectorAll("button")].find((one) => one.innerText.trim() === "Skip Tutorial")?.click();
+        return JSON.parse(localStorage.getItem("marinara-engine-ui"))?.state.hasCompletedOnboarding === true;
+      })()`),
+    60_000,
+    250,
+  );
+  const id = await shown().run(`fetch("/api/chats", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-marinara-csrf": "1" },
+    body: JSON.stringify({ name: "A draft", mode: "roleplay", characterIds: [] }),
+  }).then((answer) => answer.json()).then((chat) => (localStorage.setItem("marinara-active-chat-id", chat.id), chat.id))`);
+  await shown().send("Page.reload");
+  await sleep(1_000);
+  await waitFor(
+    "the chat's message box",
+    () => shown().run(`location.origin === ${js(origin)} && Boolean(document.querySelector("textarea"))`),
+    120_000,
+  );
+  await click("button", "More");
+  await click("[role=menuitem]", "Settings");
+  await click("[role=tab]", "Advanced");
+  await click("button", "All settings");
+  return id;
+}
+/** The section's link, in view with no welcome over it: its name and middle, in the page's pixels. */
+const changeLink = () =>
+  waitFor(
+    "the link to another Engine",
+    () =>
+      shown().run(`(async () => {
+        const welcome = [...document.querySelectorAll("button")].find((one) =>
+          one.getClientRects().length && ["Skip Tutorial", "Got it"].includes(one.innerText.trim()));
+        if (welcome) return welcome.click(), null;
+        const link = document.querySelector('a[href="${CHANGE}"]');
+        if (!link) return null;
+        link.scrollIntoView({ block: "center" });
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        const box = link.getBoundingClientRect();
+        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+        return link.contains(document.elementFromPoint(x, y)) && { name: link.innerText.trim(), x, y };
+      })()`),
+    30_000,
+    250,
+  );
+/** Taps the page there. Both halves go out together: on a busy computer the second could come late, as a long press. */
+const tapAt = (/** @type {{ x: number, y: number }} */ { x, y }) =>
+  Promise.all([
+    shown().send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] }),
+    shown().send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }),
+  ]);
+/** Types a draft in the chat under Settings, and taps the link at once, before the client would have saved it. */
+async function typeAndTap(/** @type {string} */ draft, /** @type {{ x: number, y: number }} */ link) {
+  await shown().run(`(() => {
+    const box = document.querySelector("textarea");
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, ${js(draft)});
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  })(), true`);
+  await tapAt(link);
+}
+const draftOf = (/** @type {string} */ id) =>
+  shown().run(
+    `Object.fromEntries(JSON.parse(localStorage.getItem("marinara-input-drafts") || "[]"))[${js(id)}] ?? null`,
+  );
+
 // The run
 
 report.screen = lightenDrawing();
@@ -285,71 +402,76 @@ try {
 }
 adb("install", apk);
 
-await part("a fresh install offers this phone first, and an Engine on another device second", async () => {
+await part("a fresh install shows one button, and the connect box in its place after a tap", async () => {
   launch();
   forwardDriver();
   await attach();
   const first = await choices();
   note(js(first));
-  assert.deepEqual(
-    { ...first, text: "" },
-    {
-      heading: text.heading,
-      text: "",
-      button: text.start,
-      off: false,
-      error: "",
-      detail: "",
-      hint: text.hint,
-      formOff: false,
-      formError: "",
-      address: "",
-      focus: "BODY",
-    },
-  );
-  assert.ok(!/mInputShown=true/.test(adb("shell", "dumpsys", "input_method")), "no keyboard covers the choices");
+  const nothing = { off: false, error: "", detail: "", needs: "", formError: "", address: "", back: true };
+  assert.deepEqual(first, { ...nothing, view: "start", button: text.start, focus: "BODY" });
+  assert.ok(!keyboard(), "no keyboard covers the screen");
   const now = await state();
   report.webView = now.webView;
   assert.equal(now.core, false, "nothing starts without a tap");
   assert.equal(interfaceListens(), false);
-  const reached = (await viewsWith(text.start)).filter((one) => one.name || one.kind === "EditText");
-  note(`TalkBack reaches: ${reached.map((one) => `${one.kind} "${one.name}"`).join(", ")}`);
-  for (const [name, kind] of [
-    [text.start, "Button"],
-    [strings.connect, "Button"],
-    [text.title, ""],
-    [text.otherTitle, ""],
-  ]) {
-    const found = reached.find((one) => one.name === name);
-    assert.ok(found?.enabled, `TalkBack reaches "${name}"`);
-    if (kind) assert.ok(found.kind === kind && found.clickable, `"${name}" is a button`);
-  }
-  assert.ok(
-    reached.some((one) => one.kind === "EditText"),
-    "and the address field",
-  );
+  /** What TalkBack reaches: the names of the buttons, links and fields. */
+  const reached = async (/** @type {string} */ name) => {
+    const all = (await viewsWith(name)).filter((one) => one.name || one.kind === "EditText");
+    note(`TalkBack reaches: ${all.map((one) => `${one.kind} "${one.name}"`).join(", ")}`);
+    return all.filter((one) => one.clickable).map((one) => (one.kind === "EditText" ? "the field" : one.name));
+  };
+  assert.deepEqual(await reached(text.start), [text.start, text.connect, strings.notices.title]);
+  screenshot("1-start");
+
+  const controls = [strings.back, "the field", strings.connect, strings.hintLink, strings.notices.title];
+  await tap(text.connect);
+  await waitFor("the keyboard", keyboard, 20_000);
+  const opened = await choices();
+  assert.deepEqual([opened.view, opened.focus], ["box", "address"]);
+  screenshot("1-box-keyboard");
+  pressBack();
+  await waitFor("the keyboard to go", () => !keyboard(), 20_000);
+  assert.equal((await choices()).view, "box", "Back closes the keyboard first");
+  await sleep(1_000);
+  assert.deepEqual(await reached(strings.connect), controls);
+  screenshot("1-box");
+  pressBack();
+  await waitFor("Back to close the box", async () => (await choices()).view === "start", 10_000);
+  assert.equal((await choices()).focus, "start", "the focus is on the start button");
+  assert.ok(inFront(), "the app is still in front");
+  assert.deepEqual(await reached(text.start), [text.start, text.connect, strings.notices.title]);
+  await openBox();
+  await waitFor("the keyboard", keyboard, 20_000);
+  await tap(strings.back);
+  await waitFor("the box to close", async () => (await choices()).view === "start", 10_000);
+  await waitFor("the keyboard to go", () => !keyboard(), 20_000);
+  pressBack();
+  await waitFor("Back to leave the app from the start button", () => !inFront(), 20_000);
+  // Leaving this way ends the page.
+  launch();
+  forwardDriver();
+  await attach();
+  await choices();
 });
 
-await part("the layout at 360 dp", async () => {
+await part("the layout at 360 dp: nothing scrolls", async () => {
   /** @type {Record<string, any>} */
   const seen = {};
-  const measure = async (/** @type {string} */ name) => {
+  const measure = async (/** @type {string} */ name, /** @type {string[]} */ ...ids) => {
     await sleep(1_200);
     seen[name] = await shown().run(`(() => {
-      const at = scrollY;
-      scrollTo(200, at);
-      const wide = [...document.querySelectorAll("main *")].filter((one) => one.getClientRects().length &&
-        (one.getBoundingClientRect().left < 0 || one.getBoundingClientRect().right > innerWidth + 0.5));
-      const answer = { width: innerWidth, height: innerHeight, pageWidth: document.documentElement.scrollWidth,
-        scrolled: scrollX, wide: wide.map((one) => one.id || one.tagName) };
-      scrollTo(0, at);
-      return answer;
+      scrollTo(200, 2000);
+      const scrolled = [scrollX, scrollY];
+      scrollTo(0, 0);
+      const boxes = ${js(ids)}.map((id) => document.querySelector(id).getBoundingClientRect());
+      return { width: innerWidth, height: innerHeight, room: document.documentElement.dataset.room, scrolled,
+        out: ${js(ids)}.filter((_, at) => !boxes[at].height || boxes[at].top < 0 || boxes[at].left < 0 ||
+          boxes[at].bottom > innerHeight || boxes[at].right > innerWidth) };
     })()`);
     screenshot(name);
-    const { width, pageWidth, scrolled, wide } = seen[name];
-    assert.ok(pageWidth <= width && scrolled === 0 && !wide.length, `${name} scrolls sideways: ${js(seen[name])}`);
+    assert.deepEqual([seen[name].scrolled, seen[name].out], [[0, 0], []], `${name}: ${js(seen[name])}`);
   };
-  const keyboard = () => /mInputShown=true/.test(adb("shell", "dumpsys", "input_method"));
   adb("shell", "settings put system accelerometer_rotation 0");
   try {
     for (const [name, rotation] of /** @type {const} */ ([
@@ -358,31 +480,30 @@ await part("the layout at 360 dp", async () => {
     ])) {
       adb("shell", `settings put system user_rotation ${rotation}`);
       await waitFor(name, () => shown().run(`(innerWidth < innerHeight) === ${rotation === 0}`), 20_000);
-      for (const night of ["no", "yes"]) {
-        adb("shell", "cmd", "uimode", "night", night);
-        await measure(`1-${name}-${night === "yes" ? "dark" : "light"}`);
-      }
-      await shown().run(`document.getElementById("address").scrollIntoView({ block: "center" }), true`);
-      const field = await waitFor("the address field", () => views().find((one) => one.kind === "EditText"), 30_000);
-      adb("shell", "input", "tap", ...field.at);
+      await measure(`1-${name}`, "#title", "#start", "#open-box", "#notices-link");
+      await openBox();
       await waitFor("the keyboard", keyboard, 20_000);
-      await measure(`1-${name}-keyboard`);
-      const { top, bottom, height } = await shown().run(`(() => {
-        const { top, bottom } = document.getElementById("address").getBoundingClientRect();
-        return { top, bottom, height: innerHeight };
-      })()`);
-      assert.ok(top >= 0 && bottom <= height, `${name}: the field is at ${top} to ${bottom} of ${height}`);
-      adb("shell", "input", "keyevent", "KEYCODE_BACK");
+      await measure(`1-${name}-keyboard`, "#back", "#address", "form [type=submit]");
+      // A port that cannot be one: the reason comes without a check, and the keyboard stays.
+      await shown().send("Input.insertText", { text: "192.168.1.50:78600" });
+      await tap(strings.connect);
+      await waitFor("the reason", async () => (await choices()).formError === strings.errors.invalid, 10_000);
+      await waitFor("the keyboard", keyboard, 20_000);
+      await measure(`1-${name}-keyboard-error`, "#back", "#address", "#error", "form [type=submit]");
+      pressBack();
       await waitFor("the keyboard to go", () => !keyboard(), 20_000);
-      await shown().run(`document.activeElement.blur(), scrollTo(0, 0), true`);
+      await measure(`1-${name}-error`, "#back", "#address", "#error", "form [type=submit]", "#hint a", "#notices-link");
+      pressBack();
+      await waitFor("the box to close", async () => (await choices()).view === "start", 10_000);
+      await shown().run(`document.getElementById("address").value = "", true`);
     }
   } finally {
-    adb("shell", "cmd uimode night no; settings put system user_rotation 0");
+    adb("shell", "settings put system user_rotation 0");
   }
   await waitFor("portrait", () => shown().run("innerWidth < innerHeight"), 20_000);
   report.layout = seen;
   note(js(seen));
-  assert.equal(seen["1-portrait-light"].width, 360);
+  assert.equal(seen["1-portrait"].width, 360);
 });
 
 await part("a tap starts the Engine on this phone, and the next launch goes straight to it", async () => {
@@ -402,23 +523,22 @@ await part("a tap starts the Engine on this phone, and the next launch goes stra
   /** When the connect screen began to load, by the device's clock. */
   const screenAt = await shown().run("performance.timeOrigin");
   // The screen may still be loading when the driver attaches, and it says what it does only once the app has answered
-  // it. Read it when it shows the choices or says something, whichever comes first.
+  // it. Read it when it shows a button or the box or says something, whichever comes first.
   const seen = await waitFor(
-    "the connect screen to show the choices or say what it does",
+    "the connect screen to show something to tap or say what it does",
     () =>
       shown().run(`(() => {
         if (location.origin !== ${js(APP_ORIGIN)}) return location.origin;
-        const [form, panel, status] = ["form", "#phone", "#status"].map((name) => document.querySelector(name));
-        if (!form || !panel || !status) return null;
-        const choices = !form.hidden || !panel.hidden;
-        return choices || status.textContent ? { choices, status: status.textContent } : null;
+        const [view, status] = [document.documentElement.dataset.view ?? "", document.getElementById("status")];
+        return view || status?.textContent ? { view, status: status.textContent } : null;
       })()`),
     30_000,
     50,
   );
   screenshot("3-relaunch-starting");
   const drawn = await home(INTERFACE);
-  const [{ processStartedAt }, { wall, now }] = [await state(), await driver({ cmd: "clock" })];
+  const [{ processStartedAt, roads }, { wall, now }] = [await state(), await driver({ cmd: "clock" })];
+  assert.deepEqual([roads.relay, roads.files], [ROAD, ROAD], "the roads the core's channels took");
   const started = processStartedAt + wall - now;
   report.relaunch = {
     seen,
@@ -427,26 +547,96 @@ await part("a tap starts the Engine on this phone, and the next launch goes stra
   };
   screenshot("3-relaunch-home");
   note(`the next launch: ${js(report.relaunch)}`);
-  assert.deepEqual(seen, { choices: false, status: text.starting }, "the choices stay hidden while it starts");
+  assert.deepEqual(seen, { view: "", status: text.starting }, "nothing to tap shows while it starts");
 
   changeServer();
   const again = await choices();
   note(js(again));
-  assert.equal(again.error + again.formError + again.address, "", "Change server shows the choices, and no error");
+  assert.equal(again.error + again.formError + again.address, "", "Change server shows no error");
+  assert.deepEqual([again.view, again.back, keyboard()], ["box", true, false], "the box, without the keyboard");
+  // The app opened the box, and nobody has touched the page yet. The web view tells the app of the box's entry in the
+  // page's history a moment after it shows.
+  await sleep(1_000);
+  pressBack();
+  await waitFor("Back to show the start button", async () => (await choices()).view === "start", 10_000);
+  assert.ok(inFront(), "the app is still in front");
   const { cookies } = await shown().send("Network.getCookies", { urls: [`${INTERFACE}/`] });
   assert.ok(!cookies.some((/** @type {{ name: string }} */ cookie) => cookie.name === SECRET), "the secret has gone");
 });
+
+/** The chats that the two drafts below are in, and what they say. */
+const drafts = { phone: { id: "", text: "To the lighthouse" }, other: { id: "", text: "And back again" } };
 
 await part("this phone again while its Engine still runs, then the Engine on the other device", async () => {
   await choices();
   report.warmTapToHomeMs = await tapToHome();
   note(`tap to Home, with the Engine running: ${report.warmTapToHomeMs} ms`);
-  changeServer();
-  await choices();
-  const address = new URL(ENGINE).host;
-  await shown().run(`document.getElementById("address").focus(), true`);
-  await shown().send("Input.insertText", { text: address });
-  await tap(strings.connect);
+
+  // Settings > Advanced, on this phone's Engine.
+  report.userAgent = await shown().run("navigator.userAgent");
+  note(`the User-Agent: ${report.userAgent}`);
+  assert.match(report.userAgent, / MarinaraEngineApp$/);
+  drafts.phone.id = await openAdvanced(INTERFACE);
+  const toBox = await changeLink();
+  screenshot("4-settings-this-phone");
+  assert.equal(toBox.name, "Connect to another device");
+  // Not without a tap, not another address, and not from a frame, whose tap is one of the page's document alone.
+  await shown().run(`(async () => {
+    const link = document.querySelector('a[href="${CHANGE}"]');
+    link.click();
+    location.href = ${js(CHANGE)};
+    open(${js(CHANGE)});
+    const frame = document.createElement("iframe");
+    frame.srcdoc = '<a href="${CHANGE}" target="_top">x</a>';
+    const other = document.createElement("a");
+    other.href = ${js(`${CHANGE}?now`)};
+    const place = "position: fixed; top: 0; width: 80px; height: 80px; z-index: 2147483647; background: red;";
+    frame.style.cssText = place + "left: 0";
+    other.style.cssText = place + "left: 100px";
+    const loaded = new Promise((resolve) => (frame.onload = resolve));
+    document.body.append(frame, other);
+    await loaded;
+    const inFrame = frame.contentDocument.querySelector("a");
+    inFrame.style.cssText = "position: fixed; top: 0; left: 0; width: 100%; height: 100%";
+    globalThis.qcTaps = [];
+    for (const [name, one] of Object.entries({ inFrame, other })) {
+      one.addEventListener("click", (event) => qcTaps.push(event.isTrusted && name));
+    }
+    globalThis.qcAdded = [frame, other];
+  })()`);
+  await sleep(1_000);
+  for (const x of [40, 140]) {
+    await tapAt({ x, y: 40 });
+    await sleep(1_500);
+  }
+  assert.equal(await shown().run("location.origin"), INTERFACE, "the page is still there");
+  assert.deepEqual(await shown().run("qcTaps"), ["inFrame", "other"], "and both links were tapped");
+  assert.ok(inFront(), "no other app came to the front");
+  // A page with unsaved edits asks first, and who stays has a page that still works.
+  await shown().run(`(() => {
+    qcAdded.forEach((one) => one.remove());
+    globalThis.qcEdits = (event) => { event.preventDefault(); event.returnValue = "unsaved"; };
+    addEventListener("beforeunload", qcEdits);
+  })(), true`);
+  // The page answers only once the question has gone.
+  const tapped = tapAt(toBox).catch(() => undefined);
+  const stay = await waitFor(
+    "the question about unsaved edits",
+    () => views().find((one) => /^stay on this page$/i.test(one.name)),
+    30_000,
+    500,
+  );
+  adb("shell", "input", "tap", ...stay.at);
+  await tapped;
+  assert.equal(await shown().run(`fetch("/api/health").then((answer) => answer.status)`), 200, "the page still works");
+  await shown().run(`removeEventListener("beforeunload", qcEdits), true`);
+  await typeAndTap(drafts.phone.text, toBox);
+  const asked = await choices();
+  assert.deepEqual([asked.view, asked.back, asked.formError], ["box", true, ""], "the connect box, as Change server");
+  assert.equal((await state()).core, true, "the phone's Engine goes on");
+  screenshot("4-box");
+
+  await connectTo(new URL(ENGINE).host);
   await home(ENGINE);
   screenshot("4-other-engine");
   await waitFor("the phone's Engine to stop", async () => !(await state()).core && !phoneSaved(), 20_000);
@@ -483,7 +673,7 @@ await part("this phone again while its Engine still runs, then the Engine on the
   await shown().send("Page.setBypassCSP", { enabled: false });
   // The page leads the web view to the connect screen itself, which waits for a tap.
   await shown().run(`location.assign("${APP_ORIGIN}/"), true`);
-  await choices();
+  assert.equal((await choices()).view, "start");
   await sleep(3_000);
   assert.equal((await state()).core, false, "the connect screen starts nothing without a tap");
   assert.equal(phoneSaved(), false);
@@ -494,8 +684,14 @@ await part("this phone again while its Engine still runs, then the Engine on the
   await attach();
   await home(ENGINE);
   assert.equal((await state()).core, false, "the next launch goes to the other device's Engine alone");
-  changeServer();
-  assert.equal((await choices()).address, ENGINE, "its address is still there");
+  assert.match(await shown().run("navigator.userAgent"), / MarinaraEngineApp$/);
+  drafts.other.id = await openAdvanced(ENGINE);
+  const toStart = await changeLink();
+  screenshot("4-settings-other-engine");
+  assert.equal(toStart.name, "Switch Engine");
+  await typeAndTap(drafts.other.text, toStart);
+  const back = await choices();
+  assert.deepEqual([back.view, back.address], ["start", ENGINE], "the start button, and the address is still there");
 });
 
 await part("back to this phone, with data; then the web views' process ends three times in a row", async () => {
@@ -503,6 +699,7 @@ await part("back to this phone, with data; then the web views' process ends thre
   assert.equal((await state()).core, false);
   report.coldTapToHomeMs = await tapToHome();
   note(`tap to Home, with data and the Engine not running: ${report.coldTapToHomeMs} ms`);
+  assert.equal(await draftOf(drafts.phone.id), drafts.phone.text, "the draft typed just before the switch");
   for (let death = 1; death <= 3; death += 1) {
     assert.equal((await driver({ cmd: "killRenderer" })).terminated, true);
     page?.close();
@@ -535,14 +732,15 @@ await part("a start that fails says why, and Try again starts it", async () => {
     assert.equal(failed.error, text.errors.start_failed);
     assert.ok(failed.detail.length > format(text.detail, { detail: "" }).length, "with what the Engine said");
     assert.equal(failed.button, strings.retry);
-    assert.ok(!failed.off && !failed.formOff, "both choices can be used");
+    assert.deepEqual([failed.view, failed.off], ["start", false], "it waits for a tap");
     // The other choice, and back while the folder still cannot be made.
-    await shown().run(`document.querySelector("form button").scrollIntoView({ block: "center" }), true`);
+    await openBox();
     await tap(strings.connect);
     await home(ENGINE);
+    assert.equal(await draftOf(drafts.other.id), drafts.other.text, "the draft typed just before the switch there");
     await waitFor("the core that failed to go", async () => !(await state()).core, 20_000);
     changeServer();
-    await choices();
+    assert.equal((await choices()).view, "start", "Change server from another device's Engine shows the start button");
     await tap(text.start);
     await waitFor("the reason again", async () => (await choices()).error === text.errors.start_failed, 30_000);
   } finally {
@@ -559,11 +757,12 @@ await part("a phone whose WebView is too old", async () => {
   const off = await choices();
   screenshot("7-too-old");
   note(js(off));
-  assert.ok(off.off, "its choice is switched off");
-  assert.match(off.text, /999 or newer/);
-  assert.equal(off.hint + off.error, "");
-  const button = (await viewsWith(text.start)).find((one) => one.name === text.start);
-  assert.equal(button?.enabled, false, "TalkBack reaches the choice and says that it is off");
+  assert.deepEqual([off.view, off.back, off.error + off.formError], ["box", false, ""], "the box alone");
+  assert.match(off.needs, /999 or newer/);
+  assert.ok(
+    !(await viewsWith(strings.connect)).some((one) => one.name === text.start),
+    "TalkBack finds no start button",
+  );
   const answer = await shown().run(`Capacitor.nativePromise("Host", "startOnPhone", {})`);
   assert.equal(answer.error, "start_failed", "and the app refuses the call as well");
   assert.equal((await state()).core, false);
@@ -578,6 +777,7 @@ if (release) {
     page?.close();
     page = undefined;
     adb("uninstall", PACKAGE);
+    adb("logcat", "-c");
     adb("install", release);
     // The extra that starts the core in a debug build.
     launch("--es", "core", "interface");
@@ -591,16 +791,27 @@ if (release) {
     await sleep(1_500);
     screenshot("8-release-home");
     note(`tap to Home, on empty files: ${report.releaseTapToHomeMs} ms`);
+    // The log of this launch's process says which road each channel took. A release build has no switch for the sockets.
+    const onSockets = () => {
+      const roads = adb("logcat", "-d", `--pid=${pidOf()}`, "-s", "MarinaraCore:I")
+        .split("\n")
+        .flatMap((line) => /The core's ((?:relay|files) goes over .*)$/.exec(line.trim())?.[1] ?? []);
+      note(`its core: ${roads.join(", ")}`);
+      const took = [...new Set(roads)].sort();
+      assert.deepEqual(took, ["files goes over a socket", "relay goes over a socket"], "this launch took the sockets");
+    };
+    onSockets();
 
     await kill();
     launch();
     await attach();
     await home(INTERFACE);
+    onSockets();
     await sleep(1_500);
     screenshot("9-release-relaunch");
     changeServer();
     await choices();
-    note("the next launch went to Home, and Change server showed both choices");
+    note("the next launch went to Home, and Change server showed the connect box");
   });
   adb("uninstall", PACKAGE);
 }

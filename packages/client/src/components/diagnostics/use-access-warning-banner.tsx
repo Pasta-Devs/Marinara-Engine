@@ -16,6 +16,9 @@ export type PasswordlessPeer =
 export type AccessStatus = {
   loopbackOnly: boolean;
   host: string;
+  /** Origins a phone on the same network can try; empty when only this computer can connect, and in Docker. */
+  phoneOrigins: string[];
+  docker: boolean;
   basicAuth: boolean;
   /** Where the login comes from: .env wins over the one saved in the app. */
   loginSource: "env" | "app" | null;

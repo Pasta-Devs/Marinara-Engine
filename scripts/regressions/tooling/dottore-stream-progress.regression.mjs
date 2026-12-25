@@ -11,7 +11,7 @@ const reviewer =
   process.argv[2] ?? fileURLToPath(new URL("../../../.github/dottore-review/dottore_review.py", import.meta.url));
 const proof = String.raw`
 from __future__ import annotations
-import contextlib, io, pathlib, subprocess, sys, tempfile, threading, types, unittest
+import contextlib, io, os, pathlib, subprocess, sys, tempfile, threading, time, types, unittest
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace as NS
@@ -1061,13 +1061,329 @@ class StreamProgress(unittest.TestCase):
         self.assertNotIn(f"Carried {reviewer.MAX_VERIFIED_CANDIDATES}", judged)
         self.assertEqual(review["verification"]["capped"], 1)
 
+class PacketTests(unittest.TestCase):
+    """What a packet shows of the test files a pull request changes, built from a small repository."""
+    maxDiff = None
+
+    def review(self, old, new, description=""):
+        """The packet of a pull request that turns the old files into the new ones, None deleting one, and its run."""
+        temp = tempfile.TemporaryDirectory(prefix="dottore-packet-tests-")
+        self.addCleanup(temp.cleanup)
+        root = pathlib.Path(temp.name).resolve() / "repo"
+        root.mkdir()
+        config = root.with_name("gitconfig")
+        config.write_text("[core]\n\tautocrlf = false\n[user]\n\tname = t\n\temail = t@t\n", encoding="utf-8")
+        for patcher in (patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": str(config), "GIT_CONFIG_NOSYSTEM": "1"}), patch.object(reviewer, "REPO_ROOT", root)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        def git(*args):
+            subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
+        git("init", "-q")
+        for files in ({"AGENTS.md": "# Agents\n", "CONTRIBUTING.md": "# Contributing\n", **old}, new):
+            for path, text in files.items():
+                if text is None:
+                    (root / path).unlink()
+                    continue
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_bytes(text.encode("utf-8"))
+            git("add", "-A")
+            git("commit", "-qm", "commit")
+        with contextlib.redirect_stdout(io.StringIO()):
+            files = reviewer.changed_files("HEAD~1")
+            bundle = reviewer.build_bundle("HEAD~1", files, description)
+        ctx = NS(base="HEAD~1", chunks=[files], bundles=[bundle], packets=[bundle], allowed=reviewer.touched_lines("HEAD~1"),
+                 models={"finder": {"api": "anthropic", "model": "claude-sonnet-5-5", "effort": "high"}})
+        return bundle, ctx
+
+    def test_a_packet_with_production_code_lists_its_tests_and_shows_what_it_always_did(self):
+        bundle, ctx = self.review(
+            {"src/store.js": "export function load(key) {\n  return read(key);\n}\n", "tests/store.test.js": "check(load(1));\n",
+             "e2e/fixture.json": "{}\n", "docs/guide.md": "Old.\n"},
+            {"src/store.js": "export function load(key) {\n  return read(key, 1);\n}\n", "tests/store.test.js": "check(load(2));\n",
+             "e2e/fixture.json": "[]\n", "docs/guide.md": "New.\n"},
+            "Load twice",
+        )
+        note, shown = bundle.removeprefix("# Bundle\n").split("\n", 1)
+        self.assertTrue(note.endswith("Test files are listed, not shown, and so are the tracked tests named after a changed file."))
+        self.assertEqual(shown.replace(chr(96), "~"), """
+# Pull Request
+Load twice
+
+# Changed Files
+docs/guide.md
+e2e/fixture.json
+src/store.js
+tests/store.test.js
+
+Test files (2) are listed but not shown.
+
+# Tests on Disk
+Tracked test files named after a file in this packet, listed by name and not shown; read_file one when a claim turns on it. A test under another name is not listed, so absence here does not show a test is missing.
+
+tests/store.test.js
+
+# Changed but Excluded From Review
+None.
+
+# Diff Stat
+ docs/guide.md       | 2 +-
+ e2e/fixture.json    | 2 +-
+ src/store.js        | 2 +-
+ tests/store.test.js | 2 +-
+ 4 files changed, 4 insertions(+), 4 deletions(-)
+
+# Path Rules
+No additional Dottore path rules loaded.
+
+# Guidance Index
+AGENTS.md (1 lines)
+  1: # Agents
+
+CONTRIBUTING.md (1 lines)
+  1: # Contributing
+
+# Code at the PR Head
+## src/store.js:1-3
+~~~text
+1: export function load(key) {
+-      return read(key);
+2+   return read(key, 1);
+3: }
+~~~
+
+# Uses Outside the Diff
+Where each changed function, and each name declared on a changed line, is used outside the diff.
+
+### load (changed lines inside it; declared at src/store.js:1; uses in the repository)
+Every use is inside the diff.
+
+# Diff of Files Other Than Code
+~~~diff
+diff --git a/docs/guide.md b/docs/guide.md
+index 5105b2f..e090817 100644
+--- a/docs/guide.md
++++ b/docs/guide.md
+@@ -1 +1 @@
+-Old.
++New.
+~~~""")
+        self.assertEqual(reviewer.unread_code(ctx), [])
+
+    def test_a_packet_of_tests_alone_shows_them_and_goes_in_parts(self):
+        def cases(expected):
+            return "".join(f'test("case {n}", () => {{\n  assert.equal(load({n}), {expected});\n}});\n' for n in range(100))
+        bundle, ctx = self.review(
+            {"e2e/a.spec.ts": cases(1), "e2e/b.spec.ts": cases(1), "e2e/fixture.json": '{"limit": 1}\n', "docs/guide.md": "Old.\n"},
+            {"e2e/a.spec.ts": cases(2), "e2e/b.spec.ts": cases(2) + "// token: abc123\n", "e2e/fixture.json": '{"limit": 9}\n', "docs/guide.md": "New.\n"},
+        )
+        for path in ("e2e/a.spec.ts", "e2e/b.spec.ts"):
+            section = bundle.split(f"## {path}:", 1)[1].split("\n## ", 1)[0]
+            for n in range(100):
+                self.assertIn(f"-      assert.equal(load({n}), 1);\n{3 * n + 2}+   assert.equal(load({n}), 2);\n", section)
+        # What is not code is shown as a diff, and every line of a test passes the redaction.
+        self.assertIn('+{"limit": 9}', bundle)
+        self.assertIn("+New.", bundle)
+        self.assertIn("301+ // token: [REDACTED]", bundle)
+        self.assertNotIn("abc123", bundle)
+        self.assertNotIn("listed but not shown", bundle)
+        self.assertNotIn("Test files are listed, not shown", bundle)
+        self.assertEqual(reviewer.unread_code(ctx), [])
+        with contextlib.redirect_stdout(io.StringIO()):
+            [(areas, parts)] = reviewer.plan_finders(ctx)
+            shares = reviewer.scout_shares(ctx, 0, 4)
+            around = reviewer.candidate_code(NS(bundles=["## e2e/a.spec.ts:1-9"], allowed=ctx.allowed), 0, [("e2e/a.spec.ts", 200, "RIGHT")])
+        sizes = [sum(area[4] for area in part) for part in parts]
+        self.assertEqual((sum(sizes), max(sizes) <= reviewer.MAX_FINDER_LINES, [area for part in parts for area in part]), (201, True, areas))
+        self.assertGreater(len(parts), 1)
+        self.assertEqual({area[0] for share in shares for area in share}, {"e2e/a.spec.ts", "e2e/b.spec.ts"})
+        self.assertIn("200+   assert.equal(load(66), 2);", around)
+
+    def test_a_value_in_quotes_after_a_secret_name_stays_out_of_a_packet(self):
+        tick = chr(96)
+        lines = {
+            'open({ apiKey: "hunter 2", port: 1 });': 'open({ apiKey: "[REDACTED]", port: 1 });',
+            "token = 'hunter 2';": "token = '[REDACTED]';",
+            "const secret = " + tick + "hunter 2" + tick + ";": "const secret = " + tick + "[REDACTED]" + tick + ";",
+            '{"password": "hunter 2", "port": 1}': '{"password": "[REDACTED]", "port": 1}',
+            '<Login password="hunter 2" />': '<Login password="[REDACTED]" />',
+            'run --token "hunter 2" --apply': 'run --token "[REDACTED]" --apply',
+            # Quotes of another kind, escaped quotes and JSON held in a string.
+            """token: "it's hunter 2", port: 1""": 'token: "[REDACTED]", port: 1',
+            r'token: "a \"hunter\" 2", port: 1': 'token: "[REDACTED]", port: 1',
+            r'send("{\"token\":\"hunter 2\",\"port\":1}")': r'send("{\"token\":\"[REDACTED]\",\"port\":1}")',
+            r'send("{\"token\":\"a \\\"hunter\\\" 2\",\"port\":1}")': r'send("{\"token\":\"[REDACTED]\",\"port\":1}")',
+            r'send("{\"token\":\"hunter 2\\\\\",\"port\":1}")': r'send("{\"token\":\"[REDACTED]\",\"port\":1}")',
+            'token = """hunter 2"""': 'token = """[REDACTED]"""',
+            # An opening quote that the line does not close.
+            "secret = " + tick + "hunter 2, port: 1": "secret = " + tick + "[REDACTED]",
+            # A second name, and names whose own values were replaced before.
+            'bearer token: "hunter 2"': 'bearer [REDACTED] "[REDACTED]"',
+            'log("token: ", id, { password: "hunter 2" })': 'log("token: ", id, { password: "[REDACTED]" })',
+            """// don't log the token: 'hunter 2'""": """// don't log the token: '[REDACTED]'""",
+            """// don't log the token: ' hunter 2'""": """// don't log the token: '[REDACTED]'""",
+            'sh -c "run --token "hunter 2""': 'sh -c "run --token "[REDACTED]""',
+            'sh -c "run --token "!hunter 2" --apply"': 'sh -c "run --token "[REDACTED]" --apply"',
+            """send('{"token": "hunter 2"}');""": """send('{"token": "[REDACTED]"}');""",
+            """// don't send token: "'hunter' 2".""": """// don't send token: "[REDACTED]".""",
+        }
+        bundle, _ = self.review({"tests/a.test.js": "check(1);\n"}, {"tests/a.test.js": "check(1);\n" + "\n".join(lines) + "\n"})
+        for number, shown in enumerate(lines.values(), 2):
+            with self.subTest(shown):
+                self.assertIn(f"\n{number}+ {shown}\n", bundle)
+        self.assertNotIn("hunter", bundle)
+        # A line's end inside the quotes does not bring back a value that was replaced before.
+        self.assertEqual(reviewer.redact_for_model('token = "hunter password:\n  hunter'), 'token = "[REDACTED]\n  [REDACTED]')
+        # A changed line that its value hid as a whole stays hidden.
+        self.assertEqual(reviewer.redact_for_model('+password: "a secret", hunter: 2'), "+[REDACTED-SENSITIVE-LINE]")
+
+    def test_other_lines_are_redacted_as_before(self):
+        for line, shown in {
+            "token: abc123": "token: [REDACTED]",
+            "API_KEY=abc123; run": "API_KEY=[REDACTED]; run",
+            "curl --password abc123 -v": "curl --password [REDACTED] -v",
+            "secret:\n  abc123": "secret:\n  [REDACTED]",
+            "token = readToken()": "token = [REDACTED]",
+            'if (token === "abc") {': 'if (token =[REDACTED] "abc") {',
+            # No value in quotes: an empty one, and a quote that ends the string the name is in.
+            'apiKey: "",': 'apiKey: "",',
+            'const token = "";': 'const token [REDACTED] "";',
+            'url + "?token=" + id + "&port=" + port': 'url + "?token=" + id + "&port=" + port',
+            'ask("Password: ");': 'ask("Password: ");',
+            'mark = "token:"[0]': 'mark = "token:"[0]',
+            'mark = "token:"||id': 'mark = "token:"||id',
+            'found = "token:"!==id': 'found = "token:"!==id',
+            """// don't write 'token: ' + id""": """// don't write 'token: ' + id""",
+            'body = """token: """ + id': 'body = """token: """ + id',
+            """send('{"token": "' + id + '"}');""": """send('{"token": "' + id + '"}');""",
+            """expect(packet).toContain('"token": "');""": """expect(packet).toContain('"token": "');""",
+            'value.startsWith("bearer ") ? "a" : "b"': 'value.startsWith("bearer ") ? "a" : "b"',
+        }.items():
+            with self.subTest(line):
+                self.assertEqual(reviewer.redact_for_model(line), shown)
+
+    def test_a_long_line_is_redacted_in_no_noticeable_time(self):
+        size = 100_000
+        for line, shown in {
+            'token: "' + "a b " * (size // 4) + '"': 'token: "[REDACTED]"',
+            'token: "' + "a b " * (size // 4): 'token: "[REDACTED]',
+            'token:"a",' * (size // 10): 'token:"[REDACTED]",' * (size // 10),
+            '"token: ", ' * (size // 11): '"token: ", ' * (size // 11),
+            "token" + " " * size + '"': "token" + " " * size + '"',
+        }.items():
+            started = time.monotonic()
+            self.assertTrue(reviewer.redact_for_model(line) == shown, line[:20])
+            # About 0.1 seconds here; a pattern that reads the line again for each name takes far longer.
+            self.assertLess(time.monotonic() - started, 5)
+        # Without the path check, which takes about a minute for this line.
+        started = time.monotonic()
+        self.assertTrue(reviewer.redact_secret_values(chr(92) * size + ' token: "a"').endswith(' token: "[REDACTED]"'))
+        self.assertLess(time.monotonic() - started, 5)
+
+    def test_a_packet_whose_production_code_is_gone_shows_its_tests(self):
+        bundle, ctx = self.review(
+            {"src/gone.js": "gone();\n", "src/named.js": "named();\n", "tests/a.test.js": "check(1);\n"},
+            {"src/gone.js": None, "src/named.js": None, "src/renamed.js": "named();\n", "tests/a.test.js": "check(2);\n"},
+        )
+        self.assertIn("-    check(1);\n1+ check(2);", bundle)
+        self.assertEqual(reviewer.unread_code(ctx), [])
+
+    def test_no_text_of_a_private_test_file_enters_a_packet(self):
+        bundle, ctx = self.review(
+            {"tests/credentials.test.js": "hidden(1);\n", "tests/secrets.json": '{"hidden": 1}\n', "tests/secret-plan.test.js": "a();\nb();\nc();\nhidden(3);\n", "tests/a.test.js": "check(1);\n"},
+            {"tests/credentials.test.js": "hidden(2);\n", "tests/secrets.json": '{"hidden": 2}\n', "tests/secret-plan.test.js": None, "tests/plan.test.js": "a();\nb();\nc();\nshown(4);\n", "tests/a.test.js": "check(2);\n"},
+        )
+        self.assertIn("1+ check(2);", bundle)
+        self.assertIn("4+ shown(4);", bundle)
+        self.assertNotIn("hidden", bundle)
+        self.assertIn("Test files (3) are listed but not shown.", bundle)
+        # A fixture named like a pattern brings in no other file, and one renamed from a private name is not shown.
+        bundle, ctx = self.review(
+            {"tests/credentials.json": "hidden 1\n", "tests/[c]redentials.json": "shown 1\n", ".env-é.txt": "hidden 2\n",
+             "tests/secret-é.test.js": "a();\nb();\nc();\nhidden(5);\n"},
+            {"tests/credentials.json": "hidden 3\n", "tests/[c]redentials.json": "shown 3\n", ".env-é.txt": None, "tests/moved.txt": "hidden 2\n",
+             "tests/secret-é.test.js": None, "tests/plan.test.js": "a();\nb();\nc();\nshown(6);\n"},
+        )
+        self.assertIn("+shown 3", bundle)
+        self.assertIn("4+ shown(6);", bundle)
+        self.assertNotIn("hidden", bundle)
+        self.assertIn("Test files (3) are listed but not shown.", bundle)
+
+    def test_a_fixture_past_a_limit_counts_as_not_shown(self):
+        old, new = ({f"tests/{name}.json": "0\n" * 3 + f"{value}\n" * 30 for name in ("a", "b b/b")} for value in (1, 2))
+        full, _ = self.review(old, new)
+        self.assertNotIn("listed but not shown", full)
+        diff = full.split(chr(96) * 3 + "diff\n")[1]
+        # The end of the second fixture's hunk header. Three unchanged lines of three characters follow it, then a changed one.
+        header = diff.index("\n", diff.index("@@ ", diff.index("+++ b/tests/b b/b.json"))) + 1
+        for name, limit, hidden in (
+            ("MAX_SECTION_CHARS", header, 1), ("MAX_SECTION_CHARS", header + 6, 1), ("MAX_SECTION_CHARS", header + 12, 0),
+            ("MAX_REVIEW_PACKET_CHARS", len(full) - len(diff) + header, 1),
+        ):
+            with self.subTest(name, limit=limit), patch.object(reviewer, name, limit):
+                bundle, _ = self.review(old, new)
+                self.assertIn("a/tests/a.json", bundle)
+                self.assertEqual("Test files (1) are listed but not shown." in bundle, bool(hidden))
+
+    def test_the_headline_says_when_no_changed_code_was_read(self):
+        # A PR description that looks like quoted code does not count as code.
+        old, new = {"tests/old.test.js": "check(1);\n"}, {"tests/old.test.js": None}
+        bundle, ctx = self.review(old, new, "## tests/old.test.js:1-9")
+        self.assertIn("No code could be quoted.", bundle)
+        self.assertIn("Test files (1) are listed but not shown.", bundle)
+        self.assertEqual(reviewer.unread_code(ctx), ["tests/old.test.js"])
+        # The base version a scout added counts as read, and files without changed lines are not named.
+        ctx.bundles[0] += "\n\n# Code the Scout Added\n\n## tests/old.test.js:1-1 at the review base (gone)\n1: check(1);"
+        self.assertEqual(reviewer.unread_code(ctx), [])
+        self.assertEqual(reviewer.unread_code(self.review({"src/a.js": "a();\n"}, {"src/a.js": None, "src/b.js": "a();\n"})[1]), [])
+        # A heading whose changed lines the size limit cut off is no code read.
+        long = "x".ljust(5000, "x") + "();\n"
+        with patch.object(reviewer, "MAX_BUNDLE_CODE_CHARS", 1000):
+            bundle, ctx = self.review({"tests/a.test.js": long + "check(1);\n"}, {"tests/a.test.js": long + "check(2);\n"})
+        self.assertIn("## tests/a.test.js:1-2", bundle)
+        self.assertIn("Test files (1) are listed but not shown.", bundle)
+        self.assertEqual(reviewer.unread_code(ctx), ["tests/a.test.js"])
+        # Nor is a packet cut off before its code, whatever its description holds.
+        self.assertEqual(reviewer.changes_shown("# Pull Request\n## tests/a.test.js:1-2\n2+ check(2);", ctx.allowed), set())
+
+        previous = pathlib.Path.cwd()
+        os.chdir(reviewer.REPO_ROOT)
+        self.addCleanup(os.chdir, previous)
+        def reviewed(old, new):
+            self.review(old, new)
+            clean = {"change_summary": ["It drops a test."], "findings": [], "nitpicks": [], "pre_merge_checks": [], "open_questions": [], "what_i_checked": []}
+            with patch.multiple(
+                reviewer, ReviewReadiness=lambda pr: lambda fresh=False: None, missing_model_setup=lambda: [], role_models=lambda: {},
+                review_clients=lambda models: {}, resolve_review_base=lambda pr, mode: ("HEAD~1", "staging", "f" * 40, "full"),
+                ensure_local_head=lambda *args: None, review_base_commit=lambda base, *args: (base, "full"),
+                patch_command_status_running=lambda *args: None, anchorable_lines=lambda allowed, *args: allowed,
+                agentic_review=lambda *args: dict(clean),
+            ), patch.dict(os.environ, {"DOTTORE_REVIEW_PROMPT_PATH": str(pathlib.Path(sys.argv[1]).with_name("reviewer-prompt.md"))}):
+                os.environ.pop("PR_NUM", None)
+                out = io.StringIO()
+                with contextlib.redirect_stdout(io.StringIO()):
+                    reviewer.produce_review(NS(mode="auto"))
+                    reviewer.render_review(NS(review_json="review.json", base=None, mode=None))
+                with contextlib.redirect_stdout(out):
+                    reviewer.status_state(NS(job_status="success", review_json="review.json"))
+            return pathlib.Path("review.md").read_text(encoding="utf-8").split(reviewer.SUMMARY_HEADING)[0], out.getvalue()
+        unread, unread_status = reviewed(old, new)
+        read, read_status = reviewed(old, {"tests/old.test.js": "check(2);\n"})
+        said = "> **The changed code was not read** in " + chr(96) + "tests/old.test.js" + chr(96)
+        self.assertIn(said, unread)
+        self.assertNotIn("was not read", read)
+        # The verdict and the commit status stay what they are for any other review.
+        self.assertIn("Dottore Review: Viable\n", unread)
+        self.assertEqual((unread_status, "state=success" in unread_status), (read_status, True))
+        many = reviewer.render_merge_signal({"unread_code": [f"tests/{n}.js" for n in range(7)]}, [], [], [], "f" * 40)
+        self.assertIn(chr(96) + "tests/4.js" + chr(96) + " and 2 more files: none of it could be quoted", many)
+
 unittest.main(argv=["dottore-stream-progress"], verbosity=2)
 `;
 // The proof goes in on stdin ("-"): as a -c argument it passes Windows' 32,767-character command-line limit.
 const result = spawnSync(python, ["-", reviewer], {
   input: proof,
   encoding: "utf8",
-  timeout: 10_000,
+  timeout: 60_000,
   env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" },
 });
 assert.equal(result.status, 0, `${result.error?.message ?? ""}\n${result.stdout}${result.stderr}`);

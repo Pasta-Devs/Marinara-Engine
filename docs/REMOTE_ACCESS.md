@@ -14,9 +14,11 @@ This is the common case: Marinara runs on a computer at home, and you want it on
 
 1. Start Marinara on the computer with its launcher: `start.bat`, `start.sh`, `start-termux.sh` or the Windows installer. The launchers let other devices connect. If you run `pnpm start` instead, first add `HOST=0.0.0.0` to the `.env` file. For Docker or Podman, first follow [Open Marinara from another device](installation/containers.md#open-marinara-from-another-device).
 2. Set a login. On the computer, open `http://localhost:7860`, go to **Settings → Advanced → Access** and set a username and password under **Remote login**. (Or open Marinara on the phone: the page that blocks it takes the one-time setup code from the server log.)
-3. Find the computer's local IP address. On Windows, run `ipconfig` and read **IPv4 Address**. On macOS or Linux, run `hostname -I`. It looks like `192.168.1.50`.
-4. On the phone, connected to the same Wi-Fi, open `http://192.168.1.50:7860` in a browser. Use your own address, and your `PORT` if you changed it.
+3. Still in **Settings → Advanced → Access**, look under **Open on a phone or tablet**. It shows the address, for example `http://192.168.1.50:7860`, and a QR code of it. If there are several addresses, pick the one for the network your phone uses.
+4. On the phone, connected to the same Wi-Fi, scan the QR code with the camera, or open the address in a browser.
 5. Sign in with your username and password. The browser stays signed in.
+
+No address there? In Docker, Marinara cannot see the computer's own address. Find it yourself: on Windows, run `ipconfig` and read **IPv4 Address**. On macOS or Linux, run `hostname -I`. Then open `http://` followed by that address, a colon and your port (`7860`, or your `PORT` if you changed it).
 
 Away from home, or on another network? Use Tailscale: see [Connect from anywhere with Tailscale](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale). For an iPhone, see [iOS and iPadOS](installation/ios-pwa.md). If the page does not load, see [Troubleshooting](TROUBLESHOOTING.md).
 

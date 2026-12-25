@@ -23,6 +23,23 @@ assert.equal(
   scrubSecretText("https://discord.com/api/webhooks/123/abcdefghijklmnopqrstuvwxyz123"),
   "https://discord.com/api/webhooks/123/[redacted]",
 );
+// A refused header value is quoted whole, and the key in it goes on after a line break.
+const brokenKey = "Bearer sk-madeupfirsthalf\nmadeupsecondhalf";
+assert.throws(
+  () => new Headers({ authorization: brokenKey }),
+  (error: Error) =>
+    error.message.includes(brokenKey) &&
+    scrubSecretText(error.message) === 'Headers.append: "[redacted]" is an invalid header value.',
+);
+// The value may hold the words that end the message.
+assert.equal(
+  scrubSecretText(`Headers.set: "made up" is an invalid header value\n${brokenKey}" is an invalid header value.`),
+  'Headers.set: "[redacted]" is an invalid header value.',
+);
+assert.equal(
+  scrubSecretText(`Header 'authorization' has invalid value: '${brokenKey}'`),
+  "Header 'authorization' has invalid value: '[redacted]'",
+);
 assert.equal(
   scrubSecretText("[themes] Updated starter theme dewglass to 1.4"),
   "[themes] Updated starter theme dewglass to 1.4",
