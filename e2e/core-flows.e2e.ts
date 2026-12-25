@@ -72,7 +72,9 @@ function collectUnexpectedErrors(page: Page) {
     if (/favicon|ResizeObserver|Viewport argument key "interactive-widget" not recognized and ignored/i.test(text)) {
       return;
     }
-    errors.push(text);
+    // The browser's text for a failed request leaves its address out; without the origin it is the same on every port.
+    const address = message.location().url.replace(/^\w+:\/\/[^/]+/u, "");
+    errors.push(text.startsWith("Failed to load resource") ? `${text} (${address})` : text);
   });
   return errors;
 }
@@ -14811,7 +14813,9 @@ test("UI language selection downloads packs on demand and persists across reload
   await expect(languageSelect).toHaveAttribute("data-value", "en");
   await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe("en");
   // The deliberately failed refresh is the only expected browser resource error.
-  expect(errors).toEqual(["Failed to load resource: the server responded with a status of 502 (Bad Gateway)"]);
+  expect(errors).toEqual([
+    "Failed to load resource: the server responded with a status of 502 (Bad Gateway) (/api/ui-languages/pl)",
+  ]);
 });
 
 test("incomplete synced settings preserve disabled Game text effects and repair the server blob @desktop-only", async ({
@@ -16774,7 +16778,7 @@ test("Conversation Agents exposes matching collapsible command and feature setti
       errors.filter(
         (error) =>
           !error.includes("Could not load client capability conversation-calls") &&
-          !/Failed to load resource:.*503/iu.test(error),
+          !/Failed to load resource:.*status of 503/iu.test(error),
       ),
     ).toEqual([]);
   } finally {
