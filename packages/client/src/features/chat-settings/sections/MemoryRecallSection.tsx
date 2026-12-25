@@ -1,10 +1,11 @@
 import { type Chat, type ChatMode, type GroupChatMode } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { useUpdateChatMetadata } from "../../../hooks/use-chats";
+import { useMemoryRecallCannotRun, useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { useId } from "react";
 import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
 import { cn } from "../../../lib/utils";
 import { AdvancedMemorySettings } from "../../../components/chat/AdvancedMemorySettings";
+import { LocalModelUnavailable } from "../../../components/connections/LocalModelUnavailable";
 import { Brain } from "lucide-react";
 import { AdvancedMemoryInspector } from "../../../components/chat/AdvancedMemoryInspector";
 import { ChatSettingsSection } from "../ChatSettingsSection";
@@ -48,6 +49,7 @@ export function MemoryRecallSection({
   const { t: localizeUi } = useUiTranslation();
   const updateMeta = useUpdateChatMetadata();
   const advancedMemoryAttentionId = useId();
+  const cannotRun = useMemoryRecallCannotRun(chat.id);
   const renderMemoryRecallControls = (defaultOn: boolean) => {
     const effectiveValue =
       !advancedMemoryEnabled &&
@@ -68,6 +70,8 @@ export function MemoryRecallSection({
           )}
           labelClassName="text-[0.6875rem] font-medium"
         />
+        {/* Advanced Memory saves its scenes and finds them by words without an embedding model. */}
+        {cannotRun && !advancedMemoryEnabled && <LocalModelUnavailable use="memoryRecall" />}
         {effectiveValue && (
           <SettingsSwitch
             label={localizeUi("chat.memoryRecall.wholeChat.label")}
