@@ -44,6 +44,8 @@ final class SignInBar: UIView {
         cancelButton.titleLabel?.adjustsFontForContentSizeCategory = true
         cancelButton.accessibilityIdentifier = "sign_in_bar_cancel"
         cancelButton.setContentCompressionResistancePriority(.required, for: .horizontal)
+        // The name takes the width that is left.
+        for button in [backButton, cancelButton] { button.setContentHuggingPriority(.required, for: .horizontal) }
 
         let row = UIStackView(arrangedSubviews: [backButton, name, cancelButton])
         row.alignment = .center

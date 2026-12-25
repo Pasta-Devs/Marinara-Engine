@@ -9,6 +9,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.net.Uri;
 import android.net.http.SslError;
 import android.os.Build;
@@ -115,7 +116,10 @@ public class HostPlugin extends Plugin {
     private volatile boolean autoConnect;
     /** Why the connect screen is showing: an error code that mobile/connect/strings.mjs explains, or null. */
     private volatile String reason;
-    /** Whether the person asked for another Engine while the one on this phone was theirs: the screen opens its box. */
+    /**
+     * Whether the person asked for another Engine while the one on this phone was theirs, or cancelled a sign-in: the
+     * screen opens its box.
+     */
     private volatile boolean change;
     /** Whether the Engine's page was asked to leave for BLANK (changeEngine()), also when the person then stayed. UI thread. */
     private boolean leaving;
@@ -897,7 +901,9 @@ public class HostPlugin extends Plugin {
         Log.i(TAG, "The sign-in on another site is over");
         signingIn = false;
         signInBar.hide();
-        getActivity().getWindow().getDecorView().setBackgroundColor(ContextCompat.getColor(getActivity(), R.color.background));
+        int background = ContextCompat.getColor(getActivity(), R.color.background);
+        getActivity().getWindow().getDecorView().setBackgroundColor(background);
+        getBridge().getWebView().setBackgroundColor(background);
         applyBars();
         back.setEnabled(canGoBack());
     }
@@ -1172,8 +1178,9 @@ public class HostPlugin extends Plugin {
                 boolean leaks = request.isForMainFrame() && insecure(request.getUrl());
                 if (leaks) view.post(() -> showConnectScreen("sign_in_insecure"));
                 if (leaks || sameOrigin(request.getUrl(), getBridge().getLocalUrl())) {
+                    // No content: a page load ends, and the page that started it stays.
                     InputStream nothing = new ByteArrayInputStream(new byte[0]);
-                    return new WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", null, nothing);
+                    return new WebResourceResponse("text/plain", "utf-8", 204, "No Content", null, nothing);
                 }
             }
             // The interface on this phone's core: its files, and no other address on this device but the app's own page.
@@ -1227,8 +1234,10 @@ public class HostPlugin extends Plugin {
                 stopSigningIn();
             } else if (onHost && insecure(page)) {
                 showConnectScreen("sign_in_insecure");
-            } else if (onHost && page.getHost() != null) {
-                showSignInHost(page);
+            } else if (onHost) {
+                // As in a browser: a page that names no background of its own may count on white under its black text.
+                view.setBackgroundColor(Color.WHITE);
+                if (page.getHost() != null) showSignInHost(page);
             }
         }
 
