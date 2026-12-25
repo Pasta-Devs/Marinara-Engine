@@ -374,6 +374,8 @@ test("a long Mari chat stays light under the RGB accent and while you type", asy
       .poll(() => page.evaluate(() => (window as unknown as Probe).__mariRenders.transcript))
       .toBeGreaterThan(0);
   } finally {
+    // Her window polls until the page closes: a poll answered then would fail the test from the route above.
+    await page.unrouteAll({ behavior: "ignoreErrors" });
     await request.delete(`/api/chats/internal/professor-mari/chats/${chatId}`).catch(() => undefined);
   }
 });
@@ -540,6 +542,8 @@ test("a change that waits on you is brought into view in a chat you switched to"
       } else await expect(back ? composer : firstButton(lateId)).toBeFocused();
     }
   } finally {
+    // As above: no poll's answer after the checks may fail the test.
+    await page.unrouteAll({ behavior: "ignoreErrors" });
     await Promise.all(
       chats.map((id) => request.delete(`/api/chats/internal/professor-mari/chats/${id}`).catch(() => undefined)),
     );
