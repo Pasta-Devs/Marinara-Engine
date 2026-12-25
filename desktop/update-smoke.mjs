@@ -235,6 +235,7 @@ const fs = require("node:fs");
 const smoke = (globalThis.smoke = {
   answers: JSON.parse(process.env.SMOKE_ANSWERS), shown: [], opened: [], visible: true, clock: 0, timers: [], servers: 0, pick: null, kill: false,
   unlock: null, cancelAt: null, menuWhileDownloading: null, envForServer: null, readies: 0, ready: (message) => message,
+  hold: Boolean(process.env.SMOKE_HOLD_READY), held: null,
 });
 // To look for a new version again while it runs, the app would need a timer. None of its others waits a minute or more, so
 // the test notes each one that does, moves the clock and runs them.
@@ -276,9 +277,9 @@ app.on("browser-window-created", (_event, window) => {
     return send(code, ...rest);
   };
 });
-// The server: how often it started and said it is ready, what the app hears then, a stop that kills it (it then says
-// nothing about its saves), a folder that is writable again before the next one starts, and a .env that changes after the
-// app read it and before the server does.
+// The server: how often it started and said it is ready, what the app hears then and whether that waits until the test
+// calls smoke.held, a stop that kills it (it then says nothing about its saves), a folder that is writable again before
+// the next one starts, and a .env that changes after the app read it and before the server does.
 const { fork } = childProcess;
 childProcess.fork = (...args) => {
   if (smoke.unlock) fs.chmodSync(smoke.unlock, 0o755);
@@ -290,6 +291,11 @@ childProcess.fork = (...args) => {
   const emit = child.emit.bind(child);
   child.emit = (event, message, ...rest) => {
     if (event !== "message" || message?.type !== "marinara:ready") return emit(event, message, ...rest);
+    if (smoke.hold) {
+      smoke.hold = false;
+      smoke.held = () => void child.emit(event, message, ...rest);
+      return true;
+    }
     const heard = emit(event, smoke.ready(message), ...rest);
     smoke.readies += 1;
     return heard;
@@ -337,8 +343,11 @@ async function start(options) {
   await until(serverUp, "the server answers");
 }
 
-/** @param {{ args?: string[], installed?: boolean, answers?: string[], profile?: string }} [options] */
-async function launch({ args = [], installed = false, answers = [], profile: folder = profile } = {}) {
+/**
+ * holdReady: the app does not hear that its server is ready until the test calls smoke.held.
+ * @param {{ args?: string[], installed?: boolean, answers?: string[], profile?: string, holdReady?: boolean }} [options]
+ */
+async function launch({ args = [], installed = false, answers = [], profile: folder = profile, holdReady } = {}) {
   app = await launchApp(packaged, [...args, `--user-data-dir=${folder}`], {
     ...{ cwd: scratch, stub },
     env: {
@@ -350,6 +359,7 @@ async function launch({ args = [], installed = false, answers = [], profile: fol
       MARINARA_DESKTOP_UPDATE_FEED: `http://127.0.0.1:${address.port}`,
       ...ownHome.env,
       SMOKE_ANSWERS: JSON.stringify(answers),
+      ...(holdReady ? { SMOKE_HOLD_READY: "1" } : {}),
       ...(installed ? { SMOKE_INSTALLED: "1", APPIMAGE: appImage, APPDIR: dirname(packaged) } : {}),
     },
   });
@@ -489,28 +499,27 @@ try {
   }
   console.log("[update] A check that fails says so only to someone who asked, and an older version is not offered.");
 
-  // Someone asks before the server is ready: the check at the start is not made as well.
-  await launch();
-  await until(() => act("smoke.servers > 0"), "the app starts its server");
+  // Someone asks before the app hears that its server is ready: the check at the start is not made as well.
+  await launch({ holdReady: true });
+  await until(() => act("smoke.held !== null"), "the server says it is ready");
   await click("check-now");
-  assert.equal(await act("smoke.readies"), 0, "the server is not ready yet");
   assert.equal((await nextDialog()).message, "Marinara Engine is up to date");
-  // One line for the answer, and one that names the stand-in when the server is ready.
-  await until(() => logged() >= 2, "the server is ready");
-  await sleep(500);
   assert.deepEqual(asked(), [newestPage], "one request, for the person who asked");
+  await act("smoke.held()");
+  await until(() => logged() >= 2, "the app hears it and names the stand-in, after the line of the check");
+  await sleep(500);
+  assert.deepEqual(asked(), [], "no check at the start after that one");
   await quit();
 
   // ── The switch ──
   release(newer, Buffer.from("not to be asked for"));
-  await launch({ installed: true });
-  // The tray menu is there before the app starts its server.
-  await until(() => act("smoke.servers > 0"), "the app starts its server");
+  await launch({ installed: true, holdReady: true });
+  await until(() => act("smoke.held !== null"), "the server says it is ready");
   assert.equal((await entry("check-for-updates")).checked, true, "the automatic check starts on");
   await click("check-for-updates");
-  assert.equal(await act("smoke.readies"), 0, "the server is not ready yet");
   assert.equal(settings().checkForUpdates, false, "the switch is saved");
-  await until(() => act("smoke.readies > 0"), "the server is ready");
+  await act("smoke.held()");
+  await until(() => logged() > 0, "the app hears it and names the stand-in");
   await later(25);
   assert.deepEqual(asked(), [], "the check that had not started is not made");
   assert.equal(await act("smoke.timers.length"), 0, "no timer runs with the switch off");
