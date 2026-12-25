@@ -614,9 +614,15 @@ def changed_files(base, excluded=False):
 
 
 def renamed_from(base):
-    """Each renamed file's old path, by its new one."""
-    rows = [line.split("\t") for line in run_git_raw(diff_command(base, "--find-renames", "--name-status")).splitlines()]
-    return {row[2]: row[1] for row in rows if len(row) == 3 and row[0].startswith("R")}
+    """Each renamed file's old path, by its new one. Read with -z, as git otherwise quotes a name that is not plain ASCII
+    and a quoted name can pass the tools' refusal (reviewable)."""
+    fields = iter(run_git_raw(diff_command(base, "--find-renames", "--name-status", "-z")).split("\0"))
+    renamed = {}
+    for kind in fields:
+        old = next(fields, "")
+        if kind.startswith(("R", "C")):
+            renamed[next(fields, "")] = old
+    return renamed
 
 
 def dottore_prompt_path():
@@ -821,16 +827,15 @@ def repository_variables(files):
 
 def removed_lines(base):
     """The PR's removed lines by path and the head line they stood before: {path: {line: [text, ...]}}."""
-    removed, old, path, line = {}, None, None, None
+    removed, path, line = {}, None, None
+    old_names = renamed_from(base)
     for text in run_git_raw(diff_command(base, "--find-renames", "--unified=0")).splitlines():
         if text.startswith("diff --git "):
-            old = path = line = None
-        elif line is None and text.startswith("--- a/"):
-            old = text.removeprefix("--- a/")
+            path = line = None
         elif line is None and text.startswith("+++ "):
             path = text.removeprefix("+++ b/") if text.startswith("+++ b/") else None
             # What a test held under a name the tools refuse stays out of the packets that show tests.
-            if path and old and TEST_PATH_RE.search(path) and not reviewable(old):
+            if path and TEST_PATH_RE.search(path) and not reviewable(old_names.get(path, path)):
                 path = None
         elif match := re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", text):
             # A hunk that adds nothing names the head line before the removal.
@@ -1012,8 +1017,11 @@ def build_bundle(base, focus, description):
         for paths in (other, [f":(literal){path}" for path in fixtures])
         if paths
     )
-    shown = changes_shown(code, touched)
-    hidden = [path for path in tests if path not in shown and path not in fixtures]
+    patch = truncate(patch, MAX_SECTION_CHARS)
+    # The files of which the diff still holds a change after the cut.
+    diffs = [part.split("\n", 1)[0] for part in f"\n{patch}".split("\ndiff --git ")[1:] if "\n@@ " in part]
+    shown = {*changes_shown(code, touched), *(path for path in fixtures if any(name.endswith(f" b/{path}") for name in diffs))}
+    hidden = [path for path in tests if path not in shown]
     # Guidance is indexed, not inlined; readers read_file the sections that bear on a suspicion.
     index = []
     for path in select_guidance(focus):
@@ -1053,7 +1061,7 @@ def build_bundle(base, focus, description):
     if variables := repository_variables(files):
         sections.append(("Repository Variables", "The DOTTORE_* Actions variables (not secrets) the workflows read.\n\n" + variables))
     if patch:
-        sections.append(("Diff of Files Other Than Code", f"```diff\n{truncate(patch, MAX_SECTION_CHARS)}\n```"))
+        sections.append(("Diff of Files Other Than Code", f"```diff\n{patch}\n```"))
     note = BUNDLE_NOTE + (TESTS_LISTED_NOTE if hidden == tests else TESTS_SHOWN_NOTE)
     bundle = f"# Bundle\n{note}\n\n" + "\n\n".join(f"# {title}\n{redact_for_model(body)}" for title, body in sections)
     return truncate(bundle, MAX_REVIEW_PACKET_CHARS)

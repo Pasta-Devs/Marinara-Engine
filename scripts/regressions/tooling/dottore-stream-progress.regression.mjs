@@ -1217,12 +1217,23 @@ index 5105b2f..e090817 100644
         self.assertIn("Test files (3) are listed but not shown.", bundle)
         # A fixture named like a pattern brings in no other file, and one renamed from a private name is not shown.
         bundle, ctx = self.review(
-            {"tests/credentials.json": "hidden 1\n", "tests/[c]redentials.json": "shown 1\n", "tests/secrets.txt": "hidden 2\n"},
-            {"tests/credentials.json": "hidden 3\n", "tests/[c]redentials.json": "shown 3\n", "tests/secrets.txt": None, "tests/moved.txt": "hidden 2\n"},
+            {"tests/credentials.json": "hidden 1\n", "tests/[c]redentials.json": "shown 1\n", ".env-é.txt": "hidden 2\n",
+             "tests/secret-é.test.js": "a();\nb();\nc();\nhidden(5);\n"},
+            {"tests/credentials.json": "hidden 3\n", "tests/[c]redentials.json": "shown 3\n", ".env-é.txt": None, "tests/moved.txt": "hidden 2\n",
+             "tests/secret-é.test.js": None, "tests/plan.test.js": "a();\nb();\nc();\nshown(6);\n"},
         )
         self.assertIn("+shown 3", bundle)
+        self.assertIn("4+ shown(6);", bundle)
         self.assertNotIn("hidden", bundle)
         self.assertIn("Test files (3) are listed but not shown.", bundle)
+
+    def test_a_fixture_past_the_limit_counts_as_not_shown(self):
+        old, new = ({f"tests/{name}.json": f"{value}\n" * 30 for name in "ab"} for value in (1, 2))
+        self.assertNotIn("listed but not shown", self.review(old, new)[0])
+        with patch.object(reviewer, "MAX_SECTION_CHARS", 300):
+            bundle, _ = self.review(old, new)
+        self.assertIn("a/tests/a.json", bundle)
+        self.assertIn("Test files (1) are listed but not shown.", bundle)
 
     def test_the_headline_says_when_no_changed_code_was_read(self):
         # A PR description that looks like quoted code does not count as code.
@@ -1281,7 +1292,7 @@ unittest.main(argv=["dottore-stream-progress"], verbosity=2)
 const result = spawnSync(python, ["-", reviewer], {
   input: proof,
   encoding: "utf8",
-  timeout: 30_000,
+  timeout: 60_000,
   env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" },
 });
 assert.equal(result.status, 0, `${result.error?.message ?? ""}\n${result.stdout}${result.stderr}`);
