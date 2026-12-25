@@ -6,11 +6,15 @@ Atualize Marinara Engine para uma versão mais nova, verifique as atualizações
 
 | Como você instalou | Como atualizar |
 | --- | --- |
-| Instalador do Windows ou `start.bat` | Feche Marinara e abra de novo. Veja [Windows](#windows). |
-| macOS ou Linux | Execute `./start.sh` de novo. Veja [macOS e Linux](#macos-and-linux). |
+| Aplicativo para computador | Clique em **Install and restart** (instalar e reiniciar) quando o aplicativo perguntar. Veja [Aplicativo para computador](#desktop-app). |
+| Aplicativo Android | Baixe o APK mais novo e abra o arquivo. Veja [Aplicativo Android](#android-app). |
 | Docker ou Podman | Baixe a nova imagem e reinicie. Veja [Docker ou Podman](#docker-or-podman). |
-| Aplicativo Android | Atualize o APK e depois toque em **Install / Start Marinara** (instalar / iniciar Marinara). Veja [Android (Termux)](#android-termux). |
+| Instalador do Windows ou `start.bat` | Feche Marinara e abra de novo. Veja [Windows](#windows). |
+| `start.sh` no macOS ou no Linux | Execute `./start.sh` de novo. Veja [macOS e Linux](#macos-and-linux). |
+| Termux no Android | Execute o inicializador ou use o APK para Termux. Veja [Android (Termux)](#android-termux). |
 | iPhone ou iPad | Atualize o dispositivo que roda o servidor. Veja [iPhone e iPad](#iphone-and-ipad). |
+
+O instalador do Windows, os inicializadores `start.bat` e `start.sh` e o Termux são os jeitos antigos de rodar Marinara. Eles ainda funcionam e se atualizam nesta versão, e uma versão futura vai removê-los. Veja [Passar uma instalação existente para um aplicativo](#move-an-existing-install-into-an-app).
 
 <a id="back-up-first"></a>
 
@@ -29,6 +33,28 @@ O botão mostra **Creating backup…** enquanto trabalha. Quando termina, o nave
 ## Atualização por plataforma
 
 Escolha a seção que corresponde à forma como você instalou Marinara. Uma instalação via Git é uma cópia instalada com a ferramenta Git, o que inclui o instalador do Windows e qualquer `git clone`.
+
+<a id="desktop-app"></a>
+
+### Aplicativo para computador
+
+O aplicativo procura uma versão nova quando inicia.
+
+1. Quando o aplicativo disser que há uma versão nova disponível, clique em **Install and restart**.
+2. Espere enquanto ele baixa a versão nova, para Marinara e inicia de novo.
+
+A instalação pelo arquivo `.deb` no Linux não consegue se substituir. Ela oferece **Open the download page** (abrir a página de download). Para esse caso, para procurar uma versão na hora e para desligar a verificação, veja [Atualizar o aplicativo](installation/desktop-app.md#update-the-app).
+
+<a id="android-app"></a>
+
+### Aplicativo Android
+
+O aplicativo não procura versões novas sozinho.
+
+1. No celular, [baixe o aplicativo Android mais novo](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk).
+2. Abra o arquivo baixado e deixe o Android instalá-lo por cima do aplicativo que você tem.
+
+> **Aviso:** não remova o aplicativo antes. O Android exclui os seus chats e personagens junto com ele.
 
 ### Windows
 
@@ -82,7 +108,7 @@ cd Marinara-Engine
 
 O inicializador atualiza o código, atualiza o Node.js quando é preciso, recompila e inicia o servidor. Se uma atualização quebrar algo e você quiser continuar na cópia atual, acrescente `--skip-update`. Para desativar as atualizações automáticas, defina `AUTO_UPDATE_ENABLED=false` no `.env` do projeto.
 
-Se você usa o aplicativo Android (APK), [baixe o APK mais recente](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk) e abra o arquivo para o Android atualizar o aplicativo. Depois abra Marinara Engine e toque em **Install / Start Marinara** para atualizar e iniciar a cópia do Termux. Uma atualização nunca pede credenciais de assinatura nem um segredo.
+Se você usa o APK para Termux, [baixe o mais recente](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk), `marinara-engine-android.apk`, e abra o arquivo para o Android atualizar o aplicativo. Depois abra Marinara Engine e toque em **Install / Start Marinara** (instalar / iniciar Marinara) para atualizar e iniciar a cópia do Termux. Uma atualização nunca pede credenciais de assinatura nem um segredo.
 
 <a id="iphone-and-ipad"></a>
 
@@ -130,9 +156,27 @@ git checkout -B staging origin/staging
 
 > **Aviso:** as compilações staging são compilações de teste, anteriores ao lançamento. Faça backup dos seus dados antes de usá-las.
 
+<a id="move-an-existing-install-into-an-app"></a>
+
+## Passar uma instalação existente para um aplicativo
+
+Os aplicativos copiam os seus dados. A sua instalação existente fica como está, então você pode voltar para ela até excluí-la.
+
+### Do instalador do Windows ou de um inicializador para o aplicativo para computador
+
+1. Feche Marinara.
+2. Instale o aplicativo para computador. Veja o [Guia de instalação do aplicativo para computador](installation/desktop-app.md).
+3. Inicie o aplicativo. Quando ele perguntar **Do you already use Marinara Engine on this computer?** (Você já usa o Marinara Engine neste computador?), clique em **Bring my data** (trazer meus dados) e escolha a pasta da sua instalação existente.
+
+Para saber o que o aplicativo copia e o que conferir, veja [Trazer os dados de uma instalação antiga](installation/desktop-app.md#bring-your-data-from-an-earlier-install). Se o seu celular abre o Marinara deste computador, siga também [Permitir que outros dispositivos se conectem](installation/desktop-app.md#let-other-devices-connect).
+
+### Do Termux para o aplicativo Android
+
+Você faz um backup no Termux e o importa no aplicativo Android. Veja [Trazer os seus dados do Termux](installation/android-app.md#move-your-data-over-from-termux).
+
 ## Atualizar dentro do aplicativo
 
-Marinara pode consultar o GitHub para ver se existe uma versão mais nova. Algumas instalações também conseguem aplicar a atualização pelo navegador.
+Marinara pode consultar o GitHub para ver se existe uma versão mais nova. Algumas instalações também conseguem aplicar a atualização pelo navegador. Já o aplicativo para computador se atualiza sozinho, e o aplicativo Android não procura atualizações, então esta seção não é para eles.
 
 1. Abra **Settings**.
 2. Vá até a aba **Advanced**.
@@ -254,6 +298,8 @@ Para mensagens de erro e soluções, veja [Solução de problemas do Marinara En
 
 - [Fazer backup e restaurar o Marinara](data/backup-and-restore.md)
 - [Solução de problemas do Marinara Engine](TROUBLESHOOTING.md)
+- [Guia de instalação do aplicativo para computador](installation/desktop-app.md)
+- [Guia de instalação do aplicativo Android](installation/android-app.md)
 - [Guia de instalação no Windows](installation/windows.md)
 - [Guia de instalação no macOS / Linux](installation/macos-linux.md)
 - [Rodar em contêiner (Docker / Podman)](installation/containers.md)

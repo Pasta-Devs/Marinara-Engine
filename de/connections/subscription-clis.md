@@ -44,6 +44,8 @@ Dieser Dienst nutzt deinen Claude-Tarif über Claude Code. Marinara verwendet da
 
 Im Modell-Editor **Edit model** (Modell bearbeiten) hat dieser Dienst drei zusätzliche Bedienelemente: Prompt-Caching, **Fast mode** und **Diagnose model routing** (Modell-Routing prüfen). Sie werden weiter unten beschrieben. Zum Chatten brauchst du sie nicht.
 
+<a id="when-marinara-downloads-claude-code"></a>
+
 ### Wann Marinara Claude Code herunterlädt
 
 Wenn du Marinara aus dem Quellcode auf einem Rechner oder in Docker installierst, ist eine eigene Kopie von Claude Code dabei. Die Desktop-App hat keine, deshalb ist sie etwa 400 MB kleiner. Findet die Desktop-App auf deinem Rechner kein ausreichend neues Claude Code, lädt sie ihre Kopie herunter, sobald du das Konto zum ersten Mal testest oder damit eine Nachricht sendest. Unter Android gibt es keine Kopie zum Herunterladen, dort verwendet Marinara das in Termux installierte Claude Code.

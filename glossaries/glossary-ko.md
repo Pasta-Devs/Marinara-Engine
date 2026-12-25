@@ -963,3 +963,35 @@ These are translation choices, not a new native-reader review.
 - Gloss for the setting **Battle narration**: (전투 서술).
 
 These are translation choices, not a new native-reader review.
+
+## Desktop app and Android app guides (2026-12-25, #11588)
+
+Precedents from the two new guides (`installation/desktop-app.md`, `installation/android-app.md`) and the nine guides changed with them. The manifest source commit stays as it was.
+
+- **The desktop app's own text is translated.** `ui/ko.json` ships the `desktop.*` keys, so the tray menu, the dialogs and the messages can show in Korean. These labels, dialog questions and message titles therefore take the shipped string as their gloss, also in `TROUBLESHOOTING.md`, as an exception to §5 rule 7. The connect screen of the Android app is English only: its buttons are glossed, its error messages stay bare and the fix column explains them.
+- Shipped glosses, byte-exact: **Start fresh**(새로 시작), **Bring my data**(내 데이터 가져오기), **Your data is in the app**(데이터를 앱으로 가져왔습니다), **Install and restart**(설치하고 재시작), **Later**(나중에), **Open the download page**(다운로드 페이지 열기), **Check for updates now**(지금 업데이트 확인), **Check for updates automatically**(업데이트 자동 확인), **Keep running when the window is closed**(창을 닫아도 계속 실행), **Hardware acceleration**(하드웨어 가속), **Move data folder…**(데이터 폴더 이동…, with the label's U+2026), **Make the folder**(폴더 만들기), **Choose where it is now**(지금 위치 선택), **Use the default folder**(기본 폴더 사용), **Open Marinara Engine**(Marinara Engine 열기), **Quit Marinara Engine**(Marinara Engine 종료), **Restart Server**(서버 재시작). **Update to Marinara Engine**(Marinara Engine 업데이트) shortens the shipped string, which holds the version number.
+- **Speech-to-text** keeps the pack's gloss (음성-텍스트 변환), as in `settings/settings-overview.md`; the shipped key adds 마이크. In prose, dictating is 음성으로 입력하다, the local model's *speech to text* 음성 인식, *voices* 음성 합성, and the *mood reader* 감정 판독기, as in `agents/avatars.md`.
+
+| English | Translation |
+| --- | --- |
+| desktop app / Android app | 데스크톱 앱 / Android 앱. The H1s are 데스크톱 앱 설치 가이드 and Android 앱 설치 가이드 |
+| Termux APK | Termux APK, Latin, particles 는/를 (에이피케이). Since #11588 "the Android app" is `marinara-engine-android-app.apk`; the Termux shell is never called Android 앱 in new text |
+| tray icon / notification area / menu bar / system tray | 트레이 아이콘 / 알림 영역 / 메뉴 막대 / 시스템 트레이 |
+| earlier install / existing install | 이전 설치 (the shipped word for *old install*) / 기존 설치 |
+| earlier ways to install / other installs | 이전 설치 방법 / 다른 방식으로 설치했다면 |
+| a later release removes it | 이후 릴리스에서 제거됩니다 |
+| to bring data / to move data into an app | 데이터 가져오기 / 앱으로 옮기기, 옮겨 오기 |
+| let other devices connect (heading) | 다른 기기의 접속 허용하기 |
+| Applications folder (macOS) | 응용 프로그램 폴더 |
+| separate windows | 별도 창 |
+| comes over switched off | 꺼진 상태로 옮겨지다 |
+| **Server & Updates** | (서버 및 업데이트), as in `settings/settings-overview.md`. `settings.sections.updates.title` still ships 업데이트 for the older label; recheck |
+| **Settings → Data → Backup & Restore** | (설정 → 데이터 → 백업 및 복원), as in `settings/settings-overview.md`. `ui/ko.json` still ships the older 가져오기 and 백업 및 내보내기 for these keys |
+
+Coined, because `ui/ko.json` has no value or the text is not in a catalog (recheck when it ships): **Start Marinara Engine**(Marinara Engine 시작), **Click here to connect to it**(여기를 눌러 연결), **Connect to your Engine**(내 Engine에 연결), **Scan**(스캔), **Change server**(서버 변경), **Open the app's settings**(앱 설정 열기), **Engine in This App**(이 앱의 Engine), **Connect to another device**(다른 기기에 연결), **Switch Engine**(Engine 전환), **App Version**(앱 버전), **Finishing your reply**(답변을 마무리하는 중). **No phone version yet** is a status and stays bare. System labels are glossed with the words of the Korean system: **Nearby devices**(근처 기기), **Restricted**(제한됨), **Clear storage**(저장 공간 비우기), **Stop**(중지), **Installed apps**(설치된 앱).
+
+- §A-2 applies to the new labels: **Bring my data**를 (데이터), **Start fresh**를 (프레시), **Install and restart**를 (리스타트), **Move**(이동)를 (무브), **Scan**(스캔)을 (스캔), **Click here to connect to it**을 (잇), **Engine in This App**으로 (앱), **App Version**을 (버전), **Restricted**로 (리스트릭티드), **No phone version yet**이 (옛). A label that ends in a mark takes a carrier noun, so that the bold also renders on GitHub: **Move data folder…** 항목을, **Claude (Subscription)** 계정에는.
+- `TROUBLESHOOTING.md` glosses **Open in browser** twice: in the new desktop table and in the older Termux paragraph, which the English change does not touch.
+- New anchors, because the new links point at translated headings: `find-the-data-folder` and `copy-your-data-from-android` in `data/where-data-is-stored.md`, `manual-setup-without-the-launcher` in `installation/windows.md` and `installation/macos-linux.md`, `when-marinara-downloads-claude-code` in `connections/subscription-clis.md`, `android-problems` in `TROUBLESHOOTING.md`, and one on each new heading that a link targets.
+
+These are translation choices, not a new native-reader review.

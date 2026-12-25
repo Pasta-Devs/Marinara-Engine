@@ -1,5 +1,7 @@
 # macOS / Linuxインストールガイド
 
+> **Note:** 新しくインストールする場合は、[デスクトップアプリ](desktop-app.md)を使ってください。Node.js、Git、ブラウザーは不要で、すでにあるインストールからデータをコピーできます。`start.sh`ランチャーは、このリリースではまだ使えますが、今後のリリースで削除されます。[手動セットアップ](#manual-setup-without-the-launcher)は、これからも使えます。
+
 MacまたはLinuxのコンピューターにMarinara Engineをインストールし、`start.sh`ランチャーで起動します。インストール後、Marinaraは自分のコンピューターで動きます。
 
 ## 始める前に
@@ -109,6 +111,8 @@ AUTO_OPEN_BROWSER=false
 
 `./start.sh`を実行すると、最初にMarinaraがアップデートされます。チャット、キャラクター、設定はそのまま残ります。自分でコードを変更していた場合、ランチャーはその変更をいったん退避し、アップデート後に元に戻します。アップデートを飛ばす方法、アプリ内の**Apply Update**(アップデートの適用)ボタン、手動のコマンドについては、[Marinara Engineのアップデート](../UPGRADING.md#macos-and-linux)を参照してください。
 
+<a id="manual-setup-without-the-launcher"></a>
+
 ## ランチャーを使わない手動セットアップ
 
 ほとんどの場合はランチャーを使ってください。各手順を自分で実行するには、pnpmが必要です。Node.js 24には、pnpmを有効にするツールであるCorepackが含まれています。Node.js 25には含まれていません。
@@ -186,6 +190,7 @@ rm -rf node_modules .pnpm .pnpm-store
 ## 関連ガイド
 
 - [Marinara Engineのインストール](../INSTALLATION.md)
+- [デスクトップアプリのインストールガイド](desktop-app.md)
 - [Marinara Engineのアップデート](../UPGRADING.md)
 - [リモートアクセス: ログインとIP許可リスト](../REMOTE_ACCESS.md)
 - [Marinara Engineのトラブルシューティング](../TROUBLESHOOTING.md)

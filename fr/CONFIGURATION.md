@@ -12,10 +12,12 @@ Marinara crée un fichier `.env` vide au premier démarrage. Chaque ligne a la f
 
 | Installation | Où se trouve `.env` |
 | --- | --- |
-| Installation normale | Le dossier racine du projet |
+| Application de bureau | Le [dossier de données](installation/desktop-app.md#find-your-data-and-settings) de l'application |
+| Installation depuis les sources, avec l'installateur Windows ou dans Termux | Le dossier racine du projet |
 | Image Docker ou Podman officielle | `/app/data/.env`, dans le même volume que tes données |
+| Application Android | Nulle part. Un téléphone n'a pas de fichier de ce genre à modifier. |
 
-1. Ouvre `.env.example` dans le même dossier. Il liste chaque réglage avec sa valeur par défaut.
+1. Ouvre `.env.example` dans le dossier racine du projet. Il liste chaque réglage avec sa valeur par défaut. Avec l'application de bureau ou un conteneur, lis [`.env.example` sur GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
 2. Copie la ligne voulue dans `.env`.
 3. Change la valeur après `=` et enregistre le fichier.
 
@@ -25,9 +27,11 @@ BASIC_AUTH_USER=alice
 BASIC_AUTH_PASS=correct-horse-battery-staple
 ```
 
-`.env` contient des données, ce n'est pas un script shell. Marinara n'exécute ni `$`, ni `$(...)`, ni aucune autre syntaxe shell dans une valeur. Une valeur déjà définie dans l'environnement du lanceur l'emporte sur la même entrée de `.env`.
+`.env` contient des données, ce n'est pas un script shell. Marinara n'exécute ni `$`, ni `$(...)`, ni aucune autre syntaxe shell dans une valeur. Au démarrage du serveur, une valeur déjà définie dans l'environnement du lanceur ou de l'application de bureau l'emporte sur la même entrée de `.env`. Si tu enregistres `.env` pendant que le serveur tourne, chaque entrée du fichier s'applique, même face à une telle valeur. Les réglages [lus uniquement au démarrage](#restart-or-hot-reload) gardent la valeur de l'environnement.
 
-Le serveur lit `.env` quelle que soit la façon dont tu le démarres. Les lanceurs (`start.bat`, `start.sh`, `start-termux.sh`) définissent aussi `HOST=0.0.0.0` pour que les autres appareils puissent se connecter, et ouvrent ton navigateur une fois le serveur prêt. `AUTO_OPEN_BROWSER=false` empêche cette ouverture. Avec `pnpm start` seul, le serveur n'écoute que sur cet ordinateur, sauf si tu définis `HOST`.
+Le serveur lit `.env` quelle que soit la façon dont tu le démarres. Les lanceurs (`start.bat`, `start.sh`, `start-termux.sh`) définissent aussi `HOST=0.0.0.0` pour que les autres appareils puissent se connecter, et ouvrent ton navigateur une fois le serveur prêt. `AUTO_OPEN_BROWSER=false` empêche cette ouverture. Avec `pnpm start` seul et dans l'application de bureau, le serveur n'écoute que sur cet ordinateur, sauf si tu définis `HOST`.
+
+L'application de bureau définit elle-même son dossier de données et son fichier `.env`, et ignore `DATA_DIR` et `MARINARA_ENV_FILE` dans ce `.env`. Pour déplacer les données, voir [Déplacer le dossier de données](installation/desktop-app.md#move-the-data-folder). Un chemin relatif dans le `.env` de l'application part du dossier qui contient ce `.env`.
 
 <a id="restart-or-hot-reload"></a>
 
@@ -95,7 +99,7 @@ Sans connexion définie, le serveur n'accepte que les sources de confiance : le 
 
 | Variable | Par défaut | Ce que ça fait |
 | --- | --- | --- |
-| `DATA_DIR` | `packages/server/data` | Dossier racine de toutes les données utilisateur. Les images Docker utilisent `/app/data`. |
+| `DATA_DIR` | `packages/server/data` | Dossier racine de toutes les données utilisateur. Les images Docker utilisent `/app/data`. L'application de bureau a [son propre dossier](data/where-data-is-stored.md#find-the-data-folder) et ignore cette ligne dans son `.env`. |
 | `FILE_STORAGE_DIR` | `storage` dans `DATA_DIR` | Remplace le dossier de stockage des fichiers. |
 | `ENCRYPTION_KEY` | vide | Clé qui chiffre les clés API enregistrées. |
 | `MARINARA_MAX_RESIDENT_CHATS` | `32` ; `8` sur SteamOS et Termux | Nombre maximal de chats gardés en mémoire en même temps. Au-delà de cette limite, le chat le moins récemment utilisé qui n'a aucune modification non enregistrée est retiré de la mémoire (jamais du disque) peu après. Une sauvegarde ou une recherche dans tous les chats libère la mémoire occupée par toute la bibliothèque après cinq minutes d'inactivité. Un texte invalide revient à la valeur par défaut de la plateforme. Les valeurs positives inférieures à `2` deviennent `2`. `0` désactive ce retrait de la mémoire et garde tout chargé jusqu'au redémarrage. |

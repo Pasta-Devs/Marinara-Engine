@@ -8,6 +8,8 @@ Des réponses courtes aux questions courantes sur Marinara Engine. Chacune renvo
 
 Marinara tourne comme serveur sur un ordinateur, et tu l'ouvres dans un navigateur. Les scripts de démarrage laissent les autres appareils atteindre le serveur, mais le contrôle d'accès les bloque tant que tu n'as pas défini une connexion (un nom d'utilisateur et un mot de passe) sur l'ordinateur hôte. D'ici là, un appareil distant ne voit qu'une page **Access blocked** (accès bloqué).
 
+L'application de bureau ne répond d'abord qu'à son propre ordinateur : avant de suivre ces étapes, fais ce qu'indique [Laisser d'autres appareils se connecter](installation/desktop-app.md#let-other-devices-connect). Sur Android, tu peux utiliser l'[application Android](installation/android-app.md#connect-to-marinara-on-another-device) à la place d'un navigateur.
+
 1. Laisse Marinara tourner sur l'ordinateur hôte.
 2. Dans Marinara, sur l'ordinateur hôte, va dans **Settings → Advanced → Access** (Paramètres → Avancé → Accès). Sous **Open on a phone or tablet** (ouvrir sur un téléphone ou une tablette), tu vois l'adresse et son QR code. S'il y a plusieurs adresses, choisis celle du réseau qu'utilise l'autre appareil. Si aucune adresse ne s'affiche (dans Docker, ou quand Marinara ne répond qu'à l'ordinateur hôte), suis [Accès depuis un téléphone ou une tablette](REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 3. Sur l'autre appareil, scanne le QR code avec l'appareil photo ou ouvre l'adresse dans un navigateur, par exemple `http://192.168.1.42:7860`.
@@ -18,11 +20,26 @@ Dans une installation de bureau ordinaire, le même ordinateur (`127.0.0.1`) n'a
 
 ## Existe-t-il une application mobile pour Marinara ?
 
-Il n'existe pas d'application native à part. Sur téléphone ou tablette, utilise l'application web dans un navigateur. La plupart des navigateurs proposent **Add to Home Screen** (ajouter à l'écran d'accueil) ou **Install App** (installer l'application), qui l'enregistre comme PWA (un site web qui s'ouvre comme une application, sans barre de navigateur).
+Oui, pour Android. L'[application Android](installation/android-app.md) fait tourner Marinara directement sur le téléphone, et elle peut aussi ouvrir un Marinara qui tourne sur un autre appareil.
 
-Sous Android, tu peux aussi [télécharger le dernier APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk). Il fait tourner Marinara sur le téléphone via Termux. Voir [Installation sur Android](installation/android-termux.md). Sur iPhone et iPad, voir le [guide PWA pour iOS](installation/ios-pwa.md).
+Sur n'importe quel téléphone ou tablette, tu peux aussi ouvrir dans un navigateur le Marinara d'un autre appareil. La plupart des navigateurs proposent **Add to Home Screen** (ajouter à l'écran d'accueil) ou **Install App** (installer l'application), qui l'enregistre comme PWA (un site web qui s'ouvre comme une application, sans barre de navigateur). Sur iPhone et iPad, voir le [guide PWA pour iOS](installation/ios-pwa.md).
 
-Dans l'application Android, le lanceur propose **Open in browser** (ouvrir dans le navigateur), **Retry connection** (réessayer la connexion) et **Install / Start Marinara** (installer / démarrer Marinara). Pour changer ton choix plus tard, utilise **Settings → General → App Behavior → Open Android launcher (app or browser)** (Paramètres → Général → comportement de l'application → ouvrir le lanceur Android, application ou navigateur). Avec les anciens APK, la connexion se fait manuellement à `/android-login`.
+## Existe-t-il une application de bureau pour Marinara ?
+
+Oui, pour Windows, macOS et Linux. Elle fait tourner Marinara dans sa propre fenêtre, sans navigateur, ni Node.js, ni Git. Voir le [guide d'installation de l'application de bureau](installation/desktop-app.md).
+
+## Quel fichier Android me faut-il ?
+
+Une version peut proposer deux fichiers Android, et ce sont deux applications différentes.
+
+- `marinara-engine-android-app.apk` est l'application Android. Elle fait tourner Marinara directement sur le téléphone. Prends celui-ci.
+- `marinara-engine-android.apk` est l'APK Termux, l'ancienne méthode. Il ouvre un Marinara qui tourne dans Termux, et peut configurer Termux à ta place. Voir [Installation sur Android avec Termux](installation/android-termux.md).
+
+Dans l'APK Termux, le lanceur propose **Open in browser** (ouvrir dans le navigateur), **Retry connection** (réessayer la connexion) et **Install / Start Marinara** (installer / démarrer Marinara). Pour changer ton choix plus tard, utilise **Settings → General → App Behavior → Open Android launcher (app or browser)** (Paramètres → Général → comportement de l'application → ouvrir le lanceur Android, application ou navigateur). Avec les anciens APK, la connexion se fait manuellement à `/android-login`.
+
+## Puis-je continuer à utiliser l'installateur Windows, les scripts de démarrage ou Termux ?
+
+Oui, ils fonctionnent encore dans cette version. Une version ultérieure les supprimera. L'application de bureau remplace l'installateur Windows et les scripts de démarrage, et l'application Android remplace Termux. Pour emporter tes chats et tes personnages, voir [Passer d'une installation existante à une application](UPGRADING.md#move-an-existing-install-into-an-app). Docker, Podman et l'exécution depuis les sources avec `pnpm start` restent.
 
 <a id="can-i-play-with-other-people"></a>
 
@@ -108,7 +125,7 @@ Par défaut, seule Professor Mari crée des brouillons de Personal Extension. Un
 
 ## Où mes données sont-elles stockées ?
 
-Sur l'ordinateur qui fait tourner Marinara, dans le dossier `data` de ton installation. Rien n'est stocké dans le cloud. Voir [Où Marinara enregistre tes données](data/where-data-is-stored.md).
+Sur l'appareil qui fait tourner Marinara. L'application de bureau et l'application Android ont leur propre dossier de données, et les autres installations utilisent le dossier `data` de l'installation. Rien n'est stocké dans le cloud. Voir [Où Marinara enregistre tes données](data/where-data-is-stored.md).
 
 ## Vais-je perdre mes données en mettant à jour ?
 

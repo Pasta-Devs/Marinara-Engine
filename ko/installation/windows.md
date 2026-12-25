@@ -1,6 +1,8 @@
 # Windows 설치 가이드
 
-이 가이드에서는 설치 프로그램(가장 단계가 적은 방법)이나 소스로 Windows PC에 Marinara Engine을 설치하는 방법을 설명합니다. 설치하고 나면 Marinara는 내 PC에서 실행됩니다.
+> **참고:** 새로 설치한다면 [데스크톱 앱](desktop-app.md)을 쓰세요. Node.js, Git, 브라우저가 필요 없고, 이미 쓰고 있는 설치에서 데이터를 복사할 수 있습니다. Windows 설치 프로그램과 `start.bat`은 이번 릴리스에서는 계속 작동하지만, 이후 릴리스에서 제거됩니다. [런처 없이 직접 설치하는 방법](#manual-setup-without-the-launcher)은 계속 쓸 수 있습니다.
+
+이 가이드에서는 Windows 설치 프로그램이나 소스로 Windows PC에 Marinara Engine을 설치하는 방법을 설명합니다. 설치하고 나면 Marinara는 내 PC에서 실행됩니다.
 
 ## 시작하기 전에
 
@@ -81,6 +83,8 @@ Marinara가 이미 실행 중이라면 바로 가기는 브라우저에서 Marin
 
 작동하지 않는 경우: `[ERROR] Node.js 24 LTS or newer is required`는 Node.js가 너무 오래되었다는 뜻입니다. [nodejs.org](https://nodejs.org)에서 Node.js 24 이상을 설치한 뒤 `start.bat`을 다시 실행하세요.
 
+<a id="manual-setup-without-the-launcher"></a>
+
 ### 런처 없이 직접 설치하기
 
 이 방법에는 `pnpm` 명령이 필요합니다. 다음 명령은 `Marinara-Engine` 폴더 안에서 실행하세요.
@@ -145,6 +149,7 @@ Node.js 버전이 24, 25, 26 중 하나인지, Git이 설치되어 있는지 확
 ## 관련 가이드
 
 - [Marinara Engine 설치](../INSTALLATION.md)
+- [데스크톱 앱 설치 가이드](desktop-app.md)
 - [Marinara Engine 업데이트](../UPGRADING.md)
 - [Marinara Engine 문제 해결](../TROUBLESHOOTING.md)
 - [자주 묻는 질문](../FAQ.md)

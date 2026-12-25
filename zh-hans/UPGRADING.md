@@ -6,11 +6,15 @@
 
 | 安装方式 | 更新方法 |
 | --- | --- |
-| Windows 安装程序或 `start.bat` | 关闭 Marinara 再重新打开。见 [Windows](#windows)。 |
-| macOS 或 Linux | 再运行一次 `./start.sh`。见 [macOS 和 Linux](#macos-and-linux)。 |
+| 桌面应用 | 应用询问时，点击 **Install and restart**(安装并重启)。见[桌面应用](#desktop-app)。 |
+| Android 应用 | 下载最新的 APK 并打开它。见 [Android 应用](#android-app)。 |
 | Docker 或 Podman | 拉取新镜像并重启。见 [Docker 或 Podman](#docker-or-podman)。 |
-| Android 应用 | 更新 APK，然后点击 **Install / Start Marinara**。见 [Android (Termux)](#android-termux)。 |
+| Windows 安装程序或 `start.bat` | 关闭 Marinara 再重新打开。见 [Windows](#windows)。 |
+| macOS 或 Linux 上的 `start.sh` | 再运行一次 `./start.sh`。见 [macOS 和 Linux](#macos-and-linux)。 |
+| Android 上的 Termux | 运行启动脚本，或者使用 Termux APK。见 [Android (Termux)](#android-termux)。 |
 | iPhone 或 iPad | 更新运行服务器的设备。见 [iPhone 和 iPad](#iphone-and-ipad)。 |
+
+Windows 安装程序、`start.bat` 和 `start.sh` 启动脚本以及 Termux，是以前运行 Marinara 的方式。它们在这个版本里仍然可以使用和更新，以后的某个版本会移除它们。见[把现有安装迁移到应用](#move-an-existing-install-into-an-app)。
 
 <a id="back-up-first"></a>
 
@@ -29,6 +33,28 @@
 ## 按平台升级
 
 找到与安装方式对应的小节。下文说的“git 副本”指用 Git 工具安装的副本，Windows 安装程序装出来的副本和任何 `git clone` 都属于这一类。
+
+<a id="desktop-app"></a>
+
+### 桌面应用
+
+应用会在启动时检查有没有新版本。
+
+1. 应用提示有新版本时，点击 **Install and restart**。
+2. 等它下载新版本、停止 Marinara，然后重新启动。
+
+Linux 上用 `.deb` 安装的应用无法替换自己。它会提供 **Open the download page**(打开下载页面)。这种情况怎么做、怎样马上检查，以及怎样关闭自动检查，见[更新应用](installation/desktop-app.md#update-the-app)。
+
+<a id="android-app"></a>
+
+### Android 应用
+
+应用不会自己检查有没有新版本。
+
+1. 在手机上[下载最新的 Android 应用](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk)。
+2. 打开下载的文件，让 Android 把它覆盖安装到现有的应用上。
+
+> **警告：** 不要先卸载应用。Android 会把你的聊天和角色连同应用一起删除。
 
 ### Windows
 
@@ -82,7 +108,7 @@ cd Marinara-Engine
 
 启动脚本会更新代码，必要时升级 Node.js，然后重新构建并启动服务器。如果某次更新出了问题，想留在当前副本上，就加上 `--skip-update`。想关闭自动更新，在项目的 `.env` 里设置 `AUTO_UPDATE_ENABLED=false`。
 
-如果用的是 Android 应用（APK），请[下载最新 APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk) 并打开它，让 Android 更新应用。然后打开 Marinara Engine，点击 **Install / Start Marinara** 来更新并启动 Termux 副本。更新绝不会要求你提供签名凭据或任何密钥。
+如果用的是 Termux APK，请[下载最新版](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk)，也就是 `marinara-engine-android.apk`，并打开它，让 Android 更新应用。然后打开 Marinara Engine，点击 **Install / Start Marinara**(安装 / 启动 Marinara) 来更新并启动 Termux 副本。更新绝不会要求你提供签名凭据或任何密钥。
 
 <a id="iphone-and-ipad"></a>
 
@@ -130,9 +156,27 @@ git checkout -B staging origin/staging
 
 > **警告：** Staging 构建是预发布的测试版构建。用之前先备份数据。
 
+<a id="move-an-existing-install-into-an-app"></a>
+
+## 把现有安装迁移到应用
+
+应用会复制你的数据。现有的安装保持原样，所以在你删除它之前，随时可以回去使用。
+
+### 从 Windows 安装程序或启动脚本迁移到桌面应用
+
+1. 关闭 Marinara。
+2. 安装桌面应用。见[桌面应用安装指南](installation/desktop-app.md)。
+3. 启动它。它问 **Do you already use Marinara Engine on this computer?**(你已经在这台电脑上使用 Marinara Engine 了吗？) 时，点击 **Bring my data**(带入我的数据)，然后选择现有安装的文件夹。
+
+应用会复制什么、需要检查什么，见[从旧的安装带入数据](installation/desktop-app.md#bring-your-data-from-an-earlier-install)。如果你用手机打开这台电脑上的 Marinara，还要按照[让其他设备连接](installation/desktop-app.md#let-other-devices-connect)操作。
+
+### 从 Termux 迁移到 Android 应用
+
+先在 Termux 里做一份备份，再把它导入 Android 应用。见[从 Termux 迁移数据](installation/android-app.md#move-your-data-over-from-termux)。
+
 ## 在应用内更新
 
-Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直接在浏览器里应用更新。
+Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直接在浏览器里应用更新。桌面应用会自己更新，Android 应用没有更新检查，所以这一节不适用于它们。
 
 1. 打开 **Settings**。
 2. 切换到 **Advanced** 选项卡。
@@ -254,6 +298,8 @@ Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直
 
 - [备份与恢复 Marinara](data/backup-and-restore.md)
 - [Marinara Engine 故障排查](TROUBLESHOOTING.md)
+- [桌面应用安装指南](installation/desktop-app.md)
+- [Android 应用安装指南](installation/android-app.md)
 - [Windows 安装指南](installation/windows.md)
 - [macOS / Linux 安装指南](installation/macos-linux.md)
 - [通过容器运行（Docker / Podman）](installation/containers.md)

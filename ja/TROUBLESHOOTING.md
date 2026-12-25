@@ -1,11 +1,15 @@
 # Marinara Engineのトラブルシューティング
 
-症状を探して、その対処法に従ってください。ほとんどの問題は、ランチャー(`start.bat`、`start.sh`、または`start-termux.sh`)からMarinaraを再起動すると解消します。
+症状を探して、その対処法に従ってください。ほとんどの問題は、Marinaraを再起動すると解消します。
+
+- **デスクトップアプリ:** トレイアイコンのメニューで**Quit Marinara Engine**(Marinara Engineを終了)を選んでから、アプリをもう一度起動します。トレイアイコンが表示されないLinuxデスクトップでは、ウィンドウで<kbd>Ctrl</kbd>+<kbd>Q</kbd>を押します。
+- **Androidアプリ:** 最近使ったアプリの一覧からスワイプしてアプリを消し、もう一度開きます。アプリが別のデバイスに接続している場合は、そのデバイスでMarinaraを再起動します。
+- **そのほかのインストール:** ランチャー(`start.bat`、`start.sh`、または`start-termux.sh`)を使います。
 
 ## 最初に試すこと
 
 1. ページをハードリフレッシュします。WindowsやLinuxでは<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>、Macでは<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>を押します。
-2. サーバーコンソール(Marinaraを動かしているターミナルウィンドウ)に赤いエラー行が出ていないか確認します。たいていは、その行に本当の原因が書かれています。サーバーが別の環境(NAS、VPS、Docker)で動いている場合は、**Settings → Advanced → Open Console**(設定 → 詳細設定 → コンソールを開く)を開くと、アプリ内で同じ行を読めます。
+2. サーバーコンソール(Marinaraを動かしているターミナルウィンドウ)に赤いエラー行が出ていないか確認します。たいていは、その行に本当の原因が書かれています。サーバーが別の環境(NAS、VPS、Docker)で動いている場合は、**Settings → Advanced → Open Console**(設定 → 詳細設定 → コンソールを開く)を開くと、アプリ内で同じ行を読めます。デスクトップアプリにはコンソールウィンドウがありません。同じ行は、[データフォルダー](installation/desktop-app.md#find-your-data-and-settings)の`logs/server.log`に書き込まれます。
 3. 助けを求めるときは、先に**Debug mode**(デバッグモード)をオンにしてください。[さらに助けを求める](#get-more-help)を参照してください。
 
 <a id="my-character-does-not-reply"></a>
@@ -28,7 +32,7 @@
 
 原因の多くは、次の3つのどれかです。
 
-- **アドレス。** サーバーはデフォルトで`127.0.0.1`(このコンピューターのみ)を待ち受けます。ランチャーは`HOST=0.0.0.0`を設定します。`pnpm start`で起動した場合は、先に`.env`で`HOST=0.0.0.0`を設定してください。
+- **アドレス。** サーバーはデフォルトで`127.0.0.1`(このコンピューターのみ)を待ち受けます。ランチャーは`HOST=0.0.0.0`を設定します。`pnpm start`で起動した場合は、先に`.env`で`HOST=0.0.0.0`を設定してください。デスクトップアプリの場合は、[ほかのデバイスから接続できるようにする](installation/desktop-app.md#let-other-devices-connect)を参照してください。Androidアプリの中で動いているMarinaraは、そのアプリにしか応答しません。
 - **ネットワーク。** 両方のデバイスが同じWi-Fiネットワークにつながっている必要があり、ファイアウォールがポートをふさいでいてはいけません。デフォルトのポートは`7860`で、`PORT`を設定した場合はその値です。
 - **ログイン。** ログインを設定してください。遮断されているデバイスで、サーバーのログにある1回限りのセットアップコードを、新しいユーザー名とパスワードと一緒に入力します。Dockerでは、`docker logs <container> 2>&1 | grep "setup code"`でコードを確認できます。または、すでにサインインしているブラウザーで、**Settings → Advanced → Access**(設定 → 詳細設定 → アクセス)から設定します。ヘッドレスサーバーでは、`ssh -L 7860:127.0.0.1:7860 user@server`を実行し、`http://localhost:7860`を開いて**Settings**(設定)を使います。[リモートアクセス](REMOTE_ACCESS.md#option-1-login-recommended)を参照してください。
 
@@ -107,7 +111,7 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 
 ### アップデート後にデータがなくなったように見える
 
-データのフォルダーは削除しないでください。Marinaraは実際のデータを、データフォルダーの中の`storage`フォルダーに保存しています。`packages/server/data/`と`data/`の中で`storage`を探してください。サーバーは起動時に、解決したフォルダーを表示します。
+データのフォルダーは削除しないでください。Marinaraは実際のデータを、データフォルダーの中の`storage`フォルダーに保存しています。`packages/server/data/`と`data/`の中で`storage`を探してください。デスクトップアプリのデータフォルダーは[別の場所](data/where-data-is-stored.md#find-the-data-folder)にあります。サーバーは起動時に、解決したフォルダーを表示します。
 
 <a id="chats-show-no-messages-after-switching-to-an-older-version"></a>
 
@@ -371,7 +375,7 @@ Marinaraは`start.bat`、`start-local.bat`、`start.sh`、`start-termux.sh`、�
 
 Marinaraはデータをデータフォルダーの中にだけ保存し、SillyTavernのフォルダーのインポートでは、サーバーが許可したフォルダーからしか読み取りません。ネットワーク共有や別のドライブは、次のいずれかの方法で設定すれば使えます。
 
-- **データをネットワーク共有に置いている。** `.env`の`DATA_DIR`を共有上のフォルダーに向けて、Marinaraを再起動します。[ストレージ](CONFIGURATION.md#storage)を参照してください。データフォルダーは丸ごと移してください。`avatars`や`backgrounds`など、中の1つのフォルダーだけを別のドライブにリンクすると、その画像は読み込まれず、Marinaraはそれらに**Not found**を返します。
+- **データをネットワーク共有に置いている。** `.env`の`DATA_DIR`を共有上のフォルダーに向けて、Marinaraを再起動します。[ストレージ](CONFIGURATION.md#storage)を参照してください。デスクトップアプリは`.env`の`DATA_DIR`を無視します。代わりに、[アプリからフォルダーを移す方法](installation/desktop-app.md#move-the-data-folder)があります。データフォルダーは丸ごと移してください。`avatars`や`backgrounds`など、中の1つのフォルダーだけを別のドライブにリンクすると、その画像は読み込まれず、Marinaraはそれらに**Not found**を返します。
 - **SillyTavernのフォルダーを共有からインポートする。** 入力したパスは、サーバーを動かしているユーザーのホームフォルダー内にある必要があります。そうでないと**Marinara can only read folders inside your home folder**と表示されます。サーバー自身のコンピューターでは、代わりに**Browse**(参照)をクリックしてフォルダーを選んでください。または、`.env`の`IMPORT_ALLOWED_ROOTS`にそのフォルダーをカンマ区切りで追加し、Marinaraを再起動します。この設定をすると、選んだフォルダーであっても、設定したフォルダーだけが許可されます。ホームフォルダーからもインポートする場合は、ホームフォルダーも追加してください。
 - **アプリ内のフォルダーブラウザーがホームフォルダーで開く。** `IMPORT_ALLOWED_ROOTS`の設定にかかわらず、表示されるのはホームフォルダー内のフォルダーだけです。ホームフォルダー内のリンクでも、リンク先がホームフォルダーの外なら外として扱われます。ホームフォルダーの外にある共有を使うには、その共有のフォルダーを`IMPORT_ALLOWED_ROOTS`に追加してMarinaraを再起動し、**SillyTavern folder path**(SillyTavernのフォルダーのパス)にそのパスを入力してください。
 - **共有の接続が切れている。** Marinaraを起動する前に接続し直してから、もう一度試してください。
@@ -392,11 +396,53 @@ Conversationのスケジュールについては、ConversationのChat Settings�
 
 Noodleやそのほかのサーバーのジョブについては、`.env`から空の`TZ=`の行を削除し、Marinaraを再起動してホストのタイムゾーンを使わせてください。タイムゾーンを指定するには、`TZ=Europe/Warsaw`のようなIANA名を使います。
 
+<a id="desktop-app-problems"></a>
+
+## デスクトップアプリの問題
+
+[デスクトップアプリ](installation/desktop-app.md)についての問題です。アプリのエラーメッセージには、ログファイル(データフォルダーの`logs/server.log`)が示されます。ログを共有する前に、人に見られたくない文章を取り除いてください。
+
+| メッセージまたは症状 | 対処法 |
+| --- | --- |
+| **Marinara Engine could not start**(Marinara Engineを起動できませんでした)と表示され、ポートがすでに使われている | 別のMarinaraが動いています。それを終了します。または、メッセージに示された`.env`ファイルで、`PORT`を別の番号に設定します。 |
+| **Marinara Engine cannot copy this data**(Marinara Engineはこのデータをコピーできません) | メッセージに理由が表示されます。たいていは、以前のMarinaraがまだ動いています。終了してから、もう一度試します。 |
+| **Marinara Engine cannot find its data folder**(Marinara Engineのデータフォルダーが見つかりません) | フォルダーがあるドライブを接続し、**Try again**(もう一度試す)をクリックします。フォルダーを移動した場合は、**Choose where it is now**(今ある場所を選択)をクリックします。 |
+| **Marinara Engine was not updated**(Marinara Engineはアップデートされませんでした) | メッセージに理由が表示されます。バージョンは以前のままで、何も変更されていません。 |
+| **The newest release has no update file for this app**(最新リリースにこのアプリ用のアップデートファイルがありません) | リリースに、使っているシステム用のファイルがまだありません。あとでもう一度試します。 |
+| スマートフォンでMarinaraを開けない | アプリは、最初は自分のコンピューターからの接続にしか応答しません。[ほかのデバイスから接続できるようにする](installation/desktop-app.md#let-other-devices-connect)を参照してください。 |
+| ウィンドウを閉じたあと、トレイアイコンが見つからない | アプリをもう一度起動します。ウィンドウが戻ります。 |
+| マイクのボタンを使うとエラーで終わる | アプリのウィンドウでは音声入力が動きません。トレイアイコンのメニューで**Open in browser**(ブラウザーで開く)を選び、ブラウザーで音声入力を使います。 |
+
+> **Warning:** データフォルダーについてのメッセージで**Use the default folder**(既定のフォルダーを使う)を選ぶと、そのフォルダーに今あるデータで起動します。何も入っていないこともあります。アプリは、もう一方のフォルダーの場所を忘れます。
+
+<a id="android-app-problems"></a>
+
+## Androidアプリの問題
+
+[Androidアプリ](installation/android-app.md)(`marinara-engine-android-app.apk`)についての問題です。TermuxのMarinaraについては、[Androidの問題](#android-problems)を参照してください。
+
+| メッセージまたは症状 | 対処法 |
+| --- | --- |
+| **Start Marinara Engine**(Marinara Engineを起動)ボタンがなく、Android System WebViewまたはChromeのアップデートを求められる | 表示されたほうをGoogle Playでアップデートしてから、もう一度Marinara Engineを開きます。それまでは、別のデバイスのMarinaraに接続できます。 |
+| **This phone's storage is full.** | スマートフォンの空き容量がありません。空き容量を増やしてから、**Try again**(もう一度試す)をタップします。 |
+| **Marinara Engine stopped three times in a row** | スマートフォンのメモリーが足りません。ほかのアプリを閉じてから、**Try again**をタップします。 |
+| **Nothing answered there.** | そのアドレスから応答がありません。別のデバイスでMarinaraが動いていること、ほかのデバイスからの接続を受け付けていること、スマートフォンが同じネットワークにつながっていることを確認します。 |
+| **Android keeps the app off your network.** | Androidがアプリのネットワーク接続を許可していません。**Open the app's settings**(アプリの設定を開く)をタップします。権限の項目で**Nearby devices**(付近のデバイス)を許可します。それから**Try again**をタップします。 |
+| **This phone does not trust the Engine's certificate.** | スマートフォンがEngineの証明書を信頼していません。信頼できる認証局の証明書を使うか、自宅のネットワークで`http://`のアドレスを使います。 |
+| アプリを離れると返信が途中で切れる | [返信の途中でアプリを離れる](installation/android-app.md#leave-the-app-during-a-reply)を参照してください。 |
+| 別のサイトのログインページがブラウザーで開き、アプリではサインインできないままになる | ブラウザーのサインインはアプリと共有されません。代わりにMarinara自身のログインを使います。 |
+| JSONファイルが大きすぎてインポートできない | 移行元のMarinaraで**Download Backup**(バックアップのダウンロード)を使い、そのZIPファイルをインポートします。 |
+| `Import failed: ENOSPC: no space left on device` | インポートには、ファイルのサイズの約2倍の空き容量が必要です。空き容量を増やしてから、もう一度インポートします。 |
+
+<a id="android-problems"></a>
+
 ## Androidの問題
+
+TermuxのMarinaraについての問題です。Termux APK(`marinara-engine-android.apk`)を使っている場合も、使っていない場合も含みます。ここでの「アプリ」は、Termux APKを指します。Termuxを必要としないAndroidアプリについては、[Androidアプリの問題](#android-app-problems)を参照してください。
 
 ### AndroidアプリがConnectingまたはWaiting for Serverから進まない
 
-Androidアプリは、Termuxを包む小さな入れ物です。TermuxはAndroid向けのLinuxターミナルアプリで、実際のMarinaraサーバーを動かします。
+Termux APKは、Termuxを包む小さな入れ物です。TermuxはAndroid向けのLinuxターミナルアプリで、実際のMarinaraサーバーを動かします。
 
 1. **Install / Start Marinara**(Marinaraのインストール/起動)をタップします。
 2. AndroidがTermuxのインストールを求めたら、表示される確認を承認します。
@@ -411,7 +457,7 @@ Androidアプリは、Termuxを包む小さな入れ物です。TermuxはAndroid
 
 ### Androidのlocalhostでログインページが開く、または401/503が返る
 
-APKが管理するTermuxのインストールでは、インストールごとの非公開のシークレットでlocalhostを保護し、アプリは自動的にサインインします。アプリ内にログインページが表示された場合は、[最新のAPK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk)をインストールし、もう一度**Install / Start Marinara**(Marinaraのインストール/起動)をタップして、Termuxの処理が終わったらアプリに戻ってください。
+APKが管理するTermuxのインストールでは、インストールごとの非公開のシークレットでlocalhostを保護し、アプリは自動的にサインインします。アプリ内にログインページが表示された場合は、[最新のTermux APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk)をインストールし、もう一度**Install / Start Marinara**(Marinaraのインストール/起動)をタップして、Termuxの処理が終わったらアプリに戻ってください。
 
 オリジン`null`を示すエラーは、古いAPKとサーバーの組み合わせであることを意味します。`.env`を編集しても直りません。APKとMarinaraをアップデートしてください。
 

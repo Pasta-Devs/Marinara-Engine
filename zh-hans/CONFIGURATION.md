@@ -12,10 +12,12 @@ Marinara 首次启动时会建好一个空的 `.env`。每行写成 `KEY=value`�
 
 | 安装方式 | `.env` 所在位置 |
 | --- | --- |
-| 常规安装 | 项目根文件夹 |
+| 桌面应用 | 应用的[数据文件夹](installation/desktop-app.md#find-your-data-and-settings) |
+| 从源码安装、用 Windows 安装程序安装，或在 Termux 中安装 | 项目根文件夹 |
 | 官方 Docker 或 Podman 镜像 | `/app/data/.env`，和数据在同一个存储卷里 |
+| Android 应用 | 没有。手机上没有这样的文件可以编辑。 |
 
-1. 打开同一个文件夹里的 `.env.example`。它列出了每一项设置及其默认值。
+1. 打开项目根文件夹里的 `.env.example`。它列出了每一项设置及其默认值。使用桌面应用或容器时，请阅读 [GitHub 上的 `.env.example`](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example)。
 2. 把你要改的那行复制到 `.env`。
 3. 修改 `=` 后面的值，然后保存文件。
 
@@ -25,9 +27,11 @@ BASIC_AUTH_USER=alice
 BASIC_AUTH_PASS=correct-horse-battery-staple
 ```
 
-`.env` 是数据文件，不是 shell 脚本。Marinara 不会执行值里的 `$`、`$(...)` 或其他 shell 语法。如果启动脚本的环境里已经设置了某个值，它优先于 `.env` 里的同名条目。
+`.env` 是数据文件，不是 shell 脚本。Marinara 不会执行值里的 `$`、`$(...)` 或其他 shell 语法。服务器启动时，如果启动脚本或桌面应用的环境里已经设置了某个值，它优先于 `.env` 里的同名条目。在服务器运行期间保存 `.env` 时，文件里的每个条目都会生效，也会盖过这样的值。[只在启动时读取](#restart-or-hot-reload)的设置则保留环境里的值。
 
-无论用什么方式启动，服务器都会读取 `.env`。启动脚本（`start.bat`、`start.sh`、`start-termux.sh`）还会设置 `HOST=0.0.0.0`，让其他设备能连上来，并在服务器就绪后打开浏览器。`AUTO_OPEN_BROWSER=false` 可以关掉自动打开浏览器。如果只用 `pnpm start`，除非你设置了 `HOST`，服务器只监听这台电脑。
+无论用什么方式启动，服务器都会读取 `.env`。启动脚本（`start.bat`、`start.sh`、`start-termux.sh`）还会设置 `HOST=0.0.0.0`，让其他设备能连上来，并在服务器就绪后打开浏览器。`AUTO_OPEN_BROWSER=false` 可以关掉自动打开浏览器。如果只用 `pnpm start`，或者使用桌面应用，除非你设置了 `HOST`，服务器只监听这台电脑。
+
+桌面应用会自己设定数据文件夹和 `.env` 文件，并忽略这个 `.env` 里的 `DATA_DIR` 和 `MARINARA_ENV_FILE`。要移动数据，见[移动数据文件夹](installation/desktop-app.md#move-the-data-folder)。应用的 `.env` 里的相对路径，以 `.env` 所在的文件夹为起点。
 
 <a id="restart-or-hot-reload"></a>
 
@@ -95,7 +99,7 @@ Marinara 运行期间会监视 `.env`。大部分设置几乎立即生效，无�
 
 | 变量 | 默认值 | 作用 |
 | --- | --- | --- |
-| `DATA_DIR` | `packages/server/data` | 所有用户数据的根文件夹。Docker 镜像设为 `/app/data`。 |
+| `DATA_DIR` | `packages/server/data` | 所有用户数据的根文件夹。Docker 镜像设为 `/app/data`。桌面应用有[自己的文件夹](data/where-data-is-stored.md#find-the-data-folder)，会忽略 `.env` 里的这一行。 |
 | `FILE_STORAGE_DIR` | `DATA_DIR` 里的 `storage` | 覆盖文件存储文件夹。 |
 | `ENCRYPTION_KEY` | 空 | 用来加密已保存 API 密钥的密钥。 |
 | `MARINARA_MAX_RESIDENT_CHATS` | `32`；SteamOS 和 Termux 上为 `8` | 同时保留在内存里的聊天数量上限。超过上限后，最久未使用、且没有未保存的改动的那个聊天会在片刻后从内存中移出（不会从磁盘删除）。备份或搜索所有聊天后，会在空闲五分钟后释放整个聊天库占用的内存。无效文本会退回平台默认值。小于 `2` 的正数会变成 `2`。设为 `0` 则不再移出聊天，所有聊天都会保持载入状态，直到重启。 |

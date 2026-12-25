@@ -1075,3 +1075,25 @@ These are translation choices, not a new native-reader review.
 - Gloss for the setting **Battle narration**: (战斗描述).
 
 These are translation choices, not a new native-reader review.
+
+## Desktop app and Android app guides (2026-12-25, #11588)
+
+New guides `installation/desktop-app.md` and `installation/android-app.md`, and the passages that link them in `INSTALLATION.md`, `UPGRADING.md`, `FAQ.md`, `TROUBLESHOOTING.md`, `CONFIGURATION.md`, `data/where-data-is-stored.md` and the other installation guides.
+
+| English | Pack term | Note |
+| --- | --- | --- |
+| desktop app / Android app / Termux APK | **桌面应用** / **Android 应用** / **Termux APK** | Three separate programs, never swapped. In `installation/android-termux.md` and the Termux part of `TROUBLESHOOTING.md`, a bare 应用 is the Termux APK, and the file says so once. |
+| earlier install / earlier ways | **旧的安装** / **以前的方式** | 旧的安装 follows the shipped `desktop.firstRun.*` strings. Never 早期安装. |
+| tray icon / notification area / system tray / menu bar | **托盘图标** / **通知区域** / **系统托盘** / **菜单栏** | As in `desktop.stillRunning.*`. The macOS Dock is 程序坞 and the Applications folder “应用程序”文件夹. |
+| let other devices connect | **让其他设备连接** | Heading and link text in every guide. The app *answers only its own computer* is 只响应它所在的电脑. |
+| comes over / comes over switched off | **导入** / **导入后处于关闭状态** | The move from Termux to the Android app. |
+| private storage (Android) | **私有存储空间** | |
+| speech to text (local model) / built-in voices / avatar mood reader | **语音转文字** / **内置语音** / **虚拟形象情绪识别** | As in `installation/containers.md`. |
+
+- Desktop labels and messages (`desktop.*` in `ui/zh-Hans.json`) are glossed with the shipped string, whole questions and error titles included, because the app shows them in the chosen language: **Start fresh**(重新开始), **Bring my data**(带入我的数据), **Your data is in the app**(你的数据已在应用中), **Keep running when the window is closed**(关闭窗口后继续运行), **Quit Marinara Engine**(退出 Marinara Engine), **Check for updates now**(立即检查更新), **Check for updates automatically**(自动检查更新), **Hardware acceleration**(硬件加速), **Move data folder…**(移动数据文件夹…), **Make the folder**(创建文件夹), **Install and restart**(安装并重启), **Later**(稍后), **Open the download page**(打开下载页面), **Choose where it is now**(选择它现在的位置), **Use the default folder**(使用默认文件夹).
+- The Android app's start screen is English only, so its glosses are coined: **Start Marinara Engine**(启动 Marinara Engine), **Click here to connect to it**(点击这里连接到它), **Connect to your Engine**(连接到你的 Engine), **Scan**(扫描), **Open the app's settings**(打开应用设置), **Change server**(更换服务器), **Finishing your reply**(正在完成你的回复). Its error sentences stay bare (§5.2.d).
+- Coined because `ui/zh-Hans.json` has no value yet, or an older one: **Engine in This App**(此应用中的 Engine), **Connect to another device**(连接到其他设备), **Switch Engine**(切换 Engine), **App Version**(应用版本), **No phone version yet**(暂无手机版), **Server & Updates**(服务器与更新), **Settings → Data → Backup & Restore**(设置 → 数据 → 备份与恢复). Recheck them when the UI pack ships those keys.
+- Android and Windows settings: **Nearby devices**(附近的设备), **Restricted**(受限), **Clear storage**(清除存储空间), **Stop**(停止), **Installed apps**(已安装的应用).
+- New English anchors sit above every translated heading that a guide links to by fragment, among them `<a id="manual-setup-without-the-launcher"></a>` in `installation/windows.md` and `installation/macos-linux.md`, `<a id="find-the-data-folder"></a>` in `data/where-data-is-stored.md` and `<a id="when-marinara-downloads-claude-code"></a>` in `connections/subscription-clis.md`.
+
+These are translation choices, not a new native-reader review.

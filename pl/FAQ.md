@@ -8,6 +8,8 @@ Krótkie odpowiedzi na częste pytania o aplikację Marinara Engine. Każda z ni
 
 Marinara działa jako serwer na jednym komputerze, a otwiera się ją w przeglądarce. Skrypty startowe pozwalają innym urządzeniom dotrzeć do serwera, ale kontrola dostępu blokuje je, dopóki nie ustawisz logowania (nazwy użytkownika i hasła) na komputerze-hoście. Do tego czasu zdalne urządzenie widzi tylko stronę **Access blocked** (dostęp zablokowany).
 
+Aplikacja desktopowa odpowiada na początku tylko własnemu komputerowi. Przed poniższymi krokami wykonaj te z sekcji [Dostęp dla innych urządzeń](installation/desktop-app.md#let-other-devices-connect). W systemie Android zamiast przeglądarki możesz użyć [aplikacji na system Android](installation/android-app.md#connect-to-marinara-on-another-device).
+
 1. Zostaw aplikację Marinara Engine uruchomioną na komputerze-hoście.
 2. W aplikacji Marinara Engine na komputerze-hoście przejdź do **Settings → Advanced → Access** (ustawienia, zaawansowane, dostęp). W sekcji **Open on a phone or tablet** (otwórz na telefonie lub tablecie) zobaczysz adres i jego kod QR. Jeśli adresów jest kilka, wybierz ten z sieci, której używa drugie urządzenie. Jeśli nie ma tam adresu (w kontenerze Docker albo gdy aplikacja odpowiada tylko komputerowi-hostowi), wykonaj kroki z sekcji [Dostęp z telefonu lub tabletu](REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 3. Na drugim urządzeniu zeskanuj kod QR aparatem albo otwórz ten adres w przeglądarce, na przykład `http://192.168.1.42:7860`.
@@ -18,11 +20,26 @@ W zwykłych instalacjach komputerowych ten sam komputer (`127.0.0.1`) nie potrze
 
 ## Czy jest aplikacja mobilna Marinara?
 
-Osobnej, natywnej aplikacji nie ma. Na telefonie lub tablecie korzystaj z aplikacji internetowej w przeglądarce. Większość przeglądarek oferuje opcję **Add to Home Screen** (dodanie do ekranu głównego) albo **Install App** (instalacja aplikacji), która zapisuje ją jako PWA (stronę internetową, która otwiera się jak aplikacja, bez paska przeglądarki).
+Tak, na system Android. [Aplikacja na system Android](installation/android-app.md) działa na telefonie samodzielnie, a potrafi też otworzyć aplikację Marinara Engine na innym urządzeniu.
 
-W systemie Android możesz też [pobrać najnowszy plik APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk). Uruchamia on aplikację Marinara Engine na telefonie przez środowisko Termux. Zobacz [Przewodnik instalacji na Android (Termux)](installation/android-termux.md). Na urządzeniach iPhone i iPad zobacz [Przewodnik po PWA na iOS / iPadOS](installation/ios-pwa.md).
+Na każdym telefonie lub tablecie możesz też otworzyć aplikację Marinara Engine z innego urządzenia w przeglądarce. Większość przeglądarek oferuje opcję **Add to Home Screen** (dodanie do ekranu głównego) albo **Install App** (instalacja aplikacji), która zapisuje ją jako PWA (stronę internetową, która otwiera się jak aplikacja, bez paska przeglądarki). Na urządzeniach iPhone i iPad zobacz [Przewodnik po PWA na iOS / iPadOS](installation/ios-pwa.md).
 
-W aplikacji na system Android ekran uruchamiania oferuje opcje **Open in browser** (otwórz w przeglądarce), **Retry connection** (ponów połączenie) i **Install / Start Marinara**. Aby później zmienić wybór, użyj **Settings → General → App Behavior → Open Android launcher (app or browser)** (ustawienia, ogólne, zachowanie aplikacji, otwórz ekran uruchamiania Android: aplikacja lub przeglądarka). Starsze pliki APK logują się ręcznie pod adresem `/android-login`.
+## Czy jest aplikacja desktopowa Marinara?
+
+Tak, dla systemów Windows, macOS i Linux. Działa we własnym oknie i nie potrzebuje przeglądarki, Node.js ani Git. Zobacz [Przewodnik instalacji aplikacji desktopowej](installation/desktop-app.md).
+
+## Który plik na system Android jest mi potrzebny?
+
+Wydanie może mieć dwa pliki na system Android. To osobne aplikacje.
+
+- `marinara-engine-android-app.apk` to aplikacja na system Android. Działa na telefonie samodzielnie. Użyj tego pliku.
+- `marinara-engine-android.apk` to plik APK dla środowiska Termux, czyli wcześniejszy sposób. Otwiera aplikację Marinara Engine, która działa w środowisku Termux, i potrafi za ciebie skonfigurować Termux. Zobacz [Przewodnik instalacji na Android (Termux)](installation/android-termux.md).
+
+W aplikacji z pliku APK dla środowiska Termux ekran uruchamiania oferuje opcje **Open in browser** (otwórz w przeglądarce), **Retry connection** (ponów połączenie) i **Install / Start Marinara**. Aby później zmienić wybór, użyj **Settings → General → App Behavior → Open Android launcher (app or browser)** (ustawienia, ogólne, zachowanie aplikacji, otwórz ekran uruchamiania Android: aplikacja lub przeglądarka). Starsze pliki APK logują się ręcznie pod adresem `/android-login`.
+
+## Czy mogę dalej używać instalatora dla systemu Windows, skryptów startowych albo środowiska Termux?
+
+Tak, w tym wydaniu nadal działają. Późniejsze wydanie je usunie. Instalator dla systemu Windows i skrypty startowe zastępuje aplikacja desktopowa, a środowisko Termux – aplikacja na system Android. Jak zabrać ze sobą czaty i postacie, opisuje sekcja [Przeniesienie istniejącej instalacji do aplikacji](UPGRADING.md#move-an-existing-install-into-an-app). Docker, Podman i uruchamianie ze źródeł przez `pnpm start` zostają.
 
 <a id="can-i-play-with-other-people"></a>
 
@@ -106,7 +123,7 @@ Domyślnie szkice rozszerzeń Personal Extension tworzy tylko Professor Mari. Sz
 
 ## Gdzie przechowywane są moje dane?
 
-Na komputerze, na którym działa Marinara, w folderze `data` twojej instalacji. Nic nie jest przechowywane w chmurze. Zobacz [Gdzie Marinara przechowuje dane](data/where-data-is-stored.md).
+Na urządzeniu, na którym działa Marinara. Aplikacja desktopowa i aplikacja na system Android mają własne foldery danych. Pozostałe instalacje używają folderu `data` w folderze instalacji. Nic nie jest przechowywane w chmurze. Zobacz [Gdzie Marinara przechowuje dane](data/where-data-is-stored.md).
 
 ## Czy aktualizacja skasuje moje dane?
 

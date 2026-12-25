@@ -8,6 +8,8 @@
 
 Marinara는 컴퓨터 한 대에서 서버로 실행되고, 브라우저로 열어서 씁니다. 시작 스크립트는 다른 기기도 서버에 닿을 수 있게 해 두지만, 호스트 컴퓨터에서 로그인(사용자 이름과 비밀번호)을 설정하기 전까지는 접근 제어가 이를 차단합니다. 그때까지 원격 기기에는 **Access blocked** 페이지만 표시됩니다.
 
+데스크톱 앱은 처음에는 자신이 실행 중인 컴퓨터에만 응답합니다. 아래 단계를 따르기 전에 먼저 [다른 기기의 접속 허용하기](installation/desktop-app.md#let-other-devices-connect)를 따라 하세요. Android에서는 브라우저 대신 [Android 앱](installation/android-app.md#connect-to-marinara-on-another-device)을 쓸 수 있습니다.
+
 1. 호스트 컴퓨터에서 Marinara를 계속 실행해 두세요.
 2. 호스트 컴퓨터의 Marinara에서 **Settings → Advanced → Access**(설정 → 고급 → 접근)로 이동하세요. **Open on a phone or tablet**(휴대폰이나 태블릿에서 열기)에 주소와 그 주소의 QR 코드가 표시됩니다. 주소가 여러 개면 다른 기기가 쓰는 네트워크의 주소를 고르세요. 주소가 표시되지 않으면(Docker를 쓰거나 Marinara가 호스트 컴퓨터에만 응답하는 경우) [휴대폰이나 태블릿에서 접근하기](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)를 따라 하세요.
 3. 다른 기기의 카메라로 QR 코드를 스캔하거나 브라우저에서 그 주소(예: `http://192.168.1.42:7860`)를 여세요.
@@ -18,11 +20,26 @@ Marinara는 컴퓨터 한 대에서 서버로 실행되고, 브라우저로 열�
 
 ## Marinara 전용 모바일 앱이 있나요?
 
-별도의 네이티브 앱은 없습니다. 휴대폰이나 태블릿에서는 브라우저로 웹 앱을 쓰세요. 대부분의 브라우저는 **Add to Home Screen**(홈 화면에 추가)이나 **Install App**(앱 설치)을 제공하며, 이렇게 하면 웹 앱이 PWA(Progressive Web App, 브라우저 바 없이 앱처럼 열리는 웹사이트)로 저장됩니다.
+네, Android용 앱이 있습니다. [Android 앱](installation/android-app.md)은 휴대폰만으로 Marinara를 실행하며, 다른 기기의 Marinara를 열 수도 있습니다.
 
-Android에서는 [최신 APK를 다운로드](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk)할 수도 있습니다. APK는 Termux를 통해 휴대폰에서 Marinara를 실행합니다. [Android (Termux) 설치 가이드](installation/android-termux.md)를 참고하세요. iPhone과 iPad는 [iOS / iPadOS PWA 가이드](installation/ios-pwa.md)를 참고하세요.
+어떤 휴대폰이나 태블릿에서든 다른 기기의 Marinara를 브라우저로 열 수도 있습니다. 대부분의 브라우저는 **Add to Home Screen**(홈 화면에 추가)이나 **Install App**(앱 설치)을 제공하며, 이렇게 하면 웹 앱이 PWA(Progressive Web App, 브라우저 바 없이 앱처럼 열리는 웹사이트)로 저장됩니다. iPhone과 iPad는 [iOS / iPadOS PWA 가이드](installation/ios-pwa.md)를 참고하세요.
 
-Android 앱의 런처에는 **Open in browser**(브라우저에서 열기), **Retry connection**(연결 다시 시도), **Install / Start Marinara**(Marinara 설치/시작)가 있습니다. 나중에 선택을 바꾸려면 **Settings → General → App Behavior → Open Android launcher (app or browser)**(설정 → 일반 → 앱 동작 → Android 런처 열기 (앱 또는 브라우저))를 사용하세요. 이전 APK에서는 `/android-login`에서 수동으로 로그인합니다.
+## Marinara 데스크톱 앱이 있나요?
+
+네, Windows, macOS, Linux용 앱이 있습니다. 전용 창에서 Marinara를 실행하며 브라우저, Node.js, Git이 필요 없습니다. [데스크톱 앱 설치 가이드](installation/desktop-app.md)를 참고하세요.
+
+## 어떤 Android 파일이 필요한가요?
+
+릴리스 하나에 Android 파일이 두 개 있을 수 있으며, 둘은 서로 다른 앱입니다.
+
+- `marinara-engine-android-app.apk`는 Android 앱입니다. 휴대폰만으로 Marinara를 실행합니다. 이 파일을 쓰세요.
+- `marinara-engine-android.apk`는 이전 방식인 Termux APK입니다. Termux에서 실행 중인 Marinara를 열며, Termux를 대신 설정해 줄 수도 있습니다. [Android (Termux) 설치 가이드](installation/android-termux.md)를 참고하세요.
+
+Termux APK의 런처에는 **Open in browser**(브라우저에서 열기), **Retry connection**(연결 다시 시도), **Install / Start Marinara**(Marinara 설치/시작)가 있습니다. 나중에 선택을 바꾸려면 **Settings → General → App Behavior → Open Android launcher (app or browser)**(설정 → 일반 → 앱 동작 → Android 런처 열기 (앱 또는 브라우저))를 사용하세요. 이전 APK에서는 `/android-login`에서 수동으로 로그인합니다.
+
+## Windows 설치 프로그램, 시작 스크립트, Termux를 계속 쓸 수 있나요?
+
+네, 이번 릴리스에서는 계속 작동합니다. 이후 릴리스에서 제거됩니다. Windows 설치 프로그램과 시작 스크립트는 데스크톱 앱이, Termux는 Android 앱이 대신합니다. 채팅과 캐릭터를 함께 옮기려면 [기존 설치를 앱으로 옮기기](UPGRADING.md#move-an-existing-install-into-an-app)를 참고하세요. Docker, Podman, 그리고 `pnpm start`로 소스에서 실행하는 방식은 계속 쓸 수 있습니다.
 
 <a id="can-i-play-with-other-people"></a>
 
@@ -106,7 +123,7 @@ Noodle은 캐릭터들을 위한 가상의 로컬 소셜 네트워크입니다. 
 
 ## 데이터는 어디에 저장되나요?
 
-Marinara를 실행하는 컴퓨터의 설치 폴더 안 `data` 폴더에 저장됩니다. 클라우드에는 아무것도 저장되지 않습니다. [데이터를 저장하는 위치](data/where-data-is-stored.md)를 참고하세요.
+Marinara를 실행하는 기기에 저장됩니다. 데스크톱 앱과 Android 앱에는 각각 전용 데이터 폴더가 있습니다. 다른 방식으로 설치했다면 설치 폴더 안의 `data` 폴더를 씁니다. 클라우드에는 아무것도 저장되지 않습니다. [데이터를 저장하는 위치](data/where-data-is-stored.md)를 참고하세요.
 
 ## 업데이트하면 데이터가 사라지나요?
 

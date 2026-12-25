@@ -4,15 +4,21 @@
 
 Marinara 运行在你自己的电脑上，角色、聊天和设置都保存在那里。生成回复时，Marinara 仍会把聊天内容发送给你连接的 AI 服务商。
 
+<a id="find-the-data-folder"></a>
+
 ## 查找数据文件夹
 
 你创建的所有内容都保存在运行服务器的那台电脑上的同一个文件夹里。这就是数据文件夹。它由 `DATA_DIR` 设置，这是一个在服务器启动前提供的值（环境变量）。它不在 **Settings**(设置) 里。
 
-- 默认情况下，它是服务器文件旁边一个名为 `data` 的文件夹。
+- 在桌面应用中，除非你移动过它，否则在 Windows 上是 `%APPDATA%\Marinara Engine\data`，在 macOS 上是 `~/Library/Application Support/Marinara Engine/data`，在 Linux 上是 `~/.config/Marinara Engine/data`。
+- 在 Android 应用中，它位于应用的私有存储空间里，你无法打开。参见[从 Android 复制数据](#copy-your-data-from-android)。
+- 在其他安装方式中，默认是服务器文件旁边一个名为 `data` 的文件夹。如果设置了 `DATA_DIR`，就是 `DATA_DIR` 指定的文件夹。
 - 在官方 Docker 容器中，它是 `/app/data`。
 - 要查看确切路径，请查看你启动 Marinara 时所用的窗口（终端或控制台）。Marinara 启动时会打印一行以 `[storage] DATA_DIR=` 开头、后面跟着路径的内容。如果找不到那个窗口，请在 Marinara 文件夹里查找名为 `data` 的文件夹。
 
-要搬移该文件夹，请设置 `DATA_DIR` 并重启 Marinara。参见[服务器配置参考](../CONFIGURATION.md)。
+要搬移桌面应用的数据文件夹，参见[移动数据文件夹](../installation/desktop-app.md#move-the-data-folder)。在其他安装方式中，请设置 `DATA_DIR` 并重启 Marinara。参见[服务器配置参考](../CONFIGURATION.md)。
+
+桌面应用还会把两样东西放在数据文件夹里，而其他安装方式把它们放在别处：保存服务器设置的 `.env` 文件，以及 `logs` 里的日志。
 
 ## 文件夹里有什么
 
@@ -48,11 +54,15 @@ Marinara 会加密你保存的 API 密钥。用于加密的密钥是数据文件
 
 有些部署通过 `ENCRYPTION_KEY` 环境变量提供密钥。这种情况下没有文件需要复制，请单独妥善保管该值。参见[服务器配置参考](../CONFIGURATION.md)。
 
+<a id="copy-your-data-from-android"></a>
+
 ## 从 Android 复制数据
 
-在 Android 上，数据文件夹位于应用存储空间中，没有 root 权限就无法访问，因此无法直接复制。请使用 **Settings → Advanced → Backup & Export → Download Backup**(设置 → 高级 → 备份与导出 → 下载备份)。`.zip` 中会包含 `.encryption-key` 文件（如果存在）。参见[备份与恢复 Marinara](backup-and-restore.md)。
+在 Android 上，数据文件夹位于应用存储空间中，没有 root 权限就无法访问，因此无法直接复制。Android 应用和 Termux 都是如此。请使用 **Settings → Data → Backup & Restore → Download Backup**(设置 → 数据 → 备份与恢复 → 下载备份)。`.zip` 中会包含 `.encryption-key` 文件（如果存在）。参见[备份与恢复 Marinara](backup-and-restore.md)。
 
 自动备份也保存在同一个应用存储空间中。卸载或重置应用时，它们可能会和实时数据一起被删除，因此请在别处另存一份。
+
+要把 Termux 里的数据带到 Android 应用中，参见[从 Termux 迁移数据](../installation/android-app.md#move-your-data-over-from-termux)。
 
 ## 相关指南
 

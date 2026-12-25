@@ -4,15 +4,21 @@ Encuentra la carpeta donde Marinara Engine guarda tus datos y sabe qué partes c
 
 Marinara se ejecuta en tu propia computadora y guarda allí tus personajes, chats y ajustes. Cuando generas una respuesta, Marinara sigue enviando el contenido de tu chat al servicio de IA que conectaste.
 
+<a id="find-the-data-folder"></a>
+
 ## Encontrar la carpeta de datos
 
 Todo lo que creas vive en una sola carpeta de la computadora que ejecuta el servidor. Esta es la carpeta de datos. Su ajuste es `DATA_DIR`, un valor que le das al servidor antes de que arranque (una variable de entorno). No está en **Settings** (Configuración).
 
-- De forma predeterminada es una carpeta llamada `data` junto a los archivos del servidor.
+- En la app de escritorio es `%APPDATA%\Marinara Engine\data` en Windows, `~/Library/Application Support/Marinara Engine/data` en macOS y `~/.config/Marinara Engine/data` en Linux, a menos que la hayas movido.
+- En la app de Android está en el almacenamiento privado de la app, que no puedes abrir. Consulta [Copiar tus datos desde Android](#copy-your-data-from-android).
+- En otras instalaciones es, de forma predeterminada, una carpeta llamada `data` junto a los archivos del servidor. Si `DATA_DIR` está definida, es la carpeta que nombra `DATA_DIR`.
 - En el contenedor oficial de Docker es `/app/data`.
 - Para ver la ruta exacta, mira la ventana donde iniciaste Marinara (la terminal o la consola). Al arrancar, imprime una línea que empieza con `[storage] DATA_DIR=` seguida de la ruta. Si no encuentras esa ventana, busca una carpeta llamada `data` dentro de la carpeta de Marinara.
 
-Para mover la carpeta, define `DATA_DIR` y reinicia Marinara. Consulta la [Referencia de configuración del servidor](../CONFIGURATION.md).
+Para mover la carpeta en la app de escritorio, consulta [Mover la carpeta de datos](../installation/desktop-app.md#move-the-data-folder). En otras instalaciones, define `DATA_DIR` y reinicia Marinara. Consulta la [Referencia de configuración del servidor](../CONFIGURATION.md).
+
+La app de escritorio también guarda en su carpeta de datos dos cosas que otras instalaciones guardan en otro lugar: el archivo `.env` con los ajustes del servidor y el registro, en `logs`.
 
 ## Qué hay dentro
 
@@ -48,11 +54,15 @@ Si copias tus datos a una computadora nueva sin este archivo, Marinara no puede 
 
 Algunas configuraciones dan la clave mediante la variable de entorno `ENCRYPTION_KEY`. Entonces no hay ningún archivo que copiar. Guarda ese valor a salvo por separado. Consulta la [Referencia de configuración del servidor](../CONFIGURATION.md).
 
+<a id="copy-your-data-from-android"></a>
+
 ## Copiar tus datos desde Android
 
-En Android, la carpeta de datos está en el almacenamiento de la app, al que no puedes acceder sin acceso root, así que no puedes copiarla. Usa **Settings → Advanced → Backup & Export → Download Backup**. El `.zip` incluye el archivo `.encryption-key` cuando existe. Consulta [Copia de seguridad y restauración de Marinara](backup-and-restore.md).
+En Android, la carpeta de datos está en el almacenamiento de la app, al que no puedes acceder sin acceso root, así que no puedes copiarla. Esto vale tanto para la app de Android como para Termux. Usa **Settings → Data → Backup & Restore → Download Backup** (Configuración → Datos → Copia de seguridad y restauración → Descargar copia de seguridad). El `.zip` incluye el archivo `.encryption-key` cuando existe. Consulta [Copia de seguridad y restauración de Marinara](backup-and-restore.md).
 
 Las copias de seguridad automáticas se guardan en el mismo almacenamiento de la app. Desinstalar o restablecer la app puede eliminarlas junto con los datos activos, así que guarda una copia en otro lugar.
+
+Para llevar tus datos de Termux a la app de Android, consulta [Pasar tus datos desde Termux](../installation/android-app.md#move-your-data-over-from-termux).
 
 ## Guías relacionadas
 

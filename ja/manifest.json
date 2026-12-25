@@ -4,18 +4,18 @@
   "files": [
     {
       "path": "CONFIGURATION.md",
-      "sha256": "e27bd6197016755283f767646efebd3fa2fa42d9538bde193eb9a2d8073d06f7",
-      "bytes": 74490
+      "sha256": "29bf67d5682c9ab60cf50479b3f8a90b9538c18a269e710ce07da15a6b453a14",
+      "bytes": 76009
     },
     {
       "path": "FAQ.md",
-      "sha256": "30c4ffacb589f80734f246b85ed048b95f0386667c49926a2e682de4ee19fef9",
-      "bytes": 18393
+      "sha256": "9fe117f6eecab3b636a4a3b437cf1bac3c0ccd8566047c4272b9610e1559e2ec",
+      "bytes": 20427
     },
     {
       "path": "INSTALLATION.md",
-      "sha256": "9f991c0a22940e7b7aa0d0b02059ab1090ce69d1ca39462db5cdd9b5d9ac705c",
-      "bytes": 6034
+      "sha256": "d4b0c5d69b4fe21544c16f6d75d63f1fd67b714c48d81174de5449954433c233",
+      "bytes": 8083
     },
     {
       "path": "REMOTE_ACCESS.md",
@@ -24,13 +24,13 @@
     },
     {
       "path": "TROUBLESHOOTING.md",
-      "sha256": "534527a15296243a5d02bc73b2f8be320ef251e5307d30281401d7845ccc238b",
-      "bytes": 73336
+      "sha256": "d5c38ed39bfac0c9099212f9b5c2896f622c5cd76dabc8f6c476223721ce749b",
+      "bytes": 81049
     },
     {
       "path": "UPGRADING.md",
-      "sha256": "b3b6e01ffbce1d868d465e3907f192068f5a97c1e5f79fa9a64e58a854e93e37",
-      "bytes": 25242
+      "sha256": "bc1d866855e2141edec69412de9f5a6b82cfac750478af04a3fb11fd4688cdc3",
+      "bytes": 29495
     },
     {
       "path": "agents/agents-overview.md",
@@ -254,8 +254,8 @@
     },
     {
       "path": "connections/subscription-clis.md",
-      "sha256": "85c42ff6fde77832b4348dc4fb633bc716e9b70767c3dba5b3dca6b47ea008ee",
-      "bytes": 15013
+      "sha256": "32a12ecd29d8e29f4b016b6e29cf9aec6c19c2a759460754394942e9c49ded8d",
+      "bytes": 15063
     },
     {
       "path": "contrib/engine-foundations-overview.md",
@@ -314,8 +314,8 @@
     },
     {
       "path": "data/where-data-is-stored.md",
-      "sha256": "6255a3154319cc1033157dd256f4bf4d3d5fa93104c27cae0d5bef74f62d4198",
-      "bytes": 5789
+      "sha256": "022c0911b9eaf3706f1252f3dd19f294b6f3ed92ffbb7cb0b79a6f98d1b4aaba",
+      "bytes": 7197
     },
     {
       "path": "development/antigravity-cli-qualification.md",
@@ -573,14 +573,24 @@
       "bytes": 10108
     },
     {
+      "path": "installation/android-app.md",
+      "sha256": "848e2d6bba88434b058f7706fc3e94b92dc587703fa7406d2377ba2e66ea7f2d",
+      "bytes": 16830
+    },
+    {
       "path": "installation/android-termux.md",
-      "sha256": "aba3b6eb8e71b95978a40a6bca0b0dd3667d5dc617a57f528f45ced166e27d0f",
-      "bytes": 9063
+      "sha256": "2b80f3f616614ee513feeca8f5cfd4a8acba9d1b9f50bc4df954cdb24a312028",
+      "bytes": 9745
     },
     {
       "path": "installation/containers.md",
       "sha256": "88ac00709d9b7914df0e370561fd6883d036b6c164a1d017e1de94d28a520af2",
       "bytes": 14704
+    },
+    {
+      "path": "installation/desktop-app.md",
+      "sha256": "1644de9e9fb9ee96d5b3ff532c34f4274b55ac4ed6450f89d709e216bc890d13",
+      "bytes": 22395
     },
     {
       "path": "installation/ios-pwa.md",
@@ -589,13 +599,13 @@
     },
     {
       "path": "installation/macos-linux.md",
-      "sha256": "006ed382881ebb879b44471eb671b6227b38bd8dbc0efe1518d2eb5f346b17dc",
-      "bytes": 8748
+      "sha256": "0ea34a6773055f11b90910be9b52202a0b80d0281af0fa9aba6f2569044e9f00",
+      "bytes": 9348
     },
     {
       "path": "installation/windows.md",
-      "sha256": "c8dcf94986a4c26c3511f11c5505c65104da2bc047ba2c48433c04b3b29b96e2",
-      "bytes": 10344
+      "sha256": "ee5cf76ddc95d7002d887619c0d127c43f97a0cae37376f3c721c623a8bae746",
+      "bytes": 10930
     },
     {
       "path": "integrations/discord-mirror.md",

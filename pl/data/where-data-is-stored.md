@@ -4,15 +4,21 @@ Dowiedz się, w którym folderze aplikacja Marinara Engine trzyma twoje dane i k
 
 Aplikacja Marinara Engine działa na twoim własnym komputerze i zapisuje tam postacie, czaty i ustawienia. Gdy generujesz odpowiedź, Marinara nadal wysyła treść czatu do usługi AI wskazanej w połączeniu.
 
+<a id="find-the-data-folder"></a>
+
 ## Znajdź folder danych
 
 Wszystko, co tworzysz, leży w jednym folderze na komputerze, na którym działa serwer. To jest folder danych. Wskazuje na niego ustawienie `DATA_DIR`, czyli wartość, którą podajesz serwerowi przed startem (zmienna środowiskowa). Nie ma jej w panelu **Settings** (ustawienia).
 
-- Domyślnie jest to folder o nazwie `data`, który leży obok plików serwera.
+- W aplikacji desktopowej jest to `%APPDATA%\Marinara Engine\data` w systemie Windows, `~/Library/Application Support/Marinara Engine/data` w systemie macOS i `~/.config/Marinara Engine/data` w systemie Linux, o ile folder nie został przeniesiony.
+- W aplikacji na system Android leży on w prywatnej pamięci aplikacji, której nie możesz otworzyć. Zobacz [Skopiuj dane z Androida](#copy-your-data-from-android).
+- W pozostałych instalacjach jest to domyślnie folder o nazwie `data`, który leży obok plików serwera. Gdy ustawiono `DATA_DIR`, jest to folder wskazany w `DATA_DIR`.
 - W oficjalnym kontenerze Docker jest to `/app/data`.
 - Aby zobaczyć dokładną ścieżkę, spójrz na okno, w którym uruchomiono aplikację Marinara Engine (terminal lub konsolę). Przy starcie aplikacja wypisuje tam linię zaczynającą się od `[storage] DATA_DIR=`, a po niej ścieżkę. Jeśli nie możesz znaleźć tego okna, poszukaj folderu `data` wewnątrz folderu aplikacji Marinara Engine.
 
-Aby przenieść ten folder, ustaw `DATA_DIR` i uruchom aplikację Marinara Engine ponownie. Zobacz [Konfiguracja serwera](../CONFIGURATION.md).
+Jak przenieść ten folder w aplikacji desktopowej, opisuje sekcja [Przenoszenie folderu danych](../installation/desktop-app.md#move-the-data-folder). W pozostałych instalacjach ustaw `DATA_DIR` i uruchom aplikację Marinara Engine ponownie. Zobacz [Konfiguracja serwera](../CONFIGURATION.md).
+
+Aplikacja desktopowa trzyma też w swoim folderze danych dwie rzeczy, które inne instalacje mają gdzie indziej: plik `.env` z ustawieniami serwera oraz dziennik w folderze `logs`.
 
 ## Co jest w środku
 
@@ -48,11 +54,15 @@ Jeśli skopiujesz dane na nowy komputer bez tego pliku, Marinara nie odczyta zap
 
 Niektóre konfiguracje podają klucz przez zmienną środowiskową `ENCRYPTION_KEY` zamiast przez plik. Wtedy nie ma pliku do skopiowania. Przechowuj tę wartość bezpiecznie osobno. Zobacz [Konfiguracja serwera](../CONFIGURATION.md).
 
+<a id="copy-your-data-from-android"></a>
+
 ## Skopiuj dane z Androida
 
-W systemie Android folder danych leży w pamięci aplikacji, do której nie masz dostępu bez uprawnień roota, więc nie możesz go skopiować. Użyj **Settings → Advanced → Backup & Export → Download Backup** (ustawienia, zaawansowane, kopia zapasowa i eksport, pobranie kopii zapasowej). Plik `.zip` zawiera plik `.encryption-key`, jeśli on istnieje. Zobacz [Kopia zapasowa i przywracanie danych aplikacji Marinara](backup-and-restore.md).
+W systemie Android folder danych leży w pamięci aplikacji, do której nie masz dostępu bez uprawnień roota, więc nie możesz go skopiować. Dotyczy to zarówno aplikacji na system Android, jak i środowiska Termux. Użyj **Settings → Data → Backup & Restore → Download Backup** (ustawienia, dane, kopia zapasowa i przywracanie, pobranie kopii zapasowej). Plik `.zip` zawiera plik `.encryption-key`, jeśli on istnieje. Zobacz [Kopia zapasowa i przywracanie danych aplikacji Marinara](backup-and-restore.md).
 
 Automatyczne kopie zapasowe trafiają do tej samej pamięci aplikacji. Odinstalowanie lub zresetowanie aplikacji może usunąć je razem z bieżącymi danymi, więc trzymaj kopię w innym miejscu.
+
+Jak przenieść dane ze środowiska Termux do aplikacji na system Android, opisuje sekcja [Przenoszenie danych ze środowiska Termux](../installation/android-app.md#move-your-data-over-from-termux).
 
 ## Powiązane przewodniki
 

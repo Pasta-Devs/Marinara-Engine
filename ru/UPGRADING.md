@@ -6,11 +6,15 @@
 
 | Как вы установили приложение | Как обновить |
 | --- | --- |
-| Установщик для Windows или `start.bat` | Закройте Marinara и откройте снова. См. [Windows](#windows). |
-| macOS или Linux | Снова запустите `./start.sh`. См. [macOS и Linux](#macos-and-linux). |
+| Настольное приложение | Нажмите **Install and restart** (установить и перезапустить), когда приложение предложит. См. [Настольное приложение](#desktop-app). |
+| Приложение для Android | Скачайте самый новый APK и откройте его. См. [Приложение для Android](#android-app). |
 | Docker или Podman | Скачайте новый образ и перезапустите контейнер. См. [Docker или Podman](#docker-or-podman). |
-| Приложение для Android | Обновите APK, затем нажмите **Install / Start Marinara**. См. [Android (Termux)](#android-termux). |
+| Установщик для Windows или `start.bat` | Закройте Marinara и откройте снова. См. [Windows](#windows). |
+| `start.sh` на macOS или Linux | Снова запустите `./start.sh`. См. [macOS и Linux](#macos-and-linux). |
+| Termux на Android | Запустите скрипт запуска или используйте APK для Termux. См. [Android (Termux)](#android-termux). |
 | iPhone или iPad | Обновите устройство, на котором работает сервер. См. [iPhone и iPad](#iphone-and-ipad). |
+
+Установщик для Windows, скрипты запуска `start.bat` и `start.sh` и Termux – это прежние способы запускать Marinara. В этом выпуске они еще работают и обновляются, но один из следующих выпусков их уберет. См. [Перенос существующей установки в приложение](#move-an-existing-install-into-an-app).
 
 <a id="back-up-first"></a>
 
@@ -29,6 +33,28 @@
 ## Обновление на разных платформах
 
 Выберите раздел, который соответствует способу установки Marinara. Git-копия – это копия, установленная с помощью программы Git: сюда относятся и установщик для Windows, и любая копия, полученная через `git clone`.
+
+<a id="desktop-app"></a>
+
+### Настольное приложение
+
+Приложение ищет новую версию при запуске.
+
+1. Когда приложение сообщит о новой версии, нажмите **Install and restart**.
+2. Подождите, пока оно скачает новую версию, остановит Marinara и запустится снова.
+
+Установка из файла `.deb` в Linux не может заменить себя сама. Она предлагает **Open the download page** (открыть страницу загрузки). Об этом, о проверке сразу и о том, как отключить проверку, читайте в разделе [Обновление приложения](installation/desktop-app.md#update-the-app).
+
+<a id="android-app"></a>
+
+### Приложение для Android
+
+Приложение само не ищет новые версии.
+
+1. На телефоне [скачайте самое новое приложение для Android](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk).
+2. Откройте скачанный файл и разрешите Android установить его поверх текущего приложения.
+
+> **Предупреждение:** не удаляйте сначала приложение. Вместе с ним Android удаляет ваши чаты и персонажей.
 
 ### Windows
 
@@ -82,7 +108,7 @@ cd Marinara-Engine
 
 Скрипт запуска обновляет код, при необходимости обновляет Node.js, собирает приложение заново и запускает сервер. Если обновление что-то сломало и вы хотите остаться на текущей копии, добавьте `--skip-update`. Чтобы отключить автоматические обновления, укажите `AUTO_UPDATE_ENABLED=false` в файле `.env` проекта.
 
-Если вы пользуетесь приложением для Android (APK), [скачайте последнюю версию APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk) и откройте файл, чтобы Android обновил приложение. Затем откройте Marinara Engine и нажмите **Install / Start Marinara**, чтобы обновить и запустить копию в Termux. Обновление никогда не просит учетные данные подписи или секрет.
+Если вы пользуетесь APK для Termux, [скачайте его последнюю версию](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk), `marinara-engine-android.apk`, и откройте файл, чтобы Android обновил приложение. Затем откройте Marinara Engine и нажмите **Install / Start Marinara**, чтобы обновить и запустить копию в Termux. Обновление никогда не просит учетные данные подписи или секрет.
 
 <a id="iphone-and-ipad"></a>
 
@@ -130,9 +156,27 @@ git checkout -B staging origin/staging
 
 > **Предупреждение:** сборки staging – это предварительные сборки для тестирования. Перед их использованием сделайте резервную копию данных.
 
+<a id="move-an-existing-install-into-an-app"></a>
+
+## Перенос существующей установки в приложение
+
+Приложения копируют ваши данные. Существующая установка остается как есть, поэтому к ней можно вернуться, пока вы ее не удалите.
+
+### С установщика для Windows или скрипта запуска на настольное приложение
+
+1. Закройте Marinara.
+2. Установите настольное приложение. См. [Руководство по установке настольного приложения](installation/desktop-app.md).
+3. Запустите его. Когда оно спросит **Do you already use Marinara Engine on this computer?** (вы уже пользуетесь Marinara Engine на этом компьютере?), нажмите **Bring my data** (скопировать мои данные) и выберите папку существующей установки.
+
+Что приложение копирует и что проверить, описано в разделе [Копирование данных из прежней установки](installation/desktop-app.md#bring-your-data-from-an-earlier-install). Если вы открываете Marinara с этого компьютера на телефоне, выполните и шаги из раздела [Подключение других устройств](installation/desktop-app.md#let-other-devices-connect).
+
+### С Termux на приложение для Android
+
+Вы делаете резервную копию в Termux и импортируете ее в приложении для Android. См. [Перенос данных из Termux](installation/android-app.md#move-your-data-over-from-termux).
+
 ## Обновление из приложения
 
-Marinara умеет проверять на GitHub, есть ли новая версия. Некоторые установки могут еще и применить обновление из браузера.
+Marinara умеет проверять на GitHub, есть ли новая версия. Некоторые установки могут еще и применить обновление из браузера. Настольное приложение вместо этого обновляется само, а в приложении для Android проверки обновлений нет, поэтому этот раздел не для них.
 
 1. Откройте панель **Settings**.
 2. Перейдите на вкладку **Advanced**.
@@ -254,6 +298,8 @@ Marinara умеет проверять на GitHub, есть ли новая в�
 
 - [Резервное копирование и восстановление Marinara](data/backup-and-restore.md)
 - [Устранение неполадок в приложении Marinara Engine](TROUBLESHOOTING.md)
+- [Руководство по установке настольного приложения](installation/desktop-app.md)
+- [Руководство по установке приложения для Android](installation/android-app.md)
 - [Руководство по установке на Windows](installation/windows.md)
 - [Установка на macOS и Linux](installation/macos-linux.md)
 - [Запуск в контейнере (Docker / Podman)](installation/containers.md)

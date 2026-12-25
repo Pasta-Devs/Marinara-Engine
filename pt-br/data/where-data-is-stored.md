@@ -4,15 +4,21 @@ Encontre a pasta em que o Marinara Engine mantém os seus dados e saiba quais pa
 
 O Marinara roda no seu próprio computador e salva ali os seus personagens, chats e configurações. Quando você gera uma resposta, o Marinara ainda envia o conteúdo do seu chat ao serviço de IA que você conectou.
 
+<a id="find-the-data-folder"></a>
+
 ## Encontre a pasta de dados
 
 Tudo o que você cria fica em uma pasta no computador que executa o servidor. Essa é a pasta de dados. A configuração dela é `DATA_DIR`, um valor que você dá ao servidor antes de ele iniciar (uma variável de ambiente). Ela não está em **Settings**.
 
-- Por padrão, é uma pasta chamada `data`, ao lado dos arquivos do servidor.
+- No aplicativo para computador, é `%APPDATA%\Marinara Engine\data` no Windows, `~/Library/Application Support/Marinara Engine/data` no macOS e `~/.config/Marinara Engine/data` no Linux, a menos que você a tenha movido.
+- No aplicativo Android, ela fica no armazenamento privado do aplicativo, que você não consegue abrir. Veja [Copie os seus dados do Android](#copy-your-data-from-android).
+- Nas outras instalações, é por padrão uma pasta chamada `data`, ao lado dos arquivos do servidor. Com `DATA_DIR` definida, é a pasta que `DATA_DIR` indica.
 - No contêiner oficial do Docker, é `/app/data`.
 - Para ver o caminho exato, olhe a janela em que você iniciou o Marinara (o terminal ou console). Ao iniciar, ele imprime uma linha que começa com `[storage] DATA_DIR=` seguida do caminho. Se você não encontra essa janela, procure uma pasta chamada `data` dentro da pasta do Marinara.
 
-Para mover a pasta, defina `DATA_DIR` e reinicie o Marinara. Veja a [Referência de configuração do servidor](../CONFIGURATION.md).
+Para mover a pasta no aplicativo para computador, veja [Mover a pasta de dados](../installation/desktop-app.md#move-the-data-folder). Nas outras instalações, defina `DATA_DIR` e reinicie o Marinara. Veja a [Referência de configuração do servidor](../CONFIGURATION.md).
+
+O aplicativo para computador também guarda na pasta de dados dele duas coisas que outras instalações guardam em outro lugar: o arquivo `.env` com as configurações do servidor e o log, em `logs`.
 
 ## O que há dentro
 
@@ -48,11 +54,15 @@ Se você copiar os seus dados para um computador novo sem esse arquivo, o Marina
 
 Algumas configurações dão a chave pela variável de ambiente `ENCRYPTION_KEY`. Nesse caso, não há arquivo para copiar. Guarde esse valor em segurança, à parte. Veja a [Referência de configuração do servidor](../CONFIGURATION.md).
 
+<a id="copy-your-data-from-android"></a>
+
 ## Copie os seus dados do Android
 
-No Android, a pasta de dados fica no armazenamento do aplicativo, que você não alcança sem acesso root, então você não consegue copiá-la. Use **Settings → Advanced → Backup & Export → Download Backup**. O `.zip` inclui o arquivo `.encryption-key` quando ele existe. Veja [Fazer backup e restaurar o Marinara](backup-and-restore.md).
+No Android, a pasta de dados fica no armazenamento do aplicativo, que você não alcança sem acesso root, então você não consegue copiá-la. Isso vale para o aplicativo Android e para o Termux. Use **Settings → Data → Backup & Restore → Download Backup** (Configurações → Dados → Backup e restauração → baixar o backup). O `.zip` inclui o arquivo `.encryption-key` quando ele existe. Veja [Fazer backup e restaurar o Marinara](backup-and-restore.md).
 
 Os backups automáticos são salvos no mesmo armazenamento do aplicativo. Desinstalar ou redefinir o aplicativo pode removê-los junto com os dados ativos, então guarde uma cópia em outro lugar.
+
+Para levar os seus dados do Termux para o aplicativo Android, veja [Trazer os seus dados do Termux](../installation/android-app.md#move-your-data-over-from-termux).
 
 ## Guias relacionados
 

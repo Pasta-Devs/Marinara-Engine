@@ -1,5 +1,7 @@
 # macOS / Linux 설치 가이드
 
+> **참고:** 새로 설치한다면 [데스크톱 앱](desktop-app.md)을 쓰세요. Node.js, Git, 브라우저가 필요 없고, 이미 쓰고 있는 설치에서 데이터를 복사할 수 있습니다. `start.sh` 런처는 이번 릴리스에서는 계속 작동하지만, 이후 릴리스에서 제거됩니다. [런처 없이 직접 설치하는 방법](#manual-setup-without-the-launcher)은 계속 쓸 수 있습니다.
+
 이 가이드에서는 Mac이나 Linux 컴퓨터에 Marinara Engine을 설치하고 `start.sh` 런처로 시작하는 방법을 설명합니다. 설치하고 나면 Marinara는 내 컴퓨터에서 실행됩니다.
 
 ## 시작하기 전에
@@ -109,6 +111,8 @@ AUTO_OPEN_BROWSER=false
 
 `./start.sh`를 실행하면 먼저 Marinara를 업데이트합니다. 채팅, 캐릭터, 설정은 그대로 남습니다. 코드를 직접 수정했다면 런처가 수정 내용을 따로 보관해 두었다가 업데이트가 끝난 뒤 되돌려 놓습니다. 업데이트 건너뛰기, 앱 안의 **Apply Update**(업데이트 적용) 버튼, 수동 명령은 [Marinara Engine 업데이트](../UPGRADING.md#macos-and-linux)를 참고하세요.
 
+<a id="manual-setup-without-the-launcher"></a>
+
 ## 런처 없이 직접 설치하기
 
 대부분은 런처를 쓰는 편이 좋습니다. 각 단계를 직접 실행하려면 pnpm이 필요합니다. Node.js 24에는 pnpm을 켜 주는 도구인 Corepack이 들어 있지만, Node.js 25에는 없습니다.
@@ -186,6 +190,7 @@ rm -rf node_modules .pnpm .pnpm-store
 ## 관련 가이드
 
 - [Marinara Engine 설치](../INSTALLATION.md)
+- [데스크톱 앱 설치 가이드](desktop-app.md)
 - [Marinara Engine 업데이트](../UPGRADING.md)
 - [원격 접근: 로그인과 IP 허용 목록](../REMOTE_ACCESS.md)
 - [Marinara Engine 문제 해결](../TROUBLESHOOTING.md)

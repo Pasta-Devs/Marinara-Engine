@@ -12,10 +12,12 @@ Marinara legt beim ersten Start eine leere `.env` an. Jede Zeile hat die Form `K
 
 | Installation | Wo die `.env` liegt |
 | --- | --- |
-| Normale Installation | Im Wurzelordner des Projekts |
+| Desktop-App | Im [Datenordner](installation/desktop-app.md#find-your-data-and-settings) der App |
+| Aus dem Quellcode, mit dem Windows-Installer oder in Termux installiert | Im Wurzelordner des Projekts |
 | Offizielles Docker- oder Podman-Image | `/app/data/.env`, im selben Volume wie deine Daten |
+| Android-App | Nirgends. Auf einem Handy gibt es keine solche Datei zum Bearbeiten. |
 
-1. Öffne `.env.example` im selben Ordner. Dort steht jede Einstellung mit ihrem Standardwert.
+1. Öffne `.env.example` im Wurzelordner des Projekts. Dort steht jede Einstellung mit ihrem Standardwert. Bei der Desktop-App oder einem Container liest du [`.env.example` auf GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
 2. Kopiere die gewünschte Zeile nach `.env`.
 3. Ändere den Wert hinter dem `=` und speichere die Datei.
 
@@ -25,9 +27,11 @@ BASIC_AUTH_USER=alice
 BASIC_AUTH_PASS=correct-horse-battery-staple
 ```
 
-`.env` enthält Daten, kein Shell-Skript. Marinara führt `$`, `$(...)` und sonstige Shell-Syntax in einem Wert nicht aus. Ein Wert, der bereits in der Umgebung des Launchers gesetzt ist, hat Vorrang vor dem gleichen Eintrag in `.env`.
+`.env` enthält Daten, kein Shell-Skript. Marinara führt `$`, `$(...)` und sonstige Shell-Syntax in einem Wert nicht aus. Beim Start des Servers hat ein Wert, der bereits in der Umgebung des Launchers oder der Desktop-App gesetzt ist, Vorrang vor dem gleichen Eintrag in `.env`. Speicherst du `.env`, während der Server läuft, gilt jeder Eintrag in der Datei, auch gegenüber einem solchen Wert. Die Einstellungen, die [nur beim Start gelesen werden](#restart-or-hot-reload), behalten den Wert aus der Umgebung.
 
-Der Server liest `.env`, ganz gleich, wie du ihn startest. Die Launcher (`start.bat`, `start.sh`, `start-termux.sh`) setzen außerdem `HOST=0.0.0.0`, damit andere Geräte sich verbinden können, und öffnen deinen Browser, sobald der Server bereit ist. `AUTO_OPEN_BROWSER=false` schaltet das ab. Bei einem nackten `pnpm start` lauscht der Server nur auf diesem Rechner, solange du `HOST` nicht setzt.
+Der Server liest `.env`, ganz gleich, wie du ihn startest. Die Launcher (`start.bat`, `start.sh`, `start-termux.sh`) setzen außerdem `HOST=0.0.0.0`, damit andere Geräte sich verbinden können, und öffnen deinen Browser, sobald der Server bereit ist. `AUTO_OPEN_BROWSER=false` schaltet das ab. Bei einem nackten `pnpm start` und in der Desktop-App lauscht der Server nur auf diesem Rechner, solange du `HOST` nicht setzt.
+
+Die Desktop-App legt ihren Datenordner und ihre `.env`-Datei selbst fest. `DATA_DIR` und `MARINARA_ENV_FILE` in dieser `.env` ignoriert sie. Wie du die Daten verschiebst, steht unter [Datenordner verschieben](installation/desktop-app.md#move-the-data-folder). Ein relativer Pfad in der `.env` der App beginnt in dem Ordner, in dem die `.env` liegt.
 
 <a id="restart-or-hot-reload"></a>
 
@@ -95,7 +99,7 @@ Ohne gesetzte Anmeldung nimmt der Server nur Verbindungen aus vertrauenswürdige
 
 | Variable | Standard | Wirkung |
 | --- | --- | --- |
-| `DATA_DIR` | `packages/server/data` | Wurzelordner für alle Nutzerdaten. Docker-Images setzen `/app/data`. |
+| `DATA_DIR` | `packages/server/data` | Wurzelordner für alle Nutzerdaten. Docker-Images setzen `/app/data`. Die Desktop-App hat [ihren eigenen Ordner](data/where-data-is-stored.md#find-the-data-folder) und ignoriert diese Zeile in ihrer `.env`. |
 | `FILE_STORAGE_DIR` | `storage` innerhalb von `DATA_DIR` | Überschreibt den Ordner für die Dateispeicherung. |
 | `ENCRYPTION_KEY` | leer | Schlüssel, der gespeicherte API-Keys verschlüsselt. |
 | `MARINARA_MAX_RESIDENT_CHATS` | `32`; `8` unter SteamOS und Termux | Höchstzahl der Chats, die gleichzeitig im Arbeitsspeicher bleiben. Ist die Grenze überschritten, wird kurz darauf der am längsten nicht genutzte Chat ohne ungespeicherte Änderungen aus dem Arbeitsspeicher entfernt (nie von der Festplatte). Nach einem Backup oder einer Suche über alle Chats wird die gesamte Bibliothek nach fünf Minuten ohne Aktivität wieder aus dem Arbeitsspeicher entfernt. Bei ungültigem Text gilt der Plattform-Standard. Positive Werte unter `2` werden zu `2`. `0` schaltet das Entfernen ab und hält alles bis zum Neustart geladen. |

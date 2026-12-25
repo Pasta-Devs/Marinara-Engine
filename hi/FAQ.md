@@ -8,6 +8,8 @@
 
 Marinara एक कंप्यूटर पर सर्वर की तरह चलता है, और आप उसे ब्राउज़र में खोलते हैं। स्टार्ट स्क्रिप्ट दूसरे डिवाइस को सर्वर तक पहुँचने देती हैं, पर जब तक आप होस्ट कंप्यूटर पर लॉगिन (यूज़रनेम और पासवर्ड) सेट नहीं करते, एक्सेस कंट्रोल उन्हें रोक देता है। तब तक दूर वाले डिवाइस पर सिर्फ़ **Access blocked** पेज दिखता है।
 
+डेस्कटॉप ऐप शुरू में सिर्फ़ अपने कंप्यूटर को जवाब देता है। नीचे के स्टेप से पहले [दूसरे डिवाइस को जुड़ने देना](installation/desktop-app.md#let-other-devices-connect) के स्टेप पूरे करें। Android पर आप ब्राउज़र की जगह [Android ऐप](installation/android-app.md#connect-to-marinara-on-another-device) इस्तेमाल कर सकते हैं।
+
 1. Marinara को होस्ट कंप्यूटर पर चलता रहने दें।
 2. होस्ट कंप्यूटर पर Marinara में **Settings → Advanced → Access** (सेटिंग्स → एडवांस्ड → एक्सेस) पर जाएँ। **Open on a phone or tablet** (फ़ोन या टैबलेट पर खोलें) के नीचे पता और उसका QR कोड दिखता है। अगर एक से ज़्यादा पते हों, तो उस नेटवर्क वाला पता चुनें जिस पर दूसरा डिवाइस है। अगर वहाँ कोई पता न दिखे (Docker में, या जब Marinara सिर्फ़ होस्ट कंप्यूटर को जवाब देता हो), तो [फ़ोन या टैबलेट से एक्सेस](REMOTE_ACCESS.md#access-from-a-phone-or-tablet) के स्टेप पूरे करें।
 3. दूसरे डिवाइस पर कैमरे से QR कोड स्कैन करें, या ब्राउज़र में वह पता खोलें, जैसे `http://192.168.1.42:7860`।
@@ -18,11 +20,26 @@ Marinara एक कंप्यूटर पर सर्वर की तरह
 
 ## क्या Marinara का कोई मोबाइल ऐप है?
 
-अलग से कोई नेटिव ऐप नहीं है। फ़ोन या टैबलेट पर ब्राउज़र में वेब ऐप इस्तेमाल करें। ज़्यादातर ब्राउज़र **Add to Home Screen** या **Install App** का विकल्प देते हैं, जो इसे PWA के रूप में सेव करता है (ऐसी वेबसाइट जो ऐप की तरह, बिना ब्राउज़र बार के खुलती है)।
+हाँ, Android के लिए। [Android ऐप](installation/android-app.md) Marinara को फ़ोन पर अपने दम पर चलाता है, और वह किसी दूसरे डिवाइस पर चल रहा Marinara भी खोल सकता है।
 
-Android पर आप [सबसे नया APK डाउनलोड](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk) भी कर सकते हैं। यह Termux के ज़रिए Marinara को फ़ोन पर ही चलाता है। [Android इंस्टॉलेशन](installation/android-termux.md) देखें। iPhone और iPad के लिए [iOS PWA गाइड](installation/ios-pwa.md) देखें।
+किसी भी फ़ोन या टैबलेट पर आप दूसरे डिवाइस का Marinara ब्राउज़र में भी खोल सकते हैं। ज़्यादातर ब्राउज़र **Add to Home Screen** या **Install App** का विकल्प देते हैं, जो इसे PWA के रूप में सेव करता है (ऐसी वेबसाइट जो ऐप की तरह, बिना ब्राउज़र बार के खुलती है)। iPhone और iPad के लिए [iOS PWA गाइड](installation/ios-pwa.md) देखें।
 
-Android ऐप में लॉन्चर **Open in browser** (ब्राउज़र में खोलें), **Retry connection** (कनेक्शन फिर आज़माएँ) और **Install / Start Marinara** देता है। बाद में अपना चुनाव बदलने के लिए **Settings → General → App Behavior → Open Android launcher (app or browser)** (सेटिंग्स → जनरल → ऐप का व्यवहार → Android लॉन्चर खोलें (ऐप या ब्राउज़र)) इस्तेमाल करें। पुराने APK `/android-login` पर हाथ से साइन इन करते हैं।
+## क्या Marinara का कोई डेस्कटॉप ऐप है?
+
+हाँ, Windows, macOS और Linux के लिए। यह Marinara को उसकी अपनी विंडो में चलाता है और इसे ब्राउज़र, Node.js या Git की ज़रूरत नहीं है। [डेस्कटॉप ऐप इंस्टॉलेशन गाइड](installation/desktop-app.md) देखें।
+
+## मुझे Android की कौन सी फ़ाइल चाहिए?
+
+एक रिलीज़ में Android की दो फ़ाइलें हो सकती हैं, और वे दो अलग-अलग ऐप हैं।
+
+- `marinara-engine-android-app.apk` Android ऐप है। यह Marinara को फ़ोन पर अपने दम पर चलाता है। इसी को इस्तेमाल करें।
+- `marinara-engine-android.apk` Termux APK है, यानी पुराना तरीका। यह Termux में चल रहा Marinara खोलता है और आपके लिए Termux सेट भी कर सकता है। [Android पर Termux से इंस्टॉलेशन](installation/android-termux.md) देखें।
+
+Termux APK में लॉन्चर **Open in browser** (ब्राउज़र में खोलें), **Retry connection** (कनेक्शन फिर आज़माएँ) और **Install / Start Marinara** देता है। बाद में अपना चुनाव बदलने के लिए **Settings → General → App Behavior → Open Android launcher (app or browser)** (सेटिंग्स → जनरल → ऐप का व्यवहार → Android लॉन्चर खोलें (ऐप या ब्राउज़र)) इस्तेमाल करें। पुराने APK `/android-login` पर हाथ से साइन इन करते हैं।
+
+## क्या मैं Windows इंस्टॉलर, स्टार्ट स्क्रिप्ट या Termux इस्तेमाल करना जारी रख सकता हूँ?
+
+हाँ, ये इस रिलीज़ में अब भी काम करते हैं। आगे आने वाला कोई रिलीज़ इन्हें हटा देगा। Windows इंस्टॉलर और स्टार्ट स्क्रिप्ट की जगह डेस्कटॉप ऐप लेता है, और Termux की जगह Android ऐप। अपनी चैट और कैरेक्टर साथ ले जाने के लिए [मौजूदा इंस्टॉल को ऐप में ले जाना](UPGRADING.md#move-an-existing-install-into-an-app) देखें। Docker और Podman बने रहेंगे, और `pnpm start` से सोर्स से चलाना भी।
 
 <a id="can-i-play-with-other-people"></a>
 
@@ -106,7 +123,7 @@ Noodle आपके कैरेक्टर के लिए एक लोक�
 
 ## मेरा डेटा कहाँ सेव होता है?
 
-उसी कंप्यूटर पर जिस पर Marinara चलता है, आपकी इंस्टॉलेशन के `data` फ़ोल्डर में। क्लाउड में कुछ भी सेव नहीं होता। [Marinara आपका डेटा कहाँ सेव करता है](data/where-data-is-stored.md) देखें।
+उसी डिवाइस पर जिस पर Marinara चलता है। डेस्कटॉप ऐप और Android ऐप के अपने डेटा फ़ोल्डर होते हैं। बाकी इंस्टॉल अपनी इंस्टॉलेशन का `data` फ़ोल्डर इस्तेमाल करते हैं। क्लाउड में कुछ भी सेव नहीं होता। [Marinara आपका डेटा कहाँ सेव करता है](data/where-data-is-stored.md) देखें।
 
 ## अपडेट करने पर क्या मेरा डेटा चला जाएगा?
 

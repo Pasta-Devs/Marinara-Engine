@@ -12,10 +12,12 @@ Marinara는 처음 시작할 때 빈 `.env`를 만듭니다. 각 줄은 `KEY=val
 
 | 설치 방식 | `.env` 위치 |
 | --- | --- |
-| 일반 설치 | 프로젝트 최상위 폴더 |
+| 데스크톱 앱 | 앱의 [데이터 폴더](installation/desktop-app.md#find-your-data-and-settings) |
+| 소스, Windows 설치 프로그램, Termux로 설치 | 프로젝트 최상위 폴더 |
 | 공식 Docker 또는 Podman 이미지 | 데이터와 같은 볼륨 안의 `/app/data/.env` |
+| Android 앱 | 없습니다. 휴대폰에는 편집할 수 있는 이런 파일이 없습니다. |
 
-1. 같은 폴더의 `.env.example`을 여세요. 모든 설정과 기본값이 적혀 있습니다.
+1. 프로젝트 최상위 폴더의 `.env.example`을 여세요. 모든 설정과 기본값이 적혀 있습니다. 데스크톱 앱이나 컨테이너를 쓴다면 [GitHub의 `.env.example`](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example)을 읽으세요.
 2. 원하는 줄을 `.env`로 복사하세요.
 3. `=` 뒤의 값을 바꾸고 파일을 저장하세요.
 
@@ -25,9 +27,11 @@ BASIC_AUTH_USER=alice
 BASIC_AUTH_PASS=correct-horse-battery-staple
 ```
 
-`.env`는 셸 스크립트가 아니라 데이터입니다. Marinara는 값 안의 `$`, `$(...)` 같은 셸 문법을 실행하지 않습니다. 런처 환경에 이미 설정된 값은 `.env`의 같은 항목보다 우선합니다.
+`.env`는 셸 스크립트가 아니라 데이터입니다. Marinara는 값 안의 `$`, `$(...)` 같은 셸 문법을 실행하지 않습니다. 서버가 시작할 때는 런처나 데스크톱 앱의 환경에 이미 설정된 값이 `.env`의 같은 항목보다 우선합니다. 서버가 실행 중일 때 `.env`를 저장하면 파일의 모든 항목이 적용되며, 환경에 설정된 값도 덮어씁니다. 단, [시작할 때만 읽는 설정](#restart-or-hot-reload)은 환경의 값을 그대로 유지합니다.
 
-서버는 어떤 방식으로 시작하든 `.env`를 읽습니다. 런처(`start.bat`, `start.sh`, `start-termux.sh`)는 여기에 더해 다른 기기가 접속할 수 있도록 `HOST=0.0.0.0`을 설정하고, 서버가 준비되면 브라우저를 엽니다. `AUTO_OPEN_BROWSER=false`로 설정하면 브라우저를 열지 않습니다. `pnpm start`만 실행하면 `HOST`를 설정하지 않는 한 서버는 이 컴퓨터에서 오는 연결만 받습니다.
+서버는 어떤 방식으로 시작하든 `.env`를 읽습니다. 런처(`start.bat`, `start.sh`, `start-termux.sh`)는 여기에 더해 다른 기기가 접속할 수 있도록 `HOST=0.0.0.0`을 설정하고, 서버가 준비되면 브라우저를 엽니다. `AUTO_OPEN_BROWSER=false`로 설정하면 브라우저를 열지 않습니다. `pnpm start`만 실행하거나 데스크톱 앱을 쓰면 `HOST`를 설정하지 않는 한 서버는 이 컴퓨터에서 오는 연결만 받습니다.
+
+데스크톱 앱은 데이터 폴더와 `.env` 파일의 위치를 직접 정합니다. 그 `.env`에 있는 `DATA_DIR`과 `MARINARA_ENV_FILE`은 무시합니다. 데이터를 옮기려면 [데이터 폴더 옮기기](installation/desktop-app.md#move-the-data-folder)를 참고하세요. 앱의 `.env`에 적은 상대 경로는 그 `.env`가 있는 폴더를 기준으로 합니다.
 
 <a id="restart-or-hot-reload"></a>
 
@@ -95,7 +99,7 @@ Marinara는 실행 중에 `.env`를 지켜봅니다. 대부분의 설정은 재�
 
 | 변수 | 기본값 | 설명 |
 | --- | --- | --- |
-| `DATA_DIR` | `packages/server/data` | 모든 사용자 데이터의 최상위 폴더입니다. Docker 이미지는 `/app/data`로 설정합니다. |
+| `DATA_DIR` | `packages/server/data` | 모든 사용자 데이터의 최상위 폴더입니다. Docker 이미지는 `/app/data`로 설정합니다. 데스크톱 앱에는 [자체 폴더](data/where-data-is-stored.md#find-the-data-folder)가 있으며, 앱은 `.env`의 이 줄을 무시합니다. |
 | `FILE_STORAGE_DIR` | `DATA_DIR` 안의 `storage` | 파일 저장 폴더를 따로 지정합니다. |
 | `ENCRYPTION_KEY` | 비어 있음 | 저장된 API 키를 암호화하는 키입니다. |
 | `MARINARA_MAX_RESIDENT_CHATS` | `32`, SteamOS와 Termux에서는 `8` | 한 번에 메모리에 유지하는 채팅 수의 상한입니다. 상한을 넘으면 저장하지 않은 변경 사항이 없는 채팅 중 가장 오래전에 사용한 것을 잠시 후 메모리에서 내립니다. 디스크에서는 절대 지우지 않습니다. 백업이나 전체 채팅 검색으로 읽어 들인 라이브러리는 5분 동안 사용하지 않으면 전체를 메모리에서 내립니다. 잘못된 텍스트는 플랫폼 기본값으로 돌아갑니다. `2`보다 작은 양수는 `2`가 됩니다. `0`이면 메모리에서 내리지 않고 재시작할 때까지 모든 채팅을 메모리에 유지합니다. |

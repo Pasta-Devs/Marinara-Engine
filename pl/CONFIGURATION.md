@@ -12,10 +12,12 @@ Marinara tworzy pusty plik `.env` przy pierwszym uruchomieniu. Każda linia ma p
 
 | Instalacja | Gdzie leży `.env` |
 | --- | --- |
-| Zwykła instalacja | Główny folder projektu |
+| Aplikacja desktopowa | [Folder danych](installation/desktop-app.md#find-your-data-and-settings) aplikacji |
+| Instalacja ze źródeł, z instalatora dla systemu Windows albo w środowisku Termux | Główny folder projektu |
 | Oficjalny obraz Docker lub Podman | `/app/data/.env`, w tym samym wolumenie co dane |
+| Aplikacja na system Android | Brak. Na telefonie nie ma takiego pliku do edycji. |
 
-1. Otwórz plik `.env.example` w tym samym folderze. Wymienia on wszystkie ustawienia razem z wartościami domyślnymi.
+1. Otwórz plik `.env.example` w głównym folderze projektu. Wymienia on wszystkie ustawienia razem z wartościami domyślnymi. Jeśli korzystasz z aplikacji desktopowej albo kontenera, przeczytaj [`.env.example` w serwisie GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
 2. Skopiuj potrzebną linię do `.env`.
 3. Zmień wartość po znaku `=` i zapisz plik.
 
@@ -25,9 +27,11 @@ BASIC_AUTH_USER=alice
 BASIC_AUTH_PASS=correct-horse-battery-staple
 ```
 
-Plik `.env` to dane, a nie skrypt powłoki. Marinara nie wykonuje `$`, `$(...)` ani innej składni powłoki w wartości. Wartość ustawiona już w środowisku programu uruchamiającego ma pierwszeństwo przed tym samym wpisem w `.env`.
+Plik `.env` to dane, a nie skrypt powłoki. Marinara nie wykonuje `$`, `$(...)` ani innej składni powłoki w wartości. Przy starcie serwera wartość ustawiona już w środowisku programu uruchamiającego lub aplikacji desktopowej ma pierwszeństwo przed tym samym wpisem w `.env`. Gdy zapisujesz `.env` w trakcie pracy serwera, obowiązuje każdy wpis z pliku, nawet jeśli w środowisku jest taka wartość. Ustawienia [odczytywane tylko przy starcie](#restart-or-hot-reload) zachowują wartość ze środowiska.
 
-Serwer odczytuje `.env` niezależnie od sposobu uruchomienia. Programy uruchamiające (`start.bat`, `start.sh`, `start-termux.sh`) dodatkowo ustawiają `HOST=0.0.0.0`, żeby inne urządzenia mogły się połączyć, i otwierają przeglądarkę, gdy serwer jest gotowy. `AUTO_OPEN_BROWSER=false` to wyłącza. Przy samym `pnpm start` serwer nasłuchuje tylko na tym komputerze, chyba że ustawisz `HOST`.
+Serwer odczytuje `.env` niezależnie od sposobu uruchomienia. Programy uruchamiające (`start.bat`, `start.sh`, `start-termux.sh`) dodatkowo ustawiają `HOST=0.0.0.0`, żeby inne urządzenia mogły się połączyć, i otwierają przeglądarkę, gdy serwer jest gotowy. `AUTO_OPEN_BROWSER=false` to wyłącza. Przy samym `pnpm start` i w aplikacji desktopowej serwer nasłuchuje tylko na tym komputerze, chyba że ustawisz `HOST`.
+
+Aplikacja desktopowa sama ustala swój folder danych i swój plik `.env`. Wpisy `DATA_DIR` i `MARINARA_ENV_FILE` w tym pliku `.env` ignoruje. Jak przenieść dane, opisuje sekcja [Przenoszenie folderu danych](installation/desktop-app.md#move-the-data-folder). Ścieżka względna w pliku `.env` aplikacji zaczyna się od folderu, w którym leży ten plik.
 
 <a id="restart-or-hot-reload"></a>
 
@@ -95,7 +99,7 @@ Gdy logowanie nie jest ustawione, serwer przyjmuje połączenia tylko ze źróde
 
 | Zmienna | Domyślnie | Do czego służy |
 | --- | --- | --- |
-| `DATA_DIR` | `packages/server/data` | Główny folder wszystkich danych użytkownika. Obrazy Docker ustawiają `/app/data`. |
+| `DATA_DIR` | `packages/server/data` | Główny folder wszystkich danych użytkownika. Obrazy Docker ustawiają `/app/data`. Aplikacja desktopowa ma [własny folder](data/where-data-is-stored.md#find-the-data-folder) i ignoruje tę linię w swoim pliku `.env`. |
 | `FILE_STORAGE_DIR` | folder `storage` wewnątrz `DATA_DIR` | Zmienia folder przechowywania plików. |
 | `ENCRYPTION_KEY` | pusta | Klucz, który szyfruje zapisane klucze API. |
 | `MARINARA_MAX_RESIDENT_CHATS` | `32`; `8` w systemie SteamOS i w środowisku Termux | Największa liczba czatów trzymanych naraz w pamięci. Po przekroczeniu limitu najdawniej używany czat bez niezapisanych zmian jest po chwili usuwany z pamięci (nigdy z dysku). Tworzenie kopii zapasowej lub przeszukiwanie wszystkich czatów zwalnia pamięć zajmowaną przez całą bibliotekę po pięciu minutach bezczynności. Nieprawidłowy tekst powoduje powrót do wartości domyślnej platformy. Wartości dodatnie poniżej `2` są podnoszone do `2`. `0` wyłącza usuwanie z pamięci i utrzymuje wszystko wczytane aż do restartu. |

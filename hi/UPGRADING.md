@@ -6,11 +6,15 @@ Marinara Engine को नए वर्ज़न पर अपडेट कर�
 
 | आपने कैसे इंस्टॉल किया | कैसे अपडेट करें |
 | --- | --- |
-| Windows इंस्टॉलर या `start.bat` | Marinara बंद करके दोबारा खोलें। देखें [Windows](#windows)। |
-| macOS या Linux | `./start.sh` दोबारा चलाएँ। देखें [macOS और Linux](#macos-and-linux)। |
+| डेस्कटॉप ऐप | ऐप के पूछने पर **Install and restart** (इंस्टॉल करके रीस्टार्ट करें) पर क्लिक करें। देखें [डेस्कटॉप ऐप](#desktop-app)। |
+| Android ऐप | सबसे नया APK डाउनलोड करके खोलें। देखें [Android ऐप](#android-app)। |
 | Docker या Podman | नई इमेज पुल करें और रीस्टार्ट करें। देखें [Docker या Podman](#docker-or-podman)। |
-| Android ऐप | APK अपडेट करें, फिर **Install / Start Marinara** पर टैप करें। देखें [Android (Termux)](#android-termux)। |
+| Windows इंस्टॉलर या `start.bat` | Marinara बंद करके दोबारा खोलें। देखें [Windows](#windows)। |
+| macOS या Linux पर `start.sh` | `./start.sh` दोबारा चलाएँ। देखें [macOS और Linux](#macos-and-linux)। |
+| Android पर Termux | लॉन्चर चलाएँ या Termux APK इस्तेमाल करें। देखें [Android (Termux)](#android-termux)। |
 | iPhone या iPad | सर्वर वाला डिवाइस अपडेट करें। देखें [iPhone और iPad](#iphone-and-ipad)। |
+
+Windows इंस्टॉलर, `start.bat` और `start.sh` लॉन्चर और Termux, Marinara चलाने के पुराने तरीके हैं। ये इस रिलीज़ में अब भी चलते और अपडेट होते हैं, और आगे आने वाला कोई रिलीज़ इन्हें हटा देगा। देखें [मौजूदा इंस्टॉल को ऐप में ले जाना](#move-an-existing-install-into-an-app)।
 
 <a id="back-up-first"></a>
 
@@ -29,6 +33,28 @@ Marinara Engine को नए वर्ज़न पर अपडेट कर�
 ## प्लैटफ़ॉर्म के हिसाब से अपडेट
 
 वह सेक्शन चुनें जो आपके Marinara इंस्टॉल करने के तरीके से मेल खाता हो। git कॉपी यानी Git टूल से इंस्टॉल की गई कॉपी। Windows इंस्टॉलर और हर `git clone` इसी में आते हैं।
+
+<a id="desktop-app"></a>
+
+### डेस्कटॉप ऐप
+
+ऐप शुरू होते समय नया वर्ज़न ढूँढता है।
+
+1. जब ऐप बताए कि नया वर्ज़न उपलब्ध है, तो **Install and restart** पर क्लिक करें।
+2. नया वर्ज़न डाउनलोड होने, Marinara के बंद होने और दोबारा शुरू होने तक इंतज़ार करें।
+
+Linux पर `.deb` वाला इंस्टॉल खुद को नहीं बदल सकता। वह **Open the download page** (डाउनलोड पेज खोलें) का विकल्प देता है। इसके बारे में, तुरंत जाँचने के बारे में और जाँच बंद करने के बारे में जानने के लिए देखें [ऐप अपडेट करना](installation/desktop-app.md#update-the-app)।
+
+<a id="android-app"></a>
+
+### Android ऐप
+
+ऐप नए वर्ज़न अपने आप नहीं ढूँढता।
+
+1. अपने फ़ोन पर [सबसे नया Android ऐप डाउनलोड करें](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk)।
+2. डाउनलोड की गई फ़ाइल खोलें और Android को उसे मौजूदा ऐप के ऊपर इंस्टॉल करने दें।
+
+> **Warning:** पहले ऐप को न हटाएँ। Android उसके साथ आपकी चैट और कैरेक्टर भी मिटा देता है।
 
 ### Windows
 
@@ -82,7 +108,7 @@ cd Marinara-Engine
 
 लॉन्चर कोड अपडेट करता है, ज़रूरत पड़ने पर Node.js अपग्रेड करता है, ऐप फिर से बनाता है और सर्वर शुरू कर देता है। कोई अपडेट कुछ बिगाड़ दे और आपको अपनी मौजूदा कॉपी पर ही रहना हो, तो `--skip-update` जोड़ें। अपने आप होने वाले अपडेट बंद करने के लिए प्रोजेक्ट के `.env` में `AUTO_UPDATE_ENABLED=false` सेट करें।
 
-Android ऐप (APK) इस्तेमाल करते हैं, तो [नया APK डाउनलोड करें](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk) और उसे खोलें, ताकि Android ऐप को अपडेट कर दे। फिर Marinara Engine खोलें और Termux कॉपी को अपडेट करके शुरू करने के लिए **Install / Start Marinara** पर टैप करें। अपडेट कभी आपसे साइनिंग क्रेडेंशियल या कोई सीक्रेट नहीं माँगता।
+Termux APK इस्तेमाल करते हैं, तो [सबसे नया वर्ज़न डाउनलोड करें](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk), यानी `marinara-engine-android.apk`, और उसे खोलें, ताकि Android ऐप को अपडेट कर दे। फिर Marinara Engine खोलें और Termux कॉपी को अपडेट करके शुरू करने के लिए **Install / Start Marinara** पर टैप करें। अपडेट कभी आपसे साइनिंग क्रेडेंशियल या कोई सीक्रेट नहीं माँगता।
 
 <a id="iphone-and-ipad"></a>
 
@@ -130,9 +156,27 @@ git checkout -B staging origin/staging
 
 > **Warning:** Staging बिल्ड टेस्टर के लिए बने प्री-रिलीज़ बिल्ड हैं। इन्हें इस्तेमाल करने से पहले अपना डेटा बैकअप कर लें।
 
+<a id="move-an-existing-install-into-an-app"></a>
+
+## मौजूदा इंस्टॉल को ऐप में ले जाना
+
+ऐप आपके डेटा की कॉपी बनाते हैं। आपका मौजूदा इंस्टॉल जैसा है वैसा ही रहता है, इसलिए जब तक आप उसे न हटाएँ, उस पर वापस जा सकते हैं।
+
+### Windows इंस्टॉलर या लॉन्चर से डेस्कटॉप ऐप में
+
+1. Marinara बंद करें।
+2. डेस्कटॉप ऐप इंस्टॉल करें। देखें [डेस्कटॉप ऐप इंस्टॉलेशन गाइड](installation/desktop-app.md)।
+3. उसे शुरू करें। जब वह पूछे **Do you already use Marinara Engine on this computer?** (क्या आप इस कंप्यूटर पर पहले से Marinara Engine इस्तेमाल करते हैं?), तो **Bring my data** (मेरा डेटा लाएँ) पर क्लिक करें और अपने मौजूदा इंस्टॉल का फ़ोल्डर चुनें।
+
+ऐप क्या कॉपी करता है और क्या जाँचना है, यह जानने के लिए देखें [पुराने इंस्टॉल से अपना डेटा लाना](installation/desktop-app.md#bring-your-data-from-an-earlier-install)। अगर आपका फ़ोन इस कंप्यूटर का Marinara खोलता है, तो [दूसरे डिवाइस को जुड़ने देना](installation/desktop-app.md#let-other-devices-connect) के स्टेप भी पूरे करें।
+
+### Termux से Android ऐप में
+
+आप Termux में बैकअप बनाते हैं और उसे Android ऐप में इंपोर्ट करते हैं। देखें [Termux से अपना डेटा लाना](installation/android-app.md#move-your-data-over-from-termux)।
+
 ## ऐप के अंदर से अपडेट करना
 
-Marinara, GitHub पर नया वर्ज़न जाँच सकता है। कुछ इंस्टॉल ब्राउज़र से ही अपडेट लागू भी कर सकते हैं।
+Marinara, GitHub पर नया वर्ज़न जाँच सकता है। कुछ इंस्टॉल ब्राउज़र से ही अपडेट लागू भी कर सकते हैं। डेस्कटॉप ऐप इसकी जगह खुद को अपडेट करता है, और Android ऐप में अपडेट की जाँच नहीं है, इसलिए यह सेक्शन उनके लिए नहीं है।
 
 1. **Settings** खोलें।
 2. **Advanced** टैब पर जाएँ।
@@ -254,6 +298,8 @@ Marinara, GitHub पर नया वर्ज़न जाँच सकता �
 
 - [Marinara का बैकअप और रिस्टोर](data/backup-and-restore.md)
 - [Marinara Engine की समस्याएँ सुलझाना](TROUBLESHOOTING.md)
+- [डेस्कटॉप ऐप इंस्टॉलेशन गाइड](installation/desktop-app.md)
+- [Android ऐप इंस्टॉलेशन गाइड](installation/android-app.md)
 - [Windows इंस्टॉलेशन गाइड](installation/windows.md)
 - [macOS / Linux इंस्टॉलेशन गाइड](installation/macos-linux.md)
 - [कंटेनर से चलाना (Docker / Podman)](installation/containers.md)

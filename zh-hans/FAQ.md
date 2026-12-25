@@ -8,6 +8,8 @@
 
 Marinara 以服务器的形式跑在一台电脑上，用浏览器打开使用。启动脚本让其他设备能连到服务器，但在主机电脑上设置登录（一个用户名和密码）之前，访问控制会把它们挡在外面。在那之前，远程设备只会看到一个 **Access blocked** 页面。
 
+桌面应用一开始只响应它所在的电脑。在执行下面的步骤之前，先按照[让其他设备连接](installation/desktop-app.md#let-other-devices-connect)操作。在 Android 上，可以用 [Android 应用](installation/android-app.md#connect-to-marinara-on-another-device)代替浏览器。
+
 1. 让 Marinara 在主机电脑上保持运行。
 2. 在主机电脑的 Marinara 里，打开 **Settings → Advanced → Access**(设置 → 高级 → 访问)。在 **Open on a phone or tablet**(在手机或平板上打开) 下面，可以看到地址和它的二维码。如果有多个地址，选另一台设备所在网络的那一个。如果那里没有地址（在 Docker 里，或者 Marinara 只响应主机电脑时），就按照[从手机或平板访问](REMOTE_ACCESS.md#access-from-a-phone-or-tablet)操作。
 3. 在另一台设备上用相机扫描二维码，或者在浏览器里打开这个地址，例如 `http://192.168.1.42:7860`。
@@ -18,11 +20,26 @@ Marinara 以服务器的形式跑在一台电脑上，用浏览器打开使用�
 
 ## Marinara 有手机应用吗？
 
-没有单独的原生应用。在手机或平板上，用浏览器打开网页版。大多数浏览器都有 **Add to Home Screen**(添加到主屏幕) 或 **Install App**(安装应用)，可以把它保存为 PWA(像应用一样打开、没有浏览器地址栏的网站)。
+有，适用于 Android。[Android 应用](installation/android-app.md)可以独立在手机上运行 Marinara，也可以打开另一台设备上的 Marinara。
 
-Android 上还可以[下载最新 APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk)。它通过 Termux 在手机上运行 Marinara。见 [Android 安装](installation/android-termux.md)。iPhone 和 iPad 见 [iOS PWA 指南](installation/ios-pwa.md)。
+在任何手机或平板上，你也可以用浏览器打开另一台设备上的 Marinara。大多数浏览器都有 **Add to Home Screen**(添加到主屏幕) 或 **Install App**(安装应用)，可以把它保存为 PWA(像应用一样打开、没有浏览器地址栏的网站)。iPhone 和 iPad 见 [iOS PWA 指南](installation/ios-pwa.md)。
 
-在 Android 应用里，启动界面提供 **Open in browser**(在浏览器中打开)、**Retry connection**(重试连接) 和 **Install / Start Marinara**。以后想改选择，用 **Settings → General → App Behavior → Open Android launcher (app or browser)**(设置 → 常规 → 应用行为 → 打开 Android 启动界面（应用或浏览器）)。旧版 APK 在 `/android-login` 手动登录。
+## Marinara 有桌面应用吗？
+
+有，适用于 Windows、macOS 和 Linux。它在自己的窗口里运行 Marinara，不需要浏览器、Node.js 或 Git。见[桌面应用安装指南](installation/desktop-app.md)。
+
+## 我需要哪个 Android 文件？
+
+一个版本里可能有两个 Android 文件，它们是两个独立的应用。
+
+- `marinara-engine-android-app.apk` 是 Android 应用。它可以独立在手机上运行 Marinara。请用这个。
+- `marinara-engine-android.apk` 是 Termux APK，也就是以前的方式。它打开在 Termux 里运行的 Marinara，也可以帮你配置 Termux。见[用 Termux 在 Android 上安装](installation/android-termux.md)。
+
+在 Termux APK 里，启动界面提供 **Open in browser**(在浏览器中打开)、**Retry connection**(重试连接) 和 **Install / Start Marinara**。以后想改选择，用 **Settings → General → App Behavior → Open Android launcher (app or browser)**(设置 → 常规 → 应用行为 → 打开 Android 启动界面（应用或浏览器）)。旧版 APK 在 `/android-login` 手动登录。
+
+## Windows 安装程序、启动脚本和 Termux 还能继续用吗？
+
+能，它们在这个版本里仍然可用。以后的某个版本会移除它们。桌面应用取代 Windows 安装程序和启动脚本，Android 应用取代 Termux。要把聊天和角色一起带走，见[把现有安装迁移到应用](UPGRADING.md#move-an-existing-install-into-an-app)。Docker、Podman 和用 `pnpm start` 从源码运行的方式会保留。
 
 <a id="can-i-play-with-other-people"></a>
 
@@ -106,7 +123,7 @@ Noodle 是专给你的角色用的本地虚构社交网络。从 **Agents → Ag
 
 ## 数据存在哪里？
 
-存在运行 Marinara 的那台电脑上，位于安装目录的 `data` 文件夹里。云端不存任何东西。见[你的数据保存在哪里](data/where-data-is-stored.md)。
+存在运行 Marinara 的那台设备上。桌面应用和 Android 应用有各自的数据文件夹。其他安装方式使用安装目录里的 `data` 文件夹。云端不存任何东西。见[你的数据保存在哪里](data/where-data-is-stored.md)。
 
 ## 更新会不会把数据弄丢？
 

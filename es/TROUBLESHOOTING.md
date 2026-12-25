@@ -1,11 +1,15 @@
 # Solución de problemas de Marinara Engine
 
-Busca tu síntoma y sigue la solución. La mayoría de los problemas se resuelven si reinicias Marinara con su lanzador (`start.bat`, `start.sh` o `start-termux.sh`).
+Busca tu síntoma y sigue la solución. La mayoría de los problemas se resuelven si reinicias Marinara.
+
+- **App de escritorio:** elige **Quit Marinara Engine** (Salir de Marinara Engine) en el menú del icono de la bandeja y luego vuelve a iniciar la app. En un escritorio de Linux sin iconos en la bandeja, pulsa <kbd>Ctrl</kbd>+<kbd>Q</kbd> en la ventana.
+- **App de Android:** quítala de la lista de apps recientes deslizándola y luego vuelve a abrirla. Si la app está conectada a otro dispositivo, reinicia Marinara en ese dispositivo.
+- **Otras instalaciones:** usa el lanzador (`start.bat`, `start.sh` o `start-termux.sh`).
 
 ## Primeras cosas que probar
 
 1. Haz una recarga forzada de la página: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> en Windows o Linux, <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> en una Mac.
-2. Mira la consola del servidor (la ventana de terminal que ejecuta Marinara) por si aparecen líneas de error en rojo. Normalmente nombran el problema real. Si el servidor se ejecuta en otro lugar (un NAS, un VPS o Docker), abre **Settings → Advanced → Open Console** (Configuración → Avanzado → Abrir consola) para leer las mismas líneas en la aplicación.
+2. Mira la consola del servidor (la ventana de terminal que ejecuta Marinara) por si aparecen líneas de error en rojo. Normalmente nombran el problema real. Si el servidor se ejecuta en otro lugar (un NAS, un VPS o Docker), abre **Settings → Advanced → Open Console** (Configuración → Avanzado → Abrir consola) para leer las mismas líneas en la aplicación. La app de escritorio no tiene ventana de consola. Escribe las líneas en `logs/server.log`, en su [carpeta de datos](installation/desktop-app.md#find-your-data-and-settings).
 3. Para pedir ayuda, activa primero **Debug mode** (Modo de depuración). Consulta [Cómo obtener más ayuda](#get-more-help).
 
 <a id="my-character-does-not-reply"></a>
@@ -28,7 +32,7 @@ Si nada funciona, activa **Debug mode** y lee la consola del servidor. Consulta 
 
 Lo más frecuente es una de estas tres causas:
 
-- **Dirección.** El servidor escucha en `127.0.0.1` (solo esta computadora) de forma predeterminada. Los lanzadores fijan `HOST=0.0.0.0`. Si iniciaste con `pnpm start`, fija primero `HOST=0.0.0.0` en `.env`.
+- **Dirección.** El servidor escucha en `127.0.0.1` (solo esta computadora) de forma predeterminada. Los lanzadores fijan `HOST=0.0.0.0`. Si iniciaste con `pnpm start`, fija primero `HOST=0.0.0.0` en `.env`. Para la app de escritorio, consulta [Permitir que otros dispositivos se conecten](installation/desktop-app.md#let-other-devices-connect). Un Marinara que se ejecuta en la app de Android solo responde a esa app.
 - **Red.** Ambos dispositivos deben estar en la misma red Wi-Fi, y ningún firewall debe bloquear el puerto. El puerto predeterminado es `7860`, o tu `PORT`.
 - **Inicio de sesión.** Configura uno. En el dispositivo bloqueado, escribe el código de configuración de un solo uso del registro del servidor con un nombre de usuario y una contraseña nuevos. En Docker, busca el código con `docker logs <container> 2>&1 | grep "setup code"`. O configúralo en **Settings → Advanced → Access** (Configuración → Avanzado → Acceso) en un navegador que ya haya iniciado sesión. En un servidor sin pantalla, ejecuta `ssh -L 7860:127.0.0.1:7860 user@server`, abre `http://localhost:7860` y usa **Settings**. Consulta [Acceso remoto](REMOTE_ACCESS.md#option-1-login-recommended).
 
@@ -107,7 +111,7 @@ Si sigue fallando, informa la URL completa del archivo que falla, el estado HTTP
 
 ### Los datos parecen faltar después de una actualización
 
-No borres ninguna carpeta de datos. Marinara guarda los datos activos en una carpeta `storage` dentro de su carpeta de datos. Busca `storage` en `packages/server/data/` y en `data/`. El servidor imprime en el arranque las carpetas que resolvió.
+No borres ninguna carpeta de datos. Marinara guarda los datos activos en una carpeta `storage` dentro de su carpeta de datos. Busca `storage` en `packages/server/data/` y en `data/`. La app de escritorio tiene su carpeta de datos [en otro lugar](data/where-data-is-stored.md#find-the-data-folder). El servidor imprime en el arranque las carpetas que resolvió.
 
 <a id="chats-show-no-messages-after-switching-to-an-older-version"></a>
 
@@ -371,7 +375,7 @@ Marinara borra por sí solo la concesión que dejó un proceso caído en Linux, 
 
 Marinara guarda tus datos solo en su carpeta de datos, y la importación de una carpeta de SillyTavern lee solo de las carpetas que el servidor permite. Un recurso compartido de red u otra unidad funciona si lo configuras de una de estas formas:
 
-- **Tus datos están en un recurso compartido de red.** Apunta `DATA_DIR` en `.env` a una carpeta del recurso compartido y luego reinicia Marinara. Consulta [Almacenamiento](CONFIGURATION.md#storage). Mueve toda la carpeta de datos: si enlazas una sola carpeta dentro de ella, como `avatars` o `backgrounds`, a otra unidad, sus imágenes no cargan y Marinara responde **Not found** para ellas.
+- **Tus datos están en un recurso compartido de red.** Apunta `DATA_DIR` en `.env` a una carpeta del recurso compartido y luego reinicia Marinara. Consulta [Almacenamiento](CONFIGURATION.md#storage). La app de escritorio ignora `DATA_DIR` en `.env` y tiene [su propia forma de mover la carpeta](installation/desktop-app.md#move-the-data-folder). Mueve toda la carpeta de datos: si enlazas una sola carpeta dentro de ella, como `avatars` o `backgrounds`, a otra unidad, sus imágenes no cargan y Marinara responde **Not found** para ellas.
 - **Importas una carpeta de SillyTavern desde un recurso compartido.** Una ruta escrita debe estar dentro de la carpeta de inicio del usuario que ejecuta el servidor; si no, verás **Marinara can only read folders inside your home folder**. En la propia computadora del servidor, haz clic en **Browse** (Explorar) y elige la carpeta. También puedes añadir la carpeta a `IMPORT_ALLOWED_ROOTS` en `.env`, separada por comas, y reiniciar Marinara. Cuando ese ajuste está configurado, solo se permiten sus carpetas, incluso para una carpeta elegida, así que añade también tu carpeta de inicio si sigues importando desde ella.
 - **El explorador de carpetas de la app abre tu carpeta de inicio.** Solo muestra las carpetas que están dentro de la carpeta de inicio, diga lo que diga `IMPORT_ALLOWED_ROOTS`. Un enlace dentro de la carpeta de inicio que lleva fuera de ella cuenta como fuera. Para un recurso compartido fuera de ella, añade su carpeta a `IMPORT_ALLOWED_ROOTS`, reinicia Marinara y luego escribe su ruta en **SillyTavern folder path** (Ruta de la carpeta de SillyTavern).
 - **El recurso compartido está desconectado.** Vuelve a conectarlo antes de iniciar Marinara y luego inténtalo de nuevo.
@@ -392,11 +396,53 @@ Para los horarios de Conversation, elige **Schedule timezone** en Conversation C
 
 Para Noodle u otras tareas del servidor, elimina cualquier línea `TZ=` en blanco de `.env` y reinicia Marinara para que use la zona horaria del host. Para fijar una, usa un nombre IANA como `TZ=Europe/Warsaw`.
 
+<a id="desktop-app-problems"></a>
+
+## Problemas de la app de escritorio
+
+Estos problemas son de la [app de escritorio](installation/desktop-app.md). Sus mensajes de error nombran el archivo de registro, `logs/server.log` en la carpeta de datos. Quita de él el texto privado antes de compartirlo.
+
+| Mensaje o síntoma | Solución |
+| --- | --- |
+| **Marinara Engine could not start** (Marinara Engine no pudo iniciarse), y el puerto ya está en uso | Hay otro Marinara en ejecución. Ciérralo. O fija `PORT` en otro número en el archivo `.env` que nombra el mensaje. |
+| **Marinara Engine cannot copy this data** (Marinara Engine no puede copiar estos datos) | El mensaje indica el motivo. Lo más frecuente es que el Marinara anterior siga en ejecución. Ciérralo y vuelve a intentarlo. |
+| **Marinara Engine cannot find its data folder** (Marinara Engine no encuentra su carpeta de datos) | Conecta la unidad que contiene la carpeta y luego haz clic en **Try again** (Intentar de nuevo). Si moviste la carpeta, haz clic en **Choose where it is now** (Indicar dónde está ahora). |
+| **Marinara Engine was not updated** (Marinara Engine no se actualizó) | El mensaje indica el motivo. Sigues teniendo la versión de antes, y nada en ella cambió. |
+| **The newest release has no update file for this app** (La versión más reciente no tiene un archivo de actualización para esta app) | La versión todavía no tiene un archivo para tu sistema. Vuelve a intentarlo más tarde. |
+| Tu teléfono no puede abrir Marinara | Al principio, la app solo responde a su propia computadora. Consulta [Permitir que otros dispositivos se conecten](installation/desktop-app.md#let-other-devices-connect). |
+| La ventana está cerrada y no hay ningún icono en la bandeja | Vuelve a iniciar la app. Eso recupera la ventana. |
+| Al usar el botón del micrófono aparece un error | La función Speech-to-text (voz a texto) no funciona en la ventana de la app. Elige **Open in browser** (Abrir en el navegador) en el menú del icono de la bandeja y dicta allí. |
+
+> **Advertencia:** **Use the default folder** (Usar la carpeta predeterminada), en el mensaje sobre la carpeta de datos, inicia la app con lo que haya en esa carpeta, quizá nada. Después, la app olvida la otra carpeta.
+
+<a id="android-app-problems"></a>
+
+## Problemas de la app de Android
+
+Estos problemas son de la [app de Android](installation/android-app.md), `marinara-engine-android-app.apk`. Para Marinara en Termux, consulta [Problemas de Android](#android-problems).
+
+| Mensaje o síntoma | Solución |
+| --- | --- |
+| No hay ningún botón **Start Marinara Engine** (Iniciar Marinara Engine), y la pantalla te pide actualizar Android System WebView o Chrome | Actualiza en Google Play la app que indica y luego vuelve a abrir Marinara Engine. Hasta entonces, puedes conectarte a un Marinara en otro dispositivo. |
+| **This phone's storage is full.** (El almacenamiento de este teléfono está lleno.) | Libera espacio y luego toca **Try again**. |
+| **Marinara Engine stopped three times in a row** (Marinara Engine se detuvo tres veces seguidas) | Al teléfono le falta memoria. Cierra otras apps y luego toca **Try again**. |
+| **Nothing answered there.** (Nada respondió allí.) | Comprueba que Marinara se ejecuta en el otro dispositivo, que deja entrar a otros dispositivos y que el teléfono está en la misma red. |
+| **Android keeps the app off your network.** (Android no deja que la app acceda a tu red.) | Toca **Open the app's settings** (Abrir los ajustes de la app). En los permisos, permite **Nearby devices** (Dispositivos cercanos). Luego toca **Try again**. |
+| **This phone does not trust the Engine's certificate.** (Este teléfono no confía en el certificado del Engine.) | Usa un certificado de una autoridad de confianza, o una dirección `http://` en tu red doméstica. |
+| Una respuesta se corta cuando sales de la app | Consulta [Salir de la app durante una respuesta](installation/android-app.md#leave-the-app-during-a-reply). |
+| Una página de inicio de sesión de otro sitio se abre en el navegador, y la app sigue sin iniciar sesión | El navegador no comparte su inicio de sesión con la app. Usa en su lugar el inicio de sesión propio de Marinara. |
+| Un archivo JSON es demasiado grande para importarlo | En el Marinara del que viene, usa **Download Backup** (Descargar copia de seguridad) y luego importa ese archivo ZIP. |
+| `Import failed: ENOSPC: no space left on device` | La importación necesita más o menos el doble del tamaño del archivo en espacio libre. Libera espacio y vuelve a importar. |
+
+<a id="android-problems"></a>
+
 ## Problemas de Android
+
+Estos problemas son de Marinara en Termux, con o sin el APK para Termux, `marinara-engine-android.apk`. Aquí, "la app" significa el APK para Termux. Para la app de Android que no necesita Termux, consulta [Problemas de la app de Android](#android-app-problems).
 
 ### La app de Android se queda en Connecting o Waiting for Server
 
-La app de Android es una pequeña carcasa alrededor de Termux, una app de terminal Linux para Android que ejecuta el servidor real de Marinara.
+El APK para Termux es una pequeña carcasa alrededor de Termux, una app de terminal Linux para Android que ejecuta el servidor real de Marinara.
 
 1. Toca **Install / Start Marinara**.
 2. Si Android pide instalar Termux, aprueba los avisos.
@@ -411,7 +457,7 @@ Confirma también que la app y Termux usan el mismo puerto. El predeterminado es
 
 ### Android localhost abre la página de inicio de sesión o devuelve 401/503
 
-Las instalaciones de Termux gestionadas por el APK protegen localhost con un secreto privado por instalación, y la app inicia sesión automáticamente. Si la página de inicio de sesión aparece dentro de la app, instala el [APK más reciente](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk), toca **Install / Start Marinara** otra vez y vuelve cuando Termux termine.
+Las instalaciones de Termux gestionadas por el APK protegen localhost con un secreto privado por instalación, y la app inicia sesión automáticamente. Si la página de inicio de sesión aparece dentro de la app, instala el [APK para Termux más reciente](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk), toca **Install / Start Marinara** otra vez y vuelve cuando Termux termine.
 
 Un error que menciona el origen `null` significa una pareja antigua de APK y servidor. Editar `.env` no puede corregirlo. Actualiza el APK y Marinara.
 

@@ -1,6 +1,8 @@
 # Przewodnik instalacji w systemie Windows
 
-Zainstaluj aplikację Marinara Engine na komputerze z systemem Windows za pomocą instalatora (najmniej kroków) albo ze źródeł. Marinara działa potem na twoim własnym komputerze.
+> **Uwaga:** Przy nowej instalacji użyj [aplikacji desktopowej](desktop-app.md). Nie potrzebuje ona Node.js, Git ani przeglądarki i potrafi skopiować dane z instalacji, którą już masz. Instalator dla systemu Windows i `start.bat` nadal działają w tym wydaniu, a późniejsze wydanie je usunie. [Konfiguracja ręczna](#manual-setup-without-the-launcher) zostaje.
+
+Zainstaluj aplikację Marinara Engine na komputerze z systemem Windows za pomocą instalatora dla systemu Windows albo ze źródeł. Marinara działa potem na twoim własnym komputerze.
 
 ## Zanim zaczniesz
 
@@ -81,6 +83,8 @@ Pierwsze uruchomienie trwa kilka minut, bo wszystko musi się zainstalować i zb
 
 Jeśli to nie zadziałało: komunikat `[ERROR] Node.js 24 LTS or newer is required` oznacza, że twoja wersja Node.js jest za stara. Zainstaluj Node.js 24 lub nowszy ze strony [nodejs.org](https://nodejs.org), a potem ponownie uruchom `start.bat`.
 
+<a id="manual-setup-without-the-launcher"></a>
+
 ### Konfiguracja ręczna bez programu uruchamiającego
 
 Ta droga wymaga polecenia `pnpm`. Uruchamiaj te polecenia wewnątrz folderu `Marinara-Engine`.
@@ -145,6 +149,7 @@ Sprawdź, czy Node.js ma wersję 24, 25 lub 26 i czy Git jest zainstalowany. Wi�
 ## Powiązane przewodniki
 
 - [Instalacja aplikacji Marinara Engine](../INSTALLATION.md)
+- [Przewodnik instalacji aplikacji desktopowej](desktop-app.md)
 - [Aktualizacja aplikacji Marinara Engine](../UPGRADING.md)
 - [Rozwiązywanie problemów w aplikacji Marinara Engine](../TROUBLESHOOTING.md)
 - [Najczęściej zadawane pytania](../FAQ.md)

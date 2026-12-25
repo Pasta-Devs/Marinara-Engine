@@ -1,0 +1,163 @@
+# Guia de instalação do aplicativo Android
+
+O aplicativo Android do Marinara Engine roda Marinara no celular ou no tablet por conta própria. Ele não precisa de computador nem do Termux. Ele também pode abrir um Marinara que roda em outro dispositivo, como o seu computador.
+
+<a id="before-you-start"></a>
+
+## Antes de começar
+
+- Você precisa do Android 8 ou mais novo.
+- Para rodar Marinara no próprio celular, você também precisa da versão 124 ou mais nova do **Android System WebView**, a parte do Android que mostra páginas da web dentro dos aplicativos. O Google Play cuida da atualização. Em alguns celulares, o Chrome faz esse trabalho, e o aplicativo diz qual dos dois atualizar.
+
+Com uma versão mais antiga, o aplicativo ainda pode abrir um Marinara em outro dispositivo.
+
+<a id="install-the-app"></a>
+
+## Instalar o aplicativo
+
+1. No celular, toque em [Baixar o aplicativo Android](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk). O arquivo é `marinara-engine-android-app.apk`. APK é o arquivo de instalação de um aplicativo Android.
+2. Abra o arquivo baixado e deixe o Android instalar o aplicativo.
+3. Abra **Marinara Engine**.
+
+> **Observação:** `marinara-engine-android.apk`, sem `-app` no nome, é o APK para Termux. Ele é o jeito antigo de rodar Marinara no Android e um aplicativo separado. Veja o [guia do Termux](android-termux.md).
+
+## Iniciar Marinara no celular
+
+1. Toque em **Start Marinara Engine** (iniciar o Marinara Engine).
+2. Espere até a tela inicial abrir.
+3. Adicione a conta de um serviço de IA. Veja [Conectando a um provedor de IA](../connections/connecting-to-a-provider.md).
+
+Na próxima vez que você abrir o aplicativo, ele inicia Marinara sozinho.
+
+Os seus chats e personagens ficam no celular. Só o aplicativo pode abrir esse Marinara. Um navegador ou outro dispositivo não consegue.
+
+Se não funcionou:
+
+- **Não há nenhum botão Start Marinara Engine.** O Android System WebView ou o Chrome está antigo demais. Atualize no Google Play o aplicativo que a tela indica e depois abra Marinara Engine de novo.
+- **This is taking longer than usual.** (Isto está demorando mais do que o normal.) Continue esperando ou toque em **Try again** (tentar de novo).
+
+Para outras mensagens, veja [Problemas no aplicativo Android](../TROUBLESHOOTING.md#android-app-problems).
+
+<a id="connect-to-marinara-on-another-device"></a>
+
+## Conectar a um Marinara em outro dispositivo
+
+Antes de começar, confira se o outro dispositivo deixa o celular entrar e se tem um login definido. Veja [Acesso remoto](../REMOTE_ACCESS.md#option-1-login-recommended). Os dois dispositivos precisam estar na mesma rede, a menos que você use o [Tailscale](../REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale).
+
+1. Na tela de abertura do aplicativo, toque em **Click here to connect to it** (clique aqui para se conectar a ele). A caixa **Connect to your Engine** (conecte-se ao seu Engine) se abre.
+2. Digite o endereço do outro dispositivo, como `192.168.1.50:7860`.
+   Ou toque em **Scan** (escanear) e aponte o celular para o QR code em **Settings → Advanced → Access** (Configurações → Avançado → Acesso) no outro dispositivo. Nesse caso, o aplicativo se conecta sozinho.
+3. Toque em **Connect** (conectar).
+4. Entre quando Marinara pedir o login.
+
+O aplicativo pede acesso à câmera quando você toca em **Scan**. No Android 17 e mais novos, o Android também pergunta sobre **Nearby devices** (dispositivos por perto) na primeira vez. Dê a permissão, porque sem ela o aplicativo não consegue alcançar a sua rede.
+
+### Alternar entre o celular e outro dispositivo
+
+O aplicativo abre o Marinara que você usou por último. Para trocar, vá em **Settings → Advanced → Engine in This App** (Configurações → Avançado → Engine neste aplicativo). Toque em **Connect to another device** (conectar a outro dispositivo) quando Marinara roda no celular, ou em **Switch Engine** (trocar de Engine) quando ele roda em outro dispositivo. Você também pode tocar no ícone do aplicativo, segurar e escolher **Change server** (trocar de servidor).
+
+## O que funciona de outro jeito no celular
+
+Algumas coisas não funcionam quando Marinara roda no próprio celular.
+
+| Indisponível no celular | O que você pode fazer |
+| --- | --- |
+| O Built-in model (modelo embutido), a conversão local de fala em texto e as vozes embutidas | Use a conta de um serviço. |
+| As assinaturas do Claude, do ChatGPT e do Grok | Use uma chave de API. As assinaturas precisam de um programa em um computador. |
+| Agentes sem versão para celular, como Calls, Noodle e Slurp | Veja em **Agent Organizer** (organizador de agentes). Ele mostra **No phone version yet** (ainda sem versão para celular) neles. |
+| Criar sprites (imagens do personagem), remover planos de fundo e editar imagens | Faça isso em um computador. |
+| Importar uma pasta inteira do SillyTavern | Importe os personagens, chats, presets (configurações salvas) e lorebooks (conjuntos de fatos do mundo) um por um. |
+| O trabalho da Professor Mari com arquivos do programa | Nada. Ela continua criando e editando personagens, personas, lorebooks e presets. |
+| O multijogador, as janelas separadas e o arquivo `.env` com as configurações do servidor | Use um Marinara em um computador. |
+
+Quando o aplicativo mostra um Marinara de outro dispositivo, é esse dispositivo que faz o trabalho. Aí só faltam as janelas separadas.
+
+<a id="leave-the-app-during-a-reply"></a>
+
+### Sair do aplicativo durante uma resposta
+
+Você pode usar outro aplicativo ou bloquear o celular enquanto Marinara escreve uma resposta. Ele termina em segundo plano. Enquanto isso, o Android pode mostrar a notificação **Finishing your reply** (terminando a sua resposta).
+
+Não deslize o aplicativo para fora da lista de aplicativos recentes e não toque em **Stop** (parar) na lista de aplicativos ativos do Android. A resposta inacabada se perderia. Uma resposta também pode ser cortada quando o uso da bateria do aplicativo está definido como **Restricted** (restrito) nas configurações do Android.
+
+## Atualizar o aplicativo
+
+O aplicativo não procura versões novas sozinho. Para ver a versão que você tem, abra **Settings → Advanced → App Version** (Configurações → Avançado → Versão do aplicativo).
+
+1. Toque de novo em [Baixar o aplicativo Android](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android-app.apk). O link sempre traz a versão mais recente.
+2. Abra o arquivo baixado e deixe o Android instalá-lo por cima do aplicativo que você tem.
+
+Os seus chats e configurações continuam lá.
+
+> **Aviso:** não remova o aplicativo para atualizá-lo. O Android exclui os seus chats e personagens junto com o aplicativo.
+
+Se o aplicativo mostra um Marinara de outro dispositivo, atualize Marinara lá também. Veja [Atualizando Marinara Engine](../UPGRADING.md).
+
+## Guardar uma cópia dos seus dados
+
+Os seus dados ficam no armazenamento privado do aplicativo, que nenhum outro aplicativo consegue ler. O Android os exclui quando você remove o aplicativo ou usa **Clear storage** (limpar armazenamento). Os backups automáticos ficam no mesmo armazenamento, então são excluídos junto.
+
+1. Abra **Settings → Data → Backup & Restore** (Configurações → Dados → Backup e restauração).
+2. Toque em **Download Backup** (baixar o backup). O aplicativo salva um arquivo ZIP na pasta Downloads.
+3. Copie o arquivo para outro dispositivo.
+
+> **Aviso:** um backup contém as suas chaves de API salvas e o arquivo que as desbloqueia. Nunca o compartilhe.
+
+### Mudar para um celular novo
+
+A partir do Android 12, a transferência de celular para celular do próprio Android leva os seus dados junto, até 2 GB. Acima disso, ela não leva nada e não avisa você. O backup em nuvem do Google nunca contém os seus dados. Faça um backup antes e guarde o celular antigo até ver os seus chats no novo.
+
+O endereço de um Marinara em outro dispositivo e o login dele não são transferidos. Conecte-se de novo no celular novo.
+
+<a id="move-your-data-over-from-termux"></a>
+
+## Trazer os seus dados do Termux
+
+Os seus dados do Termux chegam ao aplicativo como um arquivo de backup. Os dois aplicativos podem ficar no celular ao mesmo tempo, então nada se perde se você precisar recomeçar.
+
+Antes de começar, [instale o aplicativo](#install-the-app). Libere um pouco de espaço: a importação precisa de cerca de duas vezes o tamanho do arquivo de backup, além do próprio arquivo.
+
+1. Inicie Marinara no Termux e abra `http://127.0.0.1:7860` no Chrome, no mesmo celular. Se você mudou `PORT` ou `HOST` ou configurou um certificado (`SSL_CERT`), abra o endereço que o Termux mostra depois de `Local browser URL`. Se essa linha não aparecer, abra o que vem depois de `Starting Marinara Engine on`.
+   Se você usa o APK para Termux, toque em **Open in browser** (abrir no navegador) no inicializador dele e depois em **Retry connection** (tentar conectar novamente). Não use a janela do próprio APK, porque ela não consegue salvar o backup.
+2. Espere até Marinara terminar as respostas e imagens dele. Depois abra **Settings → Data → Backup & Restore** e toque em **Download Backup**. O Chrome salva na pasta Downloads um arquivo chamado `marinara-backup-` mais a data.
+3. Abra o aplicativo Android e toque em **Start Marinara Engine**. Vá em **Settings → Data → Backup & Restore**, toque em **Import Profile (JSON/ZIP)** (importar perfil: JSON/ZIP) e escolha o arquivo. O aplicativo lista o que encontrou. Toque em **Import** (importar) e espere aparecer **Profile import complete with warnings** (importação do perfil concluída com avisos). Os avisos dizem o que chegou desligado.
+4. Informe as suas chaves de API de novo, ligue o que você quer usar e instale os seus agentes de novo.
+5. Antes de remover o Termux, confira se tudo chegou, porque os dados dele vão embora junto. Olhe os seus chats e imagens. Depois abra o arquivo de backup em um aplicativo de arquivos e leia o `RESTORE.txt` que está dentro dele. Se Marinara não conseguiu ler um arquivo ou uma pasta, a nota termina com um aviso que cita o nome, e essa parte não chegou. Quando não faltar nada, exclua o arquivo de backup da pasta Downloads ou mova-o para um lugar seguro. Ele contém todos os seus chats e as suas chaves de API salvas.
+
+Se não funcionou:
+
+- **O aplicativo diz que falta um arquivo de recurso no ZIP.** Toque em **Cancel** (cancelar) e faça um backup novo. Se o aplicativo citar o mesmo arquivo de novo, Marinara no Termux não consegue ler esse arquivo. Importe mesmo assim. O resto chega.
+- **`Import failed: ENOSPC: no space left on device`.** O celular está cheio. Os seus dados no aplicativo continuam como antes. Libere espaço e importe de novo.
+- **O arquivo JSON é grande demais.** Você escolheu um arquivo de **Export Profile** (exportar perfil). Use **Download Backup** no lugar dele.
+
+### O que é transferido
+
+- Personagens, personas e grupos.
+- Todos os chats, com as mensagens, os swipes (respostas alternativas) e as ramificações, e com os resumos e as memórias deles.
+- Lorebooks, presets, perfis de configurações, scripts de regex, agentes e jogos.
+- Galerias, planos de fundo, sprites, avatares, fontes de texto, emojis, stickers, sons e fontes de conhecimento.
+- As suas configurações, menos as poucas que pertencem a uma única instalação, como as notificações push e o endereço do seu servidor de fala. Veja [a lista](../data/backup-and-restore.md#enter-your-keys-again).
+
+### O que chega desligado
+
+Um arquivo pode vir de outra pessoa, então toda importação desliga estes itens. Confira cada um e depois ligue os que você quiser.
+
+- As suas contas em **Connections** (Conexões). Cada uma espera até você a abrir, conferir e salvar, e nenhuma é a padrão.
+- Ferramentas personalizadas que executam um script ou chamam um webhook.
+- As instruções da Professor Mari.
+- Extensões.
+- O tema que você usava.
+
+### O que não é transferido
+
+- Chaves de API, os valores dos cabeçalhos próprios de uma conta, endereços de webhook e as chaves dos agentes.
+- O vínculo entre uma ramificação e o chat de onde ela veio. As ramificações estão lá, com os nomes delas.
+- Agentes instalados. A maior parte dos dados deles chega e volta a aparecer quando você instala o agente. Os dados do Slurp não chegam.
+- Modelos que você baixou, backups antigos e logs.
+
+## Guias relacionados
+
+- [Instalação do Marinara Engine](../INSTALLATION.md)
+- [Atualizando Marinara Engine](../UPGRADING.md)
+- [Fazer backup e restaurar o Marinara](../data/backup-and-restore.md)
+- [Acesso remoto: login e lista de IPs permitidos](../REMOTE_ACCESS.md)

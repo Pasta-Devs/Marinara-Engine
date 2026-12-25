@@ -1,18 +1,22 @@
 # Android (Termux) 安装指南
 
-在 Android 手机或平板上运行 Marinara Engine。Marinara 跑在 Termux 里，这是一个免费应用，能在手机上提供一套小型 Linux 系统。可以用 Marinara 的 Android 应用来配置（最省事），也可以在 Termux 里手动安装。
+> **注意：** 全新安装时，请使用 [Android 应用](android-app.md)。它可以独立在手机上运行 Marinara，不需要 Termux。要把聊天和角色带过去，参见[从 Termux 迁移数据](android-app.md#move-your-data-over-from-termux)。Termux 在这个版本里仍然可用，以后的某个版本会移除这种方式。
+
+在 Android 手机或平板上，通过 Termux 运行 Marinara Engine。Termux 是一个免费应用，能在手机上提供一套小型 Linux 系统。可以用 Termux APK 来配置，这个应用会替你完成大部分步骤；也可以在 Termux 里手动安装。
+
+下文中的“应用”和“APK”都指 Termux APK，也就是 `marinara-engine-android.apk`。Android 应用是另一个文件：`marinara-engine-android-app.apk`。
 
 ## 关于 Termux 和 F-Droid
 
-Marinara 是一个 Linux 服务器，不是原生的 Android 应用，所以要靠 Termux 才能运行。F-Droid 是一个免费的开源应用商店。Android 应用在配置时会下载稳定的 F-Droid 版 Termux。Termux 还有一个实验性的 Google Play 版。如果已经装了这个版本，Marinara 也能用，但本指南推荐 F-Droid。
+用这种方式安装时，Marinara 是一个 Linux 服务器，所以要靠 Termux 才能运行。F-Droid 是一个免费的开源应用商店。Termux APK 会下载稳定的 F-Droid 版 Termux。Termux 还有一个实验性的 Google Play 版。如果已经装了这个版本，Marinara 也能用，但本指南推荐 F-Droid。
 
 从 [Termux on F-Droid](https://f-droid.org/en/packages/com.termux/) 安装 Termux。不要混用不同来源的 Termux 或它的插件应用，因为它们的签名必须匹配。参见 [Termux 官方安装说明](https://github.com/termux/termux-app#installation)。
 
 ## 用 Android 应用安装
 
-Marinara Engine 的 Android 应用会帮你配好 Termux，等本地服务器跑起来之后再打开 Marinara。过程中 Android 会弹出几个系统提示，要你同意。
+Termux APK 会帮你配好 Termux，等本地服务器跑起来之后再打开 Marinara。过程中 Android 会弹出几个系统提示，要你同意。
 
-1. 点击[下载最新 Android APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk)。APK 就是 Android 的应用安装文件。
+1. 点击[下载最新 Termux APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk)。APK 就是 Android 的应用安装文件。
 2. 安装 APK，然后打开应用。
 3. 点击 **Install / Start Marinara**(安装 / 启动 Marinara)。
 4. 如果还没装 Termux，同意 Android 的安装提示，包括允许这个应用安装应用，这样它才能从 F-Droid 安装 Termux。
@@ -87,6 +91,7 @@ cd "$HOME/Marinara-Engine" && node scripts/reset-login.mjs
 ## 相关指南
 
 - [Marinara Engine 安装](../INSTALLATION.md)
+- [Android 应用安装指南](android-app.md)
 - [iOS / iPadOS PWA 指南](ios-pwa.md)
 - [升级 Marinara Engine](../UPGRADING.md)
 - [常见问题](../FAQ.md)

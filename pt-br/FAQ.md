@@ -8,6 +8,8 @@ Respostas curtas para as dúvidas mais comuns sobre Marinara Engine. Cada uma tr
 
 Marinara roda como um servidor em um computador, e você o abre em um navegador. Os scripts de inicialização deixam outros dispositivos alcançarem o servidor, mas o controle de acesso os bloqueia até você definir um login (um nome de usuário e uma senha) no computador anfitrião. Até lá, um dispositivo remoto só vê uma página **Access blocked** (acesso bloqueado).
 
+No começo, o aplicativo para computador só responde ao próprio computador. Antes dos passos, siga [Permitir que outros dispositivos se conectem](installation/desktop-app.md#let-other-devices-connect). No Android, você pode usar o [aplicativo Android](installation/android-app.md#connect-to-marinara-on-another-device) no lugar do navegador.
+
 1. Mantenha Marinara em execução no computador anfitrião.
 2. Em Marinara, no computador anfitrião, vá em **Settings → Advanced → Access** (Configurações → Avançado → Acesso). Em **Open on a phone or tablet** (abrir no celular ou no tablet), você vê o endereço e um QR code dele. Se houver vários endereços, escolha o da rede que o outro dispositivo usa. Se não aparecer nenhum endereço (no Docker, ou quando Marinara só responde ao computador anfitrião), siga [Acesso pelo celular ou tablet](REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
 3. No outro dispositivo, escaneie o QR code com a câmera ou abra o endereço em um navegador, por exemplo `http://192.168.1.42:7860`.
@@ -18,11 +20,26 @@ Nas instalações comuns de desktop, o próprio computador (`127.0.0.1`) não pr
 
 ## Existe um aplicativo de celular para Marinara?
 
-Não existe um aplicativo nativo separado. No celular ou no tablet, use o aplicativo web em um navegador. A maioria dos navegadores oferece **Add to Home Screen** ou **Install App** (adicionar à tela inicial ou instalar o aplicativo), o que salva o aplicativo como um PWA (um site que abre como um aplicativo, sem a barra do navegador).
+Sim, para Android. O [aplicativo Android](installation/android-app.md) roda Marinara no celular por conta própria e também pode abrir um Marinara em outro dispositivo.
 
-No Android, também é possível [baixar o APK mais recente](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk). Ele roda Marinara no celular pelo Termux. Veja [Instalação no Android](installation/android-termux.md). No iPhone e no iPad, veja o [Guia do PWA para iOS](installation/ios-pwa.md).
+Em qualquer celular ou tablet, você também pode abrir em um navegador o Marinara de outro dispositivo. A maioria dos navegadores oferece **Add to Home Screen** ou **Install App** (adicionar à tela inicial ou instalar o aplicativo), o que salva o aplicativo como um PWA (um site que abre como um aplicativo, sem a barra do navegador). No iPhone e no iPad, veja o [Guia do PWA para iOS](installation/ios-pwa.md).
 
-No aplicativo Android, o inicializador oferece **Open in browser** (abrir no navegador), **Retry connection** (tentar conectar novamente) e **Install / Start Marinara**. Para mudar a sua escolha depois, use **Settings → General → App Behavior → Open Android launcher (app or browser)** (Configurações → Geral → Comportamento do aplicativo → Abrir o inicializador Android: aplicativo ou navegador). APKs antigos fazem login manualmente em `/android-login`.
+## Existe um aplicativo do Marinara para computador?
+
+Sim, para Windows, macOS e Linux. Ele roda Marinara em uma janela própria e não precisa de navegador, de Node.js nem de Git. Veja o [Guia de instalação do aplicativo para computador](installation/desktop-app.md).
+
+## De qual arquivo para Android eu preciso?
+
+Uma versão pode ter dois arquivos para Android, e eles são aplicativos separados.
+
+- `marinara-engine-android-app.apk` é o aplicativo Android. Ele roda Marinara no celular por conta própria. Use este.
+- `marinara-engine-android.apk` é o APK para Termux, o jeito antigo. Ele abre um Marinara que roda no Termux e pode configurar o Termux para você. Veja [Instalação no Android com o Termux](installation/android-termux.md).
+
+No APK para Termux, o inicializador oferece **Open in browser** (abrir no navegador), **Retry connection** (tentar conectar novamente) e **Install / Start Marinara**. Para mudar a sua escolha depois, use **Settings → General → App Behavior → Open Android launcher (app or browser)** (Configurações → Geral → Comportamento do aplicativo → Abrir o inicializador Android: aplicativo ou navegador). APKs antigos fazem login manualmente em `/android-login`.
+
+## Posso continuar usando o instalador do Windows, os scripts de inicialização ou o Termux?
+
+Sim, eles ainda funcionam nesta versão. Uma versão futura vai removê-los. O aplicativo para computador substitui o instalador do Windows e os scripts de inicialização, e o aplicativo Android substitui o Termux. Para levar os seus chats e personagens com você, veja [Passar uma instalação existente para um aplicativo](UPGRADING.md#move-an-existing-install-into-an-app). O Docker, o Podman e rodar a partir do código-fonte com `pnpm start` continuam.
 
 <a id="can-i-play-with-other-people"></a>
 
@@ -106,7 +123,7 @@ Por padrão, só a Professor Mari cria rascunhos de Personal Extension. Um rascu
 
 ## Onde meus dados ficam guardados?
 
-No computador que executa Marinara, na pasta `data` da sua instalação. Nada fica guardado na nuvem. Veja [Onde os seus dados ficam guardados](data/where-data-is-stored.md).
+No dispositivo que executa Marinara. O aplicativo para computador e o aplicativo Android têm cada um a própria pasta de dados. As outras instalações usam a pasta `data` da instalação. Nada fica guardado na nuvem. Veja [Onde os seus dados ficam guardados](data/where-data-is-stored.md).
 
 ## Vou perder meus dados ao atualizar?
 

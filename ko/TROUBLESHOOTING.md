@@ -1,11 +1,15 @@
 # Marinara Engine 문제 해결
 
-증상을 찾은 다음 해결 방법을 따라 하세요. 대부분의 문제는 런처(`start.bat`, `start.sh` 또는 `start-termux.sh`)로 Marinara를 다시 시작하면 해결됩니다.
+증상을 찾은 다음 해결 방법을 따라 하세요. 대부분의 문제는 Marinara를 다시 시작하면 해결됩니다.
+
+- **데스크톱 앱:** 트레이 아이콘 메뉴에서 **Quit Marinara Engine**(Marinara Engine 종료)을 고른 다음 앱을 다시 시작하세요. 트레이 아이콘이 없는 Linux 데스크톱에서는 창에서 <kbd>Ctrl</kbd>+<kbd>Q</kbd>를 누르세요.
+- **Android 앱:** 최근 앱 목록에서 앱을 밀어서 닫은 다음 다시 여세요. 앱이 다른 기기에 연결되어 있다면 그 기기에서 Marinara를 다시 시작하세요.
+- **다른 설치 방식:** 런처(`start.bat`, `start.sh` 또는 `start-termux.sh`)로 다시 시작하세요.
 
 ## 가장 먼저 해 볼 것
 
 1. 페이지를 강제로 새로 고치세요. Windows나 Linux에서는 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>, Mac에서는 <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>을 누르세요.
-2. 서버 콘솔(Marinara를 실행하는 터미널 창)에 빨간색 오류 줄이 있는지 확인하세요. 대개 그 줄이 진짜 원인을 알려 줍니다. 서버가 다른 환경(NAS, VPS, Docker)에서 실행 중이라면 **Settings → Advanced → Open Console**(설정 → 고급 → 콘솔 열기)을 열어 앱에서 같은 줄을 읽으세요.
+2. 서버 콘솔(Marinara를 실행하는 터미널 창)에 빨간색 오류 줄이 있는지 확인하세요. 대개 그 줄이 진짜 원인을 알려 줍니다. 서버가 다른 환경(NAS, VPS, Docker)에서 실행 중이라면 **Settings → Advanced → Open Console**(설정 → 고급 → 콘솔 열기)을 열어 앱에서 같은 줄을 읽으세요. 데스크톱 앱에는 콘솔 창이 없습니다. 대신 [데이터 폴더](installation/desktop-app.md#find-your-data-and-settings)의 `logs/server.log`에 같은 줄을 기록합니다.
 3. 도움을 요청하려면 먼저 **Debug mode**(디버그 모드)를 켜세요. [도움 더 받기](#get-more-help)를 참고하세요.
 
 <a id="my-character-does-not-reply"></a>
@@ -28,7 +32,7 @@
 
 대개 다음 세 가지 중 하나가 원인입니다.
 
-- **주소.** 서버는 기본적으로 `127.0.0.1`(이 컴퓨터에서만 접근 가능)에서 요청을 기다립니다. 런처는 `HOST=0.0.0.0`을 설정합니다. `pnpm start`로 시작했다면 먼저 `.env`에 `HOST=0.0.0.0`을 설정하세요.
+- **주소.** 서버는 기본적으로 `127.0.0.1`(이 컴퓨터에서만 접근 가능)에서 요청을 기다립니다. 런처는 `HOST=0.0.0.0`을 설정합니다. `pnpm start`로 시작했다면 먼저 `.env`에 `HOST=0.0.0.0`을 설정하세요. 데스크톱 앱이라면 [다른 기기의 접속 허용하기](installation/desktop-app.md#let-other-devices-connect)를 참고하세요. Android 앱 안에서 실행되는 Marinara는 그 앱에만 응답합니다.
 - **네트워크.** 두 기기가 같은 Wi-Fi 네트워크에 있어야 하고, 방화벽이 포트를 막아서는 안 됩니다. 기본 포트는 `7860`이며, `PORT`를 지정했다면 그 값입니다.
 - **로그인.** 로그인을 설정하세요. 막힌 기기에서 서버 로그의 1회용 설정 코드와 새 사용자 이름, 비밀번호를 입력하세요. Docker에서는 `docker logs <container> 2>&1 | grep "setup code"`로 코드를 찾으세요. 또는 이미 로그인된 브라우저의 **Settings → Advanced → Access**(설정 → 고급 → 접근)에서 설정하세요. 헤드리스 서버에서는 `ssh -L 7860:127.0.0.1:7860 user@server`를 실행하고 `http://localhost:7860`을 연 다음 **Settings**를 쓰세요. [원격 접근](REMOTE_ACCESS.md#option-1-login-recommended)을 참고하세요.
 
@@ -107,7 +111,7 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 
 ### 업데이트 후에 데이터가 사라진 것처럼 보일 때
 
-데이터 폴더를 지우지 마세요. Marinara는 실제로 쓰는 데이터를 데이터 폴더 안의 `storage` 폴더에 보관합니다. `packages/server/data/`와 `data/`에서 `storage`를 찾아보세요. 서버는 시작할 때 자신이 찾아낸 폴더 경로를 출력합니다.
+데이터 폴더를 지우지 마세요. Marinara는 실제로 쓰는 데이터를 데이터 폴더 안의 `storage` 폴더에 보관합니다. `packages/server/data/`와 `data/`에서 `storage`를 찾아보세요. 데스크톱 앱의 데이터 폴더는 [다른 위치](data/where-data-is-stored.md#find-the-data-folder)에 있습니다. 서버는 시작할 때 자신이 찾아낸 폴더 경로를 출력합니다.
 
 <a id="chats-show-no-messages-after-switching-to-an-older-version"></a>
 
@@ -371,7 +375,7 @@ Music DJ 에이전트의 Spotify 모드는 OAuth를 씁니다. OAuth는 Spotify�
 
 Marinara는 데이터를 데이터 폴더에만 보관하며, SillyTavern 폴더 가져오기는 서버가 허용한 폴더에서만 읽습니다. 네트워크 공유 폴더나 다른 드라이브는 다음 방법 중 하나로 설정하면 쓸 수 있습니다.
 
-- **데이터가 네트워크 공유 폴더에 있음.** `.env`의 `DATA_DIR`을 공유 폴더 안의 폴더로 지정한 다음 Marinara를 다시 시작하세요. [저장 위치](CONFIGURATION.md#storage)를 참고하세요. 데이터 폴더는 통째로 옮기세요. 그 안의 폴더 하나(`avatars`나 `backgrounds` 등)만 다른 드라이브로 링크하면 그 폴더의 이미지를 불러오지 못하고, Marinara는 그 이미지에 **Not found**로 응답합니다.
+- **데이터가 네트워크 공유 폴더에 있음.** `.env`의 `DATA_DIR`을 공유 폴더 안의 폴더로 지정한 다음 Marinara를 다시 시작하세요. [저장 위치](CONFIGURATION.md#storage)를 참고하세요. 데스크톱 앱은 `.env`의 `DATA_DIR`을 무시하며, [폴더를 옮기는 자체 방법](installation/desktop-app.md#move-the-data-folder)이 있습니다. 데이터 폴더는 통째로 옮기세요. 그 안의 폴더 하나(`avatars`나 `backgrounds` 등)만 다른 드라이브로 링크하면 그 폴더의 이미지를 불러오지 못하고, Marinara는 그 이미지에 **Not found**로 응답합니다.
 - **공유 폴더에서 SillyTavern 폴더를 가져오는 경우.** 직접 입력한 경로는 서버를 실행하는 사용자의 홈 폴더 안에 있어야 합니다. 그렇지 않으면 **Marinara can only read folders inside your home folder**가 표시됩니다. 서버가 실행 중인 컴퓨터에서는 대신 **Browse**(찾기)를 클릭해 폴더를 고르세요. 또는 `.env`의 `IMPORT_ALLOWED_ROOTS`에 폴더를 쉼표로 구분해 추가하고 Marinara를 다시 시작하세요. 이 설정을 지정하면 직접 고른 폴더라도 이 설정에 있는 폴더만 허용되므로, 홈 폴더에서도 계속 가져오려면 홈 폴더도 추가하세요.
 - **앱 안의 폴더 브라우저에 홈 폴더가 열림.** 이 브라우저는 `IMPORT_ALLOWED_ROOTS` 설정과 관계없이 홈 폴더 안의 폴더만 보여 줍니다. 홈 폴더 안에 있더라도 홈 폴더 밖을 가리키는 링크는 밖에 있는 것으로 취급됩니다. 홈 폴더 밖에 있는 공유 폴더라면 그 폴더를 `IMPORT_ALLOWED_ROOTS`에 추가하고 Marinara를 다시 시작한 다음, **SillyTavern folder path**(SillyTavern 폴더 경로)에 경로를 입력하세요.
 - **공유 폴더의 연결이 끊어짐.** Marinara를 시작하기 전에 공유 폴더를 다시 연결한 다음 다시 시도하세요.
@@ -392,11 +396,53 @@ Conversation 스케줄은 Conversation Chat Settings나 캐릭터의 스케줄 �
 
 Noodle이나 다른 서버 작업은 `.env`에서 비어 있는 `TZ=` 줄을 지우고 Marinara를 다시 시작해 호스트의 시간대를 쓰게 하세요. 시간대를 직접 정하려면 `TZ=Europe/Warsaw` 같은 IANA 이름을 쓰세요.
 
+<a id="desktop-app-problems"></a>
+
+## 데스크톱 앱 문제
+
+[데스크톱 앱](installation/desktop-app.md)에서 생기는 문제입니다. 앱의 오류 메시지에는 로그 파일의 위치가 나옵니다. 데이터 폴더의 `logs/server.log`입니다. 공유하기 전에 로그에서 개인적인 내용을 지우세요.
+
+| 메시지 또는 증상 | 해결 방법 |
+| --- | --- |
+| **Marinara Engine could not start**(Marinara Engine을 시작할 수 없습니다)가 표시되고, 포트가 이미 사용 중이라고 함 | 다른 Marinara가 실행 중입니다. 그 Marinara를 종료하세요. 또는 메시지에 나온 `.env` 파일에서 `PORT`를 다른 번호로 설정하세요. |
+| **Marinara Engine cannot copy this data**(Marinara Engine이 이 데이터를 복사할 수 없습니다) | 메시지에 이유가 나옵니다. 대개는 이전 Marinara가 아직 실행 중인 것입니다. 종료한 다음 다시 시도하세요. |
+| **Marinara Engine cannot find its data folder**(Marinara Engine이 데이터 폴더를 찾을 수 없습니다) | 폴더가 있는 드라이브를 연결한 다음 **Try again**을 클릭하세요. 폴더를 옮겼다면 **Choose where it is now**(지금 위치 선택)를 클릭하세요. |
+| **Marinara Engine was not updated**(Marinara Engine을 업데이트하지 않았습니다) | 메시지에 이유가 나옵니다. 전에 쓰던 버전이 그대로 있으며, 바뀐 것은 없습니다. |
+| **The newest release has no update file for this app**(최신 릴리스에 이 앱용 업데이트 파일이 없습니다) | 릴리스에 내 시스템용 파일이 아직 없습니다. 나중에 다시 시도하세요. |
+| 휴대폰에서 Marinara를 열 수 없음 | 앱은 처음에는 자신이 실행 중인 컴퓨터에만 응답합니다. [다른 기기의 접속 허용하기](installation/desktop-app.md#let-other-devices-connect)를 참고하세요. |
+| 창을 닫았는데 트레이 아이콘이 없음 | 앱을 한 번 더 시작하세요. 창이 다시 나타납니다. |
+| 마이크 버튼을 쓰면 오류로 끝남 | 음성 입력은 앱 창에서 작동하지 않습니다. 트레이 아이콘 메뉴에서 **Open in browser**(브라우저에서 열기)를 고른 다음 브라우저에서 음성으로 입력하세요. |
+
+> **경고:** 데이터 폴더에 관한 메시지에서 **Use the default folder**(기본 폴더 사용)를 고르면 앱은 그 폴더에 있는 것으로 시작하며, 폴더가 비어 있을 수도 있습니다. 그리고 원래 쓰던 폴더의 위치는 잊어버립니다.
+
+<a id="android-app-problems"></a>
+
+## Android 앱 문제
+
+[Android 앱](installation/android-app.md)(`marinara-engine-android-app.apk`)에서 생기는 문제입니다. Termux에서 실행하는 Marinara는 [Android 문제](#android-problems)를 참고하세요.
+
+| 메시지 또는 증상 | 해결 방법 |
+| --- | --- |
+| **Start Marinara Engine**(Marinara Engine 시작) 버튼이 없고, 화면에 Android System WebView나 Chrome을 업데이트하라고 나옴 | 화면에 나온 앱을 Google Play에서 업데이트한 다음 Marinara Engine을 다시 여세요. 그전까지는 다른 기기의 Marinara에 연결할 수 있습니다. |
+| **This phone's storage is full.** | 휴대폰의 저장 공간이 가득 찼습니다. 공간을 확보한 다음 **Try again**을 누르세요. |
+| **Marinara Engine stopped three times in a row** | Marinara Engine이 연달아 세 번 멈췄습니다. 휴대폰의 메모리가 부족한 것입니다. 다른 앱을 닫은 다음 **Try again**을 누르세요. |
+| **Nothing answered there.** | 입력한 주소에서 응답이 없습니다. 다른 기기에서 Marinara가 실행 중인지, 그 기기가 다른 기기의 접속을 허용하는지, 휴대폰이 같은 네트워크에 있는지 확인하세요. |
+| **Android keeps the app off your network.** | Android가 앱의 네트워크 접근을 막고 있습니다. **Open the app's settings**(앱 설정 열기)를 누르세요. 권한에서 **Nearby devices**(근처 기기)를 허용하세요. 그런 다음 **Try again**을 누르세요. |
+| **This phone does not trust the Engine's certificate.** | 휴대폰이 Engine의 인증서를 신뢰하지 않습니다. 신뢰할 수 있는 인증 기관의 인증서를 쓰거나, 집 네트워크에서는 `http://` 주소를 쓰세요. |
+| 앱에서 나가면 답변이 중간에 끊김 | [답변을 쓰는 동안 앱에서 나가기](installation/android-app.md#leave-the-app-during-a-reply)를 참고하세요. |
+| 다른 사이트의 로그인 페이지가 브라우저에서 열리고, 앱은 로그인되지 않은 상태로 남음 | 브라우저의 로그인은 앱과 공유되지 않습니다. 대신 Marinara 자체 로그인을 쓰세요. |
+| JSON 파일이 너무 커서 가져올 수 없음 | 그 파일을 만든 Marinara에서 **Download Backup**(백업 다운로드)을 쓴 다음, 그 ZIP 파일을 가져오세요. |
+| `Import failed: ENOSPC: no space left on device` | 가져오려면 파일 크기의 약 두 배만큼 여유 공간이 필요합니다. 공간을 확보한 다음 다시 가져오세요. |
+
+<a id="android-problems"></a>
+
 ## Android 문제
+
+Termux에서 실행하는 Marinara에서 생기는 문제입니다. Termux APK(`marinara-engine-android.apk`)를 쓰든 쓰지 않든 해당합니다. 여기에서 "앱"은 Termux APK를 뜻합니다. Termux가 필요 없는 Android 앱은 [Android 앱 문제](#android-app-problems)를 참고하세요.
 
 ### Android 앱이 Connecting이나 Waiting for Server에서 멈출 때
 
-Android 앱은 Termux를 감싼 작은 껍데기입니다. Termux는 실제 Marinara 서버를 실행하는 Android용 Linux 터미널 앱입니다.
+Termux APK는 Termux를 감싼 작은 껍데기입니다. Termux는 실제 Marinara 서버를 실행하는 Android용 Linux 터미널 앱입니다.
 
 1. **Install / Start Marinara**를 탭하세요.
 2. Android가 Termux 설치를 물으면 안내를 승인하세요.
@@ -411,7 +457,7 @@ Android 앱은 Termux를 감싼 작은 껍데기입니다. Termux는 실제 Mari
 
 ### Android localhost에서 로그인 페이지가 열리거나 401/503이 반환될 때
 
-APK가 관리하는 Termux 설치는 설치마다 다른 비공개 비밀 값으로 localhost를 보호하며, 앱은 자동으로 로그인합니다. 앱 안에 로그인 페이지가 나타나면 [최신 APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk)를 설치하고 **Install / Start Marinara**를 다시 탭한 다음 Termux 작업이 끝나면 돌아오세요.
+APK가 관리하는 Termux 설치는 설치마다 다른 비공개 비밀 값으로 localhost를 보호하며, 앱은 자동으로 로그인합니다. 앱 안에 로그인 페이지가 나타나면 [최신 Termux APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk)를 설치하고 **Install / Start Marinara**를 다시 탭한 다음 Termux 작업이 끝나면 돌아오세요.
 
 출처 `null`을 언급하는 오류는 오래된 APK와 서버 조합이라는 뜻입니다. `.env`를 수정해도 해결되지 않습니다. APK와 Marinara를 업데이트하세요.
 

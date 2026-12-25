@@ -44,6 +44,8 @@ curl -fsSL https://x.ai/cli/install.sh | bash
 
 モデルエディターである**Edit model**(モデルの編集)には、このサービス向けにプロンプトキャッシュ、**Fast mode**、**Diagnose model routing**(モデルのルーティングを診断)の3つの追加の操作があります。詳しくは下で説明します。チャットするだけなら必要ありません。
 
+<a id="when-marinara-downloads-claude-code"></a>
+
 ### MarinaraによるClaude Codeのダウンロード
 
 コンピューターにソースからインストールしたMarinaraとDocker版には、Marinara自身のClaude Codeのコピーが含まれています。デスクトップアプリには含まれておらず、その分約400 MB小さくなっています。デスクトップアプリは、このコンピューターに十分新しいClaude Codeが見つからない場合、アカウントを初めてテストしたとき、またはそのアカウントで初めてメッセージを送ったときにコピーをダウンロードします。Androidにはダウンロードできるコピーがないため、MarinaraはTermuxにインストールしたClaude Codeを使います。
