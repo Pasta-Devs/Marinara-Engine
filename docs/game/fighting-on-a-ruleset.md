@@ -4,6 +4,8 @@ Some rulesets, such as 5e (SRD 5.1), fight a whole battle by their own rules ins
 
 You do not start these fights. The Game Master (GM) starts one when the story calls for it, as in any game. Marinara builds it from the party's sheets and the ruleset's creatures, or from opponents the GM describes in the ruleset's terms.
 
+> **Note:** With **Combat Preference** on **Narrated**, no ruleset fight starts. The GM tells the fight in the story instead. See [Narrated battles](combat.md#narrated-battles).
+
 ## The battle screen
 
 The screen is the ruleset's own:

@@ -1455,6 +1455,8 @@ export interface StoryTurnWorld {
   day: number;
   /** What this turn's player message says a fight ended in. */
   fight: StoryFightOutcome | null;
+  /** The game tells its fights in the story (`narrated` combat style): the Engine starts and settles none. */
+  narratedFights?: boolean;
   /** The game's clock, in minutes from its start (1.362), for what being in a place does over time. */
   clock?: number;
   /** Whether any of the party carries a shade lit (1.365), for an exposure `sparedByShade`. */
@@ -1492,6 +1494,8 @@ export interface StoryTurn {
   shown: string[];
   /** What the story asks of the Game Master this turn. */
   tells: string[];
+  /** As `StoryTurnWorld.narratedFights`. */
+  narratedFights?: boolean;
   /** Scenes for the Game Master to narrate this turn, each a list of beats. */
   beats: string[][];
   /** The story after this turn's trips: what the Game Master is told of its flags and directions. */
@@ -1581,9 +1585,10 @@ export function storyHeldGroundReleaseInFight(
   return storyConditionsHold(held.if, flags, fight.party) ? null : storyHeldGroundRelease(held, flags);
 }
 
-/** What Held Ground means, for the Game Master (1.366). */
-export function storyHeldGroundText(held: StoryScript["heldGround"][number]): string {
-  return `${held.label ?? "Held Ground"}: death is held here. Whoever reaches no health in a fight is felled instead (out of it, stable, never dying), and gets up again later unless reaped${held.condition ? `; the felled are ${held.condition}` : ""}${held.marks?.length ? `; each felled character takes ${held.marks.map((mark) => `${mark.by} ${mark.track}`).join(" and ")}` : ""}. The Engine keeps this in fights.`;
+/** What Held Ground means, for the Game Master (1.366). In a game that tells its fights in the story, no
+ *  fight of the Engine's keeps it. */
+export function storyHeldGroundText(held: StoryScript["heldGround"][number], narratedFights = false): string {
+  return `${held.label ?? "Held Ground"}: death is held here. Whoever reaches no health in a fight is felled instead (out of it, stable, never dying), and gets up again later unless reaped${held.condition ? `; the felled are ${held.condition}` : ""}${held.marks?.length ? `; each felled character takes ${held.marks.map((mark) => `${mark.by} ${mark.track}`).join(" and ")}` : ""}.${narratedFights ? "" : " The Engine keeps this in fights."}`;
 }
 
 /** The held ground a fight is fought on, from what the story recorded (1.366): what the fight director
@@ -2187,7 +2192,7 @@ export function storyTurn(story: StoryScript, world: StoryTurnWorld): StoryTurn 
       const before = was ? story.heldGround.find((each) => each.id === was) : undefined;
       tells.push(
         holding
-          ? `${storyHeldGroundText(holding)}${holding.tell ? ` ${holding.tell}` : ""}`
+          ? `${storyHeldGroundText(holding, world.narratedFights)}${holding.tell ? ` ${holding.tell}` : ""}`
           : `${before?.label ?? "Held Ground"} no longer holds here: death is death again.`,
       );
     }
@@ -2239,7 +2244,7 @@ export function storyTurn(story: StoryScript, world: StoryTurnWorld): StoryTurn 
         const fight = set ? storyFightForParty(set, world.partySize) : undefined;
         if (fight) {
           tells.push(
-            `The story starts the fight "${fight.name}"${fight.forParty ? ` (as set for a party of ${fight.forParty})` : ""} now${fight.note ? ` (${fight.note})` : ""}. Lead straight into it; the Engine starts it with its own opponents: ${fight.creatures.map((each) => `${each.count} ${each.name ?? each.creature}`).join(", ")}.`,
+            `The story starts the fight "${fight.name}"${fight.forParty ? ` (as set for a party of ${fight.forParty})` : ""} now${fight.note ? ` (${fight.note})` : ""}. Lead straight into it; ${world.narratedFights ? "its opponents" : "the Engine starts it with its own opponents"}: ${fight.creatures.map((each) => `${each.count} ${each.name ?? each.creature}`).join(", ")}.`,
           );
         }
       } else if (("recruit" in action || "dismiss" in action) && byEngine) {
@@ -2436,6 +2441,7 @@ export function storyTurn(story: StoryScript, world: StoryTurnWorld): StoryTurn 
     prepend: prepend.length ? `${prepend.join("\n\n")}\n\n` : "",
     shown,
     tells,
+    ...(world.narratedFights ? { narratedFights: true } : {}),
     beats,
     state: {
       flags,
@@ -2789,8 +2795,9 @@ export function storyTurnPromptText(story: StoryScript, turn: StoryTurn): string
   }
   // Every turn it holds, not only the one it began (1.366): a fight can start on any of them.
   const held = turn.state.held ? story.heldGround.find((each) => each.id === turn.state.held) : undefined;
-  if (held && !turn.tells.some((tell) => tell.startsWith(storyHeldGroundText(held)))) {
-    lines.push(storyHeldGroundText(held));
+  if (held) {
+    const meaning = storyHeldGroundText(held, turn.narratedFights);
+    if (!turn.tells.some((tell) => tell.startsWith(meaning))) lines.push(meaning);
   }
   if (turn.knowledge.length) {
     lines.push(

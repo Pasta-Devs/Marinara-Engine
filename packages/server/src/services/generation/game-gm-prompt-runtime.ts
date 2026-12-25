@@ -11,7 +11,7 @@ import {
   normalizeTextForMatch,
   resolveGameSetupArtStylePrompt,
   rulesetBestiaryNamedIn,
-  rulesetCombatStyle,
+  gameCombatStyleInPlay,
   summarizeTacticalBattlefield,
   type RulesetCatalogEntriesById,
   type RulesetDefinition,
@@ -393,34 +393,7 @@ export async function injectGameGmPromptRuntime(args: {
   const hasSceneModel = !!sceneConnectionId || sidecarHandlesScene;
   const gameTurnNumber = args.mappedMessages.filter((message) => message.role === "user").length + 1;
 
-  const combatSnapshot =
-    args.chatMetadata.gameCombatState &&
-    typeof args.chatMetadata.gameCombatState === "object" &&
-    !Array.isArray(args.chatMetadata.gameCombatState)
-      ? (args.chatMetadata.gameCombatState as Record<string, unknown>)
-      : null;
-  const snapshotCombatStyle = combatSnapshot?.combatStyle;
-  const pinnedCombatStyle =
-    // Any pinned style, a client-registered one included (#8109); only "tactical" changes the prompt.
-    gameActiveState === "combat" && typeof snapshotCombatStyle === "string" && snapshotCombatStyle
-      ? snapshotCombatStyle
-      : null;
-  const legacyTacticalCombatStyle =
-    gameActiveState === "combat" &&
-    !pinnedCombatStyle &&
-    args.chatMetadata.gameTacticalCombatSnapshot &&
-    typeof args.chatMetadata.gameTacticalCombatSnapshot === "object" &&
-    !Array.isArray(args.chatMetadata.gameTacticalCombatSnapshot)
-      ? "tactical"
-      : null;
-  const resolvedCombatStyle =
-    pinnedCombatStyle ??
-    legacyTacticalCombatStyle ??
-    // A style the game's ruleset leaves out plays as the first one it lists (1.379).
-    rulesetCombatStyle(
-      args.ruleset,
-      (args.chatMetadata.gameCombatStyle as string) || (setupConfig?.combatStyle as string) || "classic",
-    );
+  const resolvedCombatStyle = gameCombatStyleInPlay(args.chatMetadata, args.ruleset);
 
   const lastMapPos = args.chatMetadata.lastMapPosition as string | { x: number; y: number } | undefined;
   const currentMapPos = gameMap?.partyPosition;
@@ -487,9 +460,6 @@ export async function injectGameGmPromptRuntime(args: {
     playerIsParty: !playerCard && args.hasPlayerIdentity === false && partyNames.length > 0,
     gmCharacterCard,
     difficulty: (setupConfig?.difficulty as string) || "normal",
-    // An active encounter keeps the style it started with. Legacy snapshots did
-    // not store that pin, so an existing tactical state is the next-best proof.
-    // Outside combat, the runtime drawer remains the preference for the next battle.
     combatStyle: resolvedCombatStyle,
     tacticalBattlefieldContext:
       gameActiveState === "combat" && resolvedCombatStyle === "tactical"

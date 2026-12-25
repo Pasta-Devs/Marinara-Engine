@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { type ChatMLMessage } from "../../../packages/shared/src/index.js";
 import {
   buildGmFormatReminder,
+  buildGmSystemPrompt,
   buildPartyRecruitCardPrompt,
 } from "../../../packages/server/src/services/game/gm-prompts.js";
 import { injectSceneContextMessages } from "../../../packages/server/src/services/generation/scene-context-runtime.js";
@@ -42,7 +43,71 @@ const canonicalPartyNameReminder = buildGmFormatReminder({
 assert.match(canonicalPartyNameReminder, /Party speaker labels must use the exact canonical names listed under PARTY/u);
 assert.match(canonicalPartyNameReminder, /You also play Mari\./u);
 
+// What each combat style tells the Game Master (#11583).
+const styledSystemPrompt = (combatStyle?: string) =>
+  buildGmSystemPrompt({
+    gameActiveState: "combat",
+    storyArc: null,
+    plotTwists: null,
+    map: null,
+    npcs: [],
+    sessionSummaries: [],
+    sessionNumber: 1,
+    partyNames: ["Mari"],
+    playerName: "Player",
+    gmCharacterCard: null,
+    difficulty: "normal",
+    genre: "fantasy",
+    setting: "original",
+    tone: "balanced",
+    combatStyle,
+  } as Parameters<typeof buildGmSystemPrompt>[0]);
+const styledReminder = (combatStyle?: string, part?: "stable" | "turn") =>
+  buildGmFormatReminder({
+    gameActiveState: "combat",
+    sessionNumber: 1,
+    map: null,
+    partyNames: ["Mari"],
+    playerName: "Player",
+    combatStyle,
+    ...(part ? { part } : {}),
+  });
+
 const cases: RegressionCase[] = [
+  {
+    name: "a narrated game's Game Master tells fights itself; classic and tactical prompts are what they were",
+    run() {
+      const narratedLine =
+        "- Combat style: narrated. There is no battle screen: tell every fight in your narration, from what the player writes they do, and decide the outcomes yourself.";
+      const tacticalLine =
+        "- Combat style: tactical grid-battle. Battles resolve in a dedicated tactical UI (movement, terrain, forecasts); narrate the aftermath from the battle report and do not resolve the tactics yourself in prose.";
+      const plain = styledSystemPrompt();
+      assert.doesNotMatch(plain, /Combat style:/u);
+      assert.equal(styledSystemPrompt("classic"), plain);
+      assert.equal(styledSystemPrompt("tactical"), plain.replace("\n</game>", `\n${tacticalLine}\n</game>`));
+      assert.equal(styledSystemPrompt("narrated"), plain.replace("\n</game>", `\n${narratedLine}\n</game>`));
+
+      const tagStart = "- [state: exploration|dialogue|combat|travel_rest] - only on actual mode transitions. ";
+      const screenTag =
+        "If you're planning to use [state: combat], this one ALWAYS has to be at the end of the turn, as it initiates a new combat generation and UI.";
+      const adjudication =
+        "\n\nCOMBAT GM ADJUDICATION:\nCombat rounds are resolved by the combat UI. During ordinary combat narration, do not emit tactical combat commands or recalculate combat mechanics. If the player sends a special maneuver, follow the explicit instruction included in that user message.";
+      const reminder = styledReminder();
+      assert.ok(reminder.includes(`${tagStart}${screenTag}\n`));
+      assert.ok(reminder.includes(adjudication));
+      assert.equal(styledReminder("classic"), reminder);
+      assert.equal(styledReminder("tactical"), reminder);
+      assert.equal(
+        styledReminder("narrated"),
+        reminder
+          .replace(screenTag, "Use [state: combat] when a fight starts, and another state when it ends.")
+          .replace(adjudication, ""),
+        "a narrated game's reminder differs in those two places and nowhere else",
+      );
+      assert.ok(styledReminder("narrated", "stable").includes(`${tagStart}Use [state: combat] when a fight starts`));
+      assert.doesNotMatch(styledReminder("narrated", "turn"), /ADJUDICATION/u);
+    },
+  },
   {
     name: "game narration preserves angle-bracket status readouts and rejects transformed empty steps",
     run() {

@@ -660,6 +660,16 @@ try {
         assert.equal((await chats.listMessages(id)).length, 2, "recovery must not replay narration");
         assert.equal((await transition()).statusCode, 200);
         assert.equal((await current()).gameActiveState, "dialogue");
+        // A narrated fight is over when the state leaves combat, and its save goes with it (#11583).
+        const kept = { party: [{ id: "ally" }], enemies: [{ id: "foe" }], combatStyle: "classic" };
+        for (const [fight, left] of [
+          [{ party: [], enemies: [], startMessageId: savedMsg.id, combatStyle: "narrated" }, null],
+          [kept, kept],
+        ]) {
+          await chats.patchMetadata(id, { gameActiveState: "combat", gameCombatState: fight });
+          assert.equal((await transition()).statusCode, 200);
+          assert.deepEqual((await current()).gameCombatState, left);
+        }
         assert.equal((await deleteTracker()).statusCode, 204, "settled tracker can be removed");
         assert.equal((await changeMode()).statusCode, 200);
       } else if (recovery === "stop") {
@@ -1071,6 +1081,26 @@ try {
     [],
     "a library rename cannot recruit an ambiguous normalized name",
   );
+  // A narrated fight in a room (#11583): the server keeps the style it started with, since no Game screen opens.
+  const roomReply = async (content: string) => {
+    await chats.createMessage({ chatId: chat.id, role: "assistant", content });
+    await runtime.finishGameTurn(chat.id, claim);
+    const { gameActiveState, gameCombatState } = await meta();
+    return [gameActiveState, gameCombatState?.combatStyle ?? null];
+  };
+  await chats.patchMetadata(chat.id, { gameActiveState: "exploration", gameCombatStyle: "narrated" });
+  assert.deepEqual(await roomReply("Blades out.\n[state: combat]"), ["combat", "narrated"]);
+  await chats.patchMetadata(chat.id, { gameCombatStyle: "classic" });
+  assert.deepEqual(await roomReply("Steel rings.\n[state: combat]"), ["combat", "narrated"], "it keeps its style");
+  assert.deepEqual(await roomReply("They run.\n[state: exploration]"), ["exploration", null]);
+  assert.deepEqual(await roomReply("More of them.\n[state: combat]"), ["combat", null], "the next is a battle again");
+  await chats.patchMetadata(chat.id, { gameActiveState: "exploration", gameCombatStyle: "narrated" });
+  assert.deepEqual(
+    await roomReply("[state: combat]\nOne blow and it is done.\n[state: exploration]"),
+    ["exploration", null],
+    "a fight told whole in one reply is over",
+  );
+  await chats.patchMetadata(chat.id, { gameActiveState: "dialogue", gameCombatStyle: null });
   const directJoin = await app.inject({
     method: "POST",
     url: "/api/game/marinara/join",

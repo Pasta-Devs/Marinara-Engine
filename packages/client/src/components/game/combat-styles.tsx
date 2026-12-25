@@ -1,6 +1,6 @@
 // Combat styles (issue #8109): the seam a combat presentation plugs into, so the game surface asks
 // the active style how to start, draw and lay out a battle instead of branching on style names.
-// Classic and Tactical are registered here through the same seam, so they behave exactly as before.
+// Classic, Tactical and Narrated are registered here through the same seam.
 // A client that carries its own style registers it once at load with registerCombatStyle().
 import { lazy, type ComponentProps, type ReactNode } from "react";
 import {
@@ -147,9 +147,16 @@ const tacticalStyle: CombatStyleSurface = {
     ) : null,
 };
 
+/** No battle screen: the scene's state is all there is to a narrated fight, and the Game Master ends it. */
+const narratedStyle: CombatStyleSurface = {
+  start: () => true,
+  render: () => null,
+};
+
 const builtInStyles: Record<BuiltInGameCombatStyle, CombatStyleSurface> = {
   classic: classicStyle,
   tactical: tacticalStyle,
+  narrated: narratedStyle,
 };
 
 const registeredStyles = new Map<string, CombatStyleSurface>(Object.entries(builtInStyles));
@@ -211,18 +218,22 @@ export function offerCombatStart(
 }
 
 /**
- * The pin and anchor of a fight a registered style took over, from a saved combat snapshot: such a
- * fight saves no party, only those two. `style` is null when that style does not report the fight
- * as live for `chatId` (or is gone), so the save is stale. Null for any other snapshot, which restores as before.
+ * The pin and anchor of a fight its style took over (a registered style's, or a narrated one), from a
+ * saved combat snapshot: such a fight saves no party, only those two. `style` is null when that style does
+ * not report the fight as live for `chatId` (or is gone), so the save is stale. Null for any other snapshot,
+ * which restores as before.
  */
 export function styleOwnedFightFromSnapshot(
   snapshot:
     { party?: unknown[] | null; combatStyle?: string | null; startMessageId?: string | null } | null | undefined,
   chatId: string,
 ): { style: GameCombatStyle | null; startMessageId: string | null } | null {
-  if (!snapshot || snapshot.party?.length || !snapshot.combatStyle || isBuiltInCombatStyle(snapshot.combatStyle)) {
-    return null;
+  if (!snapshot || snapshot.party?.length || !snapshot.combatStyle) return null;
+  // Nothing but the scene's state keeps a narrated fight going, and the caller reads that.
+  if (snapshot.combatStyle === "narrated") {
+    return { style: "narrated", startMessageId: snapshot.startMessageId ?? null };
   }
+  if (isBuiltInCombatStyle(snapshot.combatStyle)) return null;
   // A fight without a party shows only while its style reports it (isActive), so a style that
   // does not report this one live, has no isActive, or is no longer registered leaves a stale save.
   const surface = registeredStyles.get(snapshot.combatStyle);
