@@ -1,6 +1,7 @@
 /**
  * Settings and status shared by every built-in model: when an unused model is unloaded,
- * what each one holds, and how many replies the chat model works on at once.
+ * what each one holds, how many replies the chat model works on at once, and why the
+ * small models can't run here, if they can't.
  */
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -9,6 +10,7 @@ import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { STATUS_POLL_RATE_LIMIT, UTILITY_SIDECAR_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { localModelManager } from "../services/sidecar/local-model-manager.js";
 import { sidecarModelService } from "../services/sidecar/sidecar-model.service.js";
+import { smallModelsUnsupportedReason } from "../platform/local-models/local-embedder.js";
 import { sidecarProcessService } from "../platform/local-models/sidecar-process.service.js";
 // Imported for their registration with the manager, so every slot shows even before first use.
 import "../platform/local-models/builtin-embedding.service.js";
@@ -26,6 +28,7 @@ function status(): LocalModelsStatus {
   const parallel = sidecarProcessService.resolveParallel();
   return {
     ...localModelManager.getStatus(),
+    smallModelsUnsupported: smallModelsUnsupportedReason(),
     parallel: {
       setting: sidecarModelService.getConfig().maxParallelJobs,
       effective: sidecarProcessService.getEffectiveParallelJobs(),

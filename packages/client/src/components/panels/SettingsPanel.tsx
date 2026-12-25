@@ -184,7 +184,8 @@ import {
   useUpdateChatMetadata,
   type ExpungeScope,
 } from "../../hooks/use-chats";
-import { useConnections } from "../../hooks/use-connections";
+import { useConnections, useDefaultEmbeddingConnection } from "../../hooks/use-connections";
+import { useSmallModelsRun } from "../../hooks/use-local-models";
 import { useChatStore } from "../../stores/chat.store";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { useAssetMeaningMatch, useOpenGameAssetsFolder, useRescanGameAssets } from "../../hooks/use-game-assets";
@@ -217,6 +218,7 @@ import { ImageStyleProfilesEditor } from "./settings/ImageStyleProfilesEditor";
 import { PromptOverridesEditor } from "./settings/PromptOverridesEditor";
 import { BackgroundPicker } from "./settings/BackgroundPicker";
 import { AccessStatusSettings, AdminAccessHeading, AdminSecretMaker } from "./settings/AccessStatusSettings";
+import { PhoneSwitchesSettings } from "./settings/PhoneSwitchesSettings";
 import { RequestTimeoutSettings } from "./settings/RequestTimeoutSettings";
 import { FEATURE_SWITCHES_CONTROL_ID, FeatureSwitchesSettings } from "./settings/FeatureSwitchesSettings";
 import { CustomGenerationParametersSettings } from "./settings/CustomGenerationParametersSettings";
@@ -255,6 +257,7 @@ import {
   isPrivateConnection,
 } from "../../lib/host-device";
 import { setTapTimingsEnabled, useTapTimingsEnabled } from "../layout/TapTimings";
+import { LocalModelUnavailable } from "../connections/LocalModelUnavailable";
 import { Spinner } from "@/components/ui/Spinner";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { REDUCED_MOTION_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
@@ -2763,6 +2766,8 @@ function GameAssetsSettings() {
   const openGameAssetsFolder = useOpenGameAssetsFolder();
   const openGameAssetsBrowser = useUIStore((s) => s.openGameAssetsBrowser);
   const meaningMatch = useAssetMeaningMatch();
+  const ownSearchRuns = useSmallModelsRun();
+  const embeddingDefault = useDefaultEmbeddingConnection();
   const folderId = React.useId();
   const formatsId = React.useId();
   const [assetCategory, setAssetCategory] = useState<GameAssetCategoryId>("backgrounds");
@@ -2897,6 +2902,7 @@ function GameAssetsSettings() {
           className="justify-between gap-3 p-1.5"
           labelClassName="text-xs"
         />
+        {!ownSearchRuns && embeddingDefault.data?.connectionId === null && <LocalModelUnavailable use="gameAssets" />}
 
         <div className="flex flex-wrap items-center gap-2">
           {GAME_ASSET_CATEGORIES.map((folder) => (
@@ -7837,6 +7843,16 @@ function AdvancedSettings() {
           </div>
         </div>
       </SettingsSection>
+
+      {hasSetting("background-requests") && (
+        <SettingsSection
+          title={localizeUi("settings.backgroundRequests.title")}
+          icon={<Download size="0.875rem" />}
+          {...getSettingsSectionAnchorProps("background-requests")}
+        >
+          <PhoneSwitchesSettings />
+        </SettingsSection>
+      )}
 
       {hasSetting("request-timeouts") && (
         <SettingsSection

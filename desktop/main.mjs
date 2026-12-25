@@ -79,6 +79,7 @@ import {
   roomRefusal,
   takeLeases,
 } from "./move-data.mjs";
+import { placeDictionaries, rightClickMenu } from "./spelling.mjs";
 import {
   copyFolderOf,
   copyOldInstall,
@@ -638,6 +639,12 @@ function createWindow() {
   window.webContents.on("will-redirect", stayOnOrigin);
   const { webContents } = window;
   webContents.on("dom-ready", () => void followPageLanguage(webContents));
+  // Electron shows no menu for a right-click. It reports each one that the page left alone, and the menu is made then.
+  webContents.on("context-menu", (_event, click) => {
+    const items = rightClickMenu(click, webContents);
+    if (!window || items.length === 0) return;
+    Menu.buildFromTemplate(items).popup({ window, x: click.x, y: click.y, sourceType: click.menuSourceType });
+  });
   if (!hidden) window.once("ready-to-show", () => window?.show());
   // A new version that was found while the window was closed or minimized is asked about now.
   window.on("show", () => void askAboutUpdate());
@@ -1047,6 +1054,24 @@ function useSystemSpellCheckLanguage() {
     available.find((code) => code.toLowerCase() === system.toLowerCase()) ??
     available.find((code) => base(code) === base(system));
   if (language) session.defaultSession.setSpellCheckerLanguages([language]);
+}
+
+/**
+ * Puts the dictionaries the app carries for the computer's language, and for the one Chromium runs in, where Chromium's
+ * spell-checker looks for them (README, "Spelling"). It looks when a session is made and not again, so this comes before
+ * the first one.
+ */
+function placeSpellingDictionaries() {
+  const [system = ""] = app.getPreferredSystemLanguages();
+  try {
+    placeDictionaries(
+      [system, app.getLocale()],
+      join(root, "dictionaries"),
+      join(app.getPath("sessionData"), "Dictionaries"),
+    );
+  } catch (error) {
+    process.stderr.write(`\n  [WARN] Could not set up the spelling dictionary: ${error}\n\n`);
+  }
 }
 
 /**
@@ -2350,6 +2375,7 @@ async function start() {
   if (!existsSync(serverEntry) || !existsSync(clientEntry)) {
     return fail(t(app.isPackaged ? "desktop.start.filesMissing" : "desktop.start.notBuilt", { folder: root }));
   }
+  placeSpellingDictionaries();
   await settleUnfinishedMove();
   if (!(await settleDataFolder())) return;
   // Before the address is read: a copied .env can bring HOST, PORT and TLS.
@@ -2382,6 +2408,10 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on("second-instance", openWindow);
+  // Chromium asks a server at Google for a spelling dictionary that is not in the profile. This address takes the place of
+  // that server for the whole app. No request leaves for it, because Chromium knows no such scheme, and the language goes
+  // without a dictionary. A session is told while it is made, before its spell-checker has looked. macOS downloads none.
+  app.on("session-created", (made) => made.setSpellCheckerDictionaryDownloadURL("no-download:"));
   // macOS: a click on the Dock icon opens the window again.
   app.on("activate", openWindow);
   // The window's closed handler decides whether the app stays (Keep running) or quits; without this listener

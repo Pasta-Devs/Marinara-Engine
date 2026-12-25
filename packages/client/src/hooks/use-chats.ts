@@ -40,6 +40,7 @@ import { lorebookKeys } from "./use-lorebooks";
 import { characterKeys } from "./use-characters";
 import { personaCacheKeys } from "../lib/persona-cache";
 import { achievementKeys, trackAchievementEvent } from "./use-achievements";
+import { useSmallModelsRun } from "./use-local-models";
 import {
   agentLorebookAttachmentPatchesSchema,
   mergeAgentLorebookAttachments,
@@ -813,11 +814,21 @@ export function useClearChatMemories(chatId: string | null) {
 /** Whether this chat's memories are embedded by Marinara's own (English-only) search model. */
 export function useChatMemoryEmbeddingSource(chatId: string | null, enabled = true) {
   return useQuery({
-    queryKey: [...chatKeys.memories(chatId ?? ""), "embedding-source"],
+    queryKey: chatKeys.memoryEmbeddingSource(chatId ?? ""),
     queryFn: () => api.get<{ ownSearch: boolean; model: string | null }>(`/chats/${chatId}/memories/embedding-source`),
     enabled: !!chatId && enabled,
     staleTime: 30_000,
   });
+}
+
+/**
+ * True when nothing can embed this chat's memories because this device can't run Marinara's own search and no
+ * embedding model is chosen: Memory Recall then saves and finds nothing.
+ */
+export function useMemoryRecallCannotRun(chatId: string | null, enabled = true): boolean {
+  const smallModelsRun = useSmallModelsRun();
+  const { data } = useChatMemoryEmbeddingSource(chatId, enabled && !smallModelsRun);
+  return !smallModelsRun && !!data && !data.ownSearch && !data.model;
 }
 
 export function useRefreshChatMemories(chatId: string | null) {
@@ -1328,6 +1339,7 @@ export function useSetChatModel() {
       if (guardedChat) syncCachedChat(qc, guardedChat);
       qc.invalidateQueries({ queryKey: chatKeys.detail(vars.chatId) });
       qc.invalidateQueries({ queryKey: chatKeys.list() });
+      qc.invalidateQueries({ queryKey: chatKeys.memoryEmbeddingSource(vars.chatId) });
     },
   });
 }
@@ -1360,6 +1372,7 @@ export function useUpdateChat() {
       }
       qc.invalidateQueries({ queryKey: chatKeys.detail(vars.id) });
       qc.invalidateQueries({ queryKey: chatKeys.list() });
+      if (vars.connectionId !== undefined) qc.invalidateQueries({ queryKey: chatKeys.memoryEmbeddingSource(vars.id) });
       if (vars.characterIds !== undefined) {
         qc.invalidateQueries({ queryKey: chatKeys.messages(vars.id) });
         qc.invalidateQueries({ queryKey: chatKeys.messageCount(vars.id) });

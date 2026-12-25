@@ -59,7 +59,14 @@ export const inheritLabel = (
  * current value. ConnectionSelect and ConnectionPicker share it.
  */
 /** A value that is not a saved Model (such as "random" or an on-device engine); the picker may show a line 2 and an icon. */
-export type ConnectionExtraOption = { value: string; label: string; subtitle?: string; icon?: ReactNode };
+export type ConnectionExtraOption = {
+  value: string;
+  label: string;
+  subtitle?: string;
+  icon?: ReactNode;
+  /** Why it can't be picked here: the row stays in the list, announced as unavailable, and says this. */
+  unavailable?: string;
+};
 
 export function useConnectionChoices({
   kind,

@@ -10,6 +10,8 @@
 // - The settings such a backup saved for an agent stay as they are while the installed agents cannot be read, and once an
 //   update lets the phone run it, and Agent Organizer uninstalls such an agent. This runs on the core's own copy of the
 //   agents (`restore`).
+// - The switches of Settings > Advanced > Background Requests go off and on again on a phone, take the notices off the
+//   screen at once, and stay where they were when the phone cannot save them. A computer's client has none.
 // - The section of Settings that leads to another Engine is there on a phone, and in the phone app on a computer's
 //   Engine (by the app's name in the User-Agent), and nowhere else.
 // - Every text about a restart for a package tells a phone to close the app and open it again, and a computer to
@@ -74,6 +76,11 @@ const button = (name: string | RegExp): Find => {
 const changeEngine = (name: string): Find => {
   return (page) =>
     page.getByRole("link", { name, exact: true }).and(page.locator(`a[href="${APP_CHANGE_ENGINE_URL}"]`));
+};
+const NOTICES = "Marinara notices";
+const MODEL_LISTS = "Background model list refresh";
+const switchOf = (name: string): Find => {
+  return (page) => page.getByRole("switch", { name, exact: true });
 };
 const tab = (name: string): Find => {
   return (page) => page.getByRole("tab", { name, exact: true });
@@ -651,6 +658,8 @@ const SCREENS: Screen[] = [
     ],
     says: [
       text(/^Close the app and open it again to apply media/u),
+      switchOf(NOTICES),
+      switchOf(MODEL_LISTS),
       text("This phone runs its own Engine."),
       extensionsOnPhone,
       changeEngine("Connect to another device"),
@@ -666,6 +675,15 @@ const SCREENS: Screen[] = [
     },
     stays: settingsSearch,
     both: [text("Request timeouts")],
+  },
+  {
+    name: "the settings a search for notices finds",
+    open: async (page) => {
+      await openPanel(page, "Settings");
+      await settingsSearch(page).fill("notices");
+    },
+    stays: settingsSearch,
+    says: [text("Background Requests")],
   },
   {
     name: "what the omnibar finds",
@@ -985,6 +1003,46 @@ for (const { size, viewport } of [
       await restartTexts(context, phone, "phone");
     });
 
+    test("the switches for notices and model lists: each goes off and on again, or stays when it cannot be saved", async () => {
+      const route = "/api/admin/phone-switches";
+      const saved = async () => (await fetch(new URL(route, phone.bed.interfaceUrl))).json();
+      const notice = { id: "test", level: "warning", title: "A notice", text: "Read this.", action: "Do.", link: null };
+      const { page } = await visit(context, phone, {
+        ...SCREENS.find(({ name }) => name === "Settings, Advanced")!,
+        // As the core answers once it has the file, which the bed does not reach.
+        saved: {
+          "/api/notices": async (asked: Route) =>
+            asked.fulfill({ json: { notices: (await saved()).notices ? [notice] : [] } }),
+        },
+      });
+      const both = { notices: true, modelListRefresh: true };
+      const banner = text(notice.title)(page);
+      await expect(banner).toBeVisible();
+      for (const [name, key, note] of [
+        [NOTICES, "notices", /With notices off, Marinara cannot tell you about security fixes or required steps\.$/u],
+        [MODEL_LISTS, "modelListRefresh", /Close the app and open it again to apply a change\./u],
+      ] as const) {
+        const one = switchOf(name)(page);
+        await expect(one).toBeChecked();
+        await expect(one).toHaveAccessibleDescription(note);
+        await one.click();
+        await expect(one).not.toBeChecked();
+        expect(await saved()).toEqual({ ...both, [key]: false });
+        await expect(banner).toHaveCount(key === "notices" ? 0 : 1);
+        await one.click();
+        await expect(one).toBeChecked();
+        expect(await saved()).toEqual(both);
+        await expect(banner).toBeVisible();
+      }
+      await page.route(`**${route}`, (asked) =>
+        asked.fulfill({ status: 500, json: { error: "Internal Server Error" } }),
+      );
+      await switchOf(NOTICES)(page).click();
+      await expect(toast(page)).toHaveText("Could not save this setting.");
+      await expect(switchOf(NOTICES)(page)).toBeChecked();
+      await leave(page);
+    });
+
     test("Professor Mari's tabs: the arrow keys go from each to the next", async () => {
       const { page } = await visit(
         context,
@@ -1223,6 +1281,7 @@ test.describe("the same build as a computer serves it", () => {
     await expect.soft(text("You are connected to an Engine on another device.")(shown)).toBeVisible();
     await expect.soft(changeEngine("Switch Engine")(shown)).toBeVisible();
     await expect.soft(changeEngine("Connect to another device")(shown)).toHaveCount(0);
+    for (const find of advanced.says!) await expect.soft(find(shown)).toHaveCount(0);
     await settingsSearch(shown).fill("change server");
     await shown.getByRole("button", { name: /Engine in This App/u }).click();
     await expect.soft(changeEngine("Switch Engine")(shown)).toBeInViewport();

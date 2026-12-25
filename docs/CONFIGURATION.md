@@ -209,7 +209,7 @@ Notices are short warnings from the maintainers, such as a security problem or a
 - A notice is plain text with a size limit. Links stay only when they point to `https://github.com/Pasta-Devs/`. A notice cannot install, run or change anything.
 - Only you see notices: on the server's own computer, from an address in `IP_ALLOWLIST`, or after you sign in. Other visitors get an empty list.
 
-To turn notices off, set `MARINARA_NOTICES_ENABLED=false`.
+To turn notices off, set `MARINARA_NOTICES_ENABLED=false`. When the phone app runs Marinara on the phone itself, turn off **Marinara notices** in **Settings → Advanced → Background Requests** instead.
 
 > **Warning:** With notices off, Marinara cannot tell you about security fixes or required steps. Watch the [GitHub releases](https://github.com/Pasta-Devs/Marinara-Engine/releases) yourself.
 
@@ -223,7 +223,7 @@ About a minute after startup and then once a day, the server refreshes the model
 
 The server skips lists it fetched in the last 12 hours. If several models share a list, it refreshes that list once. After a failed refresh, the server waits a day before trying that list again. Each further failure doubles the wait, up to a week.
 
-To turn off background refresh, set `MODEL_CATALOG_REFRESH=false` and restart the server. The value must be exactly `false`. You can still use **Refresh model list** in **Connections**.
+To turn off background refresh, set `MODEL_CATALOG_REFRESH=false` and restart the server. The value must be exactly `false`. When the phone app runs Marinara on the phone itself, turn off **Background model list refresh** in **Settings → Advanced → Background Requests** instead, then close the app and open it again. You can still use **Refresh model list** in **Connections**.
 
 ## Optional multiplayer
 
