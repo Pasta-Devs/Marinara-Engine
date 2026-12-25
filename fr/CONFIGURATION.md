@@ -223,7 +223,7 @@ Les avis sont de courts avertissements des mainteneurs, par exemple sur un probl
 - Un avis est du texte brut, avec une limite de taille. Les liens ne sont conservés que s'ils pointent vers `https://github.com/Pasta-Devs/`. Un avis ne peut rien installer, exécuter ni modifier.
 - Toi seul vois les avis : sur l'ordinateur du serveur, depuis une adresse de `IP_ALLOWLIST`, ou après ta connexion. Les autres visiteurs reçoivent une liste vide.
 
-Pour désactiver les avis, définis `MARINARA_NOTICES_ENABLED=false`.
+Pour désactiver les avis, définis `MARINARA_NOTICES_ENABLED=false`. Quand l'application mobile fait tourner Marinara sur le téléphone lui-même, désactive plutôt **Marinara notices** (avis de Marinara) dans **Settings → Advanced → Background Requests** (Paramètres → Avancé → Requêtes en arrière-plan).
 
 > **Avertissement :** sans les avis, Marinara ne peut pas t'informer des correctifs de sécurité ni des étapes requises. Surveille toi-même les [versions GitHub](https://github.com/Pasta-Devs/Marinara-Engine/releases).
 
@@ -239,7 +239,7 @@ Environ une minute après son démarrage, puis une fois par jour, le serveur act
 
 Le serveur ignore les listes qu'il a récupérées au cours des 12 dernières heures. Si plusieurs modèles partagent une liste, il ne l'actualise qu'une fois. En cas d'échec, il attend un jour avant de réessayer pour cette liste. Chaque nouvel échec double le délai, jusqu'à une semaine au maximum.
 
-Pour désactiver l'actualisation en arrière-plan, définis `MODEL_CATALOG_REFRESH=false` et redémarre le serveur. La valeur doit être exactement `false`. Dans **Connections** (Connexions), tu peux toujours actualiser la liste manuellement avec **Refresh model list** (actualiser la liste des modèles).
+Pour désactiver l'actualisation en arrière-plan, définis `MODEL_CATALOG_REFRESH=false` et redémarre le serveur. La valeur doit être exactement `false`. Quand l'application mobile fait tourner Marinara sur le téléphone lui-même, désactive plutôt **Background model list refresh** (actualisation des listes de modèles en arrière-plan) dans **Settings → Advanced → Background Requests**, puis ferme l'application et rouvre-la. Dans **Connections** (Connexions), tu peux toujours actualiser la liste manuellement avec **Refresh model list** (actualiser la liste des modèles).
 
 <a id="optional-multiplayer"></a>
 

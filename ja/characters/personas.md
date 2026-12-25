@@ -77,7 +77,7 @@ Marinaraは毎回のプロンプトで、ペルソナをAIに送ります。ペ�
 - **Name**と**Creator**。
 - **Other names**(別名)。ペルソナの愛称、フルネーム、敬称などです。Roleplayチャットでは、これらにも名前の色を付けられます。[メッセージ内のペルソナ名の色](choosing-your-persona.md#color-your-name-in-messages)を参照してください。
 - **Phonetic name**(読み仮名)。音声合成が自分の名前を読み上げるときにだけ使われます。
-- **Title / Comment**。短いラベルです。
+- **Title / comment**。短いラベルです。
 - **Version**。デフォルトは`1.0`で、**Automatic versioning**(自動バージョン管理)のスイッチがあります。
 - **Tags**。
 - **Creator Notes**。AIには送られません。

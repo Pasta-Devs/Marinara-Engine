@@ -68,9 +68,12 @@ Marinara를 휴대폰 자체에서 실행하면 일부 기능은 작동하지 �
 | 스프라이트 만들기, 배경 제거, 그림 편집 | 컴퓨터에서 하세요. |
 | SillyTavern 폴더 전체 가져오기 | 캐릭터, 채팅, 프리셋, 로어북을 하나씩 가져오세요. |
 | Professor Mari의 프로그램 파일 작업 | 대신할 방법이 없습니다. 캐릭터, 페르소나, 로어북, 프리셋은 똑같이 만들고 편집할 수 있습니다. |
+| 다른 사람이 만든 확장 | 컴퓨터에서 실행하는 Marinara를 쓰세요. 휴대폰에서 Professor Mari가 작성해 준 확장은 실행됩니다. |
 | 멀티플레이어, 별도 창, 서버 설정이 담긴 `.env` 파일 | 컴퓨터에서 실행하는 Marinara를 쓰세요. |
 
 앱에서 다른 기기의 Marinara를 열었다면 작업은 그 기기가 합니다. 이때 쓸 수 없는 것은 별도 창뿐입니다.
+
+Marinara를 휴대폰 자체에서 실행할 때는 **Settings → Advanced → Background Requests**(설정 → 고급 → 백그라운드 요청)에서 백그라운드 다운로드 두 가지를 끌 수 있습니다. **Marinara notices**(Marinara 공지)는 보안 문제 등을 알리는 [메인테이너의 경고](../CONFIGURATION.md#marinara-notices)를 매시간 다운로드합니다. **Background model list refresh**(백그라운드 모델 목록 새로고침)는 [온라인 서비스의 모델 목록](../CONFIGURATION.md#background-model-list-refresh)을 하루에 한 번 다운로드합니다. 두 번째 항목을 켜거나 끈 다음에는 앱을 닫았다가 다시 여세요.
 
 <a id="leave-the-app-during-a-reply"></a>
 
@@ -145,7 +148,7 @@ Termux에 있는 데이터는 백업 파일로 앱에 옮깁니다. 두 앱을 �
 - **Connections**(연결)에 있는 계정. 각 계정은 열어서 확인하고 저장할 때까지 쓰이지 않으며, 기본으로 지정된 계정도 없습니다.
 - 스크립트를 실행하거나 웹훅을 호출하는 사용자 지정 도구.
 - Professor Mari의 지침.
-- 확장.
+- 확장. Marinara를 휴대폰에서 실행하는 동안에는 Professor Mari가 작성해 준 확장이라도 켤 수 없습니다. Marinara는 가져온 확장을 모두 다른 사람이 만든 것으로 취급합니다.
 - 사용하던 테마.
 
 ### 옮겨지지 않는 것

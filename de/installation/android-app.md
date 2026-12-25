@@ -68,9 +68,12 @@ Einiges funktioniert nicht, wenn Marinara auf dem Handy selbst läuft.
 | Sprites erstellen, Hintergründe entfernen und Bilder bearbeiten | Mach das auf einem Computer. |
 | Einen ganzen SillyTavern-Ordner importieren | Importier Charaktere, Chats, Presets und Lorebooks einzeln. |
 | Professor Maris Arbeit an Programmdateien | Dafür gibt es keinen Ersatz. Charaktere, Personas, Lorebooks und Presets erstellt und bearbeitet sie weiterhin. |
+| Erweiterungen von anderen Leuten | Nutz ein Marinara auf einem Computer. Erweiterungen, die Professor Mari auf dem Handy für dich schreibt, laufen. |
 | Mehrspielermodus, separate Fenster und die `.env`-Datei mit den Server-Einstellungen | Nutz ein Marinara auf einem Computer. |
 
 Zeigt die App ein Marinara auf einem anderen Gerät, erledigt dieses Gerät die Arbeit. Dann fehlen nur die separaten Fenster.
+
+Wenn Marinara auf dem Handy selbst läuft, kannst du unter **Settings → Advanced → Background Requests** (Einstellungen → Erweitert → Anfragen im Hintergrund) zwei Downloads im Hintergrund abschalten. **Marinara notices** (Marinara-Hinweise) ist der stündliche Download von [Warnungen der Maintainer](../CONFIGURATION.md#marinara-notices), etwa zu einem Sicherheitsproblem. **Background model list refresh** (Modelllisten im Hintergrund aktualisieren) ist der tägliche Download der [Modelllisten deiner Onlinedienste](../CONFIGURATION.md#background-model-list-refresh). Wenn du den zweiten ein- oder ausgeschaltet hast, schließ die App und öffne sie wieder.
 
 <a id="leave-the-app-during-a-reply"></a>
 
@@ -145,7 +148,7 @@ Eine Datei kann von jemand anderem stammen, deshalb schaltet jeder Import Folgen
 - Deine Konten unter **Connections** (Verbindungen). Jedes wartet, bis du es öffnest, prüfst und speicherst, und keines davon ist der Standard.
 - Eigene Tools, die ein Skript ausführen oder einen Webhook aufrufen.
 - Die Anweisungen von Professor Mari.
-- Erweiterungen.
+- Erweiterungen. Du kannst sie nicht einschalten, solange Marinara auf dem Handy läuft, auch wenn Professor Mari sie für dich geschrieben hat. Marinara behandelt jede importierte Erweiterung wie eine von jemand anderem.
 - Das Theme, das du genutzt hast.
 
 ### Was nicht mitkommt

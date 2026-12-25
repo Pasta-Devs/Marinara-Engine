@@ -68,9 +68,12 @@ Gdy Marinara działa na samym telefonie, niektóre rzeczy są niedostępne.
 | Tworzenie sprite'ów, usuwanie tła i edycja obrazów | Zrób to na komputerze. |
 | Import całego folderu SillyTavern | Importuj postacie, czaty, presety i lorebooki pojedynczo. |
 | Praca asystentki Professor Mari na plikach programu | Nie da się tego obejść. Asystentka nadal tworzy i edytuje postacie, persony, lorebooki i presety. |
+| Rozszerzenia od innych osób | Użyj aplikacji Marinara na komputerze. Te, które Professor Mari pisze dla ciebie na telefonie, działają. |
 | Gra wieloosobowa, osobne okna i plik `.env` z ustawieniami serwera | Użyj aplikacji Marinara na komputerze. |
 
 Gdy aplikacja jest połączona z innym urządzeniem, pracę wykonuje tamto urządzenie. Brakuje wtedy tylko osobnych okien.
+
+Gdy Marinara działa na samym telefonie, w **Settings → Advanced → Background Requests** (ustawienia, zaawansowane, żądania w tle) możesz wyłączyć dwa rodzaje pobierania w tle. **Marinara notices** (powiadomienia Marinara) to pobieranie co godzinę [ostrzeżeń od opiekunów projektu](../CONFIGURATION.md#marinara-notices), na przykład o problemie z bezpieczeństwem. **Background model list refresh** (odświeżanie list modeli w tle) to pobieranie raz dziennie [list modeli z twoich usług online](../CONFIGURATION.md#background-model-list-refresh). Po włączeniu lub wyłączeniu tego drugiego zamknij aplikację i otwórz ją ponownie.
 
 <a id="leave-the-app-during-a-reply"></a>
 
@@ -145,7 +148,7 @@ Plik może pochodzić od kogoś innego, więc każdy import wyłącza poniższe 
 - Konta w panelu **Connections** (Połączenia). Każde czeka, aż je otworzysz, sprawdzisz i zapiszesz, a żadne nie jest domyślne.
 - Własne narzędzia, które uruchamiają skrypt lub wywołują webhook.
 - Instrukcje asystentki Professor Mari.
-- Rozszerzenia.
+- Rozszerzenia. Nie można ich włączyć, gdy Marinara działa na telefonie, nawet jeśli napisała je dla ciebie Professor Mari. Marinara traktuje każde zaimportowane rozszerzenie jak rozszerzenie od kogoś innego.
 - Używany motyw.
 
 ### Co się nie przenosi

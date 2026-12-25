@@ -121,7 +121,7 @@ Ouvre **Settings → Data → Backup & Restore** (Paramètres → Données → S
 
 ## Comment fonctionnent les extensions, et puis-je importer du code tiers ?
 
-Par défaut, seule Professor Mari crée des brouillons de Personal Extension. Un brouillon démarre désactivé, et tu approuves son code exact avant qu'il ne s'exécute. Les imports tiers restent masqués tant que `ENABLE_EXTERNAL_EXTENSIONS=true` n'est pas défini dans le `.env` de l'hôte et que tu n'as pas accepté l'avertissement sous **Settings → Advanced → Danger Zone** (Paramètres → Avancé → Zone de danger). Voir [Extensions personnelles](extending/personal-extensions.md).
+Par défaut, seule Professor Mari crée des brouillons de Personal Extension. Un brouillon démarre désactivé, et tu approuves son code exact avant qu'il ne s'exécute. Les imports tiers restent masqués tant que `ENABLE_EXTERNAL_EXTENSIONS=true` n'est pas défini dans le `.env` de l'hôte et que tu n'as pas accepté l'avertissement sous **Settings → Advanced → Danger Zone** (Paramètres → Avancé → Zone de danger). Quand Marinara tourne sur ton téléphone dans l'application Android, les extensions d'autres personnes ne fonctionnent pas. Pour les utiliser, connecte l'application à un Marinara sur un ordinateur. Voir [Extensions personnelles](extending/personal-extensions.md).
 
 ## Où mes données sont-elles stockées ?
 

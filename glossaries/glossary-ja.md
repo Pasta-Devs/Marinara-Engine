@@ -944,6 +944,8 @@ Precedents from the two new guides (`installation/desktop-app.md`, `installation
 - **The desktop app's own text is translated.** `ui/ja.json` ships the `desktop.*` keys, so the tray menu, the dialogs and the messages can show in Japanese. These labels, dialog questions and message titles are therefore glossed with the shipped string, also in `TROUBLESHOOTING.md`, as an exception to "do not gloss status strings" (§5). The connect screen of the Android app is English only: its buttons are glossed, its error messages stay bare and the fix column explains them.
 - Shipped glosses, byte-exact: **Start fresh**(新しく始める), **Bring my data**(データを引き継ぐ), **Your data is in the app**(データをアプリに取り込みました), **Install and restart**(インストールして再起動), **Later**(あとで), **Open the download page**(ダウンロードページを開く), **Check for updates now**(今すぐアップデートを確認), **Check for updates automatically**(アップデートを自動的に確認), **Keep running when the window is closed**(ウィンドウを閉じても動作を続ける), **Hardware acceleration**(ハードウェアアクセラレーション), **Move data folder…**(データフォルダーを移動…, with the label's U+2026), **Make the folder**(フォルダーを作成), **Choose where it is now**(今ある場所を選択), **Open Marinara Engine**(Marinara Engineを開く), **Quit Marinara Engine**(Marinara Engineを終了), **Restart Server**(サーバーを再起動), **Export Profile**(プロファイルをエクスポート). **Use the default folder**(既定のフォルダーを使う) keeps the shipped 既定; prose stays デフォルト (§3).
 - **Speech-to-text** has the shipped gloss (音声入力のマイク) (`settings.controls.speechToText.label`). In prose, dictating is 音声入力, the local model's *speech to text* 音声認識, and the *mood reader* 気分リーダー, as in `agents/avatars.md`.
+- *Spell-check* (`installation/desktop-app.md`, #11624) is **スペルチェック**.
+- The right-click menu (`installation/desktop-app.md`, #11633, #11636): *Right-click* is **右クリック**, and an *underlined word* is **下線の付いた単語**. Glosses: **Add to dictionary**(辞書に追加), **Cut**(切り取り), **Paste**(貼り付け). **Copy** stays bare there, because the guide glosses it earlier.
 
 | English | Translation |
 | --- | --- |
@@ -974,5 +976,12 @@ These are translation choices, not a new native-reader review.
 - The old **Settings → Advanced → Backup & Export** and **Settings → Imports** are gone from the guides. Glosses: **Data**(データ), **Backup & Restore**(バックアップと復元).
 - "There is no replacement" was already "代わりの方法はありません。" (`installation/android-app.md`, Professor Mari's work on program files).
 - 32 English anchors were added above translated headings that English links by fragment, plus `<a id="timeouts"></a>` in `CONFIGURATION.md`. `validate-pack.mjs` now fails on a link whose `#fragment` has no heading or anchor in the pack.
+
+These are translation choices, not a new native-reader review.
+
+## The phone apps' two switches (2026-12-25, #11607, #11620)
+
+- `CONFIGURATION.md` names a new section, **Settings → Advanced → Background Requests**(バックグラウンドのリクエスト), with the switches **Marinara notices**(Marinaraのお知らせ) and **Background model list refresh**(モデル一覧のバックグラウンド更新). The glosses follow the pack's headings for the same two features.
+- "The phone app" is "アプリ" in both sentences.
 
 These are translation choices, not a new native-reader review.

@@ -993,6 +993,8 @@ Coined, because `ui/ko.json` has no value or the text is not in a catalog (reche
 - §A-2 applies to the new labels: **Bring my data**를 (데이터), **Start fresh**를 (프레시), **Install and restart**를 (리스타트), **Move**(이동)를 (무브), **Scan**(스캔)을 (스캔), **Click here to connect to it**을 (잇), **Engine in This App**으로 (앱), **App Version**을 (버전), **Restricted**로 (리스트릭티드), **No phone version yet**이 (옛). A label that ends in a mark takes a carrier noun, so that the bold also renders on GitHub: **Move data folder…** 항목을, **Claude (Subscription)** 계정에는.
 - `TROUBLESHOOTING.md` glosses **Open in browser** twice: in the new desktop table and in the older Termux paragraph, which the English change does not touch.
 - New anchors, because the new links point at translated headings: `find-the-data-folder` and `copy-your-data-from-android` in `data/where-data-is-stored.md`, `manual-setup-without-the-launcher` in `installation/windows.md` and `installation/macos-linux.md`, `when-marinara-downloads-claude-code` in `connections/subscription-clis.md`, `android-problems` in `TROUBLESHOOTING.md`, and one on each new heading that a link targets.
+- *Spell-check* (`installation/desktop-app.md`, #11624) is **맞춤법 검사**, always spaced that way.
+- The right-click menu (`installation/desktop-app.md`, #11633, #11636): *Right-click* is **마우스 오른쪽 버튼으로 클릭**, and an *underlined word* is **밑줄이 그어진 단어**. Glosses: **Add to dictionary**(사전에 추가), **Cut**(잘라내기), **Paste**(붙여넣기). **Copy** stays bare there, because the guide glosses it earlier.
 
 These are translation choices, not a new native-reader review.
 
@@ -1002,5 +1004,12 @@ These are translation choices, not a new native-reader review.
 - The old **Settings → Advanced → Backup & Export** and **Settings → Imports** are gone from the guides. Glosses: **Data**(데이터), **Backup & Restore**(백업 및 복원).
 - "There is no replacement" was already "대신할 방법이 없습니다." (`installation/android-app.md`, Professor Mari's work on program files).
 - 21 English anchors were added above translated headings that English links by fragment, plus `<a id="timeouts"></a>` in `CONFIGURATION.md`. `validate-pack.mjs` now fails on a link whose `#fragment` has no heading or anchor in the pack.
+
+These are translation choices, not a new native-reader review.
+
+## The phone apps' two switches (2026-12-25, #11607, #11620)
+
+- `CONFIGURATION.md` names a new section, **Settings → Advanced → Background Requests**(백그라운드 요청), with the switches **Marinara notices**(Marinara 공지) and **Background model list refresh**(백그라운드 모델 목록 새로고침). The glosses follow the pack's headings for the same two features.
+- "The phone app" is "휴대폰 앱" in both sentences.
 
 These are translation choices, not a new native-reader review.

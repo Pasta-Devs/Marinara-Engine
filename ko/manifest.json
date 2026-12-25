@@ -1,16 +1,16 @@
 {
   "language": "ko",
-  "sourceCommit": "77d3716affbd7d82ed911265971c92c47e240531",
+  "sourceCommit": "9cb0b83e8df779c277367df3e8b72937d05a5081",
   "files": [
     {
       "path": "CONFIGURATION.md",
-      "sha256": "ee9ec0ce231d7f59a0a962a1992a519fb418d807acba99a0e83fd2d2dcc2ccef",
-      "bytes": 67065
+      "sha256": "f84ed616ceac084f8a86c28519b937477288596d937a97dfd306a0a46a76f756",
+      "bytes": 67557
     },
     {
       "path": "FAQ.md",
-      "sha256": "35add4af46c2bf08b4ca61abbce4fab20e048e82c50c73577ac04d0e34caf2d0",
-      "bytes": 17594
+      "sha256": "b1bf220b56e1bbad6627d0aee30744afbc73eb373eb9d494922aa2cb01f05e1c",
+      "bytes": 17783
     },
     {
       "path": "INSTALLATION.md",
@@ -24,8 +24,8 @@
     },
     {
       "path": "TROUBLESHOOTING.md",
-      "sha256": "0ea708a9f49d0cd0c46a8a9e5af7a75f245d2f4a3be75ece4dc869343c0d0b0b",
-      "bytes": 69904
+      "sha256": "ed9cd894fbb2d3a4aa398162a0b6e168c896fcb16622335bebe5a964ae5315df",
+      "bytes": 70395
     },
     {
       "path": "UPGRADING.md",
@@ -149,7 +149,7 @@
     },
     {
       "path": "characters/personas.md",
-      "sha256": "fd7059e7cb0c9259b0ec6c5b3fa39e8756281058fd8e7459e0877c7793980c40",
+      "sha256": "7adf639ae57fd263f31090586a768fcab6d8b2d9dd99631b301094d09edec5d3",
       "bytes": 16988
     },
     {
@@ -424,8 +424,8 @@
     },
     {
       "path": "extending/personal-extensions.md",
-      "sha256": "df6bc0604a5b66a0821935559acc7f0456a88fcb1c3d4c57dacf7a8c809c9ff3",
-      "bytes": 11279
+      "sha256": "c8a0152758b1faf7c8564ebc79d434def9f9893b0f28e2a63b18ba3159d51715",
+      "bytes": 11850
     },
     {
       "path": "extending/regex-scripts.md",
@@ -574,8 +574,8 @@
     },
     {
       "path": "installation/android-app.md",
-      "sha256": "ddae3acc794f9d9cca42988c698bb2fdd0315d05aa7c97d54cd7380f28c41ec6",
-      "bytes": 13870
+      "sha256": "26f213d1ed303e9002da266cf759c7a9d94dd7e6144c30c54289ffb2f8347385",
+      "bytes": 14943
     },
     {
       "path": "installation/android-termux.md",
@@ -589,8 +589,8 @@
     },
     {
       "path": "installation/desktop-app.md",
-      "sha256": "1357d003b777988796df4b3dfa64d51980d96c7943fb8f473973db412bac64b7",
-      "bytes": 18727
+      "sha256": "d84298fa2de79d9692c99e75903e692b8117ab86b3bc8917eaf63ada9cb842b5",
+      "bytes": 19655
     },
     {
       "path": "installation/ios-pwa.md",

@@ -802,6 +802,8 @@ Precedents from the new `installation/desktop-app.md` and `installation/android-
 - The Android app's start screen is English only, so these are coined: **Start Marinara Engine** (Iniciar Marinara Engine), **Click here to connect to it** (Haz clic aquí para conectarte a él), **Connect to your Engine** (Conéctate a tu Engine), **Scan** (Escanear), **Change server** (Cambiar de servidor), **Open the app's settings** (Abrir los ajustes de la app), **Finishing your reply** (Terminando tu respuesta). Also coined, because `ui/es.json` has no value yet: **Engine in This App** (Engine en esta app), **Connect to another device** (Conectar a otro dispositivo), **Switch Engine** (Cambiar de Engine), **App Version** (Versión de la app), **No phone version yet** (Todavía sin versión para teléfonos). Recheck them when the UI pack ships those keys.
 - Labels of Android and Windows take the word the system itself shows in Spanish: **Nearby devices** (Dispositivos cercanos), **Restricted** (Restringido), **Clear storage** (Borrar almacenamiento), **Installed apps** (Aplicaciones instaladas). **Android System WebView** stays bare.
 - New anchors, because English links to the headings by fragment: `find-your-data-and-settings`, `move-the-data-folder`, `let-other-devices-connect`, `update-the-app` and `bring-your-data-from-an-earlier-install` in `installation/desktop-app.md`; `before-you-start`, `install-the-app`, `connect-to-marinara-on-another-device`, `leave-the-app-during-a-reply` and `move-your-data-over-from-termux` in `installation/android-app.md`; `desktop-app-problems`, `android-app-problems` and `android-problems` in `TROUBLESHOOTING.md`; `desktop-app`, `android-app` and `move-an-existing-install-into-an-app` in `UPGRADING.md`; `find-the-data-folder` and `copy-your-data-from-android` in `data/where-data-is-stored.md`; `manual-setup-without-the-launcher` in `installation/windows.md` and `installation/macos-linux.md`; `when-marinara-downloads-claude-code` in `connections/subscription-clis.md`.
+- *Spell-check* (`installation/desktop-app.md`, #11624) is **el corrector ortográfico**. The gloss of **Title / comment** is (Título / comentario), as in `ui/es.json`, in every guide.
+- The right-click menu (`installation/desktop-app.md`, #11633, #11636): *Right-click* is **hacer clic derecho**, and an *underlined word* is **una palabra subrayada**. Glosses: **Add to dictionary** (Añadir al diccionario), **Cut** (Cortar), **Paste** (Pegar). **Copy** stays bare there, because the guide glosses it earlier.
 
 These are translation choices, not a new native-reader review.
 
@@ -811,5 +813,12 @@ These are translation choices, not a new native-reader review.
 - The old **Settings → Advanced → Backup & Export** and **Settings → Imports** are gone from the guides. Glosses: **Data** (Datos), **Backup & Restore** (Copia de seguridad y restauración).
 - "There is no replacement" is "No hay alternativa." (`installation/android-app.md`, Professor Mari's work on program files).
 - 33 English anchors were added above translated headings that English links by fragment, plus `<a id="timeouts"></a>` in `CONFIGURATION.md`. `validate-pack.mjs` now fails on a link whose `#fragment` has no heading or anchor in the pack.
+
+These are translation choices, not a new native-reader review.
+
+## The phone apps' two switches (2026-12-25, #11607, #11620)
+
+- `CONFIGURATION.md` names a new section, **Settings → Advanced → Background Requests** (Solicitudes en segundo plano), with the switches **Marinara notices** (Avisos de Marinara) and **Background model list refresh** (Actualización de las listas de modelos en segundo plano). The glosses follow the pack's headings for the same two features.
+- "The phone app" is "la app del teléfono" in both sentences.
 
 These are translation choices, not a new native-reader review.

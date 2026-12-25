@@ -77,7 +77,7 @@ L'onglet **Metadata** affiche :
 - **Name** et **Creator** (créateur).
 - **Other names** (autres noms), surnoms, noms complets ou titres que le persona porte aussi. Les chats Roleplay peuvent les afficher dans la couleur du nom. Voir [Colorer ton nom dans les messages](choosing-your-persona.md#color-your-name-in-messages).
 - **Phonetic name** (nom phonétique), utilisé uniquement quand la synthèse vocale (text-to-speech) lit ton nom.
-- **Title / Comment** (titre / commentaire), une courte étiquette.
+- **Title / comment** (titre / commentaire), une courte étiquette.
 - **Version**, `1.0` par défaut, avec un interrupteur **Automatic versioning** (gestion automatique des versions).
 - **Tags**.
 - **Creator Notes** (notes du créateur), jamais envoyées à l'IA.

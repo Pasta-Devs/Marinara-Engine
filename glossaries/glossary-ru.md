@@ -1062,6 +1062,8 @@ Precedents from `installation/desktop-app.md`, `installation/android-app.md` and
 - Coined, because `ui/ru.json` has no value yet: **Engine in This App** (Marinara Engine в этом приложении), **Connect to another device** (подключиться к другому устройству), **Switch Engine** (сменить устройство), **App Version** (версия приложения), **No phone version yet** (версии для телефона пока нет). Recheck them when the UI pack ships those keys. **Data** (данные), **Backup & Restore** (резервное копирование и восстановление) and **Server & Updates** (сервер и обновления) follow the current English section names.
 - System labels: **Nearby devices** (устройства поблизости), **Restricted** (с ограничениями), **Clear storage** (очистить хранилище), **Installed apps** (установленные приложения).
 - English anchors: every heading of the two new guides that another guide links carries one, and so do `move-an-existing-install-into-an-app`, `desktop-app` and `android-app` in `UPGRADING.md`, `desktop-app-problems`, `android-app-problems` and `android-problems` in `TROUBLESHOOTING.md`, `find-the-data-folder` and `copy-your-data-from-android` in `data/where-data-is-stored.md`, `manual-setup-without-the-launcher` in `installation/windows.md` and `installation/macos-linux.md`, `when-marinara-downloads-claude-code` in `connections/subscription-clis.md` and `download-backup` in `data/backup-and-restore.md`.
+- *Spell-check* (`installation/desktop-app.md`, #11624) is **проверка орфографии**.
+- The right-click menu (`installation/desktop-app.md`, #11633, #11636): *Right-click* is **нажать правой кнопкой мыши**, and an *underlined word* is **подчеркнутое слово**. Glosses: **Add to dictionary** (добавить в словарь), **Cut** (вырезать), **Paste** (вставить). **Copy** stays bare there, because the guide glosses it earlier.
 
 These are translation choices, not a new native-reader review.
 
@@ -1071,5 +1073,12 @@ These are translation choices, not a new native-reader review.
 - The old **Settings → Advanced → Backup & Export** and **Settings → Imports** are gone from the guides. Glosses: **Data** (данные), **Backup & Restore** (резервное копирование и восстановление).
 - "There is no replacement" was already "Замены нет." (`installation/android-app.md`, Professor Mari's work on program files).
 - 30 English anchors were added above translated headings that English links by fragment, plus `<a id="timeouts"></a>` in `CONFIGURATION.md`. `validate-pack.mjs` now fails on a link whose `#fragment` has no heading or anchor in the pack.
+
+These are translation choices, not a new native-reader review.
+
+## The phone apps' two switches (2026-12-25, #11607, #11620)
+
+- `CONFIGURATION.md` names a new section, **Settings → Advanced → Background Requests** (фоновые запросы), with the switches **Marinara notices** (уведомления Marinara) and **Background model list refresh** (фоновое обновление списков моделей). The glosses follow the pack's headings for the same two features.
+- "The phone app" is "мобильное приложение" in both sentences.
 
 These are translation choices, not a new native-reader review.

@@ -223,7 +223,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 - 通知只是纯文本，并有大小限制。只有指向 `https://github.com/Pasta-Devs/` 的链接才会保留。通知不能安装、运行或更改任何东西。
 - 只有你能看到通知：在服务器所在的电脑上、从 `IP_ALLOWLIST` 中的地址访问，或登录之后。其他访问者得到的是空列表。
 
-要关闭通知，设置 `MARINARA_NOTICES_ENABLED=false`。
+要关闭通知，设置 `MARINARA_NOTICES_ENABLED=false`。如果手机应用直接在手机上运行 Marinara，请改为在 **Settings → Advanced → Background Requests**(设置 → 高级 → 后台请求) 中关闭 **Marinara notices**(Marinara 通知)。
 
 > **警告：** 关闭通知后，Marinara 就无法告诉你安全修复或必需的步骤。请自己关注 [GitHub 发布页](https://github.com/Pasta-Devs/Marinara-Engine/releases)。
 
@@ -239,7 +239,7 @@ Fork 可以让 `MARINARA_NOTICES_URL` 指向自己的文件。
 
 服务器会跳过过去 12 小时内获取的列表。多个模型共用同一份列表时，只刷新一次。如果刷新失败，服务器会等 1 天再重试该列表。如果连续失败，等待时间每次翻倍，最长为 1 周。
 
-要关闭后台刷新，请设置 `MODEL_CATALOG_REFRESH=false` 并重启服务器。值必须与 `false` 完全一致。关闭后，你仍然可以在 **Connections**(连接) 中点击 **Refresh model list**(刷新模型列表) 手动刷新列表。
+要关闭后台刷新，请设置 `MODEL_CATALOG_REFRESH=false` 并重启服务器。值必须与 `false` 完全一致。如果手机应用直接在手机上运行 Marinara，请改为在 **Settings → Advanced → Background Requests** 中关闭 **Background model list refresh**(后台刷新模型列表)，然后关闭应用并重新打开。关闭后台刷新后，你仍然可以在 **Connections**(连接) 中点击 **Refresh model list**(刷新模型列表) 手动刷新列表。
 
 <a id="optional-multiplayer"></a>
 

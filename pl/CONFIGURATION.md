@@ -223,7 +223,7 @@ Powiadomienia to krótkie ostrzeżenia od opiekunów projektu, na przykład o pr
 - Powiadomienie to zwykły tekst z limitem rozmiaru. Linki zostają tylko wtedy, gdy prowadzą do `https://github.com/Pasta-Devs/`. Powiadomienie nie może niczego zainstalować, uruchomić ani zmienić.
 - Powiadomienia widzisz tylko ty: na komputerze z serwerem, z adresu z `IP_ALLOWLIST` albo po zalogowaniu się. Inni odwiedzający dostają pustą listę.
 
-Żeby wyłączyć powiadomienia, ustaw `MARINARA_NOTICES_ENABLED=false`.
+Żeby wyłączyć powiadomienia, ustaw `MARINARA_NOTICES_ENABLED=false`. Gdy Marinara działa w aplikacji mobilnej na samym telefonie, wyłącz zamiast tego **Marinara notices** (powiadomienia Marinara) w **Settings → Advanced → Background Requests** (ustawienia, zaawansowane, żądania w tle).
 
 > **Ostrzeżenie:** Przy wyłączonych powiadomieniach Marinara nie może poinformować cię o poprawkach bezpieczeństwa ani o wymaganych krokach. Samodzielnie śledź [wydania w serwisie GitHub](https://github.com/Pasta-Devs/Marinara-Engine/releases).
 
@@ -239,7 +239,7 @@ Mniej więcej minutę po uruchomieniu serwer odświeża listy modeli zapisane dl
 
 Serwer pomija listy pobrane w ciągu ostatnich 12 godzin. Jeśli kilka modeli korzysta z tej samej listy, odświeża ją tylko raz. Jeśli odświeżenie listy się nie uda, serwer ponawia próbę po dobie. Po każdym kolejnym niepowodzeniu czeka dwa razy dłużej, najwyżej tydzień.
 
-Aby wyłączyć odświeżanie w tle, ustaw `MODEL_CATALOG_REFRESH=false` i uruchom serwer ponownie. Wpisz dokładnie `false`, małymi literami. W panelu **Connections** (Połączenia) nadal możesz ręcznie odświeżyć listę przyciskiem **Refresh model list** (odświeżenie listy modeli).
+Aby wyłączyć odświeżanie w tle, ustaw `MODEL_CATALOG_REFRESH=false` i uruchom serwer ponownie. Wpisz dokładnie `false`, małymi literami. Gdy Marinara działa w aplikacji mobilnej na samym telefonie, wyłącz zamiast tego **Background model list refresh** (odświeżanie list modeli w tle) w **Settings → Advanced → Background Requests**, a potem zamknij aplikację i otwórz ją ponownie. W panelu **Connections** (Połączenia) nadal możesz ręcznie odświeżyć listę przyciskiem **Refresh model list** (odświeżenie listy modeli).
 
 <a id="optional-multiplayer"></a>
 

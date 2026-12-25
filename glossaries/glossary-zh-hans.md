@@ -1095,6 +1095,8 @@ New guides `installation/desktop-app.md` and `installation/android-app.md`, and 
 - Coined because `ui/zh-Hans.json` has no value yet, or an older one: **Engine in This App**(此应用中的 Engine), **Connect to another device**(连接到其他设备), **Switch Engine**(切换 Engine), **App Version**(应用版本), **No phone version yet**(暂无手机版), **Server & Updates**(服务器与更新), **Settings → Data → Backup & Restore**(设置 → 数据 → 备份与恢复). Recheck them when the UI pack ships those keys.
 - Android and Windows settings: **Nearby devices**(附近的设备), **Restricted**(受限), **Clear storage**(清除存储空间), **Stop**(停止), **Installed apps**(已安装的应用).
 - New English anchors sit above every translated heading that a guide links to by fragment, among them `<a id="manual-setup-without-the-launcher"></a>` in `installation/windows.md` and `installation/macos-linux.md`, `<a id="find-the-data-folder"></a>` in `data/where-data-is-stored.md` and `<a id="when-marinara-downloads-claude-code"></a>` in `connections/subscription-clis.md`.
+- *Spell-check* (`installation/desktop-app.md`, #11624) is **拼写检查**.
+- The right-click menu (`installation/desktop-app.md`, #11633, #11636): *Right-click* is **右键点击**, and an *underlined word* is **带下划线的单词**. Glosses: **Add to dictionary**(添加到词典), **Cut**(剪切), **Paste**(粘贴). **Copy** stays bare there, because the guide glosses it earlier.
 
 These are translation choices, not a new native-reader review.
 
@@ -1104,5 +1106,12 @@ These are translation choices, not a new native-reader review.
 - The old **Settings → Advanced → Backup & Export** and **Settings → Imports** are gone from the guides. Glosses: **Data**(数据), **Backup & Restore**(备份与恢复).
 - "There is no replacement" was already "没有替代办法。" (`installation/android-app.md`, Professor Mari's work on program files).
 - 30 English anchors were added above translated headings that English links by fragment, plus `<a id="timeouts"></a>` in `CONFIGURATION.md`. `validate-pack.mjs` now fails on a link whose `#fragment` has no heading or anchor in the pack.
+
+These are translation choices, not a new native-reader review.
+
+## The phone apps' two switches (2026-12-25, #11607, #11620)
+
+- `CONFIGURATION.md` names a new section, **Settings → Advanced → Background Requests**(后台请求), with the switches **Marinara notices**(Marinara 通知) and **Background model list refresh**(后台刷新模型列表). The glosses follow the pack's headings for the same two features.
+- "The phone app" is "手机应用" in both sentences.
 
 These are translation choices, not a new native-reader review.

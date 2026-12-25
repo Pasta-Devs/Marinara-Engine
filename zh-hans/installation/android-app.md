@@ -68,9 +68,12 @@ Marinara 直接在手机上运行时，有些功能不可用。
 | 制作立绘、去除背景和编辑图片 | 在电脑上做。 |
 | 导入整个 SillyTavern 文件夹 | 逐个导入角色、聊天、预设和世界书。 |
 | Professor Mari 对程序文件的操作 | 没有替代办法。她仍然可以创建和编辑角色、用户角色、世界书和预设。 |
+| 别人写的扩展 | 使用电脑上的 Marinara。Professor Mari 在手机上为你写的扩展可以运行。 |
 | 多人模式、独立窗口和保存服务器设置的 `.env` 文件 | 使用电脑上的 Marinara。 |
 
 应用显示的是另一台设备上的 Marinara 时，实际工作由那台设备完成。这时只有独立窗口不可用。
+
+Marinara 直接在手机上运行时，你可以在 **Settings → Advanced → Background Requests**(设置 → 高级 → 后台请求) 中关闭两项后台下载。**Marinara notices**(Marinara 通知) 每小时下载一次[维护者发出的警告](../CONFIGURATION.md#marinara-notices)，例如有关安全问题的警告。**Background model list refresh**(后台刷新模型列表) 每天下载一次[你的在线服务的模型列表](../CONFIGURATION.md#background-model-list-refresh)。打开或关闭第二项后，请关闭应用并重新打开。
 
 <a id="leave-the-app-during-a-reply"></a>
 
@@ -145,7 +148,7 @@ Termux 里的数据以备份文件的形式导入应用。两个应用可以同�
 - **Connections**(连接) 里的账号。每个账号都要等你打开、检查并保存之后才能使用，而且都不会是默认账号。
 - 运行脚本或调用 webhook 的自定义工具。
 - Professor Mari 的指令。
-- 扩展。
+- 扩展。Marinara 在手机上运行时，你无法开启它们，即使是 Professor Mari 为你写的也不行。Marinara 会把每个导入的扩展都当作别人写的扩展。
 - 你之前使用的主题。
 
 ### 不会导入的内容

@@ -68,9 +68,12 @@ Algunas cosas no funcionan cuando Marinara se ejecuta en el propio teléfono.
 | Crear sprites (imágenes del personaje), quitar fondos y editar imágenes | Hazlo en una computadora. |
 | Importar una carpeta entera de SillyTavern | Importa los personajes, chats, presets (ajustes guardados) y lorebooks (libros de trasfondo) uno por uno. |
 | El trabajo de Professor Mari con archivos del programa | No hay alternativa. Ella sigue creando y editando personajes, personas, lorebooks y presets. |
+| Las extensiones de otras personas | Usa un Marinara en una computadora. Las que Professor Mari escribe para ti en el teléfono sí se ejecutan. |
 | El multijugador, las ventanas separadas y el archivo `.env` con los ajustes del servidor | Usa un Marinara en una computadora. |
 
 Cuando la app muestra un Marinara de otro dispositivo, ese dispositivo hace el trabajo. Entonces solo faltan las ventanas separadas.
+
+Cuando Marinara se ejecuta en el propio teléfono, puedes desactivar dos descargas en segundo plano en **Settings → Advanced → Background Requests** (Configuración → Avanzado → Solicitudes en segundo plano). **Marinara notices** (Avisos de Marinara) es la descarga, cada hora, de [advertencias de los mantenedores](../CONFIGURATION.md#marinara-notices), por ejemplo sobre un problema de seguridad. **Background model list refresh** (Actualización de las listas de modelos en segundo plano) es la descarga diaria de [las listas de modelos de tus servicios en línea](../CONFIGURATION.md#background-model-list-refresh). Después de activar o desactivar la segunda, cierra la app y vuelve a abrirla.
 
 <a id="leave-the-app-during-a-reply"></a>
 
@@ -145,7 +148,7 @@ Un archivo puede venir de otra persona, así que toda importación desactiva est
 - Tus cuentas en **Connections** (Conexiones). Cada una espera hasta que la abras, la revises y la guardes, y ninguna es la predeterminada.
 - Las herramientas personalizadas que ejecutan un script o llaman a un webhook.
 - Las instrucciones de Professor Mari.
-- Las extensiones.
+- Las extensiones. No puedes activarlas mientras Marinara se ejecuta en el teléfono, aunque las haya escrito Professor Mari para ti. Marinara trata cada extensión importada como si fuera de otra persona.
 - El tema que usabas.
 
 ### Qué no se transfiere

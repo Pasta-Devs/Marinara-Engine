@@ -1375,6 +1375,8 @@ Terms in `installation/desktop-app.md`, `installation/android-app.md` and the gu
 - Android's own labels: **Nearby devices** (Geräte in der Nähe), **Clear storage** (Speicherinhalt löschen), **Stop** (Stoppen), **Restricted** (Eingeschränkt). Windows: **Installed apps** (Installierte Apps).
 - Messages stay bare bold English, with the meaning in the sentence: **Your data is in the app**, **This is taking longer than usual.**, **Profile import complete with warnings**, **Finishing your reply**, **No phone version yet** and the messages in the two new tables of `TROUBLESHOOTING.md`. **Import Profile (JSON/ZIP)** stays bare because of its own parentheses.
 - New anchors above translated headings: `desktop-app-problems`, `android-app-problems` and `android-problems` in `TROUBLESHOOTING.md`; `move-an-existing-install-into-an-app` in `UPGRADING.md`; `find-the-data-folder` and `copy-your-data-from-android` in `data/where-data-is-stored.md`; `manual-setup-without-the-launcher` in `installation/windows.md` and `installation/macos-linux.md`; `when-marinara-downloads-claude-code` in `connections/subscription-clis.md`.
+- *Spell-check* (`installation/desktop-app.md`, #11624) is **die Rechtschreibprüfung**.
+- The right-click menu (`installation/desktop-app.md`, #11633, #11636): *Right-click* is **der Rechtsklick** or **mit der rechten Maustaste klicken**, and an *underlined word* is **ein unterstrichenes Wort**. Glosses: **Add to dictionary** (zum Wörterbuch hinzufügen), **Cut** (Ausschneiden), **Paste** (Einfügen). **Copy** stays bare there, because the guide glosses it earlier.
 
 These are translation choices, not a new native-reader review.
 
@@ -1384,5 +1386,12 @@ These are translation choices, not a new native-reader review.
 - The old **Settings → Advanced → Backup & Export** and **Settings → Imports** are gone from the guides. Glosses: **Data** (Daten), **Backup & Restore** (Backup und Wiederherstellung).
 - "There is no replacement" is "Dafür gibt es keinen Ersatz." (`installation/android-app.md`, Professor Mari's work on program files).
 - 33 English anchors were added above translated headings that English links by fragment, plus `<a id="timeouts"></a>` in `CONFIGURATION.md`. `validate-pack.mjs` now fails on a link whose `#fragment` has no heading or anchor in the pack.
+
+These are translation choices, not a new native-reader review.
+
+## The phone apps' two switches (2026-12-25, #11607, #11620)
+
+- `CONFIGURATION.md` names a new section, **Settings → Advanced → Background Requests** (Anfragen im Hintergrund), with the switches **Marinara notices** (Marinara-Hinweise) and **Background model list refresh** (Modelllisten im Hintergrund aktualisieren). The glosses follow the pack's headings for the same two features.
+- "The phone app" is "Handy-App" in both sentences.
 
 These are translation choices, not a new native-reader review.

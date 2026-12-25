@@ -1123,6 +1123,8 @@ New guides `installation/desktop-app.md` and `installation/android-app.md`, and 
 - Coined because `ui/hi.json` has no value yet, or an older one: **Engine in This App** (इस ऐप में Engine), **Connect to another device** (दूसरे डिवाइस से कनेक्ट करें), **Switch Engine** (Engine बदलें), **App Version** (ऐप का वर्ज़न), **No phone version yet** (फ़ोन वाला वर्ज़न अभी नहीं है), **Server & Updates** (सर्वर और अपडेट), **Settings → Data → Backup & Restore** (सेटिंग्स → डेटा → बैकअप और रिस्टोर). Recheck them when the UI pack ships those keys.
 - Android and Windows settings: **Nearby devices** (आस-पास के डिवाइस), **Restricted** (प्रतिबंधित), **Clear storage** (स्टोरेज मिटाएँ), **Stop** (रोकें), **Installed apps** (इंस्टॉल किए गए ऐप्स).
 - New English anchors sit above every translated heading that a guide links to by fragment, among them `<a id="manual-setup-without-the-launcher"></a>` in `installation/windows.md` and `installation/macos-linux.md`, `<a id="find-the-data-folder"></a>` in `data/where-data-is-stored.md` and `<a id="when-marinara-downloads-claude-code"></a>` in `connections/subscription-clis.md`.
+- *Spell-check* (`installation/desktop-app.md`, #11624) is **वर्तनी जाँच** (feminine), from वर्तनी, the pack's word for *spelling*.
+- The right-click menu (`installation/desktop-app.md`, #11633, #11636): *Right-click* is **राइट-क्लिक**, and an *underlined word* is **अंडरलाइन किया गया शब्द**. Glosses: **Add to dictionary** (शब्दकोश में जोड़ें), **Cut** (कट करें), **Paste** (पेस्ट करें). **Copy** stays bare there, because the guide glosses it earlier.
 
 These are translation choices, not a new native-reader review.
 
@@ -1132,5 +1134,12 @@ These are translation choices, not a new native-reader review.
 - The old **Settings → Advanced → Backup & Export** and **Settings → Imports** are gone from the guides. Glosses: **Data** (डेटा), **Backup & Restore** (बैकअप और रिस्टोर).
 - "There is no replacement" was already "इसका कोई विकल्प नहीं है।" (`installation/android-app.md`, Professor Mari's work on program files).
 - 30 English anchors were added above translated headings that English links by fragment, plus `<a id="timeouts"></a>` in `CONFIGURATION.md`. `validate-pack.mjs` now fails on a link whose `#fragment` has no heading or anchor in the pack.
+
+These are translation choices, not a new native-reader review.
+
+## The phone apps' two switches (2026-12-25, #11607, #11620)
+
+- `CONFIGURATION.md` names a new section, **Settings → Advanced → Background Requests** (बैकग्राउंड रिक्वेस्ट), with the switches **Marinara notices** (Marinara नोटिस) and **Background model list refresh** (बैकग्राउंड में मॉडल लिस्ट रिफ़्रेश). The glosses follow the pack's headings for the same two features.
+- "The phone app" is "फ़ोन का ऐप" in both sentences.
 
 These are translation choices, not a new native-reader review.

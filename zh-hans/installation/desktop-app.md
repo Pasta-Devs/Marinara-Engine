@@ -201,6 +201,8 @@ AppImage 是一个装着整个应用的文件，不需要安装。
 - **Claude Code** 不包含在应用里。如果你电脑上的 Claude Code 版本足够新，Marinara 就使用它。否则，在你第一次测试或使用这个账号时，Marinara 会下载自己的那份。见 [Marinara 何时下载 Claude Code](../connections/subscription-clis.md#when-marinara-downloads-claude-code)。
 - **在使用 Intel 处理器的 Mac 上**，用于 Memory Recall(记忆功能)、语音转文字、语音合成和虚拟形象情绪识别的小型本地模型无法运行。前三项可以改用在线服务的账号。
 - **Speech-to-text**(语音转文字)，也就是聊天输入框里的麦克风按钮，在应用的窗口里不能用。在托盘图标的菜单里选择 **Open in browser**，然后在支持它的浏览器里听写，例如 Chrome 或 Safari。在 Mac 上，应用完全无法使用麦克风。
+- **拼写检查**在 Windows 和 Linux 上跟随你的系统语言，在英语、法语、德语、印地语、韩语、波兰语、葡萄牙语、俄语和西班牙语中无需联网即可使用。对于其他语言，Linux 上没有拼写检查，而 Windows 如果安装了该语言，就会使用自带的拼写检查。macOS 使用自带的拼写检查。
+- **右键点击**带下划线的单词，可以选择一个建议，或选择 **Add to dictionary**(添加到词典)。在 macOS 和 Windows 上，**Add to dictionary** 还会把单词加入系统词典，其他程序也使用这个词典。在任何文本框中点击右键，都会出现 **Cut**(剪切)、**Copy** 和 **Paste**(粘贴)。
 - **更新**由应用自己提供。**Settings** 里没有 **Release Channel**(发布通道)，也没有 **Apply Update**(应用更新)。
 
 ## 卸载应用

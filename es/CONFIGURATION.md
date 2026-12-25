@@ -223,7 +223,7 @@ Los avisos son advertencias breves de los mantenedores, como un problema de segu
 - Un aviso es texto plano con un límite de tamaño. Los enlaces se conservan solo si apuntan a `https://github.com/Pasta-Devs/`. Un aviso no puede instalar, ejecutar ni cambiar nada.
 - Solo tú ves los avisos: en la propia computadora del servidor, desde una dirección de `IP_ALLOWLIST` o después de iniciar sesión. Los demás visitantes reciben una lista vacía.
 
-Para desactivar los avisos, establece `MARINARA_NOTICES_ENABLED=false`.
+Para desactivar los avisos, establece `MARINARA_NOTICES_ENABLED=false`. Si la app del teléfono ejecuta Marinara en el propio teléfono, desactiva en su lugar **Marinara notices** (Avisos de Marinara) en **Settings → Advanced → Background Requests** (Configuración → Avanzado → Solicitudes en segundo plano).
 
 > **Advertencia:** con los avisos desactivados, Marinara no puede avisarte de correcciones de seguridad ni de pasos necesarios. Sigue tú mismo las [versiones en GitHub](https://github.com/Pasta-Devs/Marinara-Engine/releases).
 
@@ -239,7 +239,7 @@ Aproximadamente un minuto después del inicio y luego una vez al día, el servid
 
 El servidor omite las listas que obtuvo en las últimas 12 horas. Si varios modelos comparten una lista, la actualiza una sola vez. Si la actualización falla, espera un día antes de volver a intentarlo con esa lista. Cada nuevo fallo duplica la espera hasta un máximo de una semana.
 
-Para desactivar la actualización en segundo plano, establece `MODEL_CATALOG_REFRESH=false` y reinicia el servidor. El valor debe ser exactamente `false`. En **Connections** (Conexiones) puedes seguir actualizando la lista a mano con **Refresh model list** (Actualizar la lista de modelos).
+Para desactivar la actualización en segundo plano, establece `MODEL_CATALOG_REFRESH=false` y reinicia el servidor. El valor debe ser exactamente `false`. Si la app del teléfono ejecuta Marinara en el propio teléfono, desactiva en su lugar **Background model list refresh** (Actualización de las listas de modelos en segundo plano) en **Settings → Advanced → Background Requests**; después, cierra la app y vuelve a abrirla. En **Connections** (Conexiones) puedes seguir actualizando la lista a mano con **Refresh model list** (Actualizar la lista de modelos).
 
 <a id="optional-multiplayer"></a>
 

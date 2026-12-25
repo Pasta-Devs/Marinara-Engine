@@ -565,6 +565,8 @@ Windows、Android、そのほかの非対応のホストでは、Server Extensio
 
 スイッチが無効になっている場合は、ホスト側のフラグがまだfalseか、アプリが変更をまだ検知していません。[サーバー設定](CONFIGURATION.md)で説明している、実際に使われている`.env`を編集したか確認してください。Dockerでは通常`/app/data/.env`です。
 
+スマートフォンの[Androidアプリ](installation/android-app.md)でMarinaraを動かしている場合、このスイッチは常に無効で、**External Extensions**にはインポートボタンの代わりにメッセージが表示されます。他の人が作った拡張機能を使うには、**Settings → Advanced → Engine in This App**(設定 → 詳細設定 → このアプリのEngine)を開き、**Connect to another device**(別のデバイスに接続)をタップして、コンピューターのMarinaraに接続してください。
+
 どちらかの条件が満たされていない間は、外部拡張機能の記録は表示されず、実行もできません。条件を満たし直しても、それらが再び有効になることはありません。
 
 ### インポートしたブラウザー拡張機能は表示されるのに動かない

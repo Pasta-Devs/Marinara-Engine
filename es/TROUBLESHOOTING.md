@@ -565,6 +565,8 @@ La sección permanece oculta hasta que se abran ambas puertas.
 
 Si el interruptor está desactivado, la marca del host sigue siendo falsa o la app no ha visto el cambio. Confirma que editaste el `.env` activo descrito en [Configuración del servidor](CONFIGURATION.md). En Docker normalmente es `/app/data/.env`.
 
+Cuando Marinara se ejecuta en tu teléfono con la [app de Android](installation/android-app.md), el interruptor siempre está desactivado y **External Extensions** muestra un mensaje en lugar de los botones de importación. Para usar extensiones de otras personas, abre **Settings → Advanced → Engine in This App** (Configuración → Avanzado → Engine en esta app), toca **Connect to another device** (Conectar a otro dispositivo) y conéctate a un Marinara en una computadora.
+
 Mientras alguna de las puertas esté cerrada, las extensiones externas registradas no aparecen ni pueden ejecutarse. Volver a abrir las puertas no las vuelve a activar.
 
 ### Una extensión de navegador importada aparece pero no funciona
