@@ -234,7 +234,7 @@ try {
     {
       name: "a system whose update file is there is left alone, and replace takes that file off first",
       run: () => {
-        const { folder, run, onRelease, same } = start("linux-x64");
+        const { folder, release, run, onRelease, same } = start("linux-x64");
         assert.equal(run(["--tag", tag]).status, 0);
         // The same system from a later run, whose installers differ.
         writeSystem(folder, "linux-x64");
@@ -242,6 +242,13 @@ try {
         assert.equal(again.status, 0, again.output);
         assert.match(again.output, /linux-x64: left alone/u);
         assert.deepEqual(again.changes, []);
+
+        // Someone took the dictionaries' source off the release.
+        rmSync(join(release, SOURCE));
+        const lost = run(["--tag", tag]);
+        assert.equal(lost.status, 1, lost.output);
+        assert.ok(lost.output.includes(`without ${SOURCE}. A run with "replace" adds it`), lost.output);
+        assert.deepEqual(lost.changes, []);
 
         const replaced = run(["--tag", tag, "--replace"]);
         assert.equal(replaced.status, 0, replaced.output);

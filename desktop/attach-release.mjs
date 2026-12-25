@@ -15,7 +15,8 @@
 // - The update file goes up last, after GitHub has every other file of the system with this file's hash. An installed
 //   app that sees an update file downloads the installer it names.
 // - A system whose update file is on the release already is left alone. With --replace that file is taken off the
-//   release first, and it comes back last.
+//   release first, and it comes back last. When the release has lost the dictionaries' source, the run fails and says
+//   so, because the installers must not stay there without it. --replace adds it.
 // - Installers without their update file are what an interrupted run left. The same files are kept and the rest is
 //   added. Files with another content are replaced only with --replace.
 import { spawnSync } from "node:child_process";
@@ -38,12 +39,13 @@ const {
 if (!given) throw new Error("Usage: node attach-release.mjs <folder> [--tag v<version>] [--replace]");
 const folder = resolve(given);
 const { version } = JSON.parse(readFileSync(join(import.meta.dirname, "../package.json"), "utf8"));
+const source = sourceArchiveName(version);
 if (tag !== undefined) validateReleaseTag(tag, version);
 
 /** @param {string} platform @param {string} arch @param {string[]} extensions @param {string} leftOut */
 const system = (platform, arch, extensions, leftOut) => ({
   files: [
-    ...(platform === "darwin" ? [] : [sourceArchiveName(version)]),
+    ...(platform === "darwin" ? [] : [source]),
     ...extensions.map((extension) => installerName(version, extension, platform, arch)),
   ],
   updateFile: updateFileName(platform, arch),
@@ -112,6 +114,9 @@ async function attach(/** @type {string} */ tag, /** @type {string} */ name) {
   const { files, updateFile } = systems[name];
   const before = filesOnRelease(tag);
   if (before.get(updateFile) && !replace) {
+    if (files.includes(source) && !before.get(source)) {
+      throw new Error(`the release has its installers without ${source}. A run with "replace" adds it`);
+    }
     return `${name}: left alone, because the release has its ${updateFile} already. A run with "replace" replaces its files.`;
   }
   const digests = new Map();
