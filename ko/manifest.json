@@ -1,6 +1,6 @@
 {
   "language": "ko",
-  "sourceCommit": "f49ea4a41202dea63aad60505531a8fed96469ef",
+  "sourceCommit": "d6895981cbac543e7aeb8397ecc7e715a4cb7f20",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -9,8 +9,8 @@
     },
     {
       "path": "FAQ.md",
-      "sha256": "35add4af46c2bf08b4ca61abbce4fab20e048e82c50c73577ac04d0e34caf2d0",
-      "bytes": 17594
+      "sha256": "b1bf220b56e1bbad6627d0aee30744afbc73eb373eb9d494922aa2cb01f05e1c",
+      "bytes": 17783
     },
     {
       "path": "INSTALLATION.md",
@@ -24,8 +24,8 @@
     },
     {
       "path": "TROUBLESHOOTING.md",
-      "sha256": "964c7b43ad72090eb166c39cff0594d48b72a170542bc98a957d805c68949669",
-      "bytes": 69421
+      "sha256": "089e8bd5ba1ac765c7988f280e43c1718dd7ef2b4032c45d7e586ddb7ae0970c",
+      "bytes": 69912
     },
     {
       "path": "UPGRADING.md",
@@ -424,8 +424,8 @@
     },
     {
       "path": "extending/personal-extensions.md",
-      "sha256": "df6bc0604a5b66a0821935559acc7f0456a88fcb1c3d4c57dacf7a8c809c9ff3",
-      "bytes": 11279
+      "sha256": "c8a0152758b1faf7c8564ebc79d434def9f9893b0f28e2a63b18ba3159d51715",
+      "bytes": 11850
     },
     {
       "path": "extending/regex-scripts.md",
@@ -574,8 +574,8 @@
     },
     {
       "path": "installation/android-app.md",
-      "sha256": "ddae3acc794f9d9cca42988c698bb2fdd0315d05aa7c97d54cd7380f28c41ec6",
-      "bytes": 13870
+      "sha256": "2542290b797d17cf447abc4af7d7350f2d3a288fba58a8111dca77324a961979",
+      "bytes": 14248
     },
     {
       "path": "installation/android-termux.md",

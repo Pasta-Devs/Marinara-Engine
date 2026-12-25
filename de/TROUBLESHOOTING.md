@@ -565,6 +565,8 @@ Der Abschnitt bleibt verborgen, bis beide Sicherheitssperren offen sind.
 
 Lässt sich der Schalter nicht bedienen, steht das Host-Flag noch auf false oder die App hat die Änderung noch nicht bemerkt. Prüf, ob du die aktive `.env` bearbeitet hast, wie unter [Server-Konfiguration](CONFIGURATION.md) beschrieben. Unter Docker ist das normalerweise `/app/data/.env`.
 
+Läuft Marinara auf deinem Handy in der [Android-App](installation/android-app.md), lässt sich der Schalter nie bedienen, und **External Extensions** zeigt statt der Import-Schaltflächen eine Meldung. Um Erweiterungen von anderen Leuten zu nutzen, öffne **Settings → Advanced → Engine in This App** (Einstellungen → Erweitert → Engine in dieser App), tipp auf **Connect to another device** (mit einem anderen Gerät verbinden) und verbinde dich mit einem Marinara auf einem Computer.
+
 Solange eine der beiden Sicherheitssperren geschlossen ist, erscheinen Einträge externer Erweiterungen nicht und können nicht laufen. Öffnest du die Sicherheitssperren wieder, werden sie dadurch nicht wieder eingeschaltet.
 
 ### Eine importierte Browser-Erweiterung erscheint, funktioniert aber nicht

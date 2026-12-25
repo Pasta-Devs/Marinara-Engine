@@ -565,6 +565,8 @@ A seção fica escondida até que as duas travas sejam abertas.
 
 Se o botão liga/desliga estiver desativado, a variável do host ainda está como falsa ou o aplicativo ainda não percebeu a mudança. Confirme que você editou o `.env` ativo descrito em [Configuração do servidor](CONFIGURATION.md). No Docker, normalmente é `/app/data/.env`.
 
+Quando Marinara roda no celular pelo [aplicativo Android](installation/android-app.md), o botão fica sempre desativado, e **External Extensions** mostra uma mensagem no lugar dos botões de importação. Para usar extensões de outras pessoas, abra **Settings → Advanced → Engine in This App** (Configurações → Avançado → Engine neste aplicativo), toque em **Connect to another device** (conectar a outro dispositivo) e conecte-se a um Marinara em um computador.
+
 Enquanto uma das travas estiver fechada, os registros de extensões externas não aparecem nem podem rodar. Abrir as travas de novo não as reativa.
 
 ### Uma extensão de navegador importada aparece, mas não funciona
