@@ -113,10 +113,7 @@ final class IPhoneTests: QCTestCase {
         }
 
         try step("a relaunch goes straight to the Engine") {
-            relaunch()
-            try waitFor("the Engine's sign-in page after a relaunch", timeout: 120) {
-                try enginePage(remote, path: "/login")
-            }
+            try relaunchToEngine("the Engine's sign-in page") { try enginePage(remote, path: "/login") }
             XCTAssertEqual(try logged("The connect screen shows"), 0)
             shot("04-relaunch")
         }
@@ -161,8 +158,7 @@ final class IPhoneTests: QCTestCase {
         }
 
         try step("after a relaunch the dialog asks again, and this time the password is remembered") {
-            relaunch()
-            try waitFor("the Engine after a relaunch", timeout: 120) { try enginePage(remote, path: "/login") }
+            try relaunchToEngine("the Engine") { try enginePage(remote, path: "/login") }
             try js("location.href = '/api/chats'; return true")
             try signInWithTheDialog(remembering: true)
             try waitFor("the Engine's answer after signing in", timeout: 180) { try apiAnswered() }
@@ -170,8 +166,7 @@ final class IPhoneTests: QCTestCase {
         }
 
         try step("after another relaunch the remembered password signs in without the dialog") {
-            relaunch()
-            try waitFor("the Engine after a relaunch", timeout: 120) { try enginePage(remote, path: "/login") }
+            try relaunchToEngine("the Engine") { try enginePage(remote, path: "/login") }
             try js("location.href = '/api/chats'; return true")
             try waitFor("the Engine's answer", timeout: 180) { try apiAnswered() }
             XCTAssertFalse(dialogUser.exists, "no dialog")
@@ -201,10 +196,7 @@ final class IPhoneTests: QCTestCase {
             try waitFor("the Engine's Home", timeout: 180) { try engineHomeLoaded(remote) }
             pause(3)
             shot("08-engine-home-signed-in")
-            relaunch()
-            try waitFor("the Engine's Home after a relaunch, still signed in", timeout: 180) {
-                try engineHomeLoaded(remote)
-            }
+            try relaunchToEngine("the Engine's Home, still signed in", timeout: 180) { try engineHomeLoaded(remote) }
         }
 
         try step("Change server, the Home Screen quick action, shows the start button, and the saved address behind it") {

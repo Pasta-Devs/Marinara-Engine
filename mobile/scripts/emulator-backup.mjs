@@ -18,6 +18,7 @@
 // the Play Store have, to read the transport's folder.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { installApp } from "./emulator-kit.mjs";
 
 const PACKAGE = "net.marinaraengine.app";
 const ACTIVITY = `${PACKAGE}/.MainActivity`;
@@ -130,12 +131,7 @@ async function backUp(transport, parameters) {
 }
 
 say(`Android ${shell("getprop", "ro.build.version.release")}; installing ${apk}`);
-try {
-  shell("pm", "uninstall", PACKAGE);
-} catch {
-  // It was not installed.
-}
-adb(["install", apk]);
+await installApp(apk);
 shell("am", "start", "-W", "-n", ACTIVITY, "--es", "core", "check");
 await waitFor("the app's data folder", () => asApp(`ls -d ${DATA}`));
 await inConnectScreen(`document.cookie = "${COOKIE}=1; max-age=86400; path=/; secure"`);

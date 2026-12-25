@@ -36,6 +36,7 @@ import {
   driver,
   forwardDriver,
   HOST,
+  installApp,
   lightenDrawing,
   openPage,
   PACKAGE,
@@ -247,8 +248,7 @@ async function measureOn(road) {
 }
 
 say(`installing ${apk}`);
-adb("install", "-r", apk);
-adb("shell", "pm", "clear", PACKAGE);
+await installApp(apk);
 report.screen = lightenDrawing();
 startApp("--es", "core", "check");
 forwardDriver();

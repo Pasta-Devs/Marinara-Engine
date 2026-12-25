@@ -35,7 +35,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { pattern } from "./device-files-cases.mjs";
-import { driver, forwardDriver, ROAD, SOCKETS } from "./emulator-kit.mjs";
+import { driver, forwardDriver, installApp, ROAD, SOCKETS } from "./emulator-kit.mjs";
 
 const PACKAGE = "net.marinaraengine.app";
 const ACTIVITY = `${PACKAGE}/.MainActivity`;
@@ -455,8 +455,7 @@ async function whileSampling(processes, work) {
 // The run
 
 say(`installing ${apk}`);
-adb("install", "-r", apk);
-adb("shell", "pm", "clear", PACKAGE);
+await installApp(apk);
 let page = await launch();
 const webView = await page.run("navigator.userAgent");
 report.webView = /Chrome\/[\d.]+/.exec(webView)?.[0] ?? webView;

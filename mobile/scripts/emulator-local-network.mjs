@@ -32,6 +32,7 @@ import {
   ADB,
   forwardDriver,
   HOST,
+  installApp,
   lightenDrawing,
   ON_ROAD,
   openPage,
@@ -39,6 +40,7 @@ import {
   pidOf,
   ready,
   request,
+  sendAddress,
   sleep,
   startApp,
   state,
@@ -89,19 +91,6 @@ async function forget() {
   adb("shell", "pm", "clear-permission-flags", PACKAGE, PERMISSION, "user-set", "user-fixed");
   await waitFor("the app to end", () => !pidOf());
 }
-async function install() {
-  try {
-    adb("uninstall", PACKAGE);
-  } catch {
-    // It was not installed.
-  }
-  adb("install", apk ?? "");
-  // Android gives a new app the system's overlays (the gesture bar's among them) a moment after the install, seconds on
-  // an emulator that has just booted, and starts the screen of an app that already runs over again.
-  await waitFor("Android's overlays for the app", () =>
-    adb("shell", "dumpsys", "package", PACKAGE).includes("overlay paths:"),
-  );
-}
 /** The middle of the view on the screen that has `attribute`, or null. @param {string} attribute */
 function middleOf(attribute) {
   adb("shell", "uiautomator", "dump", "/data/local/tmp/ui.xml");
@@ -135,17 +124,7 @@ async function openScreen() {
   await waitFor("the connect screen", () => screen.run("Boolean(document.documentElement.dataset.view)"));
   return screen;
 }
-/** The app can open the Engine before DevTools has the answer. The question then goes to the new page, which has no form. */
-const connect = (address = ENGINE) =>
-  page
-    .run(
-      `(() => {
-    document.getElementById("address").value = ${JSON.stringify(address)};
-    document.querySelector("form").requestSubmit();
-    return true;
-  })()`,
-    )
-    .catch(() => undefined);
+const connect = (address = ENGINE) => sendAddress(page, address);
 /** What the form says, once it says why it could not connect, and whether it offers the settings. */
 const failure = () =>
   waitFor(
@@ -168,7 +147,7 @@ async function engineOpens(address = ENGINE) {
 say(`Android ${adb("shell", "getprop", "ro.build.version.release")}, ${lightenDrawing()}`);
 assert.ok(Number(adb("shell", "getprop", "ro.build.version.sdk")) >= 37, "this check needs Android 17");
 
-await install();
+await installApp(apk);
 let page = await openScreen();
 await asksNothing("a fresh install's first launch");
 say("a fresh install asks nothing when it starts");
@@ -244,7 +223,7 @@ async function tapIcon() {
   await waitFor("the app", appInFront);
 }
 
-await install();
+await installApp(apk);
 allowInSettings();
 adb("shell", "cmd", "overlay", "enable-exclusive", "--category", "com.android.internal.systemui.navbar.gestural");
 await tapIcon();
@@ -323,7 +302,7 @@ const wasRefused = (answer) => {
   assert.ok(answer.message.startsWith(REFUSED), answer.message);
 };
 
-await install();
+await installApp(apk);
 const { port } = new URL(ENGINE);
 adb("reverse", `tcp:${port}`, `tcp:${port}`);
 page = await openCheckPage();

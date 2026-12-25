@@ -347,6 +347,27 @@ class QCTestCase: XCTestCase {
         app.launch()
     }
 
+    /// Relaunches the app and waits for the saved Engine to open. The app gives its address 8 seconds to answer, which a
+    /// machine that stands still for a moment uses up. Then the screen says so and offers Try again, which this taps once.
+    /// The same words a second time fail, and so does every other message.
+    func relaunchToEngine(_ what: String, timeout: TimeInterval = 120, _ opened: () throws -> Bool) throws {
+        relaunch()
+        let late = "The Engine did not answer in time. Check the address and that this phone is on the same network."
+        for attempt in 1...2 {
+            var said = ""
+            try waitFor("\(what) after a relaunch", timeout: timeout) {
+                if try opened() { return true }
+                said = try connectError()
+                return !said.isEmpty
+            }
+            if said.isEmpty { return }
+            guard attempt == 1, said == late else { throw QCError("After a relaunch the app did not open \(what), and says: \(said)") }
+            print("[mobile-qc] the Engine did not answer in time after a relaunch, so the test taps Try again, once")
+            app.webViews.buttons["Try again"].tap()
+            try waitFor("the screen to try again", timeout: 15) { try connectError().isEmpty }
+        }
+    }
+
     /// The safe-area insets the page gets through env(safe-area-inset-*), in CSS pixels.
     func pageInsets() throws -> [String: Double] {
         let value = try js(

@@ -36,8 +36,8 @@ import {
   ADB,
   driver,
   forwardDriver,
-  hasPage,
   homeWatch,
+  installApp,
   INTERFACE,
   lightenDrawing,
   openPage,
@@ -132,16 +132,8 @@ const shown = () => {
 /** Attaches to Capacitor's web view, at whichever of its places it is. */
 async function attach() {
   page?.close();
-  const origin = await waitFor(
-    "a page of the app's",
-    async () => {
-      for (const place of [APP_ORIGIN, INTERFACE, ENGINE]) if (await hasPage(`${place}/`, DEVTOOLS_PORT)) return place;
-      return false;
-    },
-    60_000,
-    100,
-  );
-  page = await openPage(`${origin}/`, DEVTOOLS_PORT, undefined, consoleLines);
+  const places = [APP_ORIGIN, INTERFACE, ENGINE].map((origin) => `${origin}/`);
+  page = await openPage(places, DEVTOOLS_PORT, undefined, consoleLines);
   await page.send("Page.enable");
   for (const engine of [INTERFACE, ENGINE]) {
     await page.send("Page.addScriptToEvaluateOnNewDocument", { source: homeWatch(engine) });
@@ -395,12 +387,7 @@ report.screen = lightenDrawing();
 // 540 pixels across at 240 a inch: 360 dp, the narrowest phone in use.
 adb("shell", "wm", "density", "240");
 adb("logcat", "-c");
-try {
-  adb("uninstall", PACKAGE);
-} catch {
-  // It was not installed.
-}
-adb("install", apk);
+await installApp(apk);
 
 await part("a fresh install shows one button, and the connect box in its place after a tap", async () => {
   launch();
@@ -776,9 +763,8 @@ if (release) {
   await part("the release build: only the button starts the Engine on this phone", async () => {
     page?.close();
     page = undefined;
-    adb("uninstall", PACKAGE);
     adb("logcat", "-c");
-    adb("install", release);
+    await installApp(release);
     // The extra that starts the core in a debug build.
     launch("--es", "core", "interface");
     await attach();
