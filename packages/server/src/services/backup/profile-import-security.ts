@@ -1,5 +1,6 @@
 // Import Profile's security summary (#10605): what importing a profile quarantines, and the warnings that say so.
 import type { DB } from "../../db/connection.js";
+import { externalExtensionsPhoneReason } from "../extensions/personal-extension-policy.service.js";
 import { planProfileApiConnectionImports, type ProfileApiConnectionImportPlan } from "./profile-rows.js";
 import {
   addProfileImportWarning,
@@ -62,9 +63,14 @@ export function addProfileImportSecurityWarnings(
     });
   }
   if (summary.personalExtensionsQuarantined > 0) {
+    const extensions = profileImportCountLabel(summary.personalExtensionsQuarantined, "personal extension");
+    // An imported extension counts as a third-party one, whoever made it.
+    const offOnPhone = externalExtensionsPhoneReason();
     addProfileImportWarning(warnings, {
       type: "personal_extensions_quarantined",
-      message: `${profileImportCountLabel(summary.personalExtensionsQuarantined, "personal extension")} will be imported disabled and require local approval before they can run.`,
+      message: offOnPhone
+        ? `${extensions} will be imported disabled and count as third-party ones. ${offOnPhone}`
+        : `${extensions} will be imported disabled and require local approval before they can run.`,
     });
   }
   if (summary.customThemesQuarantined > 0) {

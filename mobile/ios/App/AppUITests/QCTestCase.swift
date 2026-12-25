@@ -86,6 +86,21 @@ class QCTestCase: XCTestCase {
         throw QCError("Timed out waiting for \(what)" + (lastError.map { " (\($0))" } ?? ""))
     }
 
+    /// Taps something until this is so, again after 10 seconds while it is still there. A tap can get lost without a fault
+    /// of the app's: the system can drop it while another process still draws its dialog, and WebKit makes no click of it
+    /// when one of the client's notices comes in at that moment.
+    func tap(_ target: XCUIElement, until what: String, timeout: TimeInterval = 90, _ done: () throws -> Bool) throws {
+        var tapped = Date.distantPast
+        try waitFor(what, timeout: timeout) {
+            if try done() { return true }
+            if Date().timeIntervalSince(tapped) > 10, target.exists {
+                target.tap()
+                tapped = Date()
+            }
+            return try done()
+        }
+    }
+
     func pause(_ seconds: TimeInterval) {
         RunLoop.current.run(until: Date().addingTimeInterval(seconds))
     }

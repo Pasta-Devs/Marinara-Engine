@@ -216,3 +216,56 @@ test("between phone and computer widths the Tracker Panel still opens over the c
     await request.delete(`/api/chats/${chat.id}`);
   }
 });
+
+// #11598: the iPhone and Android apps and the Termux APK are one web view and open no second browser window, so nothing
+// there offers one. Each adds its own word to the User-Agent.
+for (const { where, appWord } of [
+  { where: "a browser offers a", appWord: "" },
+  { where: "the phone apps offer no", appWord: "MarinaraEngineApp" },
+  { where: "the Termux APK offers no", appWord: "MarinaraEngine/Android" },
+]) {
+  test(`${where} separate browser window`, async ({ page, request }, info) => {
+    test.skip(info.project.name === "mobile-chromium", "Desktop Chromium and iPhone WebKit cover this.");
+    const inApp = appWord !== "";
+    if (inApp) {
+      await page.addInitScript((word) => {
+        const userAgent = `${navigator.userAgent} ${word}`;
+        Object.defineProperty(navigator, "userAgent", { get: () => userAgent });
+      }, appWord);
+    }
+    const chat = await createChat(request);
+    try {
+      // A touch screen docks the panel only when it is wider than 1440px.
+      await openChat(page, chat.id, { width: 1600, height: 900 });
+      const panel = page.locator('[data-component="TrackerDataSidebarDesktop.right"]');
+      await panel.getByRole("button", { name: "Open tracker settings", exact: true }).click();
+      const detach = panel.getByRole("button", { name: "Open tracker panel in a movable window", exact: true });
+      const side = panel.getByRole("button", { name: /^Tracker panel anchored right/u });
+      await expect(side).toBeVisible();
+      await expect(detach).toHaveCount(inApp ? 0 : 1);
+      // The toolbar's one tab stop is its first button, whichever that is.
+      await expect(inApp ? side : detach).toHaveAttribute("tabindex", "0");
+
+      // A section still moves out into a window inside the page.
+      await settingsButton(page).click();
+      await page
+        .locator('[data-window="chat-settings"] [data-drawer="chat-name"] [data-drawer-control="pop-out"]')
+        .click();
+      await expect(page.locator('.mari-window[data-window="drawer:chat-settings:chat-name"]')).toBeVisible();
+
+      await page.evaluate(async () => {
+        const module = (await import("/src/stores/floating-window.store.ts" as string)) as {
+          useFloatingWindowStore: { getState: () => { openWindow: (id: string) => void } };
+        };
+        module.useFloatingWindowStore.getState().openWindow("server-console");
+      });
+      const serverConsole = page.getByRole("dialog", { name: "Server console", exact: true });
+      await expect(serverConsole.getByRole("button", { name: "Close server console", exact: true })).toBeVisible();
+      await expect(
+        serverConsole.getByRole("button", { name: "Open in a separate browser window", exact: true }),
+      ).toHaveCount(inApp ? 0 : 1);
+    } finally {
+      await request.delete(`/api/chats/${chat.id}`);
+    }
+  });
+}
