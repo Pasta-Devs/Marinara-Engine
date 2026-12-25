@@ -1285,7 +1285,18 @@ index 5105b2f..e090817 100644
         # An added line whose text starts with two plus signs and a space reads as a file heading, and goes through the
         # pattern for paths.
         self.assertEqual(reviewer.redact_for_model("+++ " + paths), "+++ " + paths)
-        self.assertEqual(reviewer.redact_for_model("+++ b/app/.env"), "+++ b/app/[REDACTED-SENSITIVE-PATH]")
+        self.assertEqual(reviewer.redact_for_model("+++ " + paths + "id_rsa"), "+++ " + paths + "[REDACTED-SENSITIVE-PATH]")
+        self.assertEqual(reviewer.redact_for_model("+++ " + paths + "secrets"), "[REDACTED-SENSITIVE-PATH]")
+        for heading, shown in {
+            "+++ b/app/.env": "+++ b/app/[REDACTED-SENSITIVE-PATH]",
+            "--- a/keys/id_ed25519": "--- a/keys/[REDACTED-SENSITIVE-PATH]",
+            "rename from home/.npmrc": "rename from home/[REDACTED-SENSITIVE-PATH]",
+            "+++ b/a/.env.local/.netrc": "+++ b/a/[REDACTED-SENSITIVE-PATH]/.netrc",
+            "diff --git a/src/secret-store.ts b/src/secret-store.ts": "[REDACTED-SENSITIVE-PATH]",
+            "rename to docs/Credentials.md": "[REDACTED-SENSITIVE-PATH]",
+            "+++ b/src/id_rsa.pub": "+++ b/src/id_rsa.pub",
+        }.items():
+            self.assertEqual(reviewer.redact_for_model(heading), shown)
         self.assertLess(time.monotonic() - started, 5)
 
     def test_a_changed_line_with_a_sensitive_file_name_is_hidden_as_before(self):
