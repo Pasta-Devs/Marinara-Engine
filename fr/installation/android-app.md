@@ -73,6 +73,8 @@ Certaines choses ne fonctionnent pas quand Marinara tourne sur le téléphone lu
 
 Quand l'application affiche un Marinara qui tourne sur un autre appareil, c'est cet appareil qui fait le travail. Seules les fenêtres séparées manquent alors.
 
+Quand Marinara tourne sur le téléphone lui-même, tu peux désactiver deux téléchargements en arrière-plan dans **Settings → Advanced → Background Requests** (Paramètres → Avancé → Requêtes en arrière-plan). **Marinara notices** (avis de Marinara) est le téléchargement, toutes les heures, des [avertissements des mainteneurs](../CONFIGURATION.md#marinara-notices), par exemple sur un problème de sécurité. **Background model list refresh** (actualisation des listes de modèles en arrière-plan) est le téléchargement quotidien des [listes de modèles de tes services en ligne](../CONFIGURATION.md#background-model-list-refresh). Après avoir activé ou désactivé le second, ferme l'application et rouvre-la.
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### Passer à une autre application pendant une réponse

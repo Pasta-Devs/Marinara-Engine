@@ -1124,6 +1124,7 @@ New guides `installation/desktop-app.md` and `installation/android-app.md`, and 
 - Android and Windows settings: **Nearby devices** (आस-पास के डिवाइस), **Restricted** (प्रतिबंधित), **Clear storage** (स्टोरेज मिटाएँ), **Stop** (रोकें), **Installed apps** (इंस्टॉल किए गए ऐप्स).
 - New English anchors sit above every translated heading that a guide links to by fragment, among them `<a id="manual-setup-without-the-launcher"></a>` in `installation/windows.md` and `installation/macos-linux.md`, `<a id="find-the-data-folder"></a>` in `data/where-data-is-stored.md` and `<a id="when-marinara-downloads-claude-code"></a>` in `connections/subscription-clis.md`.
 - *Spell-check* (`installation/desktop-app.md`, #11624) is **वर्तनी जाँच** (feminine), from वर्तनी, the pack's word for *spelling*.
+- The right-click menu (`installation/desktop-app.md`, #11633, #11636): *Right-click* is **राइट-क्लिक**, and an *underlined word* is **अंडरलाइन किया गया शब्द**. Glosses: **Add to dictionary** (शब्दकोश में जोड़ें), **Cut** (कट करें), **Paste** (पेस्ट करें). **Copy** stays bare there, because the guide glosses it earlier.
 
 These are translation choices, not a new native-reader review.
 

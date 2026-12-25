@@ -73,6 +73,8 @@ Marinara 直接在手机上运行时，有些功能不可用。
 
 应用显示的是另一台设备上的 Marinara 时，实际工作由那台设备完成。这时只有独立窗口不可用。
 
+Marinara 直接在手机上运行时，你可以在 **Settings → Advanced → Background Requests**(设置 → 高级 → 后台请求) 中关闭两项后台下载。**Marinara notices**(Marinara 通知) 每小时下载一次[维护者发出的警告](../CONFIGURATION.md#marinara-notices)，例如有关安全问题的警告。**Background model list refresh**(后台刷新模型列表) 每天下载一次[你的在线服务的模型列表](../CONFIGURATION.md#background-model-list-refresh)。打开或关闭第二项后，请关闭应用并重新打开。
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### 在生成回复时离开应用

@@ -945,6 +945,7 @@ Precedents from the two new guides (`installation/desktop-app.md`, `installation
 - Shipped glosses, byte-exact: **Start fresh**(新しく始める), **Bring my data**(データを引き継ぐ), **Your data is in the app**(データをアプリに取り込みました), **Install and restart**(インストールして再起動), **Later**(あとで), **Open the download page**(ダウンロードページを開く), **Check for updates now**(今すぐアップデートを確認), **Check for updates automatically**(アップデートを自動的に確認), **Keep running when the window is closed**(ウィンドウを閉じても動作を続ける), **Hardware acceleration**(ハードウェアアクセラレーション), **Move data folder…**(データフォルダーを移動…, with the label's U+2026), **Make the folder**(フォルダーを作成), **Choose where it is now**(今ある場所を選択), **Open Marinara Engine**(Marinara Engineを開く), **Quit Marinara Engine**(Marinara Engineを終了), **Restart Server**(サーバーを再起動), **Export Profile**(プロファイルをエクスポート). **Use the default folder**(既定のフォルダーを使う) keeps the shipped 既定; prose stays デフォルト (§3).
 - **Speech-to-text** has the shipped gloss (音声入力のマイク) (`settings.controls.speechToText.label`). In prose, dictating is 音声入力, the local model's *speech to text* 音声認識, and the *mood reader* 気分リーダー, as in `agents/avatars.md`.
 - *Spell-check* (`installation/desktop-app.md`, #11624) is **スペルチェック**.
+- The right-click menu (`installation/desktop-app.md`, #11633, #11636): *Right-click* is **右クリック**, and an *underlined word* is **下線の付いた単語**. Glosses: **Add to dictionary**(辞書に追加), **Cut**(切り取り), **Paste**(貼り付け). **Copy** stays bare there, because the guide glosses it earlier.
 
 | English | Translation |
 | --- | --- |

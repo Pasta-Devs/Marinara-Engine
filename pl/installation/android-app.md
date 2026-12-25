@@ -73,6 +73,8 @@ Gdy Marinara działa na samym telefonie, niektóre rzeczy są niedostępne.
 
 Gdy aplikacja jest połączona z innym urządzeniem, pracę wykonuje tamto urządzenie. Brakuje wtedy tylko osobnych okien.
 
+Gdy Marinara działa na samym telefonie, w **Settings → Advanced → Background Requests** (ustawienia, zaawansowane, żądania w tle) możesz wyłączyć dwa rodzaje pobierania w tle. **Marinara notices** (powiadomienia Marinara) to pobieranie co godzinę [ostrzeżeń od opiekunów projektu](../CONFIGURATION.md#marinara-notices), na przykład o problemie z bezpieczeństwem. **Background model list refresh** (odświeżanie list modeli w tle) to pobieranie raz dziennie [list modeli z twoich usług online](../CONFIGURATION.md#background-model-list-refresh). Po włączeniu lub wyłączeniu tego drugiego zamknij aplikację i otwórz ją ponownie.
+
 <a id="leave-the-app-during-a-reply"></a>
 
 ### Wychodzenie z aplikacji w trakcie odpowiedzi

@@ -574,8 +574,8 @@
     },
     {
       "path": "installation/android-app.md",
-      "sha256": "3872ccda738693f7544c67ace70275fe6167c511fa5924c47012c9f26cec38c3",
-      "bytes": 25583
+      "sha256": "42deff9032c83ab39fc3a15f5f171e7fe3dffcbf3d9fb2efcff70068837874b4",
+      "bytes": 26785
     },
     {
       "path": "installation/android-termux.md",
@@ -589,8 +589,8 @@
     },
     {
       "path": "installation/desktop-app.md",
-      "sha256": "986853e2348ecc6030645b7fa25c51bcf0f9542e7bdf6b90d3c6863011692b37",
-      "bytes": 33029
+      "sha256": "30d82ed57718ae5cbb55ad7a2a26f3a484d8d4ff4bf8e388fe3795f554cda1aa",
+      "bytes": 33783
     },
     {
       "path": "installation/ios-pwa.md",
