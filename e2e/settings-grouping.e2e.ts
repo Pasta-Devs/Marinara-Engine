@@ -1,6 +1,7 @@
 import { chooseOption, pickerLabels } from "./select-field.js";
 import { openJobSettings } from "./connections-panel.js";
-import { expect, test } from "@playwright/test";
+import { chooseFiles } from "./file-chooser.js";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { ttsConfigSchema } from "../packages/shared/src/types/tts.js";
 import { SETTINGS_SECTION_BY_ID } from "../packages/shared/src/constants/settings-registry.js";
@@ -372,6 +373,184 @@ test("An import that did not finish leads to its safety copy, and Undo and Delet
   await expect
     .poll(() => asked)
     .toEqual([`POST ?copy=${copy}`, `DELETE ?copy=${copy}&unfinished=true`, `DELETE ?copy=${newer}`]);
+});
+
+// Import Profile and its Undo answer over one open connection. These tests run them on the real Engine and take the
+// answer away from the page (#11574).
+const importedPicture = "sprites/import-lost-answer.gif";
+const pictureOf = (red: number) => {
+  const gif = Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64");
+  gif[13] = red;
+  return gif;
+};
+const profileWithPicture = (red: number, tables: Record<string, unknown> = {}) => {
+  const picture = pictureOf(red);
+  const file = {
+    path: `game-assets/${importedPicture}`,
+    size: picture.length,
+    data: picture.toString("base64"),
+  };
+  return {
+    type: "marinara_profile",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: { fileStorage: { version: 1, tables, files: [file] } },
+  };
+};
+const currentPicture = async (page: Page) =>
+  (await page.request.get(`/api/game-assets/file/${importedPicture}`)).body();
+const isImport = (url: URL) => url.pathname === "/api/backup/import-profile" && !url.searchParams.has("preview");
+const undoOffer = "**/api/backup/import-profile/undo";
+
+/** Opens Backup & Restore on an install that already has a picture and the safety copy of an earlier import. */
+async function openImportOverPicture(page: Page) {
+  const earlier = await page.request.post("/api/backup/import-profile", { data: profileWithPicture(1) });
+  expect(earlier.ok()).toBeTruthy();
+  await page.goto("/");
+  const pane = page.locator(".mari-settings-panel-chrome");
+  await pane.getByRole("tab", { name: "Data", exact: true }).click();
+  await pane.locator("#settings-topic-backup-export").click();
+  const status = pane.locator('[role="status"][aria-live="polite"]').filter({ hasText: /import|undo|connection/i });
+  return { pane, status };
+}
+
+async function importProfileFile(page: Page, profile: unknown) {
+  await chooseFiles(page.getByRole("button", { name: "Import Profile (JSON/ZIP)", exact: true }), {
+    name: "import-lost-answer.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(profile)),
+  });
+  const dialog = page.getByRole("dialog", { name: "Import Profile", exact: true });
+  await dialog.getByRole("button", { name: "Import", exact: true }).click();
+}
+
+/** Lets the Engine finish, then hands the page its answer without the closing `done` event. */
+async function loseDone(route: Route) {
+  const answer = await route.fetch();
+  const body = await answer.text();
+  const done = body.indexOf('data: {"type":"done"');
+  expect(done, body).toBeGreaterThan(0);
+  await route.fulfill({ response: answer, body: body.slice(0, done) });
+}
+
+async function removeImportLeftovers(page: Page) {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await page.request.delete(`/api/game-assets/file/${importedPicture}`);
+  const { copy } = (await (await page.request.get("/api/backup/import-profile/undo")).json()) as { copy?: string };
+  if (copy) await page.request.delete(`/api/backup/import-profile/undo?copy=${encodeURIComponent(copy)}`);
+}
+
+test("An import and an undo that finished without the page's connection are shown as finished", async ({ page }) => {
+  try {
+    const { pane, status } = await openImportOverPicture(page);
+    await page.route(isImport, loseDone);
+    await importProfileFile(page, profileWithPicture(2));
+    await expect.poll(() => currentPicture(page)).toEqual(pictureOf(2));
+    await expect(status).toContainText("The import finished, but its summary did not arrive");
+    await expect(page.getByText(/Import failed|Profile import failed/)).toHaveCount(0);
+
+    // The way back is still to the data from before that import.
+    let undoAnswer = "";
+    await page.route(`${undoOffer}?*`, async (route) => {
+      undoAnswer = await (await route.fetch()).text();
+      // What the phone app answers when it loses the Engine before the stream begins.
+      await route.fulfill({ status: 502, json: { error: "The network connection was lost." } });
+    });
+    await pane.getByRole("button", { name: "Undo Last Import", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Undo Last Import", exact: true });
+    await dialog.getByRole("button", { name: "Undo Last Import", exact: true }).click();
+    await expect(status).toContainText("Last import undone.");
+    expect(undoAnswer).toContain('"type":"done"');
+    expect(await currentPicture(page)).toEqual(pictureOf(1));
+    await expect(page.getByText(/Undo failed/)).toHaveCount(0);
+    await expect(pane.getByRole("button", { name: "Undo Last Import", exact: true })).toHaveCount(0);
+  } finally {
+    await removeImportLeftovers(page);
+  }
+});
+
+test("An import that still runs when its connection breaks is waited for", async ({ page }) => {
+  let importSent = false;
+  let running = true;
+  let asked = 0;
+  try {
+    const { pane, status } = await openImportOverPicture(page);
+    await page.route(isImport, async (route) => {
+      const finished = route.fetch();
+      importSent = true;
+      await route.abort("connectionreset");
+      await finished;
+    });
+    // The real import is over at once, so the Engine's answer is held at "running" until the test lets it go.
+    await page.route(undoOffer, async (route) => {
+      const answer = await route.fetch();
+      const json = (await answer.json()) as { unfinished?: boolean; running?: boolean };
+      if (importSent) asked += 1;
+      await route.fulfill({ json: importSent && running ? { ...json, unfinished: false, running: true } : json });
+    });
+    await importProfileFile(page, profileWithPicture(2));
+    await expect(status).toContainText("Connection lost. Checking whether this finished...");
+    await expect.poll(() => asked).toBeGreaterThan(1);
+    await expect(status).toContainText("Connection lost. Checking whether this finished...");
+    await expect(pane.getByRole("button", { name: "Undo Last Import", exact: true })).toBeDisabled();
+    await expect(page.getByText(/Import failed|Profile import failed/)).toHaveCount(0);
+
+    running = false;
+    await expect(status).toContainText("The import finished, but its summary did not arrive");
+    expect(await currentPicture(page)).toEqual(pictureOf(2));
+  } finally {
+    await removeImportLeftovers(page);
+  }
+});
+
+const mayHaveFinished = "This may have finished anyway, so check your data before you try again.";
+
+test("An import the Engine refuses or never got is shown as failed", async ({ page }) => {
+  try {
+    const { status } = await openImportOverPicture(page);
+    await importProfileFile(page, profileWithPicture(2, { characters: [{ data: "{}" }] }));
+    await expect(status).toContainText("Profile import failed");
+    await expect(status).toContainText("Profile table characters contains a row without id.");
+    await expect(status).not.toContainText(mayHaveFinished);
+
+    await page.route(isImport, (route) => route.abort("connectionreset"));
+    await importProfileFile(page, profileWithPicture(2));
+    // The Engine answers that no import ran and no new safety copy is there, so this one did fail.
+    await expect(status).toContainText("Profile import failed");
+    await expect(status).not.toContainText("without id");
+    await expect(status).not.toContainText(mayHaveFinished);
+    expect(await currentPicture(page)).toEqual(pictureOf(1));
+  } finally {
+    await removeImportLeftovers(page);
+  }
+});
+
+test("An import nobody can say the end of is shown as failed, with a warning to check first", async ({ page }) => {
+  try {
+    const { pane, status } = await openImportOverPicture(page);
+    await page.route(isImport, loseDone);
+    // It only adds what is missing, so it saves no safety copy to tell it by.
+    const keep = pane.getByRole("switch", { name: "Keep my current versions" });
+    await keep.click();
+    await importProfileFile(page, profileWithPicture(2));
+    await expect(status).toContainText("Profile import failed");
+    await expect(status).toContainText(mayHaveFinished);
+    await keep.click();
+
+    // The import finishes, and then the Engine can't be reached.
+    await page.unroute(isImport);
+    await page.route(isImport, async (route) => {
+      await page.route(undoOffer, (offer) => offer.abort("connectionrefused"));
+      await loseDone(route);
+    });
+    await importProfileFile(page, profileWithPicture(2));
+    await expect(status).toContainText("Connection lost. Checking whether this finished...");
+    await expect(status).toContainText(mayHaveFinished, { timeout: 30_000 });
+    await expect(status).toContainText("Profile import failed");
+    expect(await currentPicture(page)).toEqual(pictureOf(2));
+  } finally {
+    await removeImportLeftovers(page);
+  }
 });
 
 test("A theme draft stays in its topic and survives a topic change", async ({ page }) => {
