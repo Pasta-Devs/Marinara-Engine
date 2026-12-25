@@ -80,4 +80,7 @@ jobs:
           name: ${{ steps.resolve_tag.outputs.tag }}
           body_path: release-notes.md
           generate_release_notes: false
+          # GitHub never shows a pre-release as the newest release. For an ordinary tag this is empty, which leaves the
+          # mark of a release that exists as it is.
+          prerelease: ${{ steps.resolve_tag.outputs.prerelease == 'true' && 'true' || '' }}
           files: ${{ steps.source_archive.outputs.path }}
