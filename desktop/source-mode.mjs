@@ -350,7 +350,8 @@ export function createSourceMode(shell) {
         if (!list || !places) throw new SourceError("no-list");
         const found = readRecord(places);
         const problem = whyNotStarted(found, list);
-        if (problem?.reason === "other-version") throw new SourceError("other-version", problem.detail);
+        if (problem?.reason === "other-version")
+          throw new SourceError("other-version", problem.detail, { copy: found?.version ?? "" });
         try {
           if (!found) await download(list, places, signal, show);
           if (problem) await build(list, places, signal, show);
@@ -396,14 +397,16 @@ export function createSourceMode(shell) {
         if (!list || !places) throw new SourceError("no-list");
         const record = readRecord(places);
         const problem = whyNotStarted(record, list);
-        if (problem?.reason === "gone" || problem?.reason === "other-version") throw new SourceError(problem.reason);
+        if (problem?.reason === "gone" || problem?.reason === "other-version")
+          throw new SourceError(problem.reason, problem.detail, { copy: record?.version ?? "" });
         if (startedAt > 0) {
           const cancelled = new Promise((_done, fail) => signal.addEventListener("abort", () => fail(signal.reason)));
           await Promise.race([shell.restartServer(), cancelled]);
         }
         await build(list, places, signal, show);
       });
-      if (result.outcome === "done" && settings.sourceMode) await shell.restartServer();
+      if (!settings.sourceMode) return result;
+      if (result.outcome === "done") await shell.restartServer();
       if (result.outcome === "failed") tellBuiltIn(result.problem.message);
       if (result.outcome === "cancelled") tellBuiltIn(sentence({ reason: "cancelled", detail: "" }));
       return result;

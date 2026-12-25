@@ -199,16 +199,16 @@ The code is in two files. `source-copy.mjs` does the work on the disk: the archi
 
 ### The list of the source files
 
-`package.mjs` writes `source-files.json` into `app.asar`: the version, the commit and, for each tracked file of that commit, its path, size and SHA-256. It has about 7,200 files and takes a little under 1 MB. The app's signature and Electron's check of `app.asar` cover it like the app's own code. `package.mjs` makes the list from `git archive` of the commit, not from the files on the disk, so uncommitted changes are not in it and Windows' line endings do not matter. Packaging fails in CI when git names no commit. On a computer it goes on with a line that says so, and that app has no source mode.
+`package.mjs` writes `source-files.json` into `app.asar`: the version, the commit and, for each tracked file of that commit, its path, size and SHA-256. It has about 7,200 files and takes a little under 1 MB. It lies beside the app's own code: the signature of a signed macOS app covers it, and elsewhere someone who can change the list can change that code too. `package.mjs` makes the list from `git archive` of the commit, not from the files on the disk, so uncommitted changes are not in it and Windows' line endings do not matter. Packaging fails in CI when git names no commit. On a computer it goes on with a line that says so, and that app has no source mode.
 
 GitHub does not promise that an archive of a commit always has the same bytes, so the app checks each file in it and not the archive.
 
 ### Turning it on
 
-1. **Room.** The app needs 4 GiB free on the disk that holds its user-data folder. With less it downloads nothing and says how much is needed.
+1. **Room.** The app needs 4 GiB free on the disk that holds its user-data folder. A copy takes 2.2 to 2.6 GiB of that, and the rest is for a build after a change. With less it downloads nothing and says how much is needed.
 2. **The source.** The app asks `https://codeload.github.com/Pasta-Devs/Marinara-Engine/tar.gz/<commit>` for the archive of the commit it was made from (about 120 MB). It unpacks it into a new folder and checks each file before it writes it. A path that leads outside the folder, a link, a file that is not in the list, one with another size or hash, a missing file, or more bytes than the list allows ends the download and removes the folder. Nothing in the folder has run by then. After the last file has matched, one rename puts the folder in its place.
 3. **pnpm.** The app takes the version in the source's `packageManager` field from `https://registry.npmjs.org/@pnpm/exe.<system>-<processor>/` (about 25 MB). Since version 12, the `pnpm` package that the field's hash belongs to is a script that starts a program from this second package. The hash of the program's package is in the first part of `pnpm-lock.yaml`, and `pnpm-lock.yaml` is one of the files checked in step 2.
-4. **The libraries.** `pnpm install --frozen-lockfile` downloads them from `https://registry.npmjs.org` (about 570 MB) and does not change the lockfile. The repository's own `pnpm-workspace.yaml` says which packages may run a script when they are installed.
+4. **The libraries.** `pnpm install --frozen-lockfile` downloads them from `https://registry.npmjs.org` (510 to 540 MB) and does not change the lockfile. The repository's own `pnpm-workspace.yaml` says which packages may run a script when they are installed.
 5. **The build.** The shared package, the server and the client are built one after another, with `MARINARA_LOW_MEMORY_BUILD=1`. That bounds the client's build to a heap of 1.5 GiB and leaves out the type checks. They find mistakes only in changed code, the client's needs about 2.3 GiB of memory, and with them the build takes several times as long.
 
 The install and the build run on the app's own Node, like the server. They get a short list of environment variables that `buildEnv` in `source-copy.mjs` writes: no setting of the person's, no key from the app's `.env` or from the environment, and not the window's secret. They also get a home folder of their own, so they read no `.npmrc` and share no cache. A proxy or a certificate that the person set for the server does not reach them either, so on a network that needs one the install fails.
@@ -246,7 +246,21 @@ The output of the install and the build is in the app's log (`logs/server.log` i
 
 ### Measures
 
-The **Desktop Source Mode** workflow measures a run on each system and puts the sizes, the times and the peak memory in its job summary.
+From the **Desktop Source Mode** workflow on 2026-12-25, on GitHub's runners with their fast connection. Each run puts its own numbers in the job summary, except the download sizes, which are those of the packages that `pnpm-lock.yaml` pins for the system.
+
+| Measure                               | Windows x64 | macOS arm64 | Linux x64 |
+| ------------------------------------- | ----------- | ----------- | --------- |
+| Download: the source                  | 119 MB      | 119 MB      | 119 MB    |
+| Download: pnpm                        | 24 MB       | 22 MB       | 25 MB     |
+| Download: the libraries               | 513 MB      | 522 MB      | 536 MB    |
+| Taken on the disk                     | 2.6 GiB     | 2.2 GiB     | 2.5 GiB   |
+| Time to download and check the source | 15 s        | 16 s        | 11 s      |
+| Time to install                       | 72 s        | 21 s        | 10 s      |
+| Time to build                         | 27 s        | 15 s        | 16 s      |
+| Peak memory of the install            | 0.5 GiB     | 0.6 GiB     | 0.8 GiB   |
+| Peak memory of the build              | 1.4 GiB     | 1.6 GiB     | 1.6 GiB   |
+
+The memory is that of all the processes together. About 180 MB of the download is the Claude Code program that the Claude Agent SDK brings for each system.
 
 **In tests,** `MARINARA_DESKTOP_SOURCE_FEED` names a stand-in for GitHub's archives on this computer, `http://127.0.0.1:<port>` or `http://[::1]:<port>`. Any other address is ignored, and what the stand-in sends has to match the list too.
 

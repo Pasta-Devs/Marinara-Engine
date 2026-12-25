@@ -60,6 +60,7 @@ on:
       - desktop/pnpm-lock.yaml
       - desktop/macos-signing.mjs
       - desktop/entitlements.mac.plist
+      - desktop/entitlements.mac.plugin.plist
       - desktop/signpath-artifact-configuration.xml
       - scripts/check-signed-installer.ps1
       - .github/workflows/desktop-installers.yml

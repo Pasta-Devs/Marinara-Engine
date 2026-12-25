@@ -366,7 +366,7 @@ try {
   assert.ok(commit.startsWith(health.commit), `the copy says it is ${health.commit}`);
   // The server reads its page's files from the disk: a change in the copy alone shows in what it answers.
   const manifest = join(copy, "packages/client/dist/manifest.json");
-  writeFileSync(manifest, readFileSync(manifest, "utf8").replace("{", '{ "smoke": "from the copy",'));
+  writeFileSync(manifest, JSON.stringify({ ...JSON.parse(readFileSync(manifest, "utf8")), smoke: "from the copy" }));
   assert.match(await page("/manifest.json"), /from the copy/u);
   await chatIsThere();
   const requests = logged().filter((line) => line.startsWith("Asking for "));
