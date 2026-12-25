@@ -76,9 +76,17 @@ else symlinkSync(process.execPath, join(bin, "gh"));
 
 // ── A run's files ──
 const named = (rest: string) => `Marinara-Engine-${version}-${rest}`;
+/** The source of the spelling dictionaries, which the Linux and the Windows app carry: the same archive for both. */
+const SOURCE = named("spelling-dictionaries-source.zip");
 const systems = {
-  "linux-x64": { files: [named("linux-x64.AppImage"), named("linux-x64.deb")], updateFile: "latest-linux.yml" },
-  "windows-x64": { files: [named("windows-x64.exe"), named("windows-x64.exe.blockmap")], updateFile: "latest.yml" },
+  "linux-x64": {
+    files: [named("linux-x64.AppImage"), named("linux-x64.deb"), SOURCE],
+    updateFile: "latest-linux.yml",
+  },
+  "windows-x64": {
+    files: [named("windows-x64.exe"), named("windows-x64.exe.blockmap"), SOURCE],
+    updateFile: "latest.yml",
+  },
   "macos-arm64": {
     files: ["dmg", "zip", "zip.blockmap"].map((extension) => named(`macos-arm64.${extension}`)),
     updateFile: "latest-arm64-mac.yml",
@@ -90,12 +98,16 @@ const systems = {
 };
 type System = keyof typeof systems;
 
-/** What the workflow's jobs hand over for a system: its installers, its block map and its update file. */
+/** What the workflow's jobs hand over for a system: its installers, its block map, its update file and the source. */
 function writeSystem(folder: string, system: System, of = version) {
   const { files, updateFile } = systems[system];
   mkdirSync(join(folder, system), { recursive: true });
   const entries: string[] = [];
   for (const file of files.filter((name) => !name.endsWith(".blockmap"))) {
+    if (file === SOURCE) {
+      writeFileSync(join(folder, system, file), "the same bytes in every run");
+      continue;
+    }
     const bytes = randomBytes(2_000);
     writeFileSync(join(folder, system, file), bytes);
     if (files.includes(`${file}.blockmap`)) {
@@ -151,7 +163,7 @@ function start(...names: System[]) {
 }
 
 const everyFile = (...names: System[]) =>
-  names.flatMap((system) => [...systems[system].files, systems[system].updateFile]).sort();
+  [...new Set(names.flatMap((system) => [...systems[system].files, systems[system].updateFile]))].sort();
 
 try {
   await runNamedCases([
@@ -168,6 +180,9 @@ try {
           const upload = changes.find(({ name }) => name === updateFile);
           for (const file of files) assert.ok(upload?.there.includes(file), `${file} was there before ${updateFile}`);
         }
+        const [source, ...later] = changes.filter(({ name }) => everyFile("linux-x64", "windows-x64").includes(name));
+        assert.equal(source.name, SOURCE, "the dictionaries' source goes up before the installers that carry them");
+        assert.ok(!later.some(({ name }) => name === SOURCE), "Linux and Windows share one archive");
       },
     },
     {
@@ -193,6 +208,27 @@ try {
         assert.match(output, /windows-x64: not attached, because latest\.yml does not fit the files/u);
         assert.match(output, /macos-arm64: not attached, because \S+\.dmg is missing/u);
         assert.match(output, /macos-x64: not attached, because a release does not carry \S+\.pkg/u);
+      },
+    },
+    {
+      name: "a Linux or Windows system without the dictionaries' source uploads nothing, and neither does one whose source fails",
+      run: () => {
+        const { folder, run, onRelease } = start("linux-x64", "windows-x64");
+        rmSync(join(folder, "linux-x64", SOURCE));
+        rmSync(join(folder, "windows-x64", SOURCE));
+        const [plan, attached] = [run([]), run(["--tag", tag])];
+        assert.equal(plan.status, 1, plan.output);
+        assert.equal(attached.status, 1, attached.output);
+        for (const system of ["linux-x64", "windows-x64"]) {
+          assert.ok(
+            plan.output.includes(`${system}: could not be attached, because ${SOURCE} is missing`),
+            plan.output,
+          );
+          assert.ok(attached.output.includes(`${system}: not attached, because ${SOURCE} is missing`), attached.output);
+        }
+        writeSystem(folder, "linux-x64");
+        assert.equal(run(["--tag", tag], { GH_FAILS: SOURCE }).status, 1);
+        assert.deepEqual(onRelease(), []);
       },
     },
     {
@@ -227,7 +263,7 @@ try {
         const { folder, release, run, onRelease, same } = start("linux-x64");
         const [appImage, deb] = systems["linux-x64"].files;
         assert.equal(run(["--tag", tag], { GH_FAILS: deb }).status, 1);
-        assert.deepEqual(onRelease(), [appImage]);
+        assert.deepEqual(onRelease(), [appImage, SOURCE].sort());
         // The deb's upload stopped halfway: GitHub lists it, and nobody can download it.
         writeFileSync(join(release, deb), "half");
         const finished = run(["--tag", tag], { GH_UNFINISHED: deb });

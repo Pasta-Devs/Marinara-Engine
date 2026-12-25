@@ -1,6 +1,6 @@
 // @ts-check
 // Puts the desktop app's installers and update files on the release of a tag, through GitHub's own CLI (gh). The
-// Desktop Installers workflow runs it (README, "Updates"). It uses only Node's own modules and two scripts of this
+// Desktop Installers workflow runs it (README, "Updates"). It uses only Node's own modules and scripts of this
 // checkout, because the job that may write to a release installs nothing.
 //
 // Usage: node attach-release.mjs <folder> [--tag v<version>] [--replace]
@@ -10,6 +10,8 @@
 // - The tag and every update file have to be of this checkout's version. If one is not, nothing at all is uploaded.
 // - A system's folder has to hold exactly the files named below, and update-file.mjs --check has to pass on it.
 //   Otherwise that system uploads nothing and the run fails, but the other systems go up.
+// - The Linux and Windows apps carry spelling dictionaries, so the folder of each also holds the archive with their
+//   source (spelling-source.mjs). It is the same archive for both, and it goes up before the installers.
 // - The update file goes up last, after GitHub has every other file of the system with this file's hash. An installed
 //   app that sees an update file downloads the installer it names.
 // - A system whose update file is on the release already is left alone. With --replace that file is taken off the
@@ -23,6 +25,7 @@ import { join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { parseArgs } from "node:util";
 import { validateReleaseTag } from "../scripts/check-release-tag.mjs";
+import { sourceArchiveName } from "./spelling-source.mjs";
 import { installerName, updateFileName } from "./updates.mjs";
 
 const {
@@ -39,7 +42,10 @@ if (tag !== undefined) validateReleaseTag(tag, version);
 
 /** @param {string} platform @param {string} arch @param {string[]} extensions @param {string} leftOut */
 const system = (platform, arch, extensions, leftOut) => ({
-  files: extensions.map((extension) => installerName(version, extension, platform, arch)),
+  files: [
+    ...(platform === "darwin" ? [] : [sourceArchiveName(version)]),
+    ...extensions.map((extension) => installerName(version, extension, platform, arch)),
+  ],
   updateFile: updateFileName(platform, arch),
   leftOut,
 });

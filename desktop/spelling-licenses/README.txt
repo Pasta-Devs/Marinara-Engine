@@ -20,7 +20,8 @@ saved as UTF-8. LICENSE and the COPYING files came with the dictionaries, and co
 README_de_DE.txt, for an older German list, holds the full text of the GNU General Public License, version 2.
 
 The source of the .bdic files is the .dic files (word lists), .aff files (affix rules) and .dic_delta files (the words that
-Chromium added, for the languages that have such a file) in Chromium's repository of dictionaries, at the revision that
-this version of Electron is built from:
+Chromium added, for the languages that have such a file). They are attached to each release of Marinara Engine, as
+Marinara-Engine-<version>-spelling-dictionaries-source.zip (https://github.com/Pasta-Devs/Marinara-Engine/releases). They
+come from Chromium's repository of dictionaries, at the revision that this version of Electron is built from:
 
 Electron 45.8.2: https://chromium.googlesource.com/chromium/deps/hunspell_dictionaries/+/cee14e319bb7603a1157bb4d1e216be64ee82b77
