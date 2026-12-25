@@ -304,10 +304,16 @@ MAX_CONCURRENCY = 16
 # The review step times out at 40 minutes; after this, agents submit and no new verifier starts. The scout, a
 # one-call finder thinking silently for minutes and the checker run in turn, so each needs its whole slot.
 REVIEW_DEADLINE_SECONDS = 30 * 60
-SECRET_VALUE_RE = re.compile(
-    r"(?i)(api[_-]?key|token|secret|password|passwd|authorization|bearer|client[_-]?secret)"
-    r"(\s*[:=]\s*|\s+)([^\s'\"`;&|]+)"
+SECRET_NAME = r"(?i)(api[_-]?key|token|secret|password|passwd|authorization|bearer|client[_-]?secret)"
+SECRET_VALUE_RE = re.compile(SECRET_NAME + r"(\s*[:=]\s*|\s+)([^\s'\"`;&|]+)")
+# The same names before a value in quotes, which runs to the closing quote or the end of the line. The name may end a
+# quoted key, as in JSON, and the quotes may be escaped, as in JSON held in a string.
+QUOTED_SECRET_RE = re.compile(
+    SECRET_NAME + r"(?:(?:\\{0,3}[\"'`])?\s*(?P<mark>[:=])\s*|\s+)"
+    r"(?P<quote>\\{0,3}(?:\"\"\"|'''|[\"'`]))(?P<value>(?:(?!(?P=quote))(?:\\.?|[^\\\n]))+)"
 )
+QUOTE_RE = re.compile(r"\\*[\"'`]")
+AFTER_STRING_RE = re.compile(r"[\s+,;:.?)\]}>]")
 SECRET_FILE_PART_RE = re.compile(
     r"(?i)(^|[/\\])(\.env[^/\\]*|.*secret.*|.*credential.*|id_rsa|id_ed25519|\.npmrc|\.netrc)([/\\]|$)"
 )
@@ -458,9 +464,38 @@ def truncate(text, limit):
     )
 
 
+def redact_secret_values(text):
+    """Replace what follows a secret name with [REDACTED], keeping the quotes around a value that has them."""
+    spans, marks = [], set()
+    position = counted = 0
+    quotes = Counter()
+    while match := QUOTED_SECRET_RE.search(text, position):
+        # In "?token=" + id the quote ends a string and what follows is code: such a quote was opened before it on its
+        # line, and no value starts right after it. Counted as the search goes on, so a long line is read once.
+        opening = match.start("quote")
+        line = text.rfind("\n", counted, opening) + 1
+        if line:
+            quotes.clear()
+        quotes.update(QUOTE_RE.findall(text, max(line, counted), opening))
+        counted = opening
+        if quotes[match["quote"]] % 2 and AFTER_STRING_RE.match(match["value"]):
+            position = match.start("value")
+            continue
+        position = match.end()
+        spans.append(match.span("value"))
+        marks.add(match.start("mark"))
+    # Without quotes, `name = "value"` reads as the value `=`.
+    spans += [match.span(3) for match in SECRET_VALUE_RE.finditer(text) if match.start(3) not in marks]
+    parts, end = [], 0
+    for start, stop in sorted(spans):
+        if start >= end:
+            parts += text[end:start], "[REDACTED]"
+            end = stop
+    return "".join(parts) + text[end:]
+
+
 def redact_for_model(text):
-    text = str(text or "")
-    text = SECRET_VALUE_RE.sub(lambda match: match.group(1) + match.group(2) + "[REDACTED]", text)
+    text = redact_secret_values(str(text or ""))
     redacted_lines = []
     for line in text.splitlines():
         if line.startswith(("diff --git ", "+++ ", "--- ", "rename from ", "rename to ")):
