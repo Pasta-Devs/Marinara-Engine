@@ -359,7 +359,11 @@ async function open(page: Page, state: State, size: string, text = 1) {
         // a picture, because the same switch stops a player that is still starting. No phone's web view has this
         // player, and a video that the page itself pauses stays paused.
         const video = document.querySelector("video");
-        if (!video?.srcObject || !video.videoWidth) return;
+        if (!video?.srcObject || !video.videoWidth) {
+          // Every scan has a second of its own.
+          taken = still = 0;
+          return;
+        }
         const { totalVideoFrames } = video.getVideoPlaybackQuality();
         still = totalVideoFrames === taken ? still + 1 : 0;
         taken = totalVideoFrames;
