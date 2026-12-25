@@ -232,9 +232,12 @@ const view = () => page.run("document.documentElement.dataset.view");
 await waitFor("the start button", async () => (await view()) === "start");
 await page.run("document.getElementById('open-box').click(), true");
 await waitFor("the connect box", async () => (await view()) === "box");
-// With the keyboard up, Back closes that first.
+// Back goes to the keyboard as long as its window is there. That comes a moment after the field gets the focus and goes a
+// moment after the field loses it. Android's mInputShown says no before the window has gone.
+const keyboard = () => /mHasSurface=true/.test(adb("shell", "dumpsys", "window", "InputMethod"));
+await waitFor("the keyboard", keyboard);
 await page.run("document.activeElement?.blur(), true");
-await waitFor("the keyboard to go", () => !/mInputShown=true/.test(adb("shell", "dumpsys", "input_method")));
+await waitFor("the keyboard to go", () => !keyboard());
 await sleep(1_000);
 swipeBack();
 await waitFor("Back to close the connect box", async () => (await view()) === "start", 15_000);

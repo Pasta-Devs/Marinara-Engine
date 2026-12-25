@@ -932,6 +932,18 @@ jobs:
           FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
           SINCE: ${{ needs.check.outputs.since }}
         run: |
+          # A person can run an older night again. Once a newer one has reported, the older one says nothing.
+          workflow="repos/$GH_REPO/actions/workflows/mobile-app.yml"
+          newer=$(gh api "$workflow/runs?branch=staging&event=workflow_dispatch&per_page=100" \
+            --jq '.workflow_runs[] | select(.id > (env.GITHUB_RUN_ID | tonumber)) | .id')
+          for later in $newer; do
+            reported=$(gh api "repos/$GH_REPO/actions/runs/$later/jobs?filter=all&per_page=100" \
+              --jq '.jobs[] | select(.name == "nightly-issue" and .conclusion == "success") | .id')
+            if [ -n "$reported" ]; then
+              echo "The newer run $later has reported, so this one does not."
+              exit 0
+            fi
+          done
           # Never an issue that a person wrote.
           issue=$(gh api "repos/$GH_REPO/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" --paginate \
             --jq '.[] | select(.pull_request == null and .title == env.TITLE) | .number')
