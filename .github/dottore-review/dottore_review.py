@@ -304,10 +304,21 @@ MAX_CONCURRENCY = 16
 # The review step times out at 40 minutes; after this, agents submit and no new verifier starts. The scout, a
 # one-call finder thinking silently for minutes and the checker run in turn, so each needs its whole slot.
 REVIEW_DEADLINE_SECONDS = 30 * 60
-SECRET_VALUE_RE = re.compile(
-    r"(?i)(api[_-]?key|token|secret|password|passwd|authorization|bearer|client[_-]?secret)"
-    r"(\s*[:=]\s*|\s+)([^\s'\"`;&|]+)"
+SECRET_NAME = r"(?i)(api[_-]?key|token|secret|password|passwd|authorization|bearer|client[_-]?secret)"
+SECRET_VALUE_RE = re.compile(SECRET_NAME + r"(\s*[:=]\s*|\s+)([^\s'\"`;&|]+)")
+# The same names before a value in quotes, which runs to the closing quote or the end of the line. The name may end a
+# quoted key, as in JSON, and the quotes may be escaped, as in JSON held in a string. A quote with more backslashes than
+# the opening one is part of the value, unless those backslashes only escape each other.
+QUOTED_SECRET_RE = re.compile(
+    SECRET_NAME + r"(?:(?:\\{0,3}[\"'`])?\s*(?P<mark>[:=])\s*|\s+)"
+    r"(?P<quote>(?P<escape>\\{0,3})(?:\"\"\"|'''|[\"'`]))"
+    r"(?P<value>(?:(?:\\(?P=escape)){2}|(?!(?P=quote))(?:\\+.?|[^\\\n]))+)"
 )
+# A quote, but not the apostrophe in a word such as don't. Each run of backslashes is read once.
+QUOTE_RE = re.compile(r"(?<!\\)\\*(?!(?<=\w\w)'\w)(?:\"\"\"|'''|[\"'`])")
+# What follows a quote that ends a string: a space, an operator, an index or the end of the line. The quote may be the
+# last thing in a string of another kind, which ends too.
+STRING_END_RE = re.compile(r"(\"\"\"|'''|[\"'`])?(?:[\s+,;:.?)\]}>|&=]|!=|\[(?!REDACTED\])|$)")
 SECRET_FILE_PART_RE = re.compile(
     r"(?i)(^|[/\\])(\.env[^/\\]*|.*secret.*|.*credential.*|id_rsa|id_ed25519|\.npmrc|\.netrc)([/\\]|$)"
 )
@@ -458,18 +469,50 @@ def truncate(text, limit):
     )
 
 
+def redact_secret_values(text):
+    """Replace what follows a secret name with [REDACTED], keeping the quotes around a value that has them."""
+    spans, marks = [], set()
+    position = counted = 0
+    quotes = Counter()
+    while match := QUOTED_SECRET_RE.search(text, position):
+        # In "?token=" + id and '{"token": "' + id a string ends at the quote and what follows is code: that string was
+        # opened earlier on the line, and no value starts right after it. Counted as the search goes on, so a long line
+        # is read once.
+        opening = match.start("quote")
+        line = text.rfind("\n", counted, opening) + 1
+        if line:
+            quotes.clear()
+        quotes.update(QUOTE_RE.findall(text, max(line, counted), opening))
+        counted = opening
+        ends = STRING_END_RE.match(text, match.start("value"))
+        if ends and quotes[ends[1] or match["quote"]] % 2:
+            position = match.start("value")
+            continue
+        position = match.end()
+        spans.append(match.span("value"))
+        marks.add(match.start("mark"))
+    # Without quotes, `name = "value"` reads as the value `=`.
+    spans += [match.span(3) for match in SECRET_VALUE_RE.finditer(text) if match.start(3) not in marks]
+    parts, end = [], 0
+    for start, stop in sorted(spans):
+        if start >= end:
+            parts += text[end:start], "[REDACTED]"
+            end = stop
+    return "".join(parts) + text[end:]
+
+
 def redact_for_model(text):
-    text = str(text or "")
-    text = SECRET_VALUE_RE.sub(lambda match: match.group(1) + match.group(2) + "[REDACTED]", text)
+    text = "\n".join(str(text or "").splitlines())
+    plain = SECRET_VALUE_RE.sub(lambda match: match.group(1) + match.group(2) + "[REDACTED]", text)
     redacted_lines = []
-    for line in text.splitlines():
+    # The path checks read a line with its quoted values still in place: one that holds the word secret hides the line.
+    for line, redacted in zip(plain.split("\n"), redact_secret_values(text).split("\n")):
+        checked = line
         if line.startswith(("diff --git ", "+++ ", "--- ", "rename from ", "rename to ")):
-            redacted_lines.append(SECRET_FILE_PART_RE.sub(r"\1[REDACTED-SENSITIVE-PATH]\3", line))
-            continue
-        if SECRET_FILE_PART_RE.search(line) and line.startswith(("+", "-")):
-            redacted_lines.append(line[:1] + "[REDACTED-SENSITIVE-LINE]")
-            continue
-        redacted_lines.append(line)
+            checked = SECRET_FILE_PART_RE.sub(r"\1[REDACTED-SENSITIVE-PATH]\3", line)
+        elif SECRET_FILE_PART_RE.search(line) and line.startswith(("+", "-")):
+            checked = line[:1] + "[REDACTED-SENSITIVE-LINE]"
+        redacted_lines.append(redacted if checked == line else redact_secret_values(checked))
     return "\n".join(redacted_lines)
 
 

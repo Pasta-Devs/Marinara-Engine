@@ -11,7 +11,7 @@ const reviewer =
   process.argv[2] ?? fileURLToPath(new URL("../../../.github/dottore-review/dottore_review.py", import.meta.url));
 const proof = String.raw`
 from __future__ import annotations
-import contextlib, io, os, pathlib, subprocess, sys, tempfile, threading, types, unittest
+import contextlib, io, os, pathlib, subprocess, sys, tempfile, threading, time, types, unittest
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace as NS
@@ -1197,6 +1197,87 @@ index 5105b2f..e090817 100644
         self.assertGreater(len(parts), 1)
         self.assertEqual({area[0] for share in shares for area in share}, {"e2e/a.spec.ts", "e2e/b.spec.ts"})
         self.assertIn("200+   assert.equal(load(66), 2);", around)
+
+    def test_a_value_in_quotes_after_a_secret_name_stays_out_of_a_packet(self):
+        tick = chr(96)
+        lines = {
+            'open({ apiKey: "hunter 2", port: 1 });': 'open({ apiKey: "[REDACTED]", port: 1 });',
+            "token = 'hunter 2';": "token = '[REDACTED]';",
+            "const secret = " + tick + "hunter 2" + tick + ";": "const secret = " + tick + "[REDACTED]" + tick + ";",
+            '{"password": "hunter 2", "port": 1}': '{"password": "[REDACTED]", "port": 1}',
+            '<Login password="hunter 2" />': '<Login password="[REDACTED]" />',
+            'run --token "hunter 2" --apply': 'run --token "[REDACTED]" --apply',
+            # Quotes of another kind, escaped quotes and JSON held in a string.
+            """token: "it's hunter 2", port: 1""": 'token: "[REDACTED]", port: 1',
+            r'token: "a \"hunter\" 2", port: 1': 'token: "[REDACTED]", port: 1',
+            r'send("{\"token\":\"hunter 2\",\"port\":1}")': r'send("{\"token\":\"[REDACTED]\",\"port\":1}")',
+            r'send("{\"token\":\"a \\\"hunter\\\" 2\",\"port\":1}")': r'send("{\"token\":\"[REDACTED]\",\"port\":1}")',
+            r'send("{\"token\":\"hunter 2\\\\\",\"port\":1}")': r'send("{\"token\":\"[REDACTED]\",\"port\":1}")',
+            'token = """hunter 2"""': 'token = """[REDACTED]"""',
+            # An opening quote that the line does not close.
+            "secret = " + tick + "hunter 2, port: 1": "secret = " + tick + "[REDACTED]",
+            # A second name, and names whose own values were replaced before.
+            'bearer token: "hunter 2"': 'bearer [REDACTED] "[REDACTED]"',
+            'log("token: ", id, { password: "hunter 2" })': 'log("token: ", id, { password: "[REDACTED]" })',
+            """// don't log the token: 'hunter 2'""": """// don't log the token: '[REDACTED]'""",
+            """// don't log the token: ' hunter 2'""": """// don't log the token: '[REDACTED]'""",
+            'sh -c "run --token "hunter 2""': 'sh -c "run --token "[REDACTED]""',
+            'sh -c "run --token "!hunter 2" --apply"': 'sh -c "run --token "[REDACTED]" --apply"',
+            """send('{"token": "hunter 2"}');""": """send('{"token": "[REDACTED]"}');""",
+            """// don't send token: "'hunter' 2".""": """// don't send token: "[REDACTED]".""",
+        }
+        bundle, _ = self.review({"tests/a.test.js": "check(1);\n"}, {"tests/a.test.js": "check(1);\n" + "\n".join(lines) + "\n"})
+        for number, shown in enumerate(lines.values(), 2):
+            with self.subTest(shown):
+                self.assertIn(f"\n{number}+ {shown}\n", bundle)
+        self.assertNotIn("hunter", bundle)
+        # A line's end inside the quotes does not bring back a value that was replaced before.
+        self.assertEqual(reviewer.redact_for_model('token = "hunter password:\n  hunter'), 'token = "[REDACTED]\n  [REDACTED]')
+        # A changed line that its value hid as a whole stays hidden.
+        self.assertEqual(reviewer.redact_for_model('+password: "a secret", hunter: 2'), "+[REDACTED-SENSITIVE-LINE]")
+
+    def test_other_lines_are_redacted_as_before(self):
+        for line, shown in {
+            "token: abc123": "token: [REDACTED]",
+            "API_KEY=abc123; run": "API_KEY=[REDACTED]; run",
+            "curl --password abc123 -v": "curl --password [REDACTED] -v",
+            "secret:\n  abc123": "secret:\n  [REDACTED]",
+            "token = readToken()": "token = [REDACTED]",
+            'if (token === "abc") {': 'if (token =[REDACTED] "abc") {',
+            # No value in quotes: an empty one, and a quote that ends the string the name is in.
+            'apiKey: "",': 'apiKey: "",',
+            'const token = "";': 'const token [REDACTED] "";',
+            'url + "?token=" + id + "&port=" + port': 'url + "?token=" + id + "&port=" + port',
+            'ask("Password: ");': 'ask("Password: ");',
+            'mark = "token:"[0]': 'mark = "token:"[0]',
+            'mark = "token:"||id': 'mark = "token:"||id',
+            'found = "token:"!==id': 'found = "token:"!==id',
+            """// don't write 'token: ' + id""": """// don't write 'token: ' + id""",
+            'body = """token: """ + id': 'body = """token: """ + id',
+            """send('{"token": "' + id + '"}');""": """send('{"token": "' + id + '"}');""",
+            """expect(packet).toContain('"token": "');""": """expect(packet).toContain('"token": "');""",
+            'value.startsWith("bearer ") ? "a" : "b"': 'value.startsWith("bearer ") ? "a" : "b"',
+        }.items():
+            with self.subTest(line):
+                self.assertEqual(reviewer.redact_for_model(line), shown)
+
+    def test_a_long_line_is_redacted_in_no_noticeable_time(self):
+        size = 100_000
+        for line, shown in {
+            'token: "' + "a b " * (size // 4) + '"': 'token: "[REDACTED]"',
+            'token: "' + "a b " * (size // 4): 'token: "[REDACTED]',
+            'token:"a",' * (size // 10): 'token:"[REDACTED]",' * (size // 10),
+            '"token: ", ' * (size // 11): '"token: ", ' * (size // 11),
+            "token" + " " * size + '"': "token" + " " * size + '"',
+        }.items():
+            started = time.monotonic()
+            self.assertTrue(reviewer.redact_for_model(line) == shown, line[:20])
+            # About 0.1 seconds here; a pattern that reads the line again for each name takes far longer.
+            self.assertLess(time.monotonic() - started, 5)
+        # Without the path check, which takes about a minute for this line.
+        started = time.monotonic()
+        self.assertTrue(reviewer.redact_secret_values(chr(92) * size + ' token: "a"').endswith(' token: "[REDACTED]"'))
+        self.assertLess(time.monotonic() - started, 5)
 
     def test_a_packet_whose_production_code_is_gone_shows_its_tests(self):
         bundle, ctx = self.review(
