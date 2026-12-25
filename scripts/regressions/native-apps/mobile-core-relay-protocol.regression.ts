@@ -51,6 +51,7 @@ import { checkPolicy, dataFolderOf, startCore } from "../../../mobile/core/core-
 import { openRelay as openIosRelay } from "../../../mobile/core/ios-relay.mjs";
 import { FLOOR } from "../../../mobile/core/strings.mjs";
 import { PROTOCOL_VERSION, serveCore } from "../../../mobile/core/relay-protocol.mjs";
+import { PHONE_PROFILE_JSON_LIMIT_BYTES } from "../../../packages/client/src/lib/phone-app.ts";
 import { runNamedCases } from "../fixtures/named-cases.ts";
 
 type Any = any;
@@ -970,7 +971,7 @@ await runNamedCases([
         }
         assert.equal(opened.policy, policy, "the worker gets the page's policy");
         assert.deepEqual(opened.sockets, { port: 4711, secret: "for-this-page" }, "and the app's sockets");
-        // The hand-over reached the worker: host-http.mjs and the files took their objects, and one setting is the apps' own.
+        // The hand-over reached the worker: host-http.mjs and the files took their objects, and two settings are the apps' own.
         let handOver: Any;
         while (!(handOver = worker.posted.find((message) => message.t === "handOver"))) {
           assert.ok(Date.now() < until, `the page posted ${JSON.stringify(worker.posted.map((message) => message.t))}`);
@@ -979,8 +980,12 @@ await runNamedCases([
         assert.equal(handOver.error, undefined, JSON.stringify(handOver.error));
         assert.deepEqual(
           handOver.settings,
-          { PROFILE_EXPORT_JSON_LIMIT_BYTES: "8388608" },
-          "a profile above 8 MiB goes out as a ZIP, and no other setting, so no ENCRYPTION_KEY",
+          {
+            PROFILE_EXPORT_JSON_LIMIT_BYTES: "8388608",
+            PROFILE_IMPORT_JSON_LIMIT_BYTES: String(PHONE_PROFILE_JSON_LIMIT_BYTES),
+          },
+          "a profile above 8 MiB goes out as a ZIP, a JSON above the client's own limit is not imported, and no other " +
+            "setting, so no ENCRYPTION_KEY",
         );
         assert.equal((sent.files![0] as Any)?.op, "hello", "the files opened on the files' object");
         assert.deepEqual(sent.http, [], "the HTTP says nothing until the core asks");

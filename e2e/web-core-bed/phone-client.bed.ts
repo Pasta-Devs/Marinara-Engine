@@ -14,7 +14,10 @@
 //   Engine (by the app's name in the User-Agent), and nowhere else.
 // - Every text about a restart for a package tells a phone to close the app and open it again, and a computer to
 //   restart (RESTART_TEXTS), after each action in Agent Organizer and in the update window.
-import { createHash } from "node:crypto";
+// - Import Profile on a phone refuses a JSON above the phone's limit before it reads the file, and says which file to
+//   use in its place; a JSON at the limit and a ZIP above it go on to the preview, as that JSON does on a computer.
+import { createHash, randomBytes } from "node:crypto";
+import AdmZip from "adm-zip";
 import {
   expect,
   test,
@@ -31,7 +34,7 @@ import {
   DEFAULT_DECISION_CALIBRATION,
   LOCAL_SIDECAR_CONNECTION_ID,
 } from "@marinara-engine/shared";
-import { APP_CHANGE_ENGINE_URL } from "../../packages/client/src/lib/phone-app.ts";
+import { APP_CHANGE_ENGINE_URL, PHONE_PROFILE_JSON_LIMIT_BYTES } from "../../packages/client/src/lib/phone-app.ts";
 import { prepareApp, type UIStateSeed } from "../ui-state-fixture.ts";
 import { startBed, type Bed } from "./bed.ts";
 
@@ -894,6 +897,39 @@ async function restartTexts(context: BrowserContext, started: Started, device: k
   await leave(home.page);
 }
 
+/** A profile with nothing in it, as Export Profile writes one, and blanks after it up to `bytes`. */
+const emptyProfile = (bytes = 0) =>
+  Buffer.from(
+    JSON.stringify({
+      type: "marinara_profile",
+      version: 1,
+      exportedAt: "2026-12-01T00:00:00.000Z",
+      data: { fileStorage: { version: 1, tables: {}, files: [] } },
+    }).padEnd(bytes),
+  );
+/** Opens Settings > Data, for `pick`, which picks a file for Import Profile. `sent` counts the profiles that went out. */
+async function profileImport(context: BrowserContext, started: Started) {
+  const { page, asked } = await visit(
+    context,
+    started,
+    SCREENS.find(({ name }) => name === "Settings, Data")!,
+  );
+  const pick = async (name: string, buffer: Buffer) => {
+    const chooser = page.waitForEvent("filechooser");
+    await button("Import Profile (JSON/ZIP)")(page).click();
+    await (await chooser).setFiles({ name, mimeType: "", buffer });
+  };
+  const sent = () => asked.filter((path) => path === "/api/backup/import-profile").length;
+  /** The preview's question came. It is answered with no. */
+  const previewed = async () => {
+    const question = page.getByRole("dialog", { name: "Import Profile", exact: true });
+    await expect(question).toContainText("Marinara saves a safety copy");
+    await question.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(question).toHaveCount(0);
+  };
+  return { page, pick, sent, previewed };
+}
+
 for (const { size, viewport } of [
   { size: "phone", viewport: PHONE },
   { size: "tablet", viewport: TABLET },
@@ -955,6 +991,27 @@ for (const { size, viewport } of [
         await page.keyboard.press("ArrowRight");
         await expect(tabs.nth(next % count)).toBeFocused();
       }
+      await leave(page);
+    });
+
+    test("Import Profile refuses a JSON too large for a phone unread, and takes a ZIP of that size", async () => {
+      const { page, pick, sent, previewed } = await profileImport(context, phone);
+      // Blanks alone are no JSON, so a client that read them would say that instead.
+      await pick("marinara-profile.json", Buffer.alloc(PHONE_PROFILE_JSON_LIMIT_BYTES + 1, " "));
+      const refused = page.getByRole("status").filter({ hasText: "Profile import failed" });
+      await expect(refused).toContainText(/over 32 MB.*choose Download Backup in Settings → Data/u);
+      expect(sent()).toBe(0);
+
+      await pick("marinara-profile.json", emptyProfile(PHONE_PROFILE_JSON_LIMIT_BYTES));
+      await previewed();
+      expect(sent()).toBe(1);
+
+      const zip = new AdmZip();
+      zip.addFile("marinara-profile.json", emptyProfile());
+      zip.addFile("padding.bin", randomBytes(PHONE_PROFILE_JSON_LIMIT_BYTES));
+      await pick("marinara-profile.zip", zip.toBuffer());
+      await previewed();
+      expect(sent()).toBe(2);
       await leave(page);
     });
 
@@ -1162,6 +1219,13 @@ test.describe("the same build as a computer serves it", () => {
     await shown.getByRole("button", { name: /Engine in This App/u }).click();
     await expect.soft(changeEngine("Switch Engine")(shown)).toBeInViewport();
     await app.close();
+  });
+
+  test("Import Profile takes a JSON too large for a phone", async () => {
+    const { page, pick, previewed } = await profileImport(context, computer);
+    await pick("marinara-profile.json", emptyProfile(PHONE_PROFILE_JSON_LIMIT_BYTES + 1));
+    await previewed();
+    await leave(page);
   });
 
   test("what it says about a restart for a package: to restart Marinara Engine", async () => {
