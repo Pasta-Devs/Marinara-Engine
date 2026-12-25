@@ -296,6 +296,8 @@ The full guide library is browsable inside the app: open **Documentation** from 
 
 Marinara Engine source code is licensed under the [GNU AGPLv3](LICENSE).
 
+Contributions made under [Licence of your contribution](CONTRIBUTING.md#licence-of-your-contribution), from 25 December 2026 on, come with an additional permission under section 7 of the AGPL for distribution through app stores. The permission covers the maintainer's own work and those contributions. It does not cover third-party code that the Engine includes under its own notices.
+
 Provider icons come from [Lobe Icons](https://github.com/lobehub/lobe-icons) by LobeHub ([MIT](packages/client/src/assets/provider-icons/LICENSE)); see [their notice](packages/client/src/assets/provider-icons/README.md) for the marks Marinara drew itself. Product names and logos are trademarks of their owners. Marinara Engine is not affiliated with them.
 
 ## Trademark & Branding

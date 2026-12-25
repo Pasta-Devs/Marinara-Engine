@@ -147,6 +147,7 @@ The aim: work status is visible from the start, and a PR is ready for review as 
 - Never merge until all repository merge gates pass and merging is authorized.
 - Use an existing PR rather than creating another for follow-up fixes.
 - Never auto-check validation or test-plan checkboxes in a PR, because those boxes are a to-do list for the human contributor, not evidence that work is done. If you generate a test plan, leave every box unchecked.
+- Keep the template's Licence sentence in the description as written. It is a statement of the account that opens the pull request, not a box to tick.
 - List what needs manual verification clearly and explicitly in the PR description. Write entries like "Manually verify X in browser" rather than "Works correctly."
 - Make the why explicit in the description so reviewers can see the user problem or rationale, not just the file changes.
 - If there is no linked issue or feature request, note that one should be opened before the PR is submitted. See `CONTRIBUTING.md § Before You Open a Pull Request`.

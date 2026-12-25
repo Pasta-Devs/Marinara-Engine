@@ -214,3 +214,38 @@ jobs:
           fi
 
           echo "Pull Request template checks passed."
+
+      - name: Check for the Licence sentence
+        if: >-
+          !cancelled() &&
+          github.event.pull_request.base.ref == 'staging' &&
+          !contains(fromJSON('["MEMBER","OWNER","COLLABORATOR"]'), github.event.pull_request.author_association)
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            // GitHub takes this workflow and the pull request template from main, so the check starts with the
+            // promotion that brings both there. The date is the maintainer's choice of 2026-12-25: a pull request
+            // opened from the old template on or after it is asked for the sentence at its next push or edit.
+            const requiredFrom = '2026-12-25T00:00:00Z';
+            const sentence =
+              'By opening this pull request I agree that my contribution is under AGPL-3.0 with the app store permission in CONTRIBUTING.md.';
+            const section = 'https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/CONTRIBUTING.md#licence-of-your-contribution';
+
+            const { body, created_at } = context.payload.pull_request;
+            if (new Date(created_at) < new Date(requiredFrom)) {
+              return;
+            }
+            // The page hides HTML comments, so a sentence inside one does not count. One that opens a line and is never
+            // closed hides the rest of the description. In a code block or inside a line, `<!--` alone is plain text.
+            const shown = (body ?? '')
+              .replace(
+                /^ {0,3}(`{3,}|~{3,})[\s\S]*?^ {0,3}\1| {0,3}<!--[\s\S]*?-->|^ {0,3}<!--[\s\S]*/gm,
+                (match, codeFence) => (codeFence ? match : ' '),
+              )
+              .replaceAll(`[CONTRIBUTING.md](${section})`, 'CONTRIBUTING.md')
+              .replace(/\s+/g, ' ');
+            if (!shown.includes(sentence)) {
+              core.setFailed(
+                `The Licence sentence is missing from the description or was changed. Put it back as the template has it: "${sentence}" What you agree to with it: ${section}`,
+              );
+            }
