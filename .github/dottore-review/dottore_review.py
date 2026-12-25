@@ -495,16 +495,17 @@ def redact_secret_values(text):
 
 
 def redact_for_model(text):
-    text = redact_secret_values(str(text or ""))
+    text = "\n".join(str(text or "").splitlines())
+    plain = SECRET_VALUE_RE.sub(lambda match: match.group(1) + match.group(2) + "[REDACTED]", text)
     redacted_lines = []
-    for line in text.splitlines():
+    # The path checks read a line with its quoted values still in place: one that holds the word secret hides the line.
+    for line, redacted in zip(plain.split("\n"), redact_secret_values(text).split("\n")):
+        checked = line
         if line.startswith(("diff --git ", "+++ ", "--- ", "rename from ", "rename to ")):
-            redacted_lines.append(SECRET_FILE_PART_RE.sub(r"\1[REDACTED-SENSITIVE-PATH]\3", line))
-            continue
-        if SECRET_FILE_PART_RE.search(line) and line.startswith(("+", "-")):
-            redacted_lines.append(line[:1] + "[REDACTED-SENSITIVE-LINE]")
-            continue
-        redacted_lines.append(line)
+            checked = SECRET_FILE_PART_RE.sub(r"\1[REDACTED-SENSITIVE-PATH]\3", line)
+        elif SECRET_FILE_PART_RE.search(line) and line.startswith(("+", "-")):
+            checked = line[:1] + "[REDACTED-SENSITIVE-LINE]"
+        redacted_lines.append(redacted if checked == line else redact_secret_values(checked))
     return "\n".join(redacted_lines)
 
 

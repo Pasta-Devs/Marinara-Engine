@@ -1226,6 +1226,8 @@ index 5105b2f..e090817 100644
         self.assertNotIn("hunter", bundle)
         # A line's end inside the quotes does not bring back a value that was replaced before.
         self.assertEqual(reviewer.redact_for_model('token = "hunter password:\n  hunter'), 'token = "[REDACTED]\n  [REDACTED]')
+        # A changed line that its value hid as a whole stays hidden.
+        self.assertEqual(reviewer.redact_for_model('+password: "a secret", hunter: 2'), "+[REDACTED-SENSITIVE-LINE]")
 
     def test_other_lines_are_redacted_as_before(self):
         for line, shown in {
