@@ -1107,3 +1107,10 @@ These are translation choices, not a new native-reader review.
 - 30 English anchors were added above translated headings that English links by fragment, plus `<a id="timeouts"></a>` in `CONFIGURATION.md`. `validate-pack.mjs` now fails on a link whose `#fragment` has no heading or anchor in the pack.
 
 These are translation choices, not a new native-reader review.
+
+## The phone apps' two switches (2026-12-25, #11607, #11620)
+
+- `CONFIGURATION.md` names a new section, **Settings → Advanced → Background Requests**(后台请求), with the switches **Marinara notices**(Marinara 通知) and **Background model list refresh**(后台刷新模型列表). The glosses follow the pack's headings for the same two features.
+- "The phone app" is "手机应用" in both sentences.
+
+These are translation choices, not a new native-reader review.

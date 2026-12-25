@@ -223,7 +223,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 - 공지는 크기 제한이 있는 일반 텍스트입니다. 링크는 `https://github.com/Pasta-Devs/`를 가리킬 때만 유지됩니다. 공지는 아무것도 설치, 실행, 변경할 수 없습니다.
 - 공지는 사용자 본인만 볼 수 있습니다. 서버 컴퓨터에서, `IP_ALLOWLIST`에 있는 주소에서, 또는 로그인한 뒤에 볼 수 있습니다. 다른 방문자에게는 빈 목록이 돌아갑니다.
 
-공지를 끄려면 `MARINARA_NOTICES_ENABLED=false`로 설정하세요.
+공지를 끄려면 `MARINARA_NOTICES_ENABLED=false`로 설정하세요. 휴대폰 앱이 휴대폰 자체에서 Marinara를 실행할 때는 대신 **Settings → Advanced → Background Requests**(설정 → 고급 → 백그라운드 요청)에서 **Marinara notices**(Marinara 공지)를 끄세요.
 
 > **경고:** 공지를 끄면 Marinara가 보안 수정이나 필수 단계를 알려 줄 수 없습니다. [GitHub 릴리스](https://github.com/Pasta-Devs/Marinara-Engine/releases)를 직접 확인하세요.
 
@@ -239,7 +239,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 
 서버는 지난 12시간 동안 가져온 목록을 건너뜁니다. 여러 모델이 같은 목록을 공유하면 한 번만 새로 고칩니다. 새로고침에 실패하면 하루 뒤에 해당 목록을 다시 새로 고칩니다. 이후에도 실패할 때마다 대기 시간이 두 배로 늘어나며 최대 1주일까지 기다립니다.
 
-백그라운드 새로고침을 끄려면 `MODEL_CATALOG_REFRESH=false`로 설정하고 서버를 다시 시작하세요. 값은 정확히 `false`여야 합니다. 이 기능을 꺼도 **Connections**(연결)에서 **Refresh model list**(모델 목록 새로고침)를 눌러 직접 새로 고칠 수 있습니다.
+백그라운드 새로고침을 끄려면 `MODEL_CATALOG_REFRESH=false`로 설정하고 서버를 다시 시작하세요. 값은 정확히 `false`여야 합니다. 휴대폰 앱이 휴대폰 자체에서 Marinara를 실행할 때는 대신 **Settings → Advanced → Background Requests**에서 **Background model list refresh**(백그라운드 모델 목록 새로고침)를 끈 다음 앱을 닫았다가 다시 여세요. 이 기능을 꺼도 **Connections**(연결)에서 **Refresh model list**(모델 목록 새로고침)를 눌러 직접 새로 고칠 수 있습니다.
 
 <a id="optional-multiplayer"></a>
 

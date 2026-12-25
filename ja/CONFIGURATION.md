@@ -223,7 +223,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 - お知らせは、サイズ制限のあるプレーンテキストです。リンクは、`https://github.com/Pasta-Devs/`を指す場合だけ残ります。お知らせが何かをインストール、実行、変更することはできません。
 - お知らせが表示されるのは利用者本人だけです。対象は、サーバーのコンピューター上、`IP_ALLOWLIST`内のアドレスから、またはサインインした後です。それ以外の訪問者には空のリストが返ります。
 
-お知らせをオフにするには、`MARINARA_NOTICES_ENABLED=false`を設定します。
+お知らせをオフにするには、`MARINARA_NOTICES_ENABLED=false`を設定します。アプリがスマートフォン自体でMarinaraを動かしている場合は、代わりに**Settings → Advanced → Background Requests**(設定 → 詳細設定 → バックグラウンドのリクエスト)で**Marinara notices**(Marinaraのお知らせ)をオフにします。
 
 > **Warning:** お知らせをオフにすると、Marinaraはセキュリティ修正や必要な手順を伝えられません。[GitHubのリリース](https://github.com/Pasta-Devs/Marinara-Engine/releases)を自分で確認してください。
 
@@ -239,7 +239,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 
 過去12時間以内に取得した一覧は更新しません。複数のモデルが同じ一覧を共有している場合、更新は1回だけです。更新に失敗すると、サーバーは1日待ってからその一覧の更新を再試行します。失敗が続くと待ち時間はそのたびに2倍になり、最長で1週間です。
 
-バックグラウンド更新をオフにするには、`MODEL_CATALOG_REFRESH=false`を設定してサーバーを再起動します。値は`false`と完全に一致する必要があります。オフにしても、**Connections**(接続)の**Refresh model list**(モデル一覧を更新)で手動更新できます。
+バックグラウンド更新をオフにするには、`MODEL_CATALOG_REFRESH=false`を設定してサーバーを再起動します。値は`false`と完全に一致する必要があります。アプリがスマートフォン自体でMarinaraを動かしている場合は、代わりに**Settings → Advanced → Background Requests**で**Background model list refresh**(モデル一覧のバックグラウンド更新)をオフにし、アプリを閉じてもう一度開きます。オフにしても、**Connections**(接続)の**Refresh model list**(モデル一覧を更新)で手動更新できます。
 
 <a id="optional-multiplayer"></a>
 

@@ -223,7 +223,7 @@ Hinweise sind kurze Warnungen der Maintainer, etwa zu einem Sicherheitsproblem o
 - Ein Hinweis ist reiner Text mit Größenbegrenzung. Links bleiben nur erhalten, wenn sie auf `https://github.com/Pasta-Devs/` zeigen. Ein Hinweis kann nichts installieren, ausführen oder ändern.
 - Nur du siehst Hinweise: auf dem Server-Rechner selbst, von einer Adresse in `IP_ALLOWLIST` aus oder nachdem du dich angemeldet hast. Andere Besucher bekommen eine leere Liste.
 
-Zum Abschalten der Hinweise setze `MARINARA_NOTICES_ENABLED=false`.
+Zum Abschalten der Hinweise setze `MARINARA_NOTICES_ENABLED=false`. Wenn die Handy-App Marinara auf dem Handy selbst ausführt, schalte stattdessen **Marinara notices** (Marinara-Hinweise) unter **Settings → Advanced → Background Requests** (Einstellungen → Erweitert → Anfragen im Hintergrund) aus.
 
 > **Warnung:** Sind die Hinweise aus, kann Marinara dir keine Sicherheitskorrekturen oder erforderlichen Schritte mitteilen. Behalte die [GitHub-Releases](https://github.com/Pasta-Devs/Marinara-Engine/releases) dann selbst im Blick.
 
@@ -239,7 +239,7 @@ Etwa eine Minute nach dem Start und danach einmal täglich aktualisiert der Serv
 
 Hat der Server eine Liste in den letzten 12 Stunden abgerufen, überspringt er sie. Nutzen mehrere Modelle dieselbe Liste, aktualisiert er sie nur einmal. Schlägt die Aktualisierung fehl, wartet der Server einen Tag bis zum nächsten Versuch für diese Liste. Jeder weitere Fehlschlag verdoppelt die Wartezeit auf höchstens eine Woche.
 
-Um die Aktualisierung im Hintergrund abzuschalten, setze `MODEL_CATALOG_REFRESH=false` und starte den Server neu. Der Wert muss genau `false` lauten. Unter **Connections** (Verbindungen) kannst du die Liste weiterhin mit **Refresh model list** (Modellliste aktualisieren) von Hand aktualisieren.
+Um die Aktualisierung im Hintergrund abzuschalten, setze `MODEL_CATALOG_REFRESH=false` und starte den Server neu. Der Wert muss genau `false` lauten. Wenn die Handy-App Marinara auf dem Handy selbst ausführt, schalte stattdessen **Background model list refresh** (Modelllisten im Hintergrund aktualisieren) unter **Settings → Advanced → Background Requests** aus, schließ dann die App und öffne sie wieder. Unter **Connections** (Verbindungen) kannst du die Liste weiterhin mit **Refresh model list** (Modellliste aktualisieren) von Hand aktualisieren.
 
 <a id="optional-multiplayer"></a>
 
