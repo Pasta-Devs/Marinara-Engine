@@ -636,6 +636,15 @@
   },
   "packages": {
     "@eslint-community/regexpp": { "version": "4.12.2", "sure": "medium: a search found nothing" },
+    "@jitl/quickjs-ffi-types": {
+      "version": "0.32.0",
+      "sure": "high: small and older than the features in question; a search found nothing"
+    },
+    "@jitl/quickjs-wasmfile-release-sync": {
+      "version": "0.32.0",
+      "sure": "high: the sections of its WebAssembly file were read (a data count, so bulk memory, and no exceptions, threads or tables of references), and a search of its loader found nothing",
+      "needs": { "WebAssembly bulk memory operations": { "ios": "15", "webview": "75" } }
+    },
     "@noble/ciphers": { "version": "2.5.0", "sure": "medium: a search found nothing" },
     "@noble/hashes": {
       "version": "2.5.1",
@@ -707,6 +716,11 @@
     "quick-format-unescaped": {
       "version": "4.0.4",
       "sure": "high: small and older than the features in question; a search found nothing"
+    },
+    "quickjs-emscripten": { "version": "0.32.0", "sure": "high: a few lines of it; a search found nothing" },
+    "quickjs-emscripten-core": {
+      "version": "0.32.0",
+      "sure": "medium: a search found Symbol.dispose with a stand-in for an engine without it, and nothing else"
     },
     "ws": { "version": "8.23.0", "sure": "high: the browser entry, which throws when it is used" },
     "zod": {

@@ -189,6 +189,7 @@ const STAND_IN_CORE = `let files;
 export const provideHostSettings = () => {};
 export const provideHostHttp = () => {};
 export const provideShippedFiles = () => {};
+export const provideScriptWorker = () => {};
 export const openDeviceFiles = (given) => void (files = given);
 export async function startCore() {
   await files.write("qc-worker.bin", new Uint8Array(100000).fill(7));

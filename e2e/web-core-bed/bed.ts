@@ -1,9 +1,9 @@
 // The test bed for the on-device core (#11270): the core's page from mobile/core/ on one origin, the Engine's client on
 // another, and a relay between them, as the phone apps will put them together. Never ships.
-// - The core's server (http://localhost:<port>) serves the core's page as the app ships it (mobile/core/), its worker
-//   with the page's policy as its header, as an app must, the core bundle at web-core/core-entry.js with the files the
-//   Engine ships with beside it (web-core/shipped.json and web-core/shipped/, as scripts/build-web-core.mjs writes
-//   them), the app's page half of the HTTP (mobile/connect/host-http.mjs) and the bed's own embedder.mjs, which hands
+// - The core's server (http://localhost:<port>) serves the core's page as the app ships it (mobile/core/), its scripts
+//   with the page's policy as their header, as an app must, the core bundle at web-core/core-entry.js with what
+//   scripts/build-web-core.mjs writes beside it (the files the Engine ships with, the worker a custom tool's script runs
+//   in), the app's page half of the HTTP (mobile/connect/host-http.mjs) and the bed's own embedder.mjs, which hands
 //   the page its stand-ins (stand-ins.ts) over WebSockets, with hop-worker.mjs and transfers.mjs for its timings.
 // - The interface's server (http://127.0.0.1:<port>) is the relay: it serves the client's production build as the Node
 //   server does (packages/server/src/platform/client-static-config.ts: the same files, cache rules, precompressed
@@ -44,8 +44,8 @@ export function buildCoreBundle() {
 }
 
 /**
- * The core page's content security policy, as index.html sets it. The bed serves the core's worker with it as its
- * header, as an app must: a worker does not take the page's (core-worker.mjs).
+ * The core page's content security policy, as index.html sets it. The bed serves every script with it as its header, as
+ * an app must: a worker, the core's or a custom tool's script's, does not take the page's (core-worker.mjs).
  */
 export function corePagePolicy() {
   const page = readFileSync(join(ROOT, "mobile/core/index.html"), "utf8");
@@ -53,6 +53,10 @@ export function corePagePolicy() {
   if (!policy) throw new Error("mobile/core/index.html sets no Content-Security-Policy");
   return policy;
 }
+
+/** The header a file of the core's page goes out with for that. */
+const policyOf = (file: string): Record<string, string> =>
+  /\.m?js$/u.test(file) ? { "content-security-policy": corePagePolicy() } : {};
 
 /** The core page's files, by the path the page asks for. */
 const CORE_PAGE_FILES: Record<string, string> = {
@@ -425,7 +429,7 @@ export async function startBed({
       });
       return void response.end(bundle);
     }
-    if (path === "/web-core/shipped.json" || path.startsWith("/web-core/shipped/")) {
+    if (path.startsWith("/web-core/")) {
       // As the app serves its own files: what the build wrote beside the bundle, and nothing outside that folder.
       const file = resolve(built, decodeURIComponent(path.slice("/web-core/".length)));
       if (!file.startsWith(built + sep) || !existsSync(file) || !statSync(file).isFile()) {
@@ -433,7 +437,12 @@ export async function startBed({
         return void response.end();
       }
       const bytes = readFileSync(file);
-      response.writeHead(200, { ...headers, "content-type": typeOf(file), "content-length": String(bytes.byteLength) });
+      response.writeHead(200, {
+        ...headers,
+        ...policyOf(file),
+        "content-type": typeOf(file),
+        "content-length": String(bytes.byteLength),
+      });
       return void response.end(bytes);
     }
     const file = CORE_PAGE_FILES[path];
@@ -444,7 +453,7 @@ export async function startBed({
     const bytes = readFileSync(join(ROOT, file));
     response.writeHead(200, {
       ...headers,
-      ...(path === "/core-worker.mjs" ? { "content-security-policy": corePagePolicy() } : {}),
+      ...policyOf(file),
       "content-type": typeOf(file),
       "content-length": String(bytes.byteLength),
     });
