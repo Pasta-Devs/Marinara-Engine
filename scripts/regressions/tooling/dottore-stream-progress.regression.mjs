@@ -1228,14 +1228,14 @@ index 5105b2f..e090817 100644
         self.assertIn("Test files (3) are listed but not shown.", bundle)
 
     def test_a_fixture_past_a_limit_counts_as_not_shown(self):
-        old, new = ({f"tests/{name}.json": f"{value}\n" * 30 for name in "ab"} for value in (1, 2))
+        old, new = ({f"tests/{name}.json": "0\n" * 3 + f"{value}\n" * 30 for name in ("a", "b b/b")} for value in (1, 2))
         full, _ = self.review(old, new)
         self.assertNotIn("listed but not shown", full)
         diff = full.split(chr(96) * 3 + "diff\n")[1]
-        # The end of the second fixture's hunk header: a cut there leaves none of its changed lines, one further on does.
-        header = diff.index("\n", diff.index("@@ ", diff.index("b/tests/b.json"))) + 1
+        # The end of the second fixture's hunk header. Three unchanged lines of three characters follow it, then a changed one.
+        header = diff.index("\n", diff.index("@@ ", diff.index("+++ b/tests/b b/b.json"))) + 1
         for name, limit, hidden in (
-            ("MAX_SECTION_CHARS", header, 1), ("MAX_SECTION_CHARS", header + 3, 0),
+            ("MAX_SECTION_CHARS", header, 1), ("MAX_SECTION_CHARS", header + 6, 1), ("MAX_SECTION_CHARS", header + 12, 0),
             ("MAX_REVIEW_PACKET_CHARS", len(full) - len(diff) + header, 1),
         ):
             with self.subTest(name, limit=limit), patch.object(reviewer, name, limit):

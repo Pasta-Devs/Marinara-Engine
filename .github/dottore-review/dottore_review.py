@@ -968,12 +968,14 @@ def changes_shown(packet, touched):
         if text.startswith("# "):
             path, hunk = None, False  # The packet's next section.
         elif text.startswith("diff --git "):
-            path, hunk = text.rpartition(" b/")[2], False
+            path, hunk = None, False
         elif text.startswith("@@ "):
             hunk = True
         elif hunk:
             if text.startswith(("+", "-")):
                 shown.add(path)
+        elif text.startswith(("--- a/", "+++ b/")):
+            path = text[6:].rstrip("\t")  # Git ends a name that holds a space with a tab.
         elif heading := re.match(r"## (\S+?):\d+-\d+( at the review base)?", text):
             path, side = heading.group(1), "LEFT" if heading.group(2) else "RIGHT"
         elif path and (number := re.match(r"(\d+)[+:] ", text)):
