@@ -3653,6 +3653,8 @@
   "desktop.restart.now": "Restart now",
   "desktop.restart.questionOff": "Restart Marinara Engine to turn hardware acceleration off?",
   "desktop.restart.questionOn": "Restart Marinara Engine to turn hardware acceleration on?",
+  "desktop.sandbox.off": "Marinara Engine runs without the sandbox on this system",
+  "desktop.sandbox.offDetail": "The sandbox keeps the pages in the app's window apart from the rest of your computer, and this AppImage started without it. The .deb file from the download page keeps the sandbox and uses the same data.",
   "desktop.settingNotSaved": "Marinara Engine could not save this setting, so it is unchanged.",
   "desktop.start.address": "HOST {{host}} and PORT {{port}} do not make a valid address.",
   "desktop.start.changeAddress": "{{problem}} Change HOST or PORT in {{file}} or the environment.",
