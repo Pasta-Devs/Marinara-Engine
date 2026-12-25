@@ -1,9 +1,10 @@
 // @ts-check
 // The spelling dictionaries that the installed app carries on Windows and Linux (README, "Spelling"). package.mjs picks
 // them for the Engine's languages, and main.mjs puts the computer's language into the profile. Chromium looks there
-// first, and asks a server only for a dictionary that is missing.
+// first, and asks a server only for a dictionary that is missing. Also what the window's right-click menu holds.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { t } from "./language.mjs";
 
 /** What a dictionary file is for: "pl-PL" for pl-PL-3-0.bdic. The numbers are its version. @param {string} name */
 export const dictionaryRegion = (name) => name.replace(/-\d+-\d+\.bdic$/u, "");
@@ -54,4 +55,51 @@ export function placeDictionaries(languages, carried, profileFolder) {
     mkdirSync(profileFolder, { recursive: true });
     copyFileSync(from, to);
   }
+}
+
+/** The form controls that hold text. Chromium does not call a read-only one editable. */
+const TEXT_FIELD = /^(?:text-area|input-(?:email|number|password|search|telephone|text|url))$/u;
+
+/**
+ * What the menu holds for a right-click in the window's page, as Electron reports the click: Cut, Copy and Paste in a
+ * text field, after the spell-checker's suggestions when the click is on a misspelled word, and Copy on selected text
+ * elsewhere. Nothing for any other click.
+ *
+ * Cut, Copy and Paste are Electron's roles. Each acts on the field that has the focus and names its shortcut, and on
+ * macOS it is the system's own command, so the system knows that a person chose Paste.
+ * @param {Pick<Electron.ContextMenuParams, "dictionarySuggestions" | "editFlags" | "formControlType" | "isEditable" | "misspelledWord" | "selectionText">} click
+ * @param {Pick<Electron.WebContents, "replaceMisspelling" | "session">} contents
+ * @returns {Electron.MenuItemConstructorOptions[]}
+ */
+export function rightClickMenu(click, contents) {
+  const { dictionarySuggestions, editFlags, misspelledWord } = click;
+  /** @type {Electron.MenuItemConstructorOptions} */
+  const copy = { id: "copy", role: "copy", label: t("desktop.textMenu.copy"), enabled: editFlags.canCopy };
+  if (!click.isEditable && !TEXT_FIELD.test(click.formControlType)) {
+    return editFlags.canCopy && click.selectionText.trim() ? [copy] : [];
+  }
+  /** @type {Electron.MenuItemConstructorOptions[]} */
+  const edit = [
+    { id: "cut", role: "cut", label: t("desktop.textMenu.cut"), enabled: editFlags.canCut },
+    copy,
+    { id: "paste", role: "paste", label: t("desktop.textMenu.paste"), enabled: editFlags.canPaste },
+  ];
+  if (!misspelledWord) return edit;
+  const suggestions = dictionarySuggestions.map((word) => ({
+    // A menu takes a single & for the mark of a letter to press.
+    label: word.replaceAll("&", "&&"),
+    click: () => contents.replaceMisspelling(word),
+  }));
+  return [
+    ...(suggestions.length > 0
+      ? suggestions
+      : [{ id: "no-suggestions", label: t("desktop.textMenu.noSuggestions"), enabled: false }]),
+    {
+      id: "add-to-dictionary",
+      label: t("desktop.textMenu.addToDictionary"),
+      click: () => void contents.session.addWordToSpellCheckerDictionary(misspelledWord),
+    },
+    { type: "separator" },
+    ...edit,
+  ];
 }
