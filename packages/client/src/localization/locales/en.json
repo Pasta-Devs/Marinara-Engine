@@ -9170,6 +9170,7 @@
   "settings.externalExtensions.import.file": "Import Extension File",
   "settings.externalExtensions.import.folder": "Import Extension Folder",
   "settings.externalExtensions.intro": "Approve imported code and permissions before enabling.",
+  "settings.externalExtensions.onPhone": "Third-party extensions don't run when the Engine is on this phone. To use them, connect this app to a Marinara Engine on a computer: go to Settings → Advanced → {{section}} and tap {{control}}.",
   "settings.externalExtensions.safety": "Review and approve each version of an External Extension before enabling it.",
   "settings.externalExtensions.source": "External",
   "settings.externalExtensions.title": "External Extensions",

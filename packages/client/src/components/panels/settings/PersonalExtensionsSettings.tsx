@@ -30,6 +30,7 @@ import {
 } from "@marinara-engine/shared";
 import { ApiError, getPrivilegedActionErrorMessage } from "../../../lib/api-client";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
+import { RUNS_ON_PHONE } from "../../../lib/build-flags";
 import { pickFiles } from "../../../lib/pick-files";
 import { cn } from "../../../lib/utils";
 import { useBackDismiss } from "../../../hooks/use-back-dismiss";
@@ -236,7 +237,24 @@ export function ExtensionRevisionHistorySettings({ anchorId }: { anchorId?: stri
   );
 }
 
+/** Third-party extensions stay off when the Engine runs on this phone (#11601): why, and where they work. */
+export function ExternalExtensionsPhoneNote({ id }: { id?: string }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[var(--primary)]">
+      <ShieldAlert size="0.875rem" className="mt-0.5 shrink-0" />
+      <p id={id}>
+        {t("settings.externalExtensions.onPhone", {
+          section: t("settings.sections.appEngine.title"),
+          control: t("settings.sections.appEngine.connect"),
+        })}
+      </p>
+    </div>
+  );
+}
+
 export function PersonalExtensionsSettings({ showExternal }: { showExternal: boolean }) {
+  const { t } = useTranslation();
   const [editors, setEditors] = useState<Array<{ mode: ExtensionSettingsMode; id: string }>>([]);
   const [previousShowExternal, setPreviousShowExternal] = useState(showExternal);
   if (showExternal !== previousShowExternal) {
@@ -269,6 +287,15 @@ export function PersonalExtensionsSettings({ showExternal }: { showExternal: boo
           editorId={editors.find((editor) => editor.mode === "external")?.id ?? null}
           setEditor={setEditor}
         />
+      )}
+      {RUNS_ON_PHONE && !showExternal && (
+        <SettingsSection
+          title={t("settings.externalExtensions.title")}
+          icon={<ShieldAlert size="0.875rem" />}
+          anchorId="settings-section-external-extensions"
+        >
+          <ExternalExtensionsPhoneNote />
+        </SettingsSection>
       )}
     </>
   );
