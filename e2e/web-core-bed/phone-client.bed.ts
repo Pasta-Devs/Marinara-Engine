@@ -12,6 +12,8 @@
 //   agents (`restore`).
 // - The switches of Settings > Advanced > Background Requests go off and on again on a phone, take the notices off the
 //   screen at once, and stay where they were when the phone cannot save them. A computer's client has none.
+// - Custom script tools are off on a phone, and the tool editor names the switch in Settings. Once that is on, the
+//   editor offers a script.
 // - The section of Settings that leads to another Engine is there on a phone, and in the phone app on a computer's
 //   Engine (by the app's name in the User-Agent), and nowhere else.
 // - Every text about a restart for a package tells a phone to close the app and open it again, and a computer to
@@ -79,6 +81,7 @@ const changeEngine = (name: string): Find => {
 };
 const NOTICES = "Marinara notices";
 const MODEL_LISTS = "Background model list refresh";
+const SCRIPTS = "Run custom script tools";
 const switchOf = (name: string): Find => {
   return (page) => page.getByRole("switch", { name, exact: true });
 };
@@ -420,7 +423,11 @@ const SCREENS: Screen[] = [
     name: "a new custom tool",
     ui: () => ({ toolDetailId: "__new__" }),
     stays: button(/^Webhook/u),
-    hidden: [button(/^Script/u)],
+    both: [button(/^Script/u)],
+    says: [
+      text("Script tools are off."),
+      text("Turn on Run custom script tools in Settings, under Advanced. Keep it off for untrusted or imported tools."),
+    ],
   },
   {
     name: "a new agent",
@@ -660,6 +667,7 @@ const SCREENS: Screen[] = [
       text(/^Close the app and open it again to apply media/u),
       switchOf(NOTICES),
       switchOf(MODEL_LISTS),
+      switchOf(SCRIPTS),
       text("This phone runs its own Engine."),
       extensionsOnPhone,
       changeEngine("Connect to another device"),
@@ -684,6 +692,15 @@ const SCREENS: Screen[] = [
     },
     stays: settingsSearch,
     says: [text("Background Requests")],
+  },
+  {
+    name: "the settings a search for a script finds",
+    open: async (page) => {
+      await openPanel(page, "Settings");
+      await settingsSearch(page).fill("custom script");
+    },
+    stays: settingsSearch,
+    says: [text("Custom Script Tools")],
   },
   {
     name: "what the omnibar finds",
@@ -1015,7 +1032,7 @@ for (const { size, viewport } of [
             asked.fulfill({ json: { notices: (await saved()).notices ? [notice] : [] } }),
         },
       });
-      const both = { notices: true, modelListRefresh: true };
+      const both = { notices: true, modelListRefresh: true, customToolScripts: false };
       const banner = text(notice.title)(page);
       await expect(banner).toBeVisible();
       for (const [name, key, note] of [
@@ -1041,6 +1058,34 @@ for (const { size, viewport } of [
       await expect(toast(page)).toHaveText("Could not save this setting.");
       await expect(switchOf(NOTICES)(page)).toBeChecked();
       await leave(page);
+    });
+
+    test("custom script tools: off at first, and once their switch is on, the tool editor offers a script", async () => {
+      const { page } = await visit(
+        context,
+        phone,
+        SCREENS.find(({ name }) => name === "Settings, Advanced")!,
+      );
+      const scripts = switchOf(SCRIPTS)(page);
+      await expect(scripts).not.toBeChecked();
+      await expect(scripts).toHaveAccessibleDescription(/Keep off for untrusted or imported tools\.$/u);
+      await scripts.click();
+      await expect(scripts).toBeChecked();
+      await leave(page);
+      const editor = await visit(
+        context,
+        phone,
+        SCREENS.find(({ name }) => name === "a new custom tool")!,
+      );
+      await expect(button(/^Script/u)(editor.page)).toBeEnabled();
+      await expect(text("Script tools are off.")(editor.page)).toHaveCount(0);
+      await leave(editor.page);
+      const off = await fetch(new URL("/api/admin/phone-switches", phone.bed.interfaceUrl), {
+        method: "PUT",
+        headers: { "content-type": "application/json", "x-marinara-csrf": "1" },
+        body: JSON.stringify({ customToolScripts: false }),
+      });
+      expect(off.status).toBe(200);
     });
 
     test("Professor Mari's tabs: the arrow keys go from each to the next", async () => {

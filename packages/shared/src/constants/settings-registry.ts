@@ -40,6 +40,7 @@ export type SettingsSectionId =
   /** In the phone apps alone, so not in the lists below: the client adds them there (its lib/settings-registry.ts). */
   | "app-engine"
   | "background-requests"
+  | "custom-script-tools"
   | "access-status"
   | "admin-access"
   | "multiplayer"

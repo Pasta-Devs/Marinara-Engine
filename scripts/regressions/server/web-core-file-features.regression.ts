@@ -17,6 +17,8 @@
 // - the switches of this phone (Settings > Advanced > Background Requests, saved the same way) stop the notices file at
 //   once and the background model list refresh at the next start, stay off after a restart, start both again once turned
 //   on, and leave Refresh model list working; they outlast the same things, and a damaged file of them leaves both on;
+// - the switch for custom script tools (Settings > Advanced > Custom Script Tools, in the same file) is off on a new
+//   phone, whose refusal names it, applies at once and outlasts a restart;
 // - a connection test and a model list that the app's HTTP could not send give the app's reason (utils/error-reason.ts);
 // - with a 200 MiB file in the data folder, a backup download is built and read back with the most bytes the page held
 //   asserted.
@@ -238,6 +240,9 @@ const limitsStored = (backend: MemoryBackend) => stored(backend, LIMITS);
 const SWITCHES_ROUTE = "/api/admin/phone-switches";
 const BOTH_ON = { notices: true, modelListRefresh: true };
 const BOTH_OFF = { notices: false, modelListRefresh: false };
+/** What the route answers for them: with the switch for custom script tools, which is off until a person turns it on. */
+const NEW_PHONE = { ...BOTH_ON, customToolScripts: false };
+const REQUESTS_OFF = { ...BOTH_OFF, customToolScripts: false };
 const switchesOf = async (core: Core) => (await ask(core, "GET", SWITCHES_ROUTE)).json;
 /** The notices the interface shows as banners. */
 const noticesOf = async (core: Core) =>
@@ -369,7 +374,7 @@ try {
           model: "phone-model",
         });
         assert.equal(connection.status, 200, connection.text);
-        assert.deepEqual(await switchesOf(started!.core), BOTH_ON);
+        assert.deepEqual(await switchesOf(started!.core), NEW_PHONE);
         assert.deepEqual(await aDayOf(started!, NOTICES_FILE, MODEL_LIST), BOTH_ON);
         assert.deepEqual(await noticesOf(started!.core), [NOTICE.id]);
 
@@ -380,28 +385,28 @@ try {
         const full = await save({ notices: false });
         backend.refuseWrite = null;
         assert.equal(full.status, 500, "a phone without room says so");
-        assert.deepEqual(await switchesOf(started!.core), BOTH_ON);
+        assert.deepEqual(await switchesOf(started!.core), NEW_PHONE);
         assert.equal(stored(backend, SWITCHES), undefined);
 
         const first = await save({ notices: false });
-        assert.deepEqual(first.json, { ...BOTH_ON, notices: false }, first.text);
+        assert.deepEqual(first.json, { ...NEW_PHONE, notices: false }, first.text);
         assert.deepEqual(stored(backend, SWITCHES), { notices: false }, "storage has it when the answer comes");
         assert.deepEqual(await noticesOf(started!.core), [], "the notices it has are gone at once");
         assert.equal((await aDayOf(started!)).notices, false, "and the next hour downloads none");
-        assert.deepEqual((await save({ modelListRefresh: false })).json, BOTH_OFF);
+        assert.deepEqual((await save({ modelListRefresh: false })).json, REQUESTS_OFF);
 
         await started!.core.close();
         asked.length = 0;
         started = await startPhone(backend);
-        assert.deepEqual(await switchesOf(started.core), BOTH_OFF);
+        assert.deepEqual(await switchesOf(started.core), REQUESTS_OFF);
         assert.ok(!asked.includes(NOTICES_FILE), "the start downloads none");
         assert.deepEqual(await aDayOf(started), BOTH_OFF);
         assert.deepEqual(await noticesOf(started.core), []);
         await ask(started.core, "GET", `/api/connections/${connection.json.id}/models?refresh=true`);
         assert.ok(asked.includes(MODEL_LIST), "Refresh model list still asks");
 
-        assert.deepEqual((await save({ notices: true })).json, { ...BOTH_OFF, notices: true });
-        assert.deepEqual((await save({ modelListRefresh: true })).json, BOTH_ON);
+        assert.deepEqual((await save({ notices: true })).json, { ...REQUESTS_OFF, notices: true });
+        assert.deepEqual((await save({ modelListRefresh: true })).json, NEW_PHONE);
         assert.equal((await aDayOf(started, NOTICES_FILE)).notices, true, "the next hour downloads them again");
         assert.deepEqual(await noticesOf(started.core), [NOTICE.id]);
         await started.core.close();
@@ -411,7 +416,7 @@ try {
           MARINARA_NOTICES_ENABLED: "false",
           MODEL_CATALOG_REFRESH: "false",
         });
-        assert.deepEqual(await switchesOf(started.core), BOTH_ON);
+        assert.deepEqual(await switchesOf(started.core), NEW_PHONE);
         assert.deepEqual(await aDayOf(started, NOTICES_FILE, MODEL_LIST), BOTH_ON);
         const removed = await ask(started.core, "DELETE", `/api/connections/${connection.json.id}`);
         assert.ok(removed.status < 300, removed.text);
@@ -428,7 +433,7 @@ try {
           console.warn = (...args: unknown[]) => void warned.push(...args);
           const phone = await startPhone(other, { LOG_LEVEL: "warn" }).finally(() => (console.warn = warn));
           try {
-            assert.deepEqual(await switchesOf(phone.core), BOTH_ON);
+            assert.deepEqual(await switchesOf(phone.core), NEW_PHONE);
             assert.match(warned.map(String).join("\n"), /Ignoring invalid saved switches of this phone/u);
           } finally {
             await phone.core.close();
@@ -440,7 +445,47 @@ try {
         other.files.set(SWITCHES, new TextEncoder().encode(JSON.stringify({ notices: false, later: true })));
         const phone = await startPhone(other);
         try {
-          assert.deepEqual(await switchesOf(phone.core), { ...BOTH_ON, notices: false });
+          assert.deepEqual(await switchesOf(phone.core), { ...NEW_PHONE, notices: false });
+        } finally {
+          await phone.core.close();
+        }
+      },
+    },
+    {
+      name: "custom script tools are off on a new phone, and the switch for them applies at once and outlasts a restart",
+      run: async () => {
+        const other = new MemoryBackend();
+        let phone = await startPhone(other);
+        const scripts = async () =>
+          (await ask(phone.core, "GET", "/api/custom-tools/capabilities")).json.scriptExecutionEnabled;
+        const turn = (on: boolean) => ask(phone.core, "PUT", SWITCHES_ROUTE, { customToolScripts: on });
+        const tool = { name: "a_script", description: "A script.", executionType: "script", scriptBody: "return 1;" };
+        const make = () => ask(phone.core, "POST", "/api/custom-tools", tool);
+        const restart = async () => {
+          await phone.core.close();
+          phone = await startPhone(other);
+        };
+        try {
+          assert.equal(await scripts(), false);
+          const refused = await make();
+          assert.equal(refused.status, 403);
+          assert.match(refused.json.error, /Turn on Run custom script tools in Settings, under Advanced/u);
+          assert.doesNotMatch(refused.json.error, /\.env/u);
+
+          assert.deepEqual((await turn(true)).json, { ...NEW_PHONE, customToolScripts: true });
+          assert.deepEqual(stored(other, SWITCHES), { customToolScripts: true });
+          assert.equal(await scripts(), true);
+          const made = await make();
+          assert.equal(made.status, 200, made.text);
+
+          await restart();
+          assert.equal(await scripts(), true);
+          assert.deepEqual((await turn(false)).json, NEW_PHONE);
+          assert.equal(await scripts(), false);
+          await restart();
+          assert.equal(await scripts(), false);
+          const changed = { scriptBody: "return 2;" };
+          assert.equal((await ask(phone.core, "PATCH", `/api/custom-tools/${made.json.id}`, changed)).status, 403);
         } finally {
           await phone.core.close();
         }
@@ -842,7 +887,7 @@ try {
           await phone.core.close();
           phone = await startPhone(other);
           assert.deepEqual(await limitsOf(phone.core), own);
-          assert.deepEqual(await switchesOf(phone.core), BOTH_OFF);
+          assert.deepEqual(await switchesOf(phone.core), REQUESTS_OFF);
         } finally {
           await phone.core.close();
         }

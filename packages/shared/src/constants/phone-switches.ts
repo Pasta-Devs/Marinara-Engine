@@ -6,12 +6,15 @@ import { z } from "zod";
  * a switch left out of it keeps its default. A new switch needs a name here, its variable below and its state in
  * admin.routes.ts.
  */
-export const phoneSwitchesSchema = z.object({ notices: z.boolean(), modelListRefresh: z.boolean() }).partial();
+export const phoneSwitchesSchema = z
+  .object({ notices: z.boolean(), modelListRefresh: z.boolean(), customToolScripts: z.boolean() })
+  .partial();
 export type PhoneSwitches = Required<z.infer<typeof phoneSwitchesSchema>>;
 
 const PHONE_SWITCH_ENV: Record<keyof PhoneSwitches, string> = {
   notices: "MARINARA_NOTICES_ENABLED",
   modelListRefresh: "MODEL_CATALOG_REFRESH",
+  customToolScripts: "CUSTOM_TOOL_SCRIPT_ENABLED",
 };
 
 /** The switches a person has set, as the variables they stand for. */
