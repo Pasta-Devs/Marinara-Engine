@@ -281,6 +281,10 @@ All server-side logging goes through a shared [Pino](https://getpino.io/) logger
 
 4. **Smaller and working beats big and broken.** We'd rather review a tight PR that works on the first try than a large one that needs multiple rounds of fixes.
 
+### Licence of your contribution
+
+Marinara Engine is under the GNU AGPL version 3. When you open a pull request, you agree that your contribution is under that licence too, and you give one additional permission under its section 7: Marinara Engine, with your contribution in it, may be distributed through app stores such as Apple's App Store and Google Play under the terms those stores set for every app. Nothing else changes: the source stays public in this repository under the AGPL, and anyone may still build, change and share the apps from it.
+
 ### AI provider integrations
 
 We do not accept dedicated provider integrations for services already supported by the **Custom (OAI-Compatible)** connection. Configure those services through the existing custom endpoint instead.
