@@ -19588,6 +19588,7 @@
   "ui.panels.importsettings.profileImportAddOnlyWarning": "Marinara adds items from this older profile alongside your current items. Continue?",
   "ui.panels.importsettings.profileImportCompleteWithWarnings": "Profile import complete with warnings",
   "ui.panels.importsettings.profileImported": "Profile imported.",
+  "ui.panels.importsettings.profileImportJsonTooLargeForPhone": "This JSON file is over {{limit}} MB, which is too large to import on this phone. In the Marinara Engine it came from, choose Download Backup in Settings → Data, then import that ZIP here.",
   "ui.panels.importsettings.profileImportKeepWarning": "Marinara keeps your current items and adds missing ones, including items you deleted after this backup. Continue?",
   "ui.panels.importsettings.profileImportMissingAssets_one": "{{count}} asset file missing from the ZIP. Imported the rest.",
   "ui.panels.importsettings.profileImportMissingAssets_other": "{{count}} asset files missing from the ZIP. Imported the rest.",

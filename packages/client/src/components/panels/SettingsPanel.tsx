@@ -50,7 +50,7 @@ import {
   type SettingsTabId,
 } from "../../lib/settings-registry";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
-import { APP_CHANGE_ENGINE_URL } from "../../lib/phone-app";
+import { APP_CHANGE_ENGINE_URL, PHONE_PROFILE_JSON_LIMIT_BYTES } from "../../lib/phone-app";
 import { pickFiles } from "../../lib/pick-files";
 import { cn, copyToClipboard } from "../../lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -5919,6 +5919,13 @@ function ProfileImportSettings() {
         throw new Error(localizeUi("ui.panels.importsettings.profileImportRequiresHttps"));
       }
       const isZip = await isZipFile(file);
+      if (RUNS_ON_PHONE && !isZip && file.size > PHONE_PROFILE_JSON_LIMIT_BYTES) {
+        throw new Error(
+          localizeUi("ui.panels.importsettings.profileImportJsonTooLargeForPhone", {
+            limit: PHONE_PROFILE_JSON_LIMIT_BYTES / 1024 / 1024,
+          }),
+        );
+      }
       let profileText = "";
       if (!isZip) {
         profileText = await file.text();

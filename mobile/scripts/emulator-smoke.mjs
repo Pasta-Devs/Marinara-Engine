@@ -26,7 +26,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { installApp, pidOf, sendAddress } from "./emulator-kit.mjs";
+import { installApp, pidOf, screenTree, sendAddress } from "./emulator-kit.mjs";
 
 const PACKAGE = "net.marinaraengine.app";
 const ACTIVITY = `${PACKAGE}/.MainActivity`;
@@ -210,9 +210,7 @@ const appInFront = () => inFront(PACKAGE);
 
 /** The centre of a view in the app's native layout, found by its resource id. @param {string} id */
 function findView(id) {
-  adb("shell", "uiautomator", "dump", "/sdcard/mobile-qc.xml");
-  const xml = adb("shell", "cat", "/sdcard/mobile-qc.xml");
-  const node = new RegExp(`resource-id="${id}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`).exec(xml);
+  const node = new RegExp(`resource-id="${id}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`).exec(screenTree());
   if (!node) return null;
   const [left, top, right, bottom] = node.slice(1).map(Number);
   return [String(Math.round((left + right) / 2)), String(Math.round((top + bottom) / 2))];
@@ -224,16 +222,49 @@ async function tapView(id) {
   adb("shell", "input", "tap", x, y);
 }
 
-/** The message of the app's dialog, or null when none shows. */
-function dialogText() {
-  // A dump that fails leaves no file, rather than the last screen's.
-  const xml = adb(
-    "shell",
-    "rm -f /sdcard/mobile-qc.xml; uiautomator dump /sdcard/mobile-qc.xml >/dev/null; cat /sdcard/mobile-qc.xml",
-  );
-  if (!xml.includes("<hierarchy")) throw new Error("no screen dump");
-  return /text="([^"]*)" resource-id="android:id\/message"/.exec(xml)?.[1] ?? null;
+/**
+ * Types the name and the password into the app's sign-in dialog, and answers once both fields hold them. `input text`
+ * can end before a busy emulator has put every character in the field, and some may never get there. So this waits for
+ * the text, and clears and types again what a field holds wrongly after 10 seconds, twice at most.
+ * @param {string} name @param {string} secret
+ */
+async function typeSignIn(name, secret) {
+  // The screen's tree gives a password as dots, and an empty field's hint as its text.
+  const fields = [
+    { id: `${PACKAGE}:id/sign_in_user`, text: name, shows: name, holds: "" },
+    { id: `${PACKAGE}:id/sign_in_password`, text: secret, shows: "•".repeat(secret.length), holds: "" },
+  ];
+  let wrong = fields;
+  let held = "";
+  for (let times = 1; times <= 3; times += 1) {
+    for (const field of wrong) {
+      // A look after the other field was typed can have found this one right: its text only came late. Typing it again
+      // would need another look.
+      if (!wrong.includes(field)) continue;
+      await tapView(field.id);
+      if (times > 1) {
+        adb("shell", "input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_A");
+        adb("shell", "input", "keyevent", "KEYCODE_DEL");
+      }
+      adb("shell", "input", "text", field.text);
+      field.holds = "(not seen since it was typed)";
+      const typed = () => {
+        const xml = screenTree();
+        for (const one of fields) one.holds = new RegExp(`text="([^"]*)" resource-id="${one.id}"`).exec(xml)?.[1] ?? "";
+        wrong = fields.filter(({ holds, shows }) => holds !== shows);
+        return !wrong.includes(field);
+      };
+      await waitFor("the typed text", typed, 10_000).catch(() => false);
+    }
+    if (!wrong.length) return;
+    held = wrong.map(({ id, holds }) => `${id} holds "${holds}"`).join(" and ");
+    step(`typed ${times} of 3 times, but ${held}`);
+  }
+  throw new Error(`The sign-in dialog does not hold what was typed: ${held}`);
 }
+
+/** The message of the app's dialog, or null when none shows. */
+const dialogText = () => /text="([^"]*)" resource-id="android:id\/message"/.exec(screenTree())?.[1] ?? null;
 
 /** The files in the emulator's Downloads folder. */
 const downloads = () =>
@@ -391,10 +422,7 @@ assert.equal(await page.run("location.origin"), remote);
 
 step("an HTTP Basic challenge opens the app's sign-in dialog");
 await page.run("location.href = '/api/chats'; true");
-await tapView(`${PACKAGE}:id/sign_in_user`);
-adb("shell", "input", "text", user);
-await tapView(`${PACKAGE}:id/sign_in_password`);
-adb("shell", "input", "text", password);
+await typeSignIn(user, password);
 screenshot("5-sign-in-dialog");
 await tapView("android:id/button1");
 await waitFor(

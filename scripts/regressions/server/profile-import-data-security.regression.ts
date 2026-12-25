@@ -6,6 +6,7 @@ import { Readable } from "node:stream";
 import AdmZip from "adm-zip";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
 import multipart from "../../../packages/server/node_modules/@fastify/multipart/index.js";
+import { APP_SETTINGS } from "../../../mobile/core/core-page.mjs";
 import { isPrivateConnection } from "../../../packages/client/src/lib/host-device.js";
 import {
   formatProfileImportWarningDetails,
@@ -591,8 +592,8 @@ try {
     });
     assert.equal(twoArchives.statusCode, 400, "an upload with two profile archives must be refused");
 
-    // A JSON import is refused once more than 256 MiB has arrived, while it uploads, rather than after the whole
-    // body has been read into memory. ZIP uploads stream to disk and have their own, larger limit.
+    // A JSON import above 256 MiB is refused rather than read into memory whole: at once when it states its length, as
+    // here, and while it uploads when it does not. ZIP uploads stream to disk and have their own, larger limit.
     const jsonLimitBytes = 256 * 1024 * 1024;
     const padding = Buffer.alloc(1024 * 1024, " ");
     const paddingChunks = jsonLimitBytes / padding.length + 1;
@@ -609,6 +610,52 @@ try {
     });
     assert.equal(oversizedJson.statusCode, 413, oversizedJson.body);
     assert.equal(oversizedJson.json().message, "Profile import JSON exceeds the upload limit.");
+
+    // With the setting the phone apps hand their Engine, a JSON of 32 MiB is still taken and one a byte larger is not
+    // (#11560): refused before any of it is read when it states its length, and on the way when it does not. Without
+    // the setting, as on a computer, that one is taken.
+    {
+      const phoneLimit = 32 * 1024 * 1024;
+      const profile = JSON.stringify({
+        type: "marinara_profile",
+        version: 1,
+        exportedAt: timestamp,
+        data: { fileStorage: { version: 1, tables: {}, files: [] } },
+      });
+      let read = 0;
+      const previewOf = (bytes: number, statesLength = true) => {
+        const body = Buffer.from(profile.padEnd(bytes));
+        read = 0;
+        return app.inject({
+          method: "POST",
+          url: "/api/backup/import-profile?preview=true",
+          headers: { "content-type": "application/json", ...(statesLength ? { "content-length": String(bytes) } : {}) },
+          payload: Readable.from(
+            (function* () {
+              for (let at = 0; at < bytes; at += padding.length) {
+                read += 1;
+                yield body.subarray(at, at + padding.length);
+              }
+            })(),
+          ),
+        });
+      };
+      process.env.PROFILE_IMPORT_JSON_LIMIT_BYTES = APP_SETTINGS.PROFILE_IMPORT_JSON_LIMIT_BYTES;
+      try {
+        const atLimit = await previewOf(phoneLimit);
+        assert.equal(atLimit.statusCode, 200, atLimit.body);
+        for (const statesLength of [true, false]) {
+          const above = await previewOf(phoneLimit + 1, statesLength);
+          assert.equal(above.statusCode, 413, above.body);
+          assert.equal(above.json().message, "Profile import JSON exceeds the upload limit.");
+          if (statesLength) assert.ok(read < 2, `${read} MiB were read of a body that said it was too large`);
+        }
+      } finally {
+        delete process.env.PROFILE_IMPORT_JSON_LIMIT_BYTES;
+      }
+      const onComputer = await previewOf(phoneLimit + 1);
+      assert.equal(onComputer.statusCode, 200, onComputer.body);
+    }
 
     // Settings that belong to one install: where push notifications go, Professor Mari's permissions mode, runtime and
     // skill gate, the custom Agent import and External Extensions switches, and the speech servers' addresses and

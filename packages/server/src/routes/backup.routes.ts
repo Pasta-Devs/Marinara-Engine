@@ -4,6 +4,7 @@ import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { BACKUP_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { startSseKeepalive } from "./generate/sse.js";
 import { safeCompareString } from "../utils/security.js";
+import { getProfileImportJsonLimitSetting } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
 import { getDataDir } from "../utils/data-dir.js";
 import { acquirePackageMigrationLock } from "../platform/package-file-store.js";
@@ -154,10 +155,6 @@ async function sendNativeProfileJsonExport(app: FastifyInstance, reply: FastifyR
 async function readProfileImportRequest(req: FastifyRequest): Promise<ProfileImportInput> {
   const contentType = String(req.headers["content-type"] ?? "").toLowerCase();
   if (!contentType.includes("multipart/form-data")) {
-    const contentLength = Number(req.headers["content-length"] ?? 0);
-    if (Number.isFinite(contentLength) && contentLength > PROFILE_IMPORT_BODY_LIMIT_BYTES) {
-      throw new ProfileImportRequestError("Profile import JSON exceeds the upload limit.");
-    }
     const envelope = req.body as ExportEnvelope;
     return { envelope };
   }
@@ -568,7 +565,14 @@ export async function backupRoutes(app: FastifyInstance) {
   ) => {
     const contentType = String(req.headers["content-type"] ?? "").toLowerCase();
     if (contentType.includes("multipart/form-data")) return payload;
-    return limitUploadBody(payload, PROFILE_IMPORT_BODY_LIMIT_BYTES, "Profile import JSON exceeds the upload limit.");
+    const configured = getProfileImportJsonLimitSetting();
+    const limitBytes = Number.isFinite(configured) && configured > 0 ? configured : PROFILE_IMPORT_BODY_LIMIT_BYTES;
+    const message = "Profile import JSON exceeds the upload limit.";
+    // A body whose stated length is above the limit is refused before any of it is read.
+    if (Number(req.headers["content-length"]) > limitBytes) {
+      throw Object.assign(new Error(message), { statusCode: 413 });
+    }
+    return limitUploadBody(payload, limitBytes, message);
   };
   app.post(
     "/import-profile",
