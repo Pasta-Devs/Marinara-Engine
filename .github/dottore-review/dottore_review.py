@@ -312,9 +312,11 @@ QUOTED_SECRET_RE = re.compile(
     SECRET_NAME + r"(?:(?:\\{0,3}[\"'`])?\s*(?P<mark>[:=])\s*|\s+)"
     r"(?P<quote>\\{0,3}(?:\"\"\"|'''|[\"'`]))(?P<value>(?:(?!(?P=quote))(?:\\.?|[^\\\n]))+)"
 )
-QUOTE_RE = re.compile(r"\\*(?:\"\"\"|'''|[\"'`])")
-# What follows a quote that ends a string. The quote may be the last thing in a string of another kind, which ends too.
-STRING_END_RE = re.compile(r"(\"\"\"|'''|[\"'`])?(?:[\s+,;:.?)\]}>]|$)")
+# A quote, but not the apostrophe in a word such as don't. Each run of backslashes is read once.
+QUOTE_RE = re.compile(r"(?<!\\)\\*(?!(?<=\w\w)'\w)(?:\"\"\"|'''|[\"'`])")
+# What follows a quote that ends a string: anything that does not start a value. The quote may be the last thing in a
+# string of another kind, which ends too.
+STRING_END_RE = re.compile(r"(\"\"\"|'''|[\"'`])?(?![\w$\"'`\\]|\[REDACTED\])")
 SECRET_FILE_PART_RE = re.compile(
     r"(?i)(^|[/\\])(\.env[^/\\]*|.*secret.*|.*credential.*|id_rsa|id_ed25519|\.npmrc|\.netrc)([/\\]|$)"
 )

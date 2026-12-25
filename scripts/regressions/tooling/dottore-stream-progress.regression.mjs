@@ -1218,6 +1218,8 @@ index 5105b2f..e090817 100644
             'bearer token: "hunter 2"': 'bearer [REDACTED] "[REDACTED]"',
             'log("token: ", id, { password: "hunter 2" })': 'log("token: ", id, { password: "[REDACTED]" })',
             """// don't log the token: 'hunter 2'""": """// don't log the token: '[REDACTED]'""",
+            """// don't log the token: ' hunter 2'""": """// don't log the token: '[REDACTED]'""",
+            'sh -c "run --token "hunter 2""': 'sh -c "run --token "[REDACTED]""',
             """send('{"token": "hunter 2"}');""": """send('{"token": "[REDACTED]"}');""",
             """// don't send token: "'hunter' 2".""": """// don't send token: "[REDACTED]".""",
         }
@@ -1244,6 +1246,9 @@ index 5105b2f..e090817 100644
             'const token = "";': 'const token [REDACTED] "";',
             'url + "?token=" + id + "&port=" + port': 'url + "?token=" + id + "&port=" + port',
             'ask("Password: ");': 'ask("Password: ");',
+            'mark = "token:"[0]': 'mark = "token:"[0]',
+            'mark = "token:"||id': 'mark = "token:"||id',
+            """// don't write 'token: ' + id""": """// don't write 'token: ' + id""",
             'body = """token: """ + id': 'body = """token: """ + id',
             """send('{"token": "' + id + '"}');""": """send('{"token": "' + id + '"}');""",
             """expect(packet).toContain('"token": "');""": """expect(packet).toContain('"token": "');""",
@@ -1265,6 +1270,10 @@ index 5105b2f..e090817 100644
             self.assertTrue(reviewer.redact_for_model(line) == shown, line[:20])
             # About 0.1 seconds here; a pattern that reads the line again for each name takes far longer.
             self.assertLess(time.monotonic() - started, 5)
+        # Without the path check, which takes about a minute for this line.
+        started = time.monotonic()
+        self.assertTrue(reviewer.redact_secret_values(chr(92) * size + ' token: "a"').endswith(' token: "[REDACTED]"'))
+        self.assertLess(time.monotonic() - started, 5)
 
     def test_a_packet_whose_production_code_is_gone_shows_its_tests(self):
         bundle, ctx = self.review(
