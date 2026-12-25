@@ -115,7 +115,7 @@ Open **Settings → Data → Backup & Restore** and click **Download Backup**. T
 
 ## How do extensions work, and can I import third-party code?
 
-Only Professor Mari creates Personal Extension drafts by default. A draft starts off, and you approve its exact code before it runs. Third-party imports are hidden until the host sets `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env` and you accept the warning under **Settings → Advanced → Danger Zone**. See [Personal Extensions](extending/personal-extensions.md).
+Only Professor Mari creates Personal Extension drafts by default. A draft starts off, and you approve its exact code before it runs. Third-party imports are hidden until the host sets `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env` and you accept the warning under **Settings → Advanced → Danger Zone**. When Marinara runs on your phone in the Android app, extensions from other people do not run. Connect the app to a Marinara on a computer to use them. See [Personal Extensions](extending/personal-extensions.md).
 
 ## Where is my data stored?
 
