@@ -7461,6 +7461,7 @@ input.ov-edhead__title:focus {
   right: -2px;
   height: 2px;
   background: var(--ov-accent);
+  pointer-events: none; /* a tap on the line reaches the activity under it */
 }
 /* Phones: one day at a time instead of the week (seven 45px columns cannot hold a name). */
 .ov-day {
