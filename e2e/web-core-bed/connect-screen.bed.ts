@@ -787,6 +787,17 @@ test("a camera that comes after the person has left is stopped", async ({ page }
   expect(await connects(page)).toEqual([]);
 });
 
+test("a decoder that does not load is said, and the next scan loads it again", async ({ page }) => {
+  await open(page, STATES["box-asked-to-change"]!, PHONE);
+  await needsStreams(page);
+  await page.route(`**/${DECODER_FILE}`, (route) => route.abort(), { times: 1 });
+  await pressScan(page);
+  await expect(page.locator("#error")).toHaveText(strings.scan.errors.failed!);
+  await expect.poll(() => tracks(page)).toEqual(["ended"]);
+  await pressScan(page);
+  await expect(page.locator("#address")).toHaveValue(ADDRESS);
+});
+
 test("a camera that the phone takes away closes the scanner", async ({ page }) => {
   await open(page, STATES["box-asked-to-change"]!, PHONE);
   await needsStreams(page);

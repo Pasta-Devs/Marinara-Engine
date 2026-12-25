@@ -42,6 +42,6 @@ export function normalizeAddress(input) {
  * @returns {string}
  */
 export function scannedAddress(text) {
-  const address = /^https?:\/\//i.test(text) ? normalizeAddress(text) : undefined;
+  const address = /^\s*https?:\/\//i.test(text) ? normalizeAddress(text) : undefined;
   return address && address.ok ? address.origin : "";
 }

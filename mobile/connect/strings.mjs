@@ -35,7 +35,8 @@ export const strings = {
       refused_ios:
         "This phone keeps the app off the camera. In the app's settings, turn on Camera. Or type the address.",
       missing: "The app found no camera on this device. Type the address.",
-      failed: "The camera did not start. Close other apps that may use it, then scan again. Or type the address.",
+      failed:
+        "The scanner did not start. Close other apps that may use the camera, then scan again. Or type the address.",
     },
   },
   /** The Engine on this phone, in an app that can run it. */

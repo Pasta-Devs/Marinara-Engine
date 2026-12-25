@@ -45,7 +45,11 @@ function loadDecoder() {
       const script = document.createElement("script");
       script.src = "qr-decoder.js";
       script.onload = () => resolve(/** @type {any} */ (window).decodeQR);
-      script.onerror = reject;
+      script.onerror = () => {
+        // The next scan loads it anew.
+        decoder = undefined;
+        reject(new Error("The decoder did not load"));
+      };
       document.head.appendChild(script);
     });
   }

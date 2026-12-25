@@ -49,6 +49,7 @@ for (const [input, reason] of refused) {
 const codes = [
   ["http://192.168.1.50:7860", "http://192.168.1.50:7860"],
   ["HTTPS://Marinara.Example.com/chat/abc?x=1#top", "https://marinara.example.com"],
+  [" http://192.168.1.50:7860\n", "http://192.168.1.50:7860"],
   ["", ""],
   ["192.168.1.50:7860", ""],
   ["marinara", ""],
