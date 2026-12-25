@@ -5,7 +5,7 @@ import { decisionCannotRun, useDecisionSidecar } from "../../../hooks/use-decisi
 import { useUIStore } from "../../../stores/ui.store";
 import { ListStatus } from "../../connections/ListFrame";
 import { SearchInput } from "../../ui/SearchInput";
-import { localModelUnavailableText } from "../../connections/LocalModelUnavailable";
+import { useLocalModelUnavailableText } from "../../connections/LocalModelUnavailable";
 import { ProviderIcon } from "../../connections/ProviderIcon";
 import { recommendedBuiltinTtsModel } from "@marinara-engine/shared";
 import { useBuiltinTts } from "../../../hooks/use-builtin-tts";
@@ -80,7 +80,8 @@ export function ServiceListStep({
 }: ServiceListStepProps) {
   const { t, i18n } = useTranslation();
   const builtinTts = useBuiltinTts(true);
-  const ttsRuns = useSmallModelsRun() && builtinTts.data?.supported !== false;
+  const unavailableText = useLocalModelUnavailableText();
+  const ttsRuns = useSmallModelsRun();
   const [type, setType] = useState<ModelType | "all">(
     kind === "chat" ? "text" : kind === "decision" || !kind ? "all" : kind,
   );
@@ -124,7 +125,7 @@ export function ServiceListStep({
       id: "device:builtin-tts",
       name: ttsName,
       tag: (ttsRuns && builtinTts.data?.models.find((entry) => entry.id === model)?.label) || null,
-      unavailable: ttsRuns ? undefined : localModelUnavailableText(t, "voice"),
+      unavailable: ttsRuns ? undefined : unavailableText("voice"),
       good: true,
       icon: <ProviderIcon provider="builtin-tts" size="add" />,
       open: () => useUIStore.getState().openModal("device-detail", { item: "builtin-tts" }),

@@ -25,7 +25,7 @@ import { useFeatureModels } from "../../hooks/use-connection-accounts";
 import { useDefaultEmbeddingConnection } from "../../hooks/use-connections";
 import { useDecisionOptions } from "../../hooks/use-decision-model";
 import { useDeviceSetup, type DeviceItem } from "../../hooks/use-device-setup";
-import { useSmallModelsRun } from "../../hooks/use-local-models";
+import { useSmallModelsRun, useSmallModelsUnsupported } from "../../hooks/use-local-models";
 import { useLocalVoiceReachable, useTTSConfig } from "../../hooks/use-tts";
 import { GEMMA_RESTART_MESSAGE, useSidecarStore } from "../../stores/sidecar.store";
 import { useUIStore } from "../../stores/ui.store";
@@ -62,36 +62,24 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
 }
 
-/** How to repair an install that lost the speech runtime this computer does have; null where there is none to have. */
-function speechRuntimeRepair(runtime: SidecarSpeechRuntimeDiagnostics | null, t: TFunction): string | null {
-  if (!runtime || runtime.liteMode) return null;
-  // ONNX Runtime has no add-on for Android or a Mac with an Intel processor, so reinstalling would not help there.
-  if (runtime.platform === "android" || (runtime.platform === "darwin" && runtime.arch === "x64")) return null;
+/** The exact repair for an install that lost the speech runtime its computer does have. */
+function speechRuntimeRepair(runtime: SidecarSpeechRuntimeDiagnostics, t: TFunction): string {
   const tuple = `${runtime.platform}/${runtime.arch}`;
   return runtime.packageFound
     ? t("connections.device.whisper.runtimeNotFound", { tuple })
     : t("connections.device.whisper.noPackage", { node: runtime.nodeVersion, tuple });
 }
 
-/**
- * Whether Whisper can't run on this device. The server's one answer for the small models says it, or, until that is
- * in, the speech status once it has been read.
- */
-export function useWhisperUnavailable(): boolean {
-  const smallModelsRun = useSmallModelsRun();
-  return useSidecarStore((s) => !smallModelsRun || (!!s.speechRuntime && !s.speechAvailable));
-}
-
-/** The message where Whisper would be turned on, with the repair for an install that should be able to run it. */
+/** The message where Whisper would be turned on, with the exact repair where a new install would bring it back. */
 export function WhisperUnavailable() {
   const { t } = useTranslation();
   const runtime = useSidecarStore((s) => s.speechRuntime);
-  const repair = speechRuntimeRepair(runtime, t);
+  const repairable = useSmallModelsUnsupported() === "install";
   return (
     <LocalModelUnavailable use="dictation">
-      {runtime && repair && (
+      {runtime && repairable && (
         <p className="mt-1 text-[var(--muted-foreground)] [overflow-wrap:anywhere]">
-          {repair}{" "}
+          {speechRuntimeRepair(runtime, t)}{" "}
           {t("connections.device.whisper.nodeAt", { version: runtime.nodeVersion, path: runtime.nodeExecPath })}
         </p>
       )}
@@ -211,7 +199,7 @@ export function useDeviceEngines(): DeviceEngine[] {
   const builtinTts = useBuiltinTtsState();
   const emotions = useBuiltinEmotionState();
   const whisperAvailable = setup.stt.available;
-  const whisperUnavailable = useWhisperUnavailable();
+  const whisperUnavailable = !useSmallModelsRun();
   const voiceReach = useLocalVoiceReachable(
     tts?.source,
     tts?.baseUrl,
@@ -669,7 +657,7 @@ export function LocalWhisper() {
     deleteSpeechModel,
     fetchSpeechStatus,
   } = useSidecarStore();
-  const unavailable = useWhisperUnavailable();
+  const unavailable = !useSmallModelsRun();
   const [speechModelChoice, setSpeechModelChoice] = useState<SidecarSpeechModelId>("whisper_tiny");
   const [deletingSpeechModel, setDeletingSpeechModel] = useState(false);
 

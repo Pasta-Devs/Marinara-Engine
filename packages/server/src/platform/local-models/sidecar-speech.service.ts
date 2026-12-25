@@ -22,7 +22,11 @@ import { writeFileAtomicSync } from "../atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../data-layout.js";
 import { isLiteBuild } from "../../config/runtime-config.js";
-import { resolveOnnxRuntimeBindingPath, smallModelsUnsupportedReason } from "./local-embedder.js";
+import {
+  resolveOnnxRuntimeBindingPath,
+  smallModelsUnsupportedReason,
+  smallModelsUnsupportedText,
+} from "./local-embedder.js";
 
 const MODELS_DIR = dataPath(DATA_DIR, "models");
 const SPEECH_CONFIG_PATH = join(MODELS_DIR, "sidecar-speech-config.json");
@@ -158,10 +162,8 @@ class SidecarSpeechService {
   }
 
   private requireSupport(): void {
-    if (smallModelsUnsupportedReason() === null) return;
-    throw new Error(
-      "This device can't run the local model for this. Set up a speech-to-text server in the Dictation settings instead.",
-    );
+    const text = smallModelsUnsupportedText("Set up a speech-to-text server in the Dictation settings instead.");
+    if (text) throw new Error(text);
   }
 
   private getDownloadedModelId(): SidecarSpeechModelId | null {

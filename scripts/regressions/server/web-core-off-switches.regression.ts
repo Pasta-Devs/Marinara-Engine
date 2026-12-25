@@ -596,6 +596,9 @@ const CHECKS: Record<string, Record<string, Check>> = {
     normalizeBuiltinTtsVoice: from("voices"),
     builtinTtsService: service({
       isSupported: asks(false),
+      unsupportedText: asks(
+        "This device can't run the local model for this. Choose a connection to a voice service instead.",
+      ),
       getActiveModel: asks(null),
       isDownloaded: asks(false),
       getStatus: asks({
@@ -697,7 +700,10 @@ const CHECKS: Record<string, Record<string, Check>> = {
   },
   "local-models/local-embedder": {
     resolveOnnxRuntimeBindingPath: asks(null),
-    smallModelsUnsupportedReason: asks("lite"),
+    smallModelsUnsupportedReason: asks("device"),
+    smallModelsUnsupportedText: (value) => {
+      assert.equal(value("Use a service."), "This device can't run the local model for this. Use a service.");
+    },
     localEmbed: async (value) => {
       assert.deepEqual(await value([]), []);
       assert.equal(await value(["a sentence"]), null);

@@ -13,6 +13,7 @@ import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { availableParallelism } from "node:os";
 import { dirname, join } from "node:path";
+import type { SmallModelsUnsupported } from "@marinara-engine/shared";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../data-layout.js";
 import { logger } from "../../lib/logger.js";
@@ -38,16 +39,34 @@ export function resolveOnnxRuntimeBindingPath(): string | null {
   }
 }
 
+/** The devices that onnxruntime-node ships its add-on for. A regression compares them with the package's files. */
+const ONNX_RUNTIME_DEVICES = ["darwin/arm64", "linux/arm64", "linux/x64", "win32/arm64", "win32/x64"];
+
 /**
- * Why this device can't run the small models that run inside the server (Marinara's own search, the built-in voices,
- * Local Whisper and the avatars' mood reader), or null when it can. They all need ONNX Runtime's add-on, which has no
- * build for some devices, such as a Mac with an Intel processor. The larger built-in models run as a separate program,
- * so this says nothing about them. GET /api/local-models tells the client.
+ * Why the small models that run inside the server (Marinara's own search, the built-in voices, Local Whisper and the
+ * avatars' mood reader) can't run here, or null when they can. They all need ONNX Runtime's add-on. The larger built-in
+ * models run as a separate program, so this says nothing about them. GET /api/local-models tells the client.
  */
-export function smallModelsUnsupportedReason(): "lite" | "no-runtime" | null {
+export function smallModelsUnsupportedReason(
+  bindingPath = resolveOnnxRuntimeBindingPath(),
+): SmallModelsUnsupported | null {
+  // First, so that a Lite build does not promise that a full install would run them on such a device.
+  if (!ONNX_RUNTIME_DEVICES.includes(`${process.platform}/${process.arch}`)) return "device";
   if (!getHostCapabilities().localModels) return "lite";
-  const bindingPath = resolveOnnxRuntimeBindingPath();
-  return bindingPath && existsSync(bindingPath) ? null : "no-runtime";
+  return bindingPath && existsSync(bindingPath) ? null : "install";
+}
+
+const UNSUPPORTED_TEXT: Record<SmallModelsUnsupported, string> = {
+  device: "This device can't run the local model for this.",
+  lite: "This is a Lite build of Marinara, and the local model for this needs a full install.",
+  install:
+    "This install of Marinara is missing the part that runs the local model for this. Reinstall Marinara to repair it.",
+};
+
+/** The same in plain words, for an error a person reads, with what to use instead. Null when the models can run. */
+export function smallModelsUnsupportedText(instead: string): string | null {
+  const reason = smallModelsUnsupportedReason();
+  return reason && `${UNSUPPORTED_TEXT[reason]} ${instead}`;
 }
 
 function hasNativeOnnxRuntimeBinding(): boolean {

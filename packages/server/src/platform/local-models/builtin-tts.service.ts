@@ -32,7 +32,7 @@ import { writeFileAtomicSync } from "../atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../data-layout.js";
 import { pcm16ToWav } from "../../utils/wav.js";
-import { smallModelsUnsupportedReason } from "./local-embedder.js";
+import { smallModelsUnsupportedReason, smallModelsUnsupportedText } from "./local-embedder.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
 
 export const BUILTIN_TTS_IDLE_MS = 15 * 60_000;
@@ -200,10 +200,14 @@ class BuiltinTtsService {
     return smallModelsUnsupportedReason() === null;
   }
 
-  /** Said in plain words, also for a voice chosen on another computer whose data was brought here. */
+  /** Why no built-in voice can speak here, in plain words, or null: also for a voice chosen on another computer. */
+  unsupportedText(): string | null {
+    return smallModelsUnsupportedText("Choose a connection to a voice service instead.");
+  }
+
   private requireSupport(): void {
-    if (this.isSupported()) return;
-    throw new Error("This device can't run the local model for this. Choose a connection to a voice service instead.");
+    const text = this.unsupportedText();
+    if (text) throw new Error(text);
   }
 
   /** The model in use: the chosen one while installed, else any installed one. */

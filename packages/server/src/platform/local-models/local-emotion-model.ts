@@ -60,7 +60,7 @@ function availableMemoryBytes(): number {
 /** Why this server keeps the keyword tier, or null when it can run the model. */
 export function localEmotionModelUnsupportedReason(): "lite" | "no-runtime" | "low-memory" | null {
   const reason = smallModelsUnsupportedReason();
-  if (reason) return reason;
+  if (reason) return reason === "lite" ? "lite" : "no-runtime";
   if (availableMemoryBytes() < AVATAR_EMOTION_MODEL_MIN_MEMORY_BYTES) return "low-memory";
   return null;
 }

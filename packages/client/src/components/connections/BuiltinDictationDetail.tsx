@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { SIDECAR_SPEECH_MODELS, type SidecarSpeechModelId } from "@marinara-engine/shared";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { useSmallModelsRun } from "../../hooks/use-local-models";
 import { HAS_LOCAL_MODELS } from "../../lib/build-flags";
 import { cn } from "../../lib/utils";
 import { useSidecarStore } from "../../stores/sidecar.store";
@@ -22,7 +23,6 @@ import {
   SMALL_ACTION,
   StateWord,
   type DeviceEngine,
-  useWhisperUnavailable,
   WhisperUnavailable,
 } from "./DeviceDetail";
 import { ProviderIcon } from "./ProviderIcon";
@@ -44,7 +44,7 @@ export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
     deleteSpeechModel,
     fetchSpeechStatus,
   } = useSidecarStore();
-  const unavailable = useWhisperUnavailable();
+  const unavailable = !useSmallModelsRun();
   // The server lists none where Whisper can't run; the page still names what it would download.
   const speechModels = listedModels.length > 0 ? listedModels : SIDECAR_SPEECH_MODELS;
   const [choice, setChoice] = useState<SidecarSpeechModelId | null>(null);

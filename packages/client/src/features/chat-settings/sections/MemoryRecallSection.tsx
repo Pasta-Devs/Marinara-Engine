@@ -70,7 +70,8 @@ export function MemoryRecallSection({
           )}
           labelClassName="text-[0.6875rem] font-medium"
         />
-        {cannotRun && <LocalModelUnavailable use="memoryRecall" />}
+        {/* Advanced Memory saves its scenes and finds them by words without an embedding model. */}
+        {cannotRun && !advancedMemoryEnabled && <LocalModelUnavailable use="memoryRecall" />}
         {effectiveValue && (
           <SettingsSwitch
             label={localizeUi("chat.memoryRecall.wholeChat.label")}

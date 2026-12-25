@@ -84,7 +84,7 @@ import { EmbeddingDefaultControl } from "./EmbeddingDefaultControl";
 import { DecisionDefaultControl } from "./DecisionDefaultControl";
 import { ImageReadingSettings } from "./ImageReadingSettings";
 import { LocalWhisper, SMALL_ACTION } from "./DeviceDetail";
-import { LocalModelUnavailable, localModelUnavailableText } from "./LocalModelUnavailable";
+import { LocalModelUnavailable, useLocalModelUnavailableText } from "./LocalModelUnavailable";
 import { ROW_BUTTON, type ConnectionRowData } from "./ConnectionRow";
 import { JobRow, isUnset } from "./JobRow";
 import { mediaSources } from "../../lib/media-source";
@@ -159,6 +159,7 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
   const sidecarAsAgentsDefault = useSidecarStore((s) => s.config.useAsAgentsDefault);
   const embeddingDefault = useDefaultEmbeddingConnection();
   const smallModelsRun = useSmallModelsRun();
+  const unavailableText = useLocalModelUnavailableText();
   const builtinEmbedding = useBuiltinEmbedding();
   const builtinEmbeddingActive =
     builtinEmbedding.data?.models.find((model) => model.id === builtinEmbedding.data?.activeModelId) ?? null;
@@ -258,12 +259,20 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
     const fallbackRow =
       connectionsList.find((row) => matchesKind(row, role.kind) && isConnectionFlagTrue(row[role.fallback])) ?? null;
     const isAgents = role.key === "agents";
+    // Chosen on another computer whose data was brought here: nothing speaks until another voice is picked.
+    const voiceCannotRun = role.key === "voice" && tts?.enabled && tts.source === BUILTIN_TTS_SOURCE && !smallModelsRun;
     const tile = {
       ...jobTile(role.key),
       fallback: fallbackRow ? describe(fallbackRow).value : undefined,
       fallbackSource: fallbackRow ?? undefined,
       fallbackHint: fallbackRow ? describe(fallbackRow).hint : undefined,
-      warning: null,
+      warning: voiceCannotRun
+        ? {
+            text: unavailableText("voice"),
+            // Short, so the job's name keeps its room in a narrow panel.
+            short: t("connections.defaults.warning.cannotRunShort"),
+          }
+        : null,
     };
     if (isAgents && sidecarAsAgentsDefault) return { ...tile, ...sidecarModel, warning: builtInWarning };
     if (role.key === "main" && mainIsBuiltIn) return { ...tile, ...sidecarModel, warning: builtInWarning };
@@ -301,20 +310,7 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
     }
     // With no Audio connection, text to speech reads with a built-in source.
     if (role.key === "voice" && tts?.enabled) {
-      return {
-        ...tile,
-        value: t(`connections.device.ttsSource.${tts.source}`),
-        hint: t("connections.add.device.tts"),
-        // Chosen on another computer whose data was brought here: nothing speaks until another voice is picked.
-        warning:
-          tts.source === BUILTIN_TTS_SOURCE && !smallModelsRun
-            ? {
-                text: localModelUnavailableText(t, "voice"),
-                // Short, so the job's name keeps its room in a narrow panel.
-                short: t("connections.defaults.warning.cannotRunShort"),
-              }
-            : null,
-      };
+      return { ...tile, value: t(`connections.device.ttsSource.${tts.source}`), hint: t("connections.add.device.tts") };
     }
     // Agents follow the chat's model; a new chat uses Main.
     if (isAgents)
@@ -554,6 +550,7 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
   const { data: tts } = useTTSConfig();
   const builtinTts = useBuiltinTts();
   const smallModelsRun = useSmallModelsRun();
+  const unavailableText = useLocalModelUnavailableText();
   const followVoiceJob = useFollowVoiceJob();
   const updateConnection = useUpdateConnection();
   const sidecarAsAgentsDefault = useSidecarStore((s) => s.config.useAsAgentsDefault);
@@ -713,9 +710,7 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
         ? sources.map((source) => ({
             value: `${DEVICE_VOICE}${source}`,
             label: t("connections.defaults.onThisDevice", { name: t(`connections.device.ttsSource.${source}`) }),
-            ...(source === BUILTIN_TTS_SOURCE && !smallModelsRun
-              ? { unavailable: localModelUnavailableText(t, "voice") }
-              : {}),
+            ...(source === BUILTIN_TTS_SOURCE && !smallModelsRun ? { unavailable: unavailableText("voice") } : {}),
           }))
         : [],
       includeLocalSidecar: (isAgents || isMain) && HAS_LOCAL_MODELS,

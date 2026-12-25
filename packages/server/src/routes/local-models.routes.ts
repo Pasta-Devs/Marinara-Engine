@@ -1,7 +1,7 @@
 /**
  * Settings and status shared by every built-in model: when an unused model is unloaded,
- * what each one holds, how many replies the chat model works on at once, and whether this
- * device can run the small models at all.
+ * what each one holds, how many replies the chat model works on at once, and why the
+ * small models can't run here, if they can't.
  */
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -28,7 +28,7 @@ function status(): LocalModelsStatus {
   const parallel = sidecarProcessService.resolveParallel();
   return {
     ...localModelManager.getStatus(),
-    smallModels: smallModelsUnsupportedReason() === null,
+    smallModelsUnsupported: smallModelsUnsupportedReason(),
     parallel: {
       setting: sidecarModelService.getConfig().maxParallelJobs,
       effective: sidecarProcessService.getEffectiveParallelJobs(),

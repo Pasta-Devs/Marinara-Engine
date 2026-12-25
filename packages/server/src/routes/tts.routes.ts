@@ -121,7 +121,8 @@ export async function ttsRoutes(app: FastifyInstance) {
       connectionId || LEGACY_TTS_CONFIG_SENTINEL,
       !!askedModel,
     );
-    if (cfg.connectionUnavailable) return reply.status(409).send({ error: TTS_CONNECTION_UNAVAILABLE });
+    if (cfg.connectionUnavailable)
+      return reply.status(409).send({ error: cfg.unavailableText ?? TTS_CONNECTION_UNAVAILABLE });
 
     try {
       return await fetchProviderVoices(askedModel ? { ...cfg, model: askedModel } : cfg);

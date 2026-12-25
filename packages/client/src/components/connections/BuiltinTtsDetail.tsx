@@ -114,7 +114,7 @@ export function useBuiltinTtsState(): { name: string; tone: EngineTone; state: s
   const runs = useSmallModelsRun();
   const name = t("connections.builtinTts.name");
   // A phone's own Engine has no models of its own to list, so its Built-in tab stays away.
-  if (!runs || data?.supported === false)
+  if (!runs)
     return RUNS_ON_PHONE ? null : { name, tone: "off", detail: "", state: t("connections.device.state.cannotRun") };
   if (!data) return null;
   const active = data.models.find((model) => model.id === data.activeModelId);
@@ -472,7 +472,7 @@ export function BuiltinTtsDetail() {
   // A new voice or language brings its own sample line back, unless the person typed one.
   useEffect(() => setSample(null), [sampleLanguage]);
 
-  if (!runs || data?.supported === false) {
+  if (!runs) {
     return (
       <div className="flex flex-col gap-3" data-component="BuiltinTtsDetail">
         <DetailHero icon={<ProviderIcon provider="builtin-tts" size="lg" />} title={t("connections.builtinTts.name")}>

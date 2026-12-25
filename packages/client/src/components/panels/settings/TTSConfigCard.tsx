@@ -18,7 +18,7 @@ import { useSmallModelsRun } from "../../../hooks/use-local-models";
 import { useCharacters, usePersonas } from "../../../hooks/use-characters";
 import { useConnections } from "../../../hooks/use-connections";
 import { ConnectionSelect } from "../../connections/ConnectionSelect";
-import { localModelUnavailableText } from "../../connections/LocalModelUnavailable";
+import { useLocalModelUnavailableText } from "../../connections/LocalModelUnavailable";
 import { ttsService } from "../../../lib/tts-service";
 import {
   listCachedTTSAudioEntries,
@@ -773,6 +773,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const selectedConnection = audioConnectionOptions.find((option) => option.id === connectionId);
   const builtinTts = useBuiltinTts();
   const smallModelsRun = useSmallModelsRun();
+  const unavailableText = useLocalModelUnavailableText();
   const builtinTtsAvailable = smallModelsRun && Boolean(builtinTts.data?.activeModelId);
   // The Voice job's sources on this device can read narration too, as `tts-source:` values.
   const narratorDeviceSources = savedConfig ? voiceSources(savedConfig, builtinTtsAvailable) : [];
@@ -1560,9 +1561,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                   label: localizeUi("connections.defaults.onThisDevice", {
                     name: localizeUi(`connections.device.ttsSource.${deviceSource}`),
                   }),
-                  ...(deviceSource === "builtin" && !smallModelsRun
-                    ? { unavailable: localModelUnavailableText(localizeUi, "voice") }
-                    : {}),
+                  ...(deviceSource === "builtin" && !smallModelsRun ? { unavailable: unavailableText("voice") } : {}),
                 }))}
                 className={cn(SETTINGS_CHROME_FIELD_CLASS, "h-auto cursor-pointer")}
               />

@@ -6,7 +6,7 @@ import { useSmallModelsRun } from "../../hooks/use-local-models";
 import { useSidecarStore } from "../../stores/sidecar.store";
 import { useBuiltinEmbeddingOption } from "./BuiltinEmbeddingDetail";
 import { ConnectionSelect } from "./ConnectionSelect";
-import { localModelUnavailableText } from "./LocalModelUnavailable";
+import { useLocalModelUnavailableText } from "./LocalModelUnavailable";
 import { HAS_LOCAL_MODELS } from "../../lib/build-flags";
 
 /**
@@ -28,6 +28,7 @@ export function EmbeddingDefaultControl({
   const selectedId = current.data?.connectionId ?? "";
   const builtinEmbedding = useBuiltinEmbeddingOption(selectedId);
   const ownSearchRuns = useSmallModelsRun();
+  const unavailableText = useLocalModelUnavailableText();
   const ownSearch = t("connections.embeddingDefault.none");
   const showSidecar = HAS_LOCAL_MODELS && (sidecarModelDownloaded || selectedId === LOCAL_SIDECAR_CONNECTION_ID);
 
@@ -48,9 +49,7 @@ export function EmbeddingDefaultControl({
       includeLocalSidecar={showSidecar}
       extraOptions={[
         ...(builtinEmbedding ? [builtinEmbedding] : []),
-        ...(ownSearchRuns
-          ? []
-          : [{ value: "own-search", label: ownSearch, unavailable: localModelUnavailableText(t, "search") }]),
+        ...(ownSearchRuns ? [] : [{ value: "own-search", label: ownSearch, unavailable: unavailableText("search") }]),
       ]}
       disabled={select.isPending || current.isPending}
       aria-label={t("connections.embeddingDefault.label")}

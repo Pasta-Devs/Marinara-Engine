@@ -814,7 +814,7 @@ export function useClearChatMemories(chatId: string | null) {
 /** Whether this chat's memories are embedded by Marinara's own (English-only) search model. */
 export function useChatMemoryEmbeddingSource(chatId: string | null, enabled = true) {
   return useQuery({
-    queryKey: [...chatKeys.memories(chatId ?? ""), "embedding-source"],
+    queryKey: chatKeys.memoryEmbeddingSource(chatId ?? ""),
     queryFn: () => api.get<{ ownSearch: boolean; model: string | null }>(`/chats/${chatId}/memories/embedding-source`),
     enabled: !!chatId && enabled,
     staleTime: 30_000,
@@ -1339,6 +1339,7 @@ export function useSetChatModel() {
       if (guardedChat) syncCachedChat(qc, guardedChat);
       qc.invalidateQueries({ queryKey: chatKeys.detail(vars.chatId) });
       qc.invalidateQueries({ queryKey: chatKeys.list() });
+      qc.invalidateQueries({ queryKey: chatKeys.memoryEmbeddingSource(vars.chatId) });
     },
   });
 }
@@ -1371,6 +1372,7 @@ export function useUpdateChat() {
       }
       qc.invalidateQueries({ queryKey: chatKeys.detail(vars.id) });
       qc.invalidateQueries({ queryKey: chatKeys.list() });
+      if (vars.connectionId !== undefined) qc.invalidateQueries({ queryKey: chatKeys.memoryEmbeddingSource(vars.id) });
       if (vars.characterIds !== undefined) {
         qc.invalidateQueries({ queryKey: chatKeys.messages(vars.id) });
         qc.invalidateQueries({ queryKey: chatKeys.messageCount(vars.id) });

@@ -423,7 +423,7 @@ test("A device that can't run the small models says so wherever one is offered",
       const response = await route.fetch();
       return route.fulfill({ response, json: { ...(await response.json()), ...change } });
     });
-  await own("/api/local-models", { smallModels: false });
+  await own("/api/local-models", { smallModelsUnsupported: "device" });
   await own("/api/builtin-tts/status", { supported: false, activeModelId: null });
   await own("/api/avatar-classify/model", { unsupported: "no-runtime" });
   await own("/api/tts/config", { enabled: true, source: "builtin", connectionId: "" });
@@ -515,13 +515,13 @@ test("A device that can't run the small models says so wherever one is offered",
   await expect(dialog.locator("[data-switcher-default]")).toHaveText("None");
   await close();
 
-  // Voice: the built-in voice chosen before stays listed with the message, and a click changes nothing.
+  // Voice: the built-in voice chosen before stays listed with the message. The keyboard reaches it, and changes nothing.
   await expect(jobsPage.locator('[data-defaults-role="voice"]')).toContainText("Can't run");
   await jobsPage.locator('[data-defaults-tile="voice"]').click();
   const builtInVoice = dialog.locator('[data-switcher-extra="tts-source:builtin"]');
   await expect(builtInVoice).toHaveAttribute("aria-disabled", "true");
   await expect(builtInVoice).toContainText(`${cannotRun} Choose a connection to a voice service instead.`);
-  await builtInVoice.click({ force: true });
+  await builtInVoice.press("Enter");
   await expect(builtInVoice).toBeVisible();
   await close();
   await openJobSettings(page, "voice");

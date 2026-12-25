@@ -307,13 +307,17 @@ Pages purgeable:                           1000.`;
     const Fastify = requireServer("fastify") as typeof import("fastify").default;
     const { localModelsRoutes } = await import("../../../packages/server/src/routes/local-models.routes.js");
     const { builtinTtsRoutes } = await import("../../../packages/server/src/routes/builtin-tts.routes.js");
-    const { localEmbed, isLocalEmbedderAvailable } =
+    const { localEmbed, isLocalEmbedderAvailable, smallModelsUnsupportedReason } =
       await import("../../../packages/server/src/platform/local-models/local-embedder.js");
     const { localEmotionModelUnsupportedReason } =
       await import("../../../packages/server/src/platform/local-models/local-emotion-model.js");
     const { sidecarSpeechService } =
       await import("../../../packages/server/src/platform/local-models/sidecar-speech.service.js");
+    const { ttsRoutes } = await import("../../../packages/server/src/routes/tts.routes.js");
+    const { getDB } = await import("../../../packages/server/src/db/connection.js");
     const app = Fastify();
+    app.decorate("db", await getDB());
+    await app.register(ttsRoutes, { prefix: "/api/tts" });
     await app.register(localModelsRoutes, { prefix: "/api/local-models" });
     await app.register(builtinTtsRoutes, { prefix: "/api/builtin-tts" });
 
@@ -323,7 +327,7 @@ Pages purgeable:                           1000.`;
     const answers = async () => {
       const get = async (url: string) => (await app.inject({ method: "GET", url })).json();
       return {
-        all: (await get("/api/local-models")).smallModels,
+        why: (await get("/api/local-models")).smallModelsUnsupported,
         voices: (await get("/api/builtin-tts/status")).supported,
         whisper: sidecarSpeechService.getStatus().available,
         moods: localEmotionModelUnsupportedReason(),
@@ -333,11 +337,31 @@ Pages purgeable:                           1000.`;
     try {
       const here = await answers();
       assert.ok(here.slots > 0, "the models that run as a program of their own are listed");
-      assert.deepEqual([here.voices, here.whisper], [here.all, here.all], "one fact decides for every small model");
+      const runsHere = here.why === null;
+      assert.deepEqual([here.voices, here.whisper], [runsHere, runsHere], "one fact decides for every small model");
+
+      // The devices the package ships an add-on for are the ones where a missing add-on means a damaged install.
+      const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
+      const builds = join(requireServer.resolve("onnxruntime-node/package.json"), "..", "bin", "napi-v6");
+      const shipped = readdirSync(builds).flatMap((os) => readdirSync(join(builds, os)).map((cpu) => [os, cpu]));
+      try {
+        const without = (os: string, cpu: string) => {
+          Object.defineProperty(process, "platform", { ...platform, value: os });
+          Object.defineProperty(process, "arch", { ...arch, value: cpu });
+          return smallModelsUnsupportedReason(join(root, "no-add-on.node"));
+        };
+        assert.ok(shipped.length > 1);
+        for (const [os, cpu] of shipped) assert.equal(without(os!, cpu!), "install", `${os}/${cpu}`);
+        assert.equal(without("darwin", "x64"), "device", "no install runs them on a Mac with an Intel processor");
+        assert.equal(without("android", "arm64"), "device");
+      } finally {
+        Object.defineProperty(process, "platform", platform);
+        Object.defineProperty(process, "arch", arch);
+      }
 
       // ONNX Runtime ships no add-on for this architecture, as it ships none for a Mac with an Intel processor.
       Object.defineProperty(process, "arch", { ...arch, value: "no-such-processor" });
-      const missing = { all: false, voices: false, whisper: false, moods: "no-runtime", slots: here.slots };
+      const missing = { why: "device", voices: false, whisper: false, moods: "no-runtime", slots: here.slots };
       assert.deepEqual(await answers(), missing, "no small model runs, and nothing is said about the larger ones");
       assert.equal(isLocalEmbedderAvailable(), false);
       assert.equal(await localEmbed(["a sentence"]), null, "memories get no vectors instead of an error");
@@ -349,12 +373,18 @@ Pages purgeable:                           1000.`;
       const spoken = await post("/api/builtin-tts/preview", { voice: "af_heart", text: "Hello." });
       assert.equal(spoken.statusCode, 400);
       assert.match(spoken.json().error, plain, "a voice chosen on another computer says why it stays silent");
+      const voice = { ...(await app.inject({ method: "GET", url: "/api/tts/config" })).json(), enabled: true };
+      await app.inject({ method: "PUT", url: "/api/tts/config", payload: { ...voice, source: "builtin" } });
+      const asked = await post("/api/tts/speak", { text: "Hello.", connectionId: "tts-source:builtin" });
+      assert.match(asked.json().error, plain, "so does the built-in voice when a request names it");
       await assert.rejects(sidecarSpeechService.transcribeWav(Buffer.alloc(0)), { message: plain });
       await assert.rejects(sidecarSpeechService.download("whisper_tiny"), { message: plain });
 
       Object.defineProperty(process, "arch", arch);
       process.env.MARINARA_LITE = "true";
-      assert.deepEqual(await answers(), { ...missing, moods: "lite" }, "the Lite build says the same");
+      // An install without the add-on on a device that has one: the Lite build is named first, as it needs no repair.
+      assert.deepEqual(await answers(), { ...missing, why: "lite", moods: "lite" });
+      await assert.rejects(sidecarSpeechService.transcribeWav(Buffer.alloc(0)), { message: /full install.* server/u });
     } finally {
       Object.defineProperty(process, "arch", arch);
       if (lite === undefined) delete process.env.MARINARA_LITE;

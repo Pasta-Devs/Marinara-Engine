@@ -2,7 +2,7 @@
 // Shows whether the mood reader is downloaded, its download progress and a failed download. The download itself
 // starts on its own when a Roleplay chat with the agent on opens (avatar-director.ts), so there is nothing to click.
 import { useTranslation } from "react-i18next";
-import { localModelUnavailableText } from "../../../components/connections/LocalModelUnavailable";
+import { useLocalModelUnavailableText } from "../../../components/connections/LocalModelUnavailable";
 import { useAvatarEmotionModelStatus } from "../../../hooks/use-avatar-emotion-model";
 import { useSmallModelsRun } from "../../../hooks/use-local-models";
 
@@ -13,13 +13,14 @@ export function AvatarModelStatus() {
   const { data: status } = useAvatarEmotionModelStatus();
   // A phone's own Engine is not asked for the status: its build already says it can't run the model.
   const cannotRun = !useSmallModelsRun();
+  const unavailableText = useLocalModelUnavailableText();
   if (!status && !cannotRun) return null;
 
   const state = cannotRun || !status || status.unsupported ? "unsupported" : status.state;
   const totalBytes = status?.totalBytes ?? 0;
   const percent = totalBytes > 0 ? Math.min(100, Math.floor(((status?.downloadedBytes ?? 0) / totalBytes) * 100)) : 0;
   const message = cannotRun
-    ? localModelUnavailableText(t, "moods")
+    ? unavailableText("moods")
     : state === "unsupported"
       ? t("avatars.director.model.unsupported")
       : state === "downloading"
