@@ -19,15 +19,20 @@ import android.webkit.WebView;
  *
  * <p>The web view's engine has rules of its own for a page out of sight: after a minute its timers run once a minute, and
  * after five it stops, its worker included. It counts anew each time the page comes in sight, so while there is work the
- * app tells it so for a moment before each minute is over. The page's timers then run once a second. Telling it that for
- * the whole time would have the interface start work of its own, such as a character's message to somebody who is there.
+ * app tells it so for a moment before each minute is over. The page's timers then run once a second. Nobody is there to
+ * see the page, and much of the interface goes by whether somebody is, such as a character's message to them. So as the
+ * work starts the app tells the interface's page that the person is away, and its scripts then notice none of those
+ * moments (engine_page.js). The core's page only writes its last changes each time it goes out of sight again.
  *
  * <p>Android lets an app start such a service within five seconds of leaving the screen, and no later. The app looks at
  * the work once a second for that long, so that a message sent right before the person left counts too. When Android
  * refuses, nothing else changes: the app stops as it did without the service.
  *
  * <p>Every way out ends both: the work is done, the person comes back, the core has gone or its renderer ended, the
- * activity is destroyed, Android's time for the service is over, or somebody stopped the service. All on the UI thread.
+ * activity is destroyed, Android's time for the service is over, or somebody stopped the service. A last write that the
+ * storage refused ends both as well: every change that was open has been reported as not saved, the core does not make a
+ * refused file change again by itself, and to stay awake would not help a storage that is full. One that failed on its
+ * way means that the core has gone. All on the UI thread.
  */
 final class BackgroundWork {
 
@@ -54,6 +59,7 @@ final class BackgroundWork {
     private final PowerManager.WakeLock awake;
     private final Runnable look = this::look;
     private final Runnable glimpse = this::glimpse;
+    private final Runnable glimpsed = () -> inSight(false);
     /** Whether the app is off the screen, since when, and how often the person has left. */
     private boolean away;
     private long leftAt;
@@ -61,6 +67,8 @@ final class BackgroundWork {
     /** Whether the service runs or was asked for, and whether it is over for as long as the person stays away. */
     private boolean on;
     private boolean over;
+    /** Whether the interface's page was told that the person is away. */
+    private boolean told;
 
     BackgroundWork(MainActivity activity) {
         this.activity = activity;
@@ -76,6 +84,14 @@ final class BackgroundWork {
         leaves += 1;
         leftAt = SystemClock.elapsedRealtime();
         look();
+    }
+
+    /** The person is back. The page is in sight from here on, also when one of the moments was not over. */
+    void back() {
+        end();
+        main.removeCallbacks(glimpsed);
+        if (told) activity.tellAway(false);
+        told = false;
     }
 
     /** The person is back, or the core or the activity has gone. */
@@ -112,6 +128,8 @@ final class BackgroundWork {
     private void start() {
         awake.acquire(AWAKE_MS);
         on = true;
+        told = true;
+        activity.tellAway(true);
         main.postDelayed(glimpse, GLIMPSE_EVERY_MS);
         try {
             WorkService.start(activity, this);
@@ -148,7 +166,7 @@ final class BackgroundWork {
 
     private void glimpse() {
         inSight(true);
-        main.postDelayed(() -> inSight(false), GLIMPSE_MS);
+        main.postDelayed(glimpsed, GLIMPSE_MS);
         main.postDelayed(glimpse, GLIMPSE_EVERY_MS);
     }
 

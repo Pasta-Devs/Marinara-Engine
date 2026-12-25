@@ -22,9 +22,10 @@
 // - the memory with the core ready and idle; a 100 ms timer on the core's page for --timer-minutes with the connect
 //   screen in front;
 // - Home: the flush on pause, and how long the page runs after; Home with a reply in hand: the app finishes it behind a
-//   service (BackgroundWork.java), which goes with its wake lock as the reply ends, when the app opens again and when the
-//   renderer ends, and which an idle app never starts; a change, Home, then am kill, and again with am force-stop: the
-//   change is there after the next start; the renderer ended: the core answers again;
+//   service (BackgroundWork.java), which goes with its wake lock as the reply ends, when the app opens again, when the
+//   renderer ends and when a save waits for a page that never comes back, and which an idle app never starts; a change,
+//   Home, then am kill, and again with am force-stop: the change is there after the next start; the renderer ended: the
+//   core answers again;
 // - the sockets ended while changes are made and a reply streams: what was in flight fails but a flush, which is asked
 //   again, every change that was answered is there once, and the core goes on over the web view's listeners without a
 //   new start; the app stops the core with a change unsaved, and the sockets end while the core's answer to that last
@@ -185,8 +186,9 @@ async function onRoad(when, road = ROAD) {
 /**
  * Keeps the core's answers to a flush from its sockets until its page goes, so that every flush the app asks over them
  * is still open when they end. Answers a function that says how many it has kept back.
+ * @param {boolean} [hello] keeps back its hello over the page as well, so that the page never comes back once they end
  */
-async function holdFlushes() {
+async function holdFlushes(hello = false) {
   let worker = "";
   core.on((message) => {
     if (message.method === "Target.attachedToTarget" && message.params.targetInfo.type === "worker")
@@ -203,6 +205,10 @@ async function holdFlushes() {
     WebSocket.prototype.send = function (message) {
       if (typeof message === "string" && message.startsWith('{"t":"flushed"')) self.qcHeld += 1;
       else send.call(this, message);
+    };
+    const { postMessage } = MessagePort.prototype;
+    if (${hello}) MessagePort.prototype.postMessage = function (message, ...rest) {
+      if (!String(message).startsWith('{"t":"hello"')) postMessage.call(this, message, ...rest);
     };
   })()`);
   return () => run("self.qcHeld");
@@ -824,6 +830,35 @@ say("Home with a reply in hand: the app finishes it, and keeps nothing running a
   app = await openPage(APP_ORIGIN, APP_DEVTOOLS_PORT);
   core = await openPage(CORE_ORIGIN, CORE_DEVTOOLS_PORT);
 
+  let stuckMs = null;
+  if (SOCKETS) {
+    // The write after a change is on its way when the socket closes, and the page never says hello over the listener.
+    const held = await holdFlushes(true);
+    const change = request({
+      method: "POST",
+      path: "/api/lorebooks",
+      headers: [["content-type", "application/json"]],
+      body: Buffer.from(JSON.stringify({ name: "QC stuck" })),
+      discard: true,
+    });
+    await waitFor("the answer to the write held back", async () => (await held()) > 0, 15_000, 20);
+    adb("shell", "input", "keyevent", "KEYCODE_HOME");
+    await keeps("the service and its wake lock", true, 10_000);
+    const stuckAt = Date.now();
+    await driver({ cmd: "endSockets" });
+    const failed = await change;
+    assert.ok(failed.trailer?.error ?? failed.head.error, "the change failed for its caller");
+    // The 30 seconds a request waits for a page, and the 5 that the app's own last write may take.
+    await keeps("the service and its wake lock to go though the page never came back", false, 50_000);
+    stuckMs = Date.now() - stuckAt;
+    note(`a write whose page never came back held the service for ${stuckMs} ms`);
+    core.close();
+    const after = await deviceNow();
+    startApp("--es", "core", "restart");
+    await ready(after);
+    core = await openPage(CORE_ORIGIN, CORE_DEVTOOLS_PORT);
+  }
+
   // Nothing in hand for more than the pause that ends the work.
   await sleep(6_000);
   await home();
@@ -834,7 +869,12 @@ say("Home with a reply in hand: the app finishes it, and keeps nothing running a
   }
   assert.ok(!seen.some((one) => one.service || one.awake), "an idle app starts no service and holds no wake lock");
   startApp();
-  report.behindHome = { seconds, wholeAfterHomeMs: wholeMs, keptAfterTheReplyMs: goneMs };
+  report.behindHome = {
+    seconds,
+    wholeAfterHomeMs: wholeMs,
+    keptAfterTheReplyMs: goneMs,
+    keptWithoutThePageMs: stuckMs,
+  };
   note(`a reply of ${seconds} s was whole ${wholeMs} ms after Home, and the service went ${goneMs} ms later`);
   await sleep(1_000);
 }

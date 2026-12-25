@@ -135,8 +135,11 @@ final class CoreRelay implements CoreLink.Receiver {
     private volatile CoreLink page;
     /** Why the page cannot be worked with: its version differs. On `own`. */
     private String mismatch;
-    /** Whether the page's socket has closed and the page is yet to say hello over the listener. On `own`. */
-    private boolean returning;
+    /**
+     * When the page's socket closed (SystemClock.elapsedRealtime), while the page is yet to say hello over the listener;
+     * else 0. Written on `own`.
+     */
+    private volatile long goneAt;
     /** The flushes and stats that wait for that hello. On `own`. */
     private final List<Question> waitingForHello = new ArrayList<>();
     private volatile String state = "starting";
@@ -183,12 +186,15 @@ final class CoreRelay implements CoreLink.Receiver {
     /**
      * When a request that can change something was last in hand (SystemClock.elapsedRealtime), now while one is, or 0: a
      * reply, an import, a save, until its answer is written. One that only reads is not work, because the interface keeps
-     * some of those open for as long as it shows. Any thread.
+     * some of those open for as long as it shows. A flush that waits for a page whose socket closed is work for as long as
+     * a request waits for one, because that page may never come back; the flush itself goes on waiting. Any thread.
      */
     long workedAt() {
-        boolean working = flushing;
+        long now = SystemClock.elapsedRealtime();
+        long gone = goneAt;
+        boolean working = flushing && (gone == 0 || now - gone < HOLD_MS);
         for (Exchange exchange : exchanges.values()) working |= exchange.changes;
-        return working ? SystemClock.elapsedRealtime() : changedAt;
+        return working ? now : changedAt;
     }
 
     /**
@@ -419,7 +425,7 @@ final class CoreRelay implements CoreLink.Receiver {
 
     /** The page is back, or will not come: what waited for its hello is asked now, or fails. On `own`. */
     private void askAgain() {
-        returning = false;
+        goneAt = 0;
         List<Question> again = new ArrayList<>(waitingForHello);
         waitingForHello.clear();
         for (Question question : again) put(question);
@@ -431,7 +437,7 @@ final class CoreRelay implements CoreLink.Receiver {
             // may well be running with its saves, so what it was asked waits for the hello and is not failed.
             waitingForHello.addAll(asked.values());
             asked.clear();
-            returning = true;
+            goneAt = SystemClock.elapsedRealtime();
         }
         page = null;
         mismatch = null;
@@ -513,7 +519,7 @@ final class CoreRelay implements CoreLink.Receiver {
 
     /** Sends the page a question, or keeps it while the page is to say hello again. On `own`. */
     private void put(Question question) {
-        if (returning) {
+        if (goneAt != 0) {
             waitingForHello.add(question);
             return;
         }

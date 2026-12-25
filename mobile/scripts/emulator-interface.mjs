@@ -15,7 +15,8 @@
 // - in the client: a chat whose reply streams in from the provider, a picture that goes up and comes back, a backup
 //   (the link that works once) and a profile saved to Downloads, the system bars' colours, the microphone, a link to
 //   another site, Back;
-// - a reply's pieces as they reach the page; two replies at once with other requests between; 20 MiB up and down;
+// - a reply's pieces as they reach the page; a reply with the app behind Home, and what the page's scripts hear of the
+//   leaving and the return; two replies at once with other requests between; 20 MiB up and down;
 // - the guards: no secret, a wrong Host and their like get an empty 403; the server listens on 127.0.0.1 alone; a
 //   request to another port of this device leaves the app from no element, frame, redirect or WebSocket; a frame of
 //   another origin gets 403; a changing request from another origin is refused by the core; no channel of the core's;
@@ -567,6 +568,24 @@ await part("streams", "a reply's pieces as they reach the page: 20, sent 200 ms 
     overMs: stream.ended - stream.started,
   };
   note(JSON.stringify(report.stream));
+});
+
+// The app tells the page's script that the person is away and back (engine_page.js), beside the engine's own events.
+await part("away", "a reply with the app behind Home, and back: the page's scripts hear of each once", async () => {
+  const chat = await makeChat("QC away");
+  await page.run(`(() => {
+    window.qcSight = [document.visibilityState];
+    document.addEventListener("visibilitychange", () => qcSight.push(document.visibilityState));
+    window.qcAway = qcStream(${js(chat)}, "away [for 8]");
+  })(), true`);
+  await sleep(2_000);
+  adb("shell", "input", "keyevent", "KEYCODE_HOME");
+  await sleep(3_000);
+  assert.deepEqual(await page.run("qcSight"), ["visible", "hidden"], "after Home");
+  startApp();
+  await sleep(3_000);
+  assert.deepEqual(await page.run("[...qcSight, document.hidden]"), ["visible", "hidden", "visible", false], "back");
+  await page.run("qcAway.then(() => true)");
 });
 
 await part("two streams", "two replies at once, and other requests between", async () => {

@@ -1,7 +1,8 @@
 // The phone app's script in the Engine's page (mobile/android/app/src/main/res/raw/engine_page.js), run in a stand-in
 // window: it keeps the app's channel from the page, answers only for downloads that this page started, sends a file in
-// 1 MiB pieces as the app asks for each, reports whether the page is light for the system bar icons, and tells the app of
-// a tap on the one link that shows the connect screen.
+// 1 MiB pieces as the app asks for each, reports whether the page is light for the system bar icons, tells the app of a
+// tap on the one link that shows the connect screen, and keeps the page hidden from its own scripts while the person is
+// away.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -58,6 +59,46 @@ function loadPage({ frame = false, navigationApi = true } = {}) {
       });
     }
   }
+  // What the engine says of the page, and what each visibilitychange that got past the script found.
+  const sight = { visible: true, heard: [] as string[] };
+  class Document {
+    get hidden() {
+      return !sight.visible;
+    }
+    get visibilityState() {
+      return sight.visible ? "visible" : "hidden";
+    }
+  }
+  class Event {
+    constructor(
+      public type: string,
+      _options?: unknown,
+      public isTrusted = false,
+    ) {}
+    stopped = false;
+    stopImmediatePropagation() {
+      this.stopped = true;
+    }
+  }
+  /** The script's listener on the window comes first, then every listener of the page's. */
+  const dispatch = (event: Event) => {
+    listeners.get(`window:${event.type}`)?.(event);
+    if (!event.stopped) sight.heard.push(`${document.visibilityState}, hidden ${document.hidden}`);
+  };
+  /** The engine finds the page in sight or out of it. */
+  const engine = (visible: boolean) => {
+    if (visible === sight.visible) return;
+    sight.visible = visible;
+    dispatch(new Event("visibilitychange", undefined, true));
+  };
+  const document = Object.assign(new Document(), {
+    head: {},
+    body: {},
+    documentElement: {},
+    addEventListener: (type: string, listener: (event: unknown) => void) => listeners.set(`document:${type}`, listener),
+    dispatchEvent: dispatch,
+    querySelector: () => (page.themeColor === null ? null : { getAttribute: () => page.themeColor }),
+  });
   const window: Record<string, unknown> = {
     marinaraAppChannel: channel,
     showSaveFilePicker: () => {},
@@ -71,14 +112,9 @@ function loadPage({ frame = false, navigationApi = true } = {}) {
     // The script keeps a revoked blob for a minute; that timer must not hold the test open.
     setTimeout: (callback: () => void, ms: number) => setTimeout(callback, ms).unref(),
     addEventListener: (type: string, listener: (event: unknown) => void) => listeners.set(`window:${type}`, listener),
-    document: {
-      head: {},
-      body: {},
-      documentElement: {},
-      addEventListener: (type: string, listener: (event: unknown) => void) =>
-        listeners.set(`document:${type}`, listener),
-      querySelector: () => (page.themeColor === null ? null : { getAttribute: () => page.themeColor }),
-    },
+    Document,
+    Event,
+    document,
     getComputedStyle: () => ({ backgroundColor: page.bodyColor }),
     MutationObserver: class {
       constructor(callback: () => void) {
@@ -117,7 +153,7 @@ function loadPage({ frame = false, navigationApi = true } = {}) {
   const downloaded = (url: string, name: string | null) =>
     listeners.get("navigate")!({ downloadRequest: name, destination: { url, sameDocument: false } });
   const ready = () => listeners.get("document:DOMContentLoaded")!({});
-  return { window, sent, fromApp, message, save, downloaded, page, listeners, HTMLAnchorElement, ready };
+  return { window, sent, fromApp, message, save, downloaded, page, listeners, HTMLAnchorElement, ready, sight, engine };
 }
 
 const pageUrl = (window: Record<string, unknown>) => window.URL as typeof URL;
@@ -255,6 +291,44 @@ await runNamedCases([
         assert.deepEqual(asked(APP_CHANGE_ENGINE_URL + other, true), [], other);
       }
       assert.deepEqual(asked("marinara-engine-app:connect", true), []);
+    },
+  },
+  {
+    // The app counts the page as in sight for a moment every 45 seconds while it finishes a reply with the person away.
+    name: "hides those moments from the page's scripts, which hear once of a leaving and once of a return",
+    run: () => {
+      const [away, visible] = ["hidden, hidden true", "visible, hidden false"];
+      for (const appFirst of [true, false]) {
+        const { fromApp, sight, engine } = loadPage();
+        /** The app's word and the engine's event about one leaving or return, in both orders. */
+        const both = (type: string, inSight: boolean) => {
+          if (appFirst) fromApp({ type });
+          engine(inSight);
+          if (!appFirst) fromApp({ type });
+        };
+        const order = appFirst ? "the app's word first" : "the engine's event first";
+        both("away", false);
+        assert.deepEqual(sight.heard, [away], `a leaving, ${order}`);
+        for (let moment = 0; moment < 3; moment += 1) {
+          engine(true);
+          engine(false);
+        }
+        assert.deepEqual(sight.heard, [away], `the moments, ${order}`);
+        both("back", true);
+        assert.deepEqual(sight.heard, [away, visible], `a return, ${order}`);
+        // They come back in the middle of a moment, and then leave with nothing in hand, of which the app says nothing.
+        both("away", false);
+        engine(true);
+        fromApp({ type: "back" });
+        engine(false);
+        assert.deepEqual(sight.heard, [away, visible, away, visible, away], `a return in a moment, ${order}`);
+      }
+      // A page that loaded while the person was away was told nothing, and the app says that they are back.
+      const { fromApp, sight, engine } = loadPage();
+      fromApp({ type: "back" });
+      engine(false);
+      engine(true);
+      assert.deepEqual(sight.heard, [away, visible]);
     },
   },
   {

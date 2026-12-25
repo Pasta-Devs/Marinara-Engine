@@ -74,7 +74,7 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
     @Override
     public void onStart() {
         super.onStart();
-        work.end();
+        work.back();
     }
 
     @Override
@@ -158,6 +158,11 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
 
     private HostPlugin host() {
         return (HostPlugin) getBridge().getPlugin("Host").getInstance();
+    }
+
+    /** Tells the Engine's page that the person is away while the core works on, or that they are back. UI thread. */
+    void tellAway(boolean away) {
+        host().tellAway(away);
     }
 
     /** The core's web view and its relay, or null before a start. UI thread. */
