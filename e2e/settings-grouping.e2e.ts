@@ -1,5 +1,6 @@
 import { chooseOption, pickerLabels } from "./select-field.js";
 import { openJobSettings } from "./connections-panel.js";
+import { waitForPickerWindow } from "./character-picker.js";
 import { chooseFiles } from "./file-chooser.js";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -317,10 +318,13 @@ test("Data keeps backup settings and storage cleanup confirmation", async ({ pag
   const deleteBackup = pane.getByRole("button", { name: "Delete backup", exact: true });
   const backupPrompt = page.getByRole("dialog", { name: "Delete backup", exact: true });
   await deleteBackup.click();
+  // A phone shows each of these prompts as a sheet, which takes a press only once it has slid up.
+  await waitForPickerWindow(backupPrompt);
   await expect(backupPrompt).toContainText(archive);
   await backupPrompt.getByRole("button", { name: "Cancel", exact: true }).click();
   expect(backupDeletes).toBe(0);
   await deleteBackup.click();
+  await waitForPickerWindow(backupPrompt);
   await backupPrompt.getByRole("button", { name: "Delete", exact: true }).click();
   await expect.poll(() => backupDeletes).toBe(1);
   await expect(deleteBackup).toBeHidden();
@@ -329,7 +333,7 @@ test("Data keeps backup settings and storage cleanup confirmation", async ({ pag
   await storage.getByRole("button", { name: "Check Avatar Storage", exact: true }).click();
   await storage.getByRole("button", { name: "Delete Abandoned Avatars", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
+  await waitForPickerWindow(dialog);
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
   expect(cleanupRequests).toBe(0);
 });

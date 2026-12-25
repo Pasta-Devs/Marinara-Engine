@@ -5,6 +5,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
  * slides up (#8795); a click's stable check can pass in that wait, so the press lands on a row as the slide begins and
  * the release lands off that row once the sheet has risen: the click goes to the list holding both and nothing is
  * picked (as chooseOption in select-field.ts found). A popover has no sheet panel, so it is ready once shown.
+ * It serves any other dialog that a phone shows as a sheet too, such as a confirm prompt or a menu.
  */
 export async function waitForPickerWindow(picker: Locator) {
   await expect(picker).toBeVisible();
