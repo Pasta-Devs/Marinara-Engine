@@ -3,6 +3,7 @@ package net.marinaraengine.app;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Base64;
 import android.webkit.WebView;
 import androidx.webkit.JavaScriptReplyProxy;
@@ -134,20 +135,25 @@ final class CoreRelay implements CoreLink.Receiver {
     private volatile CoreLink page;
     /** Why the page cannot be worked with: its version differs. On `own`. */
     private String mismatch;
-    /** Whether the page's socket has closed and the page is yet to say hello over the listener. On `own`. */
-    private boolean returning;
+    /**
+     * When the page's socket closed (SystemClock.elapsedRealtime), while the page is yet to say hello over the listener;
+     * else 0. Written on `own`.
+     */
+    private volatile long goneAt;
     /** The flushes and stats that wait for that hello. On `own`. */
     private final List<Question> waitingForHello = new ArrayList<>();
     private volatile String state = "starting";
     private volatile String reason;
     private volatile boolean closed;
-    /** Whether a flush this class asked after a change is in flight, and whether another change ended since. On `own`. */
-    private boolean flushing;
+    /** Whether a flush this class asked after a change is in flight, and whether another change ended since. Written on `own`. */
+    private volatile boolean flushing;
     private boolean changedSince;
     /** Changing exchanges whose answer has ended and that wait for the next flush to end for the caller. On `own`. */
     private final List<Exchange> unsaved = new ArrayList<>();
     /** How long the last of those flushes took, in ms; -1 when it failed. */
     volatile double changeFlushMs = -1;
+    /** When the last request that can change something ended or was written (SystemClock.elapsedRealtime), or 0. */
+    private volatile long changedAt;
 
     /**
      * @param origin  the core page's origin, the one origin answered
@@ -176,6 +182,20 @@ final class CoreRelay implements CoreLink.Receiver {
     }
 
     // What the rest of the app calls
+
+    /**
+     * When a request that can change something was last in hand (SystemClock.elapsedRealtime), now while one is, or 0: a
+     * reply, an import, a save, until its answer is written. One that only reads is not work, because the interface keeps
+     * some of those open for as long as it shows. A flush that waits for a page whose socket closed is work for as long as
+     * a request waits for one, because that page may never come back; the flush itself goes on waiting. Any thread.
+     */
+    long workedAt() {
+        long now = SystemClock.elapsedRealtime();
+        long gone = goneAt;
+        boolean working = flushing && (gone == 0 || now - gone < HOLD_MS);
+        for (Exchange exchange : exchanges.values()) working |= exchange.changes;
+        return working ? now : changedAt;
+    }
 
     /**
      * Sends a request to the core. The request waits for a core page when there is none, up to 30 seconds.
@@ -237,6 +257,7 @@ final class CoreRelay implements CoreLink.Receiver {
             .whenComplete((error, failure) ->
                 own.execute(() -> {
                     changeFlushMs = failure != null || error != null ? -1 : (System.nanoTime() - started) / 1e6;
+                    changedAt = SystemClock.elapsedRealtime();
                     flushing = false;
                     IOException why = null;
                     if (failure != null) {
@@ -404,7 +425,7 @@ final class CoreRelay implements CoreLink.Receiver {
 
     /** The page is back, or will not come: what waited for its hello is asked now, or fails. On `own`. */
     private void askAgain() {
-        returning = false;
+        goneAt = 0;
         List<Question> again = new ArrayList<>(waitingForHello);
         waitingForHello.clear();
         for (Question question : again) put(question);
@@ -416,7 +437,7 @@ final class CoreRelay implements CoreLink.Receiver {
             // may well be running with its saves, so what it was asked waits for the hello and is not failed.
             waitingForHello.addAll(asked.values());
             asked.clear();
-            returning = true;
+            goneAt = SystemClock.elapsedRealtime();
         }
         page = null;
         mismatch = null;
@@ -498,7 +519,7 @@ final class CoreRelay implements CoreLink.Receiver {
 
     /** Sends the page a question, or keeps it while the page is to say hello again. On `own`. */
     private void put(Question question) {
-        if (returning) {
+        if (goneAt != 0) {
             waitingForHello.add(question);
             return;
         }
@@ -736,19 +757,19 @@ final class CoreRelay implements CoreLink.Receiver {
                 notifyAll();
             }
             headed.countDown();
-            exchanges.remove(id, this);
-            settle();
+            over();
         }
 
         /** The answer is whole (or there is none): nothing more is sent or asked for this id. */
         private void finish() {
             done = true;
-            exchanges.remove(id, this);
-            settle();
+            over();
         }
 
         /** Once the exchange has failed or ended: a change is written now (whole() asks for its own flush). */
-        private void settle() {
+        private void over() {
+            if (changes) changedAt = SystemClock.elapsedRealtime();
+            exchanges.remove(id, this);
             if (changes && page != null && settled.compareAndSet(false, true)) own.execute(CoreRelay.this::changed);
         }
 

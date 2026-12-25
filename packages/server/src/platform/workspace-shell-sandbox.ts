@@ -33,6 +33,8 @@ export type WorkspaceSandboxedShell = {
   backend: WorkspaceProcessIsolationBackend;
   child: ChildProcess;
   cleanup: () => Promise<void>;
+  /** Whether a shell line called `mari` (writeMariStandIn). Known once `cleanup` has settled. */
+  mariCalled?: () => boolean;
 };
 
 type SpawnWorkspaceShellInput = {
@@ -54,6 +56,8 @@ export type SpawnWorkspaceProcessInput = {
    * needs to read its own files.
    */
   codeCheck?: boolean;
+  /** Only her shell lines: `mari` in them runs a stand-in that records the call and fails. */
+  mariStandIn?: boolean;
 };
 
 const MACOS_SANDBOX_EXEC = "/usr/bin/sandbox-exec";
@@ -778,9 +782,30 @@ function nodeReadRoots() {
 async function writeNodeLauncher(program: NodeProgram, sandboxTemp: string) {
   const folder = join(sandboxTemp, "app-node");
   await mkdir(folder);
-  const script = `#!/bin/sh\nexport ELECTRON_RUN_AS_NODE=1\nexec '${program.executable.replaceAll("'", "'\\''")}' "$@"\n`;
+  const script = `#!/bin/sh\nexport ELECTRON_RUN_AS_NODE=1\nexec ${quotedForShell(program.executable)} "$@"\n`;
   await writeFile(join(folder, "node"), script, { mode: 0o755 });
   return folder;
+}
+
+const quotedForShell = (path: string) => `'${path.replaceAll("'", "'\\''")}'`;
+
+/**
+ * #11471: the `mari` a line in her shell finds. The sandbox has no network, so the real one cannot reach the Engine from
+ * there, and the rest of the line can still end with exit code 0. This one leaves a record and fails, however the line
+ * came to call it, so the server knows afterwards that a `mari` command in the line did not run.
+ *
+ * The line can write in this folder, so it can delete the record or make one itself. It gains nothing by that: the
+ * record only ever turns a success into a failure.
+ * ponytail: a system that mounts its temporary folder noexec cannot run this file, and a line there ends as before.
+ * Keep it in the data dir if that is ever not enough.
+ */
+async function writeMariStandIn(sandboxTemp: string) {
+  const folder = join(sandboxTemp, "mari-stand-in");
+  const record = join(folder, "called");
+  await mkdir(folder);
+  const script = `#!/bin/sh\n: > ${quotedForShell(record)}\necho "mari: not available inside a longer shell line" >&2\nexit 1\n`;
+  await writeFile(join(folder, "mari"), script, { mode: 0o755 });
+  return { folder, record };
 }
 
 function macosReadRoots(workspaceRoot: string, env: NodeJS.ProcessEnv, sandboxTemp: string, codeCheck: boolean) {
@@ -1078,15 +1103,20 @@ export async function spawnWorkspaceSandboxedProcess(
   const pnpmHome = codeCheck ? pnpmHomeDir(input.env) : null;
   const commit = codeCheck ? input.env.MARINARA_GIT_COMMIT || (await workspaceHeadCommit(workspaceRoot)) : null;
   let child: ChildProcess;
+  let standIn: { folder: string; record: string } | null = null;
   // The node launcher is written into sandboxTemp, so it is created under the same rollback that removes the folder:
   // a failed write would otherwise leave the folder behind.
   try {
     const electron = electronProgram();
     // Last on PATH, so a Node the computer has stays the one she gets, as on plain Node, and pnpm check runs on it.
     const launcher = electron && allowChildProcesses ? await writeNodeLauncher(electron, sandboxTemp) : null;
+    // First on PATH, before the folder that holds the real `mari`.
+    standIn = input.mariStandIn ? await writeMariStandIn(sandboxTemp) : null;
     const env: NodeJS.ProcessEnv = {
       ...safeEnv,
-      ...(launcher ? { PATH: [safeEnv.PATH, launcher].filter(Boolean).join(delimiter) } : {}),
+      ...(launcher || standIn
+        ? { PATH: [standIn?.folder, safeEnv.PATH, launcher].filter(Boolean).join(delimiter) }
+        : {}),
       ...electron?.env,
       HOME: workspaceRoot,
       TMPDIR: sandboxTemp,
@@ -1150,9 +1180,11 @@ export async function spawnWorkspaceSandboxedProcess(
   let groupLeft = true;
   child.once("exit", () => (groupLeft = pid !== undefined && groupRuns(pid)));
   let cleaned = false;
+  let mariCalled = false;
   return {
     backend: status.backend,
     child,
+    mariCalled: () => mariCalled,
     cleanup: async () => {
       if (cleaned) return;
       cleaned = true;
@@ -1165,6 +1197,8 @@ export async function spawnWorkspaceSandboxedProcess(
         logger.warn("[mari] Could not end every process of a finished command or data transform (group %d)", pid);
       }
       stopGuard?.();
+      // Nothing of the line runs any more, so a call from a job in its background counts too.
+      mariCalled = standIn !== null && (await pathPresent(standIn.record));
       // A command can leave a folder that cannot be deleted. No caller handles a rejection here, and an unhandled one
       // ends the server, so what is left of the folder stays and the log says so.
       await rm(sandboxTemp, { recursive: true, force: true }).catch((err: unknown) =>
@@ -1205,6 +1239,8 @@ export async function spawnWorkspaceSandboxedShell(input: SpawnWorkspaceShellInp
       workspaceRoot: input.workspaceRoot,
       env: input.env,
       codeCheck: input.codeCheck,
+      // `mari code check` is a lone `mari` command that runs `pnpm check` here, so it keeps the PATH it had.
+      mariStandIn: !input.codeCheck,
     });
     sandboxed.child.stdin?.end();
     return sandboxed;

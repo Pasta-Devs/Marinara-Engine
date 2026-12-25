@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -251,18 +252,30 @@ final class CoreView {
         return roads;
     }
 
-    /** The core's web view, for a debug build's checks. */
+    /** The core's web view, for BackgroundWork and a debug build's checks. */
     WebView webView() {
         return webView;
     }
 
-    /** Asks the core to write its pending saves; the web view keeps running. UI thread. */
-    void pause() {
-        if (destroyed) return;
+    /**
+     * The time in ms since the core last had something in hand that breaks off when Android stops the app: a request of its
+     * own to a provider or another site, or one of the interface's that can change something. 0 while it has. Any thread.
+     */
+    long sinceWork() {
+        long last = Math.max(relay.workedAt(), http.workedAt());
+        return last == 0 ? Long.MAX_VALUE : Math.max(0, SystemClock.elapsedRealtime() - last);
+    }
+
+    /**
+     * Asks the core to write its pending saves; the web view keeps running. Completes as CoreRelay.flush() does. UI
+     * thread.
+     */
+    CompletableFuture<String> pause() {
+        if (destroyed) return CompletableFuture.completedFuture(null);
         long started = SystemClock.elapsedRealtime();
         flushStartedAt = started;
         flushMs = -1;
-        relay
+        return relay
             .flush()
             .whenComplete((error, failure) -> {
                 if (flushStartedAt != started) return;

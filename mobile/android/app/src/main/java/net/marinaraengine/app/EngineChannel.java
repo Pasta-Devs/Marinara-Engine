@@ -212,12 +212,13 @@ final class EngineChannel {
         }
     }
 
-    private void tell(String type, String id) {
+    /** Tells the page something, about the download `id` unless that is null. UI thread. */
+    void tell(String type, String id) {
         if (page == null) return;
         try {
             page.postMessage(new JSONObject().put("type", type).put("id", id).toString());
         } catch (JSONException ignored) {
-            // A string and a string always make JSON.
+            // Strings always make JSON.
         }
     }
 

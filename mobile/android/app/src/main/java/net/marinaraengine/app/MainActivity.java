@@ -31,6 +31,8 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
     private static Runnable afterStopping;
 
     private CoreView core;
+    /** What the core does once the person has left the app. */
+    private BackgroundWork work;
     private boolean created;
     /** This activity's answer to its renderer's death, which every web view of it hears. UI thread. */
     private Boolean rendererAnswer;
@@ -50,6 +52,7 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
         );
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        work = new BackgroundWork(this);
         created = true;
         CoreEntry.onCreate(this, getIntent(), savedInstanceState);
     }
@@ -69,7 +72,21 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
     }
 
     @Override
+    public void onStart() {
+        super.onStart();
+        work.back();
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        // Off the screen: what the core has in hand goes on until it is done.
+        work.left();
+    }
+
+    @Override
     public void onDestroy() {
+        work.end();
         stopCore();
         CoreEntry.onDestroy(this);
         super.onDestroy();
@@ -143,6 +160,11 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
         return (HostPlugin) getBridge().getPlugin("Host").getInstance();
     }
 
+    /** Tells the Engine's page that the person is away while the core works on, or that they are back. UI thread. */
+    void tellAway(boolean away) {
+        host().tellAway(away);
+    }
+
     /** The core's web view and its relay, or null before a start. UI thread. */
     CoreView core() {
         return core;
@@ -168,6 +190,7 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
         rendererAnswer = rendererDeaths.size() <= RENDERER_RESTARTS;
         if (host().rendererGone(rendererAnswer)) rendererAnswer = true;
         core.rendererGone();
+        work.end();
         if (!rendererAnswer) return false;
         // A dead web view must not be drawn or used again. Capacitor destroys its own once it is out of the window.
         WebView capacitor = getBridge().getWebView();

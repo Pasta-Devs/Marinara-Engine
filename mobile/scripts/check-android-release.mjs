@@ -50,6 +50,10 @@ const PERMISSIONS = [
   "name='android.permission.RECORD_AUDIO'",
   "name='android.permission.MODIFY_AUDIO_SETTINGS'",
   "name='android.permission.WRITE_EXTERNAL_STORAGE' maxSdkVersion='28'",
+  "name='android.permission.FOREGROUND_SERVICE'",
+  "name='android.permission.FOREGROUND_SERVICE_DATA_SYNC'",
+  "name='android.permission.WAKE_LOCK'",
+  "name='android.permission.POST_NOTIFICATIONS'",
   "name='net.marinaraengine.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'",
 ];
 /** Text of the debug entry and its driver. */
