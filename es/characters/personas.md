@@ -77,7 +77,7 @@ La pestaña **Metadata** muestra:
 - **Name** y **Creator** (Creador).
 - **Other names** (Otros nombres), apodos, nombres completos o títulos por los que también se conoce a la persona. Los chats de Roleplay pueden mostrarlos con el color del nombre. Consulta [Colorear tu nombre en los mensajes](choosing-your-persona.md#color-your-name-in-messages).
 - **Phonetic name** (Nombre fonético), que solo se usa cuando el texto a voz (text-to-speech) lee tu nombre.
-- **Title / Comment** (Título / Comentario), una etiqueta corta.
+- **Title / comment** (Título / comentario), una etiqueta corta.
 - **Version** (Versión), con `1.0` como valor predeterminado y un interruptor **Automatic versioning** (Control de versiones automático).
 - **Tags**.
 - **Creator Notes** (Notas del creador), que nunca se envían a la IA.

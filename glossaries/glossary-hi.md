@@ -1123,6 +1123,7 @@ New guides `installation/desktop-app.md` and `installation/android-app.md`, and 
 - Coined because `ui/hi.json` has no value yet, or an older one: **Engine in This App** (इस ऐप में Engine), **Connect to another device** (दूसरे डिवाइस से कनेक्ट करें), **Switch Engine** (Engine बदलें), **App Version** (ऐप का वर्ज़न), **No phone version yet** (फ़ोन वाला वर्ज़न अभी नहीं है), **Server & Updates** (सर्वर और अपडेट), **Settings → Data → Backup & Restore** (सेटिंग्स → डेटा → बैकअप और रिस्टोर). Recheck them when the UI pack ships those keys.
 - Android and Windows settings: **Nearby devices** (आस-पास के डिवाइस), **Restricted** (प्रतिबंधित), **Clear storage** (स्टोरेज मिटाएँ), **Stop** (रोकें), **Installed apps** (इंस्टॉल किए गए ऐप्स).
 - New English anchors sit above every translated heading that a guide links to by fragment, among them `<a id="manual-setup-without-the-launcher"></a>` in `installation/windows.md` and `installation/macos-linux.md`, `<a id="find-the-data-folder"></a>` in `data/where-data-is-stored.md` and `<a id="when-marinara-downloads-claude-code"></a>` in `connections/subscription-clis.md`.
+- *Spell-check* (`installation/desktop-app.md`, #11624) is **वर्तनी जाँच** (feminine), from वर्तनी, the pack's word for *spelling*.
 
 These are translation choices, not a new native-reader review.
 

@@ -77,7 +77,7 @@ A aba **Metadata** mostra:
 - **Name** e **Creator**.
 - **Other names** (outros nomes), como apelidos, nomes completos ou títulos pelos quais a persona também é conhecida. Nos chats de Roleplay, eles podem aparecer na cor do nome. Veja [Dê cor ao nome nas mensagens](choosing-your-persona.md#color-your-name-in-messages).
 - **Phonetic name**, usado só quando o Text to Speech (TTS) lê o seu nome em voz alta.
-- **Title / Comment**, um rótulo curto.
+- **Title / comment**, um rótulo curto.
 - **Version**, com padrão `1.0`, e um botão liga/desliga **Automatic versioning** (versionamento automático).
 - **Tags**.
 - **Creator Notes**, que nunca são enviadas à IA.

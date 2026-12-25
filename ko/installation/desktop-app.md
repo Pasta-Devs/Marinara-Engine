@@ -201,6 +201,7 @@ Windows에서는 두 번째 드라이브에 만든 새 폴더가 그 위치의 �
 - **Claude Code**는 앱에 들어 있지 않습니다. 컴퓨터에 있는 Claude Code가 충분히 새로우면 Marinara는 그것을 씁니다. 그렇지 않으면 계정을 처음 테스트하거나 사용할 때 자체 사본을 다운로드합니다. [Marinara의 Claude Code 다운로드](../connections/subscription-clis.md#when-marinara-downloads-claude-code)를 참고하세요.
 - **Intel 프로세서를 쓰는 Mac에서는** Memory Recall(기억 회상), 음성 인식, 음성 합성, 아바타의 감정 판독기에 쓰는 작은 로컬 모델이 실행되지 않습니다. 앞의 세 가지는 대신 서비스 계정을 쓸 수 있습니다.
 - **Speech-to-text**(음성-텍스트 변환), 즉 채팅 입력란의 마이크 버튼은 앱 창에서 작동하지 않습니다. 트레이 아이콘 메뉴에서 **Open in browser**를 고른 다음, Chrome이나 Safari처럼 이 기능을 지원하는 브라우저에서 음성으로 입력하세요. Mac에서는 앱이 마이크를 전혀 쓸 수 없습니다.
+- **맞춤법 검사**는 Windows와 Linux에서 시스템 언어를 따르며, 영어, 프랑스어, 독일어, 힌디어, 한국어, 폴란드어, 포르투갈어, 러시아어, 스페인어에서는 인터넷 연결 없이 작동합니다. 그 밖의 언어는 Linux에서 맞춤법 검사를 쓸 수 없고, Windows에서는 해당 언어가 설치되어 있으면 Windows의 자체 맞춤법 검사를 씁니다. macOS는 자체 맞춤법 검사를 씁니다.
 - **업데이트**는 앱이 직접 합니다. **Settings**에 **Release Channel**(릴리스 채널)과 **Apply Update**(업데이트 적용)가 없습니다.
 
 ## 앱 제거하기

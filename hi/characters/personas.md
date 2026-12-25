@@ -77,7 +77,7 @@ Persona Editor [Character Editor](creating-and-editing-characters.md) की त
 - **Name** और **Creator**।
 - **Other names** (दूसरे नाम)। पर्सोना के निकनेम, पूरे नाम या उपाधियाँ। Roleplay चैट इन्हें भी नाम के रंग में दिखा सकती हैं। देखें [संदेशों में अपना नाम रंगना](choosing-your-persona.md#color-your-name-in-messages)।
 - **Phonetic name**, जो सिर्फ़ तब इस्तेमाल होता है जब टेक्स्ट टू स्पीच आपका नाम बोलकर पढ़ता है।
-- **Title / Comment**, एक छोटा लेबल।
+- **Title / comment**, एक छोटा लेबल।
 - **Version**, जिसका डिफ़ॉल्ट `1.0` है, साथ में **Automatic versioning** स्विच।
 - **Tags**।
 - **Creator Notes**, जो AI को कभी नहीं भेजे जाते।
