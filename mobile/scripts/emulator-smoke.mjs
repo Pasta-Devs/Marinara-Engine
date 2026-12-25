@@ -238,12 +238,16 @@ async function typeSignIn(name, secret) {
   let held = "";
   for (let times = 1; times <= 3; times += 1) {
     for (const field of wrong) {
+      // A look after the other field was typed can have found this one right: its text only came late. Typing it again
+      // would need another look.
+      if (!wrong.includes(field)) continue;
       await tapView(field.id);
       if (times > 1) {
         adb("shell", "input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_A");
         adb("shell", "input", "keyevent", "KEYCODE_DEL");
       }
       adb("shell", "input", "text", field.text);
+      field.holds = "(not seen since it was typed)";
       const typed = () => {
         const xml = screenTree();
         for (const one of fields) one.holds = new RegExp(`text="([^"]*)" resource-id="${one.id}"`).exec(xml)?.[1] ?? "";

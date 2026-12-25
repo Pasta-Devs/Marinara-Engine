@@ -218,19 +218,21 @@ const lastStart = () =>
 /**
  * As a person starts it. When Back leaves the app, Android keeps what the launcher started and ends what adb did.
  * A tap can miss: the launcher's window takes none while Android makes it again after a change of the overlays. So this
- * looks for the icon and taps again until Android says that it was asked to start the app. From then on it only waits:
- * an app that is started and does not come to the front fails.
+ * looks for the icon and taps again until Android says that it was asked to start the app, however late it says so. From
+ * then on it only waits: an app that is started and does not come to the front fails.
  */
 async function tapIcon() {
   const before = lastStart();
   const asked = () => ![undefined, before].includes(lastStart());
   let taps = 0;
   await waitFor("a tap on the app's icon to start it", async () => {
+    if (asked()) return true;
     adb("shell", "input", "keyevent", "KEYCODE_HOME");
     await sleep(1_500);
     swipe(0.5, 0.85, 0.5, 0.25);
     await sleep(1_500);
     const icon = middleOf(`text="${strings.title}"`);
+    if (asked()) return true;
     if (icon) {
       adb("shell", "input", "tap", ...icon);
       taps += 1;
