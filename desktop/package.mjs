@@ -4,7 +4,8 @@
 // catalog (language.mjs). Beside it, in the resources folder, the Engine
 // keeps the checkout's layout as plain files, because the server reads its files by path and starts helper processes:
 // the built server and client, the server's production dependencies (with the built shared package among them), the
-// two scripts main.mjs imports, and the guides the in-app documentation serves. Needs the root build (pnpm build).
+// two scripts main.mjs imports, and the guides the in-app documentation serves. Needs the root build (pnpm build). On
+// Windows and Linux the spelling dictionaries for the Engine's languages lie there too (fetchDictionaries).
 // What the app cannot use on this system stays out (dependenciesLeftOut, electronLanguages and afterPack below): the
 // Claude Code build, which the server downloads when someone first needs it, other systems' ONNX Runtime, source maps,
 // type declarations, test folders, builds of a package that the server never loads, Electron's default app and
@@ -39,11 +40,13 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "electron-builder";
 import { ENGLISH } from "./language.mjs";
+import { dictionariesFor, dictionaryRegion } from "./spelling.mjs";
 import { installerName, RELEASE_PUBLISHER, RELEASES, updateChannel } from "./updates.mjs";
 
 const desktop = import.meta.dirname;
@@ -252,6 +255,7 @@ try {
     if (!existsSync(integrityFile) || !JSON.parse(readFileSync(integrityFile, "utf8"))[pinned]) {
       throw new Error(`${integrityFile} has no hash for ${pinned}, so the app could not download Claude Code.`);
     }
+    if (process.platform !== "darwin") await fetchDictionaries(join(stage, "dictionaries"));
   }
   writeFileSync(join(stage, "text.json"), JSON.stringify(ENGLISH.text));
   // The Engine's files, and where the app's resources folder has them.
@@ -271,6 +275,8 @@ try {
     // The guides the in-app documentation and Professor Mari read; the README's screenshots stay out, as in Docker.
     { from: join(root, "README.md"), to: "README.md" },
     { from: join(root, "docs"), to: "docs", filter: ["**/*", "!screenshots/**"] },
+    // macOS has a spell-checker of its own.
+    ...(process.platform === "darwin" ? [] : [{ from: join(stage, "dictionaries"), to: "dictionaries" }]),
   ];
   // With --engine they lie there already, without what stays out.
   const extraResources = engine === null ? engineFiles : engineFiles.map(({ to }) => ({ from: join(engine, to), to }));
@@ -295,6 +301,7 @@ try {
         "main.mjs",
         "move-data.mjs",
         "preload.cjs",
+        "spelling.mjs",
         "take-over.mjs",
         "updates.mjs",
         "window-secret.mjs",
@@ -373,6 +380,50 @@ try {
   if (appOutDir) reportSize(appOutDir, installersOf(artifacts));
 } finally {
   rmSync(stage, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+}
+
+/**
+ * Fills a folder with Chromium's spelling dictionaries for the Engine's languages, each with its licence (README,
+ * "Spelling"). They come from the hunspell_dictionaries.zip that Electron publishes with each version. Electron's own
+ * downloader fetches it and checks it against the checksums in the locked electron package, as at its install.
+ * @param {string} folder
+ */
+async function fetchDictionaries(folder) {
+  const ofElectron = createRequire(createRequire(import.meta.url).resolve("electron/package.json"));
+  const { version: electronVersion } = ofElectron("./package.json");
+  const unpacked = join(stage, "hunspell");
+  mkdirSync(unpacked);
+  try {
+    const zip = await ofElectron("@electron/get").downloadArtifact({
+      isGeneric: true,
+      version: electronVersion,
+      artifactName: "hunspell_dictionaries.zip",
+      cacheRoot: process.env.electron_config_cache,
+      checksums: ofElectron("./checksums.json"),
+    });
+    await ofElectron("@electron-internal/extract-zip").extract(zip, { dir: unpacked });
+  } catch (cause) {
+    const reason = cause instanceof Error ? cause.message : cause;
+    throw new Error(
+      `The spelling dictionaries for Electron ${electronVersion} could not be fetched and checked: ${reason}`,
+      { cause },
+    );
+  }
+  const names = readdirSync(unpacked);
+  const licenses = join(folder, "licenses");
+  cpSync(join(desktop, "spelling-licenses"), licenses, { recursive: true });
+  // The archive's other files are the licences' own texts.
+  for (const name of names) {
+    if (!name.endsWith(".bdic")) cpSync(join(unpacked, name), join(licenses, name));
+  }
+  for (const name of electronLanguages.flatMap((language) => dictionariesFor(language, names))) {
+    const license = `README_${dictionaryRegion(name).replaceAll("-", "_")}.txt`;
+    if (!existsSync(join(licenses, license))) {
+      throw new Error(`The spelling dictionary ${name} has no licence text (desktop/spelling-licenses/${license}).`);
+    }
+    cpSync(join(unpacked, name), join(folder, name));
+  }
+  rmSync(unpacked, { recursive: true, force: true });
 }
 
 /**

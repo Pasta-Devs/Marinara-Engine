@@ -34,8 +34,9 @@
 // Every start of a packaged app keeps Chromium's own log of its network use (--log-net-log), and the test fails when one
 // names an address outside this computer. That log also has what Chromium asks for by itself, such as a dictionary for
 // the spell-checker, which session.webRequest does not show. The server is a Node process, so its requests are not in
-// there. On Windows and Linux the app also starts twice more with an empty profile, on a system in Polish and on one in
-// Italian (firstStartIn).
+// there. On Windows and Linux the app also starts twice more with an empty profile (firstStartIn): on a system in Polish,
+// where a misspelled word must be reported from the dictionary the app carries, and on one in Italian, for which it
+// carries none.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
@@ -198,30 +199,36 @@ function addressesIn(file) {
   return [...addresses];
 }
 
-/** The host of an address outside this computer, or null. @param {string} address */
-function outsideHost(address) {
+/**
+ * Windows lets programs look for a proxy ("Automatically detect settings", which is on by default), and Chromium then
+ * looks for a computer named wpad in the local network, whatever the app does.
+ */
+const expectedHosts = process.platform === "win32" ? ["wpad"] : [];
+
+/** Whether an address is outside this computer and not an expected one. @param {string} address */
+function outside(address) {
   const { hostname } = new URL(address, "http://127.0.0.1");
-  return ["", "127.0.0.1", "localhost", "[::1]"].includes(hostname) ? null : hostname;
+  return !["", "127.0.0.1", "localhost", "[::1]", ...expectedHosts].includes(hostname);
 }
 
 /** No start may have asked for anything outside this computer. Prints every host that one did. */
 function asksNobodyOutside() {
   /** @type {string[]} */
-  const outside = [];
+  const unexpected = [];
   for (const { start, file } of netLogs) {
     const addresses = addressesIn(file);
     assert.ok(
       addresses.some((address) => address.startsWith("http://127.0.0.1:")),
       `the network log of ${start} has the page's requests to the server`,
     );
-    const asked = addresses.filter(outsideHost);
+    const asked = addresses.filter(outside);
     console.log(
       `[smoke] Network log of ${start}: ${addresses.length} addresses, ` +
         `${asked.length === 0 ? "none" : asked.length} outside this computer.${asked.map((address) => `\n    ${address}`).join("")}`,
     );
-    outside.push(...asked.map((address) => `${start}: ${address}`));
+    unexpected.push(...asked.map((address) => `${start}: ${address}`));
   }
-  assert.deepEqual(outside, [], "Chromium asked for nothing outside this computer");
+  assert.deepEqual(unexpected, [], "Chromium asked for nothing outside this computer");
 }
 
 /** @type {import("playwright-core").ElectronApplication | undefined} */
@@ -937,9 +944,10 @@ async function endSessionWithWindowClosed() {
 }
 
 /**
- * The packaged app's first start with an empty profile on a system in another language, with the words that Electron
- * then reports as misspelled in a text field of the window's page. Linux takes the language from the environment.
- * Windows has none for one program, so there a stub tells the app that the system is in it.
+ * The packaged app's first start with an empty profile on a system in another language. Returns the words that Electron
+ * then reports as misspelled in a text field of the window's page, and when there are none, what it reports in English.
+ * Linux takes the language from the environment. Windows has none for one program, so there a stub tells the app that the
+ * system is in it.
  * @param {string} language
  * @param {string[]} words
  */
@@ -949,11 +957,18 @@ async function firstStartIn(language, words) {
   mkdirSync(data, { recursive: true });
   const port = await freePort();
   writeFileSync(join(data, ".env"), `PORT=${port}\n`);
-  const stub = join(folder, "stub.cjs");
   const windows = process.platform === "win32";
+  const stub = join(folder, "stub.cjs");
   writeFileSync(
     stub,
-    windows ? `require("electron").app.getPreferredSystemLanguages = () => [${JSON.stringify(language)}];\n` : "",
+    `const { app } = require("electron");
+    globalThis.dictionaries = [];
+    app.on("session-created", (session) => {
+      for (const step of ["initialized", "download-begin", "download-success", "download-failure"]) {
+        session.on("spellcheck-dictionary-" + step, (_event, language) => dictionaries.push(language + " " + step));
+      }
+    });
+    ${windows ? `app.getPreferredSystemLanguages = () => [${JSON.stringify(language)}];` : ""}`,
   );
   const system = windows ? {} : { LANGUAGE: language.split("-")[0], LANG: `${language.replace("-", "_")}.UTF-8` };
   const run = await launchApp(
@@ -961,31 +976,44 @@ async function firstStartIn(language, words) {
     ["--hidden", `--user-data-dir=${dirname(data)}`, keepNetLog(`a first start in ${language}`)],
     { stub, cwd: appCwd, env: { ...env, ...system } },
   );
-  try {
-    const inPage = (/** @type {string} */ code) =>
-      `require("electron").BrowserWindow.getAllWindows()[0]?.webContents.executeJavaScript(${JSON.stringify(code)})`;
-    let rendered = false;
-    for (let waited = 0; !rendered && waited < 120_000; waited += 250) {
-      await sleep(250);
-      rendered = await run
-        .evaluate(inPage("document.getElementById('root')?.childElementCount > 0"), true)
-        .catch(() => false);
-    }
-    assert.ok(rendered, `the window rendered the client in ${language}`);
-    const languages = await run.evaluate("require('electron').session.defaultSession.getSpellCheckerLanguages()");
-    assert.equal(languages[0]?.split("-")[0], language.split("-")[0], `the spell-checker checks ${languages}`);
+  /** Types the words again until one is reported: the dictionary may still be loading. @param {string[]} typed */
+  const misspelledOf = async (typed) => {
     /** @type {string[]} */
     const misspelled = [];
-    // The dictionary may still be loading, and the page looks at a new word a moment after it was typed.
-    for (let waited = 0; misspelled.length === 0 && waited < 15_000; waited += 1_000) {
-      for (const word of words)
+    for (const end = Date.now() + 15_000; misspelled.length === 0 && Date.now() < end;) {
+      for (const word of typed)
         if (await run.evaluate(`(${reportedMisspelling})(${JSON.stringify(word)})`, true)) misspelled.push(word);
     }
+    return misspelled;
+  };
+  try {
+    const rendered =
+      "require('electron').BrowserWindow.getAllWindows()[0]?.webContents.executeJavaScript(" +
+      "\"document.getElementById('root')?.childElementCount > 0\")";
+    let shown = false;
+    for (let waited = 0; !shown && waited < 120_000; waited += 250) {
+      await sleep(250);
+      shown = await run.evaluate(rendered, true).catch(() => false);
+    }
+    assert.ok(shown, `the window rendered the client in ${language}`);
+    const languages = await run.evaluate("require('electron').session.defaultSession.getSpellCheckerLanguages()");
+    assert.equal(languages[0]?.split("-")[0], language.split("-")[0], `the spell-checker checks ${languages}`);
+    const misspelled = await misspelledOf(words);
+    // When it reports nothing, the same field is tried in English: a test that sees nothing there either proves nothing.
+    /** @type {string[] | null} */
+    let english = null;
+    if (misspelled.length === 0) {
+      await run.evaluate("require('electron').session.defaultSession.setSpellCheckerLanguages(['en-US'])");
+      english = await misspelledOf(["spelling", "speling"]);
+    }
+    const files = join(dirname(data), "Dictionaries");
     console.log(
       `[smoke] A first start in ${language}: the spell-checker checks ${languages}, and of ${words.join(", ")} it ` +
-        `reports ${misspelled.join(", ") || "none"} as misspelled.`,
+        `reports ${misspelled.join(", ") || "none"} as misspelled${english ? `, and in English ${english.join(", ") || "none"}` : ""}. ` +
+        `Dictionaries in the profile: ${(existsSync(files) && readdirSync(files).join(", ")) || "none"}. ` +
+        `What Electron says of them: ${(await run.evaluate("dictionaries.join(', ')")) || "nothing"}.`,
     );
-    return misspelled;
+    return { misspelled, english };
   } catch (error) {
     console.error(`[smoke] The app's output in ${language}:\n${run.output()}`);
     throw error;
@@ -995,12 +1023,19 @@ async function firstStartIn(language, words) {
 }
 
 /**
- * Runs in the app's own process. Puts a word into a text field over the window's page and clicks it with the right
+ * Runs in the app's own process. Types a word into a text field over the window's page and clicks it with the right
  * button. Returns what Electron's "context-menu" event says is misspelled there.
  * @param {string} word
  */
 async function reportedMisspelling(word) {
   const { webContents } = require("electron").BrowserWindow.getAllWindows()[0];
+  // Chromium can hold back a page that nobody sees, its spell-check included.
+  webContents.setBackgroundThrottling(false);
+  const click = (/** @type {"left" | "right"} */ button) => {
+    for (const type of /** @type {const} */ (["mouseDown", "mouseUp"])) {
+      webContents.sendInputEvent({ type, button, x: 40, y: 25, clickCount: 1 });
+    }
+  };
   await webContents.executeJavaScript(`{
     document.getElementById("smoke-words")?.remove();
     const field = document.createElement("textarea");
@@ -1009,15 +1044,16 @@ async function reportedMisspelling(word) {
     document.body.append(field);
     field.focus();
   }`);
+  // Chromium checks only what is typed soon after a person's click or key.
+  click("left");
+  await new Promise((done) => setTimeout(done, 250));
   await webContents.insertText(`${word} `);
   await new Promise((done) => setTimeout(done, 1_000));
   const menu = new Promise((done, fail) => {
     webContents.once("context-menu", (_event, { misspelledWord }) => done(misspelledWord));
     setTimeout(() => fail(new Error(`a right-click on ${word} asked for no menu`)), 10_000);
   });
-  for (const type of /** @type {const} */ (["mouseDown", "mouseUp"])) {
-    webContents.sendInputEvent({ type, button: "right", x: 40, y: 25, clickCount: 1 });
-  }
+  click("right");
   return menu;
 }
 
@@ -1032,6 +1068,14 @@ try {
     process.stdout.write(check.stdout ?? "");
     assert.equal(check.status, 0, `native modules failed to load:\n${check.stderr}${check.error ?? ""}`);
     console.log("[smoke] The server's native modules load on the packaged app's Node.");
+    const dictionaries = join(root, "dictionaries");
+    const carried = existsSync(dictionaries) ? readdirSync(dictionaries).filter((name) => name.endsWith(".bdic")) : [];
+    assert.equal(
+      carried.length > 0,
+      process.platform !== "darwin",
+      "only Windows and Linux carry spelling dictionaries",
+    );
+    console.log(`[smoke] Spelling dictionaries in the app: ${carried.join(", ") || "none"}.`);
   }
 
   // A log file that cannot be opened (a folder in its place) must not keep the packaged app from starting.
@@ -1387,12 +1431,26 @@ try {
     assert.deepEqual(changed, [], "nothing inside the app's folder was created, changed or removed");
     console.log(`[smoke] The data, .env and log are in ${profile}, and the app's folder is unchanged.`);
   }
-  if (packaged && process.platform !== "darwin") {
-    await firstStartIn("pl-PL", ["książka", "ksiąszka"]);
-    await firstStartIn("it-IT", ["parola", "parrola"]);
-  }
+  const spelling =
+    packaged && process.platform !== "darwin"
+      ? {
+          polish: await firstStartIn("pl-PL", ["książka", "ksiąszka"]),
+          italian: await firstStartIn("it-IT", ["parola", "parrola"]),
+        }
+      : null;
   if (process.platform === "win32") await killHungApp();
   if (packaged) asksNobodyOutside();
+  if (spelling) {
+    assert.deepEqual(spelling.polish.misspelled, ["ksiąszka"], "Polish is checked with the app's own dictionary");
+    // The app carries no Italian dictionary, so Linux checks nothing. Windows may have a spell-checker for Italian.
+    if (process.platform === "linux") {
+      assert.deepEqual(
+        spelling.italian,
+        { misspelled: [], english: ["speling"] },
+        "Italian is not checked, English is",
+      );
+    }
+  }
   console.log("[smoke] Desktop smoke passed.");
 } catch (error) {
   process.exitCode = 1;
