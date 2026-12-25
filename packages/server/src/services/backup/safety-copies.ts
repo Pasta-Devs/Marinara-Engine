@@ -38,6 +38,12 @@ export type ProfileImportWrites = {
    * again. They are not in `rows` for that: the import wrote nothing else in them, so edits made since stay.
    */
   replacedDefaults: string[];
+  /**
+   * The prompt preset and settings profiles that were the default and active ones when the import ended. Undo moves a
+   * mark only while it is still on one of these: a default chosen since stays (#11570). Older records have none, and
+   * their undo moves every mark.
+   */
+  defaultsAfter?: string[];
 };
 
 export type ProfileImportUndoRecord = ProfileImportWrites & {
@@ -76,6 +82,7 @@ export function parseUndoRecord(value: string | null | undefined): ProfileImport
           files: parsed.files,
           // Records from before #11559 have none.
           replacedDefaults: Array.isArray(parsed.replacedDefaults) ? parsed.replacedDefaults : [],
+          defaultsAfter: Array.isArray(parsed.defaultsAfter) ? parsed.defaultsAfter : undefined,
         }
       : null;
   } catch {

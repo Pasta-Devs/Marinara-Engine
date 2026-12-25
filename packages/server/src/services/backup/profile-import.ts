@@ -196,7 +196,8 @@ async function crossesCardLibrary(
  * Imported prompt presets and settings profiles are written with the default and active marks they had, next to this
  * install's (#11559). This leaves one default preset: the one chosen on this install, else the one chosen on the
  * profile's, else this install's stock preset (a stock preset as default is no choice, and the profile's copy of it may
- * be older). Settings profiles end as they would after a start. An undo gives back the marks the import took.
+ * be older). Settings profiles end as they would after a start. An undo gives back the marks the import took, but not one
+ * that has been moved since: that is the person's later choice (#11570).
  */
 async function settleDefaults(
   tx: DB,
@@ -209,8 +210,12 @@ async function settleDefaults(
   const presets = await tx.select().from(schema.promptPresets);
   const own = before.presets.find(isDefault);
   const imported = importedPresets.find(isDefault);
+  /** On an undo: whether the preset or settings profile that has a mark now is not the one the import left it on. */
+  const chosenSince = ({ id }: { id: string }) => undoRecord?.defaultsAfter?.includes(id) === false;
   let chosen: { id?: unknown } | undefined;
-  if (undoRecord) {
+  if (own && chosenSince(own)) {
+    chosen = own;
+  } else if (undoRecord) {
     chosen = presets.find((preset) => undoRecord.replacedDefaults.includes(preset.id)) ?? imported ?? own;
   } else if (own && (keepExisting || !isStockMarinaraUniversalPreset(own))) {
     chosen = own;
@@ -233,6 +238,9 @@ async function settleDefaults(
 
   const storage = createChatPresetsStorage(tx);
   for (const id of undoRecord?.replacedDefaults ?? []) await storage.setActive(id);
+  // After those: where the active profile was chosen since the import, that one stays active in its mode.
+  const profilesSince = before.profiles.filter((profile) => profile.isActive && chosenSince(profile));
+  for (const { id } of profilesSince) await storage.setActive(id);
   await storage.ensureDefaults();
   const profiles = await storage.list();
   for (const active of before.profiles.filter((profile) => profile.isActive)) {
@@ -242,6 +250,8 @@ async function settleDefaults(
       profiles.find((profile) => profile.isDefault && profile.mode === active.mode);
     if (now && !now.isActive) writes?.replacedDefaults.push(now.id);
   }
+  const marked = [chosen, ...profiles.filter((profile) => profile.isActive)];
+  if (writes) writes.defaultsAfter = marked.flatMap((row) => (row ? [String(row.id)] : []));
 }
 
 function previewProfileStorageSnapshotStats(

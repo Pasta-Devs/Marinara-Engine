@@ -4,6 +4,7 @@
 // has since copied into package-data restore where the package reads them, and "Keep my current versions" checks there.
 // Undo and Delete Safety Copy act only on the copy the page showed, and never beside or behind a running import. An
 // import and an undo both end with one default prompt preset, and one Default and one active settings profile per mode.
+// An undo leaves a default preset or active settings profile chosen after the import as it is.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import syncFs from "node:fs";
@@ -1278,6 +1279,28 @@ try {
     },
   ];
 
+  // `later` is given the star after the import.
+  const laterStars: Array<{ name: string; profile: PresetRow[]; here: PresetRow[]; later: string }> = [
+    {
+      name: "one the import did not write",
+      profile: [["theirs", true]],
+      here: [["stock", true, true], ["mine"]],
+      later: "mine",
+    },
+    {
+      name: "another one the import added",
+      profile: [["theirs", true], ["also-theirs"]],
+      here: [["stock", true, true]],
+      later: "also-theirs",
+    },
+    {
+      name: "one whose row the undo puts back, after an import that left the star where it was",
+      profile: [["mine"], ["theirs", true]],
+      here: [["stock", false, true], ["mine", true], ["theirs"]],
+      later: "theirs",
+    },
+  ];
+
   // Settings profiles, the same rows in each mode: [id, the day it was made and last changed, its marks].
   type ProfileRow = [id: string, day: number, marks?: { isDefault?: true; isActive?: true }];
   const profilesHere = createChatPresetsStorage(db);
@@ -1380,10 +1403,19 @@ try {
         assert.equal((await importProfile(fromOlder)).statusCode, 200);
         // That version left both as default, and its record does not say so.
         await db.update(promptPresets).set({ isDefault: "true" });
-        const { replacedDefaults: _none, ...olderRecord } = await undoRecord();
+        const { replacedDefaults: _none, defaultsAfter: _neither, ...olderRecord } = await undoRecord();
         await settings.set(UNDO_SETTING, JSON.stringify(olderRecord));
         assert.equal((await undo()).statusCode, 200);
         await assertDefaultPreset("stock", "after the undo");
+        // A version after that one recorded what lost its place, but not where the import left the marks, so its undo
+        // can't tell that a default was chosen since.
+        await setPresets([["stock", true, true], ["mine"]]);
+        assert.equal((await importProfile(fromOlder)).statusCode, 200);
+        const { defaultsAfter: _unknown, ...laterRecord } = await undoRecord();
+        await settings.set(UNDO_SETTING, JSON.stringify(laterRecord));
+        await presetsHere.setDefault("mine");
+        assert.equal((await undo()).statusCode, 200);
+        await assertDefaultPreset("stock", "after the undo of a record that doesn't say where the marks were left");
       },
     },
     {
@@ -1425,6 +1457,45 @@ try {
         assert.equal((await undo()).statusCode, 200);
         await assertProfiles({ default: "default", active: "mine" }, "after the undo");
         assert.equal((await profilesHere.getById("roleplay-mine"))?.name, "renamed after import");
+      },
+    },
+    // A choice made after the import (#11570).
+    ...laterStars.map(({ name, profile, here, later }) => ({
+      name: `an undo leaves a default preset chosen after the import: ${name}`,
+      run: async () => {
+        await setPresets(profile);
+        const exportedPresets = await exportHere();
+        await setPresets(here);
+        assert.equal((await importProfile(exportedPresets)).statusCode, 200);
+        await presetsHere.setDefault(later);
+        assert.equal((await undo()).statusCode, 200);
+        await assertDefaultPreset(later, "after the undo");
+      },
+    })),
+    {
+      name: "an undo leaves a settings profile made active after the import, and only in its mode",
+      run: async () => {
+        await setProfiles([
+          ["default", 1, { isDefault: true }],
+          ["theirs", 20, { isActive: true }],
+          ["shared", 2],
+        ]);
+        const exportedProfiles = await exportHere();
+        // The import did not write the first one. It wrote over the second, so the undo puts that row back.
+        for (const later of ["mine-too", "shared"]) {
+          await setProfiles([
+            ["default", 1, { isDefault: true }],
+            ["mine", 10, { isActive: true }],
+            ["mine-too", 10],
+            ["shared", 3],
+          ]);
+          assert.equal((await importProfile(exportedProfiles)).statusCode, 200);
+          await assertProfiles({ default: "default", active: "theirs" }, "after the import");
+          await profilesHere.setActive(`roleplay-${later}`);
+          assert.equal((await undo()).statusCode, 200);
+          const active = (await profilesHere.list()).filter((row) => row.isActive).map((row) => row.id);
+          assert.deepEqual(active.sort(), ["conversation-mine", `roleplay-${later}`]);
+        }
       },
     },
   ]);
