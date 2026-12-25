@@ -408,7 +408,7 @@ Android and iPhone policy:
 Release-related behavior already in the repo:
 
 - Docker publishing is triggered by `v*` tags.
-- Tagged releases are published from `CHANGELOG.md` by the GitHub release workflow, with a named versioned source ZIP and a temporary Android APK notice prepended so release-page downloaders know the APK still requires Termux. Android releases attach both the versioned APK and the stable `marinara-engine-android.apk` alias used by the one-click latest-download link.
+- Tagged releases are published from `CHANGELOG.md` by the GitHub release workflow, with a named versioned source ZIP and a temporary Android APK notice prepended so release-page downloaders know the APK still requires Termux. Android releases attach both the versioned APK and the stable `marinara-engine-android.apk` alias used by the one-click latest-download link. They also attach the Android app's APK, signed with the same key, as `marinara-engine-<version>-android-app.apk` and `marinara-engine-android-app.apk` (see [The release APK](mobile/README.md#the-release-apk)).
 - The server update check reads the newest GitHub `v*` tag and uses matching release metadata when it exists.
 - Git-based installs can apply updates automatically; Docker installs are prompted with the pull command instead.
 - Pull request CI runs `pnpm check`, `pnpm version:check`, and the tracked-installer guard.
@@ -429,7 +429,7 @@ from stable Engine users. Leave other staging-only packages at their existing re
 4. Compile `CHANGELOG.md` from the PRs merged to `staging` since the last release. List them with `git fetch origin --tags && git log --first-parent --format='%h %s%n%b' "$(git describe --tags --abbrev=0 --match 'v*' origin/main)"..origin/staging`: merged PRs appear as `Merge pull request #N …` with the PR title on the next line, squashed ones as `… (#N)`. Read each with `gh pr view N`, then write one concise, user-focused entry per user-visible change under the new version heading, from the PR's "What changed". Group related PRs, skip purely internal ones, and put anything that stops working first. Move any entries still under `[Unreleased]` into the same heading. When publishing a stable release, update README's current-stable-release link to the matching tag.
 5. Open the promotion PR from `staging` to `main` and wait for its full browser matrix and required checks to pass before merging. If the candidate changes, validate the updated candidate. For a release without a promotion PR, manually run the full matrix against its exact candidate commit before tagging.
 6. Create and push the tag `vX.Y.Z` from the `main` commit that contains that exact version bump.
-7. Let the release workflows publish or update the GitHub Release, named source ZIP, Windows installer, Android WebView shell APK, and GHCR container images (`X.Y.Z`, `X.Y`, `X`, `latest`, plus `X.Y.Z-lite` / `lite`) from the matching changelog entry.
+7. Let the release workflows publish or update the GitHub Release, named source ZIP, Windows installer, Android WebView shell APK, the Android app's APK (`marinara-engine-<version>-android-app.apk`), and GHCR container images (`X.Y.Z`, `X.Y`, `X`, `latest`, plus `X.Y.Z-lite` / `lite`) from the matching changelog entry.
 
 Release helpers now in the repo:
 

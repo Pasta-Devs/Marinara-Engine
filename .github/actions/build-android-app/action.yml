@@ -2,8 +2,8 @@ name: Build the Android app
 description: >-
   Build the Android app (mobile/android) in the checkout that the calling job has made: the debug APK, signed with a
   debug key made on the runner, and the release APK, unsigned. They land in mobile/android/app/build/outputs/apk/, as
-  debug/app-debug.apk and release/app-release-unsigned.apk. Mobile App and Android App Release both call it, so a release
-  carries the build that the phone checks ran on. It needs no secret: the release APK is signed in another job.
+  debug/app-debug.apk and release/app-release-unsigned.apk. Mobile App and Android App Release both call it, so a
+  release is built the way the APKs of the phone checks are. It needs no secret: another job signs the release APK.
 runs:
   using: composite
   steps:

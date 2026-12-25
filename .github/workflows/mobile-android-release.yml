@@ -117,13 +117,13 @@ jobs:
           name: android-app-unsigned
           path: ${{ runner.temp }}/unsigned
 
-      # The Android Gradle plugin aligns an APK when it packages it, signed or not: native libraries that are stored
-      # uncompressed to 16 KB pages, other uncompressed files to 4 bytes. So nothing is aligned here, only checked.
+      # The Android Gradle plugin aligns an APK when it packages it, signed or not: uncompressed files to 4 bytes, and
+      # uncompressed native libraries (the app has none today) to 16 KB pages. So this only checks the alignment.
       - name: Check the alignment
         run: |
           "$ANDROID_HOME/$BUILD_TOOLS/zipalign" -c -P 16 4 "$RUNNER_TEMP/unsigned/app-release-unsigned.apk"
 
-      # Signature scheme v2 alone, as the Android Gradle plugin signs an app for Android 8 and later. apksigner reads the
+      # Signature scheme v2 alone, as the Android Gradle plugin signs this app and the Termux APK. apksigner reads the
       # passwords from the environment, but takes the key's alias and the keystore's type only as arguments. Those are
       # secrets too, so java gets its arguments from a file (java @file) and none of them is on a command line.
       - name: Sign the APK
